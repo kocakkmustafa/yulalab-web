@@ -11,6 +11,7 @@ import { ThemeControl } from "@/components/theme/ThemeControl";
 import { SlotLabel } from "@/components/common/SlotLabel";
 import { HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV } from "./nav-config";
 import { HOME_DOORS } from "@/components/landing/home-doors";
+import { SiteSoundToggle } from "./SiteSoundToggle";
 
 const isActiveHref = (href: string, stripped: string) =>
   href === "/" ? stripped === "/" : stripped.startsWith(href);
@@ -31,9 +32,6 @@ export function Header() {
 
   const [scrolled, setScrolled] = useState(false);
   const [mobile, setMobile] = useState(false);
-  const [doorsOpen, setDoorsOpen] = useState(false);
-  const doorsWrap = useRef<HTMLDivElement>(null);
-  const doorsButton = useRef<HTMLButtonElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const mobileDialog = useRef<HTMLDialogElement>(null);
   const mobileCloseButton = useRef<HTMLButtonElement>(null);
@@ -41,30 +39,7 @@ export function Header() {
 
   useEffect(() => {
     setMobile(false);
-    setDoorsOpen(false);
   }, [pathname]);
-
-  // Disclosure, not a modal: Escape or an outside press closes it, and Escape
-  // returns focus to the trigger (design 04 §E12, QA A11Y-16).
-  useEffect(() => {
-    if (!doorsOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // Claim the key so the opening card's Escape listener does not also skip.
-      event.preventDefault();
-      setDoorsOpen(false);
-      doorsButton.current?.focus();
-    };
-    const onPointer = (event: PointerEvent) => {
-      if (!doorsWrap.current?.contains(event.target as Node)) setDoorsOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
-  }, [doorsOpen]);
 
   // The open drawer must not let the page scroll behind it (design 04 §E12).
   useEffect(() => {
@@ -154,55 +129,12 @@ export function Header() {
                 </Link>
               );
             })}
-            <div ref={doorsWrap} className="relative">
-              <button
-                ref={doorsButton}
-                type="button"
-                onClick={() => setDoorsOpen((open) => !open)}
-                aria-expanded={doorsOpen}
-                aria-controls="site-doors-panel"
-                data-site-doors-trigger="true"
-                className="focusable inline-flex min-h-[44px] items-center text-ink-50"
-              >
-                {t("doors")}
-              </button>
-              {doorsOpen ? (
-                <ul
-                  id="site-doors-panel"
-                  role="list"
-                  aria-label={t("doorsPanel")}
-                  data-site-doors-panel="true"
-                  className="absolute right-0 top-full z-50 mt-2 flex w-64 flex-col rounded-xl border border-hairline bg-ink-900 p-2"
-                >
-                  {HOME_DOORS.map((door) => (
-                    <li key={door.key}>
-                      <Link
-                        href={door.links[0].href}
-                        prefetch={false}
-                        onClick={() => setDoorsOpen(false)}
-                        data-site-door={door.key}
-                        className="focusable flex min-h-[44px] items-center rounded-lg px-3 text-ink-100 hover:bg-white/[0.06]"
-                      >
-                        {tHome(`doors.${door.key}.title`)}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
           </nav>
 
           <div className="hidden xl:flex shrink-0 items-center gap-6 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50">
             <LocaleSwitcher compact />
             <ThemeControl compact />
-            <Link
-              href={HEADER_CTA.href}
-              data-header-cta="true"
-              className="header-cta ml-1 group inline-flex h-10 min-w-[154px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/50 px-5 text-[14px] normal-case tracking-[0.1em] text-ink-50 hover:border-ink-50 hover:bg-ink-50 hover:text-ink-900 transition-colors duration-300 focusable"
-            >
-              <SlotLabel>{t(HEADER_CTA.key)}</SlotLabel>
-              <ArrowUpRight size={14} strokeWidth={2} className="arrow-nudge" />
-            </Link>
+            <SiteSoundToggle />
           </div>
 
           <button
