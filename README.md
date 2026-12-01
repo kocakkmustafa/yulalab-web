@@ -24,17 +24,16 @@ Current local acceptance and release limits: [theme and 14-language evidence](..
 
 ## The ventures we showcase
 
-Eight products total — three shipped (live/beta), five coming soon.
+Seven products are listed on the site: LifeOS (live), Braavolabs (beta), four coming soon, and Ostinato, which is on sale in the App Store (1.0.2) while its registry entry still reads `coming-soon` (tracked as WEB-011). The Burun Farkı product card was removed on 2026-11-18 (`/projects/burunfarki` redirects to `/projects`); only its privacy page stays reachable.
 
 | Slug          | Project                    | Status      | Highlight                                              |
 | ------------- | -------------------------- | ----------- | ------------------------------------------------------- |
 | `braavolabs`  | Autonomous AI Company OS   | Beta        | 9 primitives, 14 LLM providers, transparent cost         |
-| `burunfarki`  | Transparent racing AI      | Live        | Dated performance records, model reasoning and scope   |
 | `lifeos`      | Personal life OS (mobile)  | Live        | Offline‑first, AES‑256 on‑device, 5 life domains         |
 | `gravita`     | Skills & strength coach    | Coming soon | Handstand & bodyweight skills, on-device pose tracking   |
 | `lissom`      | Mobility & flexibility coach | Coming soon | On-device pose tracking, zero cloud                    |
 | `jablab`      | Solo boxing coach          | Coming soon | Shadow training, on-device pose tracking                 |
-| `ostinato`    | Music practice coach       | Coming soon | Camera/audio practice feedback in development          |
+| `ostinato`    | Music practice coach       | App Store (registry: Coming soon, WEB-011) | Camera/audio practice feedback |
 | `choreia`     | Global dance coach         | Coming soon | On-device pose tracking, zero cloud                      |
 
 Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/projects/) and rendered through [`ProductPage`](./src/components/projects/ProductPage.tsx). The homepage uses [`YulaExperience`](./src/components/experience/YulaExperience.tsx). Public claim dates and publication evidence live in [`public-registry.ts`](./src/data/public-registry.ts); a registry entry is not proof of another product's authenticated runtime or legal rights.
@@ -226,14 +225,15 @@ Record the actual deployment ID and final source revision separately.
 
 Vercel Web Analytics is rendered only when the platform exposes `VERCEL=1`.
 Local and non-Vercel builds do not request the provider-specific
-`/_vercel/insights/script.js` endpoint. Do not set that variable on another
+`/_vercel/insights/script.js` endpoint. The site is hosted on Netlify, so
+analytics is effectively off today (see WEB-009 for the replacement). Do not set that variable on another
 provider to enable analytics; any replacement needs its own implementation
 and privacy review.
 
 The hosting policy is free tier only; keep deployments within the Free
 allowance and do not enable paid overage. Preserve ISR, API and verification CSP behavior.
-`vercel.json` cron entries are Vercel-specific: they do not schedule
-jobs on Netlify. The Netlify-side schedulers are `netlify/functions/mail-drain.ts`
+The former `vercel.json` cron file was removed (WEB-005): Vercel cron entries
+never scheduled jobs on Netlify. The Netlify-side schedulers are `netlify/functions/mail-drain.ts`
 (every 15 minutes, `GET /api/mail`) and `netlify/functions/purge-daily.ts`
 (01:00 UTC, `GET /api/purge`); both call the route with `Authorization: Bearer
 $CRON_SECRET` and do nothing until `CRON_SECRET` is set in the Netlify UI.
