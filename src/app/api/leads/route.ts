@@ -13,6 +13,13 @@ import { leadsEnabled } from "@/server/lead-surface";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { allowRequest, clientIp } from "@/server/rate-limit";
 import {
+  consumeRequestGate,
+  GATE_RULES,
+  RequestGateUnavailableError,
+  requestGateEnabled,
+} from "@/server/request-gate";
+import { rateLimitedResponse } from "@/server/rate-limited-response";
+import {
   createLead,
   redactWriteFailure,
   CURRENT_NOTICE_VERSION,
@@ -201,7 +208,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (!allowRequest(clientKey(request))) {
-    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+    return rateLimitedResponse();
   }
 
   // A filled honeypot gets the same shape of answer a person gets, with no
@@ -221,12 +228,32 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
   }
 
+  // Durable, cross-instance counter (WEB-059 P1), behind a flag and AFTER the
+  // honeypot and the storage check: a trapped bot never touches the table,
+  // and with no database there is nothing to count against. Fails closed.
+  if (requestGateEnabled()) {
+    try {
+      const gate = await consumeRequestGate(
+        getPool("intake"),
+        clientIp(request.headers) ?? "unknown",
+        [GATE_RULES.leadIpHour, GATE_RULES.leadIpDay],
+        { now: new Date() },
+      );
+      if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
+    } catch (error) {
+      if (!(error instanceof RequestGateUnavailableError)) throw error;
+      console.error("lead gate unavailable");
+      return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
+    }
+  }
+
   try {
     const { receiptId } = await createLead(getPool("intake"), parsed.value, { now: new Date() });
     return NextResponse.json({ receiptId }, { status: 201 });
   } catch (error) {
     if (error instanceof MailAdmissionCapacityError) {
-      return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+      // The daily mail budget is a rolling 24 h; an hour is an honest "later".
+      return rateLimitedResponse(3600);
     }
     // Only the failure SHAPE. Everything in the payload is personal data,
     // and a stack trace or an echoed row is the easiest way to leak it.

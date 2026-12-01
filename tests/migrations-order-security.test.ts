@@ -883,3 +883,64 @@ describe("the immutable 0001 -> 0004 deployment boundary", () => {
     expect(shapeResult.stderr).toMatch(/columns\/types\/nullability\/column_default/i);
   });
 });
+
+describe("0007 request gate after the 0001 -> 0004 boundary (WEB-059 P1)", () => {
+  const APPLY_0007 = path.resolve(import.meta.dirname, "../db/operations/apply-0007-request-gate.sql");
+  const gateSchema = `t_migration_gate_${suffix}`;
+
+  it("applies on top of the boundary, is idempotent, and keeps the 0001-0004 runner order explicit", async () => {
+    await admin.query(`DROP SCHEMA IF EXISTS ${gateSchema} CASCADE`);
+    await admin.query(`CREATE SCHEMA ${gateSchema}`);
+    try {
+      const boundary = await runApply(gateSchema);
+      expect(boundary.status, `${boundary.stdout}\n${boundary.stderr}`).toBe(0);
+
+      const first = psql(APPLY_0007, gateSchema);
+      expect(first.status, `${first.stdout}\n${first.stderr}`).toBe(0);
+      const second = psql(APPLY_0007, gateSchema);
+      expect(second.status, `${second.stdout}\n${second.stderr}`).toBe(0);
+
+      const marker = await admin.query<{ note: string }>(
+        `SELECT obj_description($1::regclass) AS note`,
+        [`${gateSchema}.request_gate_buckets`],
+      );
+      expect(marker.rows[0].note).toBe("yulalab:migration=0007:request-gate");
+      const policies = await admin.query<{ polname: string }>(
+        `SELECT polname FROM pg_policy WHERE polrelid = $1::regclass ORDER BY polname`,
+        [`${gateSchema}.request_gate_buckets`],
+      );
+      expect(policies.rows.map((row) => row.polname)).toEqual([
+        "yulalab_intake_delete",
+        "yulalab_intake_insert",
+        "yulalab_intake_select",
+        "yulalab_intake_update",
+        "yulalab_purge_access",
+      ]);
+
+      // The 0001-0004 runner models exactly its five tables; it must refuse a
+      // schema that already holds the gate table rather than guess. 0007 goes
+      // after it, never before (same contract as 0005/0006).
+      const rerun = await runApply(gateSchema);
+      expect(rerun.status).not.toBe(0);
+      expect(rerun.stderr).toMatch(/incompatible table\/object pre-state/i);
+    } finally {
+      await admin.query(`DROP SCHEMA IF EXISTS ${gateSchema} CASCADE`);
+    }
+  });
+
+  it("is applied under one transaction after the 0004 boundary and never edits 0001-0004", () => {
+    const sql = read("../db/operations/apply-0007-request-gate.sql");
+    expect(sql).toMatch(/\\set\s+ON_ERROR_STOP\s+on/i);
+    expect(sql.indexOf("BEGIN;")).toBeLessThan(sql.indexOf("0007_request_gate.sql"));
+    expect(sql.indexOf("0007_request_gate.sql")).toBeLessThan(sql.indexOf("COMMIT;"));
+    expect(sql).toMatch(/pg_advisory_xact_lock/i);
+    const migration = read("../db/migrations/0007_request_gate.sql");
+    // Additive only: no transaction control, no destructive DDL, no change to
+    // any existing table (comments, which document the manual rollback, excluded).
+    const code = migration.split("\n").filter((line) => !line.trimStart().startsWith("--")).join("\n");
+    expect(code).not.toMatch(/\b(BEGIN|COMMIT)\s*;/i);
+    expect(code).not.toMatch(/\bDROP\s+(TABLE|COLUMN|SCHEMA|CONSTRAINT)\b/i);
+    expect(code).not.toMatch(/\bDELETE\s+FROM\b|\bTRUNCATE\s+TABLE\b/i);
+    expect(code).not.toMatch(/\bALTER\s+TABLE\s+(attributions|leads|lead_consents|event_outbox|data_requests|yulalab_migration_ledger)\b/i);
+  });
+});

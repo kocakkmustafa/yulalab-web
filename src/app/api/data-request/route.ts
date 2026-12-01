@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { allowRequest, clientIp } from "@/server/rate-limit";
+import {
+  consumeRequestGate,
+  GATE_RULES,
+  RequestGateUnavailableError,
+  requestGateEnabled,
+} from "@/server/request-gate";
+import { rateLimitedResponse } from "@/server/rate-limited-response";
 import { readBounded } from "@/server/http";
 import {
   createDataRequest,
@@ -99,7 +106,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (!allowRequest(clientKey(request))) {
-    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+    return rateLimitedResponse();
   }
 
   // Verification arm.
@@ -148,6 +155,25 @@ export async function POST(request: Request): Promise<Response> {
 
   if (!isDatabaseConfigured("intake") || dataRequestDeliveryMissingConfig().length > 0) {
     return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+  }
+
+  // Durable counter (WEB-059 P1) for SUBMISSIONS only, after the challenge so a
+  // failed proof costs nothing and before any row is written. The verification
+  // arm above is not counted: a person clicking a link is not the abuse path.
+  if (requestGateEnabled()) {
+    try {
+      const gate = await consumeRequestGate(
+        getPool("intake"),
+        clientIp(request.headers) ?? "unknown",
+        [GATE_RULES.dataRequestIpHour],
+        { now: new Date() },
+      );
+      if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
+    } catch (error) {
+      if (!(error instanceof RequestGateUnavailableError)) throw error;
+      console.error("data request gate unavailable");
+      return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+    }
   }
 
   try {
