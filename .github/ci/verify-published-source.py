@@ -119,7 +119,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "next.config.mjs": "6cf56f217480b6babef04e61d607b525484c9cb607a0e47eb9756518b1307797",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
-    "src/app/[locale]/layout.tsx": "5c7df91ab67f87d3199986b3f2f6fe1b0bf63fe99d926e637bd1ea8af9d6abbd",
+    "src/app/[locale]/layout.tsx": "9f48426106e2743d31d159570d0321ee4e922603ef628a53b8636a1185fee4e1",
     "src/app/[locale]/operating-system/page.tsx": "35d8b05586d8c2854f041dccc85ce6720858ddd85f82d33149b713ee3051e6df",
     "src/app/[locale]/privacy/page.tsx": "4f0908c07bd18f0e2885441851b6a5fe918d7917dc6b094701b0d36e10126431",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
