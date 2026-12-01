@@ -119,8 +119,8 @@ class ShadowModules(unittest.TestCase):
             if (ROOT / name).is_file():
                 shutil.copy2(ROOT / name, target, follow_symlinks=False)
         self.assertEqual(run(["git", "init", "-q"], dest).returncode, 0)
-        # The verifier asks git which src/app files are tracked.
-        self.assertEqual(run(["git", "add", "--", "src/app"], dest).returncode, 0)
+        # The verifier asks git which src/app files are tracked and for the mode/blob of the tree pin file.
+        self.assertEqual(run(["git", "add", "--", "src/app", ".github/ci/tree-pin.txt"], dest).returncode, 0)
         return dest
 
     def verify(self, checkout: Path, isolated: bool) -> subprocess.CompletedProcess:
