@@ -63,9 +63,11 @@ for (const l of LOCALES) {
     test("footer keeps legal, contact and social links and no store link", async ({ page }) => {
       await page.goto(`${l.prefix}/contact`);
       const footer = page.locator('[data-site-footer="true"]');
-      for (const href of ["/privacy", "/terms", "/contact", "/consulting", "/projects", "/notes"]) {
+      for (const href of ["/privacy", "/terms", "/contact", "/consulting", "/projects", "/notes", "/lab"]) {
         await expect(footer.locator(`a[href='${l.prefix}${href}']`).first()).toBeAttached();
       }
+      // No case study is published (src/data/case-studies.ts is empty on purpose): no link to the empty page.
+      await expect(footer.locator(`a[href='${l.prefix}/case-studies']`)).toHaveCount(0);
       await expect(footer.locator("a[href^='mailto:support@yulalab.com']")).toHaveCount(1);
       await expect(footer.locator("a[href*='apps.apple.com'], a[href*='play.google.com']")).toHaveCount(0);
       for (const social of await footer.locator("a[target='_blank']").all()) {

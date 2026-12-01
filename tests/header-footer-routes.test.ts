@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FOOTER_COMPANY_NAV, FOOTER_LEGAL_NAV, HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV } from "@/components/layout/nav-config";
+import { FOOTER_COMPANY_NAV, FOOTER_LEGAL_NAV, HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV, visibleFooterCompanyNav } from "@/components/layout/nav-config";
 import { projects } from "@/data/projects";
+import { caseStudies } from "@/data/case-studies";
 import { company } from "@/data/company";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 
@@ -36,7 +37,6 @@ const ALLOWLIST: Record<string, { reason: string; via: string | null; orphanReas
   "/privacy/lifeos": { reason: "per-product privacy notice, listed on the privacy hub", via: "/privacy" },
   "/privacy/motion": { reason: "per-product privacy notice, listed on the privacy hub and support page", via: "/privacy" },
   "/delete-account/lifeos": { reason: "store data-deletion URL for the store listing; also linked from the support page", via: "/support" },
-  "/lab": { reason: "home door and /transparency link target (WEB-UX-05d/05e), not a header entry", via: "/" },
   "/prototype/contact": { reason: "WEB-UX-04 prototype route, closed by default (UX_PROTOTYPE!==1 answers 404)", via: null, orphanReason: "closed-by-default prototype; no in-site link by design" },
   "/prototype/projects": { reason: "WEB-UX-04 prototype route, closed by default (UX_PROTOTYPE!==1 answers 404)", via: null, orphanReason: "closed-by-default prototype; no in-site link by design" },
   "/prototype/projects/[slug]": { reason: "WEB-UX-04 prototype route, closed by default (UX_PROTOTYPE!==1 answers 404)", via: null, orphanReason: "closed-by-default prototype; no in-site link by design" },
@@ -87,6 +87,19 @@ describe("header and footer route table", () => {
       ["products", "/projects"], ["lab", "/notes"], ["approach", "/manifesto"], ["collaboration", "/consulting"],
     ]);
     expect(HEADER_NAV.filter((n) => n.primary).map((n) => n.key)).toEqual(["products", "lab", "collaboration"]);
+  });
+
+  it("links the Lab from the footer with the translated header label", () => {
+    expect(FOOTER_COMPANY_NAV).toContainEqual({ key: "lab", href: "/lab", ns: "header" });
+  });
+
+  it("hides the case studies footer link while none are published, shows it once one exists", () => {
+    const hrefs = (n: number) => visibleFooterCompanyNav({ studioEnabled: true, caseStudyCount: n }).map((i) => i.href);
+    expect(hrefs(0)).not.toContain("/case-studies");
+    expect(hrefs(1)).toContain("/case-studies");
+    // the live footer feeds the real data: today's empty list means no link
+    expect(caseStudies.length === 0).toBe(!hrefs(caseStudies.length).includes("/case-studies"));
+    expect(routes).toContain("/case-studies");
   });
 
   it("renders a footer product link for every project slug", () => {
