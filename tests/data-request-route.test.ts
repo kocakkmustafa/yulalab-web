@@ -289,13 +289,27 @@ describe("submitting", () => {
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(1);
   });
 
-  it("fails closed (503, no row) while ALTCHA is off — the check it replaces was never optional", async () => {
+  it("needs no proof while ALTCHA is off (a legal right is not cut off by a switch); a stray proof is ignored", async () => {
     delete process.env.ALTCHA_ENABLED;
-    const off = await post({ email: "off@example.com", requestType: "correct" });
-    expect(off.status).toBe(503);
-    await expect(off.json()).resolves.toEqual({ error: "temporarily_unavailable" });
-    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(0);
+    const none = await post({ email: "off@example.com", requestType: "correct", altcha: undefined });
+    expect(none.status).toBe(202);
+    const stray = await post({ email: "off2@example.com", requestType: "correct", altcha: "garbage" });
+    expect(stray.status).toBe(202);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(2);
+    // Nothing is spent in the ledger while it is off.
+    expect((await pool.query("SELECT 1 FROM request_gate_buckets")).rowCount).toBe(0);
+  });
+
+  it("still applies the per-client rate limit while ALTCHA is off", async () => {
+    delete process.env.ALTCHA_ENABLED;
+    let limited = 0;
+    for (let i = 0; i < 40; i += 1) {
+      const res = await post({ email: `off-${i}@example.com`, requestType: "access", altcha: undefined }, {
+        "x-forwarded-for": "203.0.113.19",
+      });
+      if (res.status === 429) limited += 1;
+    }
+    expect(limited).toBeGreaterThan(0);
   });
 
   it.each([
@@ -308,7 +322,8 @@ describe("submitting", () => {
     else process.env.ALTCHA_HMAC_KEY = key;
     const res = await post({ email: "key@example.com", requestType: "correct", altcha: proof });
     expect(res.status).toBe(503);
-    await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable" });
+    // Never a dead end: the 503 carries the address, like the 429 does.
+    await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
     expect(spy.mock.calls.map((call) => call.join(" "))).toEqual([
       `altcha misconfigured: ALTCHA_ENABLED=1 but ${reason}; refusing requests (503)`,
     ]);
@@ -323,6 +338,7 @@ describe("submitting", () => {
     try {
       const res = await post({ email: "ledger@example.com", requestType: "access", altcha });
       expect(res.status).toBe(503);
+      await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
       expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
     } finally {
       await pool.query("ALTER TABLE request_gate_buckets_off RENAME TO request_gate_buckets");

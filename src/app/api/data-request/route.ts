@@ -16,6 +16,7 @@ import {
   type DataRequestType,
 } from "@/server/data-requests";
 import { dataRequestDeliveryMissingConfig } from "@/server/mail";
+import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 import {
   altchaEnabled,
   altchaMisconfiguration,
@@ -80,6 +81,15 @@ function clientKey(request: Request): string {
  */
 const SUBMITTED = { status: "submitted" } as const;
 const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable" } as const;
+/**
+ * The 503s that come from the PROOF step carry the address a person can write
+ * to, as the 429 does: a data request is a legal right and must not be a dead
+ * end under any configuration. (The page shows it; that is client work.)
+ */
+const UNAVAILABLE_WITH_CONTACT = {
+  error: "temporarily_unavailable",
+  contact: APPROVED_MAIL_IDENTITY.replyToEmail,
+} as const;
 
 export async function POST(request: Request): Promise<Response> {
   if (!allowedOrigin(request)) {
@@ -158,22 +168,25 @@ export async function POST(request: Request): Promise<Response> {
   // and any write: a missing, forged, expired or already-spent proof costs one
   // signature check, no durable quota, and creates no request/outbox row.
   //
-  // Unlike /api/leads this is NOT behind an on/off flag: the Turnstile check it
-  // replaces was mandatory, so "ALTCHA not switched on" stays "unavailable"
-  // (503) rather than "no protection". Flag on with a missing or short key is
-  // the same 503, with a log line.
+  // Flag-gated, exactly like /api/leads (Yönetim decision): a data request is
+  // a legal right and must not be cut off with a 503 just because the proof
+  // is not switched on; while it is off the per-client limits and the other
+  // protections still apply. Flag ON with a missing or short key is a
+  // misconfiguration, not "off": 503 and a log line.
   const misconfigured = altchaMisconfiguration();
-  if (misconfigured) logAltchaMisconfiguration(misconfigured);
-  if (!altchaEnabled()) {
-    return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+  if (misconfigured) {
+    logAltchaMisconfiguration(misconfigured);
+    return NextResponse.json(UNAVAILABLE_WITH_CONTACT, { status: 503 });
   }
-  const proof = await verifyAltchaPayload(body.altcha, "data_request", getPool("intake"));
-  if (!proof.ok) {
-    if (proof.reason === "unavailable") {
-      console.error("data request proof unavailable");
-      return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+  if (altchaEnabled()) {
+    const proof = await verifyAltchaPayload(body.altcha, "data_request", getPool("intake"));
+    if (!proof.ok) {
+      if (proof.reason === "unavailable") {
+        console.error("data request proof unavailable");
+        return NextResponse.json(UNAVAILABLE_WITH_CONTACT, { status: 503 });
+      }
+      return NextResponse.json({ error: "challenge" }, { status: 403 });
     }
-    return NextResponse.json({ error: "challenge" }, { status: 403 });
   }
 
   // Durable counter (WEB-059 P1) for SUBMISSIONS only, after the challenge so a
