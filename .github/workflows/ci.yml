@@ -10,7 +10,10 @@ jobs:
   build-and-test:
     name: lint, typecheck, unit, Next build, localhost e2e, raw audit
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # WEB-098: 30 -> 45. The run takes ~29 min on a loaded runner (#135 cancelled, #136 ~29 min, #144 cancelled at
+    # 511/518 e2e); a timeout cancels the job and leaves partial test output behind, which then also trips the
+    # artifact budget below as a SECONDARY failure. The gates themselves are unchanged.
+    timeout-minutes: 45
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4189'
@@ -69,7 +72,7 @@ jobs:
                 data += mode.encode() + b' ' + name.encode() + b'\0' + bytes.fromhex(digest)
             return hashlib.sha1(b'tree ' + str(len(data)).encode() + b'\0' + data).hexdigest()
         actual = tree_hash(tree)
-        if actual != '0581154efc844e0fd947e9f10330497fbfeb16ce':
+        if actual != '4ab81c7efd91799a068810b34270f872d5ad3220':
             raise SystemExit('Candidate tree mismatch: ' + actual)
         print('Exact candidate tree verified:', actual)
         receipt = {"commit": head, "actual_tree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip(), "normalized_tree": actual, "V2_source_tree": "38ad3cd4bf161e0ac58f30242bfe442e4dae20e0", "workflow_sha256": hashlib.sha256(Path(".github/workflows/ci.yml").read_bytes()).hexdigest(), "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "provider_packaging": "UNRUN_SEPARATE_REQUIRED_GATE"}
@@ -362,7 +365,7 @@ jobs:
         # Kabul edilen riskler .github/ci/audit_gate.py icinde (braces eski kabul + picomatch GHSA-fc5q-39xc-vjpf).
         # picomatch: duzeltme surumu YOK (npm latest 4.0.7); prod yolu next-intl>@parcel/watcher>picomatch@4.0.4
         # (derleme/katalog izleyicisi), kalan yollar dev. SON TARIH 2026-12-18: duzeltme cikinca kaldir; o gun yeniden degerlendir.
-        sys.path.insert(0, '.github/ci')
+        sys.path.append('.github/ci')
         from audit_gate import classify, ACCEPTED_STATES
         for scope in ['audit_prod', 'audit_full']:
             try:
@@ -410,9 +413,18 @@ jobs:
                 out.write('- ' + scope + ': **' + audit['result'] + '**; raw exit=' + str(audit.get('raw_exit_code', 'UNVERIFIED')) + '\n')
             out.write('\nProvider package/runtime: **UNVERIFIED — separate mandatory gate**. This run does not authorize production.\n')
         PY_RESULTS
+    - name: Job cancelled or timed out (primary cause notice)
+      # WEB-098: makes the REAL cause visible. A timeout/cancel is reported as its own error annotation; the
+      # failures of the steps after it (artifact budget, final gate) are consequences, not the cause.
+      if: ${{ cancelled() }}
+      shell: bash
+      run: |
+        echo "::error title=Job cancelled or timed out::The job was cancelled (timeout-minutes: 45 or a manual/automatic cancel). This is the PRIMARY failure; the artifact budget and final gate results that follow come from partial output and are secondary."
     - name: Enforce artifact storage budget
       id: artifact_budget
       if: always()
+      env:
+        JOB_STATUS: ${{ job.status }}
       run: |
         python3 -I - <<'PY_BUDGET'
         from pathlib import Path
@@ -422,14 +434,25 @@ jobs:
                  Path(os.environ["RUNNER_TEMP"]) / "links-static-manifest.json",
                  Path(".next/BUILD_ID"), Path(".next/prerender-manifest.json")]
         files = []
+        sizes = {}
         for root in roots:
+            found = []
             if root.is_file():
-                files.append(root)
+                found.append(root)
             elif root.is_dir():
-                files.extend(path for path in root.rglob("*") if path.is_file())
+                found.extend(path for path in root.rglob("*") if path.is_file())
+            files.extend(found)
+            sizes[str(root)] = sum(path.stat().st_size for path in found)
         total = sum(path.stat().st_size for path in files)
         print(f"CI evidence: {len(files)} files, {total} bytes; limit 400 MiB")
         if total > 400 * 1024 * 1024:
+            for name, size in sorted(sizes.items(), key=lambda item: -item[1]):
+                print(f"  {size:>14} bytes  {name}")
+            status = os.environ.get("JOB_STATUS", "unknown")
+            if status == "cancelled":
+                print("::error title=Artifact budget exceeded (secondary)::The job was cancelled or timed out first (primary cause); the partial test output is what exceeds 400 MiB. Fix the timeout cause; the budget limit is unchanged.")
+            else:
+                print(f"::error title=Artifact budget exceeded::Evidence is {total} bytes (job status: {status}); limit 400 MiB.")
             raise SystemExit("Evidence exceeds 400 MiB; upload refused")
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             output.write("within=true\n")
