@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
 import { createLead, dedupeKey, receiptIdFor, purgeExpiredLeads } from "@/server/leads";
-import { LEAD_MAIL_LIMIT } from "@/server/mail-admission";
+import { LEAD_DAILY_ROW_CAP, LEAD_INSTANT_LIMIT, StorageCapExceededError } from "@/server/mail-admission";
 
 /**
  * Against a real PostgreSQL, like the attribution suite.
@@ -76,6 +76,91 @@ function poolFailingOn(pool: Pool, failOn: string) {
   };
 }
 
+/** LEAD_DAILY_ROW_CAP leads already in the rolling window, inserted directly. */
+async function fillToCeiling(now: Date) {
+  await pool.query(
+    `INSERT INTO leads (name, email, intent, message, locale, dedupe_key, created_at)
+     SELECT 'Cap', 'cap-' || i || '@example.com', 'partnership', 'filler', 'en',
+            md5(i::text) || md5((i + 7)::text), $1::timestamptz
+       FROM generate_series(1, $2) i`,
+    [now, LEAD_DAILY_ROW_CAP],
+  );
+}
+
+describe("a full instant-note budget defers the note, it never refuses the lead (WEB-059 P4b)", () => {
+  const now = new Date("2026-08-19T10:00:00Z");
+  const outbox = async (deferred: boolean) =>
+    (await pool.query(
+      `SELECT count(*)::int AS n FROM event_outbox
+        WHERE event_type = 'lead_internal_route'
+          AND coalesce(payload_json->>'deferred' = 'true', false) = $1`,
+      [deferred],
+    )).rows[0].n as number;
+
+  it("sends 39 instant notes, then stores every further lead with a deferred note", async () => {
+    expect(LEAD_INSTANT_LIMIT).toBe(39);
+    for (let i = 0; i < LEAD_INSTANT_LIMIT; i += 1) {
+      expect(await createLead(pool, { ...VALID, message: `Message ${i}` }, { now })).not.toHaveProperty("deferred");
+    }
+    for (let i = 0; i < 3; i += 1) {
+      const result = await createLead(pool, { ...VALID, message: `Over budget ${i}` }, { now });
+      expect(result).toMatchObject({ deferred: true, receiptId: expect.stringMatching(/^YL-[0-9A-F]{8}$/) });
+    }
+    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_INSTANT_LIMIT + 3);
+    expect((await pool.query("SELECT 1 FROM lead_consents")).rowCount).toBe(LEAD_INSTANT_LIMIT + 3);
+    expect(await outbox(false)).toBe(LEAD_INSTANT_LIMIT);
+    expect(await outbox(true)).toBe(3);
+  }, 60_000);
+
+  it("keeps the deferred note free of any message text or address, like every other note", async () => {
+    await pool.query(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+       SELECT 'lead_internal_route', gen_random_uuid(), '{}'::jsonb, $1::timestamptz
+         FROM generate_series(1, $2)`,
+      [now, LEAD_INSTANT_LIMIT],
+    );
+    await createLead(pool, { ...VALID, message: "secret over-budget text" }, { now });
+    const { rows } = await pool.query("SELECT payload_json::text AS p FROM event_outbox WHERE payload_json ? 'deferred'");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].p).not.toContain("secret over-budget text");
+    expect(rows[0].p).not.toContain(VALID.email);
+  });
+
+  it("counts undelivered instant notes too: a stuck queue also defers", async () => {
+    await pool.query(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+       SELECT 'lead_internal_route', gen_random_uuid(), '{}'::jsonb, $1::timestamptz - interval '3 days'
+         FROM generate_series(1, $2)`,
+      [now, LEAD_INSTANT_LIMIT],
+    );
+    expect(await createLead(pool, VALID, { now })).toMatchObject({ deferred: true });
+  });
+});
+
+describe("the storage ceiling (WEB-059 P4b)", () => {
+  const now = new Date("2026-08-19T10:00:00Z");
+
+  it("refuses the lead once 120 sit in the rolling 24 h, writing nothing", async () => {
+    await fillToCeiling(now);
+    await expect(createLead(pool, VALID, { now })).rejects.toBeInstanceOf(StorageCapExceededError);
+    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_DAILY_ROW_CAP);
+    expect((await pool.query("SELECT 1 FROM lead_consents")).rowCount).toBe(0);
+    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(0);
+  });
+
+  it("is a rolling window: the ceiling lifts a day later", async () => {
+    await fillToCeiling(now);
+    const later = new Date(now.getTime() + 25 * 3_600_000);
+    await expect(createLead(pool, VALID, { now: later })).resolves.toHaveProperty("receiptId");
+  });
+
+  it("still answers an exact retry at the ceiling with its own receipt", async () => {
+    const original = await createLead(pool, VALID, { now });
+    await fillToCeiling(now);
+    expect(await createLead(pool, VALID, { now })).toEqual(original);
+  });
+});
+
 describe("a valid lead", () => {
   it("stores the lead, its consent and its outbox rows in ONE transaction", async () => {
     const { receiptId } = await createLead(pool, VALID, { now: new Date("2026-08-19T10:00:00Z") });
@@ -115,16 +200,13 @@ describe("a valid lead", () => {
 });
 
 describe("the transaction is real", () => {
-  it("treats a failed rollback after capacity rejection as storage failure", async () => {
+  it("treats a failed rollback after a storage-ceiling rejection as storage failure", async () => {
     const now = new Date("2026-08-19T10:00:00Z");
-    // One job per lead against a 40-job lead budget: the 41st is refused.
-    for (let i = 0; i < LEAD_MAIL_LIMIT; i += 1) {
-      await createLead(pool, { ...VALID, message: `Message ${i}` }, { now });
-    }
+    await fillToCeiling(now);
     await expect(createLead(poolFailingOn(pool, "ROLLBACK"), {
       ...VALID, message: "Another message",
     }, { now })).rejects.toMatchObject({ name: "LeadTransactionError" });
-    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_MAIL_LIMIT);
+    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_DAILY_ROW_CAP);
     expect(pool.waitingCount).toBe(0);
   });
 

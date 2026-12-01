@@ -16,6 +16,7 @@ import {
   deriveDataRequestToken,
 } from "@/server/data-request-token";
 import { drainOutbox, MAX_ATTEMPTS, type MailMessage, type MailTransport } from "@/server/mail";
+import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 
 const SCHEMA = "t_data_request_delivery";
 const CURRENT_KEY_ID = "2026-08-current";
@@ -374,5 +375,45 @@ describe("durable verification delivery", () => {
     release();
     await drain;
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(1);
+  });
+});
+
+// WEB-059 P4b: a data request's mail is never held up by lead traffic.
+describe("data-request mail has priority over lead notes and the lead summary", () => {
+  beforeEach(async () => {
+    await pool.query("TRUNCATE leads CASCADE");
+    process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
+    process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
+  });
+
+  /** A lead plus its outbox row, created BEFORE any data request in these tests. */
+  async function queueLeadNote(deferred: boolean) {
+    const { rows } = await pool.query(
+      `INSERT INTO leads (name, email, intent, message, locale, dedupe_key)
+       VALUES ('Ada', 'lead@example.com', 'studio', 'hello', 'tr', repeat('d', 64)) RETURNING id`,
+    );
+    await pool.query(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+       VALUES ('lead_internal_route', $1, $2::jsonb, now() - interval '1 hour')`,
+      [rows[0].id, JSON.stringify({ receiptId: "YL-PRIO", route: "studio", intent: "studio", ...(deferred ? { deferred: true } : {}) })],
+    );
+  }
+
+  it("sends the verification mail before an OLDER instant lead note", async () => {
+    await queueLeadNote(false);
+    await createDataRequest(pool, { email: "dsr-priority@example.com", requestType: "delete", locale: "en" }, { now: NOW });
+    const sent: MailMessage[] = [];
+    await drainOutbox(pool, configuredTransport(sent));
+    expect(sent.map((m) => m.eventType)).toEqual(["data_request_verification", "lead_internal_route"]);
+  });
+
+  it("sends the verification mail before the lead summary, which always goes last", async () => {
+    await queueLeadNote(true);
+    await createDataRequest(pool, { email: "dsr-first@example.com", requestType: "access", locale: "tr" }, { now: NOW });
+    const sent: MailMessage[] = [];
+    const result = await drainOutbox(pool, configuredTransport(sent));
+    expect(sent.map((m) => m.eventType)).toEqual(["data_request_verification", "lead_internal_route"]);
+    expect(sent[1].data).toMatchObject({ digest: true, count: "1" });
+    expect(result).toMatchObject({ delivered: 2, digests: 1 });
   });
 });

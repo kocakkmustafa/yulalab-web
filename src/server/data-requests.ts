@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
-import { assertMailAdmission, lockMailAdmission, MailAdmissionCapacityError } from "@/server/mail-admission";
+import {
+  assertDataRequestAdmission,
+  lockMailAdmission,
+  MailAdmissionCapacityError,
+} from "@/server/mail-admission";
 import {
   deriveDataRequestToken,
   dataRequestTokenKeyring,
@@ -122,7 +126,8 @@ export async function createDataRequest(
       return { token: duplicateToken };
     }
 
-    await assertMailAdmission(db, "data_request", now);
+    // The data requests' OWN mail bucket (60/day): lead traffic cannot spend it.
+    await assertDataRequestAdmission(db, now);
     const capacity = await db.query<{ accepted: number }>(
       `SELECT count(*)::int AS accepted
          FROM data_requests

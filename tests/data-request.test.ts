@@ -4,7 +4,13 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { createLead, type LeadInput } from "@/server/leads";
-import { LEAD_MAIL_LIMIT, MAIL_JOBS_PER_LEAD, MailAdmissionCapacityError } from "@/server/mail-admission";
+import {
+  DATA_REQUEST_MAIL_LIMIT,
+  LEAD_DAILY_ROW_CAP,
+  LEAD_INSTANT_LIMIT,
+  MAIL_JOBS_PER_LEAD,
+  StorageCapExceededError,
+} from "@/server/mail-admission";
 import {
   createDataRequest,
   verifyDataRequest,
@@ -98,111 +104,142 @@ describe("shared durable mail admission", () => {
   async function fillRequests(count: number) {
     for (let i = 0; i < count; i += 1) await createDataRequest(pool, request(i), { now: NOW });
   }
-  // One mail job per lead (WEB-059 P4), so the lead budget buys LEAD_MAIL_LIMIT leads: 40 a day.
-  const LEAD_CAPACITY = LEAD_MAIL_LIMIT / MAIL_JOBS_PER_LEAD;
-  async function fillLeads() {
-    for (let i = 0; i < LEAD_CAPACITY; i += 1) await createLead(pool, lead(i), { now: NOW });
-  }
+  // One mail job per lead (WEB-059 P4); the lead bucket is 40 = 39 instant notes + 1 summary (P4b).
+  const INSTANT = LEAD_INSTANT_LIMIT / MAIL_JOBS_PER_LEAD;
+  const outboxCount = async (where = "true") =>
+    (await pool.query(`SELECT count(*)::int AS n FROM event_outbox WHERE ${where}`)).rows[0].n as number;
   function intakePool() {
     const url = new URL(testDatabaseUrl(SCHEMA));
     url.username = INTAKE_ROLE;
     return new Pool({ connectionString: url.href, max: 3 });
   }
 
-  it("bounds varying-content recipient floods across real restricted-role pools", async () => {
+  it("never refuses a lead for the mail budget: 39 instant notes, then stored with the note deferred (restricted-role pools)", async () => {
     const first = intakePool();
     const second = intakePool();
     try {
       expect((await first.query("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")).rows)
         .toEqual([{ rolsuper: false, rolbypassrls: false }]);
-      // 8 attempts beyond the capacity (40 leads), raced across two pools in waves of BATCH. createLead
+      // 8 attempts beyond the instant budget (39), raced across two pools in waves of BATCH. createLead
       // enforces a 1 s connect/query budget (a production guard), so one big burst measured
       // CPU scheduling on a loaded machine ("lead query deadline exceeded") rather than the cap.
       // Waves keep every wave a real cross-pool race but bound the lock queue a statement waits in.
       const BATCH = 2;
-      const REJECTED = 8;
-      const attempts = Array.from({ length: LEAD_CAPACITY + REJECTED }, (_, i) => () =>
+      const DEFERRED = 8;
+      const attempts = Array.from({ length: INSTANT + DEFERRED }, (_, i) => () =>
         createLead(i % 2 ? first : second, {
           ...lead(0), email: i % 2 ? " LEAD-0@Example.COM " : "lead-0@example.com",
           message: `Different message ${i}`, intent: i % 2 ? "press" : "partnership",
           locale: i % 2 ? "tr" : "en",
         }, { now: NOW }));
-      const outcomes: PromiseSettledResult<unknown>[] = [];
+      const outcomes: PromiseSettledResult<{ deferred?: true }>[] = [];
       for (let at = 0; at < attempts.length; at += BATCH) {
         outcomes.push(...(await Promise.allSettled(attempts.slice(at, at + BATCH).map((run) => run()))));
       }
-      expect(outcomes.filter((o) => o.status === "fulfilled")).toHaveLength(LEAD_CAPACITY);
-      expect(outcomes.filter((o) => o.status === "rejected" && o.reason instanceof MailAdmissionCapacityError)).toHaveLength(REJECTED);
-      expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_CAPACITY);
-      expect((await pool.query("SELECT 1 FROM lead_consents")).rowCount).toBe(LEAD_CAPACITY);
-      expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(LEAD_MAIL_LIMIT);
+      // Every lead is stored; nothing is refused. The cross-pool race cannot
+      // push the instant notes past the budget: exactly INSTANT are instant.
+      expect(outcomes.filter((o) => o.status === "fulfilled")).toHaveLength(INSTANT + DEFERRED);
+      expect(outcomes.filter((o) => o.status === "fulfilled" && o.value.deferred === true)).toHaveLength(DEFERRED);
+      expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(INSTANT + DEFERRED);
+      expect((await pool.query("SELECT 1 FROM lead_consents")).rowCount).toBe(INSTANT + DEFERRED);
+      expect(await outboxCount("payload_json->>'deferred' IS DISTINCT FROM 'true'")).toBe(INSTANT);
+      expect(await outboxCount("payload_json->>'deferred' = 'true'")).toBe(DEFERRED);
     } finally {
       await Promise.all([first.end(), second.end()]);
     }
   }, 90_000);
 
-  it("preserves an exact retry at capacity and keeps 60 places available for data requests", async () => {
+  it("preserves an exact retry after the instant budget is full, and keeps the data requests' own 60 places", async () => {
     const original = await createLead(pool, lead(0), { now: NOW });
-    for (let i = 1; i < LEAD_CAPACITY; i += 1) await createLead(pool, lead(i), { now: NOW });
-    await expect(createLead(pool, lead(LEAD_CAPACITY), { now: NOW })).rejects.toBeInstanceOf(MailAdmissionCapacityError);
+    for (let i = 1; i < INSTANT + 3; i += 1) await createLead(pool, lead(i), { now: NOW });
+    // A retry of a deferred lead gets its own receipt back and stores nothing new.
+    const deferred = await createLead(pool, lead(INSTANT + 2), { now: NOW });
+    expect(deferred).toMatchObject({ receiptId: expect.stringMatching(/^YL-[0-9A-F]{8}$/) });
+    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(INSTANT + 3);
     expect(await createLead(pool, lead(0), { now: NOW })).toEqual(original);
-    await fillRequests(60);
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(100);
-    await expect(createDataRequest(pool, request(60), { now: NOW })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
-    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_CAPACITY);
-  }, 60_000);
+    // Leads cannot spend the data requests' bucket: all 60 still fit, the 61st does not.
+    await fillRequests(DATA_REQUEST_MAIL_LIMIT);
+    await expect(createDataRequest(pool, request(DATA_REQUEST_MAIL_LIMIT), { now: NOW })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    expect(await outboxCount("event_type = 'data_request_verification'")).toBe(DATA_REQUEST_MAIL_LIMIT);
+  }, 90_000);
 
-  it("gives the final single slot to exactly one of a lead and a data request under a restricted-role race", async () => {
-    await fillRequests(99);
+  it("gives the last data-request place to exactly one of two racing data requests (restricted-role pools)", async () => {
+    await fillRequests(DATA_REQUEST_MAIL_LIMIT - 1);
     const first = intakePool();
     const second = intakePool();
     try {
       const outcomes = await Promise.allSettled([
-        createLead(first, lead(0), { now: NOW }),
-        createDataRequest(second, request(99), { now: NOW }),
+        createDataRequest(first, request(900), { now: NOW }),
+        createDataRequest(second, request(901), { now: NOW }),
       ]);
-      // Both cost one job now, so either may take the slot; never both, never neither.
       expect(outcomes.map((o) => o.status).sort()).toEqual(["fulfilled", "rejected"]);
-      const leadWon = outcomes[0].status === "fulfilled";
       const loser = outcomes.find((o) => o.status === "rejected");
-      expect(loser?.status === "rejected" && loser.reason).toMatchObject(
-        { name: leadWon ? "DataRequestCapacityError" : "MailAdmissionCapacityError" },
-      );
-      expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(100);
-      expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(leadWon ? 1 : 0);
-      expect((await pool.query("SELECT 1 FROM lead_consents")).rowCount).toBe(leadWon ? 1 : 0);
+      expect(loser?.status === "rejected" && loser.reason).toMatchObject({ name: "DataRequestCapacityError" });
+      expect(await outboxCount("event_type = 'data_request_verification'")).toBe(DATA_REQUEST_MAIL_LIMIT);
     } finally {
       await Promise.all([first.end(), second.end()]);
     }
-  });
+  }, 60_000);
 
-  it("reserves pending capacity during a multi-day delivery outage, including failed jobs", async () => {
-    await fillLeads();
+  it("lets a lead flood take no data-request place, and a data-request flood refuse no lead", async () => {
+    await fillRequests(DATA_REQUEST_MAIL_LIMIT);
+    for (let i = 0; i < INSTANT + 2; i += 1) {
+      await expect(createLead(pool, lead(i), { now: NOW })).resolves.toHaveProperty("receiptId");
+    }
+    expect(await outboxCount("event_type = 'data_request_verification'")).toBe(DATA_REQUEST_MAIL_LIMIT);
+    expect(await outboxCount("event_type = 'lead_internal_route'")).toBe(INSTANT + 2);
+  }, 90_000);
+
+  it("reserves pending data-request capacity during a multi-day delivery outage, including failed jobs", async () => {
+    await fillRequests(DATA_REQUEST_MAIL_LIMIT);
     await pool.query("UPDATE event_outbox SET attempts = 5");
-    await expect(createLead(pool, lead(LEAD_CAPACITY), { now: later(25) })).rejects.toBeInstanceOf(MailAdmissionCapacityError);
-    await expect(createLead(pool, lead(LEAD_CAPACITY + 1), { now: later(49) })).rejects.toBeInstanceOf(MailAdmissionCapacityError);
-    await createDataRequest(pool, request(0), { now: later(49) });
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(LEAD_MAIL_LIMIT + 1);
-  });
+    await expect(createDataRequest(pool, request(900), { now: later(25) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    await expect(createDataRequest(pool, request(901), { now: later(49) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    // Leads are unaffected by that backlog (their bucket is separate).
+    await expect(createLead(pool, lead(0), { now: later(49) })).resolves.toHaveProperty("receiptId");
+  }, 60_000);
 
-  it("counts recent source records after delivery or orphan-queue deletion", async () => {
-    await fillRequests(100);
+  it("counts recent data-request source records after delivery or orphan-queue deletion", async () => {
+    await fillRequests(DATA_REQUEST_MAIL_LIMIT);
     await markPendingVerificationsDelivered();
     await pool.query("UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL");
     // The worker can remove non-pending request jobs; their accepted source
     // records must still spend today's budget.
     await pool.query("DELETE FROM event_outbox");
-    await expect(createDataRequest(pool, request(101), { now: later(2) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
-    await expect(createLead(pool, lead(0), { now: later(2) })).rejects.toBeInstanceOf(MailAdmissionCapacityError);
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(0);
+    await expect(createDataRequest(pool, request(901), { now: later(2) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    expect(await outboxCount()).toBe(0);
+  }, 60_000);
+
+  it("keeps an old undelivered data-request backlog bounded when the admission window expires", async () => {
+    await fillRequests(DATA_REQUEST_MAIL_LIMIT);
+    await expect(createDataRequest(pool, request(901), { now: later(25) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    await pool.query("DELETE FROM event_outbox");
+    await expect(createDataRequest(pool, request(901), { now: later(25) })).resolves.toHaveProperty("token");
+  }, 60_000);
+
+  it("refuses a lead only at the storage ceiling (StorageCapExceededError), and only while 120 sit in the window", async () => {
+    await pool.query(
+      `INSERT INTO leads (name, email, intent, message, locale, dedupe_key, created_at)
+       SELECT 'Cap', 'cap-' || i || '@example.com', 'partnership', 'filler', 'en', md5(i::text) || md5((i + 7)::text), $1::timestamptz
+         FROM generate_series(1, $2) i`,
+      [NOW, LEAD_DAILY_ROW_CAP],
+    );
+    await expect(createLead(pool, lead(1000), { now: NOW })).rejects.toBeInstanceOf(StorageCapExceededError);
+    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_DAILY_ROW_CAP);
+    expect(await outboxCount()).toBe(0);
+    // The window is rolling: a day later the same lead is welcome again.
+    await expect(createLead(pool, lead(1000), { now: later(25) })).resolves.toHaveProperty("receiptId");
   });
 
-  it("keeps an old undelivered backlog bounded when the admission window expires", async () => {
-    await fillRequests(100);
-    await expect(createDataRequest(pool, request(101), { now: later(25) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
-    await expect(createLead(pool, lead(0), { now: later(25) })).rejects.toBeInstanceOf(MailAdmissionCapacityError);
-    await pool.query("DELETE FROM event_outbox");
-    await expect(createLead(pool, lead(0), { now: later(25) })).resolves.toHaveProperty("receiptId");
+  it("answers an exact retry even at the storage ceiling (it stores nothing new)", async () => {
+    const original = await createLead(pool, lead(1), { now: NOW });
+    await pool.query(
+      `INSERT INTO leads (name, email, intent, message, locale, dedupe_key, created_at)
+       SELECT 'Cap', 'cap-' || i || '@example.com', 'partnership', 'filler', 'en', md5(i::text) || md5((i + 7)::text), $1::timestamptz
+         FROM generate_series(1, $2) i`,
+      [NOW, LEAD_DAILY_ROW_CAP],
+    );
+    expect(await createLead(pool, lead(1), { now: NOW })).toEqual(original);
   });
 
   it("deduplicates rolling 24-hour retries and accepts a new submission at expiry", async () => {
@@ -352,7 +389,7 @@ describe("submitting a request", () => {
   });
 
   it("durable abuse boundary: enforces one atomic global rolling-window quota across pools", async () => {
-    for (let index = 0; index < 99; index += 1) {
+    for (let index = 0; index < DATA_REQUEST_MAIL_LIMIT - 1; index += 1) {
       await createDataRequest(
         pool,
         { email: `quota-${index}@example.com`, requestType: "access", locale: "tr" },
@@ -380,11 +417,11 @@ describe("submitting a request", () => {
       await other.end();
     }
 
-    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(100);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT);
     expect(
       (await pool.query("SELECT 1 FROM event_outbox WHERE event_type = 'data_request_verification'"))
         .rowCount,
-    ).toBe(100);
+    ).toBe(DATA_REQUEST_MAIL_LIMIT);
   });
 });
 

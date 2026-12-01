@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { PoolClient, QueryResultRow } from "pg";
-import { assertMailAdmission, lockMailAdmission } from "@/server/mail-admission";
+import { admitLead, DEFERRED_PAYLOAD_KEY, lockMailAdmission } from "@/server/mail-admission";
 
 /**
  * Lead capture.
@@ -43,7 +43,12 @@ export type LeadInput = {
   noticeVersion?: string;
 };
 
-export type LeadResult = { receiptId: string };
+/**
+ * `deferred` is present (true) only when the daily instant-note budget was
+ * full: the lead IS stored, and its note reaches us in the next summary mail.
+ * It is for logs and tests; callers never show it to the visitor.
+ */
+export type LeadResult = { receiptId: string; deferred?: true };
 
 /**
  * A short, quotable identifier derived from the row.
@@ -54,6 +59,15 @@ export type LeadResult = { receiptId: string };
  */
 export function receiptIdFor(leadId: string): string {
   return `YL-${leadId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+}
+
+/**
+ * A receipt number for a submission that was NOT stored (the honeypot). Same
+ * shape and the same randomness as a real one (`receiptIdFor` takes the first
+ * 8 hex digits of a random v4 UUID), so the two cannot be told apart.
+ */
+export function decoyReceiptId(): string {
+  return `YL-${randomBytes(4).toString("hex").toUpperCase()}`;
 }
 
 /**
@@ -247,8 +261,10 @@ export async function createLead(
     }
     // Admission must not depend on address-only history: an anonymous caller
     // could otherwise infer someone else's recent contact activity from 429.
-    // The shared daily and pending budgets bound new work for all addresses.
-    await assertMailAdmission(db, "lead", now);
+    // The shared daily budgets bound new work for all addresses. A full MAIL
+    // budget never refuses a lead (WEB-059 P4b): it only defers the note. Only
+    // the storage ceiling refuses (StorageCapExceededError, answered 429).
+    const admission = await admitLead(db, now);
 
     // ON CONFLICT, not SELECT-then-INSERT.
     //
@@ -322,13 +338,18 @@ export async function createLead(
           receiptId,
           route: routeFor(input.intent),
           intent: input.intent,
+          // A deferred row is never mailed on its own: the drain folds all
+          // of them into ONE summary (at most one per 24 h).
+          ...(admission === "deferred" ? { [DEFERRED_PAYLOAD_KEY]: true } : {}),
         }),
         now,
       ],
     );
 
     await db.query("COMMIT");
-    return { receiptId: receiptIdFor(leadId) };
+    return admission === "deferred"
+      ? { receiptId: receiptIdFor(leadId), deferred: true }
+      : { receiptId: receiptIdFor(leadId) };
   } catch (error) {
     // A missing COMMIT acknowledgement cannot be turned into a known failure
     // by issuing ROLLBACK. Close this client and let the existing API/client

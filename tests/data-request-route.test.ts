@@ -480,17 +480,15 @@ describe("abuse controls", () => {
   });
 
   it("security hardening: capacity cannot reveal whether a recent recipient exists", async () => {
-    const {
-      createDataRequest,
-      DATA_REQUEST_GLOBAL_WINDOW_LIMIT,
-    } = await import("@/server/data-requests");
+    const { createDataRequest } = await import("@/server/data-requests");
+    const { DATA_REQUEST_MAIL_LIMIT } = await import("@/server/mail-admission");
     const now = new Date();
     await createDataRequest(
       pool,
       { email: "recent-at-capacity@example.com", requestType: "access", locale: "tr" },
       { now },
     );
-    for (let index = 1; index < DATA_REQUEST_GLOBAL_WINDOW_LIMIT; index += 1) {
+    for (let index = 1; index < DATA_REQUEST_MAIL_LIMIT; index += 1) {
       await createDataRequest(
         pool,
         { email: `capacity-${index}@example.com`, requestType: "access", locale: "tr" },
@@ -526,11 +524,11 @@ describe("abuse controls", () => {
     expect(recent.status).toBe(202);
     expect(fresh.status).toBe(recent.status);
     await expect(fresh.json()).resolves.toEqual(await recent.json());
-    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(100);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT);
     expect(
       (await pool.query("SELECT 1 FROM event_outbox WHERE event_type = 'data_request_verification'"))
         .rowCount,
-    ).toBe(100);
+    ).toBe(DATA_REQUEST_MAIL_LIMIT);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain("capacity");
     expect(warnings.join(" ")).not.toContain("recent-at-capacity@example.com");

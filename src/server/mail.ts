@@ -8,6 +8,11 @@ import {
   tokenHashMatches,
 } from "@/server/data-request-token";
 import {
+  DATA_REQUEST_MAIL_LIMIT,
+  DEFERRED_PAYLOAD_KEY,
+  LEAD_DAILY_ROW_CAP,
+} from "@/server/mail-admission";
+import {
   mailIdentityDiagnosticCodes,
   resolveMailIdentity,
   type MailIdentity,
@@ -49,6 +54,15 @@ export const DRAIN_TIME_BUDGET_MS = 20_000;
 export const DRAIN_DB_TIMEOUT_MS = 1_000;
 const DRAIN_TAIL_RESERVE_MS = 2_000;
 const MIN_ROW_BUDGET_MS = SEND_TIMEOUT_MS + 3 * DRAIN_DB_TIMEOUT_MS;
+
+/**
+ * Lead notes whose instant budget was full are folded into ONE summary mail,
+ * sent at most once per this many hours (the latest a deferred lead can wait).
+ */
+export const LEAD_DIGEST_INTERVAL_HOURS = 24;
+const DIGEST_LOCK_KEY = "yulalab:lead-digest";
+const NOT_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
+const IS_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'`;
 
 /** A returned HTTP rejection, unlike a lost response or send timeout. */
 export class MailProviderRejectionError extends Error {
@@ -167,6 +181,13 @@ export interface DrainResult {
   budgetExhausted: boolean;
   /** Not attempted, because the transport is not configured. */
   skipped: number;
+  /** Summary mails of deferred lead notes sent in this run (0 or 1). */
+  digests: number;
+  /**
+   * Lead notes waiting for the next summary (deferred; NOT counted in
+   * `remaining`, they are not failures). `null` when it could not be measured.
+   */
+  deferred: number | null;
   /** The record this row belonged to is gone, so there is nobody to send to. */
   dropped: number;
   /** This consumer cannot address the message; see `resolveRecipient`. */
@@ -398,7 +419,7 @@ export async function drainOutbox(
   const workDeadline = deadline - DRAIN_TAIL_RESERVE_MS;
   const result: DrainResult = {
     delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
-    skipped: 0, dropped: 0, blocked: 0, remaining: null, dead: null,
+    skipped: 0, digests: 0, deferred: null, dropped: 0, blocked: 0, remaining: null, dead: null,
     aborted: false, missingConfig: [],
   };
   const deliverable = deliverableEventTypes();
@@ -409,14 +430,18 @@ export async function drainOutbox(
     let poisoned = false;
     try {
       const { rows } = await boundedQueries(db, deadline, () => { poisoned = true; }).query<{
-        deliverable: number; unaddressable: number; dead: number;
+        deliverable: number; unaddressable: number; dead: number; deferred: number;
       }>(
+        // Deferred lead notes are not "waiting to be sent one by one": they
+        // are waiting for the summary, so they are counted apart.
         `SELECT
            count(*) FILTER (
-             WHERE attempts < $1 AND event_type = ANY($2::text[]))::int AS deliverable,
+             WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${NOT_DEFERRED})::int AS deliverable,
            count(*) FILTER (
              WHERE attempts < $1 AND NOT (event_type = ANY($2::text[])))::int AS unaddressable,
-           count(*) FILTER (WHERE attempts >= $1)::int AS dead
+           count(*) FILTER (WHERE attempts >= $1)::int AS dead,
+           count(*) FILTER (
+             WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${IS_DEFERRED})::int AS deferred
          FROM event_outbox WHERE delivered_at IS NULL`,
         [MAX_ATTEMPTS, deliverable],
       );
@@ -446,6 +471,7 @@ export async function drainOutbox(
     result.skipped = before.deliverable;
     result.remaining = before.deliverable;
     result.dead = before.dead;
+    result.deferred = before.deferred ?? null;
     return result;
   }
 
@@ -474,7 +500,8 @@ export async function drainOutbox(
             AND attempts < $1
             AND id <> ALL($2::uuid[])
             AND event_type = ANY($3::text[])
-          ORDER BY created_at, id
+            AND ${NOT_DEFERRED}
+          ORDER BY (event_type = 'data_request_verification') DESC, created_at, id
           LIMIT 1
           FOR UPDATE SKIP LOCKED`,
         [MAX_ATTEMPTS, handled, deliverable],
@@ -578,14 +605,195 @@ export async function drainOutbox(
     if (result.aborted) break;
   }
 
+  // The summary of deferred lead notes goes LAST: every data-request mail and
+  // every instant lead note above has had its turn first, so a lead flood can
+  // never delay a data request's verification mail.
+  // Skipped without touching the database when the opening count saw none.
+  if (!result.aborted && deliverable.includes("lead_internal_route") && (before.deferred ?? 0) > 0) {
+    await sendLeadDigest(pool, transport, result, deadline, workDeadline);
+  }
+
   try {
     const after = await pending();
     result.remaining = after.deliverable;
     result.dead = after.dead;
+    result.deferred = after.deferred ?? null;
   } catch {
     result.aborted = true; // Preserve completed counts; unknown remains null.
   }
   return result;
+}
+
+/**
+ * ONE summary mail for every lead whose instant note was deferred, at most
+ * once per LEAD_DIGEST_INTERVAL_HOURS (WEB-059 P4b).
+ *
+ * Deferred leads are stored normally and each owns an outbox row marked
+ * `deferred`, which the one-by-one claim above never touches. Here they are
+ * counted, mailed as a single message to our own inbox, and stamped delivered
+ * together in ONE commit. Per-lead rows (rather than one global row) mean an
+ * erased lead takes its own row with it and simply drops out of the count.
+ *
+ * The interval is read from the stamps themselves (the newest delivered
+ * deferred row), so it needs no extra table and survives restarts. A worker
+ * that cannot take the advisory lock does nothing: another one is on it.
+ *
+ * Visible signs: the message carries a warning line whenever a storage
+ * ceiling or the data-request bucket is at its limit (computed from the
+ * stored rows, so the warning is true even if the moment passed), and the
+ * run logs a fixed line.
+ */
+async function sendLeadDigest(
+  pool: Pool,
+  transport: MailTransport,
+  result: DrainResult,
+  deadline: number,
+  workDeadline: number,
+): Promise<void> {
+  if (workDeadline - performance.now() < MIN_ROW_BUDGET_MS) {
+    result.budgetExhausted = true;
+    return;
+  }
+  let db: PoolClient;
+  try {
+    db = await acquireClient(pool, workDeadline);
+  } catch {
+    result.aborted = true;
+    return;
+  }
+  let poisoned = false;
+  let providerAccepted = false;
+  const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
+  try {
+    await queries.query("BEGIN");
+    const lock = await queries.query<{ locked: boolean }>(
+      "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS locked",
+      [DIGEST_LOCK_KEY],
+    );
+    if (!lock.rows[0]?.locked) {
+      await queries.query("COMMIT");
+      return;
+    }
+
+    // A deferred note whose lead was erased has nothing left to report.
+    const orphans = await queries.query(
+      `DELETE FROM event_outbox o
+        WHERE o.event_type = 'lead_internal_route' AND o.delivered_at IS NULL
+          AND o.${IS_DEFERRED}
+          AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.id = o.aggregate_id)`,
+    );
+    result.dropped += orphans.rowCount ?? 0;
+
+    const interval = await queries.query<{ due: boolean }>(
+      `SELECT coalesce(max(delivered_at) <= now() - interval '1 hour' * $1, true) AS due
+         FROM event_outbox
+        WHERE event_type = 'lead_internal_route' AND delivered_at IS NOT NULL AND ${IS_DEFERRED}`,
+      [LEAD_DIGEST_INTERVAL_HOURS],
+    );
+    if (!interval.rows[0]?.due) {
+      await queries.query("COMMIT");
+      return;
+    }
+
+    const waiting = await queries.query<{ id: string }>(
+      `SELECT id FROM event_outbox
+        WHERE event_type = 'lead_internal_route' AND delivered_at IS NULL
+          AND attempts < $1 AND ${IS_DEFERRED}
+        ORDER BY created_at, id
+        FOR UPDATE`,
+      [MAX_ATTEMPTS],
+    );
+    if (!waiting.rowCount) {
+      await queries.query("COMMIT");
+      return;
+    }
+    const ids = waiting.rows.map((r) => r.id);
+
+    const pressure = await queries.query<{ leads_window: number; requests_window: number }>(
+      `SELECT
+         (SELECT count(*) FROM leads WHERE created_at > now() - interval '24 hours')::int AS leads_window,
+         (SELECT count(*) FROM data_requests WHERE created_at > now() - interval '24 hours')::int AS requests_window`,
+    );
+    const warnings: string[] = [];
+    if ((pressure.rows[0]?.leads_window ?? 0) >= LEAD_DAILY_ROW_CAP) {
+      warnings.push("UYARI: günlük başvuru depolama tavanı doldu, yeni başvurular reddediliyor");
+    }
+    if ((pressure.rows[0]?.requests_window ?? 0) >= DATA_REQUEST_MAIL_LIMIT) {
+      warnings.push("UYARI: veri talebi günlük kotası doldu, yeni talepler reddediliyor");
+    }
+    const count = ids.length;
+    const summary = `${count} başvurunun anlık bildirimi bütçe dolduğu için ertelendi (özet)`;
+    const internalRoute = resolveMailIdentity().internalRoute;
+    if (!internalRoute.ready) {
+      await queries.query("COMMIT");
+      return; // Address configuration is checked per run; nothing to attempt.
+    }
+
+    const controller = new AbortController();
+    const deliveryWriteBudgetMs = 2 * DRAIN_DB_TIMEOUT_MS;
+    let sendStarted = false;
+    try {
+      await withinBudget(() => {
+        sendStarted = true;
+        return transport.send({
+          outboxId: ids[0], eventType: "lead_internal_route",
+          to: internalRoute.value.address, locale: "tr",
+          data: {
+            digest: true,
+            receiptId: "YL-OZET",
+            route: "digest",
+            intent: [summary, ...warnings].join(" · "),
+            count: String(count),
+            ...(warnings.length ? { warning: warnings.join(" · ") } : {}),
+          },
+        }, { signal: controller.signal });
+      }, workDeadline - deliveryWriteBudgetMs, SEND_TIMEOUT_MS, "send", () => { controller.abort(); });
+      providerAccepted = true;
+    } catch (error) {
+      if (!sendStarted) {
+        result.budgetExhausted = true;
+        throw error;
+      }
+      const uncertain = !(error instanceof MailProviderRejectionError);
+      if (uncertain) result.uncertain += 1;
+      await queries.query("UPDATE event_outbox SET attempts = attempts + 1 WHERE id = ANY($1::uuid[])", [ids]);
+      await queries.query("COMMIT");
+      result.failed += 1;
+      if (uncertain) result.aborted = true;
+      return;
+    }
+
+    await queries.query(
+      `UPDATE event_outbox
+          SET delivered_at = now(),
+              purge_at = GREATEST(purge_at, now() + interval '24 hours')
+        WHERE id = ANY($1::uuid[])`,
+      [ids],
+    );
+    await queries.query("COMMIT");
+    result.delivered += 1;
+    result.digests += 1;
+    // Visible sign in the log as well (fixed text, no personal data).
+    console.warn(
+      warnings.length
+        ? "lead summary mail sent: notification budget was full; storage or quota ceiling WARNING included"
+        : "lead summary mail sent: notification budget was full",
+    );
+  } catch (error) {
+    if (providerAccepted) result.uncertain += 1;
+    if (!poisoned) {
+      try {
+        await withinBudget(() => db.query("ROLLBACK"), deadline,
+          DRAIN_DB_TIMEOUT_MS, "query", () => { poisoned = true; });
+      } catch {
+        poisoned = true;
+      }
+    }
+    console.error("lead summary aborted", error instanceof Error ? error.name : "unknown");
+    result.aborted = true;
+  } finally {
+    db.release(poisoned ? true : undefined);
+  }
 }
 
 /**
@@ -698,12 +906,24 @@ function requiredTemplateValue(message: MailMessage, key: string): string {
 
 function dynamicTemplateData(message: MailMessage): Record<string, string> {
   switch (message.eventType) {
-    case "lead_internal_route":
-      return {
+    case "lead_internal_route": {
+      const base = {
         receiptId: requiredTemplateValue(message, "receiptId"),
         route: requiredTemplateValue(message, "route"),
         intent: requiredTemplateValue(message, "intent"),
       };
+      // The summary mail reuses this template: `intent` already carries the
+      // whole human sentence (count + any warning line), so it reads correctly
+      // today; `count` and `warning` are extra, for a template that wants them.
+      if (message.data.digest !== true) return base;
+      return {
+        ...base,
+        count: requiredTemplateValue(message, "count"),
+        ...(typeof message.data.warning === "string" && message.data.warning
+          ? { warning: message.data.warning }
+          : {}),
+      };
+    }
     case "data_request_verification":
       return {
         requestType: requiredTemplateValue(message, "requestType"),
