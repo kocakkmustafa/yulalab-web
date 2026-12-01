@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
 import { createLead, dedupeKey, receiptIdFor, purgeExpiredLeads } from "@/server/leads";
+import { LEAD_MAIL_LIMIT } from "@/server/mail-admission";
 
 /**
  * Against a real PostgreSQL, like the attribution suite.
@@ -85,11 +86,10 @@ describe("a valid lead", () => {
     const outbox = await pool.query("SELECT event_type FROM event_outbox ORDER BY event_type");
     expect(leads.rowCount).toBe(1);
     expect(consents.rowCount).toBe(1);
-    // A receipt to the person AND a routing message to us.
-    expect(outbox.rows.map((r) => r.event_type)).toEqual([
-      "lead_internal_route",
-      "lead_receipt",
-    ]);
+    // ONE job: the routing message to OUR inbox. Never a receipt mail to the
+    // address the person typed (unverified; WEB-059 P4) — their receipt is the
+    // number returned above.
+    expect(outbox.rows.map((r) => r.event_type)).toEqual(["lead_internal_route"]);
   });
 
   it("records what was consented to, not merely that consent happened", async () => {
@@ -117,13 +117,14 @@ describe("a valid lead", () => {
 describe("the transaction is real", () => {
   it("treats a failed rollback after capacity rejection as storage failure", async () => {
     const now = new Date("2026-08-19T10:00:00Z");
-    for (let i = 0; i < 20; i += 1) {
+    // One job per lead against a 40-job lead budget: the 41st is refused.
+    for (let i = 0; i < LEAD_MAIL_LIMIT; i += 1) {
       await createLead(pool, { ...VALID, message: `Message ${i}` }, { now });
     }
     await expect(createLead(poolFailingOn(pool, "ROLLBACK"), {
       ...VALID, message: "Another message",
     }, { now })).rejects.toMatchObject({ name: "LeadTransactionError" });
-    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(20);
+    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_MAIL_LIMIT);
     expect(pool.waitingCount).toBe(0);
   });
 
@@ -343,7 +344,7 @@ describe("the whole transaction runs on ONE dedicated connection", () => {
     // Every write in between arrived on the same acquired client.
     expect(seen.some((q) => q.startsWith("INSERT INTO leads"))).toBe(true);
     expect(seen.some((q) => q.startsWith("INSERT INTO lead_consents"))).toBe(true);
-    expect(seen.filter((q) => q.startsWith("INSERT INTO event_outbox"))).toHaveLength(2);
+    expect(seen.filter((q) => q.startsWith("INSERT INTO event_outbox"))).toHaveLength(1);
   });
 
   it("acquires exactly one connection per call", async () => {
