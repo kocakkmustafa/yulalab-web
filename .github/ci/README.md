@@ -6,8 +6,9 @@ originally preserved 251 files verbatim. The six exceptions in `published-files.
 are the workflow and Playwright harness: configurable local port, denial of
 external browser DNS, and readiness synchronization before wheel input.
 The publication baseline remains immutable. Intentional product changes are
-listed separately in `reviewed-source-changes.json`, with the baseline and
-candidate SHA-256, a review reason, and the permanent evidence class
+listed separately, one file per path in `.github/ci/reviewed/p-<url-encoded
+path>.json` (see "Reviewed receipt parts" below; it used to be the single
+`reviewed-source-changes.json`), with the baseline and candidate SHA-256, a review reason, and the permanent evidence class
 `CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE`. The verifier
 requires each unique changed path to exist in the baseline, its old hash to
 match, and its current bytes to match the reviewed candidate hash. Every other
@@ -240,4 +241,28 @@ no longer changes on every pull request. The check itself is unchanged: the
   and make the merge commit.
 - `test-pins.py` (negative tests, a seeded 46-mutation old-versus-new differential
   and refresh/merge tests) runs the real CI step extracted from `ci.yml` in a
-  throw-away repository. The receipt split (one file per path) is a later step.
+  throw-away repository.
+
+## Reviewed receipt parts (`.github/ci/reviewed/`, WEB-067 step 1b)
+
+The reviewed source delta receipt is one JSON file per path, named
+`p-` + the URL-encoded path (`quote(path, safe="")`) + `.json`, so two pull
+requests that change different files no longer collide on one receipt file
+(they still collide on `tree-pin.txt`, by design). Each part holds exactly
+`schemaVersion` (1), `publicationBaselineManifestSha256`, `path`,
+`publishedSha256`, `candidateSha256`, `evidenceClass`, `reason`, in that order,
+serialized as `json.dumps(indent=2, ensure_ascii=False)` plus one LF. The
+verifier applies every old per-entry rule (D3-D8) to each part and also
+rejects: a file name that is not derived from its own `path`, any entry in the
+directory that is not a regular tracked `p-*.json` file (other extensions,
+hidden or backup names, subdirectories, symlinks, untracked files, mode other
+than 100644), non-canonical bytes, duplicate or extra keys, and the old
+`reviewed-source-changes.json` reappearing.
+
+`refresh-pins.py --receipts [--note "<reason>"]` derives the parts from the
+committed tree: a baseline file that differs from the immutable baseline gets
+a part (new parts need `--note`), a file back at its baseline hash loses it,
+every tracked `src/app/**.ts(x)` file outside the baseline gets one, and the
+verifier's EXPECTED hash maps follow a changed file. Order: commit the change,
+`--receipts` (commit), then the pin. `--receipts --check` verifies without
+writing.
