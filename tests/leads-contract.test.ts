@@ -59,7 +59,7 @@ function newLeadTransaction(): Step[] {
   return [begin, lock, { sql: duplicate }, admission,
     { sql: /^INSERT INTO leads /, rows: [{ id: LEAD_ID }] },
     { sql: /^INSERT INTO lead_consents /, rowCount: 1 },
-    { sql: /^INSERT INTO event_outbox .*'lead_receipt'/, rowCount: 1 },
+    // One job per lead: the note to our own inbox. No receipt mail (WEB-059 P4).
     { sql: /^INSERT INTO event_outbox .*'lead_internal_route'/, rowCount: 1 }, commit];
 }
 
@@ -127,7 +127,6 @@ describe("lead product-scope contract, real module with scripted I/O", () => {
         expect(values[4]).toBe("braavolabs"); expect(values[7]).toBe(dedupeKey(other, NOW));
       },
     }, { sql: /^INSERT INTO lead_consents /, rowCount: 1 },
-    { sql: /^INSERT INTO event_outbox .*'lead_receipt'/, rowCount: 1 },
     { sql: /^INSERT INTO event_outbox .*'lead_internal_route'/, rowCount: 1 }, commit]);
     expect(await createLead(s.pool, other, { now: NOW })).toEqual({ receiptId: receiptIdFor(LEAD_ID) });
     s.consumed();
