@@ -19,6 +19,7 @@ import {
   requestGateEnabled,
 } from "@/server/request-gate";
 import { rateLimitedResponse } from "@/server/rate-limited-response";
+import { altchaEnabled, verifyAltchaPayload } from "@/server/altcha";
 import {
   createLead,
   redactWriteFailure,
@@ -68,6 +69,9 @@ const ALLOWED_FIELDS = new Set([
   // honoured. Sending it is a loud 400.
   "consent",
   "website",
+  // ALTCHA proof-of-work payload (WEB-059 P2): required only while ALTCHA is
+  // enabled; ignored otherwise.
+  "altcha",
   // Studio only. These are closed self-report answers for later human review;
   // they are not an authenticity signal and never mint a trusted metric.
   "budgetBand",
@@ -102,7 +106,7 @@ function clientKey(request: Request): string {
 }
 
 type Parsed =
-  | { ok: true; value: Parameters<typeof createLead>[1]; honeypot: boolean }
+  | { ok: true; value: Parameters<typeof createLead>[1]; honeypot: boolean; altcha: unknown }
   | { ok: false; reason: string };
 
 /**
@@ -162,6 +166,7 @@ function parse(input: unknown): Parsed {
   return {
     ok: true,
     honeypot,
+    altcha: body.altcha,
     value: {
       name,
       email,
@@ -226,6 +231,22 @@ export async function POST(request: Request): Promise<Response> {
     // No silent success: a form that says "thank you" while storing nothing
     // is worse than one that says it is unavailable.
     return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
+  }
+
+  // Proof of work (WEB-059 P2), BEFORE the durable counter and the write: a
+  // missing, forged, expired or already-spent proof costs one signature check
+  // and no durable quota. Only a genuine solution reaches the database, and
+  // only to be marked spent. Every refusal looks the same to the caller; only
+  // "the database could not answer" is a 503.
+  if (altchaEnabled()) {
+    const proof = await verifyAltchaPayload(parsed.altcha, "lead", getPool("intake"));
+    if (!proof.ok) {
+      if (proof.reason === "unavailable") {
+        console.error("lead proof unavailable");
+        return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
+      }
+      return NextResponse.json({ error: "challenge" }, { status: 403 });
+    }
   }
 
   // Durable, cross-instance counter (WEB-059 P1), behind a flag and AFTER the
