@@ -5,7 +5,7 @@ export const ostinato: ProjectConfig = {
   name: "Ostinato",
   monogram: "O",
   kind: ["mobile"],
-  status: "coming-soon",
+  status: "live",
   category: {
     tr: "Enstrüman Pratik Koçu",
     en: "Instrument & Music Practice Coach",
@@ -15,12 +15,12 @@ export const ostinato: ProjectConfig = {
     en: "Build your instrument practice step by step.",
   },
   description: {
-    tr: "Ostinato gitarı ilk sesten itibaren ölçülü pratikle öğretir; kulağını alıştırmalar ve alkışla eğitir. Gitar kursu dört seviyede 235 dersle, kulak eğitimi iki seviyede 48 dersle gelir; toplam 283 ders. Kulak eğitiminde ekran alıştırmaları, klikle alkış ve bölüm bölüm testler var; şarkı söyleme ölçülmez, onu kendin kontrol edersin. Şan ve piyano yakında. Her nota için doğru, farklı nota ya da duyamadım diye geri bildirim verir; akort aleti, metronom ve kurulum sihirbazı uygulamanın içindedir. Gitarın ilk seviyesi (40 ders) ve kulak eğitiminin ilk seviyesi (25 ders) ücretsizdir ve hesap gerektirmez; sonraki dersler Ostinato üyeliğiyle App Store ve Google Play üzerinden açılır. Mikrofon sesi cihazında işlenir ve yüklenmez.",
-    en: "Ostinato teaches guitar from the first sound through measured practice, and trains your ear with drills and clapping. The guitar course comes with 235 lessons across four levels, and ear training with 48 lessons across two levels, 283 lessons in total. Ear training uses on-screen drills, clapping with the click and part-by-part tests; singing is not measured, so you check it yourself. Voice and piano are coming soon. It gives feedback on every note as correct, a different note or couldn't hear, with a tuner, metronome and setup wizard inside the app. Guitar level 1 (40 lessons) and ear training level 1 (25 lessons) are free and need no account; later lessons open with an Ostinato membership through the App Store and Google Play. Microphone audio is processed on your device and is not uploaded.",
+    tr: "Ostinato gitarı ilk sesten itibaren ölçülü pratikle öğretir; kulağını alıştırmalar ve alkışla eğitir. Gitar kursu dört seviyede 235 dersle, kulak eğitimi iki seviyede 48 dersle gelir; toplam 283 ders. Kulak eğitiminde ekran alıştırmaları, klikle alkış ve bölüm bölüm testler var; şarkı söyleme ölçülmez, onu kendin kontrol edersin. Her nota için doğru, farklı nota ya da duyamadım diye geri bildirim verir; akort aleti, metronom ve kurulum sihirbazı uygulamanın içindedir. Gitarın ilk seviyesi (40 ders) ve kulak eğitiminin ilk seviyesi (25 ders) ücretsizdir ve hesap gerektirmez; sonraki dersler Ostinato üyeliğiyle App Store üzerinden açılır. Mikrofon sesi cihazında işlenir ve yüklenmez.",
+    en: "Ostinato teaches guitar from the first sound through measured practice, and trains your ear with drills and clapping. The guitar course comes with 235 lessons across four levels, and ear training with 48 lessons across two levels, 283 lessons in total. Ear training uses on-screen drills, clapping with the click and part-by-part tests; singing is not measured, so you check it yourself. It gives feedback on every note as correct, a different note or couldn't hear, with a tuner, metronome and setup wizard inside the app. Guitar level 1 (40 lessons) and ear training level 1 (25 lessons) are free and need no account; later lessons open with an Ostinato membership through the App Store. Microphone audio is processed on your device and is not uploaded.",
   },
   short: {
-    tr: "Gitar 235 dersle, kulak eğitimi 48 dersle gelir; toplam 283 ders, şan ve piyano yakında. Gitarın ilk seviyesi (40 ders) ve kulak eğitiminin ilk seviyesi (25 ders) ücretsiz ve hesapsız; gerisi Ostinato üyeliğiyle App Store ve Google Play üzerinden açılır.",
-    en: "Guitar comes with 235 lessons and ear training with 48, 283 lessons in total; voice and piano are coming soon. Guitar level 1 (40 lessons) and ear training level 1 (25 lessons) are free, with no account. The rest opens with an Ostinato membership through the App Store and Google Play.",
+    tr: "Gitar 235 dersle, kulak eğitimi 48 dersle gelir; toplam 283 ders. Gitarın ilk seviyesi (40 ders) ve kulak eğitiminin ilk seviyesi (25 ders) ücretsiz ve hesapsız; gerisi Ostinato üyeliğiyle App Store üzerinden açılır.",
+    en: "Guitar comes with 235 lessons and ear training with 48, 283 lessons in total. Guitar level 1 (40 lessons) and ear training level 1 (25 lessons) are free, with no account. The rest opens with an Ostinato membership through the App Store.",
   },
   brand: {
     primary: "#5F4CA0",
@@ -45,8 +45,8 @@ export const ostinato: ProjectConfig = {
     {
       title: { tr: "Kurslar", en: "Courses" },
       description: {
-        tr: "Gitar kursu dört seviyede 235 dersle, kulak eğitimi iki seviyede 48 dersle gelir; şan ve piyano yakında.",
-        en: "The guitar course comes with 235 lessons across four levels, and ear training with 48 lessons across two levels; voice and piano are coming soon.",
+        tr: "Gitar kursu dört seviyede 235 dersle, kulak eğitimi iki seviyede 48 dersle gelir.",
+        en: "The guitar course comes with 235 lessons across four levels, and ear training with 48 lessons across two levels.",
       },
       icon: "Sparkles",
     },
@@ -61,8 +61,8 @@ export const ostinato: ProjectConfig = {
     {
       title: { tr: "Abonelik", en: "Subscription" },
       description: {
-        tr: "Uygulama üyeliği bu uygulamadaki ücretli dersleri açar; Motion+ beş Motion uygulamasında yayımlanan ücretli dersleri ve pratiği açar. Kamera koçluğu ve henüz yayımlanmamış dersler dahil değildir. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; fiyat ülkeye göre değişir ve App Store ya da Google Play'de gösterilir. İptal mağaza hesabından yapılır.",
-        en: "An app membership opens the paid lessons in this app; Motion+ unlocks the paid lessons and practice released in all five Motion apps. Camera coaching and lessons not yet released are not included. Eligible new subscribers start with a 14-day free trial; the price varies by country and is shown in the App Store or Google Play. Cancel in your store account.",
+        tr: "Uygulama üyeliği bu uygulamadaki ücretli dersleri açar; Motion+ beş Motion uygulamasında yayımlanan ücretli dersleri ve pratiği açar. Kamera koçluğu ve henüz yayımlanmamış dersler dahil değildir. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; fiyat ülkeye göre değişir ve App Store'da gösterilir. İptal mağaza hesabından yapılır.",
+        en: "An app membership opens the paid lessons in this app; Motion+ unlocks the paid lessons and practice released in all five Motion apps. Camera coaching and lessons not yet released are not included. Eligible new subscribers start with a 14-day free trial; the price varies by country and is shown in the App Store. Cancel in your store account.",
       },
       icon: "BadgeCheck",
     },
@@ -86,5 +86,12 @@ export const ostinato: ProjectConfig = {
     en: "Turn guitar practice into a deliberate habit with clear lessons and honest progress records.",
   },
   order: 7,
-  links: [],
+  // The CTA copy says "Open in the App Store"; this is what makes it true.
+  primaryCtaKind: "appstore" as const,
+  links: [
+    // iOS 1.0.2 on sale (public Apple lookup 2026-12-01). No Android listing
+    // exists yet → the Play link stays hidden until one is live.
+    { kind: "appstore", href: "https://apps.apple.com/app/id6794717868" },
+    { kind: "playstore", href: null },
+  ],
 };

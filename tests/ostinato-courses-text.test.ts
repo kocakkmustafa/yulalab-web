@@ -41,9 +41,10 @@ describe("Ostinato Kurslar maddesi", () => {
     expect(ostinato.short.en).toContain("25 lessons");
   });
 
-  it("şan ve piyanoyu yakında olarak belirtir", () => {
-    expect(courses.tr).toMatch(/şan ve piyano yakında/);
-    expect(courses.en).toMatch(/voice and piano are coming soon/);
+  it("satıştaki pakette olmayan şan ve piyanoyu ya da Google Play'i hiçbir yerde anmaz (WEB-011)", () => {
+    for (const t of [courses.tr, courses.en, description.tr, description.en, ostinato.short.tr, ostinato.short.en]) {
+      expect(t).not.toMatch(/şan|piyano|voice and piano|yakında|coming soon|google play/i);
+    }
   });
 
   it.each(LOCALES)("%s içerik dosyasında eski anahtar yok, yeni anahtar var", (locale) => {

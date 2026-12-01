@@ -550,18 +550,18 @@
       "disclaimer": "Choreia ne certifie ni les compétences en danse ni les qualifications des enseignants ; ce n’est pas un outil de kinésithérapie et il ne remplace pas un véritable professeur de danse."
     },
     "ostinato": {
-      "eyebrow": "Produit 07 · Prochainement · Pratique musicale",
-      "lede": "Apprenez la guitare dès la première note, à votre rythme, avec une pratique mesurée, et formez votre oreille avec des exercices et des rythmes frappés dans les mains. Le chant et le piano arrivent prochainement, et votre pratique reste sur votre appareil.",
+      "eyebrow": "Produit 07 · Pratique musicale",
+      "lede": "Apprenez la guitare dès la première note, à votre rythme, avec une pratique mesurée, et formez votre oreille avec des exercices et des rythmes frappés dans les mains. Votre pratique reste sur votre appareil.",
       "pitchTitle": "Un coach de pratique qui entend chaque note que vous jouez.",
       "pitch1Title": "Avez-vous bien joué ? Désormais, vous le saurez.",
       "pitch1Body": "Activez le microphone et jouez ; Ostinato marque chaque note comme juste, une autre note ou non entendue. Quand elle n’est pas sûre, l’application ne devine pas. Le son est traité sur votre appareil et n’est jamais envoyé.",
       "pitch2Title": "Une pratique mesurée, pas une répétition au hasard.",
       "pitch2Body": "Suivez au métronome la tablature qui défile. Réglez le tempo de 40 % à 120 %, mettez les mesures difficiles en boucle ou laissez l’application vous attendre. Chaque leçon réussie ouvre la suivante.",
-      "pitch3Title": "Guitare et formation de l’oreille : 283 leçons, chant et piano prochainement.",
-      "pitch3Body": "Le cours de guitare comprend 235 leçons réparties en quatre niveaux, et la formation de l’oreille 48 leçons en deux niveaux ; le chant et le piano suivront tour à tour. Un assistant de configuration mesure votre pièce et la latence, l’accordeur intégré prépare vos cordes, et un objectif hebdomadaire ainsi qu’une série vous donnent envie de continuer à jouer.",
+      "pitch3Title": "Guitare et formation de l’oreille : 283 leçons.",
+      "pitch3Body": "Le cours de guitare comprend 235 leçons réparties en quatre niveaux, et la formation de l’oreille 48 leçons en deux niveaux. Un assistant de configuration mesure votre pièce et la latence, l’accordeur intégré prépare vos cordes, et un objectif hebdomadaire ainsi qu’une série vous donnent envie de continuer à jouer.",
       "s1Kicker": "01 — Dans l’application",
-      "a1Title": "La guitare et la formation de l’oreille d’abord.",
-      "a1Body": "La guitare va de votre premier son jusqu’au niveau avancé : 235 leçons en quatre niveaux. La formation de l’oreille compte 48 leçons : exercices à l’écran, frappés de mains sur le clic et tests par parties. Le chant et le piano arrivent prochainement.",
+      "a1Title": "La guitare et la formation de l’oreille dans une seule application.",
+      "a1Body": "La guitare va de votre premier son jusqu’au niveau avancé : 235 leçons en quatre niveaux. La formation de l’oreille compte 48 leçons : exercices à l’écran, frappés de mains sur le clic et tests par parties.",
       "a2Title": "Le niveau 1 de chaque cours est gratuit.",
       "a2Body": "Le niveau 1 de guitare (40 leçons) et le niveau 1 de formation de l’oreille (25 leçons) sont gratuits et fonctionnent sans compte. Les niveaux suivants s’ouvrent avec un abonnement Ostinato.",
       "s2Kicker": "02 — Accès",
@@ -572,12 +572,12 @@
       "r3k": "Essai",
       "r3v": "14 jours pour les nouveaux abonnés éligibles",
       "r4k": "Statut",
-      "r4v": "Prochainement · App Store et Google Play",
-      "note": "Un abonnement Ostinato débloque les leçons payantes de cette application via l’App Store et Google Play. Les nouveaux abonnés éligibles commencent par un essai gratuit de 14 jours ; résiliez depuis votre compte de la boutique. Le son du microphone est traité sur votre appareil et n’est pas envoyé. Si vous activez l’écoute de votre propre enregistrement, il reste uniquement sur votre appareil et est supprimé à la fin de la séance.",
-      "interfaceNote": "Le produit est encore en développement ; nous ne dessinons pas un écran qui n’existe pas. Des captures réelles seront ajoutées ici une fois l’interface stabilisée.",
-      "ctaTitle": "Prochainement.",
-      "ctaBody": "L’application arrive prochainement sur l’App Store et Google Play. Écrivez-nous pour toute question.",
-      "ctaPrimary": "Prochainement",
+      "r4v": "Sur l’App Store · iOS",
+      "note": "Un abonnement Ostinato débloque les leçons payantes de cette application via l’App Store. Les nouveaux abonnés éligibles commencent par un essai gratuit de 14 jours ; résiliez depuis votre compte de la boutique. Le son du microphone est traité sur votre appareil et n’est pas envoyé. Si vous activez l’écoute de votre propre enregistrement, il reste uniquement sur votre appareil et est supprimé à la fin de la séance.",
+      "interfaceNote": "Aucune capture n’est publiée tant que l’interface n’est pas stabilisée. Nous ne dessinons pas un écran qui n’existe pas.",
+      "ctaTitle": "Téléchargez Ostinato.",
+      "ctaBody": "Les niveaux gratuits ne demandent aucun compte. Écrivez-nous pour toute question.",
+      "ctaPrimary": "Ouvrir dans l’App Store",
       "ctaSecondary": "Poser une question par e-mail",
       "disclaimer": "Ostinato ne remplace pas un professeur de musique."
     }
@@ -1125,7 +1125,7 @@
           "lines": {
             "lifeos": "Les données restent sur votre appareil et aucun compte n’est nécessaire ; certaines fonctions demandent un abonnement App Store. Les données de santé que vous autorisez sont lues depuis Apple Santé ou Health Connect et traitées sur l’appareil ; elles ne sont pas envoyées à un serveur. Les données de compte, d’achat et de rapports de plantage suivent d’autres circuits, que la politique de confidentialité énumère.",
             "braavolabs": "Dans l’application mobile Braavolabs, les données sont traitées sur des serveurs : les informations de compte, les flux de travail, les résultats d’exécution et les décisions de validation sont conservés dans votre espace de travail, et les requêtes d’IA vont à un fournisseur de modèles que la politique de confidentialité nomme. La fiche produit décrit aussi des agents exécutés sur votre ordinateur ; cette politique de confidentialité ne couvre que l’application mobile, aucun flux de données n’est donc décrit ici pour ces agents.",
-            "ostinato": "Prochainement. Dans la première version, le microphone du cours de guitare est facultatif. Selon la page de confidentialité, l’audio n’est traité que dans la mémoire de l’appareil, et aucun fichier audio brut n’est enregistré ni envoyé à un serveur.",
+            "ostinato": "Dans la première version, le microphone du cours de guitare est facultatif. Selon la page de confidentialité, l’audio n’est traité que dans la mémoire de l’appareil, et aucun fichier audio brut n’est enregistré ni envoyé à un serveur.",
             "others": "Non publiés, et leurs fiches ne décrivent aucun flux de données, donc aucun n’est décrit ici. La page de confidentialité de Motion couvre la famille."
           }
         },

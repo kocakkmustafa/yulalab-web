@@ -66,9 +66,10 @@ describe("Motion sales-open copy", () => {
       expect(text).not.toMatch(/test lessons|\+\s?[257]\b/);
       expect(text).not.toMatch(/\b(690|676|240)\b|grows to/);
       expect(text).toMatch(/Guitar level 1 \(40 lessons\) and ear training level 1 \(25 lessons\) are free/);
-      expect(text).toMatch(/[Vv]oice and piano are coming soon/);
+      // WEB-011: voice and piano are not in the shipped pack; Google Play has no listing.
+      expect(text).not.toMatch(/[Vv]oice and piano|coming soon|Google Play/i);
       expect(text).not.toMatch(/four courses/i);
-      expect(text).toMatch(/Ostinato membership through the App Store and Google Play/);
+      expect(text).toMatch(/Ostinato membership through the App Store\./);
       expect(text).not.toMatch(/Motion\+|155|not recorded/);
     }
     for (const text of [project.short.tr, project.description.tr]) {
@@ -79,7 +80,8 @@ describe("Motion sales-open copy", () => {
       expect(text).not.toMatch(/\b(690|676|240)\b|büyüyor/);
       expect(text).toMatch(/kulak eğitiminin ilk seviyesi \(25 ders\)/);
       expect(text).not.toMatch(/dört kurs/i);
-      expect(text).toMatch(/Ostinato üyeliğiyle App Store ve Google Play üzerinden/);
+      expect(text).not.toMatch(/[Şş]an ve piyano|yakında|Google Play/i);
+      expect(text).toMatch(/Ostinato üyeliğiyle App Store üzerinden/);
       expect(text).not.toMatch(/Motion\+|155|kaydedilmez/);
     }
   });
