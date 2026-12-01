@@ -11,7 +11,14 @@ candidate SHA-256, a review reason, and the permanent evidence class
 `CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE`. The verifier
 requires each unique changed path to exist in the baseline, its old hash to
 match, and its current bytes to match the reviewed candidate hash. Every other
-baseline file remains byte-identical. This candidate aligns the Burun Farki
+baseline file remains byte-identical.
+A baseline file may be deleted only through an explicit reviewed deletion (WEB-091): an entry
+with exactly the fields `path`, `publishedSha256`, `deleted: true`, `evidenceClass` and `reason`,
+where `path` is a baseline file path verbatim (no glob, directory or prefix; bracket characters
+in route names are literal). The verifier then requires that nothing exists at the path (file,
+symlink or directory) and that git no longer tracks it; paths in the verifier's reviewed hash maps
+cannot be deleted. A missing baseline file without such an entry stays a hard failure.
+`python3 -I -B .github/ci/test-reviewed-deletions.py` covers the negative cases. This candidate aligns the Burun Farki
 project contact with `support@yulalab.com`, recorded the former local deploy commands
 and deployment documentation; the current candidate removes that CLI and uses
 the already connected Netlify Git build. The 2026-09-22 candidate also updates the Node build

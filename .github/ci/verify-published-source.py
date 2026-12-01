@@ -1,6 +1,7 @@
 from pathlib import Path, PurePosixPath
 import hashlib
 import json
+import os
 import re
 import subprocess
 
@@ -170,6 +171,11 @@ require(len(baseline) == len(manifest["files"]), "duplicate publication baseline
 reviewed_path = root / ".github/ci/reviewed-source-changes.json"
 reviewed = {}
 reviewed_additions = {}
+# WEB-091: reviewed deletions. A baseline file may be absent only when the receipt names that exact
+# path with `deleted: true` (no glob, directory or prefix: the path must be a baseline file path
+# verbatim). Every other missing baseline file stays a hard failure.
+deleted_paths = {}
+DELETION_KEYS = {"path", "publishedSha256", "deleted", "evidenceClass", "reason"}
 if reviewed_path.exists():
     require(not reviewed_path.is_symlink(), "reviewed source changes must be a regular file")
     receipt = json.loads(reviewed_path.read_text())
@@ -188,7 +194,21 @@ if reviewed_path.exists():
             not path.is_absolute() and ".." not in path.parts and str(path) == relative,
             f"unsafe reviewed path: {relative}",
         )
-        require(relative not in reviewed and relative not in reviewed_additions, f"duplicate reviewed path: {relative}")
+        require(
+            relative not in reviewed and relative not in reviewed_additions and relative not in deleted_paths,
+            f"duplicate reviewed path: {relative}",
+        )
+        if "deleted" in change:
+            require(change["deleted"] is True, f"deleted must be exactly true when present: {relative}")
+            require(set(change) == DELETION_KEYS, f"reviewed deletion has unexpected or missing fields: {relative}")
+            require(relative in baseline, f"reviewed deletion outside the publication baseline (exact baseline file paths only): {relative}")
+            require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
+            require(not relative.startswith(".github/"), f"the verification machinery cannot be deleted by receipt: {relative}")
+            require(relative not in EXPECTED_REVIEWED_HASHES, f"a reviewed candidate path cannot be deleted: {relative}")
+            require(change.get("evidenceClass") == "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", f"candidate is not publication evidence: {relative}")
+            require(isinstance(change.get("reason"), str) and change["reason"].strip(), f"missing review reason: {relative}")
+            deleted_paths[relative] = change["reason"]
+            continue
         if relative in baseline:
             require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
         else:
@@ -231,7 +251,22 @@ require(
     "missing reviewed theme/14-language candidate sources",
 )
 
+# A reviewed deletion must be a real deletion: nothing of any kind at the path (a regular file,
+# a symlink even when dangling, or a directory all count as present) and nothing tracked by git.
+# --literal-pathspecs: `src/app/[locale]/…` brackets are file names here, not globs.
+for relative in deleted_paths:
+    require(not os.path.lexists(root / relative), f"reviewed deletion still present: {relative}")
+if deleted_paths:
+    still_tracked = [
+        name for name in subprocess.check_output(
+            ["git", "--literal-pathspecs", "ls-files", "-z", "--", *sorted(deleted_paths)], cwd=root,
+        ).split(b"\0") if name
+    ]
+    require(not still_tracked, f"reviewed deletion still tracked by git: {[name.decode() for name in still_tracked]}")
+
 for item in manifest["files"]:
+    if item["path"] in deleted_paths:
+        continue
     path = root / item["path"]
     require(path.is_file() and not path.is_symlink(), f"missing or symlink source: {item['path']}")
     expected = reviewed.get(item["path"], item["sha256"])
@@ -253,7 +288,7 @@ require(
 )
 print(
     f"publication baseline + reviewed candidate delta: PASS "
-    f"({len(baseline) - len(reviewed)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
-    f"{len(reviewed_additions)} reviewed source additions, "
+    f"({len(baseline) - len(reviewed) - len(deleted_paths)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
+    f"{len(reviewed_additions)} reviewed source additions, {len(deleted_paths)} reviewed deletions, "
     f"CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE; explicit harness exceptions: {manifest['allowedHarnessChanges']})"
 )
