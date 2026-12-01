@@ -20,7 +20,7 @@ baseline = {item["path"]: item["sha256"] for item in manifest["files"]}
 # sealed focus RESULT SHA256 21014c14dcd9cc25710fb5713f8d5a12c38c47b85341e4d82a75eb420b6e016e (70 PASS).
 # This is candidate source acceptance, not publication or provider acceptance.
 REVIEWED_TEST_ADDITIONS = {
-    "tests/status-pill.test.tsx": "8d5a6f225902a683a0dd42416cfda33747304c43ddadc144df54db3c8f511109",
+    "tests/status-pill.test.tsx": "102b1d2709cebe06a407935f2a5410a6f8af0f3bc294661a79de9706da4b6d26",
     "tests/support-feedback.test.tsx": "a5319babc9c69b7ff1b736602cb5ac8f576f934f1751b08be416b7540136738a",
 }
 # 2026-10-16 approved identity / dated normal-app preview candidate additions.
