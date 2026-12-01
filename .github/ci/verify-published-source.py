@@ -81,7 +81,7 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     "src/components/projects/DevelopmentPreviewSection.tsx": "bcf341219391618be4da8cc01dd45a91c594424344a9ca6f3c1347c1be047dae",
     "src/data/product-presentations.ts": "3afc2bee62a05257c3b9eae622d090ebb9b9b1d430f46ff62cd895995041819c",
-    "tests/structured-data-honesty.test.tsx": "61a277923bddb9504a3c481e6a19488107cb92726327bb71d1bdd53b06050840"
+    "tests/structured-data-honesty.test.tsx": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5"
 }
 # BEGIN REVIEWED THEME14 SOURCE HASHES
 # Exact candidate bytes; older A3/test/visual maps remain historical.

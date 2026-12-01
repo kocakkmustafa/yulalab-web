@@ -46,7 +46,7 @@ import { JsonLd } from "@/components/common/JsonLd";
 const graphOf = (now: Date) =>
   JSON.parse(renderToStaticMarkup(<JsonLd now={now} />).replace(/^<script[^>]*>/, "").replace(/<\/script>$/, ""))["@graph"];
 const apps = () =>
-  graphOf(new Date("2026-10-19T12:00:00Z")).filter((n: { "@type": string }) => n["@type"] === "SoftwareApplication") as { name: string; url: string }[];
+  graphOf(new Date("2026-10-19T12:00:00Z")).filter((n: { "@type": string }) => n["@type"] === "SoftwareApplication") as { name: string; url: string; installUrl: string }[];
 
 describe("JSON-LD yalniz halka acik baglanti", () => {
   it("kapali test birincil baglantili, coming-soon magaza baglantili ve bos links urunleri girmez", () => {
@@ -58,13 +58,15 @@ describe("JSON-LD yalniz halka acik baglanti", () => {
     expect(names).not.toContain("EmptyHref");
   });
   it("primaryCtaKind web iken canonical web kalir, store canonical olmaz", () => {
-    expect(apps().find((a) => a.name === "WebStore")?.url).toBe("https://webstore.example/");
+    // WEB-025: `url` is the product page; the install target is `installUrl` (same rule as before).
+    expect(apps().find((a) => a.name === "WebStore")?.installUrl).toBe("https://webstore.example/");
+    expect(apps().find((a) => a.name === "WebStore")?.url).toBe("https://yulalab.com/projects/webstore");
   });
   it("web baglantisi korunur", () => {
-    expect(apps().find((a) => a.name === "BetaWeb")?.url).toBe("https://betaweb.example/");
+    expect(apps().find((a) => a.name === "BetaWeb")?.installUrl).toBe("https://betaweb.example/");
   });
-  it("halka acik magaza baglantisi canonical olarak kalir", () => {
-    expect(apps().find((a) => a.name === "StoreApp")?.url).toBe("https://apps.apple.com/app/id1");
+  it("halka acik magaza baglantisi installUrl olarak kalir", () => {
+    expect(apps().find((a) => a.name === "StoreApp")?.installUrl).toBe("https://apps.apple.com/app/id1");
   });
   it("hicbir kapali test baglantisi ciktida gecmez", () => {
     const out = JSON.stringify(graphOf(new Date("2026-10-19T12:00:00Z")));
