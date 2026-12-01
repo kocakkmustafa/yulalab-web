@@ -1419,9 +1419,9 @@
     {
       "path": "src/app/api/data-request/route.ts",
       "publishedSha256": "d17946ccc424bdb19b56c337dfd68ce44d66e43c82fed5e559fae2152773853e",
-      "candidateSha256": "d73a7cd079526f4dafcdcce0cc05b030847254a0324fc3ca2f17749a316bd850",
+      "candidateSha256": "d89dd9faa2f2244054823a18f6f29f92087c0e70a424cc8635dcba7842ef1f76",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "WEB-P0-07c inceleme düzeltmesi WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED"
+      "reason": "WEB-P0-07c inceleme düzeltmesi WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED WEB-059 P5: data-request ALTCHA kan\u0131t\u0131; Turnstile kalkt\u0131."
     },
     {
       "path": "src/app/[locale]/prototype/contact/page.tsx",
@@ -1531,9 +1531,9 @@
     {
       "path": "tests/data-request-route.test.ts",
       "publishedSha256": "e1755148115ea58aefa17589ab15c4c0da97135b1b63ac1862adfb2c5c70de25",
-      "candidateSha256": "1034b312ef28fd4faebd90889bfd713e6c5b00eb3e5a2455e0e42c82b8768cfd",
+      "candidateSha256": "449aaccb0bf23e6342d40eced7e8843c95a059fa9b82399fd52696c5f4c9f8ed",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED"
+      "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED WEB-059 P5: data-request ALTCHA kan\u0131t\u0131; Turnstile kalkt\u0131."
     },
     {
       "path": "tests/leads-route.test.ts",
@@ -1720,9 +1720,9 @@
     {
       "path": ".env.example",
       "publishedSha256": "04f3083a04e239543509ddf888a3f9df900204047b6fff598729fa5429ebf921",
-      "candidateSha256": "e030769bb436b8bfb9c58fda1d52e5a218a2bf9a41f4ee2b7d7bb6b3985215c3",
+      "candidateSha256": "62ce369f0bc047da1fe12a9ed4c9654f71882ab0108bf705550ef8c48cf67b30",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri. WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED WEB-059 P2: ALTCHA sunucu (bayrakl\u0131): /api/leads proof alan\u0131, .env.example ALTCHA_* WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
+      "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri. WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED WEB-059 P2: ALTCHA sunucu (bayrakl\u0131): /api/leads proof alan\u0131, .env.example ALTCHA_* WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P5: data-request ALTCHA kan\u0131t\u0131; Turnstile kalkt\u0131."
     },
     {
       "path": "src/server/mail-identity.ts",
@@ -1779,6 +1779,20 @@
       "candidateSha256": "921326a75ec7ba1d934cdf2f86042d6def6c28b516fce7f988e7f20494b5e635",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
       "reason": "WEB-059 P4: lead başına tek mail işi (alıcıya makbuz maili yok), lead_receipt yolu kaldırıldı, kota sayıları."
+    },
+    {
+      "path": "src/server/data-request-challenge.ts",
+      "publishedSha256": "d5b5fb6d06f1af3c8404e714509515305590debe5b6c270c009a7eb5cc7ec942",
+      "deleted": true,
+      "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+      "reason": "WEB-059 P5: harici Turnstile doğrulayıcısı kaldırıldı; data-request ucu ALTCHA kanıtına (amaç data_request) geçti."
+    },
+    {
+      "path": "tests/data-request-challenge.test.ts",
+      "publishedSha256": "443b7f3809bc8997a207e591bad1e3948543fad184247b54c677198c8ab3a433",
+      "deleted": true,
+      "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+      "reason": "WEB-059 P5: harici Turnstile doğrulayıcısı kaldırıldı; data-request ucu ALTCHA kanıtına (amaç data_request) geçti."
     }
   ]
 }
