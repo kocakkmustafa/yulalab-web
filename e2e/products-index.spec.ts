@@ -3,11 +3,11 @@ import { test, expect } from "@playwright/test";
 /**
  * The products index introduces the products in one grid. Founder decision
  * 2026-11-09 ("Evet, rozet ekle"): every card carries the status pill of its
- * registry lifecycle (2 live, 1 beta, 5 coming soon). It still draws no
+ * registry lifecycle (3 live, 1 beta, 4 coming soon). It still draws no
  * publication grouping or publication-record wording; that evidence lives on
  * /transparency.
  */
-const STORE_LESS = ["gravita", "lissom", "jablab", "ostinato", "choreia"];
+const STORE_LESS = ["gravita", "lissom", "jablab", "choreia"];
 
 for (const [locale, path, comingSoon, live, beta, statusWords] of [
   ["tr", "/projects", "Yakında", "Yayında", "Beta", /Yayın kaydı|Araştırma aşamasında|Henüz yayınlanmadılar|yeniden doğrulanmalı/],
@@ -29,7 +29,7 @@ for (const [locale, path, comingSoon, live, beta, statusWords] of [
       // scoped to the rows: the filter buttons repeat the same three words
       const rows = page.getByTestId("universe-row");
       await expect(rows.getByText(comingSoon, { exact: true })).toHaveCount(STORE_LESS.length);
-      await expect(rows.getByText(live, { exact: true })).toHaveCount(2);
+      await expect(rows.getByText(live, { exact: true })).toHaveCount(3);
       await expect(rows.getByText(beta, { exact: true })).toHaveCount(1);
     });
 

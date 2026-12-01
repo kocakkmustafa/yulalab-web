@@ -219,14 +219,23 @@ export const publicRegistry: ProductPublicRecord[] = [
   {
     slug: "ostinato",
     name: "Ostinato",
-    lifecycle: "research",
-    surfaces: [],
+    lifecycle: "live",
+    surfaces: [
+      {
+        kind: "ios",
+        url: "https://apps.apple.com/app/id6794717868",
+        status: "live",
+        source: "https://itunes.apple.com/lookup?id=6794717868&country=tr (public Apple lookup on 2026-12-01: resultCount=1, Ostinato: Music Practice 1.0.2 (current version released 2026-11-24), Free, minimum iOS 15.0; listing availability only; no Google Play listing exists)",
+        verifiedAt: "2026-12-01",
+        expiresAt: "2027-01-30",
+      },
+    ],
     primaryCta: { labelTr: "Ostinato'yu incele", labelEn: "Explore Ostinato", url: "/projects/ostinato" },
     screenshots: [],
     claims: [],
     privacyUrl: "/privacy/motion",
     supportUrl: "/support",
-    updatedAt: "2026-08-19",
+    updatedAt: "2026-12-01",
   },
   {
     slug: "choreia",

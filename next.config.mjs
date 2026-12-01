@@ -87,6 +87,21 @@ const nextConfig = {
     globalNotFound: true,
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
+  // This release branch does not carry the Burun Farkı page removal (main's
+  // e1ccfe7), so only the WEB-083 rules are present here.
+  async redirects() {
+    return [
+      // WEB-083: the Ostinato privacy page lives at /privacy/motion (the
+      // store-registered URL). /privacy/ostinato is the product name people
+      // guess; permanent redirect (308) in every locale, TR unprefixed.
+      { source: "/privacy/ostinato", destination: "/privacy/motion", permanent: true },
+      {
+        source: `/:locale(${verificationLocales.join("|")})/privacy/ostinato`,
+        destination: "/:locale/privacy/motion",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

@@ -43,7 +43,7 @@ describe("only a shipped product may show a product screenshot", () => {
 
   it("names which products are allowed to have one, so a status flip is deliberate", () => {
     const allowed = configs.filter((c) => c.status === "live" || c.status === "beta").map((c) => c.slug).sort();
-    expect(allowed).toEqual(["braavolabs", "burunfarki", "lifeos"]);
+    expect(allowed).toEqual(["braavolabs", "burunfarki", "lifeos", "ostinato"]); // ostinato: WEB-011
   });
 });
 
@@ -112,12 +112,13 @@ describe("approved identity and development sources", () => {
 
 
 describe("normal Motion media provenance", () => {
-  it("has a normal in-app view for each Motion product without changing research eligibility", () => {
+  it("has a normal in-app view for each Motion product without changing its registry lifecycle", () => {
     for (const slug of ["choreia", "jablab", "gravita", "lissom", "ostinato"]) {
       const first = developmentPreviews[slug]?.[0];
       expect(first?.path).toBe(`/projects/${slug}/preview-native-20261016.png`);
       expect(first?.captureKind).toBe("functional");
-      expect(publicRegistry.find((record) => record.slug === slug)?.lifecycle).toBe("research");
+      // Ostinato went live on the App Store (WEB-011); the other four stay research.
+      expect(publicRegistry.find((record) => record.slug === slug)?.lifecycle).toBe(slug === "ostinato" ? "live" : "research");
       expect(publicRegistry.find((record) => record.slug === slug)?.screenshots).toHaveLength(0);
     }
   });

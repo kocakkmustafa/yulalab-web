@@ -24,7 +24,7 @@ afterEach(cleanup);
 // every product. The expectation table below is written out by hand on
 // purpose: deriving it from the data under test would let a wrong status
 // pass. It mirrors the registry lifecycle (publicRegistry) as of
-// 2026-11-11: two live, one beta, five not yet published.
+// 2026-12-01 (WEB-011: Ostinato on the App Store): two live, one beta, four not yet published.
 type PillKey = "live" | "beta" | "comingSoon";
 const EXPECTED: Record<string, { lifecycle: string; pill: PillKey }> = {
   braavolabs: { lifecycle: "beta", pill: "beta" },
@@ -33,7 +33,7 @@ const EXPECTED: Record<string, { lifecycle: string; pill: PillKey }> = {
   gravita: { lifecycle: "research", pill: "comingSoon" },
   lissom: { lifecycle: "research", pill: "comingSoon" },
   jablab: { lifecycle: "research", pill: "comingSoon" },
-  ostinato: { lifecycle: "research", pill: "comingSoon" },
+  ostinato: { lifecycle: "live", pill: "live" },
   choreia: { lifecycle: "research", pill: "comingSoon" },
 };
 

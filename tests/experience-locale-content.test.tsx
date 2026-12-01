@@ -126,6 +126,7 @@ describe("homepage scene product order", () => {
     expect(label("burunfarki")).toBe(en.status.live);
     expect(label("lifeos")).toBe(en.status.live);
     expect(label("braavolabs")).toBe(en.status.beta);
-    expect(label("ostinato")).toBe(en.status.comingSoon);
+    expect(label("ostinato")).toBe(en.status.live); // WEB-011: on the App Store
+    expect(label("gravita")).toBe(en.status.comingSoon);
   });
 });

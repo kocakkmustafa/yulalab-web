@@ -26,7 +26,7 @@ const slotMap = (slug: string) =>
 /** WEB-P0-07d: one store link per product card, "coming soon" where there is none. */
 describe("storeSlotsOf", () => {
   it("links the published App Store listings and leaves Google Play as coming soon", () => {
-    for (const slug of ["lifeos", "braavolabs"]) {
+    for (const slug of ["lifeos", "braavolabs", "ostinato"]) {
       const m = slotMap(slug);
       expect(m.appstore).toMatch(/^https:\/\/apps\.apple\.com\//);
       expect(m.playstore).toBeUndefined();
@@ -34,7 +34,7 @@ describe("storeSlotsOf", () => {
   });
 
   it("coming-soon products get two slots and no link", () => {
-    for (const slug of ["gravita", "lissom", "jablab", "ostinato", "choreia"]) {
+    for (const slug of ["gravita", "lissom", "jablab", "choreia"]) {
       expect(storeSlotsOf(bySlug(slug))).toEqual([
         { kind: "appstore", name: "App Store", href: undefined },
         { kind: "playstore", name: "Google Play", href: undefined },
@@ -155,9 +155,9 @@ describe("storeSlotsOf", () => {
     });
   });
 
-  it("Ostinato has no store link at all while it is coming soon", () => {
-    expect(bySlug("ostinato").links.filter((l) => l.href)).toEqual([]);
-    expect(Object.values(slotMap("ostinato")).every((h) => h === undefined)).toBe(true);
+  it("Ostinato links its App Store listing (id6794717868) and has no Google Play link (WEB-011)", () => {
+    expect(bySlug("ostinato").links.filter((l) => l.href).map((l) => l.href)).toEqual(["https://apps.apple.com/app/id6794717868"]);
+    expect(slotMap("ostinato")).toEqual({ appstore: "https://apps.apple.com/app/id6794717868", playstore: undefined });
   });
 });
 
@@ -207,9 +207,14 @@ describe("ProductUniverse store row", () => {
     expect(lifeos.queryByRole("link", { name: /Google Play/ })).toBeNull();
 
     const ostinato = row("ostinato");
-    expect(ostinato.getByText(`App Store · ${soon}`)).toBeTruthy();
+    expect(ostinato.getByRole("link", { name: /App Store/ }).getAttribute("href")).toBe("https://apps.apple.com/app/id6794717868");
     expect(ostinato.getByText(`Google Play · ${soon}`)).toBeTruthy();
-    expect(ostinato.queryAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/projects/ostinato"]);
+    expect(ostinato.queryByRole("link", { name: /Google Play/ })).toBeNull();
+
+    const gravita = row("gravita");
+    expect(gravita.getByText(`App Store · ${soon}`)).toBeTruthy();
+    expect(gravita.getByText(`Google Play · ${soon}`)).toBeTruthy();
+    expect(gravita.queryAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/projects/gravita"]);
 
     // a web product keeps its row without any store chips
     expect(document.querySelector('[data-slug="burunfarki"] [data-testid="universe-row-stores"]')).toBeNull();
