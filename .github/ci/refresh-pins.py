@@ -19,7 +19,9 @@ Kaynak makbuzu (yol başına parça, `.github/ci/reviewed/p-<kodlu-yol>.json`; W
     python3 -I -B .github/ci/refresh-pins.py --receipts --check            # eskimiş mi? (yazmaz)
 Makbuz ağacın bir fonksiyonudur: baseline dosyası baseline özetinden farklıysa parça gerekir, geri
 dönmüşse parça silinir (P4); `src/app/**.ts(x)` baseline dışı dosya parça ister; verifier'ın EXPECTED
-haritalarındaki eklemeler parçasını korur. Yeni parça `--note` ister (gerekçe). SIRA: kodu commit'le →
+haritalarındaki eklemeler parçasını korur. Yeni parça VE adayı değişen var olan parça `--note` ister
+(gerekçe BU değişikliği anlatır). Verifier'ın EXPECTED özetleri onaylı bayttır: betik ASLA yazmaz; onaylı
+dosya değişirse hata verir, doğrulayıcıyı ELLE (onay gerekçesiyle) güncelle, sonra yeniden çalıştır. SIRA: kodu commit'le →
 `--receipts` → commit'le → pin (aşağıdaki akış).
 
 Akış: değişikliği commit'le → betiği çalıştır → yalnız tree-pin.txt değişir → commit'le.
@@ -134,19 +136,25 @@ def tracked_sha256(rev, cwd):
 
 
 def plan_receipts(rev, cwd, note):
-    """Derive the reviewed-part set from the tree at `rev`; returns (writes, removals, verifier_text, errors).
+    """Derive the reviewed-part set from the tree at `rev`; returns (writes, removals, errors).
 
     The receipt is a function of the tree: a baseline file whose committed bytes differ from the immutable
     publication baseline needs a part; a baseline file that is back at its baseline hash needs none (P4);
     every tracked `src/app/**.ts(x)` file outside the baseline needs a part; the non-app additions pinned by
-    the verifier's EXPECTED maps keep theirs. Existing parts keep their reason (a new `note` is appended
-    when the candidate hash changes); a missing part needs `note` as its reason.
+    the verifier's EXPECTED maps keep theirs. A new part needs `note` as its reason; an existing part whose
+    candidate hash changes ALSO needs a `note` (it is appended: the reason must describe this change). A file
+    whose approved hash is pinned in the verifier's EXPECTED maps is an error when its bytes change: the
+    verifier is never written by this script, a human updates it with the approval reason.
     """
     root = Path(cwd or ".")
     manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
     baseline = {item["path"]: item["sha256"] for item in manifest["files"]}
     verifier_text = (root / VERIFIER).read_text(encoding="utf-8")
-    expected_paths = set(re.findall(r'^    "([^"]+)": "[0-9a-f]{64}",?$', verifier_text, re.M))
+    # The verifier's EXPECTED maps (read only; later maps win, like the verifier's dict merge).
+    expected_hash = {}
+    for expected_path, expected_digest in re.findall(r'^    "([^"]+)": "([0-9a-f]{64})",?$', verifier_text, re.M):
+        expected_hash[expected_path] = expected_digest
+    expected_paths = set(expected_hash)
     errors = []
     existing = {}
     parts_dir = root / PARTS_DIR
@@ -181,15 +189,25 @@ def plan_receipts(rev, cwd, note):
                 desired[path] = (None, current)
     writes = {}
     for path, (published, candidate) in sorted(desired.items()):
+        if path in expected_hash and candidate != expected_hash[path]:
+            # The verifier's EXPECTED maps are user-approved candidate bytes. They are never rewritten by a
+            # script: a human updates them (with the approval reason) and only then refreshes the parts.
+            errors.append(f"approved hash changes: {path} differs from the verifier's EXPECTED map; "
+                          f"update {VERIFIER} by hand with its approval reason, then re-run")
+            continue
         old = existing.get(path)
         if old is not None:
             part = dict(old[1])
             if part.get("candidateSha256") != candidate:
-                if part.get("candidateSha256") in verifier_text:
-                    verifier_text = verifier_text.replace(part["candidateSha256"], candidate)
+                if not note:
+                    errors.append(f"the reviewed candidate of an existing part changed and needs --note "
+                                  f"(a reason for THIS change): {path}")
+                    continue
+                if note in part["reason"]:
+                    errors.append(f"--note already appears in the reason of {path}; describe this change")
+                    continue
                 part["candidateSha256"] = candidate
-                if note and note not in part["reason"]:
-                    part["reason"] = part["reason"] + " " + note
+                part["reason"] = part["reason"] + " " + note
         else:
             if not note:
                 errors.append(f"new reviewed part needs --note (its reason): {path}")
@@ -207,12 +225,12 @@ def plan_receipts(rev, cwd, note):
                                               "publishedSha256", "candidateSha256", "evidenceClass", "reason")}
         writes[part_file_name(path)] = canonical_part_bytes(ordered)
     removals = sorted(name for name, _part in existing.values() if name not in writes)
-    return writes, removals, verifier_text, errors
+    return writes, removals, errors
 
 
 def refresh_receipts(rev, cwd, note, check):
     root = Path(cwd or ".")
-    writes, removals, verifier_text, errors = plan_receipts(rev, cwd, note)
+    writes, removals, errors = plan_receipts(rev, cwd, note)
     if errors:
         for message in errors:
             print(message, file=sys.stderr)
@@ -224,10 +242,9 @@ def refresh_receipts(rev, cwd, note, check):
         if not target.exists() or target.read_bytes() != data:
             changed.append(("write", name))
     changed += [("remove", name) for name in removals]
-    verifier_changed = verifier_text != (root / VERIFIER).read_text(encoding="utf-8")
     if check:
-        if changed or verifier_changed:
-            print(f"reviewed parts are stale at {rev}: {changed[:10]}{' + verifier hashes' if verifier_changed else ''}", file=sys.stderr)
+        if changed:
+            print(f"reviewed parts are stale at {rev}: {changed[:10]}", file=sys.stderr)
             return 1
         print(f"reviewed parts OK at {rev}: {len(writes)} parts")
         return 0
@@ -237,10 +254,8 @@ def refresh_receipts(rev, cwd, note, check):
             (parts_dir / name).write_bytes(writes[name])
         else:
             (parts_dir / name).unlink()
-    if verifier_changed:
-        (root / VERIFIER).write_text(verifier_text, encoding="utf-8")
     print(f"reviewed parts: {len(writes)} total; {sum(a == 'write' for a, _ in changed)} written, "
-          f"{sum(a == 'remove' for a, _ in changed)} removed{'; verifier hashes updated' if verifier_changed else ''}")
+          f"{sum(a == 'remove' for a, _ in changed)} removed")
     return 0
 
 

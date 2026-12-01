@@ -231,7 +231,10 @@ reviewed_additions = {}
 changes = []
 for part_name in sorted(tracked_parts):
     raw_part = (root / part_name).read_bytes()
-    part = json.loads(raw_part.decode("utf-8"), object_pairs_hook=no_duplicate_keys)
+    try:
+        part = json.loads(raw_part.decode("utf-8"), object_pairs_hook=no_duplicate_keys)
+    except ValueError:  # includes UnicodeDecodeError and json.JSONDecodeError (a BOM lands here too)
+        raise SystemExit(f"reviewed part is not valid UTF-8 JSON: {part_name}")
     require(isinstance(part, dict) and set(part) == PART_KEYS, f"reviewed part must hold exactly {sorted(PART_KEYS)}: {part_name}")
     require(type(part["schemaVersion"]) is int and part["schemaVersion"] == 1, f"unsupported reviewed part schema: {part_name}")
     require(

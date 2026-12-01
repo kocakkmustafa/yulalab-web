@@ -261,8 +261,12 @@ than 100644), non-canonical bytes, duplicate or extra keys, and the old
 
 `refresh-pins.py --receipts [--note "<reason>"]` derives the parts from the
 committed tree: a baseline file that differs from the immutable baseline gets
-a part (new parts need `--note`), a file back at its baseline hash loses it,
-every tracked `src/app/**.ts(x)` file outside the baseline gets one, and the
-verifier's EXPECTED hash maps follow a changed file. Order: commit the change,
-`--receipts` (commit), then the pin. `--receipts --check` verifies without
-writing.
+a part, a file back at its baseline hash loses it, and every tracked
+`src/app/**.ts(x)` file outside the baseline gets one. A new part, and an
+existing part whose candidate hash changes, both need `--note` (the reason must
+describe THIS change; a note already present in the reason is refused). The
+verifier's EXPECTED hash maps (`REVIEWED_*`) are user-approved candidate bytes
+and are NEVER written by the script: when a file pinned there changes, the
+script stops with an error and a human updates the verifier by hand, with the
+approval reason, before re-running. Order: commit the change, `--receipts`
+(commit), then the pin. `--receipts --check` verifies without writing.
