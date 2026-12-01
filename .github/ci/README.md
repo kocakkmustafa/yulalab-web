@@ -20,8 +20,9 @@ advisories, and fixes clock-dependent and Node 26 browser-storage test setup.
 That toolchain-only change left translations, assets and database code unchanged. Passing this check is
 not a deployment receipt.
 
-The Links sibling is pinned by `LINKS_COMMIT` in `ci.yml` (2026-10-22:
-`066b9e1df96d4b5fc36ab1e877f060dd11787371`, the released fourteen-language hub). Its own immutable publication manifest
+The Links sibling is pinned by `LINKS_COMMIT` in `ci.yml` (2026-12-01:
+`46d3852c0e0df6d735b7439cdfd68ed32ded29de`, links main after WEB-057; previously `066b9e1df96d4b5fc36ab1e877f060dd11787371`, the
+released fourteen-language hub). Its own immutable publication manifest
 and reviewed candidate deltas are verified separately by the web workflow.
 
 The workflow runs all existing unit tests with disposable PostgreSQL 17,

@@ -14,7 +14,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4189'
-      LINKS_COMMIT: 1454004ffe63c7bb28f838197149cd333fad8b68
+      LINKS_COMMIT: 46d3852c0e0df6d735b7439cdfd68ed32ded29de
       EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     services:
       postgres:
@@ -69,7 +69,7 @@ jobs:
                 data += mode.encode() + b' ' + name.encode() + b'\0' + bytes.fromhex(digest)
             return hashlib.sha1(b'tree ' + str(len(data)).encode() + b'\0' + data).hexdigest()
         actual = tree_hash(tree)
-        if actual != 'df97b1a8bb8a67616f64e05c2b059836b4e644a0':
+        if actual != 'bb8b335f72e8cdaed26b79d1e57cff9555e55190':
             raise SystemExit('Candidate tree mismatch: ' + actual)
         print('Exact candidate tree verified:', actual)
         receipt = {"commit": head, "actual_tree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip(), "normalized_tree": actual, "V2_source_tree": "38ad3cd4bf161e0ac58f30242bfe442e4dae20e0", "workflow_sha256": hashlib.sha256(Path(".github/workflows/ci.yml").read_bytes()).hexdigest(), "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "provider_packaging": "UNRUN_SEPARATE_REQUIRED_GATE"}
@@ -134,6 +134,7 @@ jobs:
         {
           python3 -I -B -O .github/ci/test-netlify-contract.py
           python3 -I -B -O .github/ci/test-audit-gate.py
+          python3 -I -B -O .github/ci/test-netlify-ignore.py
           python3 -I -B .github/ci/test-python-isolation.py
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/contract_fixtures.log"
       id: contract_fixtures
@@ -483,6 +484,24 @@ jobs:
         else:
             raise SystemExit('FULL_AUDIT_OUTSIDE_ACCEPTED_RISK_OR_UNVERIFIED')
         PY_GATE
+  deploy-gate:
+    # WEB-057 / K-H1: main'e giden PR başlığında `[skip netlify]` ya da `release:` yoksa kırmızı.
+    # Başlık düzenlenince iş yeniden koşmaz (`edited` dinlenmez: tüm CI pahalı); başlığı düzelttikten sonra
+    # boş commit ya da kapat-yeniden-ac. Zorunlu kontrol yapmak depo ayarıdır (bu dosyanın dışında).
+    name: Deploy kapısı ([skip netlify] ya da release:)
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PR_TITLE: ${{ github.event.pull_request.title }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: PR title carries the deploy intent
+      run: python3 -I .github/ci/deploy-title-gate.py
   lighthouse:
     # QA-WEB-02: raporlayan kapı. continue-on-error ile BAŞLAR (paylaşılan runner gürültülü,
     # TBT kararsız); build-and-test'e bağlı değil, Final gate'e girmez, onu yavaşlatmaz.
