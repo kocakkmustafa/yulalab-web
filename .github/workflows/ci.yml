@@ -365,7 +365,7 @@ jobs:
         # Kabul edilen riskler .github/ci/audit_gate.py icinde (braces eski kabul + picomatch GHSA-fc5q-39xc-vjpf).
         # picomatch: duzeltme surumu YOK (npm latest 4.0.7); prod yolu next-intl>@parcel/watcher>picomatch@4.0.4
         # (derleme/katalog izleyicisi), kalan yollar dev. SON TARIH 2026-12-18: duzeltme cikinca kaldir; o gun yeniden degerlendir.
-        sys.path.insert(0, '.github/ci')
+        sys.path.append('.github/ci')
         from audit_gate import classify, ACCEPTED_STATES
         for scope in ['audit_prod', 'audit_full']:
             try:
