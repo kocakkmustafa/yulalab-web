@@ -85,8 +85,11 @@ Every Python call in CI runs isolated (`python3 -I`): without it the stdin form 
 current directory and the script form the script's directory first on `sys.path`,
 so a stray `hashlib.py` or `json.py` in the checkout could replace the standard library
 inside the source verifier. `python3 -I -B .github/ci/test-python-isolation.py` (WEB-094)
-lints every call and shows with the real verifier that a shadow `hashlib.py` hides a
-tampered file without `-I` and cannot with it.
+lints every call (any interpreter spelling, absolute paths, `shell:` entries, argv-style
+spawns in workflows, `.github/ci/**`, `.github/netlify/**`, `netlify/**`, `netlify.toml`
+and `package.json`), shows with the real verifier that a shadow `hashlib.py` hides a
+tampered file without `-I` and cannot with it, and pins the single deliberate
+`sys.path.insert` in the results step (WEB-095).
 After a provider build packages its Functions and edge bundles, the native
 plugin invokes the validator using the lifecycle output roots. Its console
 receipt contains the actual artifact hashes; retain that build's exact source
