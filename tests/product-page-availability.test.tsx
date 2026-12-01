@@ -8,6 +8,7 @@ import { lifeos } from "@/data/projects/lifeos";
 import { burunfarki } from "@/data/projects/burunfarki";
 import { braavolabs } from "@/data/projects/braavolabs";
 import { ostinato } from "@/data/projects/ostinato";
+import { gravita } from "@/data/projects/gravita";
 import { publicRegistry } from "@/data/public-registry";
 import tr from "../messages/tr.json";
 import en from "../messages/en.json";
@@ -78,8 +79,15 @@ describe.each(["tr", "en"] as const)("%s product page without publication status
     expect(screen.queryByText(/Çıkınca haber ver|Notify me at launch/)).toBeNull();
     cleanup();
 
+    // WEB-011: Ostinato is on the App Store (primary action, drawn once), no notify-me mail, no Play button.
     renderAt(ostinato, new Date("2027-06-01T12:00:00+03:00"));
+    expect(document.querySelectorAll('a[href="https://apps.apple.com/app/id6794717868"]')).toHaveLength(1);
+    expect(document.querySelectorAll('a[href*="play.google.com"]')).toHaveLength(0);
+    expect(screen.queryByText(/Çıkınca haber ver|Notify me at launch/)).toBeNull();
+    cleanup();
+
+    renderAt(gravita, new Date("2027-06-01T12:00:00+03:00"));
     const notify = screen.getByRole("link", { name: locale === "tr" ? "Çıkınca haber ver" : "Notify me at launch" });
-    expect(notify.getAttribute("href")).toMatch(/^mailto:[^?]+\?subject=Ostinato%20%E2%80%94%20/);
+    expect(notify.getAttribute("href")).toMatch(/^mailto:[^?]+\?subject=Gravita%20%E2%80%94%20/);
   });
 });

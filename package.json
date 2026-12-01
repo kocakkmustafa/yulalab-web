@@ -31,7 +31,7 @@
     "framer-motion": "^11.15.0",
     "lenis": "1.3.27",
     "lucide-react": "^0.468.0",
-    "next": "15.5.28",
+    "next": "15.5.29",
     "next-intl": "^4.11.1",
     "pg": "^8.23.0",
     "react": "^19.0.0",
@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
-    "@netlify/plugin-nextjs": "5.16.2",
+    "@netlify/plugin-nextjs": "5.16.10",
     "@playwright/test": "^1.62.1",
     "@tailwindcss/typography": "0.5.20",
     "@testing-library/dom": "^10.4.1",
@@ -52,7 +52,7 @@
     "@types/three": "0.183.1",
     "@vitejs/plugin-react": "^6.0.5",
     "eslint": "^9.17.0",
-    "eslint-config-next": "15.5.28",
+    "eslint-config-next": "15.5.29",
     "jsdom": "^30.0.1",
     "postcss": "^8.5.26",
     "tailwindcss": "4.3.3",
@@ -64,6 +64,7 @@
   "pnpm": {
     "overrides": {
       "sharp": "0.35.5",
+      "cross-spawn": "7.1.2",
       "source-map-js": "1.2.2",
       "postcss": "^8.5.26",
       "nanoid": "^3.3.18",
