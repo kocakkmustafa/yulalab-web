@@ -14,7 +14,9 @@ Kullanım (cwd = depo; stdlib; her zaman izole):
     python3 -I -B .github/ci/refresh-pins.py --rev <ref>    # başka bir ref için (örn. origin/release/2026-12)
     python3 -I -B .github/ci/refresh-pins.py --staged       # commit'ten ÖNCE: indeksteki ağaç için (merge çözümünde)
 
-Akış: değişikliği commit'le → betiği çalıştır → yalnız tree-pin.txt değişir → commit'le. Pin dosyası
+Akış: değişikliği commit'le → betiği çalıştır → yalnız tree-pin.txt değişir → commit'le.
+Merge çözümü: çakışmayı çöz (tree-pin.txt için herhangi bir geçerli değer; üzerine yazılır) → `git add` →
+`--staged` → `git add -- .github/ci/tree-pin.txt` → merge commit'i (tek commit, pin doğru). Pin dosyası
 hesaptan muaf olduğundan ikinci commit pini değiştirmez; betik idempotenttir.
 """
 import argparse
@@ -32,8 +34,8 @@ PIN_PLACEHOLDER = "554793e394b11771d2376dc273ab0b02dc5b3396"
 PIN_RE = re.compile(rb"[0-9a-f]{40}\n")
 
 
-def git(args, cwd):
-    return subprocess.check_output(["git", *args], cwd=cwd)
+def git(args, cwd, **kwargs):
+    return subprocess.check_output(["git", *args], cwd=cwd, **kwargs)
 
 
 def tree_hash(node):
@@ -90,7 +92,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     cwd = args.repo
     if args.staged:
-        args.rev = git(["write-tree"], cwd).decode().strip()
+        try:
+            args.rev = git(["write-tree"], cwd, stderr=subprocess.DEVNULL).decode().strip()
+        except subprocess.CalledProcessError:
+            print("--staged needs a fully resolved index: resolve every conflict (tree-pin.txt may take either "
+                  "value, it is rewritten here) and `git add` it first", file=sys.stderr)
+            return 1
     expected = compute_pin(args.rev, cwd).encode() + b"\n"
     if args.check:
         actual = committed_pin(args.rev, cwd)

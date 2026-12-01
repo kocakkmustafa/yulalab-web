@@ -165,6 +165,8 @@ class Sandbox:
         self.git("commit", "-q", "--allow-empty", "-m", message)
 
     def reset(self):
+        run(["git", "merge", "--abort"], self.repo, self.env)  # a failed test may leave a merge open
+        self.git("reset", "-q", "--hard")
         self.git("checkout", "-q", "--detach", self.base)
         for branch in self.git("for-each-ref", "--format=%(refname:short)", "refs/heads").decode().split():
             self.git("branch", "-q", "-D", branch)
@@ -499,7 +501,12 @@ class Refresh(SandboxCase):
         self.assertNotEqual(merge.returncode, 0, "expected a conflict on the pin file")
         conflicted = self.sb.git("diff", "--name-only", "--diff-filter=U").decode().split()
         self.assertEqual(conflicted, [PIN_FILE])
+        unresolved = self.sb.refresh("--staged")
+        self.assertEqual(unresolved.returncode, 1, "an unresolved index must be refused with a clear message")
+        self.assertIn(b"fully resolved index", unresolved.stderr)
         # Resolve with --staged (pins the index before the merge commit exists): one commit, GREEN.
+        self.sb.path(PIN_FILE).write_bytes(b"0" * 40 + b"\n")  # any valid value; it is rewritten
+        self.sb.git("add", "--", PIN_FILE)
         staged = self.sb.refresh("--staged")
         self.assertEqual(staged.returncode, 0, staged.stderr.decode())
         self.sb.git("add", "--", PIN_FILE)
@@ -711,6 +718,8 @@ class DifferentialOldVsNew(SandboxCase):
                 disagreements.append((label, old_green, new_green, check_green))
             greens += new_green
             reds += not new_green
+        print(f"\ndifferential: {len(plans)} seeded mutations, {reds} red, {greens} green; old == new == refresh --check on all",
+              file=sys.stderr)
         self.assertEqual(disagreements, [], "old/new/refresh --check decisions differ")
         self.assertGreaterEqual(reds, 30, "mutation set must be mostly red, not trivially green")
         self.assertGreaterEqual(greens, 2, "positive controls (no-op, ci.yml edit) must be green")
