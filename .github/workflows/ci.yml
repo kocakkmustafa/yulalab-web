@@ -53,6 +53,7 @@ jobs:
         if os.environ["GITHUB_EVENT_NAME"] != "pull_request" and head != os.environ["GITHUB_SHA"]:
             raise SystemExit("Checkout/push commit mismatch")
         tree = {}
+        pin_blob = None
         rows = subprocess.check_output(['git', 'ls-tree', '-r', '-z', 'HEAD']).split(b'\0')
         for row in rows:
             if not row:
@@ -61,6 +62,13 @@ jobs:
             name = name.decode()
             if name == '.github/workflows/ci.yml':
                 digest = '7eb8852fcbd50b94c4bdd60b6f5ae04691ecb368'
+            elif name == '.github/ci/tree-pin.txt':
+                # The pin file cannot contain its own tree digest, so it is the only other exempt
+                # file: valid only as a regular 100644 blob holding exactly 40 lowercase hex + LF.
+                if mode != '100644' or kind != 'blob':
+                    raise SystemExit('tree-pin.txt must be a regular 100644 file')
+                pin_blob = digest
+                digest = '554793e394b11771d2376dc273ab0b02dc5b3396'
             node = tree
             for part in name.split('/')[:-1]:
                 node = node.setdefault(part, {})
@@ -71,8 +79,13 @@ jobs:
                 mode, digest = ('40000', tree_hash(value)) if isinstance(value, dict) else value
                 data += mode.encode() + b' ' + name.encode() + b'\0' + bytes.fromhex(digest)
             return hashlib.sha1(b'tree ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+        if pin_blob is None:
+            raise SystemExit('tree-pin.txt is missing')
+        pin_bytes = subprocess.check_output(['git', 'cat-file', 'blob', pin_blob])
+        if not re.fullmatch(rb'[0-9a-f]{40}\n', pin_bytes):
+            raise SystemExit('tree-pin.txt must be exactly 40 lowercase hex characters and one LF')
         actual = tree_hash(tree)
-        if actual != '729a6bcd0eda81a08b0af02e71baf38c893b9413':
+        if actual != pin_bytes[:40].decode():
             raise SystemExit('Candidate tree mismatch: ' + actual)
         print('Exact candidate tree verified:', actual)
         receipt = {"commit": head, "actual_tree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip(), "normalized_tree": actual, "V2_source_tree": "38ad3cd4bf161e0ac58f30242bfe442e4dae20e0", "workflow_sha256": hashlib.sha256(Path(".github/workflows/ci.yml").read_bytes()).hexdigest(), "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "provider_packaging": "UNRUN_SEPARATE_REQUIRED_GATE"}
