@@ -16,7 +16,12 @@ import {
   type DataRequestType,
 } from "@/server/data-requests";
 import { dataRequestDeliveryMissingConfig } from "@/server/mail";
-import { verifyDataRequestChallenge } from "@/server/data-request-challenge";
+import {
+  altchaEnabled,
+  altchaMisconfiguration,
+  logAltchaMisconfiguration,
+  verifyAltchaPayload,
+} from "@/server/altcha";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +29,7 @@ export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 2_048;
 const TYPES: readonly DataRequestType[] = ["access", "delete", "correct"];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "token", "challengeToken"]);
+const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "token", "altcha"]);
 
 const ALLOWED_ORIGINS = new Set(["https://yulalab.com", "https://www.yulalab.com"]);
 
@@ -143,18 +148,32 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "locale" }, { status: 400 });
   }
 
-  // This gate is intentionally before database/config admission. An invalid,
-  // missing, or unverifiable proof consumes zero durable quota and creates no
-  // request/outbox row.
-  const challenge = await verifyDataRequestChallenge(body.challengeToken);
-  if (!challenge.ok) {
-    return challenge.reason === "invalid"
-      ? NextResponse.json({ error: "challenge" }, { status: 403 })
-      : NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
-  }
-
+  // Configuration first, so a proof is never spent on a request the site
+  // cannot take (a spent ALTCHA solution is gone for good).
   if (!isDatabaseConfigured("intake") || dataRequestDeliveryMissingConfig().length > 0) {
     return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+  }
+
+  // Proof of work (ALTCHA, purpose "data_request"), BEFORE the durable counter
+  // and any write: a missing, forged, expired or already-spent proof costs one
+  // signature check, no durable quota, and creates no request/outbox row.
+  //
+  // Unlike /api/leads this is NOT behind an on/off flag: the Turnstile check it
+  // replaces was mandatory, so "ALTCHA not switched on" stays "unavailable"
+  // (503) rather than "no protection". Flag on with a missing or short key is
+  // the same 503, with a log line.
+  const misconfigured = altchaMisconfiguration();
+  if (misconfigured) logAltchaMisconfiguration(misconfigured);
+  if (!altchaEnabled()) {
+    return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+  }
+  const proof = await verifyAltchaPayload(body.altcha, "data_request", getPool("intake"));
+  if (!proof.ok) {
+    if (proof.reason === "unavailable") {
+      console.error("data request proof unavailable");
+      return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+    }
+    return NextResponse.json({ error: "challenge" }, { status: 403 });
   }
 
   // Durable counter (WEB-059 P1) for SUBMISSIONS only, after the challenge so a
