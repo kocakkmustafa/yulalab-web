@@ -137,14 +137,44 @@ async function callAsPurge(args: string): Promise<Record<string, number>> {
   try {
     await client.query(`SET ROLE ${PURGE_ROLE}`);
     const { rows } = await client.query(`SELECT target, affected::int AS affected FROM purge_expired(${args})`);
-    await client.query("RESET ROLE");
     return Object.fromEntries(rows.map((r) => [r.target, r.affected]));
   } finally {
+    // Also after a rejected call: a pooled connection must not keep the purge role.
+    await client.query("RESET ROLE").catch(() => undefined);
     client.release();
   }
 }
 
+/** Dry-run only: a real run refuses a future clock, so real runs age the rows instead (see age()). */
 const FUTURE = "now() + interval '400 days'";
+
+/**
+ * Moves every row's timestamps into the past by `interval`, in one UPDATE per table
+ * (constraints compare columns of the same row, so their relations are kept). The real run is then
+ * called with a non-future clock (now()), as production does.
+ */
+async function age(pool: Pool, interval: string) {
+  const i = `interval '${interval}'`;
+  await pool.query(`
+    UPDATE attributions SET created_at = created_at - ${i}, purge_at = purge_at - ${i};
+    UPDATE leads SET created_at = created_at - ${i}, retention_until = retention_until - ${i};
+    UPDATE data_requests SET created_at = created_at - ${i}, purge_at = purge_at - ${i},
+      verification_sent_at = verification_sent_at - ${i}, verification_expires_at = verification_expires_at - ${i},
+      verification_queue_expires_at = verification_queue_expires_at - ${i}, completed_at = completed_at - ${i};
+    UPDATE event_outbox SET created_at = created_at - ${i}, purge_at = purge_at - ${i}, delivered_at = delivered_at - ${i};`);
+}
+
+async function callAsPurgeBound(sql: string, params: unknown[]): Promise<Record<string, number>> {
+  const client: PoolClient = await poolSql.connect();
+  try {
+    await client.query(`SET ROLE ${PURGE_ROLE}`);
+    const { rows } = await client.query(sql, params);
+    return Object.fromEntries(rows.map((r) => [r.target, r.affected]));
+  } finally {
+    await client.query("RESET ROLE").catch(() => undefined);
+    client.release();
+  }
+}
 
 describe("purge_expired() — WEB-058", () => {
   beforeEach(async () => {
@@ -170,16 +200,39 @@ describe("purge_expired() — WEB-058", () => {
   });
 
   it("the real run removes only what is expired and a second run returns zero (idempotent)", async () => {
-    const first = await callAsPurge(`false, ${FUTURE}`);
+    await age(poolSql, "400 days");
+    const first = await callAsPurge("false, now()");
     expect(first).toEqual({ attributions: 1, leads: 1, data_requests_expired: 2, data_requests_deleted: 4, event_outbox: 1 });
     expect(await snapshot(poolSql)).toMatchObject({ attributions: 0, leads: 0, requests: [], outboxByType: [] });
-    const second = await callAsPurge(`false, ${FUTURE}`);
+    const second = await callAsPurge("false, now()");
     expect(second).toEqual({ attributions: 0, leads: 0, data_requests_expired: 0, data_requests_deleted: 0, event_outbox: 0 });
   });
 
+  it("a real run refuses a future as_of and deletes nothing; dry-run accepts it", async () => {
+    await age(poolSql, "400 days"); // everything is expired for real, so a wrongly accepted run would show
+    const before = await snapshot(poolSql);
+    for (const asOf of ["now() + interval '1 hour'", "now() + interval '400 days'", "now() + interval '6 minutes'"]) {
+      await expect(callAsPurge(`false, ${asOf}`)).rejects.toThrow(/as_of must not be in the future/);
+      expect(await snapshot(poolSql)).toEqual(before);
+    }
+    // Within the 5-minute skew tolerance the real run still works.
+    const counts = await callAsPurge("false, now() + interval '1 minute'");
+    expect(counts).toEqual({ attributions: 1, leads: 1, data_requests_expired: 2, data_requests_deleted: 4, event_outbox: 1 });
+  });
+
+  it("at the retention boundary: as_of equal to purge_at counts the row, one microsecond earlier does not", async () => {
+    const sql = "SELECT target, affected::int AS affected FROM purge_expired(true, $1::timestamptz)";
+    // Postgres timestamps have microsecond precision, a JS Date only milliseconds: pass text for exactness.
+    const exact = (await poolSql.query("SELECT purge_at::text AS t FROM attributions")).rows[0].t as string;
+    expect((await callAsPurgeBound(sql, [exact])).attributions).toBe(1);
+    const before = (await poolSql.query("SELECT (purge_at - interval '1 microsecond')::text AS t FROM attributions")).rows[0].t as string;
+    expect((await callAsPurgeBound(sql, [before])).attributions).toBe(0);
+  });
+
   it("an intermediate clock expires pending requests but keeps the rows (window closed, retention not)", async () => {
-    // +3 days: A's link window (1 d) and B's queue window (2 d) are closed; nothing is past purge_at.
-    const counts = await callAsPurge("false, now() + interval '3 days'");
+    // 3 days later: A's link window (1 d) and B's queue window (2 d) are closed; nothing is past purge_at.
+    await age(poolSql, "3 days");
+    const counts = await callAsPurge("false, now()");
     expect(counts).toEqual({ attributions: 0, leads: 0, data_requests_expired: 2, data_requests_deleted: 0, event_outbox: 0 });
     const snap = await snapshot(poolSql);
     expect(snap.requests).toEqual([
@@ -191,26 +244,29 @@ describe("purge_expired() — WEB-058", () => {
   });
 
   it("matches the TypeScript helpers /api/purge calls, row for row", async () => {
-    const asOf = new Date(Date.now() + 400 * DAY);
-    const intermediate = new Date(Date.now() + 3 * DAY);
-    for (const when of [intermediate, asOf]) {
+    // Both schemas are aged the same way, then each purger runs with the present clock.
+    for (const step of ["3 days", "397 days"]) { // cumulative: 3 days old, then 400 days old
+      await age(poolSql, step);
+      await age(poolTs, step);
+      const when = new Date();
       await purgeExpiredAttributions(poolTs, when);
       await purgeExpiredLeads(poolTs, when);
       await purgeDataRequestResidue(poolTs, when);
       await purgeExpiredOutbox(poolTs, when);
+      await callAsPurge("false, now()");
+      expect(await snapshot(poolSql)).toEqual(await snapshot(poolTs));
     }
-    await callAsPurge("false, now() + interval '3 days'");
-    await callAsPurge(`false, ${FUTURE}`);
-    expect(await snapshot(poolSql)).toEqual(await snapshot(poolTs));
   });
 
   it("matches the TypeScript helpers at the intermediate clock too (expiry only)", async () => {
-    const intermediate = new Date(Date.now() + 3 * DAY);
-    await purgeExpiredAttributions(poolTs, intermediate);
-    await purgeExpiredLeads(poolTs, intermediate);
-    await purgeDataRequestResidue(poolTs, intermediate);
-    await purgeExpiredOutbox(poolTs, intermediate);
-    await callAsPurge("false, now() + interval '3 days'");
+    await age(poolSql, "3 days");
+    await age(poolTs, "3 days");
+    const when = new Date();
+    await purgeExpiredAttributions(poolTs, when);
+    await purgeExpiredLeads(poolTs, when);
+    await purgeDataRequestResidue(poolTs, when);
+    await purgeExpiredOutbox(poolTs, when);
+    await callAsPurge("false, now()");
     expect(await snapshot(poolSql)).toEqual(await snapshot(poolTs));
   });
 });
@@ -291,6 +347,15 @@ describe("purge_expired() boundary — WEB-058", () => {
     expect(workflow).not.toMatch(/^\s*pull_request/m);
     expect(workflow).toMatch(/dry_run:[\s\S]*?default:\s*"?true"?/);
     expect(workflow).toMatch(/secrets\.YULA_PURGE_DATABASE_URL/);
+    // The connection string reaches the psql step only: not the job env, not the gate step.
+    const secretLines = workflow.split("\n").filter((line) => line.includes("secrets.YULA_PURGE_DATABASE_URL"));
+    expect(secretLines.filter((line) => /^\s*DATABASE_URL:/.test(line))).toHaveLength(1);
+    expect(workflow.indexOf("DATABASE_URL: ${{ secrets")).toBeGreaterThan(workflow.indexOf("name: Run purge_expired"));
+    expect(workflow).toMatch(/HAS_SECRET: \$\{\{ secrets\.YULA_PURGE_DATABASE_URL != '' \}\}/);
+    // The function is declared SECURITY INVOKER explicitly and a real run refuses a future clock.
+    const migration = read("../db/migrations/0007_purge_expired_function.sql");
+    expect(migration).toMatch(/^SECURITY INVOKER$/m);
+    expect(migration).toMatch(/NOT dry_run AND as_of > now\(\) \+ interval '5 minutes'/);
     expect(workflow).toMatch(/skipping|skipped/i);
     // A secret VALUE must never be written into the file: only the reference form is allowed.
     expect(workflow).not.toMatch(/postgres(ql)?:\/\/[^\s$]*@/);

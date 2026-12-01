@@ -9,7 +9,9 @@
 --   dry_run FALSE: deletes/expires exactly what the route would; a second run
 --   with the same as_of returns zero everywhere (idempotent).
 --   as_of defaults to now(); it exists so a test (and an operator) can pin the
---   clock. It is a timestamp value, never part of a SQL string.
+--   clock. It is a timestamp value, never part of a SQL string. A real run
+--   (dry_run FALSE) rejects an as_of more than 5 minutes ahead of now(): a
+--   future clock would delete every row. Dry-run accepts any as_of.
 --
 -- Security: SECURITY INVOKER (the purge role already holds SELECT/DELETE on the
 -- five tables and UPDATE on data_requests from 0004; DEFINER would add
@@ -68,6 +70,7 @@ CREATE OR REPLACE FUNCTION %1$I.purge_expired(
     as_of timestamptz DEFAULT now()
 ) RETURNS TABLE (target text, affected bigint)
 LANGUAGE plpgsql
+SECURITY INVOKER
 SET search_path = pg_catalog, pg_temp
 AS $body$
 DECLARE
@@ -79,6 +82,13 @@ DECLARE
 BEGIN
     IF dry_run IS NULL OR as_of IS NULL THEN
         RAISE EXCEPTION 'purge_expired arguments must not be null';
+    END IF;
+    -- A real run with a future clock would treat every row as expired and wipe
+    -- live data (a typo such as year 2036). Counting (dry_run) with any as_of is
+    -- harmless; deleting is only allowed for a clock that is not ahead of the
+    -- database by more than 5 minutes (tolerance for clock skew).
+    IF NOT dry_run AND as_of > now() + interval '5 minutes' THEN
+        RAISE EXCEPTION 'purge_expired: as_of must not be in the future for a real run (dry_run => false)';
     END IF;
     -- Do not queue behind a mail worker that holds an outbox row; skip instead.
     PERFORM set_config('lock_timeout', '5s', true);

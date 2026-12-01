@@ -33,8 +33,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
-      # Referenced by NAME only; the value never appears in this repository.
-      DATABASE_URL: ${{ secrets.YULA_PURGE_DATABASE_URL }}
       DB_SCHEMA: ${{ vars.YULA_DATABASE_SCHEMA }}
       DRY_RUN: ${{ inputs.dry_run }}
       CONFIRM: ${{ inputs.confirm }}
@@ -42,9 +40,12 @@ jobs:
     - name: Validate inputs and check the secret exists
       id: gate
       shell: bash
+      env:
+        # Only a boolean: the connection string itself is exposed to the psql step alone.
+        HAS_SECRET: ${{ secrets.YULA_PURGE_DATABASE_URL != '' }}
       run: |
         set -euo pipefail
-        if [ -z "${DATABASE_URL:-}" ]; then
+        if [ "${HAS_SECRET:-false}" != "true" ]; then
           echo "purge-db skipped: the Actions secret YULA_PURGE_DATABASE_URL is not set (founder step)."
           echo "run=false" >> "$GITHUB_OUTPUT"
           exit 0
@@ -65,6 +66,8 @@ jobs:
       if: ${{ steps.gate.outputs.run == 'true' }}
       shell: bash
       env:
+        # Referenced by NAME only; the value never appears in this repository.
+        DATABASE_URL: ${{ secrets.YULA_PURGE_DATABASE_URL }}
         SCHEMA: ${{ steps.gate.outputs.schema }}
       run: |
         set -euo pipefail
