@@ -74,7 +74,7 @@ checker does not extract or execute the archive.
 
 The manifest must list exactly three functions: the adapter's
 `___netlify-server-handler` and the two repo-owned scheduled functions
-`mail-drain` (`*/15 * * * *`) and `purge-daily` (`0 1 * * *`). Scheduled
+`mail-drain` (`0 * * * *`) and `purge-daily` (`0 1 * * *`). Scheduled
 functions must carry no generator, `runtime: js`, explicit `nodejs24.x`, their
 `netlify/functions/<name>.ts` source, and a valid ZIP at the manifest path. Any
 other, missing or duplicate function fails.
