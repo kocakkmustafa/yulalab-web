@@ -1,6 +1,6 @@
 # AGENTS.md — yulalab.com (yulalab-web)
 
-Bu dosya Codex ve diğer kod ajanları içindir. Kısa tutulur; ayrıntı `CLAUDE.md`, `BITIRME-PROGRAMI.md` ve `DEFTER.md` içindedir. Çelişkide `CLAUDE.md` doğrudur.
+Bu dosya Codex ve diğer kod ajanları içindir. Kısa tutulur; ayrıntı `CLAUDE.md` içindedir; plan ve kapsam bu depo dışında tutulur. Eski `BITIRME-PROGRAMI.md` ve `DEFTER.md` kanonik değildir. Çelişkide `CLAUDE.md` doğrudur.
 
 ## Yığın
 - Next.js 15 (App Router) · React 19 · TypeScript · Tailwind 4 · next-intl 4 · three/@react-three/fiber (3D sahne) · framer-motion · Lenis
@@ -17,7 +17,7 @@ Bu dosya Codex ve diğer kod ajanları içindir. Kısa tutulur; ayrıntı `CLAUD
 - Chrome DevTools MCP yalnız performans işinde kullanılır; tam Lighthouse ölçümü `npx lighthouse` ile yapılır.
 
 ## Dokunulmaz
-- **Netlify:** `netlify.toml` ve `.github/netlify/`; `main`'e merge = canlı deploy ve kredi harcar, merge/deploy yalnız kurucu onayıyla.
+- **Netlify:** `netlify.toml` ve `.github/netlify/`; `main`'e giren commit Netlify build'i başlatır ve kredi harcar; main'e her birleşim `[skip netlify]` ya da `release:` taşır, üretim yayını yalnız açık bir yayın kararıyla, `release:` önekli commit ya da etiketiyle yapılır.
 - **`[skip netlify]` kuralı:** commit/merge mesajındaki `[skip netlify]` Netlify build'ini atlatır (kredi korunur); ekleme ya da kaldırma kararı kuraldır, kendi başına değiştirme.
 - Sır dosyaları (`.env*`, anahtarlar, `~/.secrets`) yalnız açık talimatla; çapraz-iddia yüzeyi (ürün metrikleri, mağaza rozetleri) kaynak ürün değişmeden elle güncellenmez.
 - **Hepsi:** Burun Farkı ve Iron Bank depolarına ve belgelerine dokunma.
