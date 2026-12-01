@@ -353,8 +353,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         question: { tr: "Ne zaman indirebilirim?", en: "When can I download it?" },
         answer: {
-          tr: "Ostinato yakında App Store'da ve Google Play'de.",
-          en: "Ostinato is coming soon to the App Store and Google Play.",
+          tr: "Ostinato App Store'da.",
+          en: "Ostinato is on the App Store.",
         },
       },
     ],

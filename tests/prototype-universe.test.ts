@@ -42,9 +42,10 @@ describe("badge mapping from registry status", () => {
       expect(entries.find((e) => e.slug === r.slug)?.badge).toBe(expected);
     }
   });
-  it("labels research honestly as coming soon, never live (Ostinato)", () => {
+  it("labels research honestly as coming soon, never live (Gravita); Ostinato is live (WEB-011)", () => {
     expect(badgeKindFor("research")).toBe("soon");
-    expect(entries.find((e) => e.slug === "ostinato")?.badge).toBe("soon");
+    expect(entries.find((e) => e.slug === "gravita")?.badge).toBe("soon");
+    expect(entries.find((e) => e.slug === "ostinato")?.badge).toBe("live");
   });
   it("gives live and beta a badge too", () => {
     expect(badgeKindFor("live")).toBe("live");
@@ -81,11 +82,12 @@ describe("access path", () => {
         expect(e.access.href).toMatch(/^mailto:/);
       }
     }
-    expect(entries.find((e) => e.slug === "ostinato")?.access.kind).toBe("notify");
+    expect(entries.find((e) => e.slug === "gravita")?.access.kind).toBe("notify");
+    expect(entries.find((e) => e.slug === "ostinato")?.access.kind).toBe("links");
   });
   it("research products have no surfaces", () => {
-    const r = publicRegistry.find((x) => x.slug === "ostinato")!;
-    expect(accessFor(r, projects.find((p) => p.slug === "ostinato")!).kind).toBe("notify");
+    const r = publicRegistry.find((x) => x.slug === "gravita")!;
+    expect(accessFor(r, projects.find((p) => p.slug === "gravita")!).kind).toBe("notify");
   });
   it("counts stale claims by expiry date", () => {
     const r = publicRegistry.find((x) => x.slug === "braavolabs")!;

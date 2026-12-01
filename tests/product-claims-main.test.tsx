@@ -37,7 +37,8 @@ describe("product claims follow the main branches", () => {
     expect(copy).toMatch(/48 lessons/);
     expect(copy).not.toMatch(/\b(690|676|240)\b/);
     expect(copy).toMatch(/ear training level 1 \(25 lessons\)/);
-    expect(copy).toMatch(/[Vv]oice and piano are coming soon/);
+    // WEB-011: voice and piano are not in the shipped pack, so no "coming soon" promise either.
+    expect(copy).not.toMatch(/[Vv]oice and piano|coming soon|google play/i);
     const tr = catalogue("tr").product.ostinato;
     expect([tr.a1Title, tr.a2Title, tr.r1v].join(" ")).not.toMatch(/Dört kurs|[Şş]an|[Pp]iyano/);
   });
