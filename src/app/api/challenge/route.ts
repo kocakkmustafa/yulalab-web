@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { altchaEnabled, createAltchaChallenge, isAltchaPurpose } from "@/server/altcha";
+import {
+  altchaEnabled,
+  altchaMisconfiguration,
+  createAltchaChallenge,
+  isAltchaPurpose,
+  logAltchaMisconfiguration,
+} from "@/server/altcha";
 import { allowRequest, clientIp } from "@/server/rate-limit";
 import { rateLimitedResponse } from "@/server/rate-limited-response";
 
@@ -16,9 +22,12 @@ export const dynamic = "force-dynamic";
  * and never cacheable: two visitors must never share one.
  *
  * Off (503) until ALTCHA_ENABLED=1 and ALTCHA_HMAC_KEY are set, so deploying
- * this route changes nothing by itself.
+ * this route changes nothing by itself. Flag ON with a missing or short key
+ * is also 503, but loudly (a log line): never a silent "off".
  */
 export async function GET(request: Request): Promise<Response> {
+  const misconfigured = altchaMisconfiguration();
+  if (misconfigured) logAltchaMisconfiguration(misconfigured);
   if (!altchaEnabled()) {
     return NextResponse.json({ error: "challenge_unavailable" }, { status: 503, headers: NO_STORE });
   }

@@ -73,6 +73,25 @@ export function altchaEnabled(env: Record<string, string | undefined> = process.
   return altchaConfig(env).enabled;
 }
 
+/**
+ * The flag is ON but the key cannot sign: absent or shorter than 32 bytes.
+ * This is an operator mistake, and answering it by quietly behaving as "off"
+ * would let forms run unprotected while everyone believes the check is live.
+ * Routes answer it with 503 and a log line; flag off stays a plain "off".
+ */
+export function altchaMisconfiguration(
+  env: Record<string, string | undefined> = process.env,
+): "missing_key" | "short_key" | null {
+  const config = altchaConfig(env);
+  if (config.enabled || config.reason === "flag_off") return null;
+  return config.reason;
+}
+
+/** Fixed text on purpose: only the reason constant, never a key or any length. */
+export function logAltchaMisconfiguration(reason: "missing_key" | "short_key"): void {
+  console.error(`altcha misconfigured: ALTCHA_ENABLED=1 but ${reason}; refusing requests (503)`);
+}
+
 export function isAltchaPurpose(value: unknown): value is AltchaPurpose {
   return typeof value === "string" && (ALTCHA_PURPOSES as readonly string[]).includes(value);
 }

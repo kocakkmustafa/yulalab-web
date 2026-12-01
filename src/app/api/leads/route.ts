@@ -19,7 +19,12 @@ import {
   requestGateEnabled,
 } from "@/server/request-gate";
 import { rateLimitedResponse } from "@/server/rate-limited-response";
-import { altchaEnabled, verifyAltchaPayload } from "@/server/altcha";
+import {
+  altchaEnabled,
+  altchaMisconfiguration,
+  logAltchaMisconfiguration,
+  verifyAltchaPayload,
+} from "@/server/altcha";
 import {
   createLead,
   redactWriteFailure,
@@ -238,6 +243,13 @@ export async function POST(request: Request): Promise<Response> {
   // and no durable quota. Only a genuine solution reaches the database, and
   // only to be marked spent. Every refusal looks the same to the caller; only
   // "the database could not answer" is a 503.
+  // Flag on but the key missing or short: not "off" — refuse, and say so in
+  // the log, rather than accept leads the operator believes are protected.
+  const misconfigured = altchaMisconfiguration();
+  if (misconfigured) {
+    logAltchaMisconfiguration(misconfigured);
+    return NextResponse.json({ error: "challenge_unavailable" }, { status: 503 });
+  }
   if (altchaEnabled()) {
     const proof = await verifyAltchaPayload(parsed.altcha, "lead", getPool("intake"));
     if (!proof.ok) {

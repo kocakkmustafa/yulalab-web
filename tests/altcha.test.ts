@@ -10,8 +10,10 @@ import {
   ALTCHA_KEY_PREFIX,
   ALTCHA_TTL_SECONDS,
   altchaConfig,
+  altchaMisconfiguration,
   createAltchaChallenge,
   isAltchaPurpose,
+  logAltchaMisconfiguration,
   verifyAltchaPayload,
   type AltchaPurpose,
 } from "@/server/altcha";
@@ -128,6 +130,27 @@ describe("configuration", () => {
     }
     const rotated = altchaConfig(ENV_B_AFTER_A);
     expect(rotated.enabled && rotated.secrets).toHaveLength(2);
+  });
+
+  it("calls flag-on with a missing or short key a misconfiguration; flag off and a good key are not", () => {
+    expect(altchaMisconfiguration({})).toBeNull();
+    expect(altchaMisconfiguration({ ALTCHA_HMAC_KEY: "short" })).toBeNull(); // flag off: nothing to complain about
+    expect(altchaMisconfiguration({ ALTCHA_ENABLED: "true" })).toBeNull(); // not exactly "1" = off
+    expect(altchaMisconfiguration({ ALTCHA_ENABLED: "1" })).toBe("missing_key");
+    expect(altchaMisconfiguration({ ALTCHA_ENABLED: "1", ALTCHA_HMAC_KEY: "" })).toBe("missing_key");
+    expect(altchaMisconfiguration({ ALTCHA_ENABLED: "1", ALTCHA_HMAC_KEY: "short" })).toBe("short_key");
+    expect(altchaMisconfiguration({ ALTCHA_ENABLED: "1", ALTCHA_HMAC_KEY: KEY_A, ALTCHA_HMAC_KEY_PREVIOUS: "short" })).toBe(
+      "short_key",
+    );
+    expect(altchaMisconfiguration(ENV_A)).toBeNull();
+  });
+
+  it("logs a fixed line naming only the reason, never a key or its length", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    logAltchaMisconfiguration("short_key");
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0]).toEqual(["altcha misconfigured: ALTCHA_ENABLED=1 but short_key; refusing requests (503)"]);
+    spy.mockRestore();
   });
 
   it("refuses to issue or verify anything while disabled", async () => {
@@ -369,6 +392,30 @@ describe("GET /api/challenge", () => {
     expect((await get()).status).toBe(503);
   });
 
+  it("flag on with a missing or short key is 503 AND a log line, never a silent off", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      process.env.ALTCHA_ENABLED = "1";
+      const missing = await get();
+      expect(missing.status).toBe(503);
+      expect(await missing.json()).toEqual({ error: "challenge_unavailable" });
+      process.env.ALTCHA_HMAC_KEY = "too-short-to-sign-with";
+      expect((await get()).status).toBe(503);
+      expect(spy.mock.calls.map((call) => call.join(" "))).toEqual([
+        "altcha misconfigured: ALTCHA_ENABLED=1 but missing_key; refusing requests (503)",
+        "altcha misconfigured: ALTCHA_ENABLED=1 but short_key; refusing requests (503)",
+      ]);
+      expect(JSON.stringify(spy.mock.calls)).not.toContain("too-short-to-sign-with");
+      // Flag off stays a quiet, plain 503: nothing to warn about.
+      delete process.env.ALTCHA_ENABLED;
+      spy.mockClear();
+      expect((await get()).status).toBe(503);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("serves a fresh, uncacheable challenge for a known purpose", async () => {
     enable();
     const res = await get("purpose=data_request");
@@ -502,6 +549,31 @@ describe("POST /api/leads with ALTCHA", () => {
     }
     // The same proof still works afterwards: it was never spent.
     expect((await post(lead({ altcha: proof }))).status).toBe(201);
+  });
+
+  it.each([
+    ["missing_key", undefined],
+    ["short_key", "too-short-to-sign-with"],
+  ])("answers 503 and logs when the flag is on but the key is %s (no silent off, nothing stored)", async (reason, key) => {
+    // An earlier test's spy may still be installed; start from a clean call log.
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    spy.mockClear();
+    try {
+      if (key === undefined) delete process.env.ALTCHA_HMAC_KEY;
+      else process.env.ALTCHA_HMAC_KEY = key;
+      for (const altcha of [undefined, "garbage"]) {
+        const res = await post(lead(altcha === undefined ? {} : { altcha }));
+        expect(res.status).toBe(503);
+        expect(await res.json()).toEqual({ error: "challenge_unavailable" });
+      }
+      expect(await leadCount()).toBe(0);
+      expect(spy.mock.calls.map((call) => call.join(" "))).toEqual(
+        Array(2).fill(`altcha misconfigured: ALTCHA_ENABLED=1 but ${reason}; refusing requests (503)`),
+      );
+      if (key) expect(JSON.stringify(spy.mock.calls)).not.toContain(key);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("changes nothing while ALTCHA is off: no proof needed, a stray proof ignored", async () => {
