@@ -18,7 +18,12 @@ What is proven (security review conditions, `tasarim.md` v2 section 5, B-applica
     refresh script (`refresh-pins.py --check`) agrees with the CI step on every one too.
   * P3 idempotent refresh, P4 revert restores the baseline pin, D10 two independent branches still
     conflict only on tree-pin.txt (serial merges are preserved).
-Not applicable to option B (belong to the later receipt split / option A): N8-N10, N26, N28, N36.
+  * Step 1b (receipt parts): N25 (second file for one path), N26 (name <-> path), N28 (non-.json, hidden,
+    subdirectory, symlink, untracked, mode), canonical bytes, duplicate/extra keys, legacy file; the
+    refresh tests (`--receipts`: new part needs a note, P3 idempotent, P4 revert removes the part,
+    verifier EXPECTED hashes follow the file) and P1: two PRs on different files conflict ONLY on
+    tree-pin.txt, two PRs on the same file still conflict.
+Not applicable to option B (option A only): N8-N10, N36.
 
 Run: python3 -I -B -O .github/ci/test-pins.py   (standard library only; no asserts, -O safe)
 """
