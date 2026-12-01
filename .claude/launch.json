@@ -3,10 +3,11 @@
   "configurations": [
     {
       "name": "yulalab-dev",
-      "runtimeExecutable": "npm",
+      "runtimeExecutable": "pnpm",
       "runtimeArgs": [
-        "run",
-        "dev"
+        "dev",
+        "-p",
+        "3300"
       ],
       "port": 3300,
       "autoPort": true

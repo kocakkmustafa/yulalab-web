@@ -55,7 +55,7 @@ Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/project
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm dev          # http://localhost:3000
+pnpm dev          # http://localhost:3000 (pnpm dev -p 3300 for the port in .claude/launch.json)
 pnpm typecheck
 pnpm lint
 pnpm build
