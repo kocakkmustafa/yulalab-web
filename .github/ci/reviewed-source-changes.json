@@ -817,23 +817,23 @@
     {
       "path": "src/server/leads.ts",
       "publishedSha256": "184885ed3bcb0be526090f2cb56d8728b5acbddab1a1f426e786f159abc120c4",
-      "candidateSha256": "0cec5937c86f88fd5963025fc8f3c292fe1ab368f10eddb37d80f1767ef05764",
+      "candidateSha256": "c38aef7c51e64b333ff51c9042845992556a23b90abe2c01077f085c8f3c74bb",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification."
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "src/server/mail-admission.ts",
       "publishedSha256": "9a164eb4b51bb5f39806dc66d326e6bfcf42a6696635fc3949e9dc72527b97be",
-      "candidateSha256": "05b170219ef79a5039527864766f5b373a74ba7d381ab2fb87c7452610e4407b",
+      "candidateSha256": "0f31b20f20dbd5a99bb7214d39830d70babded3f197fe0c793886efa9e173f53",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification."
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "src/server/mail.ts",
       "publishedSha256": "f2a040f26c3e42b2e268a1209ac7df27d7616647093a90900bd392c6363b5619",
-      "candidateSha256": "0c5c051e8ccfca950d18c4e2d60018deb6a1ae4edb71af8bceb34a0db90277c9",
+      "candidateSha256": "cb8a960e5da35f679c63c48ff3664221f1dbfa39a138d6add02412288cd7aff0",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification."
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "tests/analytics-track.test.ts",
@@ -873,9 +873,9 @@
     {
       "path": "tests/mail.test.ts",
       "publishedSha256": "db495d0204120ee3a383350b71f87b27d0570e72f06d3543bbc94fb8f3ad4141",
-      "candidateSha256": "e9d24a6f63f34b4b83b03a47ae08b6901f79782dbe4cfd9606a6177c51200c06",
+      "candidateSha256": "cc8f81f6e5813c247b67ddd5cef8bfea33fd2868a861d67b8556ebef01930e93",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification."
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "messages/ar.json",
@@ -1027,9 +1027,9 @@
     {
       "path": "tests/leads-contract.test.ts",
       "publishedSha256": null,
-      "candidateSha256": "0a243539b35253a45091645573013e461beb0950e38e2a5bb5a1d1a06d0bcd93",
+      "candidateSha256": "713a5d8013eb1dc44a0392fb7d1801cafab061fc7d4bf5a802fb3d27af1dceaf",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification."
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "tests/locale-pages.test.tsx",
@@ -1048,9 +1048,9 @@
     {
       "path": "tests/mail-budget.test.ts",
       "publishedSha256": null,
-      "candidateSha256": "50a629ba387ed119aa77c9d673a803babe34bdbf1088afb176965293cef0730f",
+      "candidateSha256": "f346738f71fc09d292459b0dcc872470256c1d29676785c88c96e4f8a9085199",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification."
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "tests/privacy-rights-copy.test.tsx",
@@ -1538,9 +1538,9 @@
     {
       "path": "tests/leads-route.test.ts",
       "publishedSha256": "3f79ff7f3f425566c332254de59efc915dc1a74f3c740f21ed86ad64ab778eb4",
-      "candidateSha256": "45bf81ebff810eef8e2603fe150ff4d807b21303fc240d19b4c782c169a9c668",
+      "candidateSha256": "9e18e4d196802f0e36fa4d8625ff40f259a6b5f4e9fc9a9fe9cd1d7f4b7d0daf",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131"
+      "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "tests/claims-section.test.tsx",
@@ -1720,9 +1720,9 @@
     {
       "path": ".env.example",
       "publishedSha256": "04f3083a04e239543509ddf888a3f9df900204047b6fff598729fa5429ebf921",
-      "candidateSha256": "b754d027192b9af3b0eca0f632d611ea61573db4dd0256d07eb81d65629e3dc6",
+      "candidateSha256": "e030769bb436b8bfb9c58fda1d52e5a218a2bf9a41f4ee2b7d7bb6b3985215c3",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri. WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED WEB-059 P2: ALTCHA sunucu (bayrakl\u0131): /api/leads proof alan\u0131, .env.example ALTCHA_*"
+      "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri. WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED WEB-059 P2: ALTCHA sunucu (bayrakl\u0131): /api/leads proof alan\u0131, .env.example ALTCHA_* WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "src/server/mail-identity.ts",
@@ -1741,9 +1741,9 @@
     {
       "path": "tests/mail-transport.test.ts",
       "publishedSha256": "c353607b83aed1c817ed1f51fe22bde8aa0516897c5761a387d5e20e91afd13d",
-      "candidateSha256": "498e754959a2d5513c2f13211ab14eb0584ffbbbd4293c02126f61214e6a6028",
+      "candidateSha256": "4a1d23002aef67120b378c07ba0e0891bf41a82e1e9cc32cd00588a366cf916a",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri."
+      "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "tests/migrations-order-security.test.ts",
@@ -1765,6 +1765,20 @@
       "candidateSha256": "292b2bfda8ca5ec3951f75ac7d647aeb48fee06e1b1b1e257762181538b4d271",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
       "reason": "WEB-059 P2: new GET /api/challenge, the self-hosted ALTCHA challenge (stateless, no database, rate limited); answers 503 until ALTCHA_ENABLED=1 and ALTCHA_HMAC_KEY are set, so adding it changes nothing by itself. Candidate only; no publication assertion. WEB-059 P2 (r2): ALTCHA bayra\u011f\u0131 a\u00e7\u0131kken anahtar eksik/k\u0131sa ise 503 + g\u00fcnl\u00fck uyar\u0131s\u0131."
+    },
+    {
+      "path": "tests/leads.test.ts",
+      "publishedSha256": "de1fed3e2b1f234d5b427a8d35fd784635f534a7a629ed38a27dc473e87709e7",
+      "candidateSha256": "fbdee2b4988e7b5d434d651654eed393767d4bb4d8299cdde7d3816647bfe0cf",
+      "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+      "reason": "WEB-059 P4: lead başına tek mail işi (alıcıya makbuz maili yok), lead_receipt yolu kaldırıldı, kota sayıları."
+    },
+    {
+      "path": "tests/mail-route.test.ts",
+      "publishedSha256": "7ab3c4d4dc8ff7ca4ef627e4eb203034ab6e01e72b48201f0b5272dfd522206d",
+      "candidateSha256": "921326a75ec7ba1d934cdf2f86042d6def6c28b516fce7f988e7f20494b5e635",
+      "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+      "reason": "WEB-059 P4: lead başına tek mail işi (alıcıya makbuz maili yok), lead_receipt yolu kaldırıldı, kota sayıları."
     }
   ]
 }
