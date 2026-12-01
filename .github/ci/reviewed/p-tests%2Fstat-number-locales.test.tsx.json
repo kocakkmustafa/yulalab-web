@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/stat-number-locales.test.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "792c437e28291321bcfa7d53e0d14b4d1c96cace7d228ca22c3f0debc9f73248",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-20 approved theme and 14-language candidate: complete model source-to-target reviews, local synthetic tests and Next build evidence in workspace/implementation-01-2026-10-19/theme-14-acceptance. Browser theme/14-language acceptance remains open after user interruption; no native-speaker, real-device, provider, live DB/mail, security scan or publication acceptance. Burun Farki claim muafiyeti kaldirildi (kurucu 15 Kas) BF claim kapsam 2a: ekran goruntuleri, stats, scope WEB-BF-RM: BF 2 claim kaldirildi W1 ortak tema ve Burun Farki kaldirma"
+}

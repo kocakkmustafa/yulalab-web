@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/PageShell.tsx",
+  "publishedSha256": "3ce5f6a2742b25a1de093d791bb0c1ad455b424babcb0acda1b092e53e11f005",
+  "candidateSha256": "2cd7750d4ff503e9cf428314afdb9458037e49258bf27e9235d2484fa5cf00eb",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "W1 ortak tema ve Burun Farki kaldirma"
+}

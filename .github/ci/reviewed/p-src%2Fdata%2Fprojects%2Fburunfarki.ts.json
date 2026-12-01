@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/projects/burunfarki.ts",
+  "publishedSha256": "56dd03bad167b0fc7078b53dfe765975f9300b8500dc27cdd7521087824c876b",
+  "candidateSha256": "805a4d355e6f4057cb62adf233cecf6bde7f17a3a0635a718ec12df9286b6e46",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Align the Burun Farki project contact on both YULALAB locales with the user-approved support@yulalab.com address. AI consulting/source clarity patch independently accepted by parent review (c9d8b5445ee8d356d092f583c384b7108dec666e8fe86b9ef5964dc246be76a5); applied as hunks on preserved Site276 source. Combined qualification and subsequent independent review remain candidate-only. TR wording refined; no publication assertion. 2026-10-20 approved theme and 14-language candidate: complete model source-to-target reviews, local synthetic tests and Next build evidence in workspace/implementation-01-2026-10-19/theme-14-acceptance. Browser theme/14-language acceptance remains open after user interruption; no native-speaker, real-device, provider, live DB/mail, security scan or publication acceptance. 2026-11-01 K7 combined candidate (founder decisions K1-K9 relayed by Yonetim; feat/site-vision-content 8ba1991 + feat/ui-reference aaf7e07): finished-product showcase with roadmap labels matched to product main branches, publication status moved to /transparency, K6 prices, store buttons and notify-me mail, internal evidence paths hidden (K9), 14-language instruments/HUD, neutral room palette, Lenis smooth scroll, footer logotype. Local unit, build and full E2E evidence in scratch/2026-10-23-ekip-dagitimi/raporlar/yulalab.tr.md. BF claim kapsam 2a: ekran goruntuleri, stats, scope"
+}

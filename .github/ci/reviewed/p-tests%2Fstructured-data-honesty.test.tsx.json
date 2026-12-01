@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/structured-data-honesty.test.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "61a277923bddb9504a3c481e6a19488107cb92726327bb71d1bdd53b06050840",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "User-approved local implementation 01: typed eight-language coverage and structured-data regression. Exact source/local tests only; no publication/provider/security acceptance."
+}

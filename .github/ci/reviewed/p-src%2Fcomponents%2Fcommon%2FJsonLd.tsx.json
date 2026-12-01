@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/JsonLd.tsx",
+  "publishedSha256": "cb8bfef11d39d048126221d8c62326cb6be44076a7ada8021fcce98e5ea51bc8",
+  "candidateSha256": "289cbc06e19ecb2d59f1a876110108d1988a50e797fc0a757c1d930cc6a9fd91",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. REL-03 publisher/data-controller record applied from the user-confirmed input (2026-10-24; controller line without a repeated legal name). Counsel-approved legal additions + founder decisions 2026-10-29 (Motion Ek A/B, LifeOS A-6/8/9/11/12/13/15/16/18/24/28, Braavolabs A-3; sole proprietorship, email only, no postal address; retention periods; no transfer-safeguard claim) WEB-P2 JsonLd halka acik baglanti W1 ortak tema ve Burun Farki kaldirma"
+}

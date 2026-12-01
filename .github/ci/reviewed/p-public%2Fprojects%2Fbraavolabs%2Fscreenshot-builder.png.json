@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/screenshot-builder.png",
+  "publishedSha256": "22bb703e216f019e934a037fd76cf6aa192ec1fb5fe08c3c2ca0938f10a975a1",
+  "candidateSha256": "ea18bdaac9fdec09f35a031eec5be9e1e91ab1d3be1191d496da1867017ceaee",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-Y2-01: Braavolabs gercek ekranlar"
+}
