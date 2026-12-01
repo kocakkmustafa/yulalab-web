@@ -12,6 +12,7 @@ Kullanım (cwd = depo; stdlib; her zaman izole):
     python3 -I -B .github/ci/refresh-pins.py                # HEAD için hesapla, tree-pin.txt'e yaz
     python3 -I -B .github/ci/refresh-pins.py --check        # HEAD'deki tree-pin.txt doğru mu? (yazmaz)
     python3 -I -B .github/ci/refresh-pins.py --rev <ref>    # başka bir ref için (örn. origin/release/2026-12)
+    python3 -I -B .github/ci/refresh-pins.py --staged       # commit'ten ÖNCE: indeksteki ağaç için (merge çözümünde)
 
 Akış: değişikliği commit'le → betiği çalıştır → yalnız tree-pin.txt değişir → commit'le. Pin dosyası
 hesaptan muaf olduğundan ikinci commit pini değiştirmez; betik idempotenttir.
@@ -83,9 +84,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--rev", default="HEAD", help="git revision to pin (default HEAD)")
     parser.add_argument("--check", action="store_true", help="verify the committed pin, do not write")
+    parser.add_argument("--staged", action="store_true",
+                        help="pin the index (git write-tree) instead of --rev; for resolving a merge before committing")
     parser.add_argument("--repo", default=None, help="repository directory (default: current directory)")
     args = parser.parse_args(argv)
     cwd = args.repo
+    if args.staged:
+        args.rev = git(["write-tree"], cwd).decode().strip()
     expected = compute_pin(args.rev, cwd).encode() + b"\n"
     if args.check:
         actual = committed_pin(args.rev, cwd)
