@@ -754,8 +754,6 @@
   "When measurement is enabled, the funnel record also includes these events: home page view, and contact form start (first focus on the form) and submission. These events only report that the action happened; nothing you type into a form enters an event. Measurement runs on all 14 language versions of the site, and the recorded language is one of those 14. This funnel record is separate from the page-view measurement mentioned above; it sets no cookies, calls no external service, and records are written to our own database.": "माप चालू होने पर, फ़नल रिकॉर्ड में ये घटनाएँ भी होती हैं: मुखपृष्ठ का दृश्य, और संपर्क फ़ॉर्म की शुरुआत (फ़ॉर्म पर पहला फ़ोकस) और सबमिशन। ये घटनाएँ केवल यह बताती हैं कि क्रिया हुई; फ़ॉर्म में आप जो टाइप करते हैं वह किसी घटना में नहीं जाता। माप साइट के सभी 14 भाषा संस्करणों पर चलता है, और दर्ज की गई भाषा उन्हीं 14 में से एक होती है। यह फ़नल रिकॉर्ड ऊपर बताए पेज-दृश्य माप से अलग है; यह कोई कुकी नहीं रखता, कोई बाहरी सेवा नहीं बुलाता, और रिकॉर्ड हमारे अपने डेटाबेस में लिखे जाते हैं।",
   "Design preview": "डिज़ाइन पूर्वावलोकन",
   "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.": "ये चित्र ऐप इंटरफ़ेस के अंग्रेज़ी डिज़ाइन पूर्वावलोकन हैं। ये प्रकाशित संस्करण का स्क्रीनशॉट नहीं हैं और बिक्री-तत्परता या नतीजों का प्रमाण भी नहीं हैं।",
-  "Design direction": "डिज़ाइन दिशा",
-  "Board file": "बोर्ड फ़ाइल",
   "Warm Graphite": "वार्म ग्रेफ़ाइट",
   "Silver Plum": "सिल्वर प्लम",
   "LifeOS design preview: welcome screen, \"Your life, in one place\", with a Get started button.": "LifeOS डिज़ाइन पूर्वावलोकन: \"Your life, in one place\" और \"Get started\" बटन वाली स्वागत स्क्रीन।",

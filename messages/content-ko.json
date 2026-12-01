@@ -754,8 +754,6 @@
   "When measurement is enabled, the funnel record also includes these events: home page view, and contact form start (first focus on the form) and submission. These events only report that the action happened; nothing you type into a form enters an event. Measurement runs on all 14 language versions of the site, and the recorded language is one of those 14. This funnel record is separate from the page-view measurement mentioned above; it sets no cookies, calls no external service, and records are written to our own database.": "측정이 켜져 있으면 퍼널 기록에는 다음 이벤트도 포함돼요: 홈 페이지 조회, 문의 양식 시작(양식에 처음 포커스), 제출. 이 이벤트는 해당 행동이 일어났다는 사실만 알리며, 양식에 입력한 내용은 이벤트에 들어가지 않아요. 측정은 사이트의 14개 언어 버전 모두에서 실행되며, 기록되는 언어는 그 14개 중 하나예요. 이 퍼널 기록은 위에서 언급한 페이지 조회 측정과 별개이며, 쿠키를 설정하지 않고, 외부 서비스를 호출하지 않으며, 기록은 우리 자체 데이터베이스에 저장돼요.",
   "Design preview": "디자인 미리보기",
   "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.": "이 이미지는 앱 인터페이스의 영어 디자인 미리보기입니다. 출시된 버전의 캡처가 아니며, 판매 준비 상태나 결과의 증거도 아닙니다.",
-  "Design direction": "디자인 방향",
-  "Board file": "보드 파일",
   "Warm Graphite": "웜 그래파이트",
   "Silver Plum": "실버 플럼",
   "LifeOS design preview: welcome screen, \"Your life, in one place\", with a Get started button.": "LifeOS 디자인 미리보기: \"Your life, in one place\" 문구와 \"Get started\" 버튼이 있는 환영 화면.",
