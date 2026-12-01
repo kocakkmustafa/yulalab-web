@@ -86,6 +86,20 @@ describe("structured data schema (local validator)", () => {
     for (const slug of got) expect(["gravita", "lissom", "jablab", "choreia"]).not.toContain(slug);
   });
 
+  it("emits exactly three SoftwareApplication nodes: LifeOS, Braavolabs and Ostinato (id6794717868)", () => {
+    const nodes = apps(graphAt("2026-12-01T12:00:00Z"));
+    expect(nodes).toHaveLength(3);
+    expect(nodes.map((a) => a.name).sort()).toEqual(["Braavolabs", "LifeOS", "Ostinato"]);
+    expect(nodes.map((a) => a["@id"]).sort()).toEqual([
+      "https://yulalab.com/projects/braavolabs#app",
+      "https://yulalab.com/projects/lifeos#app",
+      "https://yulalab.com/projects/ostinato#app",
+    ]);
+    const ostinato = nodes.find((a) => a.name === "Ostinato")!;
+    expect(ostinato.installUrl).toBe("https://apps.apple.com/app/id6794717868");
+    expect(ostinato.url).toBe("https://yulalab.com/projects/ostinato");
+  });
+
   it("keeps the application nodes after the 2027-01-17 verification window lapses, and drops only the offers", () => {
     const before = apps(graphAt("2027-01-16T12:00:00Z"));
     const after = apps(graphAt("2027-06-01T12:00:00Z"));
