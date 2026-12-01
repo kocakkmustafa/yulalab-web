@@ -271,8 +271,8 @@
     {
       "path": "src/components/common/StatusPill.tsx",
       "publishedSha256": "b7b2a85464449f810c9ed8906e66a8df4ba9c7f4d709e208cbf1827bbf683656",
-      "candidateSha256": "40ab2e6b7f0f48763f901837a97e277f9ab2a86348acf07da54b9b7fa1b8c20b",
-      "reason": "Candidate-only 2026-10-06 card freshness overlay; independent review and runtime/build qualification pending. Preserve registry dates, lifecycle partitions, historical publication evidence and existing assertions. 2026-11-01 K7 combined candidate (founder decisions K1-K9 relayed by Yonetim; feat/site-vision-content 8ba1991 + feat/ui-reference aaf7e07): finished-product showcase with roadmap labels matched to product main branches, publication status moved to /transparency, K6 prices, store buttons and notify-me mail, internal evidence paths hidden (K9), 14-language instruments/HUD, neutral room palette, Lenis smooth scroll, footer logotype. Local unit, build and full E2E evidence in scratch/2026-10-23-ekip-dagitimi/raporlar/yulalab.tr.md. WEB-UX-05a tek sıra kaynağı ve rozet",
+      "candidateSha256": "6715220257648a1e75df1bfdc2c1503f86c97472c3940a0af80e59d11f0f497f",
+      "reason": "Candidate-only 2026-10-06 card freshness overlay; independent review and runtime/build qualification pending. Preserve registry dates, lifecycle partitions, historical publication evidence and existing assertions. 2026-11-01 K7 combined candidate (founder decisions K1-K9 relayed by Yonetim; feat/site-vision-content 8ba1991 + feat/ui-reference aaf7e07): finished-product showcase with roadmap labels matched to product main branches, publication status moved to /transparency, K6 prices, store buttons and notify-me mail, internal evidence paths hidden (K9), 14-language instruments/HUD, neutral room palette, Lenis smooth scroll, footer logotype. Local unit, build and full E2E evidence in scratch/2026-10-23-ekip-dagitimi/raporlar/yulalab.tr.md. WEB-UX-05a tek sıra kaynağı ve rozet WEB-087: STATUS_PILL_KEY istemci d\u0131\u015f\u0131 mod\u00fcle ta\u015f\u0131nd\u0131",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE"
     },
     {
@@ -292,8 +292,8 @@
     {
       "path": "tests/status-pill.test.tsx",
       "publishedSha256": null,
-      "candidateSha256": "8d5a6f225902a683a0dd42416cfda33747304c43ddadc144df54db3c8f511109",
-      "reason": "Candidate-only 2026-10-06 card freshness overlay; independent review and runtime/build qualification pending. Preserve registry dates, lifecycle partitions, historical publication evidence and existing assertions. 2026-11-01 K7 combined candidate (founder decisions K1-K9 relayed by Yonetim; feat/site-vision-content 8ba1991 + feat/ui-reference aaf7e07): finished-product showcase with roadmap labels matched to product main branches, publication status moved to /transparency, K6 prices, store buttons and notify-me mail, internal evidence paths hidden (K9), 14-language instruments/HUD, neutral room palette, Lenis smooth scroll, footer logotype. Local unit, build and full E2E evidence in scratch/2026-10-23-ekip-dagitimi/raporlar/yulalab.tr.md. WEB-UX-05a tek sıra kaynağı ve rozet WEB-011: Ostinato canl\u0131 (App Store), \u015fan/piyano ve Google Play ifadeleri kald\u0131r\u0131ld\u0131",
+      "candidateSha256": "102b1d2709cebe06a407935f2a5410a6f8af0f3bc294661a79de9706da4b6d26",
+      "reason": "Candidate-only 2026-10-06 card freshness overlay; independent review and runtime/build qualification pending. Preserve registry dates, lifecycle partitions, historical publication evidence and existing assertions. 2026-11-01 K7 combined candidate (founder decisions K1-K9 relayed by Yonetim; feat/site-vision-content 8ba1991 + feat/ui-reference aaf7e07): finished-product showcase with roadmap labels matched to product main branches, publication status moved to /transparency, K6 prices, store buttons and notify-me mail, internal evidence paths hidden (K9), 14-language instruments/HUD, neutral room palette, Lenis smooth scroll, footer logotype. Local unit, build and full E2E evidence in scratch/2026-10-23-ekip-dagitimi/raporlar/yulalab.tr.md. WEB-UX-05a tek sıra kaynağı ve rozet WEB-011: Ostinato canl\u0131 (App Store), \u015fan/piyano ve Google Play ifadeleri kald\u0131r\u0131ld\u0131 WEB-087 merge main 535f73d",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE"
     },
     {

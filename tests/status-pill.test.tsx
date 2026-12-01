@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { StatusPill, STATUS_PILL_KEY } from "@/components/common/StatusPill";
+import { StatusPill } from "@/components/common/StatusPill";
+import { STATUS_PILL_KEY } from "@/lib/status-pill-key";
 import { projects } from "@/data/projects";
 import { publicRegistry } from "@/data/public-registry";
 import type { ProjectStatus } from "@/lib/types";
