@@ -98,6 +98,15 @@ const nextConfig = {
         destination: "/:locale/projects",
         permanent: true,
       },
+      // WEB-083: the Ostinato privacy page lives at /privacy/motion (the
+      // store-registered URL). /privacy/ostinato is the product name people
+      // guess; permanent redirect (308) in every locale, TR unprefixed.
+      { source: "/privacy/ostinato", destination: "/privacy/motion", permanent: true },
+      {
+        source: `/:locale(${verificationLocales.join("|")})/privacy/ostinato`,
+        destination: "/:locale/privacy/motion",
+        permanent: true,
+      },
     ];
   },
   async headers() {

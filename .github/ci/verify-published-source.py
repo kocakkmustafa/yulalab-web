@@ -116,7 +116,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/pt-BR.json": "c29bdb6301095661ad03b3d8b0bdc0133d0f5c07743f9d1e1a9459ea2df12aae",
     "messages/tr.json": "89822cd626e635dee8845c19404c87ccabf83b9014f8bb97d818e8afd4253d2e",
     "messages/zh-Hans.json": "2fb49da3802d8dd85088ad0040c6db5818b0a1dddb8b2a900130e4e5534e56d8",
-    "next.config.mjs": "6cf56f217480b6babef04e61d607b525484c9cb607a0e47eb9756518b1307797",
+    "next.config.mjs": "483cbe966d88b879b2ba8119ada9ce8de919049072b4ed1b8fad01ee66511f0d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
     "src/app/[locale]/layout.tsx": "5c7df91ab67f87d3199986b3f2f6fe1b0bf63fe99d926e637bd1ea8af9d6abbd",
