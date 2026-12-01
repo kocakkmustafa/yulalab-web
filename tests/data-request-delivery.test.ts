@@ -15,6 +15,7 @@ import {
   DATA_REQUEST_TOKEN_PREVIOUS_SECRET_ENV,
   deriveDataRequestToken,
 } from "@/server/data-request-token";
+import { DATA_REQUEST_MAIL_LIMIT } from "@/server/mail-admission";
 import { drainOutbox, MAX_ATTEMPTS, type MailMessage, type MailTransport } from "@/server/mail";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 
@@ -378,6 +379,44 @@ describe("durable verification delivery", () => {
   });
 });
 
+// WEB-059 P4b: a full data-request mail bucket loses nothing; the mail waits.
+describe("deferred data-request verification mail", () => {
+  /** `count` verification mails already delivered, `hoursAgo` hours ago (bucket filler). */
+  async function fillDeliveredBucket(count: number, hoursAgo: number) {
+    await pool.query(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at, delivered_at)
+       SELECT 'data_request_verification', gen_random_uuid(), '{}'::jsonb,
+              now() - interval '1 hour' * $2, now() - interval '1 hour' * $2
+         FROM generate_series(1, $1)`,
+      [count, hoursAgo],
+    );
+  }
+
+  it("holds a deferred request while 60 were delivered in the last 24 h, counts it, then sends it when a place frees up", async () => {
+    await fillDeliveredBucket(DATA_REQUEST_MAIL_LIMIT, 2);
+    await createDataRequest(pool, { email: "waiting@example.com", requestType: "access", locale: "tr" }, { now: NOW });
+    await pool.query(
+      "UPDATE event_outbox SET payload_json = payload_json || '{\"requestDeferred\": true}'::jsonb WHERE delivered_at IS NULL",
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const sent: MailMessage[] = [];
+    const held = await drainOutbox(pool, configuredTransport(sent));
+    expect(sent).toHaveLength(0);
+    expect(held).toMatchObject({ delivered: 0, deferredRequests: 1, aborted: false });
+    expect(warn).toHaveBeenCalledWith("data requests waiting for mail budget: verification mails deferred");
+    // Held, not failed: no attempt spent, the request row is untouched.
+    expect((await pool.query("SELECT attempts FROM event_outbox WHERE delivered_at IS NULL")).rows).toEqual([{ attempts: 0 }]);
+
+    // The fillers age out of the rolling 24 h: a place is free, the mail goes.
+    await pool.query("UPDATE event_outbox SET created_at = now() - interval '26 hours', delivered_at = now() - interval '25 hours' WHERE delivered_at IS NOT NULL");
+    const released = await drainOutbox(pool, configuredTransport(sent));
+    expect(sent.map((m) => m.to)).toEqual(["waiting@example.com"]);
+    expect(released).toMatchObject({ delivered: 1, deferredRequests: 0 });
+    expect((await pool.query("SELECT 1 FROM event_outbox WHERE delivered_at IS NULL")).rowCount).toBe(0);
+  }, 60_000);
+});
+
 // WEB-059 P4b: a data request's mail is never held up by lead traffic.
 describe("data-request mail has priority over lead notes and the lead summary", () => {
   beforeEach(async () => {
@@ -405,6 +444,26 @@ describe("data-request mail has priority over lead notes and the lead summary", 
     const sent: MailMessage[] = [];
     await drainOutbox(pool, configuredTransport(sent));
     expect(sent.map((m) => m.eventType)).toEqual(["data_request_verification", "lead_internal_route"]);
+  });
+
+  it("names the waiting deferred data requests in the lead summary warning", async () => {
+    await queueLeadNote(true);
+    await pool.query(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at, delivered_at)
+       SELECT 'data_request_verification', gen_random_uuid(), '{}'::jsonb, now() - interval '2 hours', now() - interval '2 hours'
+         FROM generate_series(1, $1)`,
+      [DATA_REQUEST_MAIL_LIMIT],
+    );
+    await createDataRequest(pool, { email: "dsr-waits@example.com", requestType: "access", locale: "tr" }, { now: NOW });
+    await pool.query(
+      "UPDATE event_outbox SET payload_json = payload_json || '{\"requestDeferred\": true}'::jsonb WHERE delivered_at IS NULL AND event_type = 'data_request_verification'",
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sent: MailMessage[] = [];
+    const result = await drainOutbox(pool, configuredTransport(sent));
+    expect(sent.map((m) => m.eventType)).toEqual(["lead_internal_route"]);
+    expect(String(sent[0].data.intent)).toContain("ertelenmiş veri talebi: 1");
+    expect(result).toMatchObject({ digests: 1, deferredRequests: 1 });
   });
 
   it("sends the verification mail before the lead summary, which always goes last", async () => {

@@ -10,7 +10,10 @@ import {
 import {
   DATA_REQUEST_MAIL_LIMIT,
   DEFERRED_PAYLOAD_KEY,
+  DEFERRED_REQUEST_PAYLOAD_KEY,
+  DATA_REQUEST_DAILY_ROW_CAP,
   LEAD_DAILY_ROW_CAP,
+  MAIL_ADMISSION_WINDOW_HOURS,
 } from "@/server/mail-admission";
 import {
   mailIdentityDiagnosticCodes,
@@ -63,6 +66,20 @@ export const LEAD_DIGEST_INTERVAL_HOURS = 24;
 const DIGEST_LOCK_KEY = "yulalab:lead-digest";
 const NOT_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
 const IS_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'`;
+/** A data-request verification mail the admission found no free place for. */
+const IS_REQUEST_DEFERRED = `event_type = 'data_request_verification'
+  AND payload_json->>'${DEFERRED_REQUEST_PAYLOAD_KEY}' = 'true'`;
+/**
+ * The data-request mail bucket, enforced where mails are SENT: a data-request
+ * verification row is claimable only while fewer than DATA_REQUEST_MAIL_LIMIT
+ * of them were delivered in the last 24 h ($4 = limit, $5 = window hours).
+ * Rows delivered stay in the table at least 24 h (purge_at), so the count is
+ * exact. Deferred requests and fresh ones share this one rule, oldest first.
+ */
+const DATA_REQUEST_HAS_ROOM = `(event_type <> 'data_request_verification'
+  OR (SELECT count(*) FROM event_outbox AS sent
+       WHERE sent.event_type = 'data_request_verification'
+         AND sent.delivered_at > now() - interval '1 hour' * $5) < $4)`;
 
 /** A returned HTTP rejection, unlike a lost response or send timeout. */
 export class MailProviderRejectionError extends Error {
@@ -188,6 +205,13 @@ export interface DrainResult {
    * `remaining`, they are not failures). `null` when it could not be measured.
    */
   deferred: number | null;
+  /**
+   * Data requests stored while the mail bucket was full and still waiting for
+   * their verification mail ("ertelenmiş veri talebi"). They go out, before
+   * any lead note, as soon as a place frees up; never dropped. `null` when it
+   * could not be measured.
+   */
+  deferredRequests: number | null;
   /** The record this row belonged to is gone, so there is nobody to send to. */
   dropped: number;
   /** This consumer cannot address the message; see `resolveRecipient`. */
@@ -419,7 +443,7 @@ export async function drainOutbox(
   const workDeadline = deadline - DRAIN_TAIL_RESERVE_MS;
   const result: DrainResult = {
     delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
-    skipped: 0, digests: 0, deferred: null, dropped: 0, blocked: 0, remaining: null, dead: null,
+    skipped: 0, digests: 0, deferred: null, deferredRequests: null, dropped: 0, blocked: 0, remaining: null, dead: null,
     aborted: false, missingConfig: [],
   };
   const deliverable = deliverableEventTypes();
@@ -431,6 +455,7 @@ export async function drainOutbox(
     try {
       const { rows } = await boundedQueries(db, deadline, () => { poisoned = true; }).query<{
         deliverable: number; unaddressable: number; dead: number; deferred: number;
+        deferred_requests: number;
       }>(
         // Deferred lead notes are not "waiting to be sent one by one": they
         // are waiting for the summary, so they are counted apart.
@@ -441,7 +466,9 @@ export async function drainOutbox(
              WHERE attempts < $1 AND NOT (event_type = ANY($2::text[])))::int AS unaddressable,
            count(*) FILTER (WHERE attempts >= $1)::int AS dead,
            count(*) FILTER (
-             WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${IS_DEFERRED})::int AS deferred
+             WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${IS_DEFERRED})::int AS deferred,
+           count(*) FILTER (
+             WHERE attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests
          FROM event_outbox WHERE delivered_at IS NULL`,
         [MAX_ATTEMPTS, deliverable],
       );
@@ -472,6 +499,7 @@ export async function drainOutbox(
     result.remaining = before.deliverable;
     result.dead = before.dead;
     result.deferred = before.deferred ?? null;
+    result.deferredRequests = before.deferred_requests ?? null;
     return result;
   }
 
@@ -501,10 +529,11 @@ export async function drainOutbox(
             AND id <> ALL($2::uuid[])
             AND event_type = ANY($3::text[])
             AND ${NOT_DEFERRED}
+            AND ${DATA_REQUEST_HAS_ROOM}
           ORDER BY (event_type = 'data_request_verification') DESC, created_at, id
           LIMIT 1
           FOR UPDATE SKIP LOCKED`,
-        [MAX_ATTEMPTS, handled, deliverable],
+        [MAX_ATTEMPTS, handled, deliverable, DATA_REQUEST_MAIL_LIMIT, MAIL_ADMISSION_WINDOW_HOURS],
       );
       if (!claimed.rowCount) {
         await queries.query("COMMIT");
@@ -618,6 +647,12 @@ export async function drainOutbox(
     result.remaining = after.deliverable;
     result.dead = after.dead;
     result.deferred = after.deferred ?? null;
+    result.deferredRequests = after.deferred_requests ?? null;
+    // Visible sign in the log (fixed text, no personal data): requests waiting
+    // for a free mail place are never silent.
+    if ((after.deferred_requests ?? 0) > 0) {
+      console.warn("data requests waiting for mail budget: verification mails deferred");
+    }
   } catch {
     result.aborted = true; // Preserve completed counts; unknown remains null.
   }
@@ -709,17 +744,29 @@ async function sendLeadDigest(
     }
     const ids = waiting.rows.map((r) => r.id);
 
-    const pressure = await queries.query<{ leads_window: number; requests_window: number }>(
+    const pressure = await queries.query<{
+      leads_window: number;
+      requests_window: number;
+      deferred_requests: number;
+    }>(
       `SELECT
          (SELECT count(*) FROM leads WHERE created_at > now() - interval '24 hours')::int AS leads_window,
-         (SELECT count(*) FROM data_requests WHERE created_at > now() - interval '24 hours')::int AS requests_window`,
+         (SELECT count(*) FROM data_requests WHERE created_at > now() - interval '24 hours')::int AS requests_window,
+         (SELECT count(*) FROM event_outbox
+           WHERE delivered_at IS NULL AND attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests`,
+      [MAX_ATTEMPTS],
     );
     const warnings: string[] = [];
     if ((pressure.rows[0]?.leads_window ?? 0) >= LEAD_DAILY_ROW_CAP) {
       warnings.push("UYARI: günlük başvuru depolama tavanı doldu, yeni başvurular reddediliyor");
     }
-    if ((pressure.rows[0]?.requests_window ?? 0) >= DATA_REQUEST_MAIL_LIMIT) {
-      warnings.push("UYARI: veri talebi günlük kotası doldu, yeni talepler reddediliyor");
+    if ((pressure.rows[0]?.requests_window ?? 0) >= DATA_REQUEST_DAILY_ROW_CAP) {
+      warnings.push("UYARI: veri talebi günlük depolama tavanı doldu, yeni talepler kaydedilmiyor");
+    }
+    // A full mail bucket loses no request: it is stored and its mail waits.
+    const deferredRequests = pressure.rows[0]?.deferred_requests ?? 0;
+    if (deferredRequests > 0) {
+      warnings.push(`UYARI: ertelenmiş veri talebi: ${deferredRequests}`);
     }
     const count = ids.length;
     const summary = `${count} başvurunun anlık bildirimi bütçe dolduğu için ertelendi (özet)`;

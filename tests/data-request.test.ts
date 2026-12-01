@@ -5,6 +5,7 @@ import path from "node:path";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { createLead, type LeadInput } from "@/server/leads";
 import {
+  DATA_REQUEST_DAILY_ROW_CAP,
   DATA_REQUEST_MAIL_LIMIT,
   LEAD_DAILY_ROW_CAP,
   LEAD_INSTANT_LIMIT,
@@ -157,13 +158,17 @@ describe("shared durable mail admission", () => {
     expect(deferred).toMatchObject({ receiptId: expect.stringMatching(/^YL-[0-9A-F]{8}$/) });
     expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(INSTANT + 3);
     expect(await createLead(pool, lead(0), { now: NOW })).toEqual(original);
-    // Leads cannot spend the data requests' bucket: all 60 still fit, the 61st does not.
+    // Leads cannot spend the data requests' bucket: all 60 still fit instantly;
+    // the 61st is NOT lost (WEB-059 P4b): stored, its mail deferred.
     await fillRequests(DATA_REQUEST_MAIL_LIMIT);
-    await expect(createDataRequest(pool, request(DATA_REQUEST_MAIL_LIMIT), { now: NOW })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
-    expect(await outboxCount("event_type = 'data_request_verification'")).toBe(DATA_REQUEST_MAIL_LIMIT);
+    expect(await outboxCount("event_type = 'data_request_verification' AND payload_json->>'requestDeferred' IS NULL")).toBe(DATA_REQUEST_MAIL_LIMIT);
+    await expect(createDataRequest(pool, request(DATA_REQUEST_MAIL_LIMIT), { now: NOW })).resolves.toMatchObject({ deferred: true });
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
+    expect(await outboxCount("event_type = 'data_request_verification'")).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
+    expect(await outboxCount("payload_json->>'requestDeferred' = 'true'")).toBe(1);
   }, 90_000);
 
-  it("gives the last data-request place to exactly one of two racing data requests (restricted-role pools)", async () => {
+  it("gives the last data-request place to exactly one of two racing data requests; the other is stored and deferred (restricted-role pools)", async () => {
     await fillRequests(DATA_REQUEST_MAIL_LIMIT - 1);
     const first = intakePool();
     const second = intakePool();
@@ -172,10 +177,12 @@ describe("shared durable mail admission", () => {
         createDataRequest(first, request(900), { now: NOW }),
         createDataRequest(second, request(901), { now: NOW }),
       ]);
-      expect(outcomes.map((o) => o.status).sort()).toEqual(["fulfilled", "rejected"]);
-      const loser = outcomes.find((o) => o.status === "rejected");
-      expect(loser?.status === "rejected" && loser.reason).toMatchObject({ name: "DataRequestCapacityError" });
-      expect(await outboxCount("event_type = 'data_request_verification'")).toBe(DATA_REQUEST_MAIL_LIMIT);
+      // Neither is lost: one instant, one deferred.
+      expect(outcomes.map((o) => o.status)).toEqual(["fulfilled", "fulfilled"]);
+      const deferred = outcomes.filter((o) => o.status === "fulfilled" && o.value.deferred === true);
+      expect(deferred).toHaveLength(1);
+      expect(await outboxCount("event_type = 'data_request_verification'")).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
+      expect(await outboxCount("payload_json->>'requestDeferred' = 'true'")).toBe(1);
     } finally {
       await Promise.all([first.end(), second.end()]);
     }
@@ -193,8 +200,8 @@ describe("shared durable mail admission", () => {
   it("reserves pending data-request capacity during a multi-day delivery outage, including failed jobs", async () => {
     await fillRequests(DATA_REQUEST_MAIL_LIMIT);
     await pool.query("UPDATE event_outbox SET attempts = 5");
-    await expect(createDataRequest(pool, request(900), { now: later(25) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
-    await expect(createDataRequest(pool, request(901), { now: later(49) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    await expect(createDataRequest(pool, request(900), { now: later(25) })).resolves.toMatchObject({ deferred: true });
+    await expect(createDataRequest(pool, request(901), { now: later(49) })).resolves.toMatchObject({ deferred: true });
     // Leads are unaffected by that backlog (their bucket is separate).
     await expect(createLead(pool, lead(0), { now: later(49) })).resolves.toHaveProperty("receiptId");
   }, 60_000);
@@ -206,15 +213,39 @@ describe("shared durable mail admission", () => {
     // The worker can remove non-pending request jobs; their accepted source
     // records must still spend today's budget.
     await pool.query("DELETE FROM event_outbox");
-    await expect(createDataRequest(pool, request(901), { now: later(2) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
-    expect(await outboxCount()).toBe(0);
+    await expect(createDataRequest(pool, request(901), { now: later(2) })).resolves.toMatchObject({ deferred: true });
+    expect(await outboxCount()).toBe(1);
   }, 60_000);
 
   it("keeps an old undelivered data-request backlog bounded when the admission window expires", async () => {
     await fillRequests(DATA_REQUEST_MAIL_LIMIT);
-    await expect(createDataRequest(pool, request(901), { now: later(25) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    await expect(createDataRequest(pool, request(901), { now: later(25) })).resolves.toMatchObject({ deferred: true });
     await pool.query("DELETE FROM event_outbox");
-    await expect(createDataRequest(pool, request(901), { now: later(25) })).resolves.toHaveProperty("token");
+    const instant = await createDataRequest(pool, request(902), { now: later(25) });
+    expect(instant).toHaveProperty("token");
+    expect(instant).not.toHaveProperty("deferred");
+  }, 60_000);
+
+  it("holds a new request back while an older deferred one still waits, so it cannot overtake", async () => {
+    await createDataRequest(pool, request(0), { now: NOW });
+    await pool.query(
+      "UPDATE event_outbox SET payload_json = payload_json || '{\"requestDeferred\": true}'::jsonb",
+    );
+    await expect(createDataRequest(pool, request(1), { now: later(1) })).resolves.toMatchObject({ deferred: true });
+  }, 60_000);
+
+  it("stores nothing past the data-request storage ceiling (DataRequestCapacityError), only while 300 sit in the window", async () => {
+    await pool.query(
+      `INSERT INTO data_requests (email, request_type, verification_state, verification_token_hash,
+         verification_token_key_id, verification_queue_expires_at, purge_at, created_at)
+       SELECT 'cap-' || i || '@example.com', 'access', 'pending', md5(i::text) || md5((i + 7)::text),
+              'k', $1::timestamptz + interval '30 days', $1::timestamptz + interval '30 days', $1::timestamptz
+         FROM generate_series(1, $2) i`,
+      [NOW, DATA_REQUEST_DAILY_ROW_CAP],
+    );
+    await expect(createDataRequest(pool, request(1), { now: NOW })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    expect(await outboxCount()).toBe(0);
+    await expect(createDataRequest(pool, request(2), { now: later(25) })).resolves.toHaveProperty("token");
   }, 60_000);
 
   it("refuses a lead only at the storage ceiling (StorageCapExceededError), and only while 120 sit in the window", async () => {
@@ -411,17 +442,18 @@ describe("submitting a request", () => {
           { now: NOW },
         ),
       ]);
-      expect(settled.filter((result) => result.status === "fulfilled")).toHaveLength(1);
-      expect(settled.filter((result) => result.status === "rejected")).toHaveLength(1);
+      // Both are stored: exactly one takes the last instant place, the other is deferred.
+      expect(settled.filter((result) => result.status === "fulfilled")).toHaveLength(2);
+      expect(settled.filter((result) => result.status === "fulfilled" && result.value.deferred === true)).toHaveLength(1);
     } finally {
       await other.end();
     }
 
-    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
     expect(
       (await pool.query("SELECT 1 FROM event_outbox WHERE event_type = 'data_request_verification'"))
         .rowCount,
-    ).toBe(DATA_REQUEST_MAIL_LIMIT);
+    ).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
   });
 });
 

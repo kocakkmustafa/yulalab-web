@@ -207,22 +207,27 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    await createDataRequest(
+    const created = await createDataRequest(
       getPool("intake"),
       { email, requestType: body.requestType as DataRequestType, locale },
       { now: new Date() },
     );
+    // Fixed text, no request fields. The response is identical either way.
+    if (created.deferred) {
+      console.warn("data request mail budget full: request stored, verification mail deferred");
+    }
   } catch (error) {
     if (error instanceof DataRequestCapacityError) {
       // Capacity is observable internally without revealing which recipient
       // already owns a recent durable row. Keep this log deliberately free of
       // request fields and return the same envelope as every accepted intake.
       //
-      // Deliberately NOT a 429 even though the bucket is full: an exact
-      // duplicate of a recent request is answered 202 before admission, so a
-      // 429 for everyone else would tell a caller whether an address has a
-      // recent request (an oracle). The visible sign is the log line below and
-      // the warning in the lead summary mail (mail.ts).
+      // This is the STORAGE ceiling or the hourly limit, not the mail bucket
+      // (a full mail bucket stores the request and defers its mail). Deliberately
+      // NOT a 429: an exact duplicate of a recent request is answered 202 before
+      // admission, so a 429 for everyone else would tell a caller whether an
+      // address has a recent request (an oracle). The visible sign is the log
+      // line below and the warning in the lead summary mail (mail.ts).
       console.warn("data request durable capacity exhausted", error.name);
       return NextResponse.json(SUBMITTED, { status: 202 });
     }

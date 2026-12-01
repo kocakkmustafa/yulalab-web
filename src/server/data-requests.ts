@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import {
-  assertDataRequestAdmission,
+  admitDataRequest,
+  DEFERRED_REQUEST_PAYLOAD_KEY,
   lockMailAdmission,
   MailAdmissionCapacityError,
 } from "@/server/mail-admission";
@@ -65,6 +66,8 @@ export type Connectable = { connect: () => Promise<PoolClient> };
 export type CreateResult = {
   /** Returned once, to be mailed. Never stored, never logged. */
   token: string;
+  /** True when the mail bucket was full: stored, its verification mail waits. */
+  deferred?: true;
 };
 
 export async function createDataRequest(
@@ -126,8 +129,11 @@ export async function createDataRequest(
       return { token: duplicateToken };
     }
 
-    // The data requests' OWN mail bucket (60/day): lead traffic cannot spend it.
-    await assertDataRequestAdmission(db, now);
+    // The data requests' OWN mail bucket (60/day): lead traffic cannot spend
+    // it. A full bucket does not lose the request (WEB-059 P4b): it is stored
+    // and its verification mail waits ("deferred"); only the storage ceiling
+    // throws.
+    const admission = await admitDataRequest(db, now);
     const capacity = await db.query<{ accepted: number }>(
       `SELECT count(*)::int AS accepted
          FROM data_requests
@@ -166,12 +172,18 @@ export async function createDataRequest(
        VALUES ('data_request_verification', $1, $2, $3)`,
       [
         inserted.rows[0].id,
-        JSON.stringify({ locale: input.locale ?? "tr", tokenKeyId: key.id }),
+        JSON.stringify({
+          locale: input.locale ?? "tr",
+          tokenKeyId: key.id,
+          // The drain sends a deferred request's mail when a place frees up
+          // and counts it in the "ertelenmiş veri talebi" line (mail.ts).
+          ...(admission === "deferred" ? { [DEFERRED_REQUEST_PAYLOAD_KEY]: true } : {}),
+        }),
         now,
       ],
     );
     await db.query("COMMIT");
-    return { token };
+    return admission === "deferred" ? { token, deferred: true } : { token };
   } catch (error) {
     let rollbackFailed = false;
     await db.query("ROLLBACK").catch(() => {

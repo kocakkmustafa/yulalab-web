@@ -479,7 +479,7 @@ describe("abuse controls", () => {
     await expect(duplicate.json()).resolves.toEqual(await fresh.json());
   });
 
-  it("security hardening: capacity cannot reveal whether a recent recipient exists", async () => {
+  it("security hardening: a full mail bucket cannot reveal whether a recent recipient exists (202, stored, deferred)", async () => {
     const { createDataRequest } = await import("@/server/data-requests");
     const { DATA_REQUEST_MAIL_LIMIT } = await import("@/server/mail-admission");
     const now = new Date();
@@ -524,13 +524,19 @@ describe("abuse controls", () => {
     expect(recent.status).toBe(202);
     expect(fresh.status).toBe(recent.status);
     await expect(fresh.json()).resolves.toEqual(await recent.json());
-    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT);
+    // WEB-059 P4b: the answer is the same 202, but the fresh request is NOT
+    // lost: it is stored and its mail deferred (the duplicate stored nothing).
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
     expect(
       (await pool.query("SELECT 1 FROM event_outbox WHERE event_type = 'data_request_verification'"))
         .rowCount,
-    ).toBe(DATA_REQUEST_MAIL_LIMIT);
+    ).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
+    expect(
+      (await pool.query("SELECT 1 FROM event_outbox WHERE payload_json->>'requestDeferred' = 'true'"))
+        .rowCount,
+    ).toBe(1);
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain("capacity");
+    expect(warnings[0]).toContain("deferred");
     expect(warnings.join(" ")).not.toContain("recent-at-capacity@example.com");
     expect(warnings.join(" ")).not.toContain("fresh-at-capacity@example.com");
   });

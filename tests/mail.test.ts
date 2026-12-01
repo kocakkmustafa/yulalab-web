@@ -611,7 +611,9 @@ describe("an error inside the transaction, not just at connect time", () => {
         }) as typeof client.release;
         client.query = ((...args: unknown[]) => {
           const sql = typeof args[0] === "string" ? args[0] : "";
-          if (sql.includes("count(*)")) {
+          // The measurement query only (the claim query also holds a count for
+          // the data-request bucket room check, P4b).
+          if (sql.includes("count(*)") && sql.includes("AS deliverable")) {
             counts += 1;
             // 1st = the opening measurement; 2nd = the closing one.
             if (counts > 1) throw new Error("connection terminated");
@@ -716,18 +718,30 @@ describe("the summary mail for deferred lead notes", () => {
     await pool.query(
       `INSERT INTO data_requests (email, request_type, verification_token_hash, verification_expires_at)
        SELECT 'dsr-' || i || '@example.com', 'access', repeat('a', 64), now() + interval '1 hour'
-         FROM generate_series(1, 60) i`,
+         FROM generate_series(1, 300) i`,
+    );
+    // One data request whose verification mail waits for a free place (P4b).
+    await pool.query(
+      `WITH req AS (
+         INSERT INTO data_requests (email, request_type, verification_token_hash, verification_expires_at)
+         VALUES ('dsr-waits@example.com', 'access', repeat('b', 64), now() + interval '1 hour')
+         RETURNING id)
+       INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
+       SELECT 'data_request_verification', id, '{"locale":"tr","tokenKeyId":"k","requestDeferred":true}'::jsonb FROM req`,
     );
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const transport = transportThat("succeeds");
-      await drainOutbox(pool, transport);
+      const result = await drainOutbox(pool, transport);
       const warning = String(transport.sent[0].data.warning);
       expect(warning).toContain("başvuru depolama tavanı doldu");
-      expect(warning).toContain("veri talebi günlük kotası doldu");
+      expect(warning).toContain("veri talebi günlük depolama tavanı doldu");
+      expect(warning).toContain("ertelenmiş veri talebi: 1");
       expect(String(transport.sent[0].data.intent)).toContain("UYARI");
+      expect(result.deferredRequests).toBe(1);
       expect(warn.mock.calls.map((c) => c.join(" "))).toEqual([
         "lead summary mail sent: notification budget was full; storage or quota ceiling WARNING included",
+        "data requests waiting for mail budget: verification mails deferred",
       ]);
     } finally {
       warn.mockRestore();

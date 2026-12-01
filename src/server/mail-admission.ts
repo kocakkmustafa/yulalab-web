@@ -15,6 +15,11 @@ import type { PoolClient } from "pg";
 //  - DATA-REQUEST bucket, DATA_REQUEST_MAIL_LIMIT 60 (= 100 - 40): the
 //    verification mails of data requests, a legal right. Nothing a lead does
 //    can spend it, and its mails are sent before any lead note or summary.
+//    A request is NEVER dropped because this bucket is full (WEB-059 P4b
+//    decision): the answer stays 202, the request is stored and its
+//    verification mail is DEFERRED until a place frees up (a rolling 24 h
+//    count of delivered ones, enforced by the drain), and the lead summary
+//    names "ertelenmiş veri talebi: n". Only the storage ceiling refuses.
 //  - Per-address sub-quotas live in request-gate.ts GATE_RULES (5 leads/day per
 //    address = 12.5 % of the 40-mail lead bucket).
 //
@@ -28,9 +33,12 @@ import type { PoolClient } from "pg";
 //    quarter of a 500 MB free database (432 MB even at the multi-byte worst
 //    case, still inside it). It is three times the instant-note budget and
 //    far above a real day for this site. Past it: 429 + the contact address.
-//  - Data requests are capped by their own bucket (60/day, kept 30 days,
-//    ~1 KB each) and by the hourly global limit in data-requests.ts; the
-//    request body is capped at 2 KB (route) and the lead body at 16 KB.
+//  - DATA_REQUEST_DAILY_ROW_CAP 300 requests per rolling 24 h (five times the
+//    mail bucket; ~1 KB each, kept 30 days: 300 * 30 * 1 KB ~ 9 MB, noise in
+//    a 500 MB database). Past it the answer is still 202 (no oracle, see the
+//    route) but nothing more is stored; the route logs a fixed line. Also
+//    capped by the hourly global limit in data-requests.ts; the request body
+//    is capped at 2 KB (route) and the lead body at 16 KB.
 export const MAIL_RUN_LIMIT = 100;
 export const LEAD_MAIL_LIMIT = 40;
 export const LEAD_DIGEST_RESERVE = 1;
@@ -39,12 +47,16 @@ export const DATA_REQUEST_MAIL_LIMIT = MAIL_RUN_LIMIT - LEAD_MAIL_LIMIT;
 export const MAIL_JOBS_PER_LEAD = 1;
 export const MAIL_JOBS_PER_DATA_REQUEST = 1;
 export const LEAD_DAILY_ROW_CAP = 120;
+export const DATA_REQUEST_DAILY_ROW_CAP = 300;
 export const MAIL_ADMISSION_WINDOW_HOURS = 24;
 
 /** Payload key marking a lead whose instant note was deferred to the summary. */
 export const DEFERRED_PAYLOAD_KEY = "deferred";
 
-/** The data-request mail bucket is full. */
+/** Payload key marking a data request whose verification mail waits for a free place. */
+export const DEFERRED_REQUEST_PAYLOAD_KEY = "requestDeferred";
+
+/** The data-request STORAGE ceiling was reached (see DATA_REQUEST_DAILY_ROW_CAP). */
 export class MailAdmissionCapacityError extends Error {
   constructor() {
     super("mail admission capacity exhausted");
@@ -111,26 +123,47 @@ export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission
     : "deferred";
 }
 
-/** The caller holds the shared transaction lock and has ruled out a retry. */
-export async function assertDataRequestAdmission(db: Queryable, now: Date): Promise<void> {
-  const { rows } = await db.query<{ request_jobs: number; pending_request: number }>(
+export type DataRequestAdmission = "instant" | "deferred";
+
+/**
+ * Decides how a NEW data request is handled; the caller holds the shared
+ * transaction lock and has ruled out a retry.
+ *
+ * A full mail bucket never loses the request: it is stored and its
+ * verification mail is DEFERRED (`requestDeferred` in the outbox payload); the
+ * drain sends it as soon as a place frees up, before any lead note. Refuses
+ * only at the storage ceiling (a flood, not a person asking for their data).
+ *
+ * "Deferred" also holds while an older deferred request is still waiting, so
+ * a later request cannot overtake it.
+ */
+export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRequestAdmission> {
+  const { rows } = await db.query<{
+    requests_window: number;
+    pending_request: number;
+    waiting_deferred: number;
+  }>(
     `SELECT
-       (SELECT count(*) * $3::int FROM data_requests
-         WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS request_jobs,
-       count(*) FILTER (WHERE event_type = 'data_request_verification')::int AS pending_request
-     FROM event_outbox WHERE delivered_at IS NULL`,
-    [now, MAIL_ADMISSION_WINDOW_HOURS, MAIL_JOBS_PER_DATA_REQUEST],
+       (SELECT count(*) FROM data_requests
+         WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS requests_window,
+       count(*) FILTER (WHERE delivered_at IS NULL)::int AS pending_request,
+       count(*) FILTER (
+         WHERE delivered_at IS NULL
+           AND payload_json->>'${DEFERRED_REQUEST_PAYLOAD_KEY}' = 'true')::int AS waiting_deferred
+     FROM event_outbox WHERE event_type = 'data_request_verification'`,
+    [now, MAIL_ADMISSION_WINDOW_HOURS],
   );
   const usage = rows[0];
-  const cost = MAIL_JOBS_PER_DATA_REQUEST;
+  // No reading means no admission: never guess "room" from silence.
+  if (!usage) throw new Error("data request admission counts are unavailable");
   // Source rows survive delivery, verification and orphan-queue cleanup, so
   // those operations cannot refund today's admissions. Leads are not counted:
-  // this bucket is the data requests' own.
-  if (
-    !usage ||
-    usage.request_jobs + cost > DATA_REQUEST_MAIL_LIMIT ||
-    usage.pending_request + cost > DATA_REQUEST_MAIL_LIMIT
-  ) {
-    throw new MailAdmissionCapacityError();
-  }
+  // the mail bucket is the data requests' own.
+  if (usage.requests_window + 1 > DATA_REQUEST_DAILY_ROW_CAP) throw new MailAdmissionCapacityError();
+  const cost = MAIL_JOBS_PER_DATA_REQUEST;
+  return usage.waiting_deferred === 0 &&
+    usage.requests_window + cost <= DATA_REQUEST_MAIL_LIMIT &&
+    usage.pending_request + cost <= DATA_REQUEST_MAIL_LIMIT
+    ? "instant"
+    : "deferred";
 }
