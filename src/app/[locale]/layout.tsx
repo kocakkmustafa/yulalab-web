@@ -14,6 +14,7 @@ import { SceneHost } from "@/components/experience/SceneHost";
 import { JsonLd } from "@/components/common/JsonLd";
 import { routing } from "@/i18n/routing";
 import { localeAlternates, OG_LOCALES } from "@/i18n/locales";
+import { ogImagePath } from "@/app/opengraph-image/paths";
 import { siteOrigin } from "@/lib/site-origin";
 import { company } from "@/data/company";
 import { studioEnabled } from "@/server/studio-surface";
@@ -68,13 +69,13 @@ export async function generateMetadata({
       siteName: company.name,
       title: t("title"),
       description: t("description"),
-      images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
+      images: [{ url: ogImagePath(locale), width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title: t("title"),
       description: t("description"),
-      images: ["/opengraph-image"],
+      images: [ogImagePath(locale)],
     },
     alternates: {
       canonical: locale === "tr" ? "/" : `/${locale}`,
