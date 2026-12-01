@@ -237,6 +237,34 @@ describe("the daily salt", () => {
     expect(rows[0].key).not.toBe(gateKey("t_rule", ip, T0, Buffer.alloc(32)));
   });
 
+  it("keeps no salt in memory from a transaction that rolled back", async () => {
+    // The first request of the day creates the salt, then its counter upsert
+    // fails: the whole transaction is gone, salt row included.
+    const failing = {
+      connect: async () => {
+        const client = await intake.connect();
+        const original = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
+        (client as { query: unknown }).query = (text: unknown, ...rest: unknown[]) =>
+          typeof text === "string" && text.includes("INSERT INTO request_gate_buckets")
+            ? Promise.reject(new Error("boom"))
+            : original(text, ...rest);
+        return client;
+      },
+    };
+    await expect(consumeRequestGate(failing, "198.51.100.40", [RULE], NOW_OPTS)).rejects.toBeInstanceOf(
+      RequestGateUnavailableError,
+    );
+    expect(await saltRows()).toHaveLength(0);
+
+    // A healthy request on the SAME instance (cache NOT reset) must use the
+    // salt the database now holds. Had the rolled-back salt been cached, this
+    // key would have been computed from a salt that exists nowhere.
+    await consumeRequestGate(intake, "198.51.100.40", [RULE], NOW_OPTS);
+    const [{ salt }] = await saltRows();
+    const { rows } = await admin.query<{ key: string }>("SELECT key FROM request_gate_buckets");
+    expect(rows).toEqual([{ key: gateKey("t_rule", "198.51.100.40", T0, salt) }]);
+  });
+
   it("fails closed, with no counter written, when the salt cannot be read", async () => {
     await admin.query("ALTER TABLE request_gate_salts RENAME TO request_gate_salts_off");
     try {

@@ -149,6 +149,13 @@ const SALT_UPSERT = `
   LIMIT 1`;
 const SALT_READ = "SELECT salt FROM request_gate_salts WHERE day = $1::date";
 
+/**
+ * The day's salt, from the cache or from the database. It does NOT fill the
+ * cache: the INSERT that may have created the row is inside the caller's
+ * transaction, so remembering it before COMMIT would let an instance keep a
+ * salt the rollback erased — and two instances then count one client under
+ * two keys. The caller caches after COMMIT.
+ */
 async function saltFor(client: PoolClient, now: Date): Promise<Buffer> {
   const day = utcDay(now);
   if (saltCache?.day === day) return saltCache.salt;
@@ -158,7 +165,6 @@ async function saltFor(client: PoolClient, now: Date): Promise<Buffer> {
   if (!result.rows[0]) result = await client.query<{ salt: Buffer }>(SALT_READ, [day]);
   const salt = result.rows[0]?.salt;
   if (!Buffer.isBuffer(salt) || salt.length !== 32) throw new RequestGateUnavailableError();
-  saltCache = { day, salt };
   return salt;
 }
 
@@ -263,6 +269,8 @@ export async function consumeRequestGate(
       now,
     ]);
     await client.query("COMMIT");
+    // Only now is the salt row durable, so only now may this instance keep it.
+    saltCache = { day: utcDay(now), salt };
     const byScope = new Map(result.rows.map((row) => [row.scope, row]));
 
     let decision: GateDecision = { allowed: true };
