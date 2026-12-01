@@ -20,7 +20,7 @@ HANDLER = "___netlify-server-handler"
 MIDDLEWARE = "___netlify-edge-handler-src-middleware"
 EDGE = ".netlify/edge-functions-dist"
 BUILD_ID = "fixture-build-20260908"
-SCHEDULED = {"mail-drain": "*/15 * * * *", "purge-daily": "0 1 * * *"}
+SCHEDULED = {"mail-drain": "0 * * * *", "purge-daily": "0 1 * * *"}
 ERRORS = (ValueError, KeyError, TypeError, OSError, EOFError, tarfile.TarError, zipfile.BadZipFile)
 
 

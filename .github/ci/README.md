@@ -20,8 +20,9 @@ advisories, and fixes clock-dependent and Node 26 browser-storage test setup.
 That toolchain-only change left translations, assets and database code unchanged. Passing this check is
 not a deployment receipt.
 
-The Links sibling is pinned by `LINKS_COMMIT` in `ci.yml` (2026-10-22:
-`066b9e1df96d4b5fc36ab1e877f060dd11787371`, the released fourteen-language hub). Its own immutable publication manifest
+The Links sibling is pinned by `LINKS_COMMIT` in `ci.yml` (2026-12-01:
+`46d3852c0e0df6d735b7439cdfd68ed32ded29de`, links main after WEB-057; previously `066b9e1df96d4b5fc36ab1e877f060dd11787371`, the
+released fourteen-language hub). Its own immutable publication manifest
 and reviewed candidate deltas are verified separately by the web workflow.
 
 The workflow runs all existing unit tests with disposable PostgreSQL 17,
@@ -73,13 +74,19 @@ checker does not extract or execute the archive.
 
 The manifest must list exactly three functions: the adapter's
 `___netlify-server-handler` and the two repo-owned scheduled functions
-`mail-drain` (`*/15 * * * *`) and `purge-daily` (`0 1 * * *`). Scheduled
+`mail-drain` (`0 * * * *`) and `purge-daily` (`0 1 * * *`). Scheduled
 functions must carry no generator, `runtime: js`, explicit `nodejs24.x`, their
 `netlify/functions/<name>.ts` source, and a valid ZIP at the manifest path. Any
 other, missing or duplicate function fails.
 
-Run `python3 -B -O .github/ci/test-netlify-contract.py` for the small temporary
+Run `python3 -I -B -O .github/ci/test-netlify-contract.py` for the small temporary
 regression fixtures; CI runs them automatically before the offline build.
+Every Python call in CI runs isolated (`python3 -I`): without it the stdin form puts the
+current directory and the script form the script's directory first on `sys.path`,
+so a stray `hashlib.py` or `json.py` in the checkout could replace the standard library
+inside the source verifier. `python3 -I -B .github/ci/test-python-isolation.py` (WEB-094)
+lints every call and shows with the real verifier that a shadow `hashlib.py` hides a
+tampered file without `-I` and cannot with it.
 After a provider build packages its Functions and edge bundles, the native
 plugin invokes the validator using the lifecycle output roots. Its console
 receipt contains the actual artifact hashes; retain that build's exact source

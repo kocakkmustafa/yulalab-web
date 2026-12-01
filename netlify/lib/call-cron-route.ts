@@ -14,6 +14,18 @@
  */
 export type CronCallResult = "skipped" | "ok" | "alarm" | "unauthorized" | "error";
 
+/**
+ * WEB-058 (K-H3): the mail outbox only fills while the lead and data-request
+ * forms are open. With `LEADS_ENABLED` anything but "1" (the same switch the
+ * routes use, see src/server/lead-surface.ts) the scheduled mail drain returns
+ * before it opens a connection to the site, so a closed site is not woken up
+ * (and billed) every hour just to learn there is nothing to send. A missing
+ * variable counts as closed: the safe direction is "no call".
+ */
+export function mailDrainEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.LEADS_ENABLED === "1";
+}
+
 export async function callCronRoute(
   path: "/api/mail" | "/api/purge",
   env: Record<string, string | undefined> = process.env,
