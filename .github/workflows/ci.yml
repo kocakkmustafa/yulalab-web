@@ -14,7 +14,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4189'
-      LINKS_COMMIT: 1454004ffe63c7bb28f838197149cd333fad8b68
+      LINKS_COMMIT: 46d3852c0e0df6d735b7439cdfd68ed32ded29de
       EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     services:
       postgres:
@@ -36,7 +36,7 @@ jobs:
       id: checkout
     - name: Verify exact candidate tree with only documented workflow replacement
       run: |
-        python3 - <<'PY_TREE'
+        python3 -I - <<'PY_TREE'
         import subprocess, hashlib, json, os, re
         from pathlib import Path
         evidence = Path(os.environ["RUNNER_TEMP"]) / "verification-evidence"
@@ -69,7 +69,7 @@ jobs:
                 data += mode.encode() + b' ' + name.encode() + b'\0' + bytes.fromhex(digest)
             return hashlib.sha1(b'tree ' + str(len(data)).encode() + b'\0' + data).hexdigest()
         actual = tree_hash(tree)
-        if actual != '8c54d6e527cc8a2bfec6075990969eb8c1a2515a':
+        if actual != '85e7b6d09b38a88b8d9c8991383cb81bde382c90':
             raise SystemExit('Candidate tree mismatch: ' + actual)
         print('Exact candidate tree verified:', actual)
         receipt = {"commit": head, "actual_tree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip(), "normalized_tree": actual, "V2_source_tree": "38ad3cd4bf161e0ac58f30242bfe442e4dae20e0", "workflow_sha256": hashlib.sha256(Path(".github/workflows/ci.yml").read_bytes()).hexdigest(), "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "provider_packaging": "UNRUN_SEPARATE_REQUIRED_GATE"}
@@ -115,16 +115,16 @@ jobs:
     - name: Verify web publication baseline and reviewed delta; unchanged Links
       run: |
         {
-          python3 .github/ci/verify-published-source.py
-          python3 ../links/.github/ci/verify-published-source.py
+          python3 -I .github/ci/verify-published-source.py
+          python3 -I ../links/.github/ci/verify-published-source.py
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/source_pre.log"
       id: source_pre
       shell: bash
     - name: Validate Links hosting and exact static package
       run: |
         {
-          (cd ../links && python3 .github/ci/static-contract.py)
-          python3 ../links/.github/ci/netlify-contract.py "$RUNNER_TEMP/links-static" > "$RUNNER_TEMP/links-static-manifest.json"
+          (cd ../links && python3 -I .github/ci/static-contract.py)
+          python3 -I ../links/.github/ci/netlify-contract.py "$RUNNER_TEMP/links-static" > "$RUNNER_TEMP/links-static-manifest.json"
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/links_contract.log"
       id: links_contract
       continue-on-error: true
@@ -132,8 +132,10 @@ jobs:
     - name: Netlify artifact contract regression fixtures with Python optimization
       run: |
         {
-          python3 -B -O .github/ci/test-netlify-contract.py
-          python3 -B -O .github/ci/test-audit-gate.py
+          python3 -I -B -O .github/ci/test-netlify-contract.py
+          python3 -I -B -O .github/ci/test-audit-gate.py
+          python3 -I -B -O .github/ci/test-netlify-ignore.py
+          python3 -I -B .github/ci/test-python-isolation.py
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/contract_fixtures.log"
       id: contract_fixtures
       continue-on-error: true
@@ -328,8 +330,8 @@ jobs:
     - name: Verify candidate source bytes after build and tests
       run: |
         {
-          python3 .github/ci/verify-published-source.py
-          python3 ../links/.github/ci/verify-published-source.py
+          python3 -I .github/ci/verify-published-source.py
+          python3 -I ../links/.github/ci/verify-published-source.py
           git diff --exit-code
           git diff --cached --exit-code
           git -C ../links diff --exit-code
@@ -346,7 +348,7 @@ jobs:
         STEP_RESULTS: ${{ toJSON(steps) }}
       shell: bash
       run: |
-        python3 - <<'PY_RESULTS'
+        python3 -I - <<'PY_RESULTS'
         from pathlib import Path
         import os, json, sys
         root = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence'
@@ -412,7 +414,7 @@ jobs:
       id: artifact_budget
       if: always()
       run: |
-        python3 - <<'PY_BUDGET'
+        python3 -I - <<'PY_BUDGET'
         from pathlib import Path
         import os
         roots = [Path("playwright-report"), Path("test-results"),
@@ -435,7 +437,7 @@ jobs:
     - name: Record normal CI evidence in free job logs
       if: ${{ always() }}
       run: |
-        python3 - <<'PY_LOG_RECEIPT'
+        python3 -I - <<'PY_LOG_RECEIPT'
         from pathlib import Path
         import hashlib, json, os
         evidence = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence'
@@ -462,7 +464,7 @@ jobs:
       if: ${{ always() }}
       shell: bash
       run: |
-        python3 - <<'PY_GATE'
+        python3 -I - <<'PY_GATE'
         from pathlib import Path
         import json, os
         p = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence' / 'verification-results.json'
@@ -482,6 +484,24 @@ jobs:
         else:
             raise SystemExit('FULL_AUDIT_OUTSIDE_ACCEPTED_RISK_OR_UNVERIFIED')
         PY_GATE
+  deploy-gate:
+    # WEB-057 / K-H1: main'e giden PR başlığında `[skip netlify]` ya da `release:` yoksa kırmızı.
+    # Başlık düzenlenince iş yeniden koşmaz (`edited` dinlenmez: tüm CI pahalı); başlığı düzelttikten sonra
+    # boş commit ya da kapat-yeniden-ac. Zorunlu kontrol yapmak depo ayarıdır (bu dosyanın dışında).
+    name: Deploy kapısı ([skip netlify] ya da release:)
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PR_TITLE: ${{ github.event.pull_request.title }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: PR title carries the deploy intent
+      run: python3 -I .github/ci/deploy-title-gate.py
   lighthouse:
     # QA-WEB-02: raporlayan kapı. continue-on-error ile BAŞLAR (paylaşılan runner gürültülü,
     # TBT kararsız); build-and-test'e bağlı değil, Final gate'e girmez, onu yavaşlatmaz.
@@ -563,7 +583,7 @@ jobs:
     - name: Install Chromium
       run: pnpm exec playwright install --with-deps chromium
     - name: Open-mode e2e (consulting + contact + ostinato demo + lifeos demo + braavolabs demo + lab a11y; no retries, so flakiness stays visible)
-      run: pnpm exec playwright test e2e/consulting.spec.ts e2e/contact.spec.ts e2e/ostinato-rhythm-demo.spec.ts e2e/lifeos-decision-demo.spec.ts e2e/lab-demos.spec.ts e2e/lab-braavolabs-demo.spec.ts e2e/lab-a11y.spec.ts--workers=1 --retries=0 --reporter=list --trace=retain-on-failure
+      run: pnpm exec playwright test e2e/consulting.spec.ts e2e/contact.spec.ts e2e/ostinato-rhythm-demo.spec.ts e2e/lifeos-decision-demo.spec.ts e2e/lab-demos.spec.ts e2e/lab-braavolabs-demo.spec.ts e2e/lab-a11y.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
     - name: Job özeti
       if: ${{ always() }}
       run: |

@@ -4,9 +4,11 @@ name: Daily store readback
 # commit (a commit to main would start a paid Netlify deploy). It reads the
 # published registry, checks each live surface, writes a job summary and
 # fails when a listed surface stops resolving. Public repo: no paid minutes.
+# WEB-007 (DNT-KOD-03): manual-only until yulalab.com is served again; it reads
+# the registry from the site itself, so a scheduled run is red while the site
+# is down. Alerts come from the separate status repo. Restore the schedule
+# ('17 4 * * *') after the site is live and a notification channel is set.
 'on':
-  schedule:
-  - cron: '17 4 * * *'
   workflow_dispatch: {}
 permissions: {}
 jobs:
@@ -16,7 +18,7 @@ jobs:
     timeout-minutes: 3
     steps:
     - name: Read registry surfaces
-      shell: python3 {0}
+      shell: python3 -I {0}
       run: |
         import json, os, re, urllib.request
         def get(url, timeout=20):
