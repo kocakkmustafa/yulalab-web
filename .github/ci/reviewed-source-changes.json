@@ -1405,9 +1405,9 @@
     {
       "path": "src/app/api/leads/route.ts",
       "publishedSha256": "6c6c64e4d5c0109fa35fcfa6e6def93504fa19e08e926abb107465b92df06ad0",
-      "candidateSha256": "2b0a02d154916fa1a5a36816c20d597e68fd54bbc6e7415c707bb802ccad2e10",
+      "candidateSha256": "f503f742467d15b73d6c4cacbe26f8231cab19947cae188ed10675dad1df25a8",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "WEB-P0-07c rate limit istemci IP WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED WEB-059 P2: ALTCHA sunucu (bayrakl\u0131): /api/leads proof alan\u0131, .env.example ALTCHA_*"
+      "reason": "WEB-P0-07c rate limit istemci IP WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131 WEB-059 P1: kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131): 0007 tuz tablosu, g\u00fcvenilir IP, ortak 429 yan\u0131t\u0131, .env.example REQUEST_GATE_ENABLED WEB-059 P2: ALTCHA sunucu (bayrakl\u0131): /api/leads proof alan\u0131, .env.example ALTCHA_* WEB-059 P2 (r2): ALTCHA bayra\u011f\u0131 a\u00e7\u0131kken anahtar eksik/k\u0131sa ise 503 + g\u00fcnl\u00fck uyar\u0131s\u0131."
     },
     {
       "path": "src/server/rate-limit.ts",
@@ -1762,9 +1762,9 @@
     {
       "path": "src/app/api/challenge/route.ts",
       "publishedSha256": null,
-      "candidateSha256": "d83cf6f7ca0ce0534182e2f6b8026f7c812571256e2da50bcf45153cbd504e9a",
+      "candidateSha256": "292b2bfda8ca5ec3951f75ac7d647aeb48fee06e1b1b1e257762181538b4d271",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "WEB-059 P2: new GET /api/challenge, the self-hosted ALTCHA challenge (stateless, no database, rate limited); answers 503 until ALTCHA_ENABLED=1 and ALTCHA_HMAC_KEY are set, so adding it changes nothing by itself. Candidate only; no publication assertion."
+      "reason": "WEB-059 P2: new GET /api/challenge, the self-hosted ALTCHA challenge (stateless, no database, rate limited); answers 503 until ALTCHA_ENABLED=1 and ALTCHA_HMAC_KEY are set, so adding it changes nothing by itself. Candidate only; no publication assertion. WEB-059 P2 (r2): ALTCHA bayra\u011f\u0131 a\u00e7\u0131kken anahtar eksik/k\u0131sa ise 503 + g\u00fcnl\u00fck uyar\u0131s\u0131."
     }
   ]
 }
