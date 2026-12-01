@@ -9,7 +9,7 @@ export type OgCopy = { title: string; eyebrow: string; rtl: boolean };
 /**
  * The card renderer (satori) cannot shape Arabic (joined, right-to-left) or
  * Devanagari (vowel-sign reordering). Those two cards are rendered once with
- * a real text shaper and committed in ./static; tests tie them to the copy.
+ * a real text shaper and committed in public/brand/og; tests tie them to the copy.
  */
 export const OG_STATIC_LOCALES = ["ar", "hi"] as const;
 export type OgStaticLocale = (typeof OG_STATIC_LOCALES)[number];
@@ -20,7 +20,7 @@ export function isOgStaticLocale(locale: Locale): locale is OgStaticLocale {
 
 type OgFontGroup = "latin" | "ja" | "ko" | "zh-hans";
 
-/** Noto Sans subsets (OFL-1.1) in ./fonts; the default card font has no CJK glyphs and lacks Turkish letters. */
+/** Noto Sans subsets (OFL-1.1) in public/brand/og; the default card font has no CJK glyphs and lacks Turkish letters. */
 const OG_FONT_LOCALES: Record<OgFontGroup, readonly Locale[]> = {
   latin: ["tr", "en", "es-419", "pt-BR", "de", "fr", "it", "id", "pl"],
   ja: ["ja"],

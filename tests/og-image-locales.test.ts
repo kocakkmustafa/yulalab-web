@@ -7,7 +7,7 @@ import { renderOgCard, staticCardPath } from "@/app/opengraph-image/og-card";
 import { ogImageParams, ogImagePath, ogLocaleFromParam } from "@/app/opengraph-image/paths";
 
 const root = join(__dirname, "..");
-const fontDir = join(root, "src/app/opengraph-image/fonts");
+const fontDir = join(root, "public/brand/og");
 const drawnLocales = SUPPORTED_LOCALES.filter((locale) => !isOgStaticLocale(locale));
 
 function messages(locale: string) {
@@ -63,7 +63,7 @@ describe("per-language social card text", () => {
     expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);
-    const rendered = JSON.parse(readFileSync(join(root, "src/app/opengraph-image/static/og-static.json"), "utf8")) as Record<
+    const rendered = JSON.parse(readFileSync(join(root, "public/brand/og/og-static.json"), "utf8")) as Record<
       string,
       { title: string; eyebrow: string }
     >;

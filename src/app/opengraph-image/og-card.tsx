@@ -5,10 +5,11 @@ import type { Locale } from "@/i18n/locales";
 import { OG_FONT_FILE, isOgStaticLocale, loadOgCopy, ogFontGroup } from "./copy";
 
 const imageSize = { width: 1200, height: 630 };
-const CARD_DIR = join(process.cwd(), "src", "app", "opengraph-image");
+/** Card fonts and pre-rendered cards live in public/brand/og (the verifier admits only .ts/.tsx under src/app). */
+const CARD_DIR = join(process.cwd(), "public", "brand", "og");
 
 export function staticCardPath(locale: string): string {
-  return join(CARD_DIR, "static", `og-${locale}.png`);
+  return join(CARD_DIR, `og-${locale}.png`);
 }
 
 /**
@@ -24,7 +25,7 @@ export async function renderOgCard(locale: Locale): Promise<Response> {
   }
   const [copy, fontData] = await Promise.all([
     loadOgCopy(locale),
-    readFile(join(CARD_DIR, "fonts", OG_FONT_FILE[ogFontGroup(locale)])),
+    readFile(join(CARD_DIR, OG_FONT_FILE[ogFontGroup(locale)])),
   ]);
   const heroSize = copy.title.length > 40 ? 72 : 88;
 
