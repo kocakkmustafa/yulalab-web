@@ -755,8 +755,6 @@
   "When measurement is enabled, the funnel record also includes these events: home page view, and contact form start (first focus on the form) and submission. These events only report that the action happened; nothing you type into a form enters an event. Measurement runs on all 14 language versions of the site, and the recorded language is one of those 14. This funnel record is separate from the page-view measurement mentioned above; it sets no cookies, calls no external service, and records are written to our own database.": "計測が有効な場合、ファネル記録には次のイベントも含まれます: ホームページの表示、問い合わせフォームの開始(フォームへの最初のフォーカス)、送信。これらのイベントは、その操作があったことだけを伝えます。フォームに入力した内容がイベントに入ることはありません。計測はサイトの 14 言語すべてのバージョンで動作し、記録される言語はその 14 のいずれかです。このファネル記録は、前述のページ表示の計測とは別のものです。Cookie は設定せず、外部サービスも呼び出さず、記録は当社自身のデータベースに書き込まれます。",
   "Design preview": "デザインプレビュー",
   "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.": "これらの画像は、アプリのインターフェースの英語版デザインプレビューです。公開済みバージョンのキャプチャではなく、販売準備や成果の証拠でもありません。",
-  "Design direction": "デザインの方向性",
-  "Board file": "ボードファイル",
   "Warm Graphite": "ウォームグラファイト",
   "Silver Plum": "シルバープラム",
   "LifeOS design preview: welcome screen, \"Your life, in one place\", with a Get started button.": "LifeOS デザインプレビュー：「Your life, in one place」と「Get started」ボタンのあるウェルカム画面。",

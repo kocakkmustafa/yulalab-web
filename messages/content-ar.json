@@ -755,8 +755,6 @@
   "When measurement is enabled, the funnel record also includes these events: home page view, and contact form start (first focus on the form) and submission. These events only report that the action happened; nothing you type into a form enters an event. Measurement runs on all 14 language versions of the site, and the recorded language is one of those 14. This funnel record is separate from the page-view measurement mentioned above; it sets no cookies, calls no external service, and records are written to our own database.": "عند تفعيل القياس، يتضمن سجل المسار أيضًا هذه الأحداث: عرض الصفحة الرئيسية، وبدء نموذج التواصل (أول تركيز على النموذج) وإرساله. تُبلغ هذه الأحداث فقط بأن الإجراء حدث؛ ولا يدخل أي شيء تكتبه في نموذج إلى أي حدث. يعمل القياس في جميع نسخ الموقع اللغوية الـ 14، واللغة المسجّلة واحدة من تلك الـ 14. سجل المسار هذا منفصل عن قياس مشاهدات الصفحات المذكور أعلاه؛ فهو لا يضع ملفات تعريف ارتباط، ولا يستدعي أي خدمة خارجية، وتُكتب السجلات في قاعدة بياناتنا.",
   "Design preview": "معاينة التصميم",
   "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.": "هذه الصور معاينات تصميم باللغة الإنجليزية لواجهة التطبيق. ليست لقطة لإصدار منشور، ولا دليلاً على الجاهزية للبيع أو على النتائج.",
-  "Design direction": "اتجاه التصميم",
-  "Board file": "ملف اللوحة",
   "Warm Graphite": "جرافيت دافئ",
   "Silver Plum": "برقوق فضي",
   "LifeOS design preview: welcome screen, \"Your life, in one place\", with a Get started button.": "معاينة تصميم LifeOS: شاشة الترحيب \"Your life, in one place\" مع زر \"Get started\".",

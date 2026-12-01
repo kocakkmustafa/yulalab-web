@@ -755,8 +755,6 @@
   "When measurement is enabled, the funnel record also includes these events: home page view, and contact form start (first focus on the form) and submission. These events only report that the action happened; nothing you type into a form enters an event. Measurement runs on all 14 language versions of the site, and the recorded language is one of those 14. This funnel record is separate from the page-view measurement mentioned above; it sets no cookies, calls no external service, and records are written to our own database.": "启用测量时，漏斗记录还包括以下事件：首页浏览、联系表单开始（首次聚焦表单）和提交。这些事件只报告该操作发生过；您在表单中输入的任何内容都不会进入事件。测量在网站全部 14 个语言版本上运行，记录的语言是这 14 种之一。该漏斗记录与上文提到的页面浏览测量相互独立；它不设置 Cookie，不调用外部服务，记录写入我们自己的数据库。",
   "Design preview": "设计预览",
   "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.": "这些图片是应用界面的英文设计预览，不是已发布版本的截图，也不能证明已具备销售条件或成果。",
-  "Design direction": "设计方向",
-  "Board file": "画板文件",
   "Warm Graphite": "暖石墨",
   "Silver Plum": "银梅",
   "LifeOS design preview: welcome screen, \"Your life, in one place\", with a Get started button.": "LifeOS 设计预览：欢迎界面，显示“Your life, in one place”和“Get started”按钮。",

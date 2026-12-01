@@ -1266,7 +1266,7 @@
   },
   "labDemos": {
     "heading": "Hier ausprobieren",
-    "intro": "Kleine, synthetische Kostproben unserer Produkte. Sie laufen in deinem Browser mit ausgedachten Daten.",
+    "intro": "Kleine, synthetische Kostproben unserer Produkte. Sie laufen in Ihrem Browser mit ausgedachten Daten.",
     "listLabel": "Produkt-Kostproben",
     "open": "Öffnen",
     "openNamed": "Öffnen: {product}",
@@ -1278,8 +1278,8 @@
     "badge": "Synthetisches Beispiel",
     "panelLabel": "{product}-Kostprobe",
     "lifeos": "Wähle eine Entscheidungskarte und sieh vorab, wann die Erinnerung käme.",
-    "ostinato": "Tippe im Takt mit und sieh, wie dein Timing sitzt.",
-    "error": "Die Kostprobe konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "ostinato": "Tippen Sie im Takt mit und sehen Sie, wie Ihr Timing sitzt.",
+    "error": "Die Kostprobe konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "retry": "Erneut versuchen",
     "braavolabs": "Eine synthetische Agentenausführung durchgehen und ihr Freigabe-Tor genehmigen oder ablehnen."
   },
