@@ -61,6 +61,15 @@ export const MAIL_ADMISSION_WINDOW_HOURS = 24;
 /** Payload key marking a lead whose instant note was deferred to the summary. */
 export const DEFERRED_PAYLOAD_KEY = "deferred";
 
+/**
+ * Delivery attempts a row gets before the drain stops trying (mail.ts
+ * MAX_ATTEMPTS). Lives here because admission must count only rows that can
+ * still be sent: a row that exhausted its attempts is dead, will never leave
+ * the queue and must not hold a place in the quota or the deferred queue for
+ * its 30-day life (WEB-059 P4b review N-1).
+ */
+export const OUTBOX_MAX_ATTEMPTS = 5;
+
 /** Payload key of the alert row (see raiseAlert): a reason to send the summary, not a lead. */
 export const ALERT_PAYLOAD_KEY = "alert";
 
@@ -116,9 +125,10 @@ export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission
        count(*) FILTER (
          WHERE event_type = 'lead_internal_route'
            AND delivered_at IS NULL
+           AND attempts < $3
            AND payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true')::int AS pending_instant
      FROM event_outbox`,
-    [now, MAIL_ADMISSION_WINDOW_HOURS],
+    [now, MAIL_ADMISSION_WINDOW_HOURS, OUTBOX_MAX_ATTEMPTS],
   );
   const usage = rows[0];
   // No reading means no admission: never guess "room" from silence.
@@ -157,8 +167,11 @@ export async function raiseAlert(db: Queryable, now: Date): Promise<void> {
       WHERE NOT EXISTS (
         SELECT 1 FROM event_outbox
          WHERE event_type = 'lead_internal_route' AND delivered_at IS NULL
+           AND attempts < $3
            AND payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true')`,
-    [now, JSON.stringify({ [DEFERRED_PAYLOAD_KEY]: true, [ALERT_PAYLOAD_KEY]: true })],
+    // A dead alert (attempts exhausted) must not block the next one for its
+    // whole 30-day life (review N-3): only a still-sendable one counts.
+    [now, JSON.stringify({ [DEFERRED_PAYLOAD_KEY]: true, [ALERT_PAYLOAD_KEY]: true }), OUTBOX_MAX_ATTEMPTS],
   );
 }
 
@@ -189,20 +202,29 @@ export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRe
     requests_window: number;
     pending_request: number;
     waiting_deferred: number;
+    dead_requests: number;
   }>(
+    // Only rows that can STILL be sent count toward the pending quota and the
+    // deferred queue ($3 = attempts limit): a dead row (attempts exhausted)
+    // never leaves the queue and would otherwise hold its place for 30 days
+    // (review N-1). Dead rows are counted apart and raise the alert.
     `SELECT
        (SELECT count(*) FROM data_requests
          WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS requests_window,
-       count(*) FILTER (WHERE delivered_at IS NULL)::int AS pending_request,
+       count(*) FILTER (WHERE delivered_at IS NULL AND attempts < $3)::int AS pending_request,
        count(*) FILTER (
-         WHERE delivered_at IS NULL
-           AND payload_json->>'${DEFERRED_REQUEST_PAYLOAD_KEY}' = 'true')::int AS waiting_deferred
+         WHERE delivered_at IS NULL AND attempts < $3
+           AND payload_json->>'${DEFERRED_REQUEST_PAYLOAD_KEY}' = 'true')::int AS waiting_deferred,
+       count(*) FILTER (WHERE delivered_at IS NULL AND attempts >= $3)::int AS dead_requests
      FROM event_outbox WHERE event_type = 'data_request_verification'`,
-    [now, MAIL_ADMISSION_WINDOW_HOURS],
+    [now, MAIL_ADMISSION_WINDOW_HOURS, OUTBOX_MAX_ATTEMPTS],
   );
   const usage = rows[0];
   // No reading means no admission: never guess "room" from silence.
   if (!usage) throw new Error("data request admission counts are unavailable");
+  // A request that exhausted its attempts is a legal request nobody will be
+  // mailed about: the next intake raises the alert (the mail role cannot).
+  if ((usage.dead_requests ?? 0) > 0) await raiseAlert(db, now);
   // Source rows survive delivery, verification and orphan-queue cleanup, so
   // those operations cannot refund today's admissions. Leads are not counted:
   // the mail bucket is the data requests' own.

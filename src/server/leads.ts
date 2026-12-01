@@ -276,7 +276,15 @@ export async function createLead(
       if (error instanceof StorageCapExceededError) {
         // admitLead raised the alert row; commit it before refusing so the
         // warning mail goes out although no lead is stored (review O-1).
-        await db.query("COMMIT");
+        // A failing COMMIT here only loses the alert: the lead is refused
+        // either way, and the refusal must stay a 429 with the contact
+        // address, not a 503 "uncertain" (review N-4). The connection is
+        // destroyed instead of reused.
+        try {
+          await db.query("COMMIT");
+        } catch {
+          poisoned = true;
+        }
         commitStarted = false;
       }
       throw error;

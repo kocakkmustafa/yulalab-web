@@ -15,6 +15,7 @@ import {
   DATA_REQUEST_DAILY_ROW_CAP,
   LEAD_DAILY_ROW_CAP,
   MAIL_ADMISSION_WINDOW_HOURS,
+  OUTBOX_MAX_ATTEMPTS,
 } from "@/server/mail-admission";
 import {
   mailIdentityDiagnosticCodes,
@@ -46,7 +47,7 @@ import {
  * none.
  */
 
-export const MAX_ATTEMPTS = 5;
+export const MAX_ATTEMPTS = OUTBOX_MAX_ATTEMPTS;
 
 /** How long one send may take before it is treated as a failure. */
 export const SEND_TIMEOUT_MS = 10_000;
@@ -89,9 +90,20 @@ const DATA_REQUEST_HAS_ROOM = `(event_type <> 'data_request_verification'
 
 /** A returned HTTP rejection, unlike a lost response or send timeout. */
 export class MailProviderRejectionError extends Error {
-  constructor(status: number) {
+  constructor(readonly status: number) {
     super(`sendgrid rejected the message: ${status}`);
     this.name = "MailProviderRejectionError";
+  }
+
+  /**
+   * The provider's own rate limit or outage (429, 5xx): it did NOT take the
+   * message and says nothing about the message itself, so it must not spend
+   * the row's retry budget (WEB-059 P4b review N-1/N-3): an hour of provider
+   * trouble would otherwise kill every waiting request for good. A 4xx about
+   * the message (bad address, bad template) still spends it.
+   */
+  get transient(): boolean {
+    return this.status === 429 || this.status >= 500;
   }
 }
 
@@ -218,6 +230,8 @@ export interface DrainResult {
    * could not be measured.
    */
   deferredRequests: number | null;
+  /** Runs stopped by a provider 429/5xx: the row kept its retry budget. */
+  transient: number;
   /** The record this row belonged to is gone, so there is nobody to send to. */
   dropped: number;
   /** This consumer cannot address the message; see `resolveRecipient`. */
@@ -452,7 +466,7 @@ export async function drainOutbox(
   const workDeadline = deadline - DRAIN_TAIL_RESERVE_MS;
   const result: DrainResult = {
     delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
-    skipped: 0, digests: 0, deferred: null, deferredRequests: null, dropped: 0, blocked: 0, remaining: null, dead: null,
+    skipped: 0, digests: 0, deferred: null, deferredRequests: null, transient: 0, dropped: 0, blocked: 0, remaining: null, dead: null,
     aborted: false, missingConfig: [],
   };
   const deliverable = deliverableEventTypes();
@@ -464,7 +478,7 @@ export async function drainOutbox(
     try {
       const { rows } = await boundedQueries(db, deadline, () => { poisoned = true; }).query<{
         deliverable: number; unaddressable: number; dead: number; deferred: number;
-        alerts: number; deferred_requests: number;
+        alerts: number; deferred_requests: number; dead_requests: number;
       }>(
         // Deferred lead notes are not "waiting to be sent one by one": they
         // are waiting for the summary, so they are counted apart.
@@ -480,7 +494,9 @@ export async function drainOutbox(
            count(*) FILTER (
              WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${IS_ALERT})::int AS alerts,
            count(*) FILTER (
-             WHERE attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests
+             WHERE attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
+           count(*) FILTER (
+             WHERE attempts >= $1 AND event_type = 'data_request_verification')::int AS dead_requests
          FROM event_outbox WHERE delivered_at IS NULL`,
         [MAX_ATTEMPTS, deliverable],
       );
@@ -592,12 +608,23 @@ export async function drainOutbox(
         // A generic network error/timeout may follow provider acceptance.
         const uncertain = !(error instanceof MailProviderRejectionError);
         if (uncertain) result.uncertain += 1;
-        await queries.query("UPDATE event_outbox SET attempts = attempts + 1 WHERE id = $1", [row.id]);
+        // A provider 429/5xx is a known failure that says nothing about THIS
+        // message: no attempt is spent. A timeout or network error may follow
+        // acceptance, so it still spends one (an unbounded retry could mail a
+        // third party over and over).
+        const transient = error instanceof MailProviderRejectionError && error.transient;
+        if (!transient) {
+          await queries.query("UPDATE event_outbox SET attempts = attempts + 1 WHERE id = $1", [row.id]);
+        }
         await queries.query("COMMIT");
         result.failed += 1;
         if (uncertain) {
           result.aborted = true;
           break; // Never start another send after abandoning one in flight.
+        }
+        if (transient) {
+          result.transient += 1;
+          break; // The provider is limiting or down: do not hammer it with the rest.
         }
         continue;
       }
@@ -669,6 +696,12 @@ export async function drainOutbox(
     // for a free mail place are never silent.
     if ((after.deferred_requests ?? 0) > 0) {
       console.warn("data requests waiting for mail budget: verification mails deferred");
+    }
+    // A request that used up its attempts will never be mailed. The summary
+    // names it too, but that mail needs the alert row and can itself fail, so
+    // this fixed line is the floor (review N-1).
+    if ((after.dead_requests ?? 0) > 0) {
+      console.error("data requests could not be mailed within the retry limit");
     }
   } catch {
     result.aborted = true; // Preserve completed counts; unknown remains null.
@@ -767,6 +800,7 @@ async function sendLeadDigest(
       deferred_requests: number;
       stale_requests: number;
       expired_requests: number;
+      dead_requests: number;
     }>(
       `SELECT
          (SELECT count(*) FROM leads WHERE created_at > now() - interval '24 hours')::int AS leads_window,
@@ -777,7 +811,10 @@ async function sendLeadDigest(
            WHERE delivered_at IS NULL AND attempts < $1 AND event_type = 'data_request_verification'
              AND created_at < now() - interval '1 hour' * $2)::int AS stale_requests,
          (SELECT count(*) FROM data_requests
-           WHERE verification_state = 'expired' AND verification_expires_at IS NULL)::int AS expired_requests`,
+           WHERE verification_state = 'expired' AND verification_expires_at IS NULL)::int AS expired_requests,
+         (SELECT count(*) FROM event_outbox
+           WHERE delivered_at IS NULL AND attempts >= $1
+             AND event_type = 'data_request_verification')::int AS dead_requests`,
       [MAX_ATTEMPTS, DATA_REQUEST_STALE_HOURS],
     );
     const warnings: string[] = [];
@@ -798,6 +835,10 @@ async function sendLeadDigest(
     const staleRequests = pressure.rows[0]?.stale_requests ?? 0;
     if (staleRequests > 0) {
       warnings.push(`UYARI: ${DATA_REQUEST_STALE_HOURS} saatten uzun bekleyen veri talebi: ${staleRequests}`);
+    }
+    const deadRequests = pressure.rows[0]?.dead_requests ?? 0;
+    if (deadRequests > 0) {
+      warnings.push(`UYARI: doğrulama maili gönderilemeyen (deneme hakkı bitti) veri talebi: ${deadRequests}`);
     }
     const expiredRequests = pressure.rows[0]?.expired_requests ?? 0;
     if (expiredRequests > 0) {
@@ -841,7 +882,14 @@ async function sendLeadDigest(
       }
       const uncertain = !(error instanceof MailProviderRejectionError);
       if (uncertain) result.uncertain += 1;
-      await queries.query("UPDATE event_outbox SET attempts = attempts + 1 WHERE id = ANY($1::uuid[])", [ids]);
+      // Same rule as the one-by-one path: a provider 429/5xx spends no attempt,
+      // so an outage cannot retire every deferred lead and the alert row.
+      const transient = error instanceof MailProviderRejectionError && error.transient;
+      if (!transient) {
+        await queries.query("UPDATE event_outbox SET attempts = attempts + 1 WHERE id = ANY($1::uuid[])", [ids]);
+      } else {
+        result.transient += 1;
+      }
       await queries.query("COMMIT");
       result.failed += 1;
       if (uncertain) result.aborted = true;

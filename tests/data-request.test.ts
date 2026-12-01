@@ -198,13 +198,31 @@ describe("shared durable mail admission", () => {
     expect(await outboxCount("event_type = 'lead_internal_route'")).toBe(INSTANT + 2);
   }, 90_000);
 
-  it("reserves pending data-request capacity during a multi-day delivery outage, including failed jobs", async () => {
+  it("reserves pending data-request capacity during a multi-day delivery outage, for jobs that can still be sent", async () => {
     await fillRequests(DATA_REQUEST_MAIL_LIMIT);
-    await pool.query("UPDATE event_outbox SET attempts = 5");
+    // Some attempts spent (a few rejections), none exhausted: still sendable, still reserve a place.
+    await pool.query("UPDATE event_outbox SET attempts = 4");
     await expect(createDataRequest(pool, request(900), { now: later(25) })).resolves.toMatchObject({ deferred: true });
     await expect(createDataRequest(pool, request(901), { now: later(49) })).resolves.toMatchObject({ deferred: true });
     // Leads are unaffected by that backlog (their bucket is separate).
     await expect(createLead(pool, lead(0), { now: later(49) })).resolves.toHaveProperty("receiptId");
+  }, 60_000);
+
+  it("does not let DEAD rows (attempts exhausted) hold quota or deferred-queue places, and raises the alert for them (review N-1)", async () => {
+    await fillRequests(DATA_REQUEST_MAIL_LIMIT);
+    await pool.query("UPDATE event_outbox SET attempts = 5");
+    // 60 dead rows would have blocked the pending quota for their 30-day life; now the next request is instant.
+    const next = await createDataRequest(pool, request(900), { now: later(25) });
+    expect(next).not.toHaveProperty("deferred");
+    // ...and the dead requests are not silent: the alert row is raised (UYARI names them).
+    expect(await outboxCount("payload_json->>'alert' = 'true' AND delivered_at IS NULL")).toBe(1);
+    // A deferred row that died no longer counts toward the 60-place queue either.
+    await pool.query("UPDATE event_outbox SET attempts = 0 WHERE event_type = 'data_request_verification' AND created_at > $1", [later(1)]);
+    await pool.query(
+      "UPDATE event_outbox SET payload_json = payload_json || '{\"requestDeferred\": true}'::jsonb, attempts = 5 WHERE event_type = 'data_request_verification' AND created_at > $1",
+      [later(1)],
+    );
+    await expect(createDataRequest(pool, request(901), { now: later(25) })).resolves.not.toHaveProperty("deferred");
   }, 60_000);
 
   it("counts recent data-request source records after delivery or orphan-queue deletion", async () => {

@@ -150,13 +150,13 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
   it("commits a known HTTP rejection attempt and allows an independent next job", async () => {
     const s = script([counts(2), transaction(1, [{ sql: ATTEMPT, rowCount: 1 }, { sql: "COMMIT" }]), transaction(2), empty(), counts(1)]);
     let calls = 0;
-    const result = await drainOutbox(s.pool, transport(async () => { if (calls++ === 0) throw new MailProviderRejectionError(429); }));
+    const result = await drainOutbox(s.pool, transport(async () => { if (calls++ === 0) throw new MailProviderRejectionError(400); }));
     expect(result).toMatchObject({ failed: 1, delivered: 1, remaining: 1, uncertain: 0, aborted: false }); s.consumed();
   });
 
   it("does not count a failure until its attempt transaction commits", async () => {
     const s = script([counts(2), transaction(1, [{ sql: ATTEMPT, rowCount: 1 }, { sql: "COMMIT", error: new Error("lost commit reply") }, { sql: "ROLLBACK" }]), counts(2)]);
-    const t = transport(async () => { throw new MailProviderRejectionError(503); });
+    const t = transport(async () => { throw new MailProviderRejectionError(400); });
     expect(await drainOutbox(s.pool, t)).toMatchObject({ failed: 0, delivered: 0, uncertain: 0, aborted: true, remaining: 2 });
     expect(t.send).toHaveBeenCalledTimes(1); s.consumed();
   });

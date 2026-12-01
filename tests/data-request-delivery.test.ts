@@ -485,6 +485,21 @@ describe("data-request mail has priority over lead notes and the lead summary", 
     expect(String(sent[0].data.intent)).toContain("veri talebi günlük depolama tavanı doldu");
   });
 
+  it("names a data request whose attempts ran out in the warning mail, and logs a fixed line (review N-1)", async () => {
+    await createDataRequest(pool, { email: "dead@example.com", requestType: "access", locale: "tr" }, { now: NOW });
+    await pool.query("UPDATE event_outbox SET attempts = 5");
+    // The next intake sees the dead row and raises the alert.
+    await createDataRequest(pool, { email: "alive@example.com", requestType: "access", locale: "tr" }, { now: NOW });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const sent: MailMessage[] = [];
+    await drainOutbox(pool, configuredTransport(sent));
+    const summary = sent.find((m) => m.eventType === "lead_internal_route");
+    expect(String(summary?.data.intent)).toContain("gönderilemeyen (deneme hakkı bitti) veri talebi: 1");
+    expect(error).toHaveBeenCalledWith("data requests could not be mailed within the retry limit");
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("dead@example.com"));
+  });
+
   it("names the waiting deferred data requests in the lead summary warning", async () => {
     await queueLeadNote(true);
     await pool.query(

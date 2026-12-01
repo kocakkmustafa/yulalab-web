@@ -76,13 +76,18 @@ async function queueReceipt(email = `person${(seq += 1)}@example.com`): Promise<
   return leadId;
 }
 
-function transportThat(behaviour: "succeeds" | "fails"): MailTransport & { sent: MailMessage[] } {
+/**
+ * "fails" = the provider rejects THIS message (400): it spends a retry attempt.
+ * "provider-down" = the provider's own 5xx/429: it spends none (P4b review N-1).
+ */
+function transportThat(behaviour: "succeeds" | "fails" | "provider-down"): MailTransport & { sent: MailMessage[] } {
   const sent: MailMessage[] = [];
   return {
     sent,
     configured: true,
     async send(message) {
-      if (behaviour === "fails") throw new MailProviderRejectionError(503);
+      if (behaviour === "fails") throw new MailProviderRejectionError(400);
+      if (behaviour === "provider-down") throw new MailProviderRejectionError(503);
       sent.push(message);
     },
   };
@@ -183,6 +188,21 @@ describe("delivery", () => {
     // every retry a row will ever get.
     expect(rows.map((r) => r.attempts)).toEqual([1, 1]);
     expect(rows.every((r) => r.delivered_at === null)).toBe(true);
+  });
+
+  it("spends NO attempt on a provider 5xx/429 and stops the run, however often it happens", async () => {
+    await queueReceipt();
+    await queueReceipt();
+    for (let i = 0; i < MAX_ATTEMPTS + 3; i += 1) {
+      const result = await drainOutbox(pool, transportThat("provider-down"));
+      expect(result).toMatchObject({ delivered: 0, failed: 1, transient: 1, aborted: false });
+    }
+    const { rows } = await pool.query("SELECT attempts, delivered_at FROM event_outbox ORDER BY created_at");
+    expect(rows.map((r) => r.attempts)).toEqual([0, 0]);
+    expect(rows.every((r) => r.delivered_at === null)).toBe(true);
+    // The provider recovers: both rows are still alive and go out.
+    const ok = transportThat("succeeds");
+    expect(await drainOutbox(pool, ok)).toMatchObject({ delivered: 2, dead: 0 });
   });
 
   it("gives up after MAX_ATTEMPTS rather than retrying forever", async () => {
@@ -779,5 +799,13 @@ describe("the summary mail for deferred lead notes", () => {
     const retry = transportThat("succeeds");
     expect(await drainOutbox(pool, retry)).toMatchObject({ digests: 1, delivered: 1 });
     expect(retry.sent[0].data).toMatchObject({ count: "2" });
+  });
+
+  it("a provider 5xx/429 on the summary spends no attempt (an outage cannot retire the deferred leads or the alert)", async () => {
+    await queueDeferred();
+    for (let i = 0; i < MAX_ATTEMPTS + 2; i += 1) {
+      expect(await drainOutbox(pool, transportThat("provider-down"))).toMatchObject({ digests: 0, failed: 1, transient: 1 });
+    }
+    expect((await pool.query("SELECT attempts FROM event_outbox")).rows).toEqual([{ attempts: 0 }]);
   });
 });
