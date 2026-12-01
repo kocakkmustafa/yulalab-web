@@ -314,8 +314,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Yazılı dersler, ücretsiz başlangıç.", en: "Written lessons, a free start." },
         body: {
-          tr: "Gitarın ilk seviyesi (40 ders) ücretsizdir ve hesap gerektirmez; mikrofonlu pratik isteğe bağlıdır.",
-          en: "The first level of guitar (40 lessons) is free and needs no account, and practising with the microphone is optional.",
+          tr: "Gitarın ilk seviyesi (39 ders) ücretsizdir ve hesap gerektirmez; mikrofonlu pratik isteğe bağlıdır.",
+          en: "The first level of guitar (39 lessons) is free and needs no account, and practising with the microphone is optional.",
         },
       },
       {

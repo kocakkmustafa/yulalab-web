@@ -25,8 +25,8 @@ const catalogue = (locale: string) =>
 // branch: Braavolabs desktop and CLI are built but not published.
 // Ostinato (founder-approved ear-training copy, 2026-11-03): guitar (240
 // lessons) and ear training (50 lessons) are open, voice and piano are not
-// bundled yet; guitar level 1 (40 lessons) and ear training level 1 (25
-// lessons) are free; paid lessons open with an Ostinato membership, without
+// bundled yet; guitar level 1 (39 lessons) and ear training level 1 (24
+// lessons) are free (lesson counts exclude the section test, WEB-011); paid lessons open with an Ostinato membership, without
 // Motion+.
 describe("product claims follow the main branches", () => {
   it("never offers Ostinato courses the app does not carry yet", () => {
@@ -36,17 +36,18 @@ describe("product claims follow the main branches", () => {
     expect(copy).toMatch(/235 lessons/);
     expect(copy).toMatch(/48 lessons/);
     expect(copy).not.toMatch(/\b(690|676|240)\b/);
-    expect(copy).toMatch(/ear training level 1 \(25 lessons\)/);
+    expect(copy).toMatch(/ear training level 1 \(24 lessons\)/);
     // WEB-011: voice and piano are not in the shipped pack, so no "coming soon" promise either.
     expect(copy).not.toMatch(/[Vv]oice and piano|coming soon|google play/i);
     const tr = catalogue("tr").product.ostinato;
     expect([tr.a1Title, tr.a2Title, tr.r1v].join(" ")).not.toMatch(/Dört kurs|[Şş]an|[Pp]iyano/);
   });
 
-  it.each(SUPPORTED_LOCALES)("states the 40 free guitar and 25 free ear training lessons in %s", (locale) => {
+  it.each(SUPPORTED_LOCALES)("states the 39 free guitar and 24 free ear training lessons (section test excluded) in %s", (locale) => {
     const { r1v } = catalogue(locale).product.ostinato;
-    expect(r1v).toMatch(/40/);
-    expect(r1v).toMatch(/25/);
+    expect(r1v).toMatch(/39/);
+    expect(r1v).toMatch(/24/);
+    expect(r1v).not.toMatch(/(?<![\d%])(40|25)(?![\d%])/);
   });
 
   it.each(SUPPORTED_LOCALES)("keeps Motion+ out of Ostinato's own copy in %s", (locale) => {
