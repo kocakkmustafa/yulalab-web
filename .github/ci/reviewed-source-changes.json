@@ -1524,9 +1524,9 @@
     {
       "path": "tests/data-request.test.ts",
       "publishedSha256": "6e726670f5ecc3073f5f63b43da4f31df238aa598f07241de51f3bcf36865950",
-      "candidateSha256": "58a7fa431f65bc5cb2f4baab64ba45d48b44453536f1f58860b19d14b254f558",
+      "candidateSha256": "7a9468a48fdb2bc45ef1ef7afe9172d7536ae72c9e88adc3c119f6e437ca5711",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "WEB-P2 paketi: lab, data-request, readback"
+      "reason": "WEB-P2 paketi: lab, data-request, readback WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131."
     },
     {
       "path": "tests/data-request-route.test.ts",
