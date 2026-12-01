@@ -54,8 +54,8 @@
     {
       "path": "tests/data-request-delivery.test.ts",
       "publishedSha256": "0035667fb6aee764020129c6809feab0327a1a6f3b6bc200b829cb62a10c2916",
-      "candidateSha256": "bc1cfa9b5ec6cd52962bc25b504be891fc7f9e629321b53b25fe9d41f0e6b88c",
-      "reason": "Keep the data-request delivery regression fixture inside its real 30-day queue window with a one-minute clock-skew margin; production behavior and 24-hour assertions remain unchanged. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi WEB-059 P4b tur 2",
+      "candidateSha256": "c3e326f41b446b4a2868ecefb413cd5e4f97156b2df5aa073a4e610f16f1395f",
+      "reason": "Keep the data-request delivery regression fixture inside its real 30-day queue window with a one-minute clock-skew margin; production behavior and 24-hour assertions remain unchanged. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi WEB-059 P4b tur 2 WEB-059 P4b tur 3",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE"
     },
     {
@@ -817,23 +817,23 @@
     {
       "path": "src/server/leads.ts",
       "publishedSha256": "184885ed3bcb0be526090f2cb56d8728b5acbddab1a1f426e786f159abc120c4",
-      "candidateSha256": "456ac9b5b9d2de910ff00bb994ad95a184225e3d1f8d553d209b6a574bf4b4aa",
+      "candidateSha256": "8bf2f9a27fdd0458fa13df8545e47e93c843a81ed621e64940f395f93f24752b",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b tur 2"
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b tur 2 WEB-059 P4b tur 3"
     },
     {
       "path": "src/server/mail-admission.ts",
       "publishedSha256": "9a164eb4b51bb5f39806dc66d326e6bfcf42a6696635fc3949e9dc72527b97be",
-      "candidateSha256": "1d30ef48265d36044ecbe0f081a5e33f7c7219991c7a7701b20cd98b91b8fd08",
+      "candidateSha256": "426d605fa8b0ad00f8df2b2f16047a76710b2eac9831626000090a20a2777657",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi WEB-059 P4b: depolama tavan\u0131 429 WEB-059 P4b tur 2"
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi WEB-059 P4b: depolama tavan\u0131 429 WEB-059 P4b tur 2 WEB-059 P4b tur 3"
     },
     {
       "path": "src/server/mail.ts",
       "publishedSha256": "f2a040f26c3e42b2e268a1209ac7df27d7616647093a90900bd392c6363b5619",
-      "candidateSha256": "c48dad45781cd11f3af137d31d6d707315e104df10f162f3e282c51cbf3d7d7c",
+      "candidateSha256": "23f45dfdf53c5b6134a3b9f76fa77d0749c5697ce115dc192009f43a2e946de9",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi WEB-059 P4b: depolama tavan\u0131 429 WEB-059 P4b tur 2"
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi WEB-059 P4b: depolama tavan\u0131 429 WEB-059 P4b tur 2 WEB-059 P4b tur 3"
     },
     {
       "path": "tests/analytics-track.test.ts",
@@ -873,9 +873,9 @@
     {
       "path": "tests/mail.test.ts",
       "publishedSha256": "db495d0204120ee3a383350b71f87b27d0570e72f06d3543bbc94fb8f3ad4141",
-      "candidateSha256": "eba387350811e8dfe8f4a76c64f5f7179b60c1a7fa2c02a87525e0018cf1ded9",
+      "candidateSha256": "69f67b6b007832d1d49f2b2650c940ee0a61427a98bcff95e6c2d10ca3e6b9c6",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi"
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi WEB-059 P4b tur 3"
     },
     {
       "path": "messages/ar.json",
@@ -1048,9 +1048,9 @@
     {
       "path": "tests/mail-budget.test.ts",
       "publishedSha256": null,
-      "candidateSha256": "b729b8170840547ff2445a474742caf9b892487dbdf79b08e8c08d58b93f64e2",
+      "candidateSha256": "a053adc21002eac2010cb229d5c53f8e09d3e0fb712df4982b4563614b1883c4",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131."
+      "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b tur 3"
     },
     {
       "path": "tests/privacy-rights-copy.test.tsx",
@@ -1524,9 +1524,9 @@
     {
       "path": "tests/data-request.test.ts",
       "publishedSha256": "6e726670f5ecc3073f5f63b43da4f31df238aa598f07241de51f3bcf36865950",
-      "candidateSha256": "a375a783449054b8ee09b0db49214c17d60d7ad7a5eaa32867386dd1a3aa5258",
+      "candidateSha256": "1aecd9fb4d54cd210ff468f6e5625944095c86daf4f7b100a662ca5cbd97f290",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "WEB-P2 paketi: lab, data-request, readback WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi WEB-059 P4b tur 2"
+      "reason": "WEB-P2 paketi: lab, data-request, readback WEB-059 P4: lead ba\u015f\u0131na tek mail i\u015fi (al\u0131c\u0131ya makbuz maili yok), lead_receipt yolu kald\u0131r\u0131ld\u0131, kota say\u0131lar\u0131. WEB-059 P4b: ertelenen bildirim \u00f6zeti, ayr\u0131 veri talebi kovas\u0131, depolama tavan\u0131, honeypot numaras\u0131. WEB-059 P4b: veri talebi ertelemesi WEB-059 P4b tur 2 WEB-059 P4b tur 3"
     },
     {
       "path": "tests/data-request-route.test.ts",

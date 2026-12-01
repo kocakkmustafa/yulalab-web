@@ -77,7 +77,7 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/locale-pages.test.tsx": "19e2e854be5bae33a799f2b4e6664c0b643ea1cc87b74d05c1a381b4ff52d87d",
     "tests/locale-routing.test.ts": "641ad8764ad75667bb481a5114c9e5f1272c01eebbbecaccfb45bacca54aba7e",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
-    "tests/mail-budget.test.ts": "b729b8170840547ff2445a474742caf9b892487dbdf79b08e8c08d58b93f64e2",
+    "tests/mail-budget.test.ts": "a053adc21002eac2010cb229d5c53f8e09d3e0fb712df4982b4563614b1883c4",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     "src/components/projects/DevelopmentPreviewSection.tsx": "bcf341219391618be4da8cc01dd45a91c594424344a9ca6f3c1347c1be047dae",
     "src/data/product-presentations.ts": "3afc2bee62a05257c3b9eae622d090ebb9b9b1d430f46ff62cd895995041819c",
