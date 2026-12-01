@@ -72,7 +72,7 @@ jobs:
                 data += mode.encode() + b' ' + name.encode() + b'\0' + bytes.fromhex(digest)
             return hashlib.sha1(b'tree ' + str(len(data)).encode() + b'\0' + data).hexdigest()
         actual = tree_hash(tree)
-        if actual != 'af578adedd0cc14643bb0b863857e58670300b4b':
+        if actual != '5fd7d35d683fbcf25195e9b15c59683879e7b6f8':
             raise SystemExit('Candidate tree mismatch: ' + actual)
         print('Exact candidate tree verified:', actual)
         receipt = {"commit": head, "actual_tree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip(), "normalized_tree": actual, "V2_source_tree": "38ad3cd4bf161e0ac58f30242bfe442e4dae20e0", "workflow_sha256": hashlib.sha256(Path(".github/workflows/ci.yml").read_bytes()).hexdigest(), "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "provider_packaging": "UNRUN_SEPARATE_REQUIRED_GATE"}
@@ -365,7 +365,7 @@ jobs:
         # Kabul edilen riskler .github/ci/audit_gate.py icinde (braces eski kabul + picomatch GHSA-fc5q-39xc-vjpf).
         # picomatch: duzeltme surumu YOK (npm latest 4.0.7); prod yolu next-intl>@parcel/watcher>picomatch@4.0.4
         # (derleme/katalog izleyicisi), kalan yollar dev. SON TARIH 2026-12-18: duzeltme cikinca kaldir; o gun yeniden degerlendir.
-        sys.path.insert(0, '.github/ci')
+        sys.path.append('.github/ci')
         from audit_gate import classify, ACCEPTED_STATES
         for scope in ['audit_prod', 'audit_full']:
             try:
