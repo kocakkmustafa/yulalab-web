@@ -1,6 +1,9 @@
 [build]
   command = "pnpm build"
   publish = ".next"
+  # WEB-057 / K-H1: üretim derlemesi yalnız açık tetikte (`release:` commit satırı ya da
+  # `release-*` etiketi) koşar; çıkış 0 derlemeyi iptal eder. Üretim dışı bağlamlar değişmez.
+  ignore = "sh .github/netlify/ignore-build.sh"
 
 [build.environment]
   NODE_VERSION = "26.9.0"
