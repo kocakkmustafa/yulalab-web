@@ -20,11 +20,13 @@ describe("security.txt (RFC 9116)", () => {
     expect(values("Contact")).toEqual(["mailto:support@yulalab.com"]);
   });
 
-  it("has exactly one Expires, ISO 8601 UTC, still in the future", () => {
+  it("has exactly one Expires, ISO 8601 UTC, in the future and at most 365 days away", () => {
     const [expires, ...rest] = values("Expires");
     expect(rest).toEqual([]);
     expect(expires).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
-    expect(new Date(expires).getTime()).toBeGreaterThan(Date.now());
+    const time = new Date(expires).getTime();
+    expect(time).toBeGreaterThan(Date.now());
+    expect(time).toBeLessThanOrEqual(Date.now() + 365 * 24 * 60 * 60 * 1000);
   });
 
   it("declares Preferred-Languages tr and en and the canonical https URL", () => {
@@ -32,7 +34,7 @@ describe("security.txt (RFC 9116)", () => {
     expect(values("Canonical")).toEqual(["https://yulalab.com/.well-known/security.txt"]);
   });
 
-  it("ends with a newline and uses no CRLF-only or empty field values", () => {
+  it("ends with a newline and has no empty field values", () => {
     expect(raw.endsWith("\n")).toBe(true);
     for (const [, value] of fields) expect(value).not.toBe("");
   });
