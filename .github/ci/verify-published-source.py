@@ -89,7 +89,7 @@ REVIEWED_A3_SOURCE_HASHES = {
 REVIEWED_THEME14_SOURCE_HASHES = {
     "BITIRME-PROGRAMI.md": "0598f2749b2603c5afe14cf2e702af418e56b5e8032e83feba9aa41e34eb921e",
     "DEFTER.md": "f4243948026cc152cec4619d4a78c9f80f9491a9b7eb68982d5f20f159d6f289",
-    "README.md": "21989e53150b598c65c8477d9c7a5906d20ee17022d7ec6d0d3a24cd052f17dd",
+    "README.md": "26e5c7e82987d376f0d4abaf5f0766b9156eb153c1b053e336dc9f073e89b9fc",
     "messages/ar.json": "428afb5045b4280a6acd07d778cedbe6a6b80ce8ff3ee1729f9fef94ef7019fd",
     "messages/content-ar.json": "1a1d63d7725f60947c2b8cfe1d870ddb9113f3ba404d800994553be134703006",
     "messages/content-de.json": "3e1dab9ad70a393d62f214b0dd4d38e79a181bf6551012f4e6c6b446e6416f34",
@@ -116,7 +116,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/pt-BR.json": "c29bdb6301095661ad03b3d8b0bdc0133d0f5c07743f9d1e1a9459ea2df12aae",
     "messages/tr.json": "89822cd626e635dee8845c19404c87ccabf83b9014f8bb97d818e8afd4253d2e",
     "messages/zh-Hans.json": "2fb49da3802d8dd85088ad0040c6db5818b0a1dddb8b2a900130e4e5534e56d8",
-    "next.config.mjs": "6cf56f217480b6babef04e61d607b525484c9cb607a0e47eb9756518b1307797",
+    "next.config.mjs": "483cbe966d88b879b2ba8119ada9ce8de919049072b4ed1b8fad01ee66511f0d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
     "src/app/[locale]/layout.tsx": "5c7df91ab67f87d3199986b3f2f6fe1b0bf63fe99d926e637bd1ea8af9d6abbd",
