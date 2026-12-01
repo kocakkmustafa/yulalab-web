@@ -218,18 +218,16 @@ export async function POST(request: Request): Promise<Response> {
     }
   } catch (error) {
     if (error instanceof DataRequestCapacityError) {
-      // Capacity is observable internally without revealing which recipient
-      // already owns a recent durable row. Keep this log deliberately free of
-      // request fields and return the same envelope as every accepted intake.
-      //
-      // This is the STORAGE ceiling or the hourly limit, not the mail bucket
-      // (a full mail bucket stores the request and defers its mail). Deliberately
-      // NOT a 429: an exact duplicate of a recent request is answered 202 before
-      // admission, so a 429 for everyone else would tell a caller whether an
-      // address has a recent request (an oracle). The visible sign is the log
-      // line below and the warning in the lead summary mail (mail.ts).
-      console.warn("data request durable capacity exhausted", error.name);
-      return NextResponse.json(SUBMITTED, { status: 202 });
+      // The STORAGE ceiling (300/day) or the hourly limit, not the mail bucket
+      // (a full mail bucket stores the request and defers its mail). Orchestration
+      // decision (2026-12-01): a request that is NOT stored must never be
+      // answered 202 (that would drop a legal request silently); it gets a 429
+      // with the contact address, so it is never a dead end. Accepted cost: a
+      // caller over the ceiling can tell it from an exact duplicate (202), but
+      // the ceiling is a flood state, not a per-address signal. Keep the log
+      // free of request fields; the lead summary mail carries the UYARI line.
+      console.error("data request storage ceiling reached: refusing new requests (429)", error.name);
+      return rateLimitedResponse(3600);
     }
     // Not surfaced to the caller: whether the write succeeded is itself a
     // signal about that address. Logged as a shape only.

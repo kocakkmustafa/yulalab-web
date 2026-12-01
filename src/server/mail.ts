@@ -761,7 +761,7 @@ async function sendLeadDigest(
       warnings.push("UYARI: günlük başvuru depolama tavanı doldu, yeni başvurular reddediliyor");
     }
     if ((pressure.rows[0]?.requests_window ?? 0) >= DATA_REQUEST_DAILY_ROW_CAP) {
-      warnings.push("UYARI: veri talebi günlük depolama tavanı doldu, yeni talepler kaydedilmiyor");
+      warnings.push("UYARI: veri talebi günlük depolama tavanı doldu, yeni talepler reddediliyor (429 + iletişim adresi)");
     }
     // A full mail bucket loses no request: it is stored and its mail waits.
     const deferredRequests = pressure.rows[0]?.deferred_requests ?? 0;

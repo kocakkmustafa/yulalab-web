@@ -541,6 +541,43 @@ describe("abuse controls", () => {
     expect(warnings.join(" ")).not.toContain("fresh-at-capacity@example.com");
   });
 
+  it("storage ceiling: one below it is stored (202); at it the answer is 429 with the contact address and nothing is stored", async () => {
+    const { DATA_REQUEST_DAILY_ROW_CAP } = await import("@/server/mail-admission");
+    await pool.query(
+      `INSERT INTO data_requests (email, request_type, verification_state, verification_token_hash,
+         verification_token_key_id, verification_queue_expires_at, purge_at, created_at)
+       SELECT 'cap-' || i || '@example.com', 'access', 'pending', md5(i::text) || md5((i + 7)::text),
+              'k', now() + interval '30 days', now() + interval '30 days', now() - interval '2 hours'
+         FROM generate_series(1, $1) i`,
+      [DATA_REQUEST_DAILY_ROW_CAP - 1],
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      errors.push(args.map(String).join(" "));
+    });
+
+    const below = await post(
+      { email: "last-place@example.com", requestType: "access", locale: "en" },
+      { origin: "", "sec-fetch-site": "none", "x-forwarded-for": "203.0.113.50", "x-real-ip": "192.0.2.50" },
+    );
+    expect(below.status).toBe(202);
+    expect((await pool.query("SELECT 1 FROM data_requests WHERE email = 'last-place@example.com'")).rowCount).toBe(1);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_DAILY_ROW_CAP);
+
+    const atCeiling = await post(
+      { email: "over-the-ceiling@example.com", requestType: "access", locale: "en" },
+      { origin: "", "sec-fetch-site": "none", "x-forwarded-for": "198.51.100.60", "x-real-ip": "192.0.2.60" },
+    );
+    expect(atCeiling.status).toBe(429);
+    await expect(atCeiling.json()).resolves.toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
+    expect(atCeiling.headers.get("retry-after")).toBe("3600");
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_DAILY_ROW_CAP);
+    expect((await pool.query("SELECT 1 FROM data_requests WHERE email = 'over-the-ceiling@example.com'")).rowCount).toBe(0);
+    expect(errors.join(" ")).toContain("data request storage ceiling reached: refusing new requests (429)");
+    expect(errors.join(" ")).not.toContain("over-the-ceiling@example.com");
+  });
+
   it("security hardening: a rollback failure at capacity remains a generic 503", async () => {
     const dbModule = await import("@/server/db");
     const release = vi.fn();

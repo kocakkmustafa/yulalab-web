@@ -35,10 +35,12 @@ import type { PoolClient } from "pg";
 //    far above a real day for this site. Past it: 429 + the contact address.
 //  - DATA_REQUEST_DAILY_ROW_CAP 300 requests per rolling 24 h (five times the
 //    mail bucket; ~1 KB each, kept 30 days: 300 * 30 * 1 KB ~ 9 MB, noise in
-//    a 500 MB database). Past it the answer is still 202 (no oracle, see the
-//    route) but nothing more is stored; the route logs a fixed line. Also
-//    capped by the hourly global limit in data-requests.ts; the request body
-//    is capped at 2 KB (route) and the lead body at 16 KB.
+//    a 500 MB database). Past it: 429 + the contact address (never 202 for
+//    a request that is not stored: a legal request must not be dropped
+//    silently); the route logs a fixed line and the lead summary carries a
+//    UYARI. Also capped by the hourly global limit in data-requests.ts
+//    (same 429); the request body is capped at 2 KB (route) and the lead
+//    body at 16 KB.
 export const MAIL_RUN_LIMIT = 100;
 export const LEAD_MAIL_LIMIT = 40;
 export const LEAD_DIGEST_RESERVE = 1;
