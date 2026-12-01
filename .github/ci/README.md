@@ -85,8 +85,8 @@ Every Python call in CI runs isolated (`python3 -I`): without it the stdin form 
 current directory and the script form the script's directory first on `sys.path`,
 so a stray `hashlib.py` or `json.py` in the checkout could replace the standard library
 inside the source verifier. `python3 -I -B .github/ci/test-python-isolation.py` (WEB-094)
-lints every call (any interpreter spelling including `pypy3`/`py`, absolute paths, `shell:`
-entries, argv-style spawns, `os.system`/`shell=True` strings and python shebangs in `.py` and
+lints every call (any interpreter spelling including PyPy and the `py` launcher, absolute paths, `shell:`
+entries, argv-style spawns, `os.system`/`shell=True` strings and Python shebangs in `.py` and
 extensionless files, in workflows, `.github/ci|netlify|actions/**`, `netlify/**`, `scripts/**`,
 `netlify.toml` and `package.json`; `-XI`/`-WI` option clusters do not count as `-I`; comment
 lines and docstrings are ignored), shows with the real verifier that a shadow `hashlib.py`
