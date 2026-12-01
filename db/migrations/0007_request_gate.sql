@@ -4,11 +4,16 @@
 -- production database exists yet, WEB-048).
 --
 -- What the table holds, and what it must never hold:
---   key         hex HMAC-SHA256 of (scope, subject, UTC day). The subject is a
---               client IP or a normalised e-mail address; neither is stored,
---               neither is recoverable from a row, and the daily component
---               means two days never share a key. The raw IP is not written
---               to this table or to any log.
+--   key         hex HMAC-SHA256 of (scope, UTC day, subject), keyed with that
+--               day's random salt from request_gate_salts. The subject is a
+--               client IP (IPv6 reduced to its /64); it is not stored and is
+--               not recoverable from a row: the salt is 256 random bits made
+--               by the database, never in source control or an env var, so
+--               the small IPv4 space cannot be enumerated offline. A new day
+--               has a new salt, so two days never share a key, and a salt row
+--               is deleted once its day is two days old (<= 48 h of life), at
+--               which point even the database owner cannot link old keys to
+--               an address. The raw IP is not written to any table or log.
 --   hits        fixed-window counter
 --   expires_at  end of the window; a CHECK caps the row lifetime at 48 hours
 --               from window_start, so a bug in the application cannot make a
@@ -19,9 +24,16 @@
 -- 0001-0004 runner are untouched: that runner refuses a schema that already
 -- holds this table, like it refuses 0005, so apply 0007 after it, never before.
 --
+-- Physical deletion (the CHECK below only bounds expires_at): the request path
+-- sweeps expired rows, but a quiet site would leave rows behind, so the
+-- scheduled purge (WEB-058, after #147) must also delete rows where
+--   request_gate_buckets.expires_at < now()   and
+--   request_gate_salts.day < current_date - 1.
+-- The flag stays off until that is wired. purge_role already has the grants.
+--
 -- Rollback (deletes counters only; the counters are disposable by design, but
 -- DROP is still a destructive step, so it is a deliberate manual act):
---   DROP TABLE request_gate_buckets;
+--   DROP TABLE request_gate_buckets, request_gate_salts;
 
 DO $$
 DECLARE
@@ -84,9 +96,23 @@ COMMENT ON TABLE request_gate_buckets IS 'yulalab:migration=0007:request-gate';
 CREATE INDEX IF NOT EXISTS request_gate_buckets_expires_idx
     ON request_gate_buckets (expires_at);
 
+-- One random salt per UTC day. gen_random_uuid() is the database's CSPRNG
+-- (core since PostgreSQL 13, already used by 0001); two of them make 244 bits
+-- with no extension to install.
+CREATE TABLE IF NOT EXISTS request_gate_salts (
+    day date PRIMARY KEY,
+    salt bytea NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT request_gate_salt_length CHECK (octet_length(salt) = 32)
+);
+COMMENT ON TABLE request_gate_salts IS 'yulalab:migration=0007:request-gate';
+
 REVOKE ALL ON TABLE request_gate_buckets FROM PUBLIC;
+REVOKE ALL ON TABLE request_gate_salts FROM PUBLIC;
 ALTER TABLE request_gate_buckets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE request_gate_buckets FORCE ROW LEVEL SECURITY;
+ALTER TABLE request_gate_salts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE request_gate_salts FORCE ROW LEVEL SECURITY;
 
 DO $$
 DECLARE
@@ -99,11 +125,12 @@ DECLARE
 BEGIN
     FOREACH api_role IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
         IF to_regrole(api_role) IS NOT NULL THEN
-            EXECUTE format('REVOKE ALL ON TABLE %I.request_gate_buckets FROM %I', schema_name, api_role);
+            EXECUTE format('REVOKE ALL ON TABLE %I.request_gate_buckets, %I.request_gate_salts FROM %I',
+                schema_name, schema_name, api_role);
         END IF;
     END LOOP;
-    EXECUTE format('REVOKE ALL ON TABLE %I.request_gate_buckets FROM %I, %I, %I',
-        schema_name, intake_role, mail_role, purge_role);
+    EXECUTE format('REVOKE ALL ON TABLE %I.request_gate_buckets, %I.request_gate_salts FROM %I, %I, %I',
+        schema_name, schema_name, intake_role, mail_role, purge_role);
 
     -- intake owns the counter: the upsert needs SELECT (RETURNING), INSERT and
     -- UPDATE. DELETE exists only for the opportunistic sweep of EXPIRED rows;
@@ -116,12 +143,26 @@ BEGIN
         schema_name, purge_role);
     -- mail gets nothing: a counter is irrelevant to delivery.
 
+    -- Salts are write-once: intake reads the day's salt and creates it if it
+    -- is missing, never updates it (no UPDATE grant), and may delete only
+    -- salts at least two days old.
+    EXECUTE format('GRANT SELECT, INSERT, DELETE ON TABLE %I.request_gate_salts TO %I',
+        schema_name, intake_role);
+    EXECUTE format('GRANT SELECT, DELETE ON TABLE %I.request_gate_salts TO %I',
+        schema_name, purge_role);
+
     FOREACH policy_name IN ARRAY ARRAY[
         'yulalab_intake_select', 'yulalab_intake_insert', 'yulalab_intake_update',
         'yulalab_intake_delete', 'yulalab_intake_access', 'yulalab_purge_access'
     ] LOOP
         EXECUTE format('DROP POLICY IF EXISTS %I ON %I.request_gate_buckets', policy_name, schema_name);
+        EXECUTE format('DROP POLICY IF EXISTS %I ON %I.request_gate_salts', policy_name, schema_name);
     END LOOP;
+
+    EXECUTE format('CREATE POLICY yulalab_intake_select ON %I.request_gate_salts FOR SELECT TO %I USING (true)', schema_name, intake_role);
+    EXECUTE format('CREATE POLICY yulalab_intake_insert ON %I.request_gate_salts FOR INSERT TO %I WITH CHECK (true)', schema_name, intake_role);
+    EXECUTE format($policy$CREATE POLICY yulalab_intake_delete ON %I.request_gate_salts FOR DELETE TO %I USING (day < (timezone('utc', now()))::date - 1)$policy$, schema_name, intake_role);
+    EXECUTE format('CREATE POLICY yulalab_purge_access ON %I.request_gate_salts FOR ALL TO %I USING (true)', schema_name, purge_role);
 
     EXECUTE format('CREATE POLICY yulalab_intake_select ON %I.request_gate_buckets FOR SELECT TO %I USING (true)', schema_name, intake_role);
     EXECUTE format('CREATE POLICY yulalab_intake_insert ON %I.request_gate_buckets FOR INSERT TO %I WITH CHECK (true)', schema_name, intake_role);
@@ -141,40 +182,74 @@ DECLARE
     actual_policies text[];
     expected_policies text[];
     gate text := format('%I.request_gate_buckets', current_schema());
+    salts text := format('%I.request_gate_salts', current_schema());
 BEGIN
+    -- The salt-delete qual is compared by shape (it must bound on "day"); the
+    -- decompiled text of timezone()/::date is a catalog detail, not a contract.
     SELECT coalesce(array_agg(
-      policy.polname || ':' || policy.polcmd::text || ':' || role_name.rolname || ':' ||
-      coalesce(pg_get_expr(policy.polqual, policy.polrelid, true), '') || ':' ||
+      table_class.relname || ':' || policy.polname || ':' || policy.polcmd::text || ':' || role_name.rolname || ':' ||
+      CASE WHEN table_class.relname = 'request_gate_salts' AND policy.polcmd = 'd'
+           THEN CASE WHEN pg_get_expr(policy.polqual, policy.polrelid, true) LIKE '%day <%' THEN 'DAY_GUARD' ELSE 'BAD' END
+           ELSE coalesce(pg_get_expr(policy.polqual, policy.polrelid, true), '') END || ':' ||
       coalesce(pg_get_expr(policy.polwithcheck, policy.polrelid, true), '')
-      ORDER BY policy.polname
     ), ARRAY[]::text[]) INTO actual_policies
       FROM pg_policy policy
+      JOIN pg_class table_class ON table_class.oid = policy.polrelid
       CROSS JOIN LATERAL unnest(policy.polroles) role_oid
       JOIN pg_roles role_name ON role_name.oid = role_oid
-     WHERE policy.polrelid = gate::regclass;
+     WHERE policy.polrelid IN (gate::regclass, salts::regclass);
 
     SELECT array_agg(value ORDER BY value) INTO expected_policies
       FROM unnest(ARRAY[
-        'yulalab_intake_select:r:' || intake_role || ':true:',
-        'yulalab_intake_insert:a:' || intake_role || '::true',
-        'yulalab_intake_update:w:' || intake_role || ':true:true',
-        'yulalab_intake_delete:d:' || intake_role || ':expires_at < now():',
-        'yulalab_purge_access:*:' || purge_role || ':true:'
+        'request_gate_buckets:yulalab_intake_select:r:' || intake_role || ':true:',
+        'request_gate_buckets:yulalab_intake_insert:a:' || intake_role || '::true',
+        'request_gate_buckets:yulalab_intake_update:w:' || intake_role || ':true:true',
+        'request_gate_buckets:yulalab_intake_delete:d:' || intake_role || ':expires_at < now():',
+        'request_gate_buckets:yulalab_purge_access:*:' || purge_role || ':true:',
+        'request_gate_salts:yulalab_intake_select:r:' || intake_role || ':true:',
+        'request_gate_salts:yulalab_intake_insert:a:' || intake_role || '::true',
+        'request_gate_salts:yulalab_intake_delete:d:' || intake_role || ':DAY_GUARD:',
+        'request_gate_salts:yulalab_purge_access:*:' || purge_role || ':true:'
       ]) value;
-    -- array_agg(... ORDER BY polname) and ORDER BY value differ; compare sorted.
-    IF (SELECT array_agg(v ORDER BY v) FROM unnest(actual_policies) v) <> expected_policies THEN
+    IF (SELECT array_agg(v ORDER BY v) FROM unnest(actual_policies) v) IS DISTINCT FROM expected_policies THEN
         RAISE EXCEPTION 'incompatible request gate policy definition';
     END IF;
 
-    IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = gate::regclass) THEN
+    IF EXISTS (
+        SELECT 1 FROM pg_class
+         WHERE oid IN (gate::regclass, salts::regclass)
+           AND NOT (relrowsecurity AND relforcerowsecurity)
+    ) THEN
         RAISE EXCEPTION 'request gate row security is not forced';
     END IF;
 
-    IF NOT has_table_privilege(intake_role, gate, 'SELECT,INSERT,UPDATE,DELETE')
+    -- has_table_privilege('A,B') is true when ANY listed privilege is held, so
+    -- every required privilege is asserted on its own.
+    IF NOT (has_table_privilege(intake_role, salts, 'SELECT')
+            AND has_table_privilege(intake_role, salts, 'INSERT')
+            AND has_table_privilege(intake_role, salts, 'DELETE'))
+       OR has_table_privilege(intake_role, salts, 'UPDATE')
+       OR has_table_privilege(intake_role, salts, 'TRUNCATE')
+       OR NOT (has_table_privilege(purge_role, salts, 'SELECT')
+               AND has_table_privilege(purge_role, salts, 'DELETE'))
+       OR has_table_privilege(purge_role, salts, 'INSERT')
+       OR has_table_privilege(purge_role, salts, 'UPDATE')
+       OR has_table_privilege(mail_role, salts, 'SELECT')
+       OR has_table_privilege(mail_role, salts, 'INSERT')
+       OR has_table_privilege(mail_role, salts, 'UPDATE')
+       OR has_table_privilege(mail_role, salts, 'DELETE') THEN
+        RAISE EXCEPTION 'incompatible request gate salt privilege';
+    END IF;
+
+    IF NOT (has_table_privilege(intake_role, gate, 'SELECT')
+            AND has_table_privilege(intake_role, gate, 'INSERT')
+            AND has_table_privilege(intake_role, gate, 'UPDATE')
+            AND has_table_privilege(intake_role, gate, 'DELETE'))
        OR has_table_privilege(intake_role, gate, 'TRUNCATE')
        OR has_table_privilege(intake_role, gate, 'REFERENCES')
        OR has_table_privilege(intake_role, gate, 'TRIGGER')
-       OR NOT has_table_privilege(purge_role, gate, 'SELECT,DELETE')
+       OR NOT (has_table_privilege(purge_role, gate, 'SELECT')
+               AND has_table_privilege(purge_role, gate, 'DELETE'))
        OR has_table_privilege(purge_role, gate, 'INSERT')
        OR has_table_privilege(purge_role, gate, 'UPDATE')
        OR has_table_privilege(purge_role, gate, 'TRUNCATE')

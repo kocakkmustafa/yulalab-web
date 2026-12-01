@@ -597,11 +597,23 @@ describe("SEC-WEB-03 invalid input classes", () => {
 // WEB-059 P1: the durable counter in front of createDataRequest. Flag-gated;
 // submissions only (the verification arm is not counted).
 describe("durable request gate", () => {
-  const IP = { "x-forwarded-for": "203.0.113.90" };
+  // The gate trusts only the platform address (Netlify context), never a
+  // header a caller can send; `ip` here is what the platform would report.
+  const IP = "203.0.113.90";
   const valid = (i: number) => ({ email: `dsr-gate-${i}@example.com`, requestType: "access" });
+  async function postFrom(ip: string | null, payload: unknown, headers: Record<string, string> = {}) {
+    if (ip) vi.stubGlobal("Netlify", { context: { ip } });
+    try {
+      return await post(payload, headers);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
 
   beforeEach(async () => {
-    await pool.query("TRUNCATE request_gate_buckets");
+    await pool.query("TRUNCATE request_gate_buckets, request_gate_salts");
+    const { resetRequestGateCache } = await import("@/server/request-gate");
+    resetRequestGateCache();
     process.env.REQUEST_GATE_ENABLED = "1";
   });
   afterEach(() => {
@@ -609,8 +621,8 @@ describe("durable request gate", () => {
   });
 
   it("answers the 6th submission from one IP in an hour with 429, contact address and Retry-After", async () => {
-    for (let i = 1; i <= 5; i += 1) expect((await post(valid(i), IP)).status, `request ${i}`).toBe(202);
-    const refused = await post(valid(6), IP);
+    for (let i = 1; i <= 5; i += 1) expect((await postFrom(IP, valid(i))).status, `request ${i}`).toBe(202);
+    const refused = await postFrom(IP, valid(6));
     expect(refused.status).toBe(429);
     await expect(refused.json()).resolves.toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
     const retry = Number(refused.headers.get("retry-after"));
@@ -618,17 +630,29 @@ describe("durable request gate", () => {
     expect(retry).toBeLessThanOrEqual(3600);
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(5);
     // Another client is unaffected; the counter holds no raw IP.
-    expect((await post(valid(7), { "x-forwarded-for": "198.51.100.90" })).status).toBe(202);
+    expect((await postFrom("198.51.100.90", valid(7))).status).toBe(202);
     const { rows } = await pool.query("SELECT t::text AS row FROM request_gate_buckets t");
     expect(rows.every((r) => !r.row.includes("203.0.113") && !r.row.includes("198.51.100"))).toBe(true);
+  });
+
+  it("cannot be dodged by forged forwarding headers: no platform address means one shared anonymous bucket", async () => {
+    const { GATE_RULES } = await import("@/server/request-gate");
+    for (let i = 1; i <= GATE_RULES.dataRequestAnonHour.limit; i += 1) {
+      const res = await postFrom(null, valid(i), { "x-forwarded-for": `198.51.100.${i}` });
+      expect(res.status, `request ${i}`).toBe(202);
+    }
+    const refused = await postFrom(null, valid(99), { "x-forwarded-for": "198.51.100.250" });
+    expect(refused.status).toBe(429);
+    const { rows } = await pool.query("SELECT scope FROM request_gate_buckets");
+    expect(rows).toEqual([{ scope: "dsr_anon_hour" }]);
   });
 
   it("does not spend the counter on an invalid proof or a malformed email", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
       new Response(JSON.stringify({ success: false }), { status: 200, headers: { "content-type": "application/json" } }),
     );
-    for (let i = 0; i < 8; i += 1) expect((await post(valid(i), IP)).status).toBe(403);
-    expect((await post({ email: "nope", requestType: "access" }, IP)).status).toBe(400);
+    for (let i = 0; i < 8; i += 1) expect((await postFrom(IP, valid(i))).status).toBe(403);
+    expect((await postFrom(IP, { email: "nope", requestType: "access" })).status).toBe(400);
     expect((await pool.query("SELECT count(*)::int AS n FROM request_gate_buckets")).rows[0].n).toBe(0);
   });
 
@@ -636,7 +660,7 @@ describe("durable request gate", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await pool.query("ALTER TABLE request_gate_buckets RENAME TO request_gate_buckets_off");
     try {
-      const res = await post(valid(1), IP);
+      const res = await postFrom(IP, valid(1));
       expect(res.status).toBe(503);
       await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable" });
       expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
@@ -647,7 +671,7 @@ describe("durable request gate", () => {
 
   it("does nothing while the flag is off", async () => {
     delete process.env.REQUEST_GATE_ENABLED;
-    for (let i = 1; i <= 7; i += 1) expect((await post(valid(i), IP)).status).toBe(202);
+    for (let i = 1; i <= 7; i += 1) expect((await postFrom(IP, valid(i))).status).toBe(202);
     expect((await pool.query("SELECT count(*)::int AS n FROM request_gate_buckets")).rows[0].n).toBe(0);
   });
 });

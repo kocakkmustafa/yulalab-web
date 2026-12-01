@@ -916,6 +916,16 @@ describe("0007 request gate after the 0001 -> 0004 boundary (WEB-059 P1)", () =>
         "yulalab_intake_update",
         "yulalab_purge_access",
       ]);
+      const saltPolicies = await admin.query<{ polname: string }>(
+        `SELECT polname FROM pg_policy WHERE polrelid = $1::regclass ORDER BY polname`,
+        [`${gateSchema}.request_gate_salts`],
+      );
+      expect(saltPolicies.rows.map((row) => row.polname)).toEqual([
+        "yulalab_intake_delete",
+        "yulalab_intake_insert",
+        "yulalab_intake_select",
+        "yulalab_purge_access",
+      ]);
 
       // The 0001-0004 runner models exactly its five tables; it must refuse a
       // schema that already holds the gate table rather than guess. 0007 goes

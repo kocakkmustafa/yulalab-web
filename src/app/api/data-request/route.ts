@@ -3,7 +3,7 @@ import { getPool, isDatabaseConfigured } from "@/server/db";
 import { allowRequest, clientIp } from "@/server/rate-limit";
 import {
   consumeRequestGate,
-  GATE_RULES,
+  gateFor,
   RequestGateUnavailableError,
   requestGateEnabled,
 } from "@/server/request-gate";
@@ -162,12 +162,10 @@ export async function POST(request: Request): Promise<Response> {
   // arm above is not counted: a person clicking a link is not the abuse path.
   if (requestGateEnabled()) {
     try {
-      const gate = await consumeRequestGate(
-        getPool("intake"),
-        clientIp(request.headers) ?? "unknown",
-        [GATE_RULES.dataRequestIpHour],
-        { now: new Date() },
-      );
+      const who = gateFor("dataRequest", request.headers);
+      const gate = await consumeRequestGate(getPool("intake"), who.subject, who.rules, {
+        now: new Date(),
+      });
       if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
     } catch (error) {
       if (!(error instanceof RequestGateUnavailableError)) throw error;
