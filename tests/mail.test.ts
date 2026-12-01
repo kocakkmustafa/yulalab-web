@@ -80,7 +80,9 @@ async function queueReceipt(email = `person${(seq += 1)}@example.com`): Promise<
  * "fails" = the provider rejects THIS message (400): it spends a retry attempt.
  * "provider-down" = the provider's own 5xx/429: it spends none (P4b review N-1).
  */
-function transportThat(behaviour: "succeeds" | "fails" | "provider-down"): MailTransport & { sent: MailMessage[] } {
+function transportThat(
+  behaviour: "succeeds" | "fails" | "provider-down" | "account-refused",
+): MailTransport & { sent: MailMessage[] } {
   const sent: MailMessage[] = [];
   return {
     sent,
@@ -88,6 +90,7 @@ function transportThat(behaviour: "succeeds" | "fails" | "provider-down"): MailT
     async send(message) {
       if (behaviour === "fails") throw new MailProviderRejectionError(400);
       if (behaviour === "provider-down") throw new MailProviderRejectionError(503);
+      if (behaviour === "account-refused") throw new MailProviderRejectionError(403);
       sent.push(message);
     },
   };
@@ -203,6 +206,38 @@ describe("delivery", () => {
     // The provider recovers: both rows are still alive and go out.
     const ok = transportThat("succeeds");
     expect(await drainOutbox(pool, ok)).toMatchObject({ delivered: 2, dead: 0 });
+  });
+
+  it.each([401, 402, 403])("spends NO attempt on an account-level %i (key, credit, sender), stops the run and logs a fixed line", async (status) => {
+    await queueReceipt();
+    await queueReceipt();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const refusing: MailTransport = {
+      configured: true,
+      async send() { throw new MailProviderRejectionError(status); },
+    };
+    for (let i = 0; i < MAX_ATTEMPTS + 2; i += 1) {
+      expect(await drainOutbox(pool, refusing)).toMatchObject({ delivered: 0, failed: 1, transient: 1, aborted: false });
+    }
+    expect((await pool.query("SELECT attempts FROM event_outbox ORDER BY created_at")).rows).toEqual([{ attempts: 0 }, { attempts: 0 }]);
+    expect(error).toHaveBeenCalledWith("mail provider refused the account (credentials, credit or sender): nothing can be sent");
+    error.mockRestore();
+    // A 400 about the message itself is not account-level: it still spends one.
+    await drainOutbox(pool, transportThat("fails"));
+    expect((await pool.query("SELECT attempts FROM event_outbox ORDER BY created_at")).rows).toEqual([{ attempts: 1 }, { attempts: 1 }]);
+  });
+
+  it("flags a provider failure that meets a row already waiting 3 h (several runs without progress), not a fresh one", async () => {
+    await queueReceipt();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fresh = await drainOutbox(pool, transportThat("provider-down"));
+    expect(fresh).toMatchObject({ transient: 1, transientStuck: false });
+    expect(error).not.toHaveBeenCalledWith("mail provider has been failing for several runs: queued mail is not leaving");
+    await pool.query("UPDATE event_outbox SET created_at = now() - interval '4 hours'");
+    const stuck = await drainOutbox(pool, transportThat("provider-down"));
+    expect(stuck).toMatchObject({ transient: 1, transientStuck: true });
+    expect(error).toHaveBeenCalledWith("mail provider has been failing for several runs: queued mail is not leaving");
+    error.mockRestore();
   });
 
   it("gives up after MAX_ATTEMPTS rather than retrying forever", async () => {

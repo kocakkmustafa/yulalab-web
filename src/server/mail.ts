@@ -65,6 +65,8 @@ const MIN_ROW_BUDGET_MS = SEND_TIMEOUT_MS + 3 * DRAIN_DB_TIMEOUT_MS;
  * sent at most once per this many hours (the latest a deferred lead can wait).
  */
 export const LEAD_DIGEST_INTERVAL_HOURS = 24;
+/** A row that waited this long and meets a provider failure again counts as "failing for several runs" (hourly drain: 3 runs). */
+export const TRANSIENT_STUCK_HOURS = 3;
 /** A data request still waiting for its verification mail after this long is named in the summary. */
 export const DATA_REQUEST_STALE_HOURS = 48;
 const DIGEST_LOCK_KEY = "yulalab:lead-digest";
@@ -103,7 +105,17 @@ export class MailProviderRejectionError extends Error {
    * the message (bad address, bad template) still spends it.
    */
   get transient(): boolean {
-    return this.status === 429 || this.status >= 500;
+    return this.status === 429 || this.status >= 500 || this.accountLevel;
+  }
+
+  /**
+   * 401/402/403: the provider refuses OUR account (key, credit, sender
+   * identity), whatever the message. Nothing can be sent until the founder
+   * fixes it, so no row may spend an attempt on it either: the run stops and
+   * the rows wait (P4b review follow-up).
+   */
+  get accountLevel(): boolean {
+    return this.status === 401 || this.status === 402 || this.status === 403;
   }
 }
 
@@ -232,6 +244,8 @@ export interface DrainResult {
   deferredRequests: number | null;
   /** Runs stopped by a provider 429/5xx: the row kept its retry budget. */
   transient: number;
+  /** Such a failure hit a row already waiting TRANSIENT_STUCK_HOURS: several runs without progress. */
+  transientStuck: boolean;
   /** The record this row belonged to is gone, so there is nobody to send to. */
   dropped: number;
   /** This consumer cannot address the message; see `resolveRecipient`. */
@@ -466,7 +480,7 @@ export async function drainOutbox(
   const workDeadline = deadline - DRAIN_TAIL_RESERVE_MS;
   const result: DrainResult = {
     delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
-    skipped: 0, digests: 0, deferred: null, deferredRequests: null, transient: 0, dropped: 0, blocked: 0, remaining: null, dead: null,
+    skipped: 0, digests: 0, deferred: null, deferredRequests: null, transient: 0, transientStuck: false, dropped: 0, blocked: 0, remaining: null, dead: null,
     aborted: false, missingConfig: [],
   };
   const deliverable = deliverableEventTypes();
@@ -613,10 +627,25 @@ export async function drainOutbox(
         // acceptance, so it still spends one (an unbounded retry could mail a
         // third party over and over).
         const transient = error instanceof MailProviderRejectionError && error.transient;
-        if (!transient) {
+        // No state survives between runs (the mail role may only update three
+        // columns), so "failing for several runs" is read off the row itself:
+        // the oldest claimable row, still unsent after TRANSIENT_STUCK_HOURS
+        // (3 hourly runs), while the provider is failing now.
+        let stuck = false;
+        if (transient) {
+          const age = await queries.query<{ stuck: boolean }>(
+            "SELECT created_at < now() - interval '1 hour' * $2 AS stuck FROM event_outbox WHERE id = $1",
+            [row.id, TRANSIENT_STUCK_HOURS],
+          );
+          stuck = age.rows[0]?.stuck === true;
+        } else {
           await queries.query("UPDATE event_outbox SET attempts = attempts + 1 WHERE id = $1", [row.id]);
         }
         await queries.query("COMMIT");
+        if (stuck) {
+          result.transientStuck = true;
+          console.error("mail provider has been failing for several runs: queued mail is not leaving");
+        }
         result.failed += 1;
         if (uncertain) {
           result.aborted = true;
@@ -624,6 +653,11 @@ export async function drainOutbox(
         }
         if (transient) {
           result.transient += 1;
+          // Fixed text, no personal data. An account-level refusal needs the
+          // founder (key, credit, sender), so it is named apart.
+          if (error instanceof MailProviderRejectionError && error.accountLevel) {
+            console.error("mail provider refused the account (credentials, credit or sender): nothing can be sent");
+          }
           break; // The provider is limiting or down: do not hammer it with the rest.
         }
         continue;
