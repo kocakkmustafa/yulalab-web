@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
-import { OG_FONT_FILE, OG_FONT_GROUP, OG_STATIC_LOCALES, isOgStaticLocale, loadOgCopy } from "@/app/opengraph-image/copy";
+import { OG_DRAWN_LOCALES, OG_FONT_FILE, OG_STATIC_LOCALES, isOgStaticLocale, loadOgCopy, ogFontGroup } from "@/app/opengraph-image/copy";
 import { renderOgCard, staticCardPath } from "@/app/opengraph-image/og-card";
 import { ogImageParams, ogImagePath, ogLocaleFromParam } from "@/app/opengraph-image/paths";
 
@@ -55,7 +55,7 @@ describe("per-language social card text", () => {
   it("covers every approved locale (14): 12 drawn with a font, 2 pre-rendered", () => {
     expect(SUPPORTED_LOCALES).toHaveLength(14);
     expect(OG_STATIC_LOCALES).toEqual(["ar", "hi"]);
-    expect([...Object.keys(OG_FONT_GROUP), ...OG_STATIC_LOCALES].sort()).toEqual([...SUPPORTED_LOCALES].sort());
+    expect([...OG_DRAWN_LOCALES, ...OG_STATIC_LOCALES].sort()).toEqual([...SUPPORTED_LOCALES].sort());
   });
 
   it.each(OG_STATIC_LOCALES)("%s pre-rendered card is a 1200x630 PNG made from the current landing copy", (locale) => {
@@ -87,7 +87,7 @@ describe("per-language social card text", () => {
 
   it.each(drawnLocales)("%s font has a glyph for every character on the card", async (locale) => {
     const copy = await loadOgCopy(locale);
-    const mapped = mappedCodePoints(OG_FONT_FILE[OG_FONT_GROUP[locale]]);
+    const mapped = mappedCodePoints(OG_FONT_FILE[ogFontGroup(locale)]);
     const missing = [...new Set(`${copy.title}${copy.eyebrow}Yula Lab YL yulalab.com Braavolabs · LifeOS`)]
       .filter((char) => !mapped.has(char.codePointAt(0) ?? 0));
     expect(missing).toEqual([]);
@@ -110,6 +110,15 @@ describe("social card addresses", () => {
     expect(ogImagePath("zh-Hans")).toBe("/opengraph-image/zh-Hans.png");
     expect(ogImagePath("es-419")).toBe("/opengraph-image/es-419.png");
     expect(ogImagePath("xx")).toBe("/opengraph-image");
+  });
+
+  it("wires each page's og:image and twitter:image to its own language, and the notes page to the feed", () => {
+    const layout = readFileSync(join(root, "src/app/[locale]/layout.tsx"), "utf8");
+    expect(layout).toContain("images: [{ url: ogImagePath(locale), width: 1200, height: 630 }]");
+    expect(layout).toContain("images: [ogImagePath(locale)]");
+    expect(layout).not.toMatch(/["']\/opengraph-image["']/);
+    const notes = readFileSync(join(root, "src/app/[locale]/notes/page.tsx"), "utf8");
+    expect(notes).toContain('"application/rss+xml": feedPath(');
   });
 
   it("generates one static card per locale and rejects anything else", () => {

@@ -21,10 +21,21 @@ export function isOgStaticLocale(locale: Locale): locale is OgStaticLocale {
 type OgFontGroup = "latin" | "ja" | "ko" | "zh-hans";
 
 /** Noto Sans subsets (OFL-1.1) in ./fonts; the default card font has no CJK glyphs and lacks Turkish letters. */
-export const OG_FONT_GROUP: Record<Exclude<Locale, OgStaticLocale>, OgFontGroup> = {
-  tr: "latin", en: "latin", "es-419": "latin", "pt-BR": "latin", de: "latin", fr: "latin",
-  it: "latin", id: "latin", pl: "latin", ja: "ja", ko: "ko", "zh-Hans": "zh-hans",
+const OG_FONT_LOCALES: Record<OgFontGroup, readonly Locale[]> = {
+  latin: ["tr", "en", "es-419", "pt-BR", "de", "fr", "it", "id", "pl"],
+  ja: ["ja"],
+  ko: ["ko"],
+  "zh-hans": ["zh-Hans"],
 };
+
+/** Locales the card renderer draws itself, i.e. every locale except the pre-rendered ones. */
+export const OG_DRAWN_LOCALES: readonly Locale[] = Object.values(OG_FONT_LOCALES).flat();
+
+export function ogFontGroup(locale: Locale): OgFontGroup {
+  const found = (Object.keys(OG_FONT_LOCALES) as OgFontGroup[]).find((group) => OG_FONT_LOCALES[group].includes(locale));
+  if (!found) throw new Error(`No card font for locale ${locale}`);
+  return found;
+}
 
 export const OG_FONT_FILE: Record<OgFontGroup, string> = {
   latin: "og-latin.ttf", ja: "og-ja.ttf", ko: "og-ko.ttf", "zh-hans": "og-zh-hans.ttf",

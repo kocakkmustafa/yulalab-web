@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { Locale } from "@/i18n/locales";
-import { OG_FONT_FILE, OG_FONT_GROUP, isOgStaticLocale, loadOgCopy } from "./copy";
+import { OG_FONT_FILE, isOgStaticLocale, loadOgCopy, ogFontGroup } from "./copy";
 
 const imageSize = { width: 1200, height: 630 };
 const CARD_DIR = join(process.cwd(), "src", "app", "opengraph-image");
@@ -24,7 +24,7 @@ export async function renderOgCard(locale: Locale): Promise<Response> {
   }
   const [copy, fontData] = await Promise.all([
     loadOgCopy(locale),
-    readFile(join(CARD_DIR, "fonts", OG_FONT_FILE[OG_FONT_GROUP[locale]])),
+    readFile(join(CARD_DIR, "fonts", OG_FONT_FILE[ogFontGroup(locale)])),
   ]);
   const heroSize = copy.title.length > 40 ? 72 : 88;
 
