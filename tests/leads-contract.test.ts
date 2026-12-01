@@ -50,7 +50,7 @@ const begin: Step = { sql: "BEGIN" };
 const lock: Step = { sql: /^SELECT pg_advisory_xact_lock/ };
 const duplicate = /^SELECT id FROM leads WHERE \(dedupe_key = \$1 OR .*\)\) AND product_slug IS NOT DISTINCT FROM \$6::text ORDER BY created_at DESC LIMIT 1$/;
 const admission: Step = {
-  sql: /^SELECT \(SELECT count\(\*\) \* 2 FROM leads/,
+  sql: /^SELECT \(SELECT count\(\*\) \* \$3::int FROM leads/,
   rows: [{ lead_jobs: 0, request_jobs: 0, pending: 0, pending_lead: 0 }],
 };
 const commit: Step = { sql: "COMMIT" };
@@ -249,20 +249,24 @@ describe("bounded lead transaction product correctness simulation, actual module
   it("bounds the whole transaction below the client deadline when each hop is individually timely", async () => {
     expect(LEAD_TRANSACTION_BUDGET_MS).toBe(10_000);
     expect(LEAD_TRANSACTION_BUDGET_MS).toBeLessThan(15_000);
-    const s = fixture(newLeadTransaction().map((step) => delayed(step, 990)),
+    // WEB-059 P4: a lead is now 8 statements (no receipt row) + the connect.
+    // Nine hops of 990 ms end at 8 910 ms: still inside the 9 000 ms work
+    // deadline, so the slowest all-timely run now COMMITs and returns its
+    // receipt instead of overrunning. (Before P4 it was ten hops, 9 900 ms, and
+    // the COMMIT came back uncertain; that outcome is still covered below by
+    // the lost-COMMIT and late-settled-error cases.)
+    const steps = newLeadTransaction();
+    expect(steps).toHaveLength(8);
+    const s = fixture(steps.map((step) => delayed(step, 990)),
       () => new Promise((resolve) => setTimeout(resolve, 990)));
     const started = performance.now();
-    const failure = expect(createLead(s.pool, input, { now: NOW })).rejects.toMatchObject({
-      name: "LeadCommitUncertainError", message: "lead commit outcome is unknown",
-    });
+    const run = createLead(s.pool, input, { now: NOW });
     await vi.advanceTimersByTimeAsync(LEAD_TRANSACTION_BUDGET_MS - LEAD_DB_TIMEOUT_MS);
-    await failure;
+    expect(await run).toEqual({ receiptId: receiptIdFor(LEAD_ID) });
     expect(performance.now() - started).toBe(9_000);
-    s.consumed(true);
+    s.consumed();
     expect(s.query.mock.calls.at(-1)?.[0]).toBe("COMMIT");
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(s.query).toHaveBeenCalledTimes(9);
-    expect(s.release).toHaveBeenCalledTimes(1);
+    expect(s.query).toHaveBeenCalledTimes(8);
     expect(vi.getTimerCount()).toBe(0);
   });
 
