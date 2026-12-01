@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { STATUS_PILL_KEY } from "@/lib/status-pill-key";
 import type { ProjectStatus } from "@/lib/types";
 
 /**
@@ -9,14 +10,9 @@ import type { ProjectStatus } from "@/lib/types";
  * cards say nothing. `status` mirrors the public registry lifecycle
  * (tests/status-pill.test.tsx pins the mapping), so a pill can only say
  * "Live" / "Beta" where the registry does; no new claim is made here.
+ * The mapping lives in `@/lib/status-pill-key` (not a client module) so server
+ * components can import it too.
  */
-export const STATUS_PILL_KEY: Record<ProjectStatus, "live" | "beta" | "comingSoon"> = {
-  live: "live",
-  beta: "beta",
-  "coming-soon": "comingSoon",
-  "in-development": "comingSoon",
-};
-
 export function StatusPill({ status }: { status: ProjectStatus; slug: string }) {
   const t = useTranslations("status");
   return (
