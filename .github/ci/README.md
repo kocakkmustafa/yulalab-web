@@ -79,8 +79,14 @@ functions must carry no generator, `runtime: js`, explicit `nodejs24.x`, their
 `netlify/functions/<name>.ts` source, and a valid ZIP at the manifest path. Any
 other, missing or duplicate function fails.
 
-Run `python3 -B -O .github/ci/test-netlify-contract.py` for the small temporary
+Run `python3 -I -B -O .github/ci/test-netlify-contract.py` for the small temporary
 regression fixtures; CI runs them automatically before the offline build.
+Every Python call in CI runs isolated (`python3 -I`): without it the stdin form puts the
+current directory and the script form the script's directory first on `sys.path`,
+so a stray `hashlib.py` or `json.py` in the checkout could replace the standard library
+inside the source verifier. `python3 -I -B .github/ci/test-python-isolation.py` (WEB-094)
+lints every call and shows with the real verifier that a shadow `hashlib.py` hides a
+tampered file without `-I` and cannot with it.
 After a provider build packages its Functions and edge bundles, the native
 plugin invokes the validator using the lifecycle output roots. Its console
 receipt contains the actual artifact hashes; retain that build's exact source

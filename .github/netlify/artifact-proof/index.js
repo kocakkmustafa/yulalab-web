@@ -33,7 +33,7 @@ module.exports = {
     const layout = layouts[0];
     const commands = [
       ['node', [path.join(root, 'scripts/verify-render-mode.mjs')], layout.renderCwd],
-      ['python3', ['-B', '-O', path.join(root, '.github/ci/netlify-contract.py'),
+      ['python3', ['-I', '-B', '-O', path.join(root, '.github/ci/netlify-contract.py'),
         '--functions-dist', outputs.FUNCTIONS_DIST,
         '--edge-functions-dist', outputs.EDGE_FUNCTIONS_DIST,
         ...(layout.swapped ? ['--publish-swapped'] : [])], root],
