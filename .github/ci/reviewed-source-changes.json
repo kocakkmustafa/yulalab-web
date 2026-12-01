@@ -1405,9 +1405,9 @@
     {
       "path": "src/app/api/leads/route.ts",
       "publishedSha256": "6c6c64e4d5c0109fa35fcfa6e6def93504fa19e08e926abb107465b92df06ad0",
-      "candidateSha256": "88c97595f6aa3a276823c7b50f13be6849e864a6b9da6538876b780d0ca1e1b5",
+      "candidateSha256": "7f6a427fd9f3230876cc1e62eee29d90687273a9760ab4b0855aa5ff0329306f",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "WEB-P0-07c rate limit istemci IP"
+      "reason": "WEB-P0-07c rate limit istemci IP WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131"
     },
     {
       "path": "src/server/rate-limit.ts",
@@ -1419,9 +1419,9 @@
     {
       "path": "src/app/api/data-request/route.ts",
       "publishedSha256": "d17946ccc424bdb19b56c337dfd68ce44d66e43c82fed5e559fae2152773853e",
-      "candidateSha256": "e296a43db90ed6beeae415ab1e39d44dba4f53832879e5ed6bd8374a3660c49c",
+      "candidateSha256": "dcc5cbac860aa5f6608424b9b040f187007dd7e9ab78131b691598a4bc75c096",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "WEB-P0-07c inceleme düzeltmesi"
+      "reason": "WEB-P0-07c inceleme düzeltmesi WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131"
     },
     {
       "path": "src/app/[locale]/prototype/contact/page.tsx",
@@ -1531,16 +1531,16 @@
     {
       "path": "tests/data-request-route.test.ts",
       "publishedSha256": "e1755148115ea58aefa17589ab15c4c0da97135b1b63ac1862adfb2c5c70de25",
-      "candidateSha256": "2c1cb25e2571353d40230d1400cd7ab4abe2f7409b247b7a3ef3b9d6a3d4bd3b",
+      "candidateSha256": "db2966188c910356bc9eeb81b61dde153ed5c549f45245c17e24e11b46941d79",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri"
+      "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131"
     },
     {
       "path": "tests/leads-route.test.ts",
       "publishedSha256": "3f79ff7f3f425566c332254de59efc915dc1a74f3c740f21ed86ad64ab778eb4",
-      "candidateSha256": "024321f1a7a906dd9e0d001c62ae210bc1ed9c715acd532acb203e8621c45a86",
+      "candidateSha256": "45bf81ebff810eef8e2603fe150ff4d807b21303fc240d19b4c782c169a9c668",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri"
+      "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131"
     },
     {
       "path": "tests/claims-section.test.tsx",
@@ -1720,9 +1720,9 @@
     {
       "path": ".env.example",
       "publishedSha256": "04f3083a04e239543509ddf888a3f9df900204047b6fff598729fa5429ebf921",
-      "candidateSha256": "39b386ae98c1ae9a86f3401be675d86c1e43dee5d3024b0c2281b4e75ac6f350",
+      "candidateSha256": "0272c8a5c90c3c637a1c7a0fae5c053c67037f0fa09a51346bad0694e9d8abb1",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-      "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri."
+      "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri. WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kal\u0131c\u0131 saya\u00e7 (bayrakl\u0131), ortak 429 yan\u0131t\u0131"
     },
     {
       "path": "src/server/mail-identity.ts",
@@ -1744,6 +1744,13 @@
       "candidateSha256": "498e754959a2d5513c2f13211ab14eb0584ffbbbd4293c02126f61214e6a6028",
       "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
       "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri."
+    },
+    {
+      "path": "tests/migrations-order-security.test.ts",
+      "publishedSha256": "049a40bf6b5de2aa3add555b0f87b98a1a150e68c0eb501ba7d0ba9c19af48df",
+      "candidateSha256": "e5f4b3486ffe7f34252d30366f9348d0f922d4875bdcdaaf962d7d5d1aaa873c",
+      "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+      "reason": "WEB-059 P1: .env.example REQUEST_GATE_* belgesi; /api/leads ve /api/data-request kalıcı sayaç (bayraklı), ortak 429 yanıtı"
     }
   ]
 }
