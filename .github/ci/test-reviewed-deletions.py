@@ -241,6 +241,63 @@ class ReviewedDeletions(unittest.TestCase):
         (self.checkout / RECEIPT).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         self.assertRed("a reviewed candidate path cannot be deleted")
 
+    # -- duplicate JSON keys (json.loads keeps the LAST one, a reader sees the first) ----------
+    def write_raw(self, relative, text):
+        (self.checkout / relative).write_text(text, encoding="utf-8")
+
+    def test_duplicate_key_inside_a_receipt_entry_is_red(self):
+        # B1: the first "path" is the victim, the last one is another baseline file that would be deleted silently
+        self.remove()
+        other = self.plain_baseline_file(exclude=(self.victim,))
+        self.remove(other)
+        data = json.loads(json.dumps(self.receipt))
+        text = json.dumps(data, indent=2)
+        entry_text = json.dumps(self.entry())[:-1] + f', "path": "{other}"}}'
+        text = text.rstrip()[:-1].rstrip()
+        self.assertTrue(text.endswith("]"))
+        text = text[:-1].rstrip() + ", " + entry_text + "]\n}\n"
+        self.write_raw(RECEIPT, text)
+        self.assertRed("duplicate JSON key: path")
+
+    def test_duplicate_top_level_key_in_the_receipt_is_red(self):
+        # B2: a second "changes" list replaces the reviewed one without the first being read
+        text = json.dumps(self.receipt, indent=2).rstrip()
+        self.assertTrue(text.endswith("}"))
+        self.write_raw(RECEIPT, text[:-1].rstrip() + ', "changes": []\n}\n')
+        self.assertRed("duplicate JSON key: changes")
+
+    def test_duplicate_key_in_the_publication_manifest_is_red(self):
+        manifest_path = ".github/ci/published-files.json"
+        text = (self.checkout / manifest_path).read_text().rstrip()
+        self.assertTrue(text.endswith("}"))
+        self.write_raw(manifest_path, text[:-1].rstrip() + ', "files": []\n}\n')
+        self.assertRed("duplicate JSON key: files")
+
+    # -- the verification machinery cannot be deleted by receipt -------------------------------
+    def test_verification_machinery_cannot_be_deleted_by_receipt(self):
+        # B4 (security tests) and B5 (verify-* scripts, forbidden-patterns): the paths exist in the baseline
+        machinery = [
+            "scripts/forbidden-patterns.mjs",
+            "scripts/verify-claims-local.mjs",
+            "scripts/verify-render-mode.mjs",
+            "tests/migrations-order-security.test.ts",
+        ]
+        for path in machinery:
+            with self.subTest(path=path):
+                self.assertIn(path, self.baseline)
+                data = json.loads(json.dumps(self.receipt))
+                data["changes"] = [c for c in data["changes"] if c["path"] != path]
+                data["changes"].append(self.entry(path))
+                (self.checkout / RECEIPT).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                self.remove(path)
+                self.assertRed("the verification machinery cannot be deleted by receipt")
+                shutil.copy2(ROOT / path, self.checkout / path)
+
+    def test_machinery_patterns_ignore_letter_case(self):
+        # the exact baseline path is required, so a case variant is red for another reason, never green
+        self.write_receipt(self.entry("Scripts/Verify-Claims-Local.mjs", publishedSha256="0" * 64))
+        self.assertRed("outside the publication baseline")
+
     # -- a deletion entry weakens nothing else -------------------------------------------------
     def test_other_baseline_files_are_still_verified_when_a_deletion_is_listed(self):
         self.remove()

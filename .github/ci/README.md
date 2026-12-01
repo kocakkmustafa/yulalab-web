@@ -17,7 +17,10 @@ with exactly the fields `path`, `publishedSha256`, `deleted: true`, `evidenceCla
 where `path` is a baseline file path verbatim (no glob, directory or prefix; bracket characters
 in route names are literal). The verifier then requires that nothing exists at the path (file,
 symlink or directory) and that git no longer tracks it; paths in the verifier's reviewed hash maps
-cannot be deleted. A missing baseline file without such an entry stays a hard failure.
+cannot be deleted, and neither can the verification machinery (`.github/*`, `scripts/verify-*`,
+`scripts/forbidden-patterns.mjs`, `tests/*security*`). The verifier also refuses any duplicate JSON
+key in the publication manifest and in the receipt (a parser keeps the last duplicate, a reviewer
+reads the first). A missing baseline file without such an entry stays a hard failure.
 `python3 -I -B .github/ci/test-reviewed-deletions.py` covers the negative cases. This candidate aligns the Burun Farki
 project contact with `support@yulalab.com`, recorded the former local deploy commands
 and deployment documentation; the current candidate removes that CLI and uses

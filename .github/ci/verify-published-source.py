@@ -1,4 +1,5 @@
 from pathlib import Path, PurePosixPath
+import fnmatch
 import hashlib
 import json
 import os
@@ -6,7 +7,23 @@ import re
 import subprocess
 
 root = Path(__file__).resolve().parents[2]
-manifest = json.loads((root / ".github/ci/published-files.json").read_text())
+
+
+def reject_duplicate_keys(pairs):
+    """WEB-091: json.loads keeps the LAST duplicate key, a reader sees the first. Refuse any duplicate."""
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise SystemExit(f"duplicate JSON key: {key}")
+        seen[key] = value
+    return seen
+
+
+def load_json(path):
+    return json.loads(path.read_text(), object_pairs_hook=reject_duplicate_keys)
+
+
+manifest = load_json(root / ".github/ci/published-files.json")
 
 
 def require(condition, message):
@@ -176,9 +193,16 @@ reviewed_additions = {}
 # verbatim). Every other missing baseline file stays a hard failure.
 deleted_paths = {}
 DELETION_KEYS = {"path", "publishedSha256", "deleted", "evidenceClass", "reason"}
+# Verification machinery a receipt can never delete (lower-case fnmatch; `*` also crosses `/`).
+UNDELETABLE_PATTERNS = (
+    ".github/*",
+    "scripts/verify-*",
+    "scripts/forbidden-patterns.mjs",
+    "tests/*security*",
+)
 if reviewed_path.exists():
     require(not reviewed_path.is_symlink(), "reviewed source changes must be a regular file")
-    receipt = json.loads(reviewed_path.read_text())
+    receipt = load_json(reviewed_path)
     require(receipt.get("schemaVersion") == 1, "unsupported reviewed source changes schema")
     require(
         receipt.get("publicationBaselineManifestSha256") == manifest["publishedSourceManifestSha256"],
@@ -203,7 +227,10 @@ if reviewed_path.exists():
             require(set(change) == DELETION_KEYS, f"reviewed deletion has unexpected or missing fields: {relative}")
             require(relative in baseline, f"reviewed deletion outside the publication baseline (exact baseline file paths only): {relative}")
             require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
-            require(not relative.startswith(".github/"), f"the verification machinery cannot be deleted by receipt: {relative}")
+            require(
+                not any(fnmatch.fnmatchcase(relative.lower(), pattern) for pattern in UNDELETABLE_PATTERNS),
+                f"the verification machinery cannot be deleted by receipt: {relative}",
+            )
             require(relative not in EXPECTED_REVIEWED_HASHES, f"a reviewed candidate path cannot be deleted: {relative}")
             require(change.get("evidenceClass") == "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", f"candidate is not publication evidence: {relative}")
             require(isinstance(change.get("reason"), str) and change["reason"].strip(), f"missing review reason: {relative}")
