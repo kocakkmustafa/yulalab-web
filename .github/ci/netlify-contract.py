@@ -16,7 +16,7 @@ MIDDLEWARE = "___netlify-edge-handler-src-middleware"
 GENERATOR = "@netlify/plugin-nextjs@5.16.2"
 # Repo-owned scheduled functions (netlify/functions/*.ts, WEB-P0-07b), pinned by name.
 # Netlify's own bundler emits them with no generator key; runtimeVersion follows AWS_LAMBDA_JS_RUNTIME like the handler.
-SCHEDULED = {"mail-drain": "*/15 * * * *", "purge-daily": "0 1 * * *"}
+SCHEDULED = {"mail-drain": "0 * * * *", "purge-daily": "0 1 * * *"}
 MIDDLEWARE_PATTERN = (
     r"^(?:/(_next/data/[^/]{1,}))?(?:/((?!api|_next|_vercel|.*\..*).*))"
     r"(\.json|\.rsc|\.segments/.+\.segment\.rsc)?[/#\?]?$"
