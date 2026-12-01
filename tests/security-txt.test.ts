@@ -1,0 +1,39 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// RFC 9116: /.well-known/security.txt is served from public/. This pins the
+// required fields so an expired or malformed file fails CI instead of going
+// unnoticed.
+const raw = readFileSync(join(process.cwd(), "public/.well-known/security.txt"), "utf8");
+const fields = raw
+  .split("\n")
+  .filter((line) => line.trim() !== "" && !line.startsWith("#"))
+  .map((line) => {
+    const index = line.indexOf(":");
+    return [line.slice(0, index).trim(), line.slice(index + 1).trim()] as const;
+  });
+const values = (name: string) => fields.filter(([key]) => key === name).map(([, value]) => value);
+
+describe("security.txt (RFC 9116)", () => {
+  it("has a mailto Contact on the existing support address", () => {
+    expect(values("Contact")).toEqual(["mailto:support@yulalab.com"]);
+  });
+
+  it("has exactly one Expires, ISO 8601 UTC, still in the future", () => {
+    const [expires, ...rest] = values("Expires");
+    expect(rest).toEqual([]);
+    expect(expires).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+    expect(new Date(expires).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("declares Preferred-Languages tr and en and the canonical https URL", () => {
+    expect(values("Preferred-Languages")).toEqual(["tr, en"]);
+    expect(values("Canonical")).toEqual(["https://yulalab.com/.well-known/security.txt"]);
+  });
+
+  it("ends with a newline and uses no CRLF-only or empty field values", () => {
+    expect(raw.endsWith("\n")).toBe(true);
+    for (const [, value] of fields) expect(value).not.toBe("");
+  });
+});
