@@ -185,8 +185,13 @@ def part_file_name(relative):
     return "p-" + quote(relative, safe="") + ".json"
 
 
+PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                  "candidateSha256", "evidenceClass", "reason")
+
+
 def canonical_part_bytes(part):
-    return (json.dumps(part, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    ordered = {key: part[key] for key in PART_KEY_ORDER}
+    return (json.dumps(ordered, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def no_duplicate_keys(pairs):

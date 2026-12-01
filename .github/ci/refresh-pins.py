@@ -107,12 +107,30 @@ def canonical_part_bytes(part):
     return (json.dumps(part, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-def blob_sha256(rev, path, cwd):
-    """SHA-256 of `path` as committed at `rev` (None when the path is absent there)."""
-    try:
-        return hashlib.sha256(git(["show", f"{rev}:{path}"], cwd, stderr=subprocess.DEVNULL)).hexdigest()
-    except subprocess.CalledProcessError:
-        return None
+def tracked_sha256(rev, cwd):
+    """{path: SHA-256 of the committed bytes} for every regular blob at `rev` (one git process)."""
+    blob_of = {}
+    for row in git(["ls-tree", "-r", "-z", rev], cwd).split(b"\0"):
+        if not row:
+            continue
+        meta, name = row.split(b"\t")
+        _mode, kind, blob = meta.decode().split()
+        if kind == "blob":
+            blob_of[name.decode()] = blob
+    unique = sorted(set(blob_of.values()))
+    out = subprocess.run(["git", "cat-file", "--batch"], cwd=cwd, input="\n".join(unique).encode() + b"\n",
+                         capture_output=True, check=True).stdout
+    digest_of = {}
+    offset = 0
+    for blob in unique:
+        end = out.index(b"\n", offset)
+        header = out[offset:end].split()
+        if header[0].decode() != blob or header[1] != b"blob":
+            raise SystemExit(f"unexpected git cat-file output for {blob}")
+        size = int(header[2])
+        digest_of[blob] = hashlib.sha256(out[end + 1:end + 1 + size]).hexdigest()
+        offset = end + 1 + size + 1
+    return {path: digest_of[blob] for path, blob in blob_of.items()}
 
 
 def plan_receipts(rev, cwd, note):
@@ -139,22 +157,23 @@ def plan_receipts(rev, cwd, note):
                 continue
             part = json.loads(entry.read_text(encoding="utf-8"))
             existing[part["path"]] = (entry.name, part)
-    tracked = [p.decode() for p in git(["ls-tree", "-r", "--name-only", "-z", rev], cwd).split(b"\0") if p]
+    hashes = tracked_sha256(rev, cwd)
+    tracked = list(hashes)
     desired = {}  # path -> (publishedSha256, candidateSha256)
     for path, base_sha in baseline.items():
-        current = blob_sha256(rev, path, cwd)
+        current = hashes.get(path)
         if current is None:
             errors.append(f"baseline file is missing at {rev}: {path}")
         elif current != base_sha:
             desired[path] = (base_sha, current)
     for path in tracked:
         if path.startswith("src/app/") and path.endswith((".ts", ".tsx")) and path not in baseline:
-            desired[path] = (None, blob_sha256(rev, path, cwd))
+            desired[path] = (None, hashes[path])
     for path in existing:
         if path in baseline or path in desired:
             continue
         if path in expected_paths or (path.startswith("src/app/") and path.endswith((".ts", ".tsx"))):
-            current = blob_sha256(rev, path, cwd)
+            current = hashes.get(path)
             if current is None:
                 if path in expected_paths:
                     errors.append(f"reviewed addition pinned by the verifier is missing at {rev}: {path}")
