@@ -46,6 +46,7 @@ describe("status pill on product cards", () => {
       const record = publicRegistry.find((r) => r.slug === p.slug)!;
       expect(STATUS_PILL_KEY[p.status], p.slug).toBe(expected[record.lifecycle as keyof typeof expected]);
     }
-    expect(STATUS_PILL_KEY[projects.find((p) => p.slug === "ostinato")!.status]).toBe("comingSoon");
+    expect(STATUS_PILL_KEY[projects.find((p) => p.slug === "ostinato")!.status]).toBe("live"); // WEB-011
+    expect(STATUS_PILL_KEY[projects.find((p) => p.slug === "gravita")!.status]).toBe("comingSoon");
   });
 });

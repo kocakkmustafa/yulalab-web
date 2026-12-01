@@ -193,6 +193,6 @@ test.describe("scene 1 status badges", () => {
   test("each card carries its product's real status", async ({ page }) => {
     await page.goto("/");
     const badges = page.locator("#scene-1-identity [data-scene1-status]");
-    await expect(badges).toHaveText(["Beta", "Yayında", "Yakında"]);
+    await expect(badges).toHaveText(["Beta", "Yayında", "Yayında"]);
   });
 });

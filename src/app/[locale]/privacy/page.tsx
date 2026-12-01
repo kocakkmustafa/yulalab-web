@@ -47,7 +47,10 @@ export default async function PrivacyIndexPage({
 // linking to a policy page that doesn't exist would be a dead link. Filter
 // stays semantic (not a slug allow-list) so a future product automatically
 // joins this index the moment it ships its own policy page and status.
-const projectsWithPrivacyPolicy = projects.filter((p) => p.status !== "coming-soon");
+// Motion apps are covered by the one /privacy/motion card below, even once an
+// app is live (Ostinato): they have no /privacy/<slug> route of their own.
+const MOTION_FAMILY_SLUGS: ReadonlySet<string> = new Set(["choreia", "lissom", "gravita", "jablab", "ostinato"]);
+const projectsWithPrivacyPolicy = projects.filter((p) => p.status !== "coming-soon" && !MOTION_FAMILY_SLUGS.has(p.slug));
 
 function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
   const locale = useLocale();
