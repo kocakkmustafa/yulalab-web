@@ -186,7 +186,7 @@ describe("submitting", () => {
 
     const failed = await post({ email: "b@example.com", requestType: "delete" });
     expect(failed.status).toBe(503);
-    await expect(failed.json()).resolves.toEqual({ error: "temporarily_unavailable" });
+    await expect(failed.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
   });
 
@@ -216,7 +216,7 @@ describe("submitting", () => {
       remove();
       const response = await post({ email: "blocked@example.com", requestType: "access", locale: "tr" });
       expect(response.status).toBe(503);
-      await expect(response.json()).resolves.toEqual({ error: "temporarily_unavailable" });
+      await expect(response.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
       expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
 
       process.env.YULA_DATABASE_SCHEMA = SCHEMA;
@@ -608,7 +608,7 @@ describe("abuse controls", () => {
     });
 
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ error: "temporarily_unavailable" });
+    await expect(response.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
     expect(release).toHaveBeenCalledWith(true);
     expect(errors.join(" ")).not.toContain("rollback-capacity@example.com");
   });
@@ -780,7 +780,7 @@ describe("durable request gate", () => {
     expect(refused.status).toBe(429);
     // (spent ALTCHA proofs share the table under their own scope; they are not counter rows)
     const { rows } = await pool.query("SELECT scope FROM request_gate_buckets WHERE scope <> 'altcha_used'");
-    expect(rows).toEqual([{ scope: "dsr_anon_hour" }]);
+    expect(rows.map((r) => r.scope).sort()).toEqual(["dsr_anon_day", "dsr_anon_hour"]);
   });
 
   it("does not spend the counter on an invalid proof or a malformed email", async () => {
@@ -797,7 +797,7 @@ describe("durable request gate", () => {
     try {
       const res = await postFrom(IP, valid(1));
       expect(res.status).toBe(503);
-      await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable" });
+      await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
       expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
     } finally {
       await pool.query("ALTER TABLE request_gate_salts_off RENAME TO request_gate_salts");

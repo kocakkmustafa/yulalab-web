@@ -6,6 +6,7 @@ import { testDatabaseUrl } from "./helpers/attribution-db";
 import { createLead, type LeadInput } from "@/server/leads";
 import {
   DATA_REQUEST_DAILY_ROW_CAP,
+  DATA_REQUEST_DEFERRED_QUEUE_CAP,
   DATA_REQUEST_MAIL_LIMIT,
   LEAD_DAILY_ROW_CAP,
   LEAD_INSTANT_LIMIT,
@@ -214,7 +215,7 @@ describe("shared durable mail admission", () => {
     // records must still spend today's budget.
     await pool.query("DELETE FROM event_outbox");
     await expect(createDataRequest(pool, request(901), { now: later(2) })).resolves.toMatchObject({ deferred: true });
-    expect(await outboxCount()).toBe(1);
+    expect(await outboxCount("event_type = 'data_request_verification'")).toBe(1);
   }, 60_000);
 
   it("keeps an old undelivered data-request backlog bounded when the admission window expires", async () => {
@@ -244,9 +245,31 @@ describe("shared durable mail admission", () => {
       [NOW, DATA_REQUEST_DAILY_ROW_CAP],
     );
     await expect(createDataRequest(pool, request(1), { now: NOW })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
-    expect(await outboxCount()).toBe(0);
+    // No verification mail row; only the alert row (review O-1).
+    expect(await outboxCount("event_type = 'data_request_verification'")).toBe(0);
+    expect(await outboxCount("payload_json->>'alert' = 'true'")).toBe(1);
+    // CAPACITY BEFORE DUPLICATE (review O-2): an address that already has a
+    // request in the window gets the SAME refusal as a new one, so the answer
+    // cannot tell a caller that an address has a recent request.
+    await expect(createDataRequest(pool, { email: "cap-1@example.com", requestType: "access" }, { now: NOW }))
+      .rejects.toMatchObject({ name: "DataRequestCapacityError" });
     await expect(createDataRequest(pool, request(2), { now: later(25) })).resolves.toHaveProperty("token");
   }, 60_000);
+
+  it("bounds the deferred queue at 60 (about a day of sending): past it every request, new or duplicate, is refused", async () => {
+    await fillRequests(DATA_REQUEST_MAIL_LIMIT);
+    for (let i = 0; i < DATA_REQUEST_DEFERRED_QUEUE_CAP; i += 1) {
+      // 2 h later: the hourly global limit (100/h) is not what bounds this test.
+      await expect(createDataRequest(pool, request(1000 + i), { now: later(2) })).resolves.toMatchObject({ deferred: true });
+    }
+    expect(await outboxCount("payload_json->>'requestDeferred' = 'true'")).toBe(DATA_REQUEST_DEFERRED_QUEUE_CAP);
+    await expect(createDataRequest(pool, request(2000), { now: later(2) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    // A duplicate of a stored request is refused too (no oracle), and nothing is added.
+    await expect(createDataRequest(pool, request(1000), { now: later(2) })).rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT + DATA_REQUEST_DEFERRED_QUEUE_CAP);
+    // Deferral and refusal raised exactly one unsent alert row between them.
+    expect(await outboxCount("payload_json->>'alert' = 'true' AND delivered_at IS NULL")).toBe(1);
+  }, 120_000);
 
   it("refuses a lead only at the storage ceiling (StorageCapExceededError), and only while 120 sit in the window", async () => {
     await pool.query(
@@ -257,7 +280,12 @@ describe("shared durable mail admission", () => {
     );
     await expect(createLead(pool, lead(1000), { now: NOW })).rejects.toBeInstanceOf(StorageCapExceededError);
     expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_DAILY_ROW_CAP);
-    expect(await outboxCount()).toBe(0);
+    // Nothing stored, but ONE alert row was committed so the warning mail goes
+    // out although no lead was deferred (review O-1); a second refusal adds none.
+    expect(await outboxCount("payload_json->>'alert' IS DISTINCT FROM 'true'")).toBe(0);
+    expect(await outboxCount("payload_json->>'alert' = 'true' AND delivered_at IS NULL")).toBe(1);
+    await expect(createLead(pool, lead(1001), { now: NOW })).rejects.toBeInstanceOf(StorageCapExceededError);
+    expect(await outboxCount("payload_json->>'alert' = 'true'")).toBe(1);
     // The window is rolling: a day later the same lead is welcome again.
     await expect(createLead(pool, lead(1000), { now: later(25) })).resolves.toHaveProperty("receiptId");
   });

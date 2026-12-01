@@ -446,6 +446,45 @@ describe("data-request mail has priority over lead notes and the lead summary", 
     expect(sent.map((m) => m.eventType)).toEqual(["data_request_verification", "lead_internal_route"]);
   });
 
+  it("sends the warning mail when ONLY data requests are deferred (no deferred lead at all), at most once per 24 h", async () => {
+    for (let i = 0; i < DATA_REQUEST_MAIL_LIMIT + 1; i += 1) {
+      // The 61st (deferred) is the newest, so the 10-per-run batch (oldest first) leaves it waiting.
+      await createDataRequest(pool, { email: `only-dsr-${i}@example.com`, requestType: "access", locale: "tr" },
+        { now: new Date(NOW.getTime() + i * 1000) });
+    }
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sent: MailMessage[] = [];
+    const first = await drainOutbox(pool, configuredTransport(sent));
+    const warning = sent.filter((m) => m.eventType === "lead_internal_route");
+    expect(warning).toHaveLength(1);
+    expect(warning[0].data).toMatchObject({ digest: true, count: "0" });
+    expect(String(warning[0].data.intent)).toContain("ertelenmiş veri talebi: 1");
+    expect(first).toMatchObject({ digests: 1 });
+    // Stamped: no second warning mail inside the 24 h interval, however often the drain runs.
+    const again: MailMessage[] = [];
+    await drainOutbox(pool, configuredTransport(again));
+    expect(again.filter((m) => m.eventType === "lead_internal_route")).toHaveLength(0);
+    expect((await pool.query("SELECT 1 FROM event_outbox WHERE payload_json->>'alert' = 'true' AND delivered_at IS NULL")).rowCount).toBe(0);
+  }, 60_000);
+
+  it("sends the warning mail when a data request was REFUSED at the storage ceiling (nothing stored, no deferred lead)", async () => {
+    await pool.query(
+      `INSERT INTO data_requests (email, request_type, verification_state, verification_token_hash,
+         verification_token_key_id, verification_queue_expires_at, purge_at, created_at)
+       SELECT 'cap-' || i || '@example.com', 'access', 'verified', NULL,
+              'k', $1::timestamptz + interval '30 days', $1::timestamptz + interval '30 days', $1::timestamptz
+         FROM generate_series(1, 300) i`,
+      [NOW],
+    );
+    await expect(createDataRequest(pool, { email: "refused@example.com", requestType: "access", locale: "tr" }, { now: NOW }))
+      .rejects.toMatchObject({ name: "DataRequestCapacityError" });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sent: MailMessage[] = [];
+    await drainOutbox(pool, configuredTransport(sent));
+    expect(sent.map((m) => m.eventType)).toEqual(["lead_internal_route"]);
+    expect(String(sent[0].data.intent)).toContain("veri talebi günlük depolama tavanı doldu");
+  });
+
   it("names the waiting deferred data requests in the lead summary warning", async () => {
     await queueLeadNote(true);
     await pool.query(

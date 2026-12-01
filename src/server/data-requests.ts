@@ -4,7 +4,7 @@ import {
   admitDataRequest,
   DEFERRED_REQUEST_PAYLOAD_KEY,
   lockMailAdmission,
-  MailAdmissionCapacityError,
+  raiseAlert,
 } from "@/server/mail-admission";
 import {
   deriveDataRequestToken,
@@ -101,6 +101,34 @@ export async function createDataRequest(
       `yulalab:data-request:recipient:${normalizedEmail}:${input.requestType}`,
     ]);
 
+    // CAPACITY FIRST, before the duplicate check (WEB-059 P4b review O-2): at a
+    // ceiling everyone gets the same refusal, so an answer cannot tell a caller
+    // that an address has a recent request. The data requests' OWN mail bucket
+    // (60/day): lead traffic cannot spend it. A full bucket does not lose the
+    // request: it is stored and its verification mail waits ("deferred"), up to
+    // a bounded queue; past the queue, the storage ceiling or the hourly limit
+    // the request is refused (429 + contact in the route), never 202.
+    const admission = await admitDataRequest(db, now);
+    let refused = admission === "refused";
+    if (!refused) {
+      const capacity = await db.query<{ accepted: number }>(
+        `SELECT count(*)::int AS accepted
+           FROM data_requests
+          WHERE created_at >= $1::timestamptz - interval '1 minute' * $2`,
+        [now, DATA_REQUEST_GLOBAL_WINDOW_MINUTES],
+      );
+      if ((capacity.rows[0]?.accepted ?? 0) >= DATA_REQUEST_GLOBAL_WINDOW_LIMIT) {
+        await raiseAlert(db, now);
+        refused = true;
+      }
+    }
+    if (refused) {
+      // Commit the alert row first: the warning mail must go out even though
+      // nothing is stored.
+      await db.query("COMMIT");
+      throw new DataRequestCapacityError();
+    }
+
     const existing = await db.query<{
       id: string;
       verification_token_key_id: string | null;
@@ -127,21 +155,6 @@ export async function createDataRequest(
       );
       await db.query("COMMIT");
       return { token: duplicateToken };
-    }
-
-    // The data requests' OWN mail bucket (60/day): lead traffic cannot spend
-    // it. A full bucket does not lose the request (WEB-059 P4b): it is stored
-    // and its verification mail waits ("deferred"); only the storage ceiling
-    // throws.
-    const admission = await admitDataRequest(db, now);
-    const capacity = await db.query<{ accepted: number }>(
-      `SELECT count(*)::int AS accepted
-         FROM data_requests
-        WHERE created_at >= $1::timestamptz - interval '1 minute' * $2`,
-      [now, DATA_REQUEST_GLOBAL_WINDOW_MINUTES],
-    );
-    if ((capacity.rows[0]?.accepted ?? 0) >= DATA_REQUEST_GLOBAL_WINDOW_LIMIT) {
-      throw new DataRequestCapacityError();
     }
 
     const inserted = await db.query(
@@ -195,7 +208,6 @@ export async function createDataRequest(
       transactionError.name = "DataRequestTransactionError";
       throw transactionError;
     }
-    if (error instanceof MailAdmissionCapacityError) throw new DataRequestCapacityError();
     throw error;
   } finally {
     db.release(poisoned ? true : undefined);

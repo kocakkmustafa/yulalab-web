@@ -145,7 +145,9 @@ describe("the storage ceiling (WEB-059 P4b)", () => {
     await expect(createLead(pool, VALID, { now })).rejects.toBeInstanceOf(StorageCapExceededError);
     expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(LEAD_DAILY_ROW_CAP);
     expect((await pool.query("SELECT 1 FROM lead_consents")).rowCount).toBe(0);
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(0);
+    // Only the alert row (committed so the warning mail goes out), no lead note.
+    const outbox = await pool.query("SELECT payload_json FROM event_outbox");
+    expect(outbox.rows.map((r) => r.payload_json)).toEqual([{ deferred: true, alert: true }]);
   });
 
   it("is a rolling window: the ceiling lifts a day later", async () => {

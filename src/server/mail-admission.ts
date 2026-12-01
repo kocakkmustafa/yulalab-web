@@ -19,7 +19,13 @@ import type { PoolClient } from "pg";
 //    decision): the answer stays 202, the request is stored and its
 //    verification mail is DEFERRED until a place frees up (a rolling 24 h
 //    count of delivered ones, enforced by the drain), and the lead summary
-//    names "ertelenmiş veri talebi: n". Only the storage ceiling refuses.
+//    names "ertelenmiş veri talebi: n". The deferred queue is bounded
+//    (DATA_REQUEST_DEFERRED_QUEUE_CAP 60 = about a day of sending): past it,
+//    and at the storage ceiling, the request is refused (429 + contact),
+//    because a 202 must only go to a request whose mail leaves in reasonable
+//    time. Capacity is decided BEFORE the duplicate check, so a refusal is the
+//    same for everyone. Every deferral and refusal raises an alert row
+//    (raiseAlert) so the warning mail goes out without any deferred lead.
 //  - Per-address sub-quotas live in request-gate.ts GATE_RULES (5 leads/day per
 //    address = 12.5 % of the 40-mail lead bucket).
 //
@@ -55,16 +61,18 @@ export const MAIL_ADMISSION_WINDOW_HOURS = 24;
 /** Payload key marking a lead whose instant note was deferred to the summary. */
 export const DEFERRED_PAYLOAD_KEY = "deferred";
 
+/** Payload key of the alert row (see raiseAlert): a reason to send the summary, not a lead. */
+export const ALERT_PAYLOAD_KEY = "alert";
+
+/**
+ * At most this many data requests may wait for their verification mail. 60 is
+ * one day of the 60/day send rate, so a request that gets a 202 waits about a
+ * day at the worst, not up to its 30-day queue life.
+ */
+export const DATA_REQUEST_DEFERRED_QUEUE_CAP = 60;
+
 /** Payload key marking a data request whose verification mail waits for a free place. */
 export const DEFERRED_REQUEST_PAYLOAD_KEY = "requestDeferred";
-
-/** The data-request STORAGE ceiling was reached (see DATA_REQUEST_DAILY_ROW_CAP). */
-export class MailAdmissionCapacityError extends Error {
-  constructor() {
-    super("mail admission capacity exhausted");
-    this.name = "MailAdmissionCapacityError";
-  }
-}
 
 /** A hard storage ceiling was reached; the caller answers 429 with the contact address. */
 export class StorageCapExceededError extends Error {
@@ -117,7 +125,12 @@ export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission
   if (!usage) throw new Error("lead admission counts are unavailable");
   // Source rows survive delivery and orphan-queue cleanup, so the storage
   // ceiling counts the leads themselves.
-  if (usage.leads_window + 1 > LEAD_DAILY_ROW_CAP) throw new StorageCapExceededError("lead");
+  if (usage.leads_window + 1 > LEAD_DAILY_ROW_CAP) {
+    // The caller commits this alert before refusing (leads.ts), so the warning
+    // mail goes out even though no lead was stored.
+    await raiseAlert(db, now);
+    throw new StorageCapExceededError("lead");
+  }
   const cost = MAIL_JOBS_PER_LEAD;
   return usage.instant_window + cost <= LEAD_INSTANT_LIMIT &&
     usage.pending_instant + cost <= LEAD_INSTANT_LIMIT
@@ -125,16 +138,48 @@ export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission
     : "deferred";
 }
 
-export type DataRequestAdmission = "instant" | "deferred";
+/**
+ * Raises ONE "alert" row (at most one unsent at a time) so the warning mail
+ * goes out even when no lead was deferred (WEB-059 P4b security review O-1).
+ *
+ * The mail role cannot INSERT into the outbox (migration 0004), so the alert
+ * is written here, by the intake side, under the shared lock. It is a
+ * `lead_internal_route` row marked `deferred` + `alert`: the summary mail
+ * (mail.ts) already owns the "at most one per 24 h" interval and the warning
+ * text, treats the row as a reason to send, and stamps it delivered. It has no
+ * lead behind it, so every lead-facing query excludes it (see ALERT_PAYLOAD_KEY
+ * uses in mail.ts) and it never counts toward a lead bucket (it is `deferred`).
+ */
+export async function raiseAlert(db: Queryable, now: Date): Promise<void> {
+  await db.query(
+    `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+     SELECT 'lead_internal_route', gen_random_uuid(), $2::jsonb, $1
+      WHERE NOT EXISTS (
+        SELECT 1 FROM event_outbox
+         WHERE event_type = 'lead_internal_route' AND delivered_at IS NULL
+           AND payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true')`,
+    [now, JSON.stringify({ [DEFERRED_PAYLOAD_KEY]: true, [ALERT_PAYLOAD_KEY]: true })],
+  );
+}
+
+export type DataRequestAdmission = "instant" | "deferred" | "refused";
 
 /**
  * Decides how a NEW data request is handled; the caller holds the shared
- * transaction lock and has ruled out a retry.
+ * transaction lock. Runs BEFORE the duplicate check, so a refusal is the same
+ * answer for everyone and cannot tell a caller that an address has a recent
+ * request (review O-2).
  *
  * A full mail bucket never loses the request: it is stored and its
  * verification mail is DEFERRED (`requestDeferred` in the outbox payload); the
- * drain sends it as soon as a place frees up, before any lead note. Refuses
- * only at the storage ceiling (a flood, not a person asking for their data).
+ * drain sends it as soon as a place frees up, before any lead note.
+ *
+ * The deferred queue is BOUNDED (DATA_REQUEST_DEFERRED_QUEUE_CAP, about one
+ * day of the 60/day send rate): past it, and past the storage ceiling, the
+ * result is "refused" (the caller answers 429 + the contact address), because a
+ * 202 must only be given to a request whose mail will go out in reasonable
+ * time, not to one that would wait out its 30-day queue life (review Y-1).
+ * Deferral and refusal both raise an alert row so the warning mail goes out.
  *
  * "Deferred" also holds while an older deferred request is still waiting, so
  * a later request cannot overtake it.
@@ -161,11 +206,18 @@ export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRe
   // Source rows survive delivery, verification and orphan-queue cleanup, so
   // those operations cannot refund today's admissions. Leads are not counted:
   // the mail bucket is the data requests' own.
-  if (usage.requests_window + 1 > DATA_REQUEST_DAILY_ROW_CAP) throw new MailAdmissionCapacityError();
+  if (usage.requests_window + 1 > DATA_REQUEST_DAILY_ROW_CAP) {
+    await raiseAlert(db, now);
+    return "refused";
+  }
   const cost = MAIL_JOBS_PER_DATA_REQUEST;
-  return usage.waiting_deferred === 0 &&
+  if (
+    usage.waiting_deferred === 0 &&
     usage.requests_window + cost <= DATA_REQUEST_MAIL_LIMIT &&
     usage.pending_request + cost <= DATA_REQUEST_MAIL_LIMIT
-    ? "instant"
-    : "deferred";
+  ) {
+    return "instant";
+  }
+  await raiseAlert(db, now);
+  return usage.waiting_deferred + 1 > DATA_REQUEST_DEFERRED_QUEUE_CAP ? "refused" : "deferred";
 }

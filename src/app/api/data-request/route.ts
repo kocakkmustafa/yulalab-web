@@ -80,16 +80,17 @@ function clientKey(request: Request): string {
  * the information a data-request surface must not hand out.
  */
 const SUBMITTED = { status: "submitted" } as const;
-const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable" } as const;
 /**
- * The 503s that come from the PROOF step carry the address a person can write
- * to, as the 429 does: a data request is a legal right and must not be a dead
- * end under any configuration. (The page shows it; that is client work.)
+ * EVERY 503 on this route carries the address a person can write to, as the
+ * 429 does (WEB-059 P4b review D-5): a data request is a legal right and must
+ * not be a dead end under any configuration or failure, including a write
+ * error or a database wait. (The page shows it; that is client work.)
  */
 const UNAVAILABLE_WITH_CONTACT = {
   error: "temporarily_unavailable",
   contact: APPROVED_MAIL_IDENTITY.replyToEmail,
 } as const;
+const TEMPORARILY_UNAVAILABLE = UNAVAILABLE_WITH_CONTACT;
 
 export async function POST(request: Request): Promise<Response> {
   if (!allowedOrigin(request)) {
@@ -141,7 +142,10 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (!enabled()) {
-    return NextResponse.json({ error: "not_accepting_submissions" }, { status: 503 });
+    return NextResponse.json(
+      { error: "not_accepting_submissions", contact: APPROVED_MAIL_IDENTITY.replyToEmail },
+      { status: 503 },
+    );
   }
 
   // Submission arm. Shape errors are still 400 — a caller that sent the wrong

@@ -1,6 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { PoolClient, QueryResultRow } from "pg";
-import { admitLead, DEFERRED_PAYLOAD_KEY, lockMailAdmission } from "@/server/mail-admission";
+import {
+  admitLead,
+  DEFERRED_PAYLOAD_KEY,
+  lockMailAdmission,
+  StorageCapExceededError,
+} from "@/server/mail-admission";
 
 /**
  * Lead capture.
@@ -264,7 +269,18 @@ export async function createLead(
     // The shared daily budgets bound new work for all addresses. A full MAIL
     // budget never refuses a lead (WEB-059 P4b): it only defers the note. Only
     // the storage ceiling refuses (StorageCapExceededError, answered 429).
-    const admission = await admitLead(db, now);
+    let admission: Awaited<ReturnType<typeof admitLead>>;
+    try {
+      admission = await admitLead(db, now);
+    } catch (error) {
+      if (error instanceof StorageCapExceededError) {
+        // admitLead raised the alert row; commit it before refusing so the
+        // warning mail goes out although no lead is stored (review O-1).
+        await db.query("COMMIT");
+        commitStarted = false;
+      }
+      throw error;
+    }
 
     // ON CONFLICT, not SELECT-then-INSERT.
     //
