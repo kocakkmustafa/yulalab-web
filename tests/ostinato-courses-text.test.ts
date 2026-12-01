@@ -31,14 +31,14 @@ describe("Ostinato Kurslar maddesi", () => {
     }
   });
 
-  it("description ve short ukulele/bas/piyano kursu açık demez, ücretsiz sayı 40+25", () => {
+  it("description ve short ukulele/bas/piyano kursu açık demez, ücretsiz sayı 39+24 (bölüm testi hariç)", () => {
     for (const t of [ostinato.short.tr, ostinato.short.en, description.tr, description.en]) {
       expect(t).not.toMatch(/ukulele|\bbas\b|bass|\(24\)|\(22\)/i);
     }
-    expect(ostinato.short.tr).toContain("40 ders");
-    expect(ostinato.short.tr).toContain("25 ders");
-    expect(ostinato.short.en).toContain("40 lessons");
-    expect(ostinato.short.en).toContain("25 lessons");
+    expect(ostinato.short.tr).toContain("39 ders");
+    expect(ostinato.short.tr).toContain("24 ders");
+    expect(ostinato.short.en).toContain("39 lessons");
+    expect(ostinato.short.en).toContain("24 lessons");
   });
 
   it("satıştaki pakette olmayan şan ve piyanoyu ya da Google Play'i hiçbir yerde anmaz (WEB-011)", () => {
