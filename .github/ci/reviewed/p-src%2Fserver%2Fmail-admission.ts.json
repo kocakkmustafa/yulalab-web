@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/mail-admission.ts",
+  "publishedSha256": "9a164eb4b51bb5f39806dc66d326e6bfcf42a6696635fc3949e9dc72527b97be",
+  "candidateSha256": "05b170219ef79a5039527864766f5b373a74ba7d381ab2fb87c7452610e4407b",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

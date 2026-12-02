@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/StaggerWords.tsx",
+  "publishedSha256": "83261e9faca5752740818b4d3ce99ee1a3a1841352962d9725b324bdd9a5d8d4",
+  "candidateSha256": "4a9d72c2cfe0f418b81e70f1166ebba5d86f110833a506d80fc91ab2274ad876",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

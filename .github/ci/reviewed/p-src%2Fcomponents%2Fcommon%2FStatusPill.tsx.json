@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/StatusPill.tsx",
+  "publishedSha256": "b7b2a85464449f810c9ed8906e66a8df4ba9c7f4d709e208cbf1827bbf683656",
+  "candidateSha256": "40ab2e6b7f0f48763f901837a97e277f9ab2a86348acf07da54b9b7fa1b8c20b",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

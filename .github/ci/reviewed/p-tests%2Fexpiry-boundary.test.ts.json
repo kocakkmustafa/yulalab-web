@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/expiry-boundary.test.ts",
+  "publishedSha256": "d07619662633cf21390c4dd409f031e1b3a8fac152ceae725c5b1320962dac08",
+  "candidateSha256": "76840f0f90b8efa4dc69b61dc865797af3a05512f5d9706e82f09a6258f85142",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

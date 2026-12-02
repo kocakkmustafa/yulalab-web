@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/manifesto/ValueCard.tsx",
+  "publishedSha256": "f3acc47750420983e28809782a916ea9a466f6bd6af7e925eccbfc4b9a2b8057",
+  "candidateSha256": "37c94c610dd646e96413b35c7b3eb050e9527296a9dec777c8a9c92d37836ad0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

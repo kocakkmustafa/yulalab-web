@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/privacy/lifeos/page.tsx",
+  "publishedSha256": "d7812236da65af0b5766fde98b02e06e000cdb80ba606d4f08604591cc277324",
+  "candidateSha256": "e4d7524f0675ef7d00d0f854fe24e3a7a297c8bb05a5f4bbc9c739ba6a0e6fbe",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

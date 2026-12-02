@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/YulaBanner.tsx",
+  "publishedSha256": "09f422b94761551ceae1203bf993267fbf94fb2eeaa7d71d7f3634011c9b8ce6",
+  "candidateSha256": "3e46caf0675a8981bd0f9ee1a6f5d428866a7b61c3280d25624c5b230450142f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

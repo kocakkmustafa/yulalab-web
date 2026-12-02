@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/client-forms.test.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "5f59ef47c009d614afe31236b67187f9d912948f84c12d550abdd06e707f9d8e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 release/2026-12: main bda4742 dogrulayicisi (WEB-091+105+106+109) yayin dalina; icerik main'de gozden gecirilmis hal"
+}

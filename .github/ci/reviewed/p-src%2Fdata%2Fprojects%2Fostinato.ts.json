@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/projects/ostinato.ts",
+  "publishedSha256": "e9cb2f9f50a664daea5b45e2921e9b1d1cc3d562cbf812801eb381f4fe369a6a",
+  "candidateSha256": "937ca0cb10b05610b914ae3a9f16b9d6170cc54a64d45c1fc0859dd7acc0d1f4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

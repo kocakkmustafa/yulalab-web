@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/projects/gravita.ts",
+  "publishedSha256": "2e1337cac2f1db0357c33f3795beda8b0e90b83d1b14691bd8a5ae40d311dec6",
+  "candidateSha256": "814ec1d1b2602a88451633441723a4ee237d0e747bff521898648fa871865ba2",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

@@ -1,11 +1,30 @@
 from pathlib import Path, PurePosixPath
+import fnmatch
 import hashlib
 import json
+import os
 import re
 import subprocess
+from urllib.parse import quote
 
 root = Path(__file__).resolve().parents[2]
-manifest = json.loads((root / ".github/ci/published-files.json").read_text())
+
+
+def reject_duplicate_keys(pairs):
+    """WEB-091: json.loads keeps the LAST duplicate key, a reader sees the first. Refuse any duplicate."""
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise SystemExit(f"duplicate JSON key: {key}")
+        seen[key] = value
+    return seen
+
+
+def load_json(path):
+    return json.loads(path.read_text(), object_pairs_hook=reject_duplicate_keys)
+
+
+manifest = load_json(root / ".github/ci/published-files.json")
 
 
 def require(condition, message):
@@ -167,59 +186,193 @@ EXPECTED_REVIEWED_HASHES = {
     **REVIEWED_THEME14_SOURCE_HASHES,
 }
 require(len(baseline) == len(manifest["files"]), "duplicate publication baseline path")
-reviewed_path = root / ".github/ci/reviewed-source-changes.json"
+# WEB-067 (option B, step 1b): the reviewed source delta receipt is one file per path under
+# .github/ci/reviewed/ (it used to be the single reviewed-source-changes.json). Two pull requests that
+# change different files therefore touch different receipt files and merge without a receipt conflict.
+# Every part is checked exactly as the old single-file entries were (D3-D8), plus: the file name is
+# derived from the entry's own path (so two parts can never describe one path), the directory holds
+# nothing but regular tracked `p-*.json` files, and each part is byte-identical to its canonical form.
+RECEIPT_PARTS_DIR = ".github/ci/reviewed"
+LEGACY_RECEIPT = ".github/ci/reviewed-source-changes.json"
+PART_KEYS = {"schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+             "candidateSha256", "evidenceClass", "reason"}
+# WEB-091: a reviewed DELETION part. A baseline file may be absent only when a part with exactly these
+# fields (`deleted: true`, no candidateSha256) names that exact baseline file path (no glob, directory or
+# prefix: the path must be a baseline file path verbatim). Every other missing baseline file stays a hard failure.
+DELETION_PART_KEYS = {"schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                      "deleted", "evidenceClass", "reason"}
+# Verification machinery a receipt can never delete (lower-case fnmatch; `*` also crosses `/`).
+UNDELETABLE_PATTERNS = (
+    ".github/*",
+    "scripts/verify-*",
+    "scripts/forbidden-patterns.mjs",
+    "tests/*security*",
+)
+PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
+
+# WEB-106 (closed by default): EVERY tracked file must be a publication-baseline file, a receipt part (changed,
+# added or deleted) or match one line of NOT_SHIPPED. Nothing else is trusted to stay out of the deploy: Next loads
+# `app/` (which shadows `src/app`), `pages/`, `instrumentation*`, `middleware.ts`, config files and dotfiles by
+# location alone, so "it is not under src/app" proves nothing. NOT_SHIPPED lists only files that no build step or
+# Next convention ever loads; each line is a whole-path (fullmatch) pattern with a reason, no `**`, no directory
+# prefix, one fixed extension. Any change to a line (pattern OR reason) is a reviewed change of THIS file AND of the
+# snapshot in test-pins.py (the two must agree line by line, test_not_shipped_is_a_pinned_snapshot_without_globs), and
+# every PR that touches this file or NOT_SHIPPED needs its own security review (.github/ci/README.md). Gate files
+# (`.github/ci`, `.github/workflows`) run in CI, never in the Netlify build, and are NOT receipted: the compensation
+# is a separate reviewer on every change to them. `.github/netlify` is NOT listed: netlify.toml runs
+# `ignore-build.sh` and the `artifact-proof` plugin inside the production build, where they can change what is
+# published, so those three files carry receipt parts like any shipped file (WEB-106 K1).
+# Literal tuple only: refresh-pins.py reads it with ast.literal_eval.
+NOT_SHIPPED = (
+    (r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?", "vitest test file; Next never loads tests/"),
+    (r"tests/(fixtures|helpers)/[A-Za-z0-9][A-Za-z0-9._-]*\.ts", "vitest helper, one level; only tests import it"),
+    (r"e2e/[A-Za-z0-9][A-Za-z0-9._-]*\.spec\.ts", "Playwright spec; not part of the app"),
+    (r"e2e/motion-consent-endpoint\.ts", "Playwright helper for motion-consent.spec.ts"),
+    (r"playwright\.config\.ts", "Playwright configuration; Next does not read it"),
+    (r"docs/([A-Za-z0-9][A-Za-z0-9._-]*/){0,2}[A-Za-z0-9][A-Za-z0-9._-]*\.md", "documentation, markdown only, at most two folders deep"),
+    (r"drafts/README\.md", "documentation"),
+    (r"drafts/release-notes/\.gitkeep", "empty-folder keeper"),
+    (r"AGENTS\.md", "agent instructions (documentation)"),
+    (r"\.gitattributes", "git attributes; not a build input"),
+    (r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.yml", "CI workflow; gate file, separate reviewer"),
+    (r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)", "CI gate file; separate reviewer"),
+)
+# Tracked files that may carry the executable bit (everything else must be a plain 100644 blob).
+EXECUTABLE_TRACKED = (".github/netlify/ignore-build.sh",)
+NOT_SHIPPED_COMPILED = tuple((re.compile(pattern), reason) for pattern, reason in NOT_SHIPPED)
+
+
+def not_shipped(relative):
+    return any(pattern.fullmatch(relative) for pattern, _reason in NOT_SHIPPED_COMPILED)
+
+
+def part_file_name(relative):
+    return "p-" + quote(relative, safe="") + ".json"
+
+
+PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                  "candidateSha256", "evidenceClass", "reason")
+DELETION_PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                           "deleted", "evidenceClass", "reason")
+
+
+def canonical_part_bytes(part):
+    ordered = {key: part[key] for key in (DELETION_PART_KEY_ORDER if "deleted" in part else PART_KEY_ORDER)}
+    return (json.dumps(ordered, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def no_duplicate_keys(pairs):
+    keys = [key for key, _value in pairs]
+    require(len(keys) == len(set(keys)), "duplicate key in a reviewed part")
+    return dict(pairs)
+
+
+legacy_receipt = root / LEGACY_RECEIPT
+require(
+    not legacy_receipt.exists() and not legacy_receipt.is_symlink(),
+    f"{LEGACY_RECEIPT} was replaced by {RECEIPT_PARTS_DIR}/ parts and must not return",
+)
+parts_dir = root / RECEIPT_PARTS_DIR
+require(parts_dir.is_dir() and not parts_dir.is_symlink(), f"{RECEIPT_PARTS_DIR} must be a directory")
+tracked_parts = set()
+for row in subprocess.check_output(["git", "ls-files", "-s", "-z", "--", RECEIPT_PARTS_DIR], cwd=root).split(b"\0"):
+    if not row:
+        continue
+    part_meta, part_name = row.split(b"\t")
+    part_mode, _part_blob, part_stage = part_meta.decode().split()
+    part_name = part_name.decode()
+    require(part_mode == "100644" and part_stage == "0", f"reviewed part must be a regular 100644 file: {part_name}")
+    require(
+        part_name.startswith(RECEIPT_PARTS_DIR + "/") and PART_NAME.fullmatch(part_name[len(RECEIPT_PARTS_DIR) + 1:]),
+        f"unexpected tracked file in {RECEIPT_PARTS_DIR}: {part_name}",
+    )
+    tracked_parts.add(part_name)
+disk_parts = set()
+for entry in parts_dir.iterdir():
+    entry_name = f"{RECEIPT_PARTS_DIR}/{entry.name}"
+    require(entry.is_file() and not entry.is_symlink(), f"unexpected non-regular entry in {RECEIPT_PARTS_DIR}: {entry_name}")
+    disk_parts.add(entry_name)
+require(disk_parts == tracked_parts, f"{RECEIPT_PARTS_DIR} differs from the tracked parts: {sorted(disk_parts ^ tracked_parts)}")
 reviewed = {}
 reviewed_additions = {}
-if reviewed_path.exists():
-    require(not reviewed_path.is_symlink(), "reviewed source changes must be a regular file")
-    receipt = json.loads(reviewed_path.read_text())
-    require(receipt.get("schemaVersion") == 1, "unsupported reviewed source changes schema")
+deleted_paths = {}
+changes = []
+for part_name in sorted(tracked_parts):
+    raw_part = (root / part_name).read_bytes()
+    try:
+        part = json.loads(raw_part.decode("utf-8"), object_pairs_hook=no_duplicate_keys)
+    except ValueError:  # includes UnicodeDecodeError and json.JSONDecodeError (a BOM lands here too)
+        raise SystemExit(f"reviewed part is not valid UTF-8 JSON: {part_name}")
     require(
-        receipt.get("publicationBaselineManifestSha256") == manifest["publishedSourceManifestSha256"],
-        "reviewed source changes refer to a different publication baseline",
+        isinstance(part, dict),
+        f"reviewed part must hold exactly {sorted(PART_KEYS)} (or the deletion shape {sorted(DELETION_PART_KEYS)}): {part_name}",
     )
-    require(isinstance(receipt.get("changes"), list), "reviewed source changes must be a list")
-    for change in receipt["changes"]:
-        require(isinstance(change, dict), "reviewed source change must be an object")
-        relative = change.get("path")
-        require(isinstance(relative, str), "reviewed path must be a string")
-        path = PurePosixPath(relative)
+    # A part is either a candidate/addition part or a deletion part (the `deleted` key selects the shape).
+    expected_keys = DELETION_PART_KEYS if "deleted" in part else PART_KEYS
+    require(set(part) == expected_keys, f"reviewed part must hold exactly {sorted(expected_keys)}: {part_name}")
+    require(type(part["schemaVersion"]) is int and part["schemaVersion"] == 1, f"unsupported reviewed part schema: {part_name}")
+    require(
+        part["publicationBaselineManifestSha256"] == manifest["publishedSourceManifestSha256"],
+        f"reviewed part refers to a different publication baseline: {part_name}",
+    )
+    require(isinstance(part["path"], str), f"reviewed path must be a string: {part_name}")
+    require(part_name == f"{RECEIPT_PARTS_DIR}/{part_file_name(part['path'])}", f"reviewed part name does not match its path: {part_name}")
+    require(raw_part == canonical_part_bytes(part), f"reviewed part is not in canonical form: {part_name}")
+    changes.append(part)
+for change in changes:
+    relative = change["path"]
+    path = PurePosixPath(relative)
+    require(
+        not path.is_absolute() and ".." not in path.parts and str(path) == relative,
+        f"unsafe reviewed path: {relative}",
+    )
+    require(
+        relative not in reviewed and relative not in reviewed_additions and relative not in deleted_paths,
+        f"duplicate reviewed path: {relative}",
+    )
+    if "deleted" in change:
+        # Reviewed deletion (WEB-091). The field set was checked above; every other rule is a hard failure.
+        require(change["deleted"] is True, f"deleted must be exactly true when present: {relative}")
+        require(relative in baseline, f"reviewed deletion outside the publication baseline (exact baseline file paths only): {relative}")
+        require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
         require(
-            not path.is_absolute() and ".." not in path.parts and str(path) == relative,
-            f"unsafe reviewed path: {relative}",
+            not any(fnmatch.fnmatchcase(relative.lower(), pattern) for pattern in UNDELETABLE_PATTERNS),
+            f"the verification machinery cannot be deleted by receipt: {relative}",
         )
-        require(relative not in reviewed and relative not in reviewed_additions, f"duplicate reviewed path: {relative}")
-        if relative in baseline:
-            require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
-        else:
-            require(
-                (relative.startswith("src/app/") and path.suffix in {".ts", ".tsx"}
-                 or relative in EXPECTED_REVIEWED_HASHES)
-                and change.get("publishedSha256") is None,
-                f"unreviewed source addition: {relative}",
-            )
-        candidate_hash = change.get("candidateSha256")
-        if relative in EXPECTED_REVIEWED_HASHES:
-            require(
-                candidate_hash == EXPECTED_REVIEWED_HASHES[relative],
-                f"reviewed candidate addition hash mismatch: {relative}",
-            )
-        require(
-            isinstance(candidate_hash, str) and re.fullmatch(r"[0-9a-f]{64}", candidate_hash),
-            f"invalid candidate SHA-256: {relative}",
-        )
-        if relative in baseline:
-            require(candidate_hash != baseline[relative], f"reviewed path has no candidate delta: {relative}")
+        require(relative not in EXPECTED_REVIEWED_HASHES, f"a reviewed candidate path cannot be deleted: {relative}")
         require(change.get("evidenceClass") == "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", f"candidate is not publication evidence: {relative}")
         require(isinstance(change.get("reason"), str) and change["reason"].strip(), f"missing review reason: {relative}")
-        if relative in baseline:
-            reviewed[relative] = candidate_hash
-        else:
-            reviewed_additions[relative] = candidate_hash
+        deleted_paths[relative] = change["reason"]
+        continue
+    if relative in baseline:
+        require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
+    else:
+        # WEB-106: an addition part is valid for ANY path (it is the review), not only `src/app/**.ts(x)` and the
+        # EXPECTED maps. What stays closed is the opposite direction: a tracked file with no part is refused below.
+        require(change.get("publishedSha256") is None, f"unreviewed source addition: {relative}")
+    candidate_hash = change.get("candidateSha256")
+    if relative in EXPECTED_REVIEWED_HASHES:
+        require(
+            candidate_hash == EXPECTED_REVIEWED_HASHES[relative],
+            f"reviewed candidate addition hash mismatch: {relative}",
+        )
+    require(
+        isinstance(candidate_hash, str) and re.fullmatch(r"[0-9a-f]{64}", candidate_hash),
+        f"invalid candidate SHA-256: {relative}",
+    )
+    if relative in baseline:
+        require(candidate_hash != baseline[relative], f"reviewed path has no candidate delta: {relative}")
+    require(change.get("evidenceClass") == "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", f"candidate is not publication evidence: {relative}")
+    require(isinstance(change.get("reason"), str) and change["reason"].strip(), f"missing review reason: {relative}")
+    if relative in baseline:
+        reviewed[relative] = candidate_hash
+    else:
+        reviewed_additions[relative] = candidate_hash
 
 require(
     REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys() <= reviewed_additions.keys(),
-    f"missing reviewed test additions: {sorted(REVIEWED_TEST_ADDITIONS.keys() - reviewed_additions.keys())}",
+    "missing reviewed test additions: "
+    f"{sorted((REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys()) - reviewed_additions.keys())}",
 )
 require(
     REVIEWED_A3_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
@@ -228,10 +381,65 @@ require(
 
 require(
     REVIEWED_THEME14_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
-    "missing reviewed theme/14-language candidate sources",
+    "missing reviewed theme/14-language candidate sources: "
+    f"{sorted(REVIEWED_THEME14_SOURCE_HASHES.keys() - reviewed.keys() - reviewed_additions.keys())}",
 )
 
+# A reviewed deletion must be a real deletion: nothing of any kind at the path (a regular file,
+# a symlink even when dangling, or a directory all count as present) and nothing tracked by git.
+# --literal-pathspecs: `src/app/[locale]/…` brackets are file names here, not globs.
+for relative in deleted_paths:
+    require(not os.path.lexists(root / relative), f"reviewed deletion still present: {relative}")
+if deleted_paths:
+    still_tracked = [
+        name for name in subprocess.check_output(
+            ["git", "--literal-pathspecs", "ls-files", "-z", "--", *sorted(deleted_paths)], cwd=root,
+        ).split(b"\0") if name
+    ]
+    require(not still_tracked, f"reviewed deletion still tracked by git: {[name.decode() for name in still_tracked]}")
+
+# A deletion must not hide a replacement (WEB-091 security review K1/O1). An extension-less import such as
+# `@/components/common/X` resolves to `X.<ext>` or to `X/index.<ext>` once `X.tsx` is gone, so a deleted file is
+# refused while ANYTHING of the same module name exists next to it: a tracked or on-disk sibling `X.<one-ext>`
+# (`X.jsx`, `X.js`, `X.ts`, ...; `X.test.ts` is not a module sibling), a file or folder named exactly `X`, any
+# tracked file under `X/`, or a differently-cased spelling of the deleted name (Linux keeps both). Comparison is
+# case-insensitive. Only a file with an extension has a module name; the deleted path itself is excluded.
+if deleted_paths:
+    tracked_all = [
+        name.decode() for name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).split(b"\0") if name
+    ]
+    for relative in sorted(deleted_paths):
+        parent, _, name = relative.rpartition("/")
+        stem = os.path.splitext(name)[0]
+        if stem == name or not stem:
+            continue
+        stem_l, name_l = stem.lower(), name.lower()
+        folder_l = (parent + "/" if parent else "") + stem_l + "/"
+
+        def same_module(candidate_l, candidate):
+            if candidate == name:
+                return False
+            if candidate_l == name_l or candidate_l == stem_l:
+                return True
+            return candidate_l.startswith(stem_l + ".") and "." not in candidate_l[len(stem_l) + 1:]
+
+        clashes = []
+        for tracked_name in tracked_all:
+            tracked_l = tracked_name.lower()
+            if tracked_l.startswith(folder_l):
+                clashes.append(tracked_name)
+            elif tracked_name.rpartition("/")[0] == parent and same_module(tracked_l.rpartition("/")[2], tracked_name.rpartition("/")[2]):
+                clashes.append(tracked_name)
+        parent_dir = root / parent if parent else root
+        if parent_dir.is_dir():
+            for entry in os.scandir(parent_dir):
+                if same_module(entry.name.lower(), entry.name):
+                    clashes.append((parent + "/" if parent else "") + entry.name)
+        require(not clashes, f"reviewed deletion has a same-name replacement: {relative} ~ {sorted(set(clashes))}")
+
 for item in manifest["files"]:
+    if item["path"] in deleted_paths:
+        continue
     path = root / item["path"]
     require(path.is_file() and not path.is_symlink(), f"missing or symlink source: {item['path']}")
     expected = reviewed.get(item["path"], item["sha256"])
@@ -251,9 +459,88 @@ require(
     tracked_routes <= baseline.keys() | reviewed_additions.keys(),
     f"unreviewed tracked app routes: {sorted(tracked_routes - baseline.keys() - reviewed_additions.keys())}",
 )
+# WEB-105 (shadow modules): outside `src/app` an addition needs no receipt part, so a new file may sit next to a
+# reviewed module and take over its extension-less imports (`@/x/X` resolves to `X.tsx`, `X.js`, `X.jsx`, ... or to
+# `X/index.<ext>`; which one wins is the bundler's business, not the reviewer's). No tracked module name may be
+# spelled by two files: no two tracked files with the same directory and stem and module extensions (`X.ts` + `X.tsx`,
+# `X.tsx` + `X.js`, `X.mjs`, `X.cjs`, `X.mts`, `X.cts`, `X.jsx`, `X.json`), and no tracked `X.<ext>` next to a tracked
+# `X/index.<ext>`. Case-insensitive (Linux keeps both spellings). `X.test.ts`, `X.d.ts`, `X.module.css` are other
+# names (a different stem), not shadows. The tracked set is what CI checks out; origin/main has no such pair.
+SHADOW_MODULE_EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".json", ".wasm"}
+shadow_modules = {}
+shadow_indexes = []
+shadow_manifests = []
+shadow_node_modules = []
+for tracked_name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode("utf-8", "surrogateescape").split("\0"):
+    if not tracked_name:
+        continue
+    shadow_dir, _, shadow_base = tracked_name.rpartition("/")
+    if "node_modules" in [component.lower() for component in tracked_name.split("/")]:
+        # Bare imports resolve upward through every `node_modules` folder, so a tracked `src/node_modules/<pkg>/…`
+        # (even without a package.json) can stand in for a dependency. Nothing tracked may live inside one.
+        shadow_node_modules.append(tracked_name)
+    if shadow_dir and shadow_base.lower() == "package.json":
+        # A package manifest below the repository root turns its folder into a package: `@/x/X` then resolves
+        # through its `main`/`exports`, ahead of `X/index.<ext>` (also when no file was deleted).
+        shadow_manifests.append(tracked_name)
+    shadow_stem, shadow_ext = os.path.splitext(shadow_base)
+    if shadow_ext.lower() not in SHADOW_MODULE_EXTENSIONS or not shadow_stem:
+        continue
+    shadow_modules.setdefault((shadow_dir + "/" + shadow_stem).lower(), []).append(tracked_name)
+    if shadow_stem.lower() == "index" and shadow_dir:
+        shadow_indexes.append((shadow_dir.lower(), tracked_name))
+shadow_clashes = [sorted(names) for names in shadow_modules.values() if len(names) > 1]
+shadow_clashes += [sorted([index_name, *shadow_modules[folder]]) for folder, index_name in shadow_indexes if folder in shadow_modules]
+require(not shadow_clashes, f"shadow module files (one module name, several files): {sorted(shadow_clashes)}")
+require(not shadow_node_modules, f"shadow module files (a tracked file inside a node_modules folder): {sorted(shadow_node_modules)}")
+require(not shadow_manifests,f"shadow module files (a package.json below the repository root makes its folder a package): {sorted(shadow_manifests)}")
+# WEB-106 (closed by default): every tracked entry is a plain regular file (no symlink, no gitlink/submodule, no
+# stray executable bit) and is covered by the baseline, a receipt part or NOT_SHIPPED (see the comment at NOT_SHIPPED).
+covered_paths = baseline.keys() | reviewed_additions.keys() | tracked_parts
+unreceipted = []
+not_shipped_count = 0
+weird_entries = []
+for row in subprocess.check_output(["git", "ls-files", "-s", "-z"], cwd=root).split(b"\0"):
+    if not row:
+        continue
+    entry_meta, entry_name = row.split(b"\t", 1)
+    entry_mode, _entry_blob, entry_stage = entry_meta.decode().split()
+    entry_path = entry_name.decode("utf-8", "surrogateescape")
+    if entry_path == ".github/ci/tree-pin.txt":
+        continue  # its own, stricter check below (regular 100644, exactly 40 hex + LF)
+    expected_mode = "100755" if entry_path in EXECUTABLE_TRACKED else "100644"
+    if entry_mode != expected_mode or entry_stage != "0":
+        weird_entries.append(f"{entry_path} (mode {entry_mode}, stage {entry_stage}; expected {expected_mode})")
+    if entry_path in covered_paths:
+        continue
+    if not_shipped(entry_path):
+        not_shipped_count += 1
+    else:
+        unreceipted.append(entry_path)
+require(not weird_entries, f"tracked entry is not a plain regular file (symlink, gitlink or executable bit): {sorted(weird_entries)}")
+require(
+    not unreceipted,
+    f"unreceipted tracked files (neither in the publication baseline, nor a reviewed part, nor NOT_SHIPPED): {sorted(unreceipted)}",
+)
+# WEB-067 (option B): the tree pin lives in .github/ci/tree-pin.txt. It cannot contain its own tree
+# digest, so it is the only file (besides ci.yml) the tree pin does not bind; this exemption is valid
+# only as a tracked, regular (100644, not a symlink) blob holding exactly 40 lowercase hex + LF.
+TREE_PIN = ".github/ci/tree-pin.txt"
+# The index is read (not HEAD) so the check also runs in a fresh, uncommitted copy; in CI the index equals HEAD
+# and the post-build `git diff --cached --exit-code` step keeps it so.
+pin_rows = [row for row in subprocess.check_output(["git", "ls-files", "-s", "-z", "--", TREE_PIN], cwd=root).split(b"\0") if row]
+require(len(pin_rows) == 1, f"{TREE_PIN} must be tracked exactly once (found {len(pin_rows)} index entries)")
+pin_meta, pin_name = pin_rows[0].split(b"\t")
+pin_mode, pin_blob, pin_stage = pin_meta.decode().split()
+require(pin_name.decode() == TREE_PIN and pin_mode == "100644" and pin_stage == "0", f"{TREE_PIN} must be a regular 100644 file")
+pin_bytes = subprocess.check_output(["git", "cat-file", "blob", pin_blob], cwd=root)
+require(re.fullmatch(rb"[0-9a-f]{40}\n", pin_bytes), f"{TREE_PIN} must be exactly 40 lowercase hex characters and one LF")
+pin_disk = root / TREE_PIN
+require(pin_disk.is_file() and not pin_disk.is_symlink() and pin_disk.read_bytes() == pin_bytes, f"{TREE_PIN} working copy differs from the committed blob")
 print(
     f"publication baseline + reviewed candidate delta: PASS "
-    f"({len(baseline) - len(reviewed)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
-    f"{len(reviewed_additions)} reviewed source additions, "
+    f"({len(baseline) - len(reviewed) - len(deleted_paths)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
+    f"{len(reviewed_additions)} reviewed source additions, {len(deleted_paths)} reviewed deletions, "
+    f"{not_shipped_count} NOT_SHIPPED, "
     f"CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE; explicit harness exceptions: {manifest['allowedHarnessChanges']})"
 )

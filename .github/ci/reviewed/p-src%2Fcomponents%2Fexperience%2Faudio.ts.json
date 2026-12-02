@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/experience/audio.ts",
+  "publishedSha256": "21721883567f17442bdde096522517a037619da8bcea1804f8879c9ae24e4bf7",
+  "candidateSha256": "4ab5b923c18ff8a644a28d477aa3cf385d20cbb44ca2f5b5fa52f635758587dd",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

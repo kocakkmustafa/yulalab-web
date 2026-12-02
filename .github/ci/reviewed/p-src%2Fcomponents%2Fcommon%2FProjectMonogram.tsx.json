@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/ProjectMonogram.tsx",
+  "publishedSha256": "3e66025448d109c3cf1a1a4e236322f98c6a318055b4079ba1f90ef9d5dfc250",
+  "candidateSha256": "e106f884f958378ab792088ac63dadc4147893e99f68ed3f3d0b85942ca454d5",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

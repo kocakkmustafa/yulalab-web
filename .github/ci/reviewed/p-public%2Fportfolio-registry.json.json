@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/portfolio-registry.json",
+  "publishedSha256": "d89f1a2cd815e9416d8ee3d1147c8dc2f6e564d1d3f84d496c4334cde1fb11f6",
+  "candidateSha256": "018e81951aac01f120f6d15972ad39bb0687d537761c31c106b6bc97cde62acb",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}
