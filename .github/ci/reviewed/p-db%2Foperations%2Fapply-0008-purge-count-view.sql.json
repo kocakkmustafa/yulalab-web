@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/operations/apply-0008-purge-count-view.sql",
+  "publishedSha256": null,
+  "candidateSha256": "bfd30937917d999f3b075d9ee733dd46ce7fff5fde91ee9d4bdd9485ea529c85",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-108 on main after #164 WEB-110 apply-0008 baslik yorumu: ilk sir yalniz sayim sirri (yalniz yorum, SQL ayni) WEB-114: apply-0008 basligina yalniz yorum satirlari (CREATE on salt-okur on kontrolu); SQL govdesi degismedi WEB-114: apply-0008 basligina yalniz yorum satirlari (CREATE on salt-okur on kontrolu; geri donus <sema> yer tutucusu, 2b sonrasi true ise dur); SQL govdesi degismedi WEB-059 P4r2: main (1e259af) alindi; runbook N-1/N-2"
+}

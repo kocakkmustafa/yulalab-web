@@ -77,7 +77,7 @@ Tema mekanizması: tercih `light|dark|system` `localStorage` anahtarı `yula.app
 
 Sahne metni kutuplaşması: `resolveExperiencePalette` saf `#000`/`#fff`; geçiş eşiği `0.216` (AA için) `src/components/experience/theme.ts:18-34`.
 
-Tipografi: `next/font/google` ile 4 aile, `display: swap`: Inter `--font-sans`, Manrope `--font-display`, Space Grotesk `--font-grotesk`, JetBrains Mono `--font-mono` (`src/app/[locale]/layout.tsx:22-44`); Tailwind eşleme `tailwind.config.ts:47-52`. Dil yedekleri: ar `Tahoma/Arial` (`globals.css:589-593`), ja Hiragino/Yu Gothic (`:594-597`), hi/ko/zh-Hans (`:714-716`). RTL/CJK'da `letter-spacing: normal` (`:598`, `:717`). Header/footer mono, 12px (`:566-567`). `tracking-tightest -0.04em` `tailwind.config.ts:53-55`. Marka mantığı: "YULA Lab".
+Tipografi: `next/font/google` ile 4 aile, `display: swap`: Inter `--font-sans`, Manrope `--font-display`, Space Grotesk `--font-grotesk`, JetBrains Mono `--font-mono` (`src/app/[locale]/layout.tsx:22-44`); Tailwind eşleme `tailwind.config.ts:47-52`. Dil yedekleri: ar `Tahoma/Arial` (`globals.css:589-593`), ja Hiragino/Yu Gothic (`:594-597`), hi/ko/zh-Hans (`:714-716`). RTL/CJK'da `letter-spacing: normal` (`:598`, `:717`). Header/footer mono, 12px (`:566-567`). `tracking-tightest -0.04em` `tailwind.config.ts:53-55`. Marka mantığı: "Yula Lab".
 Aralık/yerleşim: container `1.5rem` / `lg 2.5rem`, `2xl 80rem` (`tailwind.config.ts:10-14`); kesme noktaları 640/768/1024/1280/1536 (`:9`); güvenli alan değişkenleri `globals.css:13-16`; mobil header 82px (`:581-584`). Gecikme/ease: `--ease-soft cubic-bezier(.16,1,.3,1)` `globals.css:12`; hareket sözlüğü `src/lib/motion.ts:6-14`.
 **PR #47** iki temalı marka tokenları + `verify:contrast` (780 çift, en düşük 4.51; STATUS `:12`) getirir; main'de bu betik yok (UNKNOWN: #47'nin token adları main'dekilerle ne kadar örtüşür).
 
@@ -208,6 +208,6 @@ Canlı = main `069477c` (Netlify `6aee6f8fc6b7d8c21f0eac44`, 2026-11-07; STATUS 
 ## Korunacaklar (değişmez)
 - 3D sahne: kalıcı `SceneHost`, yedi/sekiz sahne yolculuğu, doğrusal yedek ve kalite katmanları (`SceneHost.tsx`, `quality.ts`, `scene-route.ts`).
 - Animasyonlar: `src/lib/motion.ts` sözlüğü, `PageTransition`, Reveal/StaggerWords, Lenis, reduced-motion sözleşmesi (`globals.css:495-529`).
-- Marka sistemi: "YULA Lab" adı, `YulaMark/Emblem`, dört yazı tipi ailesi, dil yedek yazı tipleri (`layout.tsx:22-44`, `globals.css:589-597`).
+- Marka sistemi: "Yula Lab" adı, `YulaMark/Emblem`, dört yazı tipi ailesi, dil yedek yazı tipleri (`layout.tsx:22-44`, `globals.css:589-597`).
 - Renk tokenları: `--yula-*` koyu/açık takımı ve marka karışımı (`globals.css:603-721`), `THEME_COLORS` (`src/lib/theme.ts:5-8`).
 - Dokunulmaz ürünler: Burun Farkı claim'leri; Iron Bank.
