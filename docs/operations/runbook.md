@@ -24,7 +24,7 @@ Durum: 2026-12-02 itibarıyla geçerli (WEB-030). Kapsam: Netlify kredi takibi, 
 | Kullanıcıda form 429 | §7 Form kotası |
 | Bir sır görüldü ya da sızdı şüphesi | §8 Sır sızıntısı |
 
-Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'ı halka açar, geri alınamaz silmeyi onaylar, Netlify panelinde çalışır) · **Yönetim** (birleştirme, kredi ve deploy takibi) · **Altyapı** (teşhis, PR, belge, yayın sonrası doğrulama) · **İçerik ekibi** = `Yulalab İçerik` kolu (kullanıcıya dönük metin; bu belgede "içerik ekibi" bu kolu gösterir, onu Yönetim görevlendirir). Kurucuya yazılan metin sade ve teknik terimsiz olur.
+Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'ı halka açar, geri alınamaz silmeyi onaylar, Netlify panelinde çalışır) · **Yönetim** (kuyruk, görev emri, birleştirme, kredi ve deploy takibi) · **Orchestration** (`Yulalab Orchestration`: yayın, geri alma, kredi/kapanma ve gece kararları) · **Altyapı** (teşhis, PR, belge, yayın sonrası doğrulama) · **İçerik ekibi** = `Yulalab İçerik` kolu (kullanıcıya dönük metin; bu belgede "içerik ekibi" bu kolu gösterir, onu Yönetim görevlendirir). Kurucuya yazılan metin sade ve teknik terimsiz olur.
 
 ---
 
@@ -82,6 +82,8 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 - README, `main`'in üretimi otomatik yayınladığını söyler. `release/2026-12`'yi üretime almak, **kurucunun Netlify panelinde üretim dalını `release/2026-12`'ye çevirmesini** gerektirir (para, sır ya da silme içermeyen elle iş). Üretim dalı `main` iken `release/2026-12`'ye `release:` birleştirmek üretim yayını **yapmaz**.
 - **W8 açılış kararı sürerken `main`'e `release:` başlıklı PR açılmaz ve birleştirilmez.** `main`'e `release:` başlıklı PR deploy kapısından geçer ve W8'li `main`'i yayınlar; ilk yayın W8'siz yapılacağı için bu yasaktır. `main`'e giren her PR `[skip netlify]` taşır.
 
+**Dal deploy riski (üretim dalı değişince; kurucu kartı §11-A 3. adımın nedeni):** üretim dalı `release/2026-12` olunca `main` "üretim dışı bağlam" sayılır ve `ignore-build.sh` üretim dışı bağlamlara karışmaz (derle: çıkış 1, bkz. kuru prova C1/C2). Netlify'da "Branch deploys" **All** ise `main`'e giren birleştirmeler dal derlemesi olarak kredi yiyebilir; `[skip netlify]` taşıyan commit'leri Netlify'ın kendi atlaması dal derlemelerinde de durduruyor olabilir, yani risk abartılı olabilir (**doğrulanmadı**; ihtiyatlı yön: yok sayma). "All" görülürse çevirmeden önce `Yulalab Orchestration` karar verir (örn. dal deploy'unu kapatmak); aksi halde `main` birleştirmeleri kapısız derlenebilir.
+
 **Deploy öncesi ön koşul (her seferinde, sırayla):**
 1. Panelde kredi okunur: kalan ≥ 15 + güvenlik payı (§2 eşikleri; KIRMIZI bölgede deploy yok).
 2. Aylık sayaç n < 6 ve yeni satır açıldı (kayıt sistemi, depo dışı).
@@ -92,7 +94,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 **Yayın tetiği: tam biçim ve birleştirme komutu.** Karar sahibi: yayın (ve geri alma) kararını `Yulalab Orchestration` verir (Proje Kılavuzu §5; K-02: deploy kurucuya sorulmaz); `release:` birleştirmesini Yönetim'in görev emriyle Altyapı yapar; kurucu yalnız panelde uygular (§11).
 1. Ön koşullar (yukarıdaki beş madde) ve kurucu kartı §11-A (üretim dalı `release/2026-12`) tamam.
 2. Tetik, `release/2026-12`'ye giden bir PR'ın birleşme commit'idir. PR başlığı **satır başında** `release:` ile başlar, iki nokta hemen ardından, küçük harf: `release: 2026-12 ilk yayın (W8siz)`.
-3. Birleştirme komutu (merge commit; gövde satırı açıkça verilir, böylece tarama commit'inde `release:` satırı garanti olur): `gh pr merge <N> --merge --body "release: 2026-12 ilk yayın (W8siz)"`. **`--body` ZORUNLUDUR ve yalnız bu yol kullanılır; squash yolu yoktur:** `--body` verilmezse GitHub commit mesajına PR'ın commit'lerini koyar; bu depoda her commit `[skip netlify]` taşıdığı için Netlify derlemeyi `ignore` betiğine gelmeden **sessizce atlar** (tetik çalışmaz, yayın olmaz). `--admin` yok.
+3. Birleştirme komutu (merge commit; gövde satırı açıkça verilir, böylece tarama commit'inde `release:` satırı garanti olur): `gh pr merge <N> --merge --body "release: 2026-12 ilk yayın (W8siz)"`. **`--body` ZORUNLUDUR ve yalnız bu yol kullanılır; squash yolu yoktur.** Neden: squash'ta GitHub gövdeye PR'ın commit mesajlarını koyar ve bu depoda her commit `[skip netlify]` taşıdığı için Netlify derlemeyi `ignore` betiğine gelmeden **sessizce atlar** (tetik çalışmaz, yayın olmaz). Merge commit'te varsayılan gövde PR başlığıdır; yine de açık `--body` her durumda `release:` satırını garanti eder. `--admin` yok.
 4. Betik **tüm commit mesajını** tarar, yalnız ilk satırı değil (GitHub merge commit'inde başlık gövdededir). `release` sözcüğü satır başında değilse (`docs: how to release: later`) tetik sayılmaz. Betik büyük harfli `Release:` ya da baştaki boşluklu başlığı tetik saymaz (başlık kapısı `deploy-title-gate.py` bunları kabul eder; sonuç güvenli yöndedir: kapıdan geçer ama derleme iptal olur, yani yayın başlamaz). Etiket yolu: `release-*` ya da `release/*` etiketi yalnız bir push'la birlikte derleme başlatır; asıl yol commit mesajıdır.
 5. **Uyarı:** başlık kapısı (`Deploy kapısı`) yalnız `main`'e giden PR'larda koşar; `release/2026-12`'ye giden PR'larda başlığı denetleyen kapı yoktur. Bu yüzden `release:` başlığı yalnız bilinçli yayın PR'ına yazılır (üretim dalı `release/2026-12` iken her `release:` birleşmesi ~15 kredilik yayındır); diğer yayın dalı PR'ları `[skip netlify]` taşır.
 6. **Kuru prova (2026-12-02; canlıya yayınsız):** gerçek `.github/netlify/ignore-build.sh` geçici git deposunda `CONTEXT=production` ile iki yönde koşuldu: `release:` merge/düz commit/`release-*` etiketi (squash yolu denendi ama depoda KULLANILMAZ, md.3 `--body` uyarısı) → çıkış 1 (DERLE); sıradan commit, `[skip netlify]` birleşmesi, satır başında olmayan `release:`, ilgisiz etiket, okunamayan commit → çıkış 0 (İPTAL); `deploy-preview` ve `branch-deploy` betikle değişmez. Başlık kapısı: `release:` ve `[skip netlify]` geçer, işaretsiz başlık kırmızı. Çıktı yönetim kayıt sisteminde (depo dışı); aynı senaryolar depoda `.github/ci/test-netlify-ignore.py` içinde kalıcıdır. **Netlify'ın gerçek derleme ortamında `git log`/etiket okunabilirliği ilk üretim derleme logundan doğrulanacak** (§9 md.12).
@@ -117,7 +119,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 4. **Karar:** hepsi 200 + readback eşit + `store-readback` yeşil → kayıt: yeni "dönüş noktası" (bu yayının kimliği + kaynak SHA) ve sayaç +1. **Bir mağaza zorunlu adresi 200 değilse → hemen §5 madde 3 (doğrudan geri alma)**; ileri düzeltme beklenmez.
 5. **10. dk:** Yönetim'e tek satır: `canlı doğrulama: n/n adres 200 · readback eşit/fark · karar`.
 
-**Sayaç kuralı:** n = 5 → bütçe daralıyor, yönetime bildirilir; n = 6 → yeni üretim deploy'u yalnız yönetim kararıyla (sonraki dönem ya da acil güvenlik düzeltmesi); dönemin 6'sında sayaç sıfırlanır. Deploy 2026-12-06 11:00 TRT'ye dek yoktur; sonrasında karar yönetimdedir.
+**Sayaç kuralı:** n = 5 → bütçe daralıyor, yönetime bildirilir; n = 6 → yeni üretim deploy'u yalnız `Yulalab Orchestration` kararıyla (sonraki dönem ya da acil güvenlik düzeltmesi); dönemin 6'sında sayaç sıfırlanır. Deploy 2026-12-06 11:00 TRT'ye dek yoktur; sonrasında karar `Yulalab Orchestration`'dadır.
 
 **Doğrulanmayanlar:**
 - İptal edilen derlemenin kredi yemediği Netlify belgesinde yazmıyor (doğrulanmadı); ilk iptalden sonra panelde sayaç kontrol edilir.
@@ -171,7 +173,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 
 **Ne:** YULA Lab ürün dizini; saf statik HTML/CSS/JS (derleme ve çalışma zamanı bağımlılığı yok; kaynak bu deponun yanındaki `links/` klasörü). Ürün listesi `https://yulalab.com/portfolio-registry.json`'dan gelir; ağ/veri hatasında sayfa kendisi son bilinen anlık görüntüye düşer (README). `links/` ayrı bir git deposudur (`links/.git`) ve `links/README.md` Netlify'da "Not linked" der (otomatik yayın olmayabilir). Kredinin `yulalab.com` ile ortak olduğu (aynı Netlify hesabı) §2'de yazılıdır ama kaynağı bu belge için yeniden okunmadı: **doğrulanmadı**; ortaksa kredi biterse ikisi birlikte kapanır. Ayrı depo/Netlify proje adı ve yayın biçimi (kendi dalından otomatik mi) bu belge için okunmadı: **doğrulanmadı** (§9 md.16); kurucu/Yönetim kayda yazar.
 
-**Sahipler:** teşhis ve `links/` kaynağı Altyapı; panel işleri (yayın, geri alma, alan adı) kurucu; karar Yönetim.
+**Sahipler:** teşhis ve `links/` kaynağı Altyapı; panel işleri (yayın, geri alma, alan adı) kurucu; karar `Yulalab Orchestration`.
 
 **Ayırıcı teşhis (yalnız `links` kapalıyken):**
 1. `yulalab.com` da kapalı mı? Evet → §2/§4 (kredi ya da site). Hayır → 2.
@@ -313,7 +315,7 @@ Bu belge şu değişikliklerde birlikte güncellenir: `ignore-build.sh`/`netlify
 5. Kutuya `release/2026-12` yazın ve **Save** deyin.
 6. Aynı sayfada "Production branch: release/2026-12" yazısını görün ve bana "çevirdim" yazın.
 Not: bu adım tek başına yayın yapmaz; yayını ayrı bir birleştirme başlatır (kendiliğinden yayın başlatmadığı panelde doğrulanmadı). Geri çevirmek gerekirse aynı yoldan `main` yazın.
-**Neden 3. adım (Yönetim/Orchestration için):** üretim dalı `release/2026-12` olunca `main` "üretim dışı bağlam" olur ve `ignore-build.sh` onu derletir (`CONTEXT` ≠ production). "Branch deploys" **All** ise her `main` birleştirmesi (hepsi `[skip netlify]` taşısa da kapısız) dal derlemesi olarak kredi yiyebilir. **All** görülürse çevirmeden önce Orchestration karar verir (örn. dal deploy'unu kapatmak); tersi `main` birleştirmeleri kapısız derlenir.
+3. adımdaki bakış yalnız bir güvenlik kontrolüdür; sonucu ben değerlendiririm.
 
 ### Kart B: Önceki yayına dönmek ve kilitlemek (iki parça)
 **B1 · Yayından ÖNCE, bir kez: dönüş noktasını okumak**
