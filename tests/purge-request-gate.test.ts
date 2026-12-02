@@ -83,9 +83,9 @@ async function run(file: string, over = {}) {
     await ownerLogin.query("ROLLBACK").catch(() => undefined);
   }
 }
-/** 0008 (already approved, unchanged) is applied inside the founder's manual grant/revoke window. */
+/** 0008 takes and gives back its own SET membership; the founder only gives ADMIN around the run. */
 async function apply0008() {
-  await admin.query(`GRANT ${VIEW_OWNER} TO ${OWNER} WITH INHERIT FALSE, SET TRUE`);
+  await admin.query(`GRANT ${VIEW_OWNER} TO ${OWNER} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
   try {
     await run("0008_purge_count_view.sql");
   } finally {
@@ -420,6 +420,17 @@ describe("0010 fails closed and re-applies — WEB-059 P2r2", () => {
     expect(await memberships()).toEqual([expect.objectContaining(ADMIN_ONLY_ROW)]);
     // and the failed run changed nothing: the view still answers with seven rows
     expect(Object.keys(await viewCounts()).sort()).toEqual(TARGETS);
+  });
+
+  it("refuses a run that lacks the intake or mail role setting instead of silently skipping their check (D-3)", async () => {
+    for (const name of ["intake_role", "mail_role"]) {
+      const settings = SETTINGS().replace(new RegExp(`SELECT set_config\\('yulalab\\.${name}'[^;]*;`), "");
+      expect(settings).not.toContain(`'yulalab.${name}'`);
+      const sql = `BEGIN;\n${settings}\n${read("../db/migrations/0010_purge_request_gate.sql")}\nCOMMIT;`;
+      await expect(ownerLogin.query(sql)).rejects.toThrow(/yulalab\.intake_role and yulalab\.mail_role must be set/);
+      await ownerLogin.query("ROLLBACK").catch(() => undefined);
+    }
+    expect(await memberships()).toEqual([expect.objectContaining(ADMIN_ONLY_ROW)]);
   });
 
   it("refuses missing settings and the same role twice", async () => {

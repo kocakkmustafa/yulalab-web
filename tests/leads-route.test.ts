@@ -100,7 +100,7 @@ describe("a valid submission", () => {
     expect(await retry.json()).toEqual(receipt);
     expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(1);
     expect((await pool.query("SELECT 1 FROM lead_consents")).rowCount).toBe(1);
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(2);
+    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(1);
   });
 
   it("does not reveal recent contact activity through address-only rejection", async () => {
@@ -112,15 +112,20 @@ describe("a valid submission", () => {
     expect(Object.keys(await known.json())).toEqual(["receiptId"]);
     expect(Object.keys(await fresh.json())).toEqual(["receiptId"]);
     expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(3);
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(6);
+    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(3);
   });
 
   it("returns a truthful capacity error for changed content without losing retry receipts", async () => {
     const first = await post(body(), { "x-forwarded-for": "203.0.113.1" });
     expect(first.status).toBe(201);
     const receipt = await first.json();
-    for (let i = 1; i < 20; i += 1) {
-      expect((await post(body({ message: `Additional inquiry ${i}` }))).status).toBe(201);
+    // 40 leads a day (one mail job each). Distinct clients, so the per-instance
+    // limiter (30 a minute per client) is not what stops the 41st.
+    for (let i = 1; i < 40; i += 1) {
+      const res = await post(body({ message: `Additional inquiry ${i}` }), {
+        "x-forwarded-for": `192.0.2.${i}`,
+      });
+      expect(res.status, `lead ${i + 1}`).toBe(201);
     }
     const limited = await post(body({ email: " SOMEONE@EXAMPLE.COM ", message: "Another message" }), {
       "x-forwarded-for": "198.51.100.2",
@@ -131,7 +136,7 @@ describe("a valid submission", () => {
     const retry = await post(body());
     expect(retry.status).toBe(201);
     expect(await retry.json()).toEqual(receipt);
-    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(20);
+    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(40);
     expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(40);
   });
 

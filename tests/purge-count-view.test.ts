@@ -517,9 +517,39 @@ describe("the view owner is a separate NOLOGIN role and the migration role stays
     });
   }
 
-  it("refuses to run without the temporary membership", async () => {
-    await expect(apply(COUNT_ROLE)).rejects.toThrow(/allowed to SET ROLE to the view owner/);
+  it("refuses to run with neither a SET membership nor the admin right to take one", async () => {
+    await expect(apply(COUNT_ROLE)).rejects.toThrow(/permission denied to grant role/);
     await ownerLogin.query("ROLLBACK").catch(() => undefined);
+  });
+
+  /** Every membership row of the view owner. */
+  const memberships = async () =>
+    (await admin.query(
+      `SELECT pg_get_userbyid(member) AS member, admin_option, inherit_option, set_option
+         FROM pg_auth_members WHERE roleid = '${VIEW_OWNER_ROLE}'::regrole ORDER BY 1`,
+    )).rows;
+
+  it("takes the membership inside its own transaction and gives it back (founder gives only ADMIN, around the run)", async () => {
+    await admin.query(`GRANT ${VIEW_OWNER_ROLE} TO ${OWNER_ROLE} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
+    try {
+      const adminOnly = [{ member: OWNER_ROLE, admin_option: true, inherit_option: false, set_option: false }];
+      expect(await memberships()).toEqual(adminOnly);
+      await apply(COUNT_ROLE);
+      expect(await memberships()).toEqual(adminOnly); // nothing left over, the founder's own row untouched
+      expect(await viewCounts()).toEqual(await functionCounts());
+      // a run that fails AFTER the membership was taken (postflight) leaves nothing behind either
+      await admin.query(`GRANT INSERT ON ${SCHEMA}.lead_consents TO ${VIEW_OWNER_ROLE}`);
+      try {
+        await expect(apply(COUNT_ROLE)).rejects.toThrow(/view owner holds more than SELECT on the four tables/);
+      } finally {
+        await ownerLogin.query("ROLLBACK").catch(() => undefined);
+        await admin.query(`REVOKE INSERT ON ${SCHEMA}.lead_consents FROM ${VIEW_OWNER_ROLE}`);
+      }
+      expect(await memberships()).toEqual(adminOnly);
+    } finally {
+      await revokeViewOwner();
+    }
+    expect(await memberships()).toEqual([]); // the audit query of the runbook returns no row between runs
   });
 
   it("refuses a membership that inherits (the migration role would read the tables again)", async () => {

@@ -52,6 +52,16 @@ const SCOPE = /^[a-z][a-z0-9_]{0,31}$/;
 /**
  * Draft limits from the WEB-059 design note (decision: Yönetim/Orchestration).
  *
+ * Sizing (WEB-059 P4): the mail budget admits 40 leads a day (mail-admission.ts)
+ * and a lead costs ONE job now that there is no receipt mail. A single source
+ * must not be able to use that budget up: 5 a day per address is 12.5 % of it,
+ * so at least eight distinct addresses are needed to exhaust it, while a real
+ * person sends one or two. 3 an hour covers a correction after a validation
+ * error and a retry. The shared "anonymous" bucket (no trusted address, see
+ * below) gets 8 an hour and 15 a day, at most 37.5 % of the budget: bounded,
+ * but never the whole of it. A shared NAT (an office, a campus) is the cost of
+ * the per-address rule and is why every refusal carries the contact address.
+ *
  * The *Anon* rules apply when the platform gives no client address a caller
  * cannot choose (trustedClientIp() === null). They are ONE shared bucket for
  * everyone we cannot tell apart, so they are looser than the per-IP rules —
@@ -62,11 +72,11 @@ const SCOPE = /^[a-z][a-z0-9_]{0,31}$/;
  * the 429 carries the contact address so nobody is left without a way in.
  */
 export const GATE_RULES = {
-  leadIpHour: { scope: "lead_ip_hour", limit: 5, windowSeconds: 3600 },
-  leadIpDay: { scope: "lead_ip_day", limit: 12, windowSeconds: 86_400 },
+  leadIpHour: { scope: "lead_ip_hour", limit: 3, windowSeconds: 3600 },
+  leadIpDay: { scope: "lead_ip_day", limit: 5, windowSeconds: 86_400 },
   dataRequestIpHour: { scope: "dsr_ip_hour", limit: 5, windowSeconds: 3600 },
-  leadAnonHour: { scope: "lead_anon_hour", limit: 15, windowSeconds: 3600 },
-  leadAnonDay: { scope: "lead_anon_day", limit: 30, windowSeconds: 86_400 },
+  leadAnonHour: { scope: "lead_anon_hour", limit: 8, windowSeconds: 3600 },
+  leadAnonDay: { scope: "lead_anon_day", limit: 15, windowSeconds: 86_400 },
   dataRequestAnonHour: { scope: "dsr_anon_hour", limit: 15, windowSeconds: 3600 },
 } as const satisfies Record<string, GateRule>;
 

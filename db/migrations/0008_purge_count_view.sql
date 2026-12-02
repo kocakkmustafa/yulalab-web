@@ -31,9 +31,10 @@
 --                             yulalab.view_owner_role  the NOLOGIN view owner (must exist, NOSUPERUSER
 --                                                 NOBYPASSRLS, member of no role). The migration role must be
 --                                                 allowed to SET ROLE to it while this file runs, WITHOUT
---                                                 inheriting its rights (GRANT ... WITH INHERIT FALSE, SET TRUE
---                                                 on PostgreSQL 16+; NOINHERIT login before 16). The founder
---                                                 grants that membership before, and revokes it after the run
+--                                                 inheriting its rights. This file takes that membership
+--                                                 (WITH INHERIT FALSE, SET TRUE; PostgreSQL 16+) inside its own
+--                                                 transaction and gives it back; the founder gives the migration
+--                                                 role ADMIN on the view owner only around the run
 --                                                 (setup text: docs/operations/runbook.md section 6).
 -- Local candidate only; production application stays a separate founder gate.
 -- APPLY ORDER: 0004 -> 0007 -> 0008. 0004 IS NOT RE-RUN AFTER 0008: its postflight compares the
@@ -106,8 +107,13 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'only the migration role may be a member of the view owner (revoke every other membership)';
     END IF;
-    IF NOT pg_has_role(current_user, view_owner, 'MEMBER') THEN
-        RAISE EXCEPTION 'the migration role must be allowed to SET ROLE to the view owner while this file runs (temporary membership, see docs/operations/runbook.md)';
+    -- The right to SET ROLE to the view owner is taken for this transaction only (same pattern as 0010): granted
+    -- here, given back by the last statement of this file, rolled back with everything else on any failure. It
+    -- needs ADMIN on the view owner, which the founder gives only around the run (PostgreSQL 16+). A membership
+    -- the founder already made with SET TRUE is used as it is and left alone.
+    IF NOT pg_has_role(current_user, view_owner, 'SET') THEN
+        EXECUTE format('GRANT %I TO %I WITH INHERIT FALSE, SET TRUE', view_owner, owner_name);
+        PERFORM set_config('yulalab.took_membership_0008', 'on', true);
     END IF;
     IF count_role IN (purge_role, owner_name) OR count_role = 'public' THEN
         RAISE EXCEPTION 'the count role must be a dedicated role (not the purge role, the owner or PUBLIC)';
@@ -322,6 +328,16 @@ BEGIN
            AND c.relname IN ('attributions', 'leads', 'event_outbox', 'data_requests')
     ) <> 4 THEN
         RAISE EXCEPTION 'purge count view policy check failed (four SELECT policies, view owner only)';
+    END IF;
+END
+$$;
+
+-- Last statement: the membership taken above (if any) is given back inside the same transaction.
+DO $$
+BEGIN
+    IF current_setting('yulalab.took_membership_0008', true) = 'on' THEN
+        EXECUTE format('REVOKE %I FROM %I', current_setting('yulalab.view_owner_role'), current_user);
+        PERFORM set_config('yulalab.took_membership_0008', 'off', true);
     END IF;
 END
 $$;
