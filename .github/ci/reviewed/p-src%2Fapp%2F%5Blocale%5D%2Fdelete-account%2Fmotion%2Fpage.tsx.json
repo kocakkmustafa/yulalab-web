@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/delete-account/motion/page.tsx",
   "publishedSha256": null,
-  "candidateSha256": "68fa7d0c9cee8f64032f93268eebcc7bfa679edd59e2d79178705d7c737dc8ad",
+  "candidateSha256": "61e72e78054c2f6acba5a3a6443847d922d0f10560f5aa470276d327b9d3104f",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-115 paket B (#174 içeriği release/2026-12 üstüne): Ostinato gizlilik/şartlar/destek/hesap silme sayfaları, ostinato.ts ve 12 content katalog; yayın paketi B, Orchestration kararı"
 }

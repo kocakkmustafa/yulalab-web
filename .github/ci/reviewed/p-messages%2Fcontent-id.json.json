@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "messages/content-id.json",
   "publishedSha256": null,
-  "candidateSha256": "4b85de984b976e17e1efd9b49e0013e81ad8c38d793bdd4007a28d1f13a7c9c7",
+  "candidateSha256": "3b8fd38a9eb29c1748b2fcbc3ee98e845bba00223a5550aa9659fa92c3a10d69",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-116 PR-A: security.txt (WEB-024 p1), yasal unvan Yula Lab (WEB-026 p1, #166), JSON-LD legalName tek satır"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-116 PR-A: security.txt (WEB-024 p1), yasal unvan Yula Lab (WEB-026 p1, #166), JSON-LD legalName tek satır WEB-115 paket B (#174 içeriği release/2026-12 üstüne): Ostinato gizlilik/şartlar/destek/hesap silme sayfaları, ostinato.ts ve 12 content katalog; yayın paketi B, Orchestration kararı"
 }
