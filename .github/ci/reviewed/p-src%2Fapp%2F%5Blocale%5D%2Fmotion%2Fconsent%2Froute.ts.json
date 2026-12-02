@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/motion/consent/route.ts",
+  "publishedSha256": null,
+  "candidateSha256": "dfc29ae2c0982314ced3cf293b326e0d656cb1228e726f01101eec2488198207",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YUL-04 Motion parental-consent capability page (/[locale]/motion/consent): nonce CSP with connect-src limited to the configured Motion Core function, no-store, no-referrer, noindex; middleware canonicalization and config-header exclusion mirror data-request/verify. Core endpoint unset (unavailable state) until Ekip-2 publishes it with CORS."
+}

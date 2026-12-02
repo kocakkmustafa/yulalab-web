@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "vitest.config.mts",
+  "publishedSha256": "e1278ceb589454a93a99f72218327123d48af001e6f904aa69b9febe6d255bdf",
+  "candidateSha256": "7915fa4d58c6212a75d4f4829d3c61e4b22ebb985b6f59d60e0528bb4b5adb16",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Use jsdom browser storage in test workers when the host Node version exposes its own storage globals; preserve real DOM privacy assertions and support older Node versions without the flag."
+}

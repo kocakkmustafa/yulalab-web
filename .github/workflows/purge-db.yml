@@ -1,0 +1,88 @@
+name: Purge expired data (manual)
+# WEB-058 (K-H3) skeleton. Calls the purge_expired() SQL function from
+# db/migrations/0007 straight on the database, independent of the website.
+#
+# Founder gates (BLOCKED_FOUNDER, none are done by this file):
+#   1) apply migration 0007 to the production database;
+#   2) add the Actions secret YULA_PURGE_DATABASE_URL (the purge role's connection
+#      string) and, if the function is not in the role's default schema, the Actions
+#      variable YULA_DATABASE_SCHEMA;
+#   3) the first real (non dry-run) run on live data.
+# Until the secret exists this workflow does nothing and ends green ("skipped").
+#
+# Manual trigger only: no schedule, no pull_request, no push. A schedule is a
+# separate change after the founder gates.
+#
+# Counting is a different workflow (purge-count.yml, WEB-108): it reads a view with a role that
+# cannot delete. This file is the DELETING one, so its secret should not sit in the repository-wide
+# secret store. Recommendation (WEB-108; NOT applied here, repository settings are the founder's):
+# create a GitHub environment (e.g. `purge-prod`) with a required reviewer = the founder, store
+# YULA_PURGE_DATABASE_URL as an ENVIRONMENT secret there (and remove it from the repository
+# secrets), then add `environment: purge-prod` to the job below. Every run, including a
+# workflow_dispatch from any branch, then waits for the founder's approval before the secret
+# is released. Do not add the `environment:` line before the environment exists with its
+# protection rule: GitHub creates a missing environment on first use, with no protection.
+'on':
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Count only. Leave true unless you are deliberately purging.'
+        type: boolean
+        default: true
+      confirm:
+        description: 'Only for dry_run=false: type purge-expired to confirm.'
+        type: string
+        default: ''
+permissions: {}
+concurrency:
+  group: purge-db
+  cancel-in-progress: false
+jobs:
+  purge:
+    name: purge_expired() on the database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      DB_SCHEMA: ${{ vars.YULA_DATABASE_SCHEMA }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+    - name: Validate inputs and check the secret exists
+      id: gate
+      shell: bash
+      env:
+        # Only a boolean: the connection string itself is exposed to the psql step alone.
+        HAS_SECRET: ${{ secrets.YULA_PURGE_DATABASE_URL != '' }}
+      run: |
+        set -euo pipefail
+        if [ "${HAS_SECRET:-false}" != "true" ]; then
+          echo "purge-db skipped: the Actions secret YULA_PURGE_DATABASE_URL is not set (founder step)."
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        case "$DRY_RUN" in true|false) ;; *) echo "dry_run must be true or false"; exit 1;; esac
+        if [ "$DRY_RUN" = "false" ] && [ "$CONFIRM" != "purge-expired" ]; then
+          echo "A real run needs confirm=purge-expired."
+          exit 1
+        fi
+        schema="${DB_SCHEMA:-public}"
+        if ! printf '%s' "$schema" | grep -Eq '^[a-z_][a-z0-9_]{0,62}$'; then
+          echo "YULA_DATABASE_SCHEMA is not a plain schema name."
+          exit 1
+        fi
+        echo "run=true" >> "$GITHUB_OUTPUT"
+        echo "schema=$schema" >> "$GITHUB_OUTPUT"
+    - name: Run purge_expired (dry-run unless confirmed)
+      if: ${{ steps.gate.outputs.run == 'true' }}
+      shell: bash
+      env:
+        # Referenced by NAME only; the value never appears in this repository.
+        DATABASE_URL: ${{ secrets.YULA_PURGE_DATABASE_URL }}
+        SCHEMA: ${{ steps.gate.outputs.schema }}
+      run: |
+        set -euo pipefail
+        # Identifier and boolean go in as psql variables (quoted with :"schema" / validated above); no string splicing of inputs into SQL.
+        psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -v schema="$SCHEMA" -v dry="$DRY_RUN" <<'SQL' | tee "$GITHUB_STEP_SUMMARY"
+        \pset format markdown
+        SELECT target, affected FROM :"schema".purge_expired(:dry::boolean);
+        SQL

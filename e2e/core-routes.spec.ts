@@ -600,7 +600,10 @@ test("sitemap pages advertise reciprocal language alternates in their HTML", asy
   for (const entry of entries) {
     const url = new URL(entry.url);
     expect(url.origin).toBe("https://yulalab.com");
-    expect(Object.keys(entry.languages).sort()).toEqual([...SUPPORTED_LOCALES].sort());
+    // WEB-025b: the sitemap adds x-default (the default-locale URL); the pages' own hreflang set stays one per locale.
+    const { "x-default": xDefault, ...localeLanguages } = entry.languages;
+    expect(xDefault, entry.url).toBe(localeLanguages.tr); // tr = routing.defaultLocale
+    expect(Object.keys(localeLanguages).sort()).toEqual([...SUPPORTED_LOCALES].sort());
     for (const alternate of Object.values(entry.languages)) {
       expect(knownUrls.has(alternate.replace(/\/$/, ""))).toBe(true);
     }
@@ -615,6 +618,6 @@ test("sitemap pages advertise reciprocal language alternates in their HTML", asy
     }, await response.text());
     const normalize = (languages: Record<string, string>) => Object.fromEntries(Object.entries(languages).map(([language, href]) => [language, href.replace(/\/$/, "")]));
     expect(metadata.canonical?.replace(/\/$/, ""), entry.url).toBe(entry.url.replace(/\/$/, ""));
-    expect(normalize(metadata.languages), entry.url).toEqual(normalize(entry.languages));
+    expect(normalize(metadata.languages), entry.url).toEqual(normalize(localeLanguages));
   }
 });

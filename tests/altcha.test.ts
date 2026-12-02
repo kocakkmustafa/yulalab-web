@@ -21,7 +21,7 @@ import { claimOnce, onceKey, OnceClaimUnavailableError } from "@/server/once-cla
 
 /**
  * WEB-059 P2: ALTCHA server side. Real Postgres with the real 0004 role boundary
- * and 0007 (the spent-proof ledger lives in request_gate_buckets), real
+ * and 0009 (the spent-proof ledger lives in request_gate_buckets), real
  * altcha-lib solving — a solved challenge costs ~hundreds of PBKDF2 runs, so
  * fixtures are built sparingly and tamper tests reuse one.
  */
@@ -64,7 +64,7 @@ beforeAll(async () => {
     SELECT set_config('yulalab.intake_role', '${INTAKE}', false);
     SELECT set_config('yulalab.mail_role', '${MAIL}', false);
     SELECT set_config('yulalab.purge_role', '${PURGE}', false);
-    ${["0001_attribution.sql", "0002_leads_consents_outbox.sql", "0003_data_request_verification.sql", "0004_access_boundary.sql", "0007_request_gate.sql"].map(migration).join("\n")}
+    ${["0001_attribution.sql", "0002_leads_consents_outbox.sql", "0003_data_request_verification.sql", "0004_access_boundary.sql", "0009_request_gate.sql"].map(migration).join("\n")}
     COMMIT;`);
   intake = new Pool({ connectionString: roleUrl(INTAKE), max: 12, options: `-c search_path=${SCHEMA}` });
 });

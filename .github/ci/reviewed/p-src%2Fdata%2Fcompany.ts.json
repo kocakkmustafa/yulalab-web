@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/company.ts",
+  "publishedSha256": "ce1359a29dc7111b7a648c14b8c5e853c53fbc4896d82d35bda62943c16d96e3",
+  "candidateSha256": "e6ccb18bc2875cbc68ecf92dac4de89ee47e79921700caa48805b7b876718096",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-17 receipt alignment for already committed 2ed8cf774effbe4eeca158dae02099c37de9d563: separate consultingEmail yula@yulalab.com from shared support, with matching CompanyConfig type. Previous local 141 tests/TSC and four TR/EN Chrome checks are in task-2/RESULT.json; this update changes only the stale source receipt, not those product files or publication status. REL-03 publisher/data-controller record applied from the user-confirmed input (2026-10-24; controller line without a repeated legal name). Counsel-approved legal additions + founder decisions 2026-10-29 (Motion Ek A/B, LifeOS A-6/8/9/11/12/13/15/16/18/24/28, Braavolabs A-3; sole proprietorship, email only, no postal address; retention periods; no transfer-safeguard claim) BRAND-01d Yula Lab yazimi"
+}

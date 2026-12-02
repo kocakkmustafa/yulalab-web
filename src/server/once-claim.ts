@@ -5,7 +5,7 @@
  * record of use one solved challenge could be replayed for every submission
  * until it expires. claimOnce() writes the digest of a spent token with ONE
  * insert that fails closed if the token is already there. It reuses
- * `request_gate_buckets` (migration 0007): the key is a hex digest by CHECK,
+ * `request_gate_buckets` (migration 0009): the key is a hex digest by CHECK,
  * `expires_at` is capped at 48 h by CHECK, and the existing sweep and purge
  * delete expired rows — no second table, nothing to add to the purge.
  *
