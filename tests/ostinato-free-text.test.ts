@@ -10,30 +10,30 @@ if (!project) throw new Error("ostinato project missing");
 const freeFeature = project.features.find((f) => f.title.en === "Free part");
 const STALE = /1[–-]12|ilk 8|first 8|first eight/i;
 
-describe("Ostinato free-lesson copy matches app (guitar L1 = 40, ear L1 = 25)", () => {
+describe("Ostinato free-lesson copy matches app (guitar L1 = 39, ear L1 = 24; lesson counts exclude the section test)", () => {
   it("has a Free part feature", () => {
     expect(freeFeature).toBeDefined();
   });
 
   for (const lang of ["tr", "en"] as const) {
-    it(`short (${lang}) states 40 + 25 and no stale ranges`, () => {
+    it(`short (${lang}) states 39 + 24 and no stale ranges`, () => {
       const text = project.short[lang];
-      expect(text).toContain("40");
-      expect(text).toContain("25");
+      expect(text).toContain("39");
+      expect(text).toContain("24");
       expect(text).not.toMatch(STALE);
     });
 
-    it(`description (${lang}) states 40 + 25 and no stale ranges`, () => {
+    it(`description (${lang}) states 39 + 24 and no stale ranges`, () => {
       const text = project.description[lang];
-      expect(text).toContain("40");
-      expect(text).toContain("25");
+      expect(text).toContain("39");
+      expect(text).toContain("24");
       expect(text).not.toMatch(STALE);
     });
 
-    it(`Free part feature (${lang}) states 40 + 25 and no stale ranges`, () => {
+    it(`Free part feature (${lang}) states 39 + 24 and no stale ranges`, () => {
       const text = freeFeature!.description[lang];
-      expect(text).toContain("40");
-      expect(text).toContain("25");
+      expect(text).toContain("39");
+      expect(text).toContain("24");
       expect(text).not.toMatch(STALE);
     });
   }
@@ -45,8 +45,9 @@ describe("Ostinato free-lesson copy matches app (guitar L1 = 40, ear L1 = 25)", 
       const file = path.join(process.cwd(), "messages", `content-${locale}.json`);
       const cat = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, string>;
       expect(cat[en], locale).toBeTruthy();
-      expect(cat[en], locale).toMatch(/40/);
-      expect(cat[en], locale).toMatch(/25/);
+      expect(cat[en], locale).toMatch(/39/);
+      expect(cat[en], locale).toMatch(/24/);
+      expect(cat[en], locale).not.toMatch(/(?<![\d%])(40|25)(?![\d%])/);
       for (const key of Object.keys(cat)) expect(key, locale).not.toMatch(STALE);
     }
   });

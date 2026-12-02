@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "next.config.mjs",
+  "publishedSha256": "c86affd49cc3f2242c94ecdbfabaae7eb7f05f58e2f609dc026fc54d5d0df823",
+  "candidateSha256": "483cbe966d88b879b2ba8119ada9ce8de919049072b4ed1b8fad01ee66511f0d",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Remove duplicate Links config redirect so middleware owns a fixed, query-free destination consistently across Next and Netlify routing order. 2026-10-20 approved theme and 14-language candidate: complete model source-to-target reviews, local synthetic tests and Next build evidence in workspace/implementation-01-2026-10-19/theme-14-acceptance. Browser theme/14-language acceptance remains open after user interruption; no native-speaker, real-device, provider, live DB/mail, security scan or publication acceptance. YUL-04 Motion parental-consent capability page (/[locale]/motion/consent): nonce CSP with connect-src limited to the configured Motion Core function, no-store, no-referrer, noindex; middleware canonicalization and config-header exclusion mirror data-request/verify. Core endpoint unset (unavailable state) until Ekip-2 publishes it with CORS. EK-6 (2026-10-27): CSP lists first-party sources only; unused Vercel, Google Fonts, burunfark.com frame and https: image sources removed WEB-P2-01b: lab bayraklari acik WEB-P2-01c: Braavolabs demosu W1 ortak tema ve Burun Farki kaldirma WEB-083: next.config.mjs adds permanent redirects /privacy/ostinato -> /privacy/motion for all 14 locales"
+}

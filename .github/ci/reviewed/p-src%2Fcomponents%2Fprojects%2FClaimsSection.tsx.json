@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/projects/ClaimsSection.tsx",
+  "publishedSha256": "a43d3da0a9dd0603ea80e92b6398453edbdb0726d094d6b50d0c96270b1794e7",
+  "candidateSha256": "59e0845bce9c0b43b20b0ea2a6d4102b8e6058f992aa5afe38d39d6e452e5fbf",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-UX-05e: /lab + /transparency genişlemesi; sitemap, middleware, ürün sayfası durum bağlantısı, 12 dil içerik yedeği"
+}

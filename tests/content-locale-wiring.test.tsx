@@ -8,6 +8,7 @@ import { generateMetadata } from "@/app/[locale]/projects/[slug]/page";
 import { ProofCard } from "@/components/common/ProofCard";
 import type { ExperienceCopy, ExperienceProduct } from "@/components/experience/types";
 import { projects } from "@/data/projects";
+import { metaDescription } from "@/data/seo-meta";
 import { publicRegistry } from "@/data/public-registry";
 import { company } from "@/data/company";
 import { SUPPORTED_LOCALES, localePath } from "@/i18n/locales";
@@ -79,7 +80,10 @@ describe.each(SUPPORTED_LOCALES)("content consumers in %s", (locale) => {
   it("publishes selected-locale project metadata and all approved alternates", async () => {
     const project = projects.find((item) => item.slug === "lifeos")!;
     const metadata = await generateMetadata({ params: Promise.resolve({ locale, slug: project.slug }) });
-    expect(metadata.description).toBe(`${locale}::${project.tagline.en}`);
+    // WEB-025: the meta description is built from the localized description (120–160 characters).
+    expect(metadata.description).toBe(
+      metaDescription(`${locale}::${project.description.en}`, [`${locale}::${project.short.en}`, `${locale}::${project.tagline.en}`]),
+    );
     expect(metadata.openGraph?.description).toBe(`${locale}::${project.description.en}`);
     expect(metadata.alternates?.canonical).toBe(localePath(locale, `/projects/${project.slug}`));
     expect(Object.keys(metadata.alternates?.languages ?? {})).toEqual([...SUPPORTED_LOCALES]);

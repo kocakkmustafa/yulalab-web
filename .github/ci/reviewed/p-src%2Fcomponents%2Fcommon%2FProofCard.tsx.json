@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/ProofCard.tsx",
+  "publishedSha256": "cf6b62a2d84f7b1cbe696344a4a6d5c665fd2e0235d95eea46dd1959c672ce90",
+  "candidateSha256": "b6f5e106a833aa3cd1db4a20b556c8ace2f9c27bd967a04e6576a461ced22853",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. SEC-WEB-01: main (#93 d7bfc6d) ile tazeleme Burun Farki claim muafiyeti kaldirildi (kurucu 15 Kas)"
+}

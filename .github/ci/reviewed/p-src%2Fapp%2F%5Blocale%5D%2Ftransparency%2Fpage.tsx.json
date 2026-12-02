@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/transparency/page.tsx",
+  "publishedSha256": "af656f8c365f51308eee56a69f1b00503ac870699134ea52eec2a2ef18092106",
+  "candidateSha256": "b7837673659e4b52806ffd423eb74ec31b476c63de41c1d06d0cc437efeead58",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "User-approved local implementation 01: typed eight-language coverage and structured-data regression. Exact source/local tests only; no publication/provider/security acceptance. 2026-11-01 K7 combined candidate (founder decisions K1-K9 relayed by Yonetim; feat/site-vision-content 8ba1991 + feat/ui-reference aaf7e07): finished-product showcase with roadmap labels matched to product main branches, publication status moved to /transparency, K6 prices, store buttons and notify-me mail, internal evidence paths hidden (K9), 14-language instruments/HUD, neutral room palette, Lenis smooth scroll, footer logotype. Local unit, build and full E2E evidence in scratch/2026-10-23-ekip-dagitimi/raporlar/yulalab.tr.md. WEB-UX-05e: /lab + /transparency genişlemesi; sitemap, middleware, ürün sayfası durum bağlantısı, 12 dil içerik yedeği CORE-WEB-02 uygulama renkleri SEC-WEB-01a revalidate W1 ortak tema ve Burun Farki kaldirma"
+}

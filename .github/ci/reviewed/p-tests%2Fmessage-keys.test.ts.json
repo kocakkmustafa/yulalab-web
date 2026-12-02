@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/message-keys.test.ts",
+  "publishedSha256": "e7e9a910b4f52c1d99505c043d268170aa824ebd64643fa4e89e4405a650ef79",
+  "candidateSha256": "0ff1945d4121a251dad7098412c4eb4802da1f3738298ef66f2c8474d8ea311f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-UX-05b: ürün evreni (projects page, universe bileşeni, mesajlar) | WEB-UX-05f contact paths | WEB-UX-05d home doors WEB-UX-05g: /start, quiet yuzey, cam yedegi G5, testler release 2026-11-13"
+}

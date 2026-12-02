@@ -6,8 +6,9 @@ originally preserved 251 files verbatim. The six exceptions in `published-files.
 are the workflow and Playwright harness: configurable local port, denial of
 external browser DNS, and readiness synchronization before wheel input.
 The publication baseline remains immutable. Intentional product changes are
-listed separately in `reviewed-source-changes.json`, with the baseline and
-candidate SHA-256, a review reason, and the permanent evidence class
+listed separately, one file per path in `.github/ci/reviewed/p-<url-encoded
+path>.json` (see "Reviewed receipt parts" below; it used to be the single
+`reviewed-source-changes.json`), with the baseline and candidate SHA-256, a review reason, and the permanent evidence class
 `CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE`. The verifier
 requires each unique changed path to exist in the baseline, its old hash to
 match, and its current bytes to match the reviewed candidate hash. Every other
@@ -84,7 +85,7 @@ checker does not extract or execute the archive.
 
 The manifest must list exactly three functions: the adapter's
 `___netlify-server-handler` and the two repo-owned scheduled functions
-`mail-drain` (`*/15 * * * *`) and `purge-daily` (`0 1 * * *`). Scheduled
+`mail-drain` (`0 * * * *`) and `purge-daily` (`0 1 * * *`). Scheduled
 functions must carry no generator, `runtime: js`, explicit `nodejs24.x`, their
 `netlify/functions/<name>.ts` source, and a valid ZIP at the manifest path. Any
 other, missing or duplicate function fails.
@@ -95,8 +96,15 @@ Every Python call in CI runs isolated (`python3 -I`): without it the stdin form 
 current directory and the script form the script's directory first on `sys.path`,
 so a stray `hashlib.py` or `json.py` in the checkout could replace the standard library
 inside the source verifier. `python3 -I -B .github/ci/test-python-isolation.py` (WEB-094)
-lints every call and shows with the real verifier that a shadow `hashlib.py` hides a
-tampered file without `-I` and cannot with it.
+lints every call (any interpreter spelling including PyPy and the `py` launcher, absolute paths, `shell:`
+entries, argv-style spawns, `os.system`/`shell=True` strings and Python shebangs in `.py` and
+extensionless files, in workflows, `.github/ci|netlify|actions/**`, `netlify/**`, `scripts/**`,
+`netlify.toml` and `package.json`; `-XI`/`-WI` option clusters do not count as `-I`; comment
+lines and docstrings are ignored), shows with the real verifier that a shadow `hashlib.py`
+hides a tampered file without `-I` and cannot with it, and pins the single deliberate
+`sys.path.append('.github/ci')` in the results step on the syntax tree (WEB-095): the checkout is
+appended, never prepended, so the standard library always wins; only `from audit_gate import …`
+may be imported after it; no `getattr`/`exec`/`eval`/`__import__`/`importlib` in any heredoc block.
 After a provider build packages its Functions and edge bundles, the native
 plugin invokes the validator using the lifecycle output roots. Its console
 receipt contains the actual artifact hashes; retain that build's exact source
@@ -224,3 +232,58 @@ with `channel: "chrome"`); the receipt must show 0 failed, 0 skipped and 0
 flaky for the exact SHA. The 2026-10-22 release receipt is
 `scratch/2026-10-21-yulalab-release/GPU-GATE-242e6792.json` in the workspace
 (20/20). Adding a native-journey test means tagging it in the same change.
+
+## Tree pin (`.github/ci/tree-pin.txt`, WEB-067 option B)
+
+The exact candidate tree is pinned by one 40-hex git tree digest of every tracked
+file (`{path, mode, blob}` from `git ls-tree -r HEAD`). Since WEB-067 the digest
+lives in `.github/ci/tree-pin.txt` instead of a literal in `ci.yml`, so `ci.yml`
+no longer changes on every pull request. The check itself is unchanged: the
+"Verify exact candidate tree" step recomputes the digest and must match.
+
+- Exempt from the digest (they cannot contain it): `.github/workflows/ci.yml`
+  (replaced by a fixed placeholder blob, as before) and `tree-pin.txt`
+  (placeholder blob `554793e3...`). `tree-pin.txt` is exempt ONLY as a tracked
+  regular file (mode 100644, not a symlink) whose bytes are exactly 40 lowercase
+  hex characters and one LF. Both the CI step and `verify-published-source.py`
+  reject every other shape. No other file is exempt.
+- Refresh after changing any tracked file: commit, then
+  `python3 -I -B .github/ci/refresh-pins.py`, then commit `tree-pin.txt`
+  (it is idempotent; `--check` verifies without writing; `--rev <ref>` pins another
+  ref such as `origin/release/2026-12`).
+- Merging `main`: every pull request still changes `tree-pin.txt`, so two merges
+  still conflict on that one line (the serial-merge guarantee that the merged tree
+  is the tree CI tested). Resolve it with any valid value, `git add`, run
+  `python3 -I -B .github/ci/refresh-pins.py --staged`, `git add -- .github/ci/tree-pin.txt`
+  and make the merge commit.
+- `test-pins.py` (negative tests, a seeded 46-mutation old-versus-new differential
+  and refresh/merge tests) runs the real CI step extracted from `ci.yml` in a
+  throw-away repository.
+
+## Reviewed receipt parts (`.github/ci/reviewed/`, WEB-067 step 1b)
+
+The reviewed source delta receipt is one JSON file per path, named
+`p-` + the URL-encoded path (`quote(path, safe="")`) + `.json`, so two pull
+requests that change different files no longer collide on one receipt file
+(they still collide on `tree-pin.txt`, by design). Each part holds exactly
+`schemaVersion` (1), `publicationBaselineManifestSha256`, `path`,
+`publishedSha256`, `candidateSha256`, `evidenceClass`, `reason`, in that order,
+serialized as `json.dumps(indent=2, ensure_ascii=False)` plus one LF. The
+verifier applies every old per-entry rule (D3-D8) to each part and also
+rejects: a file name that is not derived from its own `path`, any entry in the
+directory that is not a regular tracked `p-*.json` file (other extensions,
+hidden or backup names, subdirectories, symlinks, untracked files, mode other
+than 100644), non-canonical bytes, duplicate or extra keys, and the old
+`reviewed-source-changes.json` reappearing.
+
+`refresh-pins.py --receipts [--note "<reason>"]` derives the parts from the
+committed tree: a baseline file that differs from the immutable baseline gets
+a part, a file back at its baseline hash loses it, and every tracked
+`src/app/**.ts(x)` file outside the baseline gets one. A new part, and an
+existing part whose candidate hash changes, both need `--note` (the reason must
+describe THIS change; a note already present in the reason is refused). The
+verifier's EXPECTED hash maps (`REVIEWED_*`) are user-approved candidate bytes
+and are NEVER written by the script: when a file pinned there changes, the
+script stops with an error and a human updates the verifier by hand, with the
+approval reason, before re-running. Order: commit the change, `--receipts`
+(commit), then the pin. `--receipts --check` verifies without writing.

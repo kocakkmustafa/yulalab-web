@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/data-request-route.test.ts",
+  "publishedSha256": "e1755148115ea58aefa17589ab15c4c0da97135b1b63ac1862adfb2c5c70de25",
+  "candidateSha256": "2c1cb25e2571353d40230d1400cd7ab4abe2f7409b247b7a3ef3b9d6a3d4bd3b",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri"
+}

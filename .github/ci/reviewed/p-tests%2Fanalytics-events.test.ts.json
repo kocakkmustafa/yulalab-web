@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/analytics-events.test.ts",
+  "publishedSha256": "7d3576f2ba162899bd37c5963155b280f58b430841636899b3b44bfff7921c75",
+  "candidateSha256": "89828969229d3b3ed5a1c5412cc07b8c58fa4222caae41ef483c7a56497bf7f0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91)"
+}
