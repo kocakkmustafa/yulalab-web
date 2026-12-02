@@ -20,7 +20,9 @@
 --   true  -> PUBLIC can create objects in the schema, so the install refuses (the count role must not hold CREATE).
 --            Only if no other role relies on it:  REVOKE CREATE ON SCHEMA <schema> FROM PUBLIC;
 --            That changes a privilege, it deletes no data. Undo: GRANT CREATE ON SCHEMA <schema> TO PUBLIC;
---            (e.g. GRANT CREATE ON SCHEMA public TO PUBLIC;). Re-run the check, then run this file.
+--            (<schema> = the schema you checked above; use the placeholder's value, do not copy a fixed schema name).
+--            Re-run the check, then run this file. If the check still returns true after the REVOKE: STOP, no other
+--            REVOKE or role change, report it to the project management session.
 -- Step order and wording: docs/operations/runbook.md section 6, step 2.
 --
 -- Roles that must already exist (founder gate, WEB-108: creating them and storing the count role's
