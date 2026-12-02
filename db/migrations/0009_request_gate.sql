@@ -26,10 +26,11 @@
 --
 -- Physical deletion (the CHECK below only bounds expires_at): the request path
 -- sweeps expired rows, but a quiet site would leave rows behind, so the
--- scheduled purge (WEB-058, after #147) must also delete rows where
+-- scheduled purge must also delete rows where
 --   request_gate_buckets.expires_at < now()   and
 --   request_gate_salts.day < current_date - 1.
--- The flag stays off until that is wired. purge_role already has the grants.
+-- 0010 (purge_request_gate) wires that into purge_expired() and the counting
+-- view; the flag stays off until 0010 is applied. purge_role already has the grants.
 --
 -- Rollback (deletes counters only; the counters are disposable by design, but
 -- DROP is still a destructive step, so it is a deliberate manual act):
