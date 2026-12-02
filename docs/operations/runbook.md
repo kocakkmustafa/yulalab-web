@@ -165,7 +165,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 4. Geri alma sonrası sayaç satırına "geri alma" yazılır; **geri alma sayacı artırmaz (0 kredi, yeni derleme yok); düzeltme yayını artırır (+1)**. **Sır sızıntısı ya da veri bütünlüğü** şüphesi varsa §8.
 5. Her deploy öncesi "dönüş noktası" (mevcut canlı deploy kimliği + kaynak SHA) kayıt sistemine yazılır.
 
-**Veritabanı migration'ı** geri alınmaz (yalnız ekleyen migration'lar); geri dönüş ileri düzeltmedir. Veri silen migration kurucunun sözünü ister.
+**Veritabanı migration'ı** geri alınmaz (yalnız ekleyen migration'lar); geri dönüş ileri düzeltmedir. Veri silen migration kurucunun sözünü ister. 0008 canlıya uygulandıktan sonra sayım/silme şemasındaki her değişiklik yalnız yeni bir migration dosyasıyla gelir; uygulanmış migration dosyası değiştirilmez.
 
 ---
 
