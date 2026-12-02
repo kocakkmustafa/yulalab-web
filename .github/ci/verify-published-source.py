@@ -105,12 +105,16 @@ REVIEWED_A3_SOURCE_HASHES = {
 # BEGIN REVIEWED THEME14 SOURCE HASHES
 # Exact candidate bytes; older A3/test/visual maps remain historical.
 # Browser/provider/publication acceptance is explicitly open.
+# WEB-091 p2 (approved, Yulalab Yonetim 2026-12-02): BITIRME-PROGRAMI.md and DEFTER.md were archived byte for byte to
+# docs/arsiv/ and removed from the repository root, so their two entries are removed here; the two root paths are
+# reviewed deletions (refresh-pins.py --receipts --delete ... --delete-reason), not silent drops.
 REVIEWED_THEME14_SOURCE_HASHES = {
-    "BITIRME-PROGRAMI.md": "0598f2749b2603c5afe14cf2e702af418e56b5e8032e83feba9aa41e34eb921e",
-    "DEFTER.md": "f4243948026cc152cec4619d4a78c9f80f9491a9b7eb68982d5f20f159d6f289",
     # WEB-115 (2026-12-02, Orchestration emri; OST-111 hukuk metni düzeltmeleri): messages/content-*.json (12 dil) ve
     # src/app/[locale]/privacy/page.tsx bayt özetleri bilerek güncellendi; gerekçe PR WEB-115 açıklamasında.
     # (K3, Orchestration kararı 2026-12-02: 12 katalogda "onaylanmamış genç hesabı ... en geç 30 gün" cümlesi yeniden yazıldı.)
+    # (WEB-115 parça 2, OST-165 yanıtı, Orchestration kararı 2026-12-02: 12 katalogda Motion saklama cümleleri — destek yazışmaları,
+    # sağlayıcı günlükleri, yedekler, silme talebi/Hesabı sil — yeniden yazıldı; gözden geçirme sonrası destek cümlesi
+    # "sonuçlandırırız / complete the request" anlamında 12 dilde hizalandı.)
     # WEB-117 (2026-12-02, Orchestration kararı K2 (a); OST-165 yanıtı): messages/<dil>.json (14 dil) içinde dört proje için
     # pitch3Body/note "Motion+ beş uygulamayı kapsar" sözü "Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve
     # Ostinato'da sunulmaz" olarak bilerek değişti (şartlar/gizlilik/destek sayfalarındaki Ostinato cümlesiyle aynı aile).
@@ -119,18 +123,18 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # verify:translations). Çeviri kalitesine yerli gözle bakılmadı.
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
     "messages/ar.json": "5dcf05daaabbb9e759d6b221aac75a9e12d85f64bbed9a4d90ead82dd1adfc55",
-    "messages/content-ar.json": "73ee8e4b5393d415bc8638254786cbe6f545d34e38f3f9de7d76e94c674821bf",
-    "messages/content-de.json": "06776da693750e16aba91a1ea8d450468d68778949197e25c1cbf6651c754efb",
-    "messages/content-es-419.json": "fd16d8dae0f5ffdad83a6c646d8f3c0317379ec98102b4c1961cac15180b3238",
-    "messages/content-fr.json": "39c163ea600ac7993d7b0a0004daeffea6a915e2192aafa8580ba959ad0d0b48",
-    "messages/content-hi.json": "38455d85b08d734361daa95cf3e21bba90a18a0c965673883b63eaa27f5f3e65",
-    "messages/content-id.json": "3d0f79f00de402161a146001c9aada292ef076e4817041c9d60a864390a5356e",
-    "messages/content-it.json": "bd57e0223fad16248c386c955a619d9f23a1497955c9794459b276828bfd8c1f",
-    "messages/content-ja.json": "b6fdf9f30776a7fef84d0d1924ac9379d76c1b5af52f67a1e7bc2c48fed5d71e",
-    "messages/content-ko.json": "dd4712127183c4037707409d65dc36934fcd6a401181c3a14784b4b4c0a984c5",
-    "messages/content-pl.json": "de68d113140cb4dcbcf60b175b4d914108fa9674f8abcdcb8b8117b494ad9c68",
-    "messages/content-pt-BR.json": "ec7519702edd7710a094219983b24f2e96f2229340854a22896d616a1bbd031f",
-    "messages/content-zh-Hans.json": "ac53fe5eb613d9050c71adbc9b2e7ffc7031d74f64cc0bd8aa4900f5eaa41227",
+    "messages/content-ar.json": "0b0617c5954913dd296c60b705ce8ac2f6cd2ea5c118babb7bfdbe1b149f9588",
+    "messages/content-de.json": "db6e769988102111630546981eefa04b623cc1a269d893f5fc6e488dcbc97676",
+    "messages/content-es-419.json": "0797af641c5f822e3fa9c13b4fd3a85ece0978c374466129494ec502f812b6de",
+    "messages/content-fr.json": "4c6e0b38c4c09e7a022f8660a5c199c1fec03f88c94ae870cccf77b95f27b72f",
+    "messages/content-hi.json": "cd190310cd2fdc17c4256e11663a41ee611380698bc584c7145995b1e24ebf39",
+    "messages/content-id.json": "cac9bedaf0cbc80de78e7a540802ac94393eb705024f8aa655c56c23214ca08f",
+    "messages/content-it.json": "e6a1299fd8ae6f3edd7946ea2ffd1edee5321dc42e111a952acf9f030cd7ccf2",
+    "messages/content-ja.json": "2029ca07d678702c154cd177c7680ea44b374388e1b218ff0aeceeabcc846407",
+    "messages/content-ko.json": "7aa2149584c578d501b234f3c0a5cbaa4af1074c05f5b2a01aef5a06eb0e619c",
+    "messages/content-pl.json": "b951f6c0695532c7d597ee35c102a00276ad70b4c59afcd498faeaa80ea86e3f",
+    "messages/content-pt-BR.json": "0dbcc17f8162d0e9be763896680efdaccf1a044880b2500fb772c9d5f0ae8c14",
+    "messages/content-zh-Hans.json": "169a7fdbbf529280ad25771ab8c94efd8e68b3a5bf3fede43c8c242f1b34239e",
     "messages/de.json": "c70487bd0425bf09dfb75bc220f0aaffb2ddf48acbc4a4f153c4f808fee191fc",
     "messages/en.json": "55c6452d856135b83dff1d02525e557985fa7069525ea7891f5710d2e100bcd4",
     "messages/es-419.json": "d9a10bb36a2e13d2ba69bdd7d0d6832bc3a8ee4c9e017d483cbef6940d7cf365",

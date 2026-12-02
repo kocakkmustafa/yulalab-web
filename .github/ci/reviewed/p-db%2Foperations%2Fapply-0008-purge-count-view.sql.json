@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/operations/apply-0008-purge-count-view.sql",
   "publishedSha256": null,
-  "candidateSha256": "d5904636de60c8c60eb4725680bfe27d1b35039792c42639ceecb0d033d02338",
+  "candidateSha256": "765e0764314f1f9b103278c072be12dd22a415c7510c79320adac69b15339f7b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-108 on main after #164 WEB-110 apply-0008 baslik yorumu: ilk sir yalniz sayim sirri (yalniz yorum, SQL ayni)"
+  "reason": "WEB-108 on main after #164 WEB-110 apply-0008 baslik yorumu: ilk sir yalniz sayim sirri (yalniz yorum, SQL ayni) WEB-114: apply-0008 basligina yalniz yorum satirlari (CREATE on salt-okur on kontrolu); SQL govdesi degismedi WEB-114: apply-0008 basligina yalniz yorum satirlari (CREATE on salt-okur on kontrolu; geri donus <sema> yer tutucusu, 2b sonrasi true ise dur); SQL govdesi degismedi"
 }

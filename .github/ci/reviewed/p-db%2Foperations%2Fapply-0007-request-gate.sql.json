@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
-  "path": "db/operations/apply-0007-request-gate.sql",
-  "publishedSha256": null,
-  "candidateSha256": "0e87ae65da9e080529a1d1c2b233f1cb19982f8b24c71b6ed3da93138f706db0",
-  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi: WEB-059 P1 (#154) dosyası makbuza mevcut hâliyle girdi; içerik değişmedi, tek tek gözden geçirilmedi (#154 GÜVENLİK kabulü ayrı)."
-}

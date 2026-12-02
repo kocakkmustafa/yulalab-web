@@ -14,6 +14,16 @@
 -- purge-db.yml (that one needs the delete-capable secret). Step order: docs/operations/runbook.md section 6.
 -- Keep the count role away from CREATE on the schema: before PostgreSQL 15, PUBLIC may CREATE in schema public
 -- (REVOKE CREATE ON SCHEMA <schema> FROM PUBLIC when no other role relies on it).
+-- PRE-CHECK BEFORE RUNNING THIS FILE (WEB-114; read-only, changes nothing):
+--   SELECT has_schema_privilege('public', '<schema>', 'CREATE');   -- 'public' = the PUBLIC pseudo-role
+--   false -> nothing to do, run this file.
+--   true  -> PUBLIC can create objects in the schema, so the install refuses (the count role must not hold CREATE).
+--            Only if no other role relies on it:  REVOKE CREATE ON SCHEMA <schema> FROM PUBLIC;
+--            That changes a privilege, it deletes no data. Undo: GRANT CREATE ON SCHEMA <schema> TO PUBLIC;
+--            (<schema> = the schema you checked above; use the placeholder's value, do not copy a fixed schema name).
+--            Re-run the check, then run this file. If the check still returns true after the REVOKE: STOP, no other
+--            REVOKE or role change, report it to the project management session.
+-- Step order and wording: docs/operations/runbook.md section 6, step 2.
 --
 -- Roles that must already exist (founder gate, WEB-108: creating them and storing the count role's
 -- connection string as the Actions secret YULA_COUNT_DATABASE_URL is a founder step; no workflow can do it).

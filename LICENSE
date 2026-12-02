@@ -1,20 +1,20 @@
-YULA Lab Umbrella Site — Proprietary License
+Yula Lab Umbrella Site — Proprietary License
 ==============================================
 
-Copyright (c) 2025–2026 Mustafa Kaan Koçak (YULA Lab). All rights reserved.
+Copyright (c) 2025–2026 Mustafa Kaan Koçak (Yula Lab). All rights reserved.
 
 This repository contains the source code, design assets and content of the
-public marketing site for YULA Lab — an independent product lab based in
+public marketing site for Yula Lab — an independent product lab based in
 Türkiye.
 
 The code, copy, brand assets, photographs and graphics in this repository
-are the intellectual property of YULA Lab and are provided here as a
+are the intellectual property of Yula Lab and are provided here as a
 read-only reference of the production deployment at https://yulalab.com.
 
 What you MAY do
 ---------------
 - Read the source for educational reference.
-- Open issues or send pull requests proposing changes; YULA Lab decides
+- Open issues or send pull requests proposing changes; Yula Lab decides
   whether to accept them.
 - Quote short snippets of the code in articles or talks with attribution.
 
@@ -22,7 +22,7 @@ What you MAY NOT do without prior written permission
 -----------------------------------------------------
 - Redistribute, sublicense or sell the source code, copy, assets or
   derivatives.
-- Use the YULA Lab name, logo, banner, brand colors or trademarks in any
+- Use the Yula Lab name, logo, banner, brand colors or trademarks in any
   product, service or marketing material.
 - Republish the brand assets located under `public/brand/` or
   `public/projects/*/` as your own.
