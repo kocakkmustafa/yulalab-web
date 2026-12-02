@@ -22,20 +22,37 @@ const order = JSON.parse(read("db/operations/migration-order.json")) as {
 const listed = order.order.map((entry) => entry.file);
 const onDisk = readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql"));
 
+// The file that must be the last to touch attributions_event_name_check. Change it only together with
+// constraintNote in migration-order.json, after reviewing the new final allowlist.
+const LAST_CONSTRAINT_FILE = "0006_funnel_events_locales.sql";
+
+// Shown in failure messages: what to do when a migration file is added, renamed or removed.
+const HOW_TO_ADD =
+  "HOW TO FIX: add the new file to \"order\" in db/operations/migration-order.json at its lexical position " +
+  "and fill all four fields: file, stage (\"runner\" only for a file the atomic runner includes, otherwise " +
+  "\"after-runner\"), applyScript (path of its db/operations/apply-*.sql wrapper, or null), rerun (when it must " +
+  "never be re-applied, or \"not documented\"). If the file adds or drops attributions_event_name_check, ALSO add " +
+  "it to constraintNote.touchedBy in the JSON AND update LAST_CONSTRAINT_FILE in this test, together, after " +
+  "checking that the new final allowlist is a superset of 0006's (otherwise the anonymous event allowlist is " +
+  "silently narrowed).";
+
 describe("db/operations/migration-order.json", () => {
   it("lists every file in db/migrations (nothing is applied by guesswork)", () => {
     const missing = onDisk.filter((name) => !listed.includes(name));
-    expect(missing, `not in migration-order.json: ${missing.join(", ")}`).toEqual([]);
+    expect(missing, `not in migration-order.json: ${missing.join(", ")}. ${HOW_TO_ADD}`).toEqual([]);
   });
 
   it("fails for a listed file that no longer exists and for duplicates", () => {
     const gone = listed.filter((name) => !onDisk.includes(name));
-    expect(gone, `listed but missing on disk: ${gone.join(", ")}`).toEqual([]);
-    expect(new Set(listed).size).toBe(listed.length);
+    expect(
+      gone,
+      `listed in migration-order.json but missing on disk: ${gone.join(", ")}. Remove or rename the entry together with the file. ${HOW_TO_ADD}`,
+    ).toEqual([]);
+    expect(new Set(listed).size, `duplicate entry in migration-order.json order. ${HOW_TO_ADD}`).toBe(listed.length);
   });
 
   it("keeps the canonical order lexical", () => {
-    expect(listed).toEqual([...listed].sort());
+    expect(listed, `order in migration-order.json is not lexical. ${HOW_TO_ADD}`).toEqual([...listed].sort());
   });
 
   it("names the runner files exactly as the atomic runner includes them", () => {
@@ -64,23 +81,31 @@ describe("the attributions_event_name_check constraint", () => {
     )
     .sort();
 
-  it("is touched only by 0004_studio_qualified_event, 0005 and 0006, in the listed order", () => {
-    expect(touching).toEqual(order.constraintNote.touchedBy);
+  it("is touched only by the files in constraintNote.touchedBy (0004_studio, 0005, 0006), in the listed order", () => {
+    expect(touching, `files touching ${order.constraintNote.constraint} differ from constraintNote.touchedBy. ${HOW_TO_ADD}`).toEqual(
+      order.constraintNote.touchedBy,
+    );
     const positions = touching.map((name) => listed.indexOf(name));
-    expect(positions.every((position) => position >= 0)).toBe(true);
-    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(positions.every((position) => position >= 0), `a constraint-touching file is not in "order". ${HOW_TO_ADD}`).toBe(true);
+    expect(positions, `constraint-touching files are not in lexical order in "order". ${HOW_TO_ADD}`).toEqual(
+      [...positions].sort((a, b) => a - b),
+    );
   });
 
   it("ends with 0006_funnel_events_locales.sql as the last file in the order that touches it", () => {
-    expect(touching[touching.length - 1]).toBe("0006_funnel_events_locales.sql");
+    expect(
+      touching[touching.length - 1],
+      `${LAST_CONSTRAINT_FILE} must stay the last file that touches the constraint. ${HOW_TO_ADD}`,
+    ).toBe(LAST_CONSTRAINT_FILE);
     const lastListed = [...listed].reverse().find((name) => touching.includes(name));
-    expect(lastListed).toBe("0006_funnel_events_locales.sql");
+    expect(lastListed, `last constraint-touching file in "order" is not ${LAST_CONSTRAINT_FILE}. ${HOW_TO_ADD}`).toBe(LAST_CONSTRAINT_FILE);
   });
 
-  it("fails when a later migration touches the constraint and is not placed after 0006", () => {
-    // Guard against the silent narrowing: any file touching the constraint
-    // that sorts after 0006 must be reviewed together with this list.
-    const after = touching.filter((name) => name > "0006_funnel_events_locales.sql");
-    expect(after).toEqual([]);
+  it("no migration that sorts after 0006 touches attributions_event_name_check", () => {
+    // Guard against the silent narrowing: a later file that rewrites the
+    // constraint becomes the new final state. If that is intended, update
+    // LAST_CONSTRAINT_FILE (above) and constraintNote in the JSON together.
+    const after = touching.filter((name) => name > LAST_CONSTRAINT_FILE);
+    expect(after, `${after.join(", ")} touches the constraint after ${LAST_CONSTRAINT_FILE}. ${HOW_TO_ADD}`).toEqual([]);
   });
 });

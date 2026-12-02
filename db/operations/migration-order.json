@@ -18,7 +18,7 @@
     { "file": "0003_data_request_verification.sql", "stage": "runner", "applyScript": "db/operations/apply-0001-0004-atomic.sql", "rerun": "see runner" },
     { "file": "0004_access_boundary.sql", "stage": "runner", "applyScript": "db/operations/apply-0001-0004-atomic.sql", "rerun": "never after 0008_purge_count_view.sql (0004's final check rejects the four policies 0008 adds)" },
     { "file": "0004_studio_qualified_event.sql", "stage": "after-runner", "applyScript": null, "rerun": "not documented; its event_name list is a subset that 0005 and 0006 replace, so it must never run after either of them" },
-    { "file": "0005_studio_acceptance_metric.sql", "stage": "after-runner", "applyScript": null, "rerun": "not documented" },
+    { "file": "0005_studio_acceptance_metric.sql", "stage": "after-runner", "applyScript": null, "rerun": "never after 0006_funnel_events_locales.sql (it rewrites attributions_event_name_check with a narrower list and silently narrows the anonymous event allowlist)" },
     { "file": "0006_funnel_events_locales.sql", "stage": "after-runner", "applyScript": null, "rerun": "not documented" },
     { "file": "0007_purge_expired_function.sql", "stage": "after-runner", "applyScript": null, "rerun": "never after 0010_purge_request_gate.sql" },
     { "file": "0008_purge_count_view.sql", "stage": "after-runner", "applyScript": "db/operations/apply-0008-purge-count-view.sql", "rerun": "never after 0010_purge_request_gate.sql" },
