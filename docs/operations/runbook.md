@@ -1,6 +1,8 @@
 # yulalab.com · Olay Müdahale Runbook'u ve İşletme El Kitabı
 
-Durum: 2026-12-02 itibarıyla geçerli (WEB-030). Kapsam: Netlify kredi takibi, deploy kapısı, uptime alarmı, geri alma, zamanlı işlevler ve iş akışları, form kotası, sır sızıntısı.
+Durum: 2026-12-02 itibarıyla geçerli (WEB-030). Kapsam: Netlify kredi takibi, deploy kapısı ve yayın tetiği, yayın sonrası doğrulama, uptime alarmı, geri alma, `links.yulalab.com`, zamanlı işlevler ve iş akışları, form kotası, sır sızıntısı. Kurucu kartları §11'dedir (2026-12-02 masa başı tatbikat düzeltmeleri: WEB-112).
+
+**Bu belge yalnız `main`'dedir** (2026-12-02): `release/2026-12`'de yoktur. İlk yayından önce belge yayın dalına PR ile taşınır (yayın öncesi iş; taşınmadan yayın dalında "runbook yok" olur).
 
 **Kural:** bu belgede sır DEĞERİ yoktur; yalnız sır ADLARI geçer. Doğrulanmayan her şey "(doğrulanmadı)" diye işaretlidir ve §9'da toplanır. Aylık deploy sayacı ve masa başı tatbikat kayıtları bu depoda tutulmaz; bunlar yönetim kayıt sisteminde (depo dışı) durur.
 
@@ -13,12 +15,16 @@ Durum: 2026-12-02 itibarıyla geçerli (WEB-030). Kapsam: Netlify kredi takibi, 
 | yulalab.com 503 / `usage_exceeded` | §2 Kredi |
 | Upptime issue'su açıldı (`🛑 … is down`) | §4 Uptime, sonra belirtiye göre §2/§5 |
 | Beklenmedik üretim derlemesi | §3 Deploy kapısı |
-| Yayın sonrası sayfa bozuk | §5 Geri alma |
+| Yayın yaptık, ilk 10 dakika | §3 "Yayından sonraki 10 dakika" |
+| Yayın sonrası sayfa bozuk / mağaza adresi açılmıyor | §5 Geri alma |
+| Yalnız `links.yulalab.com` kapalı | §5b Bağlantılar sitesi |
+| Kredi tüketimi hızlı | §2 Tüketim hızı ve kaldıraçlar |
+| Kurucuya ne söyleyeceğim / kurucu panelde ne yapacak | §11 Kurucu kartları |
 | Form gönderen yok / mail gitmiyor / Netlify işlev günlüğünde `cron /api/mail: …` hata satırı | §6 Zamanlı işlevler |
 | Kullanıcıda form 429 | §7 Form kotası |
 | Bir sır görüldü ya da sızdı şüphesi | §8 Sır sızıntısı |
 
-Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'ı halka açar, geri alınamaz silmeyi onaylar, Netlify panelinde çalışır) · **Yönetim** (birleştirme, kredi ve deploy takibi) · **Altyapı** (teşhis, PR, belge). Kurucuya yazılan metin sade ve teknik terimsiz olur.
+Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'ı halka açar, geri alınamaz silmeyi onaylar, Netlify panelinde çalışır) · **Yönetim** (birleştirme, kredi ve deploy takibi) · **Altyapı** (teşhis, PR, belge, yayın sonrası doğrulama) · **İçerik ekibi** = `Yulalab İçerik` kolu (kullanıcıya dönük metin; bu belgede "içerik ekibi" bu kolu gösterir, onu Yönetim görevlendirir). Kurucuya yazılan metin sade ve teknik terimsiz olur.
 
 ---
 
@@ -33,13 +39,34 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 **Rutin (haftalık, 2 dk):**
 1. Netlify `billing/usage` sayfasında "Credits available" ve dönem içi tüketim okunur (kurucunun hesabı; salt-okur bakış; API belirteci kullanılmaz).
 2. Yönetim kayıt sistemine tek satır yazılır: `YYYY-MM-DD · kredi X/300 · deploy sayacı n/6`.
-3. **Eşikler:** kalan ≤ 100 → SARI: önizleme ve dal deploy'u yeniden gözden geçirilir; kalan ≤ 45 → KIRMIZI: üretim deploy'u yok, yönetime bildirilir; kalan < 15 → deploy YAPILMAZ (aşılırsa site duraklar).
+3. **Eşikler** (toplam 300 varsayımıyla; toplam doğrulanmadı, §9 md.5):
+
+   | Kalan kredi | Tüketilen (300 üzerinden) | Renk | Eylem |
+   |---|---|---|---|
+   | ≤ 100 | ≥ %67 | SARI | Önizleme ve dal deploy'u yeniden gözden geçirilir; **tüketim hızı hesabı** (aşağıda) yapılır |
+   | 75 | %75 | SARI (KIRMIZI'ya 30 kredi) | Hız hesabı **o gün** yapılır; sonuç kötüyse kaldıraçlar ve kurucu karar sorusu (aşağıda) |
+   | ≤ 45 | ≥ %85 | KIRMIZI | Üretim deploy'u yok, yönetime bildirilir |
+   | < 15 | — | DUR | Deploy YAPILMAZ (aşılırsa site duraklar) |
+
+   Sağlayıcı uyarısı (Netlify'ın kredi eşiği e-postası) kuruluysa kurucunun hesabına düşer; kurulu olup olmadığı **doğrulanmadı**. Bu yüzden haftalık okuma tek güvencedir; uyarı gelince (ya da kalan ≤ 100 iken) okuma **günlük** yapılır ve kurucu kartı §11-C kullanılır.
+
+**Tüketim hızı ve "yenilemeden önce biter mi" hesabı (SARI ve altında, her okumada):**
+- `günlük hız = (dönem başı kredi − kalan) ÷ dönemin geçen gün sayısı` · `kalan gün = kalan ÷ günlük hız` · `yenilemeye kalan gün` = bir sonraki 6'sına gün sayısı.
+- **Kalan gün < yenilemeye kalan gün ise kapanma ÖNGÖRÜLÜR.** Örnek: 20'sinde %75 tüketilmişse (15 gün geçmiş → 225 kredi → günlük 15) kalan 75 ÷ 15 = 5 gün; yenilemeye 16 gün var → ~11 gün kapalı kalınır. Bu hesap kayıt satırına yazılır: `… · hız g/gün · kalan gün n · yenilemeye m gün`.
+- **Kalem kırılımı:** hız yüksekse panelde krediyi neyin harcadığı (üretim deploy'u mu, önizleme mi, işlev çağrısı mı, trafik mi) okunur ve kayda yazılır; kaldıraç buna göre seçilir (kalem kırılımının panelde görünürlüğü doğrulanmadı).
+- **Kaldıraçlar, bu sırayla (para harcamaz):** (1) önizleme/dal deploy'unu kapatmak (panel ayarı; önizlemenin kredi harcadığı kesin değil, §9 md.4); (2) üretim yayınını dondurmak: yeni `release:` yok (§3); (3) 15 dk'lık işlevi seyreltmek (`mail-drain` `*/15` → saatlik; küçük PR, Yönetim kararı).
+- **Kapanma öngörülüyorsa karar noktası (kapanmadan ÖNCE):** Yönetim kurucuya tek sade soru gönderir: "Kredi ayın şu gününe kadar yetmeyecek görünüyor. Yenilemeyi bekleyip siteyi o güne kadar kapalı mı bırakalım, yoksa kredi satın almaya mı karar veriyorsunuz?" Varsayılan, kurucu sözü gelene dek yenilemeyi beklemektir; kredi satın almak kurucu kararıdır.
 
 **Müdahale (503 + `usage_exceeded`):**
-1. Doğrula: `curl -sI https://yulalab.com/` (503, `server: Netlify`) ve panelde kredi 0.
+1. Doğrula (durum kodu VE gövde birlikte; `curl -sI` gövdeyi getirmez ve `usage_exceeded` gövdede gelir): `curl -s -o /tmp/yula-body.txt -w 'HTTP %{http_code}\n' https://yulalab.com/ ; head -c 300 /tmp/yula-body.txt`. Beklenen: `HTTP 503` ve gövdede `usage_exceeded`; ayrıca panelde kredi 0. (Başlıkları da görmek için `curl -s -D - -o /dev/null https://yulalab.com/` ek olarak kullanılabilir: `server: Netlify`.)
 2. Yeni para harcanmaz (ücretli plan ve kredi satın alma kurucu kararıdır). Varsayılan yol yenilemeyi beklemektir.
 3. Durum kayıt sistemine "kredi bekliyor · yenileme <tarih> 11:00 TRT" yazılır; Upptime issue'ları kasıtlı açık bırakılır.
-4. Yenileme gününde önce canlı ölçülür (`/`, `/privacy/lifeos`, `/support`); **200 ise deploy yapılmaz**, yalnız doğrulama koşar. Netlify yenilemede son canlıyı kendiliğinden açabilir (doğrulanmadı).
+4. **Yenileme günü (6'sı 11:00 TRT) akışı:**
+   1. 11:10'da canlı ölçülür: `/`, `/privacy/lifeos`, `/support` ve §3'teki mağaza zorunlu adresleri (durum kodu + gövde). **Hepsi 200 ise deploy yapılmaz**, yalnız doğrulama (§3 "10 dakika" listesi) koşar. Netlify yenilemede son canlıyı kendiliğinden açabilir (doğrulanmadı).
+   2. **200 değilse (hâlâ 503):** 30 dk beklenir (yenileme gecikebilir), sonra yeniden ölçülür.
+   3. Hâlâ 503 ise kurucu kartı §11-C'deki "kredi ve proje durumu" okumasını yapar ve iki sayıyı iletir: kalan kredi, projenin durumu (yayında / duraklatıldı).
+   4. Kredi yenilenmiş ama site hâlâ kapalıysa: panelde son başarılı yayın yeniden yayınlanır (kurucu kartı §11-B "Publish deploy"; krediyi harcamaz, yeni derleme yok). Bu sırada §3 ön koşulları aranmaz çünkü yeni üretim derlemesi başlamaz.
+   5. Kredi yenilenmemişse ya da bu yol da işe yaramazsa: Yönetim kurucuya sade karar sorusu gönderir (bekle / sağlayıcı desteği / kredi satın alma — son ikisi kurucu kararı) ve sağlayıcı desteğine kurucu yazar. Upptime issue'ları açık kalır.
 
 ---
 
