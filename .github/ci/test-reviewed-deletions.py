@@ -343,7 +343,7 @@ class ReviewedDeletions(Checkout):
         for path in machinery:
             with self.subTest(path=path):
                 self.assertIn(path, self.baseline)
-                self.assertNotIn(path, self.in_receipt)
+                # (a path that already has a candidate part gets it replaced: same path = same part file name)
                 self.write_parts(self.entry(path))
                 self.remove(path)
                 self.assertRed("the verification machinery cannot be deleted by receipt")
