@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { callCronRoute } from "../netlify/lib/call-cron-route";
-import { config as mailConfig } from "../netlify/functions/mail-drain";
+import { callCronRoute, mailDrainEnabled } from "../netlify/lib/call-cron-route";
+import mailDrain, { config as mailConfig } from "../netlify/functions/mail-drain";
 import { config as purgeConfig } from "../netlify/functions/purge-daily";
 
 const ENV = { CRON_SECRET: "test-only-secret", URL: "https://example.test" };
@@ -33,8 +33,44 @@ describe("Netlify scheduled cron callers (WEB-P0-07b)", () => {
     err.mockRestore();
   });
 
-  it("schedules: mail every 15 minutes, purge once a day", () => {
-    expect(mailConfig.schedule).toBe("*/15 * * * *");
+  it("schedules: mail once an hour (WEB-058 safety net), purge once a day", () => {
+    expect(mailConfig.schedule).toBe("0 * * * *");
     expect(purgeConfig.schedule).toBe("0 1 * * *");
+  });
+
+  it("mail drain is closed unless LEADS_ENABLED is exactly 1 (WEB-058)", () => {
+    expect(mailDrainEnabled({})).toBe(false);
+    expect(mailDrainEnabled({ LEADS_ENABLED: "0" })).toBe(false);
+    expect(mailDrainEnabled({ LEADS_ENABLED: "true" })).toBe(false);
+    expect(mailDrainEnabled({ LEADS_ENABLED: "" })).toBe(false);
+    expect(mailDrainEnabled({ LEADS_ENABLED: "1" })).toBe(true);
+  });
+
+  it("the mail-drain handler does not touch the network while the forms are closed (WEB-058)", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    vi.stubEnv("LEADS_ENABLED", "");
+    vi.stubEnv("CRON_SECRET", "test-only-secret");
+    vi.stubEnv("URL", "https://example.test");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const response = await mailDrain();
+    expect(await response.text()).toBe("skipped");
+    expect(f).not.toHaveBeenCalled();
+    log.mockRestore();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("the mail-drain handler calls the route once the forms are open (WEB-058)", async () => {
+    const f = vi.fn(() => res(200));
+    vi.stubGlobal("fetch", f);
+    vi.stubEnv("LEADS_ENABLED", "1");
+    vi.stubEnv("CRON_SECRET", "test-only-secret");
+    vi.stubEnv("URL", "https://example.test");
+    const response = await mailDrain();
+    expect(await response.text()).toBe("ok");
+    expect(f).toHaveBeenCalledTimes(1);
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 });

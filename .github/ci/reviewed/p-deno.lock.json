@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "deno.lock",
+  "publishedSha256": "b6e624268f9825b9b67e7bb0965ec88558248bd751a24a307a5b7f11288b3187",
+  "candidateSha256": "849225722ca3880aa3fba87802a57dd0ff29a9cc61b706c681af557ee2357abd",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Keep the pinned Deno/Netlify edge dependency declaration aligned with the audited exact Next 15.5.24 package so the Linux Node 22 adapter build leaves tracked source bytes unchanged. Candidate-only official supported refresh: Next and matching unchanged-rule lint preset 15.5.27, Netlify adapter 5.16.2; preserve existing non-Next resolved lint dependencies and every artifact assertion. Align the Deno workspace declaration with the current package manifest while preserving remote hashes. Both braces paths remain explicit; native/build/provider/publication gates are unrun. 2026-10-24 narrow security update: Next.js and eslint-config-next 15.5.27 -> 15.5.28 (GHSA-2464-fhr4-w9xw critical RCE in Image Optimization, GHSA-p3m5-59mp-jv5r high DoS via Server Actions); dev undici override 8.10.2 -> 8.12.2 (GHSA-xjj6-f33q-929c); deno.lock declaration aligned; Netlify adapter 5.16.2 unchanged. WEB-063: Next and eslint-config-next 15.5.28 -> 15.5.29 (GHSA-pc58-hwjq-p385, GHSA-7qx7-33qx-rqx2, GHSA-f3mh-rxg3-f5g2) and Netlify adapter 5.16.2 -> 5.16.10; contract script and test, deno.lock declaration aligned; candidate-only WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
+}

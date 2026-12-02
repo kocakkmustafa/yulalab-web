@@ -1,0 +1,204 @@
+# yulalab.com · Olay Müdahale Runbook'u ve İşletme El Kitabı
+
+Durum: 2026-12-02 itibarıyla geçerli (WEB-030). Kapsam: Netlify kredi takibi, deploy kapısı, uptime alarmı, geri alma, zamanlı işlevler ve iş akışları, form kotası, sır sızıntısı.
+
+**Kural:** bu belgede sır DEĞERİ yoktur; yalnız sır ADLARI geçer. Doğrulanmayan her şey "(doğrulanmadı)" diye işaretlidir ve §9'da toplanır. Aylık deploy sayacı ve masa başı tatbikat kayıtları bu depoda tutulmaz; bunlar yönetim kayıt sisteminde (depo dışı) durur.
+
+---
+
+## 1. Hızlı başlangıç: neye bakıyorsun?
+
+| Belirti | Git |
+|---|---|
+| yulalab.com 503 / `usage_exceeded` | §2 Kredi |
+| Upptime issue'su açıldı (`🛑 … is down`) | §4 Uptime, sonra belirtiye göre §2/§5 |
+| Beklenmedik üretim derlemesi | §3 Deploy kapısı |
+| Yayın sonrası sayfa bozuk | §5 Geri alma |
+| Form gönderen yok / mail gitmiyor / Netlify işlev günlüğünde `cron /api/mail: …` hata satırı | §6 Zamanlı işlevler |
+| Kullanıcıda form 429 | §7 Form kotası |
+| Bir sır görüldü ya da sızdı şüphesi | §8 Sır sızıntısı |
+
+Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'ı halka açar, geri alınamaz silmeyi onaylar, Netlify panelinde çalışır) · **Yönetim** (birleştirme, kredi ve deploy takibi) · **Altyapı** (teşhis, PR, belge). Kurucuya yazılan metin sade ve teknik terimsiz olur.
+
+---
+
+## 2. Netlify kredi takibi
+
+**Bilinenler:** kredi tabanlı plan; yenileme her ayın **6'sı 11:00 TRT**, dönem 6'sından sonraki ayın 5'ine kadar. Üretim deploy'u başına **15 kredi** (Netlify kredi belgesi; bir önceki ölçüm ~12–15). Aylık toplam **300 kredi** (iç hesap; güncel plan sayfasından bu belge için yeniden okunmadı). Kredi bitince site `503 usage_exceeded` verir ve deploy atlanır; aynı hesaptaki `links.yulalab.com` da etkilenir.
+
+**Önizleme/dal deploy'u kredisi ÇELİŞKİLİ iki kaynakta yazılı:** bir iç not "önizleme deploy'u da kredi harcar" der; Netlify kredi tablosundan alıntılanan başka bir not "branch deploy / deploy preview: 0 credits" der. Hangisinin doğru olduğu **doğrulanmadı**; README'ye göre PR'larda deploy preview açıktır. Çözüm: ilk önizlemeden önce ve sonra panelde kredi okunur. O zamana dek temkinli varsay (önizleme harcar).
+
+**Bütçe:** üretim ≤ 6 deploy × 15 = **≤ 90 kredi/ay**; kalan pay önizleme, işlev çağrısı ve trafik içindir (kalem başına dağılım ölçülmedi).
+
+**Rutin (haftalık, 2 dk):**
+1. Netlify `billing/usage` sayfasında "Credits available" ve dönem içi tüketim okunur (kurucunun hesabı; salt-okur bakış; API belirteci kullanılmaz).
+2. Yönetim kayıt sistemine tek satır yazılır: `YYYY-MM-DD · kredi X/300 · deploy sayacı n/6`.
+3. **Eşikler:** kalan ≤ 100 → SARI: önizleme ve dal deploy'u yeniden gözden geçirilir; kalan ≤ 45 → KIRMIZI: üretim deploy'u yok, yönetime bildirilir; kalan < 15 → deploy YAPILMAZ (aşılırsa site duraklar).
+
+**Müdahale (503 + `usage_exceeded`):**
+1. Doğrula: `curl -sI https://yulalab.com/` (503, `server: Netlify`) ve panelde kredi 0.
+2. Yeni para harcanmaz (ücretli plan ve kredi satın alma kurucu kararıdır). Varsayılan yol yenilemeyi beklemektir.
+3. Durum kayıt sistemine "kredi bekliyor · yenileme <tarih> 11:00 TRT" yazılır; Upptime issue'ları kasıtlı açık bırakılır.
+4. Yenileme gününde önce canlı ölçülür (`/`, `/privacy/lifeos`, `/support`); **200 ise deploy yapılmaz**, yalnız doğrulama koşar. Netlify yenilemede son canlıyı kendiliğinden açabilir (doğrulanmadı).
+
+---
+
+## 3. Deploy kapısı ve aylık deploy bütçesi
+
+**Mekanizma:** üretim derlemesi `netlify.toml` içindeki `[build] ignore = "sh .github/netlify/ignore-build.sh"` ile yalnız (a) taranan commit mesajında `release:` ile başlayan bir satır ya da (b) o commit'e işaret eden `release-*`/`release/*` etiketi varsa başlar; gerisi iptal edilir. **Etiket tek başına derleme başlatmaz:** betik yalnız bir push'la gelen üretim derlemesinde çalışır ve o sırada commit'i/etiketi tarar. Taranan commit okunamazsa derleme iptal edilir (güvenli yön). Betik yalnız `CONTEXT=production`'ı keser; `deploy-preview` ve `branch-deploy` eskisi gibi derlenir.
+
+`main`'e giden her PR başlığı `[skip netlify]` ya da `release:` taşımalıdır; CI'daki `Deploy kapısı` işi aksi halde kırmızı olur. Bu kapı `main` için zorunlu kontroldür; yalnız `main`'e giden PR'larda koşar.
+
+**Kural:** `release/2026-12` dahil bütün yayın dallarına değişiklik **yalnız PR + yeşil CI** ile girer; doğrudan push, force push, `--admin` ve bypass yoktur.
+
+**ÜRETİM DALI UYARISI (kritik):**
+- README, `main`'in üretimi otomatik yayınladığını söyler. `release/2026-12`'yi üretime almak, **kurucunun Netlify panelinde üretim dalını `release/2026-12`'ye çevirmesini** gerektirir (para, sır ya da silme içermeyen elle iş). Üretim dalı `main` iken `release/2026-12`'ye `release:` birleştirmek üretim yayını **yapmaz**.
+- **W8 açılış kararı sürerken `main`'e `release:` başlıklı PR açılmaz ve birleştirilmez.** `main`'e `release:` başlıklı PR deploy kapısından geçer ve W8'li `main`'i yayınlar; ilk yayın W8'siz yapılacağı için bu yasaktır. `main`'e giren her PR `[skip netlify]` taşır.
+
+**Deploy öncesi ön koşul (her seferinde, sırayla):**
+1. Panelde kredi okunur: kalan ≥ 15 + güvenlik payı (§2 eşikleri; KIRMIZI bölgede deploy yok).
+2. Aylık sayaç n < 6 ve yeni satır açıldı (kayıt sistemi, depo dışı).
+3. Değişiklik yalnız PR ile, CI yeşil.
+4. Üretim dalı doğru (panelde `release/2026-12`, `main` değil).
+5. Önceki canlı yayının kimliği "dönüş noktası" olarak kayıt sisteminde (§5).
+
+**Sayaç kuralı:** n = 5 → bütçe daralıyor, yönetime bildirilir; n = 6 → yeni üretim deploy'u yalnız yönetim kararıyla (sonraki dönem ya da acil güvenlik düzeltmesi); dönemin 6'sında sayaç sıfırlanır. Deploy 2026-12-06 11:00 TRT'ye dek yoktur; sonrasında karar yönetimdedir.
+
+**Doğrulanmayanlar:**
+- İptal edilen derlemenin kredi yemediği Netlify belgesinde yazmıyor (doğrulanmadı); ilk iptalden sonra panelde sayaç kontrol edilir.
+- Netlify tarafında dal/önizleme deploy'unun kapalı olduğu ölçülmedi.
+- `git log`/etiket erişimi ve `CONTEXT` doluluğu ilk üretim derleme logundan okunacak.
+
+---
+
+## 4. Uptime alarmı ve kime ulaştığı
+
+**Kurulum:** ayrı durum deposu `yulalab-status` (herkese açık, MIT, Upptime), durum sayfası GitHub Pages'te. Her **15 dk**, 14 adres yoklanır. Site yanıt vermezse kendiliğinden issue açılır (`🛑 … is down`) ve **kurucunun GitHub hesabına atanır**. Bildirimin ulaştığı depo bildirim kutusundaki `reason=assign` satırlarıyla görüldü (2026-12-01). **E-posta teslimi doğrulanmadı.**
+
+**Sınırlar:**
+- Upptime'ın `Setup CI` ve `Update Template CI` iş akışları kapalıdır (varsayılan belirteçte `workflows` izni yok; çözüm bir kişisel belirteç sırrı girmektir, bu kurucu kararıdır). `.upptimerc.yml` değişirse iş akışları yeniden üretilmez; adres listesi değişikliği kurucu işidir.
+- Alarm bir insana yalnız GitHub bildirimiyle ulaşır (web, mobil uygulama ya da e-posta; kurucunun bildirim ayarına bağlı). İkinci bir kanal yok. Öneri: kurucu GitHub bildirimini e-posta ve mobil için açar, bir test issue'suyla kanıtlar.
+- `store-readback` zamanlaması şu an kapalıdır (`workflow_dispatch`); site açılıp bildirim kanalı bağlıyken zamanlama (`17 4 * * *`) geri açılacaktır.
+- **Netlify zamanlı işlevlerin hataları bu kanala bağlı değildir:** `mail-drain`/`purge-daily` hatası yalnız Netlify işlev günlüğünde görünür (§6).
+
+**Müdahale (issue açıldı):**
+1. Hangi adres? Tek adres mi, hepsi mi? (hepsi → site/sağlayıcı; tek → rota/içerik.)
+2. `curl -sI` ile doğrula; `503 usage_exceeded` → §2; yayın sonrası `5xx` → §5; `404` → rota/yayın.
+3. Issue'ya tek satır sebep ve sahip yazılır; çözülünce Upptime issue'yu kendiliğinden kapatır (kapanmazsa elle).
+4. 1 saatten uzun sürerse yönetime; kullanıcıya dönük açıklama gerekiyorsa içerik ekibine (kurucuya sade metin).
+
+---
+
+## 5. Geri alma yolu
+
+**Yayın modeli:** W8'siz ilk yayın `release/2026-12` dalından yapılır: (a) paket `release/2026-12`'ye PR + yeşil CI ile girer; (b) **kurucu Netlify panelinde üretim dalını `release/2026-12`'ye çevirir** (§3); (c) üretim dalına gelen push `release:` önekli commit ya da `release-*` etiketi taşıyorsa derlenir (etiket tek başına derleme başlatmaz, bir push gerekir).
+
+**Geri alma hedefi: `89491bf`'nin KENDİ yayını** (site kapanmadan önceki son sağlıklı canlı). Panelde "Publish deploy" (kurucunun hesabı) ile dönülür; Netlify belgesine göre önceki üretim yayınına dönüş **0 kredi, yeni derleme yok, anlıktır** (*panelde ilk kullanımda doğrulanacak*). README'de geçen eski deploy kimlikleri `89491bf`'den öncekidir ve geri alma hedefi sayılmaz. `89491bf` yayınının kimliği panelden okunup kayıt sistemine "dönüş noktası" diye yazılır (yayın öncesi yapılacak iş).
+
+**Otomatik yayın uyarısı:** otomatik yayın açıkken sonraki üretim yayını geri almanın üstüne yazar. Geri almadan sonra ya **deploy kilidi** (panel) açılır ya da üretim dalı geri alınan sürümle tutarlı tutulur; aksi halde bir sonraki `release:` birleşmesi geri almayı siler.
+
+**Geri alma kurucunun kararı ve elidir** (panel işi).
+
+**Karar ağacı (yayın sonrası bozukluk):**
+1. **Kapsam:** tek sayfa/başlık mı, site mi? `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` ile canlı ile yerel `next start` derlemesi karşılaştırılır.
+2. **Küçük/izole** → ileri düzeltme: `release/2026-12`'ye düzeltme PR'ı + yeşil CI; ardından açık `release:` tetiği = yeni deploy = aylık sayaçtan 1. Önce §3 ön koşulu sağlanır.
+3. **Site kırık / güvenlik** → kurucu panelde `89491bf` yayınını (ya da sonradan alınmış daha yeni sağlıklı dönüş noktasını) "Publish deploy" ile yayınlar → deploy kilidi → canlı doğrulama → kayıt → kök neden PR'ı.
+4. Geri alma sonrası sayaç satırına "geri alma" yazılır; **sır sızıntısı ya da veri bütünlüğü** şüphesi varsa §8.
+5. Her deploy öncesi "dönüş noktası" (mevcut canlı deploy kimliği + kaynak SHA) kayıt sistemine yazılır.
+
+**Veritabanı migration'ı** geri alınmaz (yalnız ekleyen migration'lar); geri dönüş ileri düzeltmedir. Veri silen migration kurucunun sözünü ister.
+
+---
+
+## 6. Zamanlı işlevler ve iş akışları: `mail-drain` ve `purge`
+
+**Önce hangi sürümün çalıştığına bak** (2026-12-02 depo okuması; sürümler arası fark vardır):
+
+| | Canlı son yayın `89491bf` | `release/2026-12` | `main` |
+|---|---|---|---|
+| `mail-drain` zamanlaması | `*/15 * * * *` (15 dk) | `*/15 * * * *` (15 dk) | `0 * * * *` (saatlik) |
+| `LEADS_ENABLED` kapısı (form kapalıyken çağrısız) | yok | yok | var |
+| `purge-daily` | `0 1 * * *` UTC, `GET /api/purge` | aynı | aynı |
+| `purge-db.yml` + migration `0007` | yok | yok | var |
+| `ignore-build.sh` (deploy kapısı) | yok | var | var |
+
+Yayın dalı üretime çıkar ve `CRON_SECRET` girilirse işlev, formlar kapalı olsa da siteyi 15 dakikada bir çağırır (kredi/yük etkisi ölçülmedi). Saatlik ve `LEADS_ENABLED` kapılı sürüm ile `purge-db`/0007'nin `release/2026-12`'ye taşınması yayın öncesi karar konusudur.
+
+**Durum:**
+- `mail-drain` (Netlify işlevi): release/canlı sürümde her 15 dk, kapısız; `main`'de saatlik ve `LEADS_ENABLED` ≠ `1` iken siteyi hiç çağırmaz. Açıkken (iki dalda da) `GET /api/mail` + `Authorization: Bearer $CRON_SECRET`.
+- `purge-daily` (Netlify işlevi, iki dalda da): `0 1 * * *` UTC, `GET /api/purge`; `CRON_SECRET` girildiği an **günlük canlı silmeyi başlatır** (aşağıdaki kurucu kapısı).
+- `main`'de çift yol: veritabanına doğrudan `purge_expired()` iş akışı (`purge-db.yml`) birleşti, **etkinleştirilmedi** (migration 0007 canlı veritabanına uygulanmadı, `YULA_PURGE_DATABASE_URL` Actions sırrı girilmedi). `release/2026-12`'de bu iş akışı ve migration yoktur.
+- `purge-db.yml` (`main`): yalnız `workflow_dispatch`; `dry_run` varsayılanı `true`; gerçek koşu `confirm=purge-expired` ister; **sır yoksa "atla" yazıp YEŞİL biter.**
+- **KURUCU SÖZÜ GEREKENLER (canlı veride geri alınamaz silme):** (1) `purge-db` **gerçek koşusu** (`dry_run=false`, `confirm=purge-expired`); (2) **`CRON_SECRET` girişi**: girildiği an `purge-daily` her gün canlı veriden saklama süresi dolanları silmeye başlar. Önce yalnız **dry-run sayımı kurucuya gösterilir** ("şu kadar satır silinecek"); kurucu kendi sözüyle onaylamadan gerçek koşu ve sır girişi yapılmaz.
+- `callCronRoute` sonuçları: `ok` (200) · `skipped` (`CRON_SECRET`/`URL` yok) · `unauthorized` (401: işlev ve rota arasında `CRON_SECRET` farklı) · `alarm` (başka HTTP kodu) · `error` (ağ/zaman aşımı, 25 sn). Hepsi yalnız **Netlify işlev günlüğüne** yazılır; harici bildirim yoktur.
+
+**Belirti → teşhis → eylem:**
+
+| Belirti | Olası neden | Eylem |
+|---|---|---|
+| Lead var, mail yok / Upptime yeşil | `CRON_SECRET` yok → `skipped`; `main`'de `LEADS_ENABLED` ≠ 1 (kasıtlı kapı); posta günlük tavanı (§7) | Netlify işlev günlüğünde son `cron /api/mail:` satırını oku; `skipped` ise ortam değişkeni ADININ var olduğunu kurucu panelden doğrular (değer okunmaz). Release/canlı sürümde `LEADS_ENABLED` kapısı yoktur: `skipped` yalnız `CRON_SECRET`/`URL` eksikliğinden olur |
+| `cron /api/mail: 401` | `CRON_SECRET` işlev ve rota ortamında farklı | Kurucu değeri iki yerde aynı yapar (değer sohbete/nota/PR'a yazılmaz); bir sonraki turu bekle (`main`: saatlik, release: 15 dk) |
+| `status 5xx` / `request failed` | Site kapalı (§2/§4), veritabanı bağlantısı, zaman aşımı | §4 ile birlikte bak; veritabanı için sağlayıcı paneli (kurucu) |
+| Lead sayısı artıyor ama bildirim gelmiyor | Posta günlük tavanı doldu ya da işçi çalışmıyor | §7 ve işlev günlüğü |
+| `purge-db` "atla" ile yeşil (`main`) | Sır yok (etkinleştirme öncesi beklenen) | Hata değil; etkinleştirme sonrasında "atla" **hata sayılır** |
+| `purge-db` kırmızı (`main`) | `schema` adı geçersiz, `confirm` yanlış, psql erişim/izin (`42501`) | İş akışı çıktısını oku; 0007'yi yeniden uygulamak (idempotent) gerekebilir (migration kurucu kapısı). **Gerçek koşu kurucu sözü olmadan yeniden denenmez** |
+| 0004 yeniden uygulandı → purge çalışmıyor (`main`) | `REVOKE ALL ON ALL FUNCTIONS` purge rolünün EXECUTE'unu aldı | 0007'yi yeniden uygula (başlığında yazılı) |
+
+**Kalan boşluklar (öneri işler):**
+1. Zamanlı işlev hatalarını bildirim kanalına bağlamak: `call-cron-route.ts` yalnız `console.log/error` yazar ve iki işlev de sonuç ne olursa olsun `200` döner; Netlify işlevi "hata" saymaz. Upptime adresleri yalnız sayfa/kayıt dosyasıdır, `/api/*` ya da sağlık rotası yoktur. Öneri: alarm durumunda `500` dönmek ya da sağlık rotası eklemek. Netlify panelinde e-posta/işlev bildirimi kurulu mu: depoda tanımlı kanal yok, panel tarafı **doğrulanmadı**.
+2. Etkinleştirmeden sonra `purge-daily` zamanlamasını kaldırmak (`netlify-contract.py` `SCHEDULED` ile birlikte, küçük PR).
+3. Saatlik/`LEADS_ENABLED` kapılı `mail-drain` ve `purge-db`/0007'yi `release/2026-12`'ye taşımak (yayın öncesi karar).
+4. `purge-db` için zamanlama yalnız Actions politikasına uygun olduğunda ve herkese açık geçmişte sır taraması kanıtı varken; sır girişi ve gerçek silme kurucu sözüdür.
+
+---
+
+## 7. Form kotası
+
+Formlar kötüye kullanım ve kota korumasıyla korunur; ayrıntılar (sınırlar, sayılar, sürümler arası farklar) depo dışındaki iç kayıtta tutulur. Koruma sınırı aşılınca form kullanıcıya `429` döner ve başvuruyu kabul etmez. Bugün bunun için ayrı bir uyarı e-postası yoktur; sinyal kullanıcıdan gelen bildirimler ve Netlify işlev günlüğüdür.
+
+**Müdahale (429 / "formum çalışmıyor"):**
+1. Netlify işlev günlüğünde `/api/leads` 429 sayısına bak.
+2. Tek kaynaktan mı (aynı IP) çok farklı kaynaktan mı geliyor?
+3. Gerçek yoğunluksa koruma sınırlarının değiştirilmesi bir kod değişikliğidir (PR, yönetim kararı).
+4. Kullanıcıya dönük "kısa süre sonra tekrar deneyin ya da iletişim adresi" metni içerik ekibinin işi olarak not edilir.
+5. Kurucuya sade bildirim: "form geçici olarak yeni başvuru almıyor".
+
+Kota ve bildirim davranışındaki planlı iyileştirmeler (WEB-059) henüz birleşmedi; birleştiğinde bu bölüm güncellenir.
+
+---
+
+## 8. Sır sızıntısı (değer YAZILMAZ)
+
+**Sır adları (değer yok):** `CRON_SECRET` (Netlify ortamı), `YULA_PURGE_DATABASE_URL` (Actions sırrı; henüz girilmedi), veritabanı bağlantı sırları, posta sağlayıcı anahtarı, bot doğrulama (Turnstile) anahtarı.
+
+**Kural:** sır görülürse yalnız `dosya:satır` yazılır; değeri hiçbir yere (sohbet, not, PR, issue) konmaz. Sır girmek ya da değiştirmek **kurucunun işidir**.
+
+**Adımlar:**
+1. **Kayıt aç:** ne, nerede (yalnız `dosya:satır` ya da panel yeri), ne zaman, kim gördü. Sırrı yeniden kopyalama.
+2. **Yetkisiz kullanım şüphesi** → önce erişimi kes: sağlayıcı panelinde ilgili anahtarı/parolayı **kurucu döndürür**. Eski değer geçersiz olunca yenisi yalnız ortamlara (Netlify arayüzü / Actions sırrı) girilir.
+3. **Depoya girdiyse:** commit'i silmek yetmez; sızan sır varsayılan olarak "sızdı" kabul edilir: önce döndür, sonra temizle. Depo herkese açık olduğundan tüm geçmiş sır taramasından geçirilir (`gitleaks` dizin + tüm geçmiş). Geçmiş yeniden yazma ve force push yoktur; döndürmek yazmaktan güvenlidir.
+4. **`CRON_SECRET` döndürülürse:** işlev ve rota **aynı** değeri görmeli; yoksa `cron … 401` (§6). Döndürme sırasında kısa süre 401 beklenir. **Dikkat:** `CRON_SECRET` ilk kez girildiği an `purge-daily` her gün canlı veriden saklama süresi dolanları silmeye başlar (§6 kurucu kapısı); sır daha önce hiç girilmediyse ilk giriş bir silme başlangıcıdır ve önce dry-run sayımı kurucuya gösterilir.
+5. **Veritabanı sırrı:** bağlantı dizesi + rol parolası; purge rolü ile intake/mail rolleri ayrıdır, hangisinin sızdığı sağlayıcıda belirlenir; sızan role bağlı oturumlar kapatılır (kurucu/sağlayıcı paneli).
+6. **Kişisel e-posta:** yeni commit'ler yalnız GitHub noreply adresiyle yapılır. Eski geçmişte görünen kişisel adres sır değildir; geçmiş yeniden yazılmaz, yalnız bilgi olarak raporlanır.
+7. **Kapanış:** döndürme kanıtı (hangi sır ADI, ne zaman, kim; değer yok) ve olay kaydı yönetim kayıt sistemine yazılır; yeni bir tuzak öğrenildiyse deneyim notu açılır.
+
+---
+
+## 9. Açık / doğrulanmayanlar
+
+1. Netlify "iptal edilen derleme kredi harcamaz": ilk iptalden sonra panelde sayaç kontrol edilir.
+2. Dal/önizleme deploy'unun kapalı olduğu ölçülmedi; `ignore-build.sh` onlara bilerek karışmaz.
+3. Panel "Publish deploy" geri almasının **belgeye göre 0 kredi ve derlemesiz** olduğu panelde ilk kullanımda doğrulanacak; `ignore` betiğini tetikleyip tetiklemediği belgelenmedi. `89491bf` yayınının kimliği henüz "dönüş noktası" olarak kaydedilmedi.
+4. Önizleme/dal deploy kredisi: iki iç kaynak çelişiyor; ölçülmedi (§2).
+5. Aylık 300 kredi ve 15 kredi/deploy güncel plan sayfasından bu belge için yeniden okunmadı.
+6. Upptime e-posta teslimi; kurucunun GitHub bildirim ayarı.
+7. Netlify zamanlı işlev hatalarının harici bildirim kanalına bağlanması (açık iş, §6).
+8. `LEADS_ENABLED`'in Netlify Functions kapsamında tanımlı olduğu ve `CRON_SECRET`'in dolu olduğu (okunmadı).
+9. WEB-059'un planlanan kısımları henüz birleşmedi; birleşince §7 güncellenir.
+10. `purge-db` iş akışı GitHub Actions'ta hiç koşmadı (psql çıktısı ve Actions politikası ilk gerçek tetikte doğrulanacak).
+11. `release/2026-12`'de 15 dk kapısız `mail-drain` canlıya çıkarsa kredi/yük etkisi ölçülmedi.
+12. `ignore-build.sh`'in Netlify klonunda `git log`/etiketi okuyabilmesi ve `CONTEXT` doluluğu.
+
+## 10. Bakım
+
+Bu belge şu değişikliklerde birlikte güncellenir: `ignore-build.sh`/`netlify.toml`, zamanlı işlevler, `purge-db.yml`, posta kotası sayıları, durum deposu adresleri, kredi planı. Gözden geçirme: çeyrekte bir ve her büyük mimari değişiklikten (ör. purge etkinleştirme) sonra.

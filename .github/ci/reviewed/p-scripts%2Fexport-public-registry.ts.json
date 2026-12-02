@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/export-public-registry.ts",
+  "publishedSha256": "3c9b6cd98867ed12b473099e8dca8783e288e35cb93772912aafbfdc9860529f",
+  "candidateSha256": "4eab2669178545bf221882494341422cfbce85f1fc882dc44c5b6212a4d201e2",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "SEC-WEB-01b portfolio registry Burun Farki claim muafiyeti kaldirildi (kurucu 15 Kas)"
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/verify-public-registry.ts",
+  "publishedSha256": "45452855b847d118cd5107a344615a5a1ff376389e0949b59241c0e610612cea",
+  "candidateSha256": "4b580620df86f97479a67c49c6cf66a3ebf30e4883dde332258c91cbb5a179e5",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Use the gate Node executable and local tsx import loader for the same exporter --check; preserve cwd,stdio,validators and failure propagation. Parent-reviewed exact tsx import patch a0fe490da8223803397ef70fda6deba74c463dda10b8e115d644f61db4298048, source tree62e8d3a3fe20a5cdb95be2294cebb1248c0fb286 (tsx-import-gate-qualification/approval.json SHA2567da9e1c35f2995ffb388aaf5e9fecc873866023c72c095e74b3e41c7c5953b9d): replace CLI launch with node --import tsx; validators, exporter --check, failure propagation and dependency declarations unchanged. Source acceptance only; prior guarded registry attempt FAILED, not runtime or publication acceptance. WEB-UX-05e: /lab + /transparency genişlemesi; sitemap, middleware, ürün sayfası durum bağlantısı, 12 dil içerik yedeği SEC-WEB-01: main (#93 d7bfc6d) ile tazeleme Burun Farki claim muafiyeti kaldirildi (kurucu 15 Kas) BF claim kapsam 2a: ekran goruntuleri, stats, scope"
+}

@@ -20,7 +20,7 @@ HANDLER = "___netlify-server-handler"
 MIDDLEWARE = "___netlify-edge-handler-src-middleware"
 EDGE = ".netlify/edge-functions-dist"
 BUILD_ID = "fixture-build-20260908"
-SCHEDULED = {"mail-drain": "*/15 * * * *", "purge-daily": "0 1 * * *"}
+SCHEDULED = {"mail-drain": "0 * * * *", "purge-daily": "0 1 * * *"}
 ERRORS = (ValueError, KeyError, TypeError, OSError, EOFError, tarfile.TarError, zipfile.BadZipFile)
 
 
@@ -107,7 +107,7 @@ Access-Control-Allow-Origin = "https://links.yulalab.com"
 Access-Control-Allow-Methods = "GET"
 Cache-Control = "public, max-age=300, must-revalidate"
 ''')
-        self.write_json("package.json", {"devDependencies": {"@netlify/plugin-nextjs": "5.16.2"}})
+        self.write_json("package.json", {"devDependencies": {"@netlify/plugin-nextjs": "5.16.10"}})
         self.write("pnpm-lock.yaml", "fixture lock\n")
         self.write(".next/BUILD_ID", BUILD_ID)
         self.write(".next/prerender-manifest.json", "{}")
@@ -126,7 +126,7 @@ Cache-Control = "public, max-age=300, must-revalidate"
                               "runtimeVersion": "nodejs24.x", "schedule": schedule,
                               "mainFile": str(self.root / f"netlify/functions/{name}.ts"),
                               "path": str(self.root / f".netlify/functions/{name}.zip")})
-        self.functions = {"functions": [{"name": HANDLER, "generator": "@netlify/plugin-nextjs@5.16.2",
+        self.functions = {"functions": [{"name": HANDLER, "generator": "@netlify/plugin-nextjs@5.16.10",
                                         "runtimeVersion": "nodejs24.x", "path": str(self.root / self.zip_relative)},
                                        *scheduled],
                           "system": {"arch": "fixture", "platform": "fixture"}}
@@ -135,7 +135,7 @@ Cache-Control = "public, max-age=300, must-revalidate"
                      "routes": [{"function": MIDDLEWARE,
                                  "pattern": r"^(?:/(_next/data/[^/]{1,}))?(?:/((?!api|_next|_vercel|.*\..*).*))" r"(\.json|\.rsc|\.segments/.+\.segment\.rsc)?[/#\?]?$",
                                  "excluded_patterns": []}], "post_cache_routes": [],
-                     "function_config": {MIDDLEWARE: {"name": "Next.js Middleware Handler", "generator": "@netlify/plugin-nextjs@5.16.2"}}}
+                     "function_config": {MIDDLEWARE: {"name": "Next.js Middleware Handler", "generator": "@netlify/plugin-nextjs@5.16.10"}}}
         self.write_json(f"{EDGE}/manifest.json", self.edge)
 
     def write(self, relative, contents):
@@ -204,7 +204,7 @@ Cache-Control = "public, max-age=300, must-revalidate"
                 self.assertEqual(len(result["files"]), 10 + len(bundles))
 
     def test_provider_publish_swap_preserves_actual_artifact_checks(self):
-        # Exact adapter5.16.2 publishStaticDir rename sequence; no build execution.
+        # Exact adapter5.16.10 publishStaticDir rename sequence; no build execution.
         (self.root / ".next").rename(self.root / ".netlify/.next")
         (self.root / ".netlify/static").rename(self.root / ".next")
         options = {"functions_dist": self.root / ".netlify/functions",
@@ -620,7 +620,7 @@ Cache-Control = "public, max-age=300, must-revalidate"
 
     def test_scheduled_function_identity_schedule_runtime_source_and_zip(self):
         handler, mail, purge = self.functions["functions"]
-        cases = [{"schedule": "* * * * *"}, {"schedule": None}, {"runtime": "go"}, {"generator": "@netlify/plugin-nextjs@5.16.2"},
+        cases = [{"schedule": "* * * * *"}, {"schedule": None}, {"runtime": "go"}, {"generator": "@netlify/plugin-nextjs@5.16.10"},
                  {"runtimeVersion": "nodejs22.x"}, {"runtimeVersion": None}, {"path": "/outside/mail-drain.zip"},
                  {"mainFile": "/repo/netlify/functions/other.ts"}, {"mainFile": None}]
         for change in cases:
@@ -693,7 +693,7 @@ Cache-Control = "public, max-age=300, must-revalidate"
                  ({"schedule": None}, "scheduled function schedule mismatch"),
                  ({"runtime": "go"}, "scheduled function runtime mismatch"),
                  ({"runtime": None}, "scheduled function runtime mismatch"),
-                 ({"generator": "@netlify/plugin-nextjs@5.16.2"}, "scheduled function must not carry a generator"),
+                 ({"generator": "@netlify/plugin-nextjs@5.16.10"}, "scheduled function must not carry a generator"),
                  ({"runtimeVersion": "nodejs22.x"}, "scheduled function runtime must be explicitly nodejs24.x"),
                  ({"runtimeVersion": None}, "scheduled function runtime must be explicitly nodejs24.x"),
                  ({"mainFile": "/repo/netlify/functions/other.ts"}, "scheduled function source mismatch"),

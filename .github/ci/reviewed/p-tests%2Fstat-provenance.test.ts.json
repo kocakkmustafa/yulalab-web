@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/stat-provenance.test.ts",
+  "publishedSha256": "36a6510ba2a909724f0a3b2c86368dcdb4323a4fd015ed90799a503b342c5702",
+  "candidateSha256": "7a65e1b9bde3b44ea5d32cd49a48175f968da6b52a0eb28d6243a6539917d1fa",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-30 Motion stat cards removed instead of registry claims (gate 0c5e168 NONPASS: homepage proof stage and claims e2e depend on Motion having no claims) WEB-UX-05e: /lab + /transparency genişlemesi; sitemap, middleware, ürün sayfası durum bağlantısı, 12 dil içerik yedeği BF claim kapsam 2a: ekran goruntuleri, stats, scope WEB-BF-RM: BF 2 claim kaldirildi W1 ortak tema ve Burun Farki kaldirma"
+}

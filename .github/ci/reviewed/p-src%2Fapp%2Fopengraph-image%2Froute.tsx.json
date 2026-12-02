@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/opengraph-image/route.tsx",
+  "publishedSha256": "20e999859a4660f26d8b64a2ac6cd9e561496c1e031c43dca5fb2ac4bb7c679e",
+  "candidateSha256": "6001f9fb6bfe16abd411ebe4b78963c334b986d9fb8d589a262ff8408d1dd416",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "BRAND-01d Yula Lab yazimi W1 ortak tema ve Burun Farki kaldirma WEB-025c: 14 dilde OG görseli (src/app/opengraph-image/**) ve RSS (src/app/rss*), meta bağlama WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
+}

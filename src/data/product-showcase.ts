@@ -207,6 +207,15 @@ export const productShowcase: Record<string, ProductShowcase> = {
     ],
     faq: [
       {
+        // WEB-035: iPhone 1.2.0 release text from the Braavolabs tree (Ürün.md Bölüm E). Features
+        // were not tried on a device by us, so nothing here says "tested"; iPhone only (Android is in closed testing).
+        question: { tr: "Braavolabs 1.2.0'da (iPhone) ne yeni?", en: "What is new in Braavolabs 1.2.0 on iPhone?" },
+        answer: {
+          tr: "Braavolabs 1.2.0 (iPhone): sade, göz yormayan sıcak grafit koyu ve açık tema; sohbeti sesle yazma ve yanıtı sesle dinleme; bekleyen bir işlemi onaylamadan önce riskini ve ayrıntısını görme, sonrasında makbuzunu alma; Ayarlar'da bulutta çalışan işleri tek dokunuşla durduran acil durdurma (bilgisayarındaki oturumları durdurmaz); bilgisayarında Braavo çalışıyorsa şirket panelini (ajanlar, model, durum, rutinler) telefondan görme ve bir ajanı duraklatıp sürdürme. Hesabını silmek için: https://braavolabs.com/legal/account-deletion",
+          en: "Braavolabs 1.2.0 (iPhone): a calm warm-graphite dark and light theme; dictating your message and listening to the reply; seeing the risk and details of a pending action before you approve it, and getting a receipt afterwards; an emergency stop in Settings that stops cloud runs with one tap (it does not stop sessions on your computer); and, with Braavo running on your computer, viewing its company panel (agents, models, status, routines) from your phone and pausing or resuming an agent. To delete your account: https://braavolabs.com/legal/account-deletion",
+        },
+      },
+      {
         question: { tr: "Hangi AI modelleriyle çalışır?", en: "Which AI models does it use?" },
         answer: {
           tr: "Kendi anahtarlarınla bağladığın sağlayıcılarla; sağlayıcı her adım için ayrı seçilir.",
@@ -314,8 +323,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Yazılı dersler, ücretsiz başlangıç.", en: "Written lessons, a free start." },
         body: {
-          tr: "Gitarın ilk seviyesi (40 ders) ücretsizdir ve hesap gerektirmez; mikrofonlu pratik isteğe bağlıdır.",
-          en: "The first level of guitar (40 lessons) is free and needs no account, and practising with the microphone is optional.",
+          tr: "Gitarın ilk seviyesi (39 ders) ücretsizdir ve hesap gerektirmez; mikrofonlu pratik isteğe bağlıdır.",
+          en: "The first level of guitar (39 lessons) is free and needs no account, and practising with the microphone is optional.",
         },
       },
       {
@@ -353,8 +362,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         question: { tr: "Ne zaman indirebilirim?", en: "When can I download it?" },
         answer: {
-          tr: "Ostinato yakında App Store'da ve Google Play'de.",
-          en: "Ostinato is coming soon to the App Store and Google Play.",
+          tr: "Ostinato App Store'da.",
+          en: "Ostinato is on the App Store.",
         },
       },
     ],

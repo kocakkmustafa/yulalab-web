@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/apple-icon.svg",
+  "publishedSha256": "f6b2139435bf5dff217f79c62d9efef2813fa2aac5665e58f7cee765888b6826",
+  "candidateSha256": "12e1942c978afa47b194b0a6438a435f519b3580804464756575cb9d85337314",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "BRAND-01d Yula Lab yazimi"
+}
