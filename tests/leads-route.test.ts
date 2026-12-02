@@ -126,7 +126,8 @@ describe("a valid submission", () => {
       "x-forwarded-for": "198.51.100.2",
     });
     expect(limited.status).toBe(429);
-    expect(await limited.json()).toEqual({ error: "rate_limited" });
+    expect(await limited.json()).toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
+    expect(limited.headers.get("retry-after")).toBe("3600");
     const retry = await post(body());
     expect(retry.status).toBe(201);
     expect(await retry.json()).toEqual(receipt);
@@ -466,7 +467,10 @@ describe("SEC-WEB-03 rate limit threshold", () => {
     }
     const limited = await post(fresh(31), IP_A);
     expect(limited.status).toBe(429);
-    expect(await limited.text()).toBe(JSON.stringify({ error: "rate_limited" }));
+    expect(await limited.text()).toBe(
+      JSON.stringify({ error: "rate_limited", contact: "yula@yulalab.com" }),
+    );
+    expect(limited.headers.get("retry-after")).toBe("60");
     // A different client is not affected at the same moment.
     const other = await post(fresh(99), IP_B);
     expect(other.status).toBe(201);
