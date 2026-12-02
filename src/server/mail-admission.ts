@@ -1,29 +1,64 @@
 import type { PoolClient } from "pg";
 
-// Daily/pending admission budgets, not a drain batch or delivery guarantee.
-// A lead creates ONE job (the note to our own inbox — there is no receipt mail
-// to the person, WEB-059 P4); a data request creates one. The scheduler must
-// drain the separate small batches often enough before intake is activated.
+// Daily mail budgets and storage ceilings (WEB-059 P4 / P4b). Admission
+// budgets, not a drain batch or delivery guarantee: the scheduler must drain
+// often enough before intake is activated.
 //
-// The numbers, and why:
-//  - MAIL_RUN_LIMIT 100 jobs per rolling 24 h across both kinds: the ceiling
-//    the mail provider plan and a human inbox can honestly absorb.
-//  - LEAD_MAIL_LIMIT 40 of them for leads, i.e. 40 leads a day (the same 40-job
-//    budget as before, which bought 20 leads while each lead cost two jobs).
-//    That is far above a real day for this site and leaves 60 for data-request
-//    verification mails, which must not be starved by a lead flood.
+// TWO SEPARATE BUCKETS, so lead traffic can never starve data requests:
+//
+//  - MAIL_RUN_LIMIT 100 mails per rolling 24 h in total: the ceiling the mail
+//    provider plan and a human inbox can honestly absorb.
+//  - LEAD bucket, LEAD_MAIL_LIMIT 40: LEAD_INSTANT_LIMIT 39 instant notes to our
+//    own inbox plus LEAD_DIGEST_RESERVE 1 summary mail. A lead is NEVER refused
+//    because this bucket is full: it is stored, its note is DEFERRED and goes out
+//    in the summary (at most one every 24 h; see mail.ts).
+//  - DATA-REQUEST bucket, DATA_REQUEST_MAIL_LIMIT 60 (= 100 - 40): the
+//    verification mails of data requests, a legal right. Nothing a lead does
+//    can spend it, and its mails are sent before any lead note or summary.
 //  - Per-address sub-quotas live in request-gate.ts GATE_RULES (5 leads/day per
-//    address = 12.5 % of this budget, so one source cannot use it up).
+//    address = 12.5 % of the 40-mail lead bucket).
+//
+// STORAGE CEILING, because with notes deferred the mail budget no longer
+// limits how many leads are stored:
+//  - LEAD_DAILY_ROW_CAP 120 leads per rolling 24 h. Reason: a lead is at most
+//    name 120 + e-mail 254 + company 160 + message 4000 characters, about
+//    4.5 KB of text in the common single-byte case (up to ~18 KB in the
+//    worst multi-byte case) plus ~1.5 KB of consent, outbox and index rows, so
+//    ~6 KB. Leads are kept 180 days: 120/day * 180 d * 6 KB ~ 130 MB, a
+//    quarter of a 500 MB free database (432 MB even at the multi-byte worst
+//    case, still inside it). It is three times the instant-note budget and
+//    far above a real day for this site. Past it: 429 + the contact address.
+//  - Data requests are capped by their own bucket (60/day, kept 30 days,
+//    ~1 KB each) and by the hourly global limit in data-requests.ts; the
+//    request body is capped at 2 KB (route) and the lead body at 16 KB.
 export const MAIL_RUN_LIMIT = 100;
 export const LEAD_MAIL_LIMIT = 40;
+export const LEAD_DIGEST_RESERVE = 1;
+export const LEAD_INSTANT_LIMIT = LEAD_MAIL_LIMIT - LEAD_DIGEST_RESERVE;
+export const DATA_REQUEST_MAIL_LIMIT = MAIL_RUN_LIMIT - LEAD_MAIL_LIMIT;
 export const MAIL_JOBS_PER_LEAD = 1;
 export const MAIL_JOBS_PER_DATA_REQUEST = 1;
+export const LEAD_DAILY_ROW_CAP = 120;
 export const MAIL_ADMISSION_WINDOW_HOURS = 24;
 
+/** Payload key marking a lead whose instant note was deferred to the summary. */
+export const DEFERRED_PAYLOAD_KEY = "deferred";
+
+/** The data-request mail bucket is full. */
 export class MailAdmissionCapacityError extends Error {
   constructor() {
     super("mail admission capacity exhausted");
     this.name = "MailAdmissionCapacityError";
+  }
+}
+
+/** A hard storage ceiling was reached; the caller answers 429 with the contact address. */
+export class StorageCapExceededError extends Error {
+  readonly kind: "lead";
+  constructor(kind: "lead") {
+    super(`${kind} daily storage ceiling reached`);
+    this.name = "StorageCapExceededError";
+    this.kind = kind;
   }
 }
 
@@ -36,41 +71,65 @@ export async function lockMailAdmission(db: Queryable): Promise<void> {
   ]);
 }
 
-/** The caller holds the shared transaction lock and has ruled out a retry. */
-export async function assertMailAdmission(
-  db: Queryable,
-  kind: "lead" | "data_request",
-  now: Date,
-): Promise<void> {
+export type LeadAdmission = "instant" | "deferred";
+
+/**
+ * Decides how a NEW lead is handled; the caller holds the shared lock and has
+ * ruled out a retry. Never refuses for the mail budget: a full bucket means
+ * "store it, send the note later". Refuses only at the storage ceiling.
+ */
+export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission> {
   const { rows } = await db.query<{
-    lead_jobs: number;
-    request_jobs: number;
-    pending: number;
-    pending_lead: number;
+    leads_window: number;
+    instant_window: number;
+    pending_instant: number;
   }>(
     `SELECT
-       (SELECT count(*) * $3::int FROM leads
-         WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS lead_jobs,
-       (SELECT count(*) * $4::int FROM data_requests
-         WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS request_jobs,
-       count(*)::int AS pending,
-       count(*) FILTER (WHERE event_type = 'lead_internal_route')::int AS pending_lead
-     FROM event_outbox WHERE delivered_at IS NULL`,
-    [now, MAIL_ADMISSION_WINDOW_HOURS, MAIL_JOBS_PER_LEAD, MAIL_JOBS_PER_DATA_REQUEST],
+       (SELECT count(*) FROM leads
+         WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS leads_window,
+       count(*) FILTER (
+         WHERE event_type = 'lead_internal_route'
+           AND payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
+           AND created_at > $1::timestamptz - interval '1 hour' * $2)::int AS instant_window,
+       count(*) FILTER (
+         WHERE event_type = 'lead_internal_route'
+           AND delivered_at IS NULL
+           AND payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true')::int AS pending_instant
+     FROM event_outbox`,
+    [now, MAIL_ADMISSION_WINDOW_HOURS],
   );
   const usage = rows[0];
-  const cost = kind === "lead" ? MAIL_JOBS_PER_LEAD : MAIL_JOBS_PER_DATA_REQUEST;
-  // Source rows survive delivery, verification and orphan-queue cleanup.
-  // Normal retention exceeds 24h, so those operations cannot refund today's
-  // admissions. Trusted manual early erasure is not a public application path.
+  // No reading means no admission: never guess "room" from silence.
+  if (!usage) throw new Error("lead admission counts are unavailable");
+  // Source rows survive delivery and orphan-queue cleanup, so the storage
+  // ceiling counts the leads themselves.
+  if (usage.leads_window + 1 > LEAD_DAILY_ROW_CAP) throw new StorageCapExceededError("lead");
+  const cost = MAIL_JOBS_PER_LEAD;
+  return usage.instant_window + cost <= LEAD_INSTANT_LIMIT &&
+    usage.pending_instant + cost <= LEAD_INSTANT_LIMIT
+    ? "instant"
+    : "deferred";
+}
+
+/** The caller holds the shared transaction lock and has ruled out a retry. */
+export async function assertDataRequestAdmission(db: Queryable, now: Date): Promise<void> {
+  const { rows } = await db.query<{ request_jobs: number; pending_request: number }>(
+    `SELECT
+       (SELECT count(*) * $3::int FROM data_requests
+         WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS request_jobs,
+       count(*) FILTER (WHERE event_type = 'data_request_verification')::int AS pending_request
+     FROM event_outbox WHERE delivered_at IS NULL`,
+    [now, MAIL_ADMISSION_WINDOW_HOURS, MAIL_JOBS_PER_DATA_REQUEST],
+  );
+  const usage = rows[0];
+  const cost = MAIL_JOBS_PER_DATA_REQUEST;
+  // Source rows survive delivery, verification and orphan-queue cleanup, so
+  // those operations cannot refund today's admissions. Leads are not counted:
+  // this bucket is the data requests' own.
   if (
     !usage ||
-    usage.lead_jobs + usage.request_jobs + cost > MAIL_RUN_LIMIT ||
-    usage.pending + cost > MAIL_RUN_LIMIT ||
-    (kind === "lead" && (
-      usage.lead_jobs + cost > LEAD_MAIL_LIMIT ||
-      usage.pending_lead + cost > LEAD_MAIL_LIMIT
-    ))
+    usage.request_jobs + cost > DATA_REQUEST_MAIL_LIMIT ||
+    usage.pending_request + cost > DATA_REQUEST_MAIL_LIMIT
   ) {
     throw new MailAdmissionCapacityError();
   }
