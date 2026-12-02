@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/mail.ts",
   "publishedSha256": "f2a040f26c3e42b2e268a1209ac7df27d7616647093a90900bd392c6363b5619",
-  "candidateSha256": "0c5c051e8ccfca950d18c4e2d60018deb6a1ae4edb71af8bceb34a0db90277c9",
+  "candidateSha256": "cb8a960e5da35f679c63c48ff3664221f1dbfa39a138d6add02412288cd7aff0",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification."
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi"
 }

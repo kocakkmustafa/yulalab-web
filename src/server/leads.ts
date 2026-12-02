@@ -187,11 +187,11 @@ async function acquireLeadClient(pool: Connectable, deadline: number): Promise<P
 }
 
 /**
- * Writes the lead, its consent and both outbox rows atomically.
+ * Writes the lead, its consent and its one outbox row atomically.
  *
  * One transaction because the failure modes are asymmetric in a way that
  * matters: a mail provider outage must not lose the lead, and a rejected
- * lead must not send a receipt. Delivery is deliberately NOT inline — the
+ * lead must not notify our inbox. Delivery is deliberately NOT inline — the
  * outbox is read by a separate retryable step, so a slow provider cannot
  * hold the request open.
  */
@@ -305,12 +305,14 @@ export async function createLead(
     // copied here: it already lives on the lead, and duplicating personal
     // data into a queue row would give the same text a second home with its
     // own retention story to get wrong.
+    //
+    // ONE job per lead: the notification to OUR inbox. There is deliberately
+    // no receipt e-mail to the person (WEB-059 P4, Orchestration decision):
+    // the address is typed into an anonymous form and has not been verified,
+    // so mailing it would let anyone make us write to a third party and spend
+    // the mail budget and sender reputation on it. The person's receipt is the
+    // number on screen — `receiptId`, returned below.
     const receiptId = receiptIdFor(leadId);
-    await db.query(
-      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
-       VALUES ('lead_receipt', $1, $2, $3)`,
-      [leadId, JSON.stringify({ receiptId, locale: input.locale }), now],
-    );
     await db.query(
       `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
        VALUES ('lead_internal_route', $1, $2, $3)`,

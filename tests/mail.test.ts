@@ -20,7 +20,7 @@ import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identit
  *
  * The property everything else serves: a transport that is not configured, or
  * that fails, must NEVER mark a row delivered. A wrongly-delivered row is
- * never retried, so the receipt is lost permanently and nothing anywhere
+ * never retried, so the message is lost permanently and nothing anywhere
  * records that it did not arrive — silent success, made worse by a queue.
  */
 const SCHEMA = "t_mail";
@@ -48,8 +48,6 @@ beforeEach(async () => {
   process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
   // A type is deliverable only once it has BOTH an address and its
   // templates, so the fixture has to supply them like a real deployment.
-  process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = "d-cef2371a06014280857d0f17e3056305";
-  process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN = "d-d42d50b22fda48e49cfbb6ab373f420e";
   process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
   process.env[DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV] = "2026-08-current";
   process.env[DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV] = "test-only-data-request-secret-at-least-32-bytes";
@@ -58,7 +56,11 @@ beforeEach(async () => {
 });
 
 let seq = 0;
-/** A real lead plus the receipt row createLead() would have queued beside it. */
+/**
+ * A real lead plus the ONE outbox row createLead() queues beside it: the note to
+ * our own inbox (WEB-059 P4: there is no receipt mail to the person). The
+ * helper keeps its historical name; every call site means "one queued lead job".
+ */
 async function queueReceipt(email = `person${(seq += 1)}@example.com`): Promise<string> {
   const { rows } = await pool.query(
     `INSERT INTO leads (name, email, intent, message, locale, dedupe_key)
@@ -68,8 +70,8 @@ async function queueReceipt(email = `person${(seq += 1)}@example.com`): Promise<
   const leadId = rows[0].id as string;
   await pool.query(
     `INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
-     VALUES ('lead_receipt', $1, $2::jsonb)`,
-    [leadId, JSON.stringify({ receiptId: `YL-${seq}`, locale: "tr" })],
+     VALUES ('lead_internal_route', $1, $2::jsonb)`,
+    [leadId, JSON.stringify({ receiptId: `YL-${seq}`, route: "studio", intent: "studio" })],
   );
   return leadId;
 }
@@ -197,9 +199,9 @@ describe("delivery", () => {
 });
 
 describe("a lead that has been deleted", () => {
-  it("drops its pending receipt instead of sending it", async () => {
+  it("drops its pending notification instead of sending it", async () => {
     // The queue holds a pointer, not a copy. Purging the lead — retention or
-    // an honoured deletion request — must take the unsent receipt with it.
+    // an honoured deletion request — must take the unsent notification with it.
     const leadId = await queueReceipt();
     await pool.query("DELETE FROM leads WHERE id = $1", [leadId]);
 
@@ -255,29 +257,27 @@ describe("a verification row whose capability cannot be reconstructed", () => {
 
   it("blocks an internal route with nowhere to route to", async () => {
     delete process.env[MAIL_IDENTITY_ENV.internalAddress];
-    const leadId = await queueReceipt();
-    await pool.query(
-      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
-       VALUES ('lead_internal_route', $1, '{"receiptId":"YL-1","route":"studio","intent":"studio"}'::jsonb)`,
-      [leadId],
-    );
+    await queueReceipt();
     const result = await drainOutbox(pool, transportThat("succeeds"));
     expect(result.blocked).toBe(1);
-    expect(result.delivered).toBe(1); // the receipt still goes
+    expect(result.delivered).toBe(0);
+    const { rows } = await pool.query("SELECT attempts, delivered_at FROM event_outbox");
+    expect(rows[0].attempts).toBe(0); // blocked is not failed: no retry spent
+    expect(rows[0].delivered_at).toBeNull();
   });
 });
 
 describe("an event whose template id is not the approved container", () => {
   it("never calls the provider or spends an attempt", async () => {
     await queueReceipt();
-    process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = "d-other";
+    process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-other";
     const transport = transportThat("succeeds");
 
     const result = await drainOutbox(pool, transport);
 
     expect(transport.sent).toHaveLength(0);
     expect(result.blocked).toBe(1);
-    expect(result.missingConfig).toContain("INVALID_SENDGRID_TEMPLATE_LEAD_RECEIPT_TR");
+    expect(result.missingConfig).toContain("INVALID_SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR");
     const { rows } = await pool.query("SELECT attempts, delivered_at FROM event_outbox");
     expect(rows[0].attempts).toBe(0);
     expect(rows[0].delivered_at).toBeNull();
@@ -307,7 +307,7 @@ describe("two workers do not send the same message twice", () => {
 });
 
 describe("what reaches the transport", () => {
-  it("carries the address it is sent to and the receipt, and no message body", async () => {
+  it("mails only our own inbox: one message per lead, never the person, and no message body", async () => {
     // Queued by the REAL createLead, not by this file's fixture.
     //
     // Asserting "the body is absent" against a payload the test wrote
@@ -331,21 +331,27 @@ describe("what reaches the transport", () => {
     const transport = transportThat("succeeds");
     await drainOutbox(pool, transport);
 
-    const receipt = transport.sent.find((m) => m.eventType === "lead_receipt");
-    expect(receipt?.to).toBe("ada@example.com");
-    expect(receipt?.locale).toBe("tr");
-    // A receipt says "we have it". It does not quote it — not to the
-    // person, and not to the provider.
+    // ONE job per lead (WEB-059 P4): the note to our own inbox. The address
+    // typed into the anonymous form is unverified, so nothing is ever mailed to it.
+    expect(transport.sent).toHaveLength(1);
+    const notice = transport.sent[0];
+    expect(notice.eventType).toBe("lead_internal_route");
+    expect(notice.to).toBe(APPROVED_MAIL_IDENTITY.internalAddress);
+    expect(notice.locale).toBe("tr");
+    expect(Object.keys(notice.data).sort()).toEqual(["intent", "receiptId", "route"]);
+    // The note says "a lead arrived". It does not quote the message, and it
+    // does not carry the person's address — not to the provider either.
     expect(JSON.stringify(transport.sent)).not.toContain(secret);
+    expect(JSON.stringify(transport.sent)).not.toContain("ada@example.com");
   });
 });
 
 describe("a backlog of rows that cannot be addressed", () => {
-  it("does not starve the receipts behind it", async () => {
+  it("does not starve the lead notices behind it", async () => {
     // data_request_verification is permanently blocked and never retired, so
     // those rows sit at the front of `ORDER BY created_at` until they purge
     // 30 days later. If examining one costs a slot in the batch, a backlog
-    // larger than the batch means real receipts are never reached — not this
+    // larger than the batch means real notices are never reached — not this
     // run, and not any later run either, because the backlog does not move.
     const { rows } = await pool.query(
       `INSERT INTO data_requests (email, request_type, verification_token_hash, verification_expires_at)
@@ -365,7 +371,7 @@ describe("a backlog of rows that cannot be addressed", () => {
     const transport = transportThat("succeeds");
     const result = await drainOutbox(pool, transport);
     expect(result.delivered).toBe(1);
-    expect(transport.sent[0]?.to).toBe("ada@example.com");
+    expect(transport.sent[0]?.to).toBe(APPROVED_MAIL_IDENTITY.internalAddress);
 
     // And the backlog is reported whole. A count capped at the batch size
     // would sit at 100 while the queue grew past it — the number a monitor
@@ -374,23 +380,35 @@ describe("a backlog of rows that cannot be addressed", () => {
   });
 });
 
-describe("deletion is honoured for every row a lead wrote, not just the receipt", () => {
-  it("drops the internal notification too when the lead is gone", async () => {
-    // createLead writes TWO outbox rows. Honouring "delete my data" on one
-    // and not the other means the studio inbox still receives a
-    // notification about a person whose record we promised to erase.
+describe("deletion is honoured for the internal notification too", () => {
+  it("drops the internal notification when the lead is gone", async () => {
+    // Honouring "delete my data" must also stop the studio inbox from being
+    // told about a person whose record we promised to erase.
     const leadId = await queueReceipt();
-    await pool.query(
-      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
-       VALUES ('lead_internal_route', $1, '{"receiptId":"YL-1","route":"studio","intent":"studio"}'::jsonb)`,
-      [leadId],
-    );
     await pool.query("DELETE FROM leads WHERE id = $1", [leadId]);
 
     const transport = transportThat("succeeds");
     const result = await drainOutbox(pool, transport);
     expect(transport.sent).toHaveLength(0);
-    expect(result.dropped).toBe(2);
+    expect(result.dropped).toBe(1);
+  });
+
+  it("never claims a legacy lead_receipt row: it is not sent and waits for purge_at", async () => {
+    // Pre-P4 rows may still exist (CHECK and retention still list the type).
+    const leadId = await queueReceipt();
+    await pool.query(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
+       VALUES ('lead_receipt', $1, '{"receiptId":"YL-OLD","locale":"tr"}'::jsonb)`,
+      [leadId],
+    );
+    const transport = transportThat("succeeds");
+    const result = await drainOutbox(pool, transport);
+    expect(result.delivered).toBe(1); // only the internal note
+    expect(transport.sent.map((m) => m.eventType)).toEqual(["lead_internal_route"]);
+    const { rows } = await pool.query(
+      "SELECT attempts, delivered_at FROM event_outbox WHERE event_type = 'lead_receipt'",
+    );
+    expect(rows).toEqual([{ attempts: 0, delivered_at: null }]);
   });
 });
 
@@ -438,12 +456,7 @@ describe("where an internal notification actually goes", () => {
     // Asserting only that it is 'blocked without an address' leaves the
     // destination itself unanchored: pointing every lead notification at
     // the wrong inbox would not have failed a single test.
-    const leadId = await queueReceipt();
-    await pool.query(
-      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
-       VALUES ('lead_internal_route', $1, '{"receiptId":"YL-1","route":"studio","intent":"studio"}'::jsonb)`,
-      [leadId],
-    );
+    await queueReceipt();
     process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
 
     const transport = transportThat("succeeds");
@@ -457,7 +470,7 @@ describe("a queue that has permanently failed", () => {
   it("does not report perfect health once every retry is spent", async () => {
     // `remaining` carries the claim query's `attempts < MAX_ATTEMPTS` filter,
     // so it falls to zero at the exact moment failure becomes permanent.
-    // Without a separate count, two people who will never get a receipt look
+    // Without a separate count, two jobs that will never be delivered look
     // identical to an empty queue: {delivered:0, failed:0, remaining:0}.
     await queueReceipt();
     await queueReceipt();
@@ -472,7 +485,7 @@ describe("a queue that has permanently failed", () => {
   it("counts an honoured deletion as dropped, never as a failed delivery", async () => {
     // The two used to be the same row state. If a deletion registered as a
     // dead delivery, every erasure request would raise a false alarm about
-    // receipts nobody was owed.
+    // notices nobody was owed.
     const leadId = await queueReceipt();
     await pool.query("DELETE FROM leads WHERE id = $1", [leadId]);
     const result = await drainOutbox(pool, transportThat("succeeds"));
@@ -486,12 +499,12 @@ describe("a queue that has permanently failed", () => {
   it("says which env var is holding a blocked type back", async () => {
     // A queue reporting `blocked: N` with no way to learn why is how an
     // operator concludes the consumer is broken.
-    delete process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN;
+    delete process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR;
     await queueReceipt();
     const result = await drainOutbox(pool, transportThat("succeeds"));
     expect(result.delivered).toBe(0);
     expect(result.blocked).toBe(1);
-    expect(result.missingConfig).toContain("SENDGRID_TEMPLATE_LEAD_RECEIPT_EN");
+    expect(result.missingConfig).toContain("SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR");
   });
 });
 
