@@ -18,22 +18,22 @@ import {
  *
  * `createLead()` and `createDataRequest()` write rows to `event_outbox` in
  * the same transaction as the record they belong to, and stop there. Until
- * something drains that table, every receipt is written and never sent —
+ * something drains that table, every notice is written and never sent —
  * which is worse than not queueing at all, because the queue makes it look
  * handled.
  *
  * The one property everything below serves: A TRANSPORT THAT IS NOT
  * CONFIGURED, OR THAT FAILS, MUST NEVER MARK A ROW DELIVERED. A row wrongly
  * stamped `delivered_at` is never retried and never appears in any count, so
- * the receipt is lost permanently and nothing records that it did not
+ * the message is lost permanently and nothing records that it did not
  * arrive.
  *
  * Delivery is at-least-once, not exactly-once. If the provider accepts a
  * message and the COMMIT that records it is not acknowledged, the database
  * outcome is unknown: the row may remain claimable, or may be committed.
  * A later run can send it again. The alternative — stamping the row before
- * the send — trades a duplicate receipt for a lost one, and a person who
- * receives two acknowledgements is better served than one who receives
+ * the send — trades a duplicate message for a lost one, and a person who
+ * receives two verification mails is better served than one who receives
  * none.
  */
 
@@ -115,10 +115,16 @@ function boundedQueries(db: PoolClient, deadline: number, onTimeout: () => void)
   };
 }
 
-export type OutboxEventType =
-  | "lead_receipt"
-  | "lead_internal_route"
-  | "data_request_verification";
+/**
+ * There is no receipt e-mail to a person who filled in the lead form
+ * (WEB-059 P4, Orchestration decision): the address is typed into an anonymous
+ * form and has not been verified, so mailing it would let anyone make us write
+ * to a third party. Rows of the old `lead_receipt` type may still sit in the
+ * table (the CHECK constraint and retention policy still list it; migrations
+ * are not rewritten). Nothing here claims them, so they are never sent and
+ * `purge_at` removes them.
+ */
+export type OutboxEventType = "lead_internal_route" | "data_request_verification";
 
 export interface MailMessage {
   outboxId: string;
@@ -183,7 +189,7 @@ export interface DrainResult {
    * Without it a permanently dead queue reports perfect health: `remaining`
    * carries the same `attempts < MAX_ATTEMPTS` filter as the claim query, so
    * it falls to zero at the exact moment failure becomes permanent. Two
-   * people who will never receive a receipt, and every counter clean.
+   * people who will never receive their message, and every counter clean.
    *
    * Unambiguous only because a dropped row is now DELETED rather than
    * retired by spending its attempts — otherwise an honoured deletion would
@@ -234,7 +240,6 @@ interface OutboxRow {
  * claims but the resolver blocks is a row that costs a batch slot forever.
  */
 const HAS_ADDRESS: Record<OutboxEventType, () => boolean> = {
-  lead_receipt: () => true,
   lead_internal_route: () => resolveMailIdentity().internalRoute.ready,
   data_request_verification: () => {
     try {
@@ -252,7 +257,7 @@ const HAS_ADDRESS: Record<OutboxEventType, () => boolean> = {
  * An address AND the templates it needs. Per TYPE rather than globally: the
  * missing internal-route template used to make the whole transport report
  * itself unconfigured, so setting YULA_LEADS_INTERNAL_ADDRESS — a small, low-risk
- * change — silently stopped every customer receipt. A type that is missing
+ * change — silently stopped every other mail type. A type that is missing
  * something is `blocked`: not sent, not stamped, and no attempt spent, so it
  * resumes the moment the variable is set.
  */
@@ -304,31 +309,21 @@ export function dataRequestDeliveryMissingConfig(): string[] {
  * Where does this message go?
  *
  * The queue stores a POINTER (`aggregate_id`), never a copy of the address.
- * That is what makes deletion honest: purge a lead and its pending receipt
- * has nothing left to address, so it is dropped rather than sent. Had the
+ * That is what makes deletion honest: purge a lead and its pending notice
+ * has nothing left to check against, so it is dropped rather than sent. Had the
  * address been copied into the payload, an honoured "delete my data" would
  * still have left a live address sitting in a queue for thirty days.
  */
 async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resolution> {
   if (!isDeliverable(row.event_type)) return { kind: "blocked" };
 
-  if (row.event_type === "lead_receipt") {
-    const { rows } = await db.query<{ email: string; locale: "tr" | "en" }>(
-      "SELECT email, locale FROM leads WHERE id = $1",
-      [row.aggregate_id],
-    );
-    if (!rows.length) return { kind: "dropped" };
-    return { kind: "send", to: rows[0].email, locale: rows[0].locale };
-  }
-
   if (row.event_type === "lead_internal_route") {
-    // The lead must still exist, exactly as for the receipt above.
+    // The lead must still exist.
     //
-    // createLead writes TWO rows. Checking one and not the other honours a
-    // deletion request halfway: the person's receipt is dropped while the
-    // studio inbox is still told about them. The address here is ours, not
-    // theirs, which is what made it look like the check did not apply — but
-    // the NOTIFICATION is about a record we promised to erase.
+    // Honouring a deletion request halfway would leave the studio inbox being
+    // told about a person whose record we promised to erase. The address here
+    // is ours, not theirs, which can make it look like the check does not
+    // apply — but the NOTIFICATION is about that record.
     const { rowCount } = await db.query("SELECT 1 FROM leads WHERE id = $1", [row.aggregate_id]);
     if (!rowCount) return { kind: "dropped" };
 
@@ -505,7 +500,7 @@ export async function drainOutbox(
 
       const controller = new AbortController();
       // Verification needs its sent/expiry update as well as the outbox
-      // stamp and COMMIT; ordinary receipts need only the latter two.
+      // stamp and COMMIT; ordinary notices need only the latter two.
       const deliveryWriteBudgetMs = (resolution.verification ? 3 : 2) * DRAIN_DB_TIMEOUT_MS;
       let sendStarted = false;
       try {
@@ -666,16 +661,6 @@ type TemplateDefinition = Readonly<{ envKey: string; templateId: string }>;
 const TEMPLATE_CATALOG: Readonly<
   Record<OutboxEventType, Partial<Record<"tr" | "en", TemplateDefinition>>>
 > = Object.freeze({
-  lead_receipt: Object.freeze({
-    tr: Object.freeze({
-      envKey: "SENDGRID_TEMPLATE_LEAD_RECEIPT_TR",
-      templateId: "d-cef2371a06014280857d0f17e3056305",
-    }),
-    en: Object.freeze({
-      envKey: "SENDGRID_TEMPLATE_LEAD_RECEIPT_EN",
-      templateId: "d-d42d50b22fda48e49cfbb6ab373f420e",
-    }),
-  }),
   lead_internal_route: Object.freeze({
     tr: Object.freeze({
       envKey: "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR",
@@ -713,11 +698,6 @@ function requiredTemplateValue(message: MailMessage, key: string): string {
 
 function dynamicTemplateData(message: MailMessage): Record<string, string> {
   switch (message.eventType) {
-    case "lead_receipt":
-      return {
-        receiptId: requiredTemplateValue(message, "receiptId"),
-        locale: message.locale,
-      };
     case "lead_internal_route":
       return {
         receiptId: requiredTemplateValue(message, "receiptId"),
@@ -734,8 +714,6 @@ function dynamicTemplateData(message: MailMessage): Record<string, string> {
 
 /** Which locales each deliverable event actually needs a template for. */
 const TEMPLATE_LOCALES: Record<OutboxEventType, readonly ("tr" | "en")[]> = {
-  // Written to a person, in the language they wrote to us in.
-  lead_receipt: ["tr", "en"],
   // Written to our own inbox, which is Turkish.
   lead_internal_route: ["tr"],
   data_request_verification: ["tr", "en"],
@@ -746,12 +724,12 @@ const TEMPLATE_LOCALES: Record<OutboxEventType, readonly ("tr" | "en")[]> = {
  *
  * Feeds `isDeliverable`, so a type with no template is BLOCKED rather than
  * attempted. Without that, `configured` was true, SendGrid rejects an empty
- * `template_id`, and on a daily schedule MAX_ATTEMPTS retires every receipt
+ * `template_id`, and on a daily schedule MAX_ATTEMPTS retires every row
  * in five days — permanent loss reported as ordinary provider failures.
  *
  * All locales of a type, not one: the claim query filters by event_type, so
- * that is the granularity at which a type can be held back. A receipt with
- * a Turkish template and no English one would otherwise deliver to some
+ * that is the granularity at which a type can be held back. A verification
+ * mail with a Turkish template and no English one would otherwise deliver to some
  * people and burn the retries of others.
  */
 function missingTemplatesFor(type: OutboxEventType): string[] {

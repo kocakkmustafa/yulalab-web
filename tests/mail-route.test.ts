@@ -73,22 +73,26 @@ describe("with no database", () => {
 });
 
 describe("the schedule", () => {
-  it("is registered in vercel.json, because an unrun consumer is the defect", () => {
+  it("is scheduled by the Netlify mail-drain function, because an unrun consumer is the defect", () => {
     // The whole point of this route. purgeExpiredLeads shipped with no
     // caller once already; a drain with no schedule repeats it exactly.
     //
-    // Only that an entry EXISTS. Asserting the daily shape would encode the
-    // current cadence as the intended one, and it is not: the roadmap's
-    // target is a receipt within 60 seconds, and daily is roughly four
-    // orders of magnitude off that. Sub-daily cron needs a paid plan, which
-    // is a founder gate — so this is an unmet acceptance criterion held
-    // open, not a shape to lock in. Nothing published promises faster.
-    const config = JSON.parse(
-      readFileSync(path.resolve(import.meta.dirname, "../vercel.json"), "utf8"),
-    ) as { crons: { path: string; schedule: string }[] };
-    const entry = config.crons.find((c) => c.path === "/api/mail");
-    expect(entry).toBeDefined();
-    expect(entry!.schedule).toMatch(/^[\d*/ ,-]+$/);
+    // WEB-091 p2: the site is hosted on Netlify, where vercel.json crons never
+    // run (the file was removed). The scheduler is netlify/functions/mail-drain.ts:
+    // it must exist, declare a cron `schedule`, and call this very route.
+    //
+    // Only that a schedule EXISTS. Asserting the current cadence would encode
+    // it as the intended one, and it is not: the roadmap's target is a receipt
+    // within 60 seconds, which a periodic drain only approximates. Nothing
+    // published promises faster.
+    const source = readFileSync(
+      path.resolve(import.meta.dirname, "../netlify/functions/mail-drain.ts"),
+      "utf8",
+    );
+    const schedule = /export const config\s*=\s*\{\s*schedule:\s*"([^"]+)"\s*\}/.exec(source);
+    expect(schedule).not.toBeNull();
+    expect(schedule![1]).toMatch(/^[\d*/ ,-]+$/);
+    expect(source).toContain('callCronRoute("/api/mail")');
   });
 });
 
@@ -115,7 +119,7 @@ describe("when the scheduler actually calls it", () => {
       );
       await pool.query(
         `INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
-         VALUES ('lead_receipt', $1, '{"receiptId":"YL-1","locale":"tr"}'::jsonb)`,
+         VALUES ('lead_internal_route', $1, '{"receiptId":"YL-1","route":"studio","intent":"studio"}'::jsonb)`,
         [rows[0].id],
       );
 
@@ -127,8 +131,8 @@ describe("when the scheduler actually calls it", () => {
       process.env.LEADS_ENABLED = "1";
       process.env.SENDGRID_API_KEY = "SG.key";
       configureMailIdentity();
-      process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = "d-cef2371a06014280857d0f17e3056305";
-      process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN = "d-d42d50b22fda48e49cfbb6ab373f420e";
+      process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
+      process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
       const fetchMock = vi.fn(async () => new Response("", { status: 202 }));
       vi.stubGlobal("fetch", fetchMock);
 
@@ -234,7 +238,7 @@ describe("a queue with rows nothing will ever retry", () => {
       );
       await pool.query(
         `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, attempts)
-         VALUES ('lead_receipt', $1, '{"receiptId":"YL-1","locale":"tr"}'::jsonb, 5)`,
+         VALUES ('lead_internal_route', $1, '{"receiptId":"YL-1","route":"studio","intent":"studio"}'::jsonb, 5)`,
         [rows[0].id],
       );
 
@@ -246,8 +250,8 @@ describe("a queue with rows nothing will ever retry", () => {
       process.env.LEADS_ENABLED = "1";
       process.env.SENDGRID_API_KEY = "SG.key";
       configureMailIdentity();
-      process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = "d-cef2371a06014280857d0f17e3056305";
-      process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN = "d-d42d50b22fda48e49cfbb6ab373f420e";
+      process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
+      process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
       vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 202 })));
 
       const response = await GET(get("Bearer s3cret"));
