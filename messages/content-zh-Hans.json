@@ -485,6 +485,7 @@
   "Account deletion receipt (user ID and date): 3 years, to prove the deletion.": "账户删除凭据（用户 ID 和日期）：保留 3 年，用于证明删除。",
   "Online AI usage records: deleted with the account.": "在线 AI 使用记录：随账户一并删除。",
   "Crash reports (Sentry): at most 90 days.": "崩溃报告（Sentry）：最多 90 天。",
+  "We keep support conversations for as long as needed to respond to and complete your request, and delete them once any legal retention obligation ends.": "我们会在回复并办结您的请求所需的期间内保留客服往来，并在任何法定保留义务结束后予以删除。",
   "Expired records are deleted or anonymised. For the scope of your records or a deletion request, contact support@yulalab.com.": "到期的记录会被删除或匿名化。如需了解您的记录范围或申请删除，请联系 support@yulalab.com。",
   "This text is provided in several languages. If translations differ, the Turkish version prevails; this does not limit mandatory consumer rights in your country.": "本文本以多种语言提供。如各译本之间存在差异，以土耳其语版本为准；这不限制您所在国家/地区消费者享有的强制性权利。",
   "For iOS apps, Apple's standard Licensed Application End User License Agreement (https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) applies and these terms supplement it. This agreement is between you and Yula Lab only; Apple has no obligation for maintenance, support, warranty or claims relating to the app. Apple and its subsidiaries are third-party beneficiaries of these terms.": "iOS 应用适用 Apple 的标准《许可应用程序最终用户许可协议》(https://www.apple.com/legal/internet-services/itunes/dev/stdeula/)，本条款是对其的补充。本协议仅在您与 Yula Lab 之间订立；Apple 不承担应用的维护、支持、保证或与应用相关的索赔方面的任何义务。Apple 及其子公司是本条款的第三方受益人。",
