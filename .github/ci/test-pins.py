@@ -60,8 +60,14 @@ def part_file_name(relative):
     return "p-" + quote(relative, safe="") + ".json"
 
 
+# WEB-091 p2: a reviewed-deletion part carries `deleted: true` instead of `candidateSha256` (same canonical order).
+DELETION_PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                           "deleted", "evidenceClass", "reason")
+
+
 def canonical_part_bytes(part):
-    return (json.dumps({key: part[key] for key in PART_KEY_ORDER}, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    order = DELETION_PART_KEY_ORDER if part.get("deleted") is True else PART_KEY_ORDER
+    return (json.dumps({key: part[key] for key in order}, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def make_part(path, published, candidate, sandbox, reason="test"):
@@ -600,6 +606,10 @@ class ReceiptRules(SandboxCase):
         manifest = json.loads(self.sb.path(".github/ci/published-files.json").read_text())
         in_baseline = {item["path"] for item in manifest["files"]}
         for change in receipt["changes"]:
+            # WEB-091 p2: these rules mutate changed-candidate / addition parts; reviewed-deletion parts are covered
+            # by test-reviewed-deletions.py, so they are skipped here (they have no candidateSha256 to mutate).
+            if change.get("deleted") is True:
+                continue
             if (change["path"] in in_baseline) == baseline:
                 return change
         raise AssertionError("no matching receipt entry")
