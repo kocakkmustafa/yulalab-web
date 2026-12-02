@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/leads-route.test.ts",
   "publishedSha256": "3f79ff7f3f425566c332254de59efc915dc1a74f3c740f21ed86ad64ab778eb4",
-  "candidateSha256": "024321f1a7a906dd9e0d001c62ae210bc1ed9c715acd532acb203e8621c45a86",
+  "candidateSha256": "45bf81ebff810eef8e2603fe150ff4d807b21303fc240d19b4c782c169a9c668",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri"
+  "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir"
 }
