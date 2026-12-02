@@ -120,6 +120,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 | `LEADS_ENABLED` kapısı (form kapalıyken çağrısız) | yok | yok | var |
 | `purge-daily` | `0 1 * * *` UTC, `GET /api/purge` | aynı | aynı |
 | `purge-db.yml` + migration `0007` | yok | yok | var |
+| `purge-count.yml` + migration `0008` (yalnız sayım) | yok | yok | var |
 | `ignore-build.sh` (deploy kapısı) | yok | var | var |
 
 Yayın dalı üretime çıkar ve `CRON_SECRET` girilirse işlev, formlar kapalı olsa da siteyi 15 dakikada bir çağırır (kredi/yük etkisi ölçülmedi). Saatlik ve `LEADS_ENABLED` kapılı sürüm ile `purge-db`/0007'nin `release/2026-12`'ye taşınması yayın öncesi karar konusudur.
@@ -129,6 +130,7 @@ Yayın dalı üretime çıkar ve `CRON_SECRET` girilirse işlev, formlar kapalı
 - `purge-daily` (Netlify işlevi, iki dalda da): `0 1 * * *` UTC, `GET /api/purge`; `CRON_SECRET` girildiği an **günlük canlı silmeyi başlatır** (aşağıdaki kurucu kapısı).
 - `main`'de çift yol: veritabanına doğrudan `purge_expired()` iş akışı (`purge-db.yml`) birleşti, **etkinleştirilmedi** (migration 0007 canlı veritabanına uygulanmadı, `YULA_PURGE_DATABASE_URL` Actions sırrı girilmedi). `release/2026-12`'de bu iş akışı ve migration yoktur.
 - `purge-db.yml` (`main`): yalnız `workflow_dispatch`; `dry_run` varsayılanı `true`; gerçek koşu `confirm=purge-expired` ister; **sır yoksa "atla" yazıp YEŞİL biter.**
+- **Yalnız sayım (WEB-108):** `purge-count.yml` (`main`) elle tetiklenir, **silemez**: `purge_pending_counts` görünümünü (migration `0008`) `YULA_COUNT_DATABASE_URL` ile okur; o rolün tek yetkisi bu görünümde SELECT'tir (silme, güncelleme, ekleme yok; `purge_expired()` çalıştırma yok; tablo okuma yok). Görünüm `purge_expired(true, now())` ile aynı beş satırı verir (test eşitliği doğrular). Sır yoksa "atla" ile yeşil biter. **Kurucu işi:** `0008`'i uygulamak (`db/operations/apply-0008-purge-count-view.sql`), özel sayım rolünü açmak, sırrı girmek. Silen iş akışı ayrıdır; önerilen koruma: silme sırrını bir GitHub ortamına (ör. `purge-prod`, kurucu onaylı) taşımak (depo ayarı; yalnız yazıldı, değiştirilmedi).
 - **KURUCU SÖZÜ GEREKENLER (canlı veride geri alınamaz silme):** (1) `purge-db` **gerçek koşusu** (`dry_run=false`, `confirm=purge-expired`); (2) **`CRON_SECRET` girişi**: girildiği an `purge-daily` her gün canlı veriden saklama süresi dolanları silmeye başlar. Önce yalnız **dry-run sayımı kurucuya gösterilir** ("şu kadar satır silinecek"); kurucu kendi sözüyle onaylamadan gerçek koşu ve sır girişi yapılmaz.
 - `callCronRoute` sonuçları: `ok` (200) · `skipped` (`CRON_SECRET`/`URL` yok) · `unauthorized` (401: işlev ve rota arasında `CRON_SECRET` farklı) · `alarm` (başka HTTP kodu) · `error` (ağ/zaman aşımı, 25 sn). Hepsi yalnız **Netlify işlev günlüğüne** yazılır; harici bildirim yoktur.
 
