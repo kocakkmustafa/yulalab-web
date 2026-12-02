@@ -5,5 +5,5 @@
   "publishedSha256": "eef81eb3897cb42ca09b632398ab2fd8256d5d12dce76c4eb4fff1eb54e0bb1c",
   "candidateSha256": "cd98f2bde05f4d99519464ac5b2635a8790235cc3d9bb2879b42945f80251638",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "W1 ortak tema ve Burun Farki kaldirma WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
+  "reason": "W1 ortak tema ve Burun Farki kaldirma WEB-011: Ostinato canlı (App Store), şan/piyano ve Google Play ifadeleri kaldırıldı WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
 }

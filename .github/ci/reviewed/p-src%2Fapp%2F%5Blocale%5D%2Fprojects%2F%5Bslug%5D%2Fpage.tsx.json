@@ -5,5 +5,5 @@
   "publishedSha256": "858d066cede2eb464f8c066109148d4352e7ab859653c6a47decad6019dc18b7",
   "candidateSha256": "0ab1e98a04e862278355798065484faf8538a92c18417cd4688085f797e1b73a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-025b: sitemap ve meta açıklaması WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
 }

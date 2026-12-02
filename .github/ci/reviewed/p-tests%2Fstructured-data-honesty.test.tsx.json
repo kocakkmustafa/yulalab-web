@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "User-approved local implementation 01: typed eight-language coverage and structured-data regression. Exact source/local tests only; no publication/provider/security acceptance. WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
+  "reason": "User-approved local implementation 01: typed eight-language coverage and structured-data regression. Exact source/local tests only; no publication/provider/security acceptance. WEB-025a: JSON-LD zenginleştirme WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
 }

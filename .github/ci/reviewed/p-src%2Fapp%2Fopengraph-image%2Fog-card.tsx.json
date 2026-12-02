@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "cde381971dc23c930e4289fe1c8d3260df06e1a9996e806d4ac97ec6fff3047b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
+  "reason": "WEB-025c: new 14-language social card (OG) and notes RSS route sources; candidate-only, no publication assertion. WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
 }
