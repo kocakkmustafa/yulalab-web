@@ -153,6 +153,7 @@ jobs:
           python3 -I -B -O .github/ci/test-netlify-ignore.py
           python3 -I -B .github/ci/test-python-isolation.py
           python3 -I -B -O .github/ci/test-pins.py
+          python3 -I -B .github/ci/test-reviewed-deletions.py
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/contract_fixtures.log"
       id: contract_fixtures
       continue-on-error: true

@@ -12,7 +12,10 @@ path>.json` (see "Reviewed receipt parts" below; it used to be the single
 `CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE`. The verifier
 requires each unique changed path to exist in the baseline, its old hash to
 match, and its current bytes to match the reviewed candidate hash. Every other
-baseline file remains byte-identical. This candidate aligns the Burun Farki
+baseline file remains byte-identical.
+A baseline file may be deleted only through an explicit reviewed deletion part (WEB-091; see
+"Reviewed deletions" below). A missing baseline file without one stays a hard failure.
+`python3 -I -B .github/ci/test-reviewed-deletions.py` covers the negative cases. This candidate aligns the Burun Farki
 project contact with `support@yulalab.com`, recorded the former local deploy commands
 and deployment documentation; the current candidate removes that CLI and uses
 the already connected Netlify Git build. The 2026-09-22 candidate also updates the Node build
@@ -277,3 +280,30 @@ and are NEVER written by the script: when a file pinned there changes, the
 script stops with an error and a human updates the verifier by hand, with the
 approval reason, before re-running. Order: commit the change, `--receipts`
 (commit), then the pin. `--receipts --check` verifies without writing.
+
+### Reviewed deletions (WEB-091)
+
+A baseline file may be absent only when a **deletion part** (same directory, same file name rule)
+names that exact path. A deletion part holds exactly `schemaVersion` (1),
+`publicationBaselineManifestSha256`, `path`, `publishedSha256`, `deleted` (JSON `true`),
+`evidenceClass` and `reason`, in that order, canonical bytes like every part; it has no
+`candidateSha256`. A part with a `deleted` key must have exactly this shape, a part without it exactly
+the candidate shape; mixed shapes are refused. The verifier requires: `path` is a baseline file path
+verbatim (no glob, directory or prefix; bracket characters in route names are literal), the hash
+equals the baseline, the path is not in the verifier's `REVIEWED_*` hash maps, and not part of the
+verification machinery (`.github/*`, `scripts/verify-*`, `scripts/forbidden-patterns.mjs`,
+`tests/*security*`; lower-cased `fnmatch`); and then that nothing exists at the path (file, symlink
+even when dangling, or directory) and that git no longer tracks it. A deletion also must not hide a
+replacement (security review K1): while anything of the same module name exists next to the deleted
+file, the deletion is refused: a tracked or on-disk sibling `X.<one-extension>` (`X.jsx`, `X.js`,
+`X.mjs`, `X.ts`, ...; `X.test.ts` and `X-other.ts` are not siblings), a file or folder named exactly
+`X`, any tracked file under `X/` (`X/index.tsx`), or a differently-cased spelling of the deleted name.
+Case-insensitive; a file without an extension has no module name. The baseline manifest
+(`published-files.json`) is read with duplicate-key rejection too (a parser keeps the last duplicate,
+a reviewer reads the first); parts reject duplicate keys already.
+
+`refresh-pins.py --receipts --delete <exact/baseline/path> [--delete <other>] --delete-reason "<why>"`
+writes deletion parts; it never invents one (a baseline file that is missing without a part, or
+without `--delete`, is an error). A deletion part stays while the file stays absent and `--check`
+passes without the flags; if the file is back, the script errors (remove the part by hand, or delete
+the file again). Same refusals as the verifier, reported before CI does.

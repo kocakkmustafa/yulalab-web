@@ -1,12 +1,30 @@
 from pathlib import Path, PurePosixPath
+import fnmatch
 import hashlib
 import json
+import os
 import re
 import subprocess
 from urllib.parse import quote
 
 root = Path(__file__).resolve().parents[2]
-manifest = json.loads((root / ".github/ci/published-files.json").read_text())
+
+
+def reject_duplicate_keys(pairs):
+    """WEB-091: json.loads keeps the LAST duplicate key, a reader sees the first. Refuse any duplicate."""
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise SystemExit(f"duplicate JSON key: {key}")
+        seen[key] = value
+    return seen
+
+
+def load_json(path):
+    return json.loads(path.read_text(), object_pairs_hook=reject_duplicate_keys)
+
+
+manifest = load_json(root / ".github/ci/published-files.json")
 
 
 def require(condition, message):
@@ -178,6 +196,18 @@ RECEIPT_PARTS_DIR = ".github/ci/reviewed"
 LEGACY_RECEIPT = ".github/ci/reviewed-source-changes.json"
 PART_KEYS = {"schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
              "candidateSha256", "evidenceClass", "reason"}
+# WEB-091: a reviewed DELETION part. A baseline file may be absent only when a part with exactly these
+# fields (`deleted: true`, no candidateSha256) names that exact baseline file path (no glob, directory or
+# prefix: the path must be a baseline file path verbatim). Every other missing baseline file stays a hard failure.
+DELETION_PART_KEYS = {"schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                      "deleted", "evidenceClass", "reason"}
+# Verification machinery a receipt can never delete (lower-case fnmatch; `*` also crosses `/`).
+UNDELETABLE_PATTERNS = (
+    ".github/*",
+    "scripts/verify-*",
+    "scripts/forbidden-patterns.mjs",
+    "tests/*security*",
+)
 PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
 
 
@@ -187,10 +217,12 @@ def part_file_name(relative):
 
 PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
                   "candidateSha256", "evidenceClass", "reason")
+DELETION_PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                           "deleted", "evidenceClass", "reason")
 
 
 def canonical_part_bytes(part):
-    ordered = {key: part[key] for key in PART_KEY_ORDER}
+    ordered = {key: part[key] for key in (DELETION_PART_KEY_ORDER if "deleted" in part else PART_KEY_ORDER)}
     return (json.dumps(ordered, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
@@ -228,6 +260,7 @@ for entry in parts_dir.iterdir():
 require(disk_parts == tracked_parts, f"{RECEIPT_PARTS_DIR} differs from the tracked parts: {sorted(disk_parts ^ tracked_parts)}")
 reviewed = {}
 reviewed_additions = {}
+deleted_paths = {}
 changes = []
 for part_name in sorted(tracked_parts):
     raw_part = (root / part_name).read_bytes()
@@ -235,7 +268,13 @@ for part_name in sorted(tracked_parts):
         part = json.loads(raw_part.decode("utf-8"), object_pairs_hook=no_duplicate_keys)
     except ValueError:  # includes UnicodeDecodeError and json.JSONDecodeError (a BOM lands here too)
         raise SystemExit(f"reviewed part is not valid UTF-8 JSON: {part_name}")
-    require(isinstance(part, dict) and set(part) == PART_KEYS, f"reviewed part must hold exactly {sorted(PART_KEYS)}: {part_name}")
+    require(
+        isinstance(part, dict),
+        f"reviewed part must hold exactly {sorted(PART_KEYS)} (or the deletion shape {sorted(DELETION_PART_KEYS)}): {part_name}",
+    )
+    # A part is either a candidate/addition part or a deletion part (the `deleted` key selects the shape).
+    expected_keys = DELETION_PART_KEYS if "deleted" in part else PART_KEYS
+    require(set(part) == expected_keys, f"reviewed part must hold exactly {sorted(expected_keys)}: {part_name}")
     require(type(part["schemaVersion"]) is int and part["schemaVersion"] == 1, f"unsupported reviewed part schema: {part_name}")
     require(
         part["publicationBaselineManifestSha256"] == manifest["publishedSourceManifestSha256"],
@@ -252,7 +291,24 @@ for change in changes:
         not path.is_absolute() and ".." not in path.parts and str(path) == relative,
         f"unsafe reviewed path: {relative}",
     )
-    require(relative not in reviewed and relative not in reviewed_additions, f"duplicate reviewed path: {relative}")
+    require(
+        relative not in reviewed and relative not in reviewed_additions and relative not in deleted_paths,
+        f"duplicate reviewed path: {relative}",
+    )
+    if "deleted" in change:
+        # Reviewed deletion (WEB-091). The field set was checked above; every other rule is a hard failure.
+        require(change["deleted"] is True, f"deleted must be exactly true when present: {relative}")
+        require(relative in baseline, f"reviewed deletion outside the publication baseline (exact baseline file paths only): {relative}")
+        require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
+        require(
+            not any(fnmatch.fnmatchcase(relative.lower(), pattern) for pattern in UNDELETABLE_PATTERNS),
+            f"the verification machinery cannot be deleted by receipt: {relative}",
+        )
+        require(relative not in EXPECTED_REVIEWED_HASHES, f"a reviewed candidate path cannot be deleted: {relative}")
+        require(change.get("evidenceClass") == "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", f"candidate is not publication evidence: {relative}")
+        require(isinstance(change.get("reason"), str) and change["reason"].strip(), f"missing review reason: {relative}")
+        deleted_paths[relative] = change["reason"]
+        continue
     if relative in baseline:
         require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
     else:
@@ -295,7 +351,61 @@ require(
     "missing reviewed theme/14-language candidate sources",
 )
 
+# A reviewed deletion must be a real deletion: nothing of any kind at the path (a regular file,
+# a symlink even when dangling, or a directory all count as present) and nothing tracked by git.
+# --literal-pathspecs: `src/app/[locale]/…` brackets are file names here, not globs.
+for relative in deleted_paths:
+    require(not os.path.lexists(root / relative), f"reviewed deletion still present: {relative}")
+if deleted_paths:
+    still_tracked = [
+        name for name in subprocess.check_output(
+            ["git", "--literal-pathspecs", "ls-files", "-z", "--", *sorted(deleted_paths)], cwd=root,
+        ).split(b"\0") if name
+    ]
+    require(not still_tracked, f"reviewed deletion still tracked by git: {[name.decode() for name in still_tracked]}")
+
+# A deletion must not hide a replacement (WEB-091 security review K1/O1). An extension-less import such as
+# `@/components/common/X` resolves to `X.<ext>` or to `X/index.<ext>` once `X.tsx` is gone, so a deleted file is
+# refused while ANYTHING of the same module name exists next to it: a tracked or on-disk sibling `X.<one-ext>`
+# (`X.jsx`, `X.js`, `X.ts`, ...; `X.test.ts` is not a module sibling), a file or folder named exactly `X`, any
+# tracked file under `X/`, or a differently-cased spelling of the deleted name (Linux keeps both). Comparison is
+# case-insensitive. Only a file with an extension has a module name; the deleted path itself is excluded.
+if deleted_paths:
+    tracked_all = [
+        name.decode() for name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).split(b"\0") if name
+    ]
+    for relative in sorted(deleted_paths):
+        parent, _, name = relative.rpartition("/")
+        stem = os.path.splitext(name)[0]
+        if stem == name or not stem:
+            continue
+        stem_l, name_l = stem.lower(), name.lower()
+        folder_l = (parent + "/" if parent else "") + stem_l + "/"
+
+        def same_module(candidate_l, candidate):
+            if candidate == name:
+                return False
+            if candidate_l == name_l or candidate_l == stem_l:
+                return True
+            return candidate_l.startswith(stem_l + ".") and "." not in candidate_l[len(stem_l) + 1:]
+
+        clashes = []
+        for tracked_name in tracked_all:
+            tracked_l = tracked_name.lower()
+            if tracked_l.startswith(folder_l):
+                clashes.append(tracked_name)
+            elif tracked_name.rpartition("/")[0] == parent and same_module(tracked_l.rpartition("/")[2], tracked_name.rpartition("/")[2]):
+                clashes.append(tracked_name)
+        parent_dir = root / parent if parent else root
+        if parent_dir.is_dir():
+            for entry in os.scandir(parent_dir):
+                if same_module(entry.name.lower(), entry.name):
+                    clashes.append((parent + "/" if parent else "") + entry.name)
+        require(not clashes, f"reviewed deletion has a same-name replacement: {relative} ~ {sorted(set(clashes))}")
+
 for item in manifest["files"]:
+    if item["path"] in deleted_paths:
+        continue
     path = root / item["path"]
     require(path.is_file() and not path.is_symlink(), f"missing or symlink source: {item['path']}")
     expected = reviewed.get(item["path"], item["sha256"])
@@ -332,7 +442,7 @@ pin_disk = root / TREE_PIN
 require(pin_disk.is_file() and not pin_disk.is_symlink() and pin_disk.read_bytes() == pin_bytes, f"{TREE_PIN} working copy differs from the committed blob")
 print(
     f"publication baseline + reviewed candidate delta: PASS "
-    f"({len(baseline) - len(reviewed)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
-    f"{len(reviewed_additions)} reviewed source additions, "
+    f"({len(baseline) - len(reviewed) - len(deleted_paths)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
+    f"{len(reviewed_additions)} reviewed source additions, {len(deleted_paths)} reviewed deletions, "
     f"CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE; explicit harness exceptions: {manifest['allowedHarnessChanges']})"
 )

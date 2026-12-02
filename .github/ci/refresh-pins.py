@@ -23,6 +23,12 @@ haritalarındaki eklemeler parçasını korur. Yeni parça VE adayı değişen v
 (gerekçe BU değişikliği anlatır). Verifier'ın EXPECTED özetleri onaylı bayttır: betik ASLA yazmaz; onaylı
 dosya değişirse hata verir, doğrulayıcıyı ELLE (onay gerekçesiyle) güncelle, sonra yeniden çalıştır. SIRA: kodu commit'le →
 `--receipts` → commit'le → pin (aşağıdaki akış).
+SİLME (WEB-091): baseline dosyası ağaçta yoksa betik ASLA kendiliğinden silme parçası yazmaz (hata verir);
+yalnız `--receipts --delete <tam/baseline/yolu> [--delete <başka>] --delete-reason "<gerekçe>"` ile adı
+tam yazılmışsa `deleted: true` parçası yazar (glob, dizin, önek YOK; yol baseline'da birebir olmalı;
+doğrulayıcıdaki EXPECTED haritalarındaki ve doğrulama düzeneği olan `.github/*`, `scripts/verify-*`,
+`scripts/forbidden-patterns.mjs`, `tests/*security*` yolları silinemez). Var olan silme parçası, dosya
+hâlâ yoksa yenileme/--check'te korunur; dosya geri gelmişse hata verir (parçayı elle kaldır).
 
 Akış: değişikliği commit'le → betiği çalıştır → yalnız tree-pin.txt değişir → commit'le.
 Merge çözümü: çakışmayı çöz (tree-pin.txt için herhangi bir geçerli değer; üzerine yazılır) → `git add` →
@@ -30,6 +36,7 @@ Merge çözümü: çakışmayı çöz (tree-pin.txt için herhangi bir geçerli 
 hesaptan muaf olduğundan ikinci commit pini değiştirmez; betik idempotenttir.
 """
 import argparse
+import fnmatch
 import hashlib
 import json
 import re
@@ -99,6 +106,9 @@ VERIFIER = ".github/ci/verify-published-source.py"
 MANIFEST = ".github/ci/published-files.json"
 EVIDENCE_CLASS = "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE"
 PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
+# Verification machinery a receipt can never delete (same list as verify-published-source.py; lower-case
+# fnmatch, `*` also crosses `/`). The verifier is the authority; this early check only saves a red CI run.
+UNDELETABLE_PATTERNS = (".github/*", "scripts/verify-*", "scripts/forbidden-patterns.mjs", "tests/*security*")
 
 
 def part_file_name(relative):
@@ -135,8 +145,12 @@ def tracked_sha256(rev, cwd):
     return {path: digest_of[blob] for path, blob in blob_of.items()}
 
 
-def plan_receipts(rev, cwd, note):
+def plan_receipts(rev, cwd, note, deletions=(), delete_reason=""):
     """Derive the reviewed-part set from the tree at `rev`; returns (writes, removals, errors).
+
+    A baseline file that is ABSENT at `rev` is an error unless a reviewed deletion covers it: an existing
+    deletion part (kept while the file stays absent) or an explicit `deletions` path (exact baseline path;
+    a NEW deletion part also needs `delete_reason`). This script never invents a deletion by itself.
 
     The receipt is a function of the tree: a baseline file whose committed bytes differ from the immutable
     publication baseline needs a part; a baseline file that is back at its baseline hash needs none (P4);
@@ -168,10 +182,38 @@ def plan_receipts(rev, cwd, note):
     hashes = tracked_sha256(rev, cwd)
     tracked = list(hashes)
     desired = {}  # path -> (publishedSha256, candidateSha256)
+    deleted = {}  # path -> reviewed deletion reason (a deletion part is written for each)
+    explicit = set(deletions)
+    for path in sorted(explicit):
+        if path not in baseline:
+            errors.append(f"--delete names a path outside the publication baseline (exact baseline file paths "
+                          f"only, no glob/directory/prefix): {path}")
     for path, base_sha in baseline.items():
         current = hashes.get(path)
-        if current is None:
-            errors.append(f"baseline file is missing at {rev}: {path}")
+        old_part = existing.get(path, (None, {}))[1]
+        is_deletion = old_part.get("deleted") is True
+        if current is None and (path in explicit or is_deletion):
+            problem = None
+            if any(name.startswith(path + "/") for name in tracked):
+                problem = "a tracked directory-like path exists beneath it"
+            elif any(fnmatch.fnmatchcase(path.lower(), pattern) for pattern in UNDELETABLE_PATTERNS):
+                problem = "the verification machinery cannot be deleted by receipt"
+            elif path in expected_paths:
+                problem = "a reviewed candidate path pinned by the verifier cannot be deleted"
+            if problem:
+                errors.append(f"reviewed deletion refused: {path}: {problem}")
+            elif is_deletion:
+                deleted[path] = old_part["reason"]
+            elif not delete_reason.strip():
+                errors.append(f"a new reviewed deletion needs --delete-reason: {path}")
+            else:
+                deleted[path] = delete_reason
+        elif current is None:
+            errors.append(f"baseline file is missing at {rev}: {path} (an exact reviewed deletion needs "
+                          f"--delete <path> --delete-reason <reason>; this script never invents one)")
+        elif is_deletion or path in explicit:
+            errors.append(f"reviewed deletion of a file that is present at {rev}: {path} "
+                          f"(remove the deletion part by hand, or delete the file)")
         elif current != base_sha:
             desired[path] = (base_sha, current)
     for path in tracked:
@@ -224,13 +266,24 @@ def plan_receipts(rev, cwd, note):
         ordered = {key: part[key] for key in ("schemaVersion", "publicationBaselineManifestSha256", "path",
                                               "publishedSha256", "candidateSha256", "evidenceClass", "reason")}
         writes[part_file_name(path)] = canonical_part_bytes(ordered)
+    for path, reason in sorted(deleted.items()):
+        ordered = {
+            "schemaVersion": 1,
+            "publicationBaselineManifestSha256": manifest["publishedSourceManifestSha256"],
+            "path": path,
+            "publishedSha256": baseline[path],
+            "deleted": True,
+            "evidenceClass": EVIDENCE_CLASS,
+            "reason": reason,
+        }
+        writes[part_file_name(path)] = canonical_part_bytes(ordered)
     removals = sorted(name for name, _part in existing.values() if name not in writes)
     return writes, removals, errors
 
 
-def refresh_receipts(rev, cwd, note, check):
+def refresh_receipts(rev, cwd, note, check, deletions=(), delete_reason=""):
     root = Path(cwd or ".")
-    writes, removals, errors = plan_receipts(rev, cwd, note)
+    writes, removals, errors = plan_receipts(rev, cwd, note, deletions, delete_reason)
     if errors:
         for message in errors:
             print(message, file=sys.stderr)
@@ -264,6 +317,9 @@ def main(argv=None):
     parser.add_argument("--receipts", action="store_true",
                         help="refresh the reviewed receipt parts (.github/ci/reviewed/) from the tree instead of the pin")
     parser.add_argument("--note", default="", help="reason for a NEW part / appended to a changed one (--receipts)")
+    parser.add_argument("--delete", action="append", default=[], metavar="PATH",
+                        help="(--receipts) exact baseline file path to record as a reviewed deletion; repeatable")
+    parser.add_argument("--delete-reason", default="", help="(--receipts) reason for a NEW reviewed deletion")
     parser.add_argument("--rev", default="HEAD", help="git revision to pin (default HEAD)")
     parser.add_argument("--check", action="store_true", help="verify the committed pin, do not write")
     parser.add_argument("--staged", action="store_true",
@@ -278,8 +334,11 @@ def main(argv=None):
             print("--staged needs a fully resolved index: resolve every conflict (tree-pin.txt may take either "
                   "value, it is rewritten here) and `git add` it first", file=sys.stderr)
             return 1
+    if (args.delete or args.delete_reason) and not args.receipts:
+        print("--delete and --delete-reason belong to --receipts", file=sys.stderr)
+        return 1
     if args.receipts:
-        return refresh_receipts(args.rev, cwd, args.note, args.check)
+        return refresh_receipts(args.rev, cwd, args.note, args.check, args.delete, args.delete_reason)
     expected = compute_pin(args.rev, cwd).encode() + b"\n"
     if args.check:
         actual = committed_pin(args.rev, cwd)
