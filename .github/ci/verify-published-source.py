@@ -121,6 +121,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Dört src/data/projects/*.ts "Abonelik" açıklamasının İngilizce metni değiştiği için 12 messages/content-<dil>.json
     # kataloğunda tek anahtar (eski İngilizce açıklama) yeni İngilizce açıklama ve çevirisiyle bilerek değiştirildi (K1,
     # verify:translations). Çeviri kalitesine yerli gözle bakılmadı.
+    # WEB-034 (2026-12-03, Orchestration kararı b2 + 307): next.config.mjs bayt özeti bilerek değişti (yalnız iki yeni 307 satırı:
+    # /case-studies/:path* ve /:locale/case-studies/:path* → /lab, permanent:false); src/app/[locale]/operating-system/page.tsx
+    # bilerek değişti (vaka çalışması sayısı kutusu ve "vaka çalışmaları" bağlantısı kalktı, istatistik ızgarası 4→3 sütun;
+    # genel "Vaka çalışması kapısı" cümlesi duruyor). Vaka rotaları ve bileşeni kaldırıldı (3 reviewed deletion).
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
     "messages/ar.json": "5dcf05daaabbb9e759d6b221aac75a9e12d85f64bbed9a4d90ead82dd1adfc55",
     "messages/content-ar.json": "0b0617c5954913dd296c60b705ce8ac2f6cd2ea5c118babb7bfdbe1b149f9588",
@@ -148,11 +152,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/pt-BR.json": "745016ebb9a2517529c011d1d6ffef1865babc02d330864e0216bf1c60515a44",
     "messages/tr.json": "50bcd37b6413a1ab0d0a69ddfae7a68a3129362a10c1af3da0f4f34a13f2d2a9",
     "messages/zh-Hans.json": "71d4eb32d59ae13c75a385d549c69d295d446a7e7ea9d7d83f8370b23efb7a4e",
-    "next.config.mjs": "483cbe966d88b879b2ba8119ada9ce8de919049072b4ed1b8fad01ee66511f0d",
+    "next.config.mjs": "b57ff5a07fe1038cc0ff2d5c74acd730250fb99063e9ee210a7e9e15b3d9760d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
     "src/app/[locale]/layout.tsx": "9f48426106e2743d31d159570d0321ee4e922603ef628a53b8636a1185fee4e1",
-    "src/app/[locale]/operating-system/page.tsx": "35d8b05586d8c2854f041dccc85ce6720858ddd85f82d33149b713ee3051e6df",
+    "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
     "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
     "src/app/globals.css": "e0142ff115e9bd76aeef217967e965ed8884bf0c6a24883d747db3c1d620526c",
