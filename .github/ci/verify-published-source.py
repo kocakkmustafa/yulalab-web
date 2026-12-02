@@ -251,6 +251,21 @@ require(
     tracked_routes <= baseline.keys() | reviewed_additions.keys(),
     f"unreviewed tracked app routes: {sorted(tracked_routes - baseline.keys() - reviewed_additions.keys())}",
 )
+# WEB-067 (option B): the tree pin lives in .github/ci/tree-pin.txt. It cannot contain its own tree
+# digest, so it is the only file (besides ci.yml) the tree pin does not bind; this exemption is valid
+# only as a tracked, regular (100644, not a symlink) blob holding exactly 40 lowercase hex + LF.
+TREE_PIN = ".github/ci/tree-pin.txt"
+# The index is read (not HEAD) so the check also runs in a fresh, uncommitted copy; in CI the index equals HEAD
+# and the post-build `git diff --cached --exit-code` step keeps it so.
+pin_rows = [row for row in subprocess.check_output(["git", "ls-files", "-s", "-z", "--", TREE_PIN], cwd=root).split(b"\0") if row]
+require(len(pin_rows) == 1, f"{TREE_PIN} must be tracked exactly once (found {len(pin_rows)} index entries)")
+pin_meta, pin_name = pin_rows[0].split(b"\t")
+pin_mode, pin_blob, pin_stage = pin_meta.decode().split()
+require(pin_name.decode() == TREE_PIN and pin_mode == "100644" and pin_stage == "0", f"{TREE_PIN} must be a regular 100644 file")
+pin_bytes = subprocess.check_output(["git", "cat-file", "blob", pin_blob], cwd=root)
+require(re.fullmatch(rb"[0-9a-f]{40}\n", pin_bytes), f"{TREE_PIN} must be exactly 40 lowercase hex characters and one LF")
+pin_disk = root / TREE_PIN
+require(pin_disk.is_file() and not pin_disk.is_symlink() and pin_disk.read_bytes() == pin_bytes, f"{TREE_PIN} working copy differs from the committed blob")
 print(
     f"publication baseline + reviewed candidate delta: PASS "
     f"({len(baseline) - len(reviewed)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "

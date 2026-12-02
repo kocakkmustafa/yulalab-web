@@ -221,3 +221,30 @@ with `channel: "chrome"`); the receipt must show 0 failed, 0 skipped and 0
 flaky for the exact SHA. The 2026-10-22 release receipt is
 `scratch/2026-10-21-yulalab-release/GPU-GATE-242e6792.json` in the workspace
 (20/20). Adding a native-journey test means tagging it in the same change.
+
+## Tree pin (`.github/ci/tree-pin.txt`, WEB-067 option B)
+
+The exact candidate tree is pinned by one 40-hex git tree digest of every tracked
+file (`{path, mode, blob}` from `git ls-tree -r HEAD`). Since WEB-067 the digest
+lives in `.github/ci/tree-pin.txt` instead of a literal in `ci.yml`, so `ci.yml`
+no longer changes on every pull request. The check itself is unchanged: the
+"Verify exact candidate tree" step recomputes the digest and must match.
+
+- Exempt from the digest (they cannot contain it): `.github/workflows/ci.yml`
+  (replaced by a fixed placeholder blob, as before) and `tree-pin.txt`
+  (placeholder blob `554793e3...`). `tree-pin.txt` is exempt ONLY as a tracked
+  regular file (mode 100644, not a symlink) whose bytes are exactly 40 lowercase
+  hex characters and one LF. Both the CI step and `verify-published-source.py`
+  reject every other shape. No other file is exempt.
+- Refresh after changing any tracked file: commit, then
+  `python3 -I -B .github/ci/refresh-pins.py`, then commit `tree-pin.txt`
+  (it is idempotent; `--check` verifies without writing; `--rev <ref>` pins another
+  ref such as `origin/release/2026-12`).
+- Merging `main`: every pull request still changes `tree-pin.txt`, so two merges
+  still conflict on that one line (the serial-merge guarantee that the merged tree
+  is the tree CI tested). Resolve it with any valid value, `git add`, run
+  `python3 -I -B .github/ci/refresh-pins.py --staged`, `git add -- .github/ci/tree-pin.txt`
+  and make the merge commit.
+- `test-pins.py` (negative tests, a seeded 46-mutation old-versus-new differential
+  and refresh/merge tests) runs the real CI step extracted from `ci.yml` in a
+  throw-away repository. The receipt split (one file per path) is a later step.
