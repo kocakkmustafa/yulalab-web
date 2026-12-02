@@ -293,7 +293,12 @@ verbatim (no glob, directory or prefix; bracket characters in route names are li
 equals the baseline, the path is not in the verifier's `REVIEWED_*` hash maps, and not part of the
 verification machinery (`.github/*`, `scripts/verify-*`, `scripts/forbidden-patterns.mjs`,
 `tests/*security*`; lower-cased `fnmatch`); and then that nothing exists at the path (file, symlink
-even when dangling, or directory) and that git no longer tracks it. The baseline manifest
+even when dangling, or directory) and that git no longer tracks it. A deletion also must not hide a
+replacement (security review K1): while anything of the same module name exists next to the deleted
+file, the deletion is refused: a tracked or on-disk sibling `X.<one-extension>` (`X.jsx`, `X.js`,
+`X.mjs`, `X.ts`, ...; `X.test.ts` and `X-other.ts` are not siblings), a file or folder named exactly
+`X`, any tracked file under `X/` (`X/index.tsx`), or a differently-cased spelling of the deleted name.
+Case-insensitive; a file without an extension has no module name. The baseline manifest
 (`published-files.json`) is read with duplicate-key rejection too (a parser keeps the last duplicate,
 a reviewer reads the first); parts reject duplicate keys already.
 

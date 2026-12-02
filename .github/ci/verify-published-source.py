@@ -364,6 +364,45 @@ if deleted_paths:
     ]
     require(not still_tracked, f"reviewed deletion still tracked by git: {[name.decode() for name in still_tracked]}")
 
+# A deletion must not hide a replacement (WEB-091 security review K1/O1). An extension-less import such as
+# `@/components/common/X` resolves to `X.<ext>` or to `X/index.<ext>` once `X.tsx` is gone, so a deleted file is
+# refused while ANYTHING of the same module name exists next to it: a tracked or on-disk sibling `X.<one-ext>`
+# (`X.jsx`, `X.js`, `X.ts`, ...; `X.test.ts` is not a module sibling), a file or folder named exactly `X`, any
+# tracked file under `X/`, or a differently-cased spelling of the deleted name (Linux keeps both). Comparison is
+# case-insensitive. Only a file with an extension has a module name; the deleted path itself is excluded.
+if deleted_paths:
+    tracked_all = [
+        name.decode() for name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).split(b"\0") if name
+    ]
+    for relative in sorted(deleted_paths):
+        parent, _, name = relative.rpartition("/")
+        stem = os.path.splitext(name)[0]
+        if stem == name or not stem:
+            continue
+        stem_l, name_l = stem.lower(), name.lower()
+        folder_l = (parent + "/" if parent else "") + stem_l + "/"
+
+        def same_module(candidate_l, candidate):
+            if candidate == name:
+                return False
+            if candidate_l == name_l or candidate_l == stem_l:
+                return True
+            return candidate_l.startswith(stem_l + ".") and "." not in candidate_l[len(stem_l) + 1:]
+
+        clashes = []
+        for tracked_name in tracked_all:
+            tracked_l = tracked_name.lower()
+            if tracked_l.startswith(folder_l):
+                clashes.append(tracked_name)
+            elif tracked_name.rpartition("/")[0] == parent and same_module(tracked_l.rpartition("/")[2], tracked_name.rpartition("/")[2]):
+                clashes.append(tracked_name)
+        parent_dir = root / parent if parent else root
+        if parent_dir.is_dir():
+            for entry in os.scandir(parent_dir):
+                if same_module(entry.name.lower(), entry.name):
+                    clashes.append((parent + "/" if parent else "") + entry.name)
+        require(not clashes, f"reviewed deletion has a same-name replacement: {relative} ~ {sorted(set(clashes))}")
+
 for item in manifest["files"]:
     if item["path"] in deleted_paths:
         continue

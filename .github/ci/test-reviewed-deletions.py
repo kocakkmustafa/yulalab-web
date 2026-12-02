@@ -238,6 +238,83 @@ class ReviewedDeletions(Checkout):
         self.write_parts(self.entry())
         self.assertRed("reviewed deletion still tracked by git")
 
+    # -- K1: a deletion must not hide a same-name replacement (security review O1, S1/S2) ------
+    def module_parts(self):
+        # a plain baseline source module (has an extension, not in the receipt / verifier maps, not machinery)
+        self.victim = next(
+            path for path in sorted(self.baseline)
+            if path.startswith(("src/components/", "src/lib/", "src/data/")) and path not in self.in_receipt
+            and path not in self.verifier_text and "[" not in path and (self.checkout / path).is_file()
+            and os.path.splitext(path)[1]
+        )
+        stem, ext = os.path.splitext(self.victim)
+        self.remove()
+        self.write_parts(self.entry())
+        self.assertGreen()  # the clean deletion is green; each case below adds ONE replacement
+        return stem, ext
+
+    def test_same_name_sibling_with_another_extension_is_red(self):
+        stem, ext = self.module_parts()
+        for other in (".jsx", ".js", ".mjs", ".cjs", ".mts", ".cts", ".ts", ".tsx", ".json", ".JSX"):
+            if other.lower() == ext.lower():
+                continue
+            with self.subTest(sibling=other):
+                (self.checkout / (stem + other)).write_bytes(b"export {};\n")
+                self.assertRed("reviewed deletion has a same-name replacement")
+                (self.checkout / (stem + other)).unlink()
+        self.assertGreen()
+
+    def test_a_tracked_same_name_sibling_is_red_even_when_removed_from_disk_later(self):
+        stem, ext = self.module_parts()
+        sibling = stem + (".jsx" if ext != ".jsx" else ".js")
+        (self.checkout / sibling).write_bytes(b"export {};\n")
+        self.assertEqual(run(["git", "add", "--", sibling], self.checkout).returncode, 0)
+        self.assertRed("reviewed deletion has a same-name replacement")
+
+    def test_same_name_folder_with_index_file_is_red(self):
+        stem, _ext = self.module_parts()
+        folder = self.checkout / stem
+        folder.mkdir()
+        (folder / "index.tsx").write_bytes(b"export {};\n")
+        self.assertRed("reviewed deletion has a same-name replacement")
+        self.assertEqual(run(["git", "add", "--", f"{stem}/index.tsx"], self.checkout).returncode, 0)
+        self.assertRed("reviewed deletion has a same-name replacement")
+
+    def test_an_empty_same_name_folder_or_bare_file_is_red(self):
+        stem, _ext = self.module_parts()
+        (self.checkout / stem).mkdir()
+        self.assertRed("reviewed deletion has a same-name replacement")
+        (self.checkout / stem).rmdir()
+        (self.checkout / stem).write_bytes(b"x")
+        self.assertRed("reviewed deletion has a same-name replacement")
+
+    def test_a_differently_cased_spelling_of_the_deleted_name_is_red(self):
+        self.module_parts()
+        cased = self.victim.rpartition("/")[0]
+        name = self.victim.rpartition("/")[2]
+        swapped = name.swapcase()
+        self.assertNotEqual(swapped, name)
+        (self.checkout / cased / swapped if cased else self.checkout / swapped).write_bytes(b"x")
+        result = self.verify()
+        self.assertNotEqual(result.returncode, 0)  # red on macOS (still present) and on Linux (same-name replacement)
+
+    def test_a_test_file_or_longer_name_next_to_the_deleted_module_is_not_a_clash(self):
+        stem, _ext = self.module_parts()
+        (self.checkout / (stem + ".test.ts")).write_bytes(b"export {};\n")
+        (self.checkout / (stem + "-other.ts")).write_bytes(b"export {};\n")
+        self.assertGreen()
+
+    def test_a_deleted_file_without_an_extension_has_no_module_siblings(self):
+        # an extension-less baseline file (e.g. LICENSE) has no module name: a `.md` neighbour is no clash,
+        # while the path itself still counts (file/dir/tracked) through the ordinary presence rules
+        extless = "LICENSE"  # the baseline's one extension-less file
+        self.assertIn(extless, self.baseline)
+        self.assertNotIn(extless, self.in_receipt)
+        self.remove(extless)
+        self.write_parts(self.entry(extless))
+        (self.checkout / (extless + ".md")).write_bytes(b"x")
+        self.assertGreen()
+
     def test_bracket_paths_are_literal_file_names_not_globs(self):
         bracket = "src/app/[locale]/[...rest]/page.tsx"  # a real baseline route with glob characters in its name
         self.assertIn(bracket, self.baseline)
