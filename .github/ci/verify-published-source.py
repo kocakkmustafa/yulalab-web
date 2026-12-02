@@ -371,7 +371,8 @@ for change in changes:
 
 require(
     REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys() <= reviewed_additions.keys(),
-    f"missing reviewed test additions: {sorted(REVIEWED_TEST_ADDITIONS.keys() - reviewed_additions.keys())}",
+    "missing reviewed test additions: "
+    f"{sorted((REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys()) - reviewed_additions.keys())}",
 )
 require(
     REVIEWED_A3_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
@@ -380,7 +381,8 @@ require(
 
 require(
     REVIEWED_THEME14_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
-    "missing reviewed theme/14-language candidate sources",
+    "missing reviewed theme/14-language candidate sources: "
+    f"{sorted(REVIEWED_THEME14_SOURCE_HASHES.keys() - reviewed.keys() - reviewed_additions.keys())}",
 )
 
 # A reviewed deletion must be a real deletion: nothing of any kind at the path (a regular file,
