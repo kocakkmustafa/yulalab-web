@@ -301,18 +301,29 @@ with the real verifier; evidence in the WEB-106 report). The verifier now starts
 convention ever loads: flat vitest files (`tests/<name>.test.ts(x)`, one level of `tests/fixtures|helpers`),
 Playwright specs (`e2e/<name>.spec.ts`, `e2e/motion-consent-endpoint.ts`, `playwright.config.ts`), markdown under
 `docs/` (at most two folders deep), `drafts/README.md`, `drafts/release-notes/.gitkeep`, `AGENTS.md`,
-`.gitattributes`, and the gate files `.github/workflows/*.yml`, `.github/ci/<name>.<py|json|txt|md|ts|mjs|cjs>`,
-`.github/netlify/<name>`, `.github/netlify/artifact-proof/<name>`. Each line is a whole-path (fullmatch) pattern with
+`.gitattributes`, and the gate files `.github/workflows/*.yml` and `.github/ci/<name>.<py|json|txt|md|ts|mjs|cjs>`
+(12 lines in all, each with a written reason). Each line is a whole-path (fullmatch) pattern with
 one fixed extension, no `**`, no directory prefix; look-alikes (`tests/x.ts`, `docs/x.md.ts`, `e2e/a/b.spec.ts`,
 `tests/deep/x.test.ts`) are RED. `scripts/**`, `src/**`, `public/**`, `messages/**`, `netlify/**`, `db/**`,
 `patches/**`, `styles/**` and every root file are NOT in the list (the build runs `scripts/verify-*` and
 `scripts/lib`; `patches/` change what `pnpm install` produces), so they need a part.
 
-**Gate files are outside the receipt.** `.github/ci`, `.github/workflows` and `.github/netlify` are bound by the tree
-pin only (a change shows as a pin change, not as a reviewed hash). The compensation is organisational: every change to
-them gets a separate reviewer, and a new `NOT_SHIPPED` line is a reviewed change of the verifier AND of the snapshot
-`EXPECTED_NOT_SHIPPED` in `test-pins.py` (the two must agree line by line; `ClosedByDefault` pins it, rejects any
-wildcard, and has negative tests for the three exploit paths and the look-alike names).
+**`.github/netlify` is NOT in the list (WEB-106 K1).** `netlify.toml` runs `ignore-build.sh` (`[build] ignore`) and the
+local `artifact-proof` plugin (`[[plugins]]`) inside the production build, where they can change what is published, so
+those three files carry receipt parts like any shipped file: changing one without refreshing its part is RED
+(`added source hash mismatch`), a new file next to them is RED (`unreceipted tracked files`), and the reviewed way is
+`refresh-pins.py --receipts --note "<reason>"`, which shows the part change in the PR diff.
+`test_what_netlify_toml_runs_is_never_in_not_shipped` reads `netlify.toml` and fails if the ignore script or a local
+plugin folder it names ever matches a `NOT_SHIPPED` line, so a future build hook cannot point into a trusted path.
+
+**Gate files are outside the receipt.** `.github/ci` and `.github/workflows` run in CI, never in the Netlify build, and
+are bound by the tree pin only (a change shows as a pin change, not as a reviewed hash). The compensation is
+organisational: every change to them gets a separate reviewer. **Every PR that touches the verifier or the
+`NOT_SHIPPED` list needs its own separate SECURITY review.** Any change to a `NOT_SHIPPED` line (new line, removed line,
+wider pattern, reworded reason) breaks `test_not_shipped_is_a_pinned_snapshot_without_globs` until the snapshot
+`EXPECTED_NOT_SHIPPED` (pattern and reason, line by line) is edited in the same PR, where it shows in the diff;
+`ClosedByDefault` also rejects any wildcard and has negative tests for the exploit paths, the look-alike names and the
+Netlify build files.
 
 `refresh-pins.py --receipts --note "<reason>"` reads `NOT_SHIPPED` from the verifier as a literal (it never executes
 it) and writes a part for every other tracked non-baseline file. The 145 parts added by WEB-106 itself describe the

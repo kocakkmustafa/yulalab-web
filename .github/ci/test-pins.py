@@ -687,21 +687,23 @@ class ReceiptRules(SandboxCase):
         self.assertRed(self.sb.verifier(), message="unreviewed source addition")
 
 
+# The whole NOT_SHIPPED list as the reviewers approved it: pattern AND reason, line by line. Any change in the
+# verifier (a new line, a removed line, a widened pattern, a reworded reason) breaks
+# test_not_shipped_is_a_pinned_snapshot_without_globs until this snapshot is edited in the SAME PR, where it shows
+# in the diff. Every PR that touches the verifier or this list needs its own security review (README).
 EXPECTED_NOT_SHIPPED = (
-    r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?",
-    r"tests/(fixtures|helpers)/[A-Za-z0-9][A-Za-z0-9._-]*\.ts",
-    r"e2e/[A-Za-z0-9][A-Za-z0-9._-]*\.spec\.ts",
-    r"e2e/motion-consent-endpoint\.ts",
-    r"playwright\.config\.ts",
-    r"docs/([A-Za-z0-9][A-Za-z0-9._-]*/){0,2}[A-Za-z0-9][A-Za-z0-9._-]*\.md",
-    r"drafts/README\.md",
-    r"drafts/release-notes/\.gitkeep",
-    r"AGENTS\.md",
-    r"\.gitattributes",
-    r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.yml",
-    r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)",
-    r"\.github/netlify/[A-Za-z0-9][A-Za-z0-9._-]*",
-    r"\.github/netlify/artifact-proof/[A-Za-z0-9][A-Za-z0-9._-]*",
+    (r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?", "vitest test file; Next never loads tests/"),
+    (r"tests/(fixtures|helpers)/[A-Za-z0-9][A-Za-z0-9._-]*\.ts", "vitest helper, one level; only tests import it"),
+    (r"e2e/[A-Za-z0-9][A-Za-z0-9._-]*\.spec\.ts", "Playwright spec; not part of the app"),
+    (r"e2e/motion-consent-endpoint\.ts", "Playwright helper for motion-consent.spec.ts"),
+    (r"playwright\.config\.ts", "Playwright configuration; Next does not read it"),
+    (r"docs/([A-Za-z0-9][A-Za-z0-9._-]*/){0,2}[A-Za-z0-9][A-Za-z0-9._-]*\.md", "documentation, markdown only, at most two folders deep"),
+    (r"drafts/README\.md", "documentation"),
+    (r"drafts/release-notes/\.gitkeep", "empty-folder keeper"),
+    (r"AGENTS\.md", "agent instructions (documentation)"),
+    (r"\.gitattributes", "git attributes; not a build input"),
+    (r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.yml", "CI workflow; gate file, separate reviewer"),
+    (r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)", "CI gate file; separate reviewer"),
 )
 
 
@@ -769,11 +771,57 @@ class ClosedByDefault(SandboxCase):
 
     def test_listed_names_stay_green(self):
         for rel in ("tests/zz-new.test.ts", "tests/zz-new.test.tsx", "tests/fixtures/zz.ts", "tests/helpers/zz.ts",
-                    "e2e/zz-new.spec.ts", "docs/zz.md", "docs/a/zz.md", "docs/a/b/zz.md", ".github/ci/zz.py", ".github/workflows/zz.yml",
-                    ".github/netlify/zz.sh", ".github/netlify/artifact-proof/zz.js"):
+                    "e2e/zz-new.spec.ts", "docs/zz.md", "docs/a/zz.md", "docs/a/b/zz.md", ".github/ci/zz.py", ".github/workflows/zz.yml"):
             self.sb.reset()
             self.add_file(rel)
             self.assertGreen(self.sb.verifier(), rel)
+
+    NETLIFY_BUILD_FILES = (".github/netlify/ignore-build.sh", ".github/netlify/artifact-proof/index.js",
+                           ".github/netlify/artifact-proof/manifest.yml")
+
+    def test_netlify_build_files_carry_receipt_parts(self):
+        """K1: netlify.toml runs ignore-build.sh and the artifact-proof plugin inside the production build."""
+        for rel in self.NETLIFY_BUILD_FILES:
+            self.assertTrue(self.sb.path(PARTS_DIR + "/" + part_file_name(rel)).exists(), rel)
+
+    def test_a_new_file_next_to_the_netlify_build_files_is_red(self):
+        for rel in (".github/netlify/zz.sh", ".github/netlify/zz.js", ".github/netlify/evil.js",
+                    ".github/netlify/artifact-proof/zz.js", ".github/netlify/artifact-proof/sub/zz.js"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_changing_a_netlify_build_file_is_red_until_its_part_is_refreshed(self):
+        for rel in self.NETLIFY_BUILD_FILES:
+            self.sb.reset()
+            target = self.sb.path(rel)
+            target.write_text(target.read_text() + "\n# changed after review\n")
+            self.sb.commit()
+            self.assertRed(self.sb.verifier(), rel, "added source hash mismatch")
+            # the reviewed way: the part is refreshed with a reason, and the change shows in the PR diff
+            self.assertRed(self.sb.refresh("--receipts"), rel, "needs --note")
+            self.assertGreen(self.sb.refresh("--receipts", "--note", "WEB-106 K1 test: reviewed change"))
+            self.sb.commit()
+            self.assertGreen(self.sb.verifier(), rel)
+
+    def test_what_netlify_toml_runs_is_never_in_not_shipped(self):
+        """Scan netlify.toml: the ignore script and every local plugin folder must stay out of NOT_SHIPPED, so a
+        future build hook added to netlify.toml cannot point into a path the closed-by-default gate trusts."""
+        import ast
+        toml = (ROOT / "netlify.toml").read_text()
+        referenced = set(re.findall(r'^\\s*ignore\\s*=\\s*"(?:sh|bash|node)\\s+\\./?([^"\\s]+)"', toml, re.M))
+        folders = set(re.findall(r'^\\s*package\\s*=\\s*"\\./([^"]+)"', toml, re.M))
+        self.assertTrue(referenced and folders, "netlify.toml no longer names a local script or plugin: update this test")
+        tree = ast.parse((ROOT / VERIFIER).read_text())
+        value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                     and any(isinstance(t, ast.Name) and t.id == "NOT_SHIPPED" for t in node.targets))
+        patterns = [re.compile(pattern) for pattern, _reason in ast.literal_eval(value)]
+        tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
+        hooked = [path for path in tracked
+                  if path in referenced or any(path.startswith(folder.rstrip("/") + "/") for folder in folders)]
+        self.assertTrue(hooked, "the paths netlify.toml names are not tracked")
+        for path in hooked:
+            self.assertFalse(any(pattern.fullmatch(path) for pattern in patterns), f"build hook file in NOT_SHIPPED: {path}")
 
     def test_a_reviewed_part_makes_any_other_path_green(self):
         self.sb.path("src/zz-added.ts").write_text("export {}\n")
@@ -812,7 +860,8 @@ class ClosedByDefault(SandboxCase):
         value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
                      and any(isinstance(t, ast.Name) and t.id == "NOT_SHIPPED" for t in node.targets))
         entries = ast.literal_eval(value)
-        self.assertEqual(tuple(pattern for pattern, _reason in entries), EXPECTED_NOT_SHIPPED)
+        self.assertEqual(tuple(entries), EXPECTED_NOT_SHIPPED)
+        self.assertEqual(len(entries), 12)
         for pattern, reason in entries:
             self.assertTrue(reason.strip(), f"every line needs a reason: {pattern}")
             for banned in (".*", ".+", "**", "|.", ".?"):

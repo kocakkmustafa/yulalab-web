@@ -215,9 +215,13 @@ PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
 # `app/` (which shadows `src/app`), `pages/`, `instrumentation*`, `middleware.ts`, config files and dotfiles by
 # location alone, so "it is not under src/app" proves nothing. NOT_SHIPPED lists only files that no build step or
 # Next convention ever loads; each line is a whole-path (fullmatch) pattern with a reason, no `**`, no directory
-# prefix, one fixed extension. A new line is a reviewed change of THIS file AND of the snapshot in test-pins.py (the
-# two must agree line by line). Gate files (`.github/ci`, `.github/workflows`, `.github/netlify`) are NOT
-# receipted: the compensation is a separate reviewer on every change to them (.github/ci/README.md, WEB-106).
+# prefix, one fixed extension. Any change to a line (pattern OR reason) is a reviewed change of THIS file AND of the
+# snapshot in test-pins.py (the two must agree line by line, test_not_shipped_is_a_pinned_snapshot_without_globs), and
+# every PR that touches this file or NOT_SHIPPED needs its own security review (.github/ci/README.md). Gate files
+# (`.github/ci`, `.github/workflows`) run in CI, never in the Netlify build, and are NOT receipted: the compensation
+# is a separate reviewer on every change to them. `.github/netlify` is NOT listed: netlify.toml runs
+# `ignore-build.sh` and the `artifact-proof` plugin inside the production build, where they can change what is
+# published, so those three files carry receipt parts like any shipped file (WEB-106 K1).
 # Literal tuple only: refresh-pins.py reads it with ast.literal_eval.
 NOT_SHIPPED = (
     (r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?", "vitest test file; Next never loads tests/"),
@@ -232,8 +236,6 @@ NOT_SHIPPED = (
     (r"\.gitattributes", "git attributes; not a build input"),
     (r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.yml", "CI workflow; gate file, separate reviewer"),
     (r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)", "CI gate file; separate reviewer"),
-    (r"\.github/netlify/[A-Za-z0-9][A-Za-z0-9._-]*", "Netlify build gate script; separate reviewer"),
-    (r"\.github/netlify/artifact-proof/[A-Za-z0-9][A-Za-z0-9._-]*", "deploy artifact proof tool; separate reviewer"),
 )
 # Tracked files that may carry the executable bit (everything else must be a plain 100644 blob).
 EXECUTABLE_TRACKED = (".github/netlify/ignore-build.sh",)
