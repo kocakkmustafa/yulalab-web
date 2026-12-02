@@ -161,12 +161,15 @@ Yayın dalı üretime çıkar ve `CRON_SECRET` girilirse işlev, formlar kapalı
 - **KURUCU SÖZÜ GEREKENLER (canlı veride geri alınamaz silme):** (1) `purge-db` **gerçek koşusu** (`dry_run=false`, `confirm=purge-expired`); (2) **`CRON_SECRET` girişi**: girildiği an `purge-daily` her gün canlı veriden saklama süresi dolanları silmeye başlar. Önce yalnız **`purge-count.yml` sayımı** (`YULA_COUNT_DATABASE_URL`, silme yetkisiz rol) kurucuya gösterilir ("şu kadar satır silinecek"); kurucu kendi sözüyle onaylamadan gerçek koşu ve silme sırrı (`YULA_PURGE_DATABASE_URL`) ile `CRON_SECRET` girişi yapılmaz. **`purge-db.yml`'in `dry_run=true` koşusu sayım yolu DEĞİLDİR:** silme yetkili sırrı ister; kurucuya onunla "kuru koşu" yaptırılmaz.
 
 **İlk girilecek sır: YALNIZ sayım sırrı (silme yetkisiz) — kurucu adım sırası (WEB-110).** Bu sıra dışına çıkılmaz:
+0. **Önce yalnız adlara bakmak (kurucu; WEB-113):** Netlify → yulalab sitesi → Site configuration → Environment variables sayfasında yalnız değişken ADLARI okunur (değere tıklanmaz, değer açılmaz/kopyalanmaz; bir araçla değişken listelemek yapılmaz, çünkü araçlar değeri de döndürür). Soru: listede `CRON_SECRET` var mı? Bugünkü bilgi: **doğrulanmadı** (§9 md.8).
+   - **Yoksa:** otomatik silme kapalıdır; 1. adımdan sürülür.
+   - **Varsa:** günlük otomatik silme (`purge-daily`) şimdiden çalışıyor olabilir. Önce zamanlı silme işlevinin son koşu kaydı okunur (Netlify → Logs → Functions → `purge-daily`: son çalışma zamanı ve sonucu; site kapalıysa koşu da yoktur). Sonuç Orchestration'a iletilir; **sayım sırrına bu değerlendirilmeden geçilmez.** Silmeyi durdurma yolu (değişkeni kaldırmak ya da işlevi kapatmak) ayrı karar olarak sunulur; kurucu kendiliğinden bir şey silmez.
 1. **Önkoşul (Yönetim/Altyapı):** WEB-108 ve bu belge `main`'de. Canlı veritabanına migration'lar tek seferde, sırayla ve yalnız son hâlleriyle uygulanır: 0004 → 0007 → 0008 (0004 yeniden koşulmaz). Veritabanı yönetici erişimi kurucudadır; bu adım veri silmez.
 2. **Kurucu — kurulum:** `db/operations/apply-0008-purge-count-view.sql` dosyasının başlığındaki komutlarla iki rolü açar (görünüm sahibi NOLOGIN; sayım rolü yalnız okur) ve dosyayı çalıştırır. Sayım rolüne şemada CREATE hakkı verilmez; PostgreSQL 15 öncesinde `public` şemada PUBLIC'in varsayılan CREATE hakkı sayım rolüne geçer, bu yüzden başka rol buna dayanmıyorsa `REVOKE CREATE ON SCHEMA <şema> FROM PUBLIC` (GÜVENLİK notu N-1; üretim sürümü ve şeması doğrulanmadı).
 3. **Kurucu — adres:** panelden **sayım rolünün** bağlantı adresini alır. Adres bir sırdır: kimseye gösterilmez, sohbete/nota/PR'a yazılmaz.
 4. **Kurucu — GitHub'a giriş (tek sır):** `yulalab-web` → Settings → Secrets and variables → Actions → New repository secret → ad **`YULA_COUNT_DATABASE_URL`**, değer 3. adımdaki adres. İşlev varsayılan şemada değilse aynı yerde Variables sekmesine `YULA_DATABASE_SCHEMA` (sır değil, şema adı).
 5. **Bu aşamada GİRİLMEZ:** `YULA_PURGE_DATABASE_URL` (silme yetkili) ve `CRON_SECRET` (girildiği an günlük silme başlar). Bunlar yalnız kurucunun kendi sözüyle verdiği gerçek silme kararından sonra, ayrı bir adımda girilir (silme sırrı için kurucu onaylı `purge-prod` ortamı önerilir).
-6. **Sayım:** Actions → `purge-count.yml` → Run workflow (Yönetim ya da Orchestration de başlatabilir). Bu iş yalnız sayar, silme seçeneği yoktur. İş özetindeki tablo başına "silinecek kayıt sayısı" kurucuya gösterilir. Sır yoksa iş "atla" ile yeşil biter; bu sayım yapıldı demek değildir.
+6. **Sayım:** Actions → sol listeden **"Count expired data (manual, read-only)"** (dosya adı `purge-count.yml`; GitHub listede dosya adını değil bu adı gösterir) → Run workflow (Yönetim ya da Orchestration de başlatabilir). **"Purge expired data (manual)" (`purge-db.yml`) bu adımda SEÇİLMEZ ve tıklanmaz:** adı buna çok benzer, silme yetkili sırrı ister; yeşil bitmesi bile sayım yapıldığı anlamına gelmez. Bu iş yalnız sayar, silme seçeneği yoktur. İş özetindeki tablo başına "silinecek kayıt sayısı" kurucuya gösterilir. Sır yoksa iş "atla" ile yeşil biter; bu sayım yapıldı demek değildir.
 7. **Gerçek silme** ancak kurucunun kendi yazdığı sözle (yukarıdaki kapı); bu adım listesi onu kapsamaz.
 - `callCronRoute` sonuçları: `ok` (200) · `skipped` (`CRON_SECRET`/`URL` yok) · `unauthorized` (401: işlev ve rota arasında `CRON_SECRET` farklı) · `alarm` (başka HTTP kodu) · `error` (ağ/zaman aşımı, 25 sn). Hepsi yalnız **Netlify işlev günlüğüne** yazılır; harici bildirim yoktur.
 
@@ -207,7 +210,7 @@ Kota ve bildirim davranışındaki planlı iyileştirmeler (WEB-059) henüz birl
 
 ## 8. Sır sızıntısı (değer YAZILMAZ)
 
-**Sır adları (değer yok):** `YULA_COUNT_DATABASE_URL` (Actions sırrı; **sayım rolü, silme yetkisiz; kurucuya İLK girdirilecek sır**, §6 adım sırası; henüz girilmedi), `CRON_SECRET` (Netlify ortamı; girilmedi, yalnız silme kararından sonra), `YULA_PURGE_DATABASE_URL` (Actions sırrı, **silme yetkili**; henüz girilmedi, yalnız gerçek silme kararından sonra), veritabanı bağlantı sırları, posta sağlayıcı anahtarı, bot doğrulama (Turnstile) anahtarı.
+**Sır adları (değer yok):** `YULA_COUNT_DATABASE_URL` (Actions sırrı; **sayım rolü, silme yetkisiz; kurucuya İLK girdirilecek sır**, §6 adım sırası; henüz girilmedi), `CRON_SECRET` (Netlify ortamı; canlı ortamda girili olup olmadığı **doğrulanmadı**, §9 md.8; sayım adımı için girilmez, bu adı kurucu yalnız silme kararından sonra girer), `YULA_PURGE_DATABASE_URL` (Actions sırrı, **silme yetkili**; henüz girilmedi, yalnız gerçek silme kararından sonra), veritabanı bağlantı sırları, posta sağlayıcı anahtarı, bot doğrulama (Turnstile) anahtarı.
 
 **Kural:** sır görülürse yalnız `dosya:satır` yazılır; değeri hiçbir yere (sohbet, not, PR, issue) konmaz. Sır girmek ya da değiştirmek **kurucunun işidir**.
 
@@ -231,7 +234,7 @@ Kota ve bildirim davranışındaki planlı iyileştirmeler (WEB-059) henüz birl
 5. Aylık 300 kredi ve 15 kredi/deploy güncel plan sayfasından bu belge için yeniden okunmadı.
 6. Upptime e-posta teslimi; kurucunun GitHub bildirim ayarı.
 7. Netlify zamanlı işlev hatalarının harici bildirim kanalına bağlanması (açık iş, §6).
-8. `LEADS_ENABLED`'in Netlify Functions kapsamında tanımlı olduğu ve `CRON_SECRET`'in dolu olduğu (okunmadı).
+8. `LEADS_ENABLED`'in Netlify Functions kapsamında tanımlı olduğu ve `CRON_SECRET`'in dolu olduğu (okunmadı). Dolu ise günlük silme canlıda zaten açık olabilir (§6): bu yüzden sayım sırrı adımlarından ÖNCE kurucu canlı Netlify ortamında `CRON_SECRET` ADININ var olup olmadığını (değer açılmadan) doğrular: §6 kurucu sırası 0. adım (WEB-113).
 9. WEB-059'un planlanan kısımları henüz birleşmedi; birleşince §7 güncellenir.
 10. `purge-db` ve `purge-count` iş akışları GitHub Actions'ta hiç koşmadı (psql çıktısı ve Actions politikası ilk gerçek tetikte doğrulanacak; ilk tetik `purge-count`).
 11. `release/2026-12`'de 15 dk kapısız `mail-drain` canlıya çıkarsa kredi/yük etkisi ölçülmedi.
