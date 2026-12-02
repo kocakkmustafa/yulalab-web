@@ -41,6 +41,15 @@ export function localePath(locale: string, path = "/"): string {
   const prefix = canonical === "tr" ? "" : `/${canonical}`;
   return `${prefix}${path === "/" ? "" : path}` || "/";
 }
+/** Must equal `routing.defaultLocale` (tests/locale-contract.test.ts checks it); not imported to avoid a cycle. */
+export const DEFAULT_LOCALE: Locale = "tr";
+/**
+ * hreflang map for a page: every supported locale plus `x-default` (WEB-090), pointing at the default
+ * locale's URL exactly as the sitemap does (`src/app/sitemap.ts`), so the page and the sitemap agree.
+ */
 export function localeAlternates(path = "/"): Record<string, string> {
-  return Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, localePath(locale, path)]));
+  return {
+    ...Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, localePath(locale, path)])),
+    "x-default": localePath(DEFAULT_LOCALE, path),
+  };
 }
