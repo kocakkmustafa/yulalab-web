@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "messages/content-de.json",
   "publishedSha256": null,
-  "candidateSha256": "a8bd41f4a9c0c2071513da8c33c737968474be50f9463c567f85ca6ae237972d",
+  "candidateSha256": "043b0b5608fd21fbeb63b7f83b1c846040fb547407e355e17be33cbaac0e1c11",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-116 PR-A: security.txt (WEB-024 p1), yasal unvan Yula Lab (WEB-026 p1, #166), JSON-LD legalName tek satır WEB-115 paket B (#174 içeriği release/2026-12 üstüne): Ostinato gizlilik/şartlar/destek/hesap silme sayfaları, ostinato.ts ve 12 content katalog; yayın paketi B, Orchestration kararı"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-116 PR-A: security.txt (WEB-024 p1), yasal unvan Yula Lab (WEB-026 p1, #166), JSON-LD legalName tek satır WEB-115 paket B (#174 içeriği release/2026-12 üstüne): Ostinato gizlilik/şartlar/destek/hesap silme sayfaları, ostinato.ts ve 12 content katalog; yayın paketi B, Orchestration kararı WEB-115 yayın paketi B, parça 2: #180 Motion saklama cümleleri (12 katalog, privacy/motion, delete-account/motion, 2 test); özetler bu daldaki baytlardan"
 }
