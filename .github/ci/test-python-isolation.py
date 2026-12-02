@@ -109,6 +109,18 @@ HASH_COMMENT = {".yml", ".yaml", ".sh", ".toml", ""}   # whole-line `#` comments
 SLASH_COMMENT = {".js", ".mjs", ".cjs", ".ts", ".tsx"}  # whole-line `//`, `/*`, ` *` comments
 # Local developer tools with a python shebang that CI and package.json never call (checked below).
 SHEBANG_ALLOWED = {"scripts/build-wordmark-sdf.py"}
+# W8 file, absent on release/2026-12 (WEB-106 r2). The ONLY by-name exemption: the scan-scope test may skip this one
+# path while it is not in the tree. Once the file exists it is a normal required path again (no silent escape).
+ABSENT_OK_PATHS = frozenset({"scripts/build-wordmark-sdf.py"})
+REQUIRED_SCAN_PATHS = (".github/workflows/ci.yml", ".github/workflows/store-readback.yml", ".github/ci/README.md",
+                       ".github/ci/verify-published-source.py", ".github/netlify/artifact-proof/index.js",
+                       ".github/netlify/ignore-build.sh", "netlify/functions/mail-drain.ts", "netlify.toml",
+                       "package.json", "scripts/build-wordmark-sdf.py", "scripts/release/live-readback.py")
+
+
+def required_scan_paths(root: Path) -> list[str]:
+    """Paths the scan scope must cover; an ABSENT_OK_PATHS entry is dropped only when it is not in `root`."""
+    return [p for p in REQUIRED_SCAN_PATHS if p not in ABSENT_OK_PATHS or (root / p).exists()]
 
 
 def scan_targets() -> list[Path]:
@@ -325,16 +337,26 @@ class StaticLint(unittest.TestCase):
 
     def test_scan_scope_covers_ci_netlify_scripts_and_package_manifest(self):
         names = {path.relative_to(ROOT).as_posix() for path in scan_targets()}
-        for required in (".github/workflows/ci.yml", ".github/workflows/store-readback.yml", ".github/ci/README.md",
-                         ".github/ci/verify-published-source.py", ".github/netlify/artifact-proof/index.js",
-                         ".github/netlify/ignore-build.sh", "netlify/functions/mail-drain.ts", "netlify.toml",
-                         "package.json", "scripts/build-wordmark-sdf.py", "scripts/release/live-readback.py"):
+        for required in required_scan_paths(ROOT):
             self.assertIn(required, names, f"{required} is not scanned")
         self.assertNotIn(".github/ci/test-python-isolation.py", names)  # it holds the bad samples on purpose
         self.assertFalse([n for n in names if n.endswith((".png", ".jpg", ".svg", ".json")) and n != "package.json"])
         # Scope patterns that match nothing today stay declared (.github/actions/**) so a future composite action is scanned.
         self.assertIn(".github/actions/**/*", SCAN_PATTERNS)
         self.assertIn("scripts/**/*", SCAN_PATTERNS)
+
+    def test_absent_ok_exemption_is_by_name_and_only_while_the_file_is_missing(self):
+        """The W8 exemption skips scripts/build-wordmark-sdf.py when absent and requires it again once it exists."""
+        exempt = "scripts/build-wordmark-sdf.py"
+        self.assertEqual(ABSENT_OK_PATHS, {exempt}, "the exemption list is one named path, nothing generic")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertNotIn(exempt, required_scan_paths(root))
+            self.assertIn("package.json", required_scan_paths(root), "every other required path stays required")
+            self.assertIn("scripts/release/live-readback.py", required_scan_paths(root))
+            (root / "scripts").mkdir()
+            (root / exempt).write_text("#!/usr/bin/env python3\n")
+            self.assertIn(exempt, required_scan_paths(root), "once the file exists it must be scanned")
 
     def test_allow_listed_shebang_tools_are_not_called_from_ci_or_package_scripts(self):
         callers = []
