@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0008_purge_count_view.sql",
+  "publishedSha256": null,
+  "candidateSha256": "bc356d52ab4f20154c4c75f43ed15dc18ff873fff698c55c0451089a8fb8458a",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-108 on main after #164 WEB-111 0008 son kontrol: sayim rolu semada CREATE hakkina sahipse kurulum reddedilir"
+}
