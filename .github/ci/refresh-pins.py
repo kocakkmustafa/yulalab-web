@@ -20,7 +20,8 @@ Kaynak makbuzu (yol başına parça, `.github/ci/reviewed/p-<kodlu-yol>.json`; W
 Makbuz ağacın bir fonksiyonudur: baseline dosyası baseline özetinden farklıysa parça gerekir, geri
 dönmüşse parça silinir (P4); baseline dışı HER izli dosya parça ister, yalnız verifier'ın NOT_SHIPPED
 listesindekiler (WEB-106; betik listeyi verifier'dan okur) ve makbuz parçalarının kendisi hariç; verifier'ın EXPECTED
-haritalarındaki eklemeler parçasını korur. Yeni parça VE adayı değişen var olan parça `--note` ister
+haritalarındaki baseline-dışı HER yol (NOT_SHIPPED test dosyaları dahil) parça alır: var olan parça olmasa da betik
+yazar (WEB-109), ama yalnız dosyanın sha256'sı EXPECTED özetine eşitse; değilse hata verir, hiçbir şey yazmaz. Yeni parça VE adayı değişen var olan parça `--note` ister
 (gerekçe BU değişikliği anlatır). Verifier'ın EXPECTED özetleri onaylı bayttır: betik ASLA yazmaz; onaylı
 dosya değişirse hata verir, doğrulayıcıyı ELLE (onay gerekçesiyle) güncelle, sonra yeniden çalıştır. SIRA: kodu commit'le →
 `--receipts` → commit'le → pin (aşağıdaki akış).
@@ -234,16 +235,18 @@ def plan_receipts(rev, cwd, note, deletions=(), delete_reason=""):
             continue
         if not any(pattern.fullmatch(path) for pattern in not_shipped_patterns):
             desired[path] = (None, hashes[path])
-    for path in existing:
+    # WEB-109: the verifier demands a part for EVERY path of its EXPECTED maps (the lists it approved), so this script
+    # derives one for each of them that is outside the baseline, with or without an existing part. Nothing is loosened:
+    # the loop below still refuses (writes nothing, exit 1) any such file whose sha256 is not the approved EXPECTED
+    # digest, and a listed file that is missing from the tree is an error too.
+    for path in sorted(expected_paths):
         if path in baseline or path in desired:
             continue
-        if path in expected_paths:
-            current = hashes.get(path)
-            if current is None:
-                if path in expected_paths:
-                    errors.append(f"reviewed addition pinned by the verifier is missing at {rev}: {path}")
-            else:
-                desired[path] = (None, current)
+        current = hashes.get(path)
+        if current is None:
+            errors.append(f"reviewed addition pinned by the verifier is missing at {rev}: {path}")
+        else:
+            desired[path] = (None, current)
     writes = {}
     for path, (published, candidate) in sorted(desired.items()):
         if path in expected_hash and candidate != expected_hash[path]:
