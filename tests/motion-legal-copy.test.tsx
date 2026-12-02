@@ -133,7 +133,7 @@ describe("Motion legal copy (privacy/motion + terms)", () => {
         expect(html).not.toContain("data-motion-parental-approval");
         // Heading match only: in some languages the title is also a substring of the teen paragraph.
         expect(html).not.toContain(`>${escaped(text(locale, "Veli veya vasi onayı", "Parent or guardian approval"))}</h2>`);
-        expect(html).not.toContain(escaped(text(locale, "Onaylanmamış genç hesabı: onaylanana ya da silinene kadar; silme talebi üzerine hemen.", "Unapproved teen account: until approved or deleted; immediately on a deletion request.")));
+        expect(html).not.toContain(escaped(text(locale, "Onaylanmamış genç hesabı: onaylanana ya da silinene kadar; silme talebi üzerine, en geç 30 gün içinde.", "Unapproved teen account: until approved or deleted; on a deletion request, within 30 days at the latest.")));
         expect(html).not.toContain(escaped(text(locale, "Gönderilen veli onayı e-postasının kopyası: silinene kadar e-posta hesabımızda kalır; silme süresi için taahhüt vermiyoruz.", "Copy of a sent parental-approval email: stays in our email account until deleted; we make no commitment on the deletion period.")));
         expect(html).not.toContain("Workspace");
       } finally {
@@ -150,7 +150,7 @@ describe("Motion legal copy (privacy/motion + terms)", () => {
         const html = await render(LivePage, locale);
         expect(html).toContain("data-motion-parental-approval");
         expect(html).toContain(`>${escaped(text(locale, "Veli veya vasi onayı", "Parent or guardian approval"))}</h2>`);
-        expect(html).toContain(escaped(text(locale, "Onaylanmamış genç hesabı: onaylanana ya da silinene kadar; silme talebi üzerine hemen.", "Unapproved teen account: until approved or deleted; immediately on a deletion request.")));
+        expect(html).toContain(escaped(text(locale, "Onaylanmamış genç hesabı: onaylanana ya da silinene kadar; silme talebi üzerine, en geç 30 gün içinde.", "Unapproved teen account: until approved or deleted; on a deletion request, within 30 days at the latest.")));
         expect(html).toContain(escaped(text(locale, "Gönderilen veli onayı e-postasının kopyası: silinene kadar e-posta hesabımızda kalır; silme süresi için taahhüt vermiyoruz.", "Copy of a sent parental-approval email: stays in our email account until deleted; we make no commitment on the deletion period.")));
         expect(html).toContain(escaped(text(locale, "Bu kopya silinene kadar e-posta hesabımızda kalır; silme süresi için taahhüt vermiyoruz, silme talebini support@yulalab.com adresine iletebilirsiniz.", "This copy stays in our email account until it is deleted; we make no commitment on the deletion period, and you can send a deletion request to support@yulalab.com.")));
         // WEB-115: no retention period is promised without a named mechanism that enforces it.

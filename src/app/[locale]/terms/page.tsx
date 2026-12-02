@@ -8,7 +8,7 @@ import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { company, providerLine } from "@/data/company";
 import { GlassSheen } from "@/components/common/GlassSheen";
 
-const LAST_UPDATED = "2026-10-30";
+const LAST_UPDATED = "2026-12-02";
 
 export async function generateMetadata({
   params,

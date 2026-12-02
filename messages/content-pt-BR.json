@@ -394,7 +394,7 @@
   "Account and product data: until the account is deleted; immediately on deletion.": "Dados da conta e do produto: até a exclusão da conta; imediatamente na exclusão.",
   "Provider logs: at most 30 days.": "Logs dos provedores: no máximo 30 dias.",
   "Backups: cycle of at most 30 days; deletions are reapplied after any restore.": "Backups: ciclo de no máximo 30 dias; as exclusões são reaplicadas após qualquer restauração.",
-  "Unapproved teen account: until approved or deleted; immediately on a deletion request.": "Conta de adolescente não aprovada: até ser aprovada ou excluída; imediatamente mediante solicitação de exclusão.",
+  "Unapproved teen account: until approved or deleted; on a deletion request, within 30 days at the latest.": "Conta de adolescente não aprovada: até ser aprovada ou excluída; mediante solicitação de exclusão, em até 30 dias no máximo.",
   "Subscription entitlement records (app, product, store transaction reference, state, expiry): for the subscription and until the account is deleted; immediately on deletion. Apple/Google keep payment and invoice records for the legally required period.": "Registros de direito de assinatura (aplicativo, produto, referência da transação na loja, status, vencimento): durante a assinatura e até a exclusão da conta; imediatamente na exclusão. Apple/Google mantêm os registros de pagamento e fatura pelo prazo legal.",
   "Data roles and processors": "Papéis e operadores de dados",
   "The data controller is {controller}.": "O controlador de dados é {controller}.",

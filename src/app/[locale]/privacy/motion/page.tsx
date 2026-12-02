@@ -9,7 +9,7 @@ import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { company, providerLine } from "@/data/company";
 import { MOTION_PARENTAL_CONSENT_LIVE } from "@/data/motion-release";
 
-const LAST_UPDATED = "2026-10-30";
+const LAST_UPDATED = "2026-12-02";
 
 export async function generateMetadata({
   params,
@@ -183,7 +183,7 @@ function MotionPrivacy() {
                 <li>· {text(locale, "Yedekler: en fazla 30 günlük döngü; geri dönüşte silmeler yeniden uygulanır.", "Backups: cycle of at most 30 days; deletions are reapplied after any restore.")}</li>
                 {MOTION_PARENTAL_CONSENT_LIVE && (
                   <>
-                    <li>· {text(locale, "Onaylanmamış genç hesabı: onaylanana ya da silinene kadar; silme talebi üzerine hemen.", "Unapproved teen account: until approved or deleted; immediately on a deletion request.")}</li>
+                    <li>· {text(locale, "Onaylanmamış genç hesabı: onaylanana ya da silinene kadar; silme talebi üzerine, en geç 30 gün içinde.", "Unapproved teen account: until approved or deleted; on a deletion request, within 30 days at the latest.")}</li>
                     <li>· {text(locale, "Gönderilen veli onayı e-postasının kopyası: silinene kadar e-posta hesabımızda kalır; silme süresi için taahhüt vermiyoruz.", "Copy of a sent parental-approval email: stays in our email account until deleted; we make no commitment on the deletion period.")}</li>
                   </>
                 )}

@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { company } from "@/data/company";
 
-const LAST_UPDATED = "2026-10-30";
+const LAST_UPDATED = "2026-12-02";
 const REQUEST_EMAIL = "support@yulalab.com";
 // Same subject as the request link on privacy/motion#motion-account-deletion.
 const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=Motion%20account%20deletion`;

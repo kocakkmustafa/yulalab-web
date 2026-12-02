@@ -394,7 +394,7 @@
   "Account and product data: until the account is deleted; immediately on deletion.": "계정 및 제품 데이터: 계정 삭제 시까지, 삭제 시 즉시 삭제.",
   "Provider logs: at most 30 days.": "제공업체 로그: 최대 30일.",
   "Backups: cycle of at most 30 days; deletions are reapplied after any restore.": "백업: 최대 30일 주기, 복원 후에는 삭제를 다시 적용.",
-  "Unapproved teen account: until approved or deleted; immediately on a deletion request.": "승인되지 않은 청소년 계정: 승인되거나 삭제될 때까지, 삭제 요청 시 즉시.",
+  "Unapproved teen account: until approved or deleted; on a deletion request, within 30 days at the latest.": "승인되지 않은 청소년 계정: 승인되거나 삭제될 때까지, 삭제 요청 시 늦어도 30일 이내.",
   "Subscription entitlement records (app, product, store transaction reference, state, expiry): for the subscription and until the account is deleted; immediately on deletion. Apple/Google keep payment and invoice records for the legally required period.": "구독 권한 기록(앱, 제품, 스토어 거래 참조, 상태, 만료): 구독 기간 동안 및 계정 삭제 시까지, 삭제 시 즉시 삭제. 결제 및 청구 기록은 Apple/Google이 법정 기간 동안 보관합니다.",
   "Data roles and processors": "데이터 역할 및 수탁자",
   "The data controller is {controller}.": "개인정보처리자는 {controller}입니다.",

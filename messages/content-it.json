@@ -394,7 +394,7 @@
   "Account and product data: until the account is deleted; immediately on deletion.": "Dati dell'account e dei prodotti: fino all'eliminazione dell'account; subito al momento dell'eliminazione.",
   "Provider logs: at most 30 days.": "Log dei fornitori: al massimo 30 giorni.",
   "Backups: cycle of at most 30 days; deletions are reapplied after any restore.": "Backup: ciclo di al massimo 30 giorni; le eliminazioni vengono riapplicate dopo ogni ripristino.",
-  "Unapproved teen account: until approved or deleted; immediately on a deletion request.": "Account di adolescente non approvato: fino all'approvazione o all'eliminazione; subito su richiesta di eliminazione.",
+  "Unapproved teen account: until approved or deleted; on a deletion request, within 30 days at the latest.": "Account di adolescente non approvato: fino all'approvazione o all'eliminazione; su richiesta di eliminazione, entro 30 giorni al massimo.",
   "Subscription entitlement records (app, product, store transaction reference, state, expiry): for the subscription and until the account is deleted; immediately on deletion. Apple/Google keep payment and invoice records for the legally required period.": "Record dei diritti di abbonamento (app, prodotto, riferimento della transazione nello store, stato, scadenza): per la durata dell'abbonamento e fino all'eliminazione dell'account; subito al momento dell'eliminazione. Apple/Google conservano i dati di pagamento e fatturazione per il periodo previsto dalla legge.",
   "Data roles and processors": "Ruoli e responsabili del trattamento",
   "The data controller is {controller}.": "Il titolare del trattamento è {controller}.",

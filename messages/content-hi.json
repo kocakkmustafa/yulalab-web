@@ -394,7 +394,7 @@
   "Account and product data: until the account is deleted; immediately on deletion.": "खाता और उत्पाद डेटा: खाता हटाए जाने तक; हटाने पर तुरंत।",
   "Provider logs: at most 30 days.": "प्रदाता लॉग: अधिकतम 30 दिन।",
   "Backups: cycle of at most 30 days; deletions are reapplied after any restore.": "बैकअप: अधिकतम 30 दिन का चक्र; किसी भी बहाली के बाद हटाना फिर से लागू होता है।",
-  "Unapproved teen account: until approved or deleted; immediately on a deletion request.": "स्वीकृति न मिला किशोर खाता: स्वीकृत या हटाए जाने तक; हटाने के अनुरोध पर तुरंत।",
+  "Unapproved teen account: until approved or deleted; on a deletion request, within 30 days at the latest.": "स्वीकृति न मिला किशोर खाता: स्वीकृत या हटाए जाने तक; हटाने के अनुरोध पर, अधिकतम 30 दिनों के भीतर।",
   "Subscription entitlement records (app, product, store transaction reference, state, expiry): for the subscription and until the account is deleted; immediately on deletion. Apple/Google keep payment and invoice records for the legally required period.": "सदस्यता अधिकार रिकॉर्ड (ऐप, उत्पाद, स्टोर लेनदेन संदर्भ, स्थिति, समाप्ति): सदस्यता के दौरान और खाता हटाए जाने तक; हटाने पर तुरंत। भुगतान और चालान रिकॉर्ड Apple/Google कानूनन आवश्यक अवधि तक रखते हैं।",
   "Data roles and processors": "डेटा भूमिकाएँ और प्रोसेसर",
   "The data controller is {controller}.": "डेटा नियंत्रक {controller} है।",
