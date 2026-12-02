@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 // Isolate our alias/locale guard from Next's ESM runtime. next-intl rendering
 // is an HTTP/build acceptance, not claimed by this local delegation test.
 vi.mock("next-intl/middleware", () => ({ default: () => () => new Response(null, {status: 209}) }));
-import middleware from "@/middleware";
+import middleware from "@/proxy";
 vi.mock("next-intl/server", () => ({getTranslations: async () => (key: string) => key, setRequestLocale: () => {}}));
 vi.mock("@/i18n/navigation", () => ({Link: "a"}));
 import { generateMetadata as transparencyMetadata } from "@/app/[locale]/transparency/page";

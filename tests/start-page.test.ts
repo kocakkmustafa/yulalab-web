@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next-intl/middleware", () => ({ default: () => () => new Response(null, { status: 209 }) }));
 import { NextRequest } from "next/server";
-import middleware from "@/middleware";
+import middleware from "@/proxy";
 import sitemap from "@/app/sitemap";
 import { HOME_DOORS } from "@/components/landing/home-doors";
 import { FOOTER_COMPANY_NAV } from "@/components/layout/nav-config";

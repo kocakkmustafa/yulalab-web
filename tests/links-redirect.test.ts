@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
-import middleware from "@/middleware";
+import middleware from "@/proxy";
 
 const intl = vi.hoisted(() => vi.fn());
 vi.mock("next-intl/middleware", () => ({ default: () => intl }));

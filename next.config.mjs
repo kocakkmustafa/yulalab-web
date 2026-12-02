@@ -74,7 +74,7 @@ const nextConfig = {
   // Preserve middleware-produced origins verbatim. Without this, Next 15.5's
   // production adapter can normalize a 127.0.0.1 canonical locale redirect
   // back to localhost after the middleware has returned it.
-  skipMiddlewareUrlNormalize: true,
+  skipProxyUrlNormalize: true,
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

@@ -38,7 +38,7 @@ function canonicalRedirect(req: NextRequest, pathname: string, locale: Locale) {
   return response;
 }
 
-export default function middleware(req: NextRequest) {
+export default function proxy(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
   let decoded: string;
   try {

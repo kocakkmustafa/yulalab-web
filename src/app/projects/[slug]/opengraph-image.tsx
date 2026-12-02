@@ -25,9 +25,9 @@ export function generateStaticParams() {
 export default async function ProjectOgImage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const { slug } = params;
+  const { slug } = await params;
   const project = getProjectBySlug(slug);
   if (!project) notFound();
 
