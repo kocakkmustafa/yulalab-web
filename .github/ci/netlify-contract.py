@@ -13,10 +13,10 @@ from pathlib import Path, PurePosixPath
 
 HANDLER = "___netlify-server-handler"
 MIDDLEWARE = "___netlify-edge-handler-src-middleware"
-GENERATOR = "@netlify/plugin-nextjs@5.16.2"
+GENERATOR = "@netlify/plugin-nextjs@5.16.10"
 # Repo-owned scheduled functions (netlify/functions/*.ts, WEB-P0-07b), pinned by name.
 # Netlify's own bundler emits them with no generator key; runtimeVersion follows AWS_LAMBDA_JS_RUNTIME like the handler.
-SCHEDULED = {"mail-drain": "*/15 * * * *", "purge-daily": "0 1 * * *"}
+SCHEDULED = {"mail-drain": "0 * * * *", "purge-daily": "0 1 * * *"}
 MIDDLEWARE_PATTERN = (
     r"^(?:/(_next/data/[^/]{1,}))?(?:/((?!api|_next|_vercel|.*\..*).*))"
     r"(\.json|\.rsc|\.segments/.+\.segment\.rsc)?[/#\?]?$"
@@ -286,7 +286,7 @@ def validate(root, *, functions_dist=None, edge_functions_dist=None, publish_swa
     require(config["build"]["environment"] == {"NODE_VERSION": "26.9.0", "PNPM_VERSION": "10.33.0"}, "build environment mismatch")
     require(config["plugins"] == [{"package": PROOF_PLUGIN}, {"package": "@netlify/plugin-nextjs"}], "build plugin mismatch")
     package = read_json("package.json")
-    require(package["devDependencies"]["@netlify/plugin-nextjs"] == "5.16.2", "adapter version mismatch")
+    require(package["devDependencies"]["@netlify/plugin-nextjs"] == "5.16.10", "adapter version mismatch")
     require(config["headers"] == [{"for": "/portfolio-registry.json", "values": {
         "Access-Control-Allow-Origin": "https://links.yulalab.com",
         "Access-Control-Allow-Methods": "GET",

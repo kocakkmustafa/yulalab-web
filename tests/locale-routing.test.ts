@@ -61,13 +61,14 @@ describe("fourteen-language routing and public discovery", () => {
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(`https://yulalab.com${locale === "tr" ? "" : "/" + locale}/data-request/verify`);
   });
-  it("lists each translated page once without a fabricated modification date", () => {
+  it("lists each translated page once, with x-default and only real modification dates (WEB-025)", () => {
     const entries = sitemap();
     expect(entries).toHaveLength(30 * SUPPORTED_LOCALES.length);
     expect(new Set(entries.map((entry) => entry.url)).size).toBe(entries.length);
     for (const entry of entries) {
-      expect(entry.lastModified).toBeUndefined();
-      expect(Object.keys(entry.alternates!.languages!)).toEqual([...SUPPORTED_LOCALES]);
+      // lastModified comes from a registry record or an article's own date, never from the build clock.
+      if (entry.lastModified !== undefined) expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(Object.keys(entry.alternates!.languages!)).toEqual([...SUPPORTED_LOCALES, "x-default"]);
     }
     expect(localeAlternates("/privacy")["pt-BR"]).toBe("/pt-BR/privacy");
   });
