@@ -107,6 +107,16 @@ const nextConfig = {
         destination: "/:locale/privacy/motion",
         permanent: true,
       },
+      // WEB-034: the case-study pages were removed while no case is publishable
+      // (the gate in src/lib/case-studies.ts stays for a later return). The
+      // list and every detail path answer a TEMPORARY redirect (307, not 308:
+      // the pages may come back) to the Lab hub, in every locale, TR unprefixed.
+      { source: "/case-studies/:path*", destination: "/lab", permanent: false },
+      {
+        source: `/:locale(${verificationLocales.join("|")})/case-studies/:path*`,
+        destination: "/:locale/lab",
+        permanent: false,
+      },
     ];
   },
   async headers() {

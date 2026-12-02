@@ -344,24 +344,6 @@ const DYNAMIC_MISSING_ROUTE_CASES = [
     canonical: "https://yulalab.com/en",
     ogLocale: "en_US",
   },
-  {
-    label: "case study tr",
-    path: "/case-studies/__missing_case__",
-    lang: "tr",
-    heading: "Sayfa bulunamadı.",
-    pageTitle: "Sayfa bulunamadı. · Yula Lab",
-    canonical: "https://yulalab.com",
-    ogLocale: "tr_TR",
-  },
-  {
-    label: "case study en",
-    path: "/en/case-studies/__missing_case__",
-    lang: "en",
-    heading: "Page not found.",
-    pageTitle: "Page not found. · Yula Lab",
-    canonical: "https://yulalab.com/en",
-    ogLocale: "en_US",
-  },
 ] as const;
 
 for (const routeCase of DYNAMIC_MISSING_ROUTE_CASES) {

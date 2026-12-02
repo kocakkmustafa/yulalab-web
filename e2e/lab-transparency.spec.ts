@@ -43,7 +43,7 @@ for (const [locale, prefix] of [["tr", ""], ["en", "/en"]] as const) {
 }
 
 test("the capital / outside-client sentence is absent from other pages", async ({ page }) => {
-  for (const path of ["/", "/projects", "/case-studies", "/consulting", "/contact", "/manifesto", "/operating-system", "/notes", "/projects/lifeos", "/studio"]) {
+  for (const path of ["/", "/projects", "/consulting", "/contact", "/manifesto", "/operating-system", "/notes", "/projects/lifeos", "/studio"]) {
     await page.goto(path);
     await expect(page.locator("body"), path).not.toContainText(SENTENCE);
   }
