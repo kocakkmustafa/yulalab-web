@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/projects/StatCards.tsx",
+  "publishedSha256": "d30b89490179406518cbd51a5f28cbfa46f2af073710ee3f39c496ec7fa68db2",
+  "candidateSha256": "1f0443477dc044e9dfce0bfe5406fbaf4b69550e4ea98e53f9ca4c226ff678cb",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. 2026-10-20 approved theme and 14-language candidate: complete model source-to-target reviews, local synthetic tests and Next build evidence in workspace/implementation-01-2026-10-19/theme-14-acceptance. Browser theme/14-language acceptance remains open after user interruption; no native-speaker, real-device, provider, live DB/mail, security scan or publication acceptance. SEC-WEB-01: main (#93 d7bfc6d) ile tazeleme WEB-P0-03d S3 Burun Farki claim muafiyeti kaldirildi (kurucu 15 Kas)"
+}

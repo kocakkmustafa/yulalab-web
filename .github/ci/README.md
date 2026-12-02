@@ -6,12 +6,16 @@ originally preserved 251 files verbatim. The six exceptions in `published-files.
 are the workflow and Playwright harness: configurable local port, denial of
 external browser DNS, and readiness synchronization before wheel input.
 The publication baseline remains immutable. Intentional product changes are
-listed separately in `reviewed-source-changes.json`, with the baseline and
-candidate SHA-256, a review reason, and the permanent evidence class
+listed separately, one file per path in `.github/ci/reviewed/p-<url-encoded
+path>.json` (see "Reviewed receipt parts" below; it used to be the single
+`reviewed-source-changes.json`), with the baseline and candidate SHA-256, a review reason, and the permanent evidence class
 `CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE`. The verifier
 requires each unique changed path to exist in the baseline, its old hash to
 match, and its current bytes to match the reviewed candidate hash. Every other
-baseline file remains byte-identical. This candidate aligns the Burun Farki
+baseline file remains byte-identical.
+A baseline file may be deleted only through an explicit reviewed deletion part (WEB-091; see
+"Reviewed deletions" below). A missing baseline file without one stays a hard failure.
+`python3 -I -B .github/ci/test-reviewed-deletions.py` covers the negative cases. This candidate aligns the Burun Farki
 project contact with `support@yulalab.com`, recorded the former local deploy commands
 and deployment documentation; the current candidate removes that CLI and uses
 the already connected Netlify Git build. The 2026-09-22 candidate also updates the Node build
@@ -221,3 +225,100 @@ with `channel: "chrome"`); the receipt must show 0 failed, 0 skipped and 0
 flaky for the exact SHA. The 2026-10-22 release receipt is
 `scratch/2026-10-21-yulalab-release/GPU-GATE-242e6792.json` in the workspace
 (20/20). Adding a native-journey test means tagging it in the same change.
+
+## Tree pin (`.github/ci/tree-pin.txt`, WEB-067 option B)
+
+The exact candidate tree is pinned by one 40-hex git tree digest of every tracked
+file (`{path, mode, blob}` from `git ls-tree -r HEAD`). Since WEB-067 the digest
+lives in `.github/ci/tree-pin.txt` instead of a literal in `ci.yml`, so `ci.yml`
+no longer changes on every pull request. The check itself is unchanged: the
+"Verify exact candidate tree" step recomputes the digest and must match.
+
+- Exempt from the digest (they cannot contain it): `.github/workflows/ci.yml`
+  (replaced by a fixed placeholder blob, as before) and `tree-pin.txt`
+  (placeholder blob `554793e3...`). `tree-pin.txt` is exempt ONLY as a tracked
+  regular file (mode 100644, not a symlink) whose bytes are exactly 40 lowercase
+  hex characters and one LF. Both the CI step and `verify-published-source.py`
+  reject every other shape. No other file is exempt.
+- Refresh after changing any tracked file: commit, then
+  `python3 -I -B .github/ci/refresh-pins.py`, then commit `tree-pin.txt`
+  (it is idempotent; `--check` verifies without writing; `--rev <ref>` pins another
+  ref such as `origin/release/2026-12`).
+- Merging `main`: every pull request still changes `tree-pin.txt`, so two merges
+  still conflict on that one line (the serial-merge guarantee that the merged tree
+  is the tree CI tested). Resolve it with any valid value, `git add`, run
+  `python3 -I -B .github/ci/refresh-pins.py --staged`, `git add -- .github/ci/tree-pin.txt`
+  and make the merge commit.
+- `test-pins.py` (negative tests, a seeded 46-mutation old-versus-new differential
+  and refresh/merge tests) runs the real CI step extracted from `ci.yml` in a
+  throw-away repository.
+
+## Reviewed receipt parts (`.github/ci/reviewed/`, WEB-067 step 1b)
+
+The reviewed source delta receipt is one JSON file per path, named
+`p-` + the URL-encoded path (`quote(path, safe="")`) + `.json`, so two pull
+requests that change different files no longer collide on one receipt file
+(they still collide on `tree-pin.txt`, by design). Each part holds exactly
+`schemaVersion` (1), `publicationBaselineManifestSha256`, `path`,
+`publishedSha256`, `candidateSha256`, `evidenceClass`, `reason`, in that order,
+serialized as `json.dumps(indent=2, ensure_ascii=False)` plus one LF. The
+verifier applies every old per-entry rule (D3-D8) to each part and also
+rejects: a file name that is not derived from its own `path`, any entry in the
+directory that is not a regular tracked `p-*.json` file (other extensions,
+hidden or backup names, subdirectories, symlinks, untracked files, mode other
+than 100644), non-canonical bytes, duplicate or extra keys, and the old
+`reviewed-source-changes.json` reappearing.
+
+`refresh-pins.py --receipts [--note "<reason>"]` derives the parts from the
+committed tree: a baseline file that differs from the immutable baseline gets
+a part, a file back at its baseline hash loses it, and every tracked
+`src/app/**.ts(x)` file outside the baseline gets one. A new part, and an
+existing part whose candidate hash changes, both need `--note` (the reason must
+describe THIS change; a note already present in the reason is refused). The
+verifier's EXPECTED hash maps (`REVIEWED_*`) are user-approved candidate bytes
+and are NEVER written by the script: when a file pinned there changes, the
+script stops with an error and a human updates the verifier by hand, with the
+approval reason, before re-running. Order: commit the change, `--receipts`
+(commit), then the pin. `--receipts --check` verifies without writing.
+
+### Shadow modules (WEB-105)
+
+Outside `src/app` an added file needs no receipt part, so a new file could sit next to a reviewed module and
+take over its extension-less imports (`@/x/X` resolves to `X.tsx`, `X.js`, `X.jsx`, ... or `X/index.<ext>`, whichever
+the bundler prefers). The verifier therefore refuses a tracked tree in which one module name is spelled by two
+files: same directory and stem with module extensions (`.ts .tsx .js .jsx .mjs .cjs .mts .cts .json`, e.g. `X.ts` +
+`X.tsx`, `X.tsx` + `X.mjs`), or a tracked `X.<ext>` next to a tracked `X/index.<ext>`. Comparison is
+case-insensitive; `X.test.ts`, `X.d.ts`, `X.module.css`, `X-other.ts`, `X/other.ts` are other names. A tracked
+`package.json` below the repository root is refused too (it makes its folder a package: `@/x/Dir` resolves through
+its `main`, ahead of `Dir/index.<ext>`, with or without a deleted index file). No tracked file may sit inside a
+`node_modules` folder at any depth (bare imports resolve upward through every one, even without a `package.json`);
+`.wasm` counts as a module extension. The tracked
+set is what CI checks out (an untracked file never reaches the build). `origin/main` had no such pair when the rule
+was added. Covered by `test-reviewed-deletions.py` (class `ShadowModules`, part of the contract fixtures).
+
+### Reviewed deletions (WEB-091)
+
+A baseline file may be absent only when a **deletion part** (same directory, same file name rule)
+names that exact path. A deletion part holds exactly `schemaVersion` (1),
+`publicationBaselineManifestSha256`, `path`, `publishedSha256`, `deleted` (JSON `true`),
+`evidenceClass` and `reason`, in that order, canonical bytes like every part; it has no
+`candidateSha256`. A part with a `deleted` key must have exactly this shape, a part without it exactly
+the candidate shape; mixed shapes are refused. The verifier requires: `path` is a baseline file path
+verbatim (no glob, directory or prefix; bracket characters in route names are literal), the hash
+equals the baseline, the path is not in the verifier's `REVIEWED_*` hash maps, and not part of the
+verification machinery (`.github/*`, `scripts/verify-*`, `scripts/forbidden-patterns.mjs`,
+`tests/*security*`; lower-cased `fnmatch`); and then that nothing exists at the path (file, symlink
+even when dangling, or directory) and that git no longer tracks it. A deletion also must not hide a
+replacement (security review K1): while anything of the same module name exists next to the deleted
+file, the deletion is refused: a tracked or on-disk sibling `X.<one-extension>` (`X.jsx`, `X.js`,
+`X.mjs`, `X.ts`, ...; `X.test.ts` and `X-other.ts` are not siblings), a file or folder named exactly
+`X`, any tracked file under `X/` (`X/index.tsx`), or a differently-cased spelling of the deleted name.
+Case-insensitive; a file without an extension has no module name. The baseline manifest
+(`published-files.json`) is read with duplicate-key rejection too (a parser keeps the last duplicate,
+a reviewer reads the first); parts reject duplicate keys already.
+
+`refresh-pins.py --receipts --delete <exact/baseline/path> [--delete <other>] --delete-reason "<why>"`
+writes deletion parts; it never invents one (a baseline file that is missing without a part, or
+without `--delete`, is an error). A deletion part stays while the file stays absent and `--check`
+passes without the flags; if the file is back, the script errors (remove the part by hand, or delete
+the file again). Same refusals as the verifier, reported before CI does.

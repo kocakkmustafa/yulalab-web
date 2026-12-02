@@ -755,8 +755,6 @@
   "When measurement is enabled, the funnel record also includes these events: home page view, and contact form start (first focus on the form) and submission. These events only report that the action happened; nothing you type into a form enters an event. Measurement runs on all 14 language versions of the site, and the recorded language is one of those 14. This funnel record is separate from the page-view measurement mentioned above; it sets no cookies, calls no external service, and records are written to our own database.": "启用测量时，漏斗记录还包括以下事件：首页浏览、联系表单开始（首次聚焦表单）和提交。这些事件只报告该操作发生过；您在表单中输入的任何内容都不会进入事件。测量在网站全部 14 个语言版本上运行，记录的语言是这 14 种之一。该漏斗记录与上文提到的页面浏览测量相互独立；它不设置 Cookie，不调用外部服务，记录写入我们自己的数据库。",
   "Design preview": "设计预览",
   "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.": "这些图片是应用界面的英文设计预览，不是已发布版本的截图，也不能证明已具备销售条件或成果。",
-  "Design direction": "设计方向",
-  "Board file": "画板文件",
   "Warm Graphite": "暖石墨",
   "Silver Plum": "银梅",
   "LifeOS design preview: welcome screen, \"Your life, in one place\", with a Get started button.": "LifeOS 设计预览：欢迎界面，显示“Your life, in one place”和“Get started”按钮。",
@@ -769,5 +767,7 @@
   "Design preview: company activity list with a task flow and audit details.": "设计预览：公司活动列表，含任务流程和审计详情。",
   "Design preview: Now panel, approval toast and a connector error card.": "设计预览：“此刻”面板、审批提示和连接器错误卡片。",
   "Design preview: budget settings with per-agent spend and limits.": "设计预览：按代理显示支出和上限的预算设置。",
-  "Design preview: approval rules and emergency stop settings.": "设计预览：审批规则和紧急停止设置。"
+  "Design preview: approval rules and emergency stop settings.": "设计预览：审批规则和紧急停止设置。",
+  "What is new in Braavolabs 1.2.0 on iPhone?": "iPhone 版 Braavolabs 1.2.0 有哪些新功能？",
+  "Braavolabs 1.2.0 (iPhone): a calm warm-graphite dark and light theme; dictating your message and listening to the reply; seeing the risk and details of a pending action before you approve it, and getting a receipt afterwards; an emergency stop in Settings that stops cloud runs with one tap (it does not stop sessions on your computer); and, with Braavo running on your computer, viewing its company panel (agents, models, status, routines) from your phone and pausing or resuming an agent. To delete your account: https://braavolabs.com/legal/account-deletion": "Braavolabs 1.2.0（iPhone）：沉静的暖石墨深色与浅色主题；语音输入消息并听取回复；在批准待处理操作之前查看其风险和详情，之后获得回执；设置中的紧急停止，一键停止云端运行（不会停止电脑上的会话）；以及在电脑上运行 Braavo 时，可在手机上查看其公司面板（智能体、模型、状态、例行任务），并暂停或恢复某个智能体。删除账号：https://braavolabs.com/legal/account-deletion"
 }

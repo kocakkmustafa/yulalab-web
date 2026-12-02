@@ -170,3 +170,57 @@ export function clientIp(
   const first = headers.get("x-forwarded-for")?.split(",")[0];
   return validIp(first) ?? validIp(headers.get("x-real-ip"));
 }
+
+/**
+ * The client IP for the DURABLE gate (request-gate.ts), or null when the
+ * platform gives no address a caller cannot choose.
+ *
+ * Stricter than clientIp() on purpose. The in-memory limiter can afford a
+ * forgeable key (it is per instance and says so); a counter that persists
+ * across instances cannot, because a forged key both dodges the cap and lets
+ * an attacker spend a victim's quota for up to a day. So:
+ *   - Netlify runtime context IP: trusted (not a request header).
+ *   - VERCEL: the first x-forwarded-for hop / x-real-ip, which Vercel
+ *     overwrites at its edge.
+ *   - Anything else, including x-nf-client-connection-ip and a bare
+ *     x-forwarded-for on Netlify, is caller-controlled until the live
+ *     readback in rate-limit.ts limit 3 is done: NOT trusted, null.
+ */
+export function trustedClientIp(
+  headers: Headers,
+  env: Record<string, string | undefined> = process.env,
+  platformIp: string | null = env.VERCEL ? null : netlifyContextIp(),
+): string | null {
+  if (env.VERCEL) {
+    const first = headers.get("x-forwarded-for")?.split(",")[0];
+    return validIp(first) ?? validIp(headers.get("x-real-ip"));
+  }
+  return platformIp;
+}
+
+/**
+ * The unit a counter is keyed on for an address: an IPv4 address itself, an
+ * IPv6 address reduced to its /64 (a single subscriber routinely owns the
+ * whole /64, so per-address keys would let one machine rotate through 2^64
+ * addresses). IPv4-mapped IPv6 is treated as the IPv4 address. Input must
+ * already be validated (validIp output); anything else returns null.
+ */
+export function ipCounterSubject(ip: string): string | null {
+  const v = validIp(ip);
+  if (!v) return null;
+  if (isIP(v) === 4) return v;
+  // WHATWG canonical IPv6 has no dotted quad: ::ffff:1.2.3.4 -> ::ffff:102:304.
+  const [head, tail = ""] = v.split("::");
+  const headGroups = head === "" ? [] : head.split(":");
+  const tailGroups = v.includes("::") ? (tail === "" ? [] : tail.split(":")) : [];
+  const groups = v.includes("::")
+    ? [...headGroups, ...Array<string>(8 - headGroups.length - tailGroups.length).fill("0"), ...tailGroups]
+    : headGroups;
+  if (groups.length !== 8) return null;
+  const word = groups.map((g) => Number.parseInt(g, 16));
+  if (word.some((n) => !Number.isInteger(n) || n < 0 || n > 0xffff)) return null;
+  if (word.slice(0, 5).every((n) => n === 0) && word[5] === 0xffff) {
+    return `${word[6] >> 8}.${word[6] & 255}.${word[7] >> 8}.${word[7] & 255}`;
+  }
+  return `v6/64:${word.slice(0, 4).map((n) => n.toString(16)).join(":")}`;
+}

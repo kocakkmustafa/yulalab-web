@@ -755,8 +755,6 @@
   "When measurement is enabled, the funnel record also includes these events: home page view, and contact form start (first focus on the form) and submission. These events only report that the action happened; nothing you type into a form enters an event. Measurement runs on all 14 language versions of the site, and the recorded language is one of those 14. This funnel record is separate from the page-view measurement mentioned above; it sets no cookies, calls no external service, and records are written to our own database.": "측정이 켜져 있으면 퍼널 기록에는 다음 이벤트도 포함돼요: 홈 페이지 조회, 문의 양식 시작(양식에 처음 포커스), 제출. 이 이벤트는 해당 행동이 일어났다는 사실만 알리며, 양식에 입력한 내용은 이벤트에 들어가지 않아요. 측정은 사이트의 14개 언어 버전 모두에서 실행되며, 기록되는 언어는 그 14개 중 하나예요. 이 퍼널 기록은 위에서 언급한 페이지 조회 측정과 별개이며, 쿠키를 설정하지 않고, 외부 서비스를 호출하지 않으며, 기록은 우리 자체 데이터베이스에 저장돼요.",
   "Design preview": "디자인 미리보기",
   "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.": "이 이미지는 앱 인터페이스의 영어 디자인 미리보기입니다. 출시된 버전의 캡처가 아니며, 판매 준비 상태나 결과의 증거도 아닙니다.",
-  "Design direction": "디자인 방향",
-  "Board file": "보드 파일",
   "Warm Graphite": "웜 그래파이트",
   "Silver Plum": "실버 플럼",
   "LifeOS design preview: welcome screen, \"Your life, in one place\", with a Get started button.": "LifeOS 디자인 미리보기: \"Your life, in one place\" 문구와 \"Get started\" 버튼이 있는 환영 화면.",
@@ -769,5 +767,7 @@
   "Design preview: company activity list with a task flow and audit details.": "디자인 미리보기: 작업 흐름과 감사 상세가 있는 회사 활동 목록.",
   "Design preview: Now panel, approval toast and a connector error card.": "디자인 미리보기: 지금 패널, 승인 알림, 커넥터 오류 카드.",
   "Design preview: budget settings with per-agent spend and limits.": "디자인 미리보기: 에이전트별 지출과 한도가 있는 예산 설정.",
-  "Design preview: approval rules and emergency stop settings.": "디자인 미리보기: 승인 규칙과 긴급 중지 설정."
+  "Design preview: approval rules and emergency stop settings.": "디자인 미리보기: 승인 규칙과 긴급 중지 설정.",
+  "What is new in Braavolabs 1.2.0 on iPhone?": "iPhone용 Braavolabs 1.2.0의 새로운 점은?",
+  "Braavolabs 1.2.0 (iPhone): a calm warm-graphite dark and light theme; dictating your message and listening to the reply; seeing the risk and details of a pending action before you approve it, and getting a receipt afterwards; an emergency stop in Settings that stops cloud runs with one tap (it does not stop sessions on your computer); and, with Braavo running on your computer, viewing its company panel (agents, models, status, routines) from your phone and pausing or resuming an agent. To delete your account: https://braavolabs.com/legal/account-deletion": "Braavolabs 1.2.0(iPhone): 차분한 웜 그래파이트 다크·라이트 테마, 메시지를 음성으로 입력하고 답변을 음성으로 듣기, 대기 중인 작업을 승인하기 전에 위험 요소와 세부 정보를 확인하고 승인 후 영수증 받기, 설정의 긴급 정지(한 번의 탭으로 클라우드 실행을 중지하며 컴퓨터의 세션은 중지하지 않습니다), 그리고 컴퓨터에서 Braavo가 실행 중이면 휴대전화에서 회사 패널(에이전트, 모델, 상태, 루틴)을 보고 에이전트를 일시 중지하거나 다시 시작하기. 계정을 삭제하려면: https://braavolabs.com/legal/account-deletion"
 }

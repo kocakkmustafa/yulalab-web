@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/support-feedback.test.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "a5319babc9c69b7ff1b736602cb5ac8f576f934f1751b08be416b7540136738a",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Candidate-only bilingual support draft rendering, diagnostics/redaction and no-form/no-response-time regression assertions; parent review/runtime qualification pending."
+}

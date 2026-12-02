@@ -755,8 +755,6 @@
   "When measurement is enabled, the funnel record also includes these events: home page view, and contact form start (first focus on the form) and submission. These events only report that the action happened; nothing you type into a form enters an event. Measurement runs on all 14 language versions of the site, and the recorded language is one of those 14. This funnel record is separate from the page-view measurement mentioned above; it sets no cookies, calls no external service, and records are written to our own database.": "عند تفعيل القياس، يتضمن سجل المسار أيضًا هذه الأحداث: عرض الصفحة الرئيسية، وبدء نموذج التواصل (أول تركيز على النموذج) وإرساله. تُبلغ هذه الأحداث فقط بأن الإجراء حدث؛ ولا يدخل أي شيء تكتبه في نموذج إلى أي حدث. يعمل القياس في جميع نسخ الموقع اللغوية الـ 14، واللغة المسجّلة واحدة من تلك الـ 14. سجل المسار هذا منفصل عن قياس مشاهدات الصفحات المذكور أعلاه؛ فهو لا يضع ملفات تعريف ارتباط، ولا يستدعي أي خدمة خارجية، وتُكتب السجلات في قاعدة بياناتنا.",
   "Design preview": "معاينة التصميم",
   "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.": "هذه الصور معاينات تصميم باللغة الإنجليزية لواجهة التطبيق. ليست لقطة لإصدار منشور، ولا دليلاً على الجاهزية للبيع أو على النتائج.",
-  "Design direction": "اتجاه التصميم",
-  "Board file": "ملف اللوحة",
   "Warm Graphite": "جرافيت دافئ",
   "Silver Plum": "برقوق فضي",
   "LifeOS design preview: welcome screen, \"Your life, in one place\", with a Get started button.": "معاينة تصميم LifeOS: شاشة الترحيب \"Your life, in one place\" مع زر \"Get started\".",
@@ -769,5 +767,7 @@
   "Design preview: company activity list with a task flow and audit details.": "معاينة التصميم: قائمة نشاط الشركة مع تدفق المهام وتفاصيل التدقيق.",
   "Design preview: Now panel, approval toast and a connector error card.": "معاينة التصميم: لوحة \"الآن\" وإشعار الموافقة وبطاقة خطأ موصّل.",
   "Design preview: budget settings with per-agent spend and limits.": "معاينة التصميم: إعدادات الميزانية مع الإنفاق والحدود لكل وكيل.",
-  "Design preview: approval rules and emergency stop settings.": "معاينة التصميم: قواعد الموافقة وإعدادات الإيقاف الطارئ."
+  "Design preview: approval rules and emergency stop settings.": "معاينة التصميم: قواعد الموافقة وإعدادات الإيقاف الطارئ.",
+  "What is new in Braavolabs 1.2.0 on iPhone?": "ما الجديد في Braavolabs 1.2.0 على iPhone؟",
+  "Braavolabs 1.2.0 (iPhone): a calm warm-graphite dark and light theme; dictating your message and listening to the reply; seeing the risk and details of a pending action before you approve it, and getting a receipt afterwards; an emergency stop in Settings that stops cloud runs with one tap (it does not stop sessions on your computer); and, with Braavo running on your computer, viewing its company panel (agents, models, status, routines) from your phone and pausing or resuming an agent. To delete your account: https://braavolabs.com/legal/account-deletion": "Braavolabs 1.2.0 (iPhone): مظهر داكن وفاتح هادئ بلون الجرافيت الدافئ؛ إملاء الرسالة والاستماع إلى الرد؛ رؤية مخاطر الإجراء المعلّق وتفاصيله قبل الموافقة عليه ثم الحصول على إيصال؛ إيقاف طارئ في الإعدادات يوقف عمليات التشغيل السحابية بنقرة واحدة (ولا يوقف الجلسات على الكمبيوتر)؛ وعندما يعمل Braavo على الكمبيوتر، عرض لوحة الشركة (الوكلاء والنماذج والحالة والروتينات) من الهاتف وإيقاف وكيل مؤقتًا أو استئنافه. لحذف الحساب: https://braavolabs.com/legal/account-deletion"
 }

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/experience/audio.ts",
+  "publishedSha256": "21721883567f17442bdde096522517a037619da8bcea1804f8879c9ae24e4bf7",
+  "candidateSha256": "4ab5b923c18ff8a644a28d477aa3cf385d20cbb44ca2f5b5fa52f635758587dd",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-11-05 motion parity with the reference (founder instruction relayed by Yonetim): decode labels, slot buttons, title wipe, frosted staggered mobile menu, product marquee, media reveal, footer wordmark draw, journey stage words, vision spectral ribbon, glyph reset (14 languages), stage cues, card zoom-through; reduced motion resolves to end states. Local lint/typecheck/vitest/translations/claims/build and E2E evidence only; candidate-only, no publication assertion."
+}

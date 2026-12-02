@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/mail-identity.ts",
+  "publishedSha256": "c8131201e20557e20021b3d1d42a94f6144295b4a214c54df16d4f23a0c76537",
+  "candidateSha256": "837047aa34ac5790aa50f77ce574bebcf39922b2e363fb383a0cb12cd19adb22",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri."
+}
