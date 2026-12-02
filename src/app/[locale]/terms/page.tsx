@@ -66,7 +66,7 @@ function Terms() {
           </div>
 
           <p className="mt-6 text-[15.5px] leading-[1.75] text-ink-300">
-            {text(locale, "Bu şartlar, YULA Lab tarafından geliştirilen tüm ürünler — LifeOS, Burun Farkı, Braavolabs ve Motion uygulamaları Choreia, Lissom, Gravita, JabLab ve Ostinato (web siteleri ve mobil uygulamalar dahil, birlikte Hizmetler) — için geçerlidir. Hizmetleri kullanarak bu şartları kabul etmiş olursunuz.", "These terms apply to all products developed by YULA Lab — LifeOS, Burun Farkı, Braavolabs and the Motion apps Choreia, Lissom, Gravita, JabLab and Ostinato (including their websites and mobile apps, together the Services). By using the Services you accept these terms.")}
+            {text(locale, "Bu şartlar, Yula Lab tarafından geliştirilen tüm ürünler — LifeOS, Burun Farkı, Braavolabs ve Motion uygulamaları Choreia, Lissom, Gravita, JabLab ve Ostinato (web siteleri ve mobil uygulamalar dahil, birlikte Hizmetler) — için geçerlidir. Hizmetleri kullanarak bu şartları kabul etmiş olursunuz.", "These terms apply to all products developed by Yula Lab — LifeOS, Burun Farkı, Braavolabs and the Motion apps Choreia, Lissom, Gravita, JabLab and Ostinato (including their websites and mobile apps, together the Services). By using the Services you accept these terms.")}
           </p>
           <p className="mt-3 text-[15.5px] leading-[1.75] text-ink-300">
             {text(locale, "Ürüne özel gizlilik uygulamaları için ", "For product-specific privacy practices, see the ")}
@@ -89,10 +89,10 @@ function Terms() {
 
             <Section title={text(locale, "2. Lisans (EULA)", "2. License (EULA)")}>
               <p>
-                {text(locale, "YULA Lab, size Hizmetleri kişisel ve (Braavolabs için hesabınıza tanımlı) ticari amaçlarla kullanmanız için sınırlı, münhasır olmayan, devredilemez ve geri alınabilir bir lisans verir. Uygulamayı kopyalayamaz, tersine mühendislik uygulayamaz, kaynak koda dönüştüremez veya izinsiz dağıtamazsınız.", "YULA Lab grants you a limited, non-exclusive, non-transferable, revocable license to use the Services for personal and (for Braavolabs) internal business purposes. You may not copy, reverse-engineer, decompile, or distribute the app without authorization.")}
+                {text(locale, "Yula Lab, size Hizmetleri kişisel ve (Braavolabs için hesabınıza tanımlı) ticari amaçlarla kullanmanız için sınırlı, münhasır olmayan, devredilemez ve geri alınabilir bir lisans verir. Uygulamayı kopyalayamaz, tersine mühendislik uygulayamaz, kaynak koda dönüştüremez veya izinsiz dağıtamazsınız.", "Yula Lab grants you a limited, non-exclusive, non-transferable, revocable license to use the Services for personal and (for Braavolabs) internal business purposes. You may not copy, reverse-engineer, decompile, or distribute the app without authorization.")}
               </p>
               <p className="mt-3">
-                {text(locale, "iOS uygulamalarında Apple'ın standart Lisanslı Uygulama Son Kullanıcı Lisans Sözleşmesi (https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) geçerlidir; bu şartlar onu tamamlar. Bu sözleşme yalnız sizinle YULA Lab arasındadır; Apple'ın uygulamanın bakımı, desteği, garantisi veya uygulamaya ilişkin talepler bakımından bir yükümlülüğü yoktur. Apple ve iştirakleri bu şartların üçüncü taraf lehtarıdır.", "For iOS apps, Apple's standard Licensed Application End User License Agreement (https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) applies and these terms supplement it. This agreement is between you and YULA Lab only; Apple has no obligation for maintenance, support, warranty or claims relating to the app. Apple and its subsidiaries are third-party beneficiaries of these terms.")}
+                {text(locale, "iOS uygulamalarında Apple'ın standart Lisanslı Uygulama Son Kullanıcı Lisans Sözleşmesi (https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) geçerlidir; bu şartlar onu tamamlar. Bu sözleşme yalnız sizinle Yula Lab arasındadır; Apple'ın uygulamanın bakımı, desteği, garantisi veya uygulamaya ilişkin talepler bakımından bir yükümlülüğü yoktur. Apple ve iştirakleri bu şartların üçüncü taraf lehtarıdır.", "For iOS apps, Apple's standard Licensed Application End User License Agreement (https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) applies and these terms supplement it. This agreement is between you and Yula Lab only; Apple has no obligation for maintenance, support, warranty or claims relating to the app. Apple and its subsidiaries are third-party beneficiaries of these terms.")}
               </p>
             </Section>
 
@@ -136,7 +136,7 @@ function Terms() {
 
             <Section title={text(locale, "8. Fikri mülkiyet", "8. Intellectual property")}>
               <p>
-                {text(locale, "Hizmetlerin tüm hakları, adı, logosu, tasarımı, yazılımı ve içeriği YULA Lab'e aittir. Ürettiğiniz kişisel verileriniz ve içerikleriniz size aittir; ilgili Gizlilik Politikasında açıklandığı gibi işlenir.", "All rights, name, logo, design, software, and content of the Services belong to YULA Lab. Your personal data and the content you create remain yours; they are processed as described in the relevant Privacy Policy.")}
+                {text(locale, "Hizmetlerin tüm hakları, adı, logosu, tasarımı, yazılımı ve içeriği Yula Lab'e aittir. Ürettiğiniz kişisel verileriniz ve içerikleriniz size aittir; ilgili Gizlilik Politikasında açıklandığı gibi işlenir.", "All rights, name, logo, design, software, and content of the Services belong to Yula Lab. Your personal data and the content you create remain yours; they are processed as described in the relevant Privacy Policy.")}
               </p>
             </Section>
 

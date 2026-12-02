@@ -88,7 +88,7 @@ export function serializeJsonLd(value: unknown): string {
 
 /**
  * The schema.org graph for the umbrella site:
- *   - Organization (the studio: contactPoint; no legal-entity name, see below)
+ *   - Organization (the studio: legalName, contactPoint)
  *   - WebSite
  *   - one SoftwareApplication per live/beta product that has a registered
  *     public listing
@@ -108,9 +108,10 @@ export function buildStructuredData(now: Date = new Date()) {
     "@type": "Organization",
     "@id": `${ORIGIN}/#organization`,
     name: company.name,
-    // No legal-entity name here: the founder's 2026-10-29 decision (REL-03,
-    // tests/publisher-identity.test.ts) is a sole proprietorship without a registered trade
-    // name, so none is published until WEB-026 brings the founder's information.
+    // Legal name: founder decision 2026-12-02 (WEB-026) is "Yula Lab". The 2026-10-29 REL-03
+    // record (tests/publisher-identity.test.ts) still holds: sole proprietorship, no postal
+    // address published beyond the country.
+    legalName: company.legalName,
     address: { "@type": "PostalAddress", addressCountry: "TR" },
     url: ORIGIN,
     email: company.contact.email,
