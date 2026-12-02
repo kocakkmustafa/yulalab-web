@@ -154,18 +154,16 @@ Yayın dalı üretime çıkar ve `CRON_SECRET` girilirse işlev, formlar kapalı
 
 ## 7. Form kotası
 
-**Bugünkü davranış** (`main` ve `release/2026-12`; `src/server/mail-admission.ts`, `src/app/api/leads/route.ts`): posta bütçesi `MAIL_RUN_LIMIT=100` ve `LEAD_MAIL_LIMIT=40` ile sınırlıdır. Bütçe dolunca lead **reddedilir**: yanıt `429 {"error":"rate_limited"}`, lead kaydedilmez, yanıtta iletişim adresi yoktur. Başvuru (lead) yolunda yalnız honeypot ve bellek içi, örnek başına hız sınırı vardır; Turnstile yalnız **veri talebi** formundadır (`src/server/data-request-challenge.ts`). Bugünkü kodda ertelenmiş lead, özet e-postası ve UYARI satırı **yoktur**; sinyal yalnız kullanıcıya dönen 429'lar ve Netlify işlev günlüğüdür.
+Formlar kötüye kullanım ve kota korumasıyla korunur; ayrıntılar (sınırlar, sayılar, sürümler arası farklar) depo dışındaki iç kayıtta tutulur. Koruma sınırı aşılınca form kullanıcıya `429` döner ve başvuruyu kabul etmez. Bugün bunun için ayrı bir uyarı e-postası yoktur; sinyal kullanıcıdan gelen bildirimler ve Netlify işlev günlüğüdür.
 
 **Müdahale (429 / "formum çalışmıyor"):**
 1. Netlify işlev günlüğünde `/api/leads` 429 sayısına bak.
 2. Tek kaynaktan mı (aynı IP) çok farklı kaynaktan mı geliyor?
-3. Gerçek yoğunluksa tavan sayılarının değiştirilmesi bir kod değişikliğidir (PR, yönetim kararı).
+3. Gerçek yoğunluksa koruma sınırlarının değiştirilmesi bir kod değişikliğidir (PR, yönetim kararı).
 4. Kullanıcıya dönük "kısa süre sonra tekrar deneyin ya da iletişim adresi" metni içerik ekibinin işi olarak not edilir.
 5. Kurucuya sade bildirim: "form geçici olarak yeni başvuru almıyor".
 
-**Planlanan davranış (WEB-059; HENÜZ BİRLEŞMEDİ, gerçek bir olayda bu paragrafa güvenme):** posta bütçesinin lead (40) ve veri talebi (60) kovalarına bölünmesi, bütçe dolunca lead'in kaydedilip özet e-postasında toplanması, depolama tavanı (24 saatte 120 lead / 300 veri talebi) ve özet e-postasında UYARI satırı tasarlanmıştır. Birleştiğinde bu bölüm güncellenir.
-
-Doğrulanmadı: istemci IP'sinin Netlify'da güvenilirliği, Turnstile canlı davranışı, posta sağlayıcısının günlük tavanının 100 olduğu.
+Kota ve bildirim davranışındaki planlı iyileştirmeler (WEB-059) henüz birleşmedi; birleştiğinde bu bölüm güncellenir.
 
 ---
 
