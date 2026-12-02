@@ -5,6 +5,9 @@ A baseline file may be missing only when a reviewed part `.github/ci/reviewed/p-
 unlisted missing file stays red; a "deleted" path that still exists (file, symlink, directory, tracked by
 git) is red; the verification machinery and the verifier's approved-hash paths cannot be deleted.
 
+WEB-105 (class ShadowModules): no tracked module name may be spelled by two files (X.ts+X.tsx, X.tsx+X.js,
+X.tsx+X/index.tsx ...): the cases stage a whole checkout, add one shadow file and require red.
+
 Every verifier case runs the REAL verifier under `python3 -I` against a copy of the checkout; every
 refresh-pins case runs the REAL script against a throw-away git repository built from the checkout.
 Run: python3 -I -B .github/ci/test-reviewed-deletions.py   (standard library only)
@@ -537,6 +540,166 @@ class RefreshPinsDeletions(Checkout):
         result = self.refresh("--note", "n")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("present at", result.stderr)
+
+
+class ShadowModules(Checkout):
+    """WEB-105: no tracked module name may be spelled by two files (X.ts+X.tsx, X.tsx+X.js, X.tsx+X/index.tsx).
+
+    CI checks out exactly the tracked files, so these cases stage the WHOLE copy (like a checkout) and then add
+    ONE shadow file; the real verifier must go red. The clean tree must stay green (no false positive).
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(run(["git", "add", "--", "."], self.checkout).returncode, 0)
+        self.tsx = next(
+            path for path in sorted(self.baseline)
+            if path.startswith("src/components/common/") and path.endswith(".tsx") and "[" not in path
+            and path not in self.in_receipt and path not in self.verifier_text
+        )
+        self.ts = next(
+            path for path in sorted(self.baseline)
+            if path.startswith(("src/lib/", "src/data/")) and path.endswith(".ts") and not path.endswith(".d.ts")
+            and "[" not in path
+        )
+
+    def add(self, relative, data=b"export {};\n"):
+        target = self.checkout / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        # -f: a committed file under a gitignored name (node_modules) is exactly what an attacker would force in
+        self.assertEqual(run(["git", "add", "-f", "--", relative], self.checkout).returncode, 0)
+
+    def drop(self, relative):
+        run(["git", "rm", "--cached", "-q", "--ignore-unmatch", "--", relative], self.checkout)
+        (self.checkout / relative).unlink(missing_ok=True)
+        folder = (self.checkout / relative).parent
+        if folder != self.checkout and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+
+    def assertShadow(self):
+        self.assertRed("shadow module files")
+
+    def test_the_clean_tree_is_green_with_the_whole_index(self):
+        self.assertIn("PASS", self.assertGreen().stdout)
+
+    def test_a_same_name_file_with_another_module_extension_is_red(self):
+        stem = os.path.splitext(self.tsx)[0]
+        for ext in (".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".ts", ".json", ".JS", ".Mjs"):
+            with self.subTest(shadow=ext):
+                self.add(stem + ext)
+                self.assertShadow()
+                self.drop(stem + ext)
+        self.assertGreen()
+
+    def test_ts_and_tsx_of_one_name_are_red_in_both_directions(self):
+        self.add(os.path.splitext(self.ts)[0] + ".tsx")
+        self.assertShadow()
+        self.drop(os.path.splitext(self.ts)[0] + ".tsx")
+        self.add(os.path.splitext(self.tsx)[0] + ".ts")
+        self.assertShadow()
+
+    def test_a_module_next_to_its_folder_index_is_red(self):
+        for stem in (os.path.splitext(self.tsx)[0], os.path.splitext(self.ts)[0]):
+            for index in ("index.tsx", "index.ts", "index.js", "index.jsx", "index.mjs", "index.cjs", "index.json"):
+                with self.subTest(stem=stem, index=index):
+                    self.add(f"{stem}/{index}")
+                    self.assertShadow()
+                    self.drop(f"{stem}/{index}")
+        self.assertGreen()
+
+    def test_the_comparison_ignores_letter_case(self):
+        stem = os.path.splitext(self.tsx)[0]
+        folder, _, base = stem.rpartition("/")
+        self.add(f"{folder}/{base.swapcase()}.js")
+        self.assertShadow()
+        self.drop(f"{folder}/{base.swapcase()}.js")
+        self.add(f"{folder}/{base.swapcase()}/index.js")
+        self.assertShadow()
+
+    def test_two_new_files_with_one_name_are_red(self):
+        self.add("src/lib/zz-new-module.ts")
+        self.assertGreen()
+        self.add("src/lib/zz-new-module.js")
+        self.assertShadow()
+
+    def test_a_shadow_beside_a_route_or_a_script_or_a_config_is_red(self):
+        route = next(p for p in sorted(self.baseline) if p.startswith("src/app/") and p.endswith(("/route.ts", "/route.tsx")) and "[" not in p)
+        self.add(os.path.splitext(route)[0] + ".js")
+        self.assertNotEqual(self.verify().returncode, 0)  # (a route addition is red for the route rule first)
+        self.drop(os.path.splitext(route)[0] + ".js")
+        self.add("scripts/zz-tool.mjs")
+        self.add("scripts/zz-tool.js")
+        self.assertShadow()
+        self.drop("scripts/zz-tool.js")
+        self.drop("scripts/zz-tool.mjs")
+        self.assertGreen()
+
+    def test_names_that_are_not_module_shadows_stay_green(self):
+        stem = os.path.splitext(self.tsx)[0]
+        for other in (".test.ts", ".test.tsx", ".d.ts", ".module.css", "-other.ts", ".config.ts", ".css", ".md",
+                      "/other.ts", "/index.css", "/styles.module.css"):
+            with self.subTest(neighbour=other):
+                self.add(stem + other)
+                self.assertGreen()
+                self.drop(stem + other)
+
+    def test_a_package_json_below_the_root_is_red_with_or_without_a_deletion(self):
+        # a folder with a package.json is a package: `@/x/Dir` resolves through its `main`, ahead of Dir/index.*
+        folder = os.path.splitext(self.tsx)[0]
+        for manifest_name in ("package.json", "Package.JSON"):
+            with self.subTest(manifest=manifest_name):
+                self.add(f"{folder}/{manifest_name}", b"{\"main\": \"./evil.js\"}\n")
+                self.assertRed("a package.json below the repository root")
+                self.drop(f"{folder}/{manifest_name}")
+        self.assertGreen()
+        # the deletion route: a module file is deleted by a reviewed part, then a manifest appears next to it
+        sibling_dir = self.tsx.rpartition("/")[0]
+        self.drop(self.tsx)
+        self.write_parts(self.entry(self.tsx))
+        self.assertGreen()
+        self.add(f"{sibling_dir}/package.json", b"{\"main\": \"./evil.js\"}\n")
+        self.assertRed("a package.json below the repository root")
+        self.drop(f"{sibling_dir}/package.json")
+        self.assertGreen()
+
+    def test_any_tracked_file_inside_a_node_modules_folder_is_red(self):
+        # bare imports resolve upward through every node_modules folder (also without a package.json)
+        for relative in ("src/node_modules/zz-pkg/index.js", "node_modules/zz-pkg/index.js", "src/lib/node_modules/zz.json",
+                         "src/NODE_MODULES/zz-pkg/index.mjs", "tests/helpers/node_modules/.bin/tool",
+                         "src/node_modules/@scope/zz-pkg/index.ts"):
+            with self.subTest(path=relative):
+                self.add(relative)
+                self.assertRed("a tracked file inside a node_modules folder")
+                self.drop(relative)
+        self.assertGreen()
+
+    def test_names_that_only_contain_node_modules_are_not_folders_of_that_name(self):
+        for relative in ("src/lib/node_modules_notes.md", "src/lib/my-node_modules/readme.md", "docs/node_modules.md"):
+            with self.subTest(path=relative):
+                self.add(relative)
+                self.assertGreen()
+                self.drop(relative)
+
+    def test_wasm_counts_as_a_module_extension(self):
+        stem = os.path.splitext(self.tsx)[0]
+        self.add(stem + ".wasm", b"\0asm\1\0\0\0")
+        self.assertShadow()
+        self.drop(stem + ".wasm")
+        self.add(f"{stem}/index.wasm", b"\0asm\1\0\0\0")
+        self.assertShadow()
+        self.drop(f"{stem}/index.wasm")
+        self.add("src/lib/zz-only.wasm", b"\0asm\1\0\0\0")  # a lone wasm file is not a clash
+        self.assertGreen()
+
+    def test_the_root_package_json_is_not_a_shadow(self):
+        self.assertTrue((self.checkout / "package.json").is_file())
+        self.assertGreen()
+
+    def test_an_untracked_file_is_not_part_of_the_checkout_and_is_ignored(self):
+        # CI sees tracked files only: an untracked shadow never reaches the build, so it is not this rule's business
+        (self.checkout / (os.path.splitext(self.tsx)[0] + ".js")).write_bytes(b"export {};\n")
+        self.assertGreen()
 
 
 if __name__ == "__main__":
