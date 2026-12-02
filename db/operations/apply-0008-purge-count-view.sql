@@ -7,6 +7,14 @@
 --     --set=view_owner_role=<NOLOGIN view owner> \
 --     --file db/operations/apply-0008-purge-count-view.sql
 --
+-- FIRST SECRET RULE (WEB-110): the first and ONLY secret the founder enters after this file is the count role's
+-- connection string, as the Actions secret YULA_COUNT_DATABASE_URL (the role has no delete right). Do NOT enter
+-- YULA_PURGE_DATABASE_URL (delete-capable) or CRON_SECRET (starts the daily delete) at this step: they follow only a
+-- separate, founder-worded delete decision. Counting means .github/workflows/purge-count.yml, never a "dry run" of
+-- purge-db.yml (that one needs the delete-capable secret). Step order: docs/operations/runbook.md section 6.
+-- Keep the count role away from CREATE on the schema: before PostgreSQL 15, PUBLIC may CREATE in schema public
+-- (REVOKE CREATE ON SCHEMA <schema> FROM PUBLIC when no other role relies on it).
+--
 -- Roles that must already exist (founder gate, WEB-108: creating them and storing the count role's
 -- connection string as the Actions secret YULA_COUNT_DATABASE_URL is a founder step; no workflow can do it).
 -- Run as a role with CREATEROLE/ADMIN rights, once:
