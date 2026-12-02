@@ -502,6 +502,8 @@ for row in subprocess.check_output(["git", "ls-files", "-s", "-z"], cwd=root).sp
     entry_meta, entry_name = row.split(b"\t", 1)
     entry_mode, _entry_blob, entry_stage = entry_meta.decode().split()
     entry_path = entry_name.decode("utf-8", "surrogateescape")
+    if entry_path == ".github/ci/tree-pin.txt":
+        continue  # its own, stricter check below (regular 100644, exactly 40 hex + LF)
     expected_mode = "100755" if entry_path in EXECUTABLE_TRACKED else "100644"
     if entry_mode != expected_mode or entry_stage != "0":
         weird_entries.append(f"{entry_path} (mode {entry_mode}, stage {entry_stage}; expected {expected_mode})")

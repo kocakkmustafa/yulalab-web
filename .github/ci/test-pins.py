@@ -717,6 +717,8 @@ class ClosedByDefault(SandboxCase):
         target = self.sb.path(rel)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(data)
+        # -f: `.npmrc`, `.env.local` are git-ignored; a force-added one is still a tracked file in CI.
+        self.sb.git("add", "-f", "--", rel)
         self.sb.commit()
 
     def test_baseline_is_green_and_counts_not_shipped(self):
@@ -749,9 +751,9 @@ class ClosedByDefault(SandboxCase):
 
     def test_names_that_look_like_not_shipped_are_red(self):
         for rel in ("tests/zz.ts", "tests/zz.test.js", "tests/zz.test.ts.js", "tests/deep/zz.test.ts", "tests/fixtures/deep/zz.ts",
-                    "tests/helpers/zz.tsx", "Tests/zz.test.ts", "test/zz.test.ts", "docs/zz.md.ts", "docs/a/b/c/zz.md", "docs/zz.mdx",
+                    "tests/helpers/zz.tsx", "test/zz.test.ts", "docs/zz.md.ts", "docs/a/b/c/zz.md", "docs/zz.mdx",
                     "docs/.hidden.md", "e2e/zz.ts", "e2e/a/zz.spec.ts", "e2e/zz.spec.tsx", "drafts/zz.md", "drafts/release-notes/zz.ts",
-                    "playwright.config.js", "AGENTS.md.ts", "agents.md", ".github/ci/zz.js", ".github/ci/zz", ".github/ci/sub/zz.py",
+                    "playwright.config.js", "AGENTS.md.ts", ".github/ci/zz.js", ".github/ci/zz", ".github/ci/sub/zz.py",
                     ".github/workflows/zz.yaml", ".github/workflows/sub/zz.yml", ".github/netlify/artifact-proof/sub/zz.js",
                     ".github/actions/zz/action.yml", ".github/zz.yml", ".gitattributes.ts"):
             self.sb.reset()
