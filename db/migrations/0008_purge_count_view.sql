@@ -25,10 +25,12 @@
 -- Settings (like 0004/0007):  yulalab.count_role  the new, dedicated counting role (must exist,
 --                                                 NOSUPERUSER NOBYPASSRLS, member of no role)
 --                             yulalab.purge_role  the purge role (must exist, is not the counting role)
--- Local candidate only; production application stays a separate founder gate. Apply AFTER
--- 0004 (it needs its tables). Re-running this file is safe. Do NOT re-run 0004 afterwards:
--- its postflight compares the exact policy list and would refuse the extra policy (re-apply
--- order: 0004 -> 0007 -> 0008). Use db/operations/apply-0008-purge-count-view.sql.
+-- Local candidate only; production application stays a separate founder gate.
+-- APPLY ORDER: 0004 -> 0007 -> 0008. 0004 IS NOT RE-RUN AFTER 0008: its postflight compares the
+-- exact policy list and refuses the four extra yulalab_count_view_read policies. (A schema that
+-- must go through 0004 again is rebuilt in that order, or this file's policies and view are
+-- dropped first with the rollback below.) Re-running 0008 itself is safe.
+-- Use db/operations/apply-0008-purge-count-view.sql.
 --
 -- Rollback (removes only what this file added):
 --   DROP VIEW <schema>.purge_pending_counts;

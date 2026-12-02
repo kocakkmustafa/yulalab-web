@@ -1,6 +1,6 @@
--- Applies 0008 (counting-only purge view) in one transaction. Run AFTER the 0001-0004 runner
--- and after 0007 (purge_expired), never before. Local candidate; nothing here touches a
--- production database. Run it as the role that owns the tables.
+-- Applies 0008 (counting-only purge view) in one transaction. APPLY ORDER: 0004 -> 0007 -> 0008;
+-- 0004 IS NOT RE-RUN AFTER THIS (its postflight refuses the extra policies). Local candidate;
+-- nothing here touches a production database. Run it as the role that owns the tables.
 --
 --   psql "$MIGRATION_DATABASE_URL" --no-psqlrc \
 --     --set=target_schema=<schema> --set=count_role=<dedicated role> --set=purge_role=<role> \
