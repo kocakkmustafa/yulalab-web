@@ -20,10 +20,10 @@ import {
 
 const message: MailMessage = {
   outboxId: "11111111-1111-1111-1111-111111111111",
-  eventType: "lead_receipt",
+  eventType: "lead_internal_route",
   to: "ada@example.com",
   locale: "tr",
-  data: { receiptId: "YL-1", locale: "tr" },
+  data: { receiptId: "YL-1", route: "studio", intent: "studio" },
 };
 
 const IDENTITY: MailIdentity = {
@@ -33,8 +33,6 @@ const IDENTITY: MailIdentity = {
 };
 
 const TEMPLATE_IDS = {
-  SENDGRID_TEMPLATE_LEAD_RECEIPT_TR: "d-cef2371a06014280857d0f17e3056305",
-  SENDGRID_TEMPLATE_LEAD_RECEIPT_EN: "d-d42d50b22fda48e49cfbb6ab373f420e",
   SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR: "d-2ce67d70cec249aeab61577361a50572",
   SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR: "d-934e79bac8f841dfb7066e169d8f4ffc",
   SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN: "d-e9aeeaa9dc8949679777b61eed0f41dc",
@@ -123,7 +121,8 @@ describe("the provider call", () => {
     expect(body).not.toHaveProperty("reply_to_list");
     expect(body.personalizations[0].dynamic_template_data).toEqual({
       receiptId: "YL-1",
-      locale: "tr",
+      route: "studio",
+      intent: "studio",
     });
     expect(body).not.toHaveProperty("dynamic_template_data");
     expect(body.tracking_settings).toEqual({
@@ -144,6 +143,8 @@ describe("the provider call", () => {
       to: recipient,
       data: {
         receiptId: "YL-ALLOW",
+        route: "studio",
+        intent: "studio",
         locale: "tr",
         name: "name-canary",
         email: recipient,
@@ -157,7 +158,8 @@ describe("the provider call", () => {
     const body = JSON.parse((init as RequestInit).body as string);
     expect(body.personalizations[0].dynamic_template_data).toEqual({
       receiptId: "YL-ALLOW",
-      locale: "tr",
+      route: "studio",
+      intent: "studio",
     });
     const withoutEnvelope = structuredClone(body);
     delete withoutEnvelope.personalizations[0].to;
@@ -203,38 +205,42 @@ describe("which transport this deployment gets", () => {
     configureIdentity();
     expect(mailTransport().configured).toBe(true);
     expect(missingTemplates()).toEqual([
-      "SENDGRID_TEMPLATE_LEAD_RECEIPT_TR",
-      "SENDGRID_TEMPLATE_LEAD_RECEIPT_EN",
       DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV,
       DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
     ]);
   });
 
-  it("does not let an internal-route address stop customer receipts", () => {
-    process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR;
-    process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN = TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN;
-    expect(deliverableEventTypes()).toEqual(["lead_receipt"]);
+  it("holds the internal route back until its template exists, without stopping verification mail", () => {
+    process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR =
+      TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR;
+    process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN =
+      TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN;
+    process.env[DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV] = "2026-08-current";
+    process.env[DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV] =
+      "test-only-current-data-request-secret-32-bytes";
+    expect(deliverableEventTypes()).toEqual(["data_request_verification"]);
 
     process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
-    expect(missingTemplates()).toEqual([
-      "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR",
-      DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV,
-      DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
-    ]);
-    expect(deliverableEventTypes()).toEqual(["lead_receipt"]);
+    expect(missingTemplates()).toEqual(["SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR"]);
+    expect(deliverableEventTypes()).toEqual(["data_request_verification"]);
 
     process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR =
       TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR;
-    expect(missingTemplates()).toEqual([
-      DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV,
-      DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
-    ]);
-    expect(deliverableEventTypes()).toEqual(["lead_receipt", "lead_internal_route"]);
+    expect(missingTemplates()).toEqual([]);
+    expect(deliverableEventTypes()).toEqual(["lead_internal_route", "data_request_verification"]);
   });
 
-  it("keeps receipts and verification deliverable when the internal address is invalid", () => {
-    process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR;
-    process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN = TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN;
+  it("knows no lead receipt type: a person is never mailed from the lead form (WEB-059 P4)", () => {
+    configureTemplates();
+    process.env[DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV] = "2026-08-current";
+    process.env[DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV] =
+      "test-only-current-data-request-secret-32-bytes";
+    process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
+    expect(deliverableEventTypes() as string[]).not.toContain("lead_receipt");
+    expect(missingTemplates().join(" ")).not.toMatch(/RECEIPT/);
+  });
+
+  it("keeps verification deliverable and the internal route held back when the internal address is invalid", () => {
     process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR =
       TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR;
     process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR =
@@ -246,15 +252,13 @@ describe("which transport this deployment gets", () => {
       "test-only-current-data-request-secret-32-bytes";
     process.env[MAIL_IDENTITY_ENV.internalAddress] = "other@yulalab.com";
 
-    expect(deliverableEventTypes()).toEqual(["lead_receipt", "data_request_verification"]);
+    expect(deliverableEventTypes()).toEqual(["data_request_verification"]);
   });
 
   it("requires the server-only token secret and both verification templates", () => {
     process.env.LEADS_ENABLED = "1";
     process.env.SENDGRID_API_KEY = "SG.key";
     configureIdentity();
-    process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR;
-    process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN = TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN;
     expect(deliverableEventTypes()).not.toContain("data_request_verification");
     process.env[DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV] = "2026-08-current";
     process.env[DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV] = "test-only-current-data-request-secret-32-bytes";
@@ -267,10 +271,11 @@ describe("which transport this deployment gets", () => {
 
   it("reports a non-canonical template id as invalid configuration", () => {
     configureTemplates();
-    process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = "d-other";
+    process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
+    process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-other";
 
-    expect(deliverableEventTypes()).not.toContain("lead_receipt");
-    expect(missingTemplates()).toContain("INVALID_SENDGRID_TEMPLATE_LEAD_RECEIPT_TR");
+    expect(deliverableEventTypes()).not.toContain("lead_internal_route");
+    expect(missingTemplates()).toContain("INVALID_SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR");
   });
 
   it("reports a structurally invalid token key id in drain diagnostics", () => {
@@ -318,8 +323,6 @@ describe("the request itself", () => {
   });
 
   it.each([
-    ["lead_receipt", "tr", TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR],
-    ["lead_receipt", "en", TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN],
     ["lead_internal_route", "tr", TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR],
     [
       "data_request_verification",
@@ -336,12 +339,10 @@ describe("the request itself", () => {
     const fetchImpl = respondWith(202);
     const data = eventType === "lead_internal_route"
       ? { receiptId: "YL-1", route: "studio", intent: "studio" }
-      : eventType === "data_request_verification"
-        ? {
-            requestType: "access",
-            verificationUrl: "https://yulalab.com/data-request/verify#token=test",
-          }
-        : { receiptId: "YL-1", locale };
+      : {
+          requestType: "access",
+          verificationUrl: "https://yulalab.com/data-request/verify#token=test",
+        };
     await sendgridTransport("SG.key", IDENTITY, fetchImpl).send({
       ...message,
       eventType,

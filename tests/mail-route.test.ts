@@ -119,7 +119,7 @@ describe("when the scheduler actually calls it", () => {
       );
       await pool.query(
         `INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
-         VALUES ('lead_receipt', $1, '{"receiptId":"YL-1","locale":"tr"}'::jsonb)`,
+         VALUES ('lead_internal_route', $1, '{"receiptId":"YL-1","route":"studio","intent":"studio"}'::jsonb)`,
         [rows[0].id],
       );
 
@@ -131,8 +131,8 @@ describe("when the scheduler actually calls it", () => {
       process.env.LEADS_ENABLED = "1";
       process.env.SENDGRID_API_KEY = "SG.key";
       configureMailIdentity();
-      process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = "d-cef2371a06014280857d0f17e3056305";
-      process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN = "d-d42d50b22fda48e49cfbb6ab373f420e";
+      process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
+      process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
       const fetchMock = vi.fn(async () => new Response("", { status: 202 }));
       vi.stubGlobal("fetch", fetchMock);
 
@@ -238,7 +238,7 @@ describe("a queue with rows nothing will ever retry", () => {
       );
       await pool.query(
         `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, attempts)
-         VALUES ('lead_receipt', $1, '{"receiptId":"YL-1","locale":"tr"}'::jsonb, 5)`,
+         VALUES ('lead_internal_route', $1, '{"receiptId":"YL-1","route":"studio","intent":"studio"}'::jsonb, 5)`,
         [rows[0].id],
       );
 
@@ -250,8 +250,8 @@ describe("a queue with rows nothing will ever retry", () => {
       process.env.LEADS_ENABLED = "1";
       process.env.SENDGRID_API_KEY = "SG.key";
       configureMailIdentity();
-      process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_TR = "d-cef2371a06014280857d0f17e3056305";
-      process.env.SENDGRID_TEMPLATE_LEAD_RECEIPT_EN = "d-d42d50b22fda48e49cfbb6ab373f420e";
+      process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
+      process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
       vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 202 })));
 
       const response = await GET(get("Bearer s3cret"));

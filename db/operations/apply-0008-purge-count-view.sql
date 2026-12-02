@@ -35,12 +35,18 @@
 --   ALTER ROLE <count_role> SET statement_timeout = '10s';
 --   REVOKE TEMPORARY ON DATABASE <database> FROM PUBLIC;   -- only if no other role relies on it
 --
--- Around this file (the migration role may SET ROLE to the view owner while it runs, never inherit it):
+-- The migration role may SET ROLE to the view owner only while this file runs, and never inherit it: the file takes
+-- that membership (WITH INHERIT FALSE, SET TRUE) and gives it back INSIDE its own transaction, so nothing is left
+-- over after a failure. To do that it needs ADMIN on the view owner, which the founder gives only AROUND the run
+-- (PostgreSQL 16+; a standing ADMIN right would let the migration role give itself SET at any time):
 --
---   GRANT <view_owner_role> TO <migration role> WITH INHERIT FALSE, SET TRUE;   -- PostgreSQL 16+; before 16:
---                                                                                -- GRANT ... TO ..., migration role NOINHERIT
+--   GRANT <view_owner_role> TO <migration role> WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
 --   (run this file)
 --   REVOKE <view_owner_role> FROM <migration role>;
+--
+-- Audit query for the quiet time between runs; it must return no row:
+--   SELECT pg_get_userbyid(member), admin_option, inherit_option, set_option FROM pg_auth_members
+--    WHERE roleid = '<view_owner_role>'::regrole;
 --
 -- The count role is a member of no role and holds no other grant.
 -- Re-running is safe (policies and view are rebuilt, then the postflight checks again).

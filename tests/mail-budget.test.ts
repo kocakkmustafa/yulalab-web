@@ -22,7 +22,8 @@ type Step = {
 };
 const COUNT = /^SELECT count\(\*\) FILTER /;
 const CLAIM = /^SELECT id, event_type, aggregate_id, payload_json FROM event_outbox /;
-const RECIPIENT = "SELECT email, locale FROM leads WHERE id = $1";
+// Lead jobs carry no person's address (WEB-059 P4): the only lookup is "does the lead still exist".
+const RECIPIENT = "SELECT 1 FROM leads WHERE id = $1";
 const STAMP = /^UPDATE event_outbox SET delivered_at = now\(\), /;
 const ATTEMPT = "UPDATE event_outbox SET attempts = attempts + 1 WHERE id = $1";
 function counts(n: number, blocked = 0, dead = 0): Step[] {
@@ -31,13 +32,13 @@ function counts(n: number, blocked = 0, dead = 0): Step[] {
 function row(id: number) {
   return {
     id: `00000000-0000-4000-8000-${String(id).padStart(12, "0")}`,
-    event_type: "lead_receipt", aggregate_id: `10000000-0000-4000-8000-${String(id).padStart(12, "0")}`,
-    payload_json: { receiptId: `YL-TEST-${id}`, locale: "tr" },
+    event_type: "lead_internal_route", aggregate_id: `10000000-0000-4000-8000-${String(id).padStart(12, "0")}`,
+    payload_json: { receiptId: `YL-TEST-${id}`, route: "studio", intent: "studio" },
   };
 }
 function transaction(id: number, tail: Step[] = [{ sql: STAMP, rowCount: 1 }, { sql: "COMMIT" }]): Step[] {
   return [{ sql: "BEGIN" }, { sql: CLAIM, rows: [row(id)] },
-    { sql: RECIPIENT, rows: [{ email: "person@example.invalid", locale: "tr" }] }, ...tail];
+    { sql: RECIPIENT, rows: [{ "?column?": 1 }] }, ...tail];
 }
 function empty(): Step[] { return [{ sql: "BEGIN" }, { sql: CLAIM }, { sql: "COMMIT" }]; }
 function client(steps: Step[]) {
@@ -81,8 +82,6 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 const templates = {
-  SENDGRID_TEMPLATE_LEAD_RECEIPT_TR: "d-cef2371a06014280857d0f17e3056305",
-  SENDGRID_TEMPLATE_LEAD_RECEIPT_EN: "d-d42d50b22fda48e49cfbb6ab373f420e",
   SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR: "d-2ce67d70cec249aeab61577361a50572",
   SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR: "d-934e79bac8f841dfb7066e169d8f4ffc",
   SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN: "d-e9aeeaa9dc8949679777b61eed0f41dc",
@@ -288,7 +287,7 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
 
 describe("actual mail GET counter meaning with fixed local boundaries", () => {
   it("returns503 for blocked configured mail without calling a provider", async () => {
-    vi.stubEnv("SENDGRID_TEMPLATE_LEAD_RECEIPT_EN", "");
+    vi.stubEnv("SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR", "");
     const s = script([counts(0, 2), empty(), counts(0, 2)]); boundary.pool = s.pool;
     const response = await GET(new Request("https://example.invalid/api/mail"));
     expect(response.status).toBe(503); expect(await response.json()).toMatchObject({ blocked: 2, delivered: 0 });
