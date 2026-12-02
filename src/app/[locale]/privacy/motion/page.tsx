@@ -111,7 +111,7 @@ function MotionPrivacy() {
               </p>
               <p className="mt-3">
                 {text(locale, "Günlük kayıtları hesap kimliği veya IP adresi üzerinden sizinle ilişkilendirilebilir. Hesap ve sağlayıcı verileri kimlik doğrulama, güvenlik, hizmetin işletilmesi ve teknik sorunların incelenmesi için kullanılır; reklam veya reklam amaçlı takip için kullanılmaz.", "Log records can be associated with you through an account ID or IP address. Account and provider data are used for authentication, security, operating the service and investigating technical issues; they are not used for advertising or advertising tracking.")}{" "}
-                {text(locale, "Uygulamalar parola, oturum belirteci veya e-posta içeriğini günlüğe yazmaz. Sağlayıcı günlükleri en fazla 30 gün saklanır.", "The apps do not write passwords, session tokens or email contents to logs. Provider logs are kept for at most 30 days.")}
+                {text(locale, "Uygulamalar parola, oturum belirteci veya e-posta içeriğini günlüğe yazmaz. Sağlayıcı günlükleri, ilgili sağlayıcının kendi saklama süresine göre tutulur.", "The apps do not write passwords, session tokens or email contents to logs. Provider logs are kept according to each provider's own retention period.")}
               </p>
             </Section>
 
@@ -147,7 +147,7 @@ function MotionPrivacy() {
               </a>
               <p className="mt-3">
                 {text(locale, "Hesap silmek Apple veya Google aboneliğini iptal etmez; yinelenen ödemeyi durdurmak için aboneliği mağaza hesabınızdan ayrıca iptal edin. Diğer cihazların silmeyi sonradan tanıması için rastgele hesap kimliğinin tek yönlü özeti sunucuda silme kaydı olarak tutulur.", "Deleting the account does not cancel an Apple or Google subscription; cancel it separately in your store account to stop renewal. A one-way digest of the random account ID is retained on the server as a deletion receipt so other devices can recognize deletion on a later launch.")}{" "}
-                {text(locale, "Hesap silindiğinde sunucudaki ürün verileri hemen silinir. Yedekler en fazla 30 günlük bir döngüde tutulur; bir yedekten geri dönülürse, o tarihten sonra silinmiş hesaplar yeniden silinir.", "When an account is deleted, its product data on the server is deleted immediately. Backups are kept on a cycle of at most 30 days; if a backup is ever restored, accounts deleted after that point are deleted again.")}
+                {text(locale, "Hesap silindiğinde sunucudaki ürün verileri hemen silinir. Yedekler sağlayıcımızın yedekleme düzenine göre kısa süreyle tutulur; bir yedekten geri dönülürse, o tarihten sonra silinen hesapları yeniden silmeyi amaçlarız.", "When an account is deleted, its product data on the server is deleted immediately. Backups are kept for a short period under our provider's backup schedule; if a backup is ever restored, we aim to delete again the accounts deleted after that point.")}
               </p>
             </section>
 
@@ -178,16 +178,16 @@ function MotionPrivacy() {
               <ul className="space-y-2">
                 <li>· {text(locale, "Hesap ve ürün verileri: hesap silinene kadar; silmede hemen.", "Account and product data: until the account is deleted; immediately on deletion.")}</li>
                 <li>· {text(locale, "Silme kaydı (hesap kimliğinin tek yönlü özeti): diğer cihazların silmeyi tanıması için 3 yıl.", "Deletion receipt (one-way digest of the account ID): kept for 3 years so other devices can recognise the deletion.")}</li>
-                <li>· {text(locale, "Sağlayıcı günlükleri: en fazla 30 gün.", "Provider logs: at most 30 days.")}</li>
+                <li>· {text(locale, "Sağlayıcı günlükleri: ilgili sağlayıcının kendi saklama süresine göre.", "Provider logs: according to each provider's own retention period.")}</li>
                 <li>· {text(locale, "Oturum kaydı (IP adresi ve kullanıcı aracısı dahil): oturum açık kaldıkça; çıkışta, oturum sona erdiğinde veya hesap silindiğinde silinir.", "Session record (including IP address and user agent): while the session stays active; deleted on sign-out, when the session ends or when the account is deleted.")}</li>
-                <li>· {text(locale, "Yedekler: en fazla 30 günlük döngü; geri dönüşte silmeler yeniden uygulanır.", "Backups: cycle of at most 30 days; deletions are reapplied after any restore.")}</li>
+                <li>· {text(locale, "Yedekler: sağlayıcımızın yedekleme düzenine göre kısa süreyle; geri dönüşte silinen hesapları yeniden silmeyi amaçlarız.", "Backups: kept for a short period under our provider's backup schedule; after any restore we aim to delete the deleted accounts again.")}</li>
                 {MOTION_PARENTAL_CONSENT_LIVE && (
                   <>
                     <li>· {text(locale, "Onaylanmamış genç hesabı: onaylanana ya da silinene kadar; silme talebi üzerine, en geç 30 gün içinde.", "Unapproved teen account: until approved or deleted; on a deletion request, within 30 days at the latest.")}</li>
                     <li>· {text(locale, "Gönderilen veli onayı e-postasının kopyası: silinene kadar e-posta hesabımızda kalır; silme süresi için taahhüt vermiyoruz.", "Copy of a sent parental-approval email: stays in our email account until deleted; we make no commitment on the deletion period.")}</li>
                   </>
                 )}
-                <li>· {text(locale, "Destek yazışmaları: son iletiden 90 gün sonra silinir, en geç 120 gün içinde kalıcı olarak kaldırılır.", "Support conversations: deleted 90 days after the last message and permanently removed within 120 days at the latest.")}</li>
+                <li>· {text(locale, "Destek yazışmaları: talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklanır; silinmesini support@yulalab.com adresinden isteyebilirsiniz, talebi en geç 30 gün içinde sonuçlandırırız.", "Support conversations: kept for as long as needed to answer and resolve your request; you can ask for them to be deleted at support@yulalab.com, and we complete the request within 30 days at the latest.")}</li>
                 <li>· {text(locale, "Abonelik hakkı kayıtları (uygulama, ürün, mağaza işlem referansı, durum, bitiş): abonelik süresince ve hesap silinene kadar; silmede hemen. Ödeme ve fatura kayıtlarını Apple/Google yasal süre boyunca tutar.", "Subscription entitlement records (app, product, store transaction reference, state, expiry): for the subscription and until the account is deleted; immediately on deletion. Apple/Google keep payment and invoice records for the legally required period.")}</li>
                 <li>· {text(locale, "Motion+ deneme kaydı (mağaza, uygulama, ilk işlem referansı, başlangıç zamanı): ücretsiz denemenin hesap başına bir kez kullanılması için; hesap silinince hemen silinir.", "Motion+ trial record (store, app, original transaction reference, start time): kept so the free trial is used once per account; deleted immediately with the account.")}</li>
               </ul>
