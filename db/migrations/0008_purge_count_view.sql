@@ -17,14 +17,24 @@
 -- TRUNCATE anything, cannot read a row of any table. The view runs with its owner's
 -- rights (not security_invoker), and it is not updatable (aggregates + UNION ALL).
 --
--- RLS: 0004 FORCEs row level security, so even the table owner sees no row without a
--- policy. The view owner (= the role applying this file, who owns the four tables) gets a
--- FOR SELECT policy named yulalab_count_view_read on the four tables. The owner can create
--- and drop such policies anyway; the counting role itself gets no policy.
+-- RLS and the view owner: 0004 FORCEs row level security, so even the table owner (= the
+-- migration role) sees no row without a policy, and this file keeps it that way. The view is
+-- owned by its own NOLOGIN role (yulalab.view_owner_role), which gets SELECT on the four
+-- tables and a FOR SELECT policy named yulalab_count_view_read on each; the policies are
+-- TO that role only. Nobody logs in as it, the migration role does not inherit its rights,
+-- and the counting role gets no policy and no membership.
 --
 -- Settings (like 0004/0007):  yulalab.count_role  the new, dedicated counting role (must exist,
---                                                 NOSUPERUSER NOBYPASSRLS, member of no role)
+--                                                 NOSUPERUSER NOBYPASSRLS, member of no role,
+--                                                 CONNECTION LIMIT 1..5 and a role-level statement_timeout)
 --                             yulalab.purge_role  the purge role (must exist, is not the counting role)
+--                             yulalab.view_owner_role  the NOLOGIN view owner (must exist, NOSUPERUSER
+--                                                 NOBYPASSRLS, member of no role). The migration role must be
+--                                                 allowed to SET ROLE to it while this file runs, WITHOUT
+--                                                 inheriting its rights (GRANT ... WITH INHERIT FALSE, SET TRUE
+--                                                 on PostgreSQL 16+; NOINHERIT login before 16). The founder
+--                                                 grants that membership before, and revokes it after the run
+--                                                 (setup text: docs/operations/runbook.md section 6).
 -- Local candidate only; production application stays a separate founder gate.
 -- APPLY ORDER: 0004 -> 0007 -> 0008. 0004 IS NOT RE-RUN AFTER 0008: its postflight compares the
 -- exact policy list and refuses the four extra yulalab_count_view_read policies. (A schema that
@@ -35,7 +45,8 @@
 -- Rollback (removes only what this file added):
 --   DROP VIEW <schema>.purge_pending_counts;
 --   DROP POLICY yulalab_count_view_read ON <schema>.attributions;  (and leads, event_outbox, data_requests)
---   REVOKE USAGE ON SCHEMA <schema> FROM <count_role>;
+--   REVOKE SELECT ON <schema>.attributions, <schema>.leads, <schema>.event_outbox, <schema>.data_requests FROM <view_owner_role>;
+--   REVOKE USAGE ON SCHEMA <schema> FROM <count_role>, <view_owner_role>;
 --
 -- Like 0004/0007-request-gate this file owns no transaction (no BEGIN/COMMIT): the runner
 -- opens one, sets the two settings with set_config(..., true) and commits after the postflight.
@@ -60,6 +71,7 @@ DECLARE
     owner_name text := current_user;
     count_role text := nullif(current_setting('yulalab.count_role', true), '');
     purge_role text := nullif(current_setting('yulalab.purge_role', true), '');
+    view_owner text := nullif(current_setting('yulalab.view_owner_role', true), '');
     table_name text;
 BEGIN
     IF count_role IS NULL THEN
@@ -68,8 +80,34 @@ BEGIN
     IF purge_role IS NULL THEN
         RAISE EXCEPTION 'yulalab.purge_role must be set to apply the purge count view';
     END IF;
-    IF to_regrole(count_role) IS NULL OR to_regrole(purge_role) IS NULL THEN
-        RAISE EXCEPTION 'count role or purge role does not exist';
+    IF view_owner IS NULL THEN
+        RAISE EXCEPTION 'yulalab.view_owner_role must be set to apply the purge count view';
+    END IF;
+    IF to_regrole(count_role) IS NULL OR to_regrole(purge_role) IS NULL OR to_regrole(view_owner) IS NULL THEN
+        RAISE EXCEPTION 'count role, purge role or view owner role does not exist';
+    END IF;
+    IF view_owner IN (count_role, purge_role, owner_name) OR view_owner = 'public' THEN
+        RAISE EXCEPTION 'the view owner must be a dedicated role (not the count role, the purge role, the migration role or PUBLIC)';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM pg_roles r
+         WHERE r.rolname = view_owner
+           AND (r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)
+    ) THEN
+        RAISE EXCEPTION 'the view owner must be NOLOGIN and not superuser, bypassrls, createrole, createdb or replication';
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = view_owner::regrole) THEN
+        RAISE EXCEPTION 'the view owner must not be a member of any other role';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM pg_auth_members m
+         WHERE m.roleid = view_owner::regrole
+           AND m.member NOT IN (current_user::regrole::oid, session_user::regrole::oid)
+    ) THEN
+        RAISE EXCEPTION 'only the migration role may be a member of the view owner (revoke every other membership)';
+    END IF;
+    IF NOT pg_has_role(current_user, view_owner, 'MEMBER') THEN
+        RAISE EXCEPTION 'the migration role must be allowed to SET ROLE to the view owner while this file runs (temporary membership, see docs/operations/runbook.md)';
     END IF;
     IF count_role IN (purge_role, owner_name) OR count_role = 'public' THEN
         RAISE EXCEPTION 'the count role must be a dedicated role (not the purge role, the owner or PUBLIC)';
@@ -84,6 +122,17 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = count_role::regrole) THEN
         RAISE EXCEPTION 'the count role must not be a member of any other role (it would inherit their privileges)';
     END IF;
+    -- A leaked count secret must not be able to hold connections open or run a long query in a loop.
+    IF NOT EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = count_role AND r.rolconnlimit BETWEEN 1 AND 5) THEN
+        RAISE EXCEPTION 'the count role needs CONNECTION LIMIT between 1 and 5 (ALTER ROLE ... CONNECTION LIMIT 2)';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_db_role_setting s CROSS JOIN LATERAL unnest(s.setconfig) AS setting
+         WHERE s.setrole = count_role::regrole
+           AND setting LIKE 'statement_timeout=%' AND setting <> 'statement_timeout=0'
+    ) THEN
+        RAISE EXCEPTION 'the count role needs a role-level statement_timeout (ALTER ROLE ... SET statement_timeout = ''10s'')';
+    END IF;
 
     FOREACH table_name IN ARRAY ARRAY['attributions', 'leads', 'event_outbox', 'data_requests'] LOOP
         IF to_regclass(format('%I.%I', target_schema, table_name)) IS NULL THEN
@@ -97,8 +146,22 @@ BEGIN
         END IF;
         EXECUTE format('DROP POLICY IF EXISTS yulalab_count_view_read ON %I.%I', target_schema, table_name);
         EXECUTE format('CREATE POLICY yulalab_count_view_read ON %I.%I AS PERMISSIVE FOR SELECT TO %I USING (true)',
-                       target_schema, table_name, owner_name);
+                       target_schema, table_name, view_owner);
+        EXECUTE format('GRANT SELECT ON TABLE %I.%I TO %I', target_schema, table_name, view_owner);
     END LOOP;
+
+    -- The view owner may create the view only while this file runs; CREATE is taken back below.
+    EXECUTE format('GRANT USAGE, CREATE ON SCHEMA %I TO %I', target_schema, view_owner);
+    -- A view from an earlier local run (owned by the migration role) is handed over first.
+    IF EXISTS (
+        SELECT 1 FROM pg_class c
+         WHERE c.oid = to_regclass(format('%I.purge_pending_counts', target_schema)) AND c.relowner = owner_name::regrole
+    ) THEN
+        EXECUTE format('ALTER VIEW %I.purge_pending_counts OWNER TO %I', target_schema, view_owner);
+    END IF;
+
+    -- From here to the next SET ROLE the view owner acts: it owns the view, its grants and its comment.
+    EXECUTE format('SET LOCAL ROLE %I', view_owner);
 
     -- Same predicates as the dry-run branch of purge_expired(), with as_of = now().
     EXECUTE format($view$
@@ -136,10 +199,13 @@ SELECT 'event_outbox'::text,
            ))
 $view$, target_schema);
 
-    EXECUTE format('ALTER VIEW %I.purge_pending_counts OWNER TO %I', target_schema, owner_name);
     EXECUTE format('REVOKE ALL ON TABLE %I.purge_pending_counts FROM PUBLIC', target_schema);
     EXECUTE format('REVOKE ALL ON TABLE %I.purge_pending_counts FROM %I', target_schema, count_role);
     EXECUTE format('GRANT SELECT ON TABLE %I.purge_pending_counts TO %I', target_schema, count_role);
+    EXECUTE format('COMMENT ON VIEW %I.purge_pending_counts IS %L', target_schema, 'yulalab:migration=0008:purge-count-view');
+
+    EXECUTE format('SET LOCAL ROLE %I', owner_name);
+    EXECUTE format('REVOKE CREATE ON SCHEMA %I FROM %I', target_schema, view_owner);
     EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', target_schema, count_role);
 END
 $mig$;
@@ -150,6 +216,7 @@ DECLARE
     target_schema text := current_schema();
     count_role text := current_setting('yulalab.count_role');
     view_oid oid := format('%I.purge_pending_counts', current_schema())::regclass;
+    view_owner text := current_setting('yulalab.view_owner_role');
     leftover text;
 BEGIN
     IF NOT has_table_privilege(count_role, view_oid, 'SELECT')
@@ -191,22 +258,50 @@ BEGIN
         RAISE EXCEPTION 'the count role holds a privilege on: %', leftover;
     END IF;
 
-    -- Functions: no explicit EXECUTE grant to the count role, and purge_expired in particular is out of reach.
+    -- Functions: every function in the schema, present now or added later (this check re-runs with every
+    -- apply), must be out of the count role's reach by ANY route: an explicit grant, PUBLIC's default
+    -- EXECUTE, or a role it belongs to. has_function_privilege covers all three.
     SELECT string_agg(p.proname, ', ') INTO leftover
       FROM pg_proc p
-     CROSS JOIN LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
      WHERE p.pronamespace = target_schema::regnamespace
-       AND acl.privilege_type = 'EXECUTE'
-       AND acl.grantee = count_role::regrole;
+       AND has_function_privilege(count_role, p.oid, 'EXECUTE');
     IF leftover IS NOT NULL THEN
-        RAISE EXCEPTION 'the count role has an explicit EXECUTE grant on: %', leftover;
+        RAISE EXCEPTION 'the count role can execute: %', leftover;
     END IF;
-    IF EXISTS (
-        SELECT 1 FROM pg_proc p
-         WHERE p.pronamespace = target_schema::regnamespace AND p.proname = 'purge_expired'
-           AND has_function_privilege(count_role, p.oid, 'EXECUTE')
-    ) THEN
-        RAISE EXCEPTION 'the count role can execute purge_expired';
+
+    -- The view owner: owns the view and nothing else, can only SELECT the four tables, cannot create anything,
+    -- and the migration role does not inherit its rights (so the migration role stays blind under FORCE RLS).
+    IF (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = view_oid) <> view_owner THEN
+        RAISE EXCEPTION 'purge count view must be owned by the view owner role';
+    END IF;
+    IF has_schema_privilege(view_owner, target_schema, 'CREATE') OR NOT has_schema_privilege(view_owner, target_schema, 'USAGE') THEN
+        RAISE EXCEPTION 'the view owner must hold USAGE and not CREATE on the schema';
+    END IF;
+    SELECT string_agg(c.relname, ', ') INTO leftover
+      FROM pg_class c
+     WHERE c.relnamespace = target_schema::regnamespace
+       AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+       AND c.oid <> view_oid
+       AND (
+            pg_get_userbyid(c.relowner) = view_owner
+            OR has_table_privilege(view_owner, c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+            OR (has_table_privilege(view_owner, c.oid, 'SELECT')
+                AND c.relname NOT IN ('attributions', 'leads', 'event_outbox', 'data_requests'))
+       );
+    IF leftover IS NOT NULL THEN
+        RAISE EXCEPTION 'the view owner holds more than SELECT on the four tables: %', leftover;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = target_schema::regnamespace AND p.proowner = view_owner::regrole) THEN
+        RAISE EXCEPTION 'the view owner must not own a function';
+    END IF;
+    IF pg_has_role(current_user, view_owner, 'USAGE') THEN
+        RAISE EXCEPTION 'the migration role must not inherit the view owner''s rights (GRANT ... WITH INHERIT FALSE)';
+    END IF;
+
+    -- Connection and temporary-table limits of the count role are set at role creation (runbook); the first two
+    -- were required above, the third depends on the database-wide PUBLIC grant and is only reported.
+    IF has_database_privilege(count_role, current_database(), 'TEMP') THEN
+        RAISE WARNING 'the count role can create temporary tables (REVOKE TEMP ON DATABASE % FROM PUBLIC; see runbook)', current_database();
     END IF;
 
     -- The four owner policies exist exactly once, SELECT only, for the view owner only.
@@ -216,13 +311,11 @@ BEGIN
          WHERE pol.polname = 'yulalab_count_view_read'
            AND c.relnamespace = target_schema::regnamespace
            AND pol.polcmd = 'r'
-           AND pol.polroles = ARRAY[current_user::regrole::oid]
+           AND pol.polroles = ARRAY[view_owner::regrole::oid]
            AND c.relname IN ('attributions', 'leads', 'event_outbox', 'data_requests')
     ) <> 4 THEN
-        RAISE EXCEPTION 'purge count view policy check failed';
+        RAISE EXCEPTION 'purge count view policy check failed (four SELECT policies, view owner only)';
     END IF;
 END
 $$;
 
-COMMENT ON VIEW purge_pending_counts
-    IS 'yulalab:migration=0008:purge-count-view';
