@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": ".github/netlify/artifact-proof/index.js",
+  "publishedSha256": null,
+  "candidateSha256": "e6706c2bf91a4e77e19f7294e1e1f4ec6db53cacca766c951ec02aae998a06f4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 K1: .github/netlify (ignore-build.sh, artifact-proof) NOT_SHIPPED'ten çıktı; Netlify üretim derlemesinde çalışıyorlar, makbuz parçası taşırlar"
+}

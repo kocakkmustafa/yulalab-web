@@ -12,6 +12,7 @@ Every verifier case runs the REAL verifier under `python3 -I` against a copy of 
 refresh-pins case runs the REAL script against a throw-away git repository built from the checkout.
 Run: python3 -I -B .github/ci/test-reviewed-deletions.py   (standard library only)
 """
+import hashlib
 import json
 import os
 import shutil
@@ -563,15 +564,32 @@ class ShadowModules(Checkout):
             and "[" not in path
         )
 
-    def add(self, relative, data=b"export {};\n"):
+    def add(self, relative, data=b"export {};\n", receipt=False):
         target = self.checkout / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
         # -f: a committed file under a gitignored name (node_modules) is exactly what an attacker would force in
         self.assertEqual(run(["git", "add", "-f", "--", relative], self.checkout).returncode, 0)
+        if receipt:
+            # WEB-106: a new tracked file outside NOT_SHIPPED needs an addition part; the cases that expect GREEN
+            # (no shadow) must carry one, the cases that expect the shadow rule to fire need none (it runs first).
+            part = {
+                "schemaVersion": 1,
+                "publicationBaselineManifestSha256": self.manifest["publishedSourceManifestSha256"],
+                "path": relative,
+                "publishedSha256": None,
+                "candidateSha256": hashlib.sha256(data).hexdigest(),
+                "evidenceClass": CLASS,
+                "reason": "WEB-106 test: reviewed addition",
+            }
+            part_file = self.checkout / PARTS / part_name(relative)
+            part_file.write_bytes((json.dumps(part, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+            self.assertEqual(run(["git", "add", "--", f"{PARTS}/{part_name(relative)}"], self.checkout).returncode, 0)
 
     def drop(self, relative):
         run(["git", "rm", "--cached", "-q", "--ignore-unmatch", "--", relative], self.checkout)
+        run(["git", "rm", "--cached", "-q", "--ignore-unmatch", "--", f"{PARTS}/{part_name(relative)}"], self.checkout)
+        (self.checkout / PARTS / part_name(relative)).unlink(missing_ok=True)
         (self.checkout / relative).unlink(missing_ok=True)
         folder = (self.checkout / relative).parent
         if folder != self.checkout and folder.is_dir() and not any(folder.iterdir()):
@@ -618,7 +636,7 @@ class ShadowModules(Checkout):
         self.assertShadow()
 
     def test_two_new_files_with_one_name_are_red(self):
-        self.add("src/lib/zz-new-module.ts")
+        self.add("src/lib/zz-new-module.ts", receipt=True)
         self.assertGreen()
         self.add("src/lib/zz-new-module.js")
         self.assertShadow()
@@ -640,7 +658,7 @@ class ShadowModules(Checkout):
         for other in (".test.ts", ".test.tsx", ".d.ts", ".module.css", "-other.ts", ".config.ts", ".css", ".md",
                       "/other.ts", "/index.css", "/styles.module.css"):
             with self.subTest(neighbour=other):
-                self.add(stem + other)
+                self.add(stem + other, receipt=True)
                 self.assertGreen()
                 self.drop(stem + other)
 
@@ -677,7 +695,7 @@ class ShadowModules(Checkout):
     def test_names_that_only_contain_node_modules_are_not_folders_of_that_name(self):
         for relative in ("src/lib/node_modules_notes.md", "src/lib/my-node_modules/readme.md", "docs/node_modules.md"):
             with self.subTest(path=relative):
-                self.add(relative)
+                self.add(relative, receipt=True)
                 self.assertGreen()
                 self.drop(relative)
 
@@ -689,7 +707,7 @@ class ShadowModules(Checkout):
         self.add(f"{stem}/index.wasm", b"\0asm\1\0\0\0")
         self.assertShadow()
         self.drop(f"{stem}/index.wasm")
-        self.add("src/lib/zz-only.wasm", b"\0asm\1\0\0\0")  # a lone wasm file is not a clash
+        self.add("src/lib/zz-only.wasm", b"\0asm\1\0\0\0", receipt=True)  # a lone wasm file is not a clash
         self.assertGreen()
 
     def test_the_root_package_json_is_not_a_shadow(self):
