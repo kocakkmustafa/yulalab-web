@@ -37,13 +37,13 @@ const SHARED: Array<[string, string]> = [
     "One Motion account is shared by all five apps, so deletion affects all of them. An offline device keeps that account's local history until it is online and the app is opened; it then clears the history after seeing the deletion receipt and never deletes local data without that proof.",
   ],
   [
-    "Hesap silindiğinde sunucudaki ürün verileri hemen silinir. Yedekler en fazla 30 günlük bir döngüde tutulur; bir yedekten geri dönülürse, o tarihten sonra silinmiş hesaplar yeniden silinir.",
-    "When an account is deleted, its product data on the server is deleted immediately. Backups are kept on a cycle of at most 30 days; if a backup is ever restored, accounts deleted after that point are deleted again.",
+    "Hesap silindiğinde sunucudaki ürün verileri hemen silinir. Yedekler sağlayıcımızın yedekleme düzenine göre kısa süreyle tutulur; bir yedekten geri dönülürse, o tarihten sonra silinen hesapları yeniden silmeyi amaçlarız.",
+    "When an account is deleted, its product data on the server is deleted immediately. Backups are kept for a short period under our provider's backup schedule; if a backup is ever restored, we aim to delete again the accounts deleted after that point.",
   ],
-  ["Sağlayıcı günlükleri: en fazla 30 gün.", "Provider logs: at most 30 days."],
+  ["Sağlayıcı günlükleri: ilgili sağlayıcının kendi saklama süresine göre.", "Provider logs: according to each provider's own retention period."],
   [
-    "Destek yazışmaları: son iletiden 90 gün sonra silinir, en geç 120 gün içinde kalıcı olarak kaldırılır.",
-    "Support conversations: deleted 90 days after the last message and permanently removed within 120 days at the latest.",
+    "Destek yazışmaları: talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklanır; silinmesini support@yulalab.com adresinden isteyebilirsiniz, talebi en geç 30 gün içinde sonuçlandırırız.",
+    "Support conversations: kept for as long as needed to answer and resolve your request; you can ask for them to be deleted at support@yulalab.com, and we act on the request within 30 days at the latest.",
   ],
   [
     "Silme kaydı (hesap kimliğinin tek yönlü özeti): diğer cihazların silmeyi tanıması için 3 yıl.",
