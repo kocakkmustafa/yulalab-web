@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/.well-known/security.txt",
+  "publishedSha256": null,
+  "candidateSha256": "526dc2d9d98ea84670bd3c2d7996ebd49afe5f8e431ba5402cbe532aec30a115",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-116 PR-A: security.txt (WEB-024 p1), yasal unvan Yula Lab (WEB-026 p1, #166), JSON-LD legalName tek satır"
+}

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/company.ts",
   "publishedSha256": "ce1359a29dc7111b7a648c14b8c5e853c53fbc4896d82d35bda62943c16d96e3",
-  "candidateSha256": "e6ccb18bc2875cbc68ecf92dac4de89ee47e79921700caa48805b7b876718096",
+  "candidateSha256": "1195af5f0e2b3adebb82e5778a2d3fb6ab453ca2c630b17b756455833ca25f8c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-116 PR-A: security.txt (WEB-024 p1), yasal unvan Yula Lab (WEB-026 p1, #166), JSON-LD legalName tek satır"
 }
