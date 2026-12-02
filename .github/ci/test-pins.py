@@ -736,7 +736,7 @@ class ClosedByDefault(SandboxCase):
 
     def test_build_input_and_dotfiles_are_red(self):
         for rel in (".npmrc", ".nvmrc", ".babelrc", ".swcrc", "tsconfig.app.json", "tsconfig.build.json",
-                    "next.config.ts", ".env.local", "package-lock.json",
+                    "jsconfig.json", ".env.local", "package-lock.json",
                     "pnpm-workspace.yaml", ".vercelignore", "netlify/functions/zz.ts", "patches/zz.patch",
                     "public/zz.html", "db/migrations/9999_zz.sql", "styles/zz.css", "messages/zz.json"):
             self.sb.reset()
@@ -745,7 +745,7 @@ class ClosedByDefault(SandboxCase):
 
     def test_config_twins_are_red_through_the_shadow_rule(self):
         """A second spelling of a tracked config (`next.config.js` next to `.mjs`) is refused by WEB-105 first."""
-        for rel in ("next.config.js", "tailwind.config.js", "postcss.config.js", "playwright.config.js"):
+        for rel in ("next.config.js", "next.config.ts", "tailwind.config.js", "postcss.config.js", "playwright.config.js"):
             self.sb.reset()
             self.add_file(rel)
             self.assertRed(self.sb.verifier(), rel, "shadow module files")
