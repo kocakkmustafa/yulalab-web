@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { getProjectBySlug, getProjectSlugs } from "@/data/projects";
+import { metaDescription } from "@/data/seo-meta";
 import { ProductPage } from "@/components/projects/ProductPage";
 import { routing } from "@/i18n/routing";
 import { notFoundMetadata } from "@/lib/not-found-metadata";
@@ -53,7 +54,11 @@ export async function generateMetadata({
   if (!project) return notFoundMetadata(lang);
   return {
     title: project.name,
-    description: localized(project.tagline, lang),
+    // 120–160 characters from the product's own description (WEB-025); the tagline alone was <50.
+    description: metaDescription(localized(project.description, lang), [
+      localized(project.short, lang),
+      localized(project.tagline, lang),
+    ]),
     alternates: {
       canonical: locale === "tr" ? `/projects/${slug}` : `/${locale}/projects/${slug}`,
       languages: localeAlternates(`/projects/${slug}`),
