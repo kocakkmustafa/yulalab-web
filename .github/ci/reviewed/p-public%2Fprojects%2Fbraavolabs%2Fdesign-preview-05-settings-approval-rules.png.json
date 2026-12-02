@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/design-preview-05-settings-approval-rules.png",
+  "publishedSha256": null,
+  "candidateSha256": "1e246d8b5b126683a3b32037f5b1616a2d043c91f8024415d0a2a17d32ed6892",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+}

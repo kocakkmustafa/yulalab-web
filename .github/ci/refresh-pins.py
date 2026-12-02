@@ -18,7 +18,8 @@ Kaynak makbuzu (yol başına parça, `.github/ci/reviewed/p-<kodlu-yol>.json`; W
     python3 -I -B .github/ci/refresh-pins.py --receipts --note "<neden>"   # parçaları ağaçtan türet, yaz
     python3 -I -B .github/ci/refresh-pins.py --receipts --check            # eskimiş mi? (yazmaz)
 Makbuz ağacın bir fonksiyonudur: baseline dosyası baseline özetinden farklıysa parça gerekir, geri
-dönmüşse parça silinir (P4); `src/app/**.ts(x)` baseline dışı dosya parça ister; verifier'ın EXPECTED
+dönmüşse parça silinir (P4); baseline dışı HER izli dosya parça ister, yalnız verifier'ın NOT_SHIPPED
+listesindekiler (WEB-106; betik listeyi verifier'dan okur) ve makbuz parçalarının kendisi hariç; verifier'ın EXPECTED
 haritalarındaki eklemeler parçasını korur. Yeni parça VE adayı değişen var olan parça `--note` ister
 (gerekçe BU değişikliği anlatır). Verifier'ın EXPECTED özetleri onaylı bayttır: betik ASLA yazmaz; onaylı
 dosya değişirse hata verir, doğrulayıcıyı ELLE (onay gerekçesiyle) güncelle, sonra yeniden çalıştır. SIRA: kodu commit'le →
@@ -36,6 +37,7 @@ Merge çözümü: çakışmayı çöz (tree-pin.txt için herhangi bir geçerli 
 hesaptan muaf olduğundan ikinci commit pini değiştirmez; betik idempotenttir.
 """
 import argparse
+import ast
 import fnmatch
 import hashlib
 import json
@@ -113,6 +115,14 @@ UNDELETABLE_PATTERNS = (".github/*", "scripts/verify-*", "scripts/forbidden-patt
 
 def part_file_name(relative):
     return "p-" + quote(relative, safe="") + ".json"
+
+
+def load_not_shipped(verifier_text):
+    """The verifier's NOT_SHIPPED patterns (WEB-106), read as a literal: this script never executes the verifier."""
+    for node in ast.parse(verifier_text).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "NOT_SHIPPED" for t in node.targets):
+            return tuple(re.compile(pattern) for pattern, _reason in ast.literal_eval(node.value))
+    raise SystemExit(f"NOT_SHIPPED not found in {VERIFIER}")
 
 
 def canonical_part_bytes(part):
@@ -216,13 +226,18 @@ def plan_receipts(rev, cwd, note, deletions=(), delete_reason=""):
                           f"(remove the deletion part by hand, or delete the file)")
         elif current != base_sha:
             desired[path] = (base_sha, current)
+    # WEB-106 (closed by default): every tracked file outside the baseline, the receipt parts and the verifier's
+    # NOT_SHIPPED list needs a part (the verifier refuses an unreceipted file).
+    not_shipped_patterns = load_not_shipped(verifier_text)
     for path in tracked:
-        if path.startswith("src/app/") and path.endswith((".ts", ".tsx")) and path not in baseline:
+        if path in baseline or path.startswith(PARTS_DIR + "/"):
+            continue
+        if not any(pattern.fullmatch(path) for pattern in not_shipped_patterns):
             desired[path] = (None, hashes[path])
     for path in existing:
         if path in baseline or path in desired:
             continue
-        if path in expected_paths or (path.startswith("src/app/") and path.endswith((".ts", ".tsx"))):
+        if path in expected_paths:
             current = hashes.get(path)
             if current is None:
                 if path in expected_paths:
