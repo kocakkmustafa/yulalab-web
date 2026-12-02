@@ -3,6 +3,7 @@ import { Pool, type PoolClient } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { tolerateServerTermination } from "./helpers/pool-termination";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { recordAttribution } from "@/server/attribution";
 
@@ -40,6 +41,9 @@ let root: Pool; // the shared test database: only to create and drop this suite'
 let admin: Pool; // superuser in this suite's database
 let pool: Pool; // superuser, search_path = SCHEMA
 let ownerLogin: Pool;
+// Set in afterAll right before this suite drops its own database WITH (FORCE); see helpers/pool-termination.ts.
+let closing = false;
+const tolerant = (p: Pool): Pool => tolerateServerTermination(p, () => closing);
 
 const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, file), "utf8");
 const stripTx = (sql: string) => sql.replace(/^BEGIN;$/m, "").replace(/^COMMIT;$/m, "");
@@ -83,9 +87,9 @@ async function run(file: string, over = {}) {
     await ownerLogin.query("ROLLBACK").catch(() => undefined);
   }
 }
-/** 0008 (already approved, unchanged) is applied inside the founder's manual grant/revoke window. */
+/** 0008 takes and gives back its own SET membership; the founder only gives ADMIN around the run. */
 async function apply0008() {
-  await admin.query(`GRANT ${VIEW_OWNER} TO ${OWNER} WITH INHERIT FALSE, SET TRUE`);
+  await admin.query(`GRANT ${VIEW_OWNER} TO ${OWNER} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
   try {
     await run("0008_purge_count_view.sql");
   } finally {
@@ -96,7 +100,7 @@ async function apply0008() {
 const dropRoles = () => root.query(`DROP ROLE IF EXISTS ${ROLES.join(", ")}`);
 
 beforeAll(async () => {
-  root = new Pool({ connectionString: testDatabaseUrl("public"), max: 1 });
+  root = tolerant(new Pool({ connectionString: testDatabaseUrl("public"), max: 1 }));
   await root.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
   await dropRoles().catch(() => undefined);
   await dropRoles();
@@ -110,9 +114,9 @@ beforeAll(async () => {
   }
   await root.query(`ALTER ROLE ${COUNT} CONNECTION LIMIT 2`);
   await root.query(`ALTER ROLE ${COUNT} SET statement_timeout = '10s'`);
-  admin = new Pool({ connectionString: dbUrl("public"), max: 2 });
+  admin = tolerant(new Pool({ connectionString: dbUrl("public"), max: 2 }));
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${OWNER}`);
-  pool = new Pool({ connectionString: dbUrl(SCHEMA), max: 4 });
+  pool = tolerant(new Pool({ connectionString: dbUrl(SCHEMA), max: 4 }));
   const base = ["0001_attribution.sql", "0002_leads_consents_outbox.sql", "0003_data_request_verification.sql"]
     .map((f) => read(`../db/migrations/${f}`)).join("\n");
   await pool.query(`BEGIN;
@@ -126,7 +130,7 @@ beforeAll(async () => {
     SELECT set_config('yulalab.purge_role', '${PURGE}', true);
     ${read("../db/migrations/0004_access_boundary.sql")}
     COMMIT;`);
-  ownerLogin = new Pool({ connectionString: loginUrl(OWNER), max: 1 });
+  ownerLogin = tolerant(new Pool({ connectionString: loginUrl(OWNER), max: 1 }));
   await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${stripTx(read("../db/migrations/0007_purge_expired_function.sql"))}\nCOMMIT;`);
   await apply0008();
   await ownerLogin.query(`BEGIN;
@@ -142,6 +146,8 @@ afterAll(async () => {
   await ownerLogin?.end();
   await pool?.end();
   await admin?.end();
+  // pool.end() resolves before the sockets are really closed, so the FORCE drop below can still terminate them (57P01).
+  closing = true;
   await root?.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
   await dropRoles();
   await root?.end();
@@ -344,7 +350,7 @@ describe("no new right for the counting role, the migration role stays blind —
     ]) {
       await expect(asRole(COUNT, (c) => c.query(sql)), sql).rejects.toThrow(/permission denied/);
     }
-    const login = new Pool({ connectionString: loginUrl(COUNT), max: 1 });
+    const login = tolerant(new Pool({ connectionString: loginUrl(COUNT), max: 1 }));
     try {
       expect((await login.query("SELECT target, affected FROM purge_pending_counts")).rows).toHaveLength(7);
       await expect(login.query(`SET ROLE ${VIEW_OWNER}`)).rejects.toThrow(/permission denied to set role/);
@@ -420,6 +426,17 @@ describe("0010 fails closed and re-applies — WEB-059 P2r2", () => {
     expect(await memberships()).toEqual([expect.objectContaining(ADMIN_ONLY_ROW)]);
     // and the failed run changed nothing: the view still answers with seven rows
     expect(Object.keys(await viewCounts()).sort()).toEqual(TARGETS);
+  });
+
+  it("refuses a run that lacks the intake or mail role setting instead of silently skipping their check (D-3)", async () => {
+    for (const name of ["intake_role", "mail_role"]) {
+      const settings = SETTINGS().replace(new RegExp(`SELECT set_config\\('yulalab\\.${name}'[^;]*;`), "");
+      expect(settings).not.toContain(`'yulalab.${name}'`);
+      const sql = `BEGIN;\n${settings}\n${read("../db/migrations/0010_purge_request_gate.sql")}\nCOMMIT;`;
+      await expect(ownerLogin.query(sql)).rejects.toThrow(/yulalab\.intake_role and yulalab\.mail_role must be set/);
+      await ownerLogin.query("ROLLBACK").catch(() => undefined);
+    }
+    expect(await memberships()).toEqual([expect.objectContaining(ADMIN_ONLY_ROW)]);
   });
 
   it("refuses missing settings and the same role twice", async () => {

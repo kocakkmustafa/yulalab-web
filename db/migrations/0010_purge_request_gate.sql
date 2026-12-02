@@ -78,10 +78,20 @@ DECLARE
     count_role text := nullif(current_setting('yulalab.count_role', true), '');
     purge_role text := nullif(current_setting('yulalab.purge_role', true), '');
     view_owner text := nullif(current_setting('yulalab.view_owner_role', true), '');
+    intake_role text := nullif(current_setting('yulalab.intake_role', true), '');
+    mail_role text := nullif(current_setting('yulalab.mail_role', true), '');
     table_name text;
 BEGIN
     IF count_role IS NULL OR purge_role IS NULL OR view_owner IS NULL THEN
         RAISE EXCEPTION 'yulalab.count_role, yulalab.purge_role and yulalab.view_owner_role must be set';
+    END IF;
+    -- The postflight proves that these two roles cannot read the schedule view; without the settings that proof
+    -- would silently be skipped (a NULL role name makes has_table_privilege return NULL), so they are required.
+    IF intake_role IS NULL OR mail_role IS NULL THEN
+        RAISE EXCEPTION 'yulalab.intake_role and yulalab.mail_role must be set';
+    END IF;
+    IF to_regrole(intake_role) IS NULL OR to_regrole(mail_role) IS NULL THEN
+        RAISE EXCEPTION 'intake role or mail role does not exist';
     END IF;
     IF to_regrole(count_role) IS NULL OR to_regrole(purge_role) IS NULL OR to_regrole(view_owner) IS NULL THEN
         RAISE EXCEPTION 'count role, purge role or view owner role does not exist';
@@ -110,8 +120,11 @@ BEGIN
     -- The right to SET ROLE to the view owner is taken for this transaction only: granted here, given back
     -- by the last statement of this file, and rolled back with everything else when anything fails, so no
     -- membership survives a failed run. It needs the migration role to hold ADMIN OPTION on the view owner
-    -- (founder set-up, once: GRANT <view owner> TO <migration role> WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
-    -- PostgreSQL 16+). A membership the founder already made with SET TRUE is used as it is and left alone.
+    -- (founder step AROUND each run, never left standing: GRANT <view owner> TO <migration role> WITH ADMIN TRUE,
+    -- INHERIT FALSE, SET FALSE before, REVOKE <view owner> FROM <migration role> after; PostgreSQL 16+). A standing
+    -- ADMIN right would let the migration role give itself SET at any time and read the six tables, so the
+    -- runbook carries an audit query that must return no row between runs. A membership the founder already made
+    -- with SET TRUE is used as it is and left alone.
     IF NOT pg_has_role(current_user, view_owner, 'SET') THEN
         EXECUTE format('GRANT %I TO %I WITH INHERIT FALSE, SET TRUE', view_owner, owner_name);
         PERFORM set_config('yulalab.took_membership_0010', 'on', true);
@@ -230,7 +243,8 @@ BEGIN
     IF NOT dry_run AND as_of > now() + interval '5 minutes' THEN
         RAISE EXCEPTION 'purge_expired: as_of must not be in the future for a real run (dry_run => false)';
     END IF;
-    -- Do not queue behind a mail worker that holds an outbox row; skip instead.
+    -- Do not queue behind a mail worker that holds an outbox row: wait at most 5 s, then fail. The whole call
+    -- rolls back (nothing is half-deleted) and the next scheduled run tries again.
     PERFORM set_config('lock_timeout', '5s', true);
 
     IF dry_run THEN
@@ -402,8 +416,8 @@ BEGIN
        OR has_table_privilege(purge_role, schedule_oid, 'UPDATE')
        OR has_table_privilege(purge_role, schedule_oid, 'DELETE')
        OR has_table_privilege(purge_role, schedule_oid, 'TRUNCATE')
-       OR has_table_privilege(current_setting('yulalab.intake_role', true), schedule_oid, 'SELECT')
-       OR has_table_privilege(current_setting('yulalab.mail_role', true), schedule_oid, 'SELECT') THEN
+       OR has_table_privilege(current_setting('yulalab.intake_role'), schedule_oid, 'SELECT')
+       OR has_table_privilege(current_setting('yulalab.mail_role'), schedule_oid, 'SELECT') THEN
         RAISE EXCEPTION 'purge schedule view privilege boundary check failed';
     END IF;
 

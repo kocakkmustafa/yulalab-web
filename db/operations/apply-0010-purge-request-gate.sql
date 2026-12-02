@@ -10,11 +10,20 @@
 --
 -- The roles are the ones 0004 and 0008 already use (set-up text: db/operations/apply-0008-purge-count-view.sql
 -- header and docs/operations/runbook.md section 6). The migration role needs the right to SET ROLE to the
--- view owner only while this file runs; 0010 takes and gives it back INSIDE its own transaction (nothing to
--- grant or revoke by hand, nothing left over after a failure). One-time founder set-up (PostgreSQL 16+):
+-- view owner only while this file runs; 0010 takes and gives it back INSIDE its own transaction (nothing left
+-- over after a failure). To do that it needs ADMIN on the view owner, which the founder gives only AROUND the run
+-- and takes back right after, never leaves standing (PostgreSQL 16+):
 --
 --   GRANT <view_owner_role> TO <migration role> WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
---   REVOKE TEMPORARY ON DATABASE <database> FROM PUBLIC;   -- then GRANT TEMPORARY back to roles that need it
+--   (run this file)
+--   REVOKE <view_owner_role> FROM <migration role>;
+--
+-- Audit query for the quiet time between runs; it must return no row (any row is a standing right):
+--
+--   SELECT pg_get_userbyid(member), admin_option, inherit_option, set_option FROM pg_auth_members
+--    WHERE roleid = '<view_owner_role>'::regrole;
+--
+-- One-time set-up: REVOKE TEMPORARY ON DATABASE <database> FROM PUBLIC;  -- then GRANT TEMPORARY back to roles that need it
 \set ON_ERROR_STOP on
 BEGIN;
 SELECT set_config('search_path', quote_ident(:'target_schema'), true);
