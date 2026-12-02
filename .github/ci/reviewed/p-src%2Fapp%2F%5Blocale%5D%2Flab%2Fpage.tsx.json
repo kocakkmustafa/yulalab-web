@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/lab/page.tsx",
   "publishedSha256": null,
-  "candidateSha256": "e8b36c422bce65540eca49664c7536084bf42f7ac066b6a7e9665a578b43d854",
+  "candidateSha256": "35330ddb40efc407c28843bafc6fae5c3f3c8b8d2c56ee99588b48d5513a2276",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-UX-05e: new /lab hub route; candidate-only, no publication assertion. WEB-P2 /lab boş durum metni WEB-P2-01a: lab kabugu WEB-P2-01a: inceleme duzeltmeleri"
+  "reason": "WEB-UX-05e: new /lab hub route; candidate-only, no publication assertion. WEB-P2 /lab boş durum metni WEB-P2-01a: lab kabugu WEB-P2-01a: inceleme duzeltmeleri WEB-034 (Orchestration kararı b2 + 307, 2026-12-03): vaka çalışması rotaları ve bileşeni kaldırıldı; /case-studies ve altı her dilde /lab'a 307 (next.config.mjs); sitemap, Lab kartı, operating-system sayı kutusu ve bağlantısı, footer girdisi kalktı; vaka kapısı (lib/data/tests) ve case_study_* olay adları kaldı"
 }
