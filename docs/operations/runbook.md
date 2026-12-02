@@ -1,6 +1,8 @@
 # yulalab.com · Olay Müdahale Runbook'u ve İşletme El Kitabı
 
-Durum: 2026-12-02 itibarıyla geçerli (WEB-030). Kapsam: Netlify kredi takibi, deploy kapısı, uptime alarmı, geri alma, zamanlı işlevler ve iş akışları, form kotası, sır sızıntısı.
+Durum: 2026-12-02 itibarıyla geçerli (WEB-030). Kapsam: Netlify kredi takibi, deploy kapısı ve yayın tetiği, yayın sonrası doğrulama, uptime alarmı, geri alma, `links.yulalab.com`, zamanlı işlevler ve iş akışları, form kotası, sır sızıntısı. Kurucu kartları §11'dedir (2026-12-02 masa başı tatbikat düzeltmeleri: WEB-112).
+
+**Bu belge yalnız `main`'dedir** (2026-12-02): `release/2026-12`'de yoktur. İlk yayından önce belge yayın dalına PR ile taşınır (yayın öncesi iş; taşınmadan yayın dalında "runbook yok" olur).
 
 **Kural:** bu belgede sır DEĞERİ yoktur; yalnız sır ADLARI geçer. Doğrulanmayan her şey "(doğrulanmadı)" diye işaretlidir ve §9'da toplanır. Aylık deploy sayacı ve masa başı tatbikat kayıtları bu depoda tutulmaz; bunlar yönetim kayıt sisteminde (depo dışı) durur.
 
@@ -13,12 +15,16 @@ Durum: 2026-12-02 itibarıyla geçerli (WEB-030). Kapsam: Netlify kredi takibi, 
 | yulalab.com 503 / `usage_exceeded` | §2 Kredi |
 | Upptime issue'su açıldı (`🛑 … is down`) | §4 Uptime, sonra belirtiye göre §2/§5 |
 | Beklenmedik üretim derlemesi | §3 Deploy kapısı |
-| Yayın sonrası sayfa bozuk | §5 Geri alma |
+| Yayın yaptık, ilk 10 dakika | §3 "Yayından sonraki 10 dakika" |
+| Yayın sonrası sayfa bozuk / mağaza adresi açılmıyor | §5 Geri alma |
+| Yalnız `links.yulalab.com` kapalı | §5b Bağlantılar sitesi |
+| Kredi tüketimi hızlı | §2 Tüketim hızı ve kaldıraçlar |
+| Kurucuya ne söyleyeceğim / kurucu panelde ne yapacak | §11 Kurucu kartları |
 | Form gönderen yok / mail gitmiyor / Netlify işlev günlüğünde `cron /api/mail: …` hata satırı | §6 Zamanlı işlevler |
 | Kullanıcıda form 429 | §7 Form kotası |
 | Bir sır görüldü ya da sızdı şüphesi | §8 Sır sızıntısı |
 
-Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'ı halka açar, geri alınamaz silmeyi onaylar, Netlify panelinde çalışır) · **Yönetim** (birleştirme, kredi ve deploy takibi) · **Altyapı** (teşhis, PR, belge). Kurucuya yazılan metin sade ve teknik terimsiz olur.
+Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'ı halka açar, geri alınamaz silmeyi onaylar, Netlify panelinde çalışır) · **Yönetim** (kuyruk, görev emri, birleştirme, kredi ve deploy takibi) · **Orchestration** (`Yulalab Orchestration`: yayın, geri alma, kredi/kapanma ve gece kararları) · **Altyapı** (teşhis, PR, belge, yayın sonrası doğrulama) · **İçerik ekibi** = `Yulalab İçerik` kolu (kullanıcıya dönük metin; bu belgede "içerik ekibi" bu kolu gösterir, onu Yönetim görevlendirir). Kurucuya yazılan metin sade ve teknik terimsiz olur.
 
 ---
 
@@ -33,13 +39,34 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 **Rutin (haftalık, 2 dk):**
 1. Netlify `billing/usage` sayfasında "Credits available" ve dönem içi tüketim okunur (kurucunun hesabı; salt-okur bakış; API belirteci kullanılmaz).
 2. Yönetim kayıt sistemine tek satır yazılır: `YYYY-MM-DD · kredi X/300 · deploy sayacı n/6`.
-3. **Eşikler:** kalan ≤ 100 → SARI: önizleme ve dal deploy'u yeniden gözden geçirilir; kalan ≤ 45 → KIRMIZI: üretim deploy'u yok, yönetime bildirilir; kalan < 15 → deploy YAPILMAZ (aşılırsa site duraklar).
+3. **Eşikler** (toplam 300 varsayımıyla; toplam doğrulanmadı, §9 md.5):
+
+   | Kalan kredi | Tüketilen (300 üzerinden) | Renk | Eylem |
+   |---|---|---|---|
+   | ≤ 100 | ≥ %67 | SARI | Önizleme ve dal deploy'u yeniden gözden geçirilir; **tüketim hızı hesabı** (aşağıda) yapılır |
+   | 75 | %75 | SARI (KIRMIZI'ya 30 kredi) | Hız hesabı **o gün** yapılır; sonuç kötüyse kaldıraçlar ve kurucu karar sorusu (aşağıda) |
+   | ≤ 45 | ≥ %85 | KIRMIZI | Üretim deploy'u yok, yönetime bildirilir |
+   | < 15 | — | DUR | Deploy YAPILMAZ (aşılırsa site duraklar) |
+
+   Sağlayıcı uyarısı (Netlify'ın kredi eşiği e-postası) kuruluysa kurucunun hesabına düşer; kurulu olup olmadığı **doğrulanmadı**. Bu yüzden haftalık okuma tek güvencedir; uyarı gelince (ya da kalan ≤ 100 iken) okuma **günlük** yapılır ve kurucu kartı §11-C kullanılır.
+
+**Tüketim hızı ve "yenilemeden önce biter mi" hesabı (SARI ve altında, her okumada):**
+- `günlük hız = (dönem başı kredi − kalan) ÷ dönemin geçen gün sayısı` · `kalan gün = kalan ÷ günlük hız` · `yenilemeye kalan gün` = bir sonraki 6'sına gün sayısı.
+- **Kalan gün < yenilemeye kalan gün ise kapanma ÖNGÖRÜLÜR.** Örnek: 20'sinde %75 tüketilmişse (6'sından 20'sine 14 gün geçmiş → 225 kredi → günlük ≈16) kalan 75 ÷ 16 ≈ 4,7 gün; yenilemeye 17 gün var → ~12 gün kapalı kalınır. Bu hesap kayıt satırına yazılır: `… · hız g/gün · kalan gün n · yenilemeye m gün`.
+- **Kalem kırılımı:** hız yüksekse panelde krediyi neyin harcadığı (üretim deploy'u mu, önizleme mi, işlev çağrısı mı, trafik mi) okunur ve kayda yazılır; kaldıraç buna göre seçilir (kalem kırılımının panelde görünürlüğü doğrulanmadı).
+- **Kaldıraçlar, bu sırayla (para harcamaz):** (1) önizleme/dal deploy'unu kapatmak (panel ayarı; önizlemenin kredi harcadığı kesin değil, §9 md.4); (2) üretim yayınını dondurmak: yeni `release:` yok (§3); (3) 15 dk'lık işlevi seyreltmek (`mail-drain` `*/15` → saatlik; küçük PR, Yönetim kararı). **Dikkat:** (3) bir kod değişikliğidir ve canlıya çıkması bir üretim yayınıdır (≈15 kredi); bu yüzden son sırada ve yalnız hesap bunu karşılıyorsa.
+- **Kapanma öngörülüyorsa karar noktası (kapanmadan ÖNCE):** Yulalab Orchestration kurucuya tek sade soru gönderir: "Kredi ayın şu gününe kadar yetmeyecek görünüyor. Yenilemeyi bekleyip siteyi o güne kadar kapalı mı bırakalım, yoksa kredi satın almaya mı karar veriyorsunuz?" Varsayılan, kurucu sözü gelene dek yenilemeyi beklemektir; kredi satın almak kurucu kararıdır.
 
 **Müdahale (503 + `usage_exceeded`):**
-1. Doğrula: `curl -sI https://yulalab.com/` (503, `server: Netlify`) ve panelde kredi 0.
+1. Doğrula (durum kodu VE gövde birlikte; `curl -sI` gövdeyi getirmez ve `usage_exceeded` gövdede gelir): `curl -s -o /tmp/yula-body.txt -w 'HTTP %{http_code}\n' https://yulalab.com/ ; head -c 300 /tmp/yula-body.txt`. Beklenen: `HTTP 503` ve gövdede `usage_exceeded`; ayrıca panelde kredi 0. (Başlıkları da görmek için `curl -s -D - -o /dev/null https://yulalab.com/` ek olarak kullanılabilir: `server: Netlify`.)
 2. Yeni para harcanmaz (ücretli plan ve kredi satın alma kurucu kararıdır). Varsayılan yol yenilemeyi beklemektir.
 3. Durum kayıt sistemine "kredi bekliyor · yenileme <tarih> 11:00 TRT" yazılır; Upptime issue'ları kasıtlı açık bırakılır.
-4. Yenileme gününde önce canlı ölçülür (`/`, `/privacy/lifeos`, `/support`); **200 ise deploy yapılmaz**, yalnız doğrulama koşar. Netlify yenilemede son canlıyı kendiliğinden açabilir (doğrulanmadı).
+4. **Yenileme günü (6'sı 11:00 TRT) akışı:**
+   1. 11:10'da canlı ölçülür: `/`, `/privacy/lifeos`, `/support` ve §3'teki mağaza zorunlu adresleri (durum kodu + gövde). **Hepsi 200 ise deploy yapılmaz**, yalnız doğrulama (§3 "10 dakika" listesi) koşar. Netlify yenilemede son canlıyı kendiliğinden açabilir (doğrulanmadı).
+   2. **200 değilse (hâlâ 503):** 30 dk beklenir (yenileme gecikebilir), sonra yeniden ölçülür.
+   3. Hâlâ 503 ise kurucu kartı §11-C'deki "kredi ve proje durumu" okumasını yapar ve iki sayıyı iletir: kalan kredi, projenin durumu (yayında / duraklatıldı).
+   4. Kredi yenilenmiş ama site hâlâ kapalıysa: panelde son başarılı yayın yeniden yayınlanır (kurucu kartı §11-B "Publish deploy"; Netlify belgesine göre krediyi harcamaz, yeni derleme yok; panelde ilk kullanımda doğrulanacak, §9 md.3). Bu sırada §3 ön koşulları aranmaz çünkü yeni üretim derlemesi başlamaz.
+   5. Kredi yenilenmemişse ya da bu yol da işe yaramazsa: Yulalab Orchestration kurucuya sade karar sorusu gönderir (bekle / sağlayıcı desteği / kredi satın alma — son ikisi kurucu kararı) ve sağlayıcı desteğine kurucu yazar. Upptime issue'ları açık kalır.
 
 ---
 
@@ -55,14 +82,44 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 - README, `main`'in üretimi otomatik yayınladığını söyler. `release/2026-12`'yi üretime almak, **kurucunun Netlify panelinde üretim dalını `release/2026-12`'ye çevirmesini** gerektirir (para, sır ya da silme içermeyen elle iş). Üretim dalı `main` iken `release/2026-12`'ye `release:` birleştirmek üretim yayını **yapmaz**.
 - **W8 açılış kararı sürerken `main`'e `release:` başlıklı PR açılmaz ve birleştirilmez.** `main`'e `release:` başlıklı PR deploy kapısından geçer ve W8'li `main`'i yayınlar; ilk yayın W8'siz yapılacağı için bu yasaktır. `main`'e giren her PR `[skip netlify]` taşır.
 
+**Dal deploy riski (üretim dalı değişince; kurucu kartı §11-A 3. adımın nedeni):** üretim dalı `release/2026-12` olunca `main` "üretim dışı bağlam" sayılır ve `ignore-build.sh` üretim dışı bağlamlara karışmaz (derle: çıkış 1, bkz. kuru prova C1/C2). Netlify'da "Branch deploys" **All** ise `main`'e giren birleştirmeler dal derlemesi olarak kredi yiyebilir; `[skip netlify]` taşıyan commit'leri Netlify'ın kendi atlaması dal derlemelerinde de durduruyor olabilir, yani risk abartılı olabilir (**doğrulanmadı**; ihtiyatlı yön: yok sayma). "All" görülürse çevirmeden önce `Yulalab Orchestration` karar verir (örn. dal deploy'unu kapatmak); aksi halde `main` birleştirmeleri kapısız derlenebilir.
+
 **Deploy öncesi ön koşul (her seferinde, sırayla):**
 1. Panelde kredi okunur: kalan ≥ 15 + güvenlik payı (§2 eşikleri; KIRMIZI bölgede deploy yok).
 2. Aylık sayaç n < 6 ve yeni satır açıldı (kayıt sistemi, depo dışı).
 3. Değişiklik yalnız PR ile, CI yeşil.
 4. Üretim dalı doğru (panelde `release/2026-12`, `main` değil).
-5. Önceki canlı yayının kimliği "dönüş noktası" olarak kayıt sisteminde (§5).
+5. Önceki canlı yayının kimliği "dönüş noktası" olarak kayıt sisteminde (§5). **İlk yayın için `89491bf` yayın kimliği kayıtta olmadan yayın yapılmaz** (kimliği kurucu okur, §11-B; şu an kayıtta yok).
 
-**Sayaç kuralı:** n = 5 → bütçe daralıyor, yönetime bildirilir; n = 6 → yeni üretim deploy'u yalnız yönetim kararıyla (sonraki dönem ya da acil güvenlik düzeltmesi); dönemin 6'sında sayaç sıfırlanır. Deploy 2026-12-06 11:00 TRT'ye dek yoktur; sonrasında karar yönetimdedir.
+**Yayın tetiği: tam biçim ve birleştirme komutu.** Karar sahibi: yayın (ve geri alma) kararını `Yulalab Orchestration` verir (Proje Kılavuzu §5; K-02: deploy kurucuya sorulmaz); `release:` birleştirmesini Yönetim'in görev emriyle Altyapı yapar; kurucu yalnız panelde uygular (§11).
+1. Ön koşullar (yukarıdaki beş madde) ve kurucu kartı §11-A (üretim dalı `release/2026-12`) tamam.
+2. Tetik, `release/2026-12`'ye giden bir PR'ın birleşme commit'idir. PR başlığı **satır başında** `release:` ile başlar, iki nokta hemen ardından, küçük harf: `release: 2026-12 ilk yayın (W8siz)`.
+3. Birleştirme komutu (merge commit; gövde satırı açıkça verilir, böylece tarama commit'inde `release:` satırı garanti olur): `gh pr merge <N> --merge --body "release: 2026-12 ilk yayın (W8siz)"`. **`--body` ZORUNLUDUR ve yalnız bu yol kullanılır; squash yolu yoktur.** Neden: squash'ta GitHub gövdeye PR'ın commit mesajlarını koyar ve bu depoda her commit `[skip netlify]` taşıdığı için Netlify derlemeyi `ignore` betiğine gelmeden **sessizce atlar** (tetik çalışmaz, yayın olmaz). Merge commit'te varsayılan gövde PR başlığıdır; yine de açık `--body` her durumda `release:` satırını garanti eder. `--admin` yok.
+4. Betik **tüm commit mesajını** tarar, yalnız ilk satırı değil (GitHub merge commit'inde başlık gövdededir). `release` sözcüğü satır başında değilse (`docs: how to release: later`) tetik sayılmaz. Betik büyük harfli `Release:` ya da baştaki boşluklu başlığı tetik saymaz (başlık kapısı `deploy-title-gate.py` bunları kabul eder; sonuç güvenli yöndedir: kapıdan geçer ama derleme iptal olur, yani yayın başlamaz). Etiket yolu: `release-*` ya da `release/*` etiketi yalnız bir push'la birlikte derleme başlatır; asıl yol commit mesajıdır.
+5. **Uyarı:** başlık kapısı (`Deploy kapısı`) yalnız `main`'e giden PR'larda koşar; `release/2026-12`'ye giden PR'larda başlığı denetleyen kapı yoktur. Bu yüzden `release:` başlığı yalnız bilinçli yayın PR'ına yazılır (üretim dalı `release/2026-12` iken her `release:` birleşmesi ~15 kredilik yayındır); diğer yayın dalı PR'ları `[skip netlify]` taşır.
+6. **Kuru prova (2026-12-02; canlıya yayınsız):** gerçek `.github/netlify/ignore-build.sh` geçici git deposunda `CONTEXT=production` ile iki yönde koşuldu: `release:` merge/düz commit/`release-*` etiketi (squash yolu denendi ama depoda KULLANILMAZ, md.3 `--body` uyarısı) → çıkış 1 (DERLE); sıradan commit, `[skip netlify]` birleşmesi, satır başında olmayan `release:`, ilgisiz etiket, okunamayan commit → çıkış 0 (İPTAL); `deploy-preview` ve `branch-deploy` betikle değişmez. Başlık kapısı: `release:` ve `[skip netlify]` geçer, işaretsiz başlık kırmızı. Çıktı yönetim kayıt sisteminde (depo dışı); aynı senaryolar depoda `.github/ci/test-netlify-ignore.py` içinde kalıcıdır. **Netlify'ın gerçek derleme ortamında `git log`/etiket okunabilirliği ilk üretim derleme logundan doğrulanacak** (§9 md.12).
+
+**Mağaza zorunlu adresler (canlı doğrulamada ve geri alma ölçütünde):** tr öneksiz, diğer 13 dil `/<dil>` önekiyle (örn. `/en/privacy/lifeos`); tam 14 dil taraması `live-readback.py`'dedir.
+
+| Ürün | Zorunlu adresler (kaynak: `scripts/release/live-readback.py` rota listesi) |
+|---|---|
+| LifeOS | `/privacy/lifeos` · `/delete-account/lifeos` |
+| Motion ailesi (Ostinato dahil; eşleme doğrulanmadı) | `/privacy/motion` · `/delete-account/motion` |
+| Braavolabs | `/privacy/braavolabs` |
+| Burun Farkı | `/privacy/burunfarki` |
+| Ortak (tüm ürünler) | `/privacy` · `/terms` · `/support` · `/contact` · `/portfolio-registry.json` |
+
+Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **okunmadı** (doğrulanmadı); bu tablo sitedeki rotalardan türetildi. Kurucu/Yönetim mağaza kayıtlarındaki adresleri bu tabloyla bir kez karşılaştırır (açık iş, §9 md.14).
+
+**Yayından sonraki 10 dakika (sahibi: Altyapı; panel okumasını kurucu/Yönetim yapar):**
+1. **0–3 dk:** panelde son yayın "Published" ve kaynak commit `release:` birleşmesi (kurucu ya da Yönetim okur).
+2. **3–5 dk:** her mağaza zorunlu adres için durum kodu (gövde için §2 md.1'deki komutu kullan): `for p in /privacy /privacy/lifeos /privacy/motion /privacy/braavolabs /privacy/burunfarki /terms /contact /support /delete-account/lifeos /delete-account/motion /portfolio-registry.json; do printf '%s ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "https://yulalab.com$p"; done`. **Hepsi 200 olmalı.**
+3. **5–9 dk:** `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` ile canlı ile yerel derleme karşılaştırılır (yerel `next start` ağır iştir: `holding/bin/agir-is-kilidi calistir -- …`).
+3b. **Mağaza kayıtları:** `store-readback` iş akışı elle tetiklenir (Actions → "Daily store readback" → Run workflow; kredi harcamaz) ve yeşil görülür: site açıkken kayıt defterindeki canlı mağaza/web yüzeylerini okur.
+4. **Karar:** hepsi 200 + readback eşit + `store-readback` yeşil → kayıt: yeni "dönüş noktası" (bu yayının kimliği + kaynak SHA) ve sayaç +1. **Bir mağaza zorunlu adresi 200 değilse → hemen §5 madde 3 (doğrudan geri alma)**; ileri düzeltme beklenmez.
+5. **10. dk:** Yönetim'e tek satır: `canlı doğrulama: n/n adres 200 · readback eşit/fark · karar`.
+
+**Sayaç kuralı:** n = 5 → bütçe daralıyor, yönetime bildirilir; n = 6 → yeni üretim deploy'u yalnız `Yulalab Orchestration` kararıyla (sonraki dönem ya da acil güvenlik düzeltmesi); dönemin 6'sında sayaç sıfırlanır. Deploy 2026-12-06 11:00 TRT'ye dek yoktur; sonrasında karar `Yulalab Orchestration`'dadır.
 
 **Doğrulanmayanlar:**
 - İptal edilen derlemenin kredi yemediği Netlify belgesinde yazmıyor (doğrulanmadı); ilk iptalden sonra panelde sayaç kontrol edilir.
@@ -73,7 +130,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 
 ## 4. Uptime alarmı ve kime ulaştığı
 
-**Kurulum:** ayrı durum deposu `yulalab-status` (herkese açık, MIT, Upptime), durum sayfası GitHub Pages'te. Her **15 dk**, 14 adres yoklanır. Site yanıt vermezse kendiliğinden issue açılır (`🛑 … is down`) ve **kurucunun GitHub hesabına atanır**. Bildirimin ulaştığı depo bildirim kutusundaki `reason=assign` satırlarıyla görüldü (2026-12-01). **E-posta teslimi doğrulanmadı.**
+**Kurulum:** ayrı durum deposu `yulalab-status` (herkese açık, MIT, Upptime), durum sayfası GitHub Pages'te. Her **15 dk**, 14 adres yoklanır (adres listesi `yulalab-status` deposundaki `.upptimerc.yml` içindedir; depo yerelde yok, listede `links.yulalab.com`'un olup olmadığı **doğrulanmadı**, §9 md.15). Site yanıt vermezse kendiliğinden issue açılır (`🛑 … is down`) ve **kurucunun GitHub hesabına atanır**. Bildirimin ulaştığı depo bildirim kutusundaki `reason=assign` satırlarıyla görüldü (2026-12-01). **E-posta teslimi doğrulanmadı.**
 
 **Sınırlar:**
 - Upptime'ın `Setup CI` ve `Update Template CI` iş akışları kapalıdır (varsayılan belirteçte `workflows` izni yok; çözüm bir kişisel belirteç sırrı girmektir, bu kurucu kararıdır). `.upptimerc.yml` değişirse iş akışları yeniden üretilmez; adres listesi değişikliği kurucu işidir.
@@ -83,7 +140,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 
 **Müdahale (issue açıldı):**
 1. Hangi adres? Tek adres mi, hepsi mi? (hepsi → site/sağlayıcı; tek → rota/içerik.)
-2. `curl -sI` ile doğrula; `503 usage_exceeded` → §2; yayın sonrası `5xx` → §5; `404` → rota/yayın.
+2. Durum kodu VE gövdeyi birlikte oku (§2 müdahale md.1'deki komut; `curl -sI` gövdeyi getirmez ve `usage_exceeded` gövdede gelir); `503 usage_exceeded` → §2; yayın sonrası `5xx` → §5; `404` → rota/yayın. **Yalnız `links.yulalab.com` kapalıysa** → §5b.
 3. Issue'ya tek satır sebep ve sahip yazılır; çözülünce Upptime issue'yu kendiliğinden kapatır (kapanmazsa elle).
 4. 1 saatten uzun sürerse yönetime; kullanıcıya dönük açıklama gerekiyorsa içerik ekibine (kurucuya sade metin).
 
@@ -93,20 +150,41 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 
 **Yayın modeli:** W8'siz ilk yayın `release/2026-12` dalından yapılır: (a) paket `release/2026-12`'ye PR + yeşil CI ile girer; (b) **kurucu Netlify panelinde üretim dalını `release/2026-12`'ye çevirir** (§3); (c) üretim dalına gelen push `release:` önekli commit ya da `release-*` etiketi taşıyorsa derlenir (etiket tek başına derleme başlatmaz, bir push gerekir).
 
-**Geri alma hedefi: `89491bf`'nin KENDİ yayını** (site kapanmadan önceki son sağlıklı canlı). Panelde "Publish deploy" (kurucunun hesabı) ile dönülür; Netlify belgesine göre önceki üretim yayınına dönüş **0 kredi, yeni derleme yok, anlıktır** (*panelde ilk kullanımda doğrulanacak*). README'de geçen eski deploy kimlikleri `89491bf`'den öncekidir ve geri alma hedefi sayılmaz. `89491bf` yayınının kimliği panelden okunup kayıt sistemine "dönüş noktası" diye yazılır (yayın öncesi yapılacak iş).
+**Geri alma hedefi: `89491bf`'nin KENDİ yayını** (site kapanmadan önceki son sağlıklı canlı). Panelde "Publish deploy" (kurucunun hesabı) ile dönülür; Netlify belgesine göre önceki üretim yayınına dönüş **0 kredi, yeni derleme yok, anlıktır** (*panelde ilk kullanımda doğrulanacak*). README'de geçen eski deploy kimlikleri `89491bf`'den öncekidir ve geri alma hedefi sayılmaz. **`89491bf` yayın kimliği (md.8, 2026-12-02): kayıtta YOK ve burada uydurulmaz — kurucu okuyacak.** Kimlik = Netlify'ın Deploys listesinde kaynağı `89491bf` olan yayının sayfa adresindeki uzun kod (§11-B adım 1; sır değildir). Kayıt satırı: `dönüş noktası · yayın kimliği: <kurucu okuyacak> · kaynak 89491bf · okuyan/tarih`. **Bu kayıt olmadan ilk yayın yapılmaz** (§3 ön koşul 5). Kurucu o yayını listede bulamazsa (Netlify eski yayınları silmiş olabilir) bu bir ENGEL'dir: Yönetim'e yazılır, geri alma hedefi yeniden kararlaştırılır.
 
 **Otomatik yayın uyarısı:** otomatik yayın açıkken sonraki üretim yayını geri almanın üstüne yazar. Geri almadan sonra ya **deploy kilidi** (panel) açılır ya da üretim dalı geri alınan sürümle tutarlı tutulur; aksi halde bir sonraki `release:` birleşmesi geri almayı siler.
 
-**Geri alma kurucunun kararı ve elidir** (panel işi).
+**Geri alma kararı `Yulalab Orchestration`'ındır** (Proje Kılavuzu §5; yayın kararıyla aynı sahip). **Kurucu yalnız panelin elidir:** panel erişimi yalnız kurucudadır, Netlify'daki düğmeye o basar (sade adımlar §11-B); karar sorulmaz. Kurucuya ulaşılamıyorsa panelden geri alma için yedek yol **yoktur** (açık risk, §9 md.13): Yulalab Orchestration kurucuya ulaşmayı dener, ulaşılamazken ileri düzeltme PR'ı (yalnız yayın dalı, yeşil CI) hazırlanır; yeni yayın kararı yine Orchestration'ındır, `release:` birleştirmesini Yönetim'in emriyle Altyapı yapar.
+
+**Geri alma sonrası (sırayla, md.9):** (1) kurucu "geri aldım, kilitledim" yazar (§11-B); (2) Altyapı canlı doğrulamayı yeniden koşar (§3 "10 dakika" listesi) ve sonucu yazar; (3) kök neden PR'ı hazırlanır, `release:` tetiği **yoktur** (düzeltme yayını ayrı karar); (4) düzeltme canlı doğrulamayı geçince Yulalab Orchestration kurucuya "kilidi aç" der, kurucu kilidi kaldırır (§11-B). **Kilitliyken derleme yine yapılır:** Netlify'da otomatik yayın kilitliyken Git push'u derlenir, yalnız yayına çıkmaz; yani kilitliyken bir `release:` birleştirilirse derleme ≈15 kredi yer ama canlıya çıkmaz (kaynak: Netlify "Deploys" belgesi, "Lock publishing"; panelde denenmedi, **doğrulanmadı**). Bu yüzden kilitliyken `release:` birleştirilmez. Kilidi açma sahibi: kurucu; hatırlatma sahibi: Yulalab Orchestration.
 
 **Karar ağacı (yayın sonrası bozukluk):**
 1. **Kapsam:** tek sayfa/başlık mı, site mi? `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` ile canlı ile yerel `next start` derlemesi karşılaştırılır.
-2. **Küçük/izole** → ileri düzeltme: `release/2026-12`'ye düzeltme PR'ı + yeşil CI; ardından açık `release:` tetiği = yeni deploy = aylık sayaçtan 1. Önce §3 ön koşulu sağlanır.
-3. **Site kırık / güvenlik** → kurucu panelde `89491bf` yayınını (ya da sonradan alınmış daha yeni sağlıklı dönüş noktasını) "Publish deploy" ile yayınlar → deploy kilidi → canlı doğrulama → kayıt → kök neden PR'ı.
-4. Geri alma sonrası sayaç satırına "geri alma" yazılır; **sır sızıntısı ya da veri bütünlüğü** şüphesi varsa §8.
+2. **Küçük/izole** (tek sayfa/başlık; **mağaza zorunlu adresi DEĞİL**) → ileri düzeltme: `release/2026-12`'ye düzeltme PR'ı + yeşil CI; ardından açık `release:` tetiği = yeni deploy = aylık sayaçtan 1. Önce §3 ön koşulu sağlanır.
+3. **Site kırık / güvenlik / bir mağaza zorunlu adresi (§3 tablosu) 200 değil** → ileri düzeltme BEKLENMEZ: kurucu panelde `89491bf` yayınını (ya da sonradan alınmış daha yeni sağlıklı dönüş noktasını) "Publish deploy" ile yayınlar (§11-B) → deploy kilidi → canlı doğrulama → kayıt → kök neden PR'ı. Gerekçe: mağaza incelemesi ve kullanıcılar bu adreslere bağlıdır; adresin kırık kalması ileri düzeltmenin süresinden pahalıdır.
+4. Geri alma sonrası sayaç satırına "geri alma" yazılır; **geri alma sayacı artırmaz (0 kredi, yeni derleme yok); düzeltme yayını artırır (+1)**. **Sır sızıntısı ya da veri bütünlüğü** şüphesi varsa §8.
 5. Her deploy öncesi "dönüş noktası" (mevcut canlı deploy kimliği + kaynak SHA) kayıt sistemine yazılır.
 
-**Veritabanı migration'ı** geri alınmaz (yalnız ekleyen migration'lar); geri dönüş ileri düzeltmedir. Veri silen migration kurucunun sözünü ister.
+**Veritabanı migration'ı** geri alınmaz (yalnız ekleyen migration'lar); geri dönüş ileri düzeltmedir. Veri silen migration kurucunun sözünü ister. 0008 canlıya uygulandıktan sonra sayım/silme şemasındaki her değişiklik yalnız yeni bir migration dosyasıyla gelir; uygulanmış migration dosyası değiştirilmez.
+
+---
+
+## 5b. Bağlantılar sitesi: `links.yulalab.com`
+
+**Ne:** YULA Lab ürün dizini; saf statik HTML/CSS/JS (derleme ve çalışma zamanı bağımlılığı yok; kaynak bu deponun yanındaki `links/` klasörü). Ürün listesi `https://yulalab.com/portfolio-registry.json`'dan gelir; ağ/veri hatasında sayfa kendisi son bilinen anlık görüntüye düşer (README). `links/` ayrı bir git deposudur (`links/.git`) ve `links/README.md` Netlify'da "Not linked" der (otomatik yayın olmayabilir). Kredinin `yulalab.com` ile ortak olduğu (aynı Netlify hesabı) §2'de yazılıdır ama kaynağı bu belge için yeniden okunmadı: **doğrulanmadı**; ortaksa kredi biterse ikisi birlikte kapanır. Ayrı depo/Netlify proje adı ve yayın biçimi (kendi dalından otomatik mi) bu belge için okunmadı: **doğrulanmadı** (§9 md.16); kurucu/Yönetim kayda yazar.
+
+**Sahipler:** teşhis ve `links/` kaynağı Altyapı; panel işleri (yayın, geri alma, alan adı) kurucu; karar `Yulalab Orchestration`.
+
+**Ayırıcı teşhis (yalnız `links` kapalıyken):**
+1. `yulalab.com` da kapalı mı? Evet → §2/§4 (kredi ya da site). Hayır → 2.
+2. `curl -s -o /tmp/links-body.txt -w 'HTTP %{http_code}\n' https://links.yulalab.com/ ; head -c 300 /tmp/links-body.txt`:
+   - **Bağlanamadı / sertifika hatası** (curl çıkış 6, 7, 35 ya da 60): alan adı ya da sertifika (Netlify "Domains" ekranı ve DNS sağlayıcısı; kurucu).
+   - **404:** `links` yayını (son yayın başarısız, yanlış yayın dizini ya da silinmiş yayın) → Altyapı `links/` kaynağını kontrol eder; kurucu panelde önceki sağlıklı yayını "Publish deploy" ile açar (§11-B, `links` projesi).
+   - **503 / `usage_exceeded`:** kredi (§2); `yulalab.com` da kapalı olmalıydı, değilse 1'i yeniden dene.
+   - **200 ama içerik boş/eski:** registry okunamıyor olabilir → anlık görüntü gösterilir (kasıtlı güvenli davranış); `portfolio-registry.json`'u (§3 tablosu) denetle.
+3. Geri alma: §11-B'nin `links` projesindeki karşılığı; `links` yayınının kredi harcayıp harcamadığı **doğrulanmadı** (§9 md.16).
+
+**Gece kuralı (ÖNERİ; onay `Yulalab Orchestration`'ındır, K-02):** yalnız `links` kapalıyken (ana site ve mağaza zorunlu adresleri 200) kimse uyandırılmaz; Upptime issue'su açık kalır, ertesi gün 09:00 TRT'de Altyapı §5b teşhisini yapar. Ana site ya da bir mağaza zorunlu adresi kapalıysa (**önem sınıfı 1**) §5 madde 3'teki geri alma ölçütü **önceden verilmiş karardır; kurucuya karar sorusu sorulmaz.** Kurucu bildirimi (§4) görürse Kart B2'yi uygular; görmezse sabah ilk iş Yulalab Orchestration kurucuya B2'yi gönderir. Kullanıcıya dönük açıklama gerekirse içerik ekibine (rol: `Yulalab İçerik`) not düşülür.
 
 ---
 
@@ -211,8 +289,51 @@ Kota ve bildirim davranışındaki planlı iyileştirmeler (WEB-059) henüz birl
 9. WEB-059'un planlanan kısımları henüz birleşmedi; birleşince §7 güncellenir.
 10. `purge-db` ve `purge-count` iş akışları GitHub Actions'ta hiç koşmadı (psql çıktısı ve Actions politikası ilk gerçek tetikte doğrulanacak; ilk tetik `purge-count`).
 11. `release/2026-12`'de 15 dk kapısız `mail-drain` canlıya çıkarsa kredi/yük etkisi ölçülmedi.
-12. `ignore-build.sh`'in Netlify klonunda `git log`/etiketi okuyabilmesi ve `CONTEXT` doluluğu.
+12. `ignore-build.sh`'in Netlify klonunda `git log`/etiketi okuyabilmesi ve `CONTEXT` doluluğu. (Kuru prova 2026-12-02: betik iki yönde doğru karar verdi; gerçek Netlify derleme ortamında ilk üretim derleme logunda doğrulanacak.)
+13. Panel erişimi (geri alma, üretim dalı, kilit, kredi okuma) yalnız kurucudadır; ulaşılamazsa yedek yol yok.
+14. Mağaza panellerindeki (App Store Connect / Google Play) zorunlu adres listesi §3 tablosuyla karşılaştırılmadı; Motion ailesi eşlemesi doğrulanmadı.
+15. Upptime'ın 14 adres listesi (`yulalab-status/.upptimerc.yml`) yerelde yok; `links.yulalab.com`'un listede olup olmadığı doğrulanmadı.
+16. `links` sitesinin depo/Netlify proje adı, yayın biçimi ve yayınının kredi harcayıp harcamadığı.
+17. §11 kartlarındaki Netlify ekran adları 2026-12-02 itibarıyla bilinen arayüze göre yazıldı, panelde birebir doğrulanmadı; ilk kullanımda kurucu farkı Yönetim'e söyler, kart güncellenir. Üretim dalı değişikliğinin kendiliğinden yayın başlatmadığı da doğrulanmadı.
+18. `89491bf` yayın kimliği kayıtta yok (kurucu okuyacak, §5).
 
 ## 10. Bakım
 
-Bu belge şu değişikliklerde birlikte güncellenir: `ignore-build.sh`/`netlify.toml`, zamanlı işlevler, `purge-db.yml`, posta kotası sayıları, durum deposu adresleri, kredi planı. Gözden geçirme: çeyrekte bir ve her büyük mimari değişiklikten (ör. purge etkinleştirme) sonra.
+Bu belge şu değişikliklerde birlikte güncellenir: `ignore-build.sh`/`netlify.toml`, zamanlı işlevler, `purge-db.yml`, posta kotası sayıları, durum deposu adresleri, kredi planı, mağaza zorunlu adres tablosu, `links/` yayın biçimi, §11 kartlarının ekran adları. Gözden geçirme: çeyrekte bir ve her büyük mimari değişiklikten (ör. purge etkinleştirme) sonra.
+
+---
+
+## 11. Kurucu kartları (sade dil; 2026-12-06'da kurucuya gidecek panel adımlarının kaynağı)
+
+> Ekran adları Netlify'ın bilinen arayüzüne göre yazıldı; panelde farklı görürseniz bana (Yönetim) söyleyin, kart güncellenir (§9 md.17). Bu kartlardaki hiçbir adım para harcamaz, bir şey silmez ve hiçbir şifre/anahtar yazmanızı istemez.
+
+### Kart A: Siteyi "yayın dalına" çevirmek (yalnız Yönetim "çevir" dediğinde, bir kez; karar Yulalab Orchestration'ındır, siz yalnız panelde uygularsınız)
+1. Tarayıcıda **app.netlify.com** adresini açın ve yulalab sitesine girin.
+2. Sol menüden **Site configuration** (yeni arayüzde **Project configuration** yazabilir) → **Build & deploy** → **Continuous deployment**'a girin.
+3. **Branches and deploy contexts** bölümünde önce yalnız **okuyun**: **Branch deploys** satırında ne yazıyor (örn. "All", "None", "Let me add individual branches")? Bunu bana yazın; **henüz bir şey değiştirmeyin.** Ben "devam" yazana dek 4. adıma geçmeyin.
+4. **Production branch** satırının yanındaki **Configure** (ya da **Edit settings**) düğmesine basın.
+5. Kutuya `release/2026-12` yazın ve **Save** deyin.
+6. Aynı sayfada "Production branch: release/2026-12" yazısını görün ve bana "çevirdim" yazın.
+Not: bu adım tek başına yayın yapmaz; yayını ayrı bir birleştirme başlatır (kendiliğinden yayın başlatmadığı panelde doğrulanmadı). Geri çevirmek gerekirse aynı yoldan `main` yazın.
+3. adımdaki bakış yalnız bir güvenlik kontrolüdür; sonucu ben değerlendiririm.
+
+### Kart B: Önceki yayına dönmek ve kilitlemek (iki parça)
+**B1 · Yayından ÖNCE, bir kez: dönüş noktasını okumak**
+1. Netlify'da yulalab sitesi → **Deploys** (Yayınlar) sayfası.
+2. Listede kaynağı (Source / commit) **`89491bf`** yazan yayını bulun ve tıklayın.
+3. Tarayıcı adres çubuğunun sonundaki uzun harf-rakam kodunu (yayın kimliği) bana yazın. Bu kod şifre değildir. Listede böyle bir yayın göremezseniz bana "göremedim" yazın.
+
+**B2 · Site bozulunca (Yönetim "geri al" dediğinde ya da §5b gece kuralı gereği bildirimi kendiniz görürseniz; karar Orchestration'ındır, size sorulmaz, siz yalnız panelde uygularsınız)**
+1. **Deploys** sayfasında dönülecek yayını (ilk yayında `89491bf` kaynaklı olan) tıklayın.
+2. **Publish deploy** düğmesine basın ve onaylayın. (Yeni derleme yapmaz, kredi harcamaz, anında dönülür; ilk kullanımda sonucu doğrulayacağız.)
+3. Hemen ardından **Lock publishing** (otomatik yayını durdur; ekranda **Stop auto publishing** ya da "Lock to stop auto publishing" yazabilir) düğmesine basın. Aksi halde sonraki birleştirme geri almanın üstüne yazar.
+4. Bana "geri aldım, kilitledim" yazın.
+5. **Kilidi açmak:** düzeltme hazır ve kontrol edilince ben "kilidi aç" yazarım; **Deploys** sayfasında **Unlock publishing** (ya da **Start auto publishing**) düğmesine basın. Ben yazmadan açmayın.
+
+### Kart C: Krediyi okumak ve iki sayıyı iletmek (haftada bir; uyarı gelince her gün)
+1. Netlify'da takım adınıza tıklayın → **Billing** (Faturalama) → **Usage** (Kullanım) sayfası (adres: `billing/usage`).
+2. İki sayıyı bulun: **Credits available** (kalan kredi) ve bu dönemde **kullanılan** kredi.
+3. Bana tek satır yazın: "Kalan X, kullanılan Y". Başka bir şey yapmanız gerekmez.
+   **Bu sayfadaki "Upgrade", "Buy credits", "Add-on" gibi satın alma düğmelerine basmayın.** Para harcama kurucu kararıdır ve bu kart yalnız okumak içindir.
+4. Site kapanmışsa (503) ek olarak: sitenin üstünde "duraklatıldı/paused" benzeri bir uyarı var mı, onu yazın.
+Netlify'dan "kredi azaldı" e-postası gelirse bu kartı o gün yapın.
