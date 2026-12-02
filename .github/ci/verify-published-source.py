@@ -112,7 +112,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # ve src/app/[locale]/privacy/page.tsx bayt özetleri bilerek güncellendi; #174'ün katalog hunk'ları release/2026-12 katalogu
     # üstüne dosya dosya Edit ile taşındı, özetler release baytlarından yeniden hesaplandı; gerekçe PR açıklamasında.
     # (K3, Orchestration kararı 2026-12-02: 12 katalogda "onaylanmamış genç hesabı ... en geç 30 gün" cümlesi yeniden yazıldı.)
-    "README.md":"21989e53150b598c65c8477d9c7a5906d20ee17022d7ec6d0d3a24cd052f17dd",
+    "README.md": "21989e53150b598c65c8477d9c7a5906d20ee17022d7ec6d0d3a24cd052f17dd",
     "messages/ar.json": "6369ab7770678b813c41cc82d6d746eeb962175d5242b1dc924071fc7b28dc45",
     # (WEB-115 parça 2, OST-165 yanıtı, Orchestration kararı 2026-12-02: 12 katalogda Motion saklama cümleleri — destek yazışmaları,
     # sağlayıcı günlükleri, yedekler, silme talebi/Hesabı sil — yeniden yazıldı; gözden geçirme sonrası destek cümlesi
