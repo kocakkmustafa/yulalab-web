@@ -600,6 +600,8 @@ class ReceiptRules(SandboxCase):
         manifest = json.loads(self.sb.path(".github/ci/published-files.json").read_text())
         in_baseline = {item["path"] for item in manifest["files"]}
         for change in receipt["changes"]:
+            if "candidateSha256" not in change:
+                continue  # a reviewed deletion carries no candidate hash; these tests edit changed or added files
             if (change["path"] in in_baseline) == baseline:
                 return change
         raise AssertionError("no matching receipt entry")
