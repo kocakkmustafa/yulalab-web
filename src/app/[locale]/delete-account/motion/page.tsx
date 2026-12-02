@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { company } from "@/data/company";
 
-const LAST_UPDATED = "2026-10-30";
+const LAST_UPDATED = "2026-12-02";
 const REQUEST_EMAIL = "support@yulalab.com";
 // Same subject as the request link on privacy/motion#motion-account-deletion.
 const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=Motion%20account%20deletion`;
@@ -73,7 +73,7 @@ export default async function MotionAccountDeletionPage({
               <ol className="list-decimal pl-5 space-y-2" data-motion-deletion-steps>
                 <li>{text(locale, "support@yulalab.com adresine “Motion account deletion” konulu bir e-posta gönderin; aşağıdaki bağlantı e-postayı hazırlar.", "Email support@yulalab.com with the subject “Motion account deletion”; the link below prepares the email.")}</li>
                 <li>{text(locale, "Hesabınızın e-posta adresini ve kullandığınız Motion uygulamasını yazın; mümkünse e-postayı bu adresten gönderin. Parolanızı göndermeyin.", "Include your account email address and the Motion app you used, and send from that address if you can. Do not send your password.")}</li>
-                <li>{text(locale, "Hesabın size ait olduğunu doğrulamak için hesap e-postanıza yazabiliriz. Ardından hesap ve sunucudaki verileri silinir ve size bildirilir.", "We may write to your account email to confirm that the account is yours. The account and its server data are then deleted, and we let you know.")}</li>
+                <li>{text(locale, "Hesabın size ait olduğunu doğrulamak için hesap e-postanıza yazabiliriz. Ardından hesap ve sunucudaki verileri silinir ve size bildirilir. Silme talebinizi en geç 30 gün içinde işler ve size bildiririz. Uygulama içindeki Hesabı sil yolu ise hesabı anında siler.", "We may write to your account email to confirm that the account is yours. The account and its server data are then deleted, and we let you know. We process deletion requests within 30 days at the latest and let you know. The in-app Delete account option deletes the account immediately.")}</li>
               </ol>
               <p className="mt-4">{text(locale, "Uygulamayı yeniden yüklemeniz gerekmez.", "You do not need to reinstall the app.")}</p>
               <a
@@ -97,11 +97,11 @@ export default async function MotionAccountDeletionPage({
             </Section>
 
             <Section title={text(locale, "Saklanan kayıtlar ve süreleri", "Records that are kept, and for how long")}>
-              <p>{text(locale, "Hesap silindiğinde sunucudaki ürün verileri hemen silinir. Yedekler en fazla 30 günlük bir döngüde tutulur; bir yedekten geri dönülürse, o tarihten sonra silinmiş hesaplar yeniden silinir.", "When an account is deleted, its product data on the server is deleted immediately. Backups are kept on a cycle of at most 30 days; if a backup is ever restored, accounts deleted after that point are deleted again.")}</p>
+              <p>{text(locale, "Hesap silindiğinde sunucudaki ürün verileri hemen silinir. Yedekler sağlayıcımızın yedekleme düzenine göre kısa süreyle tutulur; bir yedekten geri dönülürse, o tarihten sonra silinen hesapları yeniden silmeyi amaçlarız.", "When an account is deleted, its product data on the server is deleted immediately. Backups are kept for a short period under our provider's backup schedule; if a backup is ever restored, we aim to delete again the accounts deleted after that point.")}</p>
               <ul className="mt-4 space-y-2">
                 <li>· {text(locale, "Silme kaydı (hesap kimliğinin tek yönlü özeti): diğer cihazların silmeyi tanıması için 3 yıl.", "Deletion receipt (one-way digest of the account ID): kept for 3 years so other devices can recognise the deletion.")}</li>
-                <li>· {text(locale, "Sağlayıcı günlükleri: en fazla 30 gün.", "Provider logs: at most 30 days.")}</li>
-                <li>· {text(locale, "Destek yazışmaları: son iletiden 90 gün sonra silinir, en geç 120 gün içinde kalıcı olarak kaldırılır.", "Support conversations: deleted 90 days after the last message and permanently removed within 120 days at the latest.")} {text(locale, "Silme talebi e-postanız da bir destek yazışmasıdır ve kapandıktan sonra 90 gün saklanır.", "Your deletion request email is also a support conversation and is kept for 90 days after it is closed.")}</li>
+                <li>· {text(locale, "Sağlayıcı günlükleri: ilgili sağlayıcının kendi saklama süresine göre.", "Provider logs: according to each provider's own retention period.")}</li>
+                <li>· {text(locale, "Destek yazışmaları: talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklanır; silinmesini support@yulalab.com adresinden isteyebilirsiniz, talebi en geç 30 gün içinde sonuçlandırırız.", "Support conversations: kept for as long as needed to answer and resolve your request; you can ask for them to be deleted at support@yulalab.com, and we complete the request within 30 days at the latest.")} {text(locale, "Silme talebi e-postanız da bir destek yazışmasıdır ve aynı şekilde saklanır.", "Your deletion request email is also a support conversation and is kept in the same way.")}</li>
                 <li>· {text(locale, "Apple ve Google, ödeme ve fatura kayıtlarını kendi politikalarına göre yasal süre boyunca tutar.", "Apple and Google keep payment and invoice records for the legally required period under their own policies.")}</li>
               </ul>
             </Section>

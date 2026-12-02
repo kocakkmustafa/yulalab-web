@@ -108,20 +108,28 @@ REVIEWED_A3_SOURCE_HASHES = {
 REVIEWED_THEME14_SOURCE_HASHES = {
     "BITIRME-PROGRAMI.md": "0598f2749b2603c5afe14cf2e702af418e56b5e8032e83feba9aa41e34eb921e",
     "DEFTER.md": "f4243948026cc152cec4619d4a78c9f80f9491a9b7eb68982d5f20f159d6f289",
+    # WEB-115 (2026-12-02, Orchestration emri; OST-111 hukuk metni düzeltmeleri; yayın paketi B): messages/content-*.json (12 dil)
+    # ve src/app/[locale]/privacy/page.tsx bayt özetleri bilerek güncellendi; #174'ün katalog hunk'ları release/2026-12 katalogu
+    # üstüne dosya dosya Edit ile taşındı, özetler release baytlarından yeniden hesaplandı; gerekçe PR açıklamasında.
+    # (K3, Orchestration kararı 2026-12-02: 12 katalogda "onaylanmamış genç hesabı ... en geç 30 gün" cümlesi yeniden yazıldı.)
     "README.md": "21989e53150b598c65c8477d9c7a5906d20ee17022d7ec6d0d3a24cd052f17dd",
     "messages/ar.json": "6369ab7770678b813c41cc82d6d746eeb962175d5242b1dc924071fc7b28dc45",
-    "messages/content-ar.json": "73f8aad1026a03fe283b1fddefbf331e51ed996006b11d42213247e9ece3e6cf",
-    "messages/content-de.json": "cff45f25493492732738f85816bfcdddd7b519c1d906ac933e4ec3e4cdd6d247",
-    "messages/content-es-419.json": "e3e58d617af095ec099dc826c852dc57b07906308ffa52a0343f601e0162c6c3",
-    "messages/content-fr.json": "7b58a5a927e0de8e603db09639e77e3801f39c43aae555858af0d520590bbff3",
-    "messages/content-hi.json": "71c7f2a58d093268d31524571aab02eaf7fc963a8071b77749524b4282588cc5",
-    "messages/content-id.json": "4b85de984b976e17e1efd9b49e0013e81ad8c38d793bdd4007a28d1f13a7c9c7",
-    "messages/content-it.json": "8703edd20db8a3700b78a14c16d9457a7bcc82b83bd8c3323c9def9a09fdd9ee",
-    "messages/content-ja.json": "2cbc03ec3b00d945fe2e0c13d51719dc5ef8ace1540c048c0b7eb22c7f7a311f",
-    "messages/content-ko.json": "46b6fc8ad4e46b1b58e91a608c1fad5b53f4034cfbb7804ef2e7619e17be4056",
-    "messages/content-pl.json": "747d23abcb463f7f8e3d4e83cc072a396f92c4dd0d346319b1ebfe53f9953d3c",
-    "messages/content-pt-BR.json": "663fb5035a1fd301086bf3d6b5e7074a5b7447a75bc3faa9b7cc9d8e1d60b15f",
-    "messages/content-zh-Hans.json": "acea5e02c3d0e8a539fa344a3903b0512c284cfc2d890f3e65f53fbe237058d1",
+    # (WEB-115 parça 2, OST-165 yanıtı, Orchestration kararı 2026-12-02: 12 katalogda Motion saklama cümleleri — destek yazışmaları,
+    # sağlayıcı günlükleri, yedekler, silme talebi/Hesabı sil — yeniden yazıldı; gözden geçirme sonrası destek cümlesi
+    # "sonuçlandırırız / complete the request" anlamında 12 dilde hizalandı. #180'in katalog hunk'ları bu dala dosya dosya Edit ile
+    # taşındı; özetler bu daldaki bayt'lardan yeniden hesaplandı, #180'in main özetleri değil.)
+    "messages/content-ar.json": "f18163515892721d9305a8f0b7d5698554870bc2dd1702e4a0acb66608eb35ba",
+    "messages/content-de.json": "043b0b5608fd21fbeb63b7f83b1c846040fb547407e355e17be33cbaac0e1c11",
+    "messages/content-es-419.json": "9018770d3aca2bc97531ac2ad14144d2ba4a78ce49c1edee736d0a2af79528f0",
+    "messages/content-fr.json": "5882c55081d56a063c3cb970857233fd25d50d513b741068773ada664320defe",
+    "messages/content-hi.json": "f438b1350e4be423a1c5dd311d061661dbf1a1e7f2d43574ca1b4abd42918c5c",
+    "messages/content-id.json": "f767ed5e9b270082040e11b83524bf70b467a964c48ededf21483c00b5993135",
+    "messages/content-it.json": "cd46f6aecff5facbce3b6a20ef0b4456f09b2bb6a9665fbe8b4bae7f23842697",
+    "messages/content-ja.json": "b36c6a41e623ae4d3e247fa7e42a2f93e398b6c627fe269346ea6517ceb84ec6",
+    "messages/content-ko.json": "1a035bd84d22c1a797e097aacb020526b9c975f89efb676b29ff612863c5994a",
+    "messages/content-pl.json": "26a57028c975a91de8d980ba8c48181a69b20ee02c22aba58e9841a1a7a8dd0f",
+    "messages/content-pt-BR.json": "77f0099b3285be0aab2fa75c81daadd0d53b46041c278219f663ec7a1bec3dad",
+    "messages/content-zh-Hans.json": "51db1fcf6cec437c245d75b421baae4048d47c8d40413574a3152f7155cda96b",
     "messages/de.json": "5bbf693f0959ab94d864604989ec5d6d39743423e250074ba0ff5d95f08d9f78",
     "messages/en.json": "9637130629712159f78ada9d71af3f0e4054c3bb80e236385d97c78a42126a9f",
     "messages/es-419.json": "f95d6b59a5dc6696c49260dffd219e22f0c6c48acdfda281b6f5bc79fd775394",
@@ -140,7 +148,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/app/[locale]/data-request/verify/route.ts": "7bac2c97d53e909d73cc1edd7ac6971ed61cd82b2ed08a0b491941f69fe5b324",
     "src/app/[locale]/layout.tsx": "d159532459458e7084556f1530592aa36702199bc4e9348e2fdd67c2193e0c84",
     "src/app/[locale]/operating-system/page.tsx": "35d8b05586d8c2854f041dccc85ce6720858ddd85f82d33149b713ee3051e6df",
-    "src/app/[locale]/privacy/page.tsx": "01ffc95372489dbb6ad96335f415aed85465c8a3927cc57c2a2236270860b659",
+    "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
     "src/app/globals.css": "7aacd65bc71555d0028a0260b94d4a44128a2b9b617c5b8ca3571eb176284f2d",
     "src/components/experience/Experience.module.css": "e923c3d398c223fe6d8192ae2c259377aad389805f232c28a80a8609ecdd3829",

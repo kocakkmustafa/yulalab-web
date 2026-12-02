@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/privacy/motion/page.tsx",
   "publishedSha256": "c8e100e471f37fa98e1bc4166a1dec7fa371e9a8b318823af1a747a0f8cf5ed8",
-  "candidateSha256": "1bd1cc74f602a5f1027a755885ed855dcae139d4d1cb6fb98aeca68fc6c8047a",
+  "candidateSha256": "ea75278a9c6249075229d744f5562ba5a5d0383e7ab0decbb99831da60ebc258",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-115 paket B (#174 içeriği release/2026-12 üstüne): Ostinato gizlilik/şartlar/destek/hesap silme sayfaları, ostinato.ts ve 12 content katalog; yayın paketi B, Orchestration kararı WEB-115 yayın paketi B, parça 2: #180 Motion saklama cümleleri (12 katalog, privacy/motion, delete-account/motion, 2 test); özetler bu daldaki baytlardan"
 }
