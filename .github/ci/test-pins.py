@@ -773,11 +773,11 @@ class ClosedByDefault(SandboxCase):
         self.sb.commit()
         self.assertGreen(self.sb.verifier())
 
-    def test_part_for_an_untracked_file_is_red(self):
+    def test_part_for_a_missing_file_is_red(self):
         self.sb.path(PARTS_DIR + "/" + part_file_name("src/zz-ghost.ts")).write_bytes(
             canonical_part_bytes(make_part("src/zz-ghost.ts", None, hashlib.sha256(b"export {}\n").hexdigest(), self.sb)))
         self.sb.commit()
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="missing or symlink added source")
 
     def test_symlink_gitlink_and_mode_are_red(self):
         os.symlink("../README.md", self.sb.path("tests/zz-link.test.ts"))

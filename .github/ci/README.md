@@ -272,7 +272,8 @@ than 100644), non-canonical bytes, duplicate or extra keys, and the old
 `refresh-pins.py --receipts [--note "<reason>"]` derives the parts from the
 committed tree: a baseline file that differs from the immutable baseline gets
 a part, a file back at its baseline hash loses it, and every tracked
-`src/app/**.ts(x)` file outside the baseline gets one. A new part, and an
+file outside the baseline and outside `NOT_SHIPPED` gets one (WEB-106; it used to be
+`src/app/**.ts(x)` only). A new part, and an
 existing part whose candidate hash changes, both need `--note` (the reason must
 describe THIS change; a note already present in the reason is refused). The
 verifier's EXPECTED hash maps (`REVIEWED_*`) are user-approved candidate bytes
@@ -281,9 +282,46 @@ script stops with an error and a human updates the verifier by hand, with the
 approval reason, before re-running. Order: commit the change, `--receipts`
 (commit), then the pin. `--receipts --check` verifies without writing.
 
+### Closed by default (WEB-106)
+
+Next loads some files by location alone: a root `app/` (it shadows `src/app` completely), `pages/`, `src/pages/`,
+`instrumentation(.|-client).ts`, `middleware.ts`, config files and dotfiles (`.npmrc`, `.babelrc`, `tsconfig*`,
+`next.config.*`, `postcss`/`tailwind` config, `package.json`, lock files). The old verifier asked for a receipt only
+under `src/app`, so a new file at any of those places was accepted without one (reproduced on `origin/main` 7ab14d9
+with the real verifier; evidence in the WEB-106 report). The verifier now starts from "no":
+
+- every tracked file must be a publication-baseline file, a receipt part (changed, added or deleted) or match one
+  line of `NOT_SHIPPED`; otherwise `unreceipted tracked files: [...]` is RED;
+- every tracked entry must be a plain 100644 blob (no symlink, no gitlink/submodule, no executable bit; the only
+  executable is `.github/netlify/ignore-build.sh`, named in `EXECUTABLE_TRACKED`);
+- an addition part is valid for any path (the part IS the review), never with a `publishedSha256`; its file must exist
+  on disk with exactly the part's hash (as before).
+
+`NOT_SHIPPED` (a literal tuple at the top of `verify-published-source.py`) lists only names no build step and no Next
+convention ever loads: flat vitest files (`tests/<name>.test.ts(x)`, one level of `tests/fixtures|helpers`),
+Playwright specs (`e2e/<name>.spec.ts`, `e2e/motion-consent-endpoint.ts`, `playwright.config.ts`), markdown under
+`docs/` (at most two folders deep), `drafts/README.md`, `drafts/release-notes/.gitkeep`, `AGENTS.md`,
+`.gitattributes`, and the gate files `.github/workflows/*.yml`, `.github/ci/<name>.<py|json|txt|md|ts|mjs|cjs>`,
+`.github/netlify/<name>`, `.github/netlify/artifact-proof/<name>`. Each line is a whole-path (fullmatch) pattern with
+one fixed extension, no `**`, no directory prefix; look-alikes (`tests/x.ts`, `docs/x.md.ts`, `e2e/a/b.spec.ts`,
+`tests/deep/x.test.ts`) are RED. `scripts/**`, `src/**`, `public/**`, `messages/**`, `netlify/**`, `db/**`,
+`patches/**`, `styles/**` and every root file are NOT in the list (the build runs `scripts/verify-*` and
+`scripts/lib`; `patches/` change what `pnpm install` produces), so they need a part.
+
+**Gate files are outside the receipt.** `.github/ci`, `.github/workflows` and `.github/netlify` are bound by the tree
+pin only (a change shows as a pin change, not as a reviewed hash). The compensation is organisational: every change to
+them gets a separate reviewer, and a new `NOT_SHIPPED` line is a reviewed change of the verifier AND of the snapshot
+`EXPECTED_NOT_SHIPPED` in `test-pins.py` (the two must agree line by line; `ClosedByDefault` pins it, rejects any
+wildcard, and has negative tests for the three exploit paths and the look-alike names).
+
+`refresh-pins.py --receipts --note "<reason>"` reads `NOT_SHIPPED` from the verifier as a literal (it never executes
+it) and writes a part for every other tracked non-baseline file. The 145 parts added by WEB-106 itself describe the
+files as they are, content unchanged, and were not reviewed one by one.
+
 ### Shadow modules (WEB-105)
 
-Outside `src/app` an added file needs no receipt part, so a new file could sit next to a reviewed module and
+(Written before WEB-106: since then an added file outside `NOT_SHIPPED` needs a receipt part, and the shadow rule below
+stays as a second, independent line.) Outside `src/app` an added file needed no receipt part, so a new file could sit next to a reviewed module and
 take over its extension-less imports (`@/x/X` resolves to `X.tsx`, `X.js`, `X.jsx`, ... or `X/index.<ext>`, whichever
 the bundler prefers). The verifier therefore refuses a tracked tree in which one module name is spelled by two
 files: same directory and stem with module extensions (`.ts .tsx .js .jsx .mjs .cjs .mts .cts .json`, e.g. `X.ts` +

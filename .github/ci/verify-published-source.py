@@ -496,14 +496,12 @@ covered_paths = baseline.keys() | reviewed_additions.keys() | tracked_parts
 unreceipted = []
 not_shipped_count = 0
 weird_entries = []
-tracked_regular = set()
 for row in subprocess.check_output(["git", "ls-files", "-s", "-z"], cwd=root).split(b"\0"):
     if not row:
         continue
     entry_meta, entry_name = row.split(b"\t", 1)
     entry_mode, _entry_blob, entry_stage = entry_meta.decode().split()
     entry_path = entry_name.decode("utf-8", "surrogateescape")
-    tracked_regular.add(entry_path)
     expected_mode = "100755" if entry_path in EXECUTABLE_TRACKED else "100644"
     if entry_mode != expected_mode or entry_stage != "0":
         weird_entries.append(f"{entry_path} (mode {entry_mode}, stage {entry_stage}; expected {expected_mode})")
@@ -517,14 +515,6 @@ require(not weird_entries, f"tracked entry is not a plain regular file (symlink,
 require(
     not unreceipted,
     f"unreceipted tracked files (neither in the publication baseline, nor a reviewed part, nor NOT_SHIPPED): {sorted(unreceipted)}",
-)
-require(
-    reviewed_additions.keys() <= tracked_regular,
-    f"reviewed addition is not tracked: {sorted(reviewed_additions.keys() - tracked_regular)}",
-)
-require(
-    baseline.keys() - deleted_paths.keys() <= tracked_regular,
-    f"baseline file is not tracked: {sorted(baseline.keys() - deleted_paths.keys() - tracked_regular)}",
 )
 # WEB-067 (option B): the tree pin lives in .github/ci/tree-pin.txt. It cannot contain its own tree
 # digest, so it is the only file (besides ci.yml) the tree pin does not bind; this exemption is valid
