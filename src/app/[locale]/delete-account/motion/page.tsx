@@ -73,7 +73,7 @@ export default async function MotionAccountDeletionPage({
               <ol className="list-decimal pl-5 space-y-2" data-motion-deletion-steps>
                 <li>{text(locale, "support@yulalab.com adresine “Motion account deletion” konulu bir e-posta gönderin; aşağıdaki bağlantı e-postayı hazırlar.", "Email support@yulalab.com with the subject “Motion account deletion”; the link below prepares the email.")}</li>
                 <li>{text(locale, "Hesabınızın e-posta adresini ve kullandığınız Motion uygulamasını yazın; mümkünse e-postayı bu adresten gönderin. Parolanızı göndermeyin.", "Include your account email address and the Motion app you used, and send from that address if you can. Do not send your password.")}</li>
-                <li>{text(locale, "Hesabın size ait olduğunu doğrulamak için hesap e-postanıza yazabiliriz. Ardından hesap ve sunucudaki verileri silinir ve size bildirilir.", "We may write to your account email to confirm that the account is yours. The account and its server data are then deleted, and we let you know.")}</li>
+                <li>{text(locale, "Hesabın size ait olduğunu doğrulamak için hesap e-postanıza yazabiliriz. Ardından hesap ve sunucudaki verileri silinir ve size bildirilir. Silme talebinizi en geç 30 gün içinde işler ve size bildiririz.", "We may write to your account email to confirm that the account is yours. The account and its server data are then deleted, and we let you know. We process deletion requests within 30 days at the latest and let you know.")}</li>
               </ol>
               <p className="mt-4">{text(locale, "Uygulamayı yeniden yüklemeniz gerekmez.", "You do not need to reinstall the app.")}</p>
               <a
