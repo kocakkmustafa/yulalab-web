@@ -281,6 +281,17 @@ script stops with an error and a human updates the verifier by hand, with the
 approval reason, before re-running. Order: commit the change, `--receipts`
 (commit), then the pin. `--receipts --check` verifies without writing.
 
+### Shadow modules (WEB-105)
+
+Outside `src/app` an added file needs no receipt part, so a new file could sit next to a reviewed module and
+take over its extension-less imports (`@/x/X` resolves to `X.tsx`, `X.js`, `X.jsx`, ... or `X/index.<ext>`, whichever
+the bundler prefers). The verifier therefore refuses a tracked tree in which one module name is spelled by two
+files: same directory and stem with module extensions (`.ts .tsx .js .jsx .mjs .cjs .mts .cts .json`, e.g. `X.ts` +
+`X.tsx`, `X.tsx` + `X.mjs`), or a tracked `X.<ext>` next to a tracked `X/index.<ext>`. Comparison is
+case-insensitive; `X.test.ts`, `X.d.ts`, `X.module.css`, `X-other.ts`, `X/other.ts` are other names. The tracked
+set is what CI checks out (an untracked file never reaches the build). `origin/main` had no such pair when the rule
+was added. Covered by `test-reviewed-deletions.py` (class `ShadowModules`, part of the contract fixtures).
+
 ### Reviewed deletions (WEB-091)
 
 A baseline file may be absent only when a **deletion part** (same directory, same file name rule)

@@ -425,6 +425,29 @@ require(
     tracked_routes <= baseline.keys() | reviewed_additions.keys(),
     f"unreviewed tracked app routes: {sorted(tracked_routes - baseline.keys() - reviewed_additions.keys())}",
 )
+# WEB-105 (shadow modules): outside `src/app` an addition needs no receipt part, so a new file may sit next to a
+# reviewed module and take over its extension-less imports (`@/x/X` resolves to `X.tsx`, `X.js`, `X.jsx`, ... or to
+# `X/index.<ext>`; which one wins is the bundler's business, not the reviewer's). No tracked module name may be
+# spelled by two files: no two tracked files with the same directory and stem and module extensions (`X.ts` + `X.tsx`,
+# `X.tsx` + `X.js`, `X.mjs`, `X.cjs`, `X.mts`, `X.cts`, `X.jsx`, `X.json`), and no tracked `X.<ext>` next to a tracked
+# `X/index.<ext>`. Case-insensitive (Linux keeps both spellings). `X.test.ts`, `X.d.ts`, `X.module.css` are other
+# names (a different stem), not shadows. The tracked set is what CI checks out; origin/main has no such pair.
+SHADOW_MODULE_EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".json"}
+shadow_modules = {}
+shadow_indexes = []
+for tracked_name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode("utf-8", "surrogateescape").split("\0"):
+    if not tracked_name:
+        continue
+    shadow_dir, _, shadow_base = tracked_name.rpartition("/")
+    shadow_stem, shadow_ext = os.path.splitext(shadow_base)
+    if shadow_ext.lower() not in SHADOW_MODULE_EXTENSIONS or not shadow_stem:
+        continue
+    shadow_modules.setdefault((shadow_dir + "/" + shadow_stem).lower(), []).append(tracked_name)
+    if shadow_stem.lower() == "index" and shadow_dir:
+        shadow_indexes.append((shadow_dir.lower(), tracked_name))
+shadow_clashes = [sorted(names) for names in shadow_modules.values() if len(names) > 1]
+shadow_clashes += [sorted([index_name, *shadow_modules[folder]]) for folder, index_name in shadow_indexes if folder in shadow_modules]
+require(not shadow_clashes, f"shadow module files (one module name, several files): {sorted(shadow_clashes)}")
 # WEB-067 (option B): the tree pin lives in .github/ci/tree-pin.txt. It cannot contain its own tree
 # digest, so it is the only file (besides ci.yml) the tree pin does not bind; this exemption is valid
 # only as a tracked, regular (100644, not a symlink) blob holding exactly 40 lowercase hex + LF.
