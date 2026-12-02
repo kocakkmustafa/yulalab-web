@@ -3,12 +3,13 @@ import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { projects } from "@/data/projects";
 import { localized } from "@/lib/localized";
 import {
-  META_DESCRIPTION_DENSE_MIN,
-  META_DESCRIPTION_FLOOR,
+  META_DESCRIPTION_DENSE_FLOOR,
+  META_DESCRIPTION_DENSE_MAX,
   META_DESCRIPTION_MAX,
   META_DESCRIPTION_MIN,
   isDenseScript,
   metaDescription,
+  metaWindow,
 } from "@/data/seo-meta";
 import type { Locale } from "@/lib/types";
 
@@ -37,8 +38,9 @@ describe("metaDescription", () => {
   });
 
   it("treats 。 as a sentence end without a following space", () => {
-    const sentence = `${"あ".repeat(130)}。`;
-    expect(metaDescription(`${sentence}${"い".repeat(80)}。`)).toBe(sentence);
+    // Dense window: 50–90 characters.
+    const sentence = `${"あ".repeat(60)}。`;
+    expect(metaDescription(`${sentence}${"い".repeat(40)}。`)).toBe(sentence);
   });
 });
 
@@ -91,10 +93,31 @@ describe("product page meta descriptions (WEB-025, WEB-090)", () => {
 
   it.each(cases)("%s (%s) fits the window and ends on a whole sentence", (slug, locale) => {
     const out = build(slug, locale);
-    const floor = isDenseScript(out) ? META_DESCRIPTION_DENSE_MIN : META_DESCRIPTION_FLOOR;
-    expect(out.length, out).toBeGreaterThanOrEqual(floor);
-    expect(out.length, out).toBeLessThanOrEqual(META_DESCRIPTION_MAX);
+    const win = metaWindow(out);
+    expect(out.length, out).toBeGreaterThanOrEqual(win.floor);
+    expect(out.length, out).toBeLessThanOrEqual(win.max);
     expect(out.endsWith("…"), out).toBe(false);
+  });
+
+  // Review of PR #167: Google shows ≈80–100 Han/kana/Hangul characters, so zh/ja/ko stop at 90, not 160.
+  it.each(cases.filter(([, locale]) => ["ja", "zh-Hans", "ko"].includes(locale)))("%s (%s) stays within the dense-script width", (slug, locale) => {
+    const out = build(slug, locale);
+    expect(isDenseScript(out)).toBe(true);
+    expect(out.length, out).toBeLessThanOrEqual(META_DESCRIPTION_DENSE_MAX);
+    expect(out.length, out).toBeGreaterThanOrEqual(META_DESCRIPTION_DENSE_FLOOR);
+  });
+
+  it("measures Hangul in the dense window, not the Latin one", () => {
+    const korean = "Lissom은 다섯 개의 텍스트 요가 코스를 제공합니다. 카메라는 꺼져 있습니다. 짧은 연습으로 움직이는 습관을 만드세요. 계정이 필요 없습니다. 일부 강의는 무료입니다.";
+    expect(metaWindow(korean).max).toBe(META_DESCRIPTION_DENSE_MAX);
+    expect(metaDescription(korean).length).toBeLessThanOrEqual(META_DESCRIPTION_DENSE_MAX);
+  });
+
+  it("prefers the product's short summary over an ellipsis when the opening sentence is too long", () => {
+    const long = `${"Long opening sentence that never stops ".repeat(6)}here.`;
+    const out = metaDescription(long, ["A short purpose-written summary of the product for search.", "Build your practice step by step, one lesson at a time."]);
+    expect(out.startsWith("A short purpose-written summary")).toBe(true);
+    expect(out.endsWith("…")).toBe(false);
   });
 
   it.each(cases)("%s (%s) never states the same sentence twice", (slug, locale) => {

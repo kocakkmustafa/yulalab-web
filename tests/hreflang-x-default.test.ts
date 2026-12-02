@@ -26,13 +26,31 @@ describe("in-page hreflang carries x-default (WEB-090)", () => {
     expect(languages["x-default"]).toBe(languages[routing.defaultLocale]);
   });
 
-  it("every page and layout that publishes `languages` builds it with localeAlternates (no hand-written map without x-default)", () => {
-    const offenders = sourceFiles(join(root, "src", "app"))
-      .filter((file) => /languages:/.test(readFileSync(file, "utf8")))
-      // A value that is an object literal or a call/identifier other than localeAlternates (prose such as
-      // "Other languages: /x" in a comment starts with neither).
-      .filter((file) => /languages:\s*(?:\{|(?!localeAlternates\()[A-Za-z_$][\w$]*)/.test(readFileSync(file, "utf8")))
-      .filter((file) => !file.endsWith(join("app", "sitemap.ts")));
+  // Comments stripped, so prose such as "Other languages: /x" cannot match.
+  const code = (file: string) => readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const metadataFiles = sourceFiles(join(root, "src")).filter(
+    (file) => !file.endsWith(join("i18n", "locales.ts")) && !file.endsWith(join("app", "sitemap.ts")),
+  );
+
+  it("every `alternates.languages` anywhere in src is built with localeAlternates (no hand-written map, no shorthand, no helper without x-default)", () => {
+    const offenders = metadataFiles
+      .filter((file) => /\balternates\b/.test(code(file)))
+      // A `languages` property whose value is an object literal, a shorthand (`{ languages }`, `languages,`) or a
+      // call/identifier other than localeAlternates.
+      .filter((file) => /\blanguages\s*(?::\s*(?:\{|(?!localeAlternates\()[A-Za-z_$][\w$]*)|[,}])/.test(code(file)));
     expect(offenders).toEqual([]);
+  });
+
+  it("every page or layout that publishes a canonical also publishes the language alternates", () => {
+    // not-found-metadata.ts is the 404 page: it must not advertise language alternates.
+    const withCanonical = metadataFiles.filter(
+      (file) =>
+        !file.endsWith(join("lib", "not-found-metadata.ts")) &&
+        /\bcanonical\s*:/.test(code(file)) &&
+        /\balternates\s*:/.test(code(file)),
+    );
+    expect(withCanonical.length).toBeGreaterThan(20);
+    const missing = withCanonical.filter((file) => !/\blanguages\s*:\s*localeAlternates\(/.test(code(file)));
+    expect(missing).toEqual([]);
   });
 });

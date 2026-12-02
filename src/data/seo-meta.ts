@@ -18,15 +18,28 @@ export const META_DESCRIPTION_MAX = 160;
 /** A whole-sentence snippet at least this long is kept as is rather than replaced by an ellipsis cut. */
 export const META_DESCRIPTION_FLOOR = 90;
 /**
- * Dense scripts (Han, kana) carry about twice the meaning per character and render about twice as wide,
- * so their lower bound is 60 characters (≈120 Latin-width units) instead of 120; padding them to 120 is
- * what produced the repeated sentences. The ceiling stays 160.
+ * Dense scripts (Han, kana, Hangul) render at full width: Google's ≈920 px desktop snippet shows about
+ * 80–100 of their characters against ≈155–160 Latin ones (WEB-090 review of PR #167). Their window is
+ * therefore 50–90 characters (floor 40), not 120–160; the old 160 ceiling let search engines cut zh/ja/ko
+ * snippets with their own "…" and padding them to 120 is what produced the repeated sentences.
  */
-export const META_DESCRIPTION_DENSE_MIN = 60;
+export const META_DESCRIPTION_DENSE_MIN = 50;
+export const META_DESCRIPTION_DENSE_MAX = 90;
+export const META_DESCRIPTION_DENSE_FLOOR = 40;
 /** A fallback sentence is skipped when more than this share of its trigrams is already in the text. */
 const REDUNDANT_SHARE = 0.2;
-const DENSE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const DENSE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 export const isDenseScript = (value: string) => DENSE_SCRIPT.test(value);
+
+interface Window {
+  min: number;
+  max: number;
+  floor: number;
+}
+const LATIN_WINDOW: Window = { min: META_DESCRIPTION_MIN, max: META_DESCRIPTION_MAX, floor: META_DESCRIPTION_FLOOR };
+const DENSE_WINDOW: Window = { min: META_DESCRIPTION_DENSE_MIN, max: META_DESCRIPTION_DENSE_MAX, floor: META_DESCRIPTION_DENSE_FLOOR };
+/** The length window that applies to `value` (dense scripts are measured in their own, narrower window). */
+export const metaWindow = (value: string): Readonly<Window> => (isDenseScript(value) ? DENSE_WINDOW : LATIN_WINDOW);
 
 const SOFT_BREAK = /[\s,;:、，；：]/;
 // Terminators: CJK 。！？, Devanagari danda ।॥, Arabic ؟ (all end a sentence wherever they stand), and
@@ -69,62 +82,67 @@ function redundancy(candidate: string, existing: Set<string>): number {
 
 const join = (parts: readonly string[]) => parts.join(" ").replace(/([。！？]) /g, "$1").trim();
 
-function ellipsisCut(text: string): string {
-  if (text.length <= META_DESCRIPTION_MAX) return text;
+function ellipsisCut(text: string, win: Window): string {
+  if (text.length <= win.max) return text;
   let cut = -1;
-  for (let i = META_DESCRIPTION_MAX - 2; i >= META_DESCRIPTION_MIN; i -= 1) {
+  for (let i = win.max - 2; i >= win.min; i -= 1) {
     if (SOFT_BREAK.test(text[i])) {
       cut = i;
       break;
     }
   }
-  if (cut < 0) cut = META_DESCRIPTION_MAX - 1;
+  if (cut < 0) cut = win.max - 1;
   return `${text.slice(0, cut).replace(/[\s,;:、，；：]+$/, "")}…`;
 }
 
 /**
- * `primary` is kept as whole sentences up to the 160-character ceiling. If that is shorter than the
- * 120-character window, sentences from the `fallback` texts that add new information are appended
- * (whole, least-repeated first) while they fit. If the result is still shorter than the floor (or
- * `primary` opens with a single sentence longer than the ceiling) the text is cut at the last
- * word/clause break with an ellipsis, as before.
+ * `primary` is kept as whole sentences up to the window's ceiling (160 characters; 90 for Han, kana and
+ * Hangul). If that is shorter than the window's lower bound (120; 50), sentences from the `fallback`
+ * texts that add new information are appended (whole, least-repeated first) while they fit. If `primary`
+ * opens with a single sentence longer than the ceiling, the purpose-written `fallback` sentences that
+ * fit are tried before the text is cut at the last word/clause break with an ellipsis, as before.
  */
 export function metaDescription(primary: string, fallback: string | readonly string[] = ""): string {
   const own = squash(primary);
-  const dense = isDenseScript(own);
-  const min = dense ? META_DESCRIPTION_DENSE_MIN : META_DESCRIPTION_MIN;
-  const floor = dense ? META_DESCRIPTION_DENSE_MIN : META_DESCRIPTION_FLOOR;
-  if (own.length >= min && own.length <= META_DESCRIPTION_MAX) return own;
+  const win = metaWindow(own);
+  if (own.length >= win.min && own.length <= win.max) return own;
 
+  const pool = (typeof fallback === "string" ? [fallback] : fallback).flatMap(sentences);
   const ownSentences = sentences(own);
   const chosen: string[] = [];
   for (const sentence of ownSentences) {
-    if (join([...chosen, sentence]).length > META_DESCRIPTION_MAX) break;
+    if (join([...chosen, sentence]).length > win.max) break;
     chosen.push(sentence);
   }
   const leftover = chosen.length < ownSentences.length;
 
-  if (join(chosen).length < min) {
-    const pool = (typeof fallback === "string" ? [fallback] : fallback).flatMap(sentences);
-    while (join(chosen).length < min) {
-      const seen = trigrams(join(chosen));
-      let best: { sentence: string; share: number } | undefined;
-      for (const sentence of pool) {
-        if (chosen.includes(sentence) || join([...chosen, sentence]).length > META_DESCRIPTION_MAX) continue;
-        const share = redundancy(sentence, seen);
-        if (share <= REDUNDANT_SHARE && (!best || share < best.share)) best = { sentence, share };
-      }
-      if (!best) break;
-      chosen.push(best.sentence);
+  // The opening sentence is itself too long for the window: prefer a short, purpose-written summary
+  // (the product's `short`/`tagline`) over cutting mid-sentence.
+  if (chosen.length === 0) {
+    // The first fitting one (callers pass the product `short` summary first); the loop below tops it up.
+    const opening = pool.find((sentence) => sentence.length <= win.max);
+    if (!opening) return ellipsisCut(own, win);
+    chosen.push(opening);
+  }
+
+  while (join(chosen).length < win.min) {
+    const seen = trigrams(join(chosen));
+    let best: { sentence: string; share: number } | undefined;
+    for (const sentence of pool) {
+      if (chosen.includes(sentence) || join([...chosen, sentence]).length > win.max) continue;
+      const share = redundancy(sentence, seen);
+      if (share <= REDUNDANT_SHARE && (!best || share < best.share)) best = { sentence, share };
     }
+    if (!best) break;
+    chosen.push(best.sentence);
   }
 
   const text = join(chosen);
-  if (text.length >= floor) return text;
+  if (text.length >= win.floor) return text;
 
-  // Whole sentences are too short and `primary` has more text that did not fit as a sentence (one
-  // long sentence, or a short one followed by a long one): the word-break cut, with an ellipsis.
-  if (leftover) return ellipsisCut(own);
+  // Whole sentences are too short and `primary` has more text that did not fit as a sentence (a short
+  // sentence followed by a long one): the word-break cut, with an ellipsis.
+  if (leftover) return ellipsisCut(own, win);
   // All of `primary` is already in, and nothing new is left to add: a short snippet beats a repeated one.
   return text;
 }

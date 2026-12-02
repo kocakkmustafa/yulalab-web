@@ -41,7 +41,7 @@ export function localePath(locale: string, path = "/"): string {
   const prefix = canonical === "tr" ? "" : `/${canonical}`;
   return `${prefix}${path === "/" ? "" : path}` || "/";
 }
-/** Must equal `routing.defaultLocale` (tests/locale-contract.test.ts checks it); not imported to avoid a cycle. */
+/** Must equal `routing.defaultLocale` (tests/hreflang-x-default.test.ts checks it); not imported to avoid a cycle. */
 export const DEFAULT_LOCALE: Locale = "tr";
 /**
  * hreflang map for a page: every supported locale plus `x-default` (WEB-090), pointing at the default
