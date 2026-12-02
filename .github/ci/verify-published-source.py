@@ -435,10 +435,15 @@ require(
 SHADOW_MODULE_EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".json"}
 shadow_modules = {}
 shadow_indexes = []
+shadow_manifests = []
 for tracked_name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode("utf-8", "surrogateescape").split("\0"):
     if not tracked_name:
         continue
     shadow_dir, _, shadow_base = tracked_name.rpartition("/")
+    if shadow_dir and shadow_base.lower() == "package.json":
+        # A package manifest below the repository root turns its folder into a package: `@/x/X` then resolves
+        # through its `main`/`exports`, ahead of `X/index.<ext>` (also when no file was deleted).
+        shadow_manifests.append(tracked_name)
     shadow_stem, shadow_ext = os.path.splitext(shadow_base)
     if shadow_ext.lower() not in SHADOW_MODULE_EXTENSIONS or not shadow_stem:
         continue
@@ -448,6 +453,7 @@ for tracked_name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
 shadow_clashes = [sorted(names) for names in shadow_modules.values() if len(names) > 1]
 shadow_clashes += [sorted([index_name, *shadow_modules[folder]]) for folder, index_name in shadow_indexes if folder in shadow_modules]
 require(not shadow_clashes, f"shadow module files (one module name, several files): {sorted(shadow_clashes)}")
+require(not shadow_manifests, f"shadow module files (a package.json below the repository root makes its folder a package): {sorted(shadow_manifests)}")
 # WEB-067 (option B): the tree pin lives in .github/ci/tree-pin.txt. It cannot contain its own tree
 # digest, so it is the only file (besides ci.yml) the tree pin does not bind; this exemption is valid
 # only as a tracked, regular (100644, not a symlink) blob holding exactly 40 lowercase hex + LF.

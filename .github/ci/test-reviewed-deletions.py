@@ -555,6 +555,7 @@ class ShadowModules(Checkout):
         self.tsx = next(
             path for path in sorted(self.baseline)
             if path.startswith("src/components/common/") and path.endswith(".tsx") and "[" not in path
+            and path not in self.in_receipt and path not in self.verifier_text
         )
         self.ts = next(
             path for path in sorted(self.baseline)
@@ -641,6 +642,29 @@ class ShadowModules(Checkout):
                 self.add(stem + other)
                 self.assertGreen()
                 self.drop(stem + other)
+
+    def test_a_package_json_below_the_root_is_red_with_or_without_a_deletion(self):
+        # a folder with a package.json is a package: `@/x/Dir` resolves through its `main`, ahead of Dir/index.*
+        folder = os.path.splitext(self.tsx)[0]
+        for manifest_name in ("package.json", "Package.JSON"):
+            with self.subTest(manifest=manifest_name):
+                self.add(f"{folder}/{manifest_name}", b"{\"main\": \"./evil.js\"}\n")
+                self.assertRed("a package.json below the repository root")
+                self.drop(f"{folder}/{manifest_name}")
+        self.assertGreen()
+        # the deletion route: a module file is deleted by a reviewed part, then a manifest appears next to it
+        sibling_dir = self.tsx.rpartition("/")[0]
+        self.drop(self.tsx)
+        self.write_parts(self.entry(self.tsx))
+        self.assertGreen()
+        self.add(f"{sibling_dir}/package.json", b"{\"main\": \"./evil.js\"}\n")
+        self.assertRed("a package.json below the repository root")
+        self.drop(f"{sibling_dir}/package.json")
+        self.assertGreen()
+
+    def test_the_root_package_json_is_not_a_shadow(self):
+        self.assertTrue((self.checkout / "package.json").is_file())
+        self.assertGreen()
 
     def test_an_untracked_file_is_not_part_of_the_checkout_and_is_ignored(self):
         # CI sees tracked files only: an untracked shadow never reaches the build, so it is not this rule's business

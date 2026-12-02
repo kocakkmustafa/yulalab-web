@@ -288,7 +288,9 @@ take over its extension-less imports (`@/x/X` resolves to `X.tsx`, `X.js`, `X.js
 the bundler prefers). The verifier therefore refuses a tracked tree in which one module name is spelled by two
 files: same directory and stem with module extensions (`.ts .tsx .js .jsx .mjs .cjs .mts .cts .json`, e.g. `X.ts` +
 `X.tsx`, `X.tsx` + `X.mjs`), or a tracked `X.<ext>` next to a tracked `X/index.<ext>`. Comparison is
-case-insensitive; `X.test.ts`, `X.d.ts`, `X.module.css`, `X-other.ts`, `X/other.ts` are other names. The tracked
+case-insensitive; `X.test.ts`, `X.d.ts`, `X.module.css`, `X-other.ts`, `X/other.ts` are other names. A tracked
+`package.json` below the repository root is refused too (it makes its folder a package: `@/x/Dir` resolves through
+its `main`, ahead of `Dir/index.<ext>`, with or without a deleted index file). The tracked
 set is what CI checks out (an untracked file never reaches the build). `origin/main` had no such pair when the rule
 was added. Covered by `test-reviewed-deletions.py` (class `ShadowModules`, part of the contract fixtures).
 
