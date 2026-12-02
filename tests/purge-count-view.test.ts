@@ -398,6 +398,60 @@ describe("the migration fails closed and re-applies — WEB-108", () => {
   });
 });
 
+describe("the count role may not CREATE in the schema, by any route — WEB-111 (security note N-1 of WEB-108)", () => {
+  const createTable = () => asRole(COUNT_ROLE, (c) => c.query(`CREATE TABLE ${SCHEMA}.zz_count_role_probe (x int)`));
+  const countRoleCanCreate = async () =>
+    (await pool.query("SELECT has_schema_privilege($1, $2, 'CREATE') AS ok", [COUNT_ROLE, SCHEMA])).rows[0].ok as boolean;
+  const probeTableExists = async () =>
+    (await pool.query("SELECT to_regclass($1) IS NOT NULL AS ok", [`${SCHEMA}.zz_count_role_probe`])).rows[0].ok as boolean;
+
+  it("after a normal apply the count role holds USAGE and no CREATE: a real CREATE TABLE is refused", async () => {
+    await applyWindow(COUNT_ROLE);
+    expect(await countRoleCanCreate()).toBe(false);
+    await expect(createTable()).rejects.toThrow(/permission denied for schema/);
+    expect(await probeTableExists()).toBe(false);
+  });
+
+  it("refuses an explicit CREATE grant on the schema, then goes green once it is revoked", async () => {
+    await admin.query(`GRANT CREATE ON SCHEMA ${SCHEMA} TO ${COUNT_ROLE}`);
+    try {
+      expect(await countRoleCanCreate()).toBe(true);
+      await expect(applyWindow(COUNT_ROLE)).rejects.toThrow(/must not hold CREATE on the schema/);
+    } finally {
+      await admin.query(`REVOKE CREATE ON SCHEMA ${SCHEMA} FROM ${COUNT_ROLE}`);
+    }
+    await expect(applyWindow(COUNT_ROLE)).resolves.toBeDefined();
+    expect(await countRoleCanCreate()).toBe(false);
+  });
+
+  it("refuses PUBLIC's CREATE on the schema (the default of schema public before PostgreSQL 15), then goes green once it is revoked", async () => {
+    await admin.query(`GRANT CREATE ON SCHEMA ${SCHEMA} TO PUBLIC`);
+    try {
+      expect(await countRoleCanCreate()).toBe(true);
+      const refusal = applyWindow(COUNT_ROLE);
+      await expect(refusal).rejects.toThrow(/must not hold CREATE on the schema/);
+      await refusal.catch((error: Error) => expect(error.message).toMatch(/REVOKE CREATE ON SCHEMA .* FROM PUBLIC/));
+      expect(await probeTableExists()).toBe(false);
+    } finally {
+      await admin.query(`REVOKE CREATE ON SCHEMA ${SCHEMA} FROM PUBLIC`);
+    }
+    await expect(applyWindow(COUNT_ROLE)).resolves.toBeDefined();
+    expect(await countRoleCanCreate()).toBe(false);
+    await expect(createTable()).rejects.toThrow(/permission denied for schema/);
+  });
+
+  it("a role the count role could join is refused first (membership), so no inherited CREATE can slip through", async () => {
+    await admin.query(`GRANT CREATE ON SCHEMA ${SCHEMA} TO ${INTAKE_ROLE}`);
+    await admin.query(`GRANT ${INTAKE_ROLE} TO ${MEMBER_ROLE}`);
+    try {
+      await expect(applyWindow(MEMBER_ROLE)).rejects.toThrow(/must not be a member of any other role/);
+    } finally {
+      await admin.query(`REVOKE ${INTAKE_ROLE} FROM ${MEMBER_ROLE}`);
+      await admin.query(`REVOKE CREATE ON SCHEMA ${SCHEMA} FROM ${INTAKE_ROLE}`);
+    }
+  });
+});
+
 describe("the view owner is a separate NOLOGIN role and the migration role stays blind — WEB-108", () => {
   beforeEach(seed);
 
