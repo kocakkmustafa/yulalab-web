@@ -55,7 +55,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 - **Kalan gün < yenilemeye kalan gün ise kapanma ÖNGÖRÜLÜR.** Örnek: 20'sinde %75 tüketilmişse (6'sından 20'sine 14 gün geçmiş → 225 kredi → günlük ≈16) kalan 75 ÷ 16 ≈ 4,7 gün; yenilemeye 17 gün var → ~12 gün kapalı kalınır. Bu hesap kayıt satırına yazılır: `… · hız g/gün · kalan gün n · yenilemeye m gün`.
 - **Kalem kırılımı:** hız yüksekse panelde krediyi neyin harcadığı (üretim deploy'u mu, önizleme mi, işlev çağrısı mı, trafik mi) okunur ve kayda yazılır; kaldıraç buna göre seçilir (kalem kırılımının panelde görünürlüğü doğrulanmadı).
 - **Kaldıraçlar, bu sırayla (para harcamaz):** (1) önizleme/dal deploy'unu kapatmak (panel ayarı; önizlemenin kredi harcadığı kesin değil, §9 md.4); (2) üretim yayınını dondurmak: yeni `release:` yok (§3); (3) 15 dk'lık işlevi seyreltmek (`mail-drain` `*/15` → saatlik; küçük PR, Yönetim kararı). **Dikkat:** (3) bir kod değişikliğidir ve canlıya çıkması bir üretim yayınıdır (≈15 kredi); bu yüzden son sırada ve yalnız hesap bunu karşılıyorsa.
-- **Kapanma öngörülüyorsa karar noktası (kapanmadan ÖNCE):** Yönetim kurucuya tek sade soru gönderir: "Kredi ayın şu gününe kadar yetmeyecek görünüyor. Yenilemeyi bekleyip siteyi o güne kadar kapalı mı bırakalım, yoksa kredi satın almaya mı karar veriyorsunuz?" Varsayılan, kurucu sözü gelene dek yenilemeyi beklemektir; kredi satın almak kurucu kararıdır.
+- **Kapanma öngörülüyorsa karar noktası (kapanmadan ÖNCE):** Yulalab Orchestration kurucuya tek sade soru gönderir: "Kredi ayın şu gününe kadar yetmeyecek görünüyor. Yenilemeyi bekleyip siteyi o güne kadar kapalı mı bırakalım, yoksa kredi satın almaya mı karar veriyorsunuz?" Varsayılan, kurucu sözü gelene dek yenilemeyi beklemektir; kredi satın almak kurucu kararıdır.
 
 **Müdahale (503 + `usage_exceeded`):**
 1. Doğrula (durum kodu VE gövde birlikte; `curl -sI` gövdeyi getirmez ve `usage_exceeded` gövdede gelir): `curl -s -o /tmp/yula-body.txt -w 'HTTP %{http_code}\n' https://yulalab.com/ ; head -c 300 /tmp/yula-body.txt`. Beklenen: `HTTP 503` ve gövdede `usage_exceeded`; ayrıca panelde kredi 0. (Başlıkları da görmek için `curl -s -D - -o /dev/null https://yulalab.com/` ek olarak kullanılabilir: `server: Netlify`.)
@@ -66,7 +66,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
    2. **200 değilse (hâlâ 503):** 30 dk beklenir (yenileme gecikebilir), sonra yeniden ölçülür.
    3. Hâlâ 503 ise kurucu kartı §11-C'deki "kredi ve proje durumu" okumasını yapar ve iki sayıyı iletir: kalan kredi, projenin durumu (yayında / duraklatıldı).
    4. Kredi yenilenmiş ama site hâlâ kapalıysa: panelde son başarılı yayın yeniden yayınlanır (kurucu kartı §11-B "Publish deploy"; Netlify belgesine göre krediyi harcamaz, yeni derleme yok; panelde ilk kullanımda doğrulanacak, §9 md.3). Bu sırada §3 ön koşulları aranmaz çünkü yeni üretim derlemesi başlamaz.
-   5. Kredi yenilenmemişse ya da bu yol da işe yaramazsa: Yönetim kurucuya sade karar sorusu gönderir (bekle / sağlayıcı desteği / kredi satın alma — son ikisi kurucu kararı) ve sağlayıcı desteğine kurucu yazar. Upptime issue'ları açık kalır.
+   5. Kredi yenilenmemişse ya da bu yol da işe yaramazsa: Yulalab Orchestration kurucuya sade karar sorusu gönderir (bekle / sağlayıcı desteği / kredi satın alma — son ikisi kurucu kararı) ve sağlayıcı desteğine kurucu yazar. Upptime issue'ları açık kalır.
 
 ---
 
