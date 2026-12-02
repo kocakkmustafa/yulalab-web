@@ -41,7 +41,7 @@ let root: Pool; // the shared test database: only to create and drop this suite'
 let admin: Pool; // superuser in this suite's database
 let pool: Pool; // superuser, search_path = SCHEMA
 let ownerLogin: Pool;
-// Set at the start of afterAll, before this suite drops its own database WITH (FORCE); see helpers/pool-termination.ts.
+// Set in afterAll right before this suite drops its own database WITH (FORCE); see helpers/pool-termination.ts.
 let closing = false;
 const tolerant = (p: Pool): Pool => tolerateServerTermination(p, () => closing);
 
@@ -143,10 +143,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  closing = true;
   await ownerLogin?.end();
   await pool?.end();
   await admin?.end();
+  // pool.end() resolves before the sockets are really closed, so the FORCE drop below can still terminate them (57P01).
+  closing = true;
   await root?.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
   await dropRoles();
   await root?.end();
