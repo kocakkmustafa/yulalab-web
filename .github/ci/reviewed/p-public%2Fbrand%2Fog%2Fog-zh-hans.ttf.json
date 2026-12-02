@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/brand/og/og-zh-hans.ttf",
+  "publishedSha256": null,
+  "candidateSha256": "a99e1c4f3d2befa6d66b3dfca6e49bfdc02c895d3275d1e5541be3c91a4c4800",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+}
