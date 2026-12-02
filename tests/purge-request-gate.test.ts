@@ -41,6 +41,9 @@ let admin: Pool; // superuser in this suite's database
 let pool: Pool; // superuser, search_path = SCHEMA
 let ownerLogin: Pool;
 
+/** A pooled idle client that the server terminates (DROP DATABASE ... WITH (FORCE), shutdown) emits "error" on its pool; without a listener vitest reports it as an uncaught exception and fails the run although every test passed. */
+const tolerateServerTermination = (p: Pool): Pool => p.on("error", () => undefined);
+
 const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, file), "utf8");
 const stripTx = (sql: string) => sql.replace(/^BEGIN;$/m, "").replace(/^COMMIT;$/m, "");
 const dbUrl = (schema: string, user?: string) => {
@@ -96,7 +99,7 @@ async function apply0008() {
 const dropRoles = () => root.query(`DROP ROLE IF EXISTS ${ROLES.join(", ")}`);
 
 beforeAll(async () => {
-  root = new Pool({ connectionString: testDatabaseUrl("public"), max: 1 });
+  root = tolerateServerTermination(new Pool({ connectionString: testDatabaseUrl("public"), max: 1 }));
   await root.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
   await dropRoles().catch(() => undefined);
   await dropRoles();
@@ -110,9 +113,9 @@ beforeAll(async () => {
   }
   await root.query(`ALTER ROLE ${COUNT} CONNECTION LIMIT 2`);
   await root.query(`ALTER ROLE ${COUNT} SET statement_timeout = '10s'`);
-  admin = new Pool({ connectionString: dbUrl("public"), max: 2 });
+  admin = tolerateServerTermination(new Pool({ connectionString: dbUrl("public"), max: 2 }));
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${OWNER}`);
-  pool = new Pool({ connectionString: dbUrl(SCHEMA), max: 4 });
+  pool = tolerateServerTermination(new Pool({ connectionString: dbUrl(SCHEMA), max: 4 }));
   const base = ["0001_attribution.sql", "0002_leads_consents_outbox.sql", "0003_data_request_verification.sql"]
     .map((f) => read(`../db/migrations/${f}`)).join("\n");
   await pool.query(`BEGIN;
@@ -126,7 +129,7 @@ beforeAll(async () => {
     SELECT set_config('yulalab.purge_role', '${PURGE}', true);
     ${read("../db/migrations/0004_access_boundary.sql")}
     COMMIT;`);
-  ownerLogin = new Pool({ connectionString: loginUrl(OWNER), max: 1 });
+  ownerLogin = tolerateServerTermination(new Pool({ connectionString: loginUrl(OWNER), max: 1 }));
   await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${stripTx(read("../db/migrations/0007_purge_expired_function.sql"))}\nCOMMIT;`);
   await apply0008();
   await ownerLogin.query(`BEGIN;
@@ -344,7 +347,7 @@ describe("no new right for the counting role, the migration role stays blind —
     ]) {
       await expect(asRole(COUNT, (c) => c.query(sql)), sql).rejects.toThrow(/permission denied/);
     }
-    const login = new Pool({ connectionString: loginUrl(COUNT), max: 1 });
+    const login = tolerateServerTermination(new Pool({ connectionString: loginUrl(COUNT), max: 1 }));
     try {
       expect((await login.query("SELECT target, affected FROM purge_pending_counts")).rows).toHaveLength(7);
       await expect(login.query(`SET ROLE ${VIEW_OWNER}`)).rejects.toThrow(/permission denied to set role/);
