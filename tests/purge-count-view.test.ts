@@ -20,27 +20,54 @@ const INTAKE_ROLE = "t_pcv_intake";
 const MAIL_ROLE = "t_pcv_mail";
 const PURGE_ROLE = "t_pcv_purge";
 const COUNT_ROLE = "t_pcv_count";
+const VIEW_OWNER_ROLE = "t_pcv_viewowner";
 const BYPASS_ROLE = "t_pcv_bypass";
 const MEMBER_ROLE = "t_pcv_member";
 const SECRET = "test-secret-not-a-real-one";
 const DAY = 24 * 60 * 60 * 1000;
-const ROLES = [OWNER_ROLE, INTAKE_ROLE, MAIL_ROLE, PURGE_ROLE, COUNT_ROLE, BYPASS_ROLE, MEMBER_ROLE];
+const ROLES = [OWNER_ROLE, INTAKE_ROLE, MAIL_ROLE, PURGE_ROLE, COUNT_ROLE, BYPASS_ROLE, MEMBER_ROLE, VIEW_OWNER_ROLE];
 
 let admin: Pool;
 let pool: Pool;
+let ownerLogin: Pool;
+
+const loginUrl = (role: string) => {
+  const url = new URL(testDatabaseUrl(SCHEMA));
+  url.username = role;
+  return url.toString();
+};
 
 const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, file), "utf8");
 const stripTx = (sql: string) => sql.replace(/^BEGIN;$/m, "").replace(/^COMMIT;$/m, "");
 
-/** Runs 0008 in its own transaction as the table owner, like db/operations/apply-0008-purge-count-view.sql. */
-function applyCountView(countRole: string | null, purgeRole: string | null = PURGE_ROLE): string {
+/**
+ * Runs 0008 in its own transaction on a REAL login of the table owner (so SET ROLE and membership rules are the
+ * production ones), like db/operations/apply-0008-purge-count-view.sql.
+ */
+function applyCountView(countRole: string | null, purgeRole: string | null = PURGE_ROLE, viewOwner: string | null = VIEW_OWNER_ROLE): string {
   return `BEGIN;
-    SET LOCAL ROLE ${OWNER_ROLE};
     SELECT set_config('search_path', '${SCHEMA}', true);
     ${countRole === null ? "" : `SELECT set_config('yulalab.count_role', '${countRole}', true);`}
     ${purgeRole === null ? "" : `SELECT set_config('yulalab.purge_role', '${purgeRole}', true);`}
+    ${viewOwner === null ? "" : `SELECT set_config('yulalab.view_owner_role', '${viewOwner}', true);`}
     ${read("../db/migrations/0008_purge_count_view.sql")}
     COMMIT;`;
+}
+
+const apply = (...args: Parameters<typeof applyCountView>) => ownerLogin.query(applyCountView(...args));
+
+/** The founder's temporary membership around the run: SET, never INHERIT. */
+const grantViewOwner = () => admin.query(`GRANT ${VIEW_OWNER_ROLE} TO ${OWNER_ROLE} WITH INHERIT FALSE, SET TRUE`);
+const revokeViewOwner = () => admin.query(`REVOKE ${VIEW_OWNER_ROLE} FROM ${OWNER_ROLE}`);
+/** Applies 0008 inside the founder's grant/revoke window. */
+async function applyWindow(...args: Parameters<typeof applyCountView>) {
+  await grantViewOwner();
+  try {
+    return await apply(...args);
+  } finally {
+    await ownerLogin.query("ROLLBACK").catch(() => undefined);
+    await revokeViewOwner();
+  }
 }
 
 async function dropRoles() {
@@ -52,11 +79,17 @@ beforeAll(async () => {
   await admin.query(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
   await dropRoles().catch(() => undefined);
   await dropRoles();
-  await admin.query(`CREATE ROLE ${OWNER_ROLE} NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`);
+  await admin.query(`CREATE ROLE ${OWNER_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
+  await admin.query(`CREATE ROLE ${VIEW_OWNER_ROLE} NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   for (const role of [INTAKE_ROLE, MAIL_ROLE, PURGE_ROLE, COUNT_ROLE, MEMBER_ROLE]) {
     await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await admin.query(`CREATE ROLE ${BYPASS_ROLE} LOGIN NOSUPERUSER BYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
+  // Count role set-up text (apply-0008 header): connection limit and a role-level statement_timeout.
+  for (const role of [COUNT_ROLE, MEMBER_ROLE, BYPASS_ROLE]) {
+    await admin.query(`ALTER ROLE ${role} CONNECTION LIMIT 2`);
+    await admin.query(`ALTER ROLE ${role} SET statement_timeout = '10s'`);
+  }
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${OWNER_ROLE}`);
   pool = new Pool({ connectionString: testDatabaseUrl(SCHEMA), max: 4 });
   const base = ["0001_attribution.sql", "0002_leads_consents_outbox.sql", "0003_data_request_verification.sql"]
@@ -78,11 +111,15 @@ beforeAll(async () => {
     SELECT set_config('yulalab.purge_role', '${PURGE_ROLE}', true);
     ${stripTx(read("../db/migrations/0007_purge_expired_function.sql"))}
     COMMIT;`);
-  await pool.query(applyCountView(COUNT_ROLE));
+  ownerLogin = new Pool({ connectionString: loginUrl(OWNER_ROLE), max: 1 });
+  await grantViewOwner();
+  await apply(COUNT_ROLE);
+  await revokeViewOwner();
 });
 
 afterAll(async () => {
-  await pool.end();
+  await ownerLogin?.end();
+  await pool?.end();
   await admin.query(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
   await dropRoles();
   await admin.end();
@@ -295,7 +332,7 @@ describe("the counting role can only SELECT the view — WEB-108", () => {
     expect(fn.rows).toEqual([{ can: false }]);
   });
 
-  it("the view is security_barrier, not security_invoker, not updatable, with four owner-only SELECT policies", async () => {
+  it("the view is security_barrier, not security_invoker, not updatable, owned by the NOLOGIN view owner, with four SELECT policies for it alone", async () => {
     const view = await pool.query(
       `SELECT c.reloptions, pg_relation_is_updatable(c.oid, false) AS updatable, pg_get_userbyid(c.relowner) AS owner
          FROM pg_class c WHERE c.relname = 'purge_pending_counts' AND c.relnamespace = $1::regnamespace`,
@@ -303,26 +340,27 @@ describe("the counting role can only SELECT the view — WEB-108", () => {
     );
     expect(view.rows[0].reloptions).toEqual(["security_barrier=true"]);
     expect(view.rows[0].updatable).toBe(0);
-    expect(view.rows[0].owner).toBe(OWNER_ROLE);
+    expect(view.rows[0].owner).toBe(VIEW_OWNER_ROLE);
     const policies = await pool.query(
       `SELECT c.relname, pol.polcmd, pg_get_userbyid(pol.polroles[1]) AS role, array_length(pol.polroles, 1) AS n
          FROM pg_policy pol JOIN pg_class c ON c.oid = pol.polrelid
         WHERE pol.polname = 'yulalab_count_view_read' ORDER BY c.relname`,
     );
     expect(policies.rows).toEqual(
-      ["attributions", "data_requests", "event_outbox", "leads"].map((relname) => ({ relname, polcmd: "r", role: OWNER_ROLE, n: 1 })),
+      ["attributions", "data_requests", "event_outbox", "leads"].map((relname) => ({ relname, polcmd: "r", role: VIEW_OWNER_ROLE, n: 1 })),
     );
   });
 });
 
 describe("the migration fails closed and re-applies — WEB-108", () => {
   it("is safe to apply twice (policies and view rebuilt, postflight passes)", async () => {
-    await pool.query(applyCountView(COUNT_ROLE));
-    await pool.query(applyCountView(COUNT_ROLE));
+    await applyWindow(COUNT_ROLE);
+    await applyWindow(COUNT_ROLE);
     await seed();
     expect(await viewCounts()).toEqual(await functionCounts());
   });
 
+  // MEMBER_ROLE and BYPASS_ROLE carry the count-role limits (set up in beforeAll), so they fail only on what a test names.
   const refused: [string, string | null, string | null, RegExp][] = [
     ["no count role setting", null, PURGE_ROLE, /yulalab\.count_role must be set/],
     ["no purge role setting", COUNT_ROLE, null, /yulalab\.purge_role must be set/],
@@ -334,32 +372,178 @@ describe("the migration fails closed and re-applies — WEB-108", () => {
   ];
   for (const [label, count, purge, message] of refused) {
     it(`refuses ${label}`, async () => {
-      await expect(pool.query(applyCountView(count, purge))).rejects.toThrow(message);
-      await pool.query("ROLLBACK").catch(() => undefined);
+      await expect(applyWindow(count, purge)).rejects.toThrow(message);
     });
   }
 
   it("refuses a role that is a member of another role, and a role holding a table grant", async () => {
     await admin.query(`GRANT ${INTAKE_ROLE} TO ${MEMBER_ROLE}`);
     try {
-      await expect(pool.query(applyCountView(MEMBER_ROLE))).rejects.toThrow(/must not be a member of any other role/);
+      await expect(applyWindow(MEMBER_ROLE)).rejects.toThrow(/must not be a member of any other role/);
     } finally {
       await admin.query(`REVOKE ${INTAKE_ROLE} FROM ${MEMBER_ROLE}`);
     }
-    await pool.query("ROLLBACK").catch(() => undefined);
     // A leftover privilege (here PUBLIC-independent: a direct grant) is caught by the postflight, and nothing commits.
     await admin.query(`GRANT SELECT ON ${SCHEMA}.leads TO ${MEMBER_ROLE}`);
     try {
-      await expect(pool.query(applyCountView(MEMBER_ROLE))).rejects.toThrow(/holds a privilege on: .*leads/);
+      await expect(applyWindow(MEMBER_ROLE)).rejects.toThrow(/holds a privilege on: .*leads/);
     } finally {
       await admin.query(`REVOKE SELECT ON ${SCHEMA}.leads FROM ${MEMBER_ROLE}`);
     }
-    await pool.query("ROLLBACK").catch(() => undefined);
     const stillThere = await pool.query(
       "SELECT has_table_privilege($1, 'purge_pending_counts', 'SELECT') AS ok",
       [MEMBER_ROLE],
     );
     expect(stillThere.rows[0].ok).toBe(false);
+  });
+});
+
+describe("the view owner is a separate NOLOGIN role and the migration role stays blind — WEB-108", () => {
+  beforeEach(seed);
+
+  it("the migration role still sees no row of any purge table (FORCE ROW LEVEL SECURITY, no policy for it)", async () => {
+    await age("400 days");
+    for (const table of ["attributions", "leads", "event_outbox", "data_requests"]) {
+      const { rows } = await ownerLogin.query(`SELECT count(*)::int AS n FROM ${SCHEMA}.${table}`);
+      expect(rows[0].n, table).toBe(0);
+    }
+    // the rows are there; the owner just cannot see them
+    expect((await pool.query("SELECT count(*)::int AS n FROM leads")).rows[0].n).toBe(1);
+  });
+
+  it("after the founder's revoke the migration role cannot become the view owner, nor inherit it", async () => {
+    await expect(ownerLogin.query(`SET ROLE ${VIEW_OWNER_ROLE}`)).rejects.toThrow(/permission denied to set role/);
+    const { rows } = await pool.query("SELECT pg_has_role($1, $2, 'USAGE') AS inherits, pg_has_role($1, $2, 'MEMBER') AS member", [OWNER_ROLE, VIEW_OWNER_ROLE]);
+    expect(rows[0]).toEqual({ inherits: false, member: false });
+  });
+
+  it("the view owner cannot log in, owns only the view, can only SELECT the four tables and cannot create anything", async () => {
+    const role = await pool.query("SELECT rolcanlogin, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = $1", [VIEW_OWNER_ROLE]);
+    expect(role.rows[0]).toEqual({ rolcanlogin: false, rolsuper: false, rolbypassrls: false });
+    const owned = await pool.query(
+      "SELECT c.relname FROM pg_class c WHERE c.relnamespace = $1::regnamespace AND pg_get_userbyid(c.relowner) = $2",
+      [SCHEMA, VIEW_OWNER_ROLE],
+    );
+    expect(owned.rows).toEqual([{ relname: "purge_pending_counts" }]);
+    const fns = await pool.query("SELECT 1 FROM pg_proc WHERE pronamespace = $1::regnamespace AND pg_get_userbyid(proowner) = $2", [SCHEMA, VIEW_OWNER_ROLE]);
+    expect(fns.rows).toHaveLength(0);
+    const privs = await pool.query(
+      `SELECT c.relname, has_table_privilege($1, c.oid, 'SELECT') AS sel,
+              has_table_privilege($1, c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') AS write
+         FROM pg_class c WHERE c.relnamespace = $2::regnamespace AND c.relkind IN ('r', 'p') ORDER BY 1`,
+      [VIEW_OWNER_ROLE, SCHEMA],
+    );
+    for (const row of privs.rows) {
+      expect(row.write, `${row.relname} write`).toBe(false);
+      expect(row.sel, `${row.relname} select`).toBe(["attributions", "data_requests", "event_outbox", "leads"].includes(row.relname));
+    }
+    const schemaPrivs = await pool.query(
+      `SELECT has_schema_privilege($1, $2, 'USAGE') AS usage, has_schema_privilege($1, $2, 'CREATE') AS "create"`,
+      [VIEW_OWNER_ROLE, SCHEMA],
+    );
+    expect(schemaPrivs.rows[0]).toEqual({ usage: true, create: false });
+  });
+
+  it("the view still counts right after the hand-over (the policies work for the view owner)", async () => {
+    await age("400 days");
+    expect(await viewCounts()).toEqual(await functionCounts());
+    expect((await viewCounts()).leads).toBe(1);
+  });
+
+  const refusedOwner: [string, () => Promise<unknown>, RegExp][] = [
+    ["no view owner setting", () => applyWindow(COUNT_ROLE, PURGE_ROLE, null), /yulalab\.view_owner_role must be set/],
+    ["a view owner that does not exist", () => applyWindow(COUNT_ROLE, PURGE_ROLE, "t_pcv_ghost"), /does not exist/],
+    ["the count role as view owner", () => applyWindow(COUNT_ROLE, PURGE_ROLE, COUNT_ROLE), /view owner must be a dedicated role/],
+    ["the migration role as view owner", () => applyWindow(COUNT_ROLE, PURGE_ROLE, OWNER_ROLE), /view owner must be a dedicated role/],
+    ["a view owner that can log in", () => applyWindow(COUNT_ROLE, PURGE_ROLE, MEMBER_ROLE), /view owner must be NOLOGIN/],
+  ];
+  for (const [label, run, message] of refusedOwner) {
+    it(`refuses ${label}`, async () => {
+      await expect(run()).rejects.toThrow(message);
+    });
+  }
+
+  it("refuses to run without the temporary membership", async () => {
+    await expect(apply(COUNT_ROLE)).rejects.toThrow(/allowed to SET ROLE to the view owner/);
+    await ownerLogin.query("ROLLBACK").catch(() => undefined);
+  });
+
+  it("refuses a membership that inherits (the migration role would read the tables again)", async () => {
+    await admin.query(`GRANT ${VIEW_OWNER_ROLE} TO ${OWNER_ROLE} WITH INHERIT TRUE, SET TRUE`);
+    try {
+      await expect(apply(COUNT_ROLE)).rejects.toThrow(/must not inherit the view owner/);
+    } finally {
+      await ownerLogin.query("ROLLBACK").catch(() => undefined);
+      await revokeViewOwner();
+    }
+  });
+
+  it("refuses a view owner that another role (here the count role) can become", async () => {
+    await admin.query(`GRANT ${VIEW_OWNER_ROLE} TO ${COUNT_ROLE}`);
+    try {
+      await expect(applyWindow(COUNT_ROLE)).rejects.toThrow(/only the migration role may be a member of the view owner|must not be a member of any other role/);
+    } finally {
+      await admin.query(`REVOKE ${VIEW_OWNER_ROLE} FROM ${COUNT_ROLE}`);
+    }
+  });
+
+  it("refuses a view owner that holds a privilege on another table", async () => {
+    await admin.query(`GRANT INSERT ON ${SCHEMA}.lead_consents TO ${VIEW_OWNER_ROLE}`);
+    try {
+      await expect(applyWindow(COUNT_ROLE)).rejects.toThrow(/view owner holds more than SELECT on the four tables: lead_consents/);
+    } finally {
+      await admin.query(`REVOKE INSERT ON ${SCHEMA}.lead_consents FROM ${VIEW_OWNER_ROLE}`);
+    }
+  });
+});
+
+describe("the count role is limited and every present or future function is out of its reach — WEB-108", () => {
+  it("refuses a count role without a connection limit", async () => {
+    await admin.query(`ALTER ROLE ${COUNT_ROLE} CONNECTION LIMIT -1`);
+    try {
+      await expect(applyWindow(COUNT_ROLE)).rejects.toThrow(/CONNECTION LIMIT between 1 and 5/);
+    } finally {
+      await admin.query(`ALTER ROLE ${COUNT_ROLE} CONNECTION LIMIT 2`);
+    }
+  });
+
+  it("refuses a count role without a role-level statement_timeout (or with 0 = none)", async () => {
+    await admin.query(`ALTER ROLE ${COUNT_ROLE} RESET statement_timeout`);
+    try {
+      await expect(applyWindow(COUNT_ROLE)).rejects.toThrow(/role-level statement_timeout/);
+      await admin.query(`ALTER ROLE ${COUNT_ROLE} SET statement_timeout = 0`);
+      await expect(applyWindow(COUNT_ROLE)).rejects.toThrow(/role-level statement_timeout/);
+    } finally {
+      await admin.query(`ALTER ROLE ${COUNT_ROLE} SET statement_timeout = '10s'`);
+    }
+  });
+
+  it("the count role really is capped: a third connection is refused", async () => {
+    const pools = [1, 2, 3].map(() => new Pool({ connectionString: loginUrl(COUNT_ROLE), max: 1 }));
+    try {
+      await pools[0].query("SELECT 1");
+      await pools[1].query("SELECT 1");
+      await expect(pools[2].query("SELECT 1")).rejects.toThrow(/too many connections/);
+    } finally {
+      await Promise.all(pools.map((p) => p.end()));
+    }
+  });
+
+  it("a function added later that the count role could run fails the next apply, and passes once locked", async () => {
+    await ownerLogin.query(`CREATE FUNCTION ${SCHEMA}.t_pcv_later() RETURNS int LANGUAGE sql AS 'SELECT 1'`);
+    try {
+      // PUBLIC holds EXECUTE on a new function by default: the count role can run it.
+      expect((await pool.query("SELECT has_function_privilege($1, 't_pcv_later()', 'EXECUTE') AS can", [COUNT_ROLE])).rows[0].can).toBe(true);
+      await expect(applyWindow(COUNT_ROLE)).rejects.toThrow(/the count role can execute: t_pcv_later/);
+      await ownerLogin.query(`REVOKE ALL ON FUNCTION ${SCHEMA}.t_pcv_later() FROM PUBLIC`);
+      await applyWindow(COUNT_ROLE);
+      // an explicit grant is caught too
+      await ownerLogin.query(`GRANT EXECUTE ON FUNCTION ${SCHEMA}.t_pcv_later() TO ${COUNT_ROLE}`);
+      await expect(applyWindow(COUNT_ROLE)).rejects.toThrow(/the count role can execute: t_pcv_later/);
+    } finally {
+      await ownerLogin.query(`DROP FUNCTION IF EXISTS ${SCHEMA}.t_pcv_later()`);
+    }
+    await applyWindow(COUNT_ROLE);
   });
 });
 
