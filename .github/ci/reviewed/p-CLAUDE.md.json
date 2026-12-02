@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "CLAUDE.md",
+  "publishedSha256": "013106147dd2ecd4119f20b98f82806723476bcaf893aebccdf7c78be4a0114b",
+  "candidateSha256": "8bf16494ca4ab4bfdd860e96f63251e3843a7fb01b012e0212265721eee48152",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-11-01 works carousel and route transitions (founder approved 'Testler gecince yayinla'): curved works panels, scroll-linked caption blur, All projects link in 14 languages, route veil and blur page enter/exit, CLAUDE.md provider corrected to Netlify, live readback script moved into scripts/release."
+}

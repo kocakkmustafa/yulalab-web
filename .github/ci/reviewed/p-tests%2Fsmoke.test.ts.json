@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/smoke.test.ts",
+  "publishedSha256": "eef81eb3897cb42ca09b632398ab2fd8256d5d12dce76c4eb4fff1eb54e0bb1c",
+  "candidateSha256": "93ade87573062da82451685b6abd239f8c6c7d0510ba7a445fc96e2c5f05dce9",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-101: release/2026-12 düzeltme paketi 1 (WEB-011 Ostinato kaydı + WEB-083 yönlendirme); candidate-only."
+}

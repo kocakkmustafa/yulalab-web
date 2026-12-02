@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/claims-section.test.tsx",
+  "publishedSha256": "fed817247a485f4f8f881099f8949c89ad80fbcb65734b146294dc63a3bd3bec",
+  "candidateSha256": "8c27e2c39fb5a87b6a3119a03d2927f3e6ef270e2b77038562b9923e15b57da4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "SEC-WEB-01: main (#93 d7bfc6d) ile tazeleme WEB-BF-RM: BF 2 claim kaldirildi"
+}

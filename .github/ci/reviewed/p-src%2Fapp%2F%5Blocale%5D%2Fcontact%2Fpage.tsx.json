@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/contact/page.tsx",
+  "publishedSha256": "e2077bb2c030d76874d99056bfcc15ba427b2256cbbbbf80cb219a7983ee2272",
+  "candidateSha256": "3841c96cae6bbccef1ee52375f7e5fe914e0cc2964da3c4fd09334084c5c0df0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "AI consulting/source clarity patch independently accepted by parent review (c9d8b5445ee8d356d092f583c384b7108dec666e8fe86b9ef5964dc246be76a5); applied as hunks on preserved Site276 source. Combined qualification and subsequent independent review remain candidate-only. TR wording refined; no publication assertion. 2026-10-17 local SEO qualification: supply reciprocal TR/EN hreflang links for this exact route; the locale layout languages are replaced by page alternates. Sitemap/HTML comparison exposed absent alternates in both locales. Canonical, content, visuals and client runtime are unchanged. Candidate only; no provider/publication assertion. 2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-UX-05f contact paths"
+}

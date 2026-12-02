@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/opengraph-image/route.tsx",
+  "publishedSha256": "20e999859a4660f26d8b64a2ac6cd9e561496c1e031c43dca5fb2ac4bb7c679e",
+  "candidateSha256": "f4c7dc87e1ca3f27a213021254da3d5dd263a2b6a6ea2717c8df8cffeffd57c0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "BRAND-01d Yula Lab yazimi"
+}

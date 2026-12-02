@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/mail-transport.test.ts",
+  "publishedSha256": "c353607b83aed1c817ed1f51fe22bde8aa0516897c5761a387d5e20e91afd13d",
+  "candidateSha256": "498e754959a2d5513c2f13211ab14eb0584ffbbbd4293c02126f61214e6a6028",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-012 r2: release/2026-12 candidate; candidate-only."
+}

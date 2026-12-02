@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/prototype/FallbackScope.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "e8df44af393d1375515f27ba216bc499fa130d189eed2c4e69b3b7ed57c14877",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 release/2026-12: closed-by-default receipt (091+105+106 ported)"
+}

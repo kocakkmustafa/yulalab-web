@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/lissom/preview-native-20261016.png",
+  "publishedSha256": null,
+  "candidateSha256": "14ff246c1fd4d366a491e0ff50ef14ba5ca7743d1b8e79cd4be326a0e92f788f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-16 native media continuation: Integrate five unedited normal-main guest UI captures after index SHA256, source-commit, binary-tree/executable receipt, pixel privacy and EXIF audit. Source native-20261016; asset commits aea5112d/e2626bd3/63b8c999/b720e494/c4370ed3. Keep research/publication eligibility unchanged, distinguish LifeOS first-start UI from functional guest views, and use the five real views with approved masters in the existing owned gallery/SERVICE composition. Not store readiness, physical coaching quality, native reacceptance, security/provider acceptance or publication. Local evidence in task motion-media-integration-20261016."
+}

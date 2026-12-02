@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/experience/useSmoothScroll.ts",
+  "publishedSha256": null,
+  "candidateSha256": "d2a66d955a1e211c1bdec779177717987bcca5d37891124b0d74e2f0f67f93da",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 release/2026-12: closed-by-default receipt (091+105+106 ported)"
+}

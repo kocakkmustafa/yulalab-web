@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tailwind.config.ts",
+  "publishedSha256": "4e514350d6c14ebe9e458b0fc1b6d8fb71648bab5d4685c554d75354317f9568",
+  "candidateSha256": "82b7a360c9619f27de63b82d62fb7ab754824c5aadd13ebdb118c0ecc31575b3",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Load the same typography plugin through ESM import; Node26 dev TS config loading otherwise throws require-is-not-defined. Candidate-only supported Tailwind4 source migration and CLI removal; retain legacy UI reset/colors/spacing/gradients and existing lint/tests/security headers/API/ISR behavior. Preserve artifact proof through the provider lifecycle. New native/build/browser/provider verification and complete braces remediation remain pending; this is not publication evidence. 2026-10-17 local accessibility audit: raise muted ink-400 text from #6B6B75 (3.75:1 on the page background) to #90909A, preserving layout, media, status colors and the 3D experience. Targeted browser contrast verification is recorded in task-9; candidate only, no publication claim. 2026-10-20 approved theme and 14-language candidate: complete model source-to-target reviews, local synthetic tests and Next build evidence in workspace/implementation-01-2026-10-19/theme-14-acceptance. Browser theme/14-language acceptance remains open after user interruption; no native-speaker, real-device, provider, live DB/mail, security scan or publication acceptance. 2026-11-08 WEB-P0-02a: iki temali marka tokenlari (acik/gece zemin ve metin), kontrast denetimi, tema testleri; aday display serif yalniz belge. Aday-yalniz, yayin kaniti degil."
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/projects/braavolabs.ts",
+  "publishedSha256": "112f0a6d8198bb011104f8fe7cb4cb81662163805ab0892cdee8ad1fcd5132ff",
+  "candidateSha256": "21f11834369864a8c9c45fd65ad2697ce910d478fe80d57d3207a89b7334173b",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-16 common support closeout: Route only the user-facing Braavolabs product contact CTA from hello@braavolabs.com to user-approved support@yulalab.com. Preserve legal identity, auth/transactional identities, lifecycle data and account deletion mechanisms. Local candidate only; no publication, mailbox, DNS or credential change. 2026-10-30 project pages rewritten to today's facts (Motion candidates 1f7ac4d/597ea5c/f66a3fa/89764c1/b56a6a0, Core 5b15308; LifeOS 1.6.0 live; Braavolabs public preview) + localized Motion store names; evidence scratch/2026-10-30-magaza-metinleri/site 2026-11-01 K7 combined candidate (founder decisions K1-K9 relayed by Yonetim; feat/site-vision-content 8ba1991 + feat/ui-reference aaf7e07): finished-product showcase with roadmap labels matched to product main branches, publication status moved to /transparency, K6 prices, store buttons and notify-me mail, internal evidence paths hidden (K9), 14-language instruments/HUD, neutral room palette, Lenis smooth scroll, footer logotype. Local unit, build and full E2E evidence in scratch/2026-10-23-ekip-dagitimi/raporlar/yulalab.tr.md. WEB-Y2-01: Braavolabs gercek ekranlar"
+}

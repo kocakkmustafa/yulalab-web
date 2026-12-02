@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/studio-offer.test.ts",
+  "publishedSha256": "abed5eb936ae1f87f3dfe053acc91b869b032ebc21e0c4ff957dca2571aee6c5",
+  "candidateSha256": "2982cc15c84c130e54b9c740d460012f2c7b8c08254c87f153cf650fb2dcaa13",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-18 local rendered-reference adaptation against observed Alche desktop/mobile and the accessible 13.84s reel: owned glass/refraction, room grid/material fade, typography, hero/manifesto/closing and editorial surfaces. Preserve Yula text/claims, approved media, storyboard, navigation/history and 2D focus clearance. Source/CPU acceptance only; final browser motion/touch/a11y and Netlify/provider/publication gates remain open. 2026-10-22 release CI alignment: numeric-band check scans displayed strings only; budget option keys (under-50k...) are identifiers, not shown copy. main birlestirme sonrasi CI pin yenileme (PR 91)"
+}

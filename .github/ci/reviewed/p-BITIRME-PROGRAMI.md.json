@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "BITIRME-PROGRAMI.md",
+  "publishedSha256": "f7af1e6b9c258ad1f8f76f0dd2819214eae11d6cfa1f2c541dcb6cb06e1d080c",
+  "candidateSha256": "0598f2749b2603c5afe14cf2e702af418e56b5e8032e83feba9aa41e34eb921e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-20 root-owned A3 documentation receipt alignment: root finalized this document after the source/test/message snapshot. Record its current candidate bytes while preserving the immutable published baseline. The described local checks do not establish provider, publication, browser, real-device, live-database or security acceptance; final staged exact tree remains root-owned. 2026-10-20 approved theme and 14-language candidate: complete model source-to-target reviews, local synthetic tests and Next build evidence in workspace/implementation-01-2026-10-19/theme-14-acceptance. Browser theme/14-language acceptance remains open after user interruption; no native-speaker, real-device, provider, live DB/mail, security scan or publication acceptance."
+}

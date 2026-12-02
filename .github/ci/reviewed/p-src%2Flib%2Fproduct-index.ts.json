@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/product-index.ts",
+  "publishedSha256": "25664db2c29af6a588d5428d5a2f6abf5d301ebd5044d9e0c9ba4769b77abbe7",
+  "candidateSha256": "8288f54954092d19c07b09e5d210b6eed8351aaa9fe89610896f62b02ad401d1",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-UX-05a tek sıra kaynağı ve rozet"
+}

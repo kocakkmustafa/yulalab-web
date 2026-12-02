@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/experience/VisionServicePortal.tsx",
+  "publishedSha256": "10f93778b80e8a61c14b318eb5b6932004bbb7aacf380afab46498e67973a622",
+  "candidateSha256": "72b7ae8b5f9deff8c3ff84ffa6900767206ea7d99361d838b3463d3e7ba7935a",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-16 independent visual follow-up: Pass bounded hero rotation into existing Y geometry; preserve FBO lifetime and portal rendering ownership. Targeted native Chrome155/M4 Metal navigation, pointer and pixel evidence recorded in task visual-followup-20261016. Candidate source only; full independent visual reacceptance and publication/provider acceptance remain separate. 2026-10-16 authorized identity/storyboard: Integrate five exact approved icon masters and three provenance-checked normal-app development views, separately from publication evidence. Present owned brand/development film cards and four shared SERVICE source plates, with whole images and bounded resource ownership. Allocate scroll time from measured public reference sections while retaining physical camera poses and invert native anchors/history. Source hashes, unchanged publication registries, real Chrome scenes and local tests are recorded in task approved-icon-storyboard-20261016. Local visual candidate only; not exact-reference, native functionality, security/provider packaging, public release or store-readiness acceptance."
+}

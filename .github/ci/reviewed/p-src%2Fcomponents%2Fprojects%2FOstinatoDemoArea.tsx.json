@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/projects/OstinatoDemoArea.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "38e818857dbbfd838f764683b085a466111db9e0c59b7cb9097d646719a60dd7",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 release/2026-12: closed-by-default receipt (091+105+106 ported)"
+}

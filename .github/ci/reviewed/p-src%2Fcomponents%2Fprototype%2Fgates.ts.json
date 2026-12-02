@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/prototype/gates.ts",
+  "publishedSha256": null,
+  "candidateSha256": "2e3142bdb853bd2489ed6022a0bc329995d3f5093a985bdda8af96d94a142b11",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 release/2026-12: closed-by-default receipt (091+105+106 ported)"
+}

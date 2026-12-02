@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/lighthouse.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "3eedf06aa094ebaabd7a72b1b23cad10564e0dc9a5c40a4240d0e951bd6513ae",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 release/2026-12: closed-by-default receipt (091+105+106 ported)"
+}

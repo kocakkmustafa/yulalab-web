@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/experience/loader.ts",
+  "publishedSha256": "7d35e3b8a8ef68bab1a80886040f47c5952b62719c6e4e35c3706c9fed54b787",
+  "candidateSha256": "8999e7f692e893519840b63e1d0e2ae2cec0648b38edbf30bacf81526c1bd96a",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-11-02 opening-card performance (founder: keep the card, same look; merge/deploy awaits founder approval): three.js loads behind the card after load+idle; Lightformer cube baked without drei's HDR/EXR loaders; Save-Data gets the low tier; linear document icons use a 144px rendition; no visible copy changes."
+}

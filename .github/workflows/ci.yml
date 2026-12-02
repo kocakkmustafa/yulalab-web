@@ -10,7 +10,10 @@ jobs:
   build-and-test:
     name: lint, typecheck, unit, Next build, localhost e2e, raw audit
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # WEB-098: 30 -> 45. The run takes ~29 min on a loaded runner (#135 cancelled, #136 ~29 min, #144 cancelled at
+    # 511/518 e2e); a timeout cancels the job and leaves partial test output behind, which then also trips the
+    # artifact budget below as a SECONDARY failure. The gates themselves are unchanged.
+    timeout-minutes: 45
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4189'
@@ -36,7 +39,7 @@ jobs:
       id: checkout
     - name: Verify exact candidate tree with only documented workflow replacement
       run: |
-        python3 - <<'PY_TREE'
+        python3 -I - <<'PY_TREE'
         import subprocess, hashlib, json, os, re
         from pathlib import Path
         evidence = Path(os.environ["RUNNER_TEMP"]) / "verification-evidence"
@@ -50,6 +53,7 @@ jobs:
         if os.environ["GITHUB_EVENT_NAME"] != "pull_request" and head != os.environ["GITHUB_SHA"]:
             raise SystemExit("Checkout/push commit mismatch")
         tree = {}
+        pin_blob = None
         rows = subprocess.check_output(['git', 'ls-tree', '-r', '-z', 'HEAD']).split(b'\0')
         for row in rows:
             if not row:
@@ -58,6 +62,13 @@ jobs:
             name = name.decode()
             if name == '.github/workflows/ci.yml':
                 digest = '7eb8852fcbd50b94c4bdd60b6f5ae04691ecb368'
+            elif name == '.github/ci/tree-pin.txt':
+                # The pin file cannot contain its own tree digest, so it is the only other exempt
+                # file: valid only as a regular 100644 blob holding exactly 40 lowercase hex + LF.
+                if mode != '100644' or kind != 'blob':
+                    raise SystemExit('tree-pin.txt must be a regular 100644 file')
+                pin_blob = digest
+                digest = '554793e394b11771d2376dc273ab0b02dc5b3396'
             node = tree
             for part in name.split('/')[:-1]:
                 node = node.setdefault(part, {})
@@ -68,8 +79,13 @@ jobs:
                 mode, digest = ('40000', tree_hash(value)) if isinstance(value, dict) else value
                 data += mode.encode() + b' ' + name.encode() + b'\0' + bytes.fromhex(digest)
             return hashlib.sha1(b'tree ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+        if pin_blob is None:
+            raise SystemExit('tree-pin.txt is missing')
+        pin_bytes = subprocess.check_output(['git', 'cat-file', 'blob', pin_blob])
+        if not re.fullmatch(rb'[0-9a-f]{40}\n', pin_bytes):
+            raise SystemExit('tree-pin.txt must be exactly 40 lowercase hex characters and one LF')
         actual = tree_hash(tree)
-        if actual != 'b9e387698a7ddd57355fd1f5d9576b402a1730d9':
+        if actual != pin_bytes[:40].decode():
             raise SystemExit('Candidate tree mismatch: ' + actual)
         print('Exact candidate tree verified:', actual)
         receipt = {"commit": head, "actual_tree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip(), "normalized_tree": actual, "V2_source_tree": "38ad3cd4bf161e0ac58f30242bfe442e4dae20e0", "workflow_sha256": hashlib.sha256(Path(".github/workflows/ci.yml").read_bytes()).hexdigest(), "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "provider_packaging": "UNRUN_SEPARATE_REQUIRED_GATE"}
@@ -115,16 +131,16 @@ jobs:
     - name: Verify web publication baseline and reviewed delta; unchanged Links
       run: |
         {
-          python3 .github/ci/verify-published-source.py
-          python3 ../links/.github/ci/verify-published-source.py
+          python3 -I .github/ci/verify-published-source.py
+          python3 -I ../links/.github/ci/verify-published-source.py
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/source_pre.log"
       id: source_pre
       shell: bash
     - name: Validate Links hosting and exact static package
       run: |
         {
-          (cd ../links && python3 .github/ci/static-contract.py)
-          python3 ../links/.github/ci/netlify-contract.py "$RUNNER_TEMP/links-static" > "$RUNNER_TEMP/links-static-manifest.json"
+          (cd ../links && python3 -I .github/ci/static-contract.py)
+          python3 -I ../links/.github/ci/netlify-contract.py "$RUNNER_TEMP/links-static" > "$RUNNER_TEMP/links-static-manifest.json"
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/links_contract.log"
       id: links_contract
       continue-on-error: true
@@ -132,9 +148,12 @@ jobs:
     - name: Netlify artifact contract regression fixtures with Python optimization
       run: |
         {
-          python3 -B -O .github/ci/test-netlify-contract.py
-          python3 -B -O .github/ci/test-audit-gate.py
-          python3 -B -O .github/ci/test-netlify-ignore.py
+          python3 -I -B -O .github/ci/test-netlify-contract.py
+          python3 -I -B -O .github/ci/test-audit-gate.py
+          python3 -I -B -O .github/ci/test-netlify-ignore.py
+          python3 -I -B .github/ci/test-python-isolation.py
+          python3 -I -B -O .github/ci/test-pins.py
+          python3 -I -B .github/ci/test-reviewed-deletions.py
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/contract_fixtures.log"
       id: contract_fixtures
       continue-on-error: true
@@ -329,8 +348,8 @@ jobs:
     - name: Verify candidate source bytes after build and tests
       run: |
         {
-          python3 .github/ci/verify-published-source.py
-          python3 ../links/.github/ci/verify-published-source.py
+          python3 -I .github/ci/verify-published-source.py
+          python3 -I ../links/.github/ci/verify-published-source.py
           git diff --exit-code
           git diff --cached --exit-code
           git -C ../links diff --exit-code
@@ -347,7 +366,7 @@ jobs:
         STEP_RESULTS: ${{ toJSON(steps) }}
       shell: bash
       run: |
-        python3 - <<'PY_RESULTS'
+        python3 -I - <<'PY_RESULTS'
         from pathlib import Path
         import os, json, sys
         root = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence'
@@ -361,7 +380,7 @@ jobs:
         # Kabul edilen riskler .github/ci/audit_gate.py icinde (braces eski kabul + picomatch GHSA-fc5q-39xc-vjpf).
         # picomatch: duzeltme surumu YOK (npm latest 4.0.7); prod yolu next-intl>@parcel/watcher>picomatch@4.0.4
         # (derleme/katalog izleyicisi), kalan yollar dev. SON TARIH 2026-12-18: duzeltme cikinca kaldir; o gun yeniden degerlendir.
-        sys.path.insert(0, '.github/ci')
+        sys.path.append('.github/ci')
         from audit_gate import classify, ACCEPTED_STATES
         for scope in ['audit_prod', 'audit_full']:
             try:
@@ -409,11 +428,20 @@ jobs:
                 out.write('- ' + scope + ': **' + audit['result'] + '**; raw exit=' + str(audit.get('raw_exit_code', 'UNVERIFIED')) + '\n')
             out.write('\nProvider package/runtime: **UNVERIFIED — separate mandatory gate**. This run does not authorize production.\n')
         PY_RESULTS
+    - name: Job cancelled or timed out (primary cause notice)
+      # WEB-098: makes the REAL cause visible. A timeout/cancel is reported as its own error annotation; the
+      # failures of the steps after it (artifact budget, final gate) are consequences, not the cause.
+      if: ${{ cancelled() }}
+      shell: bash
+      run: |
+        echo "::error title=Job cancelled or timed out::The job was cancelled (timeout-minutes: 45 or a manual/automatic cancel). This is the PRIMARY failure; the artifact budget and final gate results that follow come from partial output and are secondary."
     - name: Enforce artifact storage budget
       id: artifact_budget
       if: always()
+      env:
+        JOB_STATUS: ${{ job.status }}
       run: |
-        python3 - <<'PY_BUDGET'
+        python3 -I - <<'PY_BUDGET'
         from pathlib import Path
         import os
         roots = [Path("playwright-report"), Path("test-results"),
@@ -421,14 +449,25 @@ jobs:
                  Path(os.environ["RUNNER_TEMP"]) / "links-static-manifest.json",
                  Path(".next/BUILD_ID"), Path(".next/prerender-manifest.json")]
         files = []
+        sizes = {}
         for root in roots:
+            found = []
             if root.is_file():
-                files.append(root)
+                found.append(root)
             elif root.is_dir():
-                files.extend(path for path in root.rglob("*") if path.is_file())
+                found.extend(path for path in root.rglob("*") if path.is_file())
+            files.extend(found)
+            sizes[str(root)] = sum(path.stat().st_size for path in found)
         total = sum(path.stat().st_size for path in files)
         print(f"CI evidence: {len(files)} files, {total} bytes; limit 400 MiB")
         if total > 400 * 1024 * 1024:
+            for name, size in sorted(sizes.items(), key=lambda item: -item[1]):
+                print(f"  {size:>14} bytes  {name}")
+            status = os.environ.get("JOB_STATUS", "unknown")
+            if status == "cancelled":
+                print("::error title=Artifact budget exceeded (secondary)::The job was cancelled or timed out first (primary cause); the partial test output is what exceeds 400 MiB. Fix the timeout cause; the budget limit is unchanged.")
+            else:
+                print(f"::error title=Artifact budget exceeded::Evidence is {total} bytes (job status: {status}); limit 400 MiB.")
             raise SystemExit("Evidence exceeds 400 MiB; upload refused")
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             output.write("within=true\n")
@@ -436,7 +475,7 @@ jobs:
     - name: Record normal CI evidence in free job logs
       if: ${{ always() }}
       run: |
-        python3 - <<'PY_LOG_RECEIPT'
+        python3 -I - <<'PY_LOG_RECEIPT'
         from pathlib import Path
         import hashlib, json, os
         evidence = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence'
@@ -463,7 +502,7 @@ jobs:
       if: ${{ always() }}
       shell: bash
       run: |
-        python3 - <<'PY_GATE'
+        python3 -I - <<'PY_GATE'
         from pathlib import Path
         import json, os
         p = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence' / 'verification-results.json'
@@ -581,8 +620,8 @@ jobs:
       run: pnpm build
     - name: Install Chromium
       run: pnpm exec playwright install --with-deps chromium
-    - name: Open-mode e2e (consulting + contact + ostinato demo + lifeos demo + braavolabs demo; no retries, so flakiness stays visible)
-      run: pnpm exec playwright test e2e/consulting.spec.ts e2e/contact.spec.ts e2e/ostinato-rhythm-demo.spec.ts e2e/lifeos-decision-demo.spec.ts e2e/lab-demos.spec.ts e2e/lab-braavolabs-demo.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
+    - name: Open-mode e2e (consulting + contact + ostinato demo + lifeos demo + braavolabs demo + lab a11y; no retries, so flakiness stays visible)
+      run: pnpm exec playwright test e2e/consulting.spec.ts e2e/contact.spec.ts e2e/ostinato-rhythm-demo.spec.ts e2e/lifeos-decision-demo.spec.ts e2e/lab-demos.spec.ts e2e/lab-braavolabs-demo.spec.ts e2e/lab-a11y.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
     - name: Job özeti
       if: ${{ always() }}
       run: |
