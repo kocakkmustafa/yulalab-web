@@ -41,8 +41,17 @@ let admin: Pool; // superuser in this suite's database
 let pool: Pool; // superuser, search_path = SCHEMA
 let ownerLogin: Pool;
 
-/** A pooled idle client that the server terminates (DROP DATABASE ... WITH (FORCE), shutdown) emits "error" on its pool; without a listener vitest reports it as an uncaught exception and fails the run although every test passed. */
-const tolerateServerTermination = (p: Pool): Pool => p.on("error", () => undefined);
+/**
+ * A pooled idle client that the server terminates (DROP DATABASE ... WITH (FORCE)) emits "error" on its pool; without a
+ * listener vitest reports it as an uncaught exception and fails the run although every test passed. Only the closing phase
+ * and only 57P01 (admin_shutdown) are swallowed; any other error, or 57P01 during the tests, is rethrown and fails the run.
+ */
+let closing = false;
+const tolerateServerTermination = (p: Pool): Pool =>
+  p.on("error", (error: Error & { code?: string }) => {
+    if (closing && error.code === "57P01") return;
+    throw error;
+  });
 
 const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, file), "utf8");
 const stripTx = (sql: string) => sql.replace(/^BEGIN;$/m, "").replace(/^COMMIT;$/m, "");
@@ -142,6 +151,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  closing = true;
   await ownerLogin?.end();
   await pool?.end();
   await admin?.end();
