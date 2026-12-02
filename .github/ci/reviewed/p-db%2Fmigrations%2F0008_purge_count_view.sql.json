@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0008_purge_count_view.sql",
+  "publishedSha256": null,
+  "candidateSha256": "fbc0bf941f221134fb8aa4d9a21c54dd6dff2475b3dc8816bfb6786895805d53",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-108 on main after #164"
+}
