@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/once-claim.ts",
+  "publishedSha256": null,
+  "candidateSha256": "35fdd74ef7ad0c8e109fd002835af20f238a2197a23d3e0c4d80d3a6aeda6434",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-059 P2r2: main (42a45bf) alindi; ALTCHA, 0009 request_gate, 0010 temizlik"
+}

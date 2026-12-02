@@ -41,7 +41,7 @@ beforeAll(async () => {
     "utf8",
   );
   const migration7 = readFileSync(
-    path.resolve(import.meta.dirname, "../db/migrations/0007_request_gate.sql"),
+    path.resolve(import.meta.dirname, "../db/migrations/0009_request_gate.sql"),
     "utf8",
   );
   await pool.query(`BEGIN;
