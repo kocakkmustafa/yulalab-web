@@ -290,7 +290,9 @@ files: same directory and stem with module extensions (`.ts .tsx .js .jsx .mjs .
 `X.tsx`, `X.tsx` + `X.mjs`), or a tracked `X.<ext>` next to a tracked `X/index.<ext>`. Comparison is
 case-insensitive; `X.test.ts`, `X.d.ts`, `X.module.css`, `X-other.ts`, `X/other.ts` are other names. A tracked
 `package.json` below the repository root is refused too (it makes its folder a package: `@/x/Dir` resolves through
-its `main`, ahead of `Dir/index.<ext>`, with or without a deleted index file). The tracked
+its `main`, ahead of `Dir/index.<ext>`, with or without a deleted index file). No tracked file may sit inside a
+`node_modules` folder at any depth (bare imports resolve upward through every one, even without a `package.json`);
+`.wasm` counts as a module extension. The tracked
 set is what CI checks out (an untracked file never reaches the build). `origin/main` had no such pair when the rule
 was added. Covered by `test-reviewed-deletions.py` (class `ShadowModules`, part of the contract fixtures).
 

@@ -432,14 +432,19 @@ require(
 # `X.tsx` + `X.js`, `X.mjs`, `X.cjs`, `X.mts`, `X.cts`, `X.jsx`, `X.json`), and no tracked `X.<ext>` next to a tracked
 # `X/index.<ext>`. Case-insensitive (Linux keeps both spellings). `X.test.ts`, `X.d.ts`, `X.module.css` are other
 # names (a different stem), not shadows. The tracked set is what CI checks out; origin/main has no such pair.
-SHADOW_MODULE_EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".json"}
+SHADOW_MODULE_EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".json", ".wasm"}
 shadow_modules = {}
 shadow_indexes = []
 shadow_manifests = []
+shadow_node_modules = []
 for tracked_name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode("utf-8", "surrogateescape").split("\0"):
     if not tracked_name:
         continue
     shadow_dir, _, shadow_base = tracked_name.rpartition("/")
+    if "node_modules" in [component.lower() for component in tracked_name.split("/")]:
+        # Bare imports resolve upward through every `node_modules` folder, so a tracked `src/node_modules/<pkg>/…`
+        # (even without a package.json) can stand in for a dependency. Nothing tracked may live inside one.
+        shadow_node_modules.append(tracked_name)
     if shadow_dir and shadow_base.lower() == "package.json":
         # A package manifest below the repository root turns its folder into a package: `@/x/X` then resolves
         # through its `main`/`exports`, ahead of `X/index.<ext>` (also when no file was deleted).
@@ -453,7 +458,8 @@ for tracked_name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
 shadow_clashes = [sorted(names) for names in shadow_modules.values() if len(names) > 1]
 shadow_clashes += [sorted([index_name, *shadow_modules[folder]]) for folder, index_name in shadow_indexes if folder in shadow_modules]
 require(not shadow_clashes, f"shadow module files (one module name, several files): {sorted(shadow_clashes)}")
-require(not shadow_manifests, f"shadow module files (a package.json below the repository root makes its folder a package): {sorted(shadow_manifests)}")
+require(not shadow_node_modules, f"shadow module files (a tracked file inside a node_modules folder): {sorted(shadow_node_modules)}")
+require(not shadow_manifests,f"shadow module files (a package.json below the repository root makes its folder a package): {sorted(shadow_manifests)}")
 # WEB-067 (option B): the tree pin lives in .github/ci/tree-pin.txt. It cannot contain its own tree
 # digest, so it is the only file (besides ci.yml) the tree pin does not bind; this exemption is valid
 # only as a tracked, regular (100644, not a symlink) blob holding exactly 40 lowercase hex + LF.

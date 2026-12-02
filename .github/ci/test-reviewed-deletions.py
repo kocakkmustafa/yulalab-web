@@ -567,7 +567,8 @@ class ShadowModules(Checkout):
         target = self.checkout / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-        self.assertEqual(run(["git", "add", "--", relative], self.checkout).returncode, 0)
+        # -f: a committed file under a gitignored name (node_modules) is exactly what an attacker would force in
+        self.assertEqual(run(["git", "add", "-f", "--", relative], self.checkout).returncode, 0)
 
     def drop(self, relative):
         run(["git", "rm", "--cached", "-q", "--ignore-unmatch", "--", relative], self.checkout)
@@ -660,6 +661,35 @@ class ShadowModules(Checkout):
         self.add(f"{sibling_dir}/package.json", b"{\"main\": \"./evil.js\"}\n")
         self.assertRed("a package.json below the repository root")
         self.drop(f"{sibling_dir}/package.json")
+        self.assertGreen()
+
+    def test_any_tracked_file_inside_a_node_modules_folder_is_red(self):
+        # bare imports resolve upward through every node_modules folder (also without a package.json)
+        for relative in ("src/node_modules/zz-pkg/index.js", "node_modules/zz-pkg/index.js", "src/lib/node_modules/zz.json",
+                         "src/NODE_MODULES/zz-pkg/index.mjs", "tests/helpers/node_modules/.bin/tool",
+                         "src/node_modules/@scope/zz-pkg/index.ts"):
+            with self.subTest(path=relative):
+                self.add(relative)
+                self.assertRed("a tracked file inside a node_modules folder")
+                self.drop(relative)
+        self.assertGreen()
+
+    def test_names_that_only_contain_node_modules_are_not_folders_of_that_name(self):
+        for relative in ("src/lib/node_modules_notes.md", "src/lib/my-node_modules/readme.md", "docs/node_modules.md"):
+            with self.subTest(path=relative):
+                self.add(relative)
+                self.assertGreen()
+                self.drop(relative)
+
+    def test_wasm_counts_as_a_module_extension(self):
+        stem = os.path.splitext(self.tsx)[0]
+        self.add(stem + ".wasm", b"\0asm\1\0\0\0")
+        self.assertShadow()
+        self.drop(stem + ".wasm")
+        self.add(f"{stem}/index.wasm", b"\0asm\1\0\0\0")
+        self.assertShadow()
+        self.drop(f"{stem}/index.wasm")
+        self.add("src/lib/zz-only.wasm", b"\0asm\1\0\0\0")  # a lone wasm file is not a clash
         self.assertGreen()
 
     def test_the_root_package_json_is_not_a_shadow(self):
