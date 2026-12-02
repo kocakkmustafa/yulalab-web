@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
 import { projects } from "@/data/projects";
 import { articleNotes } from "@/data/notes";
+import { publicRegistry } from "@/data/public-registry";
 import { siteOrigin } from "@/lib/site-origin";
 
 const STATIC_PATHS = [
@@ -36,9 +37,32 @@ function url(origin: string, locale: string, path: string): string {
 }
 
 function altLanguages(origin: string, path: string): Record<string, string> {
-  return Object.fromEntries(
-    routing.locales.map((locale) => [locale, url(origin, locale, path)]),
-  );
+  return {
+    ...Object.fromEntries(routing.locales.map((locale) => [locale, url(origin, locale, path)])),
+    // WEB-025: the fallback for visitors whose language is not offered is the default locale.
+    "x-default": url(origin, routing.defaultLocale, path),
+  };
+}
+
+const latestRegistryUpdate = publicRegistry.map((record) => record.updatedAt).sort().at(-1);
+
+/**
+ * Honest `lastModified` only: a product page changes when its registry record
+ * does, an article when its own date does; the two hub pages follow the latest
+ * product update. Other pages (legal, contact, ...) carry no date rather than
+ * a build-time guess, which crawlers learn to ignore.
+ */
+function lastModifiedFor(path: string): string | undefined {
+  if (path === "/" || path === "/projects") return latestRegistryUpdate;
+  if (path.startsWith("/projects/")) {
+    const slug = path.slice("/projects/".length);
+    return publicRegistry.find((record) => record.slug === slug)?.updatedAt;
+  }
+  if (path.startsWith("/notes/")) {
+    const slug = path.slice("/notes/".length);
+    return articleNotes.find((note) => note.slug === slug)?.date;
+  }
+  return undefined;
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -64,6 +88,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return routing.locales.flatMap((locale) =>
     allPaths.map((path) => ({
       url: url(origin, locale, path),
+      ...(lastModifiedFor(path) ? { lastModified: lastModifiedFor(path) } : {}),
       changeFrequency: "monthly" as const,
       priority: priorityFor(path, locale === routing.defaultLocale),
       alternates: { languages: altLanguages(origin, path) },

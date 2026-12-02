@@ -1,11 +1,30 @@
 from pathlib import Path, PurePosixPath
+import fnmatch
 import hashlib
 import json
+import os
 import re
 import subprocess
+from urllib.parse import quote
 
 root = Path(__file__).resolve().parents[2]
-manifest = json.loads((root / ".github/ci/published-files.json").read_text())
+
+
+def reject_duplicate_keys(pairs):
+    """WEB-091: json.loads keeps the LAST duplicate key, a reader sees the first. Refuse any duplicate."""
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise SystemExit(f"duplicate JSON key: {key}")
+        seen[key] = value
+    return seen
+
+
+def load_json(path):
+    return json.loads(path.read_text(), object_pairs_hook=reject_duplicate_keys)
+
+
+manifest = load_json(root / ".github/ci/published-files.json")
 
 
 def require(condition, message):
@@ -20,7 +39,7 @@ baseline = {item["path"]: item["sha256"] for item in manifest["files"]}
 # sealed focus RESULT SHA256 21014c14dcd9cc25710fb5713f8d5a12c38c47b85341e4d82a75eb420b6e016e (70 PASS).
 # This is candidate source acceptance, not publication or provider acceptance.
 REVIEWED_TEST_ADDITIONS = {
-    "tests/status-pill.test.tsx": "e871e675f4de4b024e05e67f07884f6983cf6939aebe70e8a9df4e38cc467d2a",
+    "tests/status-pill.test.tsx": "102b1d2709cebe06a407935f2a5410a6f8af0f3bc294661a79de9706da4b6d26",
     "tests/support-feedback.test.tsx": "a5319babc9c69b7ff1b736602cb5ac8f576f934f1751b08be416b7540136738a",
 }
 # 2026-10-16 approved identity / dated normal-app preview candidate additions.
@@ -52,18 +71,18 @@ REVIEWED_VISUAL_ADDITIONS = {
 # Evidence: workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json
 # This helper has no self hash in the candidate set.
 REVIEWED_A3_SOURCE_HASHES = {
-    "messages/ar.json": "428afb5045b4280a6acd07d778cedbe6a6b80ce8ff3ee1729f9fef94ef7019fd",
-    "messages/content-ar.json": "1a1d63d7725f60947c2b8cfe1d870ddb9113f3ba404d800994553be134703006",
-    "messages/content-de.json": "3e1dab9ad70a393d62f214b0dd4d38e79a181bf6551012f4e6c6b446e6416f34",
-    "messages/content-es-419.json": "5817220799866857089e115d6912b7cc46b032007c81390876980a5faa191e62",
-    "messages/content-fr.json": "3b3e1ae30569293b85268b8f664d61710de15e725e41f461e5683c0754fe8de3",
-    "messages/content-ja.json": "8ab00636c061a40c4de7eed6d23548c36fceca4acfeee21c11f96d73dd20d659",
-    "messages/content-pt-BR.json": "3a1eaecc213dd209a983c7357e0e0596c12bad179907dde64eecce044871eb1b",
-    "messages/de.json": "7d41b79a98f18e5614660ac94930905e58527a9b604d16d12c050f1abf80f6a9",
-    "messages/es-419.json": "14770f81cc36db1a8da074d1c33f64a7b82ea34b3aa408a0b80bf4ae21bef15f",
-    "messages/fr.json": "17416da9926208ae34e9696d117743a1805561a903de47b660b00c8f312924cd",
-    "messages/ja.json": "964be104e62d780b959a5d56fa4cee8a00b57c65f69c05c23793ec3c12a71cc5",
-    "messages/pt-BR.json": "c29bdb6301095661ad03b3d8b0bdc0133d0f5c07743f9d1e1a9459ea2df12aae",
+    "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
+    "messages/content-ar.json": "a29f90827166670a395c6ea60a9b60319865276bdad67a38cf372510f785b403",
+    "messages/content-de.json": "ef35b3669088ffb2cc1076363ce29f66a948f01a38d32fcfb380047bb911f039",
+    "messages/content-es-419.json": "cf84b68ded43d83583177afc1e5664b2b002c891773ade2a40a1c0235d2d766a",
+    "messages/content-fr.json": "8e5eced3767459e3411e31aeb1135af29a709e91a6db118d22bbf723622f2603",
+    "messages/content-ja.json": "238c198f97b223a58b944fb741de4338b4da852fe8e8f9c5d19841153c231032",
+    "messages/content-pt-BR.json": "c5e2008ac11db081ff41ec8995ff0dacf00342d3dfe54610a16337a5ea096980",
+    "messages/de.json": "440097756586b3cf51a439de7597fbbcdc5da0af12219b64729a21edb22d1ec6",
+    "messages/es-419.json": "fa09e0a675a82610ad4f8ff6bac016d2dce5248d4160dcebfb46dd27bff719bc",
+    "messages/fr.json": "b8342ad2df468db53e4e1812bfc6a74645e7ba7e0625bb200a37e729e76d94e9",
+    "messages/ja.json": "2c7a6828ed97d4b0fd357b3f4a083b92d0297aa8c06b752558a0f83b0f6b7ce3",
+    "messages/pt-BR.json": "e9473ff2f70fdc0aca425c16633831bd131caab90395d69a6fdca4328b2d7201",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "397228713653ad4a844884d992387267a5a602e9fb6d30aabe36d0f7c7516ff5",
@@ -72,16 +91,16 @@ REVIEWED_A3_SOURCE_HASHES = {
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
     "tests/client-forms.test.tsx": "5f59ef47c009d614afe31236b67187f9d912948f84c12d550abdd06e707f9d8e",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
-    "tests/experience-locale-content.test.tsx": "3e2cd10e52702c6fb48fa010d665f1098e619aab9158cf4f8e98be75f0935043",
+    "tests/experience-locale-content.test.tsx": "0cb9ecc86f55cf121a7179a79616529c682d6db433721733ab0de146c6c6f603",
     "tests/leads-contract.test.ts": "0a243539b35253a45091645573013e461beb0950e38e2a5bb5a1d1a06d0bcd93",
     "tests/locale-pages.test.tsx": "19e2e854be5bae33a799f2b4e6664c0b643ea1cc87b74d05c1a381b4ff52d87d",
-    "tests/locale-routing.test.ts": "641ad8764ad75667bb481a5114c9e5f1272c01eebbbecaccfb45bacca54aba7e",
+    "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     "tests/mail-budget.test.ts": "50a629ba387ed119aa77c9d673a803babe34bdbf1088afb176965293cef0730f",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     "src/components/projects/DevelopmentPreviewSection.tsx": "bcf341219391618be4da8cc01dd45a91c594424344a9ca6f3c1347c1be047dae",
     "src/data/product-presentations.ts": "3afc2bee62a05257c3b9eae622d090ebb9b9b1d430f46ff62cd895995041819c",
-    "tests/structured-data-honesty.test.tsx": "61a277923bddb9504a3c481e6a19488107cb92726327bb71d1bdd53b06050840"
+    "tests/structured-data-honesty.test.tsx": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5"
 }
 # BEGIN REVIEWED THEME14 SOURCE HASHES
 # Exact candidate bytes; older A3/test/visual maps remain historical.
@@ -90,38 +109,38 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "BITIRME-PROGRAMI.md": "0598f2749b2603c5afe14cf2e702af418e56b5e8032e83feba9aa41e34eb921e",
     "DEFTER.md": "f4243948026cc152cec4619d4a78c9f80f9491a9b7eb68982d5f20f159d6f289",
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
-    "messages/ar.json": "428afb5045b4280a6acd07d778cedbe6a6b80ce8ff3ee1729f9fef94ef7019fd",
-    "messages/content-ar.json": "1a1d63d7725f60947c2b8cfe1d870ddb9113f3ba404d800994553be134703006",
-    "messages/content-de.json": "3e1dab9ad70a393d62f214b0dd4d38e79a181bf6551012f4e6c6b446e6416f34",
-    "messages/content-es-419.json": "5817220799866857089e115d6912b7cc46b032007c81390876980a5faa191e62",
-    "messages/content-fr.json": "3b3e1ae30569293b85268b8f664d61710de15e725e41f461e5683c0754fe8de3",
-    "messages/content-hi.json": "0e8f55e3c04f93716745a4059a5c63674e31db05b383c3553b29cf305203510f",
-    "messages/content-id.json": "355b83719a2337acdfa1995be97ce9c33419c4c5fa508faf3c0918a8fd4fbb44",
-    "messages/content-it.json": "1bccfb693fa6359c31495dc17b7fcecfdb26621c59db5ab12f11626adcc08473",
-    "messages/content-ja.json": "8ab00636c061a40c4de7eed6d23548c36fceca4acfeee21c11f96d73dd20d659",
-    "messages/content-ko.json": "75c547f9689d67052255d114efa61c3b08436c90fbc627f34ce55eaff2f65ef9",
-    "messages/content-pl.json": "87dfac080002060b7dd549f54aa2ee52d562e5826b7b941d5c9d1ec18310122f",
-    "messages/content-pt-BR.json": "3a1eaecc213dd209a983c7357e0e0596c12bad179907dde64eecce044871eb1b",
-    "messages/content-zh-Hans.json": "0bf5fa35457752767d075f00ee46bb5827a12a0ed3b8639a90d893184cda30c3",
-    "messages/de.json": "7d41b79a98f18e5614660ac94930905e58527a9b604d16d12c050f1abf80f6a9",
-    "messages/en.json": "ed5ae5392e3c68f82c2828362960077b8554afe07bfe1af3b63d5443ca42e342",
-    "messages/es-419.json": "14770f81cc36db1a8da074d1c33f64a7b82ea34b3aa408a0b80bf4ae21bef15f",
-    "messages/fr.json": "17416da9926208ae34e9696d117743a1805561a903de47b660b00c8f312924cd",
-    "messages/hi.json": "604823cccdf3bed81f437c6ed61c2478791d44f9f0b6721d74d158df2fcffd4c",
-    "messages/id.json": "f71c4a7e8f4c239eb68c2b788efc00f11317d5c9adc7f4f1515f6a83d08193e3",
-    "messages/it.json": "2f1a4aa80125c01909279d60a1929782ca7b76d6409c7d6311a92df2a7bc1a64",
-    "messages/ja.json": "964be104e62d780b959a5d56fa4cee8a00b57c65f69c05c23793ec3c12a71cc5",
-    "messages/ko.json": "0c137ce60d9d94bd4b5bd3bac68723ab139022dcb2bb9b0088a1c91f3c143b46",
-    "messages/pl.json": "2e84b105bdeda8c2b35a8e8f19e0a25607ffa92129b3e23e450f7c66f6090a62",
-    "messages/pt-BR.json": "c29bdb6301095661ad03b3d8b0bdc0133d0f5c07743f9d1e1a9459ea2df12aae",
-    "messages/tr.json": "89822cd626e635dee8845c19404c87ccabf83b9014f8bb97d818e8afd4253d2e",
-    "messages/zh-Hans.json": "2fb49da3802d8dd85088ad0040c6db5818b0a1dddb8b2a900130e4e5534e56d8",
+    "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
+    "messages/content-ar.json": "a29f90827166670a395c6ea60a9b60319865276bdad67a38cf372510f785b403",
+    "messages/content-de.json": "ef35b3669088ffb2cc1076363ce29f66a948f01a38d32fcfb380047bb911f039",
+    "messages/content-es-419.json": "cf84b68ded43d83583177afc1e5664b2b002c891773ade2a40a1c0235d2d766a",
+    "messages/content-fr.json": "8e5eced3767459e3411e31aeb1135af29a709e91a6db118d22bbf723622f2603",
+    "messages/content-hi.json": "bcd4c4968fc76280d32a139ebd3d625d5a19015245590c92f1a26d9cbba17d91",
+    "messages/content-id.json": "bd97e7d739802378cf9582f33a68d5fdf2c3a7caf4015cd7074e448e8a9e87b8",
+    "messages/content-it.json": "10fd4225548bd8b296053e7315d14c41df5374e20b582f4d06976d423b898a70",
+    "messages/content-ja.json": "238c198f97b223a58b944fb741de4338b4da852fe8e8f9c5d19841153c231032",
+    "messages/content-ko.json": "ff2bb9df46c27353167106d00f7f5d12edcb5a3efa821635cdc3cf0fe70122b7",
+    "messages/content-pl.json": "338d05a92bc73067c7dedd5694cba023fac5b91f07ed848e64a546a286088043",
+    "messages/content-pt-BR.json": "c5e2008ac11db081ff41ec8995ff0dacf00342d3dfe54610a16337a5ea096980",
+    "messages/content-zh-Hans.json": "1ba2ebce6cb5fff15331beadd505ee9b009e326e2e0bbf17a5740334330121fa",
+    "messages/de.json": "440097756586b3cf51a439de7597fbbcdc5da0af12219b64729a21edb22d1ec6",
+    "messages/en.json": "8cfdbe1d37fd38a109eec2943d5d23a43c2cfa4728ba7da46eed64fc056b5639",
+    "messages/es-419.json": "fa09e0a675a82610ad4f8ff6bac016d2dce5248d4160dcebfb46dd27bff719bc",
+    "messages/fr.json": "b8342ad2df468db53e4e1812bfc6a74645e7ba7e0625bb200a37e729e76d94e9",
+    "messages/hi.json": "14581174c9dbced6d4afbacf891a80b4626b90472477f6a7fc4291a42f32dfe2",
+    "messages/id.json": "5031cf2b2acecf98f559afbe53b849aab2e549781de2141b460d9631211447f9",
+    "messages/it.json": "39510e6407185bbe470f594fcb0934149f956126520ebf9d7a6fdb71fb1f4340",
+    "messages/ja.json": "2c7a6828ed97d4b0fd357b3f4a083b92d0297aa8c06b752558a0f83b0f6b7ce3",
+    "messages/ko.json": "a81c58a5516f6b46b1f10db80aa09ad20b7c03486dc1375022aae5e717850f08",
+    "messages/pl.json": "fbafa61278139e4f8a852d45330892343c73ea07222ec6528987c1785962cf62",
+    "messages/pt-BR.json": "e9473ff2f70fdc0aca425c16633831bd131caab90395d69a6fdca4328b2d7201",
+    "messages/tr.json": "4c05d9ee1fed5f1fdf0f57de028b888e2d689b0feed7f98e243c7e294a0eba5f",
+    "messages/zh-Hans.json": "04ccc064ce6d7cd13284bebd5d1b496a8e6b465db8ad7066b4a945a4656969a3",
     "next.config.mjs": "483cbe966d88b879b2ba8119ada9ce8de919049072b4ed1b8fad01ee66511f0d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
-    "src/app/[locale]/layout.tsx": "5c7df91ab67f87d3199986b3f2f6fe1b0bf63fe99d926e637bd1ea8af9d6abbd",
+    "src/app/[locale]/layout.tsx": "9f48426106e2743d31d159570d0321ee4e922603ef628a53b8636a1185fee4e1",
     "src/app/[locale]/operating-system/page.tsx": "35d8b05586d8c2854f041dccc85ce6720858ddd85f82d33149b713ee3051e6df",
-    "src/app/[locale]/privacy/page.tsx": "4f0908c07bd18f0e2885441851b6a5fe918d7917dc6b094701b0d36e10126431",
+    "src/app/[locale]/privacy/page.tsx": "01ffc95372489dbb6ad96335f415aed85465c8a3927cc57c2a2236270860b659",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
     "src/app/globals.css": "e0142ff115e9bd76aeef217967e965ed8884bf0c6a24883d747db3c1d620526c",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
@@ -145,13 +164,13 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/lib/types.ts": "8f074bb0e051743a474aef8284c4c4960ad2ac93a2ae47370d7631b985e0a383",
     "src/middleware.ts": "65fb7acb6d1ae1f01eacbd45eaf2e2271145d7e56a28f7e6fae7a44c51872d74",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
-    "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
+    "tests/content-locale-wiring.test.tsx": "0b37f50011d3731b9bd8ad61757c440535326edb37aaf33a04d92207a9a3b331",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
-    "tests/experience-locale-content.test.tsx": "3e2cd10e52702c6fb48fa010d665f1098e619aab9158cf4f8e98be75f0935043",
+    "tests/experience-locale-content.test.tsx": "0cb9ecc86f55cf121a7179a79616529c682d6db433721733ab0de146c6c6f603",
     "tests/locale-contract.test.ts": "a0cc5fcd56bde86aac5eea302f7e7090c28cb999db35771e5c62028ebb98682f",
     "tests/locale-pages.test.tsx": "19e2e854be5bae33a799f2b4e6664c0b643ea1cc87b74d05c1a381b4ff52d87d",
     "tests/locale-request.test.ts": "85ab64df6c54bab649ec5de4a135c692bff165f04cafc6cd05e32f6097e7e80c",
-    "tests/locale-routing.test.ts": "641ad8764ad75667bb481a5114c9e5f1272c01eebbbecaccfb45bacca54aba7e",
+    "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
@@ -167,55 +186,156 @@ EXPECTED_REVIEWED_HASHES = {
     **REVIEWED_THEME14_SOURCE_HASHES,
 }
 require(len(baseline) == len(manifest["files"]), "duplicate publication baseline path")
-reviewed_path = root / ".github/ci/reviewed-source-changes.json"
+# WEB-067 (option B, step 1b): the reviewed source delta receipt is one file per path under
+# .github/ci/reviewed/ (it used to be the single reviewed-source-changes.json). Two pull requests that
+# change different files therefore touch different receipt files and merge without a receipt conflict.
+# Every part is checked exactly as the old single-file entries were (D3-D8), plus: the file name is
+# derived from the entry's own path (so two parts can never describe one path), the directory holds
+# nothing but regular tracked `p-*.json` files, and each part is byte-identical to its canonical form.
+RECEIPT_PARTS_DIR = ".github/ci/reviewed"
+LEGACY_RECEIPT = ".github/ci/reviewed-source-changes.json"
+PART_KEYS = {"schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+             "candidateSha256", "evidenceClass", "reason"}
+# WEB-091: a reviewed DELETION part. A baseline file may be absent only when a part with exactly these
+# fields (`deleted: true`, no candidateSha256) names that exact baseline file path (no glob, directory or
+# prefix: the path must be a baseline file path verbatim). Every other missing baseline file stays a hard failure.
+DELETION_PART_KEYS = {"schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                      "deleted", "evidenceClass", "reason"}
+# Verification machinery a receipt can never delete (lower-case fnmatch; `*` also crosses `/`).
+UNDELETABLE_PATTERNS = (
+    ".github/*",
+    "scripts/verify-*",
+    "scripts/forbidden-patterns.mjs",
+    "tests/*security*",
+)
+PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
+
+
+def part_file_name(relative):
+    return "p-" + quote(relative, safe="") + ".json"
+
+
+PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                  "candidateSha256", "evidenceClass", "reason")
+DELETION_PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                           "deleted", "evidenceClass", "reason")
+
+
+def canonical_part_bytes(part):
+    ordered = {key: part[key] for key in (DELETION_PART_KEY_ORDER if "deleted" in part else PART_KEY_ORDER)}
+    return (json.dumps(ordered, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def no_duplicate_keys(pairs):
+    keys = [key for key, _value in pairs]
+    require(len(keys) == len(set(keys)), "duplicate key in a reviewed part")
+    return dict(pairs)
+
+
+legacy_receipt = root / LEGACY_RECEIPT
+require(
+    not legacy_receipt.exists() and not legacy_receipt.is_symlink(),
+    f"{LEGACY_RECEIPT} was replaced by {RECEIPT_PARTS_DIR}/ parts and must not return",
+)
+parts_dir = root / RECEIPT_PARTS_DIR
+require(parts_dir.is_dir() and not parts_dir.is_symlink(), f"{RECEIPT_PARTS_DIR} must be a directory")
+tracked_parts = set()
+for row in subprocess.check_output(["git", "ls-files", "-s", "-z", "--", RECEIPT_PARTS_DIR], cwd=root).split(b"\0"):
+    if not row:
+        continue
+    part_meta, part_name = row.split(b"\t")
+    part_mode, _part_blob, part_stage = part_meta.decode().split()
+    part_name = part_name.decode()
+    require(part_mode == "100644" and part_stage == "0", f"reviewed part must be a regular 100644 file: {part_name}")
+    require(
+        part_name.startswith(RECEIPT_PARTS_DIR + "/") and PART_NAME.fullmatch(part_name[len(RECEIPT_PARTS_DIR) + 1:]),
+        f"unexpected tracked file in {RECEIPT_PARTS_DIR}: {part_name}",
+    )
+    tracked_parts.add(part_name)
+disk_parts = set()
+for entry in parts_dir.iterdir():
+    entry_name = f"{RECEIPT_PARTS_DIR}/{entry.name}"
+    require(entry.is_file() and not entry.is_symlink(), f"unexpected non-regular entry in {RECEIPT_PARTS_DIR}: {entry_name}")
+    disk_parts.add(entry_name)
+require(disk_parts == tracked_parts, f"{RECEIPT_PARTS_DIR} differs from the tracked parts: {sorted(disk_parts ^ tracked_parts)}")
 reviewed = {}
 reviewed_additions = {}
-if reviewed_path.exists():
-    require(not reviewed_path.is_symlink(), "reviewed source changes must be a regular file")
-    receipt = json.loads(reviewed_path.read_text())
-    require(receipt.get("schemaVersion") == 1, "unsupported reviewed source changes schema")
+deleted_paths = {}
+changes = []
+for part_name in sorted(tracked_parts):
+    raw_part = (root / part_name).read_bytes()
+    try:
+        part = json.loads(raw_part.decode("utf-8"), object_pairs_hook=no_duplicate_keys)
+    except ValueError:  # includes UnicodeDecodeError and json.JSONDecodeError (a BOM lands here too)
+        raise SystemExit(f"reviewed part is not valid UTF-8 JSON: {part_name}")
     require(
-        receipt.get("publicationBaselineManifestSha256") == manifest["publishedSourceManifestSha256"],
-        "reviewed source changes refer to a different publication baseline",
+        isinstance(part, dict),
+        f"reviewed part must hold exactly {sorted(PART_KEYS)} (or the deletion shape {sorted(DELETION_PART_KEYS)}): {part_name}",
     )
-    require(isinstance(receipt.get("changes"), list), "reviewed source changes must be a list")
-    for change in receipt["changes"]:
-        require(isinstance(change, dict), "reviewed source change must be an object")
-        relative = change.get("path")
-        require(isinstance(relative, str), "reviewed path must be a string")
-        path = PurePosixPath(relative)
+    # A part is either a candidate/addition part or a deletion part (the `deleted` key selects the shape).
+    expected_keys = DELETION_PART_KEYS if "deleted" in part else PART_KEYS
+    require(set(part) == expected_keys, f"reviewed part must hold exactly {sorted(expected_keys)}: {part_name}")
+    require(type(part["schemaVersion"]) is int and part["schemaVersion"] == 1, f"unsupported reviewed part schema: {part_name}")
+    require(
+        part["publicationBaselineManifestSha256"] == manifest["publishedSourceManifestSha256"],
+        f"reviewed part refers to a different publication baseline: {part_name}",
+    )
+    require(isinstance(part["path"], str), f"reviewed path must be a string: {part_name}")
+    require(part_name == f"{RECEIPT_PARTS_DIR}/{part_file_name(part['path'])}", f"reviewed part name does not match its path: {part_name}")
+    require(raw_part == canonical_part_bytes(part), f"reviewed part is not in canonical form: {part_name}")
+    changes.append(part)
+for change in changes:
+    relative = change["path"]
+    path = PurePosixPath(relative)
+    require(
+        not path.is_absolute() and ".." not in path.parts and str(path) == relative,
+        f"unsafe reviewed path: {relative}",
+    )
+    require(
+        relative not in reviewed and relative not in reviewed_additions and relative not in deleted_paths,
+        f"duplicate reviewed path: {relative}",
+    )
+    if "deleted" in change:
+        # Reviewed deletion (WEB-091). The field set was checked above; every other rule is a hard failure.
+        require(change["deleted"] is True, f"deleted must be exactly true when present: {relative}")
+        require(relative in baseline, f"reviewed deletion outside the publication baseline (exact baseline file paths only): {relative}")
+        require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
         require(
-            not path.is_absolute() and ".." not in path.parts and str(path) == relative,
-            f"unsafe reviewed path: {relative}",
+            not any(fnmatch.fnmatchcase(relative.lower(), pattern) for pattern in UNDELETABLE_PATTERNS),
+            f"the verification machinery cannot be deleted by receipt: {relative}",
         )
-        require(relative not in reviewed and relative not in reviewed_additions, f"duplicate reviewed path: {relative}")
-        if relative in baseline:
-            require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
-        else:
-            require(
-                (relative.startswith("src/app/") and path.suffix in {".ts", ".tsx"}
-                 or relative in EXPECTED_REVIEWED_HASHES)
-                and change.get("publishedSha256") is None,
-                f"unreviewed source addition: {relative}",
-            )
-        candidate_hash = change.get("candidateSha256")
-        if relative in EXPECTED_REVIEWED_HASHES:
-            require(
-                candidate_hash == EXPECTED_REVIEWED_HASHES[relative],
-                f"reviewed candidate addition hash mismatch: {relative}",
-            )
-        require(
-            isinstance(candidate_hash, str) and re.fullmatch(r"[0-9a-f]{64}", candidate_hash),
-            f"invalid candidate SHA-256: {relative}",
-        )
-        if relative in baseline:
-            require(candidate_hash != baseline[relative], f"reviewed path has no candidate delta: {relative}")
+        require(relative not in EXPECTED_REVIEWED_HASHES, f"a reviewed candidate path cannot be deleted: {relative}")
         require(change.get("evidenceClass") == "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", f"candidate is not publication evidence: {relative}")
         require(isinstance(change.get("reason"), str) and change["reason"].strip(), f"missing review reason: {relative}")
-        if relative in baseline:
-            reviewed[relative] = candidate_hash
-        else:
-            reviewed_additions[relative] = candidate_hash
+        deleted_paths[relative] = change["reason"]
+        continue
+    if relative in baseline:
+        require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
+    else:
+        require(
+            (relative.startswith("src/app/") and path.suffix in {".ts", ".tsx"}
+             or relative in EXPECTED_REVIEWED_HASHES)
+            and change.get("publishedSha256") is None,
+            f"unreviewed source addition: {relative}",
+        )
+    candidate_hash = change.get("candidateSha256")
+    if relative in EXPECTED_REVIEWED_HASHES:
+        require(
+            candidate_hash == EXPECTED_REVIEWED_HASHES[relative],
+            f"reviewed candidate addition hash mismatch: {relative}",
+        )
+    require(
+        isinstance(candidate_hash, str) and re.fullmatch(r"[0-9a-f]{64}", candidate_hash),
+        f"invalid candidate SHA-256: {relative}",
+    )
+    if relative in baseline:
+        require(candidate_hash != baseline[relative], f"reviewed path has no candidate delta: {relative}")
+    require(change.get("evidenceClass") == "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", f"candidate is not publication evidence: {relative}")
+    require(isinstance(change.get("reason"), str) and change["reason"].strip(), f"missing review reason: {relative}")
+    if relative in baseline:
+        reviewed[relative] = candidate_hash
+    else:
+        reviewed_additions[relative] = candidate_hash
 
 require(
     REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys() <= reviewed_additions.keys(),
@@ -231,7 +351,61 @@ require(
     "missing reviewed theme/14-language candidate sources",
 )
 
+# A reviewed deletion must be a real deletion: nothing of any kind at the path (a regular file,
+# a symlink even when dangling, or a directory all count as present) and nothing tracked by git.
+# --literal-pathspecs: `src/app/[locale]/…` brackets are file names here, not globs.
+for relative in deleted_paths:
+    require(not os.path.lexists(root / relative), f"reviewed deletion still present: {relative}")
+if deleted_paths:
+    still_tracked = [
+        name for name in subprocess.check_output(
+            ["git", "--literal-pathspecs", "ls-files", "-z", "--", *sorted(deleted_paths)], cwd=root,
+        ).split(b"\0") if name
+    ]
+    require(not still_tracked, f"reviewed deletion still tracked by git: {[name.decode() for name in still_tracked]}")
+
+# A deletion must not hide a replacement (WEB-091 security review K1/O1). An extension-less import such as
+# `@/components/common/X` resolves to `X.<ext>` or to `X/index.<ext>` once `X.tsx` is gone, so a deleted file is
+# refused while ANYTHING of the same module name exists next to it: a tracked or on-disk sibling `X.<one-ext>`
+# (`X.jsx`, `X.js`, `X.ts`, ...; `X.test.ts` is not a module sibling), a file or folder named exactly `X`, any
+# tracked file under `X/`, or a differently-cased spelling of the deleted name (Linux keeps both). Comparison is
+# case-insensitive. Only a file with an extension has a module name; the deleted path itself is excluded.
+if deleted_paths:
+    tracked_all = [
+        name.decode() for name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).split(b"\0") if name
+    ]
+    for relative in sorted(deleted_paths):
+        parent, _, name = relative.rpartition("/")
+        stem = os.path.splitext(name)[0]
+        if stem == name or not stem:
+            continue
+        stem_l, name_l = stem.lower(), name.lower()
+        folder_l = (parent + "/" if parent else "") + stem_l + "/"
+
+        def same_module(candidate_l, candidate):
+            if candidate == name:
+                return False
+            if candidate_l == name_l or candidate_l == stem_l:
+                return True
+            return candidate_l.startswith(stem_l + ".") and "." not in candidate_l[len(stem_l) + 1:]
+
+        clashes = []
+        for tracked_name in tracked_all:
+            tracked_l = tracked_name.lower()
+            if tracked_l.startswith(folder_l):
+                clashes.append(tracked_name)
+            elif tracked_name.rpartition("/")[0] == parent and same_module(tracked_l.rpartition("/")[2], tracked_name.rpartition("/")[2]):
+                clashes.append(tracked_name)
+        parent_dir = root / parent if parent else root
+        if parent_dir.is_dir():
+            for entry in os.scandir(parent_dir):
+                if same_module(entry.name.lower(), entry.name):
+                    clashes.append((parent + "/" if parent else "") + entry.name)
+        require(not clashes, f"reviewed deletion has a same-name replacement: {relative} ~ {sorted(set(clashes))}")
+
 for item in manifest["files"]:
+    if item["path"] in deleted_paths:
+        continue
     path = root / item["path"]
     require(path.is_file() and not path.is_symlink(), f"missing or symlink source: {item['path']}")
     expected = reviewed.get(item["path"], item["sha256"])
@@ -251,9 +425,59 @@ require(
     tracked_routes <= baseline.keys() | reviewed_additions.keys(),
     f"unreviewed tracked app routes: {sorted(tracked_routes - baseline.keys() - reviewed_additions.keys())}",
 )
+# WEB-105 (shadow modules): outside `src/app` an addition needs no receipt part, so a new file may sit next to a
+# reviewed module and take over its extension-less imports (`@/x/X` resolves to `X.tsx`, `X.js`, `X.jsx`, ... or to
+# `X/index.<ext>`; which one wins is the bundler's business, not the reviewer's). No tracked module name may be
+# spelled by two files: no two tracked files with the same directory and stem and module extensions (`X.ts` + `X.tsx`,
+# `X.tsx` + `X.js`, `X.mjs`, `X.cjs`, `X.mts`, `X.cts`, `X.jsx`, `X.json`), and no tracked `X.<ext>` next to a tracked
+# `X/index.<ext>`. Case-insensitive (Linux keeps both spellings). `X.test.ts`, `X.d.ts`, `X.module.css` are other
+# names (a different stem), not shadows. The tracked set is what CI checks out; origin/main has no such pair.
+SHADOW_MODULE_EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".json", ".wasm"}
+shadow_modules = {}
+shadow_indexes = []
+shadow_manifests = []
+shadow_node_modules = []
+for tracked_name in subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode("utf-8", "surrogateescape").split("\0"):
+    if not tracked_name:
+        continue
+    shadow_dir, _, shadow_base = tracked_name.rpartition("/")
+    if "node_modules" in [component.lower() for component in tracked_name.split("/")]:
+        # Bare imports resolve upward through every `node_modules` folder, so a tracked `src/node_modules/<pkg>/…`
+        # (even without a package.json) can stand in for a dependency. Nothing tracked may live inside one.
+        shadow_node_modules.append(tracked_name)
+    if shadow_dir and shadow_base.lower() == "package.json":
+        # A package manifest below the repository root turns its folder into a package: `@/x/X` then resolves
+        # through its `main`/`exports`, ahead of `X/index.<ext>` (also when no file was deleted).
+        shadow_manifests.append(tracked_name)
+    shadow_stem, shadow_ext = os.path.splitext(shadow_base)
+    if shadow_ext.lower() not in SHADOW_MODULE_EXTENSIONS or not shadow_stem:
+        continue
+    shadow_modules.setdefault((shadow_dir + "/" + shadow_stem).lower(), []).append(tracked_name)
+    if shadow_stem.lower() == "index" and shadow_dir:
+        shadow_indexes.append((shadow_dir.lower(), tracked_name))
+shadow_clashes = [sorted(names) for names in shadow_modules.values() if len(names) > 1]
+shadow_clashes += [sorted([index_name, *shadow_modules[folder]]) for folder, index_name in shadow_indexes if folder in shadow_modules]
+require(not shadow_clashes, f"shadow module files (one module name, several files): {sorted(shadow_clashes)}")
+require(not shadow_node_modules, f"shadow module files (a tracked file inside a node_modules folder): {sorted(shadow_node_modules)}")
+require(not shadow_manifests,f"shadow module files (a package.json below the repository root makes its folder a package): {sorted(shadow_manifests)}")
+# WEB-067 (option B): the tree pin lives in .github/ci/tree-pin.txt. It cannot contain its own tree
+# digest, so it is the only file (besides ci.yml) the tree pin does not bind; this exemption is valid
+# only as a tracked, regular (100644, not a symlink) blob holding exactly 40 lowercase hex + LF.
+TREE_PIN = ".github/ci/tree-pin.txt"
+# The index is read (not HEAD) so the check also runs in a fresh, uncommitted copy; in CI the index equals HEAD
+# and the post-build `git diff --cached --exit-code` step keeps it so.
+pin_rows = [row for row in subprocess.check_output(["git", "ls-files", "-s", "-z", "--", TREE_PIN], cwd=root).split(b"\0") if row]
+require(len(pin_rows) == 1, f"{TREE_PIN} must be tracked exactly once (found {len(pin_rows)} index entries)")
+pin_meta, pin_name = pin_rows[0].split(b"\t")
+pin_mode, pin_blob, pin_stage = pin_meta.decode().split()
+require(pin_name.decode() == TREE_PIN and pin_mode == "100644" and pin_stage == "0", f"{TREE_PIN} must be a regular 100644 file")
+pin_bytes = subprocess.check_output(["git", "cat-file", "blob", pin_blob], cwd=root)
+require(re.fullmatch(rb"[0-9a-f]{40}\n", pin_bytes), f"{TREE_PIN} must be exactly 40 lowercase hex characters and one LF")
+pin_disk = root / TREE_PIN
+require(pin_disk.is_file() and not pin_disk.is_symlink() and pin_disk.read_bytes() == pin_bytes, f"{TREE_PIN} working copy differs from the committed blob")
 print(
     f"publication baseline + reviewed candidate delta: PASS "
-    f"({len(baseline) - len(reviewed)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
-    f"{len(reviewed_additions)} reviewed source additions, "
+    f"({len(baseline) - len(reviewed) - len(deleted_paths)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
+    f"{len(reviewed_additions)} reviewed source additions, {len(deleted_paths)} reviewed deletions, "
     f"CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE; explicit harness exceptions: {manifest['allowedHarnessChanges']})"
 )

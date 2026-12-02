@@ -106,10 +106,10 @@ describe("verification recency", () => {
 });
 
 describe("against the real registry", () => {
-  it("puts today's three shipped products first and the five Motion apps in research", () => {
+  it("puts today's shipped products first and the four unreleased Motion apps in research", () => {
     const { primary, research, archived } = partitionForIndex(publicRegistry);
-    expect(primary.map((r) => r.slug).sort()).toEqual(["braavolabs", "lifeos"]);
-    expect(research).toHaveLength(5);
+    expect(primary.map((r) => r.slug).sort()).toEqual(["braavolabs", "lifeos", "ostinato"]);
+    expect(research).toHaveLength(4);
     expect(archived).toHaveLength(0);
     // Beta must not outrank a live product.
     expect(primary[primary.length - 1].slug).toBe("braavolabs");

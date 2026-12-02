@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { StaggerWords } from "@/components/common/StaggerWords";
 import { notes } from "@/data/notes";
+import { feedPath } from "@/app/rss/feed";
 import type { Locale } from "@/lib/types";
 import { GlassSheen } from "@/components/common/GlassSheen";
 
@@ -23,6 +24,8 @@ export async function generateMetadata({
     alternates: {
       canonical: locale === "tr" ? "/notes" : `/${locale}/notes`,
       languages: localeAlternates("/notes"),
+      // Notes exist in Turkish and English only; every other language reads the English text.
+      types: { "application/rss+xml": feedPath(locale === "tr" ? "tr" : "en") },
     },
   };
 }

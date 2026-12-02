@@ -125,6 +125,7 @@ describe("homepage scene product order", () => {
     const label = (slug: string) => products.find((p) => p.slug === slug)!.lifecycleLabel;
     expect(label("lifeos")).toBe(en.status.live);
     expect(label("braavolabs")).toBe(en.status.beta);
-    expect(label("ostinato")).toBe(en.status.comingSoon);
+    expect(label("ostinato")).toBe(en.status.live); // WEB-011: on the App Store
+    expect(label("gravita")).toBe(en.status.comingSoon);
   });
 });

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/migrations-order-security.test.ts",
+  "publishedSha256": "049a40bf6b5de2aa3add555b0f87b98a1a150e68c0eb501ba7d0ba9c19af48df",
+  "candidateSha256": "8c1134299b09261c62e9ddac95665d70da14a6ae5ddbb398bf6deff2890ae070",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir"
+}

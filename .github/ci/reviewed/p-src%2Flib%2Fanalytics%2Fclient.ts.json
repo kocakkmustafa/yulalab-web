@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/analytics/client.ts",
+  "publishedSha256": "853d79e21c9808a9b3d149d95ddc438839b9defdbe60721a59949fbf93c54f96",
+  "candidateSha256": "ce82f3871aea1da76cf6ed7de20a5c2d588dc18c397b1a681d0cc794e81be559",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. main birlestirme sonrasi CI pin yenileme (PR 91)"
+}

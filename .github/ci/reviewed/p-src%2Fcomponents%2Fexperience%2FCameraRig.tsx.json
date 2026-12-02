@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/experience/CameraRig.tsx",
+  "publishedSha256": "4f4d1c7c35810687f6dc96336a9c2a3e15daa295d6250febff7aa73b15fac5ed",
+  "candidateSha256": "e93dd6646353589ea9868f9226876f5da50c2d1d633b519c4f63a13912f261e9",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "W1D-W2 (3): cam saydam, karo mozaigi, fare akiskani, portfoy simgesi"
+}

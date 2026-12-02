@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/screenshot-audit-trail.png",
+  "publishedSha256": "93dfb838ebbc25cab6106304cc9058842b30f5a87fe92705c38037ccaa06459a",
+  "candidateSha256": "616cb6a2a715c8dead410316617e784f9d86e3e58443e9a2b53bbbfff5ed74ad",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-Y2-01: Braavolabs gercek ekranlar"
+}

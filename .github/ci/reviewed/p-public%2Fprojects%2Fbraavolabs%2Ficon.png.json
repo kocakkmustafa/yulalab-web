@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/icon.png",
+  "publishedSha256": "8283301fe2bf552f0b865468606b992005d3abd60b1637ca758324c625ddaaff",
+  "candidateSha256": "b21637b92e69489da81b50376424e235b59a9a7a0f320dd37d1eaac222f6d67c",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "W8-15: gercek uygulama simgesi (aslindan); Braavolabs simgesi yuksek cozunurluklu asıl dosyayla degistirildi"
+}

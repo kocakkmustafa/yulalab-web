@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/notes/page.tsx",
+  "publishedSha256": "ce7327c864851844bcc699a2d04b4748cec40c6bb42d59fbb416f5f9c43a7537",
+  "candidateSha256": "0f3f67b78e85c5b3338c063862f140ef0a703fcf6b44120432197d947f185679",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-17 local SEO qualification: supply reciprocal TR/EN hreflang links for this exact route; the locale layout languages are replaced by page alternates. Sitemap/HTML comparison exposed absent alternates in both locales. Canonical, content, visuals and client runtime are unchanged. Candidate only; no provider/publication assertion. 2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-P0-09 lab notes release 2026-11-13 WEB-025c: 14 dilde OG görseli (src/app/opengraph-image/**) ve RSS (src/app/rss*), meta bağlama WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
+}
