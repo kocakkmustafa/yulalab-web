@@ -105,23 +105,30 @@ REVIEWED_A3_SOURCE_HASHES = {
 # BEGIN REVIEWED THEME14 SOURCE HASHES
 # Exact candidate bytes; older A3/test/visual maps remain historical.
 # Browser/provider/publication acceptance is explicitly open.
+# WEB-091 p2 (approved, Yulalab Yonetim 2026-12-02): BITIRME-PROGRAMI.md and DEFTER.md were archived byte for byte to
+# docs/arsiv/ and removed from the repository root, so their two entries are removed here; the two root paths are
+# reviewed deletions (refresh-pins.py --receipts --delete ... --delete-reason), not silent drops.
 REVIEWED_THEME14_SOURCE_HASHES = {
-    "BITIRME-PROGRAMI.md": "0598f2749b2603c5afe14cf2e702af418e56b5e8032e83feba9aa41e34eb921e",
-    "DEFTER.md": "f4243948026cc152cec4619d4a78c9f80f9491a9b7eb68982d5f20f159d6f289",
+    # WEB-115 (2026-12-02, Orchestration emri; OST-111 hukuk metni düzeltmeleri): messages/content-*.json (12 dil) ve
+    # src/app/[locale]/privacy/page.tsx bayt özetleri bilerek güncellendi; gerekçe PR WEB-115 açıklamasında.
+    # (K3, Orchestration kararı 2026-12-02: 12 katalogda "onaylanmamış genç hesabı ... en geç 30 gün" cümlesi yeniden yazıldı.)
+    # (WEB-115 parça 2, OST-165 yanıtı, Orchestration kararı 2026-12-02: 12 katalogda Motion saklama cümleleri — destek yazışmaları,
+    # sağlayıcı günlükleri, yedekler, silme talebi/Hesabı sil — yeniden yazıldı; gözden geçirme sonrası destek cümlesi
+    # "sonuçlandırırız / complete the request" anlamında 12 dilde hizalandı.)
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
     "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
-    "messages/content-ar.json": "54605d3588960e52c37d52e712f99f3e335bb7db172283f244157be236098b09",
-    "messages/content-de.json": "44356d94c39699946fd6f928f4a0c4b335371ef2d21820673efbed343091c451",
-    "messages/content-es-419.json": "783a63be13ec495b12fd4e41ecf5ca7dbd5e6da682cf0b2f6f7a769d70888ca4",
-    "messages/content-fr.json": "91e999d81fec746b7c73e4d4bae5458acc6b8e13a060b4eef9a5cb3f869c641b",
-    "messages/content-hi.json": "8dcdb23c2b77ecbd4bc97f2d8a78f5c09943da8166cb669bb2378338e7706163",
-    "messages/content-id.json": "1087ebb602183513d438d0a162cba38573a35497023d7fac24e9ef57ed0e24e0",
-    "messages/content-it.json": "bbdaef0a9014a2af839ba139f6f0e9887dff9e8f38f0d45cb7b92e3027749560",
-    "messages/content-ja.json": "6b70d3c64a69c40435da940bd5e436716583dff19c82ce9b2d3c4bf245e417a2",
-    "messages/content-ko.json": "f6a97542c88588704c4ffaa6d84233301cb3a4f7676fc862b635670d4a65785e",
-    "messages/content-pl.json": "d3332ad55dd574f04debed744e6a6bc663ac373f713c24cd6874180c0296b64e",
-    "messages/content-pt-BR.json": "dc16e278669593dd49a9b4f832051a728e7bf0607075f6c7cf4dda2fd3e7e5b2",
-    "messages/content-zh-Hans.json": "92ad65b550a1d786414fb509a0429fcd16ac8355a13bf80ffc1b1677f73f0332",
+    "messages/content-ar.json": "9061106c65dd10269c401d2c88ad6bdc77723eb60436bfd6c3f6659cfbd3683a",
+    "messages/content-de.json": "3dbf9fb9296f9834b8f8d98c72f940b975fdd9b3ced73d1f8b09aa46694342df",
+    "messages/content-es-419.json": "0ac49a36ec21bae0e1bdb4715ff0f0cebfef478dd7426fe3cbf655075ba130aa",
+    "messages/content-fr.json": "270b878374a45c9837b2ac59de148d5ea07bc1e1538b80a55bec414d606b66fb",
+    "messages/content-hi.json": "e43dace090ca1b9dd498fba52eee18fec096bed0e6eaa4a88c7aa17cc1638cc3",
+    "messages/content-id.json": "7a80f2fab12fc6b24a8a5311a44c6e50293c84285a8620292d7022b1eb8aa04f",
+    "messages/content-it.json": "0de39d5cd33f5bd7ddf361fe07d053de9106b3e09e484e0c0f1aa37617fafd86",
+    "messages/content-ja.json": "31bc949819ecfec662a956b13df8b8fed1ad8e273df345183ed315cf7f6e3820",
+    "messages/content-ko.json": "96c3079134cce16d9e78caf5c98ea0d791f7c94c1ce17ea9fca315a2380373ed",
+    "messages/content-pl.json": "e4dafa2e04b763ed598f6e554f6940e9b97f8f0ca2cb6890f458bc4262f7bfc7",
+    "messages/content-pt-BR.json": "feee800facfe83456b7033892d76a2cce9961682cc1c3038e36d1ab7320503ee",
+    "messages/content-zh-Hans.json": "159588493e73432fa7e17f50b7d794b271b6261a6a9b614089b5156b1423a1ea",
     "messages/de.json": "440097756586b3cf51a439de7597fbbcdc5da0af12219b64729a21edb22d1ec6",
     "messages/en.json": "8cfdbe1d37fd38a109eec2943d5d23a43c2cfa4728ba7da46eed64fc056b5639",
     "messages/es-419.json": "fa09e0a675a82610ad4f8ff6bac016d2dce5248d4160dcebfb46dd27bff719bc",
@@ -140,7 +147,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
     "src/app/[locale]/layout.tsx": "9f48426106e2743d31d159570d0321ee4e922603ef628a53b8636a1185fee4e1",
     "src/app/[locale]/operating-system/page.tsx": "35d8b05586d8c2854f041dccc85ce6720858ddd85f82d33149b713ee3051e6df",
-    "src/app/[locale]/privacy/page.tsx": "01ffc95372489dbb6ad96335f415aed85465c8a3927cc57c2a2236270860b659",
+    "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
     "src/app/globals.css": "e0142ff115e9bd76aeef217967e965ed8884bf0c6a24883d747db3c1d620526c",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
@@ -371,7 +378,8 @@ for change in changes:
 
 require(
     REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys() <= reviewed_additions.keys(),
-    f"missing reviewed test additions: {sorted(REVIEWED_TEST_ADDITIONS.keys() - reviewed_additions.keys())}",
+    "missing reviewed test additions: "
+    f"{sorted((REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys()) - reviewed_additions.keys())}",
 )
 require(
     REVIEWED_A3_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
@@ -380,7 +388,8 @@ require(
 
 require(
     REVIEWED_THEME14_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
-    "missing reviewed theme/14-language candidate sources",
+    "missing reviewed theme/14-language candidate sources: "
+    f"{sorted(REVIEWED_THEME14_SOURCE_HASHES.keys() - reviewed.keys() - reviewed_additions.keys())}",
 )
 
 # A reviewed deletion must be a real deletion: nothing of any kind at the path (a regular file,

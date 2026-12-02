@@ -45,7 +45,7 @@ Zincir gözlemi: `/contact` "Projenizi konuşalım" bağlantısı `/consulting`'
 |---|---|---|---|
 | 1 | Hangi sonuca ulaşmak ister? | Ortaklık/entegrasyon için doğru kişiye ve koşula ulaşmak. | Ayrı iş ortağı yolu yok. Genel adres kartı: "iş birliği ve basın talepleri" (`tr.json:245`, `contact/page.tsx:116-123`). |
 | 2 | Neden açar? | Bir ürünle entegrasyon, dağıtım ya da ortak çalışma fırsatı. | `/contact` ve `/studio` (proje başvurusu, kapalı: `studio-surface.ts:8-10`; `contact-desktop.png` header'ında Stüdyo yok). |
-| 3 | İlk 5 saniyede ne anlamalı? | Şirketin kimliği, ölçeği, güvenilirliği. | Ana sayfada kimlik cümlesi (`tr.json:602-604`); `/manifesto` değerler; yasal ünvan "YULA Lab — şahıs işletmesi" (`src/data/company.ts:6-11`). Ölçek/ortak bilgisi: UNKNOWN (sitede yok). |
+| 3 | İlk 5 saniyede ne anlamalı? | Şirketin kimliği, ölçeği, güvenilirliği. | Ana sayfada kimlik cümlesi (`tr.json:602-604`); `/manifesto` değerler; yasal ünvan "Yula Lab — şahıs işletmesi" (`src/data/company.ts:6-11`). Ölçek/ortak bilgisi: UNKNOWN (sitede yok). |
 | 4 | En çok hangi ekrana döner? | `/transparency`, `/operating-system`, ürün sayfaları. | UNKNOWN (veri yok). `/operating-system` "Nasıl çalışıyoruz." (`src/app/[locale]/operating-system/page.tsx:88`), kayıt sayıları render anında hesaplanır (`:70-78`). |
 | 5 | Sürekli tekrar ettiği işler? | Ürün durumu ve gizlilik duruşunu yeniden doğrulamak. | `public/portfolio-registry.json` makine-okur kayıt, `links.yulalab.com` tüketir (`netlify.toml:15-20`); sayfa kullanıcıya JSON bağlantısı vermez (UNKNOWN: bağlantı var mı, footer taranmadı). |
 | 6 | Hangi bilgi otomatik gelebilir? | Ürün listesi, yayın durumu, gizlilik/destek URL'si. | Kayıt: `slug, lifecycle, surfaces, privacyUrl, supportUrl` (`src/lib/types.ts:331-345`); ürün başına `/privacy/<slug>` (`src/data/public-registry.ts:99,161,204`). |
@@ -132,7 +132,7 @@ Durum: VAR / KISMİ / YOK (main `069477c`). "Açık PR etkisi" sütunu PR başl�
 | Logo / marka | `src/components/common/YulaMark.tsx`, `YulaEmblem.tsx`, `YulaBanner.tsx`, `ProjectMonogram.tsx`, `public/brand/`, `public/icon.svg`, `public/apple-icon.svg`, ürün ikonları `public/projects/*/icon.png`, `logo.png` |
 | Tipografi | `src/app/[locale]/layout.tsx:22-44` (Inter, Manrope, Space Grotesk, JetBrains Mono), `tailwind.config.ts:47-55`, dil yedek yazı tipleri `src/app/globals.css:589-597,714-717` |
 | Renk tokenları | `src/app/globals.css:603-721` (`--yula-*` koyu/açık takımı, marka karışımı), `tailwind.config.ts:20-33`, `src/lib/theme.ts:5-8` |
-| Marka sistemi / adlandırma | "YULA Lab" (kullanıcıya dönük), `src/data/company.ts` marka alanları, ürün marka alanları `src/data/projects/*.ts` (`brand`), Burun Farkı claim'leri ve Iron Bank dokunulmaz |
+| Marka sistemi / adlandırma | "Yula Lab" (kullanıcıya dönük), `src/data/company.ts` marka alanları, ürün marka alanları `src/data/projects/*.ts` (`brand`), Burun Farkı claim'leri ve Iron Bank dokunulmaz |
 
 **UX-02/03 bu listenin dışına çıkmaz.** Değişebilecek olan yalnızca sayfa düzeni ve içerik akışıdır: hangi bölüm hangi sırada, hangi sayfada/sekmede/panelde sunulur, hangi bilgi hangi kitle yolunda öne çıkar; sahne, hareket, renk, tipografi ve marka varlıkları aynen kalır.
 

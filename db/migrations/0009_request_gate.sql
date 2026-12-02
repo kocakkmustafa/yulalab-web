@@ -20,16 +20,17 @@
 --               row immortal.
 --
 -- 0004's runner owns the transaction (no BEGIN/COMMIT here) and sets the role
--- GUCs; run db/operations/apply-0007-request-gate.sql. 0001-0004 and the
+-- GUCs; run db/operations/apply-0009-request-gate.sql. 0001-0004 and the
 -- 0001-0004 runner are untouched: that runner refuses a schema that already
--- holds this table, like it refuses 0005, so apply 0007 after it, never before.
+-- holds this table, like it refuses 0005, so apply 0009 after it (after 0007 purge_expired and 0008 purge count view too), never before.
 --
 -- Physical deletion (the CHECK below only bounds expires_at): the request path
 -- sweeps expired rows, but a quiet site would leave rows behind, so the
--- scheduled purge (WEB-058, after #147) must also delete rows where
+-- scheduled purge must also delete rows where
 --   request_gate_buckets.expires_at < now()   and
 --   request_gate_salts.day < current_date - 1.
--- The flag stays off until that is wired. purge_role already has the grants.
+-- 0010 (purge_request_gate) wires that into purge_expired() and the counting
+-- view; the flag stays off until 0010 is applied. purge_role already has the grants.
 --
 -- Rollback (deletes counters only; the counters are disposable by design, but
 -- DROP is still a destructive step, so it is a deliberate manual act):
@@ -91,7 +92,7 @@ CREATE TABLE IF NOT EXISTS request_gate_buckets (
         AND expires_at <= window_start + interval '48 hours'
     )
 );
-COMMENT ON TABLE request_gate_buckets IS 'yulalab:migration=0007:request-gate';
+COMMENT ON TABLE request_gate_buckets IS 'yulalab:migration=0009:request-gate';
 
 CREATE INDEX IF NOT EXISTS request_gate_buckets_expires_idx
     ON request_gate_buckets (expires_at);
@@ -105,7 +106,7 @@ CREATE TABLE IF NOT EXISTS request_gate_salts (
     created_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT request_gate_salt_length CHECK (octet_length(salt) = 32)
 );
-COMMENT ON TABLE request_gate_salts IS 'yulalab:migration=0007:request-gate';
+COMMENT ON TABLE request_gate_salts IS 'yulalab:migration=0009:request-gate';
 
 REVOKE ALL ON TABLE request_gate_buckets FROM PUBLIC;
 REVOKE ALL ON TABLE request_gate_salts FROM PUBLIC;

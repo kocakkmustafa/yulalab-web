@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/operations/apply-0010-purge-request-gate.sql",
+  "publishedSha256": null,
+  "candidateSha256": "093c31956c34557d36f712524b2c4f79cd57e6bca3f3412b3e677766b65ae5cb",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-059 P2r2: main (42a45bf) alindi; ALTCHA, 0009 request_gate, 0010 temizlik"
+}

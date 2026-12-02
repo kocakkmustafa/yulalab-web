@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/request-gate.ts",
   "publishedSha256": null,
-  "candidateSha256": "e5d8588004d3479ce709f4adc7f14be016ecb5727824c799b59e5660b4a5b5fd",
+  "candidateSha256": "c3909a03a620881e90bc3696173cfce59e9ffd2ab16561b99fca4251cc8f07e1",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi: WEB-059 P1 (#154) dosyası makbuza mevcut hâliyle girdi; içerik değişmedi, tek tek gözden geçirilmedi (#154 GÜVENLİK kabulü ayrı)."
+  "reason": "WEB-106 kapsam genişlemesi: WEB-059 P1 (#154) dosyası makbuza mevcut hâliyle girdi; içerik değişmedi, tek tek gözden geçirilmedi (#154 GÜVENLİK kabulü ayrı). WEB-059 P2r2: main (42a45bf) alindi; ALTCHA, 0009 request_gate, 0010 temizlik"
 }

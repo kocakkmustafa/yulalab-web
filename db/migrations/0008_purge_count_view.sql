@@ -274,6 +274,13 @@ BEGIN
     IF (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = view_oid) <> view_owner THEN
         RAISE EXCEPTION 'purge count view must be owned by the view owner role';
     END IF;
+    -- WEB-111: the count role gets USAGE only. A leaked count secret must not be able to create objects in the
+    -- schema, by ANY route: an explicit grant, PUBLIC's default CREATE (schema public before PostgreSQL 15) or a
+    -- role it belongs to. has_schema_privilege covers all three. REVOKE CREATE ON SCHEMA ... FROM PUBLIC fixes it.
+    -- Checked before the view owner's own CREATE check so that a PUBLIC grant names the count role first.
+    IF has_schema_privilege(count_role, target_schema, 'CREATE') THEN
+        RAISE EXCEPTION 'the count role must not hold CREATE on the schema (explicit grant, PUBLIC default or a role it belongs to; REVOKE CREATE ON SCHEMA ... FROM PUBLIC)';
+    END IF;
     IF has_schema_privilege(view_owner, target_schema, 'CREATE') OR NOT has_schema_privilege(view_owner, target_schema, 'USAGE') THEN
         RAISE EXCEPTION 'the view owner must hold USAGE and not CREATE on the schema';
     END IF;

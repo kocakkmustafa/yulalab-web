@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "LICENSE",
+  "publishedSha256": "541e6b46216c1b3fb33968a4d4a560f973a5dfb558d23b3f6d07929e492412a5",
+  "candidateSha256": "9430462a7b5619822de2788e825758f0653d7306483a0fda25423a0cc19bbab9",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-091 p2 + WEB-026 p2: yasal unvan 'Yula Lab' (LICENSE, package.json description, CLAUDE.md); tests/mail-route.test.ts vercel.json yerine netlify/functions/mail-drain zamanlamasini sinar"
+}

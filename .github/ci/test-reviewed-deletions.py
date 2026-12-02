@@ -80,6 +80,8 @@ class Checkout(unittest.TestCase):
             part = json.loads(entry.read_text(encoding="utf-8"))
             self.parts[part["path"]] = part
         self.in_receipt = set(self.parts)
+        # WEB-091 p2: the real tree may already carry reviewed deletions; counts below are relative to this baseline.
+        self.existing_deletions = sum(1 for part in self.parts.values() if part.get("deleted") is True)
         self.verifier_text = (self.checkout / VERIFIER).read_text()
         self.victim = self.plain_baseline_file()
         self.extra_parts = []  # part files this test added (reset between sub-cases)
@@ -144,14 +146,14 @@ class Checkout(unittest.TestCase):
 class ReviewedDeletions(Checkout):
     # -- positive ------------------------------------------------------------------------------
     def test_clean_checkout_reports_zero_deletions(self):
-        self.assertIn("0 reviewed deletions", self.assertGreen().stdout)
+        self.assertIn(f"{self.existing_deletions} reviewed deletions", self.assertGreen().stdout)
 
     def test_listed_deletion_of_an_exact_baseline_file_passes(self):
         before = int(self.assertGreen().stdout.split("(")[1].split(" baseline files unchanged")[0])
         self.remove()
         self.write_parts(self.entry())
         result = self.assertGreen()
-        self.assertIn("1 reviewed deletions", result.stdout)
+        self.assertIn(f"{self.existing_deletions + 1} reviewed deletions", result.stdout)
         self.assertIn(f"({before - 1} baseline files unchanged", result.stdout)
 
     # -- negative: unlisted --------------------------------------------------------------------
@@ -313,9 +315,14 @@ class ReviewedDeletions(Checkout):
         # while the path itself still counts (file/dir/tracked) through the ordinary presence rules
         extless = "LICENSE"  # the baseline's one extension-less file
         self.assertIn(extless, self.baseline)
-        self.assertNotIn(extless, self.in_receipt)
+        # WEB-091 p2: LICENSE may now carry a changed-candidate part (WEB-026 p2). write_parts replaces it in the
+        # sandbox with the deletion part, so instead of "no part" we assert that the part it ends up with is the
+        # deletion one (deleted, no candidate): the receipt entry for LICENSE is exactly this test's.
         self.remove(extless)
         self.write_parts(self.entry(extless))
+        written = json.loads((self.checkout / PARTS / part_name(extless)).read_text(encoding="utf-8"))
+        self.assertIs(written["deleted"], True)
+        self.assertNotIn("candidateSha256", written)
         (self.checkout / (extless + ".md")).write_bytes(b"x")
         self.assertGreen()
 
@@ -449,7 +456,7 @@ class ReviewedDeletions(Checkout):
         self.remove()
         self.remove(other)
         self.write_parts(self.entry(), self.entry(other))
-        self.assertIn("2 reviewed deletions", self.assertGreen().stdout)
+        self.assertIn(f"{self.existing_deletions + 2} reviewed deletions", self.assertGreen().stdout)
 
 
 class RefreshPinsDeletions(Checkout):
