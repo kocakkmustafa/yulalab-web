@@ -3,11 +3,11 @@ import { text } from "@/lib/localized";
 
 export const company: CompanyConfig = {
   name: "Yula Lab",
-  legalName: "YULA Lab",
+  legalName: "Yula Lab",
   // Founder decision 2026-10-29: sole proprietorship without a registered trade name; the site
   // publishes the support email only (no postal address, phone or tax details).
   publisher: {
-    controller: "Mustafa Kaan Koçak (YULA Lab)",
+    controller: "Mustafa Kaan Koçak (Yula Lab)",
     businessType: { tr: "şahıs işletmesi", en: "sole proprietorship" },
     country: "Türkiye",
   },

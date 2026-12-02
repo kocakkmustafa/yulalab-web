@@ -55,7 +55,7 @@ const RETIRED_KEYS = [
   "Teens who need approval enter a parent's or guardian's email address. One approval link is sent to it; the address itself is not stored, only a one-way digest used to limit repeated requests. The link works for 7 days and the approval page shows the teen's email address masked. If approved, account features open; if declined, the account is deleted. An account not approved within 30 days is deleted.",
 ];
 const RETIRED_PREFIXES = [
-  "These terms apply to all products developed by YULA Lab — LifeOS, Burun Farkı and Braavolabs (",
+  "These terms apply to all products developed by Yula Lab — LifeOS, Burun Farkı and Braavolabs (",
   "Deleting the account does not cancel an Apple or Google subscription; cancel it separately in your store account to stop renewal. A one-way digest of the random account ID is retained on the server as a deletion receipt so other devices can recognize deletion on a later launch. Provider",
 ];
 

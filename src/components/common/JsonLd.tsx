@@ -28,6 +28,7 @@ export function JsonLd({ now = new Date() }: { now?: Date } = {}) {
     "@type": "Organization",
     "@id": `${ORIGIN}/#organization`,
     name: company.name,
+    legalName: company.legalName,
     address: { "@type": "PostalAddress", addressCountry: "TR" },
     url: ORIGIN,
     email: company.contact.email,
