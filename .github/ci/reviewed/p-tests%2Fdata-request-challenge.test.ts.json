@@ -5,5 +5,5 @@
   "publishedSha256": "443b7f3809bc8997a207e591bad1e3948543fad184247b54c677198c8ab3a433",
   "deleted": true,
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-059 P5: test of the removed Turnstile verifier"
+  "reason": "WEB-059 P5: Turnstile data-request verifier and its test removed; the proof is ALTCHA (purpose data_request)"
 }
