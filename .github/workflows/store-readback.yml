@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 3
     steps:
     - name: Read registry surfaces
-      shell: python3 {0}
+      shell: python3 -I {0}
       run: |
         import json, os, re, urllib.request
         def get(url, timeout=20):
