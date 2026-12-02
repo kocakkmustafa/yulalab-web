@@ -97,7 +97,7 @@ describe("Motion legal copy (privacy/motion + terms)", () => {
         ["KVKK md. 11 uyarınca şu haklara sahipsiniz:", "Under KVKK article 11 you have the right to:"],
         [
           "Destek yazışmaları: talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklanır; silinmesini support@yulalab.com adresinden isteyebilirsiniz, talebi en geç 30 gün içinde sonuçlandırırız.",
-          "Support conversations: kept for as long as needed to answer and resolve your request; you can ask for them to be deleted at support@yulalab.com, and we act on the request within 30 days at the latest.",
+          "Support conversations: kept for as long as needed to answer and resolve your request; you can ask for them to be deleted at support@yulalab.com, and we complete the request within 30 days at the latest.",
         ],
         [
           "Silme kaydı (hesap kimliğinin tek yönlü özeti): diğer cihazların silmeyi tanıması için 3 yıl.",
