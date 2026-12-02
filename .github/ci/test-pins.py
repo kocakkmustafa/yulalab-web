@@ -809,8 +809,8 @@ class ClosedByDefault(SandboxCase):
         future build hook added to netlify.toml cannot point into a path the closed-by-default gate trusts."""
         import ast
         toml = (ROOT / "netlify.toml").read_text()
-        referenced = set(re.findall(r'^\\s*ignore\\s*=\\s*"(?:sh|bash|node)\\s+\\./?([^"\\s]+)"', toml, re.M))
-        folders = set(re.findall(r'^\\s*package\\s*=\\s*"\\./([^"]+)"', toml, re.M))
+        referenced = set(re.findall(r'^\s*ignore\s*=\s*"(?:sh|bash|node)\s+\./?([^"\s]+)"', toml, re.M))
+        folders = set(re.findall(r'^\s*package\s*=\s*"\./([^"]+)"', toml, re.M))
         self.assertTrue(referenced and folders, "netlify.toml no longer names a local script or plugin: update this test")
         tree = ast.parse((ROOT / VERIFIER).read_text())
         value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
