@@ -72,12 +72,12 @@ REVIEWED_VISUAL_ADDITIONS = {
 # This helper has no self hash in the candidate set.
 REVIEWED_A3_SOURCE_HASHES = {
     "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
-    "messages/content-ar.json": "a29f90827166670a395c6ea60a9b60319865276bdad67a38cf372510f785b403",
-    "messages/content-de.json": "ef35b3669088ffb2cc1076363ce29f66a948f01a38d32fcfb380047bb911f039",
-    "messages/content-es-419.json": "cf84b68ded43d83583177afc1e5664b2b002c891773ade2a40a1c0235d2d766a",
-    "messages/content-fr.json": "8e5eced3767459e3411e31aeb1135af29a709e91a6db118d22bbf723622f2603",
-    "messages/content-ja.json": "238c198f97b223a58b944fb741de4338b4da852fe8e8f9c5d19841153c231032",
-    "messages/content-pt-BR.json": "c5e2008ac11db081ff41ec8995ff0dacf00342d3dfe54610a16337a5ea096980",
+    "messages/content-ar.json": "54605d3588960e52c37d52e712f99f3e335bb7db172283f244157be236098b09",
+    "messages/content-de.json": "44356d94c39699946fd6f928f4a0c4b335371ef2d21820673efbed343091c451",
+    "messages/content-es-419.json": "783a63be13ec495b12fd4e41ecf5ca7dbd5e6da682cf0b2f6f7a769d70888ca4",
+    "messages/content-fr.json": "91e999d81fec746b7c73e4d4bae5458acc6b8e13a060b4eef9a5cb3f869c641b",
+    "messages/content-ja.json": "6b70d3c64a69c40435da940bd5e436716583dff19c82ce9b2d3c4bf245e417a2",
+    "messages/content-pt-BR.json": "dc16e278669593dd49a9b4f832051a728e7bf0607075f6c7cf4dda2fd3e7e5b2",
     "messages/de.json": "440097756586b3cf51a439de7597fbbcdc5da0af12219b64729a21edb22d1ec6",
     "messages/es-419.json": "fa09e0a675a82610ad4f8ff6bac016d2dce5248d4160dcebfb46dd27bff719bc",
     "messages/fr.json": "b8342ad2df468db53e4e1812bfc6a74645e7ba7e0625bb200a37e729e76d94e9",
@@ -108,20 +108,23 @@ REVIEWED_A3_SOURCE_HASHES = {
 REVIEWED_THEME14_SOURCE_HASHES = {
     "BITIRME-PROGRAMI.md": "0598f2749b2603c5afe14cf2e702af418e56b5e8032e83feba9aa41e34eb921e",
     "DEFTER.md": "f4243948026cc152cec4619d4a78c9f80f9491a9b7eb68982d5f20f159d6f289",
+    # WEB-115 (2026-12-02, Orchestration emri; OST-111 hukuk metni düzeltmeleri): messages/content-*.json (12 dil) ve
+    # src/app/[locale]/privacy/page.tsx bayt özetleri bilerek güncellendi; gerekçe PR WEB-115 açıklamasında.
+    # (K3, Orchestration kararı 2026-12-02: 12 katalogda "onaylanmamış genç hesabı ... en geç 30 gün" cümlesi yeniden yazıldı.)
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
     "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
-    "messages/content-ar.json": "a29f90827166670a395c6ea60a9b60319865276bdad67a38cf372510f785b403",
-    "messages/content-de.json": "ef35b3669088ffb2cc1076363ce29f66a948f01a38d32fcfb380047bb911f039",
-    "messages/content-es-419.json": "cf84b68ded43d83583177afc1e5664b2b002c891773ade2a40a1c0235d2d766a",
-    "messages/content-fr.json": "8e5eced3767459e3411e31aeb1135af29a709e91a6db118d22bbf723622f2603",
-    "messages/content-hi.json": "bcd4c4968fc76280d32a139ebd3d625d5a19015245590c92f1a26d9cbba17d91",
-    "messages/content-id.json": "bd97e7d739802378cf9582f33a68d5fdf2c3a7caf4015cd7074e448e8a9e87b8",
-    "messages/content-it.json": "10fd4225548bd8b296053e7315d14c41df5374e20b582f4d06976d423b898a70",
-    "messages/content-ja.json": "238c198f97b223a58b944fb741de4338b4da852fe8e8f9c5d19841153c231032",
-    "messages/content-ko.json": "ff2bb9df46c27353167106d00f7f5d12edcb5a3efa821635cdc3cf0fe70122b7",
-    "messages/content-pl.json": "338d05a92bc73067c7dedd5694cba023fac5b91f07ed848e64a546a286088043",
-    "messages/content-pt-BR.json": "c5e2008ac11db081ff41ec8995ff0dacf00342d3dfe54610a16337a5ea096980",
-    "messages/content-zh-Hans.json": "1ba2ebce6cb5fff15331beadd505ee9b009e326e2e0bbf17a5740334330121fa",
+    "messages/content-ar.json": "b00a370f7212664978766ceababdb01b37e971cb10b280b0d9566488352202ac",
+    "messages/content-de.json": "2cd8200bbb3c3b059b812313859eb445b734255f7a3fcb212b2e439fce2f23f4",
+    "messages/content-es-419.json": "1a7aa2a9dd7501f4e7c45f08c63b6b413a66c7d394f8d24fc7132c4d3371f33f",
+    "messages/content-fr.json": "b724a8990670e98626c0d5d3886a60348b0edb659e619b7df8501eb31ac0f3c7",
+    "messages/content-hi.json": "38e049d433b162cb29645c0ecfcc61999b72fe6296f550216086cb751e5e5a46",
+    "messages/content-id.json": "fbebb99e67da90868c35202db6bdb5ad3cd007056e1eff0e01deeb9c8eb16d8d",
+    "messages/content-it.json": "c67fce73b3f0b47efaa9b864ba144ae6379bdd7c45436ef020e6979e0ad297eb",
+    "messages/content-ja.json": "f2f147e2a1376cd79c631873c99382fb353baf33a7778fd635b239dde674e444",
+    "messages/content-ko.json": "077ee84dd917bf6cee198830ab0c8e04dd126fdafec45677056b60efe3ec1418",
+    "messages/content-pl.json": "1753a3ad4f4d326129b72e4f6c5317c1776242507c3d2a7e978f0a6db50ed0da",
+    "messages/content-pt-BR.json": "5e4ebe2cabc44682996781731ce65de3b5e77723090169f243b393b969bda686",
+    "messages/content-zh-Hans.json": "d37575144f6dc38b9f4e1ec97941288f40605a24638d4c335069e640265ada3f",
     "messages/de.json": "440097756586b3cf51a439de7597fbbcdc5da0af12219b64729a21edb22d1ec6",
     "messages/en.json": "8cfdbe1d37fd38a109eec2943d5d23a43c2cfa4728ba7da46eed64fc056b5639",
     "messages/es-419.json": "fa09e0a675a82610ad4f8ff6bac016d2dce5248d4160dcebfb46dd27bff719bc",
@@ -140,7 +143,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
     "src/app/[locale]/layout.tsx": "9f48426106e2743d31d159570d0321ee4e922603ef628a53b8636a1185fee4e1",
     "src/app/[locale]/operating-system/page.tsx": "35d8b05586d8c2854f041dccc85ce6720858ddd85f82d33149b713ee3051e6df",
-    "src/app/[locale]/privacy/page.tsx": "01ffc95372489dbb6ad96335f415aed85465c8a3927cc57c2a2236270860b659",
+    "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
     "src/app/globals.css": "e0142ff115e9bd76aeef217967e965ed8884bf0c6a24883d747db3c1d620526c",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
@@ -209,6 +212,41 @@ UNDELETABLE_PATTERNS = (
     "tests/*security*",
 )
 PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
+
+# WEB-106 (closed by default): EVERY tracked file must be a publication-baseline file, a receipt part (changed,
+# added or deleted) or match one line of NOT_SHIPPED. Nothing else is trusted to stay out of the deploy: Next loads
+# `app/` (which shadows `src/app`), `pages/`, `instrumentation*`, `middleware.ts`, config files and dotfiles by
+# location alone, so "it is not under src/app" proves nothing. NOT_SHIPPED lists only files that no build step or
+# Next convention ever loads; each line is a whole-path (fullmatch) pattern with a reason, no `**`, no directory
+# prefix, one fixed extension. Any change to a line (pattern OR reason) is a reviewed change of THIS file AND of the
+# snapshot in test-pins.py (the two must agree line by line, test_not_shipped_is_a_pinned_snapshot_without_globs), and
+# every PR that touches this file or NOT_SHIPPED needs its own security review (.github/ci/README.md). Gate files
+# (`.github/ci`, `.github/workflows`) run in CI, never in the Netlify build, and are NOT receipted: the compensation
+# is a separate reviewer on every change to them. `.github/netlify` is NOT listed: netlify.toml runs
+# `ignore-build.sh` and the `artifact-proof` plugin inside the production build, where they can change what is
+# published, so those three files carry receipt parts like any shipped file (WEB-106 K1).
+# Literal tuple only: refresh-pins.py reads it with ast.literal_eval.
+NOT_SHIPPED = (
+    (r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?", "vitest test file; Next never loads tests/"),
+    (r"tests/(fixtures|helpers)/[A-Za-z0-9][A-Za-z0-9._-]*\.ts", "vitest helper, one level; only tests import it"),
+    (r"e2e/[A-Za-z0-9][A-Za-z0-9._-]*\.spec\.ts", "Playwright spec; not part of the app"),
+    (r"e2e/motion-consent-endpoint\.ts", "Playwright helper for motion-consent.spec.ts"),
+    (r"playwright\.config\.ts", "Playwright configuration; Next does not read it"),
+    (r"docs/([A-Za-z0-9][A-Za-z0-9._-]*/){0,2}[A-Za-z0-9][A-Za-z0-9._-]*\.md", "documentation, markdown only, at most two folders deep"),
+    (r"drafts/README\.md", "documentation"),
+    (r"drafts/release-notes/\.gitkeep", "empty-folder keeper"),
+    (r"AGENTS\.md", "agent instructions (documentation)"),
+    (r"\.gitattributes", "git attributes; not a build input"),
+    (r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.yml", "CI workflow; gate file, separate reviewer"),
+    (r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)", "CI gate file; separate reviewer"),
+)
+# Tracked files that may carry the executable bit (everything else must be a plain 100644 blob).
+EXECUTABLE_TRACKED = (".github/netlify/ignore-build.sh",)
+NOT_SHIPPED_COMPILED = tuple((re.compile(pattern), reason) for pattern, reason in NOT_SHIPPED)
+
+
+def not_shipped(relative):
+    return any(pattern.fullmatch(relative) for pattern, _reason in NOT_SHIPPED_COMPILED)
 
 
 def part_file_name(relative):
@@ -312,12 +350,9 @@ for change in changes:
     if relative in baseline:
         require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
     else:
-        require(
-            (relative.startswith("src/app/") and path.suffix in {".ts", ".tsx"}
-             or relative in EXPECTED_REVIEWED_HASHES)
-            and change.get("publishedSha256") is None,
-            f"unreviewed source addition: {relative}",
-        )
+        # WEB-106: an addition part is valid for ANY path (it is the review), not only `src/app/**.ts(x)` and the
+        # EXPECTED maps. What stays closed is the opposite direction: a tracked file with no part is refused below.
+        require(change.get("publishedSha256") is None, f"unreviewed source addition: {relative}")
     candidate_hash = change.get("candidateSha256")
     if relative in EXPECTED_REVIEWED_HASHES:
         require(
@@ -339,7 +374,8 @@ for change in changes:
 
 require(
     REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys() <= reviewed_additions.keys(),
-    f"missing reviewed test additions: {sorted(REVIEWED_TEST_ADDITIONS.keys() - reviewed_additions.keys())}",
+    "missing reviewed test additions: "
+    f"{sorted((REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys()) - reviewed_additions.keys())}",
 )
 require(
     REVIEWED_A3_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
@@ -348,7 +384,8 @@ require(
 
 require(
     REVIEWED_THEME14_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
-    "missing reviewed theme/14-language candidate sources",
+    "missing reviewed theme/14-language candidate sources: "
+    f"{sorted(REVIEWED_THEME14_SOURCE_HASHES.keys() - reviewed.keys() - reviewed_additions.keys())}",
 )
 
 # A reviewed deletion must be a real deletion: nothing of any kind at the path (a regular file,
@@ -460,6 +497,34 @@ shadow_clashes += [sorted([index_name, *shadow_modules[folder]]) for folder, ind
 require(not shadow_clashes, f"shadow module files (one module name, several files): {sorted(shadow_clashes)}")
 require(not shadow_node_modules, f"shadow module files (a tracked file inside a node_modules folder): {sorted(shadow_node_modules)}")
 require(not shadow_manifests,f"shadow module files (a package.json below the repository root makes its folder a package): {sorted(shadow_manifests)}")
+# WEB-106 (closed by default): every tracked entry is a plain regular file (no symlink, no gitlink/submodule, no
+# stray executable bit) and is covered by the baseline, a receipt part or NOT_SHIPPED (see the comment at NOT_SHIPPED).
+covered_paths = baseline.keys() | reviewed_additions.keys() | tracked_parts
+unreceipted = []
+not_shipped_count = 0
+weird_entries = []
+for row in subprocess.check_output(["git", "ls-files", "-s", "-z"], cwd=root).split(b"\0"):
+    if not row:
+        continue
+    entry_meta, entry_name = row.split(b"\t", 1)
+    entry_mode, _entry_blob, entry_stage = entry_meta.decode().split()
+    entry_path = entry_name.decode("utf-8", "surrogateescape")
+    if entry_path == ".github/ci/tree-pin.txt":
+        continue  # its own, stricter check below (regular 100644, exactly 40 hex + LF)
+    expected_mode = "100755" if entry_path in EXECUTABLE_TRACKED else "100644"
+    if entry_mode != expected_mode or entry_stage != "0":
+        weird_entries.append(f"{entry_path} (mode {entry_mode}, stage {entry_stage}; expected {expected_mode})")
+    if entry_path in covered_paths:
+        continue
+    if not_shipped(entry_path):
+        not_shipped_count += 1
+    else:
+        unreceipted.append(entry_path)
+require(not weird_entries, f"tracked entry is not a plain regular file (symlink, gitlink or executable bit): {sorted(weird_entries)}")
+require(
+    not unreceipted,
+    f"unreceipted tracked files (neither in the publication baseline, nor a reviewed part, nor NOT_SHIPPED): {sorted(unreceipted)}",
+)
 # WEB-067 (option B): the tree pin lives in .github/ci/tree-pin.txt. It cannot contain its own tree
 # digest, so it is the only file (besides ci.yml) the tree pin does not bind; this exemption is valid
 # only as a tracked, regular (100644, not a symlink) blob holding exactly 40 lowercase hex + LF.
@@ -479,5 +544,6 @@ print(
     f"publication baseline + reviewed candidate delta: PASS "
     f"({len(baseline) - len(reviewed) - len(deleted_paths)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
     f"{len(reviewed_additions)} reviewed source additions, {len(deleted_paths)} reviewed deletions, "
+    f"{not_shipped_count} NOT_SHIPPED, "
     f"CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE; explicit harness exceptions: {manifest['allowedHarnessChanges']})"
 )

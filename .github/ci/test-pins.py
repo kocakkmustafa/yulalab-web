@@ -626,12 +626,19 @@ class ReceiptRules(SandboxCase):
         self.edit_receipt(lambda r: self.entry(r, baseline=True).__setitem__("evidenceClass", "PUBLICATION_EVIDENCE"))
         self.assertRed(self.sb.verifier(), message="candidate is not publication evidence")
 
-    def test_n18_unreviewed_addition_outside_expected(self):
+    def test_n18_addition_part_is_valid_for_any_path_but_never_with_a_published_hash(self):
+        """WEB-106: an addition part is the review for ANY path (it used to be src/app and the EXPECTED maps only)."""
         def mutate(r):
-            self.sb.path("docs").mkdir(exist_ok=True)
-            self.sb.path("docs/unreviewed.md").write_text("x\n")
-            r["changes"].append(make_part("docs/unreviewed.md", None, hashlib.sha256(b"x\n").hexdigest(), self.sb))
+            self.sb.path("src/zz-added.ts").write_text("export {}\n")
+            r["changes"].append(make_part("src/zz-added.ts", None, hashlib.sha256(b"export {}\n").hexdigest(), self.sb))
         self.edit_receipt(mutate)
+        self.assertGreen(self.sb.verifier(), "a reviewed addition outside src/app")
+        self.sb.reset()
+
+        def mutate_with_published(r):
+            self.sb.path("src/zz-added.ts").write_text("export {}\n")
+            r["changes"].append(make_part("src/zz-added.ts", "a" * 64, hashlib.sha256(b"export {}\n").hexdigest(), self.sb))
+        self.edit_receipt(mutate_with_published)
         self.assertRed(self.sb.verifier(), message="unreviewed source addition")
 
     def test_n19_expected_hash_mismatch(self):
@@ -678,6 +685,200 @@ class ReceiptRules(SandboxCase):
                     change["publishedSha256"] = "a" * 64
         self.edit_receipt(mutate)
         self.assertRed(self.sb.verifier(), message="unreviewed source addition")
+
+
+# The whole NOT_SHIPPED list as the reviewers approved it: pattern AND reason, line by line. Any change in the
+# verifier (a new line, a removed line, a widened pattern, a reworded reason) breaks
+# test_not_shipped_is_a_pinned_snapshot_without_globs until this snapshot is edited in the SAME PR, where it shows
+# in the diff. Every PR that touches the verifier or this list needs its own security review (README).
+EXPECTED_NOT_SHIPPED = (
+    (r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?", "vitest test file; Next never loads tests/"),
+    (r"tests/(fixtures|helpers)/[A-Za-z0-9][A-Za-z0-9._-]*\.ts", "vitest helper, one level; only tests import it"),
+    (r"e2e/[A-Za-z0-9][A-Za-z0-9._-]*\.spec\.ts", "Playwright spec; not part of the app"),
+    (r"e2e/motion-consent-endpoint\.ts", "Playwright helper for motion-consent.spec.ts"),
+    (r"playwright\.config\.ts", "Playwright configuration; Next does not read it"),
+    (r"docs/([A-Za-z0-9][A-Za-z0-9._-]*/){0,2}[A-Za-z0-9][A-Za-z0-9._-]*\.md", "documentation, markdown only, at most two folders deep"),
+    (r"drafts/README\.md", "documentation"),
+    (r"drafts/release-notes/\.gitkeep", "empty-folder keeper"),
+    (r"AGENTS\.md", "agent instructions (documentation)"),
+    (r"\.gitattributes", "git attributes; not a build input"),
+    (r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.yml", "CI workflow; gate file, separate reviewer"),
+    (r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)", "CI gate file; separate reviewer"),
+)
+
+
+class ClosedByDefault(SandboxCase):
+    """WEB-106: every tracked file is a baseline file, a receipt part or NOT_SHIPPED; everything else is RED.
+
+    The first group is the real exploit (Next loads these paths by convention, the old verifier asked for a receipt
+    only under src/app); the second group are names that LOOK like a NOT_SHIPPED line but are not one.
+    """
+    UNRECEIPTED = "unreceipted tracked files"
+
+    def add_file(self, rel, data="export {}\n"):
+        target = self.sb.path(rel)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(data)
+        # -f: `.npmrc`, `.env.local` are git-ignored; a force-added one is still a tracked file in CI.
+        self.sb.git("add", "-f", "--", rel)
+        self.sb.commit()
+
+    def test_baseline_is_green_and_counts_not_shipped(self):
+        result = self.sb.verifier()
+        self.assertGreen(result)
+        self.assertIn(b"NOT_SHIPPED", result.stdout)
+
+    def test_next_convention_paths_are_red(self):
+        for rel in ("app/page.tsx", "app/layout.tsx", "pages/index.tsx", "src/pages/x.tsx", "src/pages/api/x.ts",
+                    "src/instrumentation.ts", "src/instrumentation-client.ts", "instrumentation.ts",
+                    "instrumentation-client.ts", "middleware.ts", "src/proxy.ts", "src/foo.js", "src/zz-new/x.tsx"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_build_input_and_dotfiles_are_red(self):
+        for rel in (".npmrc", ".nvmrc", ".babelrc", ".swcrc", "tsconfig.app.json", "tsconfig.build.json",
+                    "jsconfig.json", ".env.local", "package-lock.json",
+                    "pnpm-workspace.yaml", ".vercelignore", "netlify/functions/zz.ts", "patches/zz.patch",
+                    "public/zz.html", "db/migrations/9999_zz.sql", "styles/zz.css", "messages/zz.json"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_config_twins_are_red_through_the_shadow_rule(self):
+        """A second spelling of a tracked config (`next.config.js` next to `.mjs`) is refused by WEB-105 first."""
+        for rel in ("next.config.js", "next.config.ts", "tailwind.config.js", "postcss.config.js", "playwright.config.js"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, "shadow module files")
+
+    def test_new_file_in_scripts_is_red(self):
+        for rel in ("scripts/zz.ts", "scripts/lib/zz.ts", "scripts/quality/zz.mjs", "scripts/verify-zz.mjs"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_names_that_look_like_not_shipped_are_red(self):
+        for rel in ("tests/zz.ts", "tests/zz.test.js", "tests/zz.test.ts.js", "tests/deep/zz.test.ts", "tests/fixtures/deep/zz.ts",
+                    "tests/helpers/zz.tsx", "test/zz.test.ts", "docs/zz.md.ts", "docs/a/b/c/zz.md", "docs/zz.mdx",
+                    "docs/.hidden.md", "e2e/zz.ts", "e2e/a/zz.spec.ts", "e2e/zz.spec.tsx", "drafts/zz.md", "drafts/release-notes/zz.ts",
+                    "AGENTS.md.ts", ".github/ci/zz.js", ".github/ci/zz", ".github/ci/sub/zz.py",
+                    ".github/workflows/zz.yaml", ".github/workflows/sub/zz.yml", ".github/netlify/artifact-proof/sub/zz.js",
+                    ".github/actions/zz/action.yml", ".github/zz.yml", ".gitattributes.ts"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_listed_names_stay_green(self):
+        for rel in ("tests/zz-new.test.ts", "tests/zz-new.test.tsx", "tests/fixtures/zz.ts", "tests/helpers/zz.ts",
+                    "e2e/zz-new.spec.ts", "docs/zz.md", "docs/a/zz.md", "docs/a/b/zz.md", ".github/ci/zz.py", ".github/workflows/zz.yml"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertGreen(self.sb.verifier(), rel)
+
+    NETLIFY_BUILD_FILES = (".github/netlify/ignore-build.sh", ".github/netlify/artifact-proof/index.js",
+                           ".github/netlify/artifact-proof/manifest.yml")
+
+    def test_netlify_build_files_carry_receipt_parts(self):
+        """K1: netlify.toml runs ignore-build.sh and the artifact-proof plugin inside the production build."""
+        for rel in self.NETLIFY_BUILD_FILES:
+            self.assertTrue(self.sb.path(PARTS_DIR + "/" + part_file_name(rel)).exists(), rel)
+
+    def test_a_new_file_next_to_the_netlify_build_files_is_red(self):
+        for rel in (".github/netlify/zz.sh", ".github/netlify/zz.js", ".github/netlify/evil.js",
+                    ".github/netlify/artifact-proof/zz.js", ".github/netlify/artifact-proof/sub/zz.js"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_changing_a_netlify_build_file_is_red_until_its_part_is_refreshed(self):
+        for rel in self.NETLIFY_BUILD_FILES:
+            self.sb.reset()
+            target = self.sb.path(rel)
+            target.write_text(target.read_text() + "\n# changed after review\n")
+            self.sb.commit()
+            self.assertRed(self.sb.verifier(), rel, "added source hash mismatch")
+            # the reviewed way: the part is refreshed with a reason, and the change shows in the PR diff
+            self.assertRed(self.sb.refresh("--receipts"), rel, "needs --note")
+            self.assertGreen(self.sb.refresh("--receipts", "--note", "WEB-106 K1 test: reviewed change"))
+            self.sb.commit()
+            self.assertGreen(self.sb.verifier(), rel)
+
+    def test_what_netlify_toml_runs_is_never_in_not_shipped(self):
+        """Scan netlify.toml: the ignore script and every local plugin folder must stay out of NOT_SHIPPED, so a
+        future build hook added to netlify.toml cannot point into a path the closed-by-default gate trusts."""
+        import ast
+        toml = (ROOT / "netlify.toml").read_text()
+        referenced = set(re.findall(r'^\s*ignore\s*=\s*"(?:sh|bash|node)\s+\./?([^"\s]+)"', toml, re.M))
+        folders = set(re.findall(r'^\s*package\s*=\s*"\./([^"]+)"', toml, re.M))
+        self.assertTrue(referenced and folders, "netlify.toml no longer names a local script or plugin: update this test")
+        tree = ast.parse((ROOT / VERIFIER).read_text())
+        value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                     and any(isinstance(t, ast.Name) and t.id == "NOT_SHIPPED" for t in node.targets))
+        patterns = [re.compile(pattern) for pattern, _reason in ast.literal_eval(value)]
+        tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
+        hooked = [path for path in tracked
+                  if path in referenced or any(path.startswith(folder.rstrip("/") + "/") for folder in folders)]
+        self.assertTrue(hooked, "the paths netlify.toml names are not tracked")
+        for path in hooked:
+            self.assertFalse(any(pattern.fullmatch(path) for pattern in patterns), f"build hook file in NOT_SHIPPED: {path}")
+
+    def test_a_reviewed_part_makes_any_other_path_green(self):
+        self.sb.path("src/zz-added.ts").write_text("export {}\n")
+        self.sb.path(PARTS_DIR + "/" + part_file_name("src/zz-added.ts")).write_bytes(
+            canonical_part_bytes(make_part("src/zz-added.ts", None, hashlib.sha256(b"export {}\n").hexdigest(), self.sb)))
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+
+    def test_part_for_a_missing_file_is_red(self):
+        self.sb.path(PARTS_DIR + "/" + part_file_name("src/zz-ghost.ts")).write_bytes(
+            canonical_part_bytes(make_part("src/zz-ghost.ts", None, hashlib.sha256(b"export {}\n").hexdigest(), self.sb)))
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), message="missing or symlink added source")
+
+    def test_symlink_gitlink_and_mode_are_red(self):
+        os.symlink("../README.md", self.sb.path("tests/zz-link.test.ts"))
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), "symlink inside a NOT_SHIPPED name", "not a plain regular file")
+        self.sb.reset()
+        self.sb.git("update-index", "--add", "--cacheinfo", f"160000,{'a' * 40},tests/zz-sub.test.ts")
+        self.sb.git("commit", "-q", "-m", "gitlink")
+        self.assertRed(self.sb.verifier(), "gitlink", "not a plain regular file")
+        self.sb.reset()
+        os.chmod(self.sb.path("README.md"), 0o755)
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), "executable bit", "not a plain regular file")
+        self.sb.reset()
+        os.chmod(self.sb.path(".github/netlify/ignore-build.sh"), 0o644)
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), "ignore-build.sh must stay executable", "not a plain regular file")
+
+    def test_not_shipped_is_a_pinned_snapshot_without_globs(self):
+        """A new NOT_SHIPPED line must be edited here AND in the verifier (two reviewed places, line by line)."""
+        import ast
+        tree = ast.parse((ROOT / VERIFIER).read_text())
+        value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                     and any(isinstance(t, ast.Name) and t.id == "NOT_SHIPPED" for t in node.targets))
+        entries = ast.literal_eval(value)
+        self.assertEqual(tuple(entries), EXPECTED_NOT_SHIPPED)
+        self.assertEqual(len(entries), 12)
+        for pattern, reason in entries:
+            self.assertTrue(reason.strip(), f"every line needs a reason: {pattern}")
+            for banned in (".*", ".+", "**", "|.", ".?"):
+                self.assertNotIn(banned, pattern, f"no wildcard in a NOT_SHIPPED line: {pattern}")
+            self.assertFalse(pattern.startswith(("^", ".")) and not pattern.startswith(r"\."), pattern)
+
+    def test_refresh_writes_parts_for_shipped_paths_only(self):
+        self.sb.path("src/zz-added.ts").write_text("export {}\n")
+        self.sb.path("tests/zz-new.test.ts").write_text("export {}\n")
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), message=self.UNRECEIPTED)
+        self.assertRed(self.sb.refresh("--receipts"), message="new reviewed part needs --note")
+        self.assertGreen(self.sb.refresh("--receipts", "--note", "WEB-106 test"))
+        self.assertTrue(self.sb.path(PARTS_DIR + "/" + part_file_name("src/zz-added.ts")).exists())
+        self.assertFalse(self.sb.path(PARTS_DIR + "/" + part_file_name("tests/zz-new.test.ts")).exists())
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
 
 
 class PartShape(SandboxCase):
@@ -983,6 +1184,132 @@ class ReceiptRefresh(SandboxCase):
         self.sb.commit()
         self.assertGreen(self.sb.verifier())
         self.assertGreen(self.refresh_receipts("--check"))
+
+    # --- WEB-109: a part for every baseline-outside path of the verifier's EXPECTED maps, even with no part to keep ---
+    def map_paths(self, name):
+        """Paths of one named map in the verifier (parsed as text, like the script does)."""
+        text = self.sb.path(VERIFIER).read_text()
+        block = re.search(r"^" + name + r" = \{(.*?)^\}", text, re.M | re.S)
+        self.assertIsNotNone(block, name)
+        return set(re.findall(r'^    "([^"]+)": "[0-9a-f]{64}",?$', block.group(1), re.M))
+
+    def part_of(self, path):
+        return self.sb.path(PARTS_DIR + "/" + part_file_name(path))
+
+    def drop_parts(self, paths):
+        for path in paths:
+            self.part_of(path).unlink()
+        self.sb.commit()
+
+    def test_w109_missing_expected_parts_are_generated_with_the_note(self):
+        """Positive: parts of NOT_SHIPPED+EXPECTED additions are re-derived from nothing; an untouched part keeps its reason."""
+        test_paths = sorted(self.map_paths("REVIEWED_TEST_ADDITIONS"))
+        self.assertGreaterEqual(len(test_paths), 2)
+        dropped, kept = test_paths[0], test_paths[1]
+        kept_bytes = self.part_of(kept).read_bytes()
+        original = json.loads(self.part_of(dropped).read_text())
+        self.drop_parts([dropped])
+        self.assertRed(self.sb.verifier(), "the part is gone", message="missing reviewed test additions")
+        self.assertRed(self.refresh_receipts("--check"))
+        refused = self.refresh_receipts()
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn(b"--note", refused.stderr)
+        self.assertIn(dropped.encode(), refused.stderr)
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "", "a refused refresh writes nothing")
+        done = self.refresh_receipts("--note", "WEB-109 regenerated from the approved EXPECTED bytes")
+        self.assertEqual(done.returncode, 0, done.stderr.decode())
+        self.assertIn(b"1 written, 0 removed", done.stdout)
+        part = json.loads(self.part_of(dropped).read_text())
+        self.assertEqual(part["reason"], "WEB-109 regenerated from the approved EXPECTED bytes")
+        self.assertIsNone(part["publishedSha256"])
+        self.assertEqual(part["candidateSha256"], original["candidateSha256"])
+        self.assertEqual(self.part_of(kept).read_bytes(), kept_bytes, "an existing part keeps its reason byte for byte")
+        self.assertEqual(self.sb.git("status", "--porcelain").decode().split(), ["??", PARTS_DIR + "/" + part_file_name(dropped)])
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        self.assertGreen(self.refresh_receipts("--check"))
+        self.assertIn(b"0 written, 0 removed", self.refresh_receipts("--note", "WEB-109 other").stdout)
+
+    def test_w109_all_expected_additions_come_back_without_any_part(self):
+        """Positive: with EVERY baseline-outside EXPECTED part gone one run restores the whole set and the verifier is green."""
+        paths = sorted(set(self.pinned_paths(in_baseline=False)))  # a path may sit in two maps
+        self.assertGreaterEqual(len(paths), 17, "the EXPECTED maps pin at least the 17 NOT_SHIPPED test additions")
+        before = {p: self.part_of(p).read_bytes() for p in paths}
+        self.drop_parts(paths)
+        self.assertRed(self.sb.verifier())
+        result = self.refresh_receipts("--note", "WEB-109 all regenerated")
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        for path in paths:
+            part = json.loads(self.part_of(path).read_text())
+            self.assertEqual(part["candidateSha256"], json.loads(before[path])["candidateSha256"], path)
+            self.assertEqual(part["reason"], "WEB-109 all regenerated")
+
+    def test_w109_the_digest_check_is_not_loosened_wrong_bytes_never_get_a_part(self):
+        """Negative: a pinned addition whose sha256 differs from the approved EXPECTED digest gets NO part (error, nothing written)."""
+        for path in self.map_paths("REVIEWED_TEST_ADDITIONS"):
+            self.sb.reset()
+            verifier_before = self.sb.path(VERIFIER).read_bytes()
+            self.drop_parts([path])
+            self.append(path, b"\n// tampered\n")
+            self.sb.commit()
+            for extra in (("--note", "WEB-109 must not be written"), ()):
+                result = self.refresh_receipts(*extra)
+                self.assertEqual(result.returncode, 1, f"{path}: {extra}")
+                self.assertIn(b"approved hash changes", result.stderr)
+                self.assertIn(path.encode(), result.stderr)
+                self.assertFalse(self.part_of(path).exists(), "no part may be written for unapproved bytes")
+                self.assertEqual(self.sb.git("status", "--porcelain").decode(), "", "nothing is written on an error")
+                self.assertEqual(self.sb.path(VERIFIER).read_bytes(), verifier_before)
+            self.assertRed(self.sb.verifier(), "the tampered file has no part")
+            self.assertRed(self.refresh_receipts("--check", "--note", "n"))
+
+    def test_w109_one_wrong_file_blocks_every_write(self):
+        """Negative: with one wrong-bytes addition among several missing parts, NO part is written at all."""
+        first, second = sorted(self.map_paths("REVIEWED_TEST_ADDITIONS"))[:2]
+        self.drop_parts([first, second])
+        self.append(second, b"\n// tampered\n")
+        self.sb.commit()
+        result = self.refresh_receipts("--note", "WEB-109 partial write must not happen")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(second.encode(), result.stderr)
+        self.assertFalse(self.part_of(first).exists())
+        self.assertFalse(self.part_of(second).exists())
+
+    def test_w109_a_missing_expected_file_is_an_error(self):
+        """Negative: an EXPECTED addition that is not in the tree is an error, with or without a part."""
+        path = sorted(self.map_paths("REVIEWED_TEST_ADDITIONS"))[0]
+        self.drop_parts([path])
+        self.sb.path(path).unlink()
+        self.sb.commit()
+        result = self.refresh_receipts("--note", "WEB-109 n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"is missing", result.stderr)
+        self.assertIn(path.encode(), result.stderr)
+        self.assertFalse(self.part_of(path).exists())
+
+    def test_w109_the_verifier_lists_every_missing_file(self):
+        """The RED message names ALL missing files: test/visual additions, A3 sources and theme/14 sources."""
+        manifest = json.loads(self.sb.path(".github/ci/published-files.json").read_text())
+        baseline = {i["path"] for i in manifest["files"]}
+        test_visual = self.map_paths("REVIEWED_TEST_ADDITIONS") | self.map_paths("REVIEWED_VISUAL_ADDITIONS")
+        a3 = self.map_paths("REVIEWED_A3_SOURCE_HASHES")
+        theme = self.map_paths("REVIEWED_THEME14_SOURCE_HASHES")
+        cases = (
+            ("missing reviewed test additions", test_visual - baseline),
+            ("missing reviewed A3 candidate sources", a3 - baseline - test_visual),
+            ("missing reviewed theme/14-language candidate sources", theme - baseline - a3 - test_visual),
+        )
+        for message, paths in cases:
+            self.sb.reset()
+            self.assertGreaterEqual(len(paths), 2, message)
+            self.drop_parts(sorted(paths))
+            result = self.sb.verifier()
+            self.assertRed(result, message, message=message)
+            output = (result.stderr + result.stdout).decode()
+            for path in paths:
+                self.assertIn(path, output, f"{message}: {path} is not listed")
 
     def test_new_src_app_file_gets_a_part(self):
         self.mutate_commit(lambda: (self.sb.path("src/app/zz").mkdir(), self.sb.path("src/app/zz/route.ts").write_text("export {}\n")))

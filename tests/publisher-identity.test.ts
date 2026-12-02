@@ -9,9 +9,9 @@ const LOCALES = ["de", "fr", "es-419", "pt-BR", "ja", "ar", "it", "ko", "id", "p
 
 describe("published publisher / data-controller record (REL-03, founder decision 2026-10-29)", () => {
   it("company carries the confirmed record: sole proprietorship, email only", () => {
-    expect(company.legalName).toBe("YULA Lab");
+    expect(company.legalName).toBe("Yula Lab");
     expect(company.publisher).toEqual({
-      controller: "Mustafa Kaan Koçak (YULA Lab)",
+      controller: "Mustafa Kaan Koçak (Yula Lab)",
       businessType: { tr: "şahıs işletmesi", en: "sole proprietorship" },
       country: "Türkiye",
     });
@@ -25,8 +25,8 @@ describe("published publisher / data-controller record (REL-03, founder decision
         : `${company.legalName} — ${company.publisher.controller}`,
     );
     expect(CONTROLLER_LINE).not.toContain(`${company.legalName} — ${company.legalName}`);
-    expect(providerLine("tr")).toBe("Mustafa Kaan Koçak (YULA Lab) — şahıs işletmesi");
-    expect(providerLine("en")).toBe("Mustafa Kaan Koçak (YULA Lab) — sole proprietorship");
+    expect(providerLine("tr")).toBe("Mustafa Kaan Koçak (Yula Lab) — şahıs işletmesi");
+    expect(providerLine("en")).toBe("Mustafa Kaan Koçak (Yula Lab) — sole proprietorship");
   });
 
   it.each(["braavolabs", "burunfarki", "lifeos", "motion"])("%s privacy names the provider line and no postal address", (slug) => {
@@ -41,7 +41,8 @@ describe("published publisher / data-controller record (REL-03, founder decision
       expect(page).toContain("providerLine(locale)");
       expect(page).not.toMatch(/publisher\.address|"Adres"|Kayseri|Melikgazi/);
     }
-    expect(read("src/components/common/JsonLd.tsx")).not.toMatch(/publisher\.address|legalName/);
+    // WEB-026: the legal name (founder decision 2026-12-02, "Yula Lab") is now published; the postal address still is not.
+    expect(read("src/components/common/JsonLd.tsx")).not.toMatch(/publisher\.address/);
   });
 
   it.each(LOCALES)("%s catalogue translates the business type and drops the Address label", (locale) => {
