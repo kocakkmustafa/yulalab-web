@@ -105,9 +105,10 @@ REVIEWED_A3_SOURCE_HASHES = {
 # BEGIN REVIEWED THEME14 SOURCE HASHES
 # Exact candidate bytes; older A3/test/visual maps remain historical.
 # Browser/provider/publication acceptance is explicitly open.
+# WEB-091 p2 (approved, Yulalab Yonetim 2026-12-02): BITIRME-PROGRAMI.md and DEFTER.md were archived byte for byte to
+# docs/arsiv/ and removed from the repository root, so their two entries are removed here; the two root paths are
+# reviewed deletions (refresh-pins.py --receipts --delete ... --delete-reason), not silent drops.
 REVIEWED_THEME14_SOURCE_HASHES = {
-    "BITIRME-PROGRAMI.md": "0598f2749b2603c5afe14cf2e702af418e56b5e8032e83feba9aa41e34eb921e",
-    "DEFTER.md": "f4243948026cc152cec4619d4a78c9f80f9491a9b7eb68982d5f20f159d6f289",
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
     "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
     "messages/content-ar.json": "54605d3588960e52c37d52e712f99f3e335bb7db172283f244157be236098b09",
