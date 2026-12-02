@@ -268,7 +268,10 @@ for part_name in sorted(tracked_parts):
         part = json.loads(raw_part.decode("utf-8"), object_pairs_hook=no_duplicate_keys)
     except ValueError:  # includes UnicodeDecodeError and json.JSONDecodeError (a BOM lands here too)
         raise SystemExit(f"reviewed part is not valid UTF-8 JSON: {part_name}")
-    require(isinstance(part, dict), f"reviewed part must be a JSON object: {part_name}")
+    require(
+        isinstance(part, dict),
+        f"reviewed part must hold exactly {sorted(PART_KEYS)} (or the deletion shape {sorted(DELETION_PART_KEYS)}): {part_name}",
+    )
     # A part is either a candidate/addition part or a deletion part (the `deleted` key selects the shape).
     expected_keys = DELETION_PART_KEYS if "deleted" in part else PART_KEYS
     require(set(part) == expected_keys, f"reviewed part must hold exactly {sorted(expected_keys)}: {part_name}")
