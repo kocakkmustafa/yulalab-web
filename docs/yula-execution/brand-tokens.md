@@ -1,4 +1,4 @@
-# YULA Lab marka tokenları (WEB-P0-02a)
+# Yula Lab marka tokenları (WEB-P0-02a)
 
 Tarih: 2026-11-08 · Dal: `feat/WEB-P0-02a-tokens` · Kaynak: `src/app/globals.css` (`--yula-*`), `src/lib/theme.ts`, `tailwind.config.ts`.
 Ölçüm: `pnpm verify:contrast` (WCAG 2.x, `scripts/contrast-audit.ts`); testler: `tests/brand-tokens.test.ts`; tarayıcı: `e2e/theme-appearance.spec.ts`.

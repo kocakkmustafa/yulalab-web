@@ -18,7 +18,7 @@ import { ipCounterSubject, trustedClientIp } from "@/server/rate-limit";
 
 /**
  * WEB-059 P1: the durable counter, against a REAL Postgres with the real 0004
- * role boundary and 0007 applied on top — the grants and RLS are the claim, so
+ * role boundary and 0009 applied on top — the grants and RLS are the claim, so
  * they are exercised as the actual intake / mail / purge roles.
  */
 const SCHEMA = "t_request_gate";
@@ -53,11 +53,11 @@ async function applyBoundary() {
     COMMIT;`);
 }
 
-async function apply0007() {
+async function apply0009() {
   await admin.query(`BEGIN;
     SET LOCAL search_path = ${SCHEMA};
     ${GUCS}
-    ${migration("0007_request_gate.sql")}
+    ${migration("0009_request_gate.sql")}
     COMMIT;`);
 }
 
@@ -70,7 +70,7 @@ beforeAll(async () => {
     await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await applyBoundary();
-  await apply0007();
+  await apply0009();
   intake = new Pool({ connectionString: roleUrl(INTAKE), max: 20, options: `-c search_path=${SCHEMA}` });
   mail = new Pool({ connectionString: roleUrl(MAIL), max: 1, options: `-c search_path=${SCHEMA}` });
   purge = new Pool({ connectionString: roleUrl(PURGE), max: 1, options: `-c search_path=${SCHEMA}` });
@@ -94,13 +94,13 @@ const T0 = new Date("2026-12-01T10:00:00.000Z");
 const RULE: GateRule = { scope: "t_rule", limit: 3, windowSeconds: 3600 };
 const NOW_OPTS = { now: T0 };
 
-describe("0007 migration", () => {
+describe("0009 migration", () => {
   it("creates both tables, marks them, and is safe to apply twice", async () => {
-    await apply0007();
-    await apply0007();
+    await apply0009();
+    await apply0009();
     for (const table of ["request_gate_buckets", "request_gate_salts"]) {
       const { rows } = await admin.query(`SELECT obj_description('${SCHEMA}.${table}'::regclass) AS note`);
-      expect(rows[0].note).toBe("yulalab:migration=0007:request-gate");
+      expect(rows[0].note).toBe("yulalab:migration=0009:request-gate");
     }
   });
 
@@ -114,7 +114,7 @@ describe("0007 migration", () => {
           SELECT set_config('yulalab.intake_role', '${INTAKE}', false);
           SELECT set_config('yulalab.mail_role', '${MAIL}', false);
           SELECT set_config('yulalab.purge_role', '${PURGE}', false);
-          ${migration("0007_request_gate.sql")}`),
+          ${migration("0009_request_gate.sql")}`),
       ).rejects.toThrow(/0001-0004 access boundary/);
     } finally {
       await bare.query("ROLLBACK").catch(() => undefined);
@@ -329,6 +329,18 @@ describe("consumeRequestGate", () => {
     await consumeRequestGate(intake, "198.51.100.10", [day], { now: at23 });
     const refused = await consumeRequestGate(intake, "198.51.100.10", [day], { now: at23 });
     expect(refused).toMatchObject({ allowed: false, retryAfterSeconds: 3600 });
+  });
+
+  it("lets the lead day rule (5) bind across hour windows: 3 + 2 pass, the 6th is refused by the DAY rule", async () => {
+    const rules = [GATE_RULES.leadIpHour, GATE_RULES.leadIpDay];
+    expect(GATE_RULES.leadIpHour.limit).toBe(3);
+    expect(GATE_RULES.leadIpDay.limit).toBe(5);
+    const hit = (iso: string) => consumeRequestGate(intake, "198.51.100.11", rules, { now: new Date(iso) });
+    for (let i = 1; i <= 3; i += 1) expect((await hit("2026-12-01T01:00:00.000Z")).allowed, `hour 1 hit ${i}`).toBe(true);
+    // Two hours on, a fresh hour window: hits 4 and 5 of the day still pass...
+    for (let i = 4; i <= 5; i += 1) expect((await hit("2026-12-01T03:00:00.000Z")).allowed, `day hit ${i}`).toBe(true);
+    // ...and the 6th is refused by the DAY rule although this hour has room (2 of 3 used).
+    expect(await hit("2026-12-01T03:05:00.000Z")).toMatchObject({ allowed: false, scope: "lead_ip_day" });
   });
 
   it("counts against every rule in ONE statement and refuses on the first that is exceeded", async () => {
@@ -610,8 +622,10 @@ describe("POST /api/leads with the durable gate", () => {
     }
   });
 
-  it("answers the 6th lead from one IP in an hour with 429, the contact address and Retry-After", async () => {
-    for (let i = 1; i <= 5; i += 1) {
+  const perIpHour = GATE_RULES.leadIpHour.limit;
+
+  it("answers the 4th lead from one IP in an hour with 429, the contact address and Retry-After", async () => {
+    for (let i = 1; i <= perIpHour; i += 1) {
       expect((await post(lead(), "203.0.113.31")).status, `lead ${i}`).toBe(201);
     }
     const refused = await post(lead(), "203.0.113.31");
@@ -620,7 +634,7 @@ describe("POST /api/leads with the durable gate", () => {
     const retry = Number(refused.headers.get("retry-after"));
     expect(retry).toBeGreaterThan(0);
     expect(retry).toBeLessThanOrEqual(3600);
-    expect((await admin.query("SELECT count(*)::int AS n FROM leads")).rows[0].n).toBe(5);
+    expect((await admin.query("SELECT count(*)::int AS n FROM leads")).rows[0].n).toBe(perIpHour);
     expect((await post(lead(), "203.0.113.32")).status).toBe(201);
     const { rows } = await admin.query("SELECT t::text AS row FROM request_gate_buckets t");
     expect(rows.every((r) => !r.row.includes("203.0.113"))).toBe(true);
@@ -628,7 +642,7 @@ describe("POST /api/leads with the durable gate", () => {
 
   it("treats every address in one IPv6 /64 as the same client", async () => {
     const lan = (n: number) => `2001:db8:77:5:${n.toString(16)}::1`;
-    for (let i = 1; i <= 5; i += 1) expect((await post(lead(), lan(i))).status, `lead ${i}`).toBe(201);
+    for (let i = 1; i <= perIpHour; i += 1) expect((await post(lead(), lan(i))).status, `lead ${i}`).toBe(201);
     expect((await post(lead(), lan(99))).status).toBe(429);
     expect((await post(lead(), "2001:db8:77:6::1")).status).toBe(201);
   });
@@ -653,7 +667,7 @@ describe("POST /api/leads with the durable gate", () => {
 
   it("survives a cold start: the in-memory limiter is gone, the counter is not", async () => {
     const { resetRateLimit } = await import("@/server/rate-limit");
-    for (let i = 1; i <= 5; i += 1) await post(lead(), "203.0.113.33");
+    for (let i = 1; i <= perIpHour; i += 1) await post(lead(), "203.0.113.33");
     resetRateLimit(); // a fresh serverless instance
     expect((await post(lead(), "203.0.113.33")).status).toBe(429);
   });
@@ -663,7 +677,7 @@ describe("POST /api/leads with the durable gate", () => {
       expect((await post(lead({ website: "http://spam" }), "203.0.113.34")).status).toBe(201);
     }
     expect((await admin.query("SELECT count(*)::int AS n FROM request_gate_buckets")).rows[0].n).toBe(0);
-    for (let i = 1; i <= 5; i += 1) expect((await post(lead(), "203.0.113.34")).status).toBe(201);
+    for (let i = 1; i <= perIpHour; i += 1) expect((await post(lead(), "203.0.113.34")).status).toBe(201);
   });
 
   it("is a no-op while the flag is off", async () => {

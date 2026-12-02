@@ -70,10 +70,11 @@ describe("structured data schema (local validator)", () => {
     expect(validate(graphAt(iso))).toEqual([]);
   });
 
-  it("states a support contact point and no legal-entity name (REL-03 until WEB-026)", () => {
+  it("states a support contact point and the legal name \"Yula Lab\" (WEB-026, founder decision 2026-12-02)", () => {
     const org = graphAt("2026-12-01T12:00:00Z").find((n) => n["@type"] === "Organization")!;
     expect(org.contactPoint[0].email).toBe(company.contact.email);
-    expect(org.legalName).toBeUndefined();
+    expect(org.legalName).toBe("Yula Lab");
+    expect(org.legalName).toBe(company.legalName);
   });
 
   it("emits one SoftwareApplication per registered live or beta product, never research", () => {

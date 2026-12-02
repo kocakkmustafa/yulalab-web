@@ -8,6 +8,7 @@ import {
   requestGateEnabled,
 } from "@/server/request-gate";
 import { rateLimitedResponse } from "@/server/rate-limited-response";
+import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 import { readBounded } from "@/server/http";
 import {
   createDataRequest,
@@ -74,7 +75,15 @@ function clientKey(request: Request): string {
  * the information a data-request surface must not hand out.
  */
 const SUBMITTED = { status: "submitted" } as const;
-const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable" } as const;
+/**
+ * Every 503 carries the public address a person can write to, so a data-rights
+ * request never ends in a dead end (WEB-059 D-5). It is one fixed, public
+ * constant (the same one the 429 carries), identical for every cause, so it
+ * reveals nothing about the cause or about any address.
+ */
+const CONTACT = APPROVED_MAIL_IDENTITY.replyToEmail;
+const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable", contact: CONTACT } as const;
+const NOT_ACCEPTING = { error: "not_accepting_submissions", contact: CONTACT } as const;
 
 export async function POST(request: Request): Promise<Response> {
   if (!allowedOrigin(request)) {
@@ -126,7 +135,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (!enabled()) {
-    return NextResponse.json({ error: "not_accepting_submissions" }, { status: 503 });
+    return NextResponse.json(NOT_ACCEPTING, { status: 503 });
   }
 
   // Submission arm. Shape errors are still 400 — a caller that sent the wrong

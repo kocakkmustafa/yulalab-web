@@ -12,6 +12,16 @@ name: Purge expired data (manual)
 #
 # Manual trigger only: no schedule, no pull_request, no push. A schedule is a
 # separate change after the founder gates.
+#
+# Counting is a different workflow (purge-count.yml, WEB-108): it reads a view with a role that
+# cannot delete. This file is the DELETING one, so its secret should not sit in the repository-wide
+# secret store. Recommendation (WEB-108; NOT applied here, repository settings are the founder's):
+# create a GitHub environment (e.g. `purge-prod`) with a required reviewer = the founder, store
+# YULA_PURGE_DATABASE_URL as an ENVIRONMENT secret there (and remove it from the repository
+# secrets), then add `environment: purge-prod` to the job below. Every run, including a
+# workflow_dispatch from any branch, then waits for the founder's approval before the secret
+# is released. Do not add the `environment:` line before the environment exists with its
+# protection rule: GitHub creates a missing environment on first use, with no protection.
 'on':
   workflow_dispatch:
     inputs:
