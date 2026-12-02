@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.33.0",
-  "description": "YULA Lab \u2014 umbrella corporate site showcasing the company's ventures.",
+  "description": "Yula Lab \u2014 umbrella corporate site showcasing the company's ventures.",
   "scripts": {
     "dev": "next dev",
     "dev:turbo": "next dev --turbopack",
