@@ -18,7 +18,15 @@ What is proven (security review conditions, `tasarim.md` v2 section 5, B-applica
     refresh script (`refresh-pins.py --check`) agrees with the CI step on every one too.
   * P3 idempotent refresh, P4 revert restores the baseline pin, D10 two independent branches still
     conflict only on tree-pin.txt (serial merges are preserved).
-Not applicable to option B (belong to the later receipt split / option A): N8-N10, N26, N28, N36.
+  * Step 1b (receipt parts): N25 (second file for one path), N26 (name <-> path), N28 (non-.json, hidden,
+    subdirectory, symlink, untracked, mode), canonical bytes, duplicate/extra keys, legacy file; the
+    refresh tests (`--receipts`: a new part AND a changed candidate need a note, P3 idempotent, P4 revert
+    removes the part, the verifier's approved EXPECTED hashes are NEVER rewritten: a changed pinned file is
+    an error until a human edits the verifier) and P1: two PRs on different files conflict ONLY on
+    tree-pin.txt, two PRs on the same file still conflict. Negative tests pin the error MESSAGE too, so the
+    protection that fires is the intended one; path-spelling attacks (lower-case %2f, double encoding, NFC/NFD,
+    ./ // .. segments, empty path, BOM) are covered.
+Not applicable to option B (option A only): N8-N10, N36.
 
 Run: python3 -I -B -O .github/ci/test-pins.py   (standard library only; no asserts, -O safe)
 """
@@ -35,15 +43,35 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
 CI_YML = ".github/workflows/ci.yml"
 PIN_FILE = ".github/ci/tree-pin.txt"
 VERIFIER = ".github/ci/verify-published-source.py"
 REFRESH = ".github/ci/refresh-pins.py"
-RECEIPT = ".github/ci/reviewed-source-changes.json"
+LEGACY_RECEIPT = ".github/ci/reviewed-source-changes.json"
+PARTS_DIR = ".github/ci/reviewed"
+PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                  "candidateSha256", "evidenceClass", "reason")
+
+
+def part_file_name(relative):
+    return "p-" + quote(relative, safe="") + ".json"
+
+
+def canonical_part_bytes(part):
+    return (json.dumps({key: part[key] for key in PART_KEY_ORDER}, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def make_part(path, published, candidate, sandbox, reason="test"):
+    manifest = json.loads(sandbox.path(".github/ci/published-files.json").read_text())
+    return {"schemaVersion": 1, "publicationBaselineManifestSha256": manifest["publishedSourceManifestSha256"],
+            "path": path, "publishedSha256": published, "candidateSha256": candidate,
+            "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", "reason": reason}
 OLD_CI_PLACEHOLDER = "7eb8852fcbd50b94c4bdd60b6f5ae04691ecb368"
 SEED = 20261201
+MISMATCH = "Candidate tree mismatch"
 
 
 def run(args, cwd, env=None, input=None):
@@ -229,8 +257,12 @@ class SandboxCase(unittest.TestCase):
     def assertGreen(self, result, label=""):
         self.assertEqual(result.returncode, 0, f"{label} expected GREEN: {result.stderr.decode()[-400:]}{result.stdout.decode()[-200:]}")
 
-    def assertRed(self, result, label=""):
+    def assertRed(self, result, label="", message=None):
+        """RED, and (when `message` is given) red for THAT reason: the protection that must fire is pinned."""
         self.assertNotEqual(result.returncode, 0, f"{label} expected RED but passed: {result.stdout.decode()[-300:]}")
+        if message is not None:
+            output = (result.stderr + result.stdout).decode(errors="replace")
+            self.assertIn(message, output, f"{label} went red for another reason: {output[-400:]}")
 
     def pin(self):
         return (self.sb.path(PIN_FILE)).read_bytes().decode().strip()
@@ -280,6 +312,10 @@ class RealRepo(unittest.TestCase):
         result = run([sys.executable, "-I", "-B", REFRESH, "--check", "--repo", str(ROOT)], ROOT)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
 
+    def test_committed_receipt_parts_match_the_tree(self):
+        result = run([sys.executable, "-I", "-B", REFRESH, "--receipts", "--check", "--repo", str(ROOT)], ROOT)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+
 
 class TreeScope(SandboxCase):
     """D2: any change to the tracked tree is RED while tree-pin.txt is stale."""
@@ -291,21 +327,21 @@ class TreeScope(SandboxCase):
 
     def test_n1_bytes_change(self):
         self.mutate_commit(lambda: self.sb.path("README.md").write_bytes(self.sb.path("README.md").read_bytes() + b"x"))
-        self.assertRed(self.sb.tree_step())
+        self.assertRed(self.sb.tree_step(), message=MISMATCH)
 
     def test_n2_new_tracked_file(self):
         self.mutate_commit(lambda: self.sb.path("src/new-unreviewed.ts").write_text("export {}\n"))
-        self.assertRed(self.sb.tree_step())
+        self.assertRed(self.sb.tree_step(), message=MISMATCH)
 
     def test_n3_deleted_file(self):
         self.mutate_commit(lambda: self.sb.path("README.md").unlink())
-        self.assertRed(self.sb.tree_step())
+        self.assertRed(self.sb.tree_step(), message=MISMATCH)
 
     def test_n4_mode_change(self):
         def mutate():
             os.chmod(self.sb.path("README.md"), 0o755)
         self.mutate_commit(mutate)
-        self.assertRed(self.sb.tree_step())
+        self.assertRed(self.sb.tree_step(), message=MISMATCH)
 
     def test_n5_file_becomes_symlink(self):
         def mutate():
@@ -313,11 +349,11 @@ class TreeScope(SandboxCase):
             target.unlink()
             os.symlink("package.json", target)
         self.mutate_commit(mutate)
-        self.assertRed(self.sb.tree_step())
+        self.assertRed(self.sb.tree_step(), message=MISMATCH)
 
     def test_n11_extra_workflow_file(self):
         self.mutate_commit(lambda: self.sb.path(".github/workflows/x.yml").write_text("name: x\n"))
-        self.assertRed(self.sb.tree_step())
+        self.assertRed(self.sb.tree_step(), message=MISMATCH)
 
     def test_n12_ci_yml_change_stays_green(self):
         self.mutate_commit(lambda: self.sb.path(CI_YML).write_text(self.sb.path(CI_YML).read_text() + "# comment\n"))
@@ -325,35 +361,35 @@ class TreeScope(SandboxCase):
 
     def test_n13_verifier_change_pin_unchanged(self):
         self.mutate_commit(lambda: self.sb.path(VERIFIER).write_text(self.sb.path(VERIFIER).read_text() + "\n# x\n"))
-        self.assertRed(self.sb.tree_step())
+        self.assertRed(self.sb.tree_step(), message=MISMATCH)
 
     def test_n23_harness_files_are_bound_by_the_pin(self):
         for rel in ("playwright.config.ts", "e2e/core-routes.spec.ts", "e2e/data-request-verification.spec.ts",
                     "e2e/experience.spec.ts", "e2e/accessibility.spec.ts"):
             self.sb.reset()
             self.mutate_commit(lambda rel=rel: self.sb.path(rel).write_bytes(self.sb.path(rel).read_bytes() + b"\n// x\n"))
-            self.assertRed(self.sb.tree_step(), rel)
+            self.assertRed(self.sb.tree_step(), rel, MISMATCH)
 
     def test_n29_gitlink_and_symlink_entries(self):
         self.sb.git("update-index", "--add", "--cacheinfo", f"160000,{'a' * 40},vendor/sub")
         self.sb.git("commit", "-q", "-m", "gitlink")
-        self.assertRed(self.sb.tree_step(), "gitlink 160000")
+        self.assertRed(self.sb.tree_step(), "gitlink 160000", MISMATCH)
         self.sb.reset()
         os.symlink("README.md", self.sb.path("alias.md"))
         self.sb.commit()
-        self.assertRed(self.sb.tree_step(), "symlink 120000")
+        self.assertRed(self.sb.tree_step(), "symlink 120000", MISMATCH)
 
     def test_n33_second_exempt_looking_file(self):
         for rel in (".github/ci/tree-pin2.txt", ".github/ci/tree-pin.txt.bak", "tree-pin.txt"):
             self.sb.reset()
             self.mutate_commit(lambda rel=rel: self.sb.path(rel).write_bytes(self.sb.path(PIN_FILE).read_bytes()))
-            self.assertRed(self.sb.tree_step(), rel)
+            self.assertRed(self.sb.tree_step(), rel, MISMATCH)
 
     def test_n34_helper_and_test_files_are_bound(self):
         for rel in (".github/ci/audit_gate.py", REFRESH, ".github/ci/test-pins.py", ".github/ci/test-audit-gate.py"):
             self.sb.reset()
             self.mutate_commit(lambda rel=rel: self.sb.path(rel).write_text(self.sb.path(rel).read_text() + "\n# x\n"))
-            self.assertRed(self.sb.tree_step(), rel)
+            self.assertRed(self.sb.tree_step(), rel, MISMATCH)
 
     def test_n35_shadow_modules_are_caught_and_never_imported(self):
         shadows = ("hashlib.py", "json.py", "subprocess.py", "re.py", "os.py", "pathlib.py")
@@ -363,7 +399,7 @@ class TreeScope(SandboxCase):
                 self.sb.path(directory + name).write_text("raise SystemExit('SHADOWED-IMPORT')\n")
             self.sb.commit()
             stale = self.sb.tree_step()
-            self.assertRed(stale, f"shadow in {directory or 'root'} with stale pin")
+            self.assertRed(stale, f"shadow in {directory or 'root'} with stale pin", MISMATCH)
             self.assertNotIn(b"SHADOWED-IMPORT", stale.stderr + stale.stdout)
             # Refresh the pin so the tree is "accepted": the shadow files must still not be imported.
             self.sb.refresh_and_commit()
@@ -374,8 +410,8 @@ class TreeScope(SandboxCase):
 
     def test_n37_any_change_requires_a_pin_update(self):
         self.mutate_commit(lambda: self.sb.path("package.json").write_text(self.sb.path("package.json").read_text() + "\n"))
-        self.assertRed(self.sb.tree_step(), "tree-pin.txt unchanged")
-        self.assertRed(self.sb.check_pin(), "--check agrees")
+        self.assertRed(self.sb.tree_step(), "tree-pin.txt unchanged", MISMATCH)
+        self.assertRed(self.sb.check_pin(), "--check agrees", "tree pin mismatch")
         self.sb.refresh_and_commit()
         self.assertGreen(self.sb.tree_step(), "after refresh")
         self.assertGreen(self.sb.check_pin())
@@ -384,9 +420,13 @@ class TreeScope(SandboxCase):
 class PinFileShape(SandboxCase):
     """N31/N32: tree-pin.txt is exempt only as a regular 100644 file holding exactly 40 lowercase hex + LF."""
 
-    def _expect_red_everywhere(self, label):
-        self.assertRed(self.sb.tree_step(), f"{label} (tree step)")
-        self.assertRed(self.sb.verifier(), f"{label} (verifier)")
+    SHAPE = "exactly 40 lowercase hex characters and one LF"
+    REGULAR = "must be a regular 100644 file"
+
+    def _expect_red_everywhere(self, label, tree_message, verifier_message):
+        """Red in the CI tree step AND in the verifier, each for the pin-file rule (not a generic failure)."""
+        self.assertRed(self.sb.tree_step(), f"{label} (tree step)", tree_message)
+        self.assertRed(self.sb.verifier(), f"{label} (verifier)", verifier_message)
 
     def test_n31_bad_content_shapes(self):
         good = self.pin()
@@ -410,11 +450,11 @@ class PinFileShape(SandboxCase):
         for label, content in shapes.items():
             self.sb.reset()
             self.mutate_commit(lambda content=content: self.sb.path(PIN_FILE).write_bytes(content))
-            self._expect_red_everywhere(label)
+            self._expect_red_everywhere(label, self.SHAPE, self.SHAPE)
 
     def test_n32_mode_and_symlink(self):
         self.mutate_commit(lambda: os.chmod(self.sb.path(PIN_FILE), 0o755))
-        self._expect_red_everywhere("100755")
+        self._expect_red_everywhere("100755", self.REGULAR, self.REGULAR)
         self.sb.reset()
 
         def make_symlink():
@@ -423,21 +463,21 @@ class PinFileShape(SandboxCase):
             self.sb.path(PIN_FILE).unlink()
             os.symlink("pin-target.txt", self.sb.path(PIN_FILE))
         self.mutate_commit(make_symlink)
-        self._expect_red_everywhere("symlink")
+        self._expect_red_everywhere("symlink", self.REGULAR, self.REGULAR)
 
     def test_missing_pin_file_is_red(self):
         self.mutate_commit(lambda: self.sb.path(PIN_FILE).unlink())
-        self._expect_red_everywhere("missing")
+        self._expect_red_everywhere("missing", "tree-pin.txt is missing", "must be tracked exactly once")
 
     def test_valid_but_wrong_pin_is_red_in_tree_step_only(self):
         self.mutate_commit(lambda: self.sb.path(PIN_FILE).write_bytes(b"0" * 40 + b"\n"))
-        self.assertRed(self.sb.tree_step())
+        self.assertRed(self.sb.tree_step(), message=MISMATCH)
         self.assertGreen(self.sb.verifier(), "format is fine; the tree step is the value check")
-        self.assertRed(self.sb.check_pin())
+        self.assertRed(self.sb.check_pin(), message="tree pin mismatch")
 
     def test_working_copy_must_equal_committed_blob(self):
         self.sb.path(PIN_FILE).write_bytes(b"1" * 40 + b"\n")  # uncommitted edit
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="working copy differs from the committed blob")
 
 
 class Refresh(SandboxCase):
@@ -545,10 +585,15 @@ class ReceiptRules(SandboxCase):
     """N14-N22, N24, N25, N27: D3-D8 of verify-published-source.py still hold (regression guard)."""
 
     def edit_receipt(self, fn):
-        path = self.sb.path(RECEIPT)
-        receipt = json.loads(path.read_text())
+        """Load every part as {"changes": [...]}, let `fn` mutate it, rewrite canonical parts, commit."""
+        parts_dir = self.sb.path(PARTS_DIR)
+        files = sorted(parts_dir.iterdir())
+        receipt = {"changes": [json.loads(f.read_text()) for f in files]}
         fn(receipt)
-        path.write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")
+        for f in files:
+            f.unlink()
+        for part in receipt["changes"]:
+            (parts_dir / part_file_name(part["path"])).write_bytes(canonical_part_bytes(part))
         self.sb.commit()
 
     def entry(self, receipt, *, baseline):
@@ -564,32 +609,30 @@ class ReceiptRules(SandboxCase):
 
     def test_n14_wrong_published_hash(self):
         self.edit_receipt(lambda r: self.entry(r, baseline=True).__setitem__("publishedSha256", "f" * 64))
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="published hash mismatch")
 
     def test_n15_no_candidate_delta(self):
         def mutate(r):
             entry = self.entry(r, baseline=True)
             entry["candidateSha256"] = entry["publishedSha256"]
         self.edit_receipt(mutate)
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="reviewed path has no candidate delta")
 
     def test_n16_empty_reason(self):
         self.edit_receipt(lambda r: self.entry(r, baseline=True).__setitem__("reason", " "))
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="missing review reason")
 
     def test_n17_wrong_evidence_class(self):
         self.edit_receipt(lambda r: self.entry(r, baseline=True).__setitem__("evidenceClass", "PUBLICATION_EVIDENCE"))
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="candidate is not publication evidence")
 
     def test_n18_unreviewed_addition_outside_expected(self):
         def mutate(r):
             self.sb.path("docs").mkdir(exist_ok=True)
             self.sb.path("docs/unreviewed.md").write_text("x\n")
-            r["changes"].append({"path": "docs/unreviewed.md", "publishedSha256": None,
-                                 "candidateSha256": hashlib.sha256(b"x\n").hexdigest(),
-                                 "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", "reason": "x"})
+            r["changes"].append(make_part("docs/unreviewed.md", None, hashlib.sha256(b"x\n").hexdigest(), self.sb))
         self.edit_receipt(mutate)
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="unreviewed source addition")
 
     def test_n19_expected_hash_mismatch(self):
         def mutate(r):
@@ -597,32 +640,36 @@ class ReceiptRules(SandboxCase):
                 if change["path"] == "tests/status-pill.test.tsx":
                     change["candidateSha256"] = "0" * 64
         self.edit_receipt(mutate)
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="reviewed candidate addition hash mismatch")
 
     def test_n20_orphan_route(self):
         self.mutate_commit(lambda: (self.sb.path("src/app/zz-orphan").mkdir(),
                                     self.sb.path("src/app/zz-orphan/page.tsx").write_text("export default null\n")))
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="unreviewed tracked app routes")
 
-    def test_n21_receipt_is_a_symlink(self):
+    def test_n21_a_part_is_a_symlink(self):
         def mutate():
-            self.sb.path("receipt-real.json").write_bytes(self.sb.path(RECEIPT).read_bytes())
-            self.sb.path(RECEIPT).unlink()
-            os.symlink("../../receipt-real.json", self.sb.path(RECEIPT))
+            target = self.sb.path(PARTS_DIR + "/" + part_file_name("README.md"))
+            real = self.sb.path("part-real.json")
+            real.write_bytes(target.read_bytes())
+            target.unlink()
+            os.symlink("../../../part-real.json", target)
         self.mutate_commit(mutate)
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="reviewed part must be a regular 100644 file")
 
     def test_n22_wrong_baseline_manifest_hash(self):
-        self.edit_receipt(lambda r: r.__setitem__("publicationBaselineManifestSha256", "0" * 64))
-        self.assertRed(self.sb.verifier())
+        self.edit_receipt(lambda r: r["changes"][0].__setitem__("publicationBaselineManifestSha256", "0" * 64))
+        self.assertRed(self.sb.verifier(), message="refers to a different publication baseline")
 
     def test_n24_dropping_an_expected_entry(self):
         self.edit_receipt(lambda r: r.__setitem__("changes", [c for c in r["changes"] if c["path"] != "tests/status-pill.test.tsx"]))
-        self.assertRed(self.sb.verifier())
+        self.assertRed(self.sb.verifier(), message="missing reviewed test additions")
 
-    def test_n25_duplicate_path(self):
-        self.edit_receipt(lambda r: r["changes"].append(dict(r["changes"][0])))
-        self.assertRed(self.sb.verifier())
+    def test_n25_second_part_for_the_same_path(self):
+        """Two files describing one path: the second cannot carry the name derived from the path."""
+        source = self.sb.path(PARTS_DIR + "/" + part_file_name("README.md"))
+        self.mutate_commit(lambda: self.sb.path(PARTS_DIR + "/p-README-copy.json").write_bytes(source.read_bytes()))
+        self.assertRed(self.sb.verifier(), message="does not match its path")
 
     def test_n27_published_hash_on_an_addition(self):
         def mutate(r):
@@ -630,7 +677,373 @@ class ReceiptRules(SandboxCase):
                 if change["path"] == "tests/status-pill.test.tsx":
                     change["publishedSha256"] = "a" * 64
         self.edit_receipt(mutate)
+        self.assertRed(self.sb.verifier(), message="unreviewed source addition")
+
+
+class PartShape(SandboxCase):
+    """N26, N28 and friends (step 1b): the receipt directory holds only canonical, path-named, regular
+    tracked `p-*.json` parts; the single-file receipt must not return."""
+
+    SAMPLE = "README.md"
+
+    def sample_path(self):
+        return PARTS_DIR + "/" + part_file_name(self.SAMPLE)
+
+    def rewrite_sample(self, fn):
+        target = self.sb.path(self.sample_path())
+        target.write_bytes(fn(target.read_bytes()))
+        self.sb.commit()
+
+    def test_baseline_is_green_and_has_parts(self):
+        self.assertGreater(len(list(self.sb.path(PARTS_DIR).iterdir())), 200)
+        self.assertGreen(self.sb.verifier())
+
+    def test_part_names_are_injective_and_never_hidden(self):
+        names = {part_file_name(p) for p in ("a/b", "a%2Fb", "a b", ".x", "a/b.c", "a.b/c")}
+        self.assertEqual(len(names), 6)
+        for name in names:
+            self.assertTrue(name.startswith("p-") and "/" not in name)
+
+    def test_name_function_matches_verifier_and_refresh_script(self):
+        module = load_refresh_module()
+        for sample in ("src/app/[locale]/page.tsx", ".claude/launch.json", "dosya adı ğ.txt", "a%b/c"):
+            self.assertEqual(module.part_file_name(sample), part_file_name(sample))
+        verifier_text = (ROOT / VERIFIER).read_text()
+        self.assertIn('return "p-" + quote(relative, safe="") + ".json"', verifier_text)
+
+    def test_n26_name_must_match_path(self):
+        def rename():
+            self.sb.path(self.sample_path()).rename(self.sb.path(PARTS_DIR + "/" + part_file_name("README.md.other")))
+        self.mutate_commit(rename)
+        self.assertRed(self.sb.verifier(), message="does not match its path")
+
+    def test_n26_path_edited_inside_the_part(self):
+        self.rewrite_sample(lambda raw: raw.replace(b'"path": "README.md"', b'"path": "README.markdown"'))
+        self.assertRed(self.sb.verifier(), message="does not match its path")
+
+    def add_part(self, name, part=None, raw=None):
+        target = self.sb.path(PARTS_DIR + "/" + name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw if raw is not None else canonical_part_bytes(part))
+        self.sb.commit()
+
+    def test_path_encoding_attacks_are_red_for_the_right_reason(self):
+        """The name is `p-` + quote(path) EXACTLY: no decoding, so every alternative spelling of a path is refused."""
+        nfc, nfd = "café.ts", "café.ts"
+        path = "src/app/zz/route.ts"
+        digest = "0" * 64
+        cases = [
+            # label, file name, part path, expected fragment
+            ("lower-case %2f", "p-" + quote(path, safe="").replace("%2F", "%2f") + ".json", path, "does not match its path"),
+            ("double encoding", "p-" + quote(quote(path, safe=""), safe="") + ".json", path, "does not match its path"),
+            ("raw slash in name", "p-src%2Fapp%2Fzz%2Froute.ts.json".replace("%2F", "/"), path, "unexpected tracked file"),
+            ("NFD name for an NFC path", "p-" + quote(nfd, safe="") + ".json", nfc, "does not match its path"),
+            ("NFC name for an NFD path", "p-" + quote(nfc, safe="") + ".json", nfd, "does not match its path"),
+            ("empty path", "p-.json", "", "unexpected tracked file"),
+            ("./ segment", part_file_name("./README.md"), "./README.md", "unsafe reviewed path"),
+            ("// segment", part_file_name("src//app.ts"), "src//app.ts", "unsafe reviewed path"),
+            ("trailing slash", part_file_name("src/app/"), "src/app/", "unsafe reviewed path"),
+            (".. segment", part_file_name("src/../README.md"), "src/../README.md", "unsafe reviewed path"),
+            ("absolute path", part_file_name("/etc/passwd"), "/etc/passwd", "unsafe reviewed path"),
+        ]
+        for label, name, part_path, fragment in cases:
+            self.sb.reset()
+            self.add_part(name, make_part(part_path, None, digest, self.sb))
+            self.assertRed(self.sb.verifier(), label, fragment)
+
+    def test_bom_and_invalid_json_are_red_with_a_clean_message(self):
+        good = canonical_part_bytes(make_part("src/app/zz/route.ts", None, "0" * 64, self.sb))
+        for label, raw in (("BOM", b"\xef\xbb\xbf" + good), ("invalid UTF-8", b"\xff\xfe" + good),
+                           ("truncated JSON", good[:40]), ("empty file", b"")):
+            self.sb.reset()
+            self.add_part(part_file_name("src/app/zz/route.ts"), raw=raw)
+            self.assertRed(self.sb.verifier(), label, "is not valid UTF-8 JSON")
+
+    def test_n28_foreign_entries_are_red(self):
+        # The content is a perfectly valid part for its OWN name, so only the directory rule can reject it.
+        cases = {
+            "non-json file": "README.md",
+            "hidden part": ".p-x.json",
+            "no p- prefix": "x.json",
+            "backup suffix": "p-x.json.bak",
+            "upper-case extension": "p-x.JSON",
+            "subdirectory": "sub/p-y.json",
+            "space in name": "p-x y.json",
+        }
+        for label, name in cases.items():
+            self.sb.reset()
+            part = canonical_part_bytes(make_part(name, None, "0" * 64, self.sb))
+            target = self.sb.path(PARTS_DIR + "/" + name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(part)
+            self.sb.commit()
+            self.assertRed(self.sb.verifier(), label, "unexpected tracked file")
+
+    def test_n28_untracked_file_on_disk_is_red(self):
+        self.sb.path(PARTS_DIR + "/p-untracked.json").write_bytes(b"{}\n")
+        self.assertRed(self.sb.verifier(), message="differs from the tracked parts")
+
+    def test_n28_tracked_but_deleted_on_disk_is_red(self):
+        self.sb.path(self.sample_path()).unlink()
+        self.assertRed(self.sb.verifier(), message="differs from the tracked parts")
+
+    def test_part_with_exec_bit_is_red(self):
+        self.mutate_commit(lambda: os.chmod(self.sb.path(self.sample_path()), 0o755))
+        self.assertRed(self.sb.verifier(), message="reviewed part must be a regular 100644 file")
+
+    def test_part_directory_missing_or_a_file_is_red(self):
+        for label, mutate, fragment in (
+            ("deleted", lambda: ([f.unlink() for f in self.sb.path(PARTS_DIR).iterdir()], self.sb.path(PARTS_DIR).rmdir()),
+             "must be a directory"),
+            ("emptied, directory kept", lambda: [f.unlink() for f in self.sb.path(PARTS_DIR).iterdir()],
+             "missing reviewed test additions"),
+            ("replaced by a file", lambda: ([f.unlink() for f in self.sb.path(PARTS_DIR).iterdir()],
+                                           self.sb.path(PARTS_DIR).rmdir(), self.sb.path(PARTS_DIR).write_text("x\n")),
+             "must be a directory"),
+        ):
+            self.sb.reset()
+            self.mutate_commit(mutate)
+            self.assertRed(self.sb.verifier(), label, fragment)
+
+    def test_non_canonical_bytes_are_red(self):
+        part = json.loads(self.sb.path(self.sample_path()).read_text())
+        variants = {
+            "indent 4": (json.dumps(part, indent=4, ensure_ascii=False) + "\n").encode(),
+            "no trailing LF": canonical_part_bytes(part).rstrip(b"\n"),
+            "CRLF": canonical_part_bytes(part).replace(b"\n", b"\r\n"),
+            "reordered keys": (json.dumps(dict(reversed(list(part.items()))), indent=2, ensure_ascii=False) + "\n").encode(),
+            "escaped non-ascii": (json.dumps(part, indent=2, ensure_ascii=True) + "\n").encode() if not part["reason"].isascii() else None,
+        }
+        for label, data in variants.items():
+            if data is None:
+                continue
+            self.sb.reset()
+            self.rewrite_sample(lambda raw, data=data: data)
+            self.assertRed(self.sb.verifier(), label, "is not in canonical form")
+
+    def test_duplicate_json_key_is_red(self):
+        self.rewrite_sample(lambda raw: raw.replace(b'  "reason":', b'  "reason": "first",\n  "reason":', 1))
+        self.assertRed(self.sb.verifier(), message="duplicate key in a reviewed part")
+
+    def test_wrong_keys_and_types_are_red(self):
+        part = json.loads(self.sb.path(self.sample_path()).read_text())
+        broken = {
+            "extra key": ({**part, "extra": 1}, "must hold exactly"),
+            "missing key": ({k: v for k, v in part.items() if k != "reason"}, "must hold exactly"),
+            "schemaVersion 2": ({**part, "schemaVersion": 2}, "unsupported reviewed part schema"),
+            "schemaVersion true": ({**part, "schemaVersion": True}, "unsupported reviewed part schema"),
+            "path not a string": ({**part, "path": 7}, "reviewed path must be a string"),
+            "not an object": ([part], "must hold exactly"),
+        }
+        for label, (value, fragment) in broken.items():
+            self.sb.reset()
+            data = (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
+            self.rewrite_sample(lambda raw, data=data: data)
+            self.assertRed(self.sb.verifier(), label, fragment)
+
+    def test_legacy_single_file_receipt_must_not_return(self):
+        self.mutate_commit(lambda: self.sb.path(LEGACY_RECEIPT).write_text('{"schemaVersion": 1, "changes": []}\n'))
+        self.assertRed(self.sb.verifier(), message="must not return")
+
+
+class ReceiptRefresh(SandboxCase):
+    """`refresh-pins.py --receipts`: the receipt is derived from the tree (new / update / P4 revert / idempotent)."""
+
+    def refresh_receipts(self, *extra):
+        return self.sb.refresh("--receipts", *extra)
+
+    def baseline_paths_without_part(self, count):
+        manifest = json.loads(self.sb.path(".github/ci/published-files.json").read_text())
+        have = {p.name for p in self.sb.path(PARTS_DIR).iterdir()}
+        found = [i["path"] for i in manifest["files"] if part_file_name(i["path"]) not in have and not i["path"].startswith("src/app/")]
+        self.assertGreaterEqual(len(found), count)
+        return sorted(found)[:count]
+
+    def append(self, rel, data=b"\n"):
+        self.sb.path(rel).write_bytes(self.sb.path(rel).read_bytes() + data)
+
+    def test_derivation_reproduces_the_converted_receipt(self):
+        self.assertGreen(self.refresh_receipts("--check"))
+        self.assertEqual(self.refresh_receipts().returncode, 0)
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "", "refresh on the baseline must change nothing")
+
+    def test_new_part_needs_a_note_then_is_idempotent(self):
+        (path,) = self.baseline_paths_without_part(1)
+        self.append(path)
+        self.sb.commit()
+        self.assertRed(self.refresh_receipts("--check"))
+        refused = self.refresh_receipts()
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn(b"--note", refused.stderr)
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "", "a refused refresh writes nothing")
+        done = self.refresh_receipts("--note", "WEB-067 test reason")
+        self.assertEqual(done.returncode, 0, done.stderr.decode())
+        part = json.loads(self.sb.path(PARTS_DIR + "/" + part_file_name(path)).read_text())
+        self.assertEqual(part["reason"], "WEB-067 test reason")
+        self.assertIsNotNone(part["publishedSha256"])
+        self.assertNotEqual(part["publishedSha256"], part["candidateSha256"])
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        self.assertGreen(self.refresh_receipts("--check"))
+        again = self.refresh_receipts("--note", "WEB-067 test reason")
+        self.assertIn(b"0 written, 0 removed", again.stdout)
+
+    def test_p4_reverting_a_file_removes_its_part(self):
+        (path,) = self.baseline_paths_without_part(1)
+        original = self.sb.path(path).read_bytes()
+        self.append(path)
+        self.sb.commit()
+        self.assertEqual(self.refresh_receipts("--note", "n").returncode, 0)
+        self.sb.commit()
+        self.assertTrue(self.sb.path(PARTS_DIR + "/" + part_file_name(path)).exists())
+        self.sb.path(path).write_bytes(original)
+        self.sb.commit()
+        self.assertEqual(self.refresh_receipts().returncode, 0)
+        self.assertFalse(self.sb.path(PARTS_DIR + "/" + part_file_name(path)).exists())
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        self.assertEqual(self.sb.git("diff", "--stat", self.sb.base, "HEAD", "--", PARTS_DIR).decode(), "")
+
+    def unpinned_baseline_path_with_part(self):
+        """A baseline path that already has a part and is NOT pinned in the verifier's EXPECTED maps."""
+        verifier_text = self.sb.path(VERIFIER).read_text()
+        pinned = set(re.findall(r'^    "([^"]+)": "[0-9a-f]{64}",?$', verifier_text, re.M))
+        manifest = json.loads(self.sb.path(".github/ci/published-files.json").read_text())
+        for item in manifest["files"]:
+            if item["path"] not in pinned and (self.sb.path(PARTS_DIR) / part_file_name(item["path"])).exists():
+                return item["path"]
+        raise AssertionError("no baseline path with an unpinned part")
+
+    def test_changed_candidate_needs_a_note_that_describes_this_change(self):
+        path = self.unpinned_baseline_path_with_part()
+        original_reason = json.loads(self.sb.path(PARTS_DIR + "/" + part_file_name(path)).read_text())["reason"]
+        self.append(path, b"\nmore\n")
+        self.sb.commit()
+        silent = self.refresh_receipts()
+        self.assertEqual(silent.returncode, 1)
+        self.assertIn(b"changed and needs --note", silent.stderr)
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "", "a refused refresh writes nothing")
+        # A note that is already part of the old reason does not describe THIS change.
+        stale = self.refresh_receipts("--note", original_reason[:20])
+        self.assertEqual(stale.returncode, 1)
+        self.assertIn(b"already appears in the reason", stale.stderr)
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "")
+
+    def test_changed_candidate_updates_the_part_and_appends_the_note_once(self):
+        path = self.unpinned_baseline_path_with_part()
+        self.append(path, b"\nmore\n")
+        self.sb.commit()
+        self.assertEqual(self.refresh_receipts("--note", "n-one").returncode, 0)
+        part = json.loads(self.sb.path(PARTS_DIR + "/" + part_file_name(path)).read_text())
+        self.assertTrue(part["reason"].endswith(" n-one"))
+        self.assertEqual(part["candidateSha256"], hashlib.sha256(self.sb.path(path).read_bytes()).hexdigest())
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        self.assertIn(b"0 written, 0 removed", self.refresh_receipts("--note", "n-one").stdout)
+
+    def pinned_paths(self, *, in_baseline):
+        verifier_text = self.sb.path(VERIFIER).read_text()
+        manifest = json.loads(self.sb.path(".github/ci/published-files.json").read_text())
+        baseline = {i["path"] for i in manifest["files"]}
+        found = re.findall(r'^    "([^"]+)": "[0-9a-f]{64}",?$', verifier_text, re.M)
+        return [p for p in found if (p in baseline) == in_baseline]
+
+    def test_script_never_rewrites_the_verifiers_approved_hashes(self):
+        """The EXPECTED maps are user-approved bytes: a changed pinned file is an ERROR, never a silent rewrite."""
+        for in_baseline in (True, False):
+            self.sb.reset()
+            verifier_before = self.sb.path(VERIFIER).read_bytes()
+            pinned = self.pinned_paths(in_baseline=in_baseline)
+            self.assertTrue(pinned)
+            path = pinned[0]
+            self.append(path, b"\n")
+            self.sb.commit()
+            self.assertRed(self.sb.verifier(), "the approved hash no longer matches")
+            for extra in (("--note", "n"), ()):
+                result = self.refresh_receipts(*extra)
+                self.assertEqual(result.returncode, 1, f"{path}: {extra}")
+                self.assertIn(b"approved hash changes", result.stderr)
+                self.assertIn(path.encode(), result.stderr)
+                self.assertEqual(self.sb.path(VERIFIER).read_bytes(), verifier_before, "the verifier must stay untouched")
+                self.assertEqual(self.sb.git("status", "--porcelain").decode(), "", "nothing is written on an error")
+
+    def test_after_a_human_updates_the_verifier_the_refresh_proceeds(self):
+        """The documented flow: the human edits the approved hash (with its reason), then the script derives the part."""
+        path = self.pinned_paths(in_baseline=True)[0]
+        old_digest = hashlib.sha256(self.sb.path(path).read_bytes()).hexdigest()
+        self.append(path, b"\n")
+        new_digest = hashlib.sha256(self.sb.path(path).read_bytes()).hexdigest()
+        verifier_text = self.sb.path(VERIFIER).read_text()
+        self.assertIn(old_digest, verifier_text)
+        self.sb.path(VERIFIER).write_text(verifier_text.replace(old_digest, new_digest))  # the human edit
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), "the part still carries the old candidate")
+        self.assertEqual(self.refresh_receipts().returncode, 1, "an existing part needs a note")
+        self.assertEqual(self.refresh_receipts("--note", "WEB-067 approved by hand").returncode, 0)
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        self.assertGreen(self.refresh_receipts("--check"))
+
+    def test_new_src_app_file_gets_a_part(self):
+        self.mutate_commit(lambda: (self.sb.path("src/app/zz").mkdir(), self.sb.path("src/app/zz/route.ts").write_text("export {}\n")))
         self.assertRed(self.sb.verifier())
+        self.assertEqual(self.refresh_receipts("--note", "new route").returncode, 0)
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        part = json.loads(self.sb.path(PARTS_DIR + "/" + part_file_name("src/app/zz/route.ts")).read_text())
+        self.assertIsNone(part["publishedSha256"])
+
+    def test_deleted_baseline_file_is_an_error_not_a_silent_receipt(self):
+        (path,) = self.baseline_paths_without_part(1)
+        self.mutate_commit(lambda: self.sb.path(path).unlink())
+        result = self.refresh_receipts("--note", "n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"missing", result.stderr)
+
+    def test_check_mode_never_writes(self):
+        (path,) = self.baseline_paths_without_part(1)
+        self.append(path)
+        self.sb.commit()
+        self.assertRed(self.refresh_receipts("--check", "--note", "n"))
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "")
+
+    def test_p1_independent_prs_conflict_only_on_the_pin_file(self):
+        """The point of the split: two PRs on different files no longer collide on the receipt."""
+        first, second = self.baseline_paths_without_part(2)
+        for branch, path in (("branch-a", first), ("branch-b", second)):
+            self.sb.git("checkout", "-q", "-b", branch, self.sb.base)
+            self.append(path, branch.encode())
+            self.sb.commit(branch)
+            self.assertEqual(self.refresh_receipts("--note", branch).returncode, 0)
+            self.sb.commit("receipt " + branch)
+            self.sb.refresh_and_commit()
+        merge = run(["git", "merge", "--no-edit", "branch-a"], self.sb.repo, self.sb.env)
+        self.assertNotEqual(merge.returncode, 0)
+        self.assertEqual(self.sb.git("diff", "--name-only", "--diff-filter=U").decode().split(), [PIN_FILE])
+        self.sb.path(PIN_FILE).write_bytes(b"0" * 40 + b"\n")
+        self.sb.git("add", "--", PIN_FILE)
+        self.assertEqual(self.sb.refresh("--staged").returncode, 0)
+        self.sb.git("add", "--", PIN_FILE)
+        self.sb.git("commit", "-q", "--no-edit")
+        self.assertGreen(self.sb.tree_step(), "merged")
+        self.assertGreen(self.sb.verifier(), "merged")
+        self.assertGreen(self.refresh_receipts("--check"), "merged")
+        for path in (first, second):
+            self.assertTrue(self.sb.path(PARTS_DIR + "/" + part_file_name(path)).exists())
+
+    def test_two_prs_on_the_same_file_still_conflict(self):
+        (path,) = self.baseline_paths_without_part(1)
+        for branch in ("branch-a", "branch-b"):
+            self.sb.git("checkout", "-q", "-b", branch, self.sb.base)
+            self.append(path, branch.encode())
+            self.sb.commit(branch)
+            self.assertEqual(self.refresh_receipts("--note", branch).returncode, 0)
+            self.sb.commit("receipt " + branch)
+        merge = run(["git", "merge", "--no-edit", "branch-a"], self.sb.repo, self.sb.env)
+        self.assertNotEqual(merge.returncode, 0)
+        conflicted = set(self.sb.git("diff", "--name-only", "--diff-filter=U").decode().split())
+        self.assertIn(path, conflicted)
+        self.assertIn(PARTS_DIR + "/" + part_file_name(path), conflicted)
 
 
 class DifferentialOldVsNew(SandboxCase):
@@ -671,7 +1084,9 @@ class DifferentialOldVsNew(SandboxCase):
         add("new src/app route", lambda sb: (sb.path("src/app/zz").mkdir(), sb.path("src/app/zz/page.tsx").write_text("x\n")))
         add("new file in .github/ci", lambda sb: sb.path(".github/ci/zz.txt").write_text("x\n"))
         add("new dotfile at root", lambda sb: sb.path(".zz").write_text("x\n"))
-        add("receipt edit", append_bytes(RECEIPT, b" "))
+        add("receipt part edit", append_bytes(PARTS_DIR + "/" + part_file_name("README.md"), b" "))
+        add("receipt part deleted", lambda sb: sb.path(PARTS_DIR + "/" + part_file_name("README.md")).unlink())
+        add("legacy receipt returns", lambda sb: sb.path(LEGACY_RECEIPT).write_text("{}\n"))
         add("published-files edit", append_bytes(".github/ci/published-files.json", b" "))
         add("whitespace-only change", append_bytes("package.json", b"  \n"))
         # seeded random mutations

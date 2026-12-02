@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/lifeos/icon.png",
+  "publishedSha256": "7770183009e914112de7d8ef1d235a6a30c5834424858e0d2f8253f6b8d31926",
+  "candidateSha256": "b6d4b37a04f1d639768a2841f091c8480ef424953554d2578b60dc7a191d2a02",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-31 brand + LifeOS icon (founder decision K8 via Yonetim): public/projects/lifeos/icon.png replaced by the shipped LifeOS 1.6.1 app icon (lifeos e15b62c3 Icon-App-1024x1024@1x.png, SHA-256 b6d4b37a04f1d639...) and exposed as visuals.icon; experience and site headers render the brand as 'YULA Lab' (no forced uppercase); accessibility e2e expectation follows the header label"
+}

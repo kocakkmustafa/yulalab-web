@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/experience/ExperienceLoader.tsx",
+  "publishedSha256": "b0ce9a4c26a1932f04b6d3e7968b343e7fd36e762893c4cf647d6a0af29fb836",
+  "candidateSha256": "a86db0eca73e6a0176f9699797c8831d9992a77a812b0d5d0cfffba4c313daa8",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-11-05 motion parity with the reference (founder instruction relayed by Yonetim): decode labels, slot buttons, title wipe, frosted staggered mobile menu, product marquee, media reveal, footer wordmark draw, journey stage words, vision spectral ribbon, glyph reset (14 languages), stage cues, card zoom-through; reduced motion resolves to end states. Local lint/typecheck/vitest/translations/claims/build and E2E evidence only; candidate-only, no publication assertion. WEB-UX-05d home doors WEB-10c-AI: ar e2e"
+}

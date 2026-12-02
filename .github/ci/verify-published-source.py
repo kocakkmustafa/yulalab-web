@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import subprocess
+from urllib.parse import quote
 
 root = Path(__file__).resolve().parents[2]
 manifest = json.loads((root / ".github/ci/published-files.json").read_text())
@@ -167,55 +168,118 @@ EXPECTED_REVIEWED_HASHES = {
     **REVIEWED_THEME14_SOURCE_HASHES,
 }
 require(len(baseline) == len(manifest["files"]), "duplicate publication baseline path")
-reviewed_path = root / ".github/ci/reviewed-source-changes.json"
+# WEB-067 (option B, step 1b): the reviewed source delta receipt is one file per path under
+# .github/ci/reviewed/ (it used to be the single reviewed-source-changes.json). Two pull requests that
+# change different files therefore touch different receipt files and merge without a receipt conflict.
+# Every part is checked exactly as the old single-file entries were (D3-D8), plus: the file name is
+# derived from the entry's own path (so two parts can never describe one path), the directory holds
+# nothing but regular tracked `p-*.json` files, and each part is byte-identical to its canonical form.
+RECEIPT_PARTS_DIR = ".github/ci/reviewed"
+LEGACY_RECEIPT = ".github/ci/reviewed-source-changes.json"
+PART_KEYS = {"schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+             "candidateSha256", "evidenceClass", "reason"}
+PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
+
+
+def part_file_name(relative):
+    return "p-" + quote(relative, safe="") + ".json"
+
+
+PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                  "candidateSha256", "evidenceClass", "reason")
+
+
+def canonical_part_bytes(part):
+    ordered = {key: part[key] for key in PART_KEY_ORDER}
+    return (json.dumps(ordered, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def no_duplicate_keys(pairs):
+    keys = [key for key, _value in pairs]
+    require(len(keys) == len(set(keys)), "duplicate key in a reviewed part")
+    return dict(pairs)
+
+
+legacy_receipt = root / LEGACY_RECEIPT
+require(
+    not legacy_receipt.exists() and not legacy_receipt.is_symlink(),
+    f"{LEGACY_RECEIPT} was replaced by {RECEIPT_PARTS_DIR}/ parts and must not return",
+)
+parts_dir = root / RECEIPT_PARTS_DIR
+require(parts_dir.is_dir() and not parts_dir.is_symlink(), f"{RECEIPT_PARTS_DIR} must be a directory")
+tracked_parts = set()
+for row in subprocess.check_output(["git", "ls-files", "-s", "-z", "--", RECEIPT_PARTS_DIR], cwd=root).split(b"\0"):
+    if not row:
+        continue
+    part_meta, part_name = row.split(b"\t")
+    part_mode, _part_blob, part_stage = part_meta.decode().split()
+    part_name = part_name.decode()
+    require(part_mode == "100644" and part_stage == "0", f"reviewed part must be a regular 100644 file: {part_name}")
+    require(
+        part_name.startswith(RECEIPT_PARTS_DIR + "/") and PART_NAME.fullmatch(part_name[len(RECEIPT_PARTS_DIR) + 1:]),
+        f"unexpected tracked file in {RECEIPT_PARTS_DIR}: {part_name}",
+    )
+    tracked_parts.add(part_name)
+disk_parts = set()
+for entry in parts_dir.iterdir():
+    entry_name = f"{RECEIPT_PARTS_DIR}/{entry.name}"
+    require(entry.is_file() and not entry.is_symlink(), f"unexpected non-regular entry in {RECEIPT_PARTS_DIR}: {entry_name}")
+    disk_parts.add(entry_name)
+require(disk_parts == tracked_parts, f"{RECEIPT_PARTS_DIR} differs from the tracked parts: {sorted(disk_parts ^ tracked_parts)}")
 reviewed = {}
 reviewed_additions = {}
-if reviewed_path.exists():
-    require(not reviewed_path.is_symlink(), "reviewed source changes must be a regular file")
-    receipt = json.loads(reviewed_path.read_text())
-    require(receipt.get("schemaVersion") == 1, "unsupported reviewed source changes schema")
+changes = []
+for part_name in sorted(tracked_parts):
+    raw_part = (root / part_name).read_bytes()
+    try:
+        part = json.loads(raw_part.decode("utf-8"), object_pairs_hook=no_duplicate_keys)
+    except ValueError:  # includes UnicodeDecodeError and json.JSONDecodeError (a BOM lands here too)
+        raise SystemExit(f"reviewed part is not valid UTF-8 JSON: {part_name}")
+    require(isinstance(part, dict) and set(part) == PART_KEYS, f"reviewed part must hold exactly {sorted(PART_KEYS)}: {part_name}")
+    require(type(part["schemaVersion"]) is int and part["schemaVersion"] == 1, f"unsupported reviewed part schema: {part_name}")
     require(
-        receipt.get("publicationBaselineManifestSha256") == manifest["publishedSourceManifestSha256"],
-        "reviewed source changes refer to a different publication baseline",
+        part["publicationBaselineManifestSha256"] == manifest["publishedSourceManifestSha256"],
+        f"reviewed part refers to a different publication baseline: {part_name}",
     )
-    require(isinstance(receipt.get("changes"), list), "reviewed source changes must be a list")
-    for change in receipt["changes"]:
-        require(isinstance(change, dict), "reviewed source change must be an object")
-        relative = change.get("path")
-        require(isinstance(relative, str), "reviewed path must be a string")
-        path = PurePosixPath(relative)
+    require(isinstance(part["path"], str), f"reviewed path must be a string: {part_name}")
+    require(part_name == f"{RECEIPT_PARTS_DIR}/{part_file_name(part['path'])}", f"reviewed part name does not match its path: {part_name}")
+    require(raw_part == canonical_part_bytes(part), f"reviewed part is not in canonical form: {part_name}")
+    changes.append(part)
+for change in changes:
+    relative = change["path"]
+    path = PurePosixPath(relative)
+    require(
+        not path.is_absolute() and ".." not in path.parts and str(path) == relative,
+        f"unsafe reviewed path: {relative}",
+    )
+    require(relative not in reviewed and relative not in reviewed_additions, f"duplicate reviewed path: {relative}")
+    if relative in baseline:
+        require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
+    else:
         require(
-            not path.is_absolute() and ".." not in path.parts and str(path) == relative,
-            f"unsafe reviewed path: {relative}",
+            (relative.startswith("src/app/") and path.suffix in {".ts", ".tsx"}
+             or relative in EXPECTED_REVIEWED_HASHES)
+            and change.get("publishedSha256") is None,
+            f"unreviewed source addition: {relative}",
         )
-        require(relative not in reviewed and relative not in reviewed_additions, f"duplicate reviewed path: {relative}")
-        if relative in baseline:
-            require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
-        else:
-            require(
-                (relative.startswith("src/app/") and path.suffix in {".ts", ".tsx"}
-                 or relative in EXPECTED_REVIEWED_HASHES)
-                and change.get("publishedSha256") is None,
-                f"unreviewed source addition: {relative}",
-            )
-        candidate_hash = change.get("candidateSha256")
-        if relative in EXPECTED_REVIEWED_HASHES:
-            require(
-                candidate_hash == EXPECTED_REVIEWED_HASHES[relative],
-                f"reviewed candidate addition hash mismatch: {relative}",
-            )
+    candidate_hash = change.get("candidateSha256")
+    if relative in EXPECTED_REVIEWED_HASHES:
         require(
-            isinstance(candidate_hash, str) and re.fullmatch(r"[0-9a-f]{64}", candidate_hash),
-            f"invalid candidate SHA-256: {relative}",
+            candidate_hash == EXPECTED_REVIEWED_HASHES[relative],
+            f"reviewed candidate addition hash mismatch: {relative}",
         )
-        if relative in baseline:
-            require(candidate_hash != baseline[relative], f"reviewed path has no candidate delta: {relative}")
-        require(change.get("evidenceClass") == "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", f"candidate is not publication evidence: {relative}")
-        require(isinstance(change.get("reason"), str) and change["reason"].strip(), f"missing review reason: {relative}")
-        if relative in baseline:
-            reviewed[relative] = candidate_hash
-        else:
-            reviewed_additions[relative] = candidate_hash
+    require(
+        isinstance(candidate_hash, str) and re.fullmatch(r"[0-9a-f]{64}", candidate_hash),
+        f"invalid candidate SHA-256: {relative}",
+    )
+    if relative in baseline:
+        require(candidate_hash != baseline[relative], f"reviewed path has no candidate delta: {relative}")
+    require(change.get("evidenceClass") == "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE", f"candidate is not publication evidence: {relative}")
+    require(isinstance(change.get("reason"), str) and change["reason"].strip(), f"missing review reason: {relative}")
+    if relative in baseline:
+        reviewed[relative] = candidate_hash
+    else:
+        reviewed_additions[relative] = candidate_hash
 
 require(
     REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys() <= reviewed_additions.keys(),

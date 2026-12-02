@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/icon.svg",
+  "publishedSha256": "979f5fc8323e7f28f49b86b0deea3994905d29013e1d65932b7be7d3cd19b5b6",
+  "candidateSha256": "f03101137d4c257f7190b61cf1995b8da04d695531f3ad04d3b046d7ea8d86a7",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "BRAND-01d Yula Lab yazimi"
+}
