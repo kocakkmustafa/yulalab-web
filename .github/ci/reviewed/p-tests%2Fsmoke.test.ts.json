@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/smoke.test.ts",
   "publishedSha256": "eef81eb3897cb42ca09b632398ab2fd8256d5d12dce76c4eb4fff1eb54e0bb1c",
-  "candidateSha256": "39615b6cd7fc8d4363beb88491e912578bd73fa2787e494d2a28b36697ac2f55",
+  "candidateSha256": "cd98f2bde05f4d99519464ac5b2635a8790235cc3d9bb2879b42945f80251638",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "W1 ortak tema ve Burun Farki kaldirma"
+  "reason": "W1 ortak tema ve Burun Farki kaldirma WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
 }
