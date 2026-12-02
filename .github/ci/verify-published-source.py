@@ -72,13 +72,13 @@ REVIEWED_VISUAL_ADDITIONS = {
 # This helper has no self hash in the candidate set.
 REVIEWED_A3_SOURCE_HASHES = {
     "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
-    "messages/content-ar.json": "a29f90827166670a395c6ea60a9b60319865276bdad67a38cf372510f785b403",
-    "messages/content-de.json": "ef35b3669088ffb2cc1076363ce29f66a948f01a38d32fcfb380047bb911f039",
-    "messages/content-es-419.json": "cf84b68ded43d83583177afc1e5664b2b002c891773ade2a40a1c0235d2d766a",
-    "messages/content-fr.json": "8e5eced3767459e3411e31aeb1135af29a709e91a6db118d22bbf723622f2603",
-    "messages/content-ja.json": "238c198f97b223a58b944fb741de4338b4da852fe8e8f9c5d19841153c231032",
-    "messages/content-pt-BR.json": "c5e2008ac11db081ff41ec8995ff0dacf00342d3dfe54610a16337a5ea096980",
-    "messages/de.json": "f60b63db89e635261e6c027771dc1cf1dd6da6d492fd00393add5d805b39842d",
+    "messages/content-ar.json": "54605d3588960e52c37d52e712f99f3e335bb7db172283f244157be236098b09",
+    "messages/content-de.json": "44356d94c39699946fd6f928f4a0c4b335371ef2d21820673efbed343091c451",
+    "messages/content-es-419.json": "783a63be13ec495b12fd4e41ecf5ca7dbd5e6da682cf0b2f6f7a769d70888ca4",
+    "messages/content-fr.json": "91e999d81fec746b7c73e4d4bae5458acc6b8e13a060b4eef9a5cb3f869c641b",
+    "messages/content-ja.json": "6b70d3c64a69c40435da940bd5e436716583dff19c82ce9b2d3c4bf245e417a2",
+    "messages/content-pt-BR.json": "dc16e278669593dd49a9b4f832051a728e7bf0607075f6c7cf4dda2fd3e7e5b2",
+    "messages/de.json": "440097756586b3cf51a439de7597fbbcdc5da0af12219b64729a21edb22d1ec6",
     "messages/es-419.json": "fa09e0a675a82610ad4f8ff6bac016d2dce5248d4160dcebfb46dd27bff719bc",
     "messages/fr.json": "b8342ad2df468db53e4e1812bfc6a74645e7ba7e0625bb200a37e729e76d94e9",
     "messages/ja.json": "2c7a6828ed97d4b0fd357b3f4a083b92d0297aa8c06b752558a0f83b0f6b7ce3",
@@ -92,11 +92,11 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/client-forms.test.tsx": "5f59ef47c009d614afe31236b67187f9d912948f84c12d550abdd06e707f9d8e",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
     "tests/experience-locale-content.test.tsx": "0cb9ecc86f55cf121a7179a79616529c682d6db433721733ab0de146c6c6f603",
-    "tests/leads-contract.test.ts": "0a243539b35253a45091645573013e461beb0950e38e2a5bb5a1d1a06d0bcd93",
+    "tests/leads-contract.test.ts": "713a5d8013eb1dc44a0392fb7d1801cafab061fc7d4bf5a802fb3d27af1dceaf",
     "tests/locale-pages.test.tsx": "19e2e854be5bae33a799f2b4e6664c0b643ea1cc87b74d05c1a381b4ff52d87d",
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
-    "tests/mail-budget.test.ts": "50a629ba387ed119aa77c9d673a803babe34bdbf1088afb176965293cef0730f",
+    "tests/mail-budget.test.ts": "f346738f71fc09d292459b0dcc872470256c1d29676785c88c96e4f8a9085199",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     "src/components/projects/DevelopmentPreviewSection.tsx": "bcf341219391618be4da8cc01dd45a91c594424344a9ca6f3c1347c1be047dae",
     "src/data/product-presentations.ts": "3afc2bee62a05257c3b9eae622d090ebb9b9b1d430f46ff62cd895995041819c",
@@ -105,42 +105,57 @@ REVIEWED_A3_SOURCE_HASHES = {
 # BEGIN REVIEWED THEME14 SOURCE HASHES
 # Exact candidate bytes; older A3/test/visual maps remain historical.
 # Browser/provider/publication acceptance is explicitly open.
+# WEB-091 p2 (approved, Yulalab Yonetim 2026-12-02): BITIRME-PROGRAMI.md and DEFTER.md were archived byte for byte to
+# docs/arsiv/ and removed from the repository root, so their two entries are removed here; the two root paths are
+# reviewed deletions (refresh-pins.py --receipts --delete ... --delete-reason), not silent drops.
 REVIEWED_THEME14_SOURCE_HASHES = {
-    "BITIRME-PROGRAMI.md": "0598f2749b2603c5afe14cf2e702af418e56b5e8032e83feba9aa41e34eb921e",
-    "DEFTER.md": "f4243948026cc152cec4619d4a78c9f80f9491a9b7eb68982d5f20f159d6f289",
+    # WEB-115 (2026-12-02, Orchestration emri; OST-111 hukuk metni düzeltmeleri): messages/content-*.json (12 dil) ve
+    # src/app/[locale]/privacy/page.tsx bayt özetleri bilerek güncellendi; gerekçe PR WEB-115 açıklamasında.
+    # (K3, Orchestration kararı 2026-12-02: 12 katalogda "onaylanmamış genç hesabı ... en geç 30 gün" cümlesi yeniden yazıldı.)
+    # (WEB-115 parça 2, OST-165 yanıtı, Orchestration kararı 2026-12-02: 12 katalogda Motion saklama cümleleri — destek yazışmaları,
+    # sağlayıcı günlükleri, yedekler, silme talebi/Hesabı sil — yeniden yazıldı; gözden geçirme sonrası destek cümlesi
+    # "sonuçlandırırız / complete the request" anlamında 12 dilde hizalandı.)
+    # WEB-117 (2026-12-02, Orchestration kararı K2 (a); OST-165 yanıtı): messages/<dil>.json (14 dil) içinde dört proje için
+    # pitch3Body/note "Motion+ beş uygulamayı kapsar" sözü "Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve
+    # Ostinato'da sunulmaz" olarak bilerek değişti (şartlar/gizlilik/destek sayfalarındaki Ostinato cümlesiyle aynı aile).
+    # Dört src/data/projects/*.ts "Abonelik" açıklamasının İngilizce metni değiştiği için 12 messages/content-<dil>.json
+    # kataloğunda tek anahtar (eski İngilizce açıklama) yeni İngilizce açıklama ve çevirisiyle bilerek değiştirildi (K1,
+    # verify:translations). Çeviri kalitesine yerli gözle bakılmadı.
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
-    "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
-    "messages/content-ar.json": "a29f90827166670a395c6ea60a9b60319865276bdad67a38cf372510f785b403",
-    "messages/content-de.json": "ef35b3669088ffb2cc1076363ce29f66a948f01a38d32fcfb380047bb911f039",
-    "messages/content-es-419.json": "cf84b68ded43d83583177afc1e5664b2b002c891773ade2a40a1c0235d2d766a",
-    "messages/content-fr.json": "8e5eced3767459e3411e31aeb1135af29a709e91a6db118d22bbf723622f2603",
-    "messages/content-hi.json": "bcd4c4968fc76280d32a139ebd3d625d5a19015245590c92f1a26d9cbba17d91",
-    "messages/content-id.json": "bd97e7d739802378cf9582f33a68d5fdf2c3a7caf4015cd7074e448e8a9e87b8",
-    "messages/content-it.json": "10fd4225548bd8b296053e7315d14c41df5374e20b582f4d06976d423b898a70",
-    "messages/content-ja.json": "238c198f97b223a58b944fb741de4338b4da852fe8e8f9c5d19841153c231032",
-    "messages/content-ko.json": "ff2bb9df46c27353167106d00f7f5d12edcb5a3efa821635cdc3cf0fe70122b7",
-    "messages/content-pl.json": "338d05a92bc73067c7dedd5694cba023fac5b91f07ed848e64a546a286088043",
-    "messages/content-pt-BR.json": "c5e2008ac11db081ff41ec8995ff0dacf00342d3dfe54610a16337a5ea096980",
-    "messages/content-zh-Hans.json": "1ba2ebce6cb5fff15331beadd505ee9b009e326e2e0bbf17a5740334330121fa",
-    "messages/de.json": "f60b63db89e635261e6c027771dc1cf1dd6da6d492fd00393add5d805b39842d",
-    "messages/en.json": "8cfdbe1d37fd38a109eec2943d5d23a43c2cfa4728ba7da46eed64fc056b5639",
-    "messages/es-419.json": "fa09e0a675a82610ad4f8ff6bac016d2dce5248d4160dcebfb46dd27bff719bc",
-    "messages/fr.json": "b8342ad2df468db53e4e1812bfc6a74645e7ba7e0625bb200a37e729e76d94e9",
-    "messages/hi.json": "14581174c9dbced6d4afbacf891a80b4626b90472477f6a7fc4291a42f32dfe2",
-    "messages/id.json": "5031cf2b2acecf98f559afbe53b849aab2e549781de2141b460d9631211447f9",
-    "messages/it.json": "39510e6407185bbe470f594fcb0934149f956126520ebf9d7a6fdb71fb1f4340",
-    "messages/ja.json": "2c7a6828ed97d4b0fd357b3f4a083b92d0297aa8c06b752558a0f83b0f6b7ce3",
-    "messages/ko.json": "a81c58a5516f6b46b1f10db80aa09ad20b7c03486dc1375022aae5e717850f08",
-    "messages/pl.json": "fbafa61278139e4f8a852d45330892343c73ea07222ec6528987c1785962cf62",
-    "messages/pt-BR.json": "e9473ff2f70fdc0aca425c16633831bd131caab90395d69a6fdca4328b2d7201",
-    "messages/tr.json": "4c05d9ee1fed5f1fdf0f57de028b888e2d689b0feed7f98e243c7e294a0eba5f",
-    "messages/zh-Hans.json": "04ccc064ce6d7cd13284bebd5d1b496a8e6b465db8ad7066b4a945a4656969a3",
+    "messages/ar.json": "5dcf05daaabbb9e759d6b221aac75a9e12d85f64bbed9a4d90ead82dd1adfc55",
+    "messages/content-ar.json": "0b0617c5954913dd296c60b705ce8ac2f6cd2ea5c118babb7bfdbe1b149f9588",
+    "messages/content-de.json": "db6e769988102111630546981eefa04b623cc1a269d893f5fc6e488dcbc97676",
+    "messages/content-es-419.json": "0797af641c5f822e3fa9c13b4fd3a85ece0978c374466129494ec502f812b6de",
+    "messages/content-fr.json": "4c6e0b38c4c09e7a022f8660a5c199c1fec03f88c94ae870cccf77b95f27b72f",
+    "messages/content-hi.json": "cd190310cd2fdc17c4256e11663a41ee611380698bc584c7145995b1e24ebf39",
+    "messages/content-id.json": "cac9bedaf0cbc80de78e7a540802ac94393eb705024f8aa655c56c23214ca08f",
+    "messages/content-it.json": "e6a1299fd8ae6f3edd7946ea2ffd1edee5321dc42e111a952acf9f030cd7ccf2",
+    "messages/content-ja.json": "2029ca07d678702c154cd177c7680ea44b374388e1b218ff0aeceeabcc846407",
+    "messages/content-ko.json": "7aa2149584c578d501b234f3c0a5cbaa4af1074c05f5b2a01aef5a06eb0e619c",
+    "messages/content-pl.json": "b951f6c0695532c7d597ee35c102a00276ad70b4c59afcd498faeaa80ea86e3f",
+    "messages/content-pt-BR.json": "0dbcc17f8162d0e9be763896680efdaccf1a044880b2500fb772c9d5f0ae8c14",
+    "messages/content-zh-Hans.json": "169a7fdbbf529280ad25771ab8c94efd8e68b3a5bf3fede43c8c242f1b34239e",
+    # WEB-102 (Almanca Sie hitabı; main'e #180/#183/#184 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
+    # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
+    "messages/de.json": "67f9ce8c5602139179bfe16ea9e4d19e8a24b9464a36816ab265fd77b0e1fb64",
+    "messages/en.json": "55c6452d856135b83dff1d02525e557985fa7069525ea7891f5710d2e100bcd4",
+    "messages/es-419.json": "d9a10bb36a2e13d2ba69bdd7d0d6832bc3a8ee4c9e017d483cbef6940d7cf365",
+    "messages/fr.json": "ed1617631a5ed81554116d44f765ea0fd04f751087bc90080ee86b6ebefccc25",
+    "messages/hi.json": "0119eaea46cc5ec01dbb65ff10fc94b27838842a28eefaf5170ccb7a3a48941c",
+    "messages/id.json": "a1d262d18be4a22b5f02aa6c7b57095188a794b124b5ee78f6e3bf97c81cc17c",
+    "messages/it.json": "d03fb7c045c88e657bdc41fa60124896866055c399a1b52bfc91903032feb38d",
+    "messages/ja.json": "e1a9b425997feca2bfa54f721be7d5d0bcfd7f9a5c9d330230371f2e4f137280",
+    "messages/ko.json": "649b3ddde2a79b4e2878b5911bacda23be6fff57727bf25282293bda6c3867af",
+    "messages/pl.json": "7bcbbf6c5b5e85e31c14763946a15cbaa3ed1d339391e562228d56e4a6a8736d",
+    "messages/pt-BR.json": "745016ebb9a2517529c011d1d6ffef1865babc02d330864e0216bf1c60515a44",
+    "messages/tr.json": "50bcd37b6413a1ab0d0a69ddfae7a68a3129362a10c1af3da0f4f34a13f2d2a9",
+    "messages/zh-Hans.json": "71d4eb32d59ae13c75a385d549c69d295d446a7e7ea9d7d83f8370b23efb7a4e",
     "next.config.mjs": "483cbe966d88b879b2ba8119ada9ce8de919049072b4ed1b8fad01ee66511f0d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
     "src/app/[locale]/layout.tsx": "9f48426106e2743d31d159570d0321ee4e922603ef628a53b8636a1185fee4e1",
     "src/app/[locale]/operating-system/page.tsx": "35d8b05586d8c2854f041dccc85ce6720858ddd85f82d33149b713ee3051e6df",
-    "src/app/[locale]/privacy/page.tsx": "01ffc95372489dbb6ad96335f415aed85465c8a3927cc57c2a2236270860b659",
+    "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
     "src/app/globals.css": "e0142ff115e9bd76aeef217967e965ed8884bf0c6a24883d747db3c1d620526c",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
@@ -371,7 +386,8 @@ for change in changes:
 
 require(
     REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys() <= reviewed_additions.keys(),
-    f"missing reviewed test additions: {sorted(REVIEWED_TEST_ADDITIONS.keys() - reviewed_additions.keys())}",
+    "missing reviewed test additions: "
+    f"{sorted((REVIEWED_TEST_ADDITIONS.keys() | REVIEWED_VISUAL_ADDITIONS.keys()) - reviewed_additions.keys())}",
 )
 require(
     REVIEWED_A3_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
@@ -380,7 +396,8 @@ require(
 
 require(
     REVIEWED_THEME14_SOURCE_HASHES.keys() <= reviewed.keys() | reviewed_additions.keys(),
-    "missing reviewed theme/14-language candidate sources",
+    "missing reviewed theme/14-language candidate sources: "
+    f"{sorted(REVIEWED_THEME14_SOURCE_HASHES.keys() - reviewed.keys() - reviewed_additions.keys())}",
 )
 
 # A reviewed deletion must be a real deletion: nothing of any kind at the path (a regular file,

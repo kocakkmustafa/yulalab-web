@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/data-request.test.ts",
   "publishedSha256": "6e726670f5ecc3073f5f63b43da4f31df238aa598f07241de51f3bcf36865950",
-  "candidateSha256": "58a7fa431f65bc5cb2f4baab64ba45d48b44453536f1f58860b19d14b254f558",
+  "candidateSha256": "7a9468a48fdb2bc45ef1ef7afe9172d7536ae72c9e88adc3c119f6e437ca5711",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-P2 paketi: lab, data-request, readback"
+  "reason": "WEB-P2 paketi: lab, data-request, readback P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi"
 }

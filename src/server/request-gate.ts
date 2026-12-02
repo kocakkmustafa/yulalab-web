@@ -4,7 +4,7 @@
  * The in-memory limiter in rate-limit.ts is per serverless instance and resets
  * on every cold start. This module keeps the same kind of fixed-window counter
  * in Postgres (tables `request_gate_buckets` + `request_gate_salts`, migration
- * 0007), so the ceiling holds across instances. It is a SECOND layer: the
+ * 0009), so the ceiling holds across instances. It is a SECOND layer: the
  * in-memory bucket stays in front as a cheap pre-filter so obvious floods
  * never reach the database.
  *
@@ -52,6 +52,16 @@ const SCOPE = /^[a-z][a-z0-9_]{0,31}$/;
 /**
  * Draft limits from the WEB-059 design note (decision: Yönetim/Orchestration).
  *
+ * Sizing (WEB-059 P4): the mail budget admits 40 leads a day (mail-admission.ts)
+ * and a lead costs ONE job now that there is no receipt mail. A single source
+ * must not be able to use that budget up: 5 a day per address is 12.5 % of it,
+ * so at least eight distinct addresses are needed to exhaust it, while a real
+ * person sends one or two. 3 an hour covers a correction after a validation
+ * error and a retry. The shared "anonymous" bucket (no trusted address, see
+ * below) gets 8 an hour and 15 a day, at most 37.5 % of the budget: bounded,
+ * but never the whole of it. A shared NAT (an office, a campus) is the cost of
+ * the per-address rule and is why every refusal carries the contact address.
+ *
  * The *Anon* rules apply when the platform gives no client address a caller
  * cannot choose (trustedClientIp() === null). They are ONE shared bucket for
  * everyone we cannot tell apart, so they are looser than the per-IP rules —
@@ -62,11 +72,11 @@ const SCOPE = /^[a-z][a-z0-9_]{0,31}$/;
  * the 429 carries the contact address so nobody is left without a way in.
  */
 export const GATE_RULES = {
-  leadIpHour: { scope: "lead_ip_hour", limit: 5, windowSeconds: 3600 },
-  leadIpDay: { scope: "lead_ip_day", limit: 12, windowSeconds: 86_400 },
+  leadIpHour: { scope: "lead_ip_hour", limit: 3, windowSeconds: 3600 },
+  leadIpDay: { scope: "lead_ip_day", limit: 5, windowSeconds: 86_400 },
   dataRequestIpHour: { scope: "dsr_ip_hour", limit: 5, windowSeconds: 3600 },
-  leadAnonHour: { scope: "lead_anon_hour", limit: 15, windowSeconds: 3600 },
-  leadAnonDay: { scope: "lead_anon_day", limit: 30, windowSeconds: 86_400 },
+  leadAnonHour: { scope: "lead_anon_hour", limit: 8, windowSeconds: 3600 },
+  leadAnonDay: { scope: "lead_anon_day", limit: 15, windowSeconds: 86_400 },
   dataRequestAnonHour: { scope: "dsr_anon_hour", limit: 15, windowSeconds: 3600 },
 } as const satisfies Record<string, GateRule>;
 
@@ -220,7 +230,7 @@ function release(held: Held, destroy: boolean): void {
  *
  * Retention: every request that OPENS a window (hits === 1) also deletes up to
  * twice as many expired rows, so the table cannot grow while traffic flows; a
- * quiet site needs the scheduled purge (see migration 0007 header) for the
+ * quiet site needs the scheduled purge (see migration 0009 header) for the
  * 48-hour bound, which is why the flag stays off until that is wired.
  */
 export async function consumeRequestGate(

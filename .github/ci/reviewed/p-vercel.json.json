@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "vercel.json",
+  "publishedSha256": "d3f451e0c6af9579a268905b41b0d351117a92c11ff449298a2296f71de2f662",
+  "deleted": true,
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-091 p2 (Yulalab Yonetim onayi 2026-12-02): BITIRME-PROGRAMI.md ve DEFTER.md docs/arsiv/ altina bayt-esit arsivlendi; vercel.json Netlify'da calismaz (cron: netlify/functions/mail-drain + purge-daily)"
+}

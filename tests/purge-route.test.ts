@@ -162,19 +162,26 @@ describe("both retentions run, not just the first one", () => {
 });
 
 describe("the schedule is actually wired", () => {
-  it("vercel.json schedules the purge route", async () => {
+  it("the Netlify purge-daily function schedules the purge route", async () => {
     // The defect this guards against was not a broken function — the
     // function passed its own test. It was a function nothing ever called.
+    //
+    // K1 (WEB-091 p2): vercel.json was removed; the site is hosted on
+    // Netlify, where only netlify/functions/purge-daily.ts schedules this
+    // route. The same guarantees hold: a schedule must exist, and it must
+    // call /api/purge. Missing or changed to a non-daily shape => red.
     const { readFileSync } = await import("node:fs");
     const path = await import("node:path");
-    const config = JSON.parse(
-      readFileSync(path.resolve(import.meta.dirname, "../vercel.json"), "utf8"),
-    ) as { crons?: Array<{ path: string; schedule: string }> };
-    const cron = config.crons?.find((c) => c.path === "/api/purge");
-    expect(cron, "no cron entry points at /api/purge").toBeTruthy();
+    const source = readFileSync(
+      path.resolve(import.meta.dirname, "../netlify/functions/purge-daily.ts"),
+      "utf8",
+    );
+    const declared = /export const config\s*=\s*\{\s*schedule:\s*"([^"]+)"\s*\}/.exec(source);
+    expect(declared, "purge-daily.ts declares no cron schedule").not.toBeNull();
+    expect(source, "purge-daily.ts does not call /api/purge").toContain('callCronRoute("/api/purge")');
     // Daily, not merely "five fields": a schedule of "0 4 1 1 *" would pass
     // a shape check and run once a year while the page promises 30 days.
-    const [minute, hour, dom, month, dow] = (cron?.schedule ?? "").split(" ");
+    const [minute, hour, dom, month, dow] = (declared?.[1] ?? "").split(" ");
     expect([dom, month, dow]).toEqual(["*", "*", "*"]);
     expect(minute).toMatch(/^\d{1,2}$/);
     expect(hour).toMatch(/^\d{1,2}$/);

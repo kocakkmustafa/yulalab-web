@@ -60,8 +60,14 @@ def part_file_name(relative):
     return "p-" + quote(relative, safe="") + ".json"
 
 
+# WEB-091 p2: a reviewed-deletion part carries `deleted: true` instead of `candidateSha256` (same canonical order).
+DELETION_PART_KEY_ORDER = ("schemaVersion", "publicationBaselineManifestSha256", "path", "publishedSha256",
+                           "deleted", "evidenceClass", "reason")
+
+
 def canonical_part_bytes(part):
-    return (json.dumps({key: part[key] for key in PART_KEY_ORDER}, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    order = DELETION_PART_KEY_ORDER if part.get("deleted") is True else PART_KEY_ORDER
+    return (json.dumps({key: part[key] for key in order}, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def make_part(path, published, candidate, sandbox, reason="test"):
@@ -600,6 +606,10 @@ class ReceiptRules(SandboxCase):
         manifest = json.loads(self.sb.path(".github/ci/published-files.json").read_text())
         in_baseline = {item["path"] for item in manifest["files"]}
         for change in receipt["changes"]:
+            # WEB-091 p2: these rules mutate changed-candidate / addition parts; reviewed-deletion parts are covered
+            # by test-reviewed-deletions.py, so they are skipped here (they have no candidateSha256 to mutate).
+            if change.get("deleted") is True:
+                continue
             if (change["path"] in in_baseline) == baseline:
                 return change
         raise AssertionError("no matching receipt entry")
@@ -1184,6 +1194,132 @@ class ReceiptRefresh(SandboxCase):
         self.sb.commit()
         self.assertGreen(self.sb.verifier())
         self.assertGreen(self.refresh_receipts("--check"))
+
+    # --- WEB-109: a part for every baseline-outside path of the verifier's EXPECTED maps, even with no part to keep ---
+    def map_paths(self, name):
+        """Paths of one named map in the verifier (parsed as text, like the script does)."""
+        text = self.sb.path(VERIFIER).read_text()
+        block = re.search(r"^" + name + r" = \{(.*?)^\}", text, re.M | re.S)
+        self.assertIsNotNone(block, name)
+        return set(re.findall(r'^    "([^"]+)": "[0-9a-f]{64}",?$', block.group(1), re.M))
+
+    def part_of(self, path):
+        return self.sb.path(PARTS_DIR + "/" + part_file_name(path))
+
+    def drop_parts(self, paths):
+        for path in paths:
+            self.part_of(path).unlink()
+        self.sb.commit()
+
+    def test_w109_missing_expected_parts_are_generated_with_the_note(self):
+        """Positive: parts of NOT_SHIPPED+EXPECTED additions are re-derived from nothing; an untouched part keeps its reason."""
+        test_paths = sorted(self.map_paths("REVIEWED_TEST_ADDITIONS"))
+        self.assertGreaterEqual(len(test_paths), 2)
+        dropped, kept = test_paths[0], test_paths[1]
+        kept_bytes = self.part_of(kept).read_bytes()
+        original = json.loads(self.part_of(dropped).read_text())
+        self.drop_parts([dropped])
+        self.assertRed(self.sb.verifier(), "the part is gone", message="missing reviewed test additions")
+        self.assertRed(self.refresh_receipts("--check"))
+        refused = self.refresh_receipts()
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn(b"--note", refused.stderr)
+        self.assertIn(dropped.encode(), refused.stderr)
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "", "a refused refresh writes nothing")
+        done = self.refresh_receipts("--note", "WEB-109 regenerated from the approved EXPECTED bytes")
+        self.assertEqual(done.returncode, 0, done.stderr.decode())
+        self.assertIn(b"1 written, 0 removed", done.stdout)
+        part = json.loads(self.part_of(dropped).read_text())
+        self.assertEqual(part["reason"], "WEB-109 regenerated from the approved EXPECTED bytes")
+        self.assertIsNone(part["publishedSha256"])
+        self.assertEqual(part["candidateSha256"], original["candidateSha256"])
+        self.assertEqual(self.part_of(kept).read_bytes(), kept_bytes, "an existing part keeps its reason byte for byte")
+        self.assertEqual(self.sb.git("status", "--porcelain").decode().split(), ["??", PARTS_DIR + "/" + part_file_name(dropped)])
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        self.assertGreen(self.refresh_receipts("--check"))
+        self.assertIn(b"0 written, 0 removed", self.refresh_receipts("--note", "WEB-109 other").stdout)
+
+    def test_w109_all_expected_additions_come_back_without_any_part(self):
+        """Positive: with EVERY baseline-outside EXPECTED part gone one run restores the whole set and the verifier is green."""
+        paths = sorted(set(self.pinned_paths(in_baseline=False)))  # a path may sit in two maps
+        self.assertGreaterEqual(len(paths), 17, "the EXPECTED maps pin at least the 17 NOT_SHIPPED test additions")
+        before = {p: self.part_of(p).read_bytes() for p in paths}
+        self.drop_parts(paths)
+        self.assertRed(self.sb.verifier())
+        result = self.refresh_receipts("--note", "WEB-109 all regenerated")
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        for path in paths:
+            part = json.loads(self.part_of(path).read_text())
+            self.assertEqual(part["candidateSha256"], json.loads(before[path])["candidateSha256"], path)
+            self.assertEqual(part["reason"], "WEB-109 all regenerated")
+
+    def test_w109_the_digest_check_is_not_loosened_wrong_bytes_never_get_a_part(self):
+        """Negative: a pinned addition whose sha256 differs from the approved EXPECTED digest gets NO part (error, nothing written)."""
+        for path in self.map_paths("REVIEWED_TEST_ADDITIONS"):
+            self.sb.reset()
+            verifier_before = self.sb.path(VERIFIER).read_bytes()
+            self.drop_parts([path])
+            self.append(path, b"\n// tampered\n")
+            self.sb.commit()
+            for extra in (("--note", "WEB-109 must not be written"), ()):
+                result = self.refresh_receipts(*extra)
+                self.assertEqual(result.returncode, 1, f"{path}: {extra}")
+                self.assertIn(b"approved hash changes", result.stderr)
+                self.assertIn(path.encode(), result.stderr)
+                self.assertFalse(self.part_of(path).exists(), "no part may be written for unapproved bytes")
+                self.assertEqual(self.sb.git("status", "--porcelain").decode(), "", "nothing is written on an error")
+                self.assertEqual(self.sb.path(VERIFIER).read_bytes(), verifier_before)
+            self.assertRed(self.sb.verifier(), "the tampered file has no part")
+            self.assertRed(self.refresh_receipts("--check", "--note", "n"))
+
+    def test_w109_one_wrong_file_blocks_every_write(self):
+        """Negative: with one wrong-bytes addition among several missing parts, NO part is written at all."""
+        first, second = sorted(self.map_paths("REVIEWED_TEST_ADDITIONS"))[:2]
+        self.drop_parts([first, second])
+        self.append(second, b"\n// tampered\n")
+        self.sb.commit()
+        result = self.refresh_receipts("--note", "WEB-109 partial write must not happen")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(second.encode(), result.stderr)
+        self.assertFalse(self.part_of(first).exists())
+        self.assertFalse(self.part_of(second).exists())
+
+    def test_w109_a_missing_expected_file_is_an_error(self):
+        """Negative: an EXPECTED addition that is not in the tree is an error, with or without a part."""
+        path = sorted(self.map_paths("REVIEWED_TEST_ADDITIONS"))[0]
+        self.drop_parts([path])
+        self.sb.path(path).unlink()
+        self.sb.commit()
+        result = self.refresh_receipts("--note", "WEB-109 n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"is missing", result.stderr)
+        self.assertIn(path.encode(), result.stderr)
+        self.assertFalse(self.part_of(path).exists())
+
+    def test_w109_the_verifier_lists_every_missing_file(self):
+        """The RED message names ALL missing files: test/visual additions, A3 sources and theme/14 sources."""
+        manifest = json.loads(self.sb.path(".github/ci/published-files.json").read_text())
+        baseline = {i["path"] for i in manifest["files"]}
+        test_visual = self.map_paths("REVIEWED_TEST_ADDITIONS") | self.map_paths("REVIEWED_VISUAL_ADDITIONS")
+        a3 = self.map_paths("REVIEWED_A3_SOURCE_HASHES")
+        theme = self.map_paths("REVIEWED_THEME14_SOURCE_HASHES")
+        cases = (
+            ("missing reviewed test additions", test_visual - baseline),
+            ("missing reviewed A3 candidate sources", a3 - baseline - test_visual),
+            ("missing reviewed theme/14-language candidate sources", theme - baseline - a3 - test_visual),
+        )
+        for message, paths in cases:
+            self.sb.reset()
+            self.assertGreaterEqual(len(paths), 2, message)
+            self.drop_parts(sorted(paths))
+            result = self.sb.verifier()
+            self.assertRed(result, message, message=message)
+            output = (result.stderr + result.stdout).decode()
+            for path in paths:
+                self.assertIn(path, output, f"{message}: {path} is not listed")
 
     def test_new_src_app_file_gets_a_part(self):
         self.mutate_commit(lambda: (self.sb.path("src/app/zz").mkdir(), self.sb.path("src/app/zz/route.ts").write_text("export {}\n")))
