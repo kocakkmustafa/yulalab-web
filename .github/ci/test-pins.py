@@ -626,12 +626,19 @@ class ReceiptRules(SandboxCase):
         self.edit_receipt(lambda r: self.entry(r, baseline=True).__setitem__("evidenceClass", "PUBLICATION_EVIDENCE"))
         self.assertRed(self.sb.verifier(), message="candidate is not publication evidence")
 
-    def test_n18_unreviewed_addition_outside_expected(self):
+    def test_n18_addition_part_is_valid_for_any_path_but_never_with_a_published_hash(self):
+        """WEB-106: an addition part is the review for ANY path (it used to be src/app and the EXPECTED maps only)."""
         def mutate(r):
-            self.sb.path("docs").mkdir(exist_ok=True)
-            self.sb.path("docs/unreviewed.md").write_text("x\n")
-            r["changes"].append(make_part("docs/unreviewed.md", None, hashlib.sha256(b"x\n").hexdigest(), self.sb))
+            self.sb.path("src/zz-added.ts").write_text("export {}\n")
+            r["changes"].append(make_part("src/zz-added.ts", None, hashlib.sha256(b"export {}\n").hexdigest(), self.sb))
         self.edit_receipt(mutate)
+        self.assertGreen(self.sb.verifier(), "a reviewed addition outside src/app")
+        self.sb.reset()
+
+        def mutate_with_published(r):
+            self.sb.path("src/zz-added.ts").write_text("export {}\n")
+            r["changes"].append(make_part("src/zz-added.ts", "a" * 64, hashlib.sha256(b"export {}\n").hexdigest(), self.sb))
+        self.edit_receipt(mutate_with_published)
         self.assertRed(self.sb.verifier(), message="unreviewed source addition")
 
     def test_n19_expected_hash_mismatch(self):
@@ -678,6 +685,142 @@ class ReceiptRules(SandboxCase):
                     change["publishedSha256"] = "a" * 64
         self.edit_receipt(mutate)
         self.assertRed(self.sb.verifier(), message="unreviewed source addition")
+
+
+EXPECTED_NOT_SHIPPED = (
+    r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?",
+    r"tests/(fixtures|helpers)/[A-Za-z0-9][A-Za-z0-9._-]*\.ts",
+    r"e2e/[A-Za-z0-9][A-Za-z0-9._-]*\.spec\.ts",
+    r"e2e/motion-consent-endpoint\.ts",
+    r"playwright\.config\.ts",
+    r"docs/([A-Za-z0-9][A-Za-z0-9._-]*/){0,2}[A-Za-z0-9][A-Za-z0-9._-]*\.md",
+    r"drafts/README\.md",
+    r"drafts/release-notes/\.gitkeep",
+    r"AGENTS\.md",
+    r"\.gitattributes",
+    r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.yml",
+    r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)",
+    r"\.github/netlify/[A-Za-z0-9][A-Za-z0-9._-]*",
+    r"\.github/netlify/artifact-proof/[A-Za-z0-9][A-Za-z0-9._-]*",
+)
+
+
+class ClosedByDefault(SandboxCase):
+    """WEB-106: every tracked file is a baseline file, a receipt part or NOT_SHIPPED; everything else is RED.
+
+    The first group is the real exploit (Next loads these paths by convention, the old verifier asked for a receipt
+    only under src/app); the second group are names that LOOK like a NOT_SHIPPED line but are not one.
+    """
+    UNRECEIPTED = "unreceipted tracked files"
+
+    def add_file(self, rel, data="export {}\n"):
+        target = self.sb.path(rel)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(data)
+        self.sb.commit()
+
+    def test_baseline_is_green_and_counts_not_shipped(self):
+        result = self.sb.verifier()
+        self.assertGreen(result)
+        self.assertIn(b"NOT_SHIPPED", result.stdout)
+
+    def test_next_convention_paths_are_red(self):
+        for rel in ("app/page.tsx", "app/layout.tsx", "pages/index.tsx", "src/pages/x.tsx", "src/pages/api/x.ts",
+                    "src/instrumentation.ts", "src/instrumentation-client.ts", "instrumentation.ts",
+                    "instrumentation-client.ts", "middleware.ts", "src/proxy.ts", "src/foo.js", "src/zz-new/x.tsx"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_build_input_and_dotfiles_are_red(self):
+        for rel in (".npmrc", ".nvmrc", ".babelrc", ".swcrc", "tsconfig.app.json", "tsconfig.build.json", "next.config.js",
+                    "next.config.ts", "tailwind.config.js", "postcss.config.js", ".env.local", "package-lock.json",
+                    "pnpm-workspace.yaml", ".vercelignore", "netlify/functions/zz.ts", "patches/zz.patch",
+                    "public/zz.html", "db/migrations/9999_zz.sql", "styles/zz.css", "messages/zz.json"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_new_file_in_scripts_is_red(self):
+        for rel in ("scripts/zz.ts", "scripts/lib/zz.ts", "scripts/quality/zz.mjs", "scripts/verify-zz.mjs"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_names_that_look_like_not_shipped_are_red(self):
+        for rel in ("tests/zz.ts", "tests/zz.test.js", "tests/zz.test.ts.js", "tests/deep/zz.test.ts", "tests/fixtures/deep/zz.ts",
+                    "tests/helpers/zz.tsx", "Tests/zz.test.ts", "test/zz.test.ts", "docs/zz.md.ts", "docs/a/b/c/zz.md", "docs/zz.mdx",
+                    "docs/.hidden.md", "e2e/zz.ts", "e2e/a/zz.spec.ts", "e2e/zz.spec.tsx", "drafts/zz.md", "drafts/release-notes/zz.ts",
+                    "playwright.config.js", "AGENTS.md.ts", "agents.md", ".github/ci/zz.js", ".github/ci/zz", ".github/ci/sub/zz.py",
+                    ".github/workflows/zz.yaml", ".github/workflows/sub/zz.yml", ".github/netlify/artifact-proof/sub/zz.js",
+                    ".github/actions/zz/action.yml", ".github/zz.yml", ".gitattributes.ts"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_listed_names_stay_green(self):
+        for rel in ("tests/zz-new.test.ts", "tests/zz-new.test.tsx", "tests/fixtures/zz.ts", "tests/helpers/zz.ts",
+                    "e2e/zz-new.spec.ts", "docs/zz.md", "docs/a/zz.md", "docs/a/b/zz.md", ".github/ci/zz.py", ".github/workflows/zz.yml",
+                    ".github/netlify/zz.sh", ".github/netlify/artifact-proof/zz.js"):
+            self.sb.reset()
+            self.add_file(rel)
+            self.assertGreen(self.sb.verifier(), rel)
+
+    def test_a_reviewed_part_makes_any_other_path_green(self):
+        self.sb.path("src/zz-added.ts").write_text("export {}\n")
+        self.sb.path(PARTS_DIR + "/" + part_file_name("src/zz-added.ts")).write_bytes(
+            canonical_part_bytes(make_part("src/zz-added.ts", None, hashlib.sha256(b"export {}\n").hexdigest(), self.sb)))
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+
+    def test_part_for_an_untracked_file_is_red(self):
+        self.sb.path(PARTS_DIR + "/" + part_file_name("src/zz-ghost.ts")).write_bytes(
+            canonical_part_bytes(make_part("src/zz-ghost.ts", None, hashlib.sha256(b"export {}\n").hexdigest(), self.sb)))
+        self.sb.commit()
+        self.assertRed(self.sb.verifier())
+
+    def test_symlink_gitlink_and_mode_are_red(self):
+        os.symlink("../README.md", self.sb.path("tests/zz-link.test.ts"))
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), "symlink inside a NOT_SHIPPED name", "not a plain regular file")
+        self.sb.reset()
+        self.sb.git("update-index", "--add", "--cacheinfo", f"160000,{'a' * 40},tests/zz-sub.test.ts")
+        self.sb.git("commit", "-q", "-m", "gitlink")
+        self.assertRed(self.sb.verifier(), "gitlink", "not a plain regular file")
+        self.sb.reset()
+        os.chmod(self.sb.path("README.md"), 0o755)
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), "executable bit", "not a plain regular file")
+        self.sb.reset()
+        os.chmod(self.sb.path(".github/netlify/ignore-build.sh"), 0o644)
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), "ignore-build.sh must stay executable", "not a plain regular file")
+
+    def test_not_shipped_is_a_pinned_snapshot_without_globs(self):
+        """A new NOT_SHIPPED line must be edited here AND in the verifier (two reviewed places, line by line)."""
+        import ast
+        tree = ast.parse((ROOT / VERIFIER).read_text())
+        value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                     and any(isinstance(t, ast.Name) and t.id == "NOT_SHIPPED" for t in node.targets))
+        entries = ast.literal_eval(value)
+        self.assertEqual(tuple(pattern for pattern, _reason in entries), EXPECTED_NOT_SHIPPED)
+        for pattern, reason in entries:
+            self.assertTrue(reason.strip(), f"every line needs a reason: {pattern}")
+            for banned in (".*", ".+", "**", "|.", ".?"):
+                self.assertNotIn(banned, pattern, f"no wildcard in a NOT_SHIPPED line: {pattern}")
+            self.assertFalse(pattern.startswith(("^", ".")) and not pattern.startswith(r"\."), pattern)
+
+    def test_refresh_writes_parts_for_shipped_paths_only(self):
+        self.sb.path("src/zz-added.ts").write_text("export {}\n")
+        self.sb.path("tests/zz-new.test.ts").write_text("export {}\n")
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), message=self.UNRECEIPTED)
+        self.assertRed(self.sb.refresh("--receipts"), message="new reviewed part needs --note")
+        self.assertGreen(self.sb.refresh("--receipts", "--note", "WEB-106 test"))
+        self.assertTrue(self.sb.path(PARTS_DIR + "/" + part_file_name("src/zz-added.ts")).exists())
+        self.assertFalse(self.sb.path(PARTS_DIR + "/" + part_file_name("tests/zz-new.test.ts")).exists())
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
 
 
 class PartShape(SandboxCase):

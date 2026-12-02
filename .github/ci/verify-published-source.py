@@ -210,6 +210,39 @@ UNDELETABLE_PATTERNS = (
 )
 PART_NAME = re.compile(r"p-[A-Za-z0-9._~%-]+\.json")
 
+# WEB-106 (closed by default): EVERY tracked file must be a publication-baseline file, a receipt part (changed,
+# added or deleted) or match one line of NOT_SHIPPED. Nothing else is trusted to stay out of the deploy: Next loads
+# `app/` (which shadows `src/app`), `pages/`, `instrumentation*`, `middleware.ts`, config files and dotfiles by
+# location alone, so "it is not under src/app" proves nothing. NOT_SHIPPED lists only files that no build step or
+# Next convention ever loads; each line is a whole-path (fullmatch) pattern with a reason, no `**`, no directory
+# prefix, one fixed extension. A new line is a reviewed change of THIS file AND of the snapshot in test-pins.py (the
+# two must agree line by line). Gate files (`.github/ci`, `.github/workflows`, `.github/netlify`) are NOT
+# receipted: the compensation is a separate reviewer on every change to them (.github/ci/README.md, WEB-106).
+# Literal tuple only: refresh-pins.py reads it with ast.literal_eval.
+NOT_SHIPPED = (
+    (r"tests/[A-Za-z0-9][A-Za-z0-9._-]*\.test\.tsx?", "vitest test file; Next never loads tests/"),
+    (r"tests/(fixtures|helpers)/[A-Za-z0-9][A-Za-z0-9._-]*\.ts", "vitest helper, one level; only tests import it"),
+    (r"e2e/[A-Za-z0-9][A-Za-z0-9._-]*\.spec\.ts", "Playwright spec; not part of the app"),
+    (r"e2e/motion-consent-endpoint\.ts", "Playwright helper for motion-consent.spec.ts"),
+    (r"playwright\.config\.ts", "Playwright configuration; Next does not read it"),
+    (r"docs/([A-Za-z0-9][A-Za-z0-9._-]*/){0,2}[A-Za-z0-9][A-Za-z0-9._-]*\.md", "documentation, markdown only, at most two folders deep"),
+    (r"drafts/README\.md", "documentation"),
+    (r"drafts/release-notes/\.gitkeep", "empty-folder keeper"),
+    (r"AGENTS\.md", "agent instructions (documentation)"),
+    (r"\.gitattributes", "git attributes; not a build input"),
+    (r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.yml", "CI workflow; gate file, separate reviewer"),
+    (r"\.github/ci/[A-Za-z0-9][A-Za-z0-9._-]*\.(py|json|txt|md|ts|mjs|cjs)", "CI gate file; separate reviewer"),
+    (r"\.github/netlify/[A-Za-z0-9][A-Za-z0-9._-]*", "Netlify build gate script; separate reviewer"),
+    (r"\.github/netlify/artifact-proof/[A-Za-z0-9][A-Za-z0-9._-]*", "deploy artifact proof tool; separate reviewer"),
+)
+# Tracked files that may carry the executable bit (everything else must be a plain 100644 blob).
+EXECUTABLE_TRACKED = (".github/netlify/ignore-build.sh",)
+NOT_SHIPPED_COMPILED = tuple((re.compile(pattern), reason) for pattern, reason in NOT_SHIPPED)
+
+
+def not_shipped(relative):
+    return any(pattern.fullmatch(relative) for pattern, _reason in NOT_SHIPPED_COMPILED)
+
 
 def part_file_name(relative):
     return "p-" + quote(relative, safe="") + ".json"
@@ -312,12 +345,9 @@ for change in changes:
     if relative in baseline:
         require(change.get("publishedSha256") == baseline[relative], f"published hash mismatch: {relative}")
     else:
-        require(
-            (relative.startswith("src/app/") and path.suffix in {".ts", ".tsx"}
-             or relative in EXPECTED_REVIEWED_HASHES)
-            and change.get("publishedSha256") is None,
-            f"unreviewed source addition: {relative}",
-        )
+        # WEB-106: an addition part is valid for ANY path (it is the review), not only `src/app/**.ts(x)` and the
+        # EXPECTED maps. What stays closed is the opposite direction: a tracked file with no part is refused below.
+        require(change.get("publishedSha256") is None, f"unreviewed source addition: {relative}")
     candidate_hash = change.get("candidateSha256")
     if relative in EXPECTED_REVIEWED_HASHES:
         require(
@@ -460,6 +490,42 @@ shadow_clashes += [sorted([index_name, *shadow_modules[folder]]) for folder, ind
 require(not shadow_clashes, f"shadow module files (one module name, several files): {sorted(shadow_clashes)}")
 require(not shadow_node_modules, f"shadow module files (a tracked file inside a node_modules folder): {sorted(shadow_node_modules)}")
 require(not shadow_manifests,f"shadow module files (a package.json below the repository root makes its folder a package): {sorted(shadow_manifests)}")
+# WEB-106 (closed by default): every tracked entry is a plain regular file (no symlink, no gitlink/submodule, no
+# stray executable bit) and is covered by the baseline, a receipt part or NOT_SHIPPED (see the comment at NOT_SHIPPED).
+covered_paths = baseline.keys() | reviewed_additions.keys() | tracked_parts
+unreceipted = []
+not_shipped_count = 0
+weird_entries = []
+tracked_regular = set()
+for row in subprocess.check_output(["git", "ls-files", "-s", "-z"], cwd=root).split(b"\0"):
+    if not row:
+        continue
+    entry_meta, entry_name = row.split(b"\t", 1)
+    entry_mode, _entry_blob, entry_stage = entry_meta.decode().split()
+    entry_path = entry_name.decode("utf-8", "surrogateescape")
+    tracked_regular.add(entry_path)
+    expected_mode = "100755" if entry_path in EXECUTABLE_TRACKED else "100644"
+    if entry_mode != expected_mode or entry_stage != "0":
+        weird_entries.append(f"{entry_path} (mode {entry_mode}, stage {entry_stage}; expected {expected_mode})")
+    if entry_path in covered_paths:
+        continue
+    if not_shipped(entry_path):
+        not_shipped_count += 1
+    else:
+        unreceipted.append(entry_path)
+require(not weird_entries, f"tracked entry is not a plain regular file (symlink, gitlink or executable bit): {sorted(weird_entries)}")
+require(
+    not unreceipted,
+    f"unreceipted tracked files (neither in the publication baseline, nor a reviewed part, nor NOT_SHIPPED): {sorted(unreceipted)}",
+)
+require(
+    reviewed_additions.keys() <= tracked_regular,
+    f"reviewed addition is not tracked: {sorted(reviewed_additions.keys() - tracked_regular)}",
+)
+require(
+    baseline.keys() - deleted_paths.keys() <= tracked_regular,
+    f"baseline file is not tracked: {sorted(baseline.keys() - deleted_paths.keys() - tracked_regular)}",
+)
 # WEB-067 (option B): the tree pin lives in .github/ci/tree-pin.txt. It cannot contain its own tree
 # digest, so it is the only file (besides ci.yml) the tree pin does not bind; this exemption is valid
 # only as a tracked, regular (100644, not a symlink) blob holding exactly 40 lowercase hex + LF.
@@ -479,5 +545,6 @@ print(
     f"publication baseline + reviewed candidate delta: PASS "
     f"({len(baseline) - len(reviewed) - len(deleted_paths)} baseline files unchanged; {len(reviewed)} reviewed candidate changes, "
     f"{len(reviewed_additions)} reviewed source additions, {len(deleted_paths)} reviewed deletions, "
+    f"{not_shipped_count} NOT_SHIPPED, "
     f"CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE; explicit harness exceptions: {manifest['allowedHarnessChanges']})"
 )
