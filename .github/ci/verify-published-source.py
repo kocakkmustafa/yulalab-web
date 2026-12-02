@@ -111,20 +111,23 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-115 (2026-12-02, Orchestration emri; OST-111 hukuk metni düzeltmeleri): messages/content-*.json (12 dil) ve
     # src/app/[locale]/privacy/page.tsx bayt özetleri bilerek güncellendi; gerekçe PR WEB-115 açıklamasında.
     # (K3, Orchestration kararı 2026-12-02: 12 katalogda "onaylanmamış genç hesabı ... en geç 30 gün" cümlesi yeniden yazıldı.)
+    # WEB-118 (2026-12-02, Orchestration kararı): src/app/[locale]/privacy/lifeos/page.tsx destek saklama cümlesi ("90/120 gün")
+    # "gerektiği sürece saklarız; yasal saklama yükümlülüğü sona erdiğinde sileriz" olarak bilerek değişti; 12 messages/content-<dil>.json
+    # kataloğuna yeni İngilizce anahtar (çeviriyle) eklendi, eski anahtar başka sayfalarca kullanıldığı için durur. Avukat görüşü iddiası yok.
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
     "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
-    "messages/content-ar.json": "b00a370f7212664978766ceababdb01b37e971cb10b280b0d9566488352202ac",
-    "messages/content-de.json": "2cd8200bbb3c3b059b812313859eb445b734255f7a3fcb212b2e439fce2f23f4",
-    "messages/content-es-419.json": "1a7aa2a9dd7501f4e7c45f08c63b6b413a66c7d394f8d24fc7132c4d3371f33f",
-    "messages/content-fr.json": "b724a8990670e98626c0d5d3886a60348b0edb659e619b7df8501eb31ac0f3c7",
-    "messages/content-hi.json": "38e049d433b162cb29645c0ecfcc61999b72fe6296f550216086cb751e5e5a46",
-    "messages/content-id.json": "fbebb99e67da90868c35202db6bdb5ad3cd007056e1eff0e01deeb9c8eb16d8d",
-    "messages/content-it.json": "c67fce73b3f0b47efaa9b864ba144ae6379bdd7c45436ef020e6979e0ad297eb",
-    "messages/content-ja.json": "f2f147e2a1376cd79c631873c99382fb353baf33a7778fd635b239dde674e444",
-    "messages/content-ko.json": "077ee84dd917bf6cee198830ab0c8e04dd126fdafec45677056b60efe3ec1418",
-    "messages/content-pl.json": "1753a3ad4f4d326129b72e4f6c5317c1776242507c3d2a7e978f0a6db50ed0da",
-    "messages/content-pt-BR.json": "5e4ebe2cabc44682996781731ce65de3b5e77723090169f243b393b969bda686",
-    "messages/content-zh-Hans.json": "d37575144f6dc38b9f4e1ec97941288f40605a24638d4c335069e640265ada3f",
+    "messages/content-ar.json": "f9b7287d203d1f40b00513634d51e6b3c98858e6c8db088a2cbfcd50a799eaff",
+    "messages/content-de.json": "dc91ad4430ae58b3886c57ebd44e71b7642e83c7a163b82b3c2af76bff29ca25",
+    "messages/content-es-419.json": "3f1e141367055f936fa23847040eb767805267df8c7c274f1eef9b9037070679",
+    "messages/content-fr.json": "92b9db429e42ad9d7e0589013190a982df2ba2d962ba84f50a55adcd39317810",
+    "messages/content-hi.json": "dbab68550dad57d1847461b44fe05dbab6da0cc19fc96e5af0f38553c1c43b92",
+    "messages/content-id.json": "5eab3d28bd9f7e5eed76394eb8aa9fcbc1e0b6351480c2f8da8631d7c1249ab1",
+    "messages/content-it.json": "244dff82798676c37532049b14092e2de0819eab0247729e4079bdfbd1c20ec7",
+    "messages/content-ja.json": "2bd8a935334deb92722027b2ce47884b93f29c5e4730304b2caa39d3e31eda40",
+    "messages/content-ko.json": "526c74e56bb35cd72f35857902f7afb3b12520023d47769271ddcf2e3a2d4b2a",
+    "messages/content-pl.json": "620837a01b353895351cf875752d925445155ce163cb40209ceb6842c104b67c",
+    "messages/content-pt-BR.json": "3e66c90fe852eed875738d4920d7eed48f1838efc54d85e48070251fb816eeb1",
+    "messages/content-zh-Hans.json": "6649f80b7f71d668f434ba9af69c4a2cbf21eda64e9529bedf6302c12c65ae4e",
     "messages/de.json": "440097756586b3cf51a439de7597fbbcdc5da0af12219b64729a21edb22d1ec6",
     "messages/en.json": "8cfdbe1d37fd38a109eec2943d5d23a43c2cfa4728ba7da46eed64fc056b5639",
     "messages/es-419.json": "fa09e0a675a82610ad4f8ff6bac016d2dce5248d4160dcebfb46dd27bff719bc",
