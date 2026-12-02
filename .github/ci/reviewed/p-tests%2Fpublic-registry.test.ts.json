@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/public-registry.test.ts",
+  "publishedSha256": "96c6da1a65956dbd79e450dd3ea81c24dc9acf326a1e55702ff2fc633d7709f1",
+  "candidateSha256": "9e1adb1fc3c2bf1a748e8ed4e137b564928dbfd44d24f58d093b98aabc181880",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "W1 ortak tema ve Burun Farki kaldirma"
+}

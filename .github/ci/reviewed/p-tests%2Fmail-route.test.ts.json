@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/mail-route.test.ts",
+  "publishedSha256": "7ab3c4d4dc8ff7ca4ef627e4eb203034ab6e01e72b48201f0b5272dfd522206d",
+  "candidateSha256": "921326a75ec7ba1d934cdf2f86042d6def6c28b516fce7f988e7f20494b5e635",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi"
+}

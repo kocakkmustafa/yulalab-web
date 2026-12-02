@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/data-request-challenge.ts",
+  "publishedSha256": "d5b5fb6d06f1af3c8404e714509515305590debe5b6c270c009a7eb5cc7ec942",
+  "deleted": true,
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-059 P5: test of the removed Turnstile verifier"
+}

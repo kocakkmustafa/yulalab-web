@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/proof-card.test.tsx",
+  "publishedSha256": "efd59e174121950ad58ffd0bc49351e673355e683e046e629785a50419a5b040",
+  "candidateSha256": "27a39a260e18007d3e1c13b7bed90e06ec156d670ef57a6f80721d9253cf0e7c",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-11-01 K7 combined candidate (founder decisions K1-K9 relayed by Yonetim; feat/site-vision-content 8ba1991 + feat/ui-reference aaf7e07): finished-product showcase with roadmap labels matched to product main branches, publication status moved to /transparency, K6 prices, store buttons and notify-me mail, internal evidence paths hidden (K9), 14-language instruments/HUD, neutral room palette, Lenis smooth scroll, footer logotype. Local unit, build and full E2E evidence in scratch/2026-10-23-ekip-dagitimi/raporlar/yulalab.tr.md. SEC-WEB-01: main (#93 d7bfc6d) ile tazeleme"
+}

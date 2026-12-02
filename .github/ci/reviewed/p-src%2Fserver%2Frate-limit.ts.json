@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/rate-limit.ts",
+  "publishedSha256": "36535a89b3d1a67c1706b3f4c2d7df3c8a6d276e534a8db5ff6a1bdc09cc00ad",
+  "candidateSha256": "646854c6caf87e0992bb6dda0025c4dbfac4a02f38a40c9645bf375338396c55",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-P0-07c rate limit istemci IP WEB-P0-07c inceleme düzeltmesi WEB-P0-07c2 context.ip WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir"
+}

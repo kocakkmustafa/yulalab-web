@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/mail.test.ts",
+  "publishedSha256": "db495d0204120ee3a383350b71f87b27d0570e72f06d3543bbc94fb8f3ad4141",
+  "candidateSha256": "70b326bad97ff31d2da30f1fd94445b33a907d742647bfed951bd963faaf8356",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi P5+P4b on P4r2 merge"
+}

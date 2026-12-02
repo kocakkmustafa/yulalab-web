@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { StatusPill, STATUS_PILL_KEY } from "@/components/common/StatusPill";
+import { StatusPill } from "@/components/common/StatusPill";
+import { STATUS_PILL_KEY } from "@/lib/status-pill-key";
 import { projects } from "@/data/projects";
 import { publicRegistry } from "@/data/public-registry";
 import type { ProjectStatus } from "@/lib/types";
@@ -46,6 +47,7 @@ describe("status pill on product cards", () => {
       const record = publicRegistry.find((r) => r.slug === p.slug)!;
       expect(STATUS_PILL_KEY[p.status], p.slug).toBe(expected[record.lifecycle as keyof typeof expected]);
     }
-    expect(STATUS_PILL_KEY[projects.find((p) => p.slug === "ostinato")!.status]).toBe("comingSoon");
+    expect(STATUS_PILL_KEY[projects.find((p) => p.slug === "ostinato")!.status]).toBe("live"); // WEB-011
+    expect(STATUS_PILL_KEY[projects.find((p) => p.slug === "gravita")!.status]).toBe("comingSoon");
   });
 });

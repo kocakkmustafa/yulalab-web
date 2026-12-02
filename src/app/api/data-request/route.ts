@@ -8,6 +8,7 @@ import {
   requestGateEnabled,
 } from "@/server/request-gate";
 import { rateLimitedResponse } from "@/server/rate-limited-response";
+import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 import { readBounded } from "@/server/http";
 import {
   createDataRequest,
@@ -16,7 +17,6 @@ import {
   type DataRequestType,
 } from "@/server/data-requests";
 import { dataRequestDeliveryMissingConfig } from "@/server/mail";
-import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 import {
   altchaEnabled,
   altchaMisconfiguration,
@@ -81,16 +81,14 @@ function clientKey(request: Request): string {
  */
 const SUBMITTED = { status: "submitted" } as const;
 /**
- * EVERY 503 on this route carries the address a person can write to, as the
- * 429 does (WEB-059 P4b review D-5): a data request is a legal right and must
- * not be a dead end under any configuration or failure, including a write
- * error or a database wait. (The page shows it; that is client work.)
+ * Every 503 carries the public address a person can write to, so a data-rights
+ * request never ends in a dead end (WEB-059 D-5). It is one fixed, public
+ * constant (the same one the 429 carries), identical for every cause, so it
+ * reveals nothing about the cause or about any address.
  */
-const UNAVAILABLE_WITH_CONTACT = {
-  error: "temporarily_unavailable",
-  contact: APPROVED_MAIL_IDENTITY.replyToEmail,
-} as const;
-const TEMPORARILY_UNAVAILABLE = UNAVAILABLE_WITH_CONTACT;
+const CONTACT = APPROVED_MAIL_IDENTITY.replyToEmail;
+const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable", contact: CONTACT } as const;
+const NOT_ACCEPTING = { error: "not_accepting_submissions", contact: CONTACT } as const;
 
 export async function POST(request: Request): Promise<Response> {
   if (!allowedOrigin(request)) {
@@ -142,10 +140,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (!enabled()) {
-    return NextResponse.json(
-      { error: "not_accepting_submissions", contact: APPROVED_MAIL_IDENTITY.replyToEmail },
-      { status: 503 },
-    );
+    return NextResponse.json(NOT_ACCEPTING, { status: 503 });
   }
 
   // Submission arm. Shape errors are still 400 — a caller that sent the wrong
@@ -180,14 +175,14 @@ export async function POST(request: Request): Promise<Response> {
   const misconfigured = altchaMisconfiguration();
   if (misconfigured) {
     logAltchaMisconfiguration(misconfigured);
-    return NextResponse.json(UNAVAILABLE_WITH_CONTACT, { status: 503 });
+    return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
   }
   if (altchaEnabled()) {
     const proof = await verifyAltchaPayload(body.altcha, "data_request", getPool("intake"));
     if (!proof.ok) {
       if (proof.reason === "unavailable") {
         console.error("data request proof unavailable");
-        return NextResponse.json(UNAVAILABLE_WITH_CONTACT, { status: 503 });
+        return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
       }
       return NextResponse.json({ error: "challenge" }, { status: 403 });
     }

@@ -18,7 +18,7 @@ import { ipCounterSubject, trustedClientIp } from "@/server/rate-limit";
 
 /**
  * WEB-059 P1: the durable counter, against a REAL Postgres with the real 0004
- * role boundary and 0007 applied on top — the grants and RLS are the claim, so
+ * role boundary and 0009 applied on top — the grants and RLS are the claim, so
  * they are exercised as the actual intake / mail / purge roles.
  */
 const SCHEMA = "t_request_gate";
@@ -53,11 +53,11 @@ async function applyBoundary() {
     COMMIT;`);
 }
 
-async function apply0007() {
+async function apply0009() {
   await admin.query(`BEGIN;
     SET LOCAL search_path = ${SCHEMA};
     ${GUCS}
-    ${migration("0007_request_gate.sql")}
+    ${migration("0009_request_gate.sql")}
     COMMIT;`);
 }
 
@@ -70,7 +70,7 @@ beforeAll(async () => {
     await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
   }
   await applyBoundary();
-  await apply0007();
+  await apply0009();
   intake = new Pool({ connectionString: roleUrl(INTAKE), max: 20, options: `-c search_path=${SCHEMA}` });
   mail = new Pool({ connectionString: roleUrl(MAIL), max: 1, options: `-c search_path=${SCHEMA}` });
   purge = new Pool({ connectionString: roleUrl(PURGE), max: 1, options: `-c search_path=${SCHEMA}` });
@@ -94,13 +94,13 @@ const T0 = new Date("2026-12-01T10:00:00.000Z");
 const RULE: GateRule = { scope: "t_rule", limit: 3, windowSeconds: 3600 };
 const NOW_OPTS = { now: T0 };
 
-describe("0007 migration", () => {
+describe("0009 migration", () => {
   it("creates both tables, marks them, and is safe to apply twice", async () => {
-    await apply0007();
-    await apply0007();
+    await apply0009();
+    await apply0009();
     for (const table of ["request_gate_buckets", "request_gate_salts"]) {
       const { rows } = await admin.query(`SELECT obj_description('${SCHEMA}.${table}'::regclass) AS note`);
-      expect(rows[0].note).toBe("yulalab:migration=0007:request-gate");
+      expect(rows[0].note).toBe("yulalab:migration=0009:request-gate");
     }
   });
 
@@ -114,7 +114,7 @@ describe("0007 migration", () => {
           SELECT set_config('yulalab.intake_role', '${INTAKE}', false);
           SELECT set_config('yulalab.mail_role', '${MAIL}', false);
           SELECT set_config('yulalab.purge_role', '${PURGE}', false);
-          ${migration("0007_request_gate.sql")}`),
+          ${migration("0009_request_gate.sql")}`),
       ).rejects.toThrow(/0001-0004 access boundary/);
     } finally {
       await bare.query("ROLLBACK").catch(() => undefined);

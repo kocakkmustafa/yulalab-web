@@ -20,6 +20,8 @@ const INTAKE_ROLE = "t_dsr_route_intake";
 const MAIL_ROLE = "t_dsr_route_mail";
 const PURGE_ROLE = "t_dsr_route_purge";
 let pool: Pool;
+/** Every 503 of the data-request route: one generic cause plus the public contact address (WEB-059 D-5). */
+const UNAVAILABLE_BODY = { error: "temporarily_unavailable", contact: APPROVED_MAIL_IDENTITY.replyToEmail };
 const roleLoginUrl = (schema: string, username: string) => {
   const url = new URL(testDatabaseUrl(schema));
   url.username = username;
@@ -44,7 +46,7 @@ beforeAll(async () => {
     "utf8",
   );
   const migration7 = readFileSync(
-    path.resolve(import.meta.dirname, "../db/migrations/0007_request_gate.sql"),
+    path.resolve(import.meta.dirname, "../db/migrations/0009_request_gate.sql"),
     "utf8",
   );
   await pool.query(`BEGIN;
@@ -186,7 +188,7 @@ describe("submitting", () => {
 
     const failed = await post({ email: "b@example.com", requestType: "delete" });
     expect(failed.status).toBe(503);
-    await expect(failed.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
+    await expect(failed.json()).resolves.toEqual(UNAVAILABLE_BODY);
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
   });
 
@@ -216,7 +218,7 @@ describe("submitting", () => {
       remove();
       const response = await post({ email: "blocked@example.com", requestType: "access", locale: "tr" });
       expect(response.status).toBe(503);
-      await expect(response.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
+      await expect(response.json()).resolves.toEqual(UNAVAILABLE_BODY);
       expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
 
       process.env.YULA_DATABASE_SCHEMA = SCHEMA;
@@ -429,6 +431,8 @@ describe("the surface is closed by default", () => {
     delete process.env.LEADS_ENABLED;
     const res = await post({ email: "a@b.co", requestType: "delete" });
     expect(res.status).toBe(503);
+    // Never a dead end (WEB-059 D-5): the closed surface names the public address too.
+    await expect(res.json()).resolves.toEqual({ error: "not_accepting_submissions", contact: APPROVED_MAIL_IDENTITY.replyToEmail });
     expect((await pool.query("SELECT * FROM data_requests")).rowCount).toBe(0);
   });
 });
@@ -608,7 +612,7 @@ describe("abuse controls", () => {
     });
 
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
+    await expect(response.json()).resolves.toEqual(UNAVAILABLE_BODY);
     expect(release).toHaveBeenCalledWith(true);
     expect(errors.join(" ")).not.toContain("rollback-capacity@example.com");
   });
@@ -797,7 +801,7 @@ describe("durable request gate", () => {
     try {
       const res = await postFrom(IP, valid(1));
       expect(res.status).toBe(503);
-      await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
+      await expect(res.json()).resolves.toEqual(UNAVAILABLE_BODY);
       expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
     } finally {
       await pool.query("ALTER TABLE request_gate_salts_off RENAME TO request_gate_salts");

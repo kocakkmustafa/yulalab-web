@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/data-request.test.ts",
+  "publishedSha256": "6e726670f5ecc3073f5f63b43da4f31df238aa598f07241de51f3bcf36865950",
+  "candidateSha256": "1aecd9fb4d54cd210ff468f6e5625944095c86daf4f7b100a662ca5cbd97f290",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-P2 paketi: lab, data-request, readback P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi P5+P4b on P4r2 merge"
+}

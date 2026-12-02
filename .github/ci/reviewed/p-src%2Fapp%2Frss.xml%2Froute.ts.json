@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/rss.xml/route.ts",
+  "publishedSha256": null,
+  "candidateSha256": "125f4481b0ae39498cc96a2df9a72509d12a27434598caa865c35e8597058e18",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-025c: new 14-language social card (OG) and notes RSS route sources; candidate-only, no publication assertion. WEB-067 1b: origin/main 4b8d6bc (#155 + earlier main) content changes re-hashed into receipt parts"
+}

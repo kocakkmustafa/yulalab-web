@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/manifesto/ValueCard.tsx",
+  "publishedSha256": "f3acc47750420983e28809782a916ea9a466f6bd6af7e925eccbfc4b9a2b8057",
+  "candidateSha256": "37c94c610dd646e96413b35c7b3eb050e9527296a9dec777c8a9c92d37836ad0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. 2026-11-02 Y3 Lighthouse (Yonetim task; merge/deploy awaits founder approval): homepage labels, claim evidence labels and the projects/manifesto cards are resolved on the server so no client bundle imports the content catalogue; no visible copy changes."
+}

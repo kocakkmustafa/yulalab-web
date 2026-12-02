@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/data-request-delivery.test.ts",
+  "publishedSha256": "0035667fb6aee764020129c6809feab0327a1a6f3b6bc200b829cb62a10c2916",
+  "candidateSha256": "c3e326f41b446b4a2868ecefb413cd5e4f97156b2df5aa073a4e610f16f1395f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Keep the data-request delivery regression fixture inside its real 30-day queue window with a one-minute clock-skew margin; production behavior and 24-hour assertions remain unchanged. P5+P4b on P4r2 merge"
+}
