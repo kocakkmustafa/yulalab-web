@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { STATUS_PILL_KEY } from "@/components/common/StatusPill";
+import { STATUS_PILL_KEY } from "@/lib/status-pill-key";
 import { localized } from "@/lib/localized";
 import type { Locale, ProjectConfig } from "@/lib/types";
 

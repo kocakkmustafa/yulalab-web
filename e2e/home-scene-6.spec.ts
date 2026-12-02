@@ -76,14 +76,14 @@ for (const view of VIEWS) {
       );
     });
 
-    test("scoped wording: Braavolabs mobile, Ostinato coming soon, LifeOS online AI precondition, others", async ({ page }) => {
+    test("scoped wording: Braavolabs mobile, Ostinato live first release, LifeOS online AI precondition, others", async ({ page }) => {
       await page.goto("/");
       const scene = page.locator("#scene-6-trust");
       const line = (id: string) => scene.locator(`[data-scene6-line="${id}"]`);
       await expect(line("protection.lifeos")).toContainText("sunucuya gönderilmez");
       await expect(line("protection.braavolabs")).toContainText("Braavolabs mobil uygulamasında veri sunucularda işlenir");
       await expect(line("protection.braavolabs")).toContainText("yalnız mobil uygulamayı kapsar");
-      await expect(line("protection.ostinato")).toContainText("Yakında. İlk sürümde");
+      await expect(line("protection.ostinato")).toContainText("Ostinato: İlk sürümde gitar kursunda mikrofon isteğe bağlıdır");
       await expect(line("protection.ostinato")).toContainText("ham ses dosyası kaydedilmez veya sunucuya yüklenmez");
       await expect(line("protection.others")).toContainText("Lissom, Gravita, Choreia, JabLab");
       await expect(line("protection.others")).toContainText("kayıtları bir veri akışı anlatmıyor");
@@ -121,7 +121,9 @@ for (const view of VIEWS) {
       const stage = (slug: string) => scene.locator(`[data-scene6-stage="${slug}"]`);
       await expect(stage("braavolabs")).toHaveText("Braavolabs · Beta");
       await expect(stage("lifeos")).toHaveText("LifeOS · Yayında");
-      for (const slug of ["ostinato", "lissom", "gravita", "choreia", "jablab"]) {
+      await expect(stage("ostinato")).toHaveAttribute("data-scene6-status", "live");
+      await expect(stage("ostinato")).toHaveText("Ostinato · Yayında");
+      for (const slug of ["lissom", "gravita", "choreia", "jablab"]) {
         await expect(stage(slug)).toHaveAttribute("data-scene6-status", "coming-soon");
         await expect(stage(slug)).toContainText("Yakında");
       }
@@ -169,7 +171,7 @@ test.describe("scene 6 in English", () => {
     expect(text).not.toMatch(/\d/);
     expect(text).not.toMatch(FORBIDDEN);
     await expect(scene.getByRole("list", { name: /four rows/i })).toBeVisible();
-    await expect(scene.locator('[data-scene6-line="protection.ostinato"]')).toContainText("Coming soon. In the first release");
+    await expect(scene.locator('[data-scene6-line="protection.ostinato"]')).toContainText("Ostinato: In the first release, the microphone in the guitar course is optional");
     await expect(scene.locator('[data-scene6-line="protection.braavolabs"]')).toContainText("In the Braavolabs mobile app");
     await expect(scene.locator('[data-scene6-line="control.lifeos"]')).toContainText(
       "when it is offered in the app and you choose to use it",
