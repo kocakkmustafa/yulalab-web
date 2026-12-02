@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/projects/jablab.ts",
+  "publishedSha256": "d86767d708c73f681814f1a1217e71252cb4f27ce73e233debc93f9f0ae09c53",
+  "candidateSha256": "64d3ce518fd08b1e85dae84f939ea1a43b6a4f42ab77cf9e7ed67d9ac41451b9",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

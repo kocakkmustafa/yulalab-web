@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/target-rule-parity.test.ts",
+  "publishedSha256": "54ef93aed20336f06225dd8a006f77a74368b1f690855e37ce7f2bbfc9ac87de",
+  "candidateSha256": "1dab578587c0cb3d5f6a9770aa5692609b26fe70779d62c55d17ded3119f0617",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

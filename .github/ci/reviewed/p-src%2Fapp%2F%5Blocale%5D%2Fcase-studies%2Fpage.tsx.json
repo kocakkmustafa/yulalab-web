@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/case-studies/page.tsx",
+  "publishedSha256": "f7fbdd46af9ee12b61470c1419e76dc20d6749170d7c28753a98c0a8d2b8d680",
+  "candidateSha256": "f9df8544239a90e951f9c6eeab099ba9dec295aba63086730e19b32aeb08f7a9",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

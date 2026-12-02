@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/privacy/burunfarki/page.tsx",
+  "publishedSha256": "1dab6996c531705a73e941fd8865ec40d5a8c542b93f8e3005c3608ed2daaa0d",
+  "candidateSha256": "e9c8bae3136ca9a93a6c730e54b22fc7e9f89e6ff4ab62c3899948fa8528c58b",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/experience/PortfolioField.tsx",
+  "publishedSha256": "6239692f7f651a3cd0e58d86605b4aa0d131f58740abb140a9916bdccd1e5c82",
+  "candidateSha256": "e9abfcc08a9decea210d5264be4846498655e4789e14e1266ea778678e5d1748",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

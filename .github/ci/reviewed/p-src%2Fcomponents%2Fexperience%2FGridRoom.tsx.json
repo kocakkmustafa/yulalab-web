@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/experience/GridRoom.tsx",
+  "publishedSha256": "c53696e4a3fc775c99fa7745ebdd7a0c8b144a7337639436fec64a3515d00ff4",
+  "candidateSha256": "caeb266696ba3b7ce969716b0e7c9687a6d09fef37f26eb93f40e86724efe81b",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

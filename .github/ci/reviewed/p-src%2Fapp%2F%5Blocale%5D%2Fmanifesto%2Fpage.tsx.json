@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/manifesto/page.tsx",
+  "publishedSha256": "a6e75096e6566813b798a43f0b187d5bb98cb42656a53bc47154b157d7d3d071",
+  "candidateSha256": "7f567c601f5008b34c5c09eee748b27c1914478524972b303bed144761a5e239",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

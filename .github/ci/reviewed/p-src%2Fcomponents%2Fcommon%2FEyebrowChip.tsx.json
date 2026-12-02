@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/EyebrowChip.tsx",
+  "publishedSha256": "f5ed24b43c7c580660aff7bafe023ab6c76d33b14ee4e141fd7c8802ab158473",
+  "candidateSha256": "90352eb67029f7e1e7655b9d562b1557514910973f293a6b400727582bd3b590",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}

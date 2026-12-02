@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/contact/MailCard.tsx",
+  "publishedSha256": "789345fd51a5c62ff614742cbe09a6239516125c5761e8f23fd5048be04fe6ff",
+  "candidateSha256": "df65dbcc8627ffa409cd8cfc7905c71550e5009df488fc89144ff0f69f0a55c1",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+}
