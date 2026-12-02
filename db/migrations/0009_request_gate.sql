@@ -20,9 +20,9 @@
 --               row immortal.
 --
 -- 0004's runner owns the transaction (no BEGIN/COMMIT here) and sets the role
--- GUCs; run db/operations/apply-0007-request-gate.sql. 0001-0004 and the
+-- GUCs; run db/operations/apply-0009-request-gate.sql. 0001-0004 and the
 -- 0001-0004 runner are untouched: that runner refuses a schema that already
--- holds this table, like it refuses 0005, so apply 0007 after it, never before.
+-- holds this table, like it refuses 0005, so apply 0009 after it (after 0007 purge_expired and 0008 purge count view too), never before.
 --
 -- Physical deletion (the CHECK below only bounds expires_at): the request path
 -- sweeps expired rows, but a quiet site would leave rows behind, so the
@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS request_gate_buckets (
         AND expires_at <= window_start + interval '48 hours'
     )
 );
-COMMENT ON TABLE request_gate_buckets IS 'yulalab:migration=0007:request-gate';
+COMMENT ON TABLE request_gate_buckets IS 'yulalab:migration=0009:request-gate';
 
 CREATE INDEX IF NOT EXISTS request_gate_buckets_expires_idx
     ON request_gate_buckets (expires_at);
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS request_gate_salts (
     created_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT request_gate_salt_length CHECK (octet_length(salt) = 32)
 );
-COMMENT ON TABLE request_gate_salts IS 'yulalab:migration=0007:request-gate';
+COMMENT ON TABLE request_gate_salts IS 'yulalab:migration=0009:request-gate';
 
 REVOKE ALL ON TABLE request_gate_buckets FROM PUBLIC;
 REVOKE ALL ON TABLE request_gate_salts FROM PUBLIC;

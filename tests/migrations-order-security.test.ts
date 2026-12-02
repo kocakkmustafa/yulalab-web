@@ -884,8 +884,8 @@ describe("the immutable 0001 -> 0004 deployment boundary", () => {
   });
 });
 
-describe("0007 request gate after the 0001 -> 0004 boundary (WEB-059 P1)", () => {
-  const APPLY_0007 = path.resolve(import.meta.dirname, "../db/operations/apply-0007-request-gate.sql");
+describe("0009 request gate after the 0001 -> 0004 boundary (WEB-059 P1)", () => {
+  const APPLY_0009 = path.resolve(import.meta.dirname, "../db/operations/apply-0009-request-gate.sql");
   const gateSchema = `t_migration_gate_${suffix}`;
 
   it("applies on top of the boundary, is idempotent, and keeps the 0001-0004 runner order explicit", async () => {
@@ -895,16 +895,16 @@ describe("0007 request gate after the 0001 -> 0004 boundary (WEB-059 P1)", () =>
       const boundary = await runApply(gateSchema);
       expect(boundary.status, `${boundary.stdout}\n${boundary.stderr}`).toBe(0);
 
-      const first = psql(APPLY_0007, gateSchema);
+      const first = psql(APPLY_0009, gateSchema);
       expect(first.status, `${first.stdout}\n${first.stderr}`).toBe(0);
-      const second = psql(APPLY_0007, gateSchema);
+      const second = psql(APPLY_0009, gateSchema);
       expect(second.status, `${second.stdout}\n${second.stderr}`).toBe(0);
 
       const marker = await admin.query<{ note: string }>(
         `SELECT obj_description($1::regclass) AS note`,
         [`${gateSchema}.request_gate_buckets`],
       );
-      expect(marker.rows[0].note).toBe("yulalab:migration=0007:request-gate");
+      expect(marker.rows[0].note).toBe("yulalab:migration=0009:request-gate");
       const policies = await admin.query<{ polname: string }>(
         `SELECT polname FROM pg_policy WHERE polrelid = $1::regclass ORDER BY polname`,
         [`${gateSchema}.request_gate_buckets`],
@@ -928,7 +928,7 @@ describe("0007 request gate after the 0001 -> 0004 boundary (WEB-059 P1)", () =>
       ]);
 
       // The 0001-0004 runner models exactly its five tables; it must refuse a
-      // schema that already holds the gate table rather than guess. 0007 goes
+      // schema that already holds the gate table rather than guess. 0009 goes
       // after it, never before (same contract as 0005/0006).
       const rerun = await runApply(gateSchema);
       expect(rerun.status).not.toBe(0);
@@ -939,12 +939,12 @@ describe("0007 request gate after the 0001 -> 0004 boundary (WEB-059 P1)", () =>
   });
 
   it("is applied under one transaction after the 0004 boundary and never edits 0001-0004", () => {
-    const sql = read("../db/operations/apply-0007-request-gate.sql");
+    const sql = read("../db/operations/apply-0009-request-gate.sql");
     expect(sql).toMatch(/\\set\s+ON_ERROR_STOP\s+on/i);
-    expect(sql.indexOf("BEGIN;")).toBeLessThan(sql.indexOf("0007_request_gate.sql"));
-    expect(sql.indexOf("0007_request_gate.sql")).toBeLessThan(sql.indexOf("COMMIT;"));
+    expect(sql.indexOf("BEGIN;")).toBeLessThan(sql.indexOf("0009_request_gate.sql"));
+    expect(sql.indexOf("0009_request_gate.sql")).toBeLessThan(sql.indexOf("COMMIT;"));
     expect(sql).toMatch(/pg_advisory_xact_lock/i);
-    const migration = read("../db/migrations/0007_request_gate.sql");
+    const migration = read("../db/migrations/0009_request_gate.sql");
     // Additive only: no transaction control, no destructive DDL, no change to
     // any existing table (comments, which document the manual rollback, excluded).
     const code = migration.split("\n").filter((line) => !line.trimStart().startsWith("--")).join("\n");

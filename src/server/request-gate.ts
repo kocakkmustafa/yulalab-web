@@ -4,7 +4,7 @@
  * The in-memory limiter in rate-limit.ts is per serverless instance and resets
  * on every cold start. This module keeps the same kind of fixed-window counter
  * in Postgres (tables `request_gate_buckets` + `request_gate_salts`, migration
- * 0007), so the ceiling holds across instances. It is a SECOND layer: the
+ * 0009), so the ceiling holds across instances. It is a SECOND layer: the
  * in-memory bucket stays in front as a cheap pre-filter so obvious floods
  * never reach the database.
  *
@@ -220,7 +220,7 @@ function release(held: Held, destroy: boolean): void {
  *
  * Retention: every request that OPENS a window (hits === 1) also deletes up to
  * twice as many expired rows, so the table cannot grow while traffic flows; a
- * quiet site needs the scheduled purge (see migration 0007 header) for the
+ * quiet site needs the scheduled purge (see migration 0009 header) for the
  * 48-hour bound, which is why the flag stays off until that is wired.
  */
 export async function consumeRequestGate(
