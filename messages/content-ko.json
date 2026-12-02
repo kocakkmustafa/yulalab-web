@@ -767,5 +767,7 @@
   "Design preview: company activity list with a task flow and audit details.": "디자인 미리보기: 작업 흐름과 감사 상세가 있는 회사 활동 목록.",
   "Design preview: Now panel, approval toast and a connector error card.": "디자인 미리보기: 지금 패널, 승인 알림, 커넥터 오류 카드.",
   "Design preview: budget settings with per-agent spend and limits.": "디자인 미리보기: 에이전트별 지출과 한도가 있는 예산 설정.",
-  "Design preview: approval rules and emergency stop settings.": "디자인 미리보기: 승인 규칙과 긴급 중지 설정."
+  "Design preview: approval rules and emergency stop settings.": "디자인 미리보기: 승인 규칙과 긴급 중지 설정.",
+  "What is new in Braavolabs 1.2.0 on iPhone?": "iPhone용 Braavolabs 1.2.0의 새로운 점은?",
+  "Braavolabs 1.2.0 (iPhone): a calm warm-graphite dark and light theme; dictating your message and listening to the reply; seeing the risk and details of a pending action before you approve it, and getting a receipt afterwards; an emergency stop in Settings that stops cloud runs with one tap (it does not stop sessions on your computer); and, with Braavo running on your computer, viewing its company panel (agents, models, status, routines) from your phone and pausing or resuming an agent. To delete your account: https://braavolabs.com/legal/account-deletion": "Braavolabs 1.2.0(iPhone): 차분한 웜 그래파이트 다크·라이트 테마, 메시지를 음성으로 입력하고 답변을 음성으로 듣기, 대기 중인 작업을 승인하기 전에 위험 요소와 세부 정보를 확인하고 승인 후 영수증 받기, 설정의 긴급 정지(한 번의 탭으로 클라우드 실행을 중지하며 컴퓨터의 세션은 중지하지 않습니다), 그리고 컴퓨터에서 Braavo가 실행 중이면 휴대전화에서 회사 패널(에이전트, 모델, 상태, 루틴)을 보고 에이전트를 일시 중지하거나 다시 시작하기. 계정을 삭제하려면: https://braavolabs.com/legal/account-deletion"
 }

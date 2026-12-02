@@ -767,5 +767,7 @@
   "Design preview: company activity list with a task flow and audit details.": "デザインプレビュー：タスクフローと監査詳細を含む会社のアクティビティ一覧。",
   "Design preview: Now panel, approval toast and a connector error card.": "デザインプレビュー：「今」パネル、承認通知、コネクタのエラーカード。",
   "Design preview: budget settings with per-agent spend and limits.": "デザインプレビュー：エージェントごとの支出と上限を示す予算設定。",
-  "Design preview: approval rules and emergency stop settings.": "デザインプレビュー：承認ルールと緊急停止の設定。"
+  "Design preview: approval rules and emergency stop settings.": "デザインプレビュー：承認ルールと緊急停止の設定。",
+  "What is new in Braavolabs 1.2.0 on iPhone?": "iPhone版Braavolabs 1.2.0の新機能は？",
+  "Braavolabs 1.2.0 (iPhone): a calm warm-graphite dark and light theme; dictating your message and listening to the reply; seeing the risk and details of a pending action before you approve it, and getting a receipt afterwards; an emergency stop in Settings that stops cloud runs with one tap (it does not stop sessions on your computer); and, with Braavo running on your computer, viewing its company panel (agents, models, status, routines) from your phone and pausing or resuming an agent. To delete your account: https://braavolabs.com/legal/account-deletion": "Braavolabs 1.2.0（iPhone）：落ち着いたウォームグラファイトのダークテーマとライトテーマ、メッセージの音声入力と返信の音声読み上げ、保留中の操作を承認する前にリスクと詳細を確認でき、承認後は領収書を受け取れる機能、設定にある緊急停止（ワンタップでクラウド上の実行を停止します。コンピューター上のセッションは停止しません）、そしてコンピューターでBraavoが動いている場合は、スマートフォンからそのカンパニーパネル（エージェント、モデル、ステータス、ルーティン）を確認し、エージェントを一時停止・再開できます。アカウントを削除するには：https://braavolabs.com/legal/account-deletion"
 }
