@@ -141,6 +141,17 @@ async function proofFor(purpose: "data_request" | "lead" = "data_request", tampe
   return Buffer.from(JSON.stringify(payload), "utf8").toString("base64");
 }
 
+/**
+ * Every submission in these tests solves a REAL proof: the server fixes the cost
+ * (PBKDF2 x 5 000, prefix "00", about 256 attempts, ~1.3 M rounds) and spends each
+ * proof once, so a proof can be neither cheaper nor reused. Measured on a loaded
+ * dev machine: ~0.58 s per proof (30 proofs = 17 s); CI ~0.25 s. The tests that
+ * COUNT 30-41 submissions therefore cannot fit vitest's 5 s default (WEB-059 P4b,
+ * CI run 47000309304: 4 timeouts). Only those tests get this explicit timeout;
+ * the global timeout is unchanged and no expectation is loosened.
+ */
+const COUNTING_TEST_TIMEOUT_MS = 60_000;
+
 /** Submissions get a fresh valid proof unless the test says otherwise (`altcha` key present). */
 async function post(payload: unknown, headers: Record<string, string> = {}) {
   const { POST } = await import("@/app/api/data-request/route");
@@ -630,7 +641,7 @@ describe("abuse controls", () => {
       "x-forwarded-for": "198.51.100.4",
     });
     expect(other.status).toBe(202);
-  });
+  }, COUNTING_TEST_TIMEOUT_MS);
 
   it("rejects a foreign origin", async () => {
     expect((await post({ email: "a@b.co", requestType: "delete" }, { origin: "https://evil.example" })).status).toBe(403);
@@ -675,7 +686,7 @@ describe("SEC-WEB-03 rate limit threshold", () => {
     );
     expect(limited.headers.get("retry-after")).toBe("60");
     expect((await post(valid(99), IP_B)).status).toBe(202);
-  });
+  }, COUNTING_TEST_TIMEOUT_MS);
 
   it("does not spend the budget on malformed JSON, non-object JSON or unknown fields", async () => {
     for (let i = 0; i < 31; i += 1) {
@@ -683,7 +694,7 @@ describe("SEC-WEB-03 rate limit threshold", () => {
       expect((await post({ email: "a@b.co", requestType: "access", extra: 1 }, IP_A)).status).toBe(400);
     }
     expect((await post(valid(1), IP_A)).status).toBe(202);
-  });
+  }, COUNTING_TEST_TIMEOUT_MS);
 
   // Documents CURRENT behaviour, which differs from /api/leads: here the
   // limiter runs BEFORE email/requestType/locale validation, so those 400s
@@ -693,7 +704,7 @@ describe("SEC-WEB-03 rate limit threshold", () => {
       expect((await post({ email: "a@b.co", requestType: "sell" }, IP_A)).status).toBe(400);
     }
     expect((await post(valid(1), IP_A)).status).toBe(429);
-  });
+  }, COUNTING_TEST_TIMEOUT_MS);
 });
 
 describe("SEC-WEB-03 invalid input classes", () => {
