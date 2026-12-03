@@ -110,4 +110,35 @@ describe("no test file carries its own default connection", () => {
     }
     expect(offenders).toEqual([]);
   });
+
+  // The RLS suites create their own database (CREATE DATABASE t_rls_db / the purge gate's DB) and the t_* roles on
+  // a "root" pool. Every such pool, role and database is created in a file that gets its URL from the helper, so
+  // with the variable unset the helper throws before any connection is attempted.
+  it("every file that opens a pool or creates a database or role takes its URL from the helper", () => {
+    const touchesDatabase = /new\s+(?:Pool|Client|hostilePool)\s*\(|CREATE\s+(?:DATABASE|ROLE)\b|DROP\s+DATABASE\b/;
+    const viaHelper = /from\s+["']\.\/helpers\/attribution-db["']/;
+    const offenders: string[] = [];
+    let checked = 0;
+    for (const name of files) {
+      if (name === path.join("helpers", "attribution-db.ts")) continue;
+      // Points at port 1 and is never used to connect (it tests the pool wrapper itself).
+      if (name === "pool-termination.test.ts") continue;
+      // Wraps a pool its caller made; the only match is a comment naming DROP DATABASE.
+      if (name === path.join("helpers", "pool-termination.ts")) continue;
+      const source = readFileSync(path.join(TESTS_DIR, name), "utf8");
+      if (!touchesDatabase.test(source)) continue;
+      checked += 1;
+      if (!viaHelper.test(source)) offenders.push(name);
+    }
+    expect(checked).toBeGreaterThan(10);
+    expect(offenders).toEqual([]);
+  });
+
+  it("the RLS suites' database and role creation sits behind the helper's URL", () => {
+    for (const name of ["read-live-state.test.ts", "purge-request-gate.test.ts"]) {
+      const source = readFileSync(path.join(TESTS_DIR, name), "utf8");
+      expect(source, name).toMatch(/new Pool\(\{ connectionString: testDatabaseUrl\("public"\)/);
+      expect(source, name).toMatch(/CREATE DATABASE|DROP DATABASE IF EXISTS/);
+    }
+  });
 });
