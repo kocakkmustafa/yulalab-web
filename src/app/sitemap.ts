@@ -19,6 +19,7 @@ const STATIC_PATHS = [
   "/consulting",
   "/support",
   "/terms",
+  "/accessibility",
   "/privacy",
   "/privacy/lifeos",
   "/delete-account/lifeos",
@@ -77,7 +78,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       if (path.startsWith("/projects/")) return 0.8;
       if (path === "/transparency") return 0.8;
       if (path === "/notes" || path.startsWith("/notes/")) return 0.6;
-      if (path === "/privacy" || path === "/support" || path === "/terms") return 0.5;
+      if (path === "/privacy" || path === "/support" || path === "/terms" || path === "/accessibility") return 0.5;
       if (path.startsWith("/privacy/")) return 0.4;
       return 0.7;
     })();

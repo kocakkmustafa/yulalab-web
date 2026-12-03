@@ -61,6 +61,7 @@ export const FOOTER_LEGAL_NAV = [
   { key: "navPrivacy", href: "/privacy" },
   { key: "navTerms", href: "/terms" },
   { key: "navSupport", href: "/support" },
+  { key: "navAccessibility", href: "/accessibility" },
 ] as const;
 
 /** Footer social labels: proper names, identical in every language. */
