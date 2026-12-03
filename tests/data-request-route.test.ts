@@ -786,7 +786,8 @@ describe("durable request gate", () => {
     expect((await postFrom("198.51.100.90", valid(7))).status).toBe(202);
     const { rows } = await pool.query("SELECT t::text AS row FROM request_gate_buckets t");
     expect(rows.every((r) => !r.row.includes("203.0.113") && !r.row.includes("198.51.100"))).toBe(true);
-  });
+    // WEB-131: six real ALTCHA proofs are solved here (4 + the refused 5th + another client); same budget as the counting tests.
+  }, COUNTING_TEST_TIMEOUT_MS);
 
   it("cannot be dodged by forged forwarding headers: no platform address means one shared anonymous bucket", async () => {
     const { GATE_RULES } = await import("@/server/request-gate");
@@ -799,7 +800,9 @@ describe("durable request gate", () => {
     // (spent ALTCHA proofs share the table under their own scope; they are not counter rows)
     const { rows } = await pool.query("SELECT scope FROM request_gate_buckets WHERE scope <> 'altcha_used'");
     expect(rows.map((r) => r.scope).sort()).toEqual(["dsr_anon_day", "dsr_anon_hour"]);
-  });
+    // WEB-131: 15 + 1 real ALTCHA proofs are solved here; the default 5 s limit timed out locally
+    // (CI passed). Same justified budget as the other counting tests; no expectation changed.
+  }, COUNTING_TEST_TIMEOUT_MS);
 
   it("does not spend the counter on an invalid proof or a malformed email", async () => {
     for (let i = 0; i < 8; i += 1) expect((await postFrom(IP, { ...valid(i), altcha: "garbage" })).status).toBe(403);
