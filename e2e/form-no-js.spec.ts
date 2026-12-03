@@ -27,7 +27,15 @@ async function fillAll(page: Page, textField: "message" | "problem") {
   await form.locator('[name="name"]').fill(SECRETS.name);
   await form.locator('[name="email"]').fill(SECRETS.email);
   await form.locator(`[name="${textField}"]`).fill(SECRETS.text);
-  await page.getByRole("checkbox").check();
+  // Keyboard, not `check()`: with `javaScriptEnabled: false` Playwright's actionability
+  // check never reports the box "stable" (CI run 47181441994, open-mode job: "element is
+  // not stable" until the 30 s timeout; the DOM itself did not change: one navigation,
+  // identical frames; trace in the job artifact leads-open-e2e-results). A focus and a
+  // Space press is what a person does and needs no stability check; the box must end checked.
+  const consent = page.getByRole("checkbox");
+  await consent.focus();
+  await page.keyboard.press("Space");
+  await expect(consent).toBeChecked();
 }
 
 /** True when pressing triggers any navigation within 1.5 s. */
