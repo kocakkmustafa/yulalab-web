@@ -18,10 +18,32 @@ import { Pool } from "pg";
  * decodeURIComponent, which leaves `+` as a literal plus and produces an
  * unparseable option.
  */
-export function testDatabaseUrl(schema: string): string {
-  const base =
-    process.env.ATTRIBUTION_TEST_DATABASE_URL ??
-    "postgres://localhost:5432/yula_attribution_test";
+export const TEST_DATABASE_URL_ENV = "ATTRIBUTION_TEST_DATABASE_URL";
+
+/**
+ * The database the DB-backed suites run against. There is NO default
+ * connection: a missing value used to fall back to postgres://localhost:5432,
+ * which on a shared development machine is somebody else's server (these
+ * suites DROP and re-create schemas), so a forgotten variable could write to a
+ * database nobody chose. Fail closed instead, and say what to do.
+ */
+type EnvLike = Readonly<Record<string, string | undefined>>;
+
+export function requireTestDatabaseUrl(env: EnvLike = process.env): string {
+  const url = env[TEST_DATABASE_URL_ENV]?.trim();
+  if (!url) {
+    throw new Error(
+      `${TEST_DATABASE_URL_ENV} is not set, so no database test will connect (there is no default connection). ` +
+        "These suites DROP and re-create schemas: run them in CI, which provides a disposable PostgreSQL, " +
+        `or export ${TEST_DATABASE_URL_ENV} for a throwaway database that you own (see .env.example). ` +
+        "Do not point it at a shared server. To run only tests that need no database, name those test files.",
+    );
+  }
+  return url;
+}
+
+export function testDatabaseUrl(schema: string, env: EnvLike = process.env): string {
+  const base = requireTestDatabaseUrl(env);
   const separator = base.includes("?") ? "&" : "?";
   return `${base}${separator}options=${encodeURIComponent(`-c search_path=${schema}`)}`;
 }
