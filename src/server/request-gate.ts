@@ -306,11 +306,13 @@ export async function consumeRequestGate(
         const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
         const wait = Math.max(1, Math.ceil(Math.min(untilWindowEnd, (nextMidnight - now.getTime()) / 1000)));
         // WEB-125: every exceeded rule refuses, so the caller must wait for the
-        // LONGEST of them; the first exceeded rule still names the scope. Taking
-        // only the first (the hourly one) would tell a source the day rule still
-        // refuses to retry in an hour.
-        if (!refusedScope) refusedScope = rule.scope;
-        longestWait = Math.max(longestWait, wait);
+        // LONGEST of them, and the scope reported is the rule that sets that wait
+        // (on a tie the first exceeded rule). Taking only the first (the hourly
+        // one) would tell a source the day rule still refuses to retry in an hour.
+        if (wait > longestWait) {
+          longestWait = wait;
+          refusedScope = rule.scope;
+        }
       }
     }
     if (opened > 0) {

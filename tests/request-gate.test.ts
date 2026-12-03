@@ -354,7 +354,7 @@ describe("consumeRequestGate", () => {
     expect(await hit("2026-12-01T05:00:00.000Z")).toMatchObject({ allowed: false, scope: "dsr_ip_day" });
   });
 
-  it("answers with the LONGEST wait when several rules refuse: the 6th attempt in an hour is told the day rule's wait (> 1 h)", async () => {
+  it("answers with the LONGEST wait and the rule that sets it when several rules refuse: the 6th attempt in an hour names dsr_ip_day (> 1 h)", async () => {
     const rules = [GATE_RULES.dataRequestIpHour, GATE_RULES.dataRequestIpDay];
     const at = new Date("2026-12-01T01:00:00.000Z");
     const hit = () => consumeRequestGate(intake, "198.51.100.50", rules, { now: at });
@@ -362,9 +362,10 @@ describe("consumeRequestGate", () => {
     // 5th: only the DAY rule refuses (hour 5 <= 5): the wait runs to the end of the UTC day, 23 h.
     const fifth = await hit();
     expect(fifth).toMatchObject({ allowed: false, scope: "dsr_ip_day", retryAfterSeconds: 82_800 });
-    // 6th: the HOUR rule refuses too (6 > 5) and is named first, yet the wait must not shrink to its 3600 s.
+    // 6th: the HOUR rule refuses too (6 > 5) but its wait is only 3600 s; the answer names the DAY rule,
+    // the one that sets the (longer) wait, so scope and Retry-After agree.
     const sixth = await hit();
-    expect(sixth).toMatchObject({ allowed: false, scope: "dsr_ip_hour", retryAfterSeconds: 82_800 });
+    expect(sixth).toMatchObject({ allowed: false, scope: "dsr_ip_day", retryAfterSeconds: 82_800 });
     expect(sixth.allowed === false && sixth.retryAfterSeconds).toBeGreaterThan(3600);
   });
 
