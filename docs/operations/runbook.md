@@ -268,7 +268,30 @@ Formlar kötüye kullanım ve kota korumasıyla korunur; ayrıntılar (sınırla
 4. Kullanıcıya dönük "kısa süre sonra tekrar deneyin ya da iletişim adresi" metni içerik ekibinin işi olarak not edilir.
 5. Kurucuya sade bildirim: "form geçici olarak yeni başvuru almıyor".
 
-Kota ve bildirim davranışındaki planlı iyileştirmeler (WEB-059) henüz birleşmedi; birleştiğinde bu bölüm güncellenir.
+Veri talebi (`/api/data-request`) aynı kaba sahiptir: 429 sayısı için `/api/leads` yanında `/api/data-request` da okunur.
+
+### 7.1 Veri talebi kaynak tavanı (WEB-125)
+
+- Kaynak (güvenilir IP) başına veri talebi: saatte 5, **günde 4** (erişim, düzeltme, silme ve bir yeniden deneme). Güvenilir IP yoksa herkes ortak "anonim" kovayı paylaşır (saatte 15, günde 30). Sayaç ham IP tutmaz.
+- Günlük tavan UTC gün sınırında (TRT 03:00) tüm sayaçlarla birlikte sıfırlanır. Aşan istek `429` + `contact` + `Retry-After` alır; `Retry-After` aşılan kuralların EN UZUN beklemesidir (günlük kural aşıldıysa gün sonuna dek, 1 saatten uzun olabilir).
+- Günlük tavan (4) saatlik tavandan (5) küçüktür: kabul edilen istek sayısını saatlik kural bugün sınırlamaz; saatlik kural yalnız günlük tavan ileride saatlik olanın üstüne çıkarılırsa anlamlıdır. Saatlik kural yine de kalır (reddedilen denemeler de sayılır).
+- Aynı çıkış IP'sini paylaşanlar (ofis, kampüs) günde toplam 4 talep gönderebilir; aşan kişi `429` yanıtındaki e-posta yolunu kullanır (kabul edilen bedel). Çok sayıda kaynaktan gelen dağıtık bir sel (≈30 kaynak ve her biri için kanıt çözümü) yaklaşık 24 saat 429 üretebilir: kabul edildi (Orchestration kararı 2026-12-03).
+- Bu sınırlar hukuk görüşü değildir; hukuk teyidi alınmadı. Gizlilik ve şartlar metinleri bu işle değişmedi.
+
+### 7.2 Formları açma sırası (sıra dışına çıkılmaz)
+
+0. Önkoşul: migration sırası kanonik, `0009` ve `0010` uygulanmış; posta sağlayıcısı, `CRON_SECRET` ve veri talebi anahtarları kurucu tarafından girilmiş; **ALTCHA istemcisi (WEB-127) yayında**. Yoksa `ALTCHA_ENABLED` açılmaz: kanıt gönderemeyen form 403 ile kilitlenir.
+1. `ALTCHA_HMAC_KEY` (en az 32 bayt, yalnız kurucu girer), ardından `ALTCHA_ENABLED=1`. Doğrulama: `GET /api/challenge` 200 (503 değil); çözülmüş kanıtla gönderim 2xx, kanıtsız 403.
+2. Güvenilir IP doğrulaması, **önizlemede üç bayrak açıkken** (`ALTCHA_ENABLED`, `REQUEST_GATE_ENABLED` ve `LEADS_ENABLED`; kapı kapalıyken sayaç satırı yazılmaz, gönderim de `LEADS_ENABLED` ister), canlı açılıştan önce ve sonra: kapı IP'yi yalnız platformun `context.ip` değerinden alır; istek başlığı güvenilmez. Adresi günlüğe YAZMADAN doğrula:
+   - a. Tek ağdan tek test gönderimi yap.
+   - b. Veritabanı yöneticisi olarak `SELECT scope, hits FROM request_gate_buckets WHERE window_start > now() - interval '15 minutes' ORDER BY scope;` → beklenen: `*_ip_hour` ve `*_ip_day` satırları hits=1. `*_anon_*` satırı görülürse `context.ip` ulaşmıyor: **DUR, kapıyı ve formu açma.**
+   - c. Aynı ağdan, sahte `x-forwarded-for` ve `x-nf-client-connection-ip` başlıklarıyla ikinci gönderim: aynı satırların hits değeri 2 olmalı, yeni satır doğmamalı (doğarsa sahte başlık kazanıyor: DUR).
+   - d. Farklı bir ağdan (örn. mobil veri) üçüncü gönderim: `*_ip_*` satır sayısı +1.
+   - e. Sonucu (satır sayıları, tarih; adres YOK) kayda yaz. Test gönderimi yalnız önizleme/branch dağıtımında ya da ayrı test veritabanında yapılır; canlıya test satırı yazıp silmek canlı veride silmedir (kurucu sözü).
+3. `REQUEST_GATE_ENABLED=1`. Doğrulama: 2.b'yi yeniden koş; sınır aşımı 429 + `contact`.
+4. Son olarak `LEADS_ENABLED=1` (yeniden dağıtım gerekir). Bu bayrak lead formunu, `/api/leads`'i ve veri talebi gönderimini AYNI ANDA açar; e-posta doğrulama bağlantısı kolu (`token`) bayraktan bağımsız çalışır.
+5. İlk 24 saat 429 oranı izlenir. **Alarm önerisi (karar Orchestration'ındır; bugün ayrı uyarı e-postası yok):** saatlik 429/202 oranı için eşik; kaynak Netlify işlev günlüğü (`/api/data-request` ve `/api/leads` 429 sayısı) ve `request_gate_buckets` `hits` değerleri.
+6. Geri alma: `LEADS_ENABLED` boşaltılır (form ve veri talebi gönderimi 503 + e-posta yolu); `REQUEST_GATE_ENABLED` boşaltılırsa yalnız bellek sınırlayıcı kalır (ALTCHA açıkken kabul edilebilir, zayıftır).
 
 ---
 
