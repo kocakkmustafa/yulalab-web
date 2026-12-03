@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/legal-versions.ts",
+  "publishedSha256": null,
+  "candidateSha256": "0b44bf0379b9b511a1f71f0e80a7217ea31fc7a4d653dd4ebe1c3dc4a88c6223",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-073: yasal sayfalar sürüm özeti, 12 katalog"
+}
