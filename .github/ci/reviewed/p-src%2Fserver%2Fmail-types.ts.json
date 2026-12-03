@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/mail-types.ts",
+  "publishedSha256": null,
+  "candidateSha256": "15020de15df019c44651a3d64bde4741bdc3ebd1c187d9ad8b719e5a949f2c18",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-069 p2: mail.ts bölündü (mail-types, mail-budget, mail-templates, mail-sendgrid); saf taşıma, cephe aynı 16 adı dışa aktarır"
+}
