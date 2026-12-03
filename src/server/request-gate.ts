@@ -76,10 +76,12 @@ export const GATE_RULES = {
   leadIpDay: { scope: "lead_ip_day", limit: 5, windowSeconds: 86_400 },
   dataRequestIpHour: { scope: "dsr_ip_hour", limit: 5, windowSeconds: 3600 },
   // WEB-059 P4b review Y-1: hourly 5 alone let ONE source file 120 requests a
-  // day. 10 a day per source covers a person who files access, correction and
-  // deletion for themselves (3) with retries, and cuts a single source to
-  // ~3 % of the 300/day storage ceiling.
-  dataRequestIpDay: { scope: "dsr_ip_day", limit: 10, windowSeconds: 86_400 },
+  // day. WEB-125: 4 a day per source = the three request kinds a person files
+  // for themselves (access, correction, deletion) plus one retry, and cuts a
+  // single source to ~1.3 % of the 300/day storage ceiling (was 10, ~3 %).
+  // 4 < 5, so the hourly rule above cannot refuse an admitted request any more;
+  // it only matters if this ceiling is ever raised above the hourly one.
+  dataRequestIpDay: { scope: "dsr_ip_day", limit: 4, windowSeconds: 86_400 },
   leadAnonHour: { scope: "lead_anon_hour", limit: 8, windowSeconds: 3600 },
   leadAnonDay: { scope: "lead_anon_day", limit: 15, windowSeconds: 86_400 },
   dataRequestAnonHour: { scope: "dsr_anon_hour", limit: 15, windowSeconds: 3600 },

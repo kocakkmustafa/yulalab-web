@@ -343,14 +343,14 @@ describe("consumeRequestGate", () => {
     expect(await hit("2026-12-01T03:05:00.000Z")).toMatchObject({ allowed: false, scope: "lead_ip_day" });
   });
 
-  it("lets the data-request day rule (10) bind across hour windows: 5 + 5 pass, the 11th is refused by the DAY rule", async () => {
+  it("lets the data-request day rule (4) bind across hour windows: 2 + 2 pass, the 5th is refused by the DAY rule", async () => {
     const rules = [GATE_RULES.dataRequestIpHour, GATE_RULES.dataRequestIpDay];
     expect(GATE_RULES.dataRequestIpHour.limit).toBe(5);
-    expect(GATE_RULES.dataRequestIpDay.limit).toBe(10);
+    expect(GATE_RULES.dataRequestIpDay.limit).toBe(4);
     expect(GATE_RULES.dataRequestAnonDay.limit).toBeGreaterThan(GATE_RULES.dataRequestIpDay.limit);
     const hit = (iso: string) => consumeRequestGate(intake, "198.51.100.12", rules, { now: new Date(iso) });
-    for (let i = 1; i <= 5; i += 1) expect((await hit("2026-12-01T01:00:00.000Z")).allowed, `hour 1 hit ${i}`).toBe(true);
-    for (let i = 6; i <= 10; i += 1) expect((await hit("2026-12-01T03:00:00.000Z")).allowed, `day hit ${i}`).toBe(true);
+    for (let i = 1; i <= 2; i += 1) expect((await hit("2026-12-01T01:00:00.000Z")).allowed, `hour 1 hit ${i}`).toBe(true);
+    for (let i = 3; i <= 4; i += 1) expect((await hit("2026-12-01T03:00:00.000Z")).allowed, `day hit ${i}`).toBe(true);
     expect(await hit("2026-12-01T05:00:00.000Z")).toMatchObject({ allowed: false, scope: "dsr_ip_day" });
   });
 

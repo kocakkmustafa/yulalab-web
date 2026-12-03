@@ -772,15 +772,16 @@ describe("durable request gate", () => {
     delete process.env.REQUEST_GATE_ENABLED;
   });
 
-  it("answers the 6th submission from one IP in an hour with 429, contact address and Retry-After", async () => {
-    for (let i = 1; i <= 5; i += 1) expect((await postFrom(IP, valid(i))).status, `request ${i}`).toBe(202);
-    const refused = await postFrom(IP, valid(6));
+  it("answers the 5th submission from one IP in a day with 429, contact address and Retry-After (WEB-125: 4 a day)", async () => {
+    for (let i = 1; i <= 4; i += 1) expect((await postFrom(IP, valid(i))).status, `request ${i}`).toBe(202);
+    const refused = await postFrom(IP, valid(5));
     expect(refused.status).toBe(429);
     await expect(refused.json()).resolves.toEqual({ error: "rate_limited", contact: "support@yulalab.com" });
     const retry = Number(refused.headers.get("retry-after"));
     expect(retry).toBeGreaterThan(0);
-    expect(retry).toBeLessThanOrEqual(3600);
-    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(5);
+    // The DAY rule refused it: the wait may run to the end of the UTC day.
+    expect(retry).toBeLessThanOrEqual(86_400);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(4);
     // Another client is unaffected; the counter holds no raw IP.
     expect((await postFrom("198.51.100.90", valid(7))).status).toBe(202);
     const { rows } = await pool.query("SELECT t::text AS row FROM request_gate_buckets t");
