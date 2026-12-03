@@ -107,6 +107,19 @@ const nextConfig = {
         destination: "/:locale/privacy/motion",
         permanent: true,
       },
+      // WEB-010: Braavolabs account deletion lives on braavolabs.com (the
+      // store-registered address). No yulalab.com page exists; the old path
+      // answers a permanent redirect (308) to it in every locale, TR unprefixed.
+      {
+        source: "/delete-account/braavolabs",
+        destination: "https://braavolabs.com/legal/account-deletion",
+        permanent: true,
+      },
+      {
+        source: `/:locale(${verificationLocales.join("|")})/delete-account/braavolabs`,
+        destination: "https://braavolabs.com/legal/account-deletion",
+        permanent: true,
+      },
       // WEB-034: the case-study pages were removed while no case is publishable
       // (the gate in src/lib/case-studies.ts stays for a later return). The
       // list and every detail path answer a TEMPORARY redirect (307, not 308:

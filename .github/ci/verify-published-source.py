@@ -159,18 +159,24 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/ar.json": "83d9a9425c4a1c8c462226ad3bca8ab489f9d15321f3c1f07905819fbf9beec4",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
-    "messages/content-ar.json": "ed4ac51e61bb06a28a49d2b2b266a4e1cc973198c945464af231cfc69277607f",
-    "messages/content-de.json": "9cfcc8e7fc45e0e7f1f7909c3b80d2ad20388593b35067f90f5c16141d0c71bc",
-    "messages/content-es-419.json": "c00145d30d2661ade8a4ed2b2403662b8e8f344305ade6e2269374e5a5cf3411",
-    "messages/content-fr.json": "b8dd0f568fc71594c433c0076beaccbda9b61a734fbcb998e42b81c5830fc7b8",
-    "messages/content-hi.json": "33577ef069e0813c329c77df7eddcc8cd16dda39866f194fd68b48cc96312bed",
-    "messages/content-id.json": "0ebf61bcd21436e0acb2f91a73324070891d7bbdcd981c4d868e4cacea5c3ef1",
-    "messages/content-it.json": "81c005da9828852e36ed442f75e24f588feab5e3dffb831edef9e69462f76d27",
-    "messages/content-ja.json": "45a20a2d7dfa7d81e7d7de9b7f342b5b222d4d7ab3771098d725cf73bba3ee96",
-    "messages/content-ko.json": "c0d9ae3cbc9033ff2c0e57ea7b8b8f9563ec427075ebaba45e665fa6993fac9e",
-    "messages/content-pl.json": "e0037f37753ba27a3fe9ae72a0490100615b20717eb2c55dd1d5702173989e53",
-    "messages/content-pt-BR.json": "a1d4ba449fdaf0603d7185436ed6618db469d579b101ee91b0a560886a1d54c2",
-    "messages/content-zh-Hans.json": "b667d60f57b2a2ab853af10cb9b07faddffa1cfc76e9c695b132f5a34c65d672",
+    # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
+    # bayt ozeti bilerek degisti (yalniz iki yeni 308 girisi: /delete-account/braavolabs ve /:locale/delete-account/braavolabs ->
+    # https://braavolabs.com/legal/account-deletion, permanent:true). 12 messages/content-<dil>.json katalogunun 37. satirina
+    # (LifeOS silme baglantisinin altina) tek yeni Ingilizce anahtar ("Delete your Braavolabs account", cevirisiyle) EKLENDI
+    # (+1 satir, baska satira dokunulmadi); anahtar privacy/braavolabs ve support SSS baglantisinda kullanilir. Ceviriler Yulalab
+    # Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi. Ozetler `shasum -a 256` ile hesaplandi.
+    "messages/content-ar.json": "83010111f6e53969772cfc2fadebac31012f1e7a4f7287abd3f8315ab38f41f8",
+    "messages/content-de.json": "d3d94efdcc2ebb04c70391afd2a3e8d2f59c693dc07abb0059ad10cbc62161d0",
+    "messages/content-es-419.json": "c701c53378b33d9f05295ddc61f26c3fdfbec72b7b455a73e932f4dc0f2d7a5a",
+    "messages/content-fr.json": "170dc1ef67d0f51b1ab8a2dbc68f859dc8f32ead806eaed95862f6fd27ef3776",
+    "messages/content-hi.json": "f59f4330ccd2a8c7d18e00eb5662fa33adc7bf0ed08c828c3ce9cc20568a9134",
+    "messages/content-id.json": "8aba37c2f923f0b0567f1c0eb407118282a81e23ad2f9e56116cecea8b08a9f8",
+    "messages/content-it.json": "e73c7558ee1650c19c91b1546860948a8d03e6fe62367b00fa6fb171b7fa3d25",
+    "messages/content-ja.json": "76ce4021f21c4a90cbdd8de1486651def9d28e5708edc0bd3a773707655fddac",
+    "messages/content-ko.json": "63c5413539d91cfbb772bb2e5e12b6459596b2e54f75d5201fc9713592e3b327",
+    "messages/content-pl.json": "8f263c85b40c0544963c77e0ed5b872b1c9732beb0ea3d983bb2a4a96cab9deb",
+    "messages/content-pt-BR.json": "59c84db4aeabc8e62a873aafa4526111c9001063f431888d63ac9981e3e4f585",
+    "messages/content-zh-Hans.json": "b5e6ad11f72159c36bbb11aa7128431c585ec9e04ec2e98f307b3bb3b01b9886",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "1a8b753a52281d4099528ee857d7017721002c83c2cdb1b6dd15c9c9e5f44184",
@@ -186,14 +192,16 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/pt-BR.json": "4682cd826daf9928862365032f7a4263cb4e0a638c9c4afd08a2eae106d47d78",
     "messages/tr.json": "55595bdaf64678fd8a1408fec72d370425a42f282dad62437530d656f6496fab",
     "messages/zh-Hans.json": "bdeab84e8eabfe0bc04a11ca6e7aba8ced8c923cc3df2cc65cc2b777c6a8afc2",
-    "next.config.mjs": "b57ff5a07fe1038cc0ff2d5c74acd730250fb99063e9ee210a7e9e15b3d9760d",
+    "next.config.mjs": "29204f9559fca2c833d8a875a70179a963cf93afc55dc431fdd0e924fa6e0567",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
     "src/app/[locale]/layout.tsx": "9f48426106e2743d31d159570d0321ee4e922603ef628a53b8636a1185fee4e1",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
     "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
-    "src/app/globals.css": "e0142ff115e9bd76aeef217967e965ed8884bf0c6a24883d747db3c1d620526c",
+    # WEB-008 (variant A, 2026-12-03): globals.css gains the first-paint `.word:not(.is-ready)` entrance (+ `wordIn` keyframes),
+    # the `[data-route-entry="initial"] .page-enter` first-load skip and the matching reduced-motion rule; Yönetim approved the EXPECTED update.
+    "src/app/globals.css": "8246e484ad04b83cc4a2ba511d53ad7d93dd8ade549d82f7c6a32bfc4f0d34b0",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     "src/components/experience/ExperienceCanvas.tsx": "8c0374da0985ce9d8743cdc81bfb122d3a2fc868c78153e707243dc04c91bf11",
     "src/components/experience/ExperienceOverlay.tsx": "3b07024e5d5c64b15a4617475f41ff43b5eb93220591e03bf98fcf26eb0aa7b0",

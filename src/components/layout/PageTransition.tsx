@@ -19,6 +19,15 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const reduceMotion = useReducedMotion();
   const lastPath = useRef(pathname);
   const [leaving, setLeaving] = useState(false);
+  // WEB-008: "initial" for the server HTML and the first client render, "nav"
+  // from the first route change on. globals.css skips the `.page-enter` fade
+  // under "initial" so the first load shows the page at first paint. Derived
+  // during render (React's own pattern for state that follows a prop) so the
+  // FIRST committed render of a new route already says "nav": the entering page
+  // keeps its fade, including Back/Forward and a return to the first path.
+  const [entry, setEntry] = useState({ pathname, navigated: false });
+  if (entry.pathname !== pathname) setEntry({ pathname, navigated: true });
+  const routeEntry = entry.navigated ? "nav" : "initial";
 
   useEffect(() => {
     setLeaving(false);
@@ -57,6 +66,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={pathname}
+        data-route-entry={routeEntry}
         animate={{ opacity: leaving ? 0 : 1 }}
         transition={{ duration: DURATION.pageExit, ease: EASE_UI }}
         exit={
