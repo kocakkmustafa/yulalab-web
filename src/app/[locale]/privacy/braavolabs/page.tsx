@@ -128,6 +128,12 @@ function BraavolabsPrivacy() {
               <p className="mt-4">
                 {text(locale, "Hata kayıtları (Sentry) en fazla 90 gün saklanır.", "Error logs (Sentry) are kept for at most 90 days.")}
               </p>
+              <p className="mt-4">
+                {text(locale, "Hesap silme adımları ve uygulama dışından talep yolu: ", "Account deletion steps and the request path outside the app: ")}
+                <a href="https://braavolabs.com/legal/account-deletion" rel="noopener" className="link-wipe text-ink-50">
+                  {text(locale, "Braavolabs hesabını silme", "Delete your Braavolabs account")}
+                </a>.
+              </p>
             </Section>
 
             <Section title={text(locale, "Çocuklar", "Children")}>
