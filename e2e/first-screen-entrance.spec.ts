@@ -1,0 +1,139 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// WEB-008 P1+P2: the first-screen title and the page are visible from the first
+// paint (no wait for hydration, no hide-then-show), while route changes, below-
+// the-fold entrances and reduced motion behave exactly as before.
+
+const HYDRATION_NOISE = /hydrat|did not match|Minified React error|#418|#423|#425|#422/i;
+
+function watchConsole(page: Page) {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error" && HYDRATION_NOISE.test(message.text())) {
+      problems.push(`console: ${message.text()}`);
+    }
+  });
+  return problems;
+}
+
+for (const route of ["/en/lab", "/en/manifesto"]) {
+test(`first load ${route}: page root does not fade in; title words never drop out after first paint; no hydration warning`, async ({ page }) => {
+  const problems = watchConsole(page);
+  await page.addInitScript(() => {
+    const trace: number[][] = [];
+    let start = 0;
+    const w = window as unknown as { __wordTrace: number[][]; __wordTraceDone: boolean };
+    w.__wordTrace = trace;
+    w.__wordTraceDone = false;
+    const tick = (now: number) => {
+      const words = document.querySelectorAll("main h1 .word");
+      if (words.length) {
+        if (!start) start = now;
+        trace.push(Array.from(words, (word) => parseFloat(getComputedStyle(word).opacity)));
+      }
+      if (!start || now - start < 2200) requestAnimationFrame(tick);
+      else w.__wordTraceDone = true;
+    };
+    requestAnimationFrame(tick);
+  });
+
+  await page.goto(route);
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "initial");
+  await expect(page.locator(".page-enter").first()).toHaveCSS("animation-name", "none");
+
+  await page.waitForFunction(() => (window as unknown as { __wordTraceDone: boolean }).__wordTraceDone);
+  const trace = await page.evaluate(() => (window as unknown as { __wordTrace: number[][] }).__wordTrace);
+  expect(trace.length).toBeGreaterThan(10);
+  const words = trace[0].length;
+  expect(words).toBeGreaterThanOrEqual(1);
+  for (let i = 0; i < words; i += 1) {
+    const series = trace.map((frame) => frame[i]);
+    // Rising from the first paint, never visible -> hidden -> visible again.
+    for (let f = 1; f < series.length; f += 1) {
+      expect(series[f], `word ${i} opacity dropped at frame ${f}: ${series.slice(Math.max(0, f - 2), f + 1).join(" -> ")}`)
+        .toBeGreaterThanOrEqual(series[f - 1] - 0.001);
+    }
+    expect(series.at(-1)).toBe(1);
+  }
+  // Hydration finished by now; the words were left as rendered (never marked ready).
+  await expect(page.locator("main h1 .word.is-ready")).toHaveCount(0);
+
+  expect(problems, "hydration warnings or page errors").toEqual([]);
+});
+}
+
+test("route change keeps the page fade, and so does returning to the first page", async ({ page }) => {
+  const problems = watchConsole(page);
+  await page.goto("/en/lab");
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "initial");
+
+  await page.locator('a[href$="/en/manifesto"]').first().click();
+  await expect(page).toHaveURL(/\/en\/manifesto$/);
+  await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "nav");
+  await expect(page.locator(".page-enter").first()).toHaveCSS("animation-name", "pageIn");
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/lab$/);
+  await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "nav");
+  await expect(page.locator(".page-enter").first()).toHaveCSS("animation-name", "pageIn");
+  expect(problems, "hydration warnings or page errors").toEqual([]);
+});
+
+test("page with only .page-enter (no title words): first load shows it at once", async ({ page }) => {
+  const problems = watchConsole(page);
+  await page.goto("/en/terms");
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator("main [data-route-entry]").first()).toHaveAttribute("data-route-entry", "initial");
+  await expect(page.locator(".page-enter").first()).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".page-enter").first()).toHaveCSS("opacity", "1");
+  expect(problems, "hydration warnings or page errors").toEqual([]);
+});
+
+test("title below the first screen: hidden once hydrated, revealed on scroll (unchanged)", async ({ page }) => {
+  // A 100px-high window pushes the title under the fold, as a word block far
+  // down a page would be.
+  await page.setViewportSize({ width: 1280, height: 100 });
+  await page.goto("/en/lab");
+  const heading = page.locator("main h1");
+  const firstWord = heading.locator(".word").first();
+  expect(await heading.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(100);
+
+  await expect(firstWord).toHaveClass(/is-ready/);
+  await expect(firstWord).toHaveCSS("opacity", "0");
+
+  // Scroll the title into the 100px window by hand (html has a 136px
+  // scroll-padding-top, which would park scrollIntoView below the window).
+  await heading.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 20));
+  await expect(firstWord).toHaveClass(/is-in/);
+  await expect(firstWord).toHaveCSS("opacity", "1");
+});
+
+test.describe("reduced motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("words and page are opaque at first paint with no animation", async ({ page }) => {
+    await page.goto("/en/lab", { waitUntil: "domcontentloaded" });
+    const state = await page.evaluate(() => {
+      const words = Array.from(document.querySelectorAll("main h1 .word"));
+      const root = document.querySelector(".page-enter");
+      return {
+        words: words.length,
+        wordsAnimated: words.filter((w) => getComputedStyle(w).animationName !== "none").length,
+        wordsNotOpaque: words.filter((w) => getComputedStyle(w).opacity !== "1").length,
+        rootAnimation: root ? getComputedStyle(root).animationName : "missing",
+        rootOpacity: root ? getComputedStyle(root).opacity : "missing",
+      };
+    });
+    expect(state.words).toBeGreaterThanOrEqual(1);
+    expect(state.wordsAnimated).toBe(0);
+    expect(state.wordsNotOpaque).toBe(0);
+    expect(state.rootAnimation).toBe("none");
+    expect(state.rootOpacity).toBe("1");
+    expect(
+      await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length),
+    ).toBe(0);
+  });
+});

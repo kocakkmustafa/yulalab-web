@@ -5,7 +5,20 @@ import { useEffect, useRef, useState } from "react";
 type Options = {
   threshold?: number;
   rootMargin?: string;
+  /**
+   * WEB-008: when the element is already on the first screen at mount, leave
+   * it as the server rendered it (no hide-then-show). Its entrance, if any, is
+   * a pure CSS animation that starts at first paint (`.word:not(.is-ready)`),
+   * so it never waits for hydration. Elements below the first screen are
+   * unchanged: hidden once hydrated, revealed by the observer on scroll.
+   */
+  skipInView?: boolean;
 };
+
+function isOnFirstScreen(node: HTMLElement) {
+  const box = node.getBoundingClientRect();
+  return box.bottom > 0 && box.top < window.innerHeight;
+}
 
 /**
  * IntersectionObserver-driven reveal hook.
@@ -15,6 +28,7 @@ type Options = {
 export function useReveal({
   threshold = 0.1,
   rootMargin = "0px 0px -10% 0px",
+  skipInView = false,
 }: Options = {}) {
   const ref = useRef<HTMLElement | null>(null);
   const [seen, setSeen] = useState(false);
@@ -25,6 +39,7 @@ export function useReveal({
     if (!node || typeof IntersectionObserver === "undefined") return;
     // Server content remains visible until this optional enhancement exists.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (skipInView && isOnFirstScreen(node)) return;
     setReady(true);
     const io = new IntersectionObserver(
       (entries) => {
@@ -39,7 +54,7 @@ export function useReveal({
     );
     io.observe(node);
     return () => io.disconnect();
-  }, [threshold, rootMargin]);
+  }, [threshold, rootMargin, skipInView]);
 
   return { ref, ready, seen, className: `reveal${ready ? " is-ready" : ""}${seen ? " is-in" : ""}` } as const;
 }
