@@ -33,7 +33,6 @@ const routes = Object.entries(manifest.routes ?? {});
 const TIME_DERIVED = [
   /^\/(tr|en)\/projects\/[a-z0-9-]+$/,
   /^\/(tr|en)\/operating-system$/,
-  /^\/(tr|en)\/case-studies$/,
   // SEC-WEB-01a: home and /transparency print claim freshness too.
   /^\/(tr|en)$/,
   /^\/(tr|en)\/transparency$/,

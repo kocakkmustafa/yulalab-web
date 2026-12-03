@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/verify-render-mode.mjs",
   "publishedSha256": "47d0eabc27bfc84525a8344fd883b76607ae53dd5b1b2a685b958e9feebcbafa",
-  "candidateSha256": "bca7e503996accd15007314e504206dedb519840da1220c634d86217a75b3789",
+  "candidateSha256": "a3e46e128dd6a046de2842b180e994fc2c90c9793d4ce8cff79d4dadccf2c436",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "SEC-WEB-01a revalidate"
+  "reason": "SEC-WEB-01a revalidate WEB-034 (Orchestration kararı b2 + 307, 2026-12-03): vaka çalışması rotaları ve bileşeni kaldırıldı; /case-studies ve altı her dilde /lab'a 307 (next.config.mjs); sitemap, Lab kartı, operating-system sayı kutusu ve bağlantısı, footer girdisi kalktı; vaka kapısı (lib/data/tests) ve case_study_* olay adları kaldı"
 }

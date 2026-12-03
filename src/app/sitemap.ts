@@ -14,7 +14,6 @@ const STATIC_PATHS = [
   "/lab",
   "/notes",
   "/why-yula",
-  "/case-studies",
   "/operating-system",
   "/contact",
   "/consulting",
