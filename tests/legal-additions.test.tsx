@@ -20,6 +20,9 @@ const render = async (page: Page, locale: string) => {
 
 // Counsel-approved additions and founder decisions (2026-10-29): LifeOS A-6/A-8/A-9/A-24, terms
 // A-11/A-12/A-13/A-15/A-16/A-18/A-28, Braavolabs A-3 + Sentry period. No transfer-safeguard claim.
+// WEB-118 (2026-12-03, Orchestration decision; no counsel review claimed): the LifeOS support-conversation
+// retention sentence below replaced the earlier "90 / 120 days" wording; the old English catalogue key was
+// removed in WEB-121.
 const PAGES: Array<[string, Page, Array<[string, string]>]> = [
   ["privacy/lifeos", LifeosPrivacyPage as Page, [
     ["Bu politikayı değiştirdiğimizde güncel metni bu sayfada yayımlarız; önemli değişiklikleri yürürlükten en az 30 gün önce uygulama içinde bildiririz. Yeni bir işleme açık rızaya dayanıyorsa, başlamadan önce ayrıca rızanızı isteriz.", "When we change this policy we publish the current version on this page and announce significant changes in the app at least 30 days before they take effect. If a new processing activity relies on consent, we will ask for your consent before it starts."],
