@@ -14,6 +14,13 @@ import { STUDIO_QUALIFIERS } from "@/lib/studio";
 // Next runtime, so keep the real form and isolate only that adapter boundary.
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
+// Flag-off contract: the proof hook asks for nothing and attaches nothing, so
+// this suite keeps asserting the submit contract itself. The proof round (flag
+// on, flag off, retry, refusal) is covered in tests/altcha-form.test.tsx.
+vi.mock("@/lib/forms/use-altcha-proof", () => ({
+  useAltchaProof: () => ({ warm: () => {}, take: () => undefined, reset: () => {} }),
+}));
+
 interface Copy {
   leadForm: {
     name: string;

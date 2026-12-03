@@ -21,7 +21,7 @@ const MAIL_ROLE = "t_dsr_route_mail";
 const PURGE_ROLE = "t_dsr_route_purge";
 let pool: Pool;
 /** Every 503 of the data-request route: one generic cause plus the public contact address (WEB-059 D-5). */
-const UNAVAILABLE_BODY = { error: "temporarily_unavailable", contact: APPROVED_MAIL_IDENTITY.replyToEmail };
+const UNAVAILABLE_BODY = { error: "temporarily_unavailable", contact: "support@yulalab.com" };
 const roleLoginUrl = (schema: string, username: string) => {
   const url = new URL(testDatabaseUrl(schema));
   url.username = username;
@@ -276,7 +276,9 @@ describe("submitting", () => {
   it("requires a genuine proof for THIS form before any durable admission", async () => {
     const missing = await post({ email: "missing-proof@example.com", requestType: "access", altcha: undefined });
     expect(missing.status).toBe(403);
-    expect(await missing.json()).toEqual({ error: "challenge" });
+    // A refusal is never a dead end: same error code as before, plus the one
+    // support address to write to (WEB-127).
+    expect(await missing.json()).toEqual({ error: "challenge", contact: "support@yulalab.com" });
 
     const bad = [
       "garbage",
@@ -298,7 +300,7 @@ describe("submitting", () => {
     expect(first.status).toBe(202);
     const replay = await post({ email: "once-again@example.com", requestType: "access", altcha });
     expect(replay.status).toBe(403);
-    expect(await replay.json()).toEqual({ error: "challenge" });
+    expect(await replay.json()).toEqual({ error: "challenge", contact: "support@yulalab.com" });
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(1);
   });
 
@@ -336,7 +338,7 @@ describe("submitting", () => {
     const res = await post({ email: "key@example.com", requestType: "correct", altcha: proof });
     expect(res.status).toBe(503);
     // Never a dead end: the 503 carries the address, like the 429 does.
-    await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
+    await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "support@yulalab.com" });
     expect(spy.mock.calls.map((call) => call.join(" "))).toEqual([
       `altcha misconfigured: ALTCHA_ENABLED=1 but ${reason}; refusing requests (503)`,
     ]);
@@ -351,7 +353,7 @@ describe("submitting", () => {
     try {
       const res = await post({ email: "ledger@example.com", requestType: "access", altcha });
       expect(res.status).toBe(503);
-      await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "yula@yulalab.com" });
+      await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "support@yulalab.com" });
       expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
     } finally {
       await pool.query("ALTER TABLE request_gate_buckets_off RENAME TO request_gate_buckets");
@@ -443,7 +445,7 @@ describe("the surface is closed by default", () => {
     const res = await post({ email: "a@b.co", requestType: "delete" });
     expect(res.status).toBe(503);
     // Never a dead end (WEB-059 D-5): the closed surface names the public address too.
-    await expect(res.json()).resolves.toEqual({ error: "not_accepting_submissions", contact: APPROVED_MAIL_IDENTITY.replyToEmail });
+    await expect(res.json()).resolves.toEqual({ error: "not_accepting_submissions", contact: "support@yulalab.com" });
     expect((await pool.query("SELECT * FROM data_requests")).rowCount).toBe(0);
   });
 });
@@ -585,7 +587,7 @@ describe("abuse controls", () => {
       { origin: "", "sec-fetch-site": "none", "x-forwarded-for": "198.51.100.60", "x-real-ip": "192.0.2.60" },
     );
     expect(atCeiling.status).toBe(429);
-    await expect(atCeiling.json()).resolves.toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
+    await expect(atCeiling.json()).resolves.toEqual({ error: "rate_limited", contact: "support@yulalab.com" });
     expect(atCeiling.headers.get("retry-after")).toBe("3600");
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_DAILY_ROW_CAP);
     expect((await pool.query("SELECT 1 FROM data_requests WHERE email = 'over-the-ceiling@example.com'")).rowCount).toBe(0);
@@ -682,7 +684,7 @@ describe("SEC-WEB-03 rate limit threshold", () => {
     const limited = await post(valid(31), IP_A);
     expect(limited.status).toBe(429);
     expect(await limited.text()).toBe(
-      JSON.stringify({ error: "rate_limited", contact: "yula@yulalab.com" }),
+      JSON.stringify({ error: "rate_limited", contact: "support@yulalab.com" }),
     );
     expect(limited.headers.get("retry-after")).toBe("60");
     expect((await post(valid(99), IP_B)).status).toBe(202);
@@ -774,7 +776,7 @@ describe("durable request gate", () => {
     for (let i = 1; i <= 5; i += 1) expect((await postFrom(IP, valid(i))).status, `request ${i}`).toBe(202);
     const refused = await postFrom(IP, valid(6));
     expect(refused.status).toBe(429);
-    await expect(refused.json()).resolves.toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
+    await expect(refused.json()).resolves.toEqual({ error: "rate_limited", contact: "support@yulalab.com" });
     const retry = Number(refused.headers.get("retry-after"));
     expect(retry).toBeGreaterThan(0);
     expect(retry).toBeLessThanOrEqual(3600);

@@ -639,6 +639,10 @@
       }
     }
   },
+  "altcha": {
+    "refused": "We could not verify this submission. Try again, or write to us by email:",
+    "noscript": "Sending this form needs JavaScript. You can still reach us by email:"
+  },
   "leadForm": {
     "name": "Name",
     "email": "Email",

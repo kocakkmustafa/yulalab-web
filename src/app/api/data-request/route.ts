@@ -7,8 +7,11 @@ import {
   RequestGateUnavailableError,
   requestGateEnabled,
 } from "@/server/request-gate";
-import { rateLimitedResponse } from "@/server/rate-limited-response";
-import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
+import {
+  challengeRefusedResponse,
+  rateLimitedResponse,
+  REFUSAL_CONTACT,
+} from "@/server/rate-limited-response";
 import { readBounded } from "@/server/http";
 import {
   createDataRequest,
@@ -86,7 +89,7 @@ const SUBMITTED = { status: "submitted" } as const;
  * constant (the same one the 429 carries), identical for every cause, so it
  * reveals nothing about the cause or about any address.
  */
-const CONTACT = APPROVED_MAIL_IDENTITY.replyToEmail;
+const CONTACT = REFUSAL_CONTACT;
 const TEMPORARILY_UNAVAILABLE = { error: "temporarily_unavailable", contact: CONTACT } as const;
 const NOT_ACCEPTING = { error: "not_accepting_submissions", contact: CONTACT } as const;
 
@@ -184,7 +187,7 @@ export async function POST(request: Request): Promise<Response> {
         console.error("data request proof unavailable");
         return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
       }
-      return NextResponse.json({ error: "challenge" }, { status: 403 });
+      return challengeRefusedResponse();
     }
   }
 
