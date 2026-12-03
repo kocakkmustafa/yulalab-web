@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/projects/DesignPreviewSection.tsx",
   "publishedSha256": null,
-  "candidateSha256": "37fa64c0ee9511ee155276189274670f1730eb903db9f911a5b70508e745bf2d",
+  "candidateSha256": "dd2d6725fcb2b54e47a865c06bb62b952d75abbd875df1a1f377d30d9626e891",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-016: statik WebP ikizleri, preview-webp yardımcısı, iki önizleme bileşeni, ikiz testi, verifier shasum"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-016: statik WebP ikizleri, preview-webp yardımcısı, iki önizleme bileşeni, ikiz testi, verifier shasum WEB-016 düzeltme (gözden geçirme ORTA-1): asıl genişlikte (1170/1206/1500 px) WebP ikizi, srcset ve test; içerik WEB-016 ile DEĞİŞTİ, bu parçanın daha önceki notundaki 'içerik değişmedi' artık geçerli değil (yalnız WEB-106 anını anlatır); değişiklik PR gözden geçirmesinde incelendi"
 }
