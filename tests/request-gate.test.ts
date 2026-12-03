@@ -369,7 +369,7 @@ describe("consumeRequestGate", () => {
     expect(sixth.allowed === false && sixth.retryAfterSeconds).toBeGreaterThan(3600);
   });
 
-  it("counts against every rule in ONE statement and refuses on the first that is exceeded", async () => {
+  it("counts against every rule in ONE statement and refuses on the rule with the longest wait", async () => {
     const day: GateRule = { scope: "t_both_day", limit: 1, windowSeconds: 86_400 };
     const hour: GateRule = { scope: "t_both_hour", limit: 5, windowSeconds: 3600 };
     expect((await consumeRequestGate(intake, "198.51.100.6", [hour, day], NOW_OPTS)).allowed).toBe(true);

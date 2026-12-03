@@ -293,6 +293,7 @@ export async function consumeRequestGate(
     saltCache = { day: utcDay(now), salt };
     const byScope = new Map(result.rows.map((row) => [row.scope, row]));
 
+    let refused = false;
     let refusedScope = "";
     let longestWait = 0;
     let opened = 0;
@@ -305,6 +306,10 @@ export async function consumeRequestGate(
         const untilWindowEnd = (new Date(row.expires_at).getTime() - now.getTime()) / 1000;
         const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
         const wait = Math.max(1, Math.ceil(Math.min(untilWindowEnd, (nextMidnight - now.getTime()) / 1000)));
+        // An exceeded rule whose wait cannot be computed (an unreadable expiry)
+        // must never turn into "allowed": fail closed like every other gate fault.
+        if (!Number.isFinite(wait)) throw new RequestGateUnavailableError();
+        refused = true;
         // WEB-125: every exceeded rule refuses, so the caller must wait for the
         // LONGEST of them, and the scope reported is the rule that sets that wait
         // (on a tie the first exceeded rule). Taking only the first (the hourly
@@ -319,7 +324,7 @@ export async function consumeRequestGate(
       // Best effort: the decision is already committed and must not be lost.
       await client.query(sweepSql(now, opened * 2, timeoutMs)).catch(() => undefined);
     }
-    const decision: GateDecision = refusedScope
+    const decision: GateDecision = refused
       ? { allowed: false, scope: refusedScope, retryAfterSeconds: longestWait }
       : { allowed: true };
     return decision;
