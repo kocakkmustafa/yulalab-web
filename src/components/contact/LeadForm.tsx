@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
+import { useHydrated } from "@/lib/forms/use-hydrated";
 import { track } from "@/lib/analytics/client";
 import { submitLead } from "@/lib/forms/lead-submission";
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
@@ -70,6 +71,7 @@ export function LeadForm({
   const [state, setState] = useState<State>({ kind: "idle" });
   const inFlight = useRef<AbortController | null>(null);
   const started = useRef(false);
+  const hydrated = useHydrated();
   /** Fired once, on first real interaction — not on render. Carries no field value. */
   function markStarted(event: React.FocusEvent<HTMLFormElement>) {
     // The honeypot is a trap, not a field: a focus there is not a visitor
@@ -180,7 +182,7 @@ export function LeadForm({
   const label = "font-mono text-[11px] tracking-widest uppercase text-ink-300";
 
   return (
-    <form onSubmit={onSubmit} onFocusCapture={markStarted} noValidate aria-busy={state.kind === "sending"} className="glass p-7 flex flex-col gap-5">
+    <form method="post" onSubmit={onSubmit} onFocusCapture={markStarted} noValidate aria-busy={state.kind === "sending"} className="glass p-7 flex flex-col gap-5">
       <div>
         <label className={label} htmlFor={`${id}-name`}>
           {t("name")}
@@ -278,7 +280,7 @@ export function LeadForm({
 
       <button
         type="submit"
-        disabled={state.kind === "sending"}
+        disabled={!hydrated || state.kind === "sending"}
         className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
       >
         {state.kind === "sending" ? t("sending") : t("submit")}
