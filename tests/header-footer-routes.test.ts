@@ -106,6 +106,7 @@ describe("header and footer route table", () => {
         return { source: `${ns}.${n.key}`, label: messages[ns][n.key], href: n.href };
       }),
       ...FOOTER_LEGAL_NAV.map((n) => ({ source: `footer.${n.key}`, label: messages.footer[n.key], href: n.href })),
+      ...FOOTER_TRUST_NAV.map((n) => ({ source: `footer.${n.key}`, label: messages.footer[n.key], href: n.href })),
     ];
     const targetsByLabel = new Map<string, Set<string>>();
     for (const { source, label, href } of entries) {
@@ -116,6 +117,7 @@ describe("header and footer route table", () => {
     const clashes = [...targetsByLabel].filter(([, hrefs]) => hrefs.size > 1).map(([label, hrefs]) => `${label}: ${[...hrefs].join(" vs ")}`);
     expect(clashes).toEqual([]);
     expect(targetsByLabel.get("lab")).toEqual(new Set(["/lab"]));
+    expect(targetsByLabel.get("security contact")).toEqual(new Set(["/.well-known/security.txt"]));
   });
 
   it("has no case-study page and no footer link to one (WEB-034: /case-studies answers a 307 to /lab)", () => {
