@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "netlify/lib/call-cron-route.ts",
   "publishedSha256": null,
-  "candidateSha256": "88a5d7b10a8419441e7130b41501a009e570a5e0e9db9512fedd924771b00415",
+  "candidateSha256": "8645e6fa2b610996c4fbc7424a30041917bb9b31d1998de913712a395f03b8cf",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-104 A: zamanlı işlevler 5xx döner (purge her hatada, mail yalnız 401); runbook §6"
 }

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/seo-meta.ts",
   "publishedSha256": null,
-  "candidateSha256": "a28242f3e4073c763eb1e733916bc630476c42030610212e94d9a79eb185816c",
+  "candidateSha256": "e64bc9144298f370f0cafb572d69032a4eaf329851cb7f4a790c0b9fe16d495b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-090: meta description from whole sentences, dense-script window, in-page hreflang x-default"
 }

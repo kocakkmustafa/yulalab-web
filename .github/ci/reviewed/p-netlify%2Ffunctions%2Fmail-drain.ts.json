@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "netlify/functions/mail-drain.ts",
   "publishedSha256": null,
-  "candidateSha256": "19a2fed82069ff4723be4211ac99449b6ce782ccebd0c1ec79727f74efb04242",
+  "candidateSha256": "5d3f0869eb9eff34b7f39d0912a31c860fe79ed0877bd3f76be3ee11f4276091",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-104 A: zamanlı işlevler 5xx döner (purge her hatada, mail yalnız 401); runbook §6"
 }

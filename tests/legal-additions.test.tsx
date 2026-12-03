@@ -20,6 +20,9 @@ const render = async (page: Page, locale: string) => {
 
 // Counsel-approved additions and founder decisions (2026-10-29): LifeOS A-6/A-8/A-9/A-24, terms
 // A-11/A-12/A-13/A-15/A-16/A-18/A-28, Braavolabs A-3 + Sentry period. No transfer-safeguard claim.
+// WEB-118 (2026-12-03, Orchestration decision; no counsel review claimed): the LifeOS support-conversation
+// retention sentence below replaced the earlier "90 / 120 days" wording; the old English catalogue key was
+// removed in WEB-121.
 const PAGES: Array<[string, Page, Array<[string, string]>]> = [
   ["privacy/lifeos", LifeosPrivacyPage as Page, [
     ["Bu politikayı değiştirdiğimizde güncel metni bu sayfada yayımlarız; önemli değişiklikleri yürürlükten en az 30 gün önce uygulama içinde bildiririz. Yeni bir işleme açık rızaya dayanıyorsa, başlamadan önce ayrıca rızanızı isteriz.", "When we change this policy we publish the current version on this page and announce significant changes in the app at least 30 days before they take effect. If a new processing activity relies on consent, we will ask for your consent before it starts."],
@@ -31,7 +34,7 @@ const PAGES: Array<[string, Page, Array<[string, string]>]> = [
     ["Hesap silme makbuzu (kullanıcı kimliği ve tarih): silmenin ispatı için 3 yıl.", "Account deletion receipt (user ID and date): 3 years, to prove the deletion."],
     ["Çevrimiçi yapay zekâ kullanım kayıtları: hesap silinince silinir.", "Online AI usage records: deleted with the account."],
     ["Çökme raporları (Sentry): en fazla 90 gün.", "Crash reports (Sentry): at most 90 days."],
-    ["Destek yazışmaları: son iletiden 90 gün sonra silinir, en geç 120 gün içinde kalıcı olarak kaldırılır.", "Support conversations: deleted 90 days after the last message and permanently removed within 120 days at the latest."],
+    ["Destek yazışmalarını talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklarız; yasal saklama yükümlülüğü sona erdiğinde sileriz.", "We keep support conversations for as long as needed to respond to and complete your request, and delete them once any legal retention obligation ends."],
     ["Süresi dolan kayıtlar silinir veya anonim hâle getirilir. Kayıtlarınızın kapsamı veya silme talebi için support@yulalab.com adresine yazabilirsiniz.", "Expired records are deleted or anonymised. For the scope of your records or a deletion request, contact support@yulalab.com."],
     ["Bu metin birden çok dilde sunulur. Çeviriler arasında fark olması hâlinde Türkçe metin esas alınır; bu, bulunduğunuz ülkenin tüketicilere tanıdığı emredici hakları sınırlamaz.", "This text is provided in several languages. If translations differ, the Turkish version prevails; this does not limit mandatory consumer rights in your country."],
   ]],
