@@ -744,6 +744,11 @@ describe("SEC-WEB-03 invalid input classes", () => {
   ])("rejects an invalid %s with 400 naming only the field", async (field, payload) => {
     await expectRejected(await post(payload), 400, field);
   });
+
+  it("rejects an unknown field with 400 unknown_field and never echoes the attacker-chosen name (WEB-136)", async () => {
+    // The sentinel is the FIELD NAME here: expectRejected fails if it appears anywhere in the body.
+    await expectRejected(await post({ email: "a@b.co", requestType: "access", [SECRET]: 1 }), 400, "unknown_field");
+  });
 });
 
 // WEB-059 P1: the durable counter in front of createDataRequest. Flag-gated;
