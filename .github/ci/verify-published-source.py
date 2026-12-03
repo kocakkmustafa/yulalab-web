@@ -116,8 +116,12 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # saklama cümlesi ("90/120 gün") "gerektiği sürece saklarız; yasal saklama yükümlülüğü sona erdiğinde sileriz" olarak bilerek
     # değişti; 12 messages/content-<dil>.json kataloğuna yeni İngilizce anahtar (çeviriyle) EKLENDİ (+1 satır, main'e göre). Bu
     # 12 satırın özetleri birleşik (main + WEB-118) bayt içeriğinden yeniden hesaplandı; Motion cümleleri (#180) ve Motion+ sözü
-    # (#183) satırları değişmedi, LifeOS cümlesi yalnız LifeOS sayfasında. Eski İngilizce anahtar katalogda durur (WEB-121 temizler).
+    # (#183) satırları değişmedi, LifeOS cümlesi yalnız LifeOS sayfasında.
     # messages/<dil>.json özetleri main'inkiyle aynıdır (WEB-118 onlara dokunmaz). Avukat görüşü iddiası yok.
+    # WEB-121 (2026-12-03, Yulalab Yönetim emri): eski İngilizce anahtar ("Support conversations: deleted 90 days after the last
+    # message and permanently removed within 120 days at the latest.") artık kimse kullanmadığı için 12 messages/content-<dil>.json
+    # kataloğundan ÇIKARILDI (dil başına tek satır silindi, başka satıra dokunulmadı); bu 12 özet silme sonrası baytlardan yeniden
+    # hesaplandı. Kullanım araması src/, tests/, scripts/, e2e/ ve depo geneli (messages/ hariç) için boş çıktı.
     # (WEB-115 parça 2, OST-165 yanıtı, Orchestration kararı 2026-12-02: 12 katalogda Motion saklama cümleleri — destek yazışmaları,
     # sağlayıcı günlükleri, yedekler, silme talebi/Hesabı sil — yeniden yazıldı; gözden geçirme sonrası destek cümlesi
     # "sonuçlandırırız / complete the request" anlamında 12 dilde hizalandı.)
@@ -129,18 +133,18 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # verify:translations). Çeviri kalitesine yerli gözle bakılmadı.
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
     "messages/ar.json": "5dcf05daaabbb9e759d6b221aac75a9e12d85f64bbed9a4d90ead82dd1adfc55",
-    "messages/content-ar.json": "5fa303938927c60a21405ec3a9282888c483d41e94793e15b767098e674da267",
-    "messages/content-de.json": "6bb7efbb2cf498b2fa00068eb2acfc4b13a7d046d5bca4116a6693499f16e030",
-    "messages/content-es-419.json": "41ba027bb25cb3918eeac5a45391bf2823b9e22d6ebb62e69a45b742ba0368a4",
-    "messages/content-fr.json": "2619a9fbd58215c36d74d3150acf4ce71aa16680529f98b313e48312fa9326cd",
-    "messages/content-hi.json": "3725cd5f6dde0f642a851c9eda9c4532e780191696d4d32d99708966407966e3",
-    "messages/content-id.json": "bf2726f59db446d3c302f401677086cd2572bedf6559338759e141429585fc44",
-    "messages/content-it.json": "7c8123d41acb6ad3f3ce3de71848b26e4bd6cd996eee033ea9ddb7d5cf31b580",
-    "messages/content-ja.json": "d16d35f17481a9793032aadbbf0d9801893d1d5bb9a8a8d75f13a08980d89a53",
-    "messages/content-ko.json": "04c680581d884a0dbd67638f790e703ac95b4c28ece64fa37bcfce957d87f8f7",
-    "messages/content-pl.json": "a0bb394b00c791dc034a8b7ba66554b3d97d982bc99e1731f89cca9700b31988",
-    "messages/content-pt-BR.json": "8616847ff439fa23661de95251acfaf88c1f97a8ad48f1bd8ba277c533f61c0a",
-    "messages/content-zh-Hans.json": "ecb3c8a73e11038fdb9fea614970ba060b7ae2e473edc6a988f3f9d8c1852ad3",
+    "messages/content-ar.json": "4b0ad6c066ae6b741281ac1fcb77f398be30e6bc66c2f710c2846f9cb4b0eece",
+    "messages/content-de.json": "5d030586226a20262d691d9a7445e2b721a6dee87ba68f5d0e99b6e618381da2",
+    "messages/content-es-419.json": "c5e164cc246a694877fbb543ec94d6eb635958f2758f58603651458df5ffdf8e",
+    "messages/content-fr.json": "7a07b938f74261c4550749396add1b59e3c51fd4b23c79ab8b91cf25c0b7d8c8",
+    "messages/content-hi.json": "f86cbdbbc02b80115fe87aa2ef6cc085b50a1534d13806c7488e02a51283c6b8",
+    "messages/content-id.json": "bc0ff1d8e20e8f0c7012ffd94dfacb72e38f2790a72786561caca69073057c3a",
+    "messages/content-it.json": "d2c8ef0dc571d53166caa98250924a8fa94bd27429962ec2951955a7f36ee3f1",
+    "messages/content-ja.json": "fe2cfded0627b1a1deed6b2d0e8a42a483dd52fac621d1fb0783a1ce39e549ed",
+    "messages/content-ko.json": "9a0d19eb84e163e740cf006cb9b9d22d87bef505bc8e1679ebd45fbec87e450a",
+    "messages/content-pl.json": "847ffef177cf4d49b8cc551997782a200c5920da8542e9d4314625b37515c5c8",
+    "messages/content-pt-BR.json": "b540221246a712c2d880e0be335d1d5491de9e3b117724426b6ecfa23280deed",
+    "messages/content-zh-Hans.json": "1d3463bf0edf9f3706999c6de7c298b7fdde0482b692b7c4da6f51209057a024",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "67f9ce8c5602139179bfe16ea9e4d19e8a24b9464a36816ab265fd77b0e1fb64",
