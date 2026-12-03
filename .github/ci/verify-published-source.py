@@ -152,7 +152,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
     "src/app/globals.css": "7aacd65bc71555d0028a0260b94d4a44128a2b9b617c5b8ca3571eb176284f2d",
     "src/components/experience/Experience.module.css": "e923c3d398c223fe6d8192ae2c259377aad389805f232c28a80a8609ecdd3829",
-    "src/components/experience/ExperienceCanvas.tsx": "04eca23c83748f72d21e93deb7f7dfa81a7bca9e3b91a7f7c31fc8c640ccb0c6",
+    # WEB-132 tur 3 (2026-12-03, Yulalab Yönetim onayı): ExperienceCanvas.tsx bayt özeti bilerek güncellendi: guarded r3f pointer
+    # events (orphan root on mobile back); <Canvas events={createGuardedPointerEvents}> null hedefte kökü söker; gerekçe PR açıklamasında.
+    "src/components/experience/ExperienceCanvas.tsx": "fc1cd7838078923c9c718df363b3dd2006b0c633ab3e5450636c8fe1501ae2a3",
     "src/components/experience/ExperienceOverlay.tsx": "91913558b9837e61afb112dc17b93016896e7793c8e34970a5158b79aa227c68",
     "src/components/experience/ExperienceWorld.tsx": "f965f661ef6873561b6981ddd4ec90b4bd2f0de1049d6231495e57aed1230b5d",
     "src/components/experience/YulaExperience.tsx": "5d571bb68d67e13d8a6cafa5470c15b536fee32974c46b178da46bf9c6b1f134",
