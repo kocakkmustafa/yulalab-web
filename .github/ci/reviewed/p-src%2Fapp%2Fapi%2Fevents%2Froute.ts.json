@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/events/route.ts",
   "publishedSha256": "816b5bc62a6b8469ba816bbe2862ba93a597f11677f85596a046bd056c0d5eec",
-  "candidateSha256": "7f058d63f27457bd49fc94c48c0835fb8ce102c0e278687854a64dda48ac0545",
+  "candidateSha256": "3135136b3e73935df2490b7748934e84bdf1056a4165cba73e303b0b50e023d9",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-P0-07c rate limit istemci IP main birlestirme sonrasi CI pin yenileme (PR 91)"
+  "reason": "WEB-P0-07c rate limit istemci IP main birlestirme sonrasi CI pin yenileme (PR 91) WEB-074: gitignore, robots, events log + 2 test"
 }
