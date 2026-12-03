@@ -76,10 +76,12 @@ export const GATE_RULES = {
   leadIpDay: { scope: "lead_ip_day", limit: 5, windowSeconds: 86_400 },
   dataRequestIpHour: { scope: "dsr_ip_hour", limit: 5, windowSeconds: 3600 },
   // WEB-059 P4b review Y-1: hourly 5 alone let ONE source file 120 requests a
-  // day. 10 a day per source covers a person who files access, correction and
-  // deletion for themselves (3) with retries, and cuts a single source to
-  // ~3 % of the 300/day storage ceiling.
-  dataRequestIpDay: { scope: "dsr_ip_day", limit: 10, windowSeconds: 86_400 },
+  // day. WEB-125: 4 a day per source = the three request kinds a person files
+  // for themselves (access, correction, deletion) plus one retry, and cuts a
+  // single source to ~1.3 % of the 300/day storage ceiling (was 10, ~3 %).
+  // 4 < 5, so the hourly rule above cannot refuse an admitted request any more;
+  // it only matters if this ceiling is ever raised above the hourly one.
+  dataRequestIpDay: { scope: "dsr_ip_day", limit: 4, windowSeconds: 86_400 },
   leadAnonHour: { scope: "lead_anon_hour", limit: 8, windowSeconds: 3600 },
   leadAnonDay: { scope: "lead_anon_day", limit: 15, windowSeconds: 86_400 },
   dataRequestAnonHour: { scope: "dsr_anon_hour", limit: 15, windowSeconds: 3600 },
@@ -291,27 +293,40 @@ export async function consumeRequestGate(
     saltCache = { day: utcDay(now), salt };
     const byScope = new Map(result.rows.map((row) => [row.scope, row]));
 
-    let decision: GateDecision = { allowed: true };
+    let refused = false;
+    let refusedScope = "";
+    let longestWait = 0;
     let opened = 0;
     for (const rule of rules) {
       const row = byScope.get(rule.scope);
       if (!row) throw new RequestGateUnavailableError();
       if (row.hits === 1) opened += 1;
-      if (row.hits > rule.limit && decision.allowed) {
+      if (row.hits > rule.limit) {
         // The key changes at 00:00 UTC, so the wait ends there at the latest.
         const untilWindowEnd = (new Date(row.expires_at).getTime() - now.getTime()) / 1000;
         const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-        decision = {
-          allowed: false,
-          scope: rule.scope,
-          retryAfterSeconds: Math.max(1, Math.ceil(Math.min(untilWindowEnd, (nextMidnight - now.getTime()) / 1000))),
-        };
+        const wait = Math.max(1, Math.ceil(Math.min(untilWindowEnd, (nextMidnight - now.getTime()) / 1000)));
+        // An exceeded rule whose wait cannot be computed (an unreadable expiry)
+        // must never turn into "allowed": fail closed like every other gate fault.
+        if (!Number.isFinite(wait)) throw new RequestGateUnavailableError();
+        refused = true;
+        // WEB-125: every exceeded rule refuses, so the caller must wait for the
+        // LONGEST of them, and the scope reported is the rule that sets that wait
+        // (on a tie the first exceeded rule). Taking only the first (the hourly
+        // one) would tell a source the day rule still refuses to retry in an hour.
+        if (wait > longestWait) {
+          longestWait = wait;
+          refusedScope = rule.scope;
+        }
       }
     }
     if (opened > 0) {
       // Best effort: the decision is already committed and must not be lost.
       await client.query(sweepSql(now, opened * 2, timeoutMs)).catch(() => undefined);
     }
+    const decision: GateDecision = refused
+      ? { allowed: false, scope: refusedScope, retryAfterSeconds: longestWait }
+      : { allowed: true };
     return decision;
   })();
 
