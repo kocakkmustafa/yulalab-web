@@ -183,9 +183,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
     "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
-    # WEB-008 (variant B, 2026-12-03): globals.css gains the `[data-route-entry="initial"] .page-enter` first-load skip (first-screen
-    # words have no entrance; the variant-A `wordIn` entrance was measured first and removed); Yönetim approved the EXPECTED update.
-    "src/app/globals.css": "5ae9bcdee62512e9bf2536373536f44279a0e57b1839cf84ad675f91c1cfc5fb",
+    # WEB-008 (variant A, 2026-12-03): globals.css gains the first-paint `.word:not(.is-ready)` entrance (+ `wordIn` keyframes),
+    # the `[data-route-entry="initial"] .page-enter` first-load skip and the matching reduced-motion rule; Yönetim approved the EXPECTED update.
+    "src/app/globals.css": "8246e484ad04b83cc4a2ba511d53ad7d93dd8ade549d82f7c6a32bfc4f0d34b0",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     "src/components/experience/ExperienceCanvas.tsx": "8c0374da0985ce9d8743cdc81bfb122d3a2fc868c78153e707243dc04c91bf11",
     "src/components/experience/ExperienceOverlay.tsx": "3b07024e5d5c64b15a4617475f41ff43b5eb93220591e03bf98fcf26eb0aa7b0",
