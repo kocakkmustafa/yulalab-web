@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/layout/MotionProvider.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "c9bd51346f823c4af2d3415bfdac0b9f2bc056096b08ff9c45d7fdae08d77742",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-008 P4-a: layout.tsx MotionConfig moved into client MotionProvider (LazyMotion domAnimation strict); new MotionProvider.tsx; PageTransition/ProjectCard/ProductShot motion->m"
+}
