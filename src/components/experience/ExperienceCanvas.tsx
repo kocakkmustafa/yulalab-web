@@ -1,7 +1,13 @@
 "use client";
 
 import { PerformanceMonitor } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import {
+  Canvas,
+  events as createPointerEvents,
+  unmountComponentAtNode,
+  useFrame,
+  useThree,
+} from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ACESFilmicToneMapping,
@@ -47,6 +53,41 @@ const IMMUTABLE_GL_OPTIONS = {
   powerPreference: "high-performance" as const,
   outputColorSpace: SRGBColorSpace,
   toneMapping: ACESFilmicToneMapping,
+};
+
+/**
+ * R3F's default pointer events (kept as-is, so listeners, passive flags and
+ * target are unchanged), except for one case the library cannot survive.
+ *
+ * <Canvas> restarts its async `run()` (configure, then render) on every
+ * re-render. When the host removes the canvas in the same turn (SceneHost
+ * releases the renderer for the linear view), that stale `run()` still renders
+ * the inner root again after `unmountComponentAtNode`; its Provider then calls
+ * `connect(divRef.current)` with the already-null wrapper div and
+ * `target.addEventListener` throws (events chunk: connect, then Provider's
+ * layout effect). With no error boundary above Provider, React treats that as
+ * an uncaught error and unmounts the whole orphan root (captureCommitPhaseError
+ * -> root element null), which is what silently cleaned it up until now.
+ *
+ * A null target means exactly that stale root: the wrapper div is gone, so
+ * nothing can ever receive events. Swallowing the throw alone would leave the
+ * scene tree, its effects and loaders mounted on a removed canvas on every
+ * back navigation, so the orphan is unmounted explicitly instead (same
+ * `unmountComponentAtNode` the live unmount already used; repeating it only
+ * repeats idempotent disposal).
+ */
+export const createGuardedPointerEvents: typeof createPointerEvents = (store) => {
+  const events = createPointerEvents(store);
+  return {
+    ...events,
+    connect: (target) => {
+      if (!target) {
+        unmountComponentAtNode(store.getState().gl.domElement);
+        return;
+      }
+      events.connect?.(target);
+    },
+  };
 };
 
 // PerformanceMonitor gets a bounded visible-frame warmup. Afterwards the
@@ -200,6 +241,7 @@ export function ExperienceCanvas({
         far: 130,
       }}
       dpr={quality.dpr}
+      events={createGuardedPointerEvents}
       flat={false}
       frameloop="demand"
       gl={IMMUTABLE_GL_OPTIONS}
