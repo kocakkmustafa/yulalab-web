@@ -68,12 +68,11 @@ const wordClasses = (container: HTMLElement) =>
   Array.from(container.querySelectorAll(".word")).map((node) => node.className);
 
 describe("StaggerWords: first screen vs below the fold", () => {
-  it("server HTML words have no is-ready and keep the scroll-reveal stagger", () => {
+  it("server HTML words have no is-ready and carry the first-paint stagger", () => {
     const html = renderToString(<StaggerWords text="Alpha beta gamma" delay={100} stagger={40} />);
     expect(html).not.toContain("is-ready");
-    expect(html).toContain("transition-delay:100ms");
-    expect(html).toContain("transition-delay:180ms");
-    expect(html).not.toContain("animation-delay");
+    expect(html).toContain("transition-delay:100ms;animation-delay:100ms");
+    expect(html).toContain("transition-delay:180ms;animation-delay:180ms");
   });
 
   it("a title on the first screen is left as rendered: never hidden, no observer", () => {
@@ -145,10 +144,9 @@ describe("PageTransition data-route-entry", () => {
 });
 
 describe("globals.css: first-paint entrance contract", () => {
-  it("first-screen words have no entrance: no word keyframes, no animation on server-rendered words", () => {
-    expect(css).not.toMatch(/@keyframes wordIn/);
-    expect(css).not.toMatch(/\.word:not\(\.is-ready\)/);
-    expect(css).not.toMatch(/\.word[^{]*{[^}]*animation/);
+  it("words rise in from the first paint with the existing 650ms ease; stagger comes from animation-delay", () => {
+    expect(css).toMatch(/@keyframes wordIn\s*{\s*from\s*{\s*opacity:\s*0;\s*transform:\s*translateY\(0\.6em\);\s*}\s*to\s*{\s*opacity:\s*1;/);
+    expect(css).toMatch(/\.word:not\(\.is-ready\)\s*{\s*animation:\s*wordIn 650ms var\(--ease-soft\) backwards;\s*}/);
   });
 
   it("below-the-fold behaviour is unchanged: hidden once ready, revealed by .is-in", () => {
@@ -165,9 +163,8 @@ describe("globals.css: first-paint entrance contract", () => {
     expect(css).not.toMatch(/\[data-route-entry="nav"\]/);
   });
 
-  it("reduced motion: no page entrance, words resolve at once", () => {
+  it("reduced motion: no entrance animation on words or page", () => {
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce) {\n  html {"));
-    expect(reduced).toMatch(/\.page-enter\s*{\s*animation:\s*none;\s*}/);
-    expect(reduced).toMatch(/\.word,\s*\.word\.is-ready:not\(\.is-in\)\s*{\s*opacity:\s*1;\s*transform:\s*none;/);
+    expect(reduced).toMatch(/\.page-enter\s*{\s*animation:\s*none;\s*}\s*\.word:not\(\.is-ready\)\s*{\s*animation:\s*none;\s*}/);
   });
 });

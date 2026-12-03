@@ -7,9 +7,10 @@ type Options = {
   rootMargin?: string;
   /**
    * WEB-008: when the element is already on the first screen at mount, leave
-   * it as the server rendered it (no hide-then-show, no entrance), so the
-   * first screen never waits for hydration. Elements below the first screen
-   * are unchanged: hidden once hydrated, revealed by the observer on scroll.
+   * it as the server rendered it (no hide-then-show). Its entrance, if any, is
+   * a pure CSS animation that starts at first paint (`.word:not(.is-ready)`),
+   * so it never waits for hydration. Elements below the first screen are
+   * unchanged: hidden once hydrated, revealed by the observer on scroll.
    */
   skipInView?: boolean;
 };
