@@ -318,28 +318,11 @@ html[data-scene="live"] body {
   opacity: 1;
   transform: translateY(0);
 }
-/* WEB-008: first-paint entrance, pure CSS. Server-rendered words (and words that
-   are on the first screen after hydration, which never get .is-ready) rise in
-   from the first frame, with the same 650ms ease and per-word stagger
-   (animation-delay is set inline next to transition-delay), instead of waiting
-   for hydration to hide and re-show them. `backwards` holds the start state
-   during the delay only; afterwards the plain .word rule (opacity 1, no
-   transform) applies, so no end-state override is left behind. Words below the
-   first screen get .is-ready at hydration, which drops this animation and hands
-   them to the observer-driven reveal above, exactly as before. */
-@keyframes wordIn {
-  from {
-    opacity: 0;
-    transform: translateY(0.6em);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.word:not(.is-ready) {
-  animation: wordIn 650ms var(--ease-soft) backwards;
-}
+/* WEB-008: words on the first screen have no entrance at all. Server-rendered
+   words stay as rendered (opacity 1, no transform) because useReveal never marks
+   them .is-ready, so nothing hides and re-shows them at hydration. Words below
+   the first screen get .is-ready at hydration and are revealed on scroll by the
+   rules above, exactly as before. */
 
 /* page transition (W1 BK3, referans parite): yalniz opacity fade. Cikis ~1.0s
    PageTransition.tsx icinde (tiklamayla baslar), giris ~1.1s burada; ayni ease. */
@@ -554,9 +537,6 @@ button:hover .arrow-nudge {
     animation: none;
   }
   .page-enter {
-    animation: none;
-  }
-  .word:not(.is-ready) {
     animation: none;
   }
   /* pointer-sheen fade on glass cards (Lab cards included): shown or hidden at once */
