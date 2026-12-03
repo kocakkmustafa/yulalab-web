@@ -60,7 +60,8 @@ REVIEWED_VISUAL_ADDITIONS = {
     "src/components/experience/presentation-canvas.ts": "263df36aca5b6dc08d02e09208d6c37e53d58669301890c67ae6aa187ace4110",
     "src/components/experience/storyboard.ts": "aef2382eb988e7da026d78dee51a0b952cd3add0348deac58cbba39c93d36be3",
     "src/components/experience/useShowcaseTextures.ts": "b9cda4bfabda08c0a93fe5d201fe63a7e8ef917c3ef5f26046e58d3b3755303a",
-    "src/components/projects/DevelopmentPreviewSection.tsx": "bcf341219391618be4da8cc01dd45a91c594424344a9ca6f3c1347c1be047dae",
+    # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
+    "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",
     "src/data/product-presentations.ts": "3afc2bee62a05257c3b9eae622d090ebb9b9b1d430f46ff62cd895995041819c"
 }
 # END APPROVED VISUAL ADDITIONS
@@ -98,7 +99,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     "tests/mail-budget.test.ts": "a053adc21002eac2010cb229d5c53f8e09d3e0fb712df4982b4563614b1883c4",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
-    "src/components/projects/DevelopmentPreviewSection.tsx": "bcf341219391618be4da8cc01dd45a91c594424344a9ca6f3c1347c1be047dae",
+    # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
+    "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",
     "src/data/product-presentations.ts": "3afc2bee62a05257c3b9eae622d090ebb9b9b1d430f46ff62cd895995041819c",
     "tests/structured-data-honesty.test.tsx": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5"
 }
