@@ -141,7 +141,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-pl.json": "a0bb394b00c791dc034a8b7ba66554b3d97d982bc99e1731f89cca9700b31988",
     "messages/content-pt-BR.json": "8616847ff439fa23661de95251acfaf88c1f97a8ad48f1bd8ba277c533f61c0a",
     "messages/content-zh-Hans.json": "ecb3c8a73e11038fdb9fea614970ba060b7ae2e473edc6a988f3f9d8c1852ad3",
-    "messages/de.json": "c70487bd0425bf09dfb75bc220f0aaffb2ddf48acbc4a4f153c4f808fee191fc",
+    # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
+    # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
+    "messages/de.json": "67f9ce8c5602139179bfe16ea9e4d19e8a24b9464a36816ab265fd77b0e1fb64",
     "messages/en.json": "55c6452d856135b83dff1d02525e557985fa7069525ea7891f5710d2e100bcd4",
     "messages/es-419.json": "d9a10bb36a2e13d2ba69bdd7d0d6832bc3a8ee4c9e017d483cbef6940d7cf365",
     "messages/fr.json": "ed1617631a5ed81554116d44f765ea0fd04f751087bc90080ee86b6ebefccc25",
