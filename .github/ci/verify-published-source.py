@@ -135,35 +135,42 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # /case-studies/:path* ve /:locale/case-studies/:path* → /lab, permanent:false); src/app/[locale]/operating-system/page.tsx
     # bilerek değişti (vaka çalışması sayısı kutusu ve "vaka çalışmaları" bağlantısı kalktı, istatistik ızgarası 4→3 sütun;
     # genel "Vaka çalışması kapısı" cümlesi duruyor). Vaka rotaları ve bileşeni kaldırıldı (3 reviewed deletion).
+    # WEB-070 (2026-12-03, Yulalab Yonetim emri; erisilebilirlik beyani sayfasi, main 261c4925 sonrasi): 12 messages/content-<dil>.json
+    # katalogunun basina 16 yeni Ingilizce anahtar (ceviriyle) EKLENDI (+16 satir, baska satira dokunulmadi; sayfa metni
+    # src/app/[locale]/accessibility/page.tsx). 14 messages/<dil>.json dosyasina tek anahtar eklendi (footer.navAccessibility,
+    # +1 satir; Footer'daki "Erisilebilirlik" baglantisi). tests/locale-routing.test.ts:66 sitemap sayimi 29 -> 30 yol x 14 dil
+    # (/accessibility STATIC_PATHS'e girdi); dosya bayt olarak /case-studies kalkmadan onceki 30 yollu surume doner (A3 haritasindaki
+    # da74729a... ile ayni, beklenen). Ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi.
+    # Eski ozetler (WEB-034/WEB-102/WEB-115/WEB-118/WEB-121 sonrasi main) -> yeni ozetler yalnizca bu degisiklikle farkli.
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
-    "messages/ar.json": "5dcf05daaabbb9e759d6b221aac75a9e12d85f64bbed9a4d90ead82dd1adfc55",
-    "messages/content-ar.json": "4b0ad6c066ae6b741281ac1fcb77f398be30e6bc66c2f710c2846f9cb4b0eece",
-    "messages/content-de.json": "5d030586226a20262d691d9a7445e2b721a6dee87ba68f5d0e99b6e618381da2",
-    "messages/content-es-419.json": "c5e164cc246a694877fbb543ec94d6eb635958f2758f58603651458df5ffdf8e",
-    "messages/content-fr.json": "7a07b938f74261c4550749396add1b59e3c51fd4b23c79ab8b91cf25c0b7d8c8",
-    "messages/content-hi.json": "f86cbdbbc02b80115fe87aa2ef6cc085b50a1534d13806c7488e02a51283c6b8",
-    "messages/content-id.json": "bc0ff1d8e20e8f0c7012ffd94dfacb72e38f2790a72786561caca69073057c3a",
-    "messages/content-it.json": "d2c8ef0dc571d53166caa98250924a8fa94bd27429962ec2951955a7f36ee3f1",
-    "messages/content-ja.json": "fe2cfded0627b1a1deed6b2d0e8a42a483dd52fac621d1fb0783a1ce39e549ed",
-    "messages/content-ko.json": "9a0d19eb84e163e740cf006cb9b9d22d87bef505bc8e1679ebd45fbec87e450a",
-    "messages/content-pl.json": "847ffef177cf4d49b8cc551997782a200c5920da8542e9d4314625b37515c5c8",
-    "messages/content-pt-BR.json": "b540221246a712c2d880e0be335d1d5491de9e3b117724426b6ecfa23280deed",
-    "messages/content-zh-Hans.json": "1d3463bf0edf9f3706999c6de7c298b7fdde0482b692b7c4da6f51209057a024",
+    "messages/ar.json": "1522f45421d9828ebbbd17c120735e8ac9459a6803f5838e8d21654b50831a13",
+    "messages/content-ar.json": "a249978ff4e8140de1a25e967b9ad1d967a3d46ed2f5110e7935f59c86a368fe",
+    "messages/content-de.json": "9cfcc8e7fc45e0e7f1f7909c3b80d2ad20388593b35067f90f5c16141d0c71bc",
+    "messages/content-es-419.json": "c00145d30d2661ade8a4ed2b2403662b8e8f344305ade6e2269374e5a5cf3411",
+    "messages/content-fr.json": "b8dd0f568fc71594c433c0076beaccbda9b61a734fbcb998e42b81c5830fc7b8",
+    "messages/content-hi.json": "834eeeab3ee787252a3b7709da663dc17ba82a509cdb85c2c4161ef6319d7b68",
+    "messages/content-id.json": "0ebf61bcd21436e0acb2f91a73324070891d7bbdcd981c4d868e4cacea5c3ef1",
+    "messages/content-it.json": "81c005da9828852e36ed442f75e24f588feab5e3dffb831edef9e69462f76d27",
+    "messages/content-ja.json": "45a20a2d7dfa7d81e7d7de9b7f342b5b222d4d7ab3771098d725cf73bba3ee96",
+    "messages/content-ko.json": "e8c0ac2c0201c9ae4fd2df224b86bedb5390b94b0f600c16dc24c7ef42d61a76",
+    "messages/content-pl.json": "e0037f37753ba27a3fe9ae72a0490100615b20717eb2c55dd1d5702173989e53",
+    "messages/content-pt-BR.json": "a1d4ba449fdaf0603d7185436ed6618db469d579b101ee91b0a560886a1d54c2",
+    "messages/content-zh-Hans.json": "b667d60f57b2a2ab853af10cb9b07faddffa1cfc76e9c695b132f5a34c65d672",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
-    "messages/de.json": "67f9ce8c5602139179bfe16ea9e4d19e8a24b9464a36816ab265fd77b0e1fb64",
-    "messages/en.json": "55c6452d856135b83dff1d02525e557985fa7069525ea7891f5710d2e100bcd4",
-    "messages/es-419.json": "d9a10bb36a2e13d2ba69bdd7d0d6832bc3a8ee4c9e017d483cbef6940d7cf365",
-    "messages/fr.json": "ed1617631a5ed81554116d44f765ea0fd04f751087bc90080ee86b6ebefccc25",
-    "messages/hi.json": "0119eaea46cc5ec01dbb65ff10fc94b27838842a28eefaf5170ccb7a3a48941c",
-    "messages/id.json": "a1d262d18be4a22b5f02aa6c7b57095188a794b124b5ee78f6e3bf97c81cc17c",
-    "messages/it.json": "d03fb7c045c88e657bdc41fa60124896866055c399a1b52bfc91903032feb38d",
-    "messages/ja.json": "e1a9b425997feca2bfa54f721be7d5d0bcfd7f9a5c9d330230371f2e4f137280",
-    "messages/ko.json": "649b3ddde2a79b4e2878b5911bacda23be6fff57727bf25282293bda6c3867af",
-    "messages/pl.json": "7bcbbf6c5b5e85e31c14763946a15cbaa3ed1d339391e562228d56e4a6a8736d",
-    "messages/pt-BR.json": "745016ebb9a2517529c011d1d6ffef1865babc02d330864e0216bf1c60515a44",
-    "messages/tr.json": "50bcd37b6413a1ab0d0a69ddfae7a68a3129362a10c1af3da0f4f34a13f2d2a9",
-    "messages/zh-Hans.json": "71d4eb32d59ae13c75a385d549c69d295d446a7e7ea9d7d83f8370b23efb7a4e",
+    "messages/de.json": "de74718161d966fdc277095f630360bd31b4da41567c46a27405be1951f4e72d",
+    "messages/en.json": "ab91c71492a955cadcd44587885e01653087fa5ccacecc2df73bdd0d30e727a4",
+    "messages/es-419.json": "b8fe6369e9da31d3799b8e0d2b6e89878a3410910ac5781f54397288a380f6b5",
+    "messages/fr.json": "5aec308b0459f8ba7776aabeecb3b472a99f0ce31fb87cf02bdbb3f8182a41c2",
+    "messages/hi.json": "6838f224c12d142327fa72037f2b439e1f00cca1cd6dd9e0babf5b9f96769d06",
+    "messages/id.json": "ec68cd028d2e0f090086beb226b5b6894bd8b49cf169894b7194ec7b68a9dd8c",
+    "messages/it.json": "b98e65e93100530516ad68120501944462aaf11bca00cdacd82e72f50d0edf21",
+    "messages/ja.json": "5a75aaf4f4166ed03498f47bdcb226db813e2df6e9ba8981c5598769031a11b1",
+    "messages/ko.json": "a40bf2a17a3b547763ca83947e649e9614f3ac5055ad3879ba1c71f83baf8800",
+    "messages/pl.json": "f7bbcdb20a058929dc0c6c4deac1fdef883e1c9f2558c9b67addf25099b261ac",
+    "messages/pt-BR.json": "2ec315a354a46581c85feaea5a09f0617c5e47e4ea27b19f51259d569994df87",
+    "messages/tr.json": "01b5b43c038a9a7d5dea2ab81d5ea4c3d082398b4833b6af5451ebd88bc0bd48",
+    "messages/zh-Hans.json": "73ba356c6e2ed55261d11e10266669f4ba6da0dc837bf255cd5fdccd2614f611",
     "next.config.mjs": "b57ff5a07fe1038cc0ff2d5c74acd730250fb99063e9ee210a7e9e15b3d9760d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
@@ -201,7 +208,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "tests/locale-request.test.ts": "85ab64df6c54bab649ec5de4a135c692bff165f04cafc6cd05e32f6097e7e80c",
     # WEB-034 b2 (CI #190 fix, Yulalab Yonetim emri 2026-12-03): tests/locale-routing.test.ts:66 sitemap count 30 -> 29 pages x 14
     # locales, because /case-studies left STATIC_PATHS on purpose (the page now 307s to /lab). Only that one number changed.
-    "tests/locale-routing.test.ts": "ca6186a5c29361f7b0738ebf07aa3d629c9bf2417853b0b2bb010681c9fdec26",
+    # WEB-070 (2026-12-03): sayim 29 -> 30 yol x 14 dil (/accessibility eklendi); bayt olarak A3 haritasindaki surumle ayni.
+    "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
