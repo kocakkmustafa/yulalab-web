@@ -7,8 +7,7 @@ build/
 dist/
 
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
 
 .DS_Store
@@ -21,6 +20,11 @@ next-env.d.ts
 .turbo/
 .vercel
 .netlify/
+
+# Tool caches and coverage output
+coverage/
+.eslintcache
+.pnpm-store/
 
 # Playwright
 test-results/

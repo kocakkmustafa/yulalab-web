@@ -13,7 +13,10 @@ function siteOrigin(): string {
 export default function robots(): MetadataRoute.Robots {
   const origin = siteOrigin();
   return {
-    rules: [{ userAgent: "*", allow: "/" }],
+    // /api/ is not content. The prototype routes are deliberately NOT
+    // disallowed: they carry a noindex meta tag, and a crawler blocked by
+    // robots.txt never fetches the page to see it.
+    rules: [{ userAgent: "*", allow: "/", disallow: "/api/" }],
     sitemap: `${origin}/sitemap.xml`,
     host: origin,
   };
