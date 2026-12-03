@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/robots.ts",
+  "publishedSha256": "ee436b95a35e836a1d74b2dacb780800141996f51d99ac5f70d9edfdef5b1773",
+  "candidateSha256": "954d8cc692f5ac881e913d683ea44e2fc25fc57bc8c07c406aae307f905b5b59",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-074: gitignore, robots, events log + 2 test"
+}
