@@ -6,10 +6,12 @@ import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
+import { WhatChanged } from "@/components/legal/WhatChanged";
+import { lastUpdated } from "@/data/legal-versions";
 import { company, providerLine } from "@/data/company";
 import { MOTION_PARENTAL_CONSENT_LIVE } from "@/data/motion-release";
 
-const LAST_UPDATED = "2026-12-02";
+const LAST_UPDATED = lastUpdated("privacy-motion");
 
 export async function generateMetadata({
   params,
@@ -61,6 +63,8 @@ function MotionPrivacy() {
           <p className="mt-6 font-mono text-[11px] tracking-widest uppercase text-ink-400">
             {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
           </p>
+
+          <WhatChanged doc="privacy-motion" />
 
           <p className="mt-6 text-[15px] leading-[1.6] text-ink-300">
             {text(locale, "Bu politika, aşağıdaki beş Motion uygulamasının ilk mağaza sürümündeki ortak hesap ve uygulamaya özgü yerel veri kullanımını açıklar:", "This policy describes the shared account and app-specific local data use in the first store release of these five Motion apps:")}
