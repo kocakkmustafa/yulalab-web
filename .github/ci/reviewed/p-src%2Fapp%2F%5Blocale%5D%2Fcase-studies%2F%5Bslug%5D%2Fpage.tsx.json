@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/case-studies/[slug]/page.tsx",
   "publishedSha256": "bc03efe1d54f96765f9d0eff7b77f20c30e5db9b14dd30ed8e48e90967661418",
-  "candidateSha256": "0a86abe558b163bacb58dd0e84cf92343c4152caa88dc25551d825a1977c18ac",
+  "deleted": true,
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-090 review: dense-script (zh/ja/ko) description ceiling 90, locales.ts comment fix, case-study page language alternates"
+  "reason": "WEB-034: vaka çalışması sayfaları kaldırıldı (Orchestration kararı b2, 2026-12-03); /case-studies 307 ile /lab'a gider, kapı düzeneği (lib/data/tests) durur"
 }

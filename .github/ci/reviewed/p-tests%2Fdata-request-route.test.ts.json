@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/data-request-route.test.ts",
   "publishedSha256": "e1755148115ea58aefa17589ab15c4c0da97135b1b63ac1862adfb2c5c70de25",
-  "candidateSha256": "d54ef2b4f5f8ee0404dcf757cdecf02be1d89e3b0936e5e5febc67fcbe1c171f",
+  "candidateSha256": "ae803343f82fba33fbc524d6e5aba042a401f1d30562fffb68a2776110ecbbc2",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir request_gate migration 0007 -> 0009 yeniden adlandırması: yalnız yorum/ad değişti. P4r2 D-5: veri talebi rotasının her 503'ü iletişim adresi taşır"
+  "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir request_gate migration 0007 -> 0009 yeniden adlandırması: yalnız yorum/ad değişti. P4r2 D-5: veri talebi rotasının her 503'ü iletişim adresi taşır P5+P4b on P4r2 merge WEB-059 P4b CI 47000309304: tests/data-request-route.test.ts: sayim yapan 4 teste acik zaman asimi (COUNTING_TEST_TIMEOUT_MS 60 s) ve gerekce yorumu; sunucu davranisi, beklentiler ve genel zaman asimi degismedi. WEB-127 main ca88bf98 alımı (2026-12-03): kanıtsız 403 gövdesi challengeRefusedResponse() ve ret yanıtlarındaki tek adres support@yulalab.com (REFUSAL_CONTACT); use-altcha-proof.ts reset() (403/503 sonrası 'kapalı' mandalının sıfırlanması) ve iki formun bunu çağırması; ilgili test beklentileri ve kanca taklitleri. Çeviri kalitesine yerli gözle bakılmadı."
 }

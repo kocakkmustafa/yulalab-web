@@ -5,13 +5,15 @@ same merged tree, and requires identical visible text. It also checks 404s, the 
 (cache, referrer, robots, CSP nonce), the contact page, registry CORS and links.yulalab.com.
 Routes: the fixed list below plus every path in the live sitemap (see EXTRA_ROUTES / sitemap_routes).
 Usage: python3 -I scripts/release/live-readback.py <out.json> [local-base]
+The default local base is http://localhost:3345 (inside the 3340-3359 infrastructure port range):
+start the same tree first with `pnpm exec next start -p 3345`, or pass another base as the second argument.
 """
 import concurrent.futures as cf
 import hashlib, html, json, re, sys, urllib.error, urllib.request
 from datetime import datetime, timezone
 
 LIVE = "https://yulalab.com"
-LOCAL = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:3020"
+LOCAL = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:3345"
 LOCALES = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"]
 SLUGS = ["braavolabs", "lifeos", "gravita", "lissom", "jablab", "ostinato", "choreia"]
 ROUTES = ["", "/projects"] + [f"/projects/{s}" for s in SLUGS] + [
@@ -21,7 +23,7 @@ ROUTES = ["", "/projects"] + [f"/projects/{s}" for s in SLUGS] + [
 # Routes added after the first readback (start, lab, why-yula, notes, ...). The live sitemap is the
 # route inventory: every English sitemap path joins ROUTES, so a new page is read back without a script edit.
 EXTRA_ROUTES = [
-    "/start", "/lab", "/why-yula", "/manifesto", "/consulting", "/operating-system", "/case-studies",
+    "/start", "/lab", "/why-yula", "/manifesto", "/consulting", "/operating-system",
     "/notes", "/notes/how-we-verify-claims", "/notes/lifeos-on-device-encryption",
     "/notes/braavolabs-primitives-and-providers", "/delete-account/lifeos", "/delete-account/motion",
 ]

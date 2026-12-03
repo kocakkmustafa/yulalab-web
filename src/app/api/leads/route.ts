@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { MailAdmissionCapacityError } from "@/server/mail-admission";
+import { StorageCapExceededError } from "@/server/mail-admission";
 // One source for the caps. They were literals here and constants in
 // src/lib/studio.ts; halving this one left every test green while the
 // studio form kept promising the old limit to the person typing.
@@ -18,7 +18,7 @@ import {
   RequestGateUnavailableError,
   requestGateEnabled,
 } from "@/server/request-gate";
-import { rateLimitedResponse } from "@/server/rate-limited-response";
+import { challengeRefusedResponse, rateLimitedResponse } from "@/server/rate-limited-response";
 import {
   altchaEnabled,
   altchaMisconfiguration,
@@ -27,6 +27,7 @@ import {
 } from "@/server/altcha";
 import {
   createLead,
+  decoyReceiptId,
   redactWriteFailure,
   CURRENT_NOTICE_VERSION,
   type LeadIntent,
@@ -225,7 +226,9 @@ export async function POST(request: Request): Promise<Response> {
   // row written. Returning 400 would tell a bot precisely which field to
   // stop filling in.
   if (parsed.honeypot) {
-    return NextResponse.json({ receiptId: "YL-00000000" }, { status: 201 });
+    // A random-looking number, not a constant: a fixed value would let a bot
+    // (or anyone comparing two answers) tell the trap from a stored lead.
+    return NextResponse.json({ receiptId: decoyReceiptId() }, { status: 201 });
   }
 
   if (parsed.value.intent === "studio" && !studioEnabled()) {
@@ -257,7 +260,7 @@ export async function POST(request: Request): Promise<Response> {
         console.error("lead proof unavailable");
         return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
       }
-      return NextResponse.json({ error: "challenge" }, { status: 403 });
+      return challengeRefusedResponse();
     }
   }
 
@@ -279,11 +282,16 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const { receiptId } = await createLead(getPool("intake"), parsed.value, { now: new Date() });
+    const { receiptId, deferred } = await createLead(getPool("intake"), parsed.value, { now: new Date() });
+    // Visible sign (WEB-059 P4b): the instant-note budget is full, so this lead
+    // is stored and its note rides in the next summary mail. Fixed text only.
+    if (deferred) console.warn("lead mail budget full: lead stored, note deferred to the summary mail");
     return NextResponse.json({ receiptId }, { status: 201 });
   } catch (error) {
-    if (error instanceof MailAdmissionCapacityError) {
-      // The daily mail budget is a rolling 24 h; an hour is an honest "later".
+    if (error instanceof StorageCapExceededError) {
+      // Hard storage ceiling (mail-admission.ts): refuse, but never a dead end.
+      // The summary mail carries the matching warning line.
+      console.error("lead daily storage ceiling reached: refusing new leads (429)");
       return rateLimitedResponse(3600);
     }
     // Only the failure SHAPE. Everything in the payload is personal data,

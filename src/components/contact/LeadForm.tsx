@@ -6,6 +6,7 @@ import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
 import { useHydrated } from "@/lib/forms/use-hydrated";
 import { track } from "@/lib/analytics/client";
 import { submitLead } from "@/lib/forms/lead-submission";
+import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
 import type { Locale } from "@/i18n/routing";
 
 const INTENTS = ["product", "studio", "partnership", "press", "privacy"] as const;
@@ -16,7 +17,10 @@ type State =
   | { kind: "idle" }
   | { kind: "sending" }
   | { kind: "sent"; receiptId: string }
-  | { kind: "error"; code: string };
+  | { kind: "error"; code: string; contact?: string };
+
+/** Fallback when a refusal does not carry the address; same one the page prints. */
+const FALLBACK_CONTACT = "support@yulalab.com";
 
 /**
  * The lead form.
@@ -58,6 +62,8 @@ export function LeadForm({
   studioEnabled: boolean;
 }) {
   const t = useTranslations("leadForm");
+  const ta = useTranslations("altcha");
+  const altcha = useAltchaProof("lead");
   const locale = useLocale() as Locale;
   const id = useId();
   const intents = studioEnabled ? INTENTS : NON_STUDIO_INTENTS;
@@ -71,6 +77,8 @@ export function LeadForm({
     // The honeypot is a trap, not a field: a focus there is not a visitor
     // starting the form.
     if ((event.target as HTMLElement).getAttribute("name") === "website") return;
+    // Idempotent, and also what prepares the next proof after a refusal.
+    altcha.warm();
     if (started.current) return;
     started.current = true;
     track({ event: "lead_form_started" });
@@ -127,6 +135,13 @@ export function LeadForm({
     const pending = new AbortController();
     inFlight.current = pending;
     setState({ kind: "sending" });
+    // Normally already solved while the person was typing. Undefined when the
+    // server issues no challenges (flag off) or the attempt failed: the post
+    // goes out unchanged and the server decides.
+    const taken = altcha.take(pending.signal);
+    const proof = typeof taken === "object" ? await taken : taken;
+    if (inFlight.current !== pending) return;
+    if (proof) payload.altcha = proof;
     const result = await submitLead(payload, pending.signal);
     if (inFlight.current !== pending) return;
     inFlight.current = null;
@@ -135,7 +150,14 @@ export function LeadForm({
       // Closed-vocabulary event: no name, email, message or intent travels.
       track({ event: "lead_form_submitted" });
     } else {
-      setState({ kind: "error", code: result.kind === "uncertain" ? "uncertain" : result.error ?? "unknown" });
+      // A refusal (403/503) may mean the "no challenges" answer was stale or
+      // transient: forget it so the next attempt asks the server again.
+      if (result.kind === "rejected" && (result.status === 403 || result.status === 503)) altcha.reset();
+      setState({
+        kind: "error",
+        code: result.kind === "uncertain" ? "uncertain" : result.error ?? "unknown",
+        contact: result.kind === "rejected" ? result.contact : undefined,
+      });
     }
   }
 
@@ -249,8 +271,9 @@ export function LeadForm({
       <div role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
         {state.kind === "error" ? (
           <span className="text-[#FF8A8A]">
-            {t(`errors.${errorKey(state.code)}`)}
+            {state.code === "challenge" ? ta("refused") : t(`errors.${errorKey(state.code)}`)}
             {state.code === "uncertain" ? <> <a className="underline focusable" href="mailto:support@yulalab.com">support@yulalab.com</a></> : null}
+            {state.code === "challenge" ? <> <a className="underline focusable" href={`mailto:${state.contact ?? FALLBACK_CONTACT}`}>{state.contact ?? FALLBACK_CONTACT}</a></> : null}
           </span>
         ) : state.kind === "sending" ? t("sending") : null}
       </div>
@@ -262,6 +285,15 @@ export function LeadForm({
       >
         {state.kind === "sending" ? t("sending") : t("submit")}
       </button>
+
+      {/* Without JavaScript the form cannot send at all (it posts through
+          fetch); say so and give the working path instead of a dead button. */}
+      <noscript>
+        <p className="text-[14px] leading-[1.6] text-ink-300">
+          {ta("noscript")}{" "}
+          <a className="underline focusable" href={`mailto:${FALLBACK_CONTACT}`}>{FALLBACK_CONTACT}</a>
+        </p>
+      </noscript>
     </form>
   );
 }

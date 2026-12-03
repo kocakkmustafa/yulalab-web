@@ -639,6 +639,10 @@
       }
     }
   },
+  "altcha": {
+    "refused": "Kami tidak dapat memverifikasi pengiriman ini. Coba lagi atau kirim email kepada kami:",
+    "noscript": "Mengirim formulir ini memerlukan JavaScript. Anda tetap bisa menghubungi kami lewat email:"
+  },
   "leadForm": {
     "name": "Nama",
     "email": "Email",

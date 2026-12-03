@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/leads-route.test.ts",
   "publishedSha256": "3f79ff7f3f425566c332254de59efc915dc1a74f3c740f21ed86ad64ab778eb4",
-  "candidateSha256": "9e18e4d196802f0e36fa4d8625ff40f259a6b5f4e9fc9a9fe9cd1d7f4b7d0daf",
+  "candidateSha256": "8e46bd9c2f6115d099c3a6795fbf308d8a81e523319915dc0fad5e012a8dc485",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi"
+  "reason": "SEC-WEB-03: lead/data-request limit ve geçersiz girdi testleri WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi P5+P4b on P4r2 merge WEB-127 main ca88bf98 alımı (2026-12-03): kanıtsız 403 gövdesi challengeRefusedResponse() ve ret yanıtlarındaki tek adres support@yulalab.com (REFUSAL_CONTACT); use-altcha-proof.ts reset() (403/503 sonrası 'kapalı' mandalının sıfırlanması) ve iki formun bunu çağırması; ilgili test beklentileri ve kanca taklitleri. Çeviri kalitesine yerli gözle bakılmadı."
 }

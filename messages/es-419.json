@@ -639,6 +639,10 @@
       }
     }
   },
+  "altcha": {
+    "refused": "No pudimos verificar este envío. Inténtalo de nuevo o escríbenos por correo electrónico:",
+    "noscript": "Enviar este formulario requiere JavaScript. También puedes escribirnos por correo electrónico:"
+  },
   "leadForm": {
     "name": "Nombre",
     "email": "Correo electrónico",

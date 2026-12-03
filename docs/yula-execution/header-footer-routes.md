@@ -14,7 +14,7 @@ Kaynak: `src/components/layout/nav-config.ts`. Rota silinmedi, yeniden adlandır
 | Ana Sayfa | `/` | marka bağlantısı | ikincil | — | |
 | İletişim | `/contact` | — | ikincil | evet | |
 | Projeleri Keşfet (CTA) | `/projects` | evet | alt eylem | — | Mevcut e2e sözleşmesi (son eylem) korundu |
-| Şeffaflık, Vaka çalışmaları, Nasıl çalışıyoruz | `/transparency`, `/case-studies`, `/operating-system` | — | — | evet | Header sadeleşti; footer'dan erişilir (`/case-studies` bağlantısı yalnız `caseStudies` listesi doluyken görünür, WEB-KOD-02) |
+| Şeffaflık, Nasıl çalışıyoruz | `/transparency`, `/operating-system` | — | — | evet | Header sadeleşti; footer'dan erişilir. Vaka çalışmaları sayfaları kaldırıldı (WEB-034, 2026-12-03): `/case-studies` ve altındaki yollar her dilde `/lab`'a 307 verir; footer'da vaka girdisi yok |
 | Kapılar / Gateways | `/start` | — (panel bağlantıları sabit) | — | evet (Şirket listesinin başı; `header.doors` etiketi) | WEB-UX-05g: yetim sayfa kalmasın |
 | Stüdyo | `/studio` | — (kaldırıldı) | — | yalnız `STUDIO_ENABLED=true` | Anahtar yalnız footer'ı yönetir |
 | Gizlilik, Kullanım Şartları, Destek | `/privacy`, `/terms`, `/support` | — | — | evet | |
@@ -28,7 +28,7 @@ Header'dan çıkarılanlar (Ana Sayfa metni, Manifesto adı, Şeffaflık, Stüdy
 - `/privacy/{braavolabs,burunfarki,lifeos,motion}`: `/privacy` merkezinden listelenir.
 - `/delete-account/lifeos`: mağaza veri silme URL'si; `/support` bağlar.
 - `/delete-account/motion`: **bilinen yetim** (mağaza veri silme URL'si, yalnız sitemap bağlar; testte `via: null` + `orphanReason`). Önceden de yetimdi, gerileme değil.
-- `/projects/[slug]`, `/case-studies/[slug]`: liste sayfası yeterli; ürünler footer'da ayrıca listelenir.
+- `/projects/[slug]`: liste sayfası yeterli; ürünler footer'da ayrıca listelenir.
 
 ## Mağaza bağlantısı kararı
 

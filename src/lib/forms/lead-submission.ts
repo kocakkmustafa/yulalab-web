@@ -5,8 +5,19 @@ export const LEAD_SUBMISSION_TIMEOUT_MS = 15_000;
 
 export type LeadSubmissionResult =
   | { kind: "accepted"; receiptId: string }
-  | { kind: "rejected"; status: number; error?: string }
+  | { kind: "rejected"; status: number; error?: string; contact?: string }
   | { kind: "uncertain" };
+
+const MAIL_SHAPE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+
+/**
+ * The address the server names in a refusal (`contact`), if it looks like one.
+ * It ends up in a `mailto:` link, so anything else is dropped rather than shown.
+ */
+export function readContact(body: Record<string, unknown> | null): string | undefined {
+  const value = body?.contact;
+  return typeof value === "string" && value.length <= 254 && MAIL_SHAPE.test(value) ? value : undefined;
+}
 
 /** Eight UI languages do not activate unverified database/mail intake. */
 export function supportsLeadIntake(locale: unknown): locale is "tr" | "en" {
@@ -86,6 +97,7 @@ export async function submitLead(
         kind: "rejected",
         status: response.status,
         error,
+        contact: readContact(body),
       };
     } catch {
       return { kind: "uncertain" };

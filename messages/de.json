@@ -639,6 +639,10 @@
       }
     }
   },
+  "altcha": {
+    "refused": "Diese Einsendung konnte nicht überprüft werden. Bitte erneut versuchen oder uns per E-Mail schreiben:",
+    "noscript": "Zum Absenden dieses Formulars ist JavaScript erforderlich. Per E-Mail sind wir weiterhin erreichbar:"
+  },
   "leadForm": {
     "name": "Name",
     "email": "E-Mail",

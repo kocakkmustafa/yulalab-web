@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "CLAUDE.md",
   "publishedSha256": "013106147dd2ecd4119f20b98f82806723476bcaf893aebccdf7c78be4a0114b",
-  "candidateSha256": "03fd5d23485bb6360f4b324aa683e9277868acf73d7d828a15386b83655b026d",
+  "candidateSha256": "abaef55db116f0d33fbc236a49638917d8d5e53827dee5b1d3535147f6deae8a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-11-01 works carousel and route transitions (founder approved 'Testler gecince yayinla'): curved works panels, scroll-linked caption blur, All projects link in 14 languages, route veil and blur page enter/exit, CLAUDE.md provider corrected to Netlify, live readback script moved into scripts/release. W1 duzeltme turu WEB-005: repository docs refreshed to current reality; launch.json dev port moved to 3300 WEB-005 review fixes: docs wording, launch.json pnpm and port 3300 WEB-091 p2 + WEB-026 p2: yasal unvan 'Yula Lab' (LICENSE, package.json description, CLAUDE.md); tests/mail-route.test.ts vercel.json yerine netlify/functions/mail-drain zamanlamasini sinar"
+  "reason": "2026-11-01 works carousel and route transitions (founder approved 'Testler gecince yayinla'): curved works panels, scroll-linked caption blur, All projects link in 14 languages, route veil and blur page enter/exit, CLAUDE.md provider corrected to Netlify, live readback script moved into scripts/release. W1 duzeltme turu WEB-005: repository docs refreshed to current reality; launch.json dev port moved to 3300 WEB-005 review fixes: docs wording, launch.json pnpm and port 3300 WEB-091 p2 + WEB-026 p2: yasal unvan 'Yula Lab' (LICENSE, package.json description, CLAUDE.md); tests/mail-route.test.ts vercel.json yerine netlify/functions/mail-drain zamanlamasini sinar WEB-055: live-readback.py varsayilan yerel taban http://localhost:3345 (3020 yerine; 3340-3359 Altyapi araligi), kullanim notu; CLAUDE.md ayni not"
 }
