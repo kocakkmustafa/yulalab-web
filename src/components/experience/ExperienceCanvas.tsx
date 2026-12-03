@@ -1,7 +1,15 @@
 "use client";
 
 import { PerformanceMonitor } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import {
+  _roots,
+  Canvas,
+  events as createPointerEvents,
+  reconciler,
+  unmountComponentAtNode,
+  useFrame,
+  useThree,
+} from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ACESFilmicToneMapping,
@@ -49,6 +57,58 @@ const IMMUTABLE_GL_OPTIONS = {
   powerPreference: "high-performance" as const,
   outputColorSpace: SRGBColorSpace,
   toneMapping: ACESFilmicToneMapping,
+};
+
+/**
+ * R3F's default pointer events (kept as-is, so listeners, passive flags and
+ * target are unchanged), except for one case the library cannot survive.
+ *
+ * <Canvas> restarts its async `run()` (configure, then render) on every
+ * re-render. When the host removes the canvas in the same turn (SceneHost
+ * releases the renderer for the linear view), that stale `run()` still renders
+ * the inner root again after `unmountComponentAtNode`; its Provider then calls
+ * `connect(divRef.current)` with the already-null wrapper div and
+ * `target.addEventListener` throws (events chunk: connect, then Provider's
+ * layout effect). With no error boundary above Provider, React treats that as
+ * an uncaught error and unmounts the whole orphan root (captureCommitPhaseError
+ * -> root element null), which is what silently cleaned it up until now.
+ *
+ * A null target means exactly that stale root: the wrapper div is gone, so
+ * nothing can ever receive events. Swallowing the throw alone would leave the
+ * scene tree, its effects and loaders mounted on a removed canvas on every
+ * back navigation, so the orphan is unmounted explicitly instead.
+ *
+ * Late stale run (> 500 ms after the live unmount): the library deletes its
+ * `_roots` entry 500 ms after `unmountComponentAtNode`, so by then
+ * `unmountComponentAtNode(canvas)` finds nothing and is a silent no-op. The
+ * root fiber is therefore captured when this factory runs (inside `configure`,
+ * after the renderer exists and after `createRoot` registered the root) and
+ * released through the reconciler (the same `updateContainer(null, fiber)`
+ * call `unmountComponentAtNode` makes). The library's disposal timer already
+ * ran for that root, so nothing is disposed twice.
+ *
+ * Internal-API note: `_roots` and `reconciler` are public exports of
+ * @react-three/fiber 9.7.0 (pinned exactly in package.json) but `_roots` is
+ * undocumented. `tests/experience-canvas-events.test.tsx` pins the installed
+ * version and exercises both paths against the real library, so a version
+ * change turns that suite red instead of failing silently here.
+ */
+export const createGuardedPointerEvents: typeof createPointerEvents = (store) => {
+  const events = createPointerEvents(store);
+  const canvas = store.getState().gl.domElement;
+  const fiber = _roots.get(canvas)?.fiber;
+  return {
+    ...events,
+    connect: (target) => {
+      if (!target) {
+        const registered = _roots.has(canvas);
+        unmountComponentAtNode(canvas);
+        if (!registered && fiber) reconciler.updateContainer(null, fiber, null, () => undefined);
+        return;
+      }
+      events.connect?.(target);
+    },
+  };
 };
 
 // PerformanceMonitor gets a bounded visible-frame warmup. Afterwards the
@@ -222,6 +282,7 @@ export function ExperienceCanvas({
         far: 130,
       }}
       dpr={quality.dpr}
+      events={createGuardedPointerEvents}
       flat={false}
       frameloop="demand"
       gl={IMMUTABLE_GL_OPTIONS}
