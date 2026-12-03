@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/helpers/attribution-db.ts",
   "publishedSha256": "bb172485433314b3caaa64e7378ae3d10e9db2a457dbb01d82615912c3240470",
-  "candidateSha256": "032937c5bfdefceadc38615db5d6fab92847a57286e3a98a089e7f7288036966",
+  "candidateSha256": "9cd1963a3d8b65585bed326aa0a8a7171198ec501f923eb4d7aa95d7cccb9248",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91) WEB-134: kapali basarisizlik; ATTRIBUTION_TEST_DATABASE_URL yoksa test veritabani varsayilan baglantiya (localhost:5432) dusmez, aciklayici hata verir (tests/helpers/attribution-db.ts requireTestDatabaseUrl; ayni varsayilani tasiyan uc veritabanli test dosyasi ve .env.example aciklamasi guncellendi); DB'siz birim testi tests/attribution-db-url.test.ts WEB-125: veri talebi gun tavani 10->4 ve Retry-After en uzun bekleme (request-gate.ts); .env.example bayrak sirasi yorumu; test/runbook degisiklikleri parca disi"
+  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91) WEB-134: kapali basarisizlik; ATTRIBUTION_TEST_DATABASE_URL yoksa test veritabani varsayilan baglantiya (localhost:5432) dusmez, aciklayici hata verir (tests/helpers/attribution-db.ts requireTestDatabaseUrl; ayni varsayilani tasiyan uc veritabanli test dosyasi ve .env.example aciklamasi guncellendi); DB'siz birim testi tests/attribution-db-url.test.ts WEB-125: veri talebi gun tavani 10->4 ve Retry-After en uzun bekleme (request-gate.ts); .env.example bayrak sirasi yorumu; test/runbook degisiklikleri parca disi main alimi (#198, WEB-134): kapali basarisizlik; ATTRIBUTION_TEST_DATABASE_URL yoksa test veritabani varsayilana dusmez; .env.example aciklamasi, tests/helpers/attribution-db.ts requireTestDatabaseUrl ve ilgili veritabanli test dosyalari main'den alindi; WEB-125 icerigi degismedi"
 }
