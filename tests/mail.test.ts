@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -76,13 +76,21 @@ async function queueReceipt(email = `person${(seq += 1)}@example.com`): Promise<
   return leadId;
 }
 
-function transportThat(behaviour: "succeeds" | "fails"): MailTransport & { sent: MailMessage[] } {
+/**
+ * "fails" = the provider rejects THIS message (400): it spends a retry attempt.
+ * "provider-down" = the provider's own 5xx/429: it spends none (P4b review N-1).
+ */
+function transportThat(
+  behaviour: "succeeds" | "fails" | "provider-down" | "account-refused",
+): MailTransport & { sent: MailMessage[] } {
   const sent: MailMessage[] = [];
   return {
     sent,
     configured: true,
     async send(message) {
-      if (behaviour === "fails") throw new MailProviderRejectionError(503);
+      if (behaviour === "fails") throw new MailProviderRejectionError(400);
+      if (behaviour === "provider-down") throw new MailProviderRejectionError(503);
+      if (behaviour === "account-refused") throw new MailProviderRejectionError(403);
       sent.push(message);
     },
   };
@@ -183,6 +191,53 @@ describe("delivery", () => {
     // every retry a row will ever get.
     expect(rows.map((r) => r.attempts)).toEqual([1, 1]);
     expect(rows.every((r) => r.delivered_at === null)).toBe(true);
+  });
+
+  it("spends NO attempt on a provider 5xx/429 and stops the run, however often it happens", async () => {
+    await queueReceipt();
+    await queueReceipt();
+    for (let i = 0; i < MAX_ATTEMPTS + 3; i += 1) {
+      const result = await drainOutbox(pool, transportThat("provider-down"));
+      expect(result).toMatchObject({ delivered: 0, failed: 1, transient: 1, aborted: false });
+    }
+    const { rows } = await pool.query("SELECT attempts, delivered_at FROM event_outbox ORDER BY created_at");
+    expect(rows.map((r) => r.attempts)).toEqual([0, 0]);
+    expect(rows.every((r) => r.delivered_at === null)).toBe(true);
+    // The provider recovers: both rows are still alive and go out.
+    const ok = transportThat("succeeds");
+    expect(await drainOutbox(pool, ok)).toMatchObject({ delivered: 2, dead: 0 });
+  });
+
+  it.each([401, 402, 403])("spends NO attempt on an account-level %i (key, credit, sender), stops the run and logs a fixed line", async (status) => {
+    await queueReceipt();
+    await queueReceipt();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const refusing: MailTransport = {
+      configured: true,
+      async send() { throw new MailProviderRejectionError(status); },
+    };
+    for (let i = 0; i < MAX_ATTEMPTS + 2; i += 1) {
+      expect(await drainOutbox(pool, refusing)).toMatchObject({ delivered: 0, failed: 1, transient: 1, aborted: false });
+    }
+    expect((await pool.query("SELECT attempts FROM event_outbox ORDER BY created_at")).rows).toEqual([{ attempts: 0 }, { attempts: 0 }]);
+    expect(error).toHaveBeenCalledWith("mail provider refused the account (credentials, credit or sender): nothing can be sent");
+    error.mockRestore();
+    // A 400 about the message itself is not account-level: it still spends one.
+    await drainOutbox(pool, transportThat("fails"));
+    expect((await pool.query("SELECT attempts FROM event_outbox ORDER BY created_at")).rows).toEqual([{ attempts: 1 }, { attempts: 1 }]);
+  });
+
+  it("flags a provider failure that meets a row already waiting 3 h (several runs without progress), not a fresh one", async () => {
+    await queueReceipt();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fresh = await drainOutbox(pool, transportThat("provider-down"));
+    expect(fresh).toMatchObject({ transient: 1, transientStuck: false });
+    expect(error).not.toHaveBeenCalledWith("mail provider has been failing for several runs: queued mail is not leaving");
+    await pool.query("UPDATE event_outbox SET created_at = now() - interval '4 hours'");
+    const stuck = await drainOutbox(pool, transportThat("provider-down"));
+    expect(stuck).toMatchObject({ transient: 1, transientStuck: true });
+    expect(error).toHaveBeenCalledWith("mail provider has been failing for several runs: queued mail is not leaving");
+    error.mockRestore();
   });
 
   it("gives up after MAX_ATTEMPTS rather than retrying forever", async () => {
@@ -611,7 +666,9 @@ describe("an error inside the transaction, not just at connect time", () => {
         }) as typeof client.release;
         client.query = ((...args: unknown[]) => {
           const sql = typeof args[0] === "string" ? args[0] : "";
-          if (sql.includes("count(*)")) {
+          // The measurement query only (the claim query also holds a count for
+          // the data-request bucket room check, P4b).
+          if (sql.includes("count(*)") && sql.includes("AS deliverable")) {
             counts += 1;
             // 1st = the opening measurement; 2nd = the closing one.
             if (counts > 1) throw new Error("connection terminated");
@@ -627,5 +684,163 @@ describe("an error inside the transaction, not just at connect time", () => {
     expect(result.aborted).toBe(true);
     expect(result.remaining).toBeNull();
     expect(result.dead).toBeNull();
+  });
+});
+
+// WEB-059 P4b: deferred lead notes are folded into ONE summary mail.
+describe("the summary mail for deferred lead notes", () => {
+  const DEFERRED_PAYLOAD = (n: number) =>
+    JSON.stringify({ receiptId: `YL-DEF${n}`, route: "studio", intent: "studio", deferred: true });
+
+  /** A real lead plus its DEFERRED outbox row, as createLead writes them when the instant budget is full. */
+  async function queueDeferred(): Promise<string> {
+    seq += 1;
+    const { rows } = await pool.query(
+      `INSERT INTO leads (name, email, intent, message, locale, dedupe_key)
+       VALUES ('Ada', $1, 'studio', 'secret deferred text', 'tr', $2) RETURNING id`,
+      [`deferred${seq}@example.com`, String(seq).padStart(64, "0")],
+    );
+    await pool.query(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
+       VALUES ('lead_internal_route', $1, $2::jsonb)`,
+      [rows[0].id, DEFERRED_PAYLOAD(seq)],
+    );
+    return rows[0].id as string;
+  }
+
+  const undeliveredDeferred = async () =>
+    (await pool.query(
+      "SELECT count(*)::int AS n FROM event_outbox WHERE payload_json->>'deferred' = 'true' AND delivered_at IS NULL",
+    )).rows[0].n as number;
+
+  it("sends ONE message for all of them, to our own inbox, and stamps every row delivered", async () => {
+    for (let i = 0; i < 5; i += 1) await queueDeferred();
+    const transport = transportThat("succeeds");
+    const result = await drainOutbox(pool, transport);
+
+    expect(transport.sent).toHaveLength(1);
+    const mail = transport.sent[0];
+    expect(mail.eventType).toBe("lead_internal_route");
+    expect(mail.to).toBe(APPROVED_MAIL_IDENTITY.internalAddress);
+    expect(mail.data).toMatchObject({ digest: true, route: "digest", count: "5" });
+    expect(String(mail.data.intent)).toContain("5 başvurunun anlık bildirimi");
+    expect(mail.data).not.toHaveProperty("warning"); // nothing at a ceiling
+    // No message text, no person's address in what the provider sees.
+    expect(JSON.stringify(transport.sent)).not.toContain("secret deferred text");
+    expect(JSON.stringify(transport.sent)).not.toContain("@example.com");
+    expect(result).toMatchObject({ delivered: 1, digests: 1, failed: 0, aborted: false, deferred: 0, remaining: 0 });
+    expect(await undeliveredDeferred()).toBe(0);
+  });
+
+  it("sends nothing extra when no lead is deferred, and reports 0 digests", async () => {
+    await queueReceipt(); // an ordinary instant note
+    const transport = transportThat("succeeds");
+    const result = await drainOutbox(pool, transport);
+    expect(transport.sent.map((m) => m.data.route)).toEqual(["studio"]);
+    expect(result).toMatchObject({ digests: 0, deferred: 0 });
+  });
+
+  it("sends at most one summary per 24 h: later deferred leads wait, then go out together", async () => {
+    await queueDeferred();
+    await drainOutbox(pool, transportThat("succeeds"));
+
+    await queueDeferred();
+    await queueDeferred();
+    const early = transportThat("succeeds");
+    const waiting = await drainOutbox(pool, early);
+    expect(early.sent).toHaveLength(0);
+    expect(waiting).toMatchObject({ digests: 0, deferred: 2, remaining: 0, aborted: false });
+
+    // 25 hours after the previous summary was stamped, the next one is due.
+    await pool.query(
+      `UPDATE event_outbox SET delivered_at = now() - interval '25 hours', created_at = now() - interval '26 hours'
+        WHERE delivered_at IS NOT NULL AND payload_json->>'deferred' = 'true'`,
+    );
+    const due = transportThat("succeeds");
+    const sent = await drainOutbox(pool, due);
+    expect(due.sent).toHaveLength(1);
+    expect(due.sent[0].data).toMatchObject({ count: "2" });
+    expect(sent).toMatchObject({ digests: 1, deferred: 0 });
+  });
+
+  it("adds a visible WARNING line when a ceiling or the data-request quota is at its limit, and logs a fixed line", async () => {
+    await queueDeferred();
+    await pool.query(
+      `INSERT INTO leads (name, email, intent, message, locale, dedupe_key)
+       SELECT 'Cap', 'cap-' || i || '@example.com', 'partnership', 'filler', 'en', md5(i::text) || md5((i + 7)::text)
+         FROM generate_series(1, 120) i`,
+    );
+    await pool.query(
+      `INSERT INTO data_requests (email, request_type, verification_token_hash, verification_expires_at)
+       SELECT 'dsr-' || i || '@example.com', 'access', repeat('a', 64), now() + interval '1 hour'
+         FROM generate_series(1, 300) i`,
+    );
+    // One data request whose verification mail waits for a free place (P4b).
+    await pool.query(
+      `WITH req AS (
+         INSERT INTO data_requests (email, request_type, verification_token_hash, verification_expires_at)
+         VALUES ('dsr-waits@example.com', 'access', repeat('b', 64), now() + interval '1 hour')
+         RETURNING id)
+       INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
+       SELECT 'data_request_verification', id, '{"locale":"tr","tokenKeyId":"k","requestDeferred":true}'::jsonb FROM req`,
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const transport = transportThat("succeeds");
+      const result = await drainOutbox(pool, transport);
+      const warning = String(transport.sent[0].data.warning);
+      expect(warning).toContain("başvuru depolama tavanı doldu");
+      expect(warning).toContain("veri talebi günlük depolama tavanı doldu");
+      expect(warning).toContain("ertelenmiş veri talebi: 1");
+      expect(String(transport.sent[0].data.intent)).toContain("UYARI");
+      expect(result.deferredRequests).toBe(1);
+      expect(warn.mock.calls.map((c) => c.join(" "))).toEqual([
+        "lead summary mail sent: notification budget was full; storage or quota ceiling WARNING included",
+        "data requests waiting for mail budget: verification mails deferred",
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("drops the deferred note of an erased lead instead of mailing about it", async () => {
+    const leadId = await queueDeferred();
+    await pool.query("DELETE FROM leads WHERE id = $1", [leadId]);
+    const transport = transportThat("succeeds");
+    const result = await drainOutbox(pool, transport);
+    expect(transport.sent).toHaveLength(0);
+    expect(result.dropped).toBe(1);
+    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(0);
+  });
+
+  it("keeps the rows, unstamped and unspent, while the internal address is missing", async () => {
+    await queueDeferred();
+    delete process.env[MAIL_IDENTITY_ENV.internalAddress];
+    const transport = transportThat("succeeds");
+    const result = await drainOutbox(pool, transport);
+    expect(transport.sent).toHaveLength(0);
+    expect(result.digests).toBe(0);
+    const { rows } = await pool.query("SELECT attempts, delivered_at FROM event_outbox");
+    expect(rows).toEqual([{ attempts: 0, delivered_at: null }]);
+  });
+
+  it("records a rejected summary as a failed attempt on every row, stamping none, and retries next run", async () => {
+    await queueDeferred();
+    await queueDeferred();
+    const failed = await drainOutbox(pool, transportThat("fails"));
+    expect(failed).toMatchObject({ digests: 0, failed: 1, delivered: 0 });
+    const { rows } = await pool.query("SELECT attempts, delivered_at FROM event_outbox ORDER BY id");
+    expect(rows.every((r) => r.attempts === 1 && r.delivered_at === null)).toBe(true);
+    const retry = transportThat("succeeds");
+    expect(await drainOutbox(pool, retry)).toMatchObject({ digests: 1, delivered: 1 });
+    expect(retry.sent[0].data).toMatchObject({ count: "2" });
+  });
+
+  it("a provider 5xx/429 on the summary spends no attempt (an outage cannot retire the deferred leads or the alert)", async () => {
+    await queueDeferred();
+    for (let i = 0; i < MAX_ATTEMPTS + 2; i += 1) {
+      expect(await drainOutbox(pool, transportThat("provider-down"))).toMatchObject({ digests: 0, failed: 1, transient: 1 });
+    }
+    expect((await pool.query("SELECT attempts FROM event_outbox")).rows).toEqual([{ attempts: 0 }]);
   });
 });

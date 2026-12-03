@@ -75,9 +75,17 @@ export const GATE_RULES = {
   leadIpHour: { scope: "lead_ip_hour", limit: 3, windowSeconds: 3600 },
   leadIpDay: { scope: "lead_ip_day", limit: 5, windowSeconds: 86_400 },
   dataRequestIpHour: { scope: "dsr_ip_hour", limit: 5, windowSeconds: 3600 },
+  // WEB-059 P4b review Y-1: hourly 5 alone let ONE source file 120 requests a
+  // day. 10 a day per source covers a person who files access, correction and
+  // deletion for themselves (3) with retries, and cuts a single source to
+  // ~3 % of the 300/day storage ceiling.
+  dataRequestIpDay: { scope: "dsr_ip_day", limit: 10, windowSeconds: 86_400 },
   leadAnonHour: { scope: "lead_anon_hour", limit: 8, windowSeconds: 3600 },
   leadAnonDay: { scope: "lead_anon_day", limit: 15, windowSeconds: 86_400 },
   dataRequestAnonHour: { scope: "dsr_anon_hour", limit: 15, windowSeconds: 3600 },
+  // The shared "anonymous" bucket: twice the hourly allowance, ONE bucket for
+  // everyone we cannot tell apart (10 % of the storage ceiling).
+  dataRequestAnonDay: { scope: "dsr_anon_day", limit: 30, windowSeconds: 86_400 },
 } as const satisfies Record<string, GateRule>;
 
 const ANONYMOUS_SUBJECT = "anonymous";
@@ -116,13 +124,13 @@ export function gateFor(
     return {
       subject,
       trusted: true,
-      rules: kind === "lead" ? [GATE_RULES.leadIpHour, GATE_RULES.leadIpDay] : [GATE_RULES.dataRequestIpHour],
+      rules: kind === "lead" ? [GATE_RULES.leadIpHour, GATE_RULES.leadIpDay] : [GATE_RULES.dataRequestIpHour, GATE_RULES.dataRequestIpDay],
     };
   }
   return {
     subject: ANONYMOUS_SUBJECT,
     trusted: false,
-    rules: kind === "lead" ? [GATE_RULES.leadAnonHour, GATE_RULES.leadAnonDay] : [GATE_RULES.dataRequestAnonHour],
+    rules: kind === "lead" ? [GATE_RULES.leadAnonHour, GATE_RULES.leadAnonDay] : [GATE_RULES.dataRequestAnonHour, GATE_RULES.dataRequestAnonDay],
   };
 }
 
