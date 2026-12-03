@@ -12,13 +12,46 @@ test.beforeEach(async ({ page }) => {
     ? route.continue() : route.abort());
 });
 
-async function openJourney(page: Page, path: string) {
-  await page.goto(path);
-  const root = page.locator(ROOT);
+// ADR-003 (rule 1): a phone-width session (<= 767 px) opens the linear document
+// (`data-mobile-latched`) and loads the journey only after "Open the 3D
+// experience" is activated. Desktop widths are never latched and need no tap.
+async function settleJourney(page: Page, root: ReturnType<Page["locator"]>) {
+  await expect(root).toHaveAttribute("data-experience-mounted", "true");
+  if (await root.getAttribute("data-mobile-latched") === "true" && await root.getAttribute("data-mobile-3d") === null) {
+    await page.locator("[data-open-3d]").click();
+    await expect(root).toHaveAttribute("data-mobile-3d", "true");
+    // Source: mobile-static-default.spec.ts:217-219. Without hardware WebGL no
+    // canvas ever arrives (SceneHost.tsx:234, YulaExperience.tsx:608), so the
+    // fallback skip comes before the canvas wait.
+    await expect.poll(async () =>
+      await root.getAttribute("data-experience-fallback") === "true" ||
+      await root.getAttribute("data-experience-ready") === "true", { timeout: 45_000 }).toBe(true);
+    test.skip(await root.getAttribute("data-experience-fallback") === "true", "Native journey requires hardware WebGL.");
+    await expect(page.locator("canvas")).toHaveCount(1, { timeout: 45_000 });
+    await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
+    await expect(root).toHaveAttribute("data-experience-ready", "true", { timeout: 45_000 });
+    return;
+  }
   await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
   test.skip(await root.getAttribute("data-experience-fallback") === "true", "Native journey requires hardware WebGL.");
   await expect(root).toHaveAttribute("data-experience-ready", "true");
+}
+
+async function openJourney(page: Page, path: string) {
+  await page.goto(path);
+  const root = page.locator(ROOT);
+  await settleJourney(page, root);
   return root;
+}
+
+// ADR-003 (rule 2): coming back to the home page on a phone does not reuse the
+// saved 3D scroll position; the linear document opens, without a scroll lock.
+async function expectStaticPhoneReturn(page: Page, root: ReturnType<Page["locator"]>) {
+  await expect(root).toHaveAttribute("data-mobile-latched", "true");
+  await expect(root).not.toHaveAttribute("data-mobile-3d", "true");
+  await expect(page.locator("[data-experience-static]")).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.style.overflow)).not.toBe("hidden");
 }
 
 async function scrollTimeline(page: Page, progress: number) {
@@ -91,6 +124,8 @@ for (const locale of ["tr", "en"] as const) {
 for (const viewport of [{ width: 390, height: 667 }, { width: 1440, height: 900 }]) {
   test.describe(`English complete product journey ${viewport.width}x${viewport.height}`, () => {
     test.use({ hasTouch: true, viewport });
+    // ADR-003: <= 767 px is the phone path (static return, 3D re-opened by tap).
+    const phone = viewport.width <= 767;
     test("keeps every introduction, image and local route reachable", { tag: "@hardware-webgl" }, async ({ page }, testInfo) => {
       test.setTimeout(180_000);
       const errors: string[] = [];
@@ -99,6 +134,8 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 1440, height: 900 
       const origin = await page.evaluate(() => performance.timeOrigin);
       const evidence = [];
       for (const [index, slug] of PRODUCTS.entries()) {
+        // ADR-003: after the static return the 3D layer can be opened again.
+        if (phone && index > 0) await settleJourney(page, root);
         await scrollTimeline(page, 0.085 + ((index + 0.5) / 8) * (0.505 - 0.085));
         await expect(root).toHaveAttribute("data-active-product", slug);
         const panel = page.locator(`article[data-product="${slug}"][data-active="true"]`);
@@ -128,6 +165,11 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 1440, height: 900 
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         evidence.push({slug, title:await page.locator("main h1").innerText(), before});
         await page.goBack();
+        if (phone) {
+          await expectStaticPhoneReturn(page, root);
+          expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+          continue;
+        }
         await expect(root).toHaveAttribute("data-active-product", slug);
         await expect.poll(() => page.evaluate(value => Math.abs(scrollY - value), before)).toBeLessThan(3);
         expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
@@ -188,15 +230,15 @@ test("English project Back and Forward retain the same journey document", { tag:
   const before = await page.evaluate(() => scrollY);
   await page.locator('article[data-product="choreia"][data-active="true"] a').tap();
   await expect(page).toHaveURL(/\/en\/projects\/choreia$/);
+  // ADR-003 (rule 2): at 390 px the return opens the linear document, not the
+  // saved 3D scroll position.
   await page.goBack();
-  await expect(root).toHaveAttribute("data-active-product", "choreia");
-  await expect.poll(() => page.evaluate(value => Math.abs(scrollY-value), before)).toBeLessThan(3);
+  await expectStaticPhoneReturn(page, root);
   await page.goForward();
   await expect(page).toHaveURL(/\/en\/projects\/choreia$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.goBack();
-  await expect(root).toHaveAttribute("data-active-product", "choreia");
-  await expect.poll(() => page.evaluate(value => Math.abs(scrollY-value), before)).toBeLessThan(3);
+  await expectStaticPhoneReturn(page, root);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
   await testInfo.attach("English project history",{body:JSON.stringify({before,after:await page.evaluate(() => scrollY),sameDocument:true}),contentType:"application/json"});
 });

@@ -882,6 +882,26 @@ async function openNativeJourney(page: Page, pathname = "/") {
   await page.goto(pathname);
   const root = page.locator(ROOT);
   await expect(root).toHaveAttribute("data-experience-mounted", "true");
+  // ADR-003 (rule 1): a phone-width session opens the linear document
+  // (`data-mobile-latched`); the journey starts only after the visitor taps
+  // "Open the 3D experience". Desktop widths are never latched.
+  if (await root.getAttribute("data-mobile-latched") === "true") {
+    await page.locator("[data-open-3d]").click();
+    await expect(root).toHaveAttribute("data-mobile-3d", "true");
+    // Source: mobile-static-default.spec.ts:217-219. Without hardware WebGL no
+    // canvas ever arrives (SceneHost.tsx:234, YulaExperience.tsx:608), so the
+    // fallback skip comes before the canvas wait.
+    await expect.poll(async () =>
+      await root.getAttribute("data-experience-fallback") === "true" ||
+      await root.getAttribute("data-experience-ready") === "true", { timeout: 45_000 }).toBe(true);
+    test.skip(await root.getAttribute("data-experience-fallback") === "true",
+      "Normal WebGL interaction requires a hardware renderer; software fallback is covered separately.");
+    await expect(page.locator("canvas")).toHaveCount(1, { timeout: 45_000 });
+    await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
+    await expect(root).toHaveAttribute("data-experience-ready", "true", { timeout: 45_000 });
+    await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
+    return root;
+  }
   await expect(root).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
   test.skip(await root.getAttribute("data-experience-fallback") === "true",
     "Normal WebGL interaction requires a hardware renderer; software fallback is covered separately.");
