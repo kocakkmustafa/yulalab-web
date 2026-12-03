@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/studio/StudioApplication.tsx",
   "publishedSha256": "8666c5ac7127404178b1c6d1aabe2bdc315d23c689006cd84acd3f7459d7d9cf",
-  "candidateSha256": "2a522b52d0cba60379706462761fb73ca9d48ab5a37ccfe4b56ea1fc9da846e0",
+  "candidateSha256": "95ed205b9a1b03e795a1a6a409ee1715e5066dbe67ff54405e5ef3f052b6f562",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification."
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-130: lead and studio forms disabled until hydrated, method post"
 }
