@@ -86,10 +86,10 @@ REVIEWED_A3_SOURCE_HASHES = {
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
-    "src/lib/forms/lead-submission.ts": "19fb481176f13ff446f758afdf36856f5924bcd7efcff1478146c9e642552356",
+    "src/lib/forms/lead-submission.ts": "16502f632aeec42b4576db05da2130d5ecb7ca24e76715a94bef4bec5617a4dd",
     "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
-    "tests/client-forms.test.tsx": "5f59ef47c009d614afe31236b67187f9d912948f84c12d550abdd06e707f9d8e",
+    "tests/client-forms.test.tsx": "8078e0a89e37a1b75308568575570c847a205a4fd2bd57c134067ab539d6a5ba",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
     "tests/experience-locale-content.test.tsx": "0cb9ecc86f55cf121a7179a79616529c682d6db433721733ab0de146c6c6f603",
     "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",
@@ -131,6 +131,15 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Dört src/data/projects/*.ts "Abonelik" açıklamasının İngilizce metni değiştiği için 12 messages/content-<dil>.json
     # kataloğunda tek anahtar (eski İngilizce açıklama) yeni İngilizce açıklama ve çevirisiyle bilerek değiştirildi (K1,
     # verify:translations). Çeviri kalitesine yerli gözle bakılmadı.
+    # WEB-127 (2026-12-03, Yönetim emri; ALTCHA istemcisi): messages/<dil>.json (14 dil) içine yeni `altcha` ad alanı
+    # eklendi (refused, noscript: doğrulanamayan gönderimde e-posta yolu ve JavaScript'siz yedek). Başka anahtara dokunulmadı.
+    # src/lib/forms/lead-submission.ts (A3 sözlüğünde): reddedilen yanıt gövdesindeki `contact` adresi (e-posta biçimi
+    # doğrulanarak) sonuca taşınır. tests/client-forms.test.tsx (A3 sözlüğünde): yalnız kanıt kancasının bayrak-kapalı
+    # sözleşmesine taklit edilmesi (3 test dosyasında aynı vi.mock); gönderim sözleşmesi iddiaları değişmedi.
+    # main ca88bf98 alımında (2026-12-03) bu taklide yalnız `reset: () => {}` eklendi (kanca artık 403/503 sonrası reset() sunar,
+    # formlar çağırır); tests/client-forms.test.tsx özeti bu tek satır için yeniden hesaplandı.
+    # messages/<dil>.json'un A3 sözlüğündeki eski girişleri THEME14 tarafından ezilir; etkili olan bu sözlüktür.
+    # Çeviri kalitesine yerli gözle bakılmadı.
     # WEB-034 (2026-12-03, Orchestration kararı b2 + 307): next.config.mjs bayt özeti bilerek değişti (yalnız iki yeni 307 satırı:
     # /case-studies/:path* ve /:locale/case-studies/:path* → /lab, permanent:false); src/app/[locale]/operating-system/page.tsx
     # bilerek değişti (vaka çalışması sayısı kutusu ve "vaka çalışmaları" bağlantısı kalktı, istatistik ızgarası 4→3 sütun;
@@ -143,7 +152,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # da74729a... ile ayni, beklenen). Ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi.
     # Eski ozetler (WEB-034/WEB-102/WEB-115/WEB-118/WEB-121 sonrasi main) -> yeni ozetler yalnizca bu degisiklikle farkli.
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
-    "messages/ar.json": "1522f45421d9828ebbbd17c120735e8ac9459a6803f5838e8d21654b50831a13",
+    # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
+    # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
+    # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
+    # birlesik baytlardan `shasum -a 256` ile yeniden hesaplandi.
+    "messages/ar.json": "83d9a9425c4a1c8c462226ad3bca8ab489f9d15321f3c1f07905819fbf9beec4",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     "messages/content-ar.json": "ed4ac51e61bb06a28a49d2b2b266a4e1cc973198c945464af231cfc69277607f",
@@ -160,19 +173,19 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-zh-Hans.json": "b667d60f57b2a2ab853af10cb9b07faddffa1cfc76e9c695b132f5a34c65d672",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
-    "messages/de.json": "de74718161d966fdc277095f630360bd31b4da41567c46a27405be1951f4e72d",
-    "messages/en.json": "ab91c71492a955cadcd44587885e01653087fa5ccacecc2df73bdd0d30e727a4",
-    "messages/es-419.json": "b8fe6369e9da31d3799b8e0d2b6e89878a3410910ac5781f54397288a380f6b5",
-    "messages/fr.json": "5aec308b0459f8ba7776aabeecb3b472a99f0ce31fb87cf02bdbb3f8182a41c2",
-    "messages/hi.json": "6838f224c12d142327fa72037f2b439e1f00cca1cd6dd9e0babf5b9f96769d06",
-    "messages/id.json": "ec68cd028d2e0f090086beb226b5b6894bd8b49cf169894b7194ec7b68a9dd8c",
-    "messages/it.json": "b98e65e93100530516ad68120501944462aaf11bca00cdacd82e72f50d0edf21",
-    "messages/ja.json": "5a75aaf4f4166ed03498f47bdcb226db813e2df6e9ba8981c5598769031a11b1",
-    "messages/ko.json": "a40bf2a17a3b547763ca83947e649e9614f3ac5055ad3879ba1c71f83baf8800",
-    "messages/pl.json": "f7bbcdb20a058929dc0c6c4deac1fdef883e1c9f2558c9b67addf25099b261ac",
-    "messages/pt-BR.json": "2ec315a354a46581c85feaea5a09f0617c5e47e4ea27b19f51259d569994df87",
-    "messages/tr.json": "01b5b43c038a9a7d5dea2ab81d5ea4c3d082398b4833b6af5451ebd88bc0bd48",
-    "messages/zh-Hans.json": "73ba356c6e2ed55261d11e10266669f4ba6da0dc837bf255cd5fdccd2614f611",
+    "messages/de.json": "1a8b753a52281d4099528ee857d7017721002c83c2cdb1b6dd15c9c9e5f44184",
+    "messages/en.json": "fa3c27ba168f11ae647752aa3fbdfc82936acf05c5436d62acdb93c6f0354b6e",
+    "messages/es-419.json": "68b8ff00bd57d9b9e370564d94fe1ab48fd4e0b47d261e453afa8bcfdd2f1cd3",
+    "messages/fr.json": "549a010e240e2603ff4104c9c85e216ab9b948dd69e1339c541bd9271e597f89",
+    "messages/hi.json": "97850ed3ac98d7a265c374ed22f6cd0834ae5ef568ecbeb4f2107595f68d5880",
+    "messages/id.json": "8ebabfe7d5cd68c8e728c654eecd2fb8a7be7299b2c05c680ae134d87d6c5fa7",
+    "messages/it.json": "e4c1dd1c4317a1775199496a039374853cebe273feb599ca9b2c2a41f85d29d9",
+    "messages/ja.json": "68815d747cf78a6ab13caf8e6e14dfa41ef2d74ab49223803663a84606eee694",
+    "messages/ko.json": "1d965051f6cc0cb99a5d249b87818f241305bf392a065718f3ea7ff882cd71df",
+    "messages/pl.json": "f8ba621891af81b6bd04c44ac851486ac247e4c0fc7f0a71dafd61c5374e2155",
+    "messages/pt-BR.json": "4682cd826daf9928862365032f7a4263cb4e0a638c9c4afd08a2eae106d47d78",
+    "messages/tr.json": "55595bdaf64678fd8a1408fec72d370425a42f282dad62437530d656f6496fab",
+    "messages/zh-Hans.json": "bdeab84e8eabfe0bc04a11ca6e7aba8ced8c923cc3df2cc65cc2b777c6a8afc2",
     "next.config.mjs": "b57ff5a07fe1038cc0ff2d5c74acd730250fb99063e9ee210a7e9e15b3d9760d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",

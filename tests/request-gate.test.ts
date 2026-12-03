@@ -641,7 +641,7 @@ describe("POST /api/leads with the durable gate", () => {
     }
     const refused = await post(lead(), "203.0.113.31");
     expect(refused.status).toBe(429);
-    expect(await refused.json()).toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
+    expect(await refused.json()).toEqual({ error: "rate_limited", contact: "support@yulalab.com" });
     const retry = Number(refused.headers.get("retry-after"));
     expect(retry).toBeGreaterThan(0);
     expect(retry).toBeLessThanOrEqual(3600);
@@ -669,7 +669,7 @@ describe("POST /api/leads with the durable gate", () => {
     }
     const refused = await post(lead(), null, { "x-forwarded-for": "198.51.100.250" });
     expect(refused.status).toBe(429);
-    expect(await refused.json()).toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
+    expect(await refused.json()).toEqual({ error: "rate_limited", contact: "support@yulalab.com" });
     const { rows } = await admin.query("SELECT scope FROM request_gate_buckets ORDER BY scope");
     expect(rows.map((r) => r.scope)).toEqual(["lead_anon_day", "lead_anon_hour"]);
     // ...and a visitor with a real platform address is not locked out by it.

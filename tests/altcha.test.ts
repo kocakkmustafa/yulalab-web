@@ -441,7 +441,7 @@ describe("GET /api/challenge", () => {
     for (let i = 0; i < 30; i += 1) expect((await get("purpose=lead", ip)).status, `request ${i + 1}`).toBe(200);
     const refused = await get("purpose=lead", ip);
     expect(refused.status).toBe(429);
-    expect(await refused.json()).toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
+    expect(await refused.json()).toEqual({ error: "rate_limited", contact: "support@yulalab.com" });
     expect(refused.headers.get("retry-after")).toBe("60");
     expect((await get("purpose=lead", { "x-forwarded-for": "198.51.100.7" })).status).toBe(200);
   });
@@ -511,7 +511,7 @@ describe("POST /api/leads with ALTCHA", () => {
 
     const replay = await post(lead({ altcha: proof }));
     expect(replay.status).toBe(403);
-    expect(await replay.json()).toEqual({ error: "challenge" });
+    expect(await replay.json()).toEqual({ error: "challenge", contact: "support@yulalab.com" });
     expect(await leadCount()).toBe(1);
   });
 
@@ -521,7 +521,7 @@ describe("POST /api/leads with ALTCHA", () => {
     for (const altcha of [undefined, "", "garbage", encode(forged), encode(await solved("data_request"))]) {
       const res = await post(lead(altcha === undefined ? {} : { altcha }));
       expect(res.status, String(altcha).slice(0, 20)).toBe(403);
-      expect(await res.json()).toEqual({ error: "challenge" });
+      expect(await res.json()).toEqual({ error: "challenge", contact: "support@yulalab.com" });
     }
     expect(await leadCount()).toBe(0);
   });

@@ -640,6 +640,10 @@
       }
     }
   },
+  "altcha": {
+    "refused": "Nie udało się zweryfikować tego zgłoszenia. Spróbuj ponownie lub napisz do nas e-mailem:",
+    "noscript": "Wysłanie tego formularza wymaga JavaScriptu. Nadal możesz napisać do nas e-mailem:"
+  },
   "leadForm": {
     "name": "Imię i nazwisko",
     "email": "E-mail",

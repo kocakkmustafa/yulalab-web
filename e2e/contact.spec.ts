@@ -1,4 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { createChallenge, verifySolution } from "altcha-lib";
+import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
 
 /**
  * /contact lead form. The form is rendered server-side only when
@@ -167,6 +170,191 @@ if (leadsOpen) {
       await page.getByRole("button", { name: "Gönder", exact: true }).focus();
       await page.keyboard.press("Enter");
       await expect(page.getByText("Referans: kbd-1")).toBeVisible();
+    });
+  });
+}
+
+/**
+ * WEB-127: the ALTCHA proof in a real browser, flag on and flag off.
+ *
+ * The flag is the SERVER's: /api/challenge answers 503 while ALTCHA is off and
+ * a signed challenge while it is on. Both are staged here with the network
+ * mocked; the signed challenge is real (altcha-lib) and the proof the browser
+ * posts is verified here with the real verifier. A proof the browser solved in
+ * WebCrypto that altcha-lib accepts is the whole contract.
+ */
+if (leadsOpen) {
+  // Not a secret: exists only inside this spec.
+  const SECRET = "e2e-only-altcha-secret-0123456789abcdef-0123456789";
+
+  // Deliberately cheap (cost 1 000, 1-hex prefix: ~16 attempts) so the browser
+  // solve takes milliseconds and the spec stays fast and not machine-dependent.
+  // The production parameters (5 000 / "00") are pinned against the real server
+  // verifier in tests/altcha-client.test.ts; this spec proves the browser path.
+  const signedChallenge = (purpose: "lead" | "data_request") =>
+    createChallenge({
+      algorithm: "PBKDF2/SHA-256",
+      cost: 1_000,
+      keyLength: 32,
+      keyPrefix: "0",
+      deriveKey,
+      expiresAt: Math.floor(Date.now() / 1000) + 300,
+      data: { purpose },
+      hmacSignatureSecret: SECRET,
+    });
+
+  async function accepted(proof: unknown): Promise<boolean> {
+    if (typeof proof !== "string") return false;
+    const { challenge, solution } = JSON.parse(Buffer.from(proof, "base64").toString("utf8"));
+    const result = await verifySolution({ challenge, solution, deriveKey, hmacSignatureSecret: SECRET });
+    return result.verified === true;
+  }
+
+  async function blockingViolations(page: Page) {
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    return results.violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => `${v.impact}: ${v.id} (${v.nodes.length})`);
+  }
+
+  const scripts = (urls: string[]) => urls.filter((u) => /\/_next\/static\/chunks\/.*\.js/.test(u));
+
+  test.describe("contact: proof of work", () => {
+    test("flag off: nothing is asked at load, one ask on first interaction, nothing attached", async ({ page }) => {
+      const urls: string[] = [];
+      let challenges = 0;
+      page.on("request", (request) => urls.push(request.url()));
+      await page.route("**/api/challenge**", async (route) => {
+        challenges++;
+        await route.fulfill({ status: 503, json: { error: "challenge_unavailable" } });
+      });
+      let body: Record<string, unknown> | null = null;
+      await page.route("**/api/leads", async (route) => {
+        body = route.request().postDataJSON();
+        await route.fulfill({ status: 201, json: { receiptId: "off-1" } });
+      });
+      await page.goto("/contact");
+      await expect(page.locator("form")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      expect(challenges).toBe(0);
+      const loaded = new Set(scripts(urls));
+
+      await page.getByLabel("Ad", { exact: true }).focus();
+      await expect.poll(() => challenges).toBe(1);
+      await page.waitForLoadState("networkidle");
+      // The solver is its own chunk, fetched by the first interaction, not before.
+      expect(scripts(urls).filter((u) => !loaded.has(u)).length).toBeGreaterThan(0);
+
+      await fillValid(page);
+      await page.getByRole("button", { name: "Gönder", exact: true }).click();
+      await expect(page.getByText("Referans: off-1")).toBeVisible();
+      expect(body).not.toBeNull();
+      expect(body).not.toHaveProperty("altcha");
+      expect(challenges).toBe(1);
+    });
+
+    test("flag on: the browser solves while typing and posts a proof the verifier accepts", async ({ page }) => {
+      let challenges = 0;
+      await page.route("**/api/challenge**", async (route) => {
+        challenges++;
+        expect(new URL(route.request().url()).searchParams.get("purpose")).toBe("lead");
+        await route.fulfill({ status: 200, json: await signedChallenge("lead"), headers: { "cache-control": "no-store" } });
+      });
+      let body: Record<string, unknown> | null = null;
+      await page.route("**/api/leads", async (route) => {
+        body = route.request().postDataJSON();
+        await route.fulfill({ status: 201, json: { receiptId: "on-1" } });
+      });
+      await page.goto("/contact");
+      await page.getByLabel("Ad", { exact: true }).focus();
+      await expect.poll(() => challenges).toBe(1);
+      await fillValid(page);
+      await page.getByRole("button", { name: "Gönder", exact: true }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("Referans: on-1")).toBeVisible();
+      expect(await accepted((body as Record<string, unknown> | null)?.altcha)).toBe(true);
+      expect(challenges).toBe(1);
+    });
+
+    test("a refusal names the address, stays reachable by keyboard, passes axe; the retry carries a new proof", async ({ page }) => {
+      await page.route("**/api/challenge**", async (route) =>
+        route.fulfill({ status: 200, json: await signedChallenge("lead") }),
+      );
+      const proofs: unknown[] = [];
+      await page.route("**/api/leads", async (route) => {
+        proofs.push(route.request().postDataJSON().altcha);
+        if (proofs.length === 1) {
+          await route.fulfill({ status: 403, json: { error: "challenge", contact: MAIL } });
+        } else {
+          await route.fulfill({ status: 201, json: { receiptId: "retry-1" } });
+        }
+      });
+      await page.goto("/contact");
+      await fillValid(page);
+      await page.getByRole("button", { name: "Gönder", exact: true }).click();
+
+      const status = page.getByRole("status").filter({ hasText: "doğrulanamadı" });
+      await expect(status).toBeVisible();
+      const mail = status.locator(`a[href="mailto:${MAIL}"]`);
+      await expect(mail).toBeVisible();
+      await mail.focus();
+      await expect(mail).toBeFocused();
+      expect(await blockingViolations(page)).toEqual([]);
+      await expect(page.getByLabel("Mesaj", { exact: true })).toHaveValue("Merhaba, bir sorum var.");
+
+      await page.getByLabel("Mesaj", { exact: true }).focus();
+      await page.getByRole("button", { name: "Gönder", exact: true }).click();
+      await expect(page.getByText("Referans: retry-1")).toBeVisible();
+      expect(proofs).toHaveLength(2);
+      expect(await accepted(proofs[0])).toBe(true);
+      expect(await accepted(proofs[1])).toBe(true);
+      expect(proofs[1]).not.toBe(proofs[0]);
+    });
+
+    test("idle form with the proof wired in passes axe (serious/critical = 0)", async ({ page }) => {
+      await page.route("**/api/challenge**", async (route) =>
+        route.fulfill({ status: 200, json: await signedChallenge("lead") }),
+      );
+      await page.goto("/contact");
+      await page.getByLabel("Ad", { exact: true }).focus();
+      await page.waitForLoadState("networkidle");
+      expect(await blockingViolations(page)).toEqual([]);
+    });
+
+    // axe cannot run in a context with JavaScript off (the scan itself needs a
+    // script), so the no-JS markup is scanned the other way round: with scripts
+    // on, the browser keeps a <noscript> body as raw text; unwrap it in place and
+    // scan the real page with its real styles.
+    test("the no-JavaScript notice passes axe (serious/critical = 0)", async ({ page }) => {
+      await page.route("**/api/challenge**", async (route) => route.fulfill({ status: 503, json: { error: "challenge_unavailable" } }));
+      await page.goto("/contact");
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(() => {
+        const holder = document.querySelector("form noscript");
+        if (!holder) throw new Error("no <noscript> in the form");
+        holder.outerHTML = holder.textContent ?? "";
+      });
+      await expect(page.locator(`form a[href="mailto:${MAIL}"]`).last()).toBeVisible();
+      expect(await blockingViolations(page)).toEqual([]);
+    });
+
+    test("without JavaScript the form points to e-mail", async ({ browser }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false, locale: "tr-TR" });
+      try {
+        const page = await context.newPage();
+        await page.goto("/contact");
+        await expect(page.locator("form")).toBeVisible();
+        // Playwright's text engine skips <noscript> subtrees (getByText never matches
+        // inside one), so address the paragraph inside it with a CSS locator.
+        const notice = page.locator("form noscript p");
+        await expect(notice).toBeVisible();
+        await expect(notice).toContainText("Bu formu göndermek için JavaScript gerekir.");
+        await expect(page.locator(`form noscript a[href="mailto:${MAIL}"]`)).toBeVisible();
+      } finally {
+        await context.close();
+      }
     });
   });
 }

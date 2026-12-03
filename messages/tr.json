@@ -640,6 +640,10 @@
       }
     }
   },
+  "altcha": {
+    "refused": "Bu gönderim doğrulanamadı. Yeniden dene ya da bize e-postayla yaz:",
+    "noscript": "Bu formu göndermek için JavaScript gerekir. Bize e-postayla ulaşabilirsin:"
+  },
   "leadForm": {
     "name": "Ad",
     "email": "E-posta",

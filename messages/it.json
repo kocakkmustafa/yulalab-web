@@ -640,6 +640,10 @@
       }
     }
   },
+  "altcha": {
+    "refused": "Non siamo riusciti a verificare questo invio. Riprova o scrivici via e-mail:",
+    "noscript": "Per inviare questo modulo serve JavaScript. Puoi comunque scriverci via e-mail:"
+  },
   "leadForm": {
     "name": "Nome",
     "email": "E-mail",

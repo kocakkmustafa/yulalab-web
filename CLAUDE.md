@@ -13,7 +13,7 @@ Paket yöneticisi pnpm 10.33; Node 26.9 (`netlify.toml`). Tam komut listesi: `AG
 
 ## Deploy — DİKKAT
 - **Sağlayıcı Netlify, prod dalı = `main`** → main'e giren her commit Netlify build'i başlatır ve kredi harcar. Kural: main'e her birleşim `[skip netlify]` ya da `release:` taşır; üretim yayını yalnız açık bir yayın kararıyla, `release:` önekli commit ya da etiketiyle yapılır. Eski Vercel anlatımı tarihseldir.
-- Yayından sonra canlı okuma: `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` (aynı ağacın `next start` derlemesiyle sayfa sayfa karşılaştırır).
+- Yayından sonra canlı okuma: `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` (aynı ağacın `next start` derlemesiyle sayfa sayfa karşılaştırır; varsayılan yerel taban `http://localhost:3345`, önce `pnpm exec next start -p 3345`).
 
 ## Bilinmesi gerekenler
 - **Çapraz-iddia yüzeyi:** bu site diğer ürünlerin metrik/durumunu gösterir (mağaza rozetleri, ürün durumu). Kaynak ürün değişince burası bayatlar — `holding/registry/connections.yaml` impact_rules'a bak.

@@ -640,6 +640,10 @@
       }
     }
   },
+  "altcha": {
+    "refused": "无法验证此次提交。请重试，或通过电子邮件联系我们：",
+    "noscript": "发送此表单需要 JavaScript。您仍可通过电子邮件联系我们："
+  },
   "leadForm": {
     "name": "姓名",
     "email": "邮箱",

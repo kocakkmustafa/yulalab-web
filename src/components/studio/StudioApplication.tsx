@@ -11,6 +11,7 @@ import {
   type StudioErrorCode,
 } from "@/lib/studio";
 import { studioLeadMessage, submitLead, supportsLeadIntake } from "@/lib/forms/lead-submission";
+import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
 import type { Locale } from "@/i18n/routing";
 
 /**
@@ -29,12 +30,15 @@ import type { Locale } from "@/i18n/routing";
  */
 export function StudioApplicationForm({ open }: { open: boolean }) {
   const t = useTranslations("studio.form");
+  const ta = useTranslations("altcha");
+  const altcha = useAltchaProof("lead");
   const locale = useLocale() as Locale;
   const id = useId();
 
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorCodes, setErrorCodes] = useState<string[]>([]);
   const [receipt, setReceipt] = useState<string | null>(null);
+  const [contact, setContact] = useState<string | undefined>(undefined);
   const [consent, setConsent] = useState(false);
   const started = useRef(false);
   const inFlight = useRef<AbortController | null>(null);
@@ -55,6 +59,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
   /** Fired once, on first real interaction — not on render. */
   function markStarted() {
+    // Idempotent, and also what prepares the next proof after a refusal.
+    altcha.warm();
     if (started.current) return;
     started.current = true;
     track({ event: "studio_application_started" });
@@ -123,6 +129,12 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
     inFlight.current = pending;
     setState("sending");
     setErrorCodes([]);
+    setContact(undefined);
+    // Normally already solved while the person was typing; undefined when the
+    // server issues no challenges (flag off) or the attempt failed.
+    const taken = altcha.take(pending.signal);
+    const proof = typeof taken === "object" ? await taken : taken;
+    if (inFlight.current !== pending) return;
     const result = await submitLead({
       name: application.name,
       email: application.email,
@@ -140,6 +152,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       // regardless of the box.
       consent,
       website: String(form.get("website") ?? ""),
+      ...(proof ? { altcha: proof } : {}),
     }, pending.signal);
     if (inFlight.current !== pending) return;
     inFlight.current = null;
@@ -151,7 +164,11 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       // internal-route record written atomically with the lead.
       track({ event: "studio_application_submitted" });
     } else {
+      // A refusal (403/503) may mean the "no challenges" answer was stale or
+      // transient: forget it so the next attempt asks the server again.
+      if (result.kind === "rejected" && (result.status === 403 || result.status === 503)) altcha.reset();
       setErrorCodes([result.kind === "uncertain" ? "uncertain" : studioErrorKey(result.error, result.status)]);
+      setContact(result.kind === "rejected" ? result.contact : undefined);
       setState("error");
     }
   }
@@ -278,8 +295,9 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
         >
           {shown.map((code) => (
             <li key={code}>
-              {t(`errors.${code}`)}
+              {code === "challenge" ? ta("refused") : t(`errors.${code}`)}
               {code === "uncertain" ? <> <a className="underline focusable" href="mailto:support@yulalab.com">support@yulalab.com</a></> : null}
+              {code === "challenge" ? <> <a className="underline focusable" href={`mailto:${contact ?? "support@yulalab.com"}`}>{contact ?? "support@yulalab.com"}</a></> : null}
             </li>
           ))}
         </ul>
@@ -293,6 +311,14 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       >
         {state === "sending" ? t("sending") : t("submit")}
       </button>
+
+      {/* Without JavaScript the form cannot send (it posts through fetch). */}
+      <noscript>
+        <p className="text-[13.5px] leading-relaxed text-ink-300">
+          {ta("noscript")}{" "}
+          <a className="underline focusable" href="mailto:support@yulalab.com">support@yulalab.com</a>
+        </p>
+      </noscript>
     </form>
   );
 }
@@ -301,8 +327,9 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 export function studioErrorKey(
   error: string | undefined,
   status: number,
-): StudioErrorCode | "rate" | "closed" | "server" {
+): StudioErrorCode | "rate" | "closed" | "server" | "challenge" {
   if (status === 429) return "rate";
+  if (status === 403 && error === "challenge") return "challenge";
   if (status === 503) return "closed";
   switch (error) {
     case "name":
