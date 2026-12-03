@@ -81,22 +81,22 @@ function Accessibility() {
 
             <Section title={text(locale, "2. Kapsam", "2. Scope")}>
               <p>
-                {text(locale, "Bu beyan, yulalab.com sitesini sunulduğu 14 dilin tamamında kapsar. Mobil uygulamaları kapsamaz.", "This statement covers the yulalab.com website in all 14 languages it is offered in. It does not cover the mobile apps.")}
+                {text(locale, "Bu beyan yulalab.com sitesini kapsar; site 14 dilde sunulur. Mobil uygulamaları kapsamaz.", "This statement covers the yulalab.com website, which is offered in 14 languages. It does not cover the mobile apps.")}
               </p>
             </Section>
 
             <Section title={text(locale, "3. Ne ölçtük", "3. What we measured")}>
               <p>
-                {text(locale, "2026-12-01 tarihinde 186 sayfa ve dil birleşimi üzerinde koşulan otomatik axe testi 0 ciddi ya da kritik sorun buldu. Lighthouse erişilebilirlik puanları 99 ile 100 arasındaydı.", "On 2026-12-01, an automated axe test run over 186 page and language combinations found 0 serious or critical issues. Lighthouse accessibility scores were between 99 and 100.")}
+                {text(locale, "2026-12-01 tarihli otomatik denetimde 31 sayfa, üç dilde (Türkçe, İngilizce, Arapça), masaüstü genişliğinde taranıp ciddi ya da kritik bulgu çıkmadı. 3B sahne bu taramanın dışında kaldı. Diğer dillerde ve mobil genişlikte otomatik tarama yapılmadı.", "In the automated audit dated 2026-12-01, 31 pages were scanned in three languages (Turkish, English, Arabic) at desktop width, and no serious or critical findings came up. The 3D scene was left out of that scan. No automated scan was run in the other languages or at mobile width.")}
               </p>
               <p className="mt-3">
-                {text(locale, "Otomatik araçlar olası sorunların yalnızca bir kısmını bulur. Bu sonuçlar, yardımcı teknoloji kullanan kişilerin yapacağı denemenin yerini tutmaz.", "Automated tools find only part of the possible problems. These results do not replace testing by people who use assistive technology.")}
+                {text(locale, "Otomatik denetim sorunların yalnızca bir kısmını yakalar. Bu sonuçlar, yardımcı teknoloji kullanan kişilerin yapacağı denemenin yerini tutmaz.", "An automated audit catches only part of the problems. These results do not replace testing by people who use assistive technology.")}
               </p>
             </Section>
 
             <Section title={text(locale, "4. Bilinen sınırlar", "4. Known limits")}>
               <p>
-                {text(locale, "3B sahne bir ekran okuyucuyla denenmedi ve kapsamlı bir ekran okuyucu incelemesi henüz yapılmadı. Ana sayfa, 3B sahneye alternatif olarak 2B doğrusal bir deneyim sunar.", "The 3D scene has not been tried with a screen reader, and a full screen reader review has not been done yet. The home page offers a 2D linear experience as an alternative to the 3D scene.")}
+                {text(locale, "Elle denetim ve ekran okuyucu turu henüz yapılmadı; 3B sahne bir ekran okuyucuyla denenmedi. Ana sayfadaki 3B sahnede, 2B doğrusal görünüme geçiren bir düğme bulunur.", "A manual review and a screen reader walkthrough have not been done yet, and the 3D scene has not been tried with a screen reader. The 3D scene on the home page has a button that switches to a 2D linear view.")}
               </p>
             </Section>
 
