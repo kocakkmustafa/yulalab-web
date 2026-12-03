@@ -18,7 +18,7 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 // this suite keeps asserting the submit contract itself. The proof round (flag
 // on, flag off, retry, refusal) is covered in tests/altcha-form.test.tsx.
 vi.mock("@/lib/forms/use-altcha-proof", () => ({
-  useAltchaProof: () => ({ warm: () => {}, take: () => undefined }),
+  useAltchaProof: () => ({ warm: () => {}, take: () => undefined, reset: () => {} }),
 }));
 
 interface Copy {

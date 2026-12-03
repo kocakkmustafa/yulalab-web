@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
-import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
+
+/**
+ * The one public address every refusal (403 / 429 / data-request 503) points a
+ * person to. It is the support address the contact and support pages print, NOT
+ * the transactional mail identity (src/server/mail-identity.ts), which stays
+ * untouched: that one is the sender/reply-to of outgoing mail.
+ */
+export const REFUSAL_CONTACT = "support@yulalab.com";
 
 /**
  * The one 429 the write routes send.
@@ -13,7 +20,7 @@ import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
  */
 export function rateLimitedResponse(retryAfterSeconds: number = 60): Response {
   return NextResponse.json(
-    { error: "rate_limited", contact: APPROVED_MAIL_IDENTITY.replyToEmail },
+    { error: "rate_limited", contact: REFUSAL_CONTACT },
     {
       status: 429,
       headers: { "Retry-After": String(Math.max(1, Math.ceil(retryAfterSeconds))) },
@@ -32,7 +39,7 @@ export function rateLimitedResponse(retryAfterSeconds: number = 60): Response {
  */
 export function challengeRefusedResponse(): Response {
   return NextResponse.json(
-    { error: "challenge", contact: APPROVED_MAIL_IDENTITY.replyToEmail },
+    { error: "challenge", contact: REFUSAL_CONTACT },
     { status: 403 },
   );
 }

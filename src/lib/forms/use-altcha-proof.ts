@@ -94,5 +94,19 @@ export function useAltchaProof(purpose: AltchaPurpose) {
     [takeAsync],
   );
 
-  return { warm, take };
+  /**
+   * Forget everything learned about the server: the "no challenges" latch and
+   * any proof in flight. A form calls this after the server REFUSED a submission
+   * (403 or 503). The latch is set by a single `/api/challenge` 503, which is
+   * also what a deploy or a brief outage answers; without a reset one transient
+   * 503 would make every later submission of this page go out without a proof
+   * and be refused for good. The next focus warms a fresh round.
+   */
+  const reset = useCallback(() => {
+    off.current = false;
+    pending.current?.controller.abort();
+    pending.current = null;
+  }, []);
+
+  return { warm, take, reset };
 }

@@ -164,6 +164,9 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       // internal-route record written atomically with the lead.
       track({ event: "studio_application_submitted" });
     } else {
+      // A refusal (403/503) may mean the "no challenges" answer was stale or
+      // transient: forget it so the next attempt asks the server again.
+      if (result.kind === "rejected" && (result.status === 403 || result.status === 503)) altcha.reset();
       setErrorCodes([result.kind === "uncertain" ? "uncertain" : studioErrorKey(result.error, result.status)]);
       setContact(result.kind === "rejected" ? result.contact : undefined);
       setState("error");

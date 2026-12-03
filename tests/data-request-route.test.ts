@@ -2,6 +2,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { solveChallenge } from "altcha-lib";
+import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
+import { createAltchaChallenge } from "@/server/altcha";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import {
   DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV,
@@ -18,7 +21,7 @@ const MAIL_ROLE = "t_dsr_route_mail";
 const PURGE_ROLE = "t_dsr_route_purge";
 let pool: Pool;
 /** Every 503 of the data-request route: one generic cause plus the public contact address (WEB-059 D-5). */
-const UNAVAILABLE_BODY = { error: "temporarily_unavailable", contact: APPROVED_MAIL_IDENTITY.replyToEmail };
+const UNAVAILABLE_BODY = { error: "temporarily_unavailable", contact: "support@yulalab.com" };
 const roleLoginUrl = (schema: string, username: string) => {
   const url = new URL(testDatabaseUrl(schema));
   url.username = username;
@@ -94,15 +97,9 @@ beforeEach(async () => {
     "d-934e79bac8f841dfb7066e169d8f4ffc";
   process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN =
     "d-e9aeeaa9dc8949679777b61eed0f41dc";
-  process.env.DATA_REQUEST_CHALLENGE_PROVIDER = "turnstile";
-  process.env.DATA_REQUEST_CHALLENGE_SECRET = "server-only-test-secret";
-  process.env.DATA_REQUEST_CHALLENGE_HOSTNAME = "yulalab.com";
-  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
-    new Response(
-      JSON.stringify({ success: true, action: "data-request", hostname: "yulalab.com" }),
-      { status: 200, headers: { "content-type": "application/json" } },
-    ),
-  );
+  process.env.ALTCHA_ENABLED = "1";
+  process.env.ALTCHA_HMAC_KEY = ALTCHA_KEY;
+  await pool.query("TRUNCATE request_gate_buckets, request_gate_salts");
   const { resetRateLimit } = await import("@/server/rate-limit");
   resetRateLimit();
 });
@@ -125,17 +122,44 @@ afterEach(async () => {
   for (const key of Object.values(MAIL_IDENTITY_ENV)) delete process.env[key];
   delete process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR;
   delete process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN;
-  delete process.env.DATA_REQUEST_CHALLENGE_PROVIDER;
-  delete process.env.DATA_REQUEST_CHALLENGE_SECRET;
-  delete process.env.DATA_REQUEST_CHALLENGE_HOSTNAME;
+  delete process.env.ALTCHA_ENABLED;
+  delete process.env.ALTCHA_HMAC_KEY;
   vi.restoreAllMocks();
 });
 
+const ALTCHA_KEY = "test-only-altcha-key-DSR-0123456789abcdef-0123456789";
+
+/** A real, freshly solved proof for `purpose`, encoded the way the widget posts it. */
+async function proofFor(purpose: "data_request" | "lead" = "data_request", tamper = false): Promise<string> {
+  const challenge = await createAltchaChallenge(purpose, { env: { ALTCHA_ENABLED: "1", ALTCHA_HMAC_KEY: ALTCHA_KEY } });
+  const solution = await solveChallenge({ challenge, deriveKey });
+  if (!solution) throw new Error("fixture could not be solved");
+  const payload = {
+    challenge: { parameters: { ...challenge.parameters }, signature: challenge.signature },
+    solution: { counter: solution.counter + (tamper ? 1 : 0), derivedKey: solution.derivedKey, time: solution.time },
+  };
+  return Buffer.from(JSON.stringify(payload), "utf8").toString("base64");
+}
+
+/**
+ * Every submission in these tests solves a REAL proof: the server fixes the cost
+ * (PBKDF2 x 5 000, prefix "00", about 256 attempts, ~1.3 M rounds) and spends each
+ * proof once, so a proof can be neither cheaper nor reused. Measured on a loaded
+ * dev machine: ~0.58 s per proof (30 proofs = 17 s); CI ~0.25 s. The tests that
+ * COUNT 30-41 submissions therefore cannot fit vitest's 5 s default (WEB-059 P4b,
+ * CI run 47000309304: 4 timeouts). Only those tests get this explicit timeout;
+ * the global timeout is unchanged and no expectation is loosened.
+ */
+const COUNTING_TEST_TIMEOUT_MS = 60_000;
+
+/** Submissions get a fresh valid proof unless the test says otherwise (`altcha` key present). */
 async function post(payload: unknown, headers: Record<string, string> = {}) {
   const { POST } = await import("@/app/api/data-request/route");
+  const isSubmission =
+    typeof payload === "object" && payload !== null && !Array.isArray(payload) && "email" in payload;
   const submitted =
-    typeof payload === "object" && payload !== null && !Array.isArray(payload) && "email" in payload
-      ? { challengeToken: "valid-provider-token", ...(payload as Record<string, unknown>) }
+    isSubmission && !("altcha" in (payload as object))
+      ? { ...(payload as Record<string, unknown>), altcha: await proofFor() }
       : payload;
   return POST(
     new Request(`${ORIGIN}/api/data-request`, {
@@ -230,45 +254,119 @@ describe("submitting", () => {
     expect((await post({ email: "a@b.co", requestType: "delete", extra: 1 })).status).toBe(400);
   });
 
-  it("requires a verified challenge before any durable admission", async () => {
-    const missing = await post({
-      email: "missing-challenge@example.com",
+  it("accepts the ALTCHA proof under the 2 KB body cap that this endpoint has always had", async () => {
+    const { POST } = await import("@/app/api/data-request/route");
+    const body = JSON.stringify({
+      email: `${"a".repeat(64)}@${"b".repeat(60)}.example.com`,
       requestType: "access",
-      challengeToken: undefined,
+      locale: "tr",
+      altcha: await proofFor(),
     });
-    expect(missing.status).toBe(403);
-    // A refusal is never a dead end: the body names the address to write to.
-    expect(await missing.json()).toEqual({ error: "challenge", contact: APPROVED_MAIL_IDENTITY.replyToEmail });
-
-    vi.mocked(globalThis.fetch).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ success: false, action: "data-request", hostname: "yulalab.com" }),
-        { status: 200 },
-      ),
+    expect(Buffer.byteLength(body)).toBeLessThan(2_048);
+    const res = await POST(
+      new Request(`${ORIGIN}/api/data-request`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGIN },
+        body,
+      }),
     );
-    const invalid = await post({
-      email: "invalid-challenge@example.com",
-      requestType: "delete",
-      challengeToken: "invalid-provider-token",
-    });
-    expect(invalid.status).toBe(403);
-    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(0);
+    expect(res.status).toBe(202);
   });
 
-  it("fails closed before DB admission when challenge configuration/provider is unavailable", async () => {
-    delete process.env.DATA_REQUEST_CHALLENGE_SECRET;
-    const missingConfig = await post({ email: "config@example.com", requestType: "correct" });
-    expect(missingConfig.status).toBe(503);
-    await expect(missingConfig.json()).resolves.toEqual(UNAVAILABLE_BODY);
-    process.env.DATA_REQUEST_CHALLENGE_SECRET = "server-only-test-secret";
+  it("requires a genuine proof for THIS form before any durable admission", async () => {
+    const missing = await post({ email: "missing-proof@example.com", requestType: "access", altcha: undefined });
+    expect(missing.status).toBe(403);
+    // A refusal is never a dead end: same error code as before, plus the one
+    // support address to write to (WEB-127).
+    expect(await missing.json()).toEqual({ error: "challenge", contact: "support@yulalab.com" });
 
-    vi.mocked(globalThis.fetch).mockRejectedValueOnce(new Error("provider offline"));
-    const outage = await post({ email: "outage@example.com", requestType: "correct" });
-    expect(outage.status).toBe(503);
-    await expect(outage.json()).resolves.toEqual(UNAVAILABLE_BODY);
+    const bad = [
+      "garbage",
+      await proofFor("data_request", true), // a real challenge, not its solution
+      await proofFor("lead"), // meant for the lead form
+    ];
+    for (const altcha of bad) {
+      const refused = await post({ email: "bad-proof@example.com", requestType: "delete", altcha });
+      expect(refused.status, altcha.slice(0, 12)).toBe(403);
+    }
     expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
     expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(0);
+    expect((await pool.query("SELECT 1 FROM request_gate_buckets")).rowCount).toBe(0);
+  });
+
+  it("spends a proof once: the same proof cannot submit a second request", async () => {
+    const altcha = await proofFor();
+    const first = await post({ email: "once@example.com", requestType: "access", altcha });
+    expect(first.status).toBe(202);
+    const replay = await post({ email: "once-again@example.com", requestType: "access", altcha });
+    expect(replay.status).toBe(403);
+    expect(await replay.json()).toEqual({ error: "challenge", contact: "support@yulalab.com" });
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(1);
+  });
+
+  it("needs no proof while ALTCHA is off (a legal right is not cut off by a switch); a stray proof is ignored", async () => {
+    delete process.env.ALTCHA_ENABLED;
+    const none = await post({ email: "off@example.com", requestType: "correct", altcha: undefined });
+    expect(none.status).toBe(202);
+    const stray = await post({ email: "off2@example.com", requestType: "correct", altcha: "garbage" });
+    expect(stray.status).toBe(202);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(2);
+    // Nothing is spent in the ledger while it is off.
+    expect((await pool.query("SELECT 1 FROM request_gate_buckets")).rowCount).toBe(0);
+  });
+
+  it("still applies the per-client rate limit while ALTCHA is off", async () => {
+    delete process.env.ALTCHA_ENABLED;
+    let limited = 0;
+    for (let i = 0; i < 40; i += 1) {
+      const res = await post({ email: `off-${i}@example.com`, requestType: "access", altcha: undefined }, {
+        "x-forwarded-for": "203.0.113.19",
+      });
+      if (res.status === 429) limited += 1;
+    }
+    expect(limited).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["missing_key", undefined],
+    ["short_key", "too-short-to-sign-with"],
+  ])("answers 503 and logs when the flag is on but the key is %s", async (reason, key) => {
+    const proof = await proofFor();
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    if (key === undefined) delete process.env.ALTCHA_HMAC_KEY;
+    else process.env.ALTCHA_HMAC_KEY = key;
+    const res = await post({ email: "key@example.com", requestType: "correct", altcha: proof });
+    expect(res.status).toBe(503);
+    // Never a dead end: the 503 carries the address, like the 429 does.
+    await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "support@yulalab.com" });
+    expect(spy.mock.calls.map((call) => call.join(" "))).toEqual([
+      `altcha misconfigured: ALTCHA_ENABLED=1 but ${reason}; refusing requests (503)`,
+    ]);
+    if (key) expect(JSON.stringify(spy.mock.calls)).not.toContain(key);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
+  });
+
+  it("answers 503, not 403, and keeps the proof unspent when the ledger is unreachable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const altcha = await proofFor();
+    await pool.query("ALTER TABLE request_gate_buckets RENAME TO request_gate_buckets_off");
+    try {
+      const res = await post({ email: "ledger@example.com", requestType: "access", altcha });
+      expect(res.status).toBe(503);
+      await expect(res.json()).resolves.toEqual({ error: "temporarily_unavailable", contact: "support@yulalab.com" });
+      expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
+    } finally {
+      await pool.query("ALTER TABLE request_gate_buckets_off RENAME TO request_gate_buckets");
+    }
+    expect((await post({ email: "ledger@example.com", requestType: "access", altcha })).status).toBe(202);
+  });
+
+  it("does not spend a proof when the site cannot take the request anyway", async () => {
+    const altcha = await proofFor();
+    delete process.env.SENDGRID_API_KEY;
+    expect((await post({ email: "cfg@example.com", requestType: "access", altcha })).status).toBe(503);
+    process.env.SENDGRID_API_KEY = "SG.test";
+    expect((await post({ email: "cfg@example.com", requestType: "access", altcha })).status).toBe(202);
   });
 
   it("lets 100 distinct unverified recipients consume zero durable quota", async () => {
@@ -277,7 +375,7 @@ describe("submitting", () => {
         {
           email: `unverified-${index}@example.com`,
           requestType: "access",
-          challengeToken: undefined,
+          altcha: undefined,
         },
         { "x-forwarded-for": `198.51.100.${(index % 250) + 1}` },
       );
@@ -347,7 +445,7 @@ describe("the surface is closed by default", () => {
     const res = await post({ email: "a@b.co", requestType: "delete" });
     expect(res.status).toBe(503);
     // Never a dead end (WEB-059 D-5): the closed surface names the public address too.
-    await expect(res.json()).resolves.toEqual({ error: "not_accepting_submissions", contact: APPROVED_MAIL_IDENTITY.replyToEmail });
+    await expect(res.json()).resolves.toEqual({ error: "not_accepting_submissions", contact: "support@yulalab.com" });
     expect((await pool.query("SELECT * FROM data_requests")).rowCount).toBe(0);
   });
 });
@@ -398,18 +496,16 @@ describe("abuse controls", () => {
     await expect(duplicate.json()).resolves.toEqual(await fresh.json());
   });
 
-  it("security hardening: capacity cannot reveal whether a recent recipient exists", async () => {
-    const {
-      createDataRequest,
-      DATA_REQUEST_GLOBAL_WINDOW_LIMIT,
-    } = await import("@/server/data-requests");
+  it("security hardening: a full mail bucket cannot reveal whether a recent recipient exists (202, stored, deferred)", async () => {
+    const { createDataRequest } = await import("@/server/data-requests");
+    const { DATA_REQUEST_MAIL_LIMIT } = await import("@/server/mail-admission");
     const now = new Date();
     await createDataRequest(
       pool,
       { email: "recent-at-capacity@example.com", requestType: "access", locale: "tr" },
       { now },
     );
-    for (let index = 1; index < DATA_REQUEST_GLOBAL_WINDOW_LIMIT; index += 1) {
+    for (let index = 1; index < DATA_REQUEST_MAIL_LIMIT; index += 1) {
       await createDataRequest(
         pool,
         { email: `capacity-${index}@example.com`, requestType: "access", locale: "tr" },
@@ -445,15 +541,58 @@ describe("abuse controls", () => {
     expect(recent.status).toBe(202);
     expect(fresh.status).toBe(recent.status);
     await expect(fresh.json()).resolves.toEqual(await recent.json());
-    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(100);
+    // WEB-059 P4b: the answer is the same 202, but the fresh request is NOT
+    // lost: it is stored and its mail deferred (the duplicate stored nothing).
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
     expect(
       (await pool.query("SELECT 1 FROM event_outbox WHERE event_type = 'data_request_verification'"))
         .rowCount,
-    ).toBe(100);
+    ).toBe(DATA_REQUEST_MAIL_LIMIT + 1);
+    expect(
+      (await pool.query("SELECT 1 FROM event_outbox WHERE payload_json->>'requestDeferred' = 'true'"))
+        .rowCount,
+    ).toBe(1);
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain("capacity");
+    expect(warnings[0]).toContain("deferred");
     expect(warnings.join(" ")).not.toContain("recent-at-capacity@example.com");
     expect(warnings.join(" ")).not.toContain("fresh-at-capacity@example.com");
+  });
+
+  it("storage ceiling: one below it is stored (202); at it the answer is 429 with the contact address and nothing is stored", async () => {
+    const { DATA_REQUEST_DAILY_ROW_CAP } = await import("@/server/mail-admission");
+    await pool.query(
+      `INSERT INTO data_requests (email, request_type, verification_state, verification_token_hash,
+         verification_token_key_id, verification_queue_expires_at, purge_at, created_at)
+       SELECT 'cap-' || i || '@example.com', 'access', 'pending', md5(i::text) || md5((i + 7)::text),
+              'k', now() + interval '30 days', now() + interval '30 days', now() - interval '2 hours'
+         FROM generate_series(1, $1) i`,
+      [DATA_REQUEST_DAILY_ROW_CAP - 1],
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      errors.push(args.map(String).join(" "));
+    });
+
+    const below = await post(
+      { email: "last-place@example.com", requestType: "access", locale: "en" },
+      { origin: "", "sec-fetch-site": "none", "x-forwarded-for": "203.0.113.50", "x-real-ip": "192.0.2.50" },
+    );
+    expect(below.status).toBe(202);
+    expect((await pool.query("SELECT 1 FROM data_requests WHERE email = 'last-place@example.com'")).rowCount).toBe(1);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_DAILY_ROW_CAP);
+
+    const atCeiling = await post(
+      { email: "over-the-ceiling@example.com", requestType: "access", locale: "en" },
+      { origin: "", "sec-fetch-site": "none", "x-forwarded-for": "198.51.100.60", "x-real-ip": "192.0.2.60" },
+    );
+    expect(atCeiling.status).toBe(429);
+    await expect(atCeiling.json()).resolves.toEqual({ error: "rate_limited", contact: "support@yulalab.com" });
+    expect(atCeiling.headers.get("retry-after")).toBe("3600");
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_DAILY_ROW_CAP);
+    expect((await pool.query("SELECT 1 FROM data_requests WHERE email = 'over-the-ceiling@example.com'")).rowCount).toBe(0);
+    expect(errors.join(" ")).toContain("data request storage ceiling reached: refusing new requests (429)");
+    expect(errors.join(" ")).not.toContain("over-the-ceiling@example.com");
   });
 
   it("security hardening: a rollback failure at capacity remains a generic 503", async () => {
@@ -466,9 +605,14 @@ describe("abuse controls", () => {
       }
       return { rows: [], rowCount: 0 };
     });
-    vi.spyOn(dbModule, "getPool").mockReturnValue({
-      connect: async () => ({ query, release }),
-    } as never);
+    // The first pool the route asks for serves the ALTCHA proof (real ledger);
+    // the capacity/rollback path after it gets the scripted one.
+    const realGetPool = dbModule.getPool;
+    vi.spyOn(dbModule, "getPool")
+      .mockImplementationOnce((...args) => realGetPool(...args))
+      .mockReturnValue({
+        connect: async () => ({ query, release }),
+      } as never);
     const errors: string[] = [];
     vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
       errors.push(args.map(String).join(" "));
@@ -499,7 +643,7 @@ describe("abuse controls", () => {
       "x-forwarded-for": "198.51.100.4",
     });
     expect(other.status).toBe(202);
-  });
+  }, COUNTING_TEST_TIMEOUT_MS);
 
   it("rejects a foreign origin", async () => {
     expect((await post({ email: "a@b.co", requestType: "delete" }, { origin: "https://evil.example" })).status).toBe(403);
@@ -540,11 +684,11 @@ describe("SEC-WEB-03 rate limit threshold", () => {
     const limited = await post(valid(31), IP_A);
     expect(limited.status).toBe(429);
     expect(await limited.text()).toBe(
-      JSON.stringify({ error: "rate_limited", contact: "yula@yulalab.com" }),
+      JSON.stringify({ error: "rate_limited", contact: "support@yulalab.com" }),
     );
     expect(limited.headers.get("retry-after")).toBe("60");
     expect((await post(valid(99), IP_B)).status).toBe(202);
-  });
+  }, COUNTING_TEST_TIMEOUT_MS);
 
   it("does not spend the budget on malformed JSON, non-object JSON or unknown fields", async () => {
     for (let i = 0; i < 31; i += 1) {
@@ -552,7 +696,7 @@ describe("SEC-WEB-03 rate limit threshold", () => {
       expect((await post({ email: "a@b.co", requestType: "access", extra: 1 }, IP_A)).status).toBe(400);
     }
     expect((await post(valid(1), IP_A)).status).toBe(202);
-  });
+  }, COUNTING_TEST_TIMEOUT_MS);
 
   // Documents CURRENT behaviour, which differs from /api/leads: here the
   // limiter runs BEFORE email/requestType/locale validation, so those 400s
@@ -562,7 +706,7 @@ describe("SEC-WEB-03 rate limit threshold", () => {
       expect((await post({ email: "a@b.co", requestType: "sell" }, IP_A)).status).toBe(400);
     }
     expect((await post(valid(1), IP_A)).status).toBe(429);
-  });
+  }, COUNTING_TEST_TIMEOUT_MS);
 });
 
 describe("SEC-WEB-03 invalid input classes", () => {
@@ -632,7 +776,7 @@ describe("durable request gate", () => {
     for (let i = 1; i <= 5; i += 1) expect((await postFrom(IP, valid(i))).status, `request ${i}`).toBe(202);
     const refused = await postFrom(IP, valid(6));
     expect(refused.status).toBe(429);
-    await expect(refused.json()).resolves.toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
+    await expect(refused.json()).resolves.toEqual({ error: "rate_limited", contact: "support@yulalab.com" });
     const retry = Number(refused.headers.get("retry-after"));
     expect(retry).toBeGreaterThan(0);
     expect(retry).toBeLessThanOrEqual(3600);
@@ -651,35 +795,37 @@ describe("durable request gate", () => {
     }
     const refused = await postFrom(null, valid(99), { "x-forwarded-for": "198.51.100.250" });
     expect(refused.status).toBe(429);
-    const { rows } = await pool.query("SELECT scope FROM request_gate_buckets");
-    expect(rows).toEqual([{ scope: "dsr_anon_hour" }]);
+    // (spent ALTCHA proofs share the table under their own scope; they are not counter rows)
+    const { rows } = await pool.query("SELECT scope FROM request_gate_buckets WHERE scope <> 'altcha_used'");
+    expect(rows.map((r) => r.scope).sort()).toEqual(["dsr_anon_day", "dsr_anon_hour"]);
   });
 
   it("does not spend the counter on an invalid proof or a malformed email", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
-      new Response(JSON.stringify({ success: false }), { status: 200, headers: { "content-type": "application/json" } }),
-    );
-    for (let i = 0; i < 8; i += 1) expect((await postFrom(IP, valid(i))).status).toBe(403);
+    for (let i = 0; i < 8; i += 1) expect((await postFrom(IP, { ...valid(i), altcha: "garbage" })).status).toBe(403);
     expect((await postFrom(IP, { email: "nope", requestType: "access" })).status).toBe(400);
+    // Not even a spent-proof row: a refused proof touches nothing durable.
     expect((await pool.query("SELECT count(*)::int AS n FROM request_gate_buckets")).rows[0].n).toBe(0);
   });
 
   it("fails closed with the generic 503 and no row when the counter is unreachable", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    await pool.query("ALTER TABLE request_gate_buckets RENAME TO request_gate_buckets_off");
+    // The day's salt belongs to the counter only; the spent-proof ledger works without it.
+    await pool.query("ALTER TABLE request_gate_salts RENAME TO request_gate_salts_off");
     try {
       const res = await postFrom(IP, valid(1));
       expect(res.status).toBe(503);
       await expect(res.json()).resolves.toEqual(UNAVAILABLE_BODY);
       expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
     } finally {
-      await pool.query("ALTER TABLE request_gate_buckets_off RENAME TO request_gate_buckets");
+      await pool.query("ALTER TABLE request_gate_salts_off RENAME TO request_gate_salts");
     }
   });
 
   it("does nothing while the flag is off", async () => {
     delete process.env.REQUEST_GATE_ENABLED;
     for (let i = 1; i <= 7; i += 1) expect((await postFrom(IP, valid(i))).status).toBe(202);
-    expect((await pool.query("SELECT count(*)::int AS n FROM request_gate_buckets")).rows[0].n).toBe(0);
+    expect(
+      (await pool.query("SELECT count(*)::int AS n FROM request_gate_buckets WHERE scope <> 'altcha_used'")).rows[0].n,
+    ).toBe(0);
   });
 });

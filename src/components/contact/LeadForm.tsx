@@ -148,6 +148,9 @@ export function LeadForm({
       // Closed-vocabulary event: no name, email, message or intent travels.
       track({ event: "lead_form_submitted" });
     } else {
+      // A refusal (403/503) may mean the "no challenges" answer was stale or
+      // transient: forget it so the next attempt asks the server again.
+      if (result.kind === "rejected" && (result.status === 403 || result.status === 503)) altcha.reset();
       setState({
         kind: "error",
         code: result.kind === "uncertain" ? "uncertain" : result.error ?? "unknown",

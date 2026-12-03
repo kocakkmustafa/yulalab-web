@@ -111,6 +111,45 @@ describe("useAltchaProof", () => {
     expect(await result.current.take()).toBe("proof-1");
   });
 
+  it("reset() forgets a stale 'off': one transient 503 must not disable proofs for the page's life", async () => {
+    // First round: /api/challenge answered 503 (deploy, brief outage) -> "off".
+    requestProof.mockResolvedValueOnce({ kind: "off" });
+    requestProof.mockImplementation(solved);
+    const { result } = renderHook(() => useAltchaProof("lead"));
+    result.current.warm();
+    expect(await result.current.take()).toBeUndefined();
+    // Latched: nothing more is requested and take() stays synchronous.
+    result.current.warm();
+    await settle();
+    expect(requestProof).toHaveBeenCalledTimes(1);
+    expect(result.current.take()).toBeUndefined();
+
+    // The server then refused the proofless submission (403/503): the form resets.
+    result.current.reset();
+
+    // The next focus asks again and the proof is handed over.
+    result.current.warm();
+    expect(await result.current.take()).toBe("proof-1");
+    expect(requestProof).toHaveBeenCalledTimes(2);
+  });
+
+  it("reset() aborts a round in flight and leaves no stale proof behind", async () => {
+    let first!: AbortSignal;
+    requestProof.mockImplementationOnce((_purpose, options) => {
+      first = options.signal;
+      return new Promise<ProofOutcome>(() => undefined);
+    });
+    requestProof.mockImplementation(solved);
+    const { result } = renderHook(() => useAltchaProof("lead"));
+    result.current.warm();
+    await settle();
+    expect(first.aborted).toBe(false);
+    result.current.reset();
+    expect(first.aborted).toBe(true);
+    result.current.warm();
+    expect(await result.current.take()).toBe("proof-1");
+  });
+
   it("an aborted submit stops waiting for the work", async () => {
     requestProof.mockImplementation(() => new Promise<ProofOutcome>(() => undefined)); // never settles
     const { result } = renderHook(() => useAltchaProof("lead"));

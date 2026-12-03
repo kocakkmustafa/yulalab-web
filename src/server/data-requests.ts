@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
-import { assertMailAdmission, lockMailAdmission, MailAdmissionCapacityError } from "@/server/mail-admission";
+import {
+  admitDataRequest,
+  DEFERRED_REQUEST_PAYLOAD_KEY,
+  lockMailAdmission,
+  raiseAlert,
+} from "@/server/mail-admission";
 import {
   deriveDataRequestToken,
   dataRequestTokenKeyring,
@@ -61,6 +66,8 @@ export type Connectable = { connect: () => Promise<PoolClient> };
 export type CreateResult = {
   /** Returned once, to be mailed. Never stored, never logged. */
   token: string;
+  /** True when the mail bucket was full: stored, its verification mail waits. */
+  deferred?: true;
 };
 
 export async function createDataRequest(
@@ -94,6 +101,34 @@ export async function createDataRequest(
       `yulalab:data-request:recipient:${normalizedEmail}:${input.requestType}`,
     ]);
 
+    // CAPACITY FIRST, before the duplicate check (WEB-059 P4b review O-2): at a
+    // ceiling everyone gets the same refusal, so an answer cannot tell a caller
+    // that an address has a recent request. The data requests' OWN mail bucket
+    // (60/day): lead traffic cannot spend it. A full bucket does not lose the
+    // request: it is stored and its verification mail waits ("deferred"), up to
+    // a bounded queue; past the queue, the storage ceiling or the hourly limit
+    // the request is refused (429 + contact in the route), never 202.
+    const admission = await admitDataRequest(db, now);
+    let refused = admission === "refused";
+    if (!refused) {
+      const capacity = await db.query<{ accepted: number }>(
+        `SELECT count(*)::int AS accepted
+           FROM data_requests
+          WHERE created_at >= $1::timestamptz - interval '1 minute' * $2`,
+        [now, DATA_REQUEST_GLOBAL_WINDOW_MINUTES],
+      );
+      if ((capacity.rows[0]?.accepted ?? 0) >= DATA_REQUEST_GLOBAL_WINDOW_LIMIT) {
+        await raiseAlert(db, now);
+        refused = true;
+      }
+    }
+    if (refused) {
+      // Commit the alert row first: the warning mail must go out even though
+      // nothing is stored.
+      await db.query("COMMIT");
+      throw new DataRequestCapacityError();
+    }
+
     const existing = await db.query<{
       id: string;
       verification_token_key_id: string | null;
@@ -120,17 +155,6 @@ export async function createDataRequest(
       );
       await db.query("COMMIT");
       return { token: duplicateToken };
-    }
-
-    await assertMailAdmission(db, "data_request", now);
-    const capacity = await db.query<{ accepted: number }>(
-      `SELECT count(*)::int AS accepted
-         FROM data_requests
-        WHERE created_at >= $1::timestamptz - interval '1 minute' * $2`,
-      [now, DATA_REQUEST_GLOBAL_WINDOW_MINUTES],
-    );
-    if ((capacity.rows[0]?.accepted ?? 0) >= DATA_REQUEST_GLOBAL_WINDOW_LIMIT) {
-      throw new DataRequestCapacityError();
     }
 
     const inserted = await db.query(
@@ -161,12 +185,18 @@ export async function createDataRequest(
        VALUES ('data_request_verification', $1, $2, $3)`,
       [
         inserted.rows[0].id,
-        JSON.stringify({ locale: input.locale ?? "tr", tokenKeyId: key.id }),
+        JSON.stringify({
+          locale: input.locale ?? "tr",
+          tokenKeyId: key.id,
+          // The drain sends a deferred request's mail when a place frees up
+          // and counts it in the "ertelenmiş veri talebi" line (mail.ts).
+          ...(admission === "deferred" ? { [DEFERRED_REQUEST_PAYLOAD_KEY]: true } : {}),
+        }),
         now,
       ],
     );
     await db.query("COMMIT");
-    return { token };
+    return admission === "deferred" ? { token, deferred: true } : { token };
   } catch (error) {
     let rollbackFailed = false;
     await db.query("ROLLBACK").catch(() => {
@@ -178,7 +208,6 @@ export async function createDataRequest(
       transactionError.name = "DataRequestTransactionError";
       throw transactionError;
     }
-    if (error instanceof MailAdmissionCapacityError) throw new DataRequestCapacityError();
     throw error;
   } finally {
     db.release(poisoned ? true : undefined);
