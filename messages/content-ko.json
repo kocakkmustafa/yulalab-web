@@ -12,7 +12,7 @@
   "In the automated audit dated 2026-12-01, 31 pages were scanned in three languages (Turkish, English, Arabic) at desktop width, and no serious or critical findings came up. The 3D scene was left out of that scan. No automated scan was run in the other languages or at mobile width.": "2026-12-01자 자동 점검에서 31개 페이지를 세 가지 언어(터키어, 영어, 아랍어)로 데스크톱 너비에서 검사했고, 심각하거나 치명적인 결과는 나오지 않았습니다. 3D 장면은 이 검사에서 제외되었습니다. 다른 언어와 모바일 너비에서는 자동 검사를 하지 않았습니다.",
   "An automated audit catches only part of the problems. These results do not replace testing by people who use assistive technology.": "자동 점검은 문제의 일부만 찾아냅니다. 이 결과는 보조 기술을 사용하는 분들이 직접 해 보는 테스트를 대신하지 못합니다.",
   "4. Known limits": "4. 알려진 한계",
-  "A manual review and a screen reader walkthrough have not been done yet, and the 3D scene has not been tried with a screen reader. The 3D scene on the home page has a button that switches to a 2D linear view.": "수동 점검과 화면 낭독기로 전체를 살펴보는 일은 아직 하지 않았고, 3D 장면도 화면 낭독기로 시험하지 않았습니다. 홈페이지의 3D 장면에는 2D 선형 보기로 전환하는 버튼이 있습니다.",
+  "A manual review and a screen reader walkthrough have not been done yet, and the 3D scene has not been tried with a screen reader. The 3D scene on the home page has a button that switches to a 2D linear view.": "수동 점검과 화면 낭독기 점검은 아직 하지 않았고, 3D 장면도 화면 낭독기로 시험하지 않았습니다. 홈페이지의 3D 장면에는 2D 선형 보기로 전환하는 버튼이 있습니다.",
   "5. Feedback and contact": "5. 의견과 연락처",
   "If you meet a barrier on the site, please write to us and tell us the page, your language and the assistive technology you use.": "사이트에서 장벽을 만나면 페이지, 사용하는 언어, 사용하는 보조 기술을 알려 주시기 바랍니다.",
   "Case studies": "사례 연구",
