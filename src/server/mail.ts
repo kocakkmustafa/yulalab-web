@@ -39,7 +39,6 @@ import {
 } from "@/server/mail-templates";
 import type {
   DrainResult,
-  MailMessage,
   MailTransport,
   OutboxEventType,
 } from "@/server/mail-types";
