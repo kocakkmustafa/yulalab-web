@@ -182,6 +182,8 @@ test("English touch scrolling survives compact layouts", { tag: "@hardware-webgl
 
 test("English project Back and Forward retain the same journey document", { tag: "@hardware-webgl" }, async ({ page }, testInfo) => {
   test.setTimeout(60_000);
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
   await page.setViewportSize({width:390,height:667});
   const root = await openJourney(page, "/en");
   const origin = await page.evaluate(() => performance.timeOrigin);
@@ -200,5 +202,7 @@ test("English project Back and Forward retain the same journey document", { tag:
   await expect(root).toHaveAttribute("data-active-product", "choreia");
   await expect.poll(() => page.evaluate(value => Math.abs(scrollY-value), before)).toBeLessThan(3);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+  // No uncaught page error across the project round trips (the stale R3F root used to throw one).
+  expect(pageErrors).toEqual([]);
   await testInfo.attach("English project history",{body:JSON.stringify({before,after:await page.evaluate(() => scrollY),sameDocument:true}),contentType:"application/json"});
 });
