@@ -89,7 +89,7 @@ REVIEWED_A3_SOURCE_HASHES = {
     "src/lib/forms/lead-submission.ts": "16502f632aeec42b4576db05da2130d5ecb7ca24e76715a94bef4bec5617a4dd",
     "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
-    "tests/client-forms.test.tsx": "45f088adada390eb667a4f76a6aa0bec3a2033421e6c81754519297c7f2d33d1",
+    "tests/client-forms.test.tsx": "8078e0a89e37a1b75308568575570c847a205a4fd2bd57c134067ab539d6a5ba",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
     "tests/experience-locale-content.test.tsx": "0cb9ecc86f55cf121a7179a79616529c682d6db433721733ab0de146c6c6f603",
     "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",
@@ -136,6 +136,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # src/lib/forms/lead-submission.ts (A3 sözlüğünde): reddedilen yanıt gövdesindeki `contact` adresi (e-posta biçimi
     # doğrulanarak) sonuca taşınır. tests/client-forms.test.tsx (A3 sözlüğünde): yalnız kanıt kancasının bayrak-kapalı
     # sözleşmesine taklit edilmesi (3 test dosyasında aynı vi.mock); gönderim sözleşmesi iddiaları değişmedi.
+    # main ca88bf98 alımında (2026-12-03) bu taklide yalnız `reset: () => {}` eklendi (kanca artık 403/503 sonrası reset() sunar,
+    # formlar çağırır); tests/client-forms.test.tsx özeti bu tek satır için yeniden hesaplandı.
     # messages/<dil>.json'un A3 sözlüğündeki eski girişleri THEME14 tarafından ezilir; etkili olan bu sözlüktür.
     # Çeviri kalitesine yerli gözle bakılmadı.
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",

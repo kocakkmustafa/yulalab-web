@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/forms/use-altcha-proof.ts",
   "publishedSha256": null,
-  "candidateSha256": "c083dcd1969a8e1841f9204ad14c3334c1bcab446cb987a14d709a55a6cc6c6e",
+  "candidateSha256": "0bdc8a6efd4132a31e42d49f575eb76da614358ddb94f6406187fdc074d719ff",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-127 (2026-12-03, Yönetim emri): ALTCHA istemcisi. Yeni parçalar: src/lib/forms/altcha-client.ts, src/lib/forms/use-altcha-proof.ts. Değişenler: leads ve data-request rotaları + rate-limited-response.ts (403 gövdesine contact adresi), LeadForm.tsx ve StudioApplication.tsx (kanıt kancası, 403 metni, noscript), tests/data-request-route.test.ts ve tests/lead-form.test.tsx (kanca sözleşmesi/403 adres beklentisi). Çeviri kalitesine yerli gözle bakılmadı."
+  "reason": "WEB-127 (2026-12-03, Yönetim emri): ALTCHA istemcisi. Yeni parçalar: src/lib/forms/altcha-client.ts, src/lib/forms/use-altcha-proof.ts. Değişenler: leads ve data-request rotaları + rate-limited-response.ts (403 gövdesine contact adresi), LeadForm.tsx ve StudioApplication.tsx (kanıt kancası, 403 metni, noscript), tests/data-request-route.test.ts ve tests/lead-form.test.tsx (kanca sözleşmesi/403 adres beklentisi). Çeviri kalitesine yerli gözle bakılmadı. WEB-127 main ca88bf98 alımı (2026-12-03): kanıtsız 403 gövdesi challengeRefusedResponse() ve ret yanıtlarındaki tek adres support@yulalab.com (REFUSAL_CONTACT); use-altcha-proof.ts reset() (403/503 sonrası 'kapalı' mandalının sıfırlanması) ve iki formun bunu çağırması; ilgili test beklentileri ve kanca taklitleri. Çeviri kalitesine yerli gözle bakılmadı."
 }
