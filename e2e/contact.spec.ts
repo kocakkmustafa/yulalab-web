@@ -187,12 +187,16 @@ if (leadsOpen) {
   // Not a secret: exists only inside this spec.
   const SECRET = "e2e-only-altcha-secret-0123456789abcdef-0123456789";
 
+  // Deliberately cheap (cost 1 000, 1-hex prefix: ~16 attempts) so the browser
+  // solve takes milliseconds and the spec stays fast and not machine-dependent.
+  // The production parameters (5 000 / "00") are pinned against the real server
+  // verifier in tests/altcha-client.test.ts; this spec proves the browser path.
   const signedChallenge = (purpose: "lead" | "data_request") =>
     createChallenge({
       algorithm: "PBKDF2/SHA-256",
-      cost: 5_000,
+      cost: 1_000,
       keyLength: 32,
-      keyPrefix: "00",
+      keyPrefix: "0",
       deriveKey,
       expiresAt: Math.floor(Date.now() / 1000) + 300,
       data: { purpose },
@@ -319,15 +323,35 @@ if (leadsOpen) {
       expect(await blockingViolations(page)).toEqual([]);
     });
 
-    test("without JavaScript the form points to e-mail and the page passes axe", async ({ browser }) => {
+    // axe cannot run in a context with JavaScript off (the scan itself needs a
+    // script), so the no-JS markup is scanned the other way round: with scripts
+    // on, the browser keeps a <noscript> body as raw text; unwrap it in place and
+    // scan the real page with its real styles.
+    test("the no-JavaScript notice passes axe (serious/critical = 0)", async ({ page }) => {
+      await page.route("**/api/challenge**", async (route) => route.fulfill({ status: 503, json: { error: "challenge_unavailable" } }));
+      await page.goto("/contact");
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(() => {
+        const holder = document.querySelector("form noscript");
+        if (!holder) throw new Error("no <noscript> in the form");
+        holder.outerHTML = holder.textContent ?? "";
+      });
+      await expect(page.locator(`form a[href="mailto:${MAIL}"]`).last()).toBeVisible();
+      expect(await blockingViolations(page)).toEqual([]);
+    });
+
+    test("without JavaScript the form points to e-mail", async ({ browser }) => {
       const context = await browser.newContext({ javaScriptEnabled: false, locale: "tr-TR" });
       try {
         const page = await context.newPage();
         await page.goto("/contact");
         await expect(page.locator("form")).toBeVisible();
-        await expect(page.getByText("Bu formu göndermek için JavaScript gerekir.")).toBeVisible();
-        await expect(page.locator(`form a[href="mailto:${MAIL}"]`)).toBeVisible();
-        expect(await blockingViolations(page)).toEqual([]);
+        // Playwright's text engine skips <noscript> subtrees (getByText never matches
+        // inside one), so address the paragraph inside it with a CSS locator.
+        const notice = page.locator("form noscript p");
+        await expect(notice).toBeVisible();
+        await expect(notice).toContainText("Bu formu göndermek için JavaScript gerekir.");
+        await expect(page.locator(`form noscript a[href="mailto:${MAIL}"]`)).toBeVisible();
       } finally {
         await context.close();
       }
