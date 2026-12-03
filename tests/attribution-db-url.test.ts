@@ -1,0 +1,113 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// This file needs NO database. Constructing a pool at all would mean a test
+// reached for a connection, so make that a hard failure.
+const poolConstructed = vi.fn();
+vi.mock("pg", () => ({
+  Pool: class {
+    constructor() {
+      poolConstructed();
+      throw new Error("attribution-db-url.test must never open a database connection");
+    }
+  },
+}));
+
+import {
+  TEST_DATABASE_URL_ENV,
+  requireTestDatabaseUrl,
+  testDatabaseUrl,
+} from "./helpers/attribution-db";
+
+const TESTS_DIR = import.meta.dirname;
+
+describe("test database URL fails closed", () => {
+  it("throws, naming the variable and what to do, when it is unset", () => {
+    expect(() => requireTestDatabaseUrl({})).toThrowError(TEST_DATABASE_URL_ENV);
+    expect(() => requireTestDatabaseUrl({})).toThrowError(/no default connection/);
+    expect(() => requireTestDatabaseUrl({})).toThrowError(/CI/);
+    expect(() => requireTestDatabaseUrl({})).toThrowError(/throwaway database/);
+  });
+
+  it("treats an empty or blank value as unset", () => {
+    expect(() => requireTestDatabaseUrl({ [TEST_DATABASE_URL_ENV]: "" })).toThrowError(TEST_DATABASE_URL_ENV);
+    expect(() => requireTestDatabaseUrl({ [TEST_DATABASE_URL_ENV]: "   " })).toThrowError(TEST_DATABASE_URL_ENV);
+  });
+
+  it("never falls back to a local or shared server", () => {
+    let message = "";
+    try {
+      requireTestDatabaseUrl({});
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).not.toMatch(/postgres:\/\/localhost/);
+    expect(message).not.toMatch(/:5432/);
+  });
+
+  it("uses the given URL exactly when it is set", () => {
+    const url = "postgres://ci:secret@db.example.test:6543/disposable_test";
+    expect(requireTestDatabaseUrl({ [TEST_DATABASE_URL_ENV]: url })).toBe(url);
+    expect(requireTestDatabaseUrl({ [TEST_DATABASE_URL_ENV]: `  ${url}\n` })).toBe(url);
+  });
+
+  it("keeps the per-suite schema option on top of the given URL", () => {
+    const url = "postgres://ci:secret@db.example.test:6543/disposable_test";
+    const expectedOptions = `options=${encodeURIComponent("-c search_path=t_suite")}`;
+    expect(testDatabaseUrl("t_suite", { [TEST_DATABASE_URL_ENV]: url })).toBe(`${url}?${expectedOptions}`);
+    expect(testDatabaseUrl("t_suite", { [TEST_DATABASE_URL_ENV]: `${url}?sslmode=disable` })).toBe(
+      `${url}?sslmode=disable&${expectedOptions}`,
+    );
+    expect(() => testDatabaseUrl("t_suite", {})).toThrowError(TEST_DATABASE_URL_ENV);
+  });
+
+  describe("without an explicit environment argument (the real process.env)", () => {
+    let saved: string | undefined;
+    beforeEach(() => {
+      saved = process.env[TEST_DATABASE_URL_ENV];
+      delete process.env[TEST_DATABASE_URL_ENV];
+    });
+    afterEach(() => {
+      if (saved === undefined) delete process.env[TEST_DATABASE_URL_ENV];
+      else process.env[TEST_DATABASE_URL_ENV] = saved;
+    });
+
+    it("throws when the process has no value", () => {
+      expect(() => requireTestDatabaseUrl()).toThrowError(TEST_DATABASE_URL_ENV);
+      expect(() => testDatabaseUrl("t_suite")).toThrowError(TEST_DATABASE_URL_ENV);
+    });
+
+    it("returns the process value when present", () => {
+      process.env[TEST_DATABASE_URL_ENV] = "postgres://ci@db.example.test/x";
+      expect(requireTestDatabaseUrl()).toBe("postgres://ci@db.example.test/x");
+    });
+  });
+
+  it("opened no database connection", () => {
+    expect(poolConstructed).not.toHaveBeenCalled();
+  });
+});
+
+describe("no test file carries its own default connection", () => {
+  const files = readdirSync(TESTS_DIR, { recursive: true, encoding: "utf8" })
+    .filter((name) => /\.test\.tsx?$|helpers[\\/][^\\/]+\.ts$/.test(name))
+    .filter((name) => path.basename(name) !== "attribution-db-url.test.ts");
+
+  it("scans the test sources", () => {
+    expect(files.length).toBeGreaterThan(20);
+    expect(files).toContain(path.join("helpers", "attribution-db.ts"));
+  });
+
+  it("reads the variable only inside the helper and never with a fallback", () => {
+    const offenders: string[] = [];
+    for (const name of files) {
+      const source = readFileSync(path.join(TESTS_DIR, name), "utf8");
+      const isHelper = name === path.join("helpers", "attribution-db.ts");
+      if (/postgres(?:ql)?:\/\/localhost:5432\/yula_attribution_test/.test(source)) offenders.push(`${name}: default URL`);
+      if (!isHelper && /process\.env\.ATTRIBUTION_TEST_DATABASE_URL/.test(source)) offenders.push(`${name}: reads env directly`);
+      if (/ATTRIBUTION_TEST_DATABASE_URL\s*\?\?/.test(source)) offenders.push(`${name}: env fallback`);
+    }
+    expect(offenders).toEqual([]);
+  });
+});

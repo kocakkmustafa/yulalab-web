@@ -3,8 +3,9 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
+import { requireTestDatabaseUrl } from "./helpers/attribution-db";
 
-const rollback = readFileSync(
+const rollback =readFileSync(
   path.resolve(import.meta.dirname, "../db/operations/rollback-0001-0004-empty.sql"),
   "utf8",
 );
@@ -12,7 +13,7 @@ const migration0005 = readFileSync(
   path.resolve(import.meta.dirname, "../db/migrations/0005_studio_acceptance_metric.sql"),
   "utf8",
 );
-const DATABASE_URL = process.env.ATTRIBUTION_TEST_DATABASE_URL ?? "postgres://localhost:5432/yula_attribution_test";
+const DATABASE_URL = requireTestDatabaseUrl();
 const APPLY = path.resolve(import.meta.dirname, "../db/operations/apply-0001-0004-atomic.sql");
 const ROLLBACK = path.resolve(import.meta.dirname, "../db/operations/rollback-0001-0004-empty.sql");
 const suffix = `${process.pid}`;
