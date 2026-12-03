@@ -15,7 +15,8 @@ for (const [locale, prefix] of [["tr", ""], ["en", "/en"]] as const) {
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.goto(`${prefix}/lab`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByTestId("lab-cases-empty")).toBeVisible();
+    // The case-study card left the Lab with the case-study pages (WEB-034 b2).
+    await expect(page.getByTestId("lab-cases")).toHaveCount(0);
     await expect(page.getByTestId("lab-notes-meta")).toContainText(/\d{4}-\d{2}-\d{2}/);
     await expect(page.locator("main, body").first()).not.toContainText(SENTENCE);
     expect(errors).toEqual([]);
