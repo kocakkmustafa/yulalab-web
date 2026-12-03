@@ -91,6 +91,33 @@ describe("header and footer route table", () => {
     expect(FOOTER_COMPANY_NAV).toContainEqual({ key: "lab", href: "/lab", ns: "header" });
   });
 
+  it("never gives one visible label two different targets across the header, mobile menu and footer (WEB-015)", () => {
+    // Background: the footer "Lab" (/lab) and an older header "Lab" (/notes) once shared a label with two targets.
+    const messages = JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", "en.json"), "utf8")) as {
+      header: Record<string, string>;
+      footer: Record<string, string>;
+    };
+    const entries: Array<{ source: string; label: string | undefined; href: string }> = [
+      ...HEADER_NAV.map((n) => ({ source: `header.${n.key}`, label: messages.header[n.key], href: n.href })),
+      ...MOBILE_EXTRA_NAV.map((n) => ({ source: `header.${n.key}`, label: messages.header[n.key], href: n.href })),
+      { source: `header.${HEADER_CTA.key}`, label: messages.header[HEADER_CTA.key], href: HEADER_CTA.href },
+      ...FOOTER_COMPANY_NAV.map((n) => {
+        const ns = n.ns === "header" ? "header" : "footer";
+        return { source: `${ns}.${n.key}`, label: messages[ns][n.key], href: n.href };
+      }),
+      ...FOOTER_LEGAL_NAV.map((n) => ({ source: `footer.${n.key}`, label: messages.footer[n.key], href: n.href })),
+    ];
+    const targetsByLabel = new Map<string, Set<string>>();
+    for (const { source, label, href } of entries) {
+      expect(typeof label === "string" && label.trim().length > 0, `${source} has an English label`).toBe(true);
+      const key = (label as string).trim().toLowerCase();
+      targetsByLabel.set(key, (targetsByLabel.get(key) ?? new Set()).add(href));
+    }
+    const clashes = [...targetsByLabel].filter(([, hrefs]) => hrefs.size > 1).map(([label, hrefs]) => `${label}: ${[...hrefs].join(" vs ")}`);
+    expect(clashes).toEqual([]);
+    expect(targetsByLabel.get("lab")).toEqual(new Set(["/lab"]));
+  });
+
   it("has no case-study page and no footer link to one (WEB-034: /case-studies answers a 307 to /lab)", () => {
     for (const studioEnabled of [true, false]) {
       expect(visibleFooterCompanyNav({ studioEnabled }).map((i) => i.href)).not.toContain("/case-studies");
