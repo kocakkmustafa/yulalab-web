@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/experience/ExperienceCanvas.tsx",
   "publishedSha256": "eba796ee44c77ea0d13a69d475fc199c3126741f7d4bb7ee517a7bfb5ad13c39",
-  "candidateSha256": "04eca23c83748f72d21e93deb7f7dfa81a7bca9e3b91a7f7c31fc8c640ccb0c6",
+  "candidateSha256": "fc1cd7838078923c9c718df363b3dd2006b0c633ab3e5450636c8fe1501ae2a3",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-132 tur 3: guarded r3f pointer events (orphan root on mobile back); Canvas events guard unmounts the stale root when the wrapper div is gone"
 }
