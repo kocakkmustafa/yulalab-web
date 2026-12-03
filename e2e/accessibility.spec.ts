@@ -199,10 +199,15 @@ for (const route of ["/en/projects/lifeos", "/en/manifesto", "/en/contact"]) {
       await expect(page.locator("h1")).toBeVisible();
       const reveals = page.locator(".reveal,.word");
       expect(await reveals.count()).toBeGreaterThan(0);
-      expect(await reveals.evaluateAll((elements) => elements.filter((element) => {
-        const style = getComputedStyle(element);
-        return style.opacity !== "1" || style.transform !== "none";
-      }).length)).toBe(0);
+      // WEB-008: without JavaScript the title words rise in through the
+      // first-paint CSS entrance (`.word:not(.is-ready)`, 650ms + stagger), so
+      // the end state is polled with Playwright's default expect timeout
+      // instead of read once at load. The expected end state is unchanged:
+      // fully opaque, no transform.
+      for (const reveal of await reveals.all()) {
+        await expect(reveal).toHaveCSS("opacity", "1");
+        await expect(reveal).toHaveCSS("transform", "none");
+      }
     } finally {
       await context.close();
     }

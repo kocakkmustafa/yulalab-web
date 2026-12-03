@@ -18,7 +18,7 @@ export function StaggerWords({
   className = "",
   as: Tag = "span",
 }: Props) {
-  const { ref, ready, seen } = useReveal({ threshold: 0.2, rootMargin: "0px" });
+  const { ref, ready, seen } = useReveal({ threshold: 0.2, rootMargin: "0px", skipInView: true });
 
   const words = text.split(" ");
 
@@ -29,7 +29,11 @@ export function StaggerWords({
       <span
         key={i}
         className={`word${ready ? " is-ready" : ""}${seen ? " is-in" : ""}`}
-        style={{ transitionDelay: `${delay + i * stagger}ms` }}
+        style={{
+          transitionDelay: `${delay + i * stagger}ms`,
+          // First-paint entrance (globals.css `.word:not(.is-ready)`) uses the same stagger.
+          animationDelay: `${delay + i * stagger}ms`,
+        }}
       >
         {word}
         {i < words.length - 1 ? " " : ""}
