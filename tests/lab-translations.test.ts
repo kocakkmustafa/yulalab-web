@@ -36,7 +36,7 @@ describe("lab translations (14 locales)", () => {
     expect(Object.keys(en).length).toBeGreaterThan(100);
     expect(SUPPORTED_LOCALES).toHaveLength(14);
     expect(secondary).toHaveLength(12);
-    expect(pagePhrases.length).toBeGreaterThanOrEqual(10);
+    expect(pagePhrases.length).toBeGreaterThanOrEqual(9);
   });
 
   it.each(secondary)("%s: no Lab message falls back to English unless allow-listed", (locale) => {

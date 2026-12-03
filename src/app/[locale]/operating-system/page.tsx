@@ -91,12 +91,11 @@ function OperatingSystem() {
         <p className="mt-7 max-w-[58ch] text-[16.5px] leading-[1.65] text-ink-300">
           {text(locale, "Bu sayfa, kaynakta tanımlı mekanizmaları ve kapsamlarını anlatır. Ürün, iddia, kanıt seviyesi, durum ve süresi dolmuş yüzey sayıları kayıtlı veriden hesaplanır; canlı işlerin çalışması ayrıca çalışma kayıtlarıyla doğrulanır.", "This page describes the mechanisms defined in the source and their scope. Product, claim, evidence-level, lifecycle and expired-surface counts are computed from recorded data; live jobs require separate execution evidence.")}
         </p>
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
           {[
             [totals.products, text(locale, "ürün", "products")],
             [totals.claims, text(locale, "kayıtlı iddia", "recorded claims")],
             [totals.screenshots, text(locale, "kaynaklı ekran", "sourced screenshots")],
-            [totals.caseStudies, text(locale, "vaka çalışması", "case studies")],
           ].map(([n, label]) => (
             <div key={String(label)} className="rounded-2xl border border-hairline bg-surface p-4">
               <div className="font-display text-3xl font-bold text-ink-50">{n}</div>
@@ -225,10 +224,6 @@ function OperatingSystem() {
           {text(locale, "İlgili: ", "Related: ")}
           <Link href="/transparency" className="link-wipe text-ink-200">
             {text(locale, "ürün şeffaflığı", "product transparency")}
-          </Link>
-          {" · "}
-          <Link href="/case-studies" className="link-wipe text-ink-200">
-            {text(locale, "vaka çalışmaları", "case studies")}
           </Link>
         </p>
       </Block>

@@ -17,7 +17,12 @@ import {
   type DataRequestType,
 } from "@/server/data-requests";
 import { dataRequestDeliveryMissingConfig } from "@/server/mail";
-import { verifyDataRequestChallenge } from "@/server/data-request-challenge";
+import {
+  altchaEnabled,
+  altchaMisconfiguration,
+  logAltchaMisconfiguration,
+  verifyAltchaPayload,
+} from "@/server/altcha";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +30,7 @@ export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 2_048;
 const TYPES: readonly DataRequestType[] = ["access", "delete", "correct"];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "token", "challengeToken"]);
+const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "token", "altcha"]);
 
 const ALLOWED_ORIGINS = new Set(["https://yulalab.com", "https://www.yulalab.com"]);
 
@@ -152,18 +157,35 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "locale" }, { status: 400 });
   }
 
-  // This gate is intentionally before database/config admission. An invalid,
-  // missing, or unverifiable proof consumes zero durable quota and creates no
-  // request/outbox row.
-  const challenge = await verifyDataRequestChallenge(body.challengeToken);
-  if (!challenge.ok) {
-    return challenge.reason === "invalid"
-      ? NextResponse.json({ error: "challenge" }, { status: 403 })
-      : NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
-  }
-
+  // Configuration first, so a proof is never spent on a request the site
+  // cannot take (a spent ALTCHA solution is gone for good).
   if (!isDatabaseConfigured("intake") || dataRequestDeliveryMissingConfig().length > 0) {
     return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+  }
+
+  // Proof of work (ALTCHA, purpose "data_request"), BEFORE the durable counter
+  // and any write: a missing, forged, expired or already-spent proof costs one
+  // signature check, no durable quota, and creates no request/outbox row.
+  //
+  // Flag-gated, exactly like /api/leads (Yönetim decision): a data request is
+  // a legal right and must not be cut off with a 503 just because the proof
+  // is not switched on; while it is off the per-client limits and the other
+  // protections still apply. Flag ON with a missing or short key is a
+  // misconfiguration, not "off": 503 and a log line.
+  const misconfigured = altchaMisconfiguration();
+  if (misconfigured) {
+    logAltchaMisconfiguration(misconfigured);
+    return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+  }
+  if (altchaEnabled()) {
+    const proof = await verifyAltchaPayload(body.altcha, "data_request", getPool("intake"));
+    if (!proof.ok) {
+      if (proof.reason === "unavailable") {
+        console.error("data request proof unavailable");
+        return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
+      }
+      return NextResponse.json({ error: "challenge" }, { status: 403 });
+    }
   }
 
   // Durable counter (WEB-059 P1) for SUBMISSIONS only, after the challenge so a
@@ -184,18 +206,27 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    await createDataRequest(
+    const created = await createDataRequest(
       getPool("intake"),
       { email, requestType: body.requestType as DataRequestType, locale },
       { now: new Date() },
     );
+    // Fixed text, no request fields. The response is identical either way.
+    if (created.deferred) {
+      console.warn("data request mail budget full: request stored, verification mail deferred");
+    }
   } catch (error) {
     if (error instanceof DataRequestCapacityError) {
-      // Capacity is observable internally without revealing which recipient
-      // already owns a recent durable row. Keep this log deliberately free of
-      // request fields and return the same envelope as every accepted intake.
-      console.warn("data request durable capacity exhausted", error.name);
-      return NextResponse.json(SUBMITTED, { status: 202 });
+      // The STORAGE ceiling (300/day) or the hourly limit, not the mail bucket
+      // (a full mail bucket stores the request and defers its mail). Orchestration
+      // decision (2026-12-01): a request that is NOT stored must never be
+      // answered 202 (that would drop a legal request silently); it gets a 429
+      // with the contact address, so it is never a dead end. Accepted cost: a
+      // caller over the ceiling can tell it from an exact duplicate (202), but
+      // the ceiling is a flood state, not a per-address signal. Keep the log
+      // free of request fields; the lead summary mail carries the UYARI line.
+      console.error("data request storage ceiling reached: refusing new requests (429)", error.name);
+      return rateLimitedResponse(3600);
     }
     // Not surfaced to the caller: whether the write succeeded is itself a
     // signal about that address. Logged as a shape only.

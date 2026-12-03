@@ -3,7 +3,6 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FOOTER_COMPANY_NAV, FOOTER_LEGAL_NAV, HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV, visibleFooterCompanyNav } from "@/components/layout/nav-config";
 import { projects } from "@/data/projects";
-import { caseStudies } from "@/data/case-studies";
 import { company } from "@/data/company";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 
@@ -45,7 +44,6 @@ const ALLOWLIST: Record<string, { reason: string; via: string | null; orphanReas
 };
 /** Dynamic routes are covered by their list page (and, for products, by per-product footer links). */
 const DYNAMIC_PARENT: Record<string, string> = {
-  "/case-studies/[slug]": "/case-studies",
   "/notes/[slug]": "/notes",
   "/projects/[slug]": "/projects",
 };
@@ -93,13 +91,12 @@ describe("header and footer route table", () => {
     expect(FOOTER_COMPANY_NAV).toContainEqual({ key: "lab", href: "/lab", ns: "header" });
   });
 
-  it("hides the case studies footer link while none are published, shows it once one exists", () => {
-    const hrefs = (n: number) => visibleFooterCompanyNav({ studioEnabled: true, caseStudyCount: n }).map((i) => i.href);
-    expect(hrefs(0)).not.toContain("/case-studies");
-    expect(hrefs(1)).toContain("/case-studies");
-    // the live footer feeds the real data: today's empty list means no link
-    expect(caseStudies.length === 0).toBe(!hrefs(caseStudies.length).includes("/case-studies"));
-    expect(routes).toContain("/case-studies");
+  it("has no case-study page and no footer link to one (WEB-034: /case-studies answers a 307 to /lab)", () => {
+    for (const studioEnabled of [true, false]) {
+      expect(visibleFooterCompanyNav({ studioEnabled }).map((i) => i.href)).not.toContain("/case-studies");
+    }
+    expect(FOOTER_COMPANY_NAV.map((n) => n.href)).not.toContain("/case-studies");
+    expect(routes.filter((route) => route.startsWith("/case-studies"))).toEqual([]);
   });
 
   it("renders a footer product link for every project slug", () => {

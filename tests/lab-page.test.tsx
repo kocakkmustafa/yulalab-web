@@ -5,7 +5,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import LabPage from "@/app/[locale]/lab/page";
 import { notes } from "@/data/notes";
-import { caseStudies } from "@/data/case-studies";
 import { publicRegistry } from "@/data/public-registry";
 import koContent from "../messages/content-ko.json";
 import tr from "../messages/tr.json";
@@ -45,24 +44,20 @@ describe("/lab (WEB-UX-05e)", () => {
     expect(screen.getByTestId("lab-os-meta").textContent).toContain(`${claims} claims`);
   });
 
-  it("writes the empty case-study state while none is published", async () => {
-    expect(caseStudies).toHaveLength(0);
-    await renderLab("tr");
-    expect(screen.getByTestId("lab-cases-empty").textContent).toBe(
-      "Vaka çalışmalarının kapsamı ve sınırları için Şeffaflık sayfasına bakın.",
-    );
-    expect(screen.getByTestId("lab-cases-empty").querySelector("a")?.getAttribute("href")).toBe("/transparency");
-    cleanup();
-    await renderLab("en");
-    expect(screen.getByTestId("lab-cases-empty").textContent).toBe(
-      "For the scope and limits of case studies, see the Transparency page.",
-    );
+  it("carries no case-study card or link (WEB-034: the case-study pages were removed)", async () => {
+    for (const locale of ["tr", "en"]) {
+      const { container } = await renderLab(locale);
+      expect(screen.queryByTestId("lab-cases")).toBeNull();
+      expect(screen.queryByTestId("lab-cases-empty")).toBeNull();
+      expect(container.querySelector("a[href*='case-studies']")).toBeNull();
+      cleanup();
+    }
   });
 
   it("links only to existing routes and has one h1", async () => {
     const { container } = await renderLab("tr");
     const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/notes", "/operating-system", "/transparency", "/case-studies"]);
+    expect(hrefs).toEqual(["/notes", "/operating-system"]);
     expect(container.querySelectorAll("h1")).toHaveLength(1);
   });
 

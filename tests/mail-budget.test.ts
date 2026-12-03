@@ -4,7 +4,13 @@ import {
   DRAIN_TIME_BUDGET_MS, SEND_TIMEOUT_MS, MailProviderRejectionError,
   type MailMessage, type MailTransport,
 } from "@/server/mail";
-import { MAIL_RUN_LIMIT, LEAD_MAIL_LIMIT } from "@/server/mail-admission";
+import {
+  DATA_REQUEST_MAIL_LIMIT,
+  LEAD_DIGEST_RESERVE,
+  LEAD_INSTANT_LIMIT,
+  LEAD_MAIL_LIMIT,
+  MAIL_RUN_LIMIT,
+} from "@/server/mail-admission";
 import { GET } from "@/app/api/mail/route";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
 
@@ -109,7 +115,9 @@ afterEach(() => {
 
 describe("bounded mail worker with actual modules and scripted I/O", () => {
   it("keeps the small drain batch independent of daily admission and reports the whole remainder", async () => {
+    // Two separate buckets that add up to the provider ceiling: lead 40 (39 instant + 1 summary) + data requests 60.
     expect(MAIL_RUN_LIMIT).toBe(100); expect(LEAD_MAIL_LIMIT).toBe(40);
+    expect(LEAD_INSTANT_LIMIT + LEAD_DIGEST_RESERVE + DATA_REQUEST_MAIL_LIMIT).toBe(MAIL_RUN_LIMIT);
     const s = script([counts(25), ...Array.from({ length: DRAIN_BATCH_LIMIT }, (_, i) => transaction(i + 1)), counts(15)]);
     const t = transport(async () => {});
     const result = await drainOutbox(s.pool, t);
@@ -142,13 +150,13 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
   it("commits a known HTTP rejection attempt and allows an independent next job", async () => {
     const s = script([counts(2), transaction(1, [{ sql: ATTEMPT, rowCount: 1 }, { sql: "COMMIT" }]), transaction(2), empty(), counts(1)]);
     let calls = 0;
-    const result = await drainOutbox(s.pool, transport(async () => { if (calls++ === 0) throw new MailProviderRejectionError(429); }));
+    const result = await drainOutbox(s.pool, transport(async () => { if (calls++ === 0) throw new MailProviderRejectionError(400); }));
     expect(result).toMatchObject({ failed: 1, delivered: 1, remaining: 1, uncertain: 0, aborted: false }); s.consumed();
   });
 
   it("does not count a failure until its attempt transaction commits", async () => {
     const s = script([counts(2), transaction(1, [{ sql: ATTEMPT, rowCount: 1 }, { sql: "COMMIT", error: new Error("lost commit reply") }, { sql: "ROLLBACK" }]), counts(2)]);
-    const t = transport(async () => { throw new MailProviderRejectionError(503); });
+    const t = transport(async () => { throw new MailProviderRejectionError(400); });
     expect(await drainOutbox(s.pool, t)).toMatchObject({ failed: 0, delivered: 0, uncertain: 0, aborted: true, remaining: 2 });
     expect(t.send).toHaveBeenCalledTimes(1); s.consumed();
   });
