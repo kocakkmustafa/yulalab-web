@@ -221,8 +221,15 @@ export async function POST(request: Request): Promise<Response> {
       console.warn("attribution schema pending", typeof code === "string" ? code : "unknown");
       return new Response(null, { status: 204 });
     }
-    // Deliberately does not log the payload — only the failure shape.
-    console.error("attribution write failed", error instanceof Error ? error.message : "unknown");
+    // Class and SQLSTATE only, same shape as the purge route (WEB-119):
+    // `error.message` from the driver can carry object or constraint names, and
+    // the payload is never logged.
+    const failureCode = (error as { code?: unknown } | null)?.code;
+    console.error(
+      "attribution write failed",
+      error instanceof Error ? error.name : "unknown",
+      typeof failureCode === "string" && /^[0-9A-Z]{5}$/.test(failureCode) ? failureCode : "no-code",
+    );
     return NextResponse.json({ stored: false, reason: "write_failed" }, { status: 503 });
   }
 
