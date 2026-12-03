@@ -343,6 +343,17 @@ describe("consumeRequestGate", () => {
     expect(await hit("2026-12-01T03:05:00.000Z")).toMatchObject({ allowed: false, scope: "lead_ip_day" });
   });
 
+  it("lets the data-request day rule (10) bind across hour windows: 5 + 5 pass, the 11th is refused by the DAY rule", async () => {
+    const rules = [GATE_RULES.dataRequestIpHour, GATE_RULES.dataRequestIpDay];
+    expect(GATE_RULES.dataRequestIpHour.limit).toBe(5);
+    expect(GATE_RULES.dataRequestIpDay.limit).toBe(10);
+    expect(GATE_RULES.dataRequestAnonDay.limit).toBeGreaterThan(GATE_RULES.dataRequestIpDay.limit);
+    const hit = (iso: string) => consumeRequestGate(intake, "198.51.100.12", rules, { now: new Date(iso) });
+    for (let i = 1; i <= 5; i += 1) expect((await hit("2026-12-01T01:00:00.000Z")).allowed, `hour 1 hit ${i}`).toBe(true);
+    for (let i = 6; i <= 10; i += 1) expect((await hit("2026-12-01T03:00:00.000Z")).allowed, `day hit ${i}`).toBe(true);
+    expect(await hit("2026-12-01T05:00:00.000Z")).toMatchObject({ allowed: false, scope: "dsr_ip_day" });
+  });
+
   it("counts against every rule in ONE statement and refuses on the first that is exceeded", async () => {
     const day: GateRule = { scope: "t_both_day", limit: 1, windowSeconds: 86_400 };
     const hour: GateRule = { scope: "t_both_hour", limit: 5, windowSeconds: 3600 };
@@ -529,7 +540,7 @@ describe("which address the gate trusts", () => {
     expect(GATE_RULES.leadAnonHour.limit).toBeGreaterThan(perIp.limit);
     expect(GATE_RULES.leadAnonHour.limit).toBeLessThanOrEqual(perIp.limit * 3);
     const dsr = gateFor("dataRequest", h(forged), {});
-    expect(dsr.rules.map((r) => r.scope)).toEqual(["dsr_anon_hour"]);
+    expect(dsr.rules.map((r) => r.scope)).toEqual(["dsr_anon_hour", "dsr_anon_day"]);
   });
 
   it("uses per-IP rules when the platform address is present", () => {
@@ -538,7 +549,7 @@ describe("which address the gate trusts", () => {
       const lead = gateFor("lead", h(forged), {});
       expect(lead).toMatchObject({ subject: "203.0.113.9", trusted: true });
       expect(lead.rules.map((r) => r.scope)).toEqual(["lead_ip_hour", "lead_ip_day"]);
-      expect(gateFor("dataRequest", h({}), {}).rules.map((r) => r.scope)).toEqual(["dsr_ip_hour"]);
+      expect(gateFor("dataRequest", h({}), {}).rules.map((r) => r.scope)).toEqual(["dsr_ip_hour", "dsr_ip_day"]);
     } finally {
       vi.unstubAllGlobals();
     }
