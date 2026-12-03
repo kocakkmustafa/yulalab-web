@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/data-request/route.ts",
   "publishedSha256": "d17946ccc424bdb19b56c337dfd68ce44d66e43c82fed5e559fae2152773853e",
-  "candidateSha256": "58eaf2f4c0430a4c1f7f6923809885497b58db20441fe0e57eace321de98b6e5",
+  "candidateSha256": "52f9092594780a940dd87d0f1c3bc8719f254b5dd6434ffb953328bcef294014",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-P0-07c inceleme düzeltmesi WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir P4r2 D-5: veri talebi rotasının her 503'ü iletişim adresi taşır"
+  "reason": "WEB-P0-07c inceleme düzeltmesi WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir P4r2 D-5: veri talebi rotasının her 503'ü iletişim adresi taşır WEB-127 (2026-12-03, Yönetim emri): ALTCHA istemcisi. Yeni parçalar: src/lib/forms/altcha-client.ts, src/lib/forms/use-altcha-proof.ts. Değişenler: leads ve data-request rotaları + rate-limited-response.ts (403 gövdesine contact adresi), LeadForm.tsx ve StudioApplication.tsx (kanıt kancası, 403 metni, noscript), tests/data-request-route.test.ts ve tests/lead-form.test.tsx (kanca sözleşmesi/403 adres beklentisi). Çeviri kalitesine yerli gözle bakılmadı."
 }

@@ -86,10 +86,10 @@ REVIEWED_A3_SOURCE_HASHES = {
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "397228713653ad4a844884d992387267a5a602e9fb6d30aabe36d0f7c7516ff5",
-    "src/lib/forms/lead-submission.ts": "19fb481176f13ff446f758afdf36856f5924bcd7efcff1478146c9e642552356",
+    "src/lib/forms/lead-submission.ts": "16502f632aeec42b4576db05da2130d5ecb7ca24e76715a94bef4bec5617a4dd",
     "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
-    "tests/client-forms.test.tsx": "5f59ef47c009d614afe31236b67187f9d912948f84c12d550abdd06e707f9d8e",
+    "tests/client-forms.test.tsx": "45f088adada390eb667a4f76a6aa0bec3a2033421e6c81754519297c7f2d33d1",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
     "tests/experience-locale-content.test.tsx": "0cb9ecc86f55cf121a7179a79616529c682d6db433721733ab0de146c6c6f603",
     "tests/leads-contract.test.ts": "713a5d8013eb1dc44a0392fb7d1801cafab061fc7d4bf5a802fb3d27af1dceaf",
@@ -127,8 +127,15 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Dört src/data/projects/*.ts "Abonelik" açıklamasının İngilizce metni değiştiği için 12 messages/content-<dil>.json
     # kataloğunda tek anahtar (eski İngilizce açıklama) yeni İngilizce açıklama ve çevirisiyle bilerek değiştirildi (K1,
     # verify:translations). Çeviri kalitesine yerli gözle bakılmadı.
+    # WEB-127 (2026-12-03, Yönetim emri; ALTCHA istemcisi): messages/<dil>.json (14 dil) içine yeni `altcha` ad alanı
+    # eklendi (refused, noscript: doğrulanamayan gönderimde e-posta yolu ve JavaScript'siz yedek). Başka anahtara dokunulmadı.
+    # src/lib/forms/lead-submission.ts (A3 sözlüğünde): reddedilen yanıt gövdesindeki `contact` adresi (e-posta biçimi
+    # doğrulanarak) sonuca taşınır. tests/client-forms.test.tsx (A3 sözlüğünde): yalnız kanıt kancasının bayrak-kapalı
+    # sözleşmesine taklit edilmesi (3 test dosyasında aynı vi.mock); gönderim sözleşmesi iddiaları değişmedi.
+    # messages/<dil>.json'un A3 sözlüğündeki eski girişleri THEME14 tarafından ezilir; etkili olan bu sözlüktür.
+    # Çeviri kalitesine yerli gözle bakılmadı.
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
-    "messages/ar.json": "5dcf05daaabbb9e759d6b221aac75a9e12d85f64bbed9a4d90ead82dd1adfc55",
+    "messages/ar.json": "76a0e2da7c8b9f980548ebb75bc9eb2b9e5ba934048289b259613213db00865f",
     "messages/content-ar.json": "5fa303938927c60a21405ec3a9282888c483d41e94793e15b767098e674da267",
     "messages/content-de.json": "6bb7efbb2cf498b2fa00068eb2acfc4b13a7d046d5bca4116a6693499f16e030",
     "messages/content-es-419.json": "41ba027bb25cb3918eeac5a45391bf2823b9e22d6ebb62e69a45b742ba0368a4",
@@ -141,19 +148,19 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-pl.json": "a0bb394b00c791dc034a8b7ba66554b3d97d982bc99e1731f89cca9700b31988",
     "messages/content-pt-BR.json": "8616847ff439fa23661de95251acfaf88c1f97a8ad48f1bd8ba277c533f61c0a",
     "messages/content-zh-Hans.json": "ecb3c8a73e11038fdb9fea614970ba060b7ae2e473edc6a988f3f9d8c1852ad3",
-    "messages/de.json": "c70487bd0425bf09dfb75bc220f0aaffb2ddf48acbc4a4f153c4f808fee191fc",
-    "messages/en.json": "55c6452d856135b83dff1d02525e557985fa7069525ea7891f5710d2e100bcd4",
-    "messages/es-419.json": "d9a10bb36a2e13d2ba69bdd7d0d6832bc3a8ee4c9e017d483cbef6940d7cf365",
-    "messages/fr.json": "ed1617631a5ed81554116d44f765ea0fd04f751087bc90080ee86b6ebefccc25",
-    "messages/hi.json": "0119eaea46cc5ec01dbb65ff10fc94b27838842a28eefaf5170ccb7a3a48941c",
-    "messages/id.json": "a1d262d18be4a22b5f02aa6c7b57095188a794b124b5ee78f6e3bf97c81cc17c",
-    "messages/it.json": "d03fb7c045c88e657bdc41fa60124896866055c399a1b52bfc91903032feb38d",
-    "messages/ja.json": "e1a9b425997feca2bfa54f721be7d5d0bcfd7f9a5c9d330230371f2e4f137280",
-    "messages/ko.json": "649b3ddde2a79b4e2878b5911bacda23be6fff57727bf25282293bda6c3867af",
-    "messages/pl.json": "7bcbbf6c5b5e85e31c14763946a15cbaa3ed1d339391e562228d56e4a6a8736d",
-    "messages/pt-BR.json": "745016ebb9a2517529c011d1d6ffef1865babc02d330864e0216bf1c60515a44",
-    "messages/tr.json": "50bcd37b6413a1ab0d0a69ddfae7a68a3129362a10c1af3da0f4f34a13f2d2a9",
-    "messages/zh-Hans.json": "71d4eb32d59ae13c75a385d549c69d295d446a7e7ea9d7d83f8370b23efb7a4e",
+    "messages/de.json": "902a82ade4a13c2c0906c4d62dbdf054b4bae040086d69660c2214690f5c6e90",
+    "messages/en.json": "4ca61a4e50fa964f8e47a96351918c7776b29da4d2889d2cfecb3e0adb04ce70",
+    "messages/es-419.json": "06a7f8b7ce2d9f4174261015d7c5de2e45410b7e3e93b7bd7a6b766fbea5f8bb",
+    "messages/fr.json": "9ba5be0ddb6eaee100db19e9362320fd27c8304315bd9cb3583130b23ac6c70b",
+    "messages/hi.json": "2809f070c4f70e9f5566bb6a18e5cf0bed910313ccfa3ce7b64860159019eb08",
+    "messages/id.json": "085b7bf544ce5401669bb0f030129bc15fb279218dc2c02f21d17cb26cf2ce12",
+    "messages/it.json": "e12802a3b2e3ec73ccf85623c641be9ebd04353b2a2e3db3c97b04a51f6039fb",
+    "messages/ja.json": "7e5ac75669ee4dbde296721aaeadfd4610c6a3c55632dc1b5b9c99b743a6a4ff",
+    "messages/ko.json": "64f88ba02316ed492401f01c6ffcfdcf39c9469bac6bf5c19b3784107a456552",
+    "messages/pl.json": "2c5aad4534fa77b24431046f9946e6f25146f04946f476648e9c68faee49fdcc",
+    "messages/pt-BR.json": "58e6bdba234b24030db566232dedbdb88e1b869dbb1d388394936bb3ce92ea6f",
+    "messages/tr.json": "621ee9011a471df8a3eb22a3d5d657171149df05ea6b6b078c9b32bbe49d687e",
+    "messages/zh-Hans.json": "cab633bd8a25e38a9ec326a2e4029fd0826493aa6c156664c4c9619a129c8dc5",
     "next.config.mjs": "483cbe966d88b879b2ba8119ada9ce8de919049072b4ed1b8fad01ee66511f0d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",

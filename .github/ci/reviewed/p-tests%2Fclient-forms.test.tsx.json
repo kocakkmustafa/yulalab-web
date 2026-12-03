@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/client-forms.test.tsx",
   "publishedSha256": null,
-  "candidateSha256": "5f59ef47c009d614afe31236b67187f9d912948f84c12d550abdd06e707f9d8e",
+  "candidateSha256": "45f088adada390eb667a4f76a6aa0bec3a2033421e6c81754519297c7f2d33d1",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification."
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-127 (2026-12-03, Yönetim emri): ALTCHA istemcisi. Yeni parçalar: src/lib/forms/altcha-client.ts, src/lib/forms/use-altcha-proof.ts. Değişenler: leads ve data-request rotaları + rate-limited-response.ts (403 gövdesine contact adresi), LeadForm.tsx ve StudioApplication.tsx (kanıt kancası, 403 metni, noscript), tests/data-request-route.test.ts ve tests/lead-form.test.tsx (kanca sözleşmesi/403 adres beklentisi). Çeviri kalitesine yerli gözle bakılmadı."
 }
