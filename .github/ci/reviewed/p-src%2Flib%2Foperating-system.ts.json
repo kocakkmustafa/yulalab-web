@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/operating-system.ts",
+  "publishedSha256": "020b15f1c1d074a49a89109a69931c1439d0c53e4100f3538a5348896bc97ad4",
+  "candidateSha256": "dc485306fa89e4ec4e0aa60dc090d3e4e06d0678c10bc886f87451d6ac6b7289",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-034 (Orchestration kararı b2 + 307, 2026-12-03): vaka çalışması rotaları ve bileşeni kaldırıldı; /case-studies ve altı her dilde /lab'a 307 (next.config.mjs); sitemap, Lab kartı, operating-system sayı kutusu ve bağlantısı, footer girdisi kalktı; vaka kapısı (lib/data/tests) ve case_study_* olay adları kaldı"
+}

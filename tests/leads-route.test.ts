@@ -115,29 +115,57 @@ describe("a valid submission", () => {
     expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(3);
   });
 
-  it("returns a truthful capacity error for changed content without losing retry receipts", async () => {
+  it("stores the 40th and later leads instead of refusing them: the note is deferred, the visitor sees an ordinary receipt", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const first = await post(body(), { "x-forwarded-for": "203.0.113.1" });
     expect(first.status).toBe(201);
     const receipt = await first.json();
-    // 40 leads a day (one mail job each). Distinct clients, so the per-instance
-    // limiter (30 a minute per client) is not what stops the 41st.
-    for (let i = 1; i < 40; i += 1) {
+    // Distinct clients, so the per-instance limiter (30 a minute per client)
+    // is not what is being measured. 39 instant notes, then deferred ones.
+    for (let i = 1; i < 42; i += 1) {
       const res = await post(body({ message: `Additional inquiry ${i}` }), {
         "x-forwarded-for": `192.0.2.${i}`,
       });
       expect(res.status, `lead ${i + 1}`).toBe(201);
+      expect(Object.keys(await res.json())).toEqual(["receiptId"]); // no hint of "deferred"
     }
-    const limited = await post(body({ email: " SOMEONE@EXAMPLE.COM ", message: "Another message" }), {
+    const retry = await post(body());
+    expect(retry.status).toBe(201);
+    expect(await retry.json()).toEqual(receipt);
+    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(42);
+    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(42);
+    expect(
+      (await pool.query("SELECT 1 FROM event_outbox WHERE payload_json->>'deferred' = 'true'")).rowCount,
+    ).toBe(3);
+    // Visible sign: one fixed log line per deferred lead, no personal data.
+    const lines = warn.mock.calls.map((c) => c.join(" "));
+    expect(lines).toHaveLength(3);
+    expect(new Set(lines)).toEqual(new Set(["lead mail budget full: lead stored, note deferred to the summary mail"]));
+  }, 60_000);
+
+  it("answers 429 with the contact address once the daily storage ceiling is reached; retries still get their receipt", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const first = await post(body(), { "x-forwarded-for": "203.0.113.1" });
+    const receipt = await first.json();
+    await pool.query(
+      `INSERT INTO leads (name, email, intent, message, locale, dedupe_key, created_at)
+       SELECT 'Cap', 'cap-' || i || '@example.com', 'partnership', 'filler', 'en',
+              md5(i::text) || md5((i + 7)::text), now()
+         FROM generate_series(1, 119) i`,
+    );
+    const limited = await post(body({ email: "newcomer@example.com", message: "Another message" }), {
       "x-forwarded-for": "198.51.100.2",
     });
     expect(limited.status).toBe(429);
     expect(await limited.json()).toEqual({ error: "rate_limited", contact: "yula@yulalab.com" });
     expect(limited.headers.get("retry-after")).toBe("3600");
+    expect(error.mock.calls.map((c) => c.join(" "))).toContain(
+      "lead daily storage ceiling reached: refusing new leads (429)",
+    );
     const retry = await post(body());
     expect(retry.status).toBe(201);
     expect(await retry.json()).toEqual(receipt);
-    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(40);
-    expect((await pool.query("SELECT 1 FROM event_outbox")).rowCount).toBe(40);
+    expect((await pool.query("SELECT 1 FROM leads")).rowCount).toBe(120);
   });
 
   it("accepts it and returns a quotable receipt", async () => {
@@ -213,6 +241,20 @@ describe("rejections", () => {
     const res = await post(body({ website: "http://spam.example" }));
     expect(res.status).toBe(201);
     expect((await pool.query("SELECT * FROM leads")).rowCount).toBe(0);
+  });
+
+  it("answers a honeypot with a random-looking receipt number, never a constant", async () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 8; i += 1) {
+      const res = await post(body({ website: "http://spam.example" }), { "x-forwarded-for": `192.0.2.${100 + i}` });
+      const { receiptId } = await res.json();
+      // Same shape as a real number (YL- + 8 upper-case hex digits)...
+      expect(receiptId).toMatch(/^YL-[0-9A-F]{8}$/);
+      seen.add(receiptId);
+    }
+    // ...and not the old fixed value, nor one value repeated.
+    expect(seen.has("YL-00000000")).toBe(false);
+    expect(seen.size).toBeGreaterThan(1);
   });
 
   it("rejects a foreign origin", async () => {
