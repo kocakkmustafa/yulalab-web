@@ -161,6 +161,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-pl.json": "847ffef177cf4d49b8cc551997782a200c5920da8542e9d4314625b37515c5c8",
     "messages/content-pt-BR.json": "b540221246a712c2d880e0be335d1d5491de9e3b117724426b6ecfa23280deed",
     "messages/content-zh-Hans.json": "1d3463bf0edf9f3706999c6de7c298b7fdde0482b692b7c4da6f51209057a024",
+    # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
+    # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "2acab898ef6df18b7ee65ccf4e50c0e6e6a876349bdca8135071bb9df76e2f1b",
     "messages/en.json": "4ca61a4e50fa964f8e47a96351918c7776b29da4d2889d2cfecb3e0adb04ce70",
     "messages/es-419.json": "06a7f8b7ce2d9f4174261015d7c5de2e45410b7e3e93b7bd7a6b766fbea5f8bb",
