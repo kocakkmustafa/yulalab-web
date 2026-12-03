@@ -299,15 +299,18 @@ export async function consumeRequestGate(
       const row = byScope.get(rule.scope);
       if (!row) throw new RequestGateUnavailableError();
       if (row.hits === 1) opened += 1;
-      if (row.hits > rule.limit && decision.allowed) {
+      if (row.hits > rule.limit) {
         // The key changes at 00:00 UTC, so the wait ends there at the latest.
         const untilWindowEnd = (new Date(row.expires_at).getTime() - now.getTime()) / 1000;
         const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-        decision = {
-          allowed: false,
-          scope: rule.scope,
-          retryAfterSeconds: Math.max(1, Math.ceil(Math.min(untilWindowEnd, (nextMidnight - now.getTime()) / 1000))),
-        };
+        const wait = Math.max(1, Math.ceil(Math.min(untilWindowEnd, (nextMidnight - now.getTime()) / 1000)));
+        // WEB-125: every exceeded rule refuses, so the caller must wait for the
+        // LONGEST of them; the first exceeded rule still names the scope. Taking
+        // only the first (the hourly one) would tell a source the day rule still
+        // refuses to retry in an hour.
+        decision = decision.allowed
+          ? { allowed: false, scope: rule.scope, retryAfterSeconds: wait }
+          : { ...decision, retryAfterSeconds: Math.max(decision.retryAfterSeconds, wait) };
       }
     }
     if (opened > 0) {
