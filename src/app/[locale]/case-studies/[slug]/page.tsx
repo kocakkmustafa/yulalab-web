@@ -9,6 +9,7 @@ import { publicRegistry } from "@/data/public-registry";
 import { publishableCaseStudies } from "@/lib/case-studies";
 import { notFoundMetadata } from "@/lib/not-found-metadata";
 import type { Locale } from "@/lib/types";
+import { localeAlternates } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 
 /**
@@ -46,6 +47,7 @@ export async function generateMetadata({
     description: `${text(locale, study.outcome.metricTr, study.outcome.metricEn)} — ${study.outcome.figure}`,
     alternates: {
       canonical: tr ? `/case-studies/${slug}` : `/${locale}/case-studies/${slug}`,
+      languages: localeAlternates(`/case-studies/${slug}`),
     },
   };
 }

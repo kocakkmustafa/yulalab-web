@@ -86,7 +86,9 @@ describe.each(SUPPORTED_LOCALES)("content consumers in %s", (locale) => {
     );
     expect(metadata.openGraph?.description).toBe(`${locale}::${project.description.en}`);
     expect(metadata.alternates?.canonical).toBe(localePath(locale, `/projects/${project.slug}`));
-    expect(Object.keys(metadata.alternates?.languages ?? {})).toEqual([...SUPPORTED_LOCALES]);
+    // WEB-090: every in-page hreflang map also carries x-default (the default locale's URL).
+    expect(Object.keys(metadata.alternates?.languages ?? {})).toEqual([...SUPPORTED_LOCALES, "x-default"]);
+    expect((metadata.alternates?.languages as Record<string, string>)["x-default"]).toBe(localePath("tr", `/projects/${project.slug}`));
   });
 
   it("renders translated claim/source labels and preserves source IDs and dates", () => {

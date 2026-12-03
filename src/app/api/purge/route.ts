@@ -105,7 +105,15 @@ export async function GET(request: Request): Promise<Response> {
     }
     return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests }, { status: 200 });
   } catch (error) {
-    console.error("purge failed", error instanceof Error ? error.message : "unknown");
+    // Class and SQLSTATE only (WEB-119): `error.message` from the driver can
+    // carry connection details or row values, and this log is the only place
+    // the failure is recorded. The sibling steps above already log `name` only.
+    const code = (error as { code?: unknown } | null)?.code;
+    console.error(
+      "purge failed",
+      error instanceof Error ? error.name : "unknown",
+      typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : "no-code",
+    );
     return NextResponse.json({ purged: null, reason: "purge_failed" }, { status: 503 });
   }
 }

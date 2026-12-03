@@ -1,4 +1,4 @@
-import { callCronRoute, mailDrainEnabled } from "../lib/call-cron-route";
+import { callCronRoute, cronResponse, mailDrainEnabled } from "../lib/call-cron-route";
 
 /**
  * Safety-net drain of the lead / data-request mail outbox, once an hour
@@ -11,7 +11,9 @@ export default async function handler(): Promise<Response> {
     return new Response("skipped", { status: 200 });
   }
   const result = await callCronRoute("/api/mail");
-  return new Response(result, { status: 200 });
+  // WEB-104: only `unauthorized` is 500 here (the route did no work, so a re-run cannot
+  // send twice); see cronStatus for why alarm / error stay 200 for the mail drain.
+  return cronResponse(result, "no-side-effects");
 }
 
 export const config = { schedule: "0 * * * *" };
