@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/migrations-rollback-restore.test.ts",
   "publishedSha256": "45c9073eb2080e446dfbd806e48cbd509a51cd386cb58336280c8c5c5cece1da",
-  "candidateSha256": "28ef51e1d27465072a16310f9c7b6b04ff0248ca9e9bc8c7ac1e56946a8671bb",
+  "candidateSha256": "998f4f55ddda2c664f31345b77c4cbd5d4c2fb82980bae7b6abfcadb0336ac69",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-134: kapali basarisizlik; ATTRIBUTION_TEST_DATABASE_URL yoksa test veritabani varsayilan baglantiya (localhost:5432) dusmez, aciklayici hata verir (tests/helpers/attribution-db.ts requireTestDatabaseUrl; ayni varsayilani tasiyan uc veritabanli test dosyasi ve .env.example aciklamasi guncellendi); DB'siz birim testi tests/attribution-db-url.test.ts"
+  "reason": "WEB-134: kapali basarisizlik; ATTRIBUTION_TEST_DATABASE_URL yoksa test veritabani varsayilan baglantiya (localhost:5432) dusmez, aciklayici hata verir (tests/helpers/attribution-db.ts requireTestDatabaseUrl; ayni varsayilani tasiyan uc veritabanli test dosyasi ve .env.example aciklamasi guncellendi); DB'siz birim testi tests/attribution-db-url.test.ts WEB-134 inceleme duzeltmesi: iki test dosyasinda '=' etrafindaki bosluklar geri konuldu (bicim); icerik degisikligi yok"
 }
