@@ -237,6 +237,8 @@ describe("submitting", () => {
       challengeToken: undefined,
     });
     expect(missing.status).toBe(403);
+    // A refusal is never a dead end: the body names the address to write to.
+    expect(await missing.json()).toEqual({ error: "challenge", contact: APPROVED_MAIL_IDENTITY.replyToEmail });
 
     vi.mocked(globalThis.fetch).mockResolvedValueOnce(
       new Response(

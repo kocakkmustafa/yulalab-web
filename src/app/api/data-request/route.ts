@@ -7,7 +7,7 @@ import {
   RequestGateUnavailableError,
   requestGateEnabled,
 } from "@/server/request-gate";
-import { rateLimitedResponse } from "@/server/rate-limited-response";
+import { challengeRefusedResponse, rateLimitedResponse } from "@/server/rate-limited-response";
 import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 import { readBounded } from "@/server/http";
 import {
@@ -158,7 +158,7 @@ export async function POST(request: Request): Promise<Response> {
   const challenge = await verifyDataRequestChallenge(body.challengeToken);
   if (!challenge.ok) {
     return challenge.reason === "invalid"
-      ? NextResponse.json({ error: "challenge" }, { status: 403 })
+      ? challengeRefusedResponse()
       : NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
   }
 

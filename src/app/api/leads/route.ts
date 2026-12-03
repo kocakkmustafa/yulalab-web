@@ -18,7 +18,7 @@ import {
   RequestGateUnavailableError,
   requestGateEnabled,
 } from "@/server/request-gate";
-import { rateLimitedResponse } from "@/server/rate-limited-response";
+import { challengeRefusedResponse, rateLimitedResponse } from "@/server/rate-limited-response";
 import {
   altchaEnabled,
   altchaMisconfiguration,
@@ -257,7 +257,7 @@ export async function POST(request: Request): Promise<Response> {
         console.error("lead proof unavailable");
         return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
       }
-      return NextResponse.json({ error: "challenge" }, { status: 403 });
+      return challengeRefusedResponse();
     }
   }
 

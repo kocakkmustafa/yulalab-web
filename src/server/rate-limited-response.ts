@@ -20,3 +20,19 @@ export function rateLimitedResponse(retryAfterSeconds: number = 60): Response {
     },
   );
 }
+
+/**
+ * The one 403 the write routes send when a proof of work is missing, forged,
+ * expired or already spent (WEB-127).
+ *
+ * Same idea as the 429 above: a refusal that is wrong for an honest visitor
+ * (a proof that expired while the form sat open, a blocked script) must not be
+ * a dead end, so the body carries the address to write to. It says nothing
+ * about WHY the proof failed: missing, forged, expired and replayed look alike.
+ */
+export function challengeRefusedResponse(): Response {
+  return NextResponse.json(
+    { error: "challenge", contact: APPROVED_MAIL_IDENTITY.replyToEmail },
+    { status: 403 },
+  );
+}

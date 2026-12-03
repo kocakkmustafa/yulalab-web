@@ -18,6 +18,7 @@ import {
   type AltchaPurpose,
 } from "@/server/altcha";
 import { claimOnce, onceKey, OnceClaimUnavailableError } from "@/server/once-claim";
+import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 
 /**
  * WEB-059 P2: ALTCHA server side. Real Postgres with the real 0004 role boundary
@@ -511,7 +512,7 @@ describe("POST /api/leads with ALTCHA", () => {
 
     const replay = await post(lead({ altcha: proof }));
     expect(replay.status).toBe(403);
-    expect(await replay.json()).toEqual({ error: "challenge" });
+    expect(await replay.json()).toEqual({ error: "challenge", contact: APPROVED_MAIL_IDENTITY.replyToEmail });
     expect(await leadCount()).toBe(1);
   });
 
@@ -521,7 +522,7 @@ describe("POST /api/leads with ALTCHA", () => {
     for (const altcha of [undefined, "", "garbage", encode(forged), encode(await solved("data_request"))]) {
       const res = await post(lead(altcha === undefined ? {} : { altcha }));
       expect(res.status, String(altcha).slice(0, 20)).toBe(403);
-      expect(await res.json()).toEqual({ error: "challenge" });
+      expect(await res.json()).toEqual({ error: "challenge", contact: APPROVED_MAIL_IDENTITY.replyToEmail });
     }
     expect(await leadCount()).toBe(0);
   });

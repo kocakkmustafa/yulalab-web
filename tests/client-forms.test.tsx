@@ -20,6 +20,13 @@ import ar from "../messages/ar.json";
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 
+// Flag-off contract: the proof hook asks for nothing and attaches nothing, so
+// this suite keeps asserting the submit contract itself. The proof round (flag
+// on, flag off, retry, refusal) is covered in tests/altcha-form.test.tsx.
+vi.mock("@/lib/forms/use-altcha-proof", () => ({
+  useAltchaProof: () => ({ warm: () => {}, take: () => undefined }),
+}));
+
 type Kind = "lead" | "studio";
 const KINDS: Kind[] = ["lead", "studio"];
 const NOW = new Date("2026-10-19T12:00:00Z");
