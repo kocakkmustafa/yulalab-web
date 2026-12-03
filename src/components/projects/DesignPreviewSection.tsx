@@ -10,7 +10,7 @@ export function DesignPreviewSection({ slug, locale }: { slug: string; locale: L
   const previews = designPreviews[slug];
   if (!previews?.length) return null;
   const portrait = slug === "lifeos";
-  // WEB-016: the PNG stays the evidence and the `<img src>` fallback; smaller static WebP twins are offered first.
+  // WEB-016: the PNG stays the evidence and the `<img src>` fallback; static WebP twins (two downscales and one at the PNG's own width) are offered first.
   const twinWidths = DESIGN_PREVIEW_WIDTHS[slug];
 
   return (

@@ -43,7 +43,12 @@ function webpSize(publicPath: string) {
 
 const designList = Object.entries(designPreviews).flatMap(([slug, list]) => list.map((p) => ({ slug, path: p.path, widths: DESIGN_PREVIEW_WIDTHS[slug] })));
 const devList = Object.values(developmentPreviews).flatMap((list) => (list ?? []).map((p) => ({ path: p.path, widths: DEV_PREVIEW_WIDTHS })));
-const twins = [...designList, ...devList].flatMap(({ path, widths }) => widths.map((width) => ({ png: path, width, webp: previewWebpPath(path, width) })));
+// The widest twin of every list is the master's own width ("full"); the others are downscales.
+const twins = [...designList, ...devList].flatMap(({ path, widths }) =>
+  widths.map((width) => ({ png: path, width, webp: previewWebpPath(path, width), full: width === Math.max(...widths) })),
+);
+const downscaled = twins.filter((t) => !t.full);
+const fullWidth = twins.filter((t) => t.full);
 
 describe("static WebP twins of the design and development previews (WEB-016)", () => {
   it("every design product has a width list and a sizes string", () => {
@@ -54,26 +59,42 @@ describe("static WebP twins of the design and development previews (WEB-016)", (
     expect(DEV_PREVIEW_SIZES).toMatch(/px$/);
   });
 
-  it("covers 11 design previews and 8 development previews with two twins each", () => {
+  it("covers 11 design previews and 8 development previews with three twins each (two downscales, one full width)", () => {
     expect(designList).toHaveLength(11);
     expect(devList).toHaveLength(8);
-    expect(twins).toHaveLength(38);
+    expect(twins).toHaveLength(57);
+    expect(downscaled).toHaveLength(38);
+    expect(fullWidth).toHaveLength(19);
   });
 
-  it.each(twins)("$webp exists, is WebP, and keeps the PNG's aspect ratio at $width px", ({ png, width, webp }) => {
+  it.each(twins)("$webp exists, is WebP, and keeps the PNG's aspect ratio at $width px", ({ png, width, webp, full }) => {
     expect(existsSync(file(png)), `${png} master stays`).toBe(true);
     expect(existsSync(file(webp)), webp).toBe(true);
     const source = pngSize(png);
     const size = webpSize(webp);
     expect(size.width).toBe(width);
     expect(Math.abs(size.height - Math.round((width * source.height) / source.width))).toBeLessThanOrEqual(1);
-    expect(width).toBeLessThan(source.width);
+    if (full) {
+      // No density is lost against the PNG: the widest twin has the master's own pixel size.
+      expect(width).toBe(source.width);
+      expect(size.height).toBe(source.height);
+    } else {
+      expect(width).toBeLessThan(source.width);
+    }
   });
 
-  it("the twins are a fraction of the PNG masters' bytes", () => {
-    const masters = [...new Set(twins.map((t) => t.png))];
+  it("the downscaled twins are a fraction of the PNG masters' bytes", () => {
+    const masters = [...new Set(downscaled.map((t) => t.png))];
     const pngBytes = masters.reduce((sum, p) => sum + statSync(file(p)).size, 0);
-    const webpBytes = twins.reduce((sum, t) => sum + statSync(file(t.webp)).size, 0);
+    const webpBytes = downscaled.reduce((sum, t) => sum + statSync(file(t.webp)).size, 0);
+    expect(webpBytes).toBeLessThan(pngBytes * 0.25);
+  });
+
+  it("each full-width twin is smaller than its PNG master, and together a fraction of the masters", () => {
+    const masters = [...new Set(fullWidth.map((t) => t.png))];
+    const pngBytes = masters.reduce((sum, p) => sum + statSync(file(p)).size, 0);
+    const webpBytes = fullWidth.reduce((sum, t) => sum + statSync(file(t.webp)).size, 0);
+    for (const t of fullWidth) expect(statSync(file(t.webp)).size, t.webp).toBeLessThan(statSync(file(t.png)).size);
     expect(webpBytes).toBeLessThan(pngBytes * 0.25);
   });
 
