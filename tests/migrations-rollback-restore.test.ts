@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { requireTestDatabaseUrl } from "./helpers/attribution-db";
 
-const rollback =readFileSync(
+const rollback = readFileSync(
   path.resolve(import.meta.dirname, "../db/operations/rollback-0001-0004-empty.sql"),
   "utf8",
 );

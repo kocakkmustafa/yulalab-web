@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { requireTestDatabaseUrl } from "./helpers/attribution-db";
 
-const read =(relative: string) =>
+const read = (relative: string) =>
   readFileSync(path.resolve(import.meta.dirname, relative), "utf8");
 const DATABASE_URL = requireTestDatabaseUrl();
 const APPLY = path.resolve(import.meta.dirname, "../db/operations/apply-0001-0004-atomic.sql");

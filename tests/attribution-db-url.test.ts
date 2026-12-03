@@ -36,12 +36,15 @@ describe("test database URL fails closed", () => {
   });
 
   it("never falls back to a local or shared server", () => {
+    // The error must be thrown at all (a silent fallback would never reach the message checks below).
+    expect(() => requireTestDatabaseUrl({})).toThrow();
     let message = "";
     try {
       requireTestDatabaseUrl({});
     } catch (error) {
       message = (error as Error).message;
     }
+    expect(message).not.toBe("");
     expect(message).not.toMatch(/postgres:\/\/localhost/);
     expect(message).not.toMatch(/:5432/);
   });
@@ -101,12 +104,25 @@ describe("no test file carries its own default connection", () => {
 
   it("reads the variable only inside the helper and never with a fallback", () => {
     const offenders: string[] = [];
+    // The variable by name, or through the helper's exported constant.
+    const envName = /ATTRIBUTION_TEST_DATABASE_URL|TEST_DATABASE_URL_ENV/;
     for (const name of files) {
       const source = readFileSync(path.join(TESTS_DIR, name), "utf8");
       const isHelper = name === path.join("helpers", "attribution-db.ts");
       if (/postgres(?:ql)?:\/\/localhost:5432\/yula_attribution_test/.test(source)) offenders.push(`${name}: default URL`);
-      if (!isHelper && /process\.env\.ATTRIBUTION_TEST_DATABASE_URL/.test(source)) offenders.push(`${name}: reads env directly`);
-      if (/ATTRIBUTION_TEST_DATABASE_URL\s*\?\?/.test(source)) offenders.push(`${name}: env fallback`);
+      // Any connection-string literal used as a fallback, whatever its host or database.
+      if (/(?:\?\?|\|\|)\s*(?:"|'|`)postgres(?:ql)?:\/\//.test(source)) offenders.push(`${name}: fallback connection literal`);
+      for (const line of source.split("\n")) {
+        // `x ?? y` and `x || y` on a line that reads the variable (bracket or dot form, or the exported constant).
+        if (envName.test(line) && /(?:\?\?|\|\|)/.test(line)) offenders.push(`${name}: env fallback (${line.trim()})`);
+      }
+      if (!isHelper) {
+        // Direct reads: dot form, bracket form, destructuring, or reaching in with the helper's constant.
+        if (/process\.env\s*\.\s*ATTRIBUTION_TEST_DATABASE_URL/.test(source)) offenders.push(`${name}: reads env directly (dot)`);
+        if (/process\.env\s*\[/.test(source) && envName.test(source)) offenders.push(`${name}: reads env directly (bracket)`);
+        if (/\{[^}]*ATTRIBUTION_TEST_DATABASE_URL[^}]*\}\s*=\s*process\.env/.test(source)) offenders.push(`${name}: reads env directly (destructuring)`);
+        if (/\bTEST_DATABASE_URL_ENV\b/.test(source)) offenders.push(`${name}: reaches for the env constant`);
+      }
     }
     expect(offenders).toEqual([]);
   });
