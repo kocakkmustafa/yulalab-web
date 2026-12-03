@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/YulaEmblem.tsx",
+  "publishedSha256": "b9dc76c35a0169892ec14a5c9bf534c5bbbc020070f16e083defbd9de986922d",
+  "deleted": true,
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-069 p1: knip Unused files + grep 0 kullanım, W8 dışı"
+}
