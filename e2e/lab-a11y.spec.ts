@@ -155,9 +155,19 @@ if (!ON) {
       await expect(tap).toBeFocused();
       await expectFocusRing(page);
       await expect(page.getByTestId("rhythm-pulse")).toHaveAttribute("aria-hidden", "true");
+      // WEB-015: pace the taps by the demo's own beat pulse instead of a fixed pause. The pulse is "on"
+      // for only 120 ms per beat, so it is polled every animation frame (the default expect polling
+      // could step over the window). One tap per beat: wait for the beat, tap, wait for it to end.
+      const pulseIs = (on: "0" | "1") =>
+        page.waitForFunction(
+          ([testId, value]) => document.querySelector(`[data-testid="${testId}"]`)?.getAttribute("data-on") === value,
+          ["rhythm-pulse", on],
+          { polling: "raf", timeout: 10_000 },
+        );
       for (let i = 0; i < 6; i++) {
+        await pulseIs("1");
         await page.keyboard.press("Space");
-        await page.waitForTimeout(150);
+        await pulseIs("0");
       }
       await expect(page.getByTestId("rhythm-result")).toBeVisible({ timeout: 60_000 });
       const announce = page.getByTestId("rhythm-announce");
