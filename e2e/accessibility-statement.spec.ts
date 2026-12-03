@@ -39,8 +39,10 @@ for (const locale of LOCALES) {
     if (locale === "ar") await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.locator('a[href="mailto:support@yulalab.com"]')).toBeVisible();
-    await expect(page.locator("main, body").first()).not.toContainText(/186|lighthouse/i);
+    // Scoped to <main>: the footer carries the same mailto link.
+    await expect(page.locator('main a[href="mailto:support@yulalab.com"]')).toHaveCount(1);
+    await expect(page.locator('main a[href="mailto:support@yulalab.com"]')).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(/186|lighthouse/i);
   });
 
   test(`no serious or critical accessibility violations on the statement (${locale})`, async ({ page }) => {
