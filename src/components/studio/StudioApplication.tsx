@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { useHydrated } from "@/lib/forms/use-hydrated";
 import { track } from "@/lib/analytics/client";
 import {
   STUDIO_QUALIFIERS,
@@ -38,6 +39,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
   const [consent, setConsent] = useState(false);
   const started = useRef(false);
   const inFlight = useRef<AbortController | null>(null);
+  const hydrated = useHydrated();
   useEffect(() => () => {
     inFlight.current?.abort();
     inFlight.current = null;
@@ -176,7 +178,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
   const shown = Array.from(new Set(errorCodes));
 
   return (
-    <form noValidate onSubmit={submit} onFocusCapture={markStarted} aria-busy={state === "sending"} className="flex flex-col gap-5">
+    <form method="post" noValidate onSubmit={submit} onFocusCapture={markStarted} aria-busy={state === "sending"} className="flex flex-col gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label className={label} htmlFor={`${id}-name`}>
@@ -288,7 +290,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
       <button
         type="submit"
-        disabled={state === "sending"}
+        disabled={!hydrated || state === "sending"}
         className="focusable rounded-full border border-hairline-strong px-6 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-50 disabled:opacity-60"
       >
         {state === "sending" ? t("sending") : t("submit")}
