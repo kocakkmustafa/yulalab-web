@@ -144,15 +144,17 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Eski ozetler (WEB-034/WEB-102/WEB-115/WEB-118/WEB-121 sonrasi main) -> yeni ozetler yalnizca bu degisiklikle farkli.
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
     "messages/ar.json": "1522f45421d9828ebbbd17c120735e8ac9459a6803f5838e8d21654b50831a13",
-    "messages/content-ar.json": "a249978ff4e8140de1a25e967b9ad1d967a3d46ed2f5110e7935f59c86a368fe",
+    # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
+    # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
+    "messages/content-ar.json": "ed4ac51e61bb06a28a49d2b2b266a4e1cc973198c945464af231cfc69277607f",
     "messages/content-de.json": "9cfcc8e7fc45e0e7f1f7909c3b80d2ad20388593b35067f90f5c16141d0c71bc",
     "messages/content-es-419.json": "c00145d30d2661ade8a4ed2b2403662b8e8f344305ade6e2269374e5a5cf3411",
     "messages/content-fr.json": "b8dd0f568fc71594c433c0076beaccbda9b61a734fbcb998e42b81c5830fc7b8",
-    "messages/content-hi.json": "834eeeab3ee787252a3b7709da663dc17ba82a509cdb85c2c4161ef6319d7b68",
+    "messages/content-hi.json": "33577ef069e0813c329c77df7eddcc8cd16dda39866f194fd68b48cc96312bed",
     "messages/content-id.json": "0ebf61bcd21436e0acb2f91a73324070891d7bbdcd981c4d868e4cacea5c3ef1",
     "messages/content-it.json": "81c005da9828852e36ed442f75e24f588feab5e3dffb831edef9e69462f76d27",
     "messages/content-ja.json": "45a20a2d7dfa7d81e7d7de9b7f342b5b222d4d7ab3771098d725cf73bba3ee96",
-    "messages/content-ko.json": "e8c0ac2c0201c9ae4fd2df224b86bedb5390b94b0f600c16dc24c7ef42d61a76",
+    "messages/content-ko.json": "c0d9ae3cbc9033ff2c0e57ea7b8b8f9563ec427075ebaba45e665fa6993fac9e",
     "messages/content-pl.json": "e0037f37753ba27a3fe9ae72a0490100615b20717eb2c55dd1d5702173989e53",
     "messages/content-pt-BR.json": "a1d4ba449fdaf0603d7185436ed6618db469d579b101ee91b0a560886a1d54c2",
     "messages/content-zh-Hans.json": "b667d60f57b2a2ab853af10cb9b07faddffa1cfc76e9c695b132f5a34c65d672",
