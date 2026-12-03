@@ -85,7 +85,7 @@ REVIEWED_A3_SOURCE_HASHES = {
     "messages/pt-BR.json": "e9473ff2f70fdc0aca425c16633831bd131caab90395d69a6fdca4328b2d7201",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
-    "src/i18n/locales.ts": "397228713653ad4a844884d992387267a5a602e9fb6d30aabe36d0f7c7516ff5",
+    "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     "src/lib/forms/lead-submission.ts": "19fb481176f13ff446f758afdf36856f5924bcd7efcff1478146c9e642552356",
     "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
@@ -112,6 +112,16 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-115 (2026-12-02, Orchestration emri; OST-111 hukuk metni düzeltmeleri): messages/content-*.json (12 dil) ve
     # src/app/[locale]/privacy/page.tsx bayt özetleri bilerek güncellendi; gerekçe PR WEB-115 açıklamasında.
     # (K3, Orchestration kararı 2026-12-02: 12 katalogda "onaylanmamış genç hesabı ... en geç 30 gün" cümlesi yeniden yazıldı.)
+    # WEB-118 (2026-12-03, Orchestration kararı; main'e #180 ve #183 sonrası alındı): src/app/[locale]/privacy/lifeos/page.tsx destek
+    # saklama cümlesi ("90/120 gün") "gerektiği sürece saklarız; yasal saklama yükümlülüğü sona erdiğinde sileriz" olarak bilerek
+    # değişti; 12 messages/content-<dil>.json kataloğuna yeni İngilizce anahtar (çeviriyle) EKLENDİ (+1 satır, main'e göre). Bu
+    # 12 satırın özetleri birleşik (main + WEB-118) bayt içeriğinden yeniden hesaplandı; Motion cümleleri (#180) ve Motion+ sözü
+    # (#183) satırları değişmedi, LifeOS cümlesi yalnız LifeOS sayfasında.
+    # messages/<dil>.json özetleri main'inkiyle aynıdır (WEB-118 onlara dokunmaz). Avukat görüşü iddiası yok.
+    # WEB-121 (2026-12-03, Yulalab Yönetim emri): eski İngilizce anahtar ("Support conversations: deleted 90 days after the last
+    # message and permanently removed within 120 days at the latest.") artık kimse kullanmadığı için 12 messages/content-<dil>.json
+    # kataloğundan ÇIKARILDI (dil başına tek satır silindi, başka satıra dokunulmadı); bu 12 özet silme sonrası baytlardan yeniden
+    # hesaplandı. Kullanım araması src/, tests/, scripts/, e2e/ ve depo geneli (messages/ hariç) için boş çıktı.
     # (WEB-115 parça 2, OST-165 yanıtı, Orchestration kararı 2026-12-02: 12 katalogda Motion saklama cümleleri — destek yazışmaları,
     # sağlayıcı günlükleri, yedekler, silme talebi/Hesabı sil — yeniden yazıldı; gözden geçirme sonrası destek cümlesi
     # "sonuçlandırırız / complete the request" anlamında 12 dilde hizalandı.)
@@ -127,19 +137,21 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # genel "Vaka çalışması kapısı" cümlesi duruyor). Vaka rotaları ve bileşeni kaldırıldı (3 reviewed deletion).
     "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
     "messages/ar.json": "5dcf05daaabbb9e759d6b221aac75a9e12d85f64bbed9a4d90ead82dd1adfc55",
-    "messages/content-ar.json": "0b0617c5954913dd296c60b705ce8ac2f6cd2ea5c118babb7bfdbe1b149f9588",
-    "messages/content-de.json": "db6e769988102111630546981eefa04b623cc1a269d893f5fc6e488dcbc97676",
-    "messages/content-es-419.json": "0797af641c5f822e3fa9c13b4fd3a85ece0978c374466129494ec502f812b6de",
-    "messages/content-fr.json": "4c6e0b38c4c09e7a022f8660a5c199c1fec03f88c94ae870cccf77b95f27b72f",
-    "messages/content-hi.json": "cd190310cd2fdc17c4256e11663a41ee611380698bc584c7145995b1e24ebf39",
-    "messages/content-id.json": "cac9bedaf0cbc80de78e7a540802ac94393eb705024f8aa655c56c23214ca08f",
-    "messages/content-it.json": "e6a1299fd8ae6f3edd7946ea2ffd1edee5321dc42e111a952acf9f030cd7ccf2",
-    "messages/content-ja.json": "2029ca07d678702c154cd177c7680ea44b374388e1b218ff0aeceeabcc846407",
-    "messages/content-ko.json": "7aa2149584c578d501b234f3c0a5cbaa4af1074c05f5b2a01aef5a06eb0e619c",
-    "messages/content-pl.json": "b951f6c0695532c7d597ee35c102a00276ad70b4c59afcd498faeaa80ea86e3f",
-    "messages/content-pt-BR.json": "0dbcc17f8162d0e9be763896680efdaccf1a044880b2500fb772c9d5f0ae8c14",
-    "messages/content-zh-Hans.json": "169a7fdbbf529280ad25771ab8c94efd8e68b3a5bf3fede43c8c242f1b34239e",
-    "messages/de.json": "c70487bd0425bf09dfb75bc220f0aaffb2ddf48acbc4a4f153c4f808fee191fc",
+    "messages/content-ar.json": "4b0ad6c066ae6b741281ac1fcb77f398be30e6bc66c2f710c2846f9cb4b0eece",
+    "messages/content-de.json": "5d030586226a20262d691d9a7445e2b721a6dee87ba68f5d0e99b6e618381da2",
+    "messages/content-es-419.json": "c5e164cc246a694877fbb543ec94d6eb635958f2758f58603651458df5ffdf8e",
+    "messages/content-fr.json": "7a07b938f74261c4550749396add1b59e3c51fd4b23c79ab8b91cf25c0b7d8c8",
+    "messages/content-hi.json": "f86cbdbbc02b80115fe87aa2ef6cc085b50a1534d13806c7488e02a51283c6b8",
+    "messages/content-id.json": "bc0ff1d8e20e8f0c7012ffd94dfacb72e38f2790a72786561caca69073057c3a",
+    "messages/content-it.json": "d2c8ef0dc571d53166caa98250924a8fa94bd27429962ec2951955a7f36ee3f1",
+    "messages/content-ja.json": "fe2cfded0627b1a1deed6b2d0e8a42a483dd52fac621d1fb0783a1ce39e549ed",
+    "messages/content-ko.json": "9a0d19eb84e163e740cf006cb9b9d22d87bef505bc8e1679ebd45fbec87e450a",
+    "messages/content-pl.json": "847ffef177cf4d49b8cc551997782a200c5920da8542e9d4314625b37515c5c8",
+    "messages/content-pt-BR.json": "b540221246a712c2d880e0be335d1d5491de9e3b117724426b6ecfa23280deed",
+    "messages/content-zh-Hans.json": "1d3463bf0edf9f3706999c6de7c298b7fdde0482b692b7c4da6f51209057a024",
+    # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
+    # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
+    "messages/de.json": "67f9ce8c5602139179bfe16ea9e4d19e8a24b9464a36816ab265fd77b0e1fb64",
     "messages/en.json": "55c6452d856135b83dff1d02525e557985fa7069525ea7891f5710d2e100bcd4",
     "messages/es-419.json": "d9a10bb36a2e13d2ba69bdd7d0d6832bc3a8ee4c9e017d483cbef6940d7cf365",
     "messages/fr.json": "ed1617631a5ed81554116d44f765ea0fd04f751087bc90080ee86b6ebefccc25",
@@ -174,14 +186,14 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/data/projects/burunfarki.ts": "805a4d355e6f4057cb62adf233cecf6bde7f17a3a0635a718ec12df9286b6e46",
     "src/data/verification-copy.ts": "70c16bdcabedf7033449c54d9986323312ead5fb3c46c971c11aec9f17dbe8bc",
-    "src/i18n/locales.ts": "397228713653ad4a844884d992387267a5a602e9fb6d30aabe36d0f7c7516ff5",
+    "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     "src/i18n/request.ts": "98f4c0fd5758e1b6dd3f0d1516ddebaeaf41f72cfb25b0d868033dcf1c3c8db8",
     "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
     "src/lib/theme.ts": "1b938837b6942c39b918bce0d1c8a8e063f5439c8c4c773958e28f2c76378095",
     "src/lib/types.ts": "8f074bb0e051743a474aef8284c4c4960ad2ac93a2ae47370d7631b985e0a383",
     "src/middleware.ts": "65fb7acb6d1ae1f01eacbd45eaf2e2271145d7e56a28f7e6fae7a44c51872d74",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
-    "tests/content-locale-wiring.test.tsx": "0b37f50011d3731b9bd8ad61757c440535326edb37aaf33a04d92207a9a3b331",
+    "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
     "tests/experience-locale-content.test.tsx": "0cb9ecc86f55cf121a7179a79616529c682d6db433721733ab0de146c6c6f603",
     "tests/locale-contract.test.ts": "a0cc5fcd56bde86aac5eea302f7e7090c28cb999db35771e5c62028ebb98682f",
