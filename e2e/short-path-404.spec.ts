@@ -10,9 +10,13 @@ import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
  * not the bare, bodyless 404 the language-prefix guard in src/middleware.ts
  * answers for an unsupported prefix WITH a path under it (/sv/privacy).
  *
- * Contract per lone short path: status 404, no `location` header (a 307 from
- * the locale middleware would be wrong), the h1 read from messages/tr.json,
- * html lang "tr", robots noindex+nofollow. Regression guards: the fourteen
+ * Contract per lone short path: with Turkish or no language preference there
+ * is no redirect (status 404, no `location` header), the h1 is read from
+ * messages/tr.json, html lang "tr", robots noindex+nofollow. With a language
+ * preference (cookie or Accept-Language, language detection is on in
+ * src/i18n/routing.ts) the locale middleware answers 307 -> /<locale>/... and
+ * that address ends in the localized 404 (same as WEB-077 four-letter paths);
+ * the Accept-Language: en case below pins it. Regression guards: the fourteen
  * locale roots answer 200, /lab and /why-yula still render, an unsupported
  * prefix with a path under it stays a bare 404, and a four-letter unknown path
  * keeps the behaviour WEB-077 pinned.
@@ -21,8 +25,9 @@ const LONE_SHORT_PATHS = ["/faq", "/cv", "/abc", "/sv", "/zz-ZZ"] as const;
 const PREFIXED_UNSUPPORTED = ["/sv/__yula_missing_route__", "/xx/privacy", "/zz-ZZ/privacy"] as const;
 
 type Copy = { notFound: { title: string }; common: { home: string } };
-const trCopy = (): Copy =>
-  JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", "tr.json"), "utf8")) as Copy;
+const copyFor = (locale: string): Copy =>
+  JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) as Copy;
+const trCopy = (): Copy => copyFor("tr");
 
 for (const route of LONE_SHORT_PATHS) {
   test.describe(`lone short path (${route})`, () => {
@@ -45,6 +50,27 @@ for (const route of LONE_SHORT_PATHS) {
     });
   });
 }
+
+// A visitor whose language preference is English: the locale middleware redirects /faq to /en/faq (307),
+// and that address ends in the localized English 404 (accepted behaviour, same as a four-letter path).
+test("a lone short path with Accept-Language: en redirects 307 to /en/faq, which ends in the English 404", async ({
+  request,
+  page,
+}) => {
+  const first = await request.get("/faq", { maxRedirects: 0, headers: { "Accept-Language": "en" } });
+  expect(first.status()).toBe(307);
+  expect(new URL(first.headers()["location"] ?? "", "http://127.0.0.1").pathname).toBe("/en/faq");
+
+  const copy = copyFor("en");
+  expect(copy.notFound.title.trim().length).toBeGreaterThan(0);
+  const response = await page.goto("/en/faq", { waitUntil: "load" });
+  expect(response?.status()).toBe(404);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { level: 1, name: copy.notFound.title })).toBeVisible();
+  await expect(
+    page.locator('meta[name="robots"][content*="noindex"][content*="nofollow"]'),
+  ).toHaveAttribute("content", /(?=.*noindex)(?=.*nofollow)/i);
+});
 
 // Next's own trailing-slash rule (308 to the slashless address, before middleware) applies to every
 // path alike; a short path must behave exactly like a four-letter one, then end in the same 404.

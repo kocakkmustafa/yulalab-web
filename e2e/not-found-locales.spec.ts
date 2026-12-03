@@ -12,9 +12,11 @@ import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
  * to another language fails the test.
  *
  * The random path starts with a four-letter part ("yula-404-…") on purpose: a
- * first segment of two or three letters (optionally dashed, e.g. /faq,
- * /yok-xyz) is read by src/middleware.ts as a language tag it does not support
- * and answers a bare, bodyless 404 (a known limit, tracked separately).
+ * first segment of two or three letters (optionally dashed, e.g. /sv/privacy,
+ * /yok-xyz/x) with a path under it is read by src/middleware.ts as a language
+ * tag it does not support and answers a bare, bodyless 404. A lone short path
+ * (/faq) is an ordinary unknown address with the localized 404 (WEB-135,
+ * e2e/short-path-404.spec.ts).
  */
 // The locale list and the locale prefix come from src (single source, like core-routes.spec.ts):
 // "tr" is unprefixed, every other locale answers under "/<locale>".
