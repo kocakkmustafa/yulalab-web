@@ -293,7 +293,8 @@ export async function consumeRequestGate(
     saltCache = { day: utcDay(now), salt };
     const byScope = new Map(result.rows.map((row) => [row.scope, row]));
 
-    let decision: GateDecision = { allowed: true };
+    let refusedScope = "";
+    let longestWait = 0;
     let opened = 0;
     for (const rule of rules) {
       const row = byScope.get(rule.scope);
@@ -308,15 +309,17 @@ export async function consumeRequestGate(
         // LONGEST of them; the first exceeded rule still names the scope. Taking
         // only the first (the hourly one) would tell a source the day rule still
         // refuses to retry in an hour.
-        decision = decision.allowed
-          ? { allowed: false, scope: rule.scope, retryAfterSeconds: wait }
-          : { ...decision, retryAfterSeconds: Math.max(decision.retryAfterSeconds, wait) };
+        if (!refusedScope) refusedScope = rule.scope;
+        longestWait = Math.max(longestWait, wait);
       }
     }
     if (opened > 0) {
       // Best effort: the decision is already committed and must not be lost.
       await client.query(sweepSql(now, opened * 2, timeoutMs)).catch(() => undefined);
     }
+    const decision: GateDecision = refusedScope
+      ? { allowed: false, scope: refusedScope, retryAfterSeconds: longestWait }
+      : { allowed: true };
     return decision;
   })();
 
