@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import Image from "next/image";
 import { ALPHA } from "@/lib/color";
 import { EASE_OUT, HOVER_SPRING } from "@/lib/motion";
@@ -133,7 +133,7 @@ function BrowserFrame({ asset, brand, priority }: { asset: ProjectAsset; brand: 
 export function ProductShot({ asset, kind, brand, priority, delay = 0 }: Props) {
   const isMobileOnly = kind.length === 1 && kind[0] === "mobile";
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 10 }}
       whileInView={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE_OUT, delay } }}
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
@@ -145,6 +145,6 @@ export function ProductShot({ asset, kind, brand, priority, delay = 0 }: Props) 
       ) : (
         <BrowserFrame asset={asset} brand={brand} priority={priority} />
       )}
-    </motion.div>
+    </m.div>
   );
 }
