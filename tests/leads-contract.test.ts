@@ -50,8 +50,8 @@ const begin: Step = { sql: "BEGIN" };
 const lock: Step = { sql: /^SELECT pg_advisory_xact_lock/ };
 const duplicate = /^SELECT id FROM leads WHERE \(dedupe_key = \$1 OR .*\)\) AND product_slug IS NOT DISTINCT FROM \$6::text ORDER BY created_at DESC LIMIT 1$/;
 const admission: Step = {
-  sql: /^SELECT \(SELECT count\(\*\) \* \$3::int FROM leads/,
-  rows: [{ lead_jobs: 0, request_jobs: 0, pending: 0, pending_lead: 0 }],
+  sql: /^SELECT \(SELECT count\(\*\) FROM leads/,
+  rows: [{ leads_window: 0, instant_window: 0, pending_instant: 0 }],
 };
 const commit: Step = { sql: "COMMIT" };
 

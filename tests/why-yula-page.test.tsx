@@ -76,6 +76,8 @@ describe("/why-yula (WEB-P0-09)", () => {
   it("has canonical and alternates metadata", async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ locale: "en" }) });
     expect(meta.alternates?.canonical).toBe("/en/why-yula");
-    expect(Object.keys(meta.alternates?.languages ?? {})).toHaveLength(14);
+    // 14 languages + x-default (WEB-090)
+    expect(Object.keys(meta.alternates?.languages ?? {})).toHaveLength(15);
+    expect((meta.alternates?.languages as Record<string, string>)["x-default"]).toBe("/why-yula");
   });
 });

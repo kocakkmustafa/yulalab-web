@@ -23,7 +23,7 @@ ROUTES = ["", "/projects"] + [f"/projects/{s}" for s in SLUGS] + [
 # Routes added after the first readback (start, lab, why-yula, notes, ...). The live sitemap is the
 # route inventory: every English sitemap path joins ROUTES, so a new page is read back without a script edit.
 EXTRA_ROUTES = [
-    "/start", "/lab", "/why-yula", "/manifesto", "/consulting", "/operating-system", "/case-studies",
+    "/start", "/lab", "/why-yula", "/manifesto", "/consulting", "/operating-system",
     "/notes", "/notes/how-we-verify-claims", "/notes/lifeos-on-device-encryption",
     "/notes/braavolabs-primitives-and-providers", "/delete-account/lifeos", "/delete-account/motion",
 ]
