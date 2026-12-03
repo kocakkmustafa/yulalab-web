@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/request-gate.ts",
   "publishedSha256": null,
-  "candidateSha256": "0e71755263abcb781a4a0557cab06e0f77a458d622e1c9c2338c5e078a41dd0f",
+  "candidateSha256": "5b49004b2748cb80fa915d4440d0fb81f7be46f537014287a1fba0cb634fe14b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi: WEB-059 P1 (#154) dosyası makbuza mevcut hâliyle girdi; içerik değişmedi, tek tek gözden geçirilmedi (#154 GÜVENLİK kabulü ayrı). WEB-059 P2r2: main (42a45bf) alindi; ALTCHA, 0009 request_gate, 0010 temizlik WEB-059 P4r2: main (1e259af) alindi; runbook N-1/N-2 WEB-059 P5+P4b: main (b2a67d20) alindi; request-gate.ts'e dsr_ip_day (10/gun) ve dsr_anon_day (30/gun) gunluk sinirlari eklendi (P4b gozden gecirme Y-1) WEB-125: veri talebi gun tavani 10->4 ve Retry-After en uzun bekleme (request-gate.ts); .env.example bayrak sirasi yorumu; test/runbook degisiklikleri parca disi"
+  "reason": "WEB-106 kapsam genişlemesi: WEB-059 P1 (#154) dosyası makbuza mevcut hâliyle girdi; içerik değişmedi, tek tek gözden geçirilmedi (#154 GÜVENLİK kabulü ayrı). WEB-059 P2r2: main (42a45bf) alindi; ALTCHA, 0009 request_gate, 0010 temizlik WEB-059 P4r2: main (1e259af) alindi; runbook N-1/N-2 WEB-059 P5+P4b: main (b2a67d20) alindi; request-gate.ts'e dsr_ip_day (10/gun) ve dsr_anon_day (30/gun) gunluk sinirlari eklendi (P4b gozden gecirme Y-1) WEB-125: veri talebi gun tavani 10->4 ve Retry-After en uzun bekleme (request-gate.ts); .env.example bayrak sirasi yorumu; test/runbook degisiklikleri parca disi WEB-125: Retry-After en uzun bekleme kodu tur daralmasi icin yalinlastirildi (request-gate.ts)"
 }
