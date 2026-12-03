@@ -28,12 +28,12 @@ export const HEADER_CTA = { key: "ctaProjects", href: "/projects" } as const;
 
 export type FooterCompanyKey =
   | "navConsulting" | "navManifesto" | "navTransparency" | "navWhyYula" | "navProjects" | "navNotes"
-  | "navStudio" | "navCaseStudies" | "navOperatingSystem" | "navContact";
+  | "navStudio" | "navOperatingSystem" | "navContact";
 
 /** `header` entries reuse a `header.*` label (e.g. `header.doors`) instead of a `footer.*` one. */
 export const FOOTER_COMPANY_NAV: ReadonlyArray<
-  | { key: FooterCompanyKey; href: string; studioOnly?: boolean; caseStudiesOnly?: boolean; ns?: undefined }
-  | { key: "doors" | "lab"; href: string; studioOnly?: boolean; caseStudiesOnly?: boolean; ns: "header" }
+  | { key: FooterCompanyKey; href: string; studioOnly?: boolean; ns?: undefined }
+  | { key: "doors" | "lab"; href: string; studioOnly?: boolean; ns: "header" }
 > = [
   { key: "doors", href: "/start", ns: "header" },
   { key: "lab", href: "/lab", ns: "header" },
@@ -44,21 +44,17 @@ export const FOOTER_COMPANY_NAV: ReadonlyArray<
   { key: "navProjects", href: "/projects" },
   { key: "navNotes", href: "/notes" },
   { key: "navStudio", href: "/studio", studioOnly: true },
-  { key: "navCaseStudies", href: "/case-studies", caseStudiesOnly: true },
   { key: "navOperatingSystem", href: "/operating-system" },
   { key: "navContact", href: "/contact" },
 ];
 
 /**
- * Footer company links a visitor should see. `/case-studies` stays routable
- * (it renders its own emptiness honestly) but is linked only while the
- * `caseStudies` list has at least one entry, so the footer never leads to an
- * empty page. The count is the list length, not the publishable subset.
+ * Footer company links a visitor should see. The case-study pages were removed
+ * (WEB-034; /case-studies answers a 307 to /lab), so no footer entry points at
+ * them; a returning case-study surface adds its own entry and gate here.
  */
-export function visibleFooterCompanyNav(opts: { studioEnabled: boolean; caseStudyCount: number }) {
-  return FOOTER_COMPANY_NAV.filter(
-    (item) => (!item.studioOnly || opts.studioEnabled) && (!item.caseStudiesOnly || opts.caseStudyCount > 0),
-  );
+export function visibleFooterCompanyNav(opts: { studioEnabled: boolean }) {
+  return FOOTER_COMPANY_NAV.filter((item) => !item.studioOnly || opts.studioEnabled);
 }
 
 export const FOOTER_LEGAL_NAV = [

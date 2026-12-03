@@ -1,6 +1,5 @@
 import { publicRegistry } from "@/data/public-registry";
 import { isExpired } from "@/lib/public-registry";
-import { caseStudies } from "@/data/case-studies";
 import type { EvidenceKind } from "@/lib/types";
 
 /**
@@ -171,6 +170,5 @@ export function portfolioCounts() {
     claims: publicRegistry.reduce((n, r) => n + r.claims.length, 0),
     surfaces: publicRegistry.reduce((n, r) => n + r.surfaces.length, 0),
     screenshots: publicRegistry.reduce((n, r) => n + r.screenshots.length, 0),
-    caseStudies: caseStudies.length,
   };
 }
