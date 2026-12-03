@@ -189,7 +189,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "next.config.mjs": "b57ff5a07fe1038cc0ff2d5c74acd730250fb99063e9ee210a7e9e15b3d9760d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
-    "src/app/[locale]/layout.tsx": "9f48426106e2743d31d159570d0321ee4e922603ef628a53b8636a1185fee4e1",
+    # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
+    # Yönetim approved this single EXPECTED update (layout.tsx only).
+    "src/app/[locale]/layout.tsx": "6aa7db0dd6d2f6042ac31a12aaee0146bff00c0622ff9d88526dd10b8d6eb89b",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
     "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
