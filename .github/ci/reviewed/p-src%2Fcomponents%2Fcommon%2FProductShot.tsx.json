@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/ProductShot.tsx",
+  "publishedSha256": "a6f2067fccef8de25d702eec8eaeb2b8497d530ad396fbdb64acd78f44f91f46",
+  "candidateSha256": "d5f121855b8d167bcc8ec8711059e617aa5470f2a7b9af2329dbd9b629f0299d",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-008 P4-a: layout.tsx MotionConfig moved into client MotionProvider (LazyMotion domAnimation strict); new MotionProvider.tsx; PageTransition/ProjectCard/ProductShot motion->m"
+}

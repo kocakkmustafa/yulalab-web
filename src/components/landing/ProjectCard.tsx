@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import Image from "next/image";
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
@@ -19,7 +19,7 @@ function isProductShot(asset: ProjectAsset): asset is ProductAsset {
   return asset.kind === "product";
 }
 
-const MotionLink = motion.create(Link);
+const MotionLink = m.create(Link);
 
 /**
  * Card copy resolved on the server: a client component that imported the

@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "@/i18n/navigation";
 import { DURATION, EASE_UI } from "@/lib/motion";
@@ -64,7 +64,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
 
   return (
     <AnimatePresence mode="wait" initial={false}>
-      <motion.div
+      <m.div
         key={pathname}
         data-route-entry={routeEntry}
         animate={{ opacity: leaving ? 0 : 1 }}
@@ -83,7 +83,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
         }
       >
         {children}
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   );
 }

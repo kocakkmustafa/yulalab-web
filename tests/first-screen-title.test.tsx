@@ -16,7 +16,7 @@ const renders = vi.hoisted(() => [] as Array<{ page: string | null; entry: strin
 vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
   useReducedMotion: () => false,
-  motion: {
+  m: {
     div: ({ children, ...props }: Record<string, unknown> & { children: ReactNode }) => {
       const page = typeof children === "object" && children && "props" in children
         ? ((children as { props: Record<string, string> }).props["data-page"] ?? null)
