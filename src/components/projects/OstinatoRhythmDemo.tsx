@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { OstinatoDemoText } from "@/components/projects/OstinatoDemoArea";
+import type { OstinatoDemoText } from "@/components/projects/ostinato-demo-text";
 import { nearestBeat, rateDeviation, scoreRound, type Rating, type RoundScore } from "@/components/projects/ostinato-rhythm-scoring";
 
 /**

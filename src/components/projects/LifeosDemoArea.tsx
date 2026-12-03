@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
+import { LIFEOS_DEMO_TEXT_KEYS, type LifeosDemoText } from "@/components/projects/lifeos-demo-text";
 
 /**
  * WEB-P1-01, server side. Rendered by ProductPage only when
@@ -9,12 +10,8 @@ import { useLocale, useTranslations } from "next-intl";
  */
 const LifeosDecisionDemo = dynamic(() => import("@/components/projects/LifeosDecisionDemo"));
 
-export const LIFEOS_DEMO_TEXT_KEYS = [
-  "kicker", "title", "intro", "note", "badge", "cardsLegend", "card1", "card2", "card3",
-  "customLabel", "customHint", "whenLegend", "whenDay", "whenWeek", "preview", "setButton",
-  "doneHeading", "doneBody", "announceDone", "restart",
-] as const;
-export type LifeosDemoText = Record<(typeof LIFEOS_DEMO_TEXT_KEYS)[number], string>;
+export { LIFEOS_DEMO_TEXT_KEYS };
+export type { LifeosDemoText };
 
 export function LifeosDemoArea() {
   const t = useTranslations("lifeosDemo");
