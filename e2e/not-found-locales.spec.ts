@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect } from "@playwright/test";
+import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
 
 /**
  * WEB-077: an unknown address answers a real 404 and the localized "not found"
@@ -15,40 +16,26 @@ import { test, expect } from "@playwright/test";
  * /yok-xyz) is read by src/middleware.ts as a language tag it does not support
  * and answers a bare, bodyless 404 (a known limit, tracked separately).
  */
-const LOCALES = [
-  ["tr", ""],
-  ["en", "/en"],
-  ["es-419", "/es-419"],
-  ["pt-BR", "/pt-BR"],
-  ["de", "/de"],
-  ["fr", "/fr"],
-  ["ja", "/ja"],
-  ["ar", "/ar"],
-  ["it", "/it"],
-  ["ko", "/ko"],
-  ["id", "/id"],
-  ["pl", "/pl"],
-  ["hi", "/hi"],
-  ["zh-Hans", "/zh-Hans"],
-] as const;
+// The locale list and the locale prefix come from src (single source, like core-routes.spec.ts):
+// "tr" is unprefixed, every other locale answers under "/<locale>".
 
 type Copy = { notFound: { title: string }; common: { home: string } };
 const copyFor = (locale: string): Copy =>
   JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) as Copy;
 const randomPath = () => `/yula-404-${Math.random().toString(36).slice(2, 10)}`;
 
-for (const [locale, prefix] of LOCALES) {
+for (const locale of SUPPORTED_LOCALES) {
   // Test titles stay fixed (Playwright reloads this file in each worker); only the path is random.
   test.describe(`unknown address (${locale})`, () => {
     test("answers 404, not 200 and not a redirect", async ({ request }) => {
-      const response = await request.get(`${prefix}${randomPath()}`, { maxRedirects: 0 });
+      const response = await request.get(localePath(locale, randomPath()), { maxRedirects: 0 });
       expect(response.status()).toBe(404);
       expect(response.headers()["location"]).toBeUndefined();
     });
 
     test("renders the localized not-found page", async ({ page }) => {
       const copy = copyFor(locale);
-      const missing = `${prefix}${randomPath()}`;
+      const missing = localePath(locale, randomPath());
       expect(copy.notFound.title.trim().length).toBeGreaterThan(0);
       const response = await page.goto(missing, { waitUntil: "load" });
       expect(response?.status()).toBe(404);
