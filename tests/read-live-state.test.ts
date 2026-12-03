@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { tolerateServerTermination } from "./helpers/pool-termination";
-import { testDatabaseUrl } from "./helpers/attribution-db";
+import { requireTestDatabaseUrl, testDatabaseUrl } from "./helpers/attribution-db";
 
 /**
  * WEB-129: db/operations/read-live-state.sql reports, per migration file, whether a database already
@@ -18,7 +18,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const SCRIPT = path.join(ROOT, "db/operations/read-live-state.sql");
 const APPLY_RUNNER = path.join(ROOT, "db/operations/apply-0001-0004-atomic.sql");
 const read = (relative: string) => readFileSync(path.join(ROOT, relative), "utf8");
-const DATABASE_URL = process.env.ATTRIBUTION_TEST_DATABASE_URL ?? "postgres://localhost:5432/yula_attribution_test";
+const DATABASE_URL = requireTestDatabaseUrl();
 
 const order = JSON.parse(read("db/operations/migration-order.json")) as { order: { file: string }[] };
 const FILES = order.order.map((entry) => entry.file);

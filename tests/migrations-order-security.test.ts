@@ -3,10 +3,11 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
+import { requireTestDatabaseUrl } from "./helpers/attribution-db";
 
 const read = (relative: string) =>
   readFileSync(path.resolve(import.meta.dirname, relative), "utf8");
-const DATABASE_URL = process.env.ATTRIBUTION_TEST_DATABASE_URL ?? "postgres://localhost:5432/yula_attribution_test";
+const DATABASE_URL = requireTestDatabaseUrl();
 const APPLY = path.resolve(import.meta.dirname, "../db/operations/apply-0001-0004-atomic.sql");
 const PREFLIGHT = path.resolve(import.meta.dirname, "../db/operations/preflight-0001-0004.sql");
 const suffix = `${process.pid}`;

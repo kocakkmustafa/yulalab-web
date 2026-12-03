@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/migrations-rollback-restore.test.ts",
+  "publishedSha256": "45c9073eb2080e446dfbd806e48cbd509a51cd386cb58336280c8c5c5cece1da",
+  "candidateSha256": "998f4f55ddda2c664f31345b77c4cbd5d4c2fb82980bae7b6abfcadb0336ac69",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "main alimi (#198, WEB-134): kapali basarisizlik; ATTRIBUTION_TEST_DATABASE_URL yoksa test veritabani varsayilana dusmez; .env.example aciklamasi, tests/helpers/attribution-db.ts requireTestDatabaseUrl ve ilgili veritabanli test dosyalari main'den alindi; WEB-125 icerigi degismedi"
+}
