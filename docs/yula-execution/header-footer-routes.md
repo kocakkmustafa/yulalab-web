@@ -17,7 +17,7 @@ Kaynak: `src/components/layout/nav-config.ts`. Rota silinmedi, yeniden adlandır
 | Şeffaflık, Nasıl çalışıyoruz | `/transparency`, `/operating-system` | — | — | evet | Header sadeleşti; footer'dan erişilir. Vaka çalışmaları sayfaları kaldırıldı (WEB-034, 2026-12-03): `/case-studies` ve altındaki yollar her dilde `/lab`'a 307 verir; footer'da vaka girdisi yok |
 | Kapılar / Gateways | `/start` | — (panel bağlantıları sabit) | — | evet (Şirket listesinin başı; `header.doors` etiketi) | WEB-UX-05g: yetim sayfa kalmasın |
 | Stüdyo | `/studio` | — (kaldırıldı) | — | yalnız `STUDIO_ENABLED=true` | Anahtar yalnız footer'ı yönetir |
-| Gizlilik, Kullanım Şartları, Destek | `/privacy`, `/terms`, `/support` | — | — | evet | |
+| Gizlilik, Kullanım Şartları, Destek, Erişilebilirlik | `/privacy`, `/terms`, `/support`, `/accessibility` | — | — | evet | |
 | E-posta + X/Instagram | `mailto:support@yulalab.com`, `company.socials` | — | — | evet | Yalnız `company.ts`'teki gerçek kayıtlar; LinkedIn 404 olduğu için yok (DEFTER Y-004) |
 
 Header'dan çıkarılanlar (Ana Sayfa metni, Manifesto adı, Şeffaflık, Stüdyo, İletişim) kaybolmadı: footer/mobil ikincil listede durur.

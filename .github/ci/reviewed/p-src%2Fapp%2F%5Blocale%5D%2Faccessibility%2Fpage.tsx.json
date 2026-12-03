@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/accessibility/page.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "d4965cb415b4f0852a9a049d8b57ade765d8cdca106058c71e7316819795baf6",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-070: erisilebilirlik beyani sayfasi, sitemap girdisi, footer baglantisi ve 14/12 dil katalog eklemeleri (yeni anahtarlar, ceviriyle)"
+}
