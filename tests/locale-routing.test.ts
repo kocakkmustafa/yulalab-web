@@ -63,7 +63,7 @@ describe("fourteen-language routing and public discovery", () => {
   });
   it("lists each translated page once, with x-default and only real modification dates (WEB-025)", () => {
     const entries = sitemap();
-    expect(entries).toHaveLength(29 * SUPPORTED_LOCALES.length);
+    expect(entries).toHaveLength(30 * SUPPORTED_LOCALES.length);
     expect(new Set(entries.map((entry) => entry.url)).size).toBe(entries.length);
     for (const entry of entries) {
       // lastModified comes from a registry record or an article's own date, never from the build clock.
