@@ -176,6 +176,24 @@ export function validateRecord(record: ProductPublicRecord): string[] {
     errors.push(...claimStateErrors(record, claim));
   }
 
+  // WEB-072: a delete-account link is shown to users, so it needs a real shape and a source — never a
+  // placeholder. Either both fields or neither.
+  if (record.deleteAccountUrl !== undefined || record.deleteAccountSource !== undefined) {
+    const url = record.deleteAccountUrl ?? "";
+    const ownSitePath = /^\/(?!\/)[A-Za-z0-9\-._~/]*$/.test(url);
+    const outsideHttps = /^https:\/\/[A-Za-z0-9.-]+(?:\/[A-Za-z0-9\-._~/]*)?$/.test(url);
+    if (!ownSitePath && !outsideHttps) {
+      errors.push(where(`deleteAccountUrl "${url}" must be an own-site path or an https address`));
+    }
+    if (!record.deleteAccountSource?.trim()) errors.push(where("deleteAccountUrl missing deleteAccountSource"));
+    // An outside address is only as good as its last check, so it carries the same dated window as a surface;
+    // an own-site route is verified by the repository itself (a test pins that the page exists).
+    if (outsideHttps) {
+      for (const e of dateErrors("deleteAccountVerifiedAt", record.deleteAccountVerifiedAt)) errors.push(where(e));
+      for (const e of dateErrors("deleteAccountExpiresAt", record.deleteAccountExpiresAt)) errors.push(where(e));
+    }
+  }
+
   if (record.lifecycle === "research") {
     const storeHost = /apps\.apple\.com|play\.google\.com/i;
     if (storeHost.test(record.primaryCta.url)) {
@@ -242,6 +260,19 @@ export function siteDate(instant: Date): string {
  */
 export function isExpired(expiresAt: string, now: Date): boolean {
   return siteDate(now) > expiresAt;
+}
+
+/**
+ * WEB-072: the delete-account address a visitor may be shown right now. An own-site path always (the route is
+ * in this repository); an outside https address only while its dated check window is open (valid through its
+ * own expiresAt day, like every other expiry here) — after that it is not shown at all, never a stale link.
+ */
+export function visibleDeleteAccountUrl(record: ProductPublicRecord, now: Date): string | undefined {
+  const url = record.deleteAccountUrl;
+  if (!url) return undefined;
+  if (url.startsWith("/")) return url;
+  if (!record.deleteAccountExpiresAt || isExpired(record.deleteAccountExpiresAt, now)) return undefined;
+  return url;
 }
 
 export type SurfaceFreshness = {

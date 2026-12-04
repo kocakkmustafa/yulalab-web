@@ -25,9 +25,9 @@ export const publicRegistry: ProductPublicRecord[] = [
         kind: "web",
         url: "https://braavolabs.com",
         status: "live",
-        source: "https://braavolabs.com (public HTTP readback on 2026-09-23T02:41:37Z (Europe/Istanbul date 2026-09-23): redirected to https://www.braavolabs.com/ with 200; title 'Braavolabs — Cross-vendor AI control'; public publication only, authenticated features not reverified)",
-        verifiedAt: "2026-09-23",
-        expiresAt: "2026-09-23",
+        source: "https://braavolabs.com (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/ with 200; title 'Cross-vendor AI, under your control. | Braavolabs'; https://braavolabs.com/legal/account-deletion redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code, final address and title only, page content (pricing, claims) not read; authenticated features not reverified)",
+        verifiedAt: "2026-12-04",
+        expiresAt: "2027-01-19",
       },
       {
         kind: "ios",
@@ -95,7 +95,12 @@ export const publicRegistry: ProductPublicRecord[] = [
     ],
     privacyUrl: "/privacy/braavolabs",
     supportUrl: "/support",
-    updatedAt: "2026-11-14",
+    deleteAccountUrl: "https://www.braavolabs.com/legal/account-deletion",
+    deleteAccountSource: "https://braavolabs.com/legal/account-deletion (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code and final address only, page content not read)",
+    // Same readback and the same 46-day window as the web surface above; after 2027-01-19 the link is not shown.
+    deleteAccountVerifiedAt: "2026-12-04",
+    deleteAccountExpiresAt: "2027-01-19",
+    updatedAt: "2026-12-04",
   },
   {
     slug: "lifeos",
@@ -142,7 +147,9 @@ export const publicRegistry: ProductPublicRecord[] = [
     ],
     privacyUrl: "/privacy/lifeos",
     supportUrl: "/support",
-    updatedAt: "2026-11-14",
+    deleteAccountUrl: "/delete-account/lifeos",
+    deleteAccountSource: "src/app/[locale]/delete-account/lifeos/page.tsx (own-site route in this repository)",
+    updatedAt: "2026-12-04",
   },
   {
     slug: "gravita",
@@ -199,7 +206,10 @@ export const publicRegistry: ProductPublicRecord[] = [
     claims: [],
     privacyUrl: "/privacy/motion",
     supportUrl: "/support",
-    updatedAt: "2026-12-01",
+    // The shared Motion deletion page names Ostinato in its own description (WEB-072).
+    deleteAccountUrl: "/delete-account/motion",
+    deleteAccountSource: "src/app/[locale]/delete-account/motion/page.tsx (own-site route; its description names Ostinato among the apps sharing the Motion account)",
+    updatedAt: "2026-12-04",
   },
   {
     slug: "choreia",
