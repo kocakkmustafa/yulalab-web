@@ -4,8 +4,10 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
+import { WhatChanged } from "@/components/legal/WhatChanged";
+import { lastUpdated } from "@/data/legal-versions";
 
-const LAST_UPDATED = "2026-09-23";
+const LAST_UPDATED = lastUpdated("delete-lifeos");
 const REQUEST_EMAIL = "support@yulalab.com";
 const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=LifeOS%20account%20deletion`;
 const DATA_REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=LifeOS%20data%20deletion`;
@@ -53,6 +55,8 @@ export default async function LifeosAccountDeletionPage({
           <p className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-300">
             {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
           </p>
+
+          <WhatChanged doc="delete-lifeos" />
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-9">
             <Section title={text(locale, "Uygulamaya erişimin yoksa", "If you cannot access the app")}>

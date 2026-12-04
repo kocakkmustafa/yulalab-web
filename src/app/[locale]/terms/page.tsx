@@ -5,10 +5,12 @@ import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
+import { WhatChanged } from "@/components/legal/WhatChanged";
+import { lastUpdated } from "@/data/legal-versions";
 import { company, providerLine } from "@/data/company";
 import { GlassSheen } from "@/components/common/GlassSheen";
 
-const LAST_UPDATED = "2026-12-02";
+const LAST_UPDATED = lastUpdated("terms");
 
 export async function generateMetadata({
   params,
@@ -64,6 +66,8 @@ function Terms() {
           <div className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
             {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
           </div>
+
+          <WhatChanged doc="terms" />
 
           <p className="mt-6 text-[15.5px] leading-[1.75] text-ink-300">
             {text(locale, "Bu şartlar, Yula Lab tarafından geliştirilen tüm ürünler — LifeOS, Burun Farkı, Braavolabs ve Motion uygulamaları Choreia, Lissom, Gravita, JabLab ve Ostinato (web siteleri ve mobil uygulamalar dahil, birlikte Hizmetler) — için geçerlidir. Hizmetleri kullanarak bu şartları kabul etmiş olursunuz.", "These terms apply to all products developed by Yula Lab — LifeOS, Burun Farkı, Braavolabs and the Motion apps Choreia, Lissom, Gravita, JabLab and Ostinato (including their websites and mobile apps, together the Services). By using the Services you accept these terms.")}

@@ -5,9 +5,11 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
+import { WhatChanged } from "@/components/legal/WhatChanged";
+import { lastUpdated } from "@/data/legal-versions";
 import { company } from "@/data/company";
 
-const LAST_UPDATED = "2026-12-02";
+const LAST_UPDATED = lastUpdated("delete-motion");
 const REQUEST_EMAIL = "support@yulalab.com";
 // Same subject as the request link on privacy/motion#motion-account-deletion.
 const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=Motion%20account%20deletion`;
@@ -58,6 +60,8 @@ export default async function MotionAccountDeletionPage({
           <p className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-300">
             {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
           </p>
+
+          <WhatChanged doc="delete-motion" />
 
           <p className="mt-6 text-[15.5px] leading-[1.75] text-ink-200">
             {text(locale, "Bu sayfa, {publisher} tarafından geliştirilen ve tek bir Motion hesabını paylaşan beş Motion uygulamasını kapsar:", "This page covers the five Motion apps developed by {publisher}, which share one Motion account:", { publisher: company.legalName })}
