@@ -6,7 +6,7 @@ import { XLogo, Linkedin, Instagram, ArrowUpRight } from "@/components/common/ic
 import { company } from "@/data/company";
 import { projects } from "@/data/projects";
 import type { Locale } from "@/lib/types";
-import { FOOTER_LEGAL_NAV, SOCIAL_LABEL, visibleFooterCompanyNav } from "./nav-config";
+import { FOOTER_LEGAL_NAV, FOOTER_TRUST_NAV, SOCIAL_LABEL, visibleFooterCompanyNav } from "./nav-config";
 
 // Mobile touch targets: 44px rows; desktop keeps the compact list.
 const LINK_ROWS = "[&_a]:inline-flex [&_a]:items-center max-md:[&_a]:min-h-[44px]";
@@ -141,6 +141,12 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
               {FOOTER_LEGAL_NAV.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="link-wipe focusable">{t(item.key)}</Link>
+                </li>
+              ))}
+              {FOOTER_TRUST_NAV.map((item) => (
+                <li key={item.href}>
+                  {/* Static file: a plain anchor, no locale prefix (see FOOTER_TRUST_NAV). */}
+                  <a href={item.href} className="link-wipe focusable">{t(item.key)}</a>
                 </li>
               ))}
             </ul>

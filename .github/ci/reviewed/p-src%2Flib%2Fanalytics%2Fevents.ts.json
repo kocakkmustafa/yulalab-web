@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/analytics/events.ts",
   "publishedSha256": "e14a590bacfb44a31b83a849f47f1a377ed6dd3568f73db78662f510568c9e4f",
-  "candidateSha256": "d8b1a30926c4d9e3cc1647a803998e12b73b01a5b7fd5f7c722ecafd470dcdb0",
+  "candidateSha256": "8637d9dc41e02527fea42f2c6b2655ebca05ce45676c77d4fb8e0363f015d571",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "Remove the obsolete LifeOS microsite example from the outbound allowlist explanation; the source still reads project links until the registry owns all destinations. main birlestirme sonrasi CI pin yenileme (PR 91)"
+  "reason": "Remove the obsolete LifeOS microsite example from the outbound allowlist explanation; the source still reads project links until the registry owns all destinations. main birlestirme sonrasi CI pin yenileme (PR 91) WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi"
 }
