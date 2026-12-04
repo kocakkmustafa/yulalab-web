@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { LifeosDemoText } from "@/components/projects/LifeosDemoArea";
+import type { LifeosDemoText } from "@/components/projects/lifeos-demo-text";
 import { formatReminder, planReminder, type ReminderOffset } from "@/components/projects/lifeos-reminder-schedule";
 
 /**

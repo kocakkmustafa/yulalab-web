@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/landing/SceneRail.tsx",
+  "publishedSha256": "65250e0deac995e9ddc921c9dc1691ec2aa4d9ed57f8779924527e9cc767d674",
+  "deleted": true,
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-069 p1: knip Unused files + grep 0 kullanım, W8 dışı"
+}
