@@ -133,8 +133,10 @@ describe("POST /api/events", () => {
     const res = await post(body({ email: "kaan@example.com" }));
     expect(res.status).toBe(400);
     const payload = await res.json();
-    // The error may name the key; it must never echo the value back.
+    // A fixed reason: it must echo neither the value nor the attacker-chosen key (WEB-136).
+    expect(payload).toEqual({ stored: false, reason: "unknown field" });
     expect(JSON.stringify(payload)).not.toContain("kaan@example.com");
+    expect(JSON.stringify(payload)).not.toContain("email");
   });
 
   it("rejects malformed JSON with 400", async () => {

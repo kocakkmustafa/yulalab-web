@@ -221,8 +221,9 @@ function fail(reason: string): ParseResult {
  * the request and quietly discard whatever was sent, which is the worse
  * failure: a caller that accidentally attaches an email address gets a 202
  * and believes the data was handled, and nobody ever learns the field
- * existed. A 400 naming the field is loud, and — importantly — names only
- * the key, never the value, because this string is logged.
+ * existed. A 400 is loud, and — importantly — the reason is a fixed string:
+ * neither the key nor the value is echoed, because the key is attacker-chosen
+ * text and this reason is returned in the 400 body (WEB-136).
  */
 export function parseEventPayload(input: unknown): ParseResult {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -231,7 +232,7 @@ export function parseEventPayload(input: unknown): ParseResult {
   const body = input as Record<string, unknown>;
 
   for (const key of Object.keys(body)) {
-    if (!ALLOWED_FIELDS.has(key)) return fail(`unknown field "${key}"`);
+    if (!ALLOWED_FIELDS.has(key)) return fail("unknown field");
   }
 
   if (body.v !== EVENT_VERSION) return fail(`unsupported event version`);
