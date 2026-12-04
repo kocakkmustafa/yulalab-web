@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/lifeos/design-preview-03-finance-750w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "05cb92b4ad0b2e9c8aaccba9962b669db15df70c0eac7dbc5e64e7ad3b687a71",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-016: statik WebP ikizleri, preview-webp yardımcısı, iki önizleme bileşeni, ikiz testi, verifier shasum"
+}
