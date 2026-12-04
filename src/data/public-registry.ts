@@ -25,9 +25,9 @@ export const publicRegistry: ProductPublicRecord[] = [
         kind: "web",
         url: "https://braavolabs.com",
         status: "live",
-        source: "https://braavolabs.com (public HTTP readback on 2026-09-23T02:41:37Z (Europe/Istanbul date 2026-09-23): redirected to https://www.braavolabs.com/ with 200; title 'Braavolabs — Cross-vendor AI control'; public publication only, authenticated features not reverified)",
-        verifiedAt: "2026-09-23",
-        expiresAt: "2026-09-23",
+        source: "https://braavolabs.com (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/ with 200; title 'Cross-vendor AI, under your control. | Braavolabs'; https://braavolabs.com/legal/account-deletion redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code, final address and title only, page content (pricing, claims) not read; authenticated features not reverified)",
+        verifiedAt: "2026-12-04",
+        expiresAt: "2027-01-19",
       },
       {
         kind: "ios",
