@@ -8,8 +8,10 @@ import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
+import { WhatChanged } from "@/components/legal/WhatChanged";
+import { lastUpdated } from "@/data/legal-versions";
 
-const LAST_UPDATED = "2026-10-30";
+const LAST_UPDATED = lastUpdated("privacy-braavolabs");
 
 export async function generateMetadata({
   params,
@@ -63,6 +65,8 @@ function BraavolabsPrivacy() {
           <div className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
             {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
           </div>
+
+          <WhatChanged doc="privacy-braavolabs" />
 
           <div className="prose-yula mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-8">
             <Section title={text(locale, "Özet", "Summary")}>
