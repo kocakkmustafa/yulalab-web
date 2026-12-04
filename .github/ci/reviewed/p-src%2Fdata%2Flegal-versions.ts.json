@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/legal-versions.ts",
   "publishedSha256": null,
-  "candidateSha256": "6797863b51bb30a287defbdd9fb031e0f6c9439e5604ed9ffd39d643ae39dfe7",
+  "candidateSha256": "5f3692987ea726450eddc8145a5dbf122edc200abc3ac6dd93a56af238448ac9",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-073: yasal sayfalar sürüm özeti, 12 katalog WEB-073: gözden geçirme düzeltmeleri"
+  "reason": "WEB-073: yasal sayfalar sürüm özeti, 12 katalog WEB-073: gözden geçirme düzeltmeleri WEB-073: fark gozden gecirmesi K-a/K-b, main 684c3238 alindi"
 }
