@@ -500,25 +500,6 @@ button:hover .arrow-nudge {
   background-size: 22px 22px;
 }
 
-/* hero mesh (default site) */
-.mesh-default::before,
-.mesh-default::after {
-  content: "";
-  position: absolute;
-  inset: -20%;
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(120px);
-}
-.mesh-default::before {
-  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.05), transparent 60%);
-  animation: driftA 40s var(--ease-soft) infinite;
-}
-.mesh-default::after {
-  background: radial-gradient(circle at 70% 70%, rgba(180, 200, 255, 0.04), transparent 60%);
-  animation: driftB 50s var(--ease-soft) infinite;
-}
-
 /* tilt */
 .tilt-r {
   transform: rotate(1.5deg);
@@ -527,15 +508,6 @@ button:hover .arrow-nudge {
 /* mobile menu */
 .mm-overlay {
   backdrop-filter: blur(12px);
-}
-
-/* image-slot-style banner placeholder stripes */
-.placeholder-stripes {
-  background-image: repeating-linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.04) 0 1px,
-    transparent 1px 18px
-  );
 }
 
 /* Reduce-motion: keep the meaning (state still changes), drop the motion.
@@ -548,9 +520,7 @@ button:hover .arrow-nudge {
 
   .drift-a,
   .drift-b,
-  .drift-c,
-  .mesh-default::before,
-  .mesh-default::after {
+  .drift-c {
     animation: none;
   }
   .page-enter {
