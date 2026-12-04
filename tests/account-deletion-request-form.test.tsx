@@ -72,10 +72,30 @@ describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", 
     await act(async () => { fireEvent.click(view.button()); });
     expect(fetched).toHaveBeenCalledTimes(1);
     expect(posted(fetched)).toEqual({ email: "ada@example.com", requestType: "delete", product, locale: "en" });
-    const status = view.container.querySelector<HTMLElement>('[role="status"]')!;
-    expect(status.textContent).toContain("Your request was received");
-    expect(status.textContent).toContain("passed to the product team");
+    const sent = view.container.querySelector<HTMLElement>("[data-account-deletion-sent]")!;
+    expect(sent.textContent).toContain("Your request was received");
+    // Only what the system does: the request is recorded once the address is confirmed; status questions go to support.
+    expect(sent.textContent).toContain("your request is recorded once you do");
+    expect(sent.textContent).toContain("ask about the status of your request");
+    expect(sent.querySelector<HTMLAnchorElement>('a[href^="mailto:support@yulalab.com"]')).not.toBeNull();
     expect(view.container.querySelector("form")).toBeNull();
+  });
+
+  it("moves focus to the confirmation and announces it in a live region that was already on the page", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(() => Promise.resolve(json(202, { status: "submitted" }))));
+    const view = mount(product, "en");
+    const region = view.container.querySelector<HTMLElement>("[data-account-deletion-outcome]")!;
+    // Present, live and empty before the outcome exists: that is what makes the later text announce.
+    expect(region.getAttribute("role")).toBe("status");
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.textContent).toBe("");
+    fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+    await act(async () => { fireEvent.click(view.button()); });
+    expect(view.container.querySelector("[data-account-deletion-outcome]")).toBe(region);
+    expect(region.textContent).toContain("Your request was received");
+    const heading = region.querySelector("h3")!;
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(heading);
   });
 
   it("states no processing time and never says anything was deleted, in either language, sent or not", async () => {
@@ -93,7 +113,13 @@ describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", 
         expect(copy).not.toMatch(/(?:gün|saat|dakika|hafta|hemen|anında)/i);
         expect(copy).not.toMatch(/\b(?:deleted|removed|erased)\b/i);
         expect(copy).not.toMatch(/silindi|kaldırıldı/i);
+        // No hand-off the system does not perform: nothing notifies a team after verification (WEB-064).
+        expect(copy).not.toMatch(/\b(?:team|staff|forwarded|passed on|passed to|handed)\b/i);
+        expect(copy).not.toMatch(/ekib|iletil|aktarıl|yönlendiril/i);
       }
+      // "A link is sent" is said only once the server accepted the request, never before or on a failure.
+      expect(before).not.toMatch(/confirmation link|doğrulama bağlantısı/i);
+      expect(after).toMatch(/confirmation link|doğrulama bağlantısı/i);
       cleanup();
     }
   });
@@ -167,9 +193,26 @@ describe("failures", () => {
       await act(async () => { fireEvent.click(view.button()); });
       expect(view.container.textContent).toContain(message);
       expect(view.container.textContent).not.toContain("Your request was received");
+      expect(view.container.textContent).not.toMatch(/confirmation link/i);
       expect(view.container.querySelector("form")).not.toBeNull();
+      // Focus returns to the field so the person can fix and retry.
+      expect(document.activeElement).toBe(view.email);
       cleanup();
     }
+  });
+
+  it("ties the error to the field: aria-invalid on a bad address, described by the live region, focus on the field", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>());
+    const view = mount("lifeos", "en");
+    expect(view.email.getAttribute("aria-invalid")).toBeNull();
+    fireEvent.change(view.email, { target: { value: "nope" } });
+    await act(async () => { fireEvent.submit(view.form); });
+    expect(view.email.getAttribute("aria-invalid")).toBe("true");
+    const describedBy = view.email.getAttribute("aria-describedby")!;
+    const region = view.container.querySelector<HTMLElement>(`[id="${describedBy}"]`)!;
+    expect(region.getAttribute("role")).toBe("status");
+    expect(region.textContent).toContain("Enter a valid email address.");
+    expect(document.activeElement).toBe(view.email);
   });
 
   it("keeps a double click to one pending request and bounds a request that never answers", async () => {
@@ -200,6 +243,21 @@ describe("page language", () => {
       const view = mount("motion", locale);
       const notice = view.container.querySelector("[data-account-deletion-lang-notice]");
       expect(notice?.textContent).toContain("Turkish and English only");
+      cleanup();
+    }
+  });
+
+  it("marks the English form as English (left-to-right) outside tr/en so screen readers use the right voice", () => {
+    for (const locale of ["tr", "en"]) {
+      const root = mount("lifeos", locale).container.querySelector<HTMLElement>("[data-account-deletion-request]")!;
+      expect(root.getAttribute("lang")).toBeNull();
+      expect(root.getAttribute("dir")).toBeNull();
+      cleanup();
+    }
+    for (const locale of ["de", "fr", "es-419", "pt-BR", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"]) {
+      const root = mount("motion", locale).container.querySelector<HTMLElement>("[data-account-deletion-request]")!;
+      expect(root.getAttribute("lang")).toBe("en");
+      expect(root.getAttribute("dir")).toBe("ltr");
       cleanup();
     }
   });

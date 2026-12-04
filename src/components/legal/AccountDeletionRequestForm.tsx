@@ -27,19 +27,20 @@ type ErrorCode = "email" | "closed" | "rateLimited" | "challenge" | "uncertain" 
  * these two languages, and the other twelve page languages show the English copy
  * plus a notice. Written as nested objects, not `text()` pairs, so the catalogue
  * gate does not ask for twelve translations of copy that is not translated yet.
- * No sentence here states a processing time or says anything was deleted: the
- * site only records and verifies the request; the product team acts on it.
+ * No sentence here states a processing time, says anything was deleted or
+ * promises a hand-off: the site only records the request and marks it verified
+ * once the address is confirmed (nothing notifies a team yet: WEB-064).
  */
 const COPY = {
   tr: {
     heading: "Çevrimiçi silme talebi",
-    intro: "{product} hesabının e-posta adresini yaz. O adrese bir doğrulama bağlantısı gönderilir; bağlantıyı onayladığında talebin ürün ekibine iletilir. Parola ya da başka bir gizli bilgi yazma.",
+    intro: "{product} hesabının e-posta adresini yaz. Talep, bu adresi e-postayla doğrulayınca kayda geçer. Parola ya da başka bir gizli bilgi yazma.",
     email: "Hesap e-posta adresi",
     submit: "Silme talebi gönder",
     sending: "Gönderiliyor…",
     sentTitle: "Talebin alındı",
-    sentBody: "Yazdığın adrese bir doğrulama bağlantısı gönderilecek. Bağlantıyı açıp onayladığında talebin ürün ekibine iletilir.",
-    sentHelp: "E-posta gelmezse şu adrese yaz:",
+    sentBody: "Yazdığın adrese bir doğrulama bağlantısı gönderilir; bağlantıyı açıp onayladığında talebin kayda geçer.",
+    sentHelp: "E-posta gelmezse ya da talebinin durumunu sormak istersen şu adrese yaz:",
     langNotice: "",
     errors: {
       email: "Geçerli bir e-posta adresi yaz.",
@@ -53,13 +54,13 @@ const COPY = {
   },
   en: {
     heading: "Request deletion online",
-    intro: "Enter the email address of your {product} account. A confirmation link is sent to that address; once you confirm it, your request is passed to the product team. Do not enter a password or any other secret.",
+    intro: "Enter the email address of your {product} account. The request is recorded once you confirm that address by email. Do not enter a password or any other secret.",
     email: "Account email address",
     submit: "Send deletion request",
     sending: "Sending…",
     sentTitle: "Your request was received",
-    sentBody: "A confirmation link will be sent to the address you entered. Open it and confirm; your request is then passed to the product team.",
-    sentHelp: "If no email arrives, write to:",
+    sentBody: "A confirmation link is sent to the address you entered. Open it and confirm; your request is recorded once you do.",
+    sentHelp: "If no email arrives, or to ask about the status of your request, write to:",
     langNotice: "This request form and its confirmation email are available in Turkish and English only; your request and the email will be in English. Other languages are planned.",
     errors: {
       email: "Enter a valid email address.",
@@ -123,11 +124,21 @@ export function AccountDeletionRequestForm({
   const hydrated = useHydrated();
   const [state, setState] = useState<State>({ kind: "idle" });
   const inFlight = useRef<AbortController | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const sentRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => () => {
     inFlight.current?.abort();
     inFlight.current = null;
   }, []);
+
+  // Focus follows the outcome. The submit button (where focus sat) leaves the page on
+  // success, so focus would fall to <body>: move it to the confirmation heading. After an
+  // error the field is enabled again: return to it so the person can fix and retry.
+  useEffect(() => {
+    if (state.kind === "sent") sentRef.current?.focus();
+    else if (state.kind === "error") emailRef.current?.focus();
+  }, [state]);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -165,81 +176,101 @@ export function AccountDeletionRequestForm({
 
   const intro = copy.intro.replace("{product}", PRODUCT_NAME[product]);
 
-  if (state.kind === "sent") {
-    return (
-      <div className="mt-8 glass p-7" role="status" data-account-deletion-request data-product={product}>
-        <h3 className="font-display font-bold text-ink-50 text-[18px]">{copy.sentTitle}</h3>
-        <p className="mt-2 text-[15.5px] leading-[1.65] text-ink-200">{copy.sentBody}</p>
-        <p className="mt-3 text-[14px] leading-[1.6] text-ink-300">
-          {copy.sentHelp}{" "}
-          <a className="underline focusable" href={`mailto:${FALLBACK_CONTACT}?subject=${SUBJECT[product]}`}>{FALLBACK_CONTACT}</a>
-        </p>
-      </div>
-    );
-  }
-
   const field =
     "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-[15px] text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable";
   const sending = state.kind === "sending";
+  const sent = state.kind === "sent";
   const contact = state.kind === "error" ? state.contact ?? FALLBACK_CONTACT : FALLBACK_CONTACT;
+  const mailto = `mailto:${FALLBACK_CONTACT}?subject=${SUBJECT[product]}`;
+  const statusId = `${id}-status`;
 
   return (
-    <div className="mt-8" data-account-deletion-request data-product={product}>
-      <h3 className="font-display font-bold text-ink-50 text-[18px]">{copy.heading}</h3>
-      <p className="mt-2">{intro}</p>
-      {showLangNotice ? <p className="mt-2 text-[14px] leading-[1.6] text-ink-300" data-account-deletion-lang-notice>{COPY.en.langNotice}</p> : null}
-      <form
-        method="post"
-        onSubmit={onSubmit}
-        onFocusCapture={() => altcha.warm()}
-        noValidate
-        aria-busy={sending}
-        className="mt-4 glass p-7 flex flex-col gap-5"
-      >
-        <div>
-          <label className="font-mono text-[11px] tracking-widest uppercase text-ink-300" htmlFor={`${id}-email`}>
-            {copy.email}
-          </label>
-          <input
-            id={`${id}-email`}
-            name="email"
-            type="email"
-            required
-            maxLength={254}
-            autoComplete="email"
-            className={field}
-            disabled={sending}
-          />
-        </div>
+    // The wrapper outlives every state, so its live region is already in the page when the
+    // confirmation arrives (a live region inserted together with its text is often not
+    // announced). Outside tr/en the copy is English: say so to screen readers (lang) and keep
+    // the text left-to-right inside a right-to-left page.
+    <div
+      className="mt-8"
+      data-account-deletion-request
+      data-product={product}
+      lang={showLangNotice ? "en" : undefined}
+      dir={showLangNotice ? "ltr" : undefined}
+    >
+      {sent ? null : (
+        <>
+          <h3 className="font-display font-bold text-ink-50 text-[18px]">{copy.heading}</h3>
+          <p className="mt-2">{intro}</p>
+          {showLangNotice ? <p className="mt-2 text-[14px] leading-[1.6] text-ink-300" data-account-deletion-lang-notice>{COPY.en.langNotice}</p> : null}
+          <form
+            method="post"
+            onSubmit={onSubmit}
+            onFocusCapture={() => altcha.warm()}
+            noValidate
+            aria-busy={sending}
+            className="mt-4 glass p-7 flex flex-col gap-5"
+          >
+            <div>
+              <label className="font-mono text-[11px] tracking-widest uppercase text-ink-300" htmlFor={`${id}-email`}>
+                {copy.email}
+              </label>
+              <input
+                ref={emailRef}
+                id={`${id}-email`}
+                name="email"
+                type="email"
+                required
+                maxLength={254}
+                autoComplete="email"
+                className={field}
+                disabled={sending}
+                aria-invalid={state.kind === "error" && state.code === "email" ? true : undefined}
+                aria-describedby={statusId}
+              />
+            </div>
 
-        <div role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
-          {state.kind === "error" ? (
-            <span className="text-[#FF8A8A]">
-              {copy.errors[state.code]}
-              {state.code !== "email" ? (
-                <>{" "}<a className="underline focusable" href={`mailto:${contact}?subject=${SUBJECT[product]}`}>{contact}</a></>
-              ) : null}
-            </span>
-          ) : sending ? copy.sending : null}
-        </div>
+            <div id={statusId} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
+              {state.kind === "error" ? (
+                <span className="text-[#FF8A8A]">
+                  {copy.errors[state.code]}
+                  {state.code !== "email" ? (
+                    <>{" "}<a className="underline focusable" href={`mailto:${contact}?subject=${SUBJECT[product]}`}>{contact}</a></>
+                  ) : null}
+                </span>
+              ) : sending ? copy.sending : null}
+            </div>
 
-        <button
-          type="submit"
-          disabled={!hydrated || sending}
-          className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
-        >
-          {sending ? copy.sending : copy.submit}
-        </button>
+            <button
+              type="submit"
+              disabled={!hydrated || sending}
+              className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
+            >
+              {sending ? copy.sending : copy.submit}
+            </button>
 
-        {/* Without JavaScript the form cannot send (it posts through fetch); say so
-            and point at the working path instead of a dead button. */}
-        <noscript>
-          <p className="text-[14px] leading-[1.6] text-ink-300">
-            {copy.noscript}{" "}
-            <a className="underline focusable" href={`mailto:${FALLBACK_CONTACT}?subject=${SUBJECT[product]}`}>{FALLBACK_CONTACT}</a>
-          </p>
-        </noscript>
-      </form>
+            {/* Without JavaScript the form cannot send (it posts through fetch); say so
+                and point at the working path instead of a dead button. */}
+            <noscript>
+              <p className="text-[14px] leading-[1.6] text-ink-300">
+                {copy.noscript}{" "}
+                <a className="underline focusable" href={mailto}>{FALLBACK_CONTACT}</a>
+              </p>
+            </noscript>
+          </form>
+        </>
+      )}
+
+      <div role="status" aria-live="polite" data-account-deletion-outcome>
+        {sent ? (
+          <div className="glass p-7" data-account-deletion-sent>
+            <h3 ref={sentRef} tabIndex={-1} className="font-display font-bold text-ink-50 text-[18px] focusable">{copy.sentTitle}</h3>
+            <p className="mt-2 text-[15.5px] leading-[1.65] text-ink-200">{copy.sentBody}</p>
+            <p className="mt-3 text-[14px] leading-[1.6] text-ink-300">
+              {copy.sentHelp}{" "}
+              <a className="underline focusable" href={mailto}>{FALLBACK_CONTACT}</a>
+            </p>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
