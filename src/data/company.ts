@@ -72,9 +72,6 @@ export const company: CompanyConfig = {
     x: "https://x.com/yulalab",
     instagram: "https://instagram.com/yulalab",
   },
-  brand: {
-    banner: "/brand/yulalab-banner.png",
-  },
 };
 
 /** Published data-controller line: the confirmed controller, prefixed by the legal name unless it already names it. */
