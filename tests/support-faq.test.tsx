@@ -33,7 +33,7 @@ async function show(locale: Locale) {
   );
 }
 
-const EXPECTED_COUNTS: Record<string, number> = { lifeos: 4, braavolabs: 5, ostinato: 3 };
+const EXPECTED_COUNTS: Record<string, number> = { lifeos: 3, braavolabs: 5, ostinato: 3 };
 
 describe.each(SUPPORTED_LOCALES)("%s /support (WEB-038)", (locale) => {
   it("shows the first-reply target, links to the privacy policy for personal data requests, and promises nothing", async () => {
@@ -90,10 +90,9 @@ describe("support product questions: allowlist", () => {
   });
 
   it("selected answers make no price or legal commitment", () => {
-    // Money amounts, price words, refunds, trials, warranties and service levels. The bare word "subscription" is not
-    // in the list on purpose: LifeOS "Do I need an account?" says an account is only needed for subscription
-    // features, a feature description already published on the product page, not a price or legal promise.
-    const money = /[$€₺£]|\b(USD|TRY|EUR)\b|price|pricing|fiyat|ücret|refund|iade|trial|deneme|warranty|garanti|SLA\b/i;
+    // Money amounts, price words, subscriptions, refunds, trials, warranties and service levels. The support FAQ carries
+    // no subscription talk: the LifeOS account question is left out of the allowlist (candidate ticket).
+    const money = /[$€₺£]|\b(USD|TRY|EUR)\b|price|pricing|subscription|abonelik|fiyat|ücret|refund|iade|trial|deneme|warranty|garanti|SLA\b/i;
     for (const product of supportProductFaq()) {
       for (const item of product.items) {
         expect(`${item.question.en} ${item.answer.en}`, `${product.slug}: ${item.question.en}`).not.toMatch(money);
@@ -123,6 +122,6 @@ describe("support product questions: allowlist", () => {
     const { container } = await show("en");
     const general = within(container).getByText("Do these apply to the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?");
     expect(general).toBeTruthy();
-    expect(container.querySelectorAll("details").length).toBe(8 + 4 + 5 + 3);
+    expect(container.querySelectorAll("details").length).toBe(8 + 3 + 5 + 3);
   });
 });

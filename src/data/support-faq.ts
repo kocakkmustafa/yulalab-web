@@ -17,7 +17,6 @@ export const SUPPORT_PRODUCT_FAQ = [
     slug: "lifeos",
     name: "LifeOS",
     questions: [
-      "Do I need an account?",
       "Does my health data leave my device?",
       "Which devices does it run on?",
       "How do I delete my account?",
