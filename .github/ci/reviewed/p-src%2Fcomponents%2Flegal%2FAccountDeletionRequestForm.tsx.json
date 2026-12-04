@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/legal/AccountDeletionRequestForm.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "2e5f7644cc32d71daee0097392f687ac0951ae594ee48edd869ff4ed0a556da2",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-061: delete-account pages render the online deletion request form (flag-gated) with new client component and submission helper; tests added"
+}
