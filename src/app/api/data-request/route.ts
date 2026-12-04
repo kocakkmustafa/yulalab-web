@@ -118,7 +118,8 @@ export async function POST(request: Request): Promise<Response> {
 
   for (const key of Object.keys(body)) {
     if (!ALLOWED_FIELDS.has(key)) {
-      return NextResponse.json({ error: `unknown field "${key}"` }, { status: 400 });
+      // A fixed code, never the key: the field name is attacker-chosen text (WEB-136).
+      return NextResponse.json({ error: "unknown_field" }, { status: 400 });
     }
   }
 

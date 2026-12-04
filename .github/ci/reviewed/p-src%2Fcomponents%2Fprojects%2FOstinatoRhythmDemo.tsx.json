@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/projects/OstinatoRhythmDemo.tsx",
   "publishedSha256": null,
-  "candidateSha256": "61bccddb5c8c4a420e15e49c66b390e51008f5c331f6d6a470ad04d25c934743",
+  "candidateSha256": "9d51912a58cc45adc0a34d8c71b99dd79e879acb0a3145ffa6a06a8b883c6f42",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-069 p1: demo metin modülleri (madge döngüleri 0), 6 ölü dosya silindi"
 }

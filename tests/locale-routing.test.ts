@@ -42,6 +42,20 @@ describe("fourteen-language routing and public discovery", () => {
       expect(middleware(new NextRequest(`https://yulalab.com${route}`)).status).toBe(209);
     },
   );
+  it.each(["/faq", "/cv", "/abc", "/sv", "/zz-ZZ", "/es-MX", "/faq/", "/yula-404-abcd"])(
+    "lone unprefixed address %s reaches the locale middleware for the localized not-found page (WEB-135)",
+    (route) => {
+      expect(middleware(new NextRequest(`https://yulalab.com${route}`)).status).toBe(209);
+    },
+  );
+  it.each(["/faq/x", "/sv/__yula_missing_route__", "/xx/privacy", "/zz-ZZ/privacy"])(
+    "unsupported prefix with a path under it %s still fails closed with a bare 404 (WEB-135)",
+    async (route) => {
+      const response = middleware(new NextRequest(`https://yulalab.com${route}`));
+      expect(response.status).toBe(404);
+      expect(await response.text()).toBe("");
+    },
+  );
   it("still 404s language-tag-looking prefixes in front of the new routes", () => {
     expect(middleware(new NextRequest("https://yulalab.com/why-yula-xx/privacy")).status).toBe(404);
     expect(middleware(new NextRequest("https://yulalab.com/xx/why-yula")).status).toBe(404);

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/events-route.test.ts",
   "publishedSha256": "b6d45f5467a0937816457ea376e578e9c6fa06db9d728c79ece16881032d25d8",
-  "candidateSha256": "689144e91b46843e24181a4e489f52a709d89f924b97ec6aa138b2972e60c6a0",
+  "candidateSha256": "9b58b04a692c5e5b41faca3caff20baec42d13c64f15042ebb2c09c7c82230a5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91)"
+  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91) WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi"
 }

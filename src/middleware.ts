@@ -93,7 +93,13 @@ export default function middleware(req: NextRequest) {
   }
 
   // "lab" and "why-yula" are real top-level routes that also look like language tags.
+  // An unsupported language-tag prefix with a path under it (/sv/privacy) fails
+  // closed with a bare 404. A lone short segment (/faq, /cv, /abc) has no path
+  // under it, so it is an ordinary unknown address: it falls through to the
+  // locale middleware and ends in the localized not-found page (still a 404).
+  const hasPathUnderPrefix = decoded.split("/").slice(2).some(Boolean);
   if (
+    hasPathUnderPrefix &&
     /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(firstSegment) &&
     firstSegment !== "lab" &&
     firstSegment !== "why-yula" &&

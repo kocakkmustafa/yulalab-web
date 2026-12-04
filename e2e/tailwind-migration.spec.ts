@@ -53,7 +53,8 @@ test("status colors, font variables, gradients and focus transitions retain thei
     // 2026-10-31); the lapsed-claim amber is the status colour still in use.
     host.innerHTML = '<span class="text-amber-300/90">A</span><span class="text-ink-300">B</span>' +
       '<span class="font-display">Display</span><span class="font-mono">Mono</span>' +
-      '<div class="bg-gradient-to-t from-black/40 to-transparent">Gradient</div>' +
+      // Tailwind yalnız kaynakta geçen sınıfı üretir; bu sınıflar ProjectCard.tsx'te kullanılıyor (WEB-069: YulaBanner silindi).
+      '<div class="bg-gradient-to-t from-black/60 via-black/10 to-black/30">Gradient</div>' +
       '<button class="transition-colors focusable">Focus</button>';
     document.body.append(host);
     const read = (index: number) => getComputedStyle(host.children[index]);

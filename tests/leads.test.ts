@@ -874,7 +874,10 @@ describe("studio qualification at the API boundary", () => {
   it("rejects the retired public qualified field without storing personal data", async () => {
     const response = await postQualified({ qualified: true });
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: 'unknown field "qualified"' });
+    const text = await response.text();
+    expect(JSON.parse(text)).toEqual({ error: "unknown_field" });
+    // The attacker-chosen field name is never echoed back (WEB-136).
+    expect(text).not.toContain("qualified");
     expect((await pool.query("SELECT * FROM leads")).rowCount).toBe(0);
   });
 

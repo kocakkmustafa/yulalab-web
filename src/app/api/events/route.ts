@@ -183,8 +183,8 @@ export async function POST(request: Request): Promise<Response> {
 
   const parsed = parseEventPayload(json);
   if (!parsed.ok) {
-    // parseEventPayload's reason names keys only, never values, so this is
-    // safe to return and safe to log.
+    // parseEventPayload's reason is a fixed string: it carries neither a key
+    // nor a value from the request, so this is safe to return and to log.
     return NextResponse.json({ stored: false, reason: parsed.reason }, { status: 400 });
   }
 

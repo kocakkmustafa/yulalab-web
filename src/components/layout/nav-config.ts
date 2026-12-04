@@ -64,5 +64,16 @@ export const FOOTER_LEGAL_NAV = [
   { key: "navAccessibility", href: "/accessibility" },
 ] as const;
 
+/**
+ * Footer links that point at a static file, not a locale page (WEB-071). They
+ * render as a plain `<a>`: the i18n `Link` would put a language prefix in front
+ * (`/en/.well-known/…`), which does not exist. The file must exist in `public/`
+ * (`tests/header-footer-routes.test.ts` checks it). A status page link is NOT
+ * here: the status address depends on WEB-007 and is not final.
+ */
+export const FOOTER_TRUST_NAV = [
+  { key: "navSecurity", href: "/.well-known/security.txt" },
+] as const;
+
 /** Footer social labels: proper names, identical in every language. */
 export const SOCIAL_LABEL = { x: "X", linkedin: "LinkedIn", instagram: "Instagram" } as const;

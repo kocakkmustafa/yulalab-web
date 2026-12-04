@@ -1,6 +1,7 @@
 import { localized, text } from "@/lib/localized";
 /* eslint-disable @next/next/no-img-element -- preserve the complete, dated development capture. */
 import { developmentPreviews } from "@/data/product-presentations";
+import { DEV_PREVIEW_SIZES, DEV_PREVIEW_WIDTHS, previewWebpSrcSet } from "@/lib/preview-webp";
 import type { Locale } from "@/lib/types";
 
 export function DevelopmentPreviewSection({ slug, locale }: { slug: string; locale: Locale }) {
@@ -21,7 +22,11 @@ export function DevelopmentPreviewSection({ slug, locale }: { slug: string; loca
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
         {previews.map((preview) => (
           <figure key={preview.path} className="rounded-xl border border-white/10 bg-black/20 p-4">
-            <img src={preview.path} alt={localized(preview.alt, locale)} loading="lazy" decoding="async" className="w-full h-[min(70vh,680px)] object-contain" />
+            {/* WEB-016: the PNG is the complete dated capture and the fallback; smaller static WebP twins are offered first. */}
+            <picture className="block">
+              <source type="image/webp" srcSet={previewWebpSrcSet(preview.path, DEV_PREVIEW_WIDTHS)} sizes={DEV_PREVIEW_SIZES} />
+              <img src={preview.path} alt={localized(preview.alt, locale)} loading="lazy" decoding="async" className="w-full h-[min(70vh,680px)] object-contain" />
+            </picture>
             <figcaption className="mt-4 text-sm text-ink-300">
               <p className="font-mono text-xs mb-2">{preview.captureKind === "onboarding" ? (text(locale, "İlk başlangıç görünümü", "First-start view")) : (text(locale, "Uygulama içi görünüm", "In-app view"))}</p>
               <p>{localized(preview.alt, locale)}</p>

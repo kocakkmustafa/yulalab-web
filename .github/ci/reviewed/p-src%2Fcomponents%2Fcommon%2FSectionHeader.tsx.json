@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/SectionHeader.tsx",
+  "publishedSha256": "c47ecdee4ffd171b042c2e71ca2eec066dc6c1a60ababfde5a001bdbe169f771",
+  "deleted": true,
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-069 p1: knip Unused files + grep 0 kullanım, W8 dışı"
+}
