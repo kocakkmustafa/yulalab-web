@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/data-requests.ts",
   "publishedSha256": "d6d7c075ffeffc32e62d190793ffcfd3ec903305be77efb70b812e4731df2a70",
-  "candidateSha256": "f5650a373beb7229d4289b4e94439e19138c57de0e87ec459e87f806c4e5a974",
+  "candidateSha256": "c8faad47abad67e8fdc0c15e61c2e5bbf1df45d1f51a0fb36bffbd44fba690ab",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "P5+P4b on P4r2 merge WEB-061 d1: data_requests.product (nullable, additive migration 0011; route accepts optional product lifeos|motion, 400 otherwise; tests)"
+  "reason": "P5+P4b on P4r2 merge WEB-061 d1: data_requests.product (nullable, additive migration 0011; route accepts optional product lifeos|motion, 400 otherwise; tests) WEB-061 d1 (2): read-live-state lists 0011 and shifts context rows; runbook row numbers; duplicate key gains product"
 }
