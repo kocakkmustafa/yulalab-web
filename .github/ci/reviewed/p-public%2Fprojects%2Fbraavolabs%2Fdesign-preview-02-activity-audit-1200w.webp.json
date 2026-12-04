@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/design-preview-02-activity-audit-1200w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "8aabc370ac3992a3cafb65e2cf680db8d0e693b582bc546fead07f5b9a078da8",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-016: statik WebP ikizleri, preview-webp yardımcısı, iki önizleme bileşeni, ikiz testi, verifier shasum"
+}

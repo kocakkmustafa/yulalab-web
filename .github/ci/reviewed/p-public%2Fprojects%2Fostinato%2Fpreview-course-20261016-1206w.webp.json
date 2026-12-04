@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/ostinato/preview-course-20261016-1206w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "51cf3eb25d0b8d0c41403262722f24716ef5ea5fa9073c0d3f5ab77444858dd3",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-016 düzeltme (gözden geçirme ORTA-1): asıl genişlikte (1170/1206/1500 px) WebP ikizi, srcset ve test; içerik WEB-016 ile DEĞİŞTİ, bu parçanın daha önceki notundaki 'içerik değişmedi' artık geçerli değil (yalnız WEB-106 anını anlatır); değişiklik PR gözden geçirmesinde incelendi"
+}

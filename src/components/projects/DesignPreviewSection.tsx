@@ -2,6 +2,7 @@ import { localized, text } from "@/lib/localized";
 /* eslint-disable @next/next/no-img-element -- intrinsic width/height reserve the box; lazy + async decode. */
 import { designPreviews } from "@/data/product-presentations";
 import { IMAGE_DIMENSIONS } from "@/data/image-dimensions";
+import { DESIGN_PREVIEW_SIZES, DESIGN_PREVIEW_WIDTHS, previewWebpSrcSet } from "@/lib/preview-webp";
 import type { Locale } from "@/lib/types";
 
 /** English design previews. Never a screenshot of a built app; the copy says so. */
@@ -9,6 +10,8 @@ export function DesignPreviewSection({ slug, locale }: { slug: string; locale: L
   const previews = designPreviews[slug];
   if (!previews?.length) return null;
   const portrait = slug === "lifeos";
+  // WEB-016: the PNG stays the evidence and the `<img src>` fallback; static WebP twins (two downscales and one at the PNG's own width) are offered first.
+  const twinWidths = DESIGN_PREVIEW_WIDTHS[slug];
 
   return (
     <section className="mb-12" data-design-previews={slug} aria-labelledby={`design-previews-${slug}`}>
@@ -28,16 +31,21 @@ export function DesignPreviewSection({ slug, locale }: { slug: string; locale: L
           return (
             <li key={preview.path}>
               <figure className="m-0 border-y border-white/10 bg-black/20 py-3 sm:rounded-xl sm:border sm:p-3">
-                <img
-                  src={preview.path}
-                  alt={localized(preview.alt, locale)}
-                  width={size?.width}
-                  height={size?.height}
-                  loading="lazy"
-                  decoding="async"
-                  className="block h-auto w-full sm:rounded-lg"
-                  style={size ? { aspectRatio: `${size.width} / ${size.height}` } : undefined}
-                />
+                <picture className="block">
+                  {twinWidths ? (
+                    <source type="image/webp" srcSet={previewWebpSrcSet(preview.path, twinWidths)} sizes={DESIGN_PREVIEW_SIZES[slug]} />
+                  ) : null}
+                  <img
+                    src={preview.path}
+                    alt={localized(preview.alt, locale)}
+                    width={size?.width}
+                    height={size?.height}
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-auto w-full sm:rounded-lg"
+                    style={size ? { aspectRatio: `${size.width} / ${size.height}` } : undefined}
+                  />
+                </picture>
                 <figcaption className="mt-3 px-6 text-[13px] leading-[1.6] text-ink-300 sm:px-0">{localized(preview.alt, locale)}</figcaption>
               </figure>
             </li>

@@ -111,9 +111,10 @@ describe("no free text, no PII", () => {
       const result = parseEventPayload(valid({ [field]: "kaan@example.com" }));
       expect(result.ok).toBe(false);
       if (!result.ok) {
-        expect(result.reason).toMatch(/unknown field/i);
-        // The key name may appear (developers need it); the VALUE must not,
-        // because the reason string ends up in logs.
+        // A fixed reason: neither the key nor the VALUE is echoed, because the
+        // reason is returned in the 400 body and the key is attacker-chosen (WEB-136).
+        expect(result.reason).toBe("unknown field");
+        expect(result.reason).not.toContain(field);
         expect(result.reason).not.toContain("kaan@example.com");
       }
     },

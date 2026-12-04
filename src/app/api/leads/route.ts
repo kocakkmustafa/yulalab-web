@@ -126,7 +126,9 @@ function parse(input: unknown): Parsed {
   }
   const body = input as Record<string, unknown>;
   for (const key of Object.keys(body)) {
-    if (!ALLOWED_FIELDS.has(key)) return { ok: false, reason: `unknown field "${key}"` };
+    // A fixed code, never the key: the field name is attacker-chosen text and
+    // this reason goes straight into the 400 body (WEB-136).
+    if (!ALLOWED_FIELDS.has(key)) return { ok: false, reason: "unknown_field" };
   }
 
   // The honeypot is checked first and reported as success, so a bot learns
