@@ -374,6 +374,17 @@ export type ProductPublicRecord = {
   claims: ProductClaim[];
   privacyUrl: string;
   supportUrl: string;
+  /**
+   * Where a user deletes this product's account. Present only when the product has an address AND a source
+   * for it (WEB-072); absent otherwise, never a placeholder. An own-site path starts with "/", an outside
+   * address with "https://".
+   */
+  deleteAccountUrl?: string;
+  /** Where deleteAccountUrl was confirmed (a repo route path, or a dated public readback). Required with the URL. */
+  deleteAccountSource?: string;
+  /** ISO dates of the check that confirmed an OUTSIDE deleteAccountUrl; required with it. After expiry the link is not shown. */
+  deleteAccountVerifiedAt?: string;
+  deleteAccountExpiresAt?: string;
   /** ISO date this record itself was last edited (not per-field verifiedAt). */
   updatedAt: string;
 };
