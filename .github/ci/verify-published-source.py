@@ -176,18 +176,24 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (LifeOS silme baglantisinin altina) tek yeni Ingilizce anahtar ("Delete your Braavolabs account", cevirisiyle) EKLENDI
     # (+1 satir, baska satira dokunulmadi); anahtar privacy/braavolabs ve support SSS baglantisinda kullanilir. Ceviriler Yulalab
     # Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi. Ozetler `shasum -a 256` ile hesaplandi.
-    "messages/content-ar.json": "83010111f6e53969772cfc2fadebac31012f1e7a4f7287abd3f8315ab38f41f8",
-    "messages/content-de.json": "d3d94efdcc2ebb04c70391afd2a3e8d2f59c693dc07abb0059ad10cbc62161d0",
-    "messages/content-es-419.json": "c701c53378b33d9f05295ddc61f26c3fdfbec72b7b455a73e932f4dc0f2d7a5a",
-    "messages/content-fr.json": "170dc1ef67d0f51b1ab8a2dbc68f859dc8f32ead806eaed95862f6fd27ef3776",
-    "messages/content-hi.json": "f59f4330ccd2a8c7d18e00eb5662fa33adc7bf0ed08c828c3ce9cc20568a9134",
-    "messages/content-id.json": "8aba37c2f923f0b0567f1c0eb407118282a81e23ad2f9e56116cecea8b08a9f8",
-    "messages/content-it.json": "e73c7558ee1650c19c91b1546860948a8d03e6fe62367b00fa6fb171b7fa3d25",
-    "messages/content-ja.json": "76ce4021f21c4a90cbdd8de1486651def9d28e5708edc0bd3a773707655fddac",
-    "messages/content-ko.json": "63c5413539d91cfbb772bb2e5e12b6459596b2e54f75d5201fc9713592e3b327",
-    "messages/content-pl.json": "8f263c85b40c0544963c77e0ed5b872b1c9732beb0ea3d983bb2a4a96cab9deb",
-    "messages/content-pt-BR.json": "59c84db4aeabc8e62a873aafa4526111c9001063f431888d63ac9981e3e4f585",
-    "messages/content-zh-Hans.json": "b5e6ad11f72159c36bbb11aa7128431c585ec9e04ec2e98f307b3bb3b01b9886",
+    # WEB-038 (2026-12-04, Yulalab Yonetim onayi; /support ilk yanit hedefi ve urun SSS'i, main 98c51cc9 sonrasi): 12
+    # messages/content-<dil>.json katalogunun bayt ozeti bilerek degisti; her birine 3 yeni Ingilizce anahtar EKLENDI (+3 satir,
+    # silinen/degisen satir yok): "Our target for a first reply is 3 business days. ...", "For personal data requests, the
+    # applicable time limits are set out in the privacy policy." ve "Product questions", cevirileriyle. Ceviriler Yulalab Beyan
+    # tarafindan yazildi; ana dili konusan biri gozden gecirmedi (content-pl "Staramy sie udzielic ..." gozden gecirme sonrasi
+    # duzeltildi). Ozetler `shasum -a 256` ile hesaplandi ve Yonetim tarafindan gh ile dogrulandi.
+    "messages/content-ar.json": "b1a5dfbe6b538272df6a7de1a79a61fd1057f67ffbb0917cb365593677c9bad8",
+    "messages/content-de.json": "e8c10812dfaf7b499142b2ac2c6b28122b1175b893c0c6fa328b242819318602",
+    "messages/content-es-419.json": "eeb433c349feab4d02ea3c065b30d25e2aa25f327ea52bb79c48d800387d500c",
+    "messages/content-fr.json": "a939a339ca63b9a2c9fa62ebe3ded26a30b7a2616233368d761751c18eeb33d5",
+    "messages/content-hi.json": "466da19a5b25968bddfee5fa733d4f6c6162e0f8d395873326d0149dc537451f",
+    "messages/content-id.json": "168870bc08e7ec077fd3847e5cc60e0d72ac4829dc7cecc3ca750b7d6d14c728",
+    "messages/content-it.json": "a74ce8b1dd24e11d83344b66e35f68534885acf6ab712e09ff2e2f64756c74ac",
+    "messages/content-ja.json": "5dfeafe62c8d118cd83806b526c6a59baf38030de9fb813b190815d0326ff233",
+    "messages/content-ko.json": "0032715545f9f349f6bc03c1401946684121cf8765a395ec84d3d2f754538b9a",
+    "messages/content-pl.json": "bada4fbde3b49aff36506bf7ae9f3a116a57ff4c55a037db4115208ecc026bb0",
+    "messages/content-pt-BR.json": "b2aafcadf6a5f79ddeadf2f813b1dda4d33d8fd612cc54d1a93f5a366938a5a7",
+    "messages/content-zh-Hans.json": "d0c5650acaa6e9a9471d588723a11b8558ffa8b9654655b1bcaeb23245c1aa04",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "687e6123fffea1337b1f3f77dd26b4665277981b50812b0294095cc1a7169711",
