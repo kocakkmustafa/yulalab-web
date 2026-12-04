@@ -229,7 +229,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
     "src/lib/theme.ts": "1b938837b6942c39b918bce0d1c8a8e063f5439c8c4c773958e28f2c76378095",
     "src/lib/types.ts": "8f074bb0e051743a474aef8284c4c4960ad2ac93a2ae47370d7631b985e0a383",
-    "src/middleware.ts": "65fb7acb6d1ae1f01eacbd45eaf2e2271145d7e56a28f7e6fae7a44c51872d74",
+    # WEB-135 (Yulalab Yönetim onayı 2026-12-04): öneksiz tek parça yerelleştirilmiş 404, altında yol olan desteklenmeyen önek gövdesiz 404 kalır
+    # (middleware.ts +hasPathUnderPrefix koşulu ve yorum, +6 satır; 65fb7acb…2d74 → 81cbd7ff…7ac5, `shasum -a 256` ile hesaplandı).
+    "src/middleware.ts": "81cbd7ff9d67024c19f23935a6ef530bf8bb65bfd05a00f0e399c66dcb467ac5",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
@@ -240,7 +242,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-034 b2 (CI #190 fix, Yulalab Yonetim emri 2026-12-03): tests/locale-routing.test.ts:66 sitemap count 30 -> 29 pages x 14
     # locales, because /case-studies left STATIC_PATHS on purpose (the page now 307s to /lab). Only that one number changed.
     # WEB-070 (2026-12-03): sayim 29 -> 30 yol x 14 dil (/accessibility eklendi); bayt olarak A3 haritasindaki surumle ayni.
-    "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
+    # WEB-135 (Yönetim onayı 2026-12-04): öneksiz tek parça intl'e düşer (209), altında yol olan desteklenmeyen önek gövdesiz 404 kalır
+    # testleri (+14 satır, yalnız ekleme: 2 it.each; mevcut satırlar aynı; da74729a…f1cb → 849ac90e…7b13, `shasum -a 256` ile hesaplandı).
+    # Bu giriş A3 haritasındakini (satır 97) geçersiz kılar; A3 satırı bilerek değiştirilmedi (WEB-070 emsali).
+    "tests/locale-routing.test.ts": "849ac90e9f455c21b27817928803aa606d7a4e803a3762b346d3b8734a107b13",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
