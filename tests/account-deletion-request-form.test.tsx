@@ -1,0 +1,226 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
+import {
+  DELETION_REQUEST_TIMEOUT_MS,
+  deletionRequestLocale,
+  deletionRequestPayload,
+  submitDeletionRequest,
+} from "@/lib/forms/deletion-request";
+
+// WEB-061 (front end): the online deletion request of the delete-account pages posts to the
+// existing /api/data-request route. The site only records and verifies the request: no copy
+// states a processing time and none says anything was deleted.
+
+const proofHook = vi.hoisted(() => ({ proof: undefined as string | undefined, reset: vi.fn(), warm: vi.fn() }));
+vi.mock("@/lib/forms/use-altcha-proof", () => ({
+  useAltchaProof: () => ({ warm: proofHook.warm, take: () => proofHook.proof, reset: proofHook.reset }),
+}));
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const CONTACT = { contact: "support@yulalab.com" };
+
+function mount(product: "lifeos" | "motion", locale: string) {
+  const view = render(<AccountDeletionRequestForm product={product} locale={locale} />);
+  const form = view.container.querySelector("form")!;
+  const email = form.querySelector<HTMLInputElement>('[name="email"]')!;
+  return { ...view, form, email, button: () => within(form).getByRole("button") as HTMLButtonElement };
+}
+
+function posted(mocked: ReturnType<typeof vi.fn>, index = 0): Record<string, unknown> {
+  expect(mocked.mock.calls[index][0]).toBe("/api/data-request");
+  return JSON.parse(String(mocked.mock.calls[index][1].body)) as Record<string, unknown>;
+}
+
+beforeEach(() => {
+  // Never fall through to a host or provider request.
+  vi.stubGlobal("fetch", vi.fn(() => { throw new Error("Unexpected synthetic request"); }));
+  proofHook.proof = undefined;
+  proofHook.reset.mockClear();
+  proofHook.warm.mockClear();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("request payload", () => {
+  it("is a delete request for the page's product; only tr and en pick their own email language", () => {
+    expect(deletionRequestLocale("tr")).toBe("tr");
+    expect(deletionRequestLocale("en")).toBe("en");
+    for (const locale of ["de", "fr", "es-419", "pt-BR", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"]) {
+      expect(deletionRequestLocale(locale)).toBe("en");
+    }
+    expect(deletionRequestPayload({ email: "  ada@example.com ", product: "lifeos", locale: "tr" })).toEqual({
+      email: "ada@example.com", requestType: "delete", product: "lifeos", locale: "tr",
+    });
+    expect(deletionRequestPayload({ email: "ada@example.com", product: "motion", locale: "ja" })).toEqual({
+      email: "ada@example.com", requestType: "delete", product: "motion", locale: "en",
+    });
+  });
+});
+
+describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", (product, name) => {
+  it("posts exactly the contract fields, nothing else, and tells the person what happens next", async () => {
+    const fetched = vi.fn<typeof fetch>(() => Promise.resolve(json(202, { status: "submitted" })));
+    vi.stubGlobal("fetch", fetched);
+    const view = mount(product, "en");
+    expect(view.container.textContent).toContain(name);
+    fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+    await act(async () => { fireEvent.click(view.button()); });
+    expect(fetched).toHaveBeenCalledTimes(1);
+    expect(posted(fetched)).toEqual({ email: "ada@example.com", requestType: "delete", product, locale: "en" });
+    const status = view.container.querySelector<HTMLElement>('[role="status"]')!;
+    expect(status.textContent).toContain("Your request was received");
+    expect(status.textContent).toContain("passed to the product team");
+    expect(view.container.querySelector("form")).toBeNull();
+  });
+
+  it("states no processing time and never says anything was deleted, in either language, sent or not", async () => {
+    for (const locale of ["tr", "en"] as const) {
+      const fetched = vi.fn<typeof fetch>(() => Promise.resolve(json(202, { status: "submitted" })));
+      vi.stubGlobal("fetch", fetched);
+      const view = mount(product, locale);
+      const before = view.container.textContent ?? "";
+      fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+      await act(async () => { fireEvent.click(view.button()); });
+      const after = view.container.textContent ?? "";
+      for (const copy of [before, after]) {
+        expect(copy).not.toMatch(/\d/);
+        expect(copy).not.toMatch(/\b(?:days?|hours?|minutes?|weeks?|immediately|instantly)\b/i);
+        expect(copy).not.toMatch(/(?:gün|saat|dakika|hafta|hemen|anında)/i);
+        expect(copy).not.toMatch(/\b(?:deleted|removed|erased)\b/i);
+        expect(copy).not.toMatch(/silindi|kaldırıldı/i);
+      }
+      cleanup();
+    }
+  });
+
+  it("attaches a proof of work when the server issues one and resets after a refusal", async () => {
+    proofHook.proof = "PROOF";
+    const fetched = vi.fn<typeof fetch>(() => Promise.resolve(json(403, { error: "challenge", ...CONTACT })));
+    vi.stubGlobal("fetch", fetched);
+    const view = mount(product, "tr");
+    fireEvent.focus(view.email);
+    expect(proofHook.warm).toHaveBeenCalled();
+    fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+    await act(async () => { fireEvent.click(view.button()); });
+    expect(posted(fetched).altcha).toBe("PROOF");
+    expect(proofHook.reset).toHaveBeenCalledTimes(1);
+    expect(view.container.textContent).toContain("Otomatik doğrulama tamamlanamadı");
+  });
+});
+
+describe("closed surface (LEADS off): the route's 503 and the page's mailto stay the way out", () => {
+  it.each(["not_accepting_submissions", "temporarily_unavailable"])("%s shows the closed message with the public address as a mailto", async (error) => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(() => Promise.resolve(json(503, { error, ...CONTACT }))));
+    const view = mount("lifeos", "en");
+    fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+    await act(async () => { fireEvent.click(view.button()); });
+    expect(view.container.textContent).toContain("not accepting requests right now");
+    const link = view.container.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')!;
+    expect(link.getAttribute("href")).toBe("mailto:support@yulalab.com?subject=LifeOS%20account%20deletion");
+    expect(proofHook.reset).toHaveBeenCalledTimes(1);
+    // The draft survives: the person can fix and retry, or copy the address.
+    expect(view.email.value).toBe("ada@example.com");
+  });
+
+  it("falls back to the fixed public address when a refusal carries a malformed one", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(() => Promise.resolve(json(503, { error: "not_accepting_submissions", contact: "x<script>@y.z" }))));
+    const view = mount("motion", "tr");
+    fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+    await act(async () => { fireEvent.click(view.button()); });
+    expect(view.container.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')!.getAttribute("href"))
+      .toBe("mailto:support@yulalab.com?subject=Motion%20account%20deletion");
+  });
+});
+
+describe("failures", () => {
+  it("rejects a malformed address before any request", async () => {
+    const fetched = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetched);
+    const view = mount("lifeos", "en");
+    for (const bad of ["", "not-an-email", "a@b", "a b@c.de", `${"a".repeat(250)}@b.co`]) {
+      fireEvent.change(view.email, { target: { value: bad } });
+      await act(async () => { fireEvent.submit(view.form); });
+    }
+    expect(fetched).not.toHaveBeenCalled();
+    expect(view.container.textContent).toContain("Enter a valid email address.");
+  });
+
+  it("429 asks to wait or write; a 5xx or a dropped connection is 'uncertain', never 'sent'", async () => {
+    const cases: Array<[() => Promise<Response>, string]> = [
+      [() => Promise.resolve(json(429, { error: "rate_limited", ...CONTACT })), "Too many attempts"],
+      [() => Promise.resolve(json(500, { error: "boom" })), "could not confirm that your request arrived"],
+      [() => Promise.resolve(json(503, { error: "storage_unavailable" })), "could not confirm that your request arrived"],
+      [() => Promise.reject(new TypeError("offline")), "could not confirm that your request arrived"],
+      [() => Promise.resolve(new Response("not json", { status: 502 })), "could not confirm that your request arrived"],
+      [() => Promise.resolve(json(200, { status: "submitted" })), "could not confirm that your request arrived"],
+      [() => Promise.resolve(json(400, { error: "unknown_field" })), "could not be sent"],
+    ];
+    for (const [answer, message] of cases) {
+      vi.stubGlobal("fetch", vi.fn<typeof fetch>(answer));
+      const view = mount("lifeos", "en");
+      fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+      await act(async () => { fireEvent.click(view.button()); });
+      expect(view.container.textContent).toContain(message);
+      expect(view.container.textContent).not.toContain("Your request was received");
+      expect(view.container.querySelector("form")).not.toBeNull();
+      cleanup();
+    }
+  });
+
+  it("keeps a double click to one pending request and bounds a request that never answers", async () => {
+    vi.useFakeTimers();
+    const fetched = vi.fn<typeof fetch>(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", fetched);
+    const view = mount("lifeos", "en");
+    fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+    await act(async () => { fireEvent.click(view.button()); });
+    fireEvent.click(view.button());
+    fireEvent.submit(view.form);
+    expect(fetched).toHaveBeenCalledTimes(1);
+    expect(view.form.getAttribute("aria-busy")).toBe("true");
+    await act(async () => { await vi.advanceTimersByTimeAsync(DELETION_REQUEST_TIMEOUT_MS + 10); });
+    expect(view.container.textContent).toContain("could not confirm that your request arrived");
+    expect(view.email.value).toBe("ada@example.com");
+  });
+});
+
+describe("page language", () => {
+  it("tr and en pages carry no language notice; the other twelve say the request and email are tr/en only", () => {
+    for (const locale of ["tr", "en"]) {
+      const view = mount("lifeos", locale);
+      expect(view.container.querySelector("[data-account-deletion-lang-notice]")).toBeNull();
+      cleanup();
+    }
+    for (const locale of ["de", "fr", "es-419", "pt-BR", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"]) {
+      const view = mount("motion", locale);
+      const notice = view.container.querySelector("[data-account-deletion-lang-notice]");
+      expect(notice?.textContent).toContain("Turkish and English only");
+      cleanup();
+    }
+  });
+
+  it("an English-language request from a non-tr/en page is posted with locale en", async () => {
+    const fetched = vi.fn<typeof fetch>(() => Promise.resolve(json(202, { status: "submitted" })));
+    vi.stubGlobal("fetch", fetched);
+    const view = mount("motion", "de");
+    fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+    await act(async () => { fireEvent.click(view.button()); });
+    expect(posted(fetched).locale).toBe("en");
+  });
+});
+
+describe("submitDeletionRequest", () => {
+  it("is uncertain, without a request, when already aborted", async () => {
+    const fetched = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetched);
+    const controller = new AbortController();
+    controller.abort();
+    await expect(submitDeletionRequest({}, controller.signal)).resolves.toEqual({ kind: "uncertain" });
+    expect(fetched).not.toHaveBeenCalled();
+  });
+});

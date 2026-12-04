@@ -8,6 +8,8 @@ import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
 import { lastUpdated } from "@/data/legal-versions";
 import { company } from "@/data/company";
+import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
+import { leadsEnabled } from "@/server/lead-surface";
 
 const LAST_UPDATED = lastUpdated("delete-motion");
 const REQUEST_EMAIL = "support@yulalab.com";
@@ -86,6 +88,8 @@ export default async function MotionAccountDeletionPage({
               >
                 {text(locale, "E-postayla silme talebi gönder", "Email an account deletion request")} · {REQUEST_EMAIL}
               </a>
+              {/* One request for the shared Motion account, Ostinato included. Server-side flag, baked in at build (see `leadsEnabled`); the mailto link above stays either way. */}
+              {leadsEnabled() ? <AccountDeletionRequestForm product="motion" locale={locale} /> : null}
             </Section>
 
             <Section title={text(locale, "Uygulama içinden", "In the app")}>
