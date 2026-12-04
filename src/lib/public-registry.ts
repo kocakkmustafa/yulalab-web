@@ -176,6 +176,18 @@ export function validateRecord(record: ProductPublicRecord): string[] {
     errors.push(...claimStateErrors(record, claim));
   }
 
+  // WEB-072: a delete-account link is shown to users, so it needs a real shape and a source — never a
+  // placeholder. Either both fields or neither.
+  if (record.deleteAccountUrl !== undefined || record.deleteAccountSource !== undefined) {
+    const url = record.deleteAccountUrl ?? "";
+    const ownSitePath = /^\/(?!\/)[A-Za-z0-9\-._~/]*$/.test(url);
+    const outsideHttps = /^https:\/\/[A-Za-z0-9.-]+(?:\/[A-Za-z0-9\-._~/]*)?$/.test(url);
+    if (!ownSitePath && !outsideHttps) {
+      errors.push(where(`deleteAccountUrl "${url}" must be an own-site path or an https address`));
+    }
+    if (!record.deleteAccountSource?.trim()) errors.push(where("deleteAccountUrl missing deleteAccountSource"));
+  }
+
   if (record.lifecycle === "research") {
     const storeHost = /apps\.apple\.com|play\.google\.com/i;
     if (storeHost.test(record.primaryCta.url)) {

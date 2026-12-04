@@ -95,7 +95,9 @@ export const publicRegistry: ProductPublicRecord[] = [
     ],
     privacyUrl: "/privacy/braavolabs",
     supportUrl: "/support",
-    updatedAt: "2026-11-14",
+    deleteAccountUrl: "https://www.braavolabs.com/legal/account-deletion",
+    deleteAccountSource: "https://braavolabs.com/legal/account-deletion (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code and final address only, page content not read)",
+    updatedAt: "2026-12-04",
   },
   {
     slug: "lifeos",
@@ -142,7 +144,9 @@ export const publicRegistry: ProductPublicRecord[] = [
     ],
     privacyUrl: "/privacy/lifeos",
     supportUrl: "/support",
-    updatedAt: "2026-11-14",
+    deleteAccountUrl: "/delete-account/lifeos",
+    deleteAccountSource: "src/app/[locale]/delete-account/lifeos/page.tsx (own-site route in this repository)",
+    updatedAt: "2026-12-04",
   },
   {
     slug: "gravita",
@@ -199,7 +203,10 @@ export const publicRegistry: ProductPublicRecord[] = [
     claims: [],
     privacyUrl: "/privacy/motion",
     supportUrl: "/support",
-    updatedAt: "2026-12-01",
+    // The shared Motion deletion page names Ostinato in its own description (WEB-072).
+    deleteAccountUrl: "/delete-account/motion",
+    deleteAccountSource: "src/app/[locale]/delete-account/motion/page.tsx (own-site route; its description names Ostinato among the apps sharing the Motion account)",
+    updatedAt: "2026-12-04",
   },
   {
     slug: "choreia",
