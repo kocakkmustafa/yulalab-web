@@ -1,0 +1,112 @@
+/**
+ * Types of the outbox consumer (WEB-069 slice 2: moved out of mail.ts
+ * unchanged). No imports, so mail.ts and its helper modules can share them
+ * without importing each other.
+ */
+
+/**
+ * There is no receipt e-mail to a person who filled in the lead form
+ * (WEB-059 P4, Orchestration decision): the address is typed into an anonymous
+ * form and has not been verified, so mailing it would let anyone make us write
+ * to a third party. Rows of the old `lead_receipt` type may still sit in the
+ * table (the CHECK constraint and retention policy still list it; migrations
+ * are not rewritten). Nothing here claims them, so they are never sent and
+ * `purge_at` removes them.
+ */
+export type OutboxEventType = "lead_internal_route" | "data_request_verification";
+
+export interface MailMessage {
+  outboxId: string;
+  eventType: OutboxEventType;
+  to: string;
+  locale: "tr" | "en";
+  /** The queued payload: a receipt id and a route. Never a message body. */
+  data: Record<string, unknown>;
+}
+
+export interface MailTransport {
+  /**
+   * Whether this transport can actually deliver. Read BEFORE any row is
+   * claimed: an unconfigured provider must not consume the retry budget of
+   * rows it never attempted, or a month of scheduled runs against a site
+   * with no mail credentials would leave every row dead on the morning the
+   * credentials arrive.
+   */
+  readonly configured: boolean;
+  send(message: MailMessage, options?: { signal?: AbortSignal }): Promise<void>;
+}
+
+export interface DrainResult {
+  /** Handed to the provider and stamped. */
+  delivered: number;
+  /** Failed attempts whose retry counter was committed; see `uncertain`. */
+  failed: number;
+  /** A started send or provider acceptance could not be durably reconciled. */
+  uncertain: number;
+  /** Stopped before claiming more work to preserve the total time budget. */
+  budgetExhausted: boolean;
+  /** Not attempted, because the transport is not configured. */
+  skipped: number;
+  /** Summary mails of deferred lead notes sent in this run (0 or 1). */
+  digests: number;
+  /**
+   * Lead notes waiting for the next summary (deferred; NOT counted in
+   * `remaining`, they are not failures). `null` when it could not be measured.
+   */
+  deferred: number | null;
+  /**
+   * Data requests stored while the mail bucket was full and still waiting for
+   * their verification mail ("ertelenmiş veri talebi"). They go out, before
+   * any lead note, as soon as a place frees up; never dropped. `null` when it
+   * could not be measured.
+   */
+  deferredRequests: number | null;
+  /** Runs stopped by a provider 429/5xx: the row kept its retry budget. */
+  transient: number;
+  /** Such a failure hit a row already waiting TRANSIENT_STUCK_HOURS: several runs without progress. */
+  transientStuck: boolean;
+  /** The record this row belonged to is gone, so there is nobody to send to. */
+  dropped: number;
+  /** This consumer cannot address the message; see `resolveRecipient`. */
+  blocked: number;
+  /**
+   * Deliverable rows still waiting when the run ended. `null` when the run
+   * could not measure it — reporting 0 for "I do not know" is the failure
+   * this whole file is about.
+   *
+   * Without it a run that hits DRAIN_BATCH_LIMIT returns the healthiest-looking
+   * body possible — {delivered: 10, failed: 0} — while the queue grows
+   * behind it and `purge_at` deletes the overflow, undelivered, at thirty
+   * days. Same argument as the whole-backlog `blocked` count: a number
+   * capped by the batch size reads as steady exactly while it gets worse.
+   */
+  remaining: number | null;
+  /**
+   * Rows that exhausted MAX_ATTEMPTS and will never be retried.
+   *
+   * Without it a permanently dead queue reports perfect health: `remaining`
+   * carries the same `attempts < MAX_ATTEMPTS` filter as the claim query, so
+   * it falls to zero at the exact moment failure becomes permanent. Two
+   * people who will never receive their message, and every counter clean.
+   *
+   * Unambiguous only because a dropped row is now DELETED rather than
+   * retired by spending its attempts — otherwise an honoured deletion would
+   * be counted here as a delivery failure.
+   */
+  dead: number | null;
+  /**
+   * The run stopped early on an unexpected error. The counts above are what
+   * DID happen and are reported rather than discarded — a job that
+   * half-worked must not report success, and must not report zero either.
+   */
+  aborted: boolean;
+  /**
+   * Environment variables that are absent and are holding event types back.
+   *
+   * Returned rather than merely computed. `missingTemplates()` used to exist
+   * "so an operator can see which one is missing" while its only caller was
+   * `mailTransport()`, so nothing ever surfaced it: a queue would report
+   * `blocked: N` with no way to learn why.
+   */
+  missingConfig: string[];
+}
