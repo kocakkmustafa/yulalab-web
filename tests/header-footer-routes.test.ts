@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FOOTER_COMPANY_NAV, FOOTER_LEGAL_NAV, HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV, visibleFooterCompanyNav } from "@/components/layout/nav-config";
+import { FOOTER_COMPANY_NAV, FOOTER_LEGAL_NAV, FOOTER_TRUST_NAV, HEADER_CTA, HEADER_NAV, MOBILE_EXTRA_NAV, visibleFooterCompanyNav } from "@/components/layout/nav-config";
 import { projects } from "@/data/projects";
 import { company } from "@/data/company";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
@@ -106,6 +106,7 @@ describe("header and footer route table", () => {
         return { source: `${ns}.${n.key}`, label: messages[ns][n.key], href: n.href };
       }),
       ...FOOTER_LEGAL_NAV.map((n) => ({ source: `footer.${n.key}`, label: messages.footer[n.key], href: n.href })),
+      ...FOOTER_TRUST_NAV.map((n) => ({ source: `footer.${n.key}`, label: messages.footer[n.key], href: n.href })),
     ];
     const targetsByLabel = new Map<string, Set<string>>();
     for (const { source, label, href } of entries) {
@@ -116,6 +117,7 @@ describe("header and footer route table", () => {
     const clashes = [...targetsByLabel].filter(([, hrefs]) => hrefs.size > 1).map(([label, hrefs]) => `${label}: ${[...hrefs].join(" vs ")}`);
     expect(clashes).toEqual([]);
     expect(targetsByLabel.get("lab")).toEqual(new Set(["/lab"]));
+    expect(targetsByLabel.get("security contact")).toEqual(new Set(["/.well-known/security.txt"]));
   });
 
   it("has no case-study page and no footer link to one (WEB-034: /case-studies answers a 307 to /lab)", () => {
@@ -148,5 +150,25 @@ describe("header and footer route table", () => {
       const header = JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")).header;
       for (const key of keys) expect(typeof header[key] === "string" && header[key].trim().length > 0, `${locale}.header.${key}`).toBe(true);
     }
+  });
+
+  it("carries a label for every footer file link in every language (WEB-071)", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const footer = JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")).footer;
+      for (const { key } of FOOTER_TRUST_NAV) expect(typeof footer[key] === "string" && footer[key].trim().length > 0, `${locale}.footer.${key}`).toBe(true);
+    }
+  });
+
+  it("links the security contact file as a plain anchor with no language prefix (WEB-071)", () => {
+    expect(FOOTER_TRUST_NAV).toContainEqual({ key: "navSecurity", href: "/.well-known/security.txt" });
+    for (const { href } of FOOTER_TRUST_NAV) {
+      // the target is a real file in public/, so the address works unchanged in every language
+      expect(fs.existsSync(path.join(process.cwd(), "public", href)), `public${href} exists`).toBe(true);
+      expect(SUPPORTED_LOCALES.some((locale) => href === `/${locale}` || href.startsWith(`/${locale}/`))).toBe(false);
+    }
+    // the i18n Link would prefix a locale ("/en/.well-known/…"); the footer must use a plain <a> here
+    const footer = fs.readFileSync(path.join(process.cwd(), "src/components/layout/Footer.tsx"), "utf8");
+    expect(footer).toMatch(/FOOTER_TRUST_NAV\.map\(\(item\) => \([\s\S]*?<a href=\{item\.href\}/);
+    expect(footer).not.toMatch(/FOOTER_TRUST_NAV\.map\(\(item\) => \([\s\S]*?<Link\b[^>]*href=\{item\.href\}/);
   });
 });
