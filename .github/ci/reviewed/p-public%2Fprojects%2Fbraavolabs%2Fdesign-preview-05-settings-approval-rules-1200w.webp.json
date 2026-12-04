@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/design-preview-05-settings-approval-rules-1200w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "1cc9602c394937008fd325200ef0800fd6993c54f134ae3f5ef6f672051057a2",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-016: statik WebP ikizleri, preview-webp yardımcısı, iki önizleme bileşeni, ikiz testi, verifier shasum"
+}

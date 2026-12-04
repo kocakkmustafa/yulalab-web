@@ -60,7 +60,8 @@ REVIEWED_VISUAL_ADDITIONS = {
     "src/components/experience/presentation-canvas.ts": "263df36aca5b6dc08d02e09208d6c37e53d58669301890c67ae6aa187ace4110",
     "src/components/experience/storyboard.ts": "aef2382eb988e7da026d78dee51a0b952cd3add0348deac58cbba39c93d36be3",
     "src/components/experience/useShowcaseTextures.ts": "b9cda4bfabda08c0a93fe5d201fe63a7e8ef917c3ef5f26046e58d3b3755303a",
-    "src/components/projects/DevelopmentPreviewSection.tsx": "bcf341219391618be4da8cc01dd45a91c594424344a9ca6f3c1347c1be047dae",
+    # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
+    "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",
     "src/data/product-presentations.ts": "3afc2bee62a05257c3b9eae622d090ebb9b9b1d430f46ff62cd895995041819c"
 }
 # END APPROVED VISUAL ADDITIONS
@@ -98,7 +99,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     "tests/mail-budget.test.ts": "a053adc21002eac2010cb229d5c53f8e09d3e0fb712df4982b4563614b1883c4",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
-    "src/components/projects/DevelopmentPreviewSection.tsx": "bcf341219391618be4da8cc01dd45a91c594424344a9ca6f3c1347c1be047dae",
+    # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
+    "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",
     "src/data/product-presentations.ts": "3afc2bee62a05257c3b9eae622d090ebb9b9b1d430f46ff62cd895995041819c",
     "tests/structured-data-honesty.test.tsx": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5"
 }
@@ -156,7 +158,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
     # birlesik baytlardan `shasum -a 256` ile yeniden hesaplandi.
-    "messages/ar.json": "83d9a9425c4a1c8c462226ad3bca8ab489f9d15321f3c1f07905819fbf9beec4",
+    # WEB-071 (2026-12-04, Yonetim emri; alt bilgi guvenlik iletisimi baglantisi): 14 messages/<dil>.json dosyasina tek anahtar
+    # eklendi (footer.navSecurity, navAccessibility'nin hemen arkasina, +1 satir/dil; baska satira dokunulmadi). Baglanti
+    # /.well-known/security.txt'e gider (Footer.tsx, nav-config.ts FOOTER_TRUST_NAV). Bu 14 ozet degisiklik sonrasi baytlardan
+    # `shasum -a 256` ile yeniden hesaplandi. Ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi.
+    "messages/ar.json": "4acdc84ef3827c58d62cf4e51f5e04742dcd61d3b2c13e60fc9f2508e7551374",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -194,19 +200,19 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-zh-Hans.json": "3c36ac50a65fb0cbe1b5fb4a7ed243fa57f64955ab1d7436e84382145153c6bf",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
-    "messages/de.json": "1a8b753a52281d4099528ee857d7017721002c83c2cdb1b6dd15c9c9e5f44184",
-    "messages/en.json": "fa3c27ba168f11ae647752aa3fbdfc82936acf05c5436d62acdb93c6f0354b6e",
-    "messages/es-419.json": "68b8ff00bd57d9b9e370564d94fe1ab48fd4e0b47d261e453afa8bcfdd2f1cd3",
-    "messages/fr.json": "549a010e240e2603ff4104c9c85e216ab9b948dd69e1339c541bd9271e597f89",
-    "messages/hi.json": "97850ed3ac98d7a265c374ed22f6cd0834ae5ef568ecbeb4f2107595f68d5880",
-    "messages/id.json": "8ebabfe7d5cd68c8e728c654eecd2fb8a7be7299b2c05c680ae134d87d6c5fa7",
-    "messages/it.json": "e4c1dd1c4317a1775199496a039374853cebe273feb599ca9b2c2a41f85d29d9",
-    "messages/ja.json": "68815d747cf78a6ab13caf8e6e14dfa41ef2d74ab49223803663a84606eee694",
-    "messages/ko.json": "1d965051f6cc0cb99a5d249b87818f241305bf392a065718f3ea7ff882cd71df",
-    "messages/pl.json": "f8ba621891af81b6bd04c44ac851486ac247e4c0fc7f0a71dafd61c5374e2155",
-    "messages/pt-BR.json": "4682cd826daf9928862365032f7a4263cb4e0a638c9c4afd08a2eae106d47d78",
-    "messages/tr.json": "55595bdaf64678fd8a1408fec72d370425a42f282dad62437530d656f6496fab",
-    "messages/zh-Hans.json": "bdeab84e8eabfe0bc04a11ca6e7aba8ced8c923cc3df2cc65cc2b777c6a8afc2",
+    "messages/de.json": "fc96fffbc4a7d48302b4b9c0139d07147b59a2317ed29fb03e340c62dbfb79d7",
+    "messages/en.json": "c2f881e3b2b346e1f539e77a1b1d04a27ab778e0bc60a672a84a55f6b2512ee3",
+    "messages/es-419.json": "777cbe59a05b56c55547308c77775ea8ff7ed7d1e175330419d1d2a52e0ef2af",
+    "messages/fr.json": "c7d3a29e8273a72b3145da749bd4c14eb393b7fcd2cc0af1d1c296a7416284a7",
+    "messages/hi.json": "2e542a17e78c078fbfdefc36323b479fda3097822ba9fc489c9488ea956ef342",
+    "messages/id.json": "aa0b3e499ba94cf8da6b5496d07f0642bb10c9e1e2399fd344edd7994042e4b6",
+    "messages/it.json": "33ea3b2a53e0ec9f5bfdc60ab94420b46844679f7598a8f63c4ac41173d02a82",
+    "messages/ja.json": "65e45f41b7c8ff974207e6b75b8272e45ea5684961dcab9e6ead844e75f29153",
+    "messages/ko.json": "91edbc121ceb4326f86ff69b796541a4cac4d41b5d2b1c42d72695a43bd6071a",
+    "messages/pl.json": "17ae02b8d8cbe1d9a2f9f193601b4d81cd03f7479d41bcb239561176209ee73e",
+    "messages/pt-BR.json": "67569ca876003219c0c8bb7584c541e2e044d75e656cf2256e597c6a5e43a076",
+    "messages/tr.json": "b83aaa551b378742dda2ef7a41bb12ce247d219f44e7ed7548e5616f7d113e1c",
+    "messages/zh-Hans.json": "2db47f69b75393af8ee5edd82aa9af41d0277473a6b938c54247171d409597c6",
     "next.config.mjs": "29204f9559fca2c833d8a875a70179a963cf93afc55dc431fdd0e924fa6e0567",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
@@ -238,7 +244,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
     "src/lib/theme.ts": "1b938837b6942c39b918bce0d1c8a8e063f5439c8c4c773958e28f2c76378095",
     "src/lib/types.ts": "8f074bb0e051743a474aef8284c4c4960ad2ac93a2ae47370d7631b985e0a383",
-    "src/middleware.ts": "65fb7acb6d1ae1f01eacbd45eaf2e2271145d7e56a28f7e6fae7a44c51872d74",
+    # WEB-135 (Yulalab Yönetim onayı 2026-12-04): öneksiz tek parça yerelleştirilmiş 404, altında yol olan desteklenmeyen önek gövdesiz 404 kalır
+    # (middleware.ts +hasPathUnderPrefix koşulu ve yorum, +6 satır; 65fb7acb…2d74 → 81cbd7ff…7ac5, `shasum -a 256` ile hesaplandı).
+    "src/middleware.ts": "81cbd7ff9d67024c19f23935a6ef530bf8bb65bfd05a00f0e399c66dcb467ac5",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
@@ -249,7 +257,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-034 b2 (CI #190 fix, Yulalab Yonetim emri 2026-12-03): tests/locale-routing.test.ts:66 sitemap count 30 -> 29 pages x 14
     # locales, because /case-studies left STATIC_PATHS on purpose (the page now 307s to /lab). Only that one number changed.
     # WEB-070 (2026-12-03): sayim 29 -> 30 yol x 14 dil (/accessibility eklendi); bayt olarak A3 haritasindaki surumle ayni.
-    "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
+    # WEB-135 (Yönetim onayı 2026-12-04): öneksiz tek parça intl'e düşer (209), altında yol olan desteklenmeyen önek gövdesiz 404 kalır
+    # testleri (+14 satır, yalnız ekleme: 2 it.each; mevcut satırlar aynı; da74729a…f1cb → 849ac90e…7b13, `shasum -a 256` ile hesaplandı).
+    # Bu giriş A3 haritasındakini (satır 97) geçersiz kılar; A3 satırı bilerek değiştirilmedi (WEB-070 emsali).
+    "tests/locale-routing.test.ts": "849ac90e9f455c21b27817928803aa606d7a4e803a3762b346d3b8734a107b13",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",

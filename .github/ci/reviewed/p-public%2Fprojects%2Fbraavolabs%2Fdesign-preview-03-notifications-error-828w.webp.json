@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/design-preview-03-notifications-error-828w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "5a38d297d1d772e181d87151cbcbce2693da22f9e147cda8abad5459fe03f5d0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-016: statik WebP ikizleri, preview-webp yardımcısı, iki önizleme bileşeni, ikiz testi, verifier shasum"
+}

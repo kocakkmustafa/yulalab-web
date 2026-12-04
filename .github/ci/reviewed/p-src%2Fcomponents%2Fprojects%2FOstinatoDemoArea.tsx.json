@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/projects/OstinatoDemoArea.tsx",
   "publishedSha256": null,
-  "candidateSha256": "38e818857dbbfd838f764683b085a466111db9e0c59b7cb9097d646719a60dd7",
+  "candidateSha256": "a8b18aa6f7f6599da87376be2b69442e2debd3a250f8e6b6d0161eb5b4ef6ad5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-069 p1: demo metin modülleri (madge döngüleri 0), 6 ölü dosya silindi"
 }

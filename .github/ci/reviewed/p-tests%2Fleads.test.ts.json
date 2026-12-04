@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/leads.test.ts",
   "publishedSha256": "de1fed3e2b1f234d5b427a8d35fd784635f534a7a629ed38a27dc473e87709e7",
-  "candidateSha256": "86046ed8b01d897efbdddc55db0656bc893d7d114fc677b6025ba6a725f140d6",
+  "candidateSha256": "b70a5e761f711462478145c0bf4d5d60028aafb1b7616b92b8786797ab81f7c5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi P5+P4b on P4r2 merge"
+  "reason": "P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi P5+P4b on P4r2 merge WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi"
 }

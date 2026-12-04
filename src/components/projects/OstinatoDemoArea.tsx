@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
+import { OSTINATO_DEMO_TEXT_KEYS, type OstinatoDemoText } from "@/components/projects/ostinato-demo-text";
 
 /**
  * WEB-P1-02, server side. Rendered by ProductPage only when
@@ -9,12 +10,8 @@ import { useLocale, useTranslations } from "next-intl";
  */
 const OstinatoRhythmDemo = dynamic(() => import("@/components/projects/OstinatoRhythmDemo"));
 
-export const OSTINATO_DEMO_TEXT_KEYS = [
-  "kicker", "title", "intro", "note", "start", "tapButton", "tapHint", "countIn", "running",
-  "perfect", "good", "miss", "early", "late", "last", "accuracy", "summary", "resultHeading",
-  "announceDone", "restart", "micLabel", "micOn", "micNote",
-] as const;
-export type OstinatoDemoText = Record<(typeof OSTINATO_DEMO_TEXT_KEYS)[number], string>;
+export { OSTINATO_DEMO_TEXT_KEYS };
+export type { OstinatoDemoText };
 
 export function OstinatoDemoArea() {
   const t = useTranslations("ostinatoDemo");
