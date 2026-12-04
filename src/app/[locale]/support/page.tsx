@@ -1,5 +1,6 @@
 import { localeAlternates } from "@/i18n/locales";
-import { text } from "@/lib/localized";
+import { localized, text } from "@/lib/localized";
+import { supportProductFaq } from "@/data/support-faq";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
@@ -55,6 +56,15 @@ function Support() {
 
           <p className="mt-7 max-w-[52ch] text-[16.5px] md:text-[17.5px] leading-[1.6] text-ink-300">
             {text(locale, "Destek ve geri bildirim için support@yulalab.com adresine yazabilirsiniz. Ürün adı, sürüm ve takıldığınız adım çözümü incelememize yardımcı olur. Şifre, doğrulama kodu, API anahtarı veya özel kayıt göndermeyin.", "Email support@yulalab.com for support or feedback. Include the product, version and step where you got stuck so we can investigate. Do not send passwords, verification codes, API keys or private records.")}
+          </p>
+
+          {/* WEB-038: a target, not a promise; personal data requests keep the periods the privacy policy sets. */}
+          <p className="mt-4 max-w-[52ch] text-[14.5px] leading-[1.6] text-ink-400" data-testid="support-response-target">
+            {text(locale, "İlk yanıt için hedefimiz 3 iş günüdür. Bu bir hedeftir; taahhüt ya da hizmet seviyesi sözü değildir ve yoğunluğa göre değişebilir.", "Our target for a first reply is 3 business days. This is a target, not a commitment or a service level agreement, and it can vary with volume.")}{" "}
+            {text(locale, "Kişisel veri talepleri için geçerli süreler gizlilik politikasında yazar.", "For personal data requests, the applicable time limits are set out in the privacy policy.")}{" "}
+            <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 text-ink-100 focusable" data-testid="support-response-privacy">
+              {text(locale, "Gizlilik politikaları", "Privacy policies")}
+            </Link>
           </p>
 
           <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -144,6 +154,25 @@ function Support() {
                 a={text(locale, "Yayımlanmış iPhone sürümlerinde Braavolabs iOS 17.0+, LifeOS iOS 16.0+ gerektirir. İndirilebilir sürümler ve mağaza bağlantıları ilgili ürün sayfasında yer alır. Android, iPad ve tablet uyumluluğu ürün ve sürüme göre değişir; indirmeden önce mağaza sayfasındaki cihaz gereksinimlerini kontrol edin.", "The published iPhone versions require iOS 17.0+ for Braavolabs and iOS 16.0+ for LifeOS. Available releases and store links are listed on each product page. Android, iPad, and tablet compatibility varies by product and release; check the device requirements on the store listing before downloading.")}
                 links={[{ href: "/projects", label: text(locale, "Ürünler ve indirme bağlantıları", "Products and download links") }]}
               />
+            </div>
+          </div>
+
+          {/* WEB-038: product questions, taken from each product page's own FAQ (src/data/support-faq.ts), at most five each. */}
+          <div className="mt-20" data-testid="support-product-faq">
+            <div className="font-mono text-[11px] tracking-widest uppercase text-ink-400 mb-6">
+              {text(locale, "Ürüne özel sorular", "Product questions")}
+            </div>
+            <div className="space-y-12">
+              {supportProductFaq().map((product) => (
+                <section key={product.slug} data-product={product.slug} aria-label={product.name}>
+                  <h2 className="font-display font-semibold text-[22px] text-ink-50 mb-4">{product.name}</h2>
+                  <div className="space-y-8">
+                    {product.items.map((item) => (
+                      <FAQ key={item.question.en} q={localized(item.question, locale)} a={localized(item.answer, locale)} />
+                    ))}
+                  </div>
+                </section>
+              ))}
             </div>
           </div>
 
