@@ -171,18 +171,23 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # itself.", "Previous versions", "English") ve src/data/legal-versions.ts'teki 13 guncel surum maddesi. Ceviriler Yulalab Beyan
     # tarafindan yazildi; ana dili konusan biri gozden gecirmedi (WEB-010 emsali). Hukuk metni degismedi, yalniz ozet kutusu
     # anahtarlari eklendi. Ozetler `shasum -a 256` ile hesaplandi.
-    "messages/content-ar.json": "7f03a5939f376eab44e0b61d800966769da63ac812e6b7b54d091c3c0f96f553",
-    "messages/content-de.json": "87c5274737e1cfedb19733b99e9ff423edc24b8c7a1d44fe9d1bf283c7d35843",
-    "messages/content-es-419.json": "8916d3188969af5d90c3332cffb5099554c151f0ae2b7b5adfbfefd175b3d7d9",
-    "messages/content-fr.json": "c69c2cf378d61ffed6e77366bedb5ddf79d836f9c8d13de71241cc2b5defe998",
-    "messages/content-hi.json": "9248736a1ef27ce6d9ea5f3dbeae65c3a6d0cc5fa029433b97366fab09cec7d8",
-    "messages/content-id.json": "28c40e0698aa98fdabe99b2f3d668b773797affe12dfc33a667176745d0a6d9b",
-    "messages/content-it.json": "160b4af749b0a057245fbd89e17a9b6e364be80faa460466d61cd2300cdbfc2c",
-    "messages/content-ja.json": "c780c2127a711cdbc52399d1f5d20cbb854da2f73900717149344af3cabeee50",
-    "messages/content-ko.json": "e5d25a061df1c080790d6b122fdd7ca4390c4c141c8147e1548e70bfb8e5c38f",
-    "messages/content-pl.json": "a2a9eab0e1382058009119bd65f3d15351491a3c464eca8a0961aeed6fece3a8",
-    "messages/content-pt-BR.json": "4cfcc3468122f5252a2bc397aea49bcbfb64271d044cad5b870e42d10f035f5f",
-    "messages/content-zh-Hans.json": "44e07be203a60240567cd1acc3a8a09b933b8f5a78d7673552bb9a7ea27d3edf",
+    # WEB-073 gozden gecirme duzeltmesi (2026-12-04, Yonetim onayi; PR #211): ayni 12 katalogda Motion gizlilik ozetinin saklama
+    # maddesi yeniden yazildi (destek yazismasi, onaylanmamis genc hesabi, veli e-postasi kopyasi taahhudunun kaldirilmasi) ve 1 yeni
+    # anahtar eklendi (esasli degisiklik bildirim yolu); her dosya +2 -1 satir (toplam +24 -12), baska satira dokunulmadi; hi
+    # katalogunda "unapproved" cevirisi "reddedilmis" yerine "onaylanmamis" anlamina cekildi. ceviriler Yulalab Beyan tarafindan
+    # yazildi; ana dili konusan biri gozden gecirmedi. Hukuk metni degismedi, yalniz ozet kutusu anahtarlari. `shasum -a 256`.
+    "messages/content-ar.json": "07232d2ef5f7e22abb55775b8d19592ac9b94c43b75ee927f58c834a12307e94",
+    "messages/content-de.json": "64a7ec8b8bfe08a4c8ded3013d29f6fa6fefeded9136158d53a4c14cf6e31549",
+    "messages/content-es-419.json": "682f750aeec3bca425045531aa703688fa03e79e15646ba80b776ecf8f395c9f",
+    "messages/content-fr.json": "08f75602872b0aa95aaa8f3af85d092c5103747b2552eb9d3766b2eb3032bd7d",
+    "messages/content-hi.json": "d32496593cd6b84e708a2ca161c5672916793590621e6f33234cc13e19b9dae9",
+    "messages/content-id.json": "5dcd0a4b379124a82280a598a73b5dee65254419ef94b7fc88e60fa6d4e0dcf0",
+    "messages/content-it.json": "ec781e6899d1f509d7b8c285dcf8f90b8565c4b9e71e956656da5017d3cf77fb",
+    "messages/content-ja.json": "251a7e566dc0ecb17b8c94f7449e2903399f9a996a7ef451650494509facc2cc",
+    "messages/content-ko.json": "8d66a0ca04c42f46564dce7cd5a24b19b44c59b78a0ea36386984c4e2e3a95a7",
+    "messages/content-pl.json": "77850876db793fc4e6367348f316070595d670fd8df8168639629e2dcd6dce60",
+    "messages/content-pt-BR.json": "36e159f0e654c7f4087f52f75892a50552e1877b2880e8a7a5af0e60a296f545",
+    "messages/content-zh-Hans.json": "616fccdfd1905832ec9e25187e4de9c7f78d4c892a38c95d127d20290fc4578d",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "1a8b753a52281d4099528ee857d7017721002c83c2cdb1b6dd15c9c9e5f44184",
