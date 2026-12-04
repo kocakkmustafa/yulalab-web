@@ -56,10 +56,13 @@ for (const route of LONE_SHORT_PATHS) {
 test("a lone short path with Accept-Language: en redirects 307 to /en/faq, which ends in the English 404", async ({
   request,
   page,
+  baseURL,
 }) => {
   const first = await request.get("/faq", { maxRedirects: 0, headers: { "Accept-Language": "en" } });
   expect(first.status()).toBe(307);
-  expect(new URL(first.headers()["location"] ?? "", "http://127.0.0.1").pathname).toBe("/en/faq");
+  // The redirect target is pinned whole (root and path), not just its path: it must be the request's own
+  // origin (baseURL) plus /en/faq, never another host.
+  expect(first.headers()["location"]).toBe(new URL("/en/faq", baseURL).toString());
 
   const copy = copyFor("en");
   expect(copy.notFound.title.trim().length).toBeGreaterThan(0);
