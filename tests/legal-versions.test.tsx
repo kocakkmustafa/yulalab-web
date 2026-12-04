@@ -101,6 +101,13 @@ describe("legal version data", () => {
     expect(english).toContain("no fixed period");
     expect(english).toContain("on this page");
     expect(english).toContain("instead of inside the app");
+    // The restored-backup re-deletion sentence softened from a certainty to an aim on both Motion pages.
+    expect(english).toContain("stated as an aim, no longer as a certainty");
+    const deletion = LEGAL_VERSIONS["delete-motion"].current.changes.map((change) => change.en).join(" ");
+    expect(deletion).toContain("stated as an aim, no longer as a certainty");
+    const archivedDeletion = LEGAL_VERSIONS["delete-motion"].archive[0].changes.flat().join(" ");
+    expect(archivedDeletion).toContain("3 years");
+    expect(archivedDeletion).toContain("90 days after the last message");
   });
 
   it("the current summary of every page exists in all twelve secondary catalogues, translated", () => {

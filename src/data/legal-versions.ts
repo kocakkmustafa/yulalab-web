@@ -109,8 +109,8 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
           en: "Motion+ applies only in Motion apps that offer it and is not offered in Ostinato.",
         },
         {
-          tr: "Sağlayıcı günlükleri ve yedekler sabit 30 gün yerine ilgili sağlayıcıların kendi düzenine göre tutulur.",
-          en: "Provider logs and backups are kept under the providers' own schedules instead of a fixed 30 days.",
+          tr: "Sağlayıcı günlükleri ve yedekler sabit 30 gün yerine ilgili sağlayıcıların kendi düzenine göre tutulur; bir yedekten geri dönülürse o tarihten sonra silinen hesapların yeniden silinmesi artık kesin bir söz olarak değil, bir hedef olarak yazıldı.",
+          en: "Provider logs and backups are kept under the providers' own schedules instead of a fixed 30 days; if a backup is ever restored, deleting again the accounts deleted after that point is now stated as an aim, no longer as a certainty.",
         },
         {
           tr: "Saklama ifadesi yeniden yazıldı: destek yazışmaları 90/120 gün yerine gerektiği sürece saklanır, onaylanmamış genç hesapları 30 gün yerine onaylanana ya da silinene kadar tutulur ve veli onayı e-postası kopyaları için 30/60 günlük silme taahhüdü kaldırıldı (artık sabit bir süre yok); silinmesini support@yulalab.com adresinden isteyebilirsiniz.",
@@ -183,8 +183,8 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
           en: "Deletion requests are processed within 30 days; the in-app Delete account option deletes the account immediately.",
         },
         {
-          tr: "Yedekler, sağlayıcı günlükleri ve destek yazışmaları sağlayıcıların düzenine göre ya da gerektiği sürece saklanır; silinmesini support@yulalab.com adresinden isteyebilirsiniz.",
-          en: "Backups, provider logs and support conversations are kept under the providers' schedules or as long as needed; you can ask for deletion at support@yulalab.com.",
+          tr: "Yedekler, sağlayıcı günlükleri ve destek yazışmaları sağlayıcıların düzenine göre ya da gerektiği sürece saklanır; bir yedekten geri dönülürse o tarihten sonra silinen hesapların yeniden silinmesi artık kesin bir söz olarak değil, bir hedef olarak yazıldı; silinmesini support@yulalab.com adresinden isteyebilirsiniz.",
+          en: "Backups, provider logs and support conversations are kept under the providers' schedules or as long as needed; if a backup is ever restored, deleting again the accounts deleted after that point is now stated as an aim, no longer as a certainty; you can ask for deletion at support@yulalab.com.",
         },
       ],
     },
@@ -193,8 +193,8 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
         date: "2026-10-30",
         changes: [
           [
-            "Saklanan kayıtlar listesine süreler eklendi: silme kaydı için 3 yıl, destek yazışmaları için 90/120 gün.",
-            "Retention periods were added to the list of kept records: 3 years for the deletion receipt and 90/120 days for support conversations.",
+            "Saklanan kayıtlar listesinde silme kaydı için 3 yıl eklendi; destek yazışmaları 'kapanıştan 90 gün' yerine 'son iletiden 90 gün sonra silinir, en geç 120 günde kalıcı olarak kaldırılır' oldu.",
+            "In the list of kept records, 3 years was added for the deletion receipt; support conversations changed from 90 days after closing to deleted 90 days after the last message and permanently removed within 120 days at the latest.",
           ],
           [
             "Beş Motion uygulamasının mağaza adları dile göre gösterilmeye başlandı.",
