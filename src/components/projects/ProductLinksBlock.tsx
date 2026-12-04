@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation";
+import { visibleDeleteAccountUrl } from "@/lib/public-registry";
 import type { ProductPublicRecord } from "@/lib/types";
 
 /**
@@ -11,12 +12,21 @@ const LINK = "hover:text-ink-50 transition-colors focusable";
 
 export type ProductLinksLabels = { support: string; privacy: string; deleteAccount: string };
 
-export function ProductLinksBlock({ record, labels }: { record: ProductPublicRecord | undefined; labels: ProductLinksLabels }) {
+export function ProductLinksBlock({
+  record,
+  labels,
+  now = new Date(),
+}: {
+  record: ProductPublicRecord | undefined;
+  labels: ProductLinksLabels;
+  /** Injected only by tests; the page revalidates, so a lapsed outside address drops out at the next refresh. */
+  now?: Date;
+}) {
   if (!record) return null;
   const items = [
     { id: "support", href: record.supportUrl, label: labels.support },
     { id: "privacy", href: record.privacyUrl, label: labels.privacy },
-    { id: "delete-account", href: record.deleteAccountUrl, label: labels.deleteAccount },
+    { id: "delete-account", href: visibleDeleteAccountUrl(record, now), label: labels.deleteAccount },
   ].filter((item): item is { id: string; href: string; label: string } => Boolean(item.href));
   if (items.length === 0) return null;
 

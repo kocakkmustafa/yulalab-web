@@ -386,6 +386,9 @@ export type ProductPublicRecord = {
   deleteAccountUrl?: string;
   /** Where deleteAccountUrl was confirmed (a repo route path, or a dated public readback). Required with the URL. */
   deleteAccountSource?: string;
+  /** ISO dates of the check that confirmed an OUTSIDE deleteAccountUrl; required with it. After expiry the link is not shown. */
+  deleteAccountVerifiedAt?: string;
+  deleteAccountExpiresAt?: string;
   /** ISO date this record itself was last edited (not per-field verifiedAt). */
   updatedAt: string;
 };

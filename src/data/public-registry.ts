@@ -97,6 +97,9 @@ export const publicRegistry: ProductPublicRecord[] = [
     supportUrl: "/support",
     deleteAccountUrl: "https://www.braavolabs.com/legal/account-deletion",
     deleteAccountSource: "https://braavolabs.com/legal/account-deletion (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code and final address only, page content not read)",
+    // Same readback and the same 46-day window as the web surface above; after 2027-01-19 the link is not shown.
+    deleteAccountVerifiedAt: "2026-12-04",
+    deleteAccountExpiresAt: "2027-01-19",
     updatedAt: "2026-12-04",
   },
   {
