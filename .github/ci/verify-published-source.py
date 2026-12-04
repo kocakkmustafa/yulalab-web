@@ -184,18 +184,33 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (LifeOS silme baglantisinin altina) tek yeni Ingilizce anahtar ("Delete your Braavolabs account", cevirisiyle) EKLENDI
     # (+1 satir, baska satira dokunulmadi); anahtar privacy/braavolabs ve support SSS baglantisinda kullanilir. Ceviriler Yulalab
     # Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi. Ozetler `shasum -a 256` ile hesaplandi.
-    "messages/content-ar.json": "83010111f6e53969772cfc2fadebac31012f1e7a4f7287abd3f8315ab38f41f8",
-    "messages/content-de.json": "d3d94efdcc2ebb04c70391afd2a3e8d2f59c693dc07abb0059ad10cbc62161d0",
-    "messages/content-es-419.json": "c701c53378b33d9f05295ddc61f26c3fdfbec72b7b455a73e932f4dc0f2d7a5a",
-    "messages/content-fr.json": "170dc1ef67d0f51b1ab8a2dbc68f859dc8f32ead806eaed95862f6fd27ef3776",
-    "messages/content-hi.json": "f59f4330ccd2a8c7d18e00eb5662fa33adc7bf0ed08c828c3ce9cc20568a9134",
-    "messages/content-id.json": "8aba37c2f923f0b0567f1c0eb407118282a81e23ad2f9e56116cecea8b08a9f8",
-    "messages/content-it.json": "e73c7558ee1650c19c91b1546860948a8d03e6fe62367b00fa6fb171b7fa3d25",
-    "messages/content-ja.json": "76ce4021f21c4a90cbdd8de1486651def9d28e5708edc0bd3a773707655fddac",
-    "messages/content-ko.json": "63c5413539d91cfbb772bb2e5e12b6459596b2e54f75d5201fc9713592e3b327",
-    "messages/content-pl.json": "8f263c85b40c0544963c77e0ed5b872b1c9732beb0ea3d983bb2a4a96cab9deb",
-    "messages/content-pt-BR.json": "59c84db4aeabc8e62a873aafa4526111c9001063f431888d63ac9981e3e4f585",
-    "messages/content-zh-Hans.json": "b5e6ad11f72159c36bbb11aa7128431c585ec9e04ec2e98f307b3bb3b01b9886",
+    # WEB-073 (2026-12-04, Yulalab Yonetim emri ve onayi; yasal sayfalarda "bu surumde ne degisti" kutusu ve surum arsivi, main
+    # 061345a7 sonrasi): 12 messages/content-<dil>.json katalogunun basina 17 yeni Ingilizce anahtar (ceviriyle) EKLENDI (+17 satir,
+    # -0; baska satira dokunulmadi): 4 arayuz anahtari ("What changed in this version", "This summary does not replace the text
+    # itself.", "Previous versions", "English") ve src/data/legal-versions.ts'teki 13 guncel surum maddesi. Ceviriler Yulalab Beyan
+    # tarafindan yazildi; ana dili konusan biri gozden gecirmedi (WEB-010 emsali). Hukuk metni degismedi, yalniz ozet kutusu
+    # anahtarlari eklendi. Ozetler `shasum -a 256` ile hesaplandi.
+    # WEB-073 gozden gecirme duzeltmesi (2026-12-04, Yonetim onayi; PR #211): ayni 12 katalogda Motion gizlilik ozetinin saklama
+    # maddesi yeniden yazildi (destek yazismasi, onaylanmamis genc hesabi, veli e-postasi kopyasi taahhudunun kaldirilmasi) ve 1 yeni
+    # anahtar eklendi (esasli degisiklik bildirim yolu); her dosya +2 -1 satir (toplam +24 -12), baska satira dokunulmadi; hi
+    # katalogunda "unapproved" cevirisi "reddedilmis" yerine "onaylanmamis" anlamina cekildi. ceviriler Yulalab Beyan tarafindan
+    # yazildi; ana dili konusan biri gozden gecirmedi. Hukuk metni degismedi, yalniz ozet kutusu anahtarlari. `shasum -a 256`.
+    # WEB-073 fark gozden gecirmesi K-b (2026-12-04, Yonetim onayi; PR #211): Motion gizlilik ve silme ozetlerinde "yedekten geri
+    # donuste yeniden silme" kesin sozden hedefe yumusatildigi acikca yazildi (2 anahtar yeniden yazildi; her dosya +2 -2, toplam
+    # +24 -24, yeni anahtar yok); ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi; hukuk metni
+    # degismedi. `shasum -a 256`.
+    "messages/content-ar.json": "7752c1ba5ac5030064a3ed9710c31cd15750330c548bb2098901e5cf3df967be",
+    "messages/content-de.json": "79f90365ed3ec5bf498dc461fb68dc3b2ceb50d72f71d318b95288f735a3f615",
+    "messages/content-es-419.json": "4493cddf7fda4f3387aa8191857d9ccae3346f79acc7c8e2b8beda53c1d880b9",
+    "messages/content-fr.json": "f5c8538f405268ca195dec541a99952b481c33692da83e86586e2ced55555c34",
+    "messages/content-hi.json": "2ee6fcc6036559fb007bb334010dcf745b9b42e369582a89528aaba252bf49b6",
+    "messages/content-id.json": "441332e71b00e8f0805574678aca5ce81966f0514935d7f2af82db1f3b435943",
+    "messages/content-it.json": "6970f515cea0e57aebea28686ca043ee5a22b517d71fd97eef27385bde30f13f",
+    "messages/content-ja.json": "6b49fd60c2a8acd763c6cce0df7458985122ca80f13c2a6a2a599a310918626d",
+    "messages/content-ko.json": "63597529f8e9b3227ad574415bdd643a8920a387937cb9de67823c9999350ee7",
+    "messages/content-pl.json": "a556ef859fd3b50199fbdbb03e9f48db11d50eb05b576b4445773a40102a7ba9",
+    "messages/content-pt-BR.json": "040fc7cd66460e72c5345d2d60094357fd18766b33d2d5cb64939eb901349ab9",
+    "messages/content-zh-Hans.json": "3c36ac50a65fb0cbe1b5fb4a7ed243fa57f64955ab1d7436e84382145153c6bf",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "601dbb5ca3d83835b4bd9ff925834667ba7fc2aabf04057cace329d823602a9f",
