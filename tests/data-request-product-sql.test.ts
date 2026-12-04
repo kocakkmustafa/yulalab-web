@@ -35,9 +35,10 @@ function statements(text: string): string[] {
 describe("migration 0011 is purely additive", () => {
   const all = statements(sql);
 
-  it("contains exactly: BEGIN, the schema pinning block, ONE ADD COLUMN product, COMMIT", () => {
+  it("contains exactly: BEGIN, the lock_timeout line, the schema pinning block, ONE ADD COLUMN product, COMMIT", () => {
     expect(all).toEqual([
       "BEGIN",
+      "SET LOCAL lock_timeout = '5s'",
       "DO $$ <schema pinning> $$",
       "ALTER TABLE data_requests ADD COLUMN IF NOT EXISTS product text NULL",
       "COMMIT",
@@ -67,6 +68,15 @@ describe("migration 0011 is purely additive", () => {
     ]) {
       expect(executable, String(forbidden)).not.toMatch(forbidden);
     }
+  });
+
+  it("bounds the lock wait: SET LOCAL lock_timeout right after BEGIN, inside the one transaction", () => {
+    const begin = all.indexOf("BEGIN");
+    const commit = all.indexOf("COMMIT");
+    const lock = all.indexOf("SET LOCAL lock_timeout = '5s'");
+    expect(begin).toBe(0);
+    expect(lock).toBe(begin + 1);
+    expect(commit).toBe(all.length - 1);
   });
 
   it("states what it does not do and how to roll back, in its header", () => {

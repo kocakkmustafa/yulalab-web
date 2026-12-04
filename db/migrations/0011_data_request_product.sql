@@ -26,6 +26,11 @@
 -- Local candidate only; production application stays a separate gate (WEB-061 d1 plan).
 BEGIN;
 
+-- Bounded lock wait: the ALTER needs a brief ACCESS EXCLUSIVE lock on data_requests. If a long
+-- transaction holds the table, the ALTER would queue and make intake wait behind it; with this
+-- limit it gives up after 5 s with an error (nothing applied) and can simply be run again.
+SET LOCAL lock_timeout = '5s';
+
 -- Same pg_temp pinning as 0005/0006: a session-local shadow must not absorb the unqualified DDL.
 DO $$
 DECLARE

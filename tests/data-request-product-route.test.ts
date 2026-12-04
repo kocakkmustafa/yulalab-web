@@ -139,12 +139,45 @@ describe("collection open: the allowlist", () => {
     expect(Object.keys(state.created[0] as object)).not.toContain("product");
   });
 
+  // The product is accepted for the deletion type only (this was "access" before the
+  // tightening; the stored-input and 202 expectations are unchanged).
   it.each(["lifeos", "motion"])("hands a valid product (%s) to storage, with the same 202 body", async (product) => {
     state.configured = true;
-    const res = await post({ email: "a@b.co", requestType: "access", locale: "en", product });
+    const res = await post({ email: "a@b.co", requestType: "delete", locale: "en", product });
     expect(res.status).toBe(202);
     await expect(res.json()).resolves.toEqual({ status: "submitted" });
-    expect(state.created).toEqual([{ email: "a@b.co", requestType: "access", locale: "en", product }]);
+    expect(state.created).toEqual([{ email: "a@b.co", requestType: "delete", locale: "en", product }]);
+  });
+
+  it("accepts a valid product with a deletion request (lifeos): 202 and the product reaches storage", async () => {
+    state.configured = true;
+    const res = await post({ email: "a@b.co", requestType: "delete", product: "lifeos" });
+    expect(res.status).toBe(202);
+    await expect(res.json()).resolves.toEqual({ status: "submitted" });
+    expect(state.created).toEqual([{ email: "a@b.co", requestType: "delete", locale: "tr", product: "lifeos" }]);
+  });
+
+  it.each(["access", "correct"])(
+    "refuses a product with a %s request: 400 with the fixed code, never echoes it, stores nothing",
+    async (requestType) => {
+      state.configured = true;
+      for (const product of ["lifeos", "motion", HOSTILE]) {
+        const res = await post({ email: "a@b.co", requestType, product });
+        expect(res.status, `${requestType}/${String(product).slice(0, 8)}`).toBe(400);
+        const text = await res.text();
+        expect(JSON.parse(text)).toEqual({ error: "product" });
+        expect(text).not.toContain("PRODUCTNAME");
+        expect(loggedText()).not.toContain("PRODUCTNAME");
+      }
+      expect(state.created).toEqual([]);
+    },
+  );
+
+  it("a 400 for product-with-another-type does not depend on storage being configured", async () => {
+    state.configured = false;
+    const res = await post({ email: "a@b.co", requestType: "access", product: "lifeos" });
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({ error: "product" });
   });
 
   it("a 400 for `product` does not depend on storage being configured", async () => {
