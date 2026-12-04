@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/ostinato/preview-native-20261016-480w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "b2c0f8ea007eefa854a82977172a41b73bfa2b891a3cebf072884c2e4bec90f0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-016: statik WebP ikizleri, preview-webp yardımcısı, iki önizleme bileşeni, ikiz testi, verifier shasum"
+}
