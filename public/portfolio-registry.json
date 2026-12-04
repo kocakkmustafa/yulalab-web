@@ -1,6 +1,6 @@
 {
   "generatedAt": "static",
-  "asOf": "2026-12-02",
+  "asOf": "2026-12-04",
   "schema": {
     "version": 2,
     "notes": "asOf is the site-zone date (Europe/Istanbul) this file was generated for. For every claim whose expiresAt is before asOf, the exporter removes the narration: statementTr, statementEn, scopeTr and scopeEn are empty strings, figures and figureWords are removed, publishableAsPresentTense is false, presentation is \"withheld\" and withheldReason is \"verification-window-closed\"; id, claimState, source, owner, verifiedAt and expiresAt are kept. The file can go stale after asOf (a claim can lapse after the build): a consumer MUST NOT show a claim statement or figure when expiresAt < today (site zone) and must treat presentation \"withheld\" as no statement. CI (export-public-registry --check) fails when a claim lapsed after asOf while the file still carries its statement; fix: regenerate with `npm run export:registry` and commit."
@@ -15,9 +15,9 @@
           "kind": "web",
           "url": "https://braavolabs.com",
           "status": "live",
-          "source": "https://braavolabs.com (public HTTP readback on 2026-09-23T02:41:37Z (Europe/Istanbul date 2026-09-23): redirected to https://www.braavolabs.com/ with 200; title 'Braavolabs — Cross-vendor AI control'; public publication only, authenticated features not reverified)",
-          "verifiedAt": "2026-09-23",
-          "expiresAt": "2026-09-23"
+          "source": "https://braavolabs.com (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/ with 200; title 'Cross-vendor AI, under your control. | Braavolabs'; https://braavolabs.com/legal/account-deletion redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code, final address and title only, page content (pricing, claims) not read; authenticated features not reverified)",
+          "verifiedAt": "2026-12-04",
+          "expiresAt": "2027-01-19"
         },
         {
           "kind": "ios",
@@ -98,7 +98,11 @@
       ],
       "privacyUrl": "/privacy/braavolabs",
       "supportUrl": "/support",
-      "updatedAt": "2026-11-14"
+      "deleteAccountUrl": "https://www.braavolabs.com/legal/account-deletion",
+      "deleteAccountSource": "https://braavolabs.com/legal/account-deletion (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code and final address only, page content not read)",
+      "deleteAccountVerifiedAt": "2026-12-04",
+      "deleteAccountExpiresAt": "2027-01-19",
+      "updatedAt": "2026-12-04"
     },
     {
       "slug": "lifeos",
@@ -151,7 +155,9 @@
       ],
       "privacyUrl": "/privacy/lifeos",
       "supportUrl": "/support",
-      "updatedAt": "2026-11-14"
+      "deleteAccountUrl": "/delete-account/lifeos",
+      "deleteAccountSource": "src/app/[locale]/delete-account/lifeos/page.tsx (own-site route in this repository)",
+      "updatedAt": "2026-12-04"
     },
     {
       "slug": "gravita",
@@ -224,7 +230,9 @@
       "claims": [],
       "privacyUrl": "/privacy/motion",
       "supportUrl": "/support",
-      "updatedAt": "2026-12-01"
+      "deleteAccountUrl": "/delete-account/motion",
+      "deleteAccountSource": "src/app/[locale]/delete-account/motion/page.tsx (own-site route; its description names Ostinato among the apps sharing the Motion account)",
+      "updatedAt": "2026-12-04"
     },
     {
       "slug": "choreia",
