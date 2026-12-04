@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "NOTICE",
+  "publishedSha256": null,
+  "candidateSha256": "63817e4d7be680578e30ceba081fc7b004a48601327aa460003b48f76eec0bce",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-051: new third-party NOTICE file (LGPL/CC-BY/OFL attributions); no code, no shipped runtime change"
+}
