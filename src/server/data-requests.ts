@@ -24,10 +24,27 @@ import {
 
 export type DataRequestType = "access" | "delete" | "correct";
 
+/**
+ * The products a request can name (WEB-061 d1). Ostinato is covered by "motion".
+ * The route validates against this list; the column (migration 0011) has no CHECK,
+ * so adding a product is a code change only.
+ */
+export const DATA_REQUEST_PRODUCTS = ["lifeos", "motion"] as const;
+export type DataRequestProduct = (typeof DATA_REQUEST_PRODUCTS)[number];
+
+export function isDataRequestProduct(value: unknown): value is DataRequestProduct {
+  return typeof value === "string" && (DATA_REQUEST_PRODUCTS as readonly string[]).includes(value);
+}
+
 export type DataRequestInput = {
   email: string;
   requestType: DataRequestType;
   locale?: "tr" | "en";
+  /**
+   * Optional. Absent = the request is stored exactly as before (the statement does not
+   * mention the column, so it also works before migration 0011 is applied).
+   */
+  product?: DataRequestProduct;
 };
 
 /** How long a verification link stays usable. */
@@ -157,23 +174,33 @@ export async function createDataRequest(
       return { token: duplicateToken };
     }
 
+    // The product column exists only from migration 0011 on: a request that names no
+    // product keeps the original statement unchanged.
+    const values: unknown[] = [
+      requestId,
+      normalizedEmail,
+      input.requestType,
+      hashToken(token),
+      key.id,
+      queueExpiresAt,
+      purgeAt,
+      now,
+    ];
+    let productColumn = "";
+    let productValue = "";
+    if (input.product !== undefined) {
+      values.push(input.product);
+      productColumn = ", product";
+      productValue = ",$9";
+    }
     const inserted = await db.query(
       `INSERT INTO data_requests (
          id, email, request_type, verification_state, verification_token_hash,
-         verification_token_key_id, verification_queue_expires_at, purge_at, created_at
+         verification_token_key_id, verification_queue_expires_at, purge_at, created_at${productColumn}
        )
-       VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8)
+       VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8${productValue})
        RETURNING id`,
-      [
-        requestId,
-        normalizedEmail,
-        input.requestType,
-        hashToken(token),
-        key.id,
-        queueExpiresAt,
-        purgeAt,
-        now,
-      ],
+      values,
     );
 
     // The payload carries the request id, NOT the token. An outbox row with

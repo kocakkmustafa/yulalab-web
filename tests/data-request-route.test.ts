@@ -69,6 +69,20 @@ beforeAll(async () => {
     ${migration7}
     COMMIT;
   `);
+  // WEB-061 d1: 0011 carries its own BEGIN/COMMIT (like 0005/0006) and pins the schema it finds in
+  // current_schema(), so it runs on its own connection after the rest, in the order of the real files.
+  const migration11 = readFileSync(
+    path.resolve(import.meta.dirname, "../db/migrations/0011_data_request_product.sql"),
+    "utf8",
+  );
+  const client = await pool.connect();
+  try {
+    await client.query(`SET search_path = ${SCHEMA}`);
+    await client.query(migration11);
+  } finally {
+    await client.query("RESET search_path");
+    client.release();
+  }
 });
 
 afterAll(async () => {
@@ -179,6 +193,27 @@ describe("submitting", () => {
     expect(rows[0].verification_state).toBe("pending");
     const outbox = await pool.query("SELECT payload_json FROM event_outbox");
     expect(outbox.rows[0].payload_json.locale).toBe("en");
+  });
+
+  it("stores the product when the request names one (WEB-061 d1) and NULL when it does not", async () => {
+    expect((await post({ email: "p1@example.com", requestType: "delete", product: "lifeos" })).status).toBe(202);
+    expect((await post({ email: "p2@example.com", requestType: "delete", product: "motion" })).status).toBe(202);
+    expect((await post({ email: "p3@example.com", requestType: "delete" })).status).toBe(202);
+    const { rows } = await pool.query("SELECT email, product FROM data_requests ORDER BY email");
+    expect(rows).toEqual([
+      { email: "p1@example.com", product: "lifeos" },
+      { email: "p2@example.com", product: "motion" },
+      { email: "p3@example.com", product: null },
+    ]);
+  });
+
+  it("an unknown product is a 400 with the fixed code and stores nothing (WEB-061 d1)", async () => {
+    const res = await post({ email: "p4@example.com", requestType: "delete", product: "evil<b>_PRODUCT" });
+    expect(res.status).toBe(400);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ error: "product" });
+    expect(text).not.toContain("_PRODUCT");
+    expect((await pool.query("SELECT * FROM data_requests")).rowCount).toBe(0);
   });
 
   it("answers identically for an address we have never seen", async () => {
