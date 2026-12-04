@@ -11,6 +11,7 @@ import { OstinatoDemoArea } from "@/components/projects/OstinatoDemoArea";
 import { ostinatoDemoEnabled } from "@/server/ostinato-demo-surface";
 import { LifeosDemoArea } from "@/components/projects/LifeosDemoArea";
 import { lifeosDemoEnabled } from "@/server/lifeos-demo-surface";
+import { ProductLinksBlock } from "@/components/projects/ProductLinksBlock";
 import { ProjectStrip } from "@/components/projects/ProjectStrip";
 import { ResponsiveDetails } from "@/components/projects/ResponsiveDetails";
 import { StatusPill } from "@/components/common/StatusPill";
@@ -260,20 +261,14 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
                     {p.ctaSecondary}
                   </a>
                 </div>
-                {record?.supportUrl || record?.privacyUrl ? (
-                  <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-mono text-[10.5px] tracking-[0.16em] uppercase text-ink-400">
-                    {record.supportUrl ? (
-                      <Link href={record.supportUrl} prefetch={false} className="hover:text-ink-50 transition-colors focusable" data-testid="access-support">
-                        {tFooter("navSupport")}
-                      </Link>
-                    ) : null}
-                    {record.privacyUrl ? (
-                      <Link href={record.privacyUrl} prefetch={false} className="hover:text-ink-50 transition-colors focusable" data-testid="access-privacy">
-                        {tFooter("navPrivacy")}
-                      </Link>
-                    ) : null}
-                  </p>
-                ) : null}
+                <ProductLinksBlock
+                  record={record}
+                  labels={{
+                    support: tFooter("navSupport"),
+                    privacy: tFooter("navPrivacy"),
+                    deleteAccount: tFooter("navDeleteAccount"),
+                  }}
+                />
                 {p.disclaimer ? (
                   <p className="mt-6 text-[12.5px] leading-[1.7] text-ink-400">{p.disclaimer}</p>
                 ) : null}
