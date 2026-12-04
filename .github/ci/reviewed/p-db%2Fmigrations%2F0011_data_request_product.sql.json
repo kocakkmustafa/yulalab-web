@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0011_data_request_product.sql",
+  "publishedSha256": null,
+  "candidateSha256": "173df599f1774962f7a7887c38416625347c92506b70639c2aed68b7c7c4d25b",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-061 d1: data_requests.product (nullable, additive migration 0011; route accepts optional product lifeos|motion, 400 otherwise; tests)"
+}

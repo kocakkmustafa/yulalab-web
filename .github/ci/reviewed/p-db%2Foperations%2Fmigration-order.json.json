@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/operations/migration-order.json",
   "publishedSha256": null,
-  "candidateSha256": "0ebda22229ed28d1d837ceca50228a7038e208f22e4a0b303e41819d2c829720",
+  "candidateSha256": "032068397d7a27de513c87809aee5aceeeae78de38d2851f389b373c4538ebab",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-018: yeni db/operations/migration-order.json (kanonik migration sirasi, yalniz referans/test girdisi, hicbir sey uygulamaz) ve DB'siz tests/migration-order.test.ts WEB-018 iyilestirme: 0005 girdisine 0006'dan sonra asla notu (migration-order.json)"
+  "reason": "WEB-018: yeni db/operations/migration-order.json (kanonik migration sirasi, yalniz referans/test girdisi, hicbir sey uygulamaz) ve DB'siz tests/migration-order.test.ts WEB-018 iyilestirme: 0005 girdisine 0006'dan sonra asla notu (migration-order.json) WEB-061 d1: data_requests.product (nullable, additive migration 0011; route accepts optional product lifeos|motion, 400 otherwise; tests)"
 }
