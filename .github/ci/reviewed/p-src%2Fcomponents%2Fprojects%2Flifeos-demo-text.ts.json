@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/projects/lifeos-demo-text.ts",
+  "publishedSha256": null,
+  "candidateSha256": "988e17e18029984fe632d8d96990f1a1081fcefa73d9483fdb732bae46aed4dc",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-069 p1: demo metin modülleri (madge döngüleri 0), 6 ölü dosya silindi"
+}
