@@ -10,6 +10,8 @@
  *   written in Turkish and English only; the other twelve locales show the English text marked "English". They are
  *   stored as `[tr, en]` tuples (not `{ tr, en }` objects) precisely because they are NOT translated; that is the
  *   decision, not a way around the translation check.
+ * - Dates are Türkiye local dates (UTC+3), as the site's legal pages have always been dated: a commit made at 00:10 on
+ *   2026-10-30 in Türkiye is 2026-10-29 in UTC, and the date shown is 2026-10-30.
  * - Dates are the day the page text last changed in a way a reader could notice (git history of the page); a new
  *   dated version is added at the top of `current` and the old one moves to `archive` (never edited in place).
  * - The legal text itself is not changed by this file: it is a dated summary and a pointer to earlier summaries.
@@ -45,12 +47,30 @@ export interface LegalDoc {
   archive: readonly ArchivedLegalVersion[];
 }
 
+// LifeOS and Braavolabs privacy pages of 2026-10-30 (commit 7b786610): notices, publisher identity (postal address removed)
+// and retention lists were added; the terms have their own entry below.
 const NOTICES_2026_10_30: ArchivedLegalVersion = {
   date: "2026-10-30",
   changes: [
     [
       "Yasal bildirimler, yayıncı kimliği ve saklama süresi beyanları güncellendi.",
       "Legal notices, publisher identity and retention statements were updated.",
+    ],
+  ],
+};
+
+// The terms of 2026-10-30 (commit 7b786610, 2026-10-30 00:10 +03:00): the changes listed here are read from that commit's diff
+// of src/app/[locale]/terms/page.tsx, not from its message.
+const TERMS_2026_10_30: ArchivedLegalVersion = {
+  date: "2026-10-30",
+  changes: [
+    [
+      "LifeOS özel şartları (yapay zekâ kotası ve çıktıları) eklendi; sorumluluğun sınırlanması yeniden yazıldı; tüketici hakem heyeti ve tüketici mahkemesi yolu eklendi; önemli değişiklikler için yürürlükten en az 30 gün önce bildirim eklendi; çeviriler arasında fark olursa Türkçe metnin esas alınacağı yazıldı.",
+      "Special terms for LifeOS (AI quota and AI output) were added; the limitation of liability was rewritten; the consumer arbitration board and consumer court route was added; notice at least 30 days before a material change takes effect was added; it was stated that the Turkish text prevails if translations differ.",
+    ],
+    [
+      "Apple standart EULA hükmü ve abonelik yenileme ifadesi güncellendi; sağlayıcı kimliği satırı yeniden yazıldı.",
+      "The Apple standard EULA clause and the subscription renewal wording were updated; the provider identity line was rewritten.",
     ],
   ],
 };
@@ -93,8 +113,12 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
           en: "Provider logs and backups are kept under the providers' own schedules instead of a fixed 30 days.",
         },
         {
-          tr: "Destek yazışmalarının, onaylanmamış genç hesaplarının ve veli onayı e-postası kopyalarının saklanma ifadesi yeniden yazıldı; silinmesini support@yulalab.com adresinden isteyebilirsiniz.",
-          en: "The retention wording for support conversations, unapproved teen accounts and parental-approval email copies was rewritten; you can ask for deletion at support@yulalab.com.",
+          tr: "Saklama ifadesi yeniden yazıldı: destek yazışmaları 90/120 gün yerine gerektiği sürece saklanır, onaylanmamış genç hesapları 30 gün yerine onaylanana ya da silinene kadar tutulur ve veli onayı e-postası kopyaları için 30/60 günlük silme taahhüdü kaldırıldı (artık sabit bir süre yok); silinmesini support@yulalab.com adresinden isteyebilirsiniz.",
+          en: "The retention wording was rewritten: support conversations are kept as long as needed instead of 90/120 days, unapproved teen accounts are kept until approved or deleted instead of 30 days, and the 30/60-day deletion commitment for parental-approval email copies was removed (there is no fixed period any more); you can ask for deletion at support@yulalab.com.",
+        },
+        {
+          tr: "Esaslı değişiklikler artık uygulama içinde değil, bu sayfada ve uygun olduğunda hesap e-postanıza yazılarak bildirilir.",
+          en: "Notice of material changes now comes on this page and, where appropriate, by email to your account address, instead of inside the app.",
         },
         {
           tr: "Hak başvuruları Türkiye'de en geç 30 gün, AB veya Birleşik Krallık'ta en geç bir ay içinde yanıtlanır.",
@@ -136,7 +160,7 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
         },
       ],
     },
-    archive: [NOTICES_2026_10_30],
+    archive: [TERMS_2026_10_30],
   },
   "delete-lifeos": {
     current: {
@@ -164,7 +188,21 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
         },
       ],
     },
-    archive: [],
+    archive: [
+      {
+        date: "2026-10-30",
+        changes: [
+          [
+            "Saklanan kayıtlar listesine süreler eklendi: silme kaydı için 3 yıl, destek yazışmaları için 90/120 gün.",
+            "Retention periods were added to the list of kept records: 3 years for the deletion receipt and 90/120 days for support conversations.",
+          ],
+          [
+            "Beş Motion uygulamasının mağaza adları dile göre gösterilmeye başlandı.",
+            "The store names of the five Motion apps are now shown per language.",
+          ],
+        ],
+      },
+    ],
   },
 };
 

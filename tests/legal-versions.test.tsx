@@ -84,6 +84,25 @@ describe("legal version data", () => {
     }
   });
 
+  it("the 2026-10-30 terms entry is the terms' own (not the shared notices/retention line) and the Motion deletion page keeps its 10-30 entry", () => {
+    const termsArchive = LEGAL_VERSIONS.terms.archive.find((version) => version.date === "2026-10-30");
+    expect(termsArchive).toBeDefined();
+    const termsText = termsArchive!.changes.flat().join(" ").toLowerCase();
+    expect(termsText).not.toContain("retention");
+    expect(termsText).not.toContain("saklama");
+    expect(termsText).toContain("30 days");
+    expect(termsText).toContain("liability");
+    expect(LEGAL_VERSIONS["delete-motion"].archive.map((version) => version.date)).toEqual(["2026-10-30"]);
+  });
+
+  it("the Motion privacy summary states the removed deletion commitment and the changed notice route", () => {
+    const english = LEGAL_VERSIONS["privacy-motion"].current.changes.map((change) => change.en).join(" ");
+    expect(english).toContain("30/60-day deletion commitment");
+    expect(english).toContain("no fixed period");
+    expect(english).toContain("on this page");
+    expect(english).toContain("instead of inside the app");
+  });
+
   it("the current summary of every page exists in all twelve secondary catalogues, translated", () => {
     const required = [
       "What changed in this version",
