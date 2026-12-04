@@ -176,18 +176,22 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # anahtar eklendi (esasli degisiklik bildirim yolu); her dosya +2 -1 satir (toplam +24 -12), baska satira dokunulmadi; hi
     # katalogunda "unapproved" cevirisi "reddedilmis" yerine "onaylanmamis" anlamina cekildi. ceviriler Yulalab Beyan tarafindan
     # yazildi; ana dili konusan biri gozden gecirmedi. Hukuk metni degismedi, yalniz ozet kutusu anahtarlari. `shasum -a 256`.
-    "messages/content-ar.json": "07232d2ef5f7e22abb55775b8d19592ac9b94c43b75ee927f58c834a12307e94",
-    "messages/content-de.json": "64a7ec8b8bfe08a4c8ded3013d29f6fa6fefeded9136158d53a4c14cf6e31549",
-    "messages/content-es-419.json": "682f750aeec3bca425045531aa703688fa03e79e15646ba80b776ecf8f395c9f",
-    "messages/content-fr.json": "08f75602872b0aa95aaa8f3af85d092c5103747b2552eb9d3766b2eb3032bd7d",
-    "messages/content-hi.json": "d32496593cd6b84e708a2ca161c5672916793590621e6f33234cc13e19b9dae9",
-    "messages/content-id.json": "5dcd0a4b379124a82280a598a73b5dee65254419ef94b7fc88e60fa6d4e0dcf0",
-    "messages/content-it.json": "ec781e6899d1f509d7b8c285dcf8f90b8565c4b9e71e956656da5017d3cf77fb",
-    "messages/content-ja.json": "251a7e566dc0ecb17b8c94f7449e2903399f9a996a7ef451650494509facc2cc",
-    "messages/content-ko.json": "8d66a0ca04c42f46564dce7cd5a24b19b44c59b78a0ea36386984c4e2e3a95a7",
-    "messages/content-pl.json": "77850876db793fc4e6367348f316070595d670fd8df8168639629e2dcd6dce60",
-    "messages/content-pt-BR.json": "36e159f0e654c7f4087f52f75892a50552e1877b2880e8a7a5af0e60a296f545",
-    "messages/content-zh-Hans.json": "616fccdfd1905832ec9e25187e4de9c7f78d4c892a38c95d127d20290fc4578d",
+    # WEB-073 fark gozden gecirmesi K-b (2026-12-04, Yonetim onayi; PR #211): Motion gizlilik ve silme ozetlerinde "yedekten geri
+    # donuste yeniden silme" kesin sozden hedefe yumusatildigi acikca yazildi (2 anahtar yeniden yazildi; her dosya +2 -2, toplam
+    # +24 -24, yeni anahtar yok); ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi; hukuk metni
+    # degismedi. `shasum -a 256`.
+    "messages/content-ar.json": "7752c1ba5ac5030064a3ed9710c31cd15750330c548bb2098901e5cf3df967be",
+    "messages/content-de.json": "79f90365ed3ec5bf498dc461fb68dc3b2ceb50d72f71d318b95288f735a3f615",
+    "messages/content-es-419.json": "4493cddf7fda4f3387aa8191857d9ccae3346f79acc7c8e2b8beda53c1d880b9",
+    "messages/content-fr.json": "f5c8538f405268ca195dec541a99952b481c33692da83e86586e2ced55555c34",
+    "messages/content-hi.json": "2ee6fcc6036559fb007bb334010dcf745b9b42e369582a89528aaba252bf49b6",
+    "messages/content-id.json": "441332e71b00e8f0805574678aca5ce81966f0514935d7f2af82db1f3b435943",
+    "messages/content-it.json": "6970f515cea0e57aebea28686ca043ee5a22b517d71fd97eef27385bde30f13f",
+    "messages/content-ja.json": "6b49fd60c2a8acd763c6cce0df7458985122ca80f13c2a6a2a599a310918626d",
+    "messages/content-ko.json": "63597529f8e9b3227ad574415bdd643a8920a387937cb9de67823c9999350ee7",
+    "messages/content-pl.json": "a556ef859fd3b50199fbdbb03e9f48db11d50eb05b576b4445773a40102a7ba9",
+    "messages/content-pt-BR.json": "040fc7cd66460e72c5345d2d60094357fd18766b33d2d5cb64939eb901349ab9",
+    "messages/content-zh-Hans.json": "3c36ac50a65fb0cbe1b5fb4a7ed243fa57f64955ab1d7436e84382145153c6bf",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "1a8b753a52281d4099528ee857d7017721002c83c2cdb1b6dd15c9c9e5f44184",
