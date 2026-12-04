@@ -146,6 +146,20 @@ export async function createDataRequest(
       throw new DataRequestCapacityError();
     }
 
+    // The duplicate key is address + type, and address + type + product when the request names a
+    // product (WEB-061 d1): a delete request for lifeos must not swallow a later one for motion.
+    // Without a product the query is exactly the original (it matches a row of any product).
+    const duplicateValues: unknown[] = [
+      normalizedEmail,
+      input.requestType,
+      now,
+      DATA_REQUEST_RECIPIENT_COOLDOWN_HOURS,
+    ];
+    let duplicateProduct = "";
+    if (input.product !== undefined) {
+      duplicateValues.push(input.product);
+      duplicateProduct = "\n          AND product = $5";
+    }
     const existing = await db.query<{
       id: string;
       verification_token_key_id: string | null;
@@ -154,10 +168,10 @@ export async function createDataRequest(
          FROM data_requests
         WHERE lower(btrim(email)) = $1
           AND request_type = $2
-          AND created_at >= $3::timestamptz - interval '1 hour' * $4
+          AND created_at >= $3::timestamptz - interval '1 hour' * $4${duplicateProduct}
         ORDER BY created_at DESC
         LIMIT 1`,
-      [normalizedEmail, input.requestType, now, DATA_REQUEST_RECIPIENT_COOLDOWN_HOURS],
+      duplicateValues,
     );
     if (existing.rows[0]) {
       // The HTTP route never exposes this token. Returning the deterministic

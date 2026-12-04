@@ -207,6 +207,15 @@ describe("submitting", () => {
     ]);
   });
 
+  it("one address can ask to delete its lifeos and its motion data: two requests; the same product twice stays one (WEB-061 d1)", async () => {
+    const email = "both@example.com";
+    for (const product of ["lifeos", "motion", "lifeos"]) {
+      expect((await post({ email, requestType: "delete", product })).status).toBe(202);
+    }
+    const { rows } = await pool.query("SELECT product FROM data_requests WHERE email = $1 ORDER BY product", [email]);
+    expect(rows).toEqual([{ product: "lifeos" }, { product: "motion" }]);
+  });
+
   it("an unknown product is a 400 with the fixed code and stores nothing (WEB-061 d1)", async () => {
     const res = await post({ email: "p4@example.com", requestType: "delete", product: "evil<b>_PRODUCT" });
     expect(res.status).toBe(400);

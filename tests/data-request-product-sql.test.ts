@@ -129,10 +129,95 @@ describe("createDataRequest: the INSERT names `product` only when the request ha
     expect(insert.values[8]).toBe(product);
   });
 
-  it("the other statements of the request never mention the column", async () => {
+  describe("the duplicate key (address + type) gains the product when the request has one", () => {
+    type Stored = { id: string; email: string; type: string; product: string | null };
+
+    /** A recording fake that remembers INSERTed rows and answers the duplicate SELECT the way PostgreSQL would. */
+    function statefulPool(store: Stored[], calls: Call[]): Connectable {
+      const client = {
+        query: async (text: string, values: unknown[] = []) => {
+          calls.push({ sql: text, values });
+          if (/requests_window/.test(text)) {
+            return { rows: [{ requests_window: 0, pending_request: 0, waiting_deferred: 0, dead_requests: 0 }] };
+          }
+          if (/AS accepted/.test(text)) return { rows: [{ accepted: 0 }] };
+          if (/lower\(btrim\(email\)\)/.test(text)) {
+            const byProduct = /AND product = \$5/.test(text);
+            const match = store.find(
+              (row) => row.email === values[0] && row.type === values[1] && (!byProduct || row.product === values[4]),
+            );
+            return { rows: match ? [{ id: match.id, verification_token_key_id: "2026-12-current" }] : [] };
+          }
+          if (/INSERT INTO data_requests/.test(text)) {
+            store.push({
+              id: String(values[0]),
+              email: String(values[1]),
+              type: String(values[2]),
+              product: values.length > 8 ? String(values[8]) : null,
+            });
+            return { rows: [{ id: values[0] }] };
+          }
+          return { rows: [] };
+        },
+        release: () => {},
+      };
+      return { connect: async () => client as never };
+    }
+
+    const now = new Date("2026-12-04T10:00:00Z");
+    const submit = (pool: Connectable, input: { requestType?: "delete" | "access"; product?: "lifeos" | "motion" }) =>
+      createDataRequest(pool, { email: "same@example.com", requestType: input.requestType ?? "delete", ...(input.product ? { product: input.product } : {}) }, { now });
+
+    it("lifeos and motion for the same address and type are two accepted requests", async () => {
+      const store: Stored[] = [];
+      const calls: Call[] = [];
+      const pool = statefulPool(store, calls);
+      const first = await submit(pool, { product: "lifeos" });
+      const second = await submit(pool, { product: "motion" });
+      expect(store.map((row) => row.product)).toEqual(["lifeos", "motion"]);
+      expect(second.token).not.toBe(first.token);
+    });
+
+    it("the same product again is a duplicate: stored once, same token (today's behaviour)", async () => {
+      const store: Stored[] = [];
+      const pool = statefulPool(store, []);
+      const first = await submit(pool, { product: "lifeos" });
+      const again = await submit(pool, { product: "lifeos" });
+      expect(store).toHaveLength(1);
+      expect(again.token).toBe(first.token);
+    });
+
+    it("without a product nothing changed: a second request is a duplicate, and so is one after a product request", async () => {
+      const store: Stored[] = [];
+      const calls: Call[] = [];
+      const pool = statefulPool(store, calls);
+      await submit(pool, {});
+      await submit(pool, {});
+      expect(store).toHaveLength(1);
+      await submit(pool, { product: "motion" }); // a product-less row is not a motion row: accepted
+      expect(store).toHaveLength(2);
+      await submit(pool, {}); // no product: matches a row of any product, as before
+      expect(store).toHaveLength(2);
+      const duplicateQueries = calls.filter((call) => /lower\(btrim\(email\)\)/.test(call.sql));
+      expect(duplicateQueries[0].sql).not.toMatch(/product/i);
+      expect(duplicateQueries[0].values).toHaveLength(4);
+      expect(duplicateQueries[2].sql).toMatch(/AND product = \$5/);
+      expect(duplicateQueries[2].values).toEqual(["same@example.com", "delete", now, 24, "motion"]);
+    });
+
+    it("a different request type is still a different request, with or without a product", async () => {
+      const store: Stored[] = [];
+      const pool = statefulPool(store, []);
+      await submit(pool, { requestType: "delete", product: "lifeos" });
+      await submit(pool, { requestType: "access", product: "lifeos" });
+      expect(store).toHaveLength(2);
+    });
+  });
+
+  it("only the INSERT and the duplicate check name the column; no other statement of the request does", async () => {
     const calls: Call[] = [];
     await createDataRequest(fakePool(calls), { email: "a@b.co", requestType: "delete", product: "motion" }, { now: new Date("2026-12-04T10:00:00Z") });
-    const others = calls.filter((call) => !/INSERT INTO data_requests/.test(call.sql));
+    const others = calls.filter((call) => !/INSERT INTO data_requests|lower\(btrim\(email\)\)/.test(call.sql));
     expect(others.length).toBeGreaterThan(0);
     for (const call of others) expect(call.sql).not.toMatch(/\bproduct\b/i);
   });
