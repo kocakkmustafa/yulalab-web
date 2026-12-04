@@ -1,0 +1,162 @@
+import {
+  dataRequestTokenKeyring,
+  dataRequestTokenKeyringMissing,
+} from "@/server/data-request-token";
+import {
+  mailIdentityDiagnosticCodes,
+  resolveMailIdentity,
+} from "@/server/mail-identity";
+import type { OutboxEventType } from "@/server/mail-types";
+
+/**
+ * Which event types can be delivered right now, and which template and
+ * environment variables they need (WEB-069 slice 2: moved out of mail.ts
+ * unchanged; only `export` was added to `isDeliverable` and `templateFor`,
+ * which mail.ts and mail-sendgrid.ts call). Environment variable NAMES are
+ * read here; values are never logged or returned.
+ */
+
+/**
+ * Which event types this consumer can currently put an address on.
+ *
+ * ONE declaration, read from two places: the claim query filters on it, and
+ * `resolveRecipient` refuses anything it excludes. Two lists would drift —
+ * and the drift is silent in the worst direction, because a type the query
+ * claims but the resolver blocks is a row that costs a batch slot forever.
+ */
+const HAS_ADDRESS: Record<OutboxEventType, () => boolean> = {
+  lead_internal_route: () => resolveMailIdentity().internalRoute.ready,
+  data_request_verification: () => {
+    try {
+      dataRequestTokenKeyring();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+};
+
+/**
+ * Can this event type be delivered right now?
+ *
+ * An address AND the templates it needs. Per TYPE rather than globally: the
+ * missing internal-route template used to make the whole transport report
+ * itself unconfigured, so setting YULA_LEADS_INTERNAL_ADDRESS — a small, low-risk
+ * change — silently stopped every other mail type. A type that is missing
+ * something is `blocked`: not sent, not stamped, and no attempt spent, so it
+ * resumes the moment the variable is set.
+ */
+export function isDeliverable(type: OutboxEventType): boolean {
+  return HAS_ADDRESS[type]() && missingTemplatesFor(type).length === 0;
+}
+
+export function deliverableEventTypes(): OutboxEventType[] {
+  return (Object.keys(HAS_ADDRESS) as OutboxEventType[]).filter(isDeliverable);
+}
+
+/**
+ * Env vars that are absent and are holding an addressed event type back.
+ *
+ * Surfaced through DrainResult, not just consulted here — the previous
+ * version documented itself as being "so an operator can see WHICH one is
+ * missing" while its only caller was `mailTransport()`, so a queue reported
+ * `blocked: N` and no way to find out why.
+ */
+export function missingTemplates(): string[] {
+  const missing = (Object.keys(HAS_ADDRESS) as OutboxEventType[])
+    .filter((type) => HAS_ADDRESS[type]())
+    .flatMap(missingTemplatesFor);
+  const keyringMissing = dataRequestTokenKeyringMissing();
+  missing.push(...keyringMissing);
+  try {
+    dataRequestTokenKeyring();
+  } catch {
+    if (keyringMissing.length === 0) missing.push("DATA_REQUEST_TOKEN_KEYRING");
+  }
+  return [...new Set(missing)];
+}
+
+export function dataRequestDeliveryMissingConfig(): string[] {
+  const missing = dataRequestTokenKeyringMissing();
+  if (!process.env.SENDGRID_API_KEY?.trim()) missing.push("SENDGRID_API_KEY");
+  const identity = resolveMailIdentity().transport;
+  missing.push(...mailIdentityDiagnosticCodes(identity));
+  missing.push(...missingTemplatesFor("data_request_verification"));
+  try {
+    dataRequestTokenKeyring();
+  } catch {
+    if (missing.length === 0) missing.push("DATA_REQUEST_TOKEN_KEYRING");
+  }
+  return [...new Set(missing)];
+}
+
+export function templateFor(eventType: OutboxEventType, locale: "tr" | "en"): string {
+  const definition = templateDefinition(eventType, locale);
+  if (process.env[definition.envKey] !== definition.templateId) {
+    throw new Error("mail template configuration is invalid");
+  }
+  return definition.templateId;
+}
+
+type TemplateDefinition = Readonly<{ envKey: string; templateId: string }>;
+
+const TEMPLATE_CATALOG: Readonly<
+  Record<OutboxEventType, Partial<Record<"tr" | "en", TemplateDefinition>>>
+> = Object.freeze({
+  lead_internal_route: Object.freeze({
+    tr: Object.freeze({
+      envKey: "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR",
+      templateId: "d-2ce67d70cec249aeab61577361a50572",
+    }),
+  }),
+  data_request_verification: Object.freeze({
+    tr: Object.freeze({
+      envKey: "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR",
+      templateId: "d-934e79bac8f841dfb7066e169d8f4ffc",
+    }),
+    en: Object.freeze({
+      envKey: "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN",
+      templateId: "d-e9aeeaa9dc8949679777b61eed0f41dc",
+    }),
+  }),
+});
+
+function templateDefinition(
+  eventType: OutboxEventType,
+  locale: "tr" | "en",
+): TemplateDefinition {
+  const definition = TEMPLATE_CATALOG[eventType][locale];
+  if (!definition) throw new Error("mail template configuration is invalid");
+  return definition;
+}
+
+/** Which locales each deliverable event actually needs a template for. */
+const TEMPLATE_LOCALES: Record<OutboxEventType, readonly ("tr" | "en")[]> = {
+  // Written to our own inbox, which is Turkish.
+  lead_internal_route: ["tr"],
+  data_request_verification: ["tr", "en"],
+};
+
+/**
+ * Template env vars this event type needs and does not have.
+ *
+ * Feeds `isDeliverable`, so a type with no template is BLOCKED rather than
+ * attempted. Without that, `configured` was true, SendGrid rejects an empty
+ * `template_id`, and on a daily schedule MAX_ATTEMPTS retires every row
+ * in five days — permanent loss reported as ordinary provider failures.
+ *
+ * All locales of a type, not one: the claim query filters by event_type, so
+ * that is the granularity at which a type can be held back. A verification
+ * mail with a Turkish template and no English one would otherwise deliver to some
+ * people and burn the retries of others.
+ */
+function missingTemplatesFor(type: OutboxEventType): string[] {
+  return TEMPLATE_LOCALES[type]
+    .flatMap((locale) => {
+      const definition = templateDefinition(type, locale);
+      const configured = process.env[definition.envKey];
+      if (configured === undefined || configured === "") return [definition.envKey];
+      if (configured !== definition.templateId) return [`INVALID_${definition.envKey}`];
+      return [];
+    });
+}
