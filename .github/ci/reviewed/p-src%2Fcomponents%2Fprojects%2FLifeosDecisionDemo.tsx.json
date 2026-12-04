@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/projects/LifeosDecisionDemo.tsx",
   "publishedSha256": null,
-  "candidateSha256": "6591c88dd7ce8ecf7881dc0280f2b8a1838c08a59259cb891c08e6cfec11c4e2",
+  "candidateSha256": "166ba7e7237e0c61a47ab9b8c2f7b9869afe3e81391c6b6ff552232194e07b66",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-069 p1: demo metin modülleri (madge döngüleri 0), 6 ölü dosya silindi"
 }
