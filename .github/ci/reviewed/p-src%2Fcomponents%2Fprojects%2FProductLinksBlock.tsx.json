@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/projects/ProductLinksBlock.tsx",
   "publishedSha256": null,
-  "candidateSha256": "509ceb3fc8136b64ca52e775d9caa643de872a1294ff9da6c878a7c7149883ae",
+  "candidateSha256": "307f4bb61c6787ea108da691070d133e85e06f6bfe34a57b5aab34f076900742",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-072: registry delete-account, ProductLinksBlock, navDeleteAccount"
+  "reason": "WEB-072: registry delete-account, ProductLinksBlock, navDeleteAccount WEB-072: review Medium fix, outside delete-account window"
 }
