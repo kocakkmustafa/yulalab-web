@@ -115,8 +115,11 @@ describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", 
         expect(copy).not.toMatch(/silindi|kaldırıldı/i);
         // No hand-off the system does not perform: nothing notifies a team after verification (WEB-064).
         expect(copy).not.toMatch(/\b(?:team|staff|forwarded|passed on|passed to|handed)\b/i);
-        expect(copy).not.toMatch(/ekib|iletil|aktarıl|yönlendiril/i);
+        // Stems, so the suffixed and the active forms are caught alike (ekip/ekibe, iletir/iletilir, aktarır, işlenir).
+        expect(copy).not.toMatch(/ekip|ekib|ilet|aktar|yönlendir|işlen/i);
       }
+      // Before the server accepted the request nothing is said to be sent (stem: gönderil…).
+      expect(before).not.toMatch(/gönderil/i);
       // "A link is sent" is said only once the server accepted the request, never before or on a failure.
       expect(before).not.toMatch(/confirmation link|doğrulama bağlantısı/i);
       expect(after).toMatch(/confirmation link|doğrulama bağlantısı/i);
