@@ -162,7 +162,12 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # eklendi (footer.navSecurity, navAccessibility'nin hemen arkasina, +1 satir/dil; baska satira dokunulmadi). Baglanti
     # /.well-known/security.txt'e gider (Footer.tsx, nav-config.ts FOOTER_TRUST_NAV). Bu 14 ozet degisiklik sonrasi baytlardan
     # `shasum -a 256` ile yeniden hesaplandi. Ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi.
-    "messages/ar.json": "4acdc84ef3827c58d62cf4e51f5e04742dcd61d3b2c13e60fc9f2508e7551374",
+    # WEB-072 (2026-12-04, Yonetim onayi): 14 messages/<dil>.json dosyasina tek anahtar eklendi (footer.navDeleteAccount,
+    # navSupport'un hemen arkasina, +1 satir/dil; baska satira dokunulmadi) ve src/lib/types.ts'e ProductPublicRecord icin iki
+    # istege bagli alan (deleteAccountUrl?, deleteAccountSource?; +8 satir, -0). Hukuk metni degismedi. Ozetler degisiklik sonrasi
+    # baytlardan `shasum -a 256` ile yeniden hesaplandi. Ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri
+    # gozden gecirmedi.
+    "messages/ar.json": "cfcd104e6ab8e517391c183b6c4e4fee1509ed725c90b06bc96c486f50b4c085",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -185,19 +190,19 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-zh-Hans.json": "b5e6ad11f72159c36bbb11aa7128431c585ec9e04ec2e98f307b3bb3b01b9886",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
-    "messages/de.json": "fc96fffbc4a7d48302b4b9c0139d07147b59a2317ed29fb03e340c62dbfb79d7",
-    "messages/en.json": "c2f881e3b2b346e1f539e77a1b1d04a27ab778e0bc60a672a84a55f6b2512ee3",
-    "messages/es-419.json": "777cbe59a05b56c55547308c77775ea8ff7ed7d1e175330419d1d2a52e0ef2af",
-    "messages/fr.json": "c7d3a29e8273a72b3145da749bd4c14eb393b7fcd2cc0af1d1c296a7416284a7",
-    "messages/hi.json": "2e542a17e78c078fbfdefc36323b479fda3097822ba9fc489c9488ea956ef342",
-    "messages/id.json": "aa0b3e499ba94cf8da6b5496d07f0642bb10c9e1e2399fd344edd7994042e4b6",
-    "messages/it.json": "33ea3b2a53e0ec9f5bfdc60ab94420b46844679f7598a8f63c4ac41173d02a82",
-    "messages/ja.json": "65e45f41b7c8ff974207e6b75b8272e45ea5684961dcab9e6ead844e75f29153",
-    "messages/ko.json": "91edbc121ceb4326f86ff69b796541a4cac4d41b5d2b1c42d72695a43bd6071a",
-    "messages/pl.json": "17ae02b8d8cbe1d9a2f9f193601b4d81cd03f7479d41bcb239561176209ee73e",
-    "messages/pt-BR.json": "67569ca876003219c0c8bb7584c541e2e044d75e656cf2256e597c6a5e43a076",
-    "messages/tr.json": "b83aaa551b378742dda2ef7a41bb12ce247d219f44e7ed7548e5616f7d113e1c",
-    "messages/zh-Hans.json": "2db47f69b75393af8ee5edd82aa9af41d0277473a6b938c54247171d409597c6",
+    "messages/de.json": "687e6123fffea1337b1f3f77dd26b4665277981b50812b0294095cc1a7169711",
+    "messages/en.json": "bd354d7ee9938ce2c0e50790a1b034a5414be5e8aae268309615a37dbd01c909",
+    "messages/es-419.json": "f111c773172d07d65aec4dd00f9928e2689627828f9cde9df65d31c4dae509dc",
+    "messages/fr.json": "a0018f62e2e106d3af1394ab0b7cd8682bdf60266d6e5b843f8bbb21c2f72dd5",
+    "messages/hi.json": "e310bd858bf05ceb9cac89cd4cd491d2d3fbe0a60d4bb4665b50dfb975303bf2",
+    "messages/id.json": "f650b8e209d46c52c127cea7a2a3959fe64ca789ebd1cfeb1664e7126856f96c",
+    "messages/it.json": "af4eadcfcfbdb1de2b3405182eebfa703df2b8d14c04adab40c75dbd92f289e2",
+    "messages/ja.json": "239f8c58ec241210133930664564f53f91c7c1ca68ee044ba69ae48d51a88229",
+    "messages/ko.json": "1d4cea23a9ae4b86b8e63d9096f6dba77e3a97a0f0719bf84037301fb19c5824",
+    "messages/pl.json": "a94f53452f70f724abd3f468070b717e3543c3d5d0763f484d0a00e93535475a",
+    "messages/pt-BR.json": "aea7e72e16d29b695695b76b8c06889884efad37f6518c0d2075a9c5274873ae",
+    "messages/tr.json": "d3fbb357639390ebc7fa5fbf3904b57618f39c68e81e3fa6aa423eb5601ed062",
+    "messages/zh-Hans.json": "48787a5c51aa2a897502b6964a3cab6c7f616c17adc7725d984fe732362fb3ac",
     "next.config.mjs": "29204f9559fca2c833d8a875a70179a963cf93afc55dc431fdd0e924fa6e0567",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
@@ -228,7 +233,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/i18n/request.ts": "98f4c0fd5758e1b6dd3f0d1516ddebaeaf41f72cfb25b0d868033dcf1c3c8db8",
     "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
     "src/lib/theme.ts": "1b938837b6942c39b918bce0d1c8a8e063f5439c8c4c773958e28f2c76378095",
-    "src/lib/types.ts": "8f074bb0e051743a474aef8284c4c4960ad2ac93a2ae47370d7631b985e0a383",
+    "src/lib/types.ts": "a832ca630af16b949765b91040c7d8cd0557da5f41581c7f073d9af87bbf36c8",
     "src/middleware.ts": "65fb7acb6d1ae1f01eacbd45eaf2e2271145d7e56a28f7e6fae7a44c51872d74",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
