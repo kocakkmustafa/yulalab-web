@@ -153,7 +153,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (/accessibility STATIC_PATHS'e girdi); dosya bayt olarak /case-studies kalkmadan onceki 30 yollu surume doner (A3 haritasindaki
     # da74729a... ile ayni, beklenen). Ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi.
     # Eski ozetler (WEB-034/WEB-102/WEB-115/WEB-118/WEB-121 sonrasi main) -> yeni ozetler yalnizca bu degisiklikle farkli.
-    "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
+    # WEB-076 (2026-12-04, Yonetim onayi): README.md "Verification" bolumune "Local database for the database-backed tests"
+    # alt bolumu eklendi (+22 satir, -0; baska satira dokunulmadi): yerel test PostgreSQL'i ortak 5432 yerine port 3390'da, ayri
+    # veri dizininde ve yalniz 127.0.0.1'de calistirma tarifi; tarifin yerelde kosturulmadigi (dogrulanmadi) README'de yazili.
+    # Kod, test ve CI degismedi. Ozet degisiklik sonrasi baytlardan `shasum -a 256` ile hesaplandi; Yonetim gh ile dogruladi.
+    "README.md": "31ed44a772a5e43a777ffd89a2c63c3ae4171fefbccc69a3c985e6b1207f6863",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
