@@ -95,6 +95,28 @@ pnpm verify:links
 pnpm audit --prod --audit-level high
 ```
 
+### Local database for the database-backed tests
+
+`pnpm test` has no default connection: without `ATTRIBUTION_TEST_DATABASE_URL`
+every database-backed test fails by design, and CI provides its own disposable
+PostgreSQL 17. To run those tests locally, start a throwaway instance of your
+own (PostgreSQL 17, like CI) on port 3390 with its own data directory, listening
+on `127.0.0.1` only. Never use port 5432: on a shared development machine that
+is somebody else's server, and these tests DROP and re-create schemas and roles.
+
+```bash
+PGDATA="$HOME/.local/share/yulalab-web/pg-test"
+initdb -D "$PGDATA" -U postgres --auth=trust --encoding=UTF8
+pg_ctl -D "$PGDATA" -o "-p 3390 -c listen_addresses=127.0.0.1" -l "$PGDATA/server.log" start
+createdb -h 127.0.0.1 -p 3390 -U postgres yula_attribution_test
+export ATTRIBUTION_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:3390/yula_attribution_test
+pnpm test
+pg_ctl -D "$PGDATA" stop
+```
+
+This recipe has not been run locally by the author (not verified); the
+database-backed tests are verified in CI.
+
 Browser tests include API interception for UI failure cases; these do not prove
 real email delivery, account deletion or a provider deployment. A release needs
 the final source/build identity, independent review, Security results and live

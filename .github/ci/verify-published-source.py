@@ -153,7 +153,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (/accessibility STATIC_PATHS'e girdi); dosya bayt olarak /case-studies kalkmadan onceki 30 yollu surume doner (A3 haritasindaki
     # da74729a... ile ayni, beklenen). Ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi.
     # Eski ozetler (WEB-034/WEB-102/WEB-115/WEB-118/WEB-121 sonrasi main) -> yeni ozetler yalnizca bu degisiklikle farkli.
-    "README.md": "44bb0341f55a78a33a6f87aab1b6f80813610f9da3f70b6d23fd7a9292f29bdf",
+    # WEB-076 (2026-12-04, Yonetim onayi): README.md "Verification" bolumune "Local database for the database-backed tests"
+    # alt bolumu eklendi (+22 satir, -0; baska satira dokunulmadi): yerel test PostgreSQL'i ortak 5432 yerine port 3390'da, ayri
+    # veri dizininde ve yalniz 127.0.0.1'de calistirma tarifi; tarifin yerelde kosturulmadigi (dogrulanmadi) README'de yazili.
+    # Kod, test ve CI degismedi. Ozet degisiklik sonrasi baytlardan `shasum -a 256` ile hesaplandi; Yonetim gh ile dogruladi.
+    "README.md": "31ed44a772a5e43a777ffd89a2c63c3ae4171fefbccc69a3c985e6b1207f6863",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
@@ -199,18 +203,24 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # donuste yeniden silme" kesin sozden hedefe yumusatildigi acikca yazildi (2 anahtar yeniden yazildi; her dosya +2 -2, toplam
     # +24 -24, yeni anahtar yok); ceviriler Yulalab Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi; hukuk metni
     # degismedi. `shasum -a 256`.
-    "messages/content-ar.json": "7752c1ba5ac5030064a3ed9710c31cd15750330c548bb2098901e5cf3df967be",
-    "messages/content-de.json": "79f90365ed3ec5bf498dc461fb68dc3b2ceb50d72f71d318b95288f735a3f615",
-    "messages/content-es-419.json": "4493cddf7fda4f3387aa8191857d9ccae3346f79acc7c8e2b8beda53c1d880b9",
-    "messages/content-fr.json": "f5c8538f405268ca195dec541a99952b481c33692da83e86586e2ced55555c34",
-    "messages/content-hi.json": "2ee6fcc6036559fb007bb334010dcf745b9b42e369582a89528aaba252bf49b6",
-    "messages/content-id.json": "441332e71b00e8f0805574678aca5ce81966f0514935d7f2af82db1f3b435943",
-    "messages/content-it.json": "6970f515cea0e57aebea28686ca043ee5a22b517d71fd97eef27385bde30f13f",
-    "messages/content-ja.json": "6b49fd60c2a8acd763c6cce0df7458985122ca80f13c2a6a2a599a310918626d",
-    "messages/content-ko.json": "63597529f8e9b3227ad574415bdd643a8920a387937cb9de67823c9999350ee7",
-    "messages/content-pl.json": "a556ef859fd3b50199fbdbb03e9f48db11d50eb05b576b4445773a40102a7ba9",
-    "messages/content-pt-BR.json": "040fc7cd66460e72c5345d2d60094357fd18766b33d2d5cb64939eb901349ab9",
-    "messages/content-zh-Hans.json": "3c36ac50a65fb0cbe1b5fb4a7ed243fa57f64955ab1d7436e84382145153c6bf",
+    # WEB-038 (2026-12-04, Yulalab Yonetim onayi; /support ilk yanit hedefi ve urun SSS'i, main 98c51cc9 sonrasi): 12
+    # messages/content-<dil>.json katalogunun bayt ozeti bilerek degisti; her birine 3 yeni Ingilizce anahtar EKLENDI (+3 satir,
+    # silinen/degisen satir yok): "Our target for a first reply is 3 business days. ...", "For personal data requests, the
+    # applicable time limits are set out in the privacy policy." ve "Product questions", cevirileriyle. Ceviriler Yulalab Beyan
+    # tarafindan yazildi; ana dili konusan biri gozden gecirmedi (content-pl "Staramy sie udzielic ..." gozden gecirme sonrasi
+    # duzeltildi). Ozetler `shasum -a 256` ile hesaplandi ve Yonetim tarafindan gh ile dogrulandi.
+    "messages/content-ar.json": "479296838309292f352081a2c992e88dd3cc7986f474aedaa44306faff277f4d",
+    "messages/content-de.json": "baedb66e41f8cfe250b737963e0ac13ed0e06351b0c2e165047eea41c31276a8",
+    "messages/content-es-419.json": "b883650f3a73ce478b501fc246fe276bcd28de2b9b520c4da45e11f4d2bbf9c1",
+    "messages/content-fr.json": "b1a83aaf5b2f6a3fd8e25c9eb8ff79ef9ee3e57908a85e354de7231c5613e74f",
+    "messages/content-hi.json": "12bae084520e049e20ff9dbbba4a2f0ac0416fe4f218a4b0da7685d159e6168e",
+    "messages/content-id.json": "b00201f27c3cd7337862ac11a29feeb41e1fe32796ffa1a89d17889a4decf97b",
+    "messages/content-it.json": "adacb6b39087ae19063f21a001de57bef84f3e6c9fe6c4e7bdc6d8f117aa89c2",
+    "messages/content-ja.json": "5c4cf7f0a6fb3fe73c2a7f37fafc270b71a1e7b169ff67f6b7a13820f669049c",
+    "messages/content-ko.json": "5ab24473e511038db3f9ba964b684a67e172547eac76ef83dedff69bad8a26d0",
+    "messages/content-pl.json": "3cf66b48d931fa6080a58376b95d4089ed58116281c22145c11493a506845c36",
+    "messages/content-pt-BR.json": "43b63a0e150e96e05c72216ae7bdcc3b515db89b6d7fc0797cee681efc726818",
+    "messages/content-zh-Hans.json": "635ba0ebca6526dda6715ab0aedb7b27815176e775f96ebff4d4f7cbdf2e9194",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "09f37904cf7d16b77e3e7536e64faecb6c503b60d474e9939c7b231b30cab0f7",
