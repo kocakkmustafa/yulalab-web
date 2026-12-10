@@ -42,7 +42,7 @@ export default async function GlobalNotFound() {
             <main className="grid min-h-screen place-items-center p-6 text-center">
               <div>
                 <div className="mb-8"><ThemeControl /></div>
-                <p className="mb-4 font-mono text-xs tracking-widest text-ink-300" dir="ltr">404 · YULA LAB</p>
+                <p className="mb-4 font-mono text-xs tracking-widest text-ink-300" dir="ltr">404 · Yula Lab</p>
                 <h1 className="mx-auto max-w-3xl font-display text-4xl leading-tight sm:text-6xl">{t("title")}</h1>
                 <Link href={localePath(locale)} className="focusable mt-8 inline-block rounded-full border border-hairline-strong px-5 py-3 text-sm">
                   {common("home")}

@@ -213,7 +213,7 @@ export async function GET(
 </head>
 <body>
   <main data-motion-consent>
-    <p class="brand" dir="ltr">YULA LAB · MOTION</p>
+    <p class="brand" dir="ltr">Yula Lab · MOTION</p>
     <h1 id="heading">${htmlText(copy.heading)}</h1>
     <p id="intro">${htmlText(copy.intro)}</p>
     <div id="request" class="request" hidden>
