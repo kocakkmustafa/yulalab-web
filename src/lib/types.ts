@@ -208,10 +208,6 @@ export type CompanyConfig = {
   founder: { name: string; role: LocalizedString; email: string };
   contact: { email: string; consultingEmail: string; press?: string };
   socials: ProjectSocials;
-  brand: {
-    banner: string;
-    favicon?: string;
-  };
 };
 
 export const STATUS_KEY: Record<ProjectStatus, string> = {
