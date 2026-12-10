@@ -1,8 +1,6 @@
-import type { Pool, PoolClient, QueryResult, QueryResultRow } from "pg";
+import type { Pool, PoolClient } from "pg";
 import {
   dataRequestTokenKeyForId,
-  dataRequestTokenKeyring,
-  dataRequestTokenKeyringMissing,
   dataRequestVerificationUrl,
   deriveDataRequestToken,
   tokenHashMatches,
@@ -18,10 +16,65 @@ import {
   OUTBOX_MAX_ATTEMPTS,
 } from "@/server/mail-admission";
 import {
+  DRAIN_BATCH_LIMIT,
+  DRAIN_DB_TIMEOUT_MS,
+  DRAIN_TAIL_RESERVE_MS,
+  DRAIN_TIME_BUDGET_MS,
+  MIN_ROW_BUDGET_MS,
+  SEND_TIMEOUT_MS,
+  acquireClient,
+  boundedQueries,
+  withinBudget,
+  type Queryable,
+} from "@/server/mail-budget";
+import {
   mailIdentityDiagnosticCodes,
   resolveMailIdentity,
-  type MailIdentity,
 } from "@/server/mail-identity";
+import { MailProviderRejectionError } from "@/server/mail-sendgrid";
+import {
+  deliverableEventTypes,
+  isDeliverable,
+  missingTemplates,
+} from "@/server/mail-templates";
+import type {
+  DrainResult,
+  MailTransport,
+  OutboxEventType,
+} from "@/server/mail-types";
+
+/**
+ * WEB-069 slice 2: this module is the public face of the outbox consumer. The
+ * budgets, types, templates and SendGrid transport live in mail-budget.ts,
+ * mail-types.ts, mail-templates.ts and mail-sendgrid.ts (moved unchanged);
+ * every name callers import from "@/server/mail" is re-exported here with the
+ * same signature. `drainOutbox` and `sendLeadDigest` stay in this file on
+ * purpose: tests/mail.test.ts reads this file's source to guard that
+ * `delivered_at` is stamped by `now()` in SQL.
+ */
+export {
+  DRAIN_BATCH_LIMIT,
+  DRAIN_DB_TIMEOUT_MS,
+  DRAIN_TIME_BUDGET_MS,
+  SEND_TIMEOUT_MS,
+} from "@/server/mail-budget";
+export {
+  MailProviderRejectionError,
+  mailTransport,
+  sendgridTransport,
+  unconfiguredTransport,
+} from "@/server/mail-sendgrid";
+export {
+  dataRequestDeliveryMissingConfig,
+  deliverableEventTypes,
+  missingTemplates,
+} from "@/server/mail-templates";
+export type {
+  DrainResult,
+  MailMessage,
+  MailTransport,
+  OutboxEventType,
+} from "@/server/mail-types";
 
 /**
  * The outbox consumer.
@@ -48,17 +101,6 @@ import {
  */
 
 export const MAX_ATTEMPTS = OUTBOX_MAX_ATTEMPTS;
-
-/** How long one send may take before it is treated as a failure. */
-export const SEND_TIMEOUT_MS = 10_000;
-
-/** Drain size is independent from the daily/pending admission budget. */
-export const DRAIN_BATCH_LIMIT = 10;
-/** Application guard, not proof of a particular provider's runtime limit. */
-export const DRAIN_TIME_BUDGET_MS = 20_000;
-export const DRAIN_DB_TIMEOUT_MS = 1_000;
-const DRAIN_TAIL_RESERVE_MS = 2_000;
-const MIN_ROW_BUDGET_MS = SEND_TIMEOUT_MS + 3 * DRAIN_DB_TIMEOUT_MS;
 
 /**
  * Lead notes whose instant budget was full are folded into ONE summary mail,
@@ -90,208 +132,6 @@ const DATA_REQUEST_HAS_ROOM = `(event_type <> 'data_request_verification'
        WHERE sent.event_type = 'data_request_verification'
          AND sent.delivered_at > now() - interval '1 hour' * $5) < $4)`;
 
-/** A returned HTTP rejection, unlike a lost response or send timeout. */
-export class MailProviderRejectionError extends Error {
-  constructor(readonly status: number) {
-    super(`sendgrid rejected the message: ${status}`);
-    this.name = "MailProviderRejectionError";
-  }
-
-  /**
-   * The provider's own rate limit or outage (429, 5xx): it did NOT take the
-   * message and says nothing about the message itself, so it must not spend
-   * the row's retry budget (WEB-059 P4b review N-1/N-3): an hour of provider
-   * trouble would otherwise kill every waiting request for good. A 4xx about
-   * the message (bad address, bad template) still spends it.
-   */
-  get transient(): boolean {
-    return this.status === 429 || this.status >= 500 || this.accountLevel;
-  }
-
-  /**
-   * 401/402/403: the provider refuses OUR account (key, credit, sender
-   * identity), whatever the message. Nothing can be sent until the founder
-   * fixes it, so no row may spend an attempt on it either: the run stops and
-   * the rows wait (P4b review follow-up).
-   */
-  get accountLevel(): boolean {
-    return this.status === 401 || this.status === 402 || this.status === 403;
-  }
-}
-
-class MailDrainTimeoutError extends Error {
-  constructor(readonly stage: "connect" | "query" | "send") {
-    super(`mail ${stage} deadline exceeded`);
-    this.name = "MailDrainTimeoutError";
-  }
-}
-
-type Queryable = {
-  query<R extends QueryResultRow = QueryResultRow>(text: string, values?: unknown[]): Promise<QueryResult<R>>;
-};
-
-/** Race one operation only: its late settlement cannot resume row processing. */
-async function withinBudget<T>(
-  operation: () => Promise<T>,
-  deadline: number,
-  limitMs: number,
-  stage: "connect" | "query" | "send",
-  onTimeout: () => void,
-): Promise<T> {
-  const remaining = Math.min(limitMs, deadline - performance.now());
-  if (remaining <= 0) throw new MailDrainTimeoutError(stage);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      timer = setTimeout(() => {
-        onTimeout();
-        reject(new MailDrainTimeoutError(stage));
-      }, remaining);
-      // Both handlers remain attached after timeout, consuming late rejection
-      // without allowing it to start a send, stamp, or another SQL statement.
-      Promise.resolve().then(operation).then(resolve, reject);
-    });
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
-}
-
-async function acquireClient(pool: Pool, deadline: number): Promise<PoolClient> {
-  let abandoned = false;
-  return withinBudget(async () => {
-    const client = await pool.connect();
-    if (abandoned || performance.now() >= deadline) {
-      client.release(true);
-      throw new MailDrainTimeoutError("connect");
-    }
-    return client;
-  }, deadline, DRAIN_DB_TIMEOUT_MS, "connect", () => { abandoned = true; });
-}
-
-function boundedQueries(db: PoolClient, deadline: number, onTimeout: () => void): Queryable {
-  return {
-    query<R extends QueryResultRow = QueryResultRow>(text: string, values?: unknown[]) {
-      return withinBudget(() => db.query<R>(text, values), deadline, DRAIN_DB_TIMEOUT_MS, "query", onTimeout);
-    },
-  };
-}
-
-/**
- * There is no receipt e-mail to a person who filled in the lead form
- * (WEB-059 P4, Orchestration decision): the address is typed into an anonymous
- * form and has not been verified, so mailing it would let anyone make us write
- * to a third party. Rows of the old `lead_receipt` type may still sit in the
- * table (the CHECK constraint and retention policy still list it; migrations
- * are not rewritten). Nothing here claims them, so they are never sent and
- * `purge_at` removes them.
- */
-export type OutboxEventType = "lead_internal_route" | "data_request_verification";
-
-export interface MailMessage {
-  outboxId: string;
-  eventType: OutboxEventType;
-  to: string;
-  locale: "tr" | "en";
-  /** The queued payload: a receipt id and a route. Never a message body. */
-  data: Record<string, unknown>;
-}
-
-export interface MailTransport {
-  /**
-   * Whether this transport can actually deliver. Read BEFORE any row is
-   * claimed: an unconfigured provider must not consume the retry budget of
-   * rows it never attempted, or a month of scheduled runs against a site
-   * with no mail credentials would leave every row dead on the morning the
-   * credentials arrive.
-   */
-  readonly configured: boolean;
-  send(message: MailMessage, options?: { signal?: AbortSignal }): Promise<void>;
-}
-
-export function unconfiguredTransport(): MailTransport {
-  return {
-    configured: false,
-    async send() {
-      throw new Error("mail transport is not configured");
-    },
-  };
-}
-
-export interface DrainResult {
-  /** Handed to the provider and stamped. */
-  delivered: number;
-  /** Failed attempts whose retry counter was committed; see `uncertain`. */
-  failed: number;
-  /** A started send or provider acceptance could not be durably reconciled. */
-  uncertain: number;
-  /** Stopped before claiming more work to preserve the total time budget. */
-  budgetExhausted: boolean;
-  /** Not attempted, because the transport is not configured. */
-  skipped: number;
-  /** Summary mails of deferred lead notes sent in this run (0 or 1). */
-  digests: number;
-  /**
-   * Lead notes waiting for the next summary (deferred; NOT counted in
-   * `remaining`, they are not failures). `null` when it could not be measured.
-   */
-  deferred: number | null;
-  /**
-   * Data requests stored while the mail bucket was full and still waiting for
-   * their verification mail ("ertelenmiş veri talebi"). They go out, before
-   * any lead note, as soon as a place frees up; never dropped. `null` when it
-   * could not be measured.
-   */
-  deferredRequests: number | null;
-  /** Runs stopped by a provider 429/5xx: the row kept its retry budget. */
-  transient: number;
-  /** Such a failure hit a row already waiting TRANSIENT_STUCK_HOURS: several runs without progress. */
-  transientStuck: boolean;
-  /** The record this row belonged to is gone, so there is nobody to send to. */
-  dropped: number;
-  /** This consumer cannot address the message; see `resolveRecipient`. */
-  blocked: number;
-  /**
-   * Deliverable rows still waiting when the run ended. `null` when the run
-   * could not measure it — reporting 0 for "I do not know" is the failure
-   * this whole file is about.
-   *
-   * Without it a run that hits DRAIN_BATCH_LIMIT returns the healthiest-looking
-   * body possible — {delivered: 10, failed: 0} — while the queue grows
-   * behind it and `purge_at` deletes the overflow, undelivered, at thirty
-   * days. Same argument as the whole-backlog `blocked` count: a number
-   * capped by the batch size reads as steady exactly while it gets worse.
-   */
-  remaining: number | null;
-  /**
-   * Rows that exhausted MAX_ATTEMPTS and will never be retried.
-   *
-   * Without it a permanently dead queue reports perfect health: `remaining`
-   * carries the same `attempts < MAX_ATTEMPTS` filter as the claim query, so
-   * it falls to zero at the exact moment failure becomes permanent. Two
-   * people who will never receive their message, and every counter clean.
-   *
-   * Unambiguous only because a dropped row is now DELETED rather than
-   * retired by spending its attempts — otherwise an honoured deletion would
-   * be counted here as a delivery failure.
-   */
-  dead: number | null;
-  /**
-   * The run stopped early on an unexpected error. The counts above are what
-   * DID happen and are reported rather than discarded — a job that
-   * half-worked must not report success, and must not report zero either.
-   */
-  aborted: boolean;
-  /**
-   * Environment variables that are absent and are holding event types back.
-   *
-   * Returned rather than merely computed. `missingTemplates()` used to exist
-   * "so an operator can see which one is missing" while its only caller was
-   * `mailTransport()`, so nothing ever surfaced it: a queue would report
-   * `blocked: N` with no way to learn why.
-   */
-  missingConfig: string[];
-}
-
 type Resolution =
   | {
       kind: "send";
@@ -308,80 +148,6 @@ interface OutboxRow {
   event_type: OutboxEventType;
   aggregate_id: string;
   payload_json: Record<string, unknown>;
-}
-
-/**
- * Which event types this consumer can currently put an address on.
- *
- * ONE declaration, read from two places: the claim query filters on it, and
- * `resolveRecipient` refuses anything it excludes. Two lists would drift —
- * and the drift is silent in the worst direction, because a type the query
- * claims but the resolver blocks is a row that costs a batch slot forever.
- */
-const HAS_ADDRESS: Record<OutboxEventType, () => boolean> = {
-  lead_internal_route: () => resolveMailIdentity().internalRoute.ready,
-  data_request_verification: () => {
-    try {
-      dataRequestTokenKeyring();
-      return true;
-    } catch {
-      return false;
-    }
-  },
-};
-
-/**
- * Can this event type be delivered right now?
- *
- * An address AND the templates it needs. Per TYPE rather than globally: the
- * missing internal-route template used to make the whole transport report
- * itself unconfigured, so setting YULA_LEADS_INTERNAL_ADDRESS — a small, low-risk
- * change — silently stopped every other mail type. A type that is missing
- * something is `blocked`: not sent, not stamped, and no attempt spent, so it
- * resumes the moment the variable is set.
- */
-function isDeliverable(type: OutboxEventType): boolean {
-  return HAS_ADDRESS[type]() && missingTemplatesFor(type).length === 0;
-}
-
-export function deliverableEventTypes(): OutboxEventType[] {
-  return (Object.keys(HAS_ADDRESS) as OutboxEventType[]).filter(isDeliverable);
-}
-
-/**
- * Env vars that are absent and are holding an addressed event type back.
- *
- * Surfaced through DrainResult, not just consulted here — the previous
- * version documented itself as being "so an operator can see WHICH one is
- * missing" while its only caller was `mailTransport()`, so a queue reported
- * `blocked: N` and no way to find out why.
- */
-export function missingTemplates(): string[] {
-  const missing = (Object.keys(HAS_ADDRESS) as OutboxEventType[])
-    .filter((type) => HAS_ADDRESS[type]())
-    .flatMap(missingTemplatesFor);
-  const keyringMissing = dataRequestTokenKeyringMissing();
-  missing.push(...keyringMissing);
-  try {
-    dataRequestTokenKeyring();
-  } catch {
-    if (keyringMissing.length === 0) missing.push("DATA_REQUEST_TOKEN_KEYRING");
-  }
-  return [...new Set(missing)];
-}
-
-export function dataRequestDeliveryMissingConfig(): string[] {
-  const missing = dataRequestTokenKeyringMissing();
-  if (!process.env.SENDGRID_API_KEY?.trim()) missing.push("SENDGRID_API_KEY");
-  const identity = resolveMailIdentity().transport;
-  missing.push(...mailIdentityDiagnosticCodes(identity));
-  missing.push(...missingTemplatesFor("data_request_verification"));
-  try {
-    dataRequestTokenKeyring();
-  } catch {
-    if (missing.length === 0) missing.push("DATA_REQUEST_TOKEN_KEYRING");
-  }
-  return [...new Set(missing)];
 }
 
 /**
@@ -961,189 +727,4 @@ async function sendLeadDigest(
   } finally {
     db.release(poisoned ? true : undefined);
   }
-}
-
-/**
- * SendGrid.
- *
- * ⚠️ THE PROVIDER CALL ITSELF IS UNVERIFIED. No mail has been sent through
- * this function. Sending needs an API key and SPF/DKIM/DMARC on the domain,
- * both founder gates, so "SendGrid accepts this request shape" is a claim
- * this session cannot make. What IS covered by tests is the part that can
- * hurt: a non-2xx must throw rather than count as delivered, and the API key
- * must not travel in an error. `fetchImpl` is injected for exactly that.
- */
-export function sendgridTransport(
-  apiKey: string,
-  identity: MailIdentity,
-  fetchImpl: typeof fetch = fetch,
-  timeoutMs: number = SEND_TIMEOUT_MS,
-): MailTransport {
-  return {
-    configured: true,
-    async send(message, options) {
-      const response = await fetchImpl("https://api.sendgrid.com/v3/mail/send", {
-        method: "POST",
-        // A fetch that HANGS rather than rejecting would hold this row's
-        // transaction until the platform kills the function — `attempts` is
-        // never incremented, so the MAX_ATTEMPTS budget covers rejections
-        // but not hangs, and `ORDER BY created_at` hands the same row back
-        // first on every later run. That is a poison row that blocks the
-        // whole queue, deterministically and invisibly.
-        signal: options?.signal
-          ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)])
-          : AbortSignal.timeout(timeoutMs),
-        headers: {
-          authorization: `Bearer ${apiKey}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          personalizations: [{
-            to: [{ email: message.to }],
-            custom_args: { yulalab_outbox_id: message.outboxId },
-            dynamic_template_data: dynamicTemplateData(message),
-          }],
-          from: { email: identity.fromEmail, name: identity.fromName },
-          reply_to: { email: identity.replyToEmail },
-          // The template is chosen by event and rendered by the provider, so
-          // no copy — and no message body — passes through here.
-          template_id: templateFor(message.eventType, message.locale),
-          tracking_settings: {
-            click_tracking: { enable: false, enable_text: false },
-            open_tracking: { enable: false },
-          },
-        }),
-      });
-      if (!response.ok) {
-        // Status only. The provider echoes the recipient address back in its
-        // error bodies, and this throw reaches a log.
-        throw new MailProviderRejectionError(response.status);
-      }
-    },
-  };
-}
-
-function templateFor(eventType: OutboxEventType, locale: "tr" | "en"): string {
-  const definition = templateDefinition(eventType, locale);
-  if (process.env[definition.envKey] !== definition.templateId) {
-    throw new Error("mail template configuration is invalid");
-  }
-  return definition.templateId;
-}
-
-type TemplateDefinition = Readonly<{ envKey: string; templateId: string }>;
-
-const TEMPLATE_CATALOG: Readonly<
-  Record<OutboxEventType, Partial<Record<"tr" | "en", TemplateDefinition>>>
-> = Object.freeze({
-  lead_internal_route: Object.freeze({
-    tr: Object.freeze({
-      envKey: "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR",
-      templateId: "d-2ce67d70cec249aeab61577361a50572",
-    }),
-  }),
-  data_request_verification: Object.freeze({
-    tr: Object.freeze({
-      envKey: "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR",
-      templateId: "d-934e79bac8f841dfb7066e169d8f4ffc",
-    }),
-    en: Object.freeze({
-      envKey: "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN",
-      templateId: "d-e9aeeaa9dc8949679777b61eed0f41dc",
-    }),
-  }),
-});
-
-function templateDefinition(
-  eventType: OutboxEventType,
-  locale: "tr" | "en",
-): TemplateDefinition {
-  const definition = TEMPLATE_CATALOG[eventType][locale];
-  if (!definition) throw new Error("mail template configuration is invalid");
-  return definition;
-}
-
-function requiredTemplateValue(message: MailMessage, key: string): string {
-  const value = message.data[key];
-  if (typeof value !== "string" || value.length === 0) {
-    throw new Error("mail template data is invalid");
-  }
-  return value;
-}
-
-function dynamicTemplateData(message: MailMessage): Record<string, string> {
-  switch (message.eventType) {
-    case "lead_internal_route": {
-      const base = {
-        receiptId: requiredTemplateValue(message, "receiptId"),
-        route: requiredTemplateValue(message, "route"),
-        intent: requiredTemplateValue(message, "intent"),
-      };
-      // The summary mail reuses this template: `intent` already carries the
-      // whole human sentence (count + any warning line), so it reads correctly
-      // today; `count` and `warning` are extra, for a template that wants them.
-      if (message.data.digest !== true) return base;
-      return {
-        ...base,
-        count: requiredTemplateValue(message, "count"),
-        ...(typeof message.data.warning === "string" && message.data.warning
-          ? { warning: message.data.warning }
-          : {}),
-      };
-    }
-    case "data_request_verification":
-      return {
-        requestType: requiredTemplateValue(message, "requestType"),
-        verificationUrl: requiredTemplateValue(message, "verificationUrl"),
-      };
-  }
-}
-
-/** Which locales each deliverable event actually needs a template for. */
-const TEMPLATE_LOCALES: Record<OutboxEventType, readonly ("tr" | "en")[]> = {
-  // Written to our own inbox, which is Turkish.
-  lead_internal_route: ["tr"],
-  data_request_verification: ["tr", "en"],
-};
-
-/**
- * Template env vars this event type needs and does not have.
- *
- * Feeds `isDeliverable`, so a type with no template is BLOCKED rather than
- * attempted. Without that, `configured` was true, SendGrid rejects an empty
- * `template_id`, and on a daily schedule MAX_ATTEMPTS retires every row
- * in five days — permanent loss reported as ordinary provider failures.
- *
- * All locales of a type, not one: the claim query filters by event_type, so
- * that is the granularity at which a type can be held back. A verification
- * mail with a Turkish template and no English one would otherwise deliver to some
- * people and burn the retries of others.
- */
-function missingTemplatesFor(type: OutboxEventType): string[] {
-  return TEMPLATE_LOCALES[type]
-    .flatMap((locale) => {
-      const definition = templateDefinition(type, locale);
-      const configured = process.env[definition.envKey];
-      if (configured === undefined || configured === "") return [definition.envKey];
-      if (configured !== definition.templateId) return [`INVALID_${definition.envKey}`];
-      return [];
-    });
-}
-
-/**
- * The transport this deployment actually has.
- *
- * Unconfigured unless the transport chain is present: key and sender.
- * Templates gate individual event types, not this. `LEADS_ENABLED` gates only
- * new admission: durable rows accepted before intake closes must still drain,
- * otherwise a rollback abandons work the site already promised to process.
- */
-export function mailTransport(fetchImpl: typeof fetch = fetch): MailTransport {
-  const apiKey = process.env.SENDGRID_API_KEY?.trim();
-  const identity = resolveMailIdentity().transport;
-  if (!apiKey || !identity.ready) return unconfiguredTransport();
-  // Templates are NOT checked here. They gate one event type at a time via
-  // isDeliverable, so a missing template blocks that type and leaves the
-  // others delivering, rather than taking the whole transport down.
-  return sendgridTransport(apiKey, identity.value, fetchImpl);
 }

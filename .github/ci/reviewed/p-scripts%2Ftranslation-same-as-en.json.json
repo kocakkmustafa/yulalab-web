@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/translation-same-as-en.json",
   "publishedSha256": null,
-  "candidateSha256": "195222c9fefb71b86d0107c98a14fe959e76b3e8fd78ed5dba3df3bffa0c376e",
+  "candidateSha256": "30ba0096e4a3864bb13a63bdcffc875eb1040a413e673b4a59e224442a742552",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-069 dilim 3: 5 kullanilmayan landing.banner* anahtari 14 messages dosyasindan, 43 bayat allowlist girdisi translation-same-as-en.json'dan, .mesh-default/.placeholder-stripes CSS kurallari globals.css'ten, company.brand nesnesi company.ts'ten ve CompanyConfig.brand tipi types.ts'ten silindi; tek tuketici dilim 1'de silinen YulaBanner.tsx idi"
 }
