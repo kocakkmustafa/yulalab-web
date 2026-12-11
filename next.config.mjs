@@ -30,9 +30,8 @@ const securityHeaders = [
     value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
   // Tight CSP — first party only. Inline styles are used by Next.js for
-  // CSS-in-JS. next/font self-hosts the Google fonts at build time, Vercel
-  // Analytics (rendered only when VERCEL=1) loads /_vercel/insights from this
-  // origin, and next/image is served from /_next/image (the Netlify Image CDN
+  // CSS-in-JS. next/font self-hosts the Google fonts at build time, and
+  // next/image is served from /_next/image (the Netlify Image CDN
   // rewrites it on this origin), so no third-party origin is listed.
   // `unsafe-eval` is added only in dev: Next.js's Fast Refresh runtime calls
   // eval() to patch modules in place, and without it HMR silently breaks

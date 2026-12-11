@@ -4,7 +4,6 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import "../globals.css";
-import { Analytics } from "@vercel/analytics/react";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -143,7 +142,6 @@ export default async function LocaleLayout({
           </MotionProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
-        {process.env.VERCEL === "1" ? <Analytics /> : null}
       </body>
     </html>
   );
