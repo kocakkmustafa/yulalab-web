@@ -180,7 +180,7 @@ describe("the schedule is actually wired", () => {
     );
     const declared = /export const config\s*=\s*\{\s*schedule:\s*"([^"]+)"\s*\}/.exec(source);
     expect(declared, "purge-daily.ts declares no cron schedule").not.toBeNull();
-    expect(source, "purge-daily.ts does not call /api/purge").toContain('callCronRoute("/api/purge")');
+    expect(source, "purge-daily.ts does not call /api/purge").toContain('callCronRoute("/api/purge"'); // WEB-163: now also passes env and fetch for the switch tests
     // Daily, not merely "five fields": a schedule of "0 4 1 1 *" would pass
     // a shape check and run once a year while the page promises 30 days.
     const [minute, hour, dom, month, dow] = (declared?.[1] ?? "").split(" ");
