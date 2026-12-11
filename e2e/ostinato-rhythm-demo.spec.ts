@@ -34,7 +34,24 @@ if (!ON) {
         await expect(demo(page)).toBeVisible();
         await page.waitForLoadState("networkidle");
         const requests: string[] = [];
-        page.on("request", (r) => requests.push(r.method() + " " + r.url()));
+        // Next may still prefetch navigation links after networkidle. Only that is set aside, and only when it
+        // cannot carry data in the query string: a same-origin GET that is either an RSC prefetch (RSC +
+        // router-prefetch headers AND `_rsc` as the ONLY query field) or a build chunk under /_next/static/
+        // with an EMPTY query string. Every other request (other origin, non-GET, `?_rsc` without the
+        // headers, extra query fields) still lands in the list and fails the test.
+        const origin = new URL(page.url()).origin;
+        const isNextPrefetch = (r: import("@playwright/test").Request) => {
+          const u = new URL(r.url());
+          if (u.origin !== origin || r.method() !== "GET") return false;
+          const h = r.headers();
+          const keys = [...u.searchParams.keys()];
+          const rscPrefetch = keys.length === 1 && keys[0] === "_rsc" && h["rsc"] === "1" && h["next-router-prefetch"] === "1";
+          const staticChunk = u.pathname.startsWith("/_next/static/") && u.search === "";
+          return rscPrefetch || staticChunk;
+        };
+        page.on("request", (r) => {
+          if (!isNextPrefetch(r)) requests.push(r.method() + " " + r.url());
+        });
 
         // Nothing plays or scores before the visitor starts it.
         await expect(page.getByTestId("rhythm-tap")).toHaveCount(0);
