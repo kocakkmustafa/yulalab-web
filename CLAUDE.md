@@ -8,7 +8,10 @@ pnpm install --frozen-lockfile
 pnpm dev           # next dev, http://localhost:3000 (--turbopack varyantı: pnpm dev:turbo); `.claude/launch.json` 3300'de açar
 pnpm lint && pnpm typecheck
 pnpm build         # üretim build'i — push öncesi yeşil olmalı
+pnpm exec playwright test --project=production --grep-invert @hardware-webgl   # üretim kipi e2e (bayrak kapalı derleme)
+NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build && pnpm exec playwright test --project=w8-regression --grep-invert @hardware-webgl   # 3D deneyim regresyon kipi
 ```
+CI iki kiptir: zorunlu iş **üretim kipi** (`NEXT_PUBLIC_W8_EXPERIENCE` kapalı, yayın kapısı) ve ayrı iş **3D deneyim regresyon kipi** (bayrak açık; kapı onun yeşilini de ister). Bayrak yalnız `1` ile açılır; kapalıyken ana sayfa 2B vitrindir ve 3D sahne kodu yüklenmez.
 Paket yöneticisi pnpm 10.33; Node 26.9 (`netlify.toml`). Tam komut listesi: `AGENTS.md`.
 
 ## Deploy — DİKKAT

@@ -30,7 +30,7 @@ released fourteen-language hub). Its own immutable publication manifest
 and reviewed candidate deltas are verified separately by the web workflow.
 
 The workflow runs all existing unit tests with disposable PostgreSQL 17,
-lint, typecheck, content and URL-shape checks, Next build, provider artifact-contract fixtures, and every Playwright test except the `@hardware-webgl` set (see below). Local E2E uses port 4189;
+lint, typecheck, content and URL-shape checks, Next build, provider artifact-contract fixtures, and every Playwright test except the `@hardware-webgl` set (see below). That job is the **production mode**: it builds with `NEXT_PUBLIC_W8_EXPERIENCE` unset (flag off, the build that ships) and runs the Playwright project `production` (every spec except the 3D experience set, including the `@flag-off` zero-3D-file network contract and axe). A separate job, **3D experience regression mode** (`w8-regression`), builds with `NEXT_PUBLIC_W8_EXPERIENCE=1` and runs the Playwright project `w8-regression` plus the `home-page-claim-gate` and `content-locale-wiring` unit tests; the required job waits for it (`needs`) and its final gate fails unless that job succeeded. The split lives in `playwright.config.ts` (one file list shared by both projects, so a spec cannot fall in neither) and in `ci.yml`; no spec file is edited. `@hardware-webgl` stays outside both CI modes. Lighthouse and the open-mode e2e job (`LEADS_ENABLED=1`) build in production mode (flag off). Local E2E uses port 4189;
 `YULA_E2E_PORT` may select another isolated local port. Public URL reachability
 is intentionally not requested. Every assertion remains in the baseline
 test suites; local/browser results do not establish canonical hostname or
@@ -209,14 +209,17 @@ Native-journey E2E tests (the 3D document, development reader, history,
 emblem and mobile menu) need a GPU renderer. GitHub-hosted runners only
 expose SwiftShader, where the product deliberately serves its static
 fallback, so these tests are tagged `@hardware-webgl` and CI runs
-`playwright test --grep-invert @hardware-webgl`. Every test CI does run must
+`playwright test --grep-invert @hardware-webgl` (in both CI modes). Every test CI does run must
 pass with zero skips; the tag is not a skip list.
 
 Before any production deploy the tagged set runs as a separate mandatory
 local gate on the exact candidate SHA, on a machine with hardware WebGL:
 
+The native 3D journey exists only in a build with the flag on, so this gate is part
+of the 3D experience regression mode definition (it is not a CI job):
+
 ```bash
-pnpm build
+NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build
 YULA_E2E_PORT=4189 pnpm exec playwright test --grep @hardware-webgl --workers=1 --retries=0
 ```
 

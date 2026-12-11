@@ -27,8 +27,53 @@ export default defineConfig({
     // runner's locale.
     locale: "tr-TR",
   },
+  // Two modes, each meant for its own build (see .github/ci/README.md):
+  //  - production: build WITHOUT NEXT_PUBLIC_W8_EXPERIENCE (2D homepage; the release gate). Runs every spec except the
+  //    3D experience spec files, minus the individual tests below that wait for the 3D scene's DOM signature.
+  //  - w8-regression: build WITH NEXT_PUBLIC_W8_EXPERIENCE=1. Runs the 3D experience spec files and every spec file that
+  //    contains a test of that kind (those files run whole, so every excluded test lands here).
+  // Spec files are not edited; the split lives here and in ci.yml. A test that runs in neither mode cannot exist: every
+  // test excluded from production lives in a file that w8-regression matches.
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "production",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: /[\\/]experience[^\\/]*\.spec\.ts$/,
+      grepInvert: new RegExp(
+        [
+          "a11y-keyboard-320\\.spec\\.ts .*the 3D scene is replaced by the static experience",
+          "accessibility\\.spec\\.ts .*visible control labels remain inside their accessible names",
+          "accessibility\\.spec\\.ts .*3D homepage .* stage has no serious or critical violations",
+          "accessibility\\.spec\\.ts .*reduced-motion homepage document has no serious",
+          "consulting\\.spec\\.ts .*consulting flow at 1440px",
+          "home-doors\\.spec\\.ts .*strip sits after the journey, outside YulaExperience",
+          "home-doors\\.spec\\.ts .*home opens without a card, the four doors are visible",
+          "home-scene-7\\.spec\\.ts .*live targets answer 200 and a click opens them",
+          "home-scene-7\\.spec\\.ts .*Tab walks the five door links in reading order",
+          "home-scenes\\.spec\\.ts .*direct link /#scene-n lands on its scene",
+          "home-scenes\\.spec\\.ts .*reduced motion renders the same seven headings in the static journey",
+          "home-scenes\\.spec\\.ts .*a broken percent-escape neither throws",
+          "home-scenes\\.spec\\.ts .*no AudioContext is created or resumed",
+          "mobile-static-default\\.spec\\.ts .*without WebGL the linear document is the fallback",
+          "mobile-static-default\\.spec\\.ts .*desktop keeps 3D as the default",
+        ].join("|"),
+      ),
+    },
+    {
+      name: "w8-regression",
+      use: { ...devices["Desktop Chrome"] },
+      grepInvert: /@flag-off/,
+      testMatch: [
+        /[\\/]experience[^\\/]*\.spec\.ts$/,
+        /[\\/]a11y-keyboard-320\.spec\.ts$/,
+        /[\\/]accessibility\.spec\.ts$/,
+        /[\\/]consulting\.spec\.ts$/,
+        /[\\/]home-doors\.spec\.ts$/,
+        /[\\/]home-scene-7\.spec\.ts$/,
+        /[\\/]home-scenes\.spec\.ts$/,
+        /[\\/]mobile-static-default\.spec\.ts$/,
+      ],
+    },
   ],
   webServer: {
     // Assumes `pnpm build` already ran (see the roadmap's own Run sequence

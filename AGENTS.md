@@ -5,7 +5,8 @@ Bu dosya Codex ve diğer kod ajanları içindir. Kısa tutulur; ayrıntı `CLAUD
 ## Yığın
 - Next.js 15 (App Router) · React 19 · TypeScript · Tailwind 4 · next-intl 4 · three/@react-three/fiber (3D sahne) · framer-motion · Lenis
 - Paket yöneticisi pnpm 10.33; Node 26.9 (`netlify.toml`). Kurulum: `pnpm install --frozen-lockfile`
-- CI'ın koştuğu komutlar: `pnpm lint` · `pnpm typecheck` · `pnpm test` (vitest) · `pnpm verify:claims:local` · `pnpm verify:claims` · `pnpm verify:links --no-live` · `pnpm build` · `pnpm verify:render-mode` · `pnpm exec playwright test --grep-invert @hardware-webgl`
+- CI'ın koştuğu komutlar: `pnpm lint` · `pnpm typecheck` · `pnpm test` (vitest) · `pnpm verify:claims:local` · `pnpm verify:claims` · `pnpm verify:links --no-live` · `pnpm build` · `pnpm verify:render-mode` · `pnpm exec playwright test --project=production --grep-invert @hardware-webgl`
+- CI iki kipte koşar: **üretim kipi** (zorunlu iş; `NEXT_PUBLIC_W8_EXPERIENCE` kapalı derleme, Playwright projesi `production`, yayın kapısı) ve **3D deneyim regresyon kipi** (ayrı iş; `NEXT_PUBLIC_W8_EXPERIENCE=1` derleme, proje `w8-regression`; kapı bu işin yeşil olmasını da ister). Bayrak yalnız `1` ile açılır, varsayılan kapalı. Yerelde kipe uygun derleme yap: `pnpm build` (üretim) ya da `NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build` (regresyon); proje ve derleme eşleşmezse testler kırılır.
 - `@hardware-webgl` etiketli E2E testleri GPU ister; CI'da koşmaz, deploy öncesi yerelde ayrı kapı olarak koşulur (`.github/ci/README.md`).
 
 ## Kurallar
