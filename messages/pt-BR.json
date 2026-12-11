@@ -1127,7 +1127,7 @@
           "lines": {
             "lifeos": "Os registros ficam no seu dispositivo e não é preciso ter conta; alguns recursos exigem uma assinatura da App Store. Os dados de saúde que você autoriza são lidos do Apple Health ou do Health Connect e processados no dispositivo; não são enviados a um servidor. Dados de conta, de compra e de relatórios de falha seguem outros caminhos, que a política de privacidade lista.",
             "braavolabs": "No aplicativo móvel da Braavolabs, os dados são tratados em servidores: dados da conta, fluxos de trabalho, resultados de execução e decisões de aprovação ficam no seu espaço de trabalho, e as solicitações de IA vão a um provedor de modelo que a política de privacidade nomeia. A ficha do produto também descreve agentes que rodam no seu computador; esta política de privacidade cobre apenas o aplicativo móvel, então nenhum fluxo de dados é descrito aqui para esses agentes.",
-            "ostinato": "Na primeira versão, o microfone no curso de violão é opcional. Segundo a página de privacidade, o áudio é processado apenas na memória do dispositivo, e nenhum arquivo de áudio bruto é gravado nem enviado a um servidor.",
+            "ostinato": "Na primeira versão, o microfone no curso de violão é opcional. Segundo a página de privacidade, o áudio é processado na memória do dispositivo e não é enviado; somente se você ativar a configuração opcional “Ouvir minha própria gravação” (desativada por padrão) um arquivo de áudio temporário fica no dispositivo, e ele nunca é enviado.",
             "others": "Não lançados, e suas fichas não descrevem nenhum fluxo de dados, então nenhum é descrito aqui. A página de privacidade do Motion cobre a família."
           }
         },

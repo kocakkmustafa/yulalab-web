@@ -129,16 +129,16 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
               Written from the code rather than from a template: every field
               named below is a field that actually exists in
               src/lib/analytics/events.ts, and every field absent from that
-              contract is named here as absent. Two separate streams are
-              described separately on purpose — summing an aggregate
-              page-view provider with a first-party funnel would double-count
-              the same visit. */}
+              contract is named here as absent. The site loads no
+              third-party analytics script (no such package or <Script> exists
+              in the repo); the first-party funnel below is the only
+              measurement. */}
           <div className="mt-16 pt-10 border-t border-white/10">
             <div className="font-mono text-[11px] tracking-widest uppercase text-ink-400 mb-3">
               {text(locale, "Bu sitenin kendi ölçümü", "This site's own measurement")}
             </div>
             <p className="text-[15px] leading-[1.65] text-ink-200 max-w-[60ch]">
-              {text(locale, "Bu bölüm hem yulalab.com'u hem links.yulalab.com'u kapsar. yulalab.com'da Vercel Analytics yalnızca Vercel barındırma yapılandırmasında yüklenir; diğer barındırma ortamlarında yüklenmez. Etkin olduğunda sayfa görüntülemelerini toplu olarak sayar; çerez kullanmaz ve ziyaretçileri siteler arasında izlemez. links.yulalab.com'da bu araç yoktur.", "This section covers both yulalab.com and links.yulalab.com. On yulalab.com, Vercel Analytics loads only in the Vercel hosting configuration; it does not load in other hosting environments. When enabled, it counts page views in aggregate, sets no cookies, and does not track visitors across sites. It does not run on links.yulalab.com.")}
+              {text(locale, "Bu bölüm hem yulalab.com'u hem links.yulalab.com'u kapsar. İki site de üçüncü taraf bir analitik ya da sayfa görüntüleme betiği yüklemez.", "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.")}
             </p>
             <p className="mt-4 text-[15px] leading-[1.65] text-ink-200 max-w-[60ch]">
               {text(locale, "Buna ek olarak, hangi ürün sayfasının kaç kişiyi ürünün kendi mağazasına ya da sitesine gönderdiğini ölçen kendi huni kaydımızı yazdık — her iki site de aynı kaydı kullanır. Huni kaydı yapılandırmaya bağlıdır. Etkin olduğu akışta saklanan alanlar şunlardır: olay adı (sabit bir listeden), olay sürüm numarası, ürün kısa adı, dil, sorgu dizesi olmadan sayfa yolu, varsa kampanya etiketleri (utm_source/medium/campaign/content), tıklanan dış bağlantının adresi (sorgu dizesi ve çapa kaldırılmış hâliyle), o bağlantının sınıfı (mağaza / web / site-içi) ve zaman damgası. Her kaydın ayrıca oturum takma adı, rastgele bir kayıt numarası ve saklama süresinin sona erdiği tarih bulunur. Bu listenin dışında hiçbir şey saklanmaz.", "On top of that we have written our own funnel record, measuring how many people a product page sends on to that product's own store or site; both sites use the same record. Funnel recording depends on configuration. In the enabled flow, the recorded fields are: event name (from a fixed list), event version number, product short name, language, page path without any query string, campaign tags if present (utm_source/medium/campaign/content), the address of the outbound link clicked (with its query string and fragment removed), that link's class (store / web / internal), and a timestamp. Each record also carries a session pseudonym, a random record identifier and the retention expiry date. Nothing outside that list is stored.")}

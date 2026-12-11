@@ -92,20 +92,21 @@ describe("legal version data", () => {
     expect(termsText).not.toContain("saklama");
     expect(termsText).toContain("30 days");
     expect(termsText).toContain("liability");
-    expect(LEGAL_VERSIONS["delete-motion"].archive.map((version) => version.date)).toEqual(["2026-10-30"]);
+    expect(LEGAL_VERSIONS["delete-motion"].archive.map((version) => version.date)).toEqual(["2026-12-02", "2026-10-30"]);
   });
 
   it("the Motion privacy summary states the removed deletion commitment and the changed notice route", () => {
-    const english = LEGAL_VERSIONS["privacy-motion"].current.changes.map((change) => change.en).join(" ");
+    // WEB-160 added a 2026-12-11 version on top; the 2026-12-02 wording now sits first in the archive.
+    const english = LEGAL_VERSIONS["privacy-motion"].archive[0].changes.map(([, en]) => en).join(" ");
     expect(english).toContain("30/60-day deletion commitment");
     expect(english).toContain("no fixed period");
     expect(english).toContain("on this page");
     expect(english).toContain("instead of inside the app");
     // The restored-backup re-deletion sentence softened from a certainty to an aim on both Motion pages.
     expect(english).toContain("stated as an aim, no longer as a certainty");
-    const deletion = LEGAL_VERSIONS["delete-motion"].current.changes.map((change) => change.en).join(" ");
+    const deletion = LEGAL_VERSIONS["delete-motion"].archive[0].changes.map(([, en]) => en).join(" ");
     expect(deletion).toContain("stated as an aim, no longer as a certainty");
-    const archivedDeletion = LEGAL_VERSIONS["delete-motion"].archive[0].changes.flat().join(" ");
+    const archivedDeletion = LEGAL_VERSIONS["delete-motion"].archive[1].changes.flat().join(" ");
     expect(archivedDeletion).toContain("3 years");
     expect(archivedDeletion).toContain("90 days after the last message");
   });

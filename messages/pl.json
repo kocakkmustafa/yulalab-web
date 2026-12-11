@@ -1127,7 +1127,7 @@
           "lines": {
             "lifeos": "Zapisy zostają na Twoim urządzeniu i konto nie jest potrzebne; niektóre funkcje wymagają subskrypcji w App Store. Dane o zdrowiu, na które zezwolisz, są odczytywane z Apple Health lub Health Connect i przetwarzane na urządzeniu; nie są wysyłane na serwer. Dane konta, zakupów i raportów o awariach idą innymi ścieżkami, które wymienia polityka prywatności.",
             "braavolabs": "W aplikacji mobilnej Braavolabs dane są przetwarzane na serwerach: dane konta, przepływy pracy, wyniki uruchomień i decyzje o zatwierdzeniu są przechowywane w Twojej przestrzeni roboczej, a zapytania AI trafiają do dostawcy modelu wskazanego w polityce prywatności. Zapis produktu opisuje też agentów działających na Twoim komputerze; ta polityka prywatności dotyczy tylko aplikacji mobilnej, więc nie opisano tu przepływu danych dla tych agentów.",
-            "ostinato": "W pierwszym wydaniu mikrofon w kursie gitary jest opcjonalny. Według strony o prywatności dźwięk jest przetwarzany wyłącznie w pamięci urządzenia i żaden surowy plik audio nie jest nagrywany ani wysyłany na serwer.",
+            "ostinato": "W pierwszym wydaniu mikrofon w kursie gitary jest opcjonalny. Według strony o prywatności dźwięk jest przetwarzany w pamięci urządzenia i nie jest wysyłany; tylko jeśli włączysz opcjonalne ustawienie „Odsłuchaj własne nagranie” (domyślnie wyłączone), na urządzeniu przechowywany jest tymczasowy plik audio, który nigdy nie jest wysyłany.",
             "others": "Niewydane, a ich zapisy nie opisują żadnego przepływu danych, więc żadnego tu nie opisujemy. Strona o prywatności Motion obejmuje całą rodzinę."
           }
         },

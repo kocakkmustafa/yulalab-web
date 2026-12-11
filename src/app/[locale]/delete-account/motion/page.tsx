@@ -31,7 +31,7 @@ export async function generateMetadata({
   };
 }
 
-// One web page for the account deletion URL of all five Motion store listings (Google Play
+// One web page for the account deletion URL of the Motion store listings (Google Play
 // "delete without reinstalling"): steps, what is deleted, what is kept and for how long.
 // Sentences shared with privacy/motion are reused verbatim so the two pages cannot drift.
 export default async function MotionAccountDeletionPage({
@@ -64,13 +64,16 @@ export default async function MotionAccountDeletionPage({
           <WhatChanged doc="delete-motion" />
 
           <p className="mt-6 text-[15.5px] leading-[1.75] text-ink-200">
-            {text(locale, "Bu sayfa, {publisher} tarafından geliştirilen ve tek bir Motion hesabını paylaşan beş Motion uygulamasını kapsar:", "This page covers the five Motion apps developed by {publisher}, which share one Motion account:", { publisher: company.legalName })}
+            {text(locale, "Bu sayfa, {publisher} tarafından geliştirilen ve tek bir Motion hesabını paylaşan Motion uygulamalarını kapsar:", "This page covers the Motion apps developed by {publisher}, which share one Motion account:", { publisher: company.legalName })}
           </p>
           <ul className="mt-3 space-y-1 text-[15.5px] leading-[1.75] text-ink-200" data-motion-deletion-apps>
             {MOTION_STORE_NAMES[locale as Locale].map((app) => (
               <li key={app}>· {app}</li>
             ))}
           </ul>
+          <p className="mt-3 text-[15.5px] leading-[1.75] text-ink-200">
+            {text(locale, "Bunlardan bugün yalnız {app} App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.", "Of these, only {app} is published in the App Store today; the others are not available yet.", { app: MOTION_STORE_NAMES[locale as Locale][4] })}
+          </p>
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-9">
             <Section title={text(locale, "Uygulama olmadan silme talebi", "Request deletion without the app")}>
@@ -91,7 +94,7 @@ export default async function MotionAccountDeletionPage({
             <Section title={text(locale, "Uygulama içinden", "In the app")}>
               <p>
                 {text(locale, "Herhangi bir Motion uygulamasında Hesap > Hesabı sil yolunu kullanabilirsiniz. Bu işlem ortak hesabı, profili ve sunucudaki abonelik erişim kayıtlarını siler; kullandığınız uygulamanın o hesaba ait yerel geçmişini temizler. Diğer Motion uygulamaları açılıp çevrimiçi silme kaydını denetlediklerinde kendi yerel hesap geçmişlerini temizler. Misafir kayıtları ayrı kalır.", "Use Account > Delete account in any Motion app. This deletes the shared account, profile and server-side entitlement records, then clears that account's local history in the app you used. Other Motion apps clear their own local account history when next opened and able to check the online deletion receipt. Guest records remain separate.")}{" "}
-                {text(locale, "Tek Motion hesabı beş uygulamada ortaktır; silme beşini birden etkiler. Çevrimdışı bir cihaz, internete bağlanıp uygulamayı açana kadar o hesabın yerel geçmişini tutar ve silme kaydını gördüğünde temizler; silme kanıtı yoksa yerel veriyi silmez.", "One Motion account is shared by all five apps, so deletion affects all of them. An offline device keeps that account's local history until it is online and the app is opened; it then clears the history after seeing the deletion receipt and never deletes local data without that proof.")}
+                {text(locale, "Tek Motion hesabı tüm Motion uygulamalarında ortaktır; silme hepsini birden etkiler. Çevrimdışı bir cihaz, internete bağlanıp uygulamayı açana kadar o hesabın yerel geçmişini tutar ve silme kaydını gördüğünde temizler; silme kanıtı yoksa yerel veriyi silmez.", "One Motion account is shared by all Motion apps, so deletion affects all of them. An offline device keeps that account's local history until it is online and the app is opened; it then clears the history after seeing the deletion receipt and never deletes local data without that proof.")}
               </p>
             </Section>
 
