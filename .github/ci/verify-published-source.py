@@ -181,7 +181,13 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # .drift-*, keyframes ve .scroll-marquee* KALDI). src/lib/types.ts: CompanyConfig.brand tipi silindi (-4; src/data/company.ts'teki
     # brand nesnesi ile birlikte, tek tuketici YulaBanner idi). Ozetler degisiklik sonrasi baytlardan `shasum -a 256` ile yeniden
     # hesaplandi; Yonetim 16/16'yi salt-okur dogruladi (raporlar/WEB-069/sha-dogrulama-d3-d0381f0b.md).
-    "messages/ar.json": "cc4003abb0f9e9e20ea5fc1612dbcbfdde86e05eccafabbc7d2f8a89143e5c68",
+    # WEB-160 (Yulalab Orchestration görevi 2026-12-11, OST-111 B satırları): 14 messages/*.json ve 12 messages/content-*.json — Motion "beş uygulama"
+    # anlatımı sayısız anlatıma, Ostinato ses beyanı (isteğe bağlı kayıt, geçici WAV), "MIDI, reference audio" kartı çıkarıldı. Özetler `shasum -a 256` ile hesaplandı.
+    # WEB-160 düzeltme turu (2026-12-11, Yulalab Yönetim incelemesi; PR #226): ayar adı uygulama kataloğuyla eşitlendi (de/id/pl/zh-Hans), Motion gizlilik ve
+    # hesap silme sayfalarına "yalnız Ostinato yayımlı" cümlesi, sürüm özetine mikrofon maddesi ve Lehçe dil bilgisi düzeltmesi (12 katalog); origin/main (9c283e3b) alındı, özetler birleşik baytlardan `shasum -a 256` ile yeniden hesaplandı.
+    # WEB-160 ek (2026-12-11, Yulalab Yonetim incelemesi; PR #226): src/data/legal-versions.ts delete-motion surum ozetine "yalniz Ostinato yayimli" maddesi eklendi (EN/TR metni privacy-motion maddesiyle ayni, 12 katalog anahtari zaten var); bu dosyanin ozeti makbuzdan gelir, bu haritalardaki ozetler degismedi.
+    # WEB-155 ek (2026-12-11,Yulalab Yönetim incelemesi; PR #226): gizlilik analitik cümlesi "iki siteyi" kapsar; privacy/page.tsx ve 12 content kataloğunda tek cümle değişti (yeni anahtar eklenmedi), özetler `shasum -a 256` ile yeniden hesaplandı.
+    "messages/ar.json": "e2cb1f4b0f169fed50c284fb041f208b04d4103de8fb36923a1f909c5ba9bf62",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -214,33 +220,33 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # applicable time limits are set out in the privacy policy." ve "Product questions", cevirileriyle. Ceviriler Yulalab Beyan
     # tarafindan yazildi; ana dili konusan biri gozden gecirmedi (content-pl "Staramy sie udzielic ..." gozden gecirme sonrasi
     # duzeltildi). Ozetler `shasum -a 256` ile hesaplandi ve Yonetim tarafindan gh ile dogrulandi.
-    "messages/content-ar.json": "aedfa467de3719fb210daa884a5661edaf32e52c2cf5680f28090c21a3167410",
-    "messages/content-de.json": "c456f02b69a0b5bae78509bb5084584bf04399bf0cd1a005acee1cbbb03503e7",
-    "messages/content-es-419.json": "df02f21a8e8b0d94afb2670dcafade5e3bb37826fbc1e3d8840ca294aaae1cdd",
-    "messages/content-fr.json": "46e2c7080b44b1363ff59b29df91b5ff53178159b76c90963a9db7bb57f76378",
-    "messages/content-hi.json": "14b92016ed1e452aebf2c4ed1ea3a635524c96f8c3135ad498b36cb51bb5b8d3",
-    "messages/content-id.json": "b88daa3709e7e9a9cb94353ddc3f2d4d0ba4cb5ba37c192766b862cb34341c8c",
-    "messages/content-it.json": "4bef7b5cf0911130cd9acba74013fa6a9cc9f4457ecbcf694f647595255fc53a",
-    "messages/content-ja.json": "00049ef64110fa1e1fa06a083855a02fa83ece0d830bb53cd1747d0b314a29e8",
-    "messages/content-ko.json": "02ee1fc29ac6538bb3ba085c5a75a973100530b35f11b0d4461e78e7834c09b2",
-    "messages/content-pl.json": "5205e236ec5f77e14374d4716ea6a2aac8550197a2be8eebb13d38d458cfb8fc",
-    "messages/content-pt-BR.json": "bd8a615823287cd18af048356631136f619705a4a4d137fddacf7dc28d696747",
-    "messages/content-zh-Hans.json": "7dc1e28204611bc864c09b9b1c5ec6a09ae2b2d16a9868d56e1a52de816c58dd",
+    "messages/content-ar.json": "19f63892e57c1aad37e42564ebe92ed973ccc86ca4bbccb41372ded4ea819e3f",
+    "messages/content-de.json": "cafdbb38aa4c36b627cf1c3137736058ad7c9cd7f412890a3625e92db4452123",
+    "messages/content-es-419.json": "2a3265f93aaeb2d764bbf5242d44ae96b174f6ad6d0f11eadcb8f18846205347",
+    "messages/content-fr.json": "ded5ff0293127e87e484b6a8f1b8772ac21f0e377570f197c0b5bd084e8fabe3",
+    "messages/content-hi.json": "e65efed57f1556f784f197d58ea3f67e62a8edbe03f99e61cd1603be94ad4f9e",
+    "messages/content-id.json": "5e75c8b6928382e010ac9939a2566a56cc84fc6f2991e56462141938b4934043",
+    "messages/content-it.json": "6bcf29fe0303c191aad5b755ee8f0c3215a512f2231ad75d11e6640d9c4941b0",
+    "messages/content-ja.json": "68de89f183cceaffaa6ee554c34c5353dde5ba0542d8e08619f37c657148db35",
+    "messages/content-ko.json": "fd44c2bcade6a37ddbe3680b490326588b9e37a4b829b36619241f47fe90978b",
+    "messages/content-pl.json": "4dbe4ae4809ca2dad5e2f2311e7300e91a8808434a1a0a5959753cbe3a339863",
+    "messages/content-pt-BR.json": "9a729c57827122b9d08dd774ba304efe5b614b0a6f9714cdac21f6d754c3379f",
+    "messages/content-zh-Hans.json": "45b734899a60d8855a3da5a5ec360d671c4e27c82953c1e1dc4c673dcc86a456",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
-    "messages/de.json": "09f37904cf7d16b77e3e7536e64faecb6c503b60d474e9939c7b231b30cab0f7",
-    "messages/en.json": "e508808dd2994ee41a57c9d269a354a135bd50993c06d76edd186bd829faffef",
-    "messages/es-419.json": "93b1ed7da2b3efb0aaef0ff9ab1234340adecdea5af9965eea5c4fc0aed6dbbc",
-    "messages/fr.json": "229c9dcda607b80c96d2662a4fd70b906b421dac5822a0e53b20999b1e5cb297",
-    "messages/hi.json": "a93904a0782ed10aeab2a6d0340323b439f8b4099710de848fceeacac99d0020",
-    "messages/id.json": "75da04c0ca4c4b73333addc925c1119ac242611ac844570d8ad3c1e8f2032325",
-    "messages/it.json": "3cece2a4c35aa369aa36ccde853d77d0a1d1cc09fb4220a8ec66661349bf1ec3",
-    "messages/ja.json": "03e294fcffabc49fc37d4837aeadb73e29355d54a176138b6f9d3aeb2457f577",
-    "messages/ko.json": "a628648cb5698e3fc5cca0bf616221977246d7ea4aaf67ab5895b2b8bb313ac3",
-    "messages/pl.json": "af303855f49e2c699738a1d59622f7e4686789337d747819e522e437844ecefc",
-    "messages/pt-BR.json": "5a91c9a87826360d21900b80e66e3cc64c978fd8818988eeaf81ec0f6b64ac9c",
-    "messages/tr.json": "e97319b816905407266793a545ba695f5c0c7eb8391323b5ebbc893be2b01920",
-    "messages/zh-Hans.json": "e68df505ab58140eff6c5e51eb923fc77524bb19d608d40b5ff7b946b00fc3de",
+    "messages/de.json": "fdbb7f0ece36cf89d4048e0c0845bf97022e2afe2c6ba0d86180667d1dd83c1f",
+    "messages/en.json": "538cea14ddfffcc08270734f9ce0524ad03058f327349e9d30d1519a2d757468",
+    "messages/es-419.json": "2c1192f770a20cdbc003794f56cd66933c71d726dc9fc05bceb830dca9502312",
+    "messages/fr.json": "430a5ab5d6f21afb68aa8102630f3866622b566244e94df358d478772e5329c2",
+    "messages/hi.json": "f38c845f04c61a1d6c569c8fcbf694a0d841e0e7cdc1c0a0e7e14aeccaa7927c",
+    "messages/id.json": "fa02bbfd60028b3eaa1662a4a35c119c0a4034810f43cdd7efdb98a8e04af668",
+    "messages/it.json": "3f0a513ff4fba7559686c3554f2d78525ae36c68be314e8a46e454df33fc5fd1",
+    "messages/ja.json": "5698ce7d762b16dedc1bd1720f1f487cebb486b854cb8cb030ce2f8f24139172",
+    "messages/ko.json": "66a5ad1feea064275a6cdfd4bcf5a329528e47e906c46e9448d02022e4f233a4",
+    "messages/pl.json": "172e68c74ec051e06de196f0e363ec2e65c29f90ea53834f35a944e0e078c1dd",
+    "messages/pt-BR.json": "836d93f8db30c894654b948c4c2d7b983d364e41162269b161e2267482059add",
+    "messages/tr.json": "6c607845319c75960f67916814377161a31ca4cbff1d06ab1b998ebe16b6baee",
+    "messages/zh-Hans.json": "d8accc6f7f1eb3c3e8f9ffca8da4eccc25ac7f930e3c4435a8d96d57326116f4",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
@@ -256,7 +262,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): SceneHost bayrak aciksa dinamik import, kapaliysa Fragment (8d715c5d… → fd52f52d…, `shasum -a 256`).
     "src/app/[locale]/layout.tsx": "fd52f52ddf0e31185cf1607e4fbf9051d45af3edb945915fd6bb52db72aa3932",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
-    "src/app/[locale]/privacy/page.tsx": "7a8cc2d7122ce7a21943e22fddf9a31fbfc831ddd3c078c32f44eba4cf57672c",
+    "src/app/[locale]/privacy/page.tsx": "356476b455f8076dbd09cf586ce6be82bc969298058b12e0046c6d06bd00d1d6",
     "src/app/global-not-found.tsx": "a9d32171ba5f793f6ee9c25bb7dbcd1c97db70f4533d08997e8986ab3ad67279",
     # WEB-008 (variant A, 2026-12-03): globals.css gains the first-paint `.word:not(.is-ready)` entrance (+ `wordIn` keyframes),
     # the `[data-route-entry="initial"] .page-enter` first-load skip and the matching reduced-motion rule; Yönetim approved the EXPECTED update.
