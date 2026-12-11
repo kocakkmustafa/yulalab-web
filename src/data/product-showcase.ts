@@ -330,17 +330,9 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Ses cihazında kalır.", en: "Audio stays on your device." },
         body: {
-          tr: "Mikrofonu sen başlatırsın. Ses cihazında işlenir ve yüklenmez. Kendi kaydını dinlemeyi açarsan kayıt yalnız cihazında tutulur ve oturum sonunda silinir.",
-          en: "You start the microphone yourself. Audio is processed on your device and is not uploaded. If you turn on listening to your own recording, it is kept only on your device and deleted when the session ends.",
+          tr: "Mikrofonu sen başlatırsın. Ses cihazında işlenir ve yüklenmez. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur ve hiçbir zaman yüklenmez; sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir.",
+          en: "You start the microphone yourself. Audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device and is never uploaded; it is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson.",
         },
-      },
-      {
-        title: { tr: "MIDI, referans ses ve daha fazlası.", en: "MIDI, reference audio and more." },
-        body: {
-          tr: "Klavye için MIDI girişi, dersin referans sesini dinleme, seni doğru seviyeden başlatan yerleştirme testi ve ilerlemenin cihazlar arasında senkronu.",
-          en: "MIDI input for keyboards, a reference recording for each lesson, a placement test that starts you at the right level, and progress sync across devices.",
-        },
-        roadmap: true,
       },
     ],
     faq: [
@@ -355,8 +347,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         question: { tr: "Sesim bir yere gönderilir mi?", en: "Is my audio sent anywhere?" },
         answer: {
-          tr: "Hayır. Ses cihazında işlenir ve yüklenmez. Kendi kaydını dinlemeyi açarsan kayıt yalnız cihazında tutulur ve oturum sonunda silinir. Ayrıntılar Motion gizlilik politikasında.",
-          en: "No. Audio is processed on your device and is not uploaded. If you turn on listening to your own recording, it is kept only on your device and deleted when the session ends. Details are in the Motion privacy policy.",
+          tr: "Hayır. Ses cihazında işlenir ve yüklenmez. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur, hiçbir zaman yüklenmez; sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir. Ayrıntılar Motion gizlilik politikasında.",
+          en: "No. Audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device, is never uploaded, and is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson. Details are in the Motion privacy policy.",
         },
       },
       {

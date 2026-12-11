@@ -84,7 +84,7 @@ for (const view of VIEWS) {
       await expect(line("protection.braavolabs")).toContainText("Braavolabs mobil uygulamasında veri sunucularda işlenir");
       await expect(line("protection.braavolabs")).toContainText("yalnız mobil uygulamayı kapsar");
       await expect(line("protection.ostinato")).toContainText("Ostinato: İlk sürümde gitar kursunda mikrofon isteğe bağlıdır");
-      await expect(line("protection.ostinato")).toContainText("ham ses dosyası kaydedilmez veya sunucuya yüklenmez");
+      await expect(line("protection.ostinato")).toContainText("geçici bir ses dosyası tutulur ve bu dosya hiçbir zaman yüklenmez");
       await expect(line("protection.others")).toContainText("Lissom, Gravita, Choreia, JabLab");
       await expect(line("protection.others")).toContainText("kayıtları bir veri akışı anlatmıyor");
       await expect(line("control.lifeos")).toContainText("uygulamada sunulduğunda ve kullanmayı seçersen");
