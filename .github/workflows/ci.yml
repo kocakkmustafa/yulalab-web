@@ -12,10 +12,11 @@ jobs:
     # Production mode and release gate (the name is bound to branch protection and does not change).
     # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset = off (the build that ships); Playwright project `production`.
     # The flag-on mode is a separate job (w8-regression); this job waits for it with `needs` and the Final gate
-    # requires it green. `!cancelled()`: a red w8-regression must not SKIP this job (a skipped required check counts as
-    # passed); it runs and fails at the Final gate instead.
+    # requires it green. `always()`: whether w8-regression is red, skipped or cancelled (also by a manual cancel during
+    # its stage), this job still runs and ends red at the Final gate (W8_RESULT != success); it is never skipped, and a
+    # skipped required check would count as passed.
     needs: w8-regression
-    if: ${{ !cancelled() }}
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
     # WEB-098: 30 -> 45. The run takes ~29 min on a loaded runner (#135 cancelled, #136 ~29 min, #144 cancelled at
     # 511/518 e2e); a timeout cancels the job and leaves partial test output behind, which then also trips the
@@ -683,7 +684,17 @@ jobs:
     - name: Install frozen product dependencies
       run: pnpm install --frozen-lockfile
     - name: W8 unit tests (home-page-claim-gate, content-locale-wiring, experience-locale-content, page-revalidate; flag on)
-      run: pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx
+      run: pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/w8-unit-results.json"
+    - name: Zero skipped, todo or failed unit tests
+      run: |
+        python3 -I - <<'PY_W8_UNIT'
+        import json, os
+        r = json.load(open(os.path.join(os.environ['RUNNER_TEMP'], 'w8-unit-results.json')))
+        counts = {k: r[k] for k in ['numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests', 'numTodoTests']}
+        print(json.dumps(counts))
+        if counts['numTotalTests'] <= 0 or counts['numPassedTests'] != counts['numTotalTests'] or any(counts[k] for k in ['numFailedTests', 'numPendingTests', 'numTodoTests']):
+            raise SystemExit('w8-regression: unit tests failed, skipped or none ran')
+        PY_W8_UNIT
     - name: Build Next artifacts (W8 flag on)
       run: pnpm build
     - name: Install Chromium
