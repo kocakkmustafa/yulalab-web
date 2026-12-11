@@ -157,7 +157,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # alt bolumu eklendi (+22 satir, -0; baska satira dokunulmadi): yerel test PostgreSQL'i ortak 5432 yerine port 3390'da, ayri
     # veri dizininde ve yalniz 127.0.0.1'de calistirma tarifi; tarifin yerelde kosturulmadigi (dogrulanmadi) README'de yazili.
     # Kod, test ve CI degismedi. Ozet degisiklik sonrasi baytlardan `shasum -a 256` ile hesaplandi; Yonetim gh ile dogruladi.
-    "README.md": "31ed44a772a5e43a777ffd89a2c63c3ae4171fefbccc69a3c985e6b1207f6863",
+    # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (31ed44a7… → 5ad7d018…, `shasum -a 256`).
+    "README.md": "5ad7d0189367c9220890ca6bb151f2f4fd6f937691eb5e61d1158f17112cb947",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
@@ -239,12 +240,15 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/pt-BR.json": "5a91c9a87826360d21900b80e66e3cc64c978fd8818988eeaf81ec0f6b64ac9c",
     "messages/tr.json": "e97319b816905407266793a545ba695f5c0c7eb8391323b5ebbc893be2b01920",
     "messages/zh-Hans.json": "e68df505ab58140eff6c5e51eb923fc77524bb19d608d40b5ff7b946b00fc3de",
-    "next.config.mjs": "a8bd968d74f2d75fce578900624d1b1eb6d0c99b94c53a6f236c99ff57b56f0b",
+    # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
+    # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
+    "next.config.mjs": "9ae3f334ffa4a6f03f7ac92f6afb553183aa00dc7773e614df7abea0092ebcd5",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
-    "src/app/[locale]/layout.tsx": "6aa7db0dd6d2f6042ac31a12aaee0146bff00c0622ff9d88526dd10b8d6eb89b",
+    # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (6aa7db0d… → 8d715c5d…, `shasum -a 256`).
+    "src/app/[locale]/layout.tsx": "8d715c5dfa6c6f70f2c46bb848cb9a07b348825554bc6e32c14e69e42d018935",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
     "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "a9d32171ba5f793f6ee9c25bb7dbcd1c97db70f4533d08997e8986ab3ad67279",
@@ -263,7 +267,6 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/theme/ThemeProvider.tsx": "474ae6ca7838c87ebc1d5693e02e55978aeb5348de31d7b30002755066decb09",
     "src/components/theme/theme-copy.ts": "d614e9655f272a2b0e0fe86f3cf0bd7b001762f3db9c3b1f6e4c8ae581fa7d7c",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
-    "src/data/projects/burunfarki.ts": "805a4d355e6f4057cb62adf233cecf6bde7f17a3a0635a718ec12df9286b6e46",
     "src/data/verification-copy.ts": "70c16bdcabedf7033449c54d9986323312ead5fb3c46c971c11aec9f17dbe8bc",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     "src/i18n/request.ts": "98f4c0fd5758e1b6dd3f0d1516ddebaeaf41f72cfb25b0d868033dcf1c3c8db8",
@@ -292,7 +295,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
-    "tests/stat-number-locales.test.tsx": "792c437e28291321bcfa7d53e0d14b4d1c96cace7d228ca22c3f0debc9f73248",
+    # WEB-153 (Yulalab Orchestration onayi 2026-12-11): burunfarki.ts silindi; test slug'i sabit dizeden alir, config.stats beklentisi projects aramasina cevrildi (792c437e… → dbc78a5a…, `shasum -a 256`).
+    "tests/stat-number-locales.test.tsx": "dbc78a5a96ed26e02ad850c59f132e0b05457be2757c0cbe7a29a3d702de855a",
     "tests/theme-boot.test.ts": "bf9704733cc16e485742f5ea62975954beea3b8be4ad31160564000dc1a8e606",
     "tests/theme.test.tsx": "743bda43a4e8df30645dd235d0c4d9040bf6ac50214e00b4f2aedc0f34a13090"
 }

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": ".gitignore",
   "publishedSha256": "7998e4dcc0448af05d3c1550a77d6cf1869d922579c1e59c9d017222eb18256d",
-  "candidateSha256": "ca6bab7a059098d9b530d44c6a4fe338d0b8427d5562f38f1eade567ced6ab5d",
+  "candidateSha256": "b58348622fe97957679c3729ade216797125f2379095ac49f563d4c3d5cd5306",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-074: gitignore, robots, events log + 2 test"
+  "reason": "WEB-074: gitignore, robots, events log + 2 test WEB-153: Vercel kalintilari temizligi, LICENSE adresi, ci.yml metni"
 }

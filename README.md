@@ -239,23 +239,19 @@ than retaining the removed CLI's IPX server.
 
 Before any branch push or PR, inspect every connected provider and GitHub
 workflow trigger. The current repository runs GitHub Actions on pull requests
-and has a Vercel commit status; a free Netlify preview does not establish that
+and has no Vercel commit status; a free Netlify preview does not establish that
 these other listeners are free or authorized. Do not publish production until
 the exact candidate, independent review, dependency gates, provider package
 proof and live TR/EN routes, API behavior, ISR, headers and CSP are accepted.
 Record the actual deployment ID and final source revision separately.
 
-Vercel Web Analytics is rendered only when the platform exposes `VERCEL=1`.
-Local and non-Vercel builds do not request the provider-specific
-`/_vercel/insights/script.js` endpoint. The site is hosted on Netlify, so
-analytics is effectively off today (see WEB-009 for the replacement). Do not set that variable on another
-provider to enable analytics; any replacement needs its own implementation
-and privacy review.
+The site renders no analytics script (the Vercel Web Analytics component was
+removed in WEB-153; the site is hosted on Netlify). Any replacement needs its
+own implementation and privacy review (see WEB-009).
 
 The hosting policy is free tier only; keep deployments within the Free
 allowance and do not enable paid overage. Preserve ISR, API and verification CSP behavior.
-`vercel.json` cron entries are Vercel-specific: they never schedule
-jobs on Netlify (the file is dead and slated for removal, WEB-091). The Netlify-side schedulers are `netlify/functions/mail-drain.ts`
+There is no `vercel.json` (removed in WEB-091). The Netlify-side schedulers are `netlify/functions/mail-drain.ts`
 (hourly, `GET /api/mail`) and `netlify/functions/purge-daily.ts`
 (01:00 UTC, `GET /api/purge`); both call the route with `Authorization: Bearer
 $CRON_SECRET` and do nothing until `CRON_SECRET` is set in the Netlify UI.

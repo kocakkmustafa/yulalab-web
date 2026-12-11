@@ -377,9 +377,8 @@ jobs:
         issues = [name + ':' + results[name]['outcome'] for name in required if results[name]['outcome'] != 'success']
         audit_issues = []
         audits = {}
-        # Kabul edilen riskler .github/ci/audit_gate.py icinde (braces eski kabul + picomatch GHSA-fc5q-39xc-vjpf).
-        # picomatch: duzeltme surumu YOK (npm latest 4.0.7); prod yolu next-intl>@parcel/watcher>picomatch@4.0.4
-        # (derleme/katalog izleyicisi), kalan yollar dev. SON TARIH 2026-12-18: duzeltme cikinca kaldir; o gun yeniden degerlendir.
+        # Kabul edilen risk .github/ci/audit_gate.py icinde: yalniz braces (GHSA-vfj7-8cjw-p6xm, audit_full kapsaminda).
+        # picomatch GHSA-fc5q-39xc-vjpf kabulu WEB-062 ile kaldirildi (advisory 2026-11-18'de geri cekildi); baska her sapma FAIL.
         sys.path.append('.github/ci')
         from audit_gate import classify, ACCEPTED_STATES
         for scope in ['audit_prod', 'audit_full']:
@@ -518,7 +517,7 @@ jobs:
         if full.get('raw_exit_code') == 0 and full.get('result') == 'PASS_RAW_AUDIT':
             print('Technical and raw audit gates PASS; provider packaging/runtime still separately required')
         elif full.get('raw_exit_code') == 1 and full.get('result') == 'FAIL_KNOWN_CONDITIONALLY_ACCEPTED':
-            print('Technical gates PASS; full audit remains FAIL/raw exit 1 for the exact separately accepted advisory (braces or picomatch GHSA-fc5q-39xc-vjpf; picomatch expires 2026-12-18). Finding stays open; provider packaging/runtime still separately required.')
+            print('Technical gates PASS; full audit remains FAIL/raw exit 1 for the exact separately accepted advisory (braces GHSA-vfj7-8cjw-p6xm). Finding stays open; provider packaging/runtime still separately required.')
         else:
             raise SystemExit('FULL_AUDIT_OUTSIDE_ACCEPTED_RISK_OR_UNVERIFIED')
         PY_GATE

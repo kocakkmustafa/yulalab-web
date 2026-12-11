@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/purge/route.ts",
   "publishedSha256": "f0f7ab363fd610ea63b9c1af400cb3f541acd9845f3a4f9a5e4c9179ee32e2f7",
-  "candidateSha256": "261896f81497422a78ae3957a8186d9c88b1b78e2488a17f8638baa5e6d666a9",
+  "candidateSha256": "f72aea191cbed0454214fd891d70b528184a7b248c8de2d602cbebed746b77db",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-119: /api/purge en dis catch gunlugu error.message yerine hata sinifi ve SQLSTATE yazar; yeni test tests/purge-route-error-log.test.ts"
+  "reason": "WEB-119: /api/purge en dis catch gunlugu error.message yerine hata sinifi ve SQLSTATE yazar; yeni test tests/purge-route-error-log.test.ts WEB-153: Vercel kalintilari temizligi, LICENSE adresi, ci.yml metni"
 }
