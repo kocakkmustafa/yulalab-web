@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/ostinato-counts.ts",
+  "publishedSha256": null,
+  "candidateSha256": "0053f26b6c1ba8980326379409859308523f84d05b7d58824d567540ccb90b90",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-161: Ostinato lesson and test counts come from one versioned copy of the Ostinato generated counts file; copy text and the 14 catalogues use placeholders; new guard test"
+}
