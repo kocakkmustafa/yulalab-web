@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/purge-route.test.ts",
   "publishedSha256": "c4c6b4aa3e097dc93d1a4a4b5d1537b484bd22b443b94bc159bc6f0f5d7403f9",
-  "candidateSha256": "627bd6e082a9a8f9da7ec73c170a054ff9a5072d4597c642c140c766fe034f18",
+  "candidateSha256": "61324790c07040d61a1ebde272f195a6ace5273e2429bcb4ecabec2268aa1823",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-091 p2 K1: purge-route testi vercel.json yerine netlify/functions/purge-daily schedule tanimini denetler (gunluk sekil korunur) WEB-163: purge kill switch YULA_PURGE_ENABLED, default off; purge route answers 503 purge_disabled and purge-daily does not call the route unless the value is exactly 1"
+  "reason": "WEB-091 p2 K1: purge-route testi vercel.json yerine netlify/functions/purge-daily schedule tanimini denetler (gunluk sekil korunur) WEB-163: purge kill switch YULA_PURGE_ENABLED, default off; purge route answers 503 purge_disabled and purge-daily does not call the route unless the value is exactly 1 WEB-163: main's purge tests set YULA_PURGE_ENABLED=1; route-literal check accepts the extra arguments"
 }
