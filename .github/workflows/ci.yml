@@ -229,7 +229,9 @@ jobs:
             } finally { await client.end(); }
           })().catch(error => { console.error(error); process.exitCode = 1; });
         JS_PG
-          pnpm test --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"
+          # Production mode (flag off): these four files assert the flag-on homepage (27 of their tests fail on a flag-off
+          # build, measured); they run in the w8-regression job instead. Everything else runs here.
+          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"
       env:
         USER: postgres
@@ -680,8 +682,8 @@ jobs:
         node-version: 26.9.0
     - name: Install frozen product dependencies
       run: pnpm install --frozen-lockfile
-    - name: W8 unit tests (home-page-claim-gate, content-locale-wiring; flag on)
-      run: pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx
+    - name: W8 unit tests (home-page-claim-gate, content-locale-wiring, experience-locale-content, page-revalidate; flag on)
+      run: pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx
     - name: Build Next artifacts (W8 flag on)
       run: pnpm build
     - name: Install Chromium
