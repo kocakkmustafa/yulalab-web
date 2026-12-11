@@ -18,7 +18,6 @@ dist/
 next-env.d.ts
 *.tsbuildinfo
 .turbo/
-.vercel
 .netlify/
 
 # Tool caches and coverage output
