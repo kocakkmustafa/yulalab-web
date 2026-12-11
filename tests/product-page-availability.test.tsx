@@ -5,7 +5,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { ProductPage } from "@/components/projects/ProductPage";
 import { lifeos } from "@/data/projects/lifeos";
-import { burunfarki } from "@/data/projects/burunfarki";
 import { braavolabs } from "@/data/projects/braavolabs";
 import { ostinato } from "@/data/projects/ostinato";
 import { gravita } from "@/data/projects/gravita";
@@ -58,9 +57,9 @@ describe.each(["tr", "en"] as const)("%s product page without publication status
   });
 
   it("states no publication status in the eyebrows of released products", () => {
-    for (const project of [lifeos, burunfarki, braavolabs]) {
+    for (const project of [lifeos, braavolabs]) {
       renderAt(project, new Date("2027-06-01T12:00:00+03:00"));
-      const eyebrow = messages.product[project.slug as "lifeos" | "burunfarki" | "braavolabs"].eyebrow;
+      const eyebrow = messages.product[project.slug as "lifeos" | "braavolabs"].eyebrow;
       expect(screen.getByText(eyebrow)).toBeTruthy();
       expect(eyebrow).not.toMatch(/canlı|yayında|beta|önizleme|live|preview/i);
       cleanup();
