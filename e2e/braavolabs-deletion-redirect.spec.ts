@@ -7,7 +7,7 @@ import { test, expect } from "@playwright/test";
  * follows the redirect: it reads the status and the Location header only, so no
  * request leaves the local server.
  */
-const TARGET = "https://braavolabs.com/legal/account-deletion";
+const TARGET = "https://www.braavolabs.com/legal/account-deletion";
 
 const LOCALES = [
   ["tr", ""],
