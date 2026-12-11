@@ -154,3 +154,87 @@ test("no-script visitors get an explanation and no inert buttons", async ({ brow
     await context.close();
   }
 });
+
+// WEB-154: named acceptance checks for the parental-consent page. Each pins the
+// behaviour of src/app/[locale]/motion/consent/route.ts as it is today.
+test("consent page response carries a nonce CSP and every inline script uses that nonce", async ({ request }) => {
+  const response = await request.get("/en/motion/consent");
+  expect(response.status()).toBe(200);
+  const html = await response.text();
+  const csp = response.headers()["content-security-policy"];
+  const nonce = /script-src 'nonce-([^']+)'/.exec(csp)?.[1];
+  expect(nonce).toBeTruthy();
+  const scriptTags = [...html.matchAll(/<script\b[^>]*>/g)].map((match) => match[0]);
+  expect(scriptTags.length).toBeGreaterThan(0);
+  for (const tag of scriptTags) expect(tag).toBe(`<script nonce="${nonce}">`);
+});
+
+test("consent page sends Referrer-Policy no-referrer", async ({ request }) => {
+  const response = await request.get("/en/motion/consent");
+  expect(response.headers()["referrer-policy"]).toBe("no-referrer");
+});
+
+test("consent page sends Cache-Control no-store", async ({ request }) => {
+  const response = await request.get("/en/motion/consent");
+  expect(response.headers()["cache-control"]).toContain("no-store");
+});
+
+test("the #token fragment is removed from the address bar after load", async ({ page }) => {
+  await fakeFunction(page, [{ status: 200, body: { ...PENDING, locale: "en" } }]);
+  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await expect(page.locator("#teen")).toBeVisible();
+  expect(page.url()).toBe(`${ORIGIN}/en/motion/consent`);
+  expect(page.url()).not.toContain("token");
+  expect(await page.evaluate(() => location.hash)).toBe("");
+});
+
+test("approve flow posts the decide/approve body and shows the approved screen", async ({ page }) => {
+  const fake = await fakeFunction(page, [
+    { status: 200, body: { ...PENDING, locale: "en" } },
+    { status: 200, body: { status: "approved" } },
+  ]);
+  const copy = MOTION_CONSENT_COPY.en;
+  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.getByRole("button", { name: copy.approve }).click();
+  await expect(page.locator("#status")).toHaveText(copy.approved);
+  expect(fake.posts[1].request.url()).toBe(E2E_MOTION_CONSENT_ENDPOINT);
+  expect(fake.posts[1].body).toEqual({ action: "decide", token: TOKEN, decision: "approve" });
+});
+
+test("decline flow posts the decide/deny body and shows the denied screen", async ({ page }) => {
+  const fake = await fakeFunction(page, [
+    { status: 200, body: { ...PENDING, locale: "en" } },
+    { status: 200, body: { status: "denied" } },
+  ]);
+  const copy = MOTION_CONSENT_COPY.en;
+  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await page.getByRole("button", { name: copy.deny, exact: true }).click();
+  await page.getByRole("button", { name: copy.denyConfirm }).click();
+  await expect(page.locator("#status")).toHaveText(copy.denied);
+  expect(fake.posts[1].request.url()).toBe(E2E_MOTION_CONSENT_ENDPOINT);
+  expect(fake.posts[1].body).toEqual({ action: "decide", token: TOKEN, decision: "deny" });
+});
+
+// The page maps only HTTP 404 -> invalid and 410 -> expired (route.ts:158-159);
+// it ignores the response body, so "used" and "revoked" links are shown with
+// whatever screen the status code selects.
+test("an expired link shows the expired error screen", async ({ page }) => {
+  await fakeFunction(page, [{ status: 410, body: { status: "expired" } }]);
+  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await expect(page.getByRole("alert")).toHaveText(MOTION_CONSENT_COPY.en.expired);
+  await expect(page.getByRole("button", { name: MOTION_CONSENT_COPY.en.approve })).toBeHidden();
+});
+
+test("an already used link shows the expired-or-used error screen", async ({ page }) => {
+  await fakeFunction(page, [{ status: 410, body: { status: "used" } }]);
+  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await expect(page.getByRole("alert")).toHaveText(MOTION_CONSENT_COPY.en.expired);
+  await expect(page.getByRole("button", { name: MOTION_CONSENT_COPY.en.approve })).toBeHidden();
+});
+
+test("a revoked link shows the invalid error screen", async ({ page }) => {
+  await fakeFunction(page, [{ status: 404, body: { status: "revoked" } }]);
+  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await expect(page.getByRole("alert")).toHaveText(MOTION_CONSENT_COPY.en.invalid);
+  await expect(page.getByRole("button", { name: MOTION_CONSENT_COPY.en.approve })).toBeHidden();
+});

@@ -65,6 +65,8 @@ const nextConfig = {
   // runtime where Netlify's toml env is not present; without inlining a
   // re-render would silently close the demos. Unset stays "" (closed).
   env: {
+    // WEB-152: W8 build flag, always defined so the bundler can drop the dead branch.
+    NEXT_PUBLIC_W8_EXPERIENCE: process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1" ? "1" : "0",
     LIFEOS_DEMO_ENABLED: process.env.LIFEOS_DEMO_ENABLED ?? "",
     OSTINATO_DEMO_ENABLED: process.env.OSTINATO_DEMO_ENABLED ?? "",
     BRAAVOLABS_DEMO_ENABLED: process.env.BRAAVOLABS_DEMO_ENABLED ?? "",

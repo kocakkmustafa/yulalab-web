@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
@@ -9,7 +10,6 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { SiteEffects } from "@/components/layout/SiteEffects";
-import { SceneHost } from "@/components/experience/SceneHost";
 import { JsonLd } from "@/components/common/JsonLd";
 import { routing } from "@/i18n/routing";
 import { localeAlternates, OG_LOCALES } from "@/i18n/locales";
@@ -102,6 +102,12 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   const studioOpen = studioEnabled();
   const headerT = await getTranslations({ locale, namespace: "header" });
+  // W8 build flag (NEXT_PUBLIC_W8_EXPERIENCE, default off; inlined by next.config.mjs).
+  // The comparison must stay inline in the condition so the bundler drops the
+  // dead import() and the W8 chunk is not built for a flag-off site.
+  const SceneHost = process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1"
+    ? (await import("@/components/experience/SceneHost")).SceneHost
+    : Fragment;
 
   return (
     <html
