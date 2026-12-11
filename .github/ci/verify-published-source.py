@@ -185,7 +185,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # anlatımı sayısız anlatıma, Ostinato ses beyanı (isteğe bağlı kayıt, geçici WAV), "MIDI, reference audio" kartı çıkarıldı. Özetler `shasum -a 256` ile hesaplandı.
     # WEB-160 düzeltme turu (2026-12-11, Yulalab Yönetim incelemesi; PR #226): ayar adı uygulama kataloğuyla eşitlendi (de/id/pl/zh-Hans), Motion gizlilik ve
     # hesap silme sayfalarına "yalnız Ostinato yayımlı" cümlesi, sürüm özetine mikrofon maddesi ve Lehçe dil bilgisi düzeltmesi (12 katalog); origin/main (9c283e3b) alındı, özetler birleşik baytlardan `shasum -a 256` ile yeniden hesaplandı.
-    # WEB-155 ek (2026-12-11, Yulalab Yönetim incelemesi; PR #226): gizlilik analitik cümlesi "iki siteyi" kapsar; privacy/page.tsx ve 12 content kataloğunda tek cümle değişti (yeni anahtar eklenmedi), özetler `shasum -a 256` ile yeniden hesaplandı.
+    # WEB-160 ek (2026-12-11, Yulalab Yonetim incelemesi; PR #226): src/data/legal-versions.ts delete-motion surum ozetine "yalniz Ostinato yayimli" maddesi eklendi (EN/TR metni privacy-motion maddesiyle ayni, 12 katalog anahtari zaten var); bu dosyanin ozeti makbuzdan gelir, bu haritalardaki ozetler degismedi.
+    # WEB-155 ek (2026-12-11,Yulalab Yönetim incelemesi; PR #226): gizlilik analitik cümlesi "iki siteyi" kapsar; privacy/page.tsx ve 12 content kataloğunda tek cümle değişti (yeni anahtar eklenmedi), özetler `shasum -a 256` ile yeniden hesaplandı.
     "messages/ar.json": "e2cb1f4b0f169fed50c284fb041f208b04d4103de8fb36923a1f909c5ba9bf62",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.

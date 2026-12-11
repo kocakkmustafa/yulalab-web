@@ -230,6 +230,10 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
           tr: "Sayfa artık uygulama sayısı vermeden Motion uygulamalarından ve ortak hesaptan söz ediyor.",
           en: "The page now refers to the Motion apps and the shared account without giving a number of apps.",
         },
+        {
+          tr: "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
+          en: "States that only Ostinato is published today.",
+        },
       ],
     },
     archive: [
