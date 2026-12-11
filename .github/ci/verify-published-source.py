@@ -72,23 +72,23 @@ REVIEWED_VISUAL_ADDITIONS = {
 # Evidence: workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json
 # This helper has no self hash in the candidate set.
 REVIEWED_A3_SOURCE_HASHES = {
-    "messages/ar.json": "61a574b771558f92c1c37417f0b2faffc1594bafe3f30c64cd3e42adae9cf271",
-    "messages/content-ar.json": "54605d3588960e52c37d52e712f99f3e335bb7db172283f244157be236098b09",
-    "messages/content-de.json": "44356d94c39699946fd6f928f4a0c4b335371ef2d21820673efbed343091c451",
-    "messages/content-es-419.json": "783a63be13ec495b12fd4e41ecf5ca7dbd5e6da682cf0b2f6f7a769d70888ca4",
-    "messages/content-fr.json": "91e999d81fec746b7c73e4d4bae5458acc6b8e13a060b4eef9a5cb3f869c641b",
-    "messages/content-ja.json": "6b70d3c64a69c40435da940bd5e436716583dff19c82ce9b2d3c4bf245e417a2",
-    "messages/content-pt-BR.json": "dc16e278669593dd49a9b4f832051a728e7bf0607075f6c7cf4dda2fd3e7e5b2",
-    "messages/de.json": "440097756586b3cf51a439de7597fbbcdc5da0af12219b64729a21edb22d1ec6",
-    "messages/es-419.json": "fa09e0a675a82610ad4f8ff6bac016d2dce5248d4160dcebfb46dd27bff719bc",
-    "messages/fr.json": "b8342ad2df468db53e4e1812bfc6a74645e7ba7e0625bb200a37e729e76d94e9",
-    "messages/ja.json": "2c7a6828ed97d4b0fd357b3f4a083b92d0297aa8c06b752558a0f83b0f6b7ce3",
-    "messages/pt-BR.json": "e9473ff2f70fdc0aca425c16633831bd131caab90395d69a6fdca4328b2d7201",
+    "messages/ar.json": "cdbe841e48e14671b3c0cac4d5d5e529050993629724f7b38534f27d75b2fb49",
+    "messages/content-ar.json": "7b6cc94f9a182a2d8b40ddf83b5799f4279ec316d5d6338e0207b6b0af0e42e4",
+    "messages/content-de.json": "d6a185daa7e7a7cbeccf9a2764f23f5736b2c50875553f28b1fd7fe41b6af817",
+    "messages/content-es-419.json": "08352923fea5e5bac621ccd36e4faaf9c2a330f50204f7ee70e3420d0e1e0961",
+    "messages/content-fr.json": "dd7c34bb691d0579478975707f87225328dbad0f0f730d3b76981ba83848a235",
+    "messages/content-ja.json": "0cb63b631ad863626b893b3328935520b116a437f6bef6b64343cda121689885",
+    "messages/content-pt-BR.json": "4ac7882cde76d055136609b2aa968c1cdee88ae6c739faff82ac99efa60b4236",
+    "messages/de.json": "808a9da397133b4a81543c777a24de1b928685957fcfc16a751e364ad9480c04",
+    "messages/es-419.json": "fc1604c0c7df709f08d1b57518c91713b40c00460dee4c1121ed9c1c26fa72f9",
+    "messages/fr.json": "81995d8bf15df31d914e69855704d3d302c2bf991c8a1772786fe30fee939666",
+    "messages/ja.json": "176e323ffd219478320b13fa81795916e8dab5cb5e660e65394403ed0f3f5ff8",
+    "messages/pt-BR.json": "8adddb60206e884451868c949798a9f0d6d0f6e1ec3795cceb15fced7db31049",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     "src/lib/forms/lead-submission.ts": "16502f632aeec42b4576db05da2130d5ecb7ca24e76715a94bef4bec5617a4dd",
-    "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
+    "src/lib/localized.ts": "27521cc101a44755c43c8400f76718c86e07627978bf523bb2dae53bba2ac432",
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
     "tests/client-forms.test.tsx": "8078e0a89e37a1b75308568575570c847a205a4fd2bd57c134067ab539d6a5ba",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
@@ -188,7 +188,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # hesap silme sayfalarına "yalnız Ostinato yayımlı" cümlesi, sürüm özetine mikrofon maddesi ve Lehçe dil bilgisi düzeltmesi (12 katalog); origin/main (9c283e3b) alındı, özetler birleşik baytlardan `shasum -a 256` ile yeniden hesaplandı.
     # WEB-160 ek (2026-12-11, Yulalab Yonetim incelemesi; PR #226): src/data/legal-versions.ts delete-motion surum ozetine "yalniz Ostinato yayimli" maddesi eklendi (EN/TR metni privacy-motion maddesiyle ayni, 12 katalog anahtari zaten var); bu dosyanin ozeti makbuzdan gelir, bu haritalardaki ozetler degismedi.
     # WEB-155 ek (2026-12-11,Yulalab Yönetim incelemesi; PR #226): gizlilik analitik cümlesi "iki siteyi" kapsar; privacy/page.tsx ve 12 content kataloğunda tek cümle değişti (yeni anahtar eklenmedi), özetler `shasum -a 256` ile yeniden hesaplandı.
-    "messages/ar.json": "e2cb1f4b0f169fed50c284fb041f208b04d4103de8fb36923a1f909c5ba9bf62",
+    "messages/ar.json": "cdbe841e48e14671b3c0cac4d5d5e529050993629724f7b38534f27d75b2fb49",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -221,33 +221,33 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # applicable time limits are set out in the privacy policy." ve "Product questions", cevirileriyle. Ceviriler Yulalab Beyan
     # tarafindan yazildi; ana dili konusan biri gozden gecirmedi (content-pl "Staramy sie udzielic ..." gozden gecirme sonrasi
     # duzeltildi). Ozetler `shasum -a 256` ile hesaplandi ve Yonetim tarafindan gh ile dogrulandi.
-    "messages/content-ar.json": "19f63892e57c1aad37e42564ebe92ed973ccc86ca4bbccb41372ded4ea819e3f",
-    "messages/content-de.json": "cafdbb38aa4c36b627cf1c3137736058ad7c9cd7f412890a3625e92db4452123",
-    "messages/content-es-419.json": "2a3265f93aaeb2d764bbf5242d44ae96b174f6ad6d0f11eadcb8f18846205347",
-    "messages/content-fr.json": "ded5ff0293127e87e484b6a8f1b8772ac21f0e377570f197c0b5bd084e8fabe3",
-    "messages/content-hi.json": "e65efed57f1556f784f197d58ea3f67e62a8edbe03f99e61cd1603be94ad4f9e",
-    "messages/content-id.json": "5e75c8b6928382e010ac9939a2566a56cc84fc6f2991e56462141938b4934043",
-    "messages/content-it.json": "6bcf29fe0303c191aad5b755ee8f0c3215a512f2231ad75d11e6640d9c4941b0",
-    "messages/content-ja.json": "68de89f183cceaffaa6ee554c34c5353dde5ba0542d8e08619f37c657148db35",
-    "messages/content-ko.json": "fd44c2bcade6a37ddbe3680b490326588b9e37a4b829b36619241f47fe90978b",
-    "messages/content-pl.json": "4dbe4ae4809ca2dad5e2f2311e7300e91a8808434a1a0a5959753cbe3a339863",
-    "messages/content-pt-BR.json": "9a729c57827122b9d08dd774ba304efe5b614b0a6f9714cdac21f6d754c3379f",
-    "messages/content-zh-Hans.json": "45b734899a60d8855a3da5a5ec360d671c4e27c82953c1e1dc4c673dcc86a456",
+    "messages/content-ar.json": "7b6cc94f9a182a2d8b40ddf83b5799f4279ec316d5d6338e0207b6b0af0e42e4",
+    "messages/content-de.json": "d6a185daa7e7a7cbeccf9a2764f23f5736b2c50875553f28b1fd7fe41b6af817",
+    "messages/content-es-419.json": "08352923fea5e5bac621ccd36e4faaf9c2a330f50204f7ee70e3420d0e1e0961",
+    "messages/content-fr.json": "dd7c34bb691d0579478975707f87225328dbad0f0f730d3b76981ba83848a235",
+    "messages/content-hi.json": "977624d852a575291f21eb391432647a4950bd705b34ad3a1ecf58343a65b10e",
+    "messages/content-id.json": "023b2ac7ce5951ba44602e0db8a82f8d98f3a7c4ef5e968e1c9e7baa34685fd5",
+    "messages/content-it.json": "6be5550f88b0e957e36f33b67565f57fb739606ee6badae456fadbfa1f27afae",
+    "messages/content-ja.json": "0cb63b631ad863626b893b3328935520b116a437f6bef6b64343cda121689885",
+    "messages/content-ko.json": "33ca73e2a11909b1dde8a2bb1eb1ad728f3729ca37dab0cec0f571e5c62cbc89",
+    "messages/content-pl.json": "fbf3ba46d3d5127d51f8aa086576edc2ac8b6a69de7b516b197c855e1b0a7220",
+    "messages/content-pt-BR.json": "4ac7882cde76d055136609b2aa968c1cdee88ae6c739faff82ac99efa60b4236",
+    "messages/content-zh-Hans.json": "3ddf21eb631f4038217aaa5044b0a2852bcefaf56d71e28281235b784305835c",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
-    "messages/de.json": "fdbb7f0ece36cf89d4048e0c0845bf97022e2afe2c6ba0d86180667d1dd83c1f",
-    "messages/en.json": "538cea14ddfffcc08270734f9ce0524ad03058f327349e9d30d1519a2d757468",
-    "messages/es-419.json": "2c1192f770a20cdbc003794f56cd66933c71d726dc9fc05bceb830dca9502312",
-    "messages/fr.json": "430a5ab5d6f21afb68aa8102630f3866622b566244e94df358d478772e5329c2",
-    "messages/hi.json": "f38c845f04c61a1d6c569c8fcbf694a0d841e0e7cdc1c0a0e7e14aeccaa7927c",
-    "messages/id.json": "fa02bbfd60028b3eaa1662a4a35c119c0a4034810f43cdd7efdb98a8e04af668",
-    "messages/it.json": "3f0a513ff4fba7559686c3554f2d78525ae36c68be314e8a46e454df33fc5fd1",
-    "messages/ja.json": "5698ce7d762b16dedc1bd1720f1f487cebb486b854cb8cb030ce2f8f24139172",
-    "messages/ko.json": "66a5ad1feea064275a6cdfd4bcf5a329528e47e906c46e9448d02022e4f233a4",
-    "messages/pl.json": "172e68c74ec051e06de196f0e363ec2e65c29f90ea53834f35a944e0e078c1dd",
-    "messages/pt-BR.json": "836d93f8db30c894654b948c4c2d7b983d364e41162269b161e2267482059add",
-    "messages/tr.json": "6c607845319c75960f67916814377161a31ca4cbff1d06ab1b998ebe16b6baee",
-    "messages/zh-Hans.json": "d8accc6f7f1eb3c3e8f9ffca8da4eccc25ac7f930e3c4435a8d96d57326116f4",
+    "messages/de.json": "808a9da397133b4a81543c777a24de1b928685957fcfc16a751e364ad9480c04",
+    "messages/en.json": "0a544dc739726d59f7757ac07e3eba57c5dc085958b08113267f78fa94156dc0",
+    "messages/es-419.json": "fc1604c0c7df709f08d1b57518c91713b40c00460dee4c1121ed9c1c26fa72f9",
+    "messages/fr.json": "81995d8bf15df31d914e69855704d3d302c2bf991c8a1772786fe30fee939666",
+    "messages/hi.json": "b7b4c6d49f294de717ff2fde52fd0517bc0f4ac380cf7c8e87041c76ee4e8769",
+    "messages/id.json": "2ec336c07c90956def8994b946de402b1f95b75de0e8168174cf0653cbd304d3",
+    "messages/it.json": "24932db7147d999e3ef56007b77c0398ad0a6e48fe4bc564c8097e2927305507",
+    "messages/ja.json": "176e323ffd219478320b13fa81795916e8dab5cb5e660e65394403ed0f3f5ff8",
+    "messages/ko.json": "15b8e957fe7ca1e75e3bffc6846ad4373ef9e652accdcb230816536229f09c46",
+    "messages/pl.json": "b7ff7bef708d6680be74196736e2fc8b187f089b74c212c12bbf29d5aa1e5845",
+    "messages/pt-BR.json": "8adddb60206e884451868c949798a9f0d6d0f6e1ec3795cceb15fced7db31049",
+    "messages/tr.json": "232a4a82ec4918d70e7d3b201605c50c484ff0f1b715dbe674ef0540628ead41",
+    "messages/zh-Hans.json": "45a8d530a3d175dedf1abad45f35ef4b057eeec94c2aed7cfb91ac44d7dacd26",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
@@ -283,7 +283,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/data/verification-copy.ts": "70c16bdcabedf7033449c54d9986323312ead5fb3c46c971c11aec9f17dbe8bc",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     "src/i18n/request.ts": "98f4c0fd5758e1b6dd3f0d1516ddebaeaf41f72cfb25b0d868033dcf1c3c8db8",
-    "src/lib/localized.ts": "69a179dd2ffa5945f14842fd86924157f49efea2a147c734c3270cae14fb214d",
+    "src/lib/localized.ts": "27521cc101a44755c43c8400f76718c86e07627978bf523bb2dae53bba2ac432",
     "src/lib/theme.ts": "1b938837b6942c39b918bce0d1c8a8e063f5439c8c4c773958e28f2c76378095",
     # WEB-072 review (Medium, 2026-12-04, Yonetim onayi): an outside deleteAccountUrl carries verifiedAt/expiresAt
     # (deleteAccountVerifiedAt?, deleteAccountExpiresAt?); types.ts +3 satir, -0 (toplam +11 satir, -0).
