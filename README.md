@@ -6,7 +6,7 @@
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61dafb?logo=react)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript)](https://www.typescriptlang.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript)](https://www.typescriptlang.org)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss)](https://tailwindcss.com)
 [![License](https://img.shields.io/badge/license-Proprietary-lightgrey)](./LICENSE)
 
@@ -20,11 +20,9 @@ A public product-lab site with an interactive portfolio, product pages, support 
 
 Project pages are prerendered and revalidate every 900 seconds so evidence freshness does not remain frozen at build time. API handlers and the standalone verification page are dynamic Node routes. `next-intl` supports `tr,en,es-419,pt-BR,de,fr,ja,ar,it,ko,id,pl,hi,zh-Hans` with `as-needed` locale prefixes (Turkish at the root). The public interface and verification page use these 14 languages; lead/mail/event contracts remain TR/EN. Other interface languages show the localized email alternative. Appearance offers light, dark and system settings, stored per origin as `yula.appearance.v1`; no account or cross-domain synchronization is implied.
 
-Current local acceptance and release limits: [theme and 14-language evidence](../workspace/implementation-01-2026-10-19/theme-14-acceptance/REPORT.tr.md). This source candidate is separate from the deployed site.
-
 ## The ventures we showcase
 
-Seven products are listed on the site: LifeOS (live), Braavolabs (beta), four coming soon, and Ostinato, which is on sale in the App Store (1.0.2) while its registry entry still reads `coming-soon` (tracked as WEB-011). The Burun Farkı product card was removed on 2026-11-18 (`/projects/burunfarki` redirects to `/projects`); only its privacy page stays reachable.
+Seven products are listed on the site: LifeOS (live), Braavolabs (beta), four coming soon, and Ostinato (live, on sale in the App Store, 1.0.2). The Burun Farkı product card was removed on 2026-11-18 (`/projects/burunfarki` redirects to `/projects`); only its privacy page stays reachable.
 
 | Slug          | Project                    | Status      | Highlight                                              |
 | ------------- | -------------------------- | ----------- | ------------------------------------------------------- |
@@ -33,7 +31,7 @@ Seven products are listed on the site: LifeOS (live), Braavolabs (beta), four co
 | `gravita`     | Skills & strength coach    | Coming soon | Handstand & bodyweight skills, on-device pose tracking   |
 | `lissom`      | Mobility & flexibility coach | Coming soon | On-device pose tracking, zero cloud                    |
 | `jablab`      | Solo boxing coach          | Coming soon | Shadow training, on-device pose tracking                 |
-| `ostinato`    | Music practice coach       | App Store (registry: Coming soon, WEB-011) | Camera/audio practice feedback |
+| `ostinato`    | Music practice coach       | Live (App Store) | Camera/audio practice feedback |
 | `choreia`     | Global dance coach         | Coming soon | On-device pose tracking, zero cloud                      |
 
 Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/projects/) and rendered through [`ProductPage`](./src/components/projects/ProductPage.tsx). The homepage uses [`YulaExperience`](./src/components/experience/YulaExperience.tsx). Public claim dates and publication evidence live in [`public-registry.ts`](./src/data/public-registry.ts); a registry entry is not proof of another product's authenticated runtime or legal rights.
@@ -42,11 +40,11 @@ Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/project
 
 | Layer        | Choice                                                                    |
 | ------------ | ------------------------------------------------------------------------- |
-| Framework    | **Next.js 15** App Router · React 19 · TypeScript 5.7                     |
+| Framework    | **Next.js 15** App Router · React 19 · TypeScript 5.9                     |
 | Styling      | TailwindCSS 4 · `@tailwindcss/typography` · per-project CSS variables     |
 | Motion       | Framer Motion · CSS-only reveal hook for accessibility                    |
 | Icons        | Lucide                                                                    |
-| i18n         | `next-intl` 4 — TR (default) and EN                                       |
+| i18n         | `next-intl` 4 — 14 languages, TR default (see above)                      |
 | SEO          | Dynamic [`sitemap.ts`](./src/app/sitemap.ts) + [`robots.ts`](./src/app/robots.ts) + OpenGraph + Twitter |
 | Hosting      | Netlify with the pinned Next.js adapter                                  |
 | Package mgr  | pnpm 10.33.0; Node.js 26.9.0 build, Node.js 24 function runtime            |
@@ -68,16 +66,15 @@ Optional environment variables:
 NEXT_PUBLIC_SITE_URL=https://yulalab.com
 ```
 
-Metadata can fall back to Vercel's `VERCEL_URL`; the sitemap defaults to
-`https://yulalab.com`. Verification email links always use that canonical
-origin. See [`.env.example`](./.env.example) for the optional server features.
+Metadata and the sitemap default to `https://yulalab.com`. Verification email
+links always use that canonical origin. See [`.env.example`](./.env.example) for the optional server features.
 The three DB roles, schema, sender/template bindings and challenge settings
 must be configured and verified before enabling intake. Verification and mail
 for already accepted requests may continue after new intake is disabled.
 
 ## Verification
 
-Keep the `yulalab-links` repository checked out as the sibling `../links`; claim
+Keep the `yulalab-links` repository checked out next to this repository in a directory named `links`; claim
 checks inspect its `index.html` and `README.md`. The unit suite uses a dedicated
 local PostgreSQL test database and creates/drops test schemas and roles. Use a
 disposable database with the permissions in [CI](./.github/workflows/ci.yml),
@@ -137,7 +134,7 @@ The route `/projects/<slug>` (and its `/en/projects/<slug>` mirror) is generated
 
 ```
 src/
-├── app/[locale]/                # All routes are locale-scoped
+├── app/[locale]/                # All routes are locale-scoped (also privacy, terms, support, studio, lab, ...)
 │   ├── page.tsx                 # Landing
 │   ├── manifesto/page.tsx       # Vision · mission · values
 │   ├── projects/page.tsx        # Index
@@ -147,7 +144,10 @@ src/
 │   └── layout.tsx               # Fonts, metadata, IntlProvider
 ├── app/sitemap.ts               # Dynamic sitemap.xml
 ├── app/robots.ts                # Dynamic robots.txt
+├── app/api/                     # leads, data-request, events, challenge, mail, purge
+├── server/                      # Database-backed intake, mail and request-gate code
 ├── components/
+│   ├── experience/              # 3D homepage experience
 │   ├── layout/                  # Header, Footer, LocaleSwitcher
 │   ├── landing/                 # Sections used on the home page
 │   ├── projects/                # Reusable showcase blocks
@@ -160,8 +160,10 @@ src/
 ├── lib/                         # types.ts, utils.ts
 └── middleware.ts                # next-intl locale routing
 messages/
-├── tr.json                      # Turkish copy
-└── en.json                      # English copy
+├── <locale>.json                # UI copy, one file per language (14)
+└── content-<locale>.json        # Content copy (12 languages other than tr, en)
+db/                              # migrations and operations scripts
+netlify/functions/               # scheduled mail-drain and purge-daily
 public/
 ├── brand/                       # Yula Lab logo / banner
 ├── projects/<slug>/             # Per-project brand assets
@@ -224,8 +226,8 @@ deployment if any assertion fails. Python 3.11 or later is required for its
 standard-library TOML parser. Provider execution of this plugin is unverified
 until a permitted build actually completes it.
 
-Next and its lint preset are pinned to 15.5.27, with the Netlify adapter pinned
-to 5.16.2. This follows the [September 30 Netlify compatibility and security
+Next and its lint preset are pinned to 15.5.29, with the Netlify adapter pinned
+to 5.16.10. This follows the [September 30 Netlify compatibility and security
 guidance](https://www.netlify.com/changelog/2026-09-30-nextjs-react-security-vulnerabilities/).
 The version refresh retains all existing lint rules and artifact assertions;
 it does not remove the remaining lint and embedded-adapter braces paths.
@@ -246,17 +248,17 @@ proof and live TR/EN routes, API behavior, ISR, headers and CSP are accepted.
 Record the actual deployment ID and final source revision separately.
 
 The site renders no analytics script (the Vercel Web Analytics component was
-removed in WEB-153; the site is hosted on Netlify). Any replacement needs its
-own implementation and privacy review (see WEB-009).
+removed; the site is hosted on Netlify). Any replacement needs its
+own implementation and privacy review.
 
 The hosting policy is free tier only; keep deployments within the Free
 allowance and do not enable paid overage. Preserve ISR, API and verification CSP behavior.
-There is no `vercel.json` (removed in WEB-091). The Netlify-side schedulers are `netlify/functions/mail-drain.ts`
+There is no `vercel.json`. The Netlify-side schedulers are `netlify/functions/mail-drain.ts`
 (hourly, `GET /api/mail`) and `netlify/functions/purge-daily.ts`
 (01:00 UTC, `GET /api/purge`); both call the route with `Authorization: Bearer
 $CRON_SECRET` and do nothing until `CRON_SECRET` is set in the Netlify UI.
 Proving delivery and retention is still a prerequisite for activating those
-server workflows there (see the founder checklist in the Yulalab vault).
+server workflows there.
 
 ## License
 

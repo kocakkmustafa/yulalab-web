@@ -19,5 +19,5 @@ Bu dosya Codex ve diğer kod ajanları içindir. Kısa tutulur; ayrıntı `CLAUD
 ## Dokunulmaz
 - **Netlify:** `netlify.toml` ve `.github/netlify/`; `main`'e giren commit Netlify build'i başlatır ve kredi harcar; main'e her birleşim `[skip netlify]` ya da `release:` taşır, üretim yayını yalnız açık bir yayın kararıyla, `release:` önekli commit ya da etiketiyle yapılır.
 - **`[skip netlify]` kuralı:** commit/merge mesajındaki `[skip netlify]` Netlify build'ini atlatır (kredi korunur); ekleme ya da kaldırma kararı kuraldır, kendi başına değiştirme.
-- Sır dosyaları (`.env*`, anahtarlar, `~/.secrets`) yalnız açık talimatla; çapraz-iddia yüzeyi (ürün metrikleri, mağaza rozetleri) kaynak ürün değişmeden elle güncellenmez.
+- Sır dosyaları (`.env*`, anahtarlar) yalnız açık talimatla; çapraz-iddia yüzeyi (ürün metrikleri, mağaza rozetleri) kaynak ürün değişmeden elle güncellenmez.
 - **Hepsi:** Burun Farkı ve Iron Bank depolarına ve belgelerine dokunma.

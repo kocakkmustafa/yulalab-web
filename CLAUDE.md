@@ -1,6 +1,6 @@
 # CLAUDE.md — yulalab.com (Next.js 15)
 
-Yula Lab şemsiye/vitrin sitesi — LifeOS, Braavolabs, Ostinato ve dört yakında ürününü (Gravita, Lissom, JabLab, Choreia) sergiler. 14 dilli (next-intl); sayfalar ISR (900 sn revalidate), API ve doğrulama sayfası dinamik Node rotalarıdır (statik üretim değil). Plan, kapsam ve durum bu depo dışında tutulur; `docs/arsiv/BITIRME-PROGRAMI.md` ve `docs/arsiv/DEFTER.md` (2026-07/10, Vercel dönemi) eskidir ve kanonik değildir; arşive alındı (WEB-091 p2). Vizyon/durum: `../VENTURE.md`.
+Yula Lab şemsiye/vitrin sitesi — LifeOS, Braavolabs, Ostinato ve dört yakında ürününü (Gravita, Lissom, JabLab, Choreia) sergiler. 14 dilli (next-intl); sayfalar ISR (proje, lab ve işletim sistemi sayfaları 900 sn; ana sayfa ve şeffaflık 3600 sn revalidate), API ve doğrulama sayfası dinamik Node rotalarıdır (statik üretim değil). Plan, kapsam ve durum bu depo dışında tutulur; `docs/arsiv/BITIRME-PROGRAMI.md` ve `docs/arsiv/DEFTER.md` (2026-07/10, Vercel dönemi) eskidir ve kanonik değildir; arşive alındı.
 
 ## Komutlar
 ```bash
@@ -16,5 +16,5 @@ Paket yöneticisi pnpm 10.33; Node 26.9 (`netlify.toml`). Tam komut listesi: `AG
 - Yayından sonra canlı okuma: `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` (aynı ağacın `next start` derlemesiyle sayfa sayfa karşılaştırır; varsayılan yerel taban `http://localhost:3345`, önce `pnpm exec next start -p 3345`).
 
 ## Bilinmesi gerekenler
-- **Çapraz-iddia yüzeyi:** bu site diğer ürünlerin metrik/durumunu gösterir (mağaza rozetleri, ürün durumu). Kaynak ürün değişince burası bayatlar — `holding/registry/connections.yaml` impact_rules'a bak.
+- **Çapraz-iddia yüzeyi:** bu site diğer ürünlerin metrik/durumunu gösterir (mağaza rozetleri, ürün durumu). Kaynak ürün değişince burası bayatlar — etki kuralları depo dışındaki iç kayıttadır.
 - Tasarım kaynağına erişim yalnız `DesignSync` MCP ile (paylaşım linki 403 verir; `get_file` 256KiB'de keser).
