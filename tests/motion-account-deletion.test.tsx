@@ -75,6 +75,25 @@ describe.each(SUPPORTED_LOCALES)("Motion account deletion page (%s)", (locale) =
     }
   });
 
+  it("says after the app list that only Ostinato is published today, on both pages, in this language", async () => {
+    const [page, privacy] = await Promise.all([render(MotionAccountDeletionPage, locale), render(MotionPrivacyPage, locale)]);
+    const sentence = escaped(
+      text(
+        locale,
+        "Bunlardan bugün yalnız {app} App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.",
+        "Of these, only {app} is published in the App Store today; the others are not available yet.",
+        { app: MOTION_STORE_NAMES[locale][4] },
+      ),
+    );
+    expect(sentence).toContain(escaped(MOTION_STORE_NAMES[locale][4]));
+    expect(sentence).not.toContain("{app}");
+    for (const html of [page, privacy]) {
+      expect(html).toContain(sentence);
+      expect(html.indexOf(sentence)).toBeGreaterThan(html.indexOf(escaped(MOTION_STORE_NAMES[locale][4])));
+    }
+    if (locale === "en") expect(sentence).toContain("Of these, only Ostinato: Music Practice is published in the App Store today; the others are not available yet.");
+  });
+
   it("is canonical at /delete-account/motion in this language", async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ locale }) });
     expect(metadata.alternates?.canonical).toBe(locale === "tr" ? "/delete-account/motion" : `/${locale}/delete-account/motion`);

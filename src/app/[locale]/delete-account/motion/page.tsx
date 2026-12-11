@@ -71,6 +71,9 @@ export default async function MotionAccountDeletionPage({
               <li key={app}>· {app}</li>
             ))}
           </ul>
+          <p className="mt-3 text-[15.5px] leading-[1.75] text-ink-200">
+            {text(locale, "Bunlardan bugün yalnız {app} App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.", "Of these, only {app} is published in the App Store today; the others are not available yet.", { app: MOTION_STORE_NAMES[locale as Locale][4] })}
+          </p>
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-9">
             <Section title={text(locale, "Uygulama olmadan silme talebi", "Request deletion without the app")}>

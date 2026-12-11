@@ -172,12 +172,16 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
       date: "2026-12-11",
       changes: [
         {
-          tr: "Metin artık uygulama sayısı vermeden Motion uygulamalarından ve ortak hesaptan söz ediyor.",
-          en: "The text now refers to the Motion apps and the shared account without giving a number of apps.",
+          tr: "Metin artık uygulama sayısı vermeden Motion uygulamalarından ve ortak hesaptan söz ediyor ve öteki Motion uygulamalarının mikrofon kullanımını anlatmıyor.",
+          en: "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.",
         },
         {
           tr: "Mikrofon ifadesi artık isteğe bağlı “Kendi kaydımı dinle” ayarını (varsayılan kapalı), cihazda tutulan geçici ses dosyasını, ne zaman silindiğini ve hiçbir zaman yüklenmediğini anlatıyor.",
           en: "The microphone wording now describes the optional “Listen to my own recording” setting (off by default), the temporary audio file kept on your device, when it is deleted, and that it is never uploaded.",
+        },
+        {
+          tr: "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
+          en: "States that only Ostinato is published today.",
         },
       ],
     },

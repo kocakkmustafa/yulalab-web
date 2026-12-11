@@ -74,6 +74,9 @@ function MotionPrivacy() {
               <li key={a}>· {a}</li>
             ))}
           </ul>
+          <p className="mt-3 text-[15px] leading-[1.6] text-ink-300">
+            {text(locale, "Bunlardan bugün yalnız {app} App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.", "Of these, only {app} is published in the App Store today; the others are not available yet.", { app: MOTION_STORE_NAMES[locale as Locale][4] })}
+          </p>
 
           <p className="mt-6 text-[15px] leading-[1.6] text-ink-200">
             <a href="#motion-account-deletion" className="link-wipe text-ink-50">
