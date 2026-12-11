@@ -1,3 +1,4 @@
+import { fillOstinatoCounts } from "@/data/ostinato-counts";
 import { DesignPreviewSection } from "@/components/projects/DesignPreviewSection";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
@@ -58,7 +59,9 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
   const tStatus = useTranslations("status");
   const tFooter = useTranslations("footer");
   const locale = useLocale() as Locale;
-  const p = t.raw(project.slug) as Record<string, string>;
+  const p = Object.fromEntries(
+    Object.entries(t.raw(project.slug) as Record<string, string>).map(([k, v]) => [k, fillOstinatoCounts(v)]),
+  );
   const themed = Boolean(project.brand.primaryOnDark);
   const accent = themed ? "var(--brand-fg)" : (ACCENT[project.slug] ?? "#7FD8DC");
   const tint = (pct: number) => `color-mix(in srgb, ${accent} ${pct}%, transparent)`;

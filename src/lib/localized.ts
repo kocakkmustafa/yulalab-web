@@ -1,3 +1,4 @@
+import { fillOstinatoCounts } from "@/data/ostinato-counts";
 import { normalizeLocale, type Locale } from "@/i18n/locales";
 import de from "../../messages/content-de.json";
 import fr from "../../messages/content-fr.json";
@@ -20,8 +21,9 @@ const CONTENT: Record<Exclude<Locale, "tr" | "en">, Record<string, string>> = {
 export function text(locale: string, tr: string, en: string, values?: Record<string, string | number>): string {
   const canonical = normalizeLocale(locale);
   const selected = canonical === "tr" ? tr : canonical === "en" || !canonical ? en : (CONTENT[canonical][en] ?? en);
-  if (!values) return selected;
-  return selected.replace(/\{([^{}]+)\}/g, (token, key: string) =>
+  const filled = fillOstinatoCounts(selected);
+  if (!values) return filled;
+  return filled.replace(/\{([^{}]+)\}/g, (token, key: string) =>
     Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : token,
   );
 }
