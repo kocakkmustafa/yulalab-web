@@ -77,7 +77,7 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
       testIgnore: EXPERIENCE_SPEC_FILES,
       grepInvert: new RegExp(
-        FLAG_ON_ONLY_TESTS.flatMap(({ file, tests }) => tests.map((title) => `${file}\\.spec\\.ts .*${title}`)).join("|"),
+        FLAG_ON_ONLY_TESTS.flatMap(({ file, tests }) => tests.map((title) => `(?:^|[\\\\/\\s])${file}\\.spec\\.ts .*${title}`)).join("|"),
       ),
     },
     {
