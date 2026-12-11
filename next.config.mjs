@@ -30,9 +30,8 @@ const securityHeaders = [
     value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
   // Tight CSP — first party only. Inline styles are used by Next.js for
-  // CSS-in-JS. next/font self-hosts the Google fonts at build time, Vercel
-  // Analytics (rendered only when VERCEL=1) loads /_vercel/insights from this
-  // origin, and next/image is served from /_next/image (the Netlify Image CDN
+  // CSS-in-JS. next/font self-hosts the Google fonts at build time, and
+  // next/image is served from /_next/image (the Netlify Image CDN
   // rewrites it on this origin), so no third-party origin is listed.
   // `unsafe-eval` is added only in dev: Next.js's Fast Refresh runtime calls
   // eval() to patch modules in place, and without it HMR silently breaks
@@ -109,17 +108,17 @@ const nextConfig = {
         destination: "/:locale/privacy/motion",
         permanent: true,
       },
-      // WEB-010: Braavolabs account deletion lives on braavolabs.com (the
+      // WEB-010: Braavolabs account deletion lives on www.braavolabs.com (the
       // store-registered address). No yulalab.com page exists; the old path
       // answers a permanent redirect (308) to it in every locale, TR unprefixed.
       {
         source: "/delete-account/braavolabs",
-        destination: "https://braavolabs.com/legal/account-deletion",
+        destination: "https://www.braavolabs.com/legal/account-deletion",
         permanent: true,
       },
       {
         source: `/:locale(${verificationLocales.join("|")})/delete-account/braavolabs`,
-        destination: "https://braavolabs.com/legal/account-deletion",
+        destination: "https://www.braavolabs.com/legal/account-deletion",
         permanent: true,
       },
       // WEB-034: the case-study pages were removed while no case is publishable
