@@ -33,6 +33,21 @@ describe("Netlify scheduled cron callers (WEB-P0-07b)", () => {
     err.mockRestore();
   });
 
+  it("purge-daily never calls the route unless YULA_PURGE_ENABLED is exactly 1 (WEB-162)", async () => {
+    const { runPurgeDaily } = await import("../netlify/functions/purge-daily");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    for (const flag of [undefined, "", "true", "0", " 1"]) {
+      const f = vi.fn(() => res(200));
+      const out = await runPurgeDaily({ ...ENV, YULA_PURGE_ENABLED: flag }, f as unknown as typeof fetch);
+      expect(out).toBe("skipped: purge disabled");
+      expect(f).not.toHaveBeenCalled();
+    }
+    const f = vi.fn(() => res(200));
+    expect(await runPurgeDaily({ ...ENV, YULA_PURGE_ENABLED: "1" }, f as unknown as typeof fetch)).toBe("ok");
+    expect(f).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
+
   it("schedules: mail once an hour (WEB-058 safety net), purge once a day", () => {
     expect(mailConfig.schedule).toBe("0 * * * *");
     expect(purgeConfig.schedule).toBe("0 1 * * *");
@@ -93,6 +108,7 @@ describe("Netlify scheduled functions answer a failing route with 5xx (WEB-104)"
 
   async function runPurge(upstream: () => Promise<Response>, env: Record<string, string>): Promise<Response> {
     vi.stubGlobal("fetch", vi.fn(upstream));
+    vi.stubEnv("YULA_PURGE_ENABLED", "1"); // WEB-163: these cases exercise the open switch
     for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -122,11 +138,28 @@ describe("Netlify scheduled functions answer a failing route with 5xx (WEB-104)"
   it("purge-daily stays 200 skipped while CRON_SECRET or URL is not set (inert until the founder acts)", async () => {
     const f = vi.fn();
     vi.stubGlobal("fetch", f);
+    vi.stubEnv("YULA_PURGE_ENABLED", "1");
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const response = await purgeDaily();
     expect([response.status, await response.text()]).toEqual([200, "skipped"]);
     expect(f).not.toHaveBeenCalled();
     log.mockRestore();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("purge-daily handler answers 200 skipped and never calls the route while YULA_PURGE_ENABLED is off (WEB-163)", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    vi.stubEnv("YULA_PURGE_ENABLED", "");
+    vi.stubEnv("CRON_SECRET", ENV.CRON_SECRET);
+    vi.stubEnv("URL", ENV.URL);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const response = await purgeDaily();
+    expect([response.status, await response.text()]).toEqual([200, "skipped: purge disabled"]);
+    expect(f).not.toHaveBeenCalled();
+    log.mockRestore();
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 
