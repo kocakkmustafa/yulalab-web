@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/purge-switch.ts",
+  "publishedSha256": null,
+  "candidateSha256": "83827a3b37167d5b46a33e85a6cde53c725fefa989ef45c8bb9dbf3f5f73122b",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-162: purge kill switch YULA_PURGE_ENABLED (default off); reviewed change"
+}
