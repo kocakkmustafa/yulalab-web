@@ -602,6 +602,7 @@ jobs:
       LIFEOS_DEMO_ENABLED: '1'
       # WEB-P2-01c: Braavolabs ajan çalıştırması demosu bayrağı da build sırasında okunur; açık kip aynı build'de koşar.
       BRAAVOLABS_DEMO_ENABLED: '1'
+      NEXT_PUBLIC_W8_EXPERIENCE: '1'  # WEB-152: consulting.spec ana sayfada W8 statik yedeğini bekler; bu iş açık kip derler.
     steps:
     - name: Checkout
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
