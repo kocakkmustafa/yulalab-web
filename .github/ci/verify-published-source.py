@@ -179,7 +179,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # .drift-*, keyframes ve .scroll-marquee* KALDI). src/lib/types.ts: CompanyConfig.brand tipi silindi (-4; src/data/company.ts'teki
     # brand nesnesi ile birlikte, tek tuketici YulaBanner idi). Ozetler degisiklik sonrasi baytlardan `shasum -a 256` ile yeniden
     # hesaplandi; Yonetim 16/16'yi salt-okur dogruladi (raporlar/WEB-069/sha-dogrulama-d3-d0381f0b.md).
-    "messages/ar.json": "c600db137c2c568a5e1cb24ce2f18f0497f5a917ef735f9d925ff519b67b9173",
+    "messages/ar.json": "cc4003abb0f9e9e20ea5fc1612dbcbfdde86e05eccafabbc7d2f8a89143e5c68",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -223,28 +223,28 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-zh-Hans.json": "635ba0ebca6526dda6715ab0aedb7b27815176e775f96ebff4d4f7cbdf2e9194",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
-    "messages/de.json": "601dbb5ca3d83835b4bd9ff925834667ba7fc2aabf04057cace329d823602a9f",
-    "messages/en.json": "4795a4d3ef50cf6cebad716fc554a4c1a4a0363ef63c7aaf0a3ced4641da6c9a",
-    "messages/es-419.json": "02abd02000a3c433ecf5b0cd892a441a4c9ca420d82709b692b07ece819fddc0",
-    "messages/fr.json": "89f43b0a8565608e799bbac753a62cd7fb38d862d0a666c10530d4ebf968ed17",
-    "messages/hi.json": "880c55f2105853f7865c01ebfcca32d72160ca3a59e8e9c86991e2405238c8e1",
-    "messages/id.json": "0d8ea58f85ad940f5be2ff8ec803c731d1b3ef5ca7a340e0fb6d1e81514363e0",
-    "messages/it.json": "1825a244c73860adce27125aae34032de51a522b91e9681f23c84b6423bfc2b6",
-    "messages/ja.json": "1dd4afe9465dc2876cb4ad56220ee1fa0e87301427d5fd31752ee940841be02e",
-    "messages/ko.json": "be6e18ab92d6b6f4c2e9e4126afb5290d7060289b02e5f1214e19118d163c786",
-    "messages/pl.json": "2d81b9b1e779cc04cd9bb4cc6fc86c48d2608c0967a6fdeaedfdb7f42d690ac1",
-    "messages/pt-BR.json": "fa96f04d4a354f96f1038d8756d86989661d90735f4f525313e3db6da4d86c75",
-    "messages/tr.json": "e839271fe9916fa81b3bfe9ae1fab464003adcba2aa276af09239904e96ffc3b",
-    "messages/zh-Hans.json": "7e4f6a7a92690cb62357c28115a5e9d2f0fb2d40eb733197f75be404a10a0d28",
+    "messages/de.json": "09f37904cf7d16b77e3e7536e64faecb6c503b60d474e9939c7b231b30cab0f7",
+    "messages/en.json": "e508808dd2994ee41a57c9d269a354a135bd50993c06d76edd186bd829faffef",
+    "messages/es-419.json": "93b1ed7da2b3efb0aaef0ff9ab1234340adecdea5af9965eea5c4fc0aed6dbbc",
+    "messages/fr.json": "229c9dcda607b80c96d2662a4fd70b906b421dac5822a0e53b20999b1e5cb297",
+    "messages/hi.json": "a93904a0782ed10aeab2a6d0340323b439f8b4099710de848fceeacac99d0020",
+    "messages/id.json": "75da04c0ca4c4b73333addc925c1119ac242611ac844570d8ad3c1e8f2032325",
+    "messages/it.json": "3cece2a4c35aa369aa36ccde853d77d0a1d1cc09fb4220a8ec66661349bf1ec3",
+    "messages/ja.json": "03e294fcffabc49fc37d4837aeadb73e29355d54a176138b6f9d3aeb2457f577",
+    "messages/ko.json": "a628648cb5698e3fc5cca0bf616221977246d7ea4aaf67ab5895b2b8bb313ac3",
+    "messages/pl.json": "af303855f49e2c699738a1d59622f7e4686789337d747819e522e437844ecefc",
+    "messages/pt-BR.json": "5a91c9a87826360d21900b80e66e3cc64c978fd8818988eeaf81ec0f6b64ac9c",
+    "messages/tr.json": "e97319b816905407266793a545ba695f5c0c7eb8391323b5ebbc893be2b01920",
+    "messages/zh-Hans.json": "e68df505ab58140eff6c5e51eb923fc77524bb19d608d40b5ff7b946b00fc3de",
     "next.config.mjs": "29204f9559fca2c833d8a875a70179a963cf93afc55dc431fdd0e924fa6e0567",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
-    "src/app/[locale]/data-request/verify/route.ts": "312835acbdd9ad77356785fefa3f6c7c652e3efafc1832a0de88d7a4958c9c2f",
+    "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
     "src/app/[locale]/layout.tsx": "6aa7db0dd6d2f6042ac31a12aaee0146bff00c0622ff9d88526dd10b8d6eb89b",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
     "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
-    "src/app/global-not-found.tsx": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
+    "src/app/global-not-found.tsx": "a9d32171ba5f793f6ee9c25bb7dbcd1c97db70f4533d08997e8986ab3ad67279",
     # WEB-008 (variant A, 2026-12-03): globals.css gains the first-paint `.word:not(.is-ready)` entrance (+ `wordIn` keyframes),
     # the `[data-route-entry="initial"] .page-enter` first-load skip and the matching reduced-motion rule; Yönetim approved the EXPECTED update.
     "src/app/globals.css": "413c6f2fc89a39ac45e1119260d92d29432ad2dffc199035284102f2fe201878",

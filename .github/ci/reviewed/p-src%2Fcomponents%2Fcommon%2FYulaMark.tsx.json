@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/YulaMark.tsx",
+  "publishedSha256": "3784938248fc16dc72b4533691d1618b3e31dab340ba35a38070d8596e44ef78",
+  "candidateSha256": "020873eeaf06bb7efe7c6091bb6def6a95c370454e7609932eaa106c7670b8d6",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YENI-7: marka yazimi YULA LAB -> Yula Lab (consulting.eyebrow, 404 ve dogrulama sayfasi metni); EXPECTED ozetleri Orchestration biletiyle onayli"
+}

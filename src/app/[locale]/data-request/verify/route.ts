@@ -173,7 +173,7 @@ export async function GET(
 </head>
 <body>
   <main>
-    <p class="brand" dir="ltr">YULA LAB</p>
+    <p class="brand" dir="ltr">Yula Lab</p>
     <label class="appearance">${htmlText(appearance.label)}
       <select id="appearance" disabled>
         <option value="light">${htmlText(appearance.light)}</option>

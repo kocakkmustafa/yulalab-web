@@ -1,7 +1,7 @@
 type Props = { size?: number; className?: string };
 
 /**
- * YULA Lab monogram mark — small dark-on-dark glyph used in the Header / Footer.
+ * Yula Lab monogram mark — small dark-on-dark glyph used in the Header / Footer.
  * The real `yulalab-logo.png` will replace this once the visual asset is finalised;
  * until then the typographic mark looks intentional next to the wordmark.
  */

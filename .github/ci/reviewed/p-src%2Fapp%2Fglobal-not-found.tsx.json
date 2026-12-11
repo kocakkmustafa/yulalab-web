@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/global-not-found.tsx",
   "publishedSha256": "91717e9e6bc456317a623d21574528dc6046c97fea9457b8ae332f5859806d4b",
-  "candidateSha256": "161cb35c214fec737e22adad0b3bc091d7af6f2bd7510a60c792cfd21441840f",
+  "candidateSha256": "a9d32171ba5f793f6ee9c25bb7dbcd1c97db70f4533d08997e8986ab3ad67279",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved theme and 14-language candidate: complete model source-to-target reviews, local synthetic tests and Next build evidence in workspace/implementation-01-2026-10-19/theme-14-acceptance. Browser theme/14-language acceptance remains open after user interruption; no native-speaker, real-device, provider, live DB/mail, security scan or publication acceptance. BRAND-01d Yula Lab yazimi"
+  "reason": "2026-10-20 approved theme and 14-language candidate: complete model source-to-target reviews, local synthetic tests and Next build evidence in workspace/implementation-01-2026-10-19/theme-14-acceptance. Browser theme/14-language acceptance remains open after user interruption; no native-speaker, real-device, provider, live DB/mail, security scan or publication acceptance. BRAND-01d Yula Lab yazimi YENI-7: marka yazimi YULA LAB -> Yula Lab (consulting.eyebrow, 404 ve dogrulama sayfasi metni); EXPECTED ozetleri Orchestration biletiyle onayli"
 }
