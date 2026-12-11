@@ -75,6 +75,73 @@ const TERMS_2026_10_30: ArchivedLegalVersion = {
   ],
 };
 
+/** Earlier current versions move to the archive as `[tr, en]` tuples (not translated, see the file comment). */
+function archivedVersion(version: LegalVersion): ArchivedLegalVersion {
+  return { date: version.date, changes: version.changes.map((change) => [change.tr, change.en] as const) };
+}
+
+const PRIVACY_MOTION_2026_12_02: LegalVersion = {
+  date: "2026-12-02",
+  changes: [
+    {
+      tr: "Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz.",
+      en: "Motion+ applies only in Motion apps that offer it and is not offered in Ostinato.",
+    },
+    {
+      tr: "Sağlayıcı günlükleri ve yedekler sabit 30 gün yerine ilgili sağlayıcıların kendi düzenine göre tutulur; bir yedekten geri dönülürse o tarihten sonra silinen hesapların yeniden silinmesi artık kesin bir söz olarak değil, bir hedef olarak yazıldı.",
+      en: "Provider logs and backups are kept under the providers' own schedules instead of a fixed 30 days; if a backup is ever restored, deleting again the accounts deleted after that point is now stated as an aim, no longer as a certainty.",
+    },
+    {
+      tr: "Saklama ifadesi yeniden yazıldı: destek yazışmaları 90/120 gün yerine gerektiği sürece saklanır, onaylanmamış genç hesapları 30 gün yerine onaylanana ya da silinene kadar tutulur ve veli onayı e-postası kopyaları için 30/60 günlük silme taahhüdü kaldırıldı (artık sabit bir süre yok); silinmesini support@yulalab.com adresinden isteyebilirsiniz.",
+      en: "The retention wording was rewritten: support conversations are kept as long as needed instead of 90/120 days, unapproved teen accounts are kept until approved or deleted instead of 30 days, and the 30/60-day deletion commitment for parental-approval email copies was removed (there is no fixed period any more); you can ask for deletion at support@yulalab.com.",
+    },
+    {
+      tr: "Esaslı değişiklikler artık uygulama içinde değil, bu sayfada ve uygun olduğunda hesap e-postanıza yazılarak bildirilir.",
+      en: "Notice of material changes now comes on this page and, where appropriate, by email to your account address, instead of inside the app.",
+    },
+    {
+      tr: "Hak başvuruları Türkiye'de en geç 30 gün, AB veya Birleşik Krallık'ta en geç bir ay içinde yanıtlanır.",
+      en: "Rights requests are answered within 30 days in Türkiye and within one month in the EU or UK.",
+    },
+    {
+      tr: "Hukuki sebep listesine yaş ve ülke beyanı eklendi; verilerin hizmet sağlayıcılarımız aracılığıyla Türkiye dışında işlendiğine dair bir açıklama eklendi.",
+      en: "The age and country declaration was added to the legal-basis list, and a statement was added that data is processed outside Türkiye through our service providers.",
+    },
+  ],
+};
+
+const TERMS_2026_12_02: LegalVersion = {
+  date: "2026-12-02",
+  changes: [
+    {
+      tr: "Şirket adı metin boyunca Yula Lab olarak yazılır.",
+      en: "The company name is now written Yula Lab throughout.",
+    },
+    {
+      tr: "18 yaş altı ifadesi genişletildi: ebeveyn veya vasinin bilgisi ve onayı gerekebilir, Motion hesabı 13 yaş ve üzeri içindir ve ebeveynler taleplerini support@yulalab.com adresine iletebilir.",
+      en: "The under-18 wording was expanded: a parent's or guardian's knowledge and approval may be needed, a Motion account is for ages 13 and over, and parents can send requests to support@yulalab.com.",
+    },
+    {
+      tr: "Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz; çakışan Motion+ satın alımına ilişkin cümle kaldırıldı.",
+      en: "Motion+ applies only in Motion apps that offer it and is not offered in Ostinato; the sentence on overlapping Motion+ purchases was removed.",
+    },
+  ],
+};
+
+const DELETE_MOTION_2026_12_02: LegalVersion = {
+  date: "2026-12-02",
+  changes: [
+    {
+      tr: "Silme talepleri en geç 30 gün içinde işlenir; uygulama içindeki Hesabı sil yolu hesabı anında siler.",
+      en: "Deletion requests are processed within 30 days; the in-app Delete account option deletes the account immediately.",
+    },
+    {
+      tr: "Yedekler, sağlayıcı günlükleri ve destek yazışmaları sağlayıcıların düzenine göre ya da gerektiği sürece saklanır; bir yedekten geri dönülürse o tarihten sonra silinen hesapların yeniden silinmesi artık kesin bir söz olarak değil, bir hedef olarak yazıldı; silinmesini support@yulalab.com adresinden isteyebilirsiniz.",
+      en: "Backups, provider logs and support conversations are kept under the providers' schedules or as long as needed; if a backup is ever restored, deleting again the accounts deleted after that point is now stated as an aim, no longer as a certainty; you can ask for deletion at support@yulalab.com.",
+    },
+  ],
+};
+
 export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
   "privacy-lifeos": {
     current: {
@@ -102,35 +169,20 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
   },
   "privacy-motion": {
     current: {
-      date: "2026-12-02",
+      date: "2026-12-11",
       changes: [
         {
-          tr: "Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz.",
-          en: "Motion+ applies only in Motion apps that offer it and is not offered in Ostinato.",
+          tr: "Metin artık uygulama sayısı vermeden Motion uygulamalarından ve ortak hesaptan söz ediyor.",
+          en: "The text now refers to the Motion apps and the shared account without giving a number of apps.",
         },
         {
-          tr: "Sağlayıcı günlükleri ve yedekler sabit 30 gün yerine ilgili sağlayıcıların kendi düzenine göre tutulur; bir yedekten geri dönülürse o tarihten sonra silinen hesapların yeniden silinmesi artık kesin bir söz olarak değil, bir hedef olarak yazıldı.",
-          en: "Provider logs and backups are kept under the providers' own schedules instead of a fixed 30 days; if a backup is ever restored, deleting again the accounts deleted after that point is now stated as an aim, no longer as a certainty.",
-        },
-        {
-          tr: "Saklama ifadesi yeniden yazıldı: destek yazışmaları 90/120 gün yerine gerektiği sürece saklanır, onaylanmamış genç hesapları 30 gün yerine onaylanana ya da silinene kadar tutulur ve veli onayı e-postası kopyaları için 30/60 günlük silme taahhüdü kaldırıldı (artık sabit bir süre yok); silinmesini support@yulalab.com adresinden isteyebilirsiniz.",
-          en: "The retention wording was rewritten: support conversations are kept as long as needed instead of 90/120 days, unapproved teen accounts are kept until approved or deleted instead of 30 days, and the 30/60-day deletion commitment for parental-approval email copies was removed (there is no fixed period any more); you can ask for deletion at support@yulalab.com.",
-        },
-        {
-          tr: "Esaslı değişiklikler artık uygulama içinde değil, bu sayfada ve uygun olduğunda hesap e-postanıza yazılarak bildirilir.",
-          en: "Notice of material changes now comes on this page and, where appropriate, by email to your account address, instead of inside the app.",
-        },
-        {
-          tr: "Hak başvuruları Türkiye'de en geç 30 gün, AB veya Birleşik Krallık'ta en geç bir ay içinde yanıtlanır.",
-          en: "Rights requests are answered within 30 days in Türkiye and within one month in the EU or UK.",
-        },
-        {
-          tr: "Hukuki sebep listesine yaş ve ülke beyanı eklendi; verilerin hizmet sağlayıcılarımız aracılığıyla Türkiye dışında işlendiğine dair bir açıklama eklendi.",
-          en: "The age and country declaration was added to the legal-basis list, and a statement was added that data is processed outside Türkiye through our service providers.",
+          tr: "Mikrofon ifadesi artık isteğe bağlı “Kendi kaydımı dinle” ayarını (varsayılan kapalı), cihazda tutulan geçici ses dosyasını, ne zaman silindiğini ve hiçbir zaman yüklenmediğini anlatıyor.",
+          en: "The microphone wording now describes the optional “Listen to my own recording” setting (off by default), the temporary audio file kept on your device, when it is deleted, and that it is never uploaded.",
         },
       ],
     },
     archive: [
+      archivedVersion(PRIVACY_MOTION_2026_12_02),
       {
         date: "2026-10-30",
         changes: [
@@ -144,23 +196,15 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
   },
   terms: {
     current: {
-      date: "2026-12-02",
+      date: "2026-12-11",
       changes: [
         {
-          tr: "Şirket adı metin boyunca Yula Lab olarak yazılır.",
-          en: "The company name is now written Yula Lab throughout.",
-        },
-        {
-          tr: "18 yaş altı ifadesi genişletildi: ebeveyn veya vasinin bilgisi ve onayı gerekebilir, Motion hesabı 13 yaş ve üzeri içindir ve ebeveynler taleplerini support@yulalab.com adresine iletebilir.",
-          en: "The under-18 wording was expanded: a parent's or guardian's knowledge and approval may be needed, a Motion account is for ages 13 and over, and parents can send requests to support@yulalab.com.",
-        },
-        {
-          tr: "Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz; çakışan Motion+ satın alımına ilişkin cümle kaldırıldı.",
-          en: "Motion+ applies only in Motion apps that offer it and is not offered in Ostinato; the sentence on overlapping Motion+ purchases was removed.",
+          tr: "Hesabın silinmesi artık tüm Motion uygulamalarında silinmesi olarak anlatılıyor.",
+          en: "Deleting the account is now described as deleting it in all Motion apps.",
         },
       ],
     },
-    archive: [TERMS_2026_10_30],
+    archive: [archivedVersion(TERMS_2026_12_02), TERMS_2026_10_30],
   },
   "delete-lifeos": {
     current: {
@@ -176,19 +220,16 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
   },
   "delete-motion": {
     current: {
-      date: "2026-12-02",
+      date: "2026-12-11",
       changes: [
         {
-          tr: "Silme talepleri en geç 30 gün içinde işlenir; uygulama içindeki Hesabı sil yolu hesabı anında siler.",
-          en: "Deletion requests are processed within 30 days; the in-app Delete account option deletes the account immediately.",
-        },
-        {
-          tr: "Yedekler, sağlayıcı günlükleri ve destek yazışmaları sağlayıcıların düzenine göre ya da gerektiği sürece saklanır; bir yedekten geri dönülürse o tarihten sonra silinen hesapların yeniden silinmesi artık kesin bir söz olarak değil, bir hedef olarak yazıldı; silinmesini support@yulalab.com adresinden isteyebilirsiniz.",
-          en: "Backups, provider logs and support conversations are kept under the providers' schedules or as long as needed; if a backup is ever restored, deleting again the accounts deleted after that point is now stated as an aim, no longer as a certainty; you can ask for deletion at support@yulalab.com.",
+          tr: "Sayfa artık uygulama sayısı vermeden Motion uygulamalarından ve ortak hesaptan söz ediyor.",
+          en: "The page now refers to the Motion apps and the shared account without giving a number of apps.",
         },
       ],
     },
     archive: [
+      archivedVersion(DELETE_MOTION_2026_12_02),
       {
         date: "2026-10-30",
         changes: [

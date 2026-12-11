@@ -1127,7 +1127,7 @@
           "lines": {
             "lifeos": "Records stay on your device and no account is needed; some features need an App Store subscription. Health data you allow is read from Apple Health or Health Connect and processed on the device; it is not sent to a server. Account, purchase and crash-report data follow other paths, which the privacy policy lists.",
             "braavolabs": "In the Braavolabs mobile app, data is handled on servers: account details, workflows, run results and approval decisions are kept in your workspace, and AI requests go to a model provider that the privacy policy names. The product record also describes agents running on your computer; this privacy policy covers the mobile app only, so no data flow is described here for those agents.",
-            "ostinato": "In the first release, the microphone in the guitar course is optional. According to the privacy page, audio is processed only in device memory, and no raw audio file is recorded or uploaded to a server.",
+            "ostinato": "In the first release, the microphone in the guitar course is optional. According to the privacy page, audio is processed in device memory and is not uploaded; only if you turn on the optional “Listen to my own recording” setting (off by default) is a temporary audio file kept on the device, and that file is not uploaded.",
             "others": "Not released, and their records describe no data flow, so none is described here. The Motion privacy page covers the family."
           }
         },

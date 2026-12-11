@@ -1127,7 +1127,7 @@
           "lines": {
             "lifeos": "Die Daten bleiben auf Ihrem Gerät, ein Konto ist nicht nötig; einige Funktionen brauchen ein App-Store-Abonnement. Gesundheitsdaten, die Sie freigeben, werden aus Apple Health oder Health Connect gelesen und auf dem Gerät verarbeitet; sie werden nicht an einen Server gesendet. Konto-, Kauf- und Absturzberichtsdaten folgen anderen Wegen, die die Datenschutzerklärung auflistet.",
             "braavolabs": "In der mobilen Braavolabs-App werden Daten auf Servern verarbeitet: Kontodaten, Workflows, Laufergebnisse und Freigabeentscheidungen liegen in Ihrem Workspace, und KI-Anfragen gehen an einen Modellanbieter, den die Datenschutzerklärung nennt. Der Produkteintrag beschreibt auch Agenten, die auf Ihrem Computer laufen; diese Datenschutzerklärung gilt nur für die mobile App, daher wird hier kein Datenfluss für diese Agenten beschrieben.",
-            "ostinato": "In der ersten Version ist das Mikrofon im Gitarrenkurs optional. Laut Datenschutzseite wird Audio nur im Gerätespeicher verarbeitet; es wird keine rohe Audiodatei aufgenommen oder auf einen Server hochgeladen.",
+            "ostinato": "Im ersten Release ist das Mikrofon im Gitarrenkurs optional. Laut Datenschutzseite wird Audio im Gerätespeicher verarbeitet und nicht hochgeladen; nur wenn Sie die optionale Einstellung „Eigene Aufnahme anhören“ einschalten (standardmäßig aus), wird eine temporäre Audiodatei auf dem Gerät gehalten, die nie hochgeladen wird.",
             "others": "Nicht veröffentlicht, und ihre Einträge beschreiben keinen Datenfluss, daher wird hier keiner beschrieben. Die Motion-Datenschutzseite deckt die Produktfamilie ab."
           }
         },
