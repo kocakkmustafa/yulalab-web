@@ -12,5 +12,29 @@ other value mean off, regardless of `CRON_SECRET` or the database role URLs.
 - On: behaviour is unchanged.
 - Turning it on needs the founder's explicit word (irreversible deletion on live
   data). The variable name is listed, without a value, in `.env.example`.
-- Not covered: `/api/mail` and `mail-drain` (they only drop a queue row with no
-  resolvable recipient) and the `vercel.json` crons.
+
+## Outside the switch
+
+`YULA_PURGE_ENABLED` guards only `GET /api/purge` and `purge-daily`. These
+paths delete data and do not read it (checked against the source on `main`):
+
+- `.github/workflows/purge-db.yml` (manual). Trigger is `workflow_dispatch`
+  only: no schedule, no push, no pull request. `dry_run` defaults to `true`; a
+  real run needs `dry_run=false` and the `confirm` input set to `purge-expired`.
+  It ends green without doing anything when the repository secret
+  `YULA_PURGE_DATABASE_URL` is not set. Otherwise it calls `purge_expired()` on
+  the database directly (`psql`, lines 85-87), without the website and without
+  reading `YULA_PURGE_ENABLED`. The file's "approved GitHub environment"
+  suggestion (`purge-prod` with a required reviewer, lines 16-24) is a comment
+  only: the job has no `environment:` line, so no reviewer approval is required.
+- `.github/workflows/purge-count.yml` is read-only: it selects from the view
+  `purge_pending_counts` with a role that cannot delete (secret
+  `YULA_COUNT_DATABASE_URL`). Nothing to switch.
+- Mail drain (`/api/mail`, `mail-drain`, `src/server/mail.ts`) maintains its own
+  queue. It deletes an `event_outbox` row whose recipient cannot be resolved
+  (line 359) and deferred internal lead notes whose lead was erased
+  (lines 565-568). It never deletes lead or request data itself.
+- The request gate (`src/server/request-gate.ts`, active only when
+  `REQUEST_GATE_ENABLED` is `1`) deletes expired `request_gate_buckets` rows
+  and `request_gate_salts` rows older than one day, as a best-effort sweep when
+  a request opens a window (`sweepSql`, lines 210-219; call at line 325).
