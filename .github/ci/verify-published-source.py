@@ -236,12 +236,15 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/pt-BR.json": "5a91c9a87826360d21900b80e66e3cc64c978fd8818988eeaf81ec0f6b64ac9c",
     "messages/tr.json": "e97319b816905407266793a545ba695f5c0c7eb8391323b5ebbc893be2b01920",
     "messages/zh-Hans.json": "e68df505ab58140eff6c5e51eb923fc77524bb19d608d40b5ff7b946b00fc3de",
-    "next.config.mjs": "29204f9559fca2c833d8a875a70179a963cf93afc55dc431fdd0e924fa6e0567",
+    # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
+    # (NEXT_PUBLIC_W8_EXPERIENCE, "1" degilse "0"; bundler olu dali atsin diye her zaman tanimli); layout.tsx SceneHost'u bayrak
+    # aciksa dinamik import eder, kapaliysa Fragment kullanir. Ozetler `shasum -a 256` ile hesaplandi.
+    "next.config.mjs": "fdd7dccd3796cbdc0fc5c318e1f61e2c71d60a80fd8da87e2b74ef6da4c4af34",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
-    "src/app/[locale]/layout.tsx": "6aa7db0dd6d2f6042ac31a12aaee0146bff00c0622ff9d88526dd10b8d6eb89b",
+    "src/app/[locale]/layout.tsx": "3ddda581b346341549aa2d4536db8e37f8ad22c3a0c1afebb9e1751a84a85337",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
     "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "a9d32171ba5f793f6ee9c25bb7dbcd1c97db70f4533d08997e8986ab3ad67279",
