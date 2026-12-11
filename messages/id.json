@@ -1134,7 +1134,7 @@
           "lines": {
             "lifeos": "Catatan tetap di perangkat Anda dan tidak perlu akun; beberapa fitur memerlukan langganan App Store. Data kesehatan yang Anda izinkan dibaca dari Apple Health atau Health Connect dan diproses di perangkat; data itu tidak dikirim ke server. Data akun, pembelian, dan laporan kerusakan mengikuti jalur lain, yang tercantum dalam kebijakan privasi.",
             "braavolabs": "Di aplikasi seluler Braavolabs, data ditangani di server: detail akun, alur kerja, hasil proses, dan keputusan persetujuan disimpan di ruang kerja Anda, dan permintaan AI dikirim ke penyedia model yang disebut dalam kebijakan privasi. Catatan produk juga menjelaskan agen yang berjalan di komputer Anda; kebijakan privasi ini hanya mencakup aplikasi seluler, sehingga tidak ada alur data yang dijelaskan di sini untuk agen tersebut.",
-            "ostinato": "Pada rilis pertama, mikrofon di kursus gitar bersifat opsional. Menurut halaman privasi, audio hanya diproses di memori perangkat, dan tidak ada berkas audio mentah yang direkam atau diunggah ke server.",
+            "ostinato": "Pada rilis pertama, mikrofon di kursus gitar bersifat opsional. Menurut halaman privasi, audio diproses di memori perangkat dan tidak diunggah; hanya jika Anda mengaktifkan pengaturan opsional “Dengarkan rekamanku sendiri” (nonaktif secara default), berkas audio sementara disimpan di perangkat, dan berkas itu tidak pernah diunggah.",
             "others": "Belum dirilis, dan catatannya tidak menjelaskan alur data apa pun, jadi tidak ada yang dijelaskan di sini. Halaman privasi Motion mencakup seluruh keluarga produk ini."
           }
         },
