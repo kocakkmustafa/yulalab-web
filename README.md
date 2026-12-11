@@ -34,7 +34,7 @@ Seven products are listed on the site: LifeOS (live), Braavolabs (beta), four co
 | `ostinato`    | Music practice coach       | Live (App Store) | Camera/audio practice feedback |
 | `choreia`     | Global dance coach         | Coming soon | On-device pose tracking, zero cloud                      |
 
-Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/projects/) and rendered through [`ProductPage`](./src/components/projects/ProductPage.tsx). The homepage uses [`YulaExperience`](./src/components/experience/YulaExperience.tsx). Public claim dates and publication evidence live in [`public-registry.ts`](./src/data/public-registry.ts); a registry entry is not proof of another product's authenticated runtime or legal rights.
+Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/projects/) and rendered through [`ProductPage`](./src/components/projects/ProductPage.tsx). The homepage is a 2D showcase by default. The 3D experience scene ([`YulaExperience`](./src/components/experience/YulaExperience.tsx)) is compiled in only when the build sets `NEXT_PUBLIC_W8_EXPERIENCE=1` (only the value `1` enables it; unset means off), so the production build does not load any of its code. Public claim dates and publication evidence live in [`public-registry.ts`](./src/data/public-registry.ts); a registry entry is not proof of another product's authenticated runtime or legal rights.
 
 ## Tech stack
 
@@ -87,10 +87,21 @@ pnpm test
 pnpm build
 pnpm verify:render-mode
 pnpm exec playwright install chromium
-pnpm test:e2e
+pnpm exec playwright test --project=production --grep-invert @hardware-webgl
 pnpm verify:links
 pnpm audit --prod --audit-level high
 ```
+
+End-to-end tests run in two modes, each against its own build. The **production mode** (project `production`) runs on a build
+with `NEXT_PUBLIC_W8_EXPERIENCE` unset (the shipped 2D homepage) and is the release gate. The **3D experience regression mode**
+(project `w8-regression`) runs on a build made with `NEXT_PUBLIC_W8_EXPERIENCE=1`:
+
+```bash
+NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build
+pnpm exec playwright test --project=w8-regression --grep-invert @hardware-webgl
+```
+
+A project run against the wrong build fails by design. CI runs both modes as separate jobs.
 
 ### Local database for the database-backed tests
 
@@ -147,7 +158,7 @@ src/
 ├── app/api/                     # leads, data-request, events, challenge, mail, purge
 ├── server/                      # Database-backed intake, mail and request-gate code
 ├── components/
-│   ├── experience/              # 3D homepage experience
+│   ├── experience/              # 3D experience scene (only with NEXT_PUBLIC_W8_EXPERIENCE=1)
 │   ├── layout/                  # Header, Footer, LocaleSwitcher
 │   ├── landing/                 # Sections used on the home page
 │   ├── projects/                # Reusable showcase blocks

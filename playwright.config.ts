@@ -6,6 +6,50 @@ import { E2E_MOTION_CONSENT_ENDPOINT } from "./e2e/motion-consent-endpoint";
 const port = Number(process.env.YULA_E2E_PORT ?? "4173");
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid YULA_E2E_PORT");
 
+// Two modes, each meant for its own build (see .github/ci/README.md). ONE source for the split:
+//  - production: build WITHOUT NEXT_PUBLIC_W8_EXPERIENCE (2D homepage; the release gate). Runs every spec except the
+//    3D experience spec files (EXPERIENCE_SPEC_FILES), minus the individual tests listed in FLAG_ON_ONLY_TESTS (they
+//    wait for the 3D scene's DOM signature).
+//  - w8-regression: build WITH NEXT_PUBLIC_W8_EXPERIENCE=1. Runs EXPERIENCE_SPEC_FILES and every spec file named in
+//    FLAG_ON_ONLY_TESTS WHOLE. Both projects derive from these two constants, so a test excluded from production is
+//    always inside a file that w8-regression matches: it cannot fall in neither mode.
+// Spec files are not edited; the split lives here and in ci.yml. To exclude one more test from production, add it
+// HERE only (file = spec base name, tests = title fragments, regex source).
+const EXPERIENCE_SPEC_FILES = /[\\/]experience[^\\/]*\.spec\.ts$/;
+const FLAG_ON_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[] }> = [
+  { file: "a11y-keyboard-320", tests: ["the 3D scene is replaced by the static experience"] },
+  {
+    file: "accessibility",
+    tests: [
+      "visible control labels remain inside their accessible names",
+      "3D homepage .* stage has no serious or critical violations",
+      "reduced-motion homepage document has no serious",
+    ],
+  },
+  { file: "consulting", tests: ["consulting flow at 1440px"] },
+  {
+    file: "home-doors",
+    tests: ["strip sits after the journey, outside YulaExperience", "home opens without a card, the four doors are visible"],
+  },
+  {
+    file: "home-scene-7",
+    tests: ["live targets answer 200 and a click opens them", "Tab walks the five door links in reading order"],
+  },
+  {
+    file: "home-scenes",
+    tests: [
+      "direct link /#scene-n lands on its scene",
+      "reduced motion renders the same seven headings in the static journey",
+      "a broken percent-escape neither throws",
+      "no AudioContext is created or resumed",
+    ],
+  },
+  {
+    file: "mobile-static-default",
+    tests: ["without WebGL the linear document is the fallback", "desktop keeps 3D as the default"],
+  },
+];
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -28,7 +72,20 @@ export default defineConfig({
     locale: "tr-TR",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "production",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: EXPERIENCE_SPEC_FILES,
+      grepInvert: new RegExp(
+        FLAG_ON_ONLY_TESTS.flatMap(({ file, tests }) => tests.map((title) => `(?:^|[\\\\/\\s])${file}\\.spec\\.ts .*${title}`)).join("|"),
+      ),
+    },
+    {
+      name: "w8-regression",
+      use: { ...devices["Desktop Chrome"] },
+      grepInvert: /@flag-off/,
+      testMatch: [EXPERIENCE_SPEC_FILES, ...FLAG_ON_ONLY_TESTS.map(({ file }) => new RegExp(`[\\\\/]${file}\\.spec\\.ts$`))],
+    },
   ],
   webServer: {
     // Assumes `pnpm build` already ran (see the roadmap's own Run sequence

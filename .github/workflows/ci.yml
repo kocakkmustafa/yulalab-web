@@ -9,6 +9,14 @@ permissions:
 jobs:
   build-and-test:
     name: lint, typecheck, unit, Next build, localhost e2e, raw audit
+    # Production mode and release gate (the name is bound to branch protection and does not change).
+    # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset = off (the build that ships); Playwright project `production`.
+    # The flag-on mode is a separate job (w8-regression); this job waits for it with `needs` and the Final gate
+    # requires it green. `always()`: whether w8-regression is red, skipped or cancelled (also by a manual cancel during
+    # its stage), this job still runs and ends red at the Final gate (W8_RESULT != success); it is never skipped, and a
+    # skipped required check would count as passed.
+    needs: w8-regression
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
     # WEB-098: 30 -> 45. The run takes ~29 min on a loaded runner (#135 cancelled, #136 ~29 min, #144 cancelled at
     # 511/518 e2e); a timeout cancels the job and leaves partial test output behind, which then also trips the
@@ -17,9 +25,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4189'
-      # WEB-152: W8 derleme bayrağı varsayılan KAPALI; bu iş W8 e2e/birim testlerini koşar, bayrak açık derler.
-      # Kapalı kip ayrı iştedir (w8-flag-off-e2e). İki kipe tam ayırma: YENİ-35.
-      NEXT_PUBLIC_W8_EXPERIENCE: '1'
+      # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset: production mode (flag off, 2D homepage).
       LINKS_COMMIT: 46d3852c0e0df6d735b7439cdfd68ed32ded29de
       EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     services:
@@ -224,7 +230,9 @@ jobs:
             } finally { await client.end(); }
           })().catch(error => { console.error(error); process.exitCode = 1; });
         JS_PG
-          pnpm test --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"
+          # Production mode (flag off): these four files assert the flag-on homepage (27 of their tests fail on a flag-off
+          # build, measured); they run in the w8-regression job instead. Everything else runs here.
+          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"
       env:
         USER: postgres
@@ -297,14 +305,15 @@ jobs:
       id: chromium
       continue-on-error: true
       shell: bash
-    - name: All localhost E2E tests except the separate hardware-WebGL gate
+    - name: Production-mode localhost E2E (project production, flag-off build) except the separate hardware-WebGL gate
       # @hardware-webgl native-journey tests need a GPU renderer; GitHub runners
       # only have SwiftShader, where the product deliberately serves its static
       # fallback. They run as a separate mandatory local GPU gate before deploy.
-      # Every test that does run here must pass with zero skips.
+      # Every test that does run here must pass with zero skips. The 3D experience spec files and the individual tests
+      # that wait for its DOM signature run in the w8-regression job (split in playwright.config.ts); @flag-off runs here.
       run: |
         {
-          pnpm exec playwright test --grep-invert '@hardware-webgl|@flag-off' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
+          pnpm exec playwright test --project=production --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/e2e.log"
       env:
         PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/results.json
@@ -503,10 +512,14 @@ jobs:
       id: final_gate
       if: ${{ always() }}
       shell: bash
+      env:
+        W8_RESULT: ${{ needs.w8-regression.result }}
       run: |
         python3 -I - <<'PY_GATE'
         from pathlib import Path
         import json, os
+        if os.environ['W8_RESULT'] != 'success':
+            raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression result=' + os.environ['W8_RESULT'])
         p = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence' / 'verification-results.json'
         r = json.loads(p.read_text())
         if r['technical_checks'] != 'PASS':
@@ -551,6 +564,7 @@ jobs:
     continue-on-error: true
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      # Production mode: NEXT_PUBLIC_W8_EXPERIENCE deliberately unset (flag off = the build that ships).
     steps:
     - name: Checkout
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -602,7 +616,8 @@ jobs:
       LIFEOS_DEMO_ENABLED: '1'
       # WEB-P2-01c: Braavolabs ajan çalıştırması demosu bayrağı da build sırasında okunur; açık kip aynı build'de koşar.
       BRAAVOLABS_DEMO_ENABLED: '1'
-      NEXT_PUBLIC_W8_EXPERIENCE: '1'  # WEB-152: consulting.spec ana sayfada W8 statik yedeğini bekler; bu iş açık kip derler.
+      # Production mode: NEXT_PUBLIC_W8_EXPERIENCE deliberately unset (flag off); Playwright project `production`.
+      # The W8-signature 1440 px consulting tests run in the w8-regression job.
     steps:
     - name: Checkout
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -624,7 +639,7 @@ jobs:
     - name: Install Chromium
       run: pnpm exec playwright install --with-deps chromium
     - name: Open-mode e2e (consulting + contact + ostinato demo + lifeos demo + braavolabs demo + lab a11y + forms without JavaScript; no retries, so flakiness stays visible)
-      run: pnpm exec playwright test e2e/consulting.spec.ts e2e/contact.spec.ts e2e/ostinato-rhythm-demo.spec.ts e2e/lifeos-decision-demo.spec.ts e2e/lab-demos.spec.ts e2e/lab-braavolabs-demo.spec.ts e2e/lab-a11y.spec.ts e2e/form-no-js.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
+      run: pnpm exec playwright test --project=production e2e/consulting.spec.ts e2e/contact.spec.ts e2e/ostinato-rhythm-demo.spec.ts e2e/lifeos-decision-demo.spec.ts e2e/lab-demos.spec.ts e2e/lab-braavolabs-demo.spec.ts e2e/lab-a11y.spec.ts e2e/form-no-js.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
     - name: Job özeti
       if: ${{ always() }}
       run: |
@@ -639,23 +654,26 @@ jobs:
           playwright-report/
         if-no-files-found: ignore
         retention-days: 14
-  w8-flag-off-e2e:
-    # WEB-152: NEXT_PUBLIC_W8_EXPERIENCE varsayılan (kapalı) derlemesinde 2B vitrin, W8 kodu yok, h1 var.
-    # Bayrak derleme sırasında satır içi edilir, bu yüzden ayrı build ister. Raporlayan kapı:
-    # continue-on-error ile BAŞLAR, build-and-test'e bağlı değil, Final gate'e girmez (YENİ-35 gate'e alır).
-    name: W8 kapalı kip e2e (varsayılan build; raporlar, bloklamaz)
+  w8-regression:
+    # 3D experience regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build). It IS in the gate: build-and-test (the required
+    # production-mode job) waits for it with `needs` and its Final gate fails unless this job succeeded. The flag-off
+    # network/axe contract (@flag-off) now runs in build-and-test, which builds flag-off.
+    # @hardware-webgl (the H1 graphics gate) does not run in CI; it is named in this mode's definition as a local gate
+    # (.github/ci/README.md). Zero skipped tests.
+    name: W8 regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build; in the gate)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    continue-on-error: true
+    timeout-minutes: 40
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4193'
+      NEXT_PUBLIC_W8_EXPERIENCE: '1'
     steps:
     - name: Checkout
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         fetch-depth: 1
         persist-credentials: false
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
     - name: Set up pinned pnpm
       uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
       with:
@@ -666,13 +684,36 @@ jobs:
         node-version: 26.9.0
     - name: Install frozen product dependencies
       run: pnpm install --frozen-lockfile
-    - name: Build Next artifacts (W8 flag unset = off)
+    - name: W8 unit tests (home-page-claim-gate, content-locale-wiring, experience-locale-content, page-revalidate; flag on)
+      run: pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/w8-unit-results.json"
+    - name: Zero skipped, todo or failed unit tests
+      run: |
+        python3 -I - <<'PY_W8_UNIT'
+        import json, os
+        r = json.load(open(os.path.join(os.environ['RUNNER_TEMP'], 'w8-unit-results.json')))
+        counts = {k: r[k] for k in ['numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests', 'numTodoTests']}
+        print(json.dumps(counts))
+        if counts['numTotalTests'] <= 0 or counts['numPassedTests'] != counts['numTotalTests'] or any(counts[k] for k in ['numFailedTests', 'numPendingTests', 'numTodoTests']):
+            raise SystemExit('w8-regression: unit tests failed, skipped or none ran')
+        PY_W8_UNIT
+    - name: Build Next artifacts (W8 flag on)
       run: pnpm build
     - name: Install Chromium
       run: pnpm exec playwright install --with-deps chromium
-    - name: Flag-off e2e (network record without W8 code + axe)
-      run: pnpm exec playwright test e2e/home-flag-off.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
-    - name: Job özeti
+    - name: W8 regression e2e (project w8-regression; no retries)
+      env:
+        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/w8-results.json
+      run: pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
+    - name: Zero failed, flaky or skipped e2e tests
+      run: |
+        python3 -I - <<'PY_W8'
+        import json
+        stats = json.load(open('playwright-report/w8-results.json'))['stats']
+        print(json.dumps(stats))
+        if stats.get('expected', 0) <= 0 or any(stats.get(k, 0) for k in ['unexpected', 'flaky', 'skipped']):
+            raise SystemExit('w8-regression: failed, flaky or skipped tests, or none ran')
+        PY_W8
+    - name: Job summary
       if: ${{ always() }}
       run: |
-        echo "W8 kapalı kip e2e: ${{ job.status }}." >> "$GITHUB_STEP_SUMMARY"
+        echo "W8 regression mode: ${{ job.status }}." >> "$GITHUB_STEP_SUMMARY"
