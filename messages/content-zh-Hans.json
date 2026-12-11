@@ -220,7 +220,6 @@
   "Motion apps": "Motion 应用",
   "Choreia · Lissom · Gravita · JabLab · Ostinato — privacy scope →": "Choreia · Lissom · Gravita · JabLab · Ostinato — 隐私范围 →",
   "This site's own measurement": "本网站自身的数据统计",
-  "This section covers both yulalab.com and links.yulalab.com. yulalab.com loads no third-party analytics or page-view script.": "本节同时适用于 yulalab.com 和 links.yulalab.com。yulalab.com 不加载任何第三方分析或页面浏览统计脚本。",
   "On top of that we have written our own funnel record, measuring how many people a product page sends on to that product's own store or site; both sites use the same record. Funnel recording depends on configuration. In the enabled flow, the recorded fields are: event name (from a fixed list), event version number, product short name, language, page path without any query string, campaign tags if present (utm_source/medium/campaign/content), the address of the outbound link clicked (with its query string and fragment removed), that link's class (store / web / internal), and a timestamp. Each record also carries a session pseudonym, a random record identifier and the retention expiry date. Nothing outside that list is stored.": "此外，我们自行编写了转化漏斗记录，用于统计产品页面引导多少人前往对应产品的商店或网站；两个站点使用相同的记录机制。转化漏斗记录取决于配置。启用后的字段包括：固定列表中的事件名称、事件版本号、产品简称、语言、不含查询字符串的页面路径、存在时的活动标签（utm_source/medium/campaign/content）、被点击的出站链接地址（已移除查询字符串和片段）、链接类别（store / web / internal）及时间戳。每条记录还带有会话化名、随机记录标识符和保留到期日。不存储此清单之外的内容。",
   "This record does not store IP addresses or browser fingerprints and does not request fields for names, email addresses, messages or in-product data. Field names and accepted formats are constrained in the application and database. Campaign tags and page paths must not contain personal information. The only value identifying a visitor is a pseudonym derived from a random token that is erased when your tab closes, re-derived daily; it is not reversible and does not link two different days together. Raw records have a 30-day retention period; expired records are removed when the authorized cleanup job runs.": "此记录不存储 IP 地址或浏览器指纹，也不请求姓名、邮箱、消息或产品内数据字段。应用和数据库限制字段名称及可接受格式。活动标签和页面路径不得包含个人信息。唯一标识访客的值，是从随机令牌派生、每日重新生成的化名；令牌在标签页关闭时清除。化名不可逆，也不会关联两个不同日期。原始记录保留 30 天；授权清理任务运行时移除过期记录。",
   "When you write to us": "您给我们写信时",
@@ -815,5 +814,6 @@
   "The page now refers to the Motion apps and the shared account without giving a number of apps.": "本页现在讲 Motion 应用和共享账户，不再给出应用数量。",
   "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.": "正文现在讲 Motion 应用和共享账户，不再给出应用数量，也不再说明其他 Motion 应用的麦克风使用。",
   "Of these, only {app} is published in the App Store today; the others are not available yet.": "其中目前仅 {app} 已在 App Store 上架；其余应用暂未开放。",
-  "States that only Ostinato is published today.": "说明目前仅 Ostinato 已上架。"
+  "States that only Ostinato is published today.": "说明目前仅 Ostinato 已上架。",
+  "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.": "本节同时适用于 yulalab.com 和 links.yulalab.com。这两个网站都不加载任何第三方分析或页面浏览统计脚本。"
 }

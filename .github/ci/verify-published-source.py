@@ -185,6 +185,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # anlatımı sayısız anlatıma, Ostinato ses beyanı (isteğe bağlı kayıt, geçici WAV), "MIDI, reference audio" kartı çıkarıldı. Özetler `shasum -a 256` ile hesaplandı.
     # WEB-160 düzeltme turu (2026-12-11, Yulalab Yönetim incelemesi; PR #226): ayar adı uygulama kataloğuyla eşitlendi (de/id/pl/zh-Hans), Motion gizlilik ve
     # hesap silme sayfalarına "yalnız Ostinato yayımlı" cümlesi, sürüm özetine mikrofon maddesi ve Lehçe dil bilgisi düzeltmesi (12 katalog); origin/main (9c283e3b) alındı, özetler birleşik baytlardan `shasum -a 256` ile yeniden hesaplandı.
+    # WEB-155 ek (2026-12-11, Yulalab Yönetim incelemesi; PR #226): gizlilik analitik cümlesi "iki siteyi" kapsar; privacy/page.tsx ve 12 content kataloğunda tek cümle değişti (yeni anahtar eklenmedi), özetler `shasum -a 256` ile yeniden hesaplandı.
     "messages/ar.json": "e2cb1f4b0f169fed50c284fb041f208b04d4103de8fb36923a1f909c5ba9bf62",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
@@ -218,18 +219,18 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # applicable time limits are set out in the privacy policy." ve "Product questions", cevirileriyle. Ceviriler Yulalab Beyan
     # tarafindan yazildi; ana dili konusan biri gozden gecirmedi (content-pl "Staramy sie udzielic ..." gozden gecirme sonrasi
     # duzeltildi). Ozetler `shasum -a 256` ile hesaplandi ve Yonetim tarafindan gh ile dogrulandi.
-    "messages/content-ar.json": "6f4592d1f7ad53a04f00fa4e42b09eb422f80c19dbd627675b29216227238c81",
-    "messages/content-de.json": "07f37c0c409e60d3f2b1ff1151fa016cac5a3b6c32c56b2c130da0641a438f4a",
-    "messages/content-es-419.json": "b0fb1a900bbd910e4b99caa40acf2623f8908df2915b75d39e87c05f1157d0a2",
-    "messages/content-fr.json": "a7ccfa1728d3c5f0c737a45c04865ae4b95de85377494d5550feb74828d31a36",
-    "messages/content-hi.json": "80c0199ad60351ee62a55408406ce5e67cc8048dac72835209a062ac33febfd3",
-    "messages/content-id.json": "5ee5f32522e9583a605af450026ab6779e674751fffcb2578703b431cf2316b5",
-    "messages/content-it.json": "1d4dec9678311eb6ee2cdac8eb835e227d4ddc3d567e55f90617ba14132f106b",
-    "messages/content-ja.json": "03cec8178059456dc160cdf86c9c949c6da27e00459b6054b3918e4bd8ffb835",
-    "messages/content-ko.json": "cea0042a9b119818e82a80e0d23522e68b5d26ba4b8a55e4657e30953be7e533",
-    "messages/content-pl.json": "25d07eba3560fba346b3b61e3762b57b0b4695c4e20d7eb7a173dbdf92fdf3bc",
-    "messages/content-pt-BR.json": "03d7d4df0130a79e30c5361482e2fadcc837982e371b5d83b268c81f871cff27",
-    "messages/content-zh-Hans.json": "c6229b0c57c21b162d3865086597d0865ab3c706f99a4e52901c9513c88dc9db",
+    "messages/content-ar.json": "19f63892e57c1aad37e42564ebe92ed973ccc86ca4bbccb41372ded4ea819e3f",
+    "messages/content-de.json": "cafdbb38aa4c36b627cf1c3137736058ad7c9cd7f412890a3625e92db4452123",
+    "messages/content-es-419.json": "2a3265f93aaeb2d764bbf5242d44ae96b174f6ad6d0f11eadcb8f18846205347",
+    "messages/content-fr.json": "ded5ff0293127e87e484b6a8f1b8772ac21f0e377570f197c0b5bd084e8fabe3",
+    "messages/content-hi.json": "e65efed57f1556f784f197d58ea3f67e62a8edbe03f99e61cd1603be94ad4f9e",
+    "messages/content-id.json": "5e75c8b6928382e010ac9939a2566a56cc84fc6f2991e56462141938b4934043",
+    "messages/content-it.json": "6bcf29fe0303c191aad5b755ee8f0c3215a512f2231ad75d11e6640d9c4941b0",
+    "messages/content-ja.json": "68de89f183cceaffaa6ee554c34c5353dde5ba0542d8e08619f37c657148db35",
+    "messages/content-ko.json": "fd44c2bcade6a37ddbe3680b490326588b9e37a4b829b36619241f47fe90978b",
+    "messages/content-pl.json": "4dbe4ae4809ca2dad5e2f2311e7300e91a8808434a1a0a5959753cbe3a339863",
+    "messages/content-pt-BR.json": "9a729c57827122b9d08dd774ba304efe5b614b0a6f9714cdac21f6d754c3379f",
+    "messages/content-zh-Hans.json": "45b734899a60d8855a3da5a5ec360d671c4e27c82953c1e1dc4c673dcc86a456",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "fdbb7f0ece36cf89d4048e0c0845bf97022e2afe2c6ba0d86180667d1dd83c1f",
@@ -260,7 +261,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): SceneHost bayrak aciksa dinamik import, kapaliysa Fragment (8d715c5d… → fd52f52d…, `shasum -a 256`).
     "src/app/[locale]/layout.tsx": "fd52f52ddf0e31185cf1607e4fbf9051d45af3edb945915fd6bb52db72aa3932",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
-    "src/app/[locale]/privacy/page.tsx": "7a8cc2d7122ce7a21943e22fddf9a31fbfc831ddd3c078c32f44eba4cf57672c",
+    "src/app/[locale]/privacy/page.tsx": "356476b455f8076dbd09cf586ce6be82bc969298058b12e0046c6d06bd00d1d6",
     "src/app/global-not-found.tsx": "a9d32171ba5f793f6ee9c25bb7dbcd1c97db70f4533d08997e8986ab3ad67279",
     # WEB-008 (variant A, 2026-12-03): globals.css gains the first-paint `.word:not(.is-ready)` entrance (+ `wordIn` keyframes),
     # the `[data-route-entry="initial"] .page-enter` first-load skip and the matching reduced-motion rule; Yönetim approved the EXPECTED update.
