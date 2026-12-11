@@ -190,6 +190,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (+1 satir, baska satira dokunulmadi); anahtar privacy/braavolabs ve support SSS baglantisinda kullanilir. Ceviriler Yulalab
     # Beyan tarafindan yazildi; ana dili konusan biri gozden gecirmedi. Ozetler `shasum -a 256` ile hesaplandi.
     # WEB-073 (2026-12-04, Yulalab Yonetim emri ve onayi; yasal sayfalarda "bu surumde ne degisti" kutusu ve surum arsivi, main
+    # WEB-150 (2026-12-11, Yulalab Orchestration emri; Braavolabs yaniti 2026-12-05: asil adres www'li, www'siz adres 308 ile ona gider):
+    # next.config.mjs bayt ozeti bilerek degisti (iki 308 girisinin hedefi https://www.braavolabs.com/legal/account-deletion oldu; kod 308
+    # ayni, yorum satirinda 'www.' eklendi; +3/-3 satir). Baska bu haritadaki dosyaya dokunulmadi. Ozet `shasum -a 256` ile hesaplandi.
     # 061345a7 sonrasi): 12 messages/content-<dil>.json katalogunun basina 17 yeni Ingilizce anahtar (ceviriyle) EKLENDI (+17 satir,
     # -0; baska satira dokunulmadi): 4 arayuz anahtari ("What changed in this version", "This summary does not replace the text
     # itself.", "Previous versions", "English") ve src/data/legal-versions.ts'teki 13 guncel surum maddesi. Ceviriler Yulalab Beyan
@@ -238,7 +241,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/tr.json": "e97319b816905407266793a545ba695f5c0c7eb8391323b5ebbc893be2b01920",
     "messages/zh-Hans.json": "e68df505ab58140eff6c5e51eb923fc77524bb19d608d40b5ff7b946b00fc3de",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
-    "next.config.mjs": "a640bfd7d000902d60d8554034c3de31de28cb073db2e2e602c79aabda9d0651",
+    # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
+    "next.config.mjs": "9ae3f334ffa4a6f03f7ac92f6afb553183aa00dc7773e614df7abea0092ebcd5",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
