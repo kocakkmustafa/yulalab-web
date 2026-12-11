@@ -158,7 +158,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # veri dizininde ve yalniz 127.0.0.1'de calistirma tarifi; tarifin yerelde kosturulmadigi (dogrulanmadi) README'de yazili.
     # Kod, test ve CI degismedi. Ozet degisiklik sonrasi baytlardan `shasum -a 256` ile hesaplandi; Yonetim gh ile dogruladi.
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (31ed44a7… → 5ad7d018…, `shasum -a 256`).
-    "README.md": "5ad7d0189367c9220890ca6bb151f2f4fd6f937691eb5e61d1158f17112cb947",
+    # 2026-12-11 (Yulalab Orchestration emri): README.md belge-kod eşitlemesi (sürümler, dil listesi, iç bilet kodu ve depo dışı yol temizliği; 5ad7d018… → 01d7e8f4…, `shasum -a 256`). Yalnız belge metni; kod değişmedi.
+    "README.md": "01d7e8f497ccee8f7c2a2c3f7ec0794cfb7337da627db894eb72518d40c80015",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
