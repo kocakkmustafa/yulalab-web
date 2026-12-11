@@ -27,6 +27,7 @@ describe("GET /api/purge error log", () => {
 
   beforeEach(() => {
     process.env.CRON_SECRET = "cron-secret-for-tests";
+    process.env.YULA_PURGE_ENABLED = "1";
     errors = [];
     vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
       errors.push(args);
@@ -35,6 +36,7 @@ describe("GET /api/purge error log", () => {
 
   afterEach(() => {
     delete process.env.CRON_SECRET;
+    delete process.env.YULA_PURGE_ENABLED;
     vi.doUnmock("@/server/db");
     vi.restoreAllMocks();
   });
