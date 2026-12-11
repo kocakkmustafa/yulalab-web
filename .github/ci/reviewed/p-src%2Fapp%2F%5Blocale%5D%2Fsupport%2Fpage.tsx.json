@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/support/page.tsx",
   "publishedSha256": "406c7a84b6061141671dc8ce0d2ba5497f5ae8b00b159ac92d27105bc279ea7e",
-  "candidateSha256": "add257f449f09a0daea7735f78d882129982d6aea28cc4830bcf26a844c051b8",
+  "candidateSha256": "d9370609b0f59510265d70f6a67d12a84d40f50dd36a21fd705c76a3a6f64aa9",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-115 paket B (#174 içeriği release/2026-12 üstüne): Ostinato gizlilik/şartlar/destek/hesap silme sayfaları, ostinato.ts ve 12 content katalog; yayın paketi B, Orchestration kararı"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-115 paket B (#174 içeriği release/2026-12 üstüne): Ostinato gizlilik/şartlar/destek/hesap silme sayfaları, ostinato.ts ve 12 content katalog; yayın paketi B, Orchestration kararı WEB-164: Ostinato ve gizlilik metinleri (WEB-160) ile gizlilik analitik cumlesi (WEB-155) yayin dalina tasindi"
 }

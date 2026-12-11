@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "messages/id.json",
   "publishedSha256": null,
-  "candidateSha256": "20b5ec66b7ce8959504301db37b051bcc0261803f0e66121df838c50000a1b47",
+  "candidateSha256": "a285bb2b7077fb86f760d74767d6b8b3e7e8c3076f72e5ed39184e66a0b6cec7",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-164: Ostinato ve gizlilik metinleri (WEB-160) ile gizlilik analitik cumlesi (WEB-155) yayin dalina tasindi"
 }
