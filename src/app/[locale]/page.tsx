@@ -4,7 +4,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { TrackView } from "@/components/common/TrackView";
 import { HomeScenes } from "@/components/landing/HomeScenes";
-import { YulaExperience } from "@/components/experience/YulaExperience";
 import type {
   ExperienceCopy,
   ExperienceProduct,
@@ -276,10 +275,30 @@ export default async function LandingPage({
     },
   };
 
+  // W8 build flag (NEXT_PUBLIC_W8_EXPERIENCE, default off; inlined by next.config.mjs).
+  // Kept inline, with the import() inside the branch, so the bundler drops it on a flag-off build.
+  if (process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1") {
+    const { YulaExperience } = await import("@/components/experience/YulaExperience");
+    return (
+      <>
+        <TrackView event="home_view" />
+        <YulaExperience products={experienceProducts} copy={copy} />
+        <HomeScenes locale={locale} now={now} />
+      </>
+    );
+  }
+
+  // Flag off (default): the 2D showcase alone. The journey owned the page h1, so it is
+  // restated here from the non-W8 `site` catalogue; the top padding clears the fixed header.
+  const tSite = await getTranslations({ locale, namespace: "site" });
   return (
     <>
       <TrackView event="home_view" />
-      <YulaExperience products={experienceProducts} copy={copy} />
+      <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-32 pb-12 bg-[rgb(var(--yula-page-rgb))] relative z-[1]">
+        <h1 className="font-display text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-[26ch]">
+          {tSite("title")}
+        </h1>
+      </div>
       <HomeScenes locale={locale} now={now} />
     </>
   );

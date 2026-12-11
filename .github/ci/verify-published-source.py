@@ -242,13 +242,18 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/zh-Hans.json": "e68df505ab58140eff6c5e51eb923fc77524bb19d608d40b5ff7b946b00fc3de",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
-    "next.config.mjs": "9ae3f334ffa4a6f03f7ac92f6afb553183aa00dc7773e614df7abea0092ebcd5",
+    # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
+    # (NEXT_PUBLIC_W8_EXPERIENCE, "1" degilse "0"; bundler olu dali atsin diye her zaman tanimli); layout.tsx SceneHost'u bayrak
+    # aciksa dinamik import eder, kapaliysa Fragment kullanir. Ozetler `shasum -a 256` ile hesaplandi.
+    # main eslemesi sonrasi (WEB-152 uzerine WEB-150 + WEB-153): 9ae3f334… → 0a6b6c56… (`shasum -a 256`).
+    "next.config.mjs": "0a6b6c568962dc7fe8efd7fffa9876e919f3b231f632f670f11608550ebba0ec",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (6aa7db0d… → 8d715c5d…, `shasum -a 256`).
-    "src/app/[locale]/layout.tsx": "8d715c5dfa6c6f70f2c46bb848cb9a07b348825554bc6e32c14e69e42d018935",
+    # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): SceneHost bayrak aciksa dinamik import, kapaliysa Fragment (8d715c5d… → fd52f52d…, `shasum -a 256`).
+    "src/app/[locale]/layout.tsx": "fd52f52ddf0e31185cf1607e4fbf9051d45af3edb945915fd6bb52db72aa3932",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
     "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
     "src/app/global-not-found.tsx": "a9d32171ba5f793f6ee9c25bb7dbcd1c97db70f4533d08997e8986ab3ad67279",
