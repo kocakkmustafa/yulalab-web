@@ -17,6 +17,9 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4189'
+      # WEB-152: W8 derleme bayrağı varsayılan KAPALI; bu iş W8 e2e/birim testlerini koşar, bayrak açık derler.
+      # Kapalı kip ayrı iştedir (w8-flag-off-e2e). İki kipe tam ayırma: YENİ-35.
+      NEXT_PUBLIC_W8_EXPERIENCE: '1'
       LINKS_COMMIT: 46d3852c0e0df6d735b7439cdfd68ed32ded29de
       EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     services:
@@ -301,7 +304,7 @@ jobs:
       # Every test that does run here must pass with zero skips.
       run: |
         {
-          pnpm exec playwright test --grep-invert @hardware-webgl --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
+          pnpm exec playwright test --grep-invert '@hardware-webgl|@flag-off' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/e2e.log"
       env:
         PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/results.json
@@ -636,3 +639,40 @@ jobs:
           playwright-report/
         if-no-files-found: ignore
         retention-days: 14
+  w8-flag-off-e2e:
+    # WEB-152: NEXT_PUBLIC_W8_EXPERIENCE varsayılan (kapalı) derlemesinde 2B vitrin, W8 kodu yok, h1 var.
+    # Bayrak derleme sırasında satır içi edilir, bu yüzden ayrı build ister. Raporlayan kapı:
+    # continue-on-error ile BAŞLAR, build-and-test'e bağlı değil, Final gate'e girmez (YENİ-35 gate'e alır).
+    name: W8 kapalı kip e2e (varsayılan build; raporlar, bloklamaz)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      YULA_E2E_PORT: '4193'
+    steps:
+    - name: Checkout
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen product dependencies
+      run: pnpm install --frozen-lockfile
+    - name: Build Next artifacts (W8 flag unset = off)
+      run: pnpm build
+    - name: Install Chromium
+      run: pnpm exec playwright install --with-deps chromium
+    - name: Flag-off e2e (network record without W8 code + axe)
+      run: pnpm exec playwright test e2e/home-flag-off.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
+    - name: Job özeti
+      if: ${{ always() }}
+      run: |
+        echo "W8 kapalı kip e2e: ${{ job.status }}." >> "$GITHUB_STEP_SUMMARY"
