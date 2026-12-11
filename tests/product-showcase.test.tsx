@@ -57,9 +57,11 @@ describe("finished-product showcase", () => {
     }
   });
 
-  // Founder-approved microphone text (Ostinato #13): audio is not uploaded;
-  // a recording the user chooses to hear back stays on the device and is
-  // deleted when the session ends. "Not recorded" would contradict it.
+  // Microphone text (OST-111 / WEB-160): audio is not uploaded; the optional
+  // "listen to my own recording" setting (off by default) keeps a temporary
+  // file on the device that is deleted when the next run starts, when a run
+  // fails or is abandoned, and when the lesson is left. "Not recorded" would
+  // contradict it.
   it("states the approved microphone scope for Ostinato", () => {
     const ostinato = productShowcase.ostinato!;
     const copy = [...ostinato.features.map((f) => f.body), ...ostinato.faq.map((q) => q.answer)];
@@ -67,8 +69,13 @@ describe("finished-product showcase", () => {
       expect(text.en).not.toMatch(/not recorded/i);
       expect(text.tr).not.toMatch(/kaydedilmez/);
     }
-    expect(copy.some((text) => /deleted when the session ends/.test(text.en))).toBe(true);
-    expect(copy.some((text) => /oturum sonunda silinir/.test(text.tr))).toBe(true);
+    expect(copy.some((text) => /temporary audio file \(WAV\).*off by default|off by default.*temporary audio file \(WAV\)/.test(text.en))).toBe(true);
+    expect(copy.some((text) => /when you leave the lesson/.test(text.en))).toBe(true);
+    expect(copy.some((text) => /dersten çıkınca silinir/.test(text.tr))).toBe(true);
+    for (const text of copy) {
+      expect(text.en).not.toMatch(/when the session ends/);
+      expect(text.tr).not.toMatch(/oturum sonunda silinir/);
+    }
   });
 
   it("labels roadmap features, and only those, in the visitor's language", () => {

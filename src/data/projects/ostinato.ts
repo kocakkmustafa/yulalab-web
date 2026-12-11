@@ -69,8 +69,8 @@ export const ostinato: ProjectConfig = {
     {
       title: { tr: "Kamera kapalı, mikrofon isteğe bağlı", en: "Camera off, microphone optional" },
       description: {
-        tr: "Canlı kamera pratiği bu sürümde kapalıdır. Gitar kursunda istersen tek nota gözlemi için mikrofonu başlatırsın; ses yalnız cihazın geçici belleğinde işlenir, kaydedilmez veya yüklenmez ve doğruluk puanı vermez.",
-        en: "Live camera practice is off in this release. In the guitar course you can choose to start the microphone to observe a single note; audio is processed only in temporary device memory, is not recorded or uploaded, and gives no correctness score.",
+        tr: "Canlı kamera pratiği bu sürümde kapalıdır. Gitar kursunda istersen tek nota gözlemi için mikrofonu başlatırsın; ses cihazın belleğinde işlenir ve yüklenmez, gözlem doğruluk puanı vermez. Kendi kaydını dinleme isteğe bağlıdır ve varsayılan olarak kapalıdır: açarsan cihazında geçici bir ses dosyası (WAV) tutulur ve hiçbir zaman yüklenmez; sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir.",
+        en: "Live camera practice is off in this release. In the guitar course you can choose to start the microphone to observe a single note; audio is processed in device memory and is not uploaded, and the observation gives no correctness score. Listening to your own recording is optional and off by default: if you turn it on, a temporary audio file (WAV) is kept on your device and never uploaded, and it is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson.",
       },
       icon: "Lock",
     },
