@@ -214,18 +214,18 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # applicable time limits are set out in the privacy policy." ve "Product questions", cevirileriyle. Ceviriler Yulalab Beyan
     # tarafindan yazildi; ana dili konusan biri gozden gecirmedi (content-pl "Staramy sie udzielic ..." gozden gecirme sonrasi
     # duzeltildi). Ozetler `shasum -a 256` ile hesaplandi ve Yonetim tarafindan gh ile dogrulandi.
-    "messages/content-ar.json": "479296838309292f352081a2c992e88dd3cc7986f474aedaa44306faff277f4d",
-    "messages/content-de.json": "baedb66e41f8cfe250b737963e0ac13ed0e06351b0c2e165047eea41c31276a8",
-    "messages/content-es-419.json": "b883650f3a73ce478b501fc246fe276bcd28de2b9b520c4da45e11f4d2bbf9c1",
-    "messages/content-fr.json": "b1a83aaf5b2f6a3fd8e25c9eb8ff79ef9ee3e57908a85e354de7231c5613e74f",
-    "messages/content-hi.json": "12bae084520e049e20ff9dbbba4a2f0ac0416fe4f218a4b0da7685d159e6168e",
-    "messages/content-id.json": "b00201f27c3cd7337862ac11a29feeb41e1fe32796ffa1a89d17889a4decf97b",
-    "messages/content-it.json": "adacb6b39087ae19063f21a001de57bef84f3e6c9fe6c4e7bdc6d8f117aa89c2",
-    "messages/content-ja.json": "5c4cf7f0a6fb3fe73c2a7f37fafc270b71a1e7b169ff67f6b7a13820f669049c",
-    "messages/content-ko.json": "5ab24473e511038db3f9ba964b684a67e172547eac76ef83dedff69bad8a26d0",
-    "messages/content-pl.json": "3cf66b48d931fa6080a58376b95d4089ed58116281c22145c11493a506845c36",
-    "messages/content-pt-BR.json": "43b63a0e150e96e05c72216ae7bdcc3b515db89b6d7fc0797cee681efc726818",
-    "messages/content-zh-Hans.json": "635ba0ebca6526dda6715ab0aedb7b27815176e775f96ebff4d4f7cbdf2e9194",
+    "messages/content-ar.json": "aedfa467de3719fb210daa884a5661edaf32e52c2cf5680f28090c21a3167410",
+    "messages/content-de.json": "c456f02b69a0b5bae78509bb5084584bf04399bf0cd1a005acee1cbbb03503e7",
+    "messages/content-es-419.json": "df02f21a8e8b0d94afb2670dcafade5e3bb37826fbc1e3d8840ca294aaae1cdd",
+    "messages/content-fr.json": "46e2c7080b44b1363ff59b29df91b5ff53178159b76c90963a9db7bb57f76378",
+    "messages/content-hi.json": "14b92016ed1e452aebf2c4ed1ea3a635524c96f8c3135ad498b36cb51bb5b8d3",
+    "messages/content-id.json": "b88daa3709e7e9a9cb94353ddc3f2d4d0ba4cb5ba37c192766b862cb34341c8c",
+    "messages/content-it.json": "4bef7b5cf0911130cd9acba74013fa6a9cc9f4457ecbcf694f647595255fc53a",
+    "messages/content-ja.json": "00049ef64110fa1e1fa06a083855a02fa83ece0d830bb53cd1747d0b314a29e8",
+    "messages/content-ko.json": "02ee1fc29ac6538bb3ba085c5a75a973100530b35f11b0d4461e78e7834c09b2",
+    "messages/content-pl.json": "5205e236ec5f77e14374d4716ea6a2aac8550197a2be8eebb13d38d458cfb8fc",
+    "messages/content-pt-BR.json": "bd8a615823287cd18af048356631136f619705a4a4d137fddacf7dc28d696747",
+    "messages/content-zh-Hans.json": "7dc1e28204611bc864c09b9b1c5ec6a09ae2b2d16a9868d56e1a52de816c58dd",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     "messages/de.json": "09f37904cf7d16b77e3e7536e64faecb6c503b60d474e9939c7b231b30cab0f7",
@@ -256,7 +256,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): SceneHost bayrak aciksa dinamik import, kapaliysa Fragment (8d715c5d… → fd52f52d…, `shasum -a 256`).
     "src/app/[locale]/layout.tsx": "fd52f52ddf0e31185cf1607e4fbf9051d45af3edb945915fd6bb52db72aa3932",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
-    "src/app/[locale]/privacy/page.tsx": "7cd8bad714a6b5c75f716901145cfe91ba65d4c02104c10c712e43fbccbf019c",
+    "src/app/[locale]/privacy/page.tsx": "7a8cc2d7122ce7a21943e22fddf9a31fbfc831ddd3c078c32f44eba4cf57672c",
     "src/app/global-not-found.tsx": "a9d32171ba5f793f6ee9c25bb7dbcd1c97db70f4533d08997e8986ab3ad67279",
     # WEB-008 (variant A, 2026-12-03): globals.css gains the first-paint `.word:not(.is-ready)` entrance (+ `wordIn` keyframes),
     # the `[data-route-entry="initial"] .page-enter` first-load skip and the matching reduced-motion rule; Yönetim approved the EXPECTED update.

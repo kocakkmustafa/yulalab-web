@@ -121,7 +121,7 @@ function Support() {
                 a={text(locale, "Motion için uygulamada Hesap > Hesabı sil yolunu kullanın; uygulamaya erişemiyorsanız support@yulalab.com adresine Motion hesabı silme talebi gönderin. Motion ortak hesabı bütün beş uygulamada silinir; diğer ürünlerde kapsam farklıdır. Braavolabs’ta başka üyeleri olan çalışma alanı kayıtları kalabilir. LifeOS için hesap ve veri silme kapsamını aşağıdaki bağlantıdan inceleyin. Aboneliği iptal etmek ayrı bir işlemdir.", "For Motion, use Account > Delete account in the app, or email support@yulalab.com to request deletion if you cannot access the app. The shared Motion account is deleted across all five apps; other products have different scopes. In Braavolabs, workspace records can remain when other members still belong to that workspace. For LifeOS, check the account and data deletion scope using the link below. Cancel subscriptions separately.")}
                 links={[
                   { href: "/delete-account/lifeos", label: text(locale, "LifeOS hesap ve veri silme", "LifeOS account and data deletion") },
-                  { href: "https://braavolabs.com/legal/account-deletion", label: text(locale, "Braavolabs hesabını silme", "Delete your Braavolabs account") },
+                  { href: "https://www.braavolabs.com/legal/account-deletion", label: text(locale, "Braavolabs hesabını silme", "Delete your Braavolabs account") },
                 ]}
               />
               <FAQ
