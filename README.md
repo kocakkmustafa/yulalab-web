@@ -240,6 +240,13 @@ $CRON_SECRET` and do nothing until `CRON_SECRET` is set in the Netlify UI.
 Proving delivery and retention is still a prerequisite for activating those
 server workflows there (see the founder checklist in the Yulalab vault).
 
+Live deletion is off by default (WEB-162). `/api/purge` and `purge-daily` do
+nothing unless the server-side variable `YULA_PURGE_ENABLED` is exactly `1`
+(unset, empty, `true`, `0`, ` 1` all mean off), whatever other secrets are set:
+with the switch off `/api/purge` answers 503 `purge_disabled` after the auth check,
+opens no database connection and deletes nothing, and `purge-daily` never calls
+the route. Turning it on needs the founder's explicit word.
+
 ## License
 
 Proprietary. See [`LICENSE`](./LICENSE) for permitted use and trademark notice.

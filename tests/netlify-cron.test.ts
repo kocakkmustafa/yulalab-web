@@ -33,6 +33,21 @@ describe("Netlify scheduled cron callers (WEB-P0-07b)", () => {
     err.mockRestore();
   });
 
+  it("purge-daily never calls the route unless YULA_PURGE_ENABLED is exactly 1 (WEB-162)", async () => {
+    const { runPurgeDaily } = await import("../netlify/functions/purge-daily");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    for (const flag of [undefined, "", "true", "0", " 1"]) {
+      const f = vi.fn(() => res(200));
+      const out = await runPurgeDaily({ ...ENV, YULA_PURGE_ENABLED: flag }, f as unknown as typeof fetch);
+      expect(out).toBe("skipped: purge disabled");
+      expect(f).not.toHaveBeenCalled();
+    }
+    const f = vi.fn(() => res(200));
+    expect(await runPurgeDaily({ ...ENV, YULA_PURGE_ENABLED: "1" }, f as unknown as typeof fetch)).toBe("ok");
+    expect(f).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
+
   it("schedules: mail every 15 minutes, purge once a day", () => {
     expect(mailConfig.schedule).toBe("*/15 * * * *");
     expect(purgeConfig.schedule).toBe("0 1 * * *");
