@@ -15,12 +15,12 @@ export const ostinato: ProjectConfig = {
     en: "Build your instrument practice step by step.",
   },
   description: {
-    tr: "Ostinato gitarı ilk sesten itibaren ölçülü pratikle öğretir; kulağını alıştırmalar ve alkışla eğitir. Gitar kursu dört seviyede 235 dersle, kulak eğitimi iki seviyede 48 dersle gelir; toplam 283 ders. Kulak eğitiminde ekran alıştırmaları, klikle alkış ve bölüm bölüm testler var; şarkı söyleme ölçülmez, onu kendin kontrol edersin. Her nota için doğru, farklı nota ya da duyamadım diye geri bildirim verir; akort aleti, metronom ve kurulum sihirbazı uygulamanın içindedir. Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsizdir ve hesap gerektirmez; sonraki dersler Ostinato üyeliğiyle App Store üzerinden açılır. Mikrofon sesi cihazında işlenir ve yüklenmez.",
-    en: "Ostinato teaches guitar from the first sound through measured practice, and trains your ear with drills and clapping. The guitar course comes with 235 lessons across four levels, and ear training with 48 lessons across two levels, 283 lessons in total. Ear training uses on-screen drills, clapping with the click and part-by-part tests; singing is not measured, so you check it yourself. It gives feedback on every note as correct, a different note or couldn't hear, with a tuner, metronome and setup wizard inside the app. Guitar level 1 (39 lessons) and ear training level 1 (24 lessons) are free and need no account; later lessons open with an Ostinato membership through the App Store. Microphone audio is processed on your device and is not uploaded.",
+    tr: "Ostinato gitarı ilk sesten itibaren ölçülü pratikle öğretir; kulağını alıştırmalar ve alkışla eğitir. Gitar kursu dört seviyede {gtrLessons} dersle, kulak eğitimi iki seviyede {earLessons} dersle gelir; toplam {totalLessons} ders. Kulak eğitiminde ekran alıştırmaları, klikle alkış ve bölüm bölüm testler var; şarkı söyleme ölçülmez, onu kendin kontrol edersin. Her nota için doğru, farklı nota ya da duyamadım diye geri bildirim verir; akort aleti, metronom ve kurulum sihirbazı uygulamanın içindedir. Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsizdir ve hesap gerektirmez; sonraki dersler Ostinato üyeliğiyle App Store üzerinden açılır. Mikrofon sesi cihazında işlenir ve yüklenmez.",
+    en: "Ostinato teaches guitar from the first sound through measured practice, and trains your ear with drills and clapping. The guitar course comes with {gtrLessons} lessons across four levels, and ear training with {earLessons} lessons across two levels, {totalLessons} lessons in total. Ear training uses on-screen drills, clapping with the click and part-by-part tests; singing is not measured, so you check it yourself. It gives feedback on every note as correct, a different note or couldn't hear, with a tuner, metronome and setup wizard inside the app. Guitar level 1 (39 lessons) and ear training level 1 (24 lessons) are free and need no account; later lessons open with an Ostinato membership through the App Store. Microphone audio is processed on your device and is not uploaded.",
   },
   short: {
-    tr: "Gitar 235 dersle, kulak eğitimi 48 dersle gelir; toplam 283 ders. Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsiz ve hesapsız; gerisi Ostinato üyeliğiyle App Store üzerinden açılır.",
-    en: "Guitar comes with 235 lessons and ear training with 48, 283 lessons in total. Guitar level 1 (39 lessons) and ear training level 1 (24 lessons) are free, with no account. The rest opens with an Ostinato membership through the App Store.",
+    tr: "Gitar {gtrLessons} dersle, kulak eğitimi {earLessons} dersle gelir; toplam {totalLessons} ders. Gitarın ilk seviyesi (39 ders) ve kulak eğitiminin ilk seviyesi (24 ders) ücretsiz ve hesapsız; gerisi Ostinato üyeliğiyle App Store üzerinden açılır.",
+    en: "Guitar comes with {gtrLessons} lessons and ear training with {earLessons}, {totalLessons} lessons in total. Guitar level 1 (39 lessons) and ear training level 1 (24 lessons) are free, with no account. The rest opens with an Ostinato membership through the App Store.",
   },
   brand: {
     primary: "#5F4CA0",
@@ -45,8 +45,8 @@ export const ostinato: ProjectConfig = {
     {
       title: { tr: "Kurslar", en: "Courses" },
       description: {
-        tr: "Gitar kursu dört seviyede 235 dersle, kulak eğitimi iki seviyede 48 dersle gelir.",
-        en: "The guitar course comes with 235 lessons across four levels, and ear training with 48 lessons across two levels.",
+        tr: "Gitar kursu dört seviyede {gtrLessons} dersle, kulak eğitimi iki seviyede {earLessons} dersle gelir.",
+        en: "The guitar course comes with {gtrLessons} lessons across four levels, and ear training with {earLessons} lessons across two levels.",
       },
       icon: "Sparkles",
     },

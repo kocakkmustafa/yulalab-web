@@ -1,3 +1,4 @@
+import { fillOstinatoCounts, OSTINATO_COUNTS } from "@/data/ostinato-counts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -59,10 +60,10 @@ describe("Motion sales-open copy", () => {
   // (founder-approved ear-training copy, 2026-11-03).
   it("states Ostinato's open guitar and ear training courses, v1 size and store membership in TR and EN", () => {
     const project = projects.find((p) => p.slug === "ostinato")!;
-    for (const text of [project.short.en, project.description.en]) {
-      expect(text).toMatch(/[Gg]uitar .*235 lessons/);
-      expect(text).toMatch(/ear training with 48(?: lessons)?/);
-      expect(text).toMatch(/283 lessons in total/);
+    for (const text of [project.short.en, project.description.en].map(fillOstinatoCounts)) {
+      expect(text).toMatch(new RegExp(`[Gg]uitar .*${OSTINATO_COUNTS.gtrLessons} lessons`));
+      expect(text).toMatch(new RegExp(`ear training with ${OSTINATO_COUNTS.earLessons}(?: lessons)?`));
+      expect(text).toMatch(new RegExp(`${OSTINATO_COUNTS.totalLessons} lessons in total`));
       expect(text).not.toMatch(/test lessons|\+\s?[257]\b/);
       expect(text).not.toMatch(/\b(690|676|240)\b|grows to/);
       expect(text).toMatch(/Guitar level 1 \(39 lessons\) and ear training level 1 \(24 lessons\) are free/);
@@ -72,10 +73,10 @@ describe("Motion sales-open copy", () => {
       expect(text).toMatch(/Ostinato membership through the App Store\./);
       expect(text).not.toMatch(/Motion\+|155|not recorded/);
     }
-    for (const text of [project.short.tr, project.description.tr]) {
-      expect(text).toMatch(/Gitar.*235 dersle/);
-      expect(text).toMatch(/kulak eğitimi.*48 dersle gelir/);
-      expect(text).toMatch(/toplam 283 ders/);
+    for (const text of [project.short.tr, project.description.tr].map(fillOstinatoCounts)) {
+      expect(text).toMatch(new RegExp(`Gitar.*${OSTINATO_COUNTS.gtrLessons} dersle`));
+      expect(text).toMatch(new RegExp(`kulak eğitimi.*${OSTINATO_COUNTS.earLessons} dersle gelir`));
+      expect(text).toMatch(new RegExp(`toplam ${OSTINATO_COUNTS.totalLessons} ders`));
       expect(text).not.toMatch(/test dersi|\+\s?[257]\b/);
       expect(text).not.toMatch(/\b(690|676|240)\b|büyüyor/);
       expect(text).toMatch(/kulak eğitiminin ilk seviyesi \(24 ders\)/);

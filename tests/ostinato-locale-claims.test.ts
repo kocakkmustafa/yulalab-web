@@ -1,3 +1,4 @@
+import { fillOstinatoCounts, OSTINATO_COUNTS } from "@/data/ostinato-counts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -33,9 +34,9 @@ describe("Ostinato — 14 dilde coming-soon uyumu", () => {
 
   it("ana başlık/gövde anahtarları 14 dilde 235 ve 48 sayılarıyla tutarlıdır", () => {
     for (const locale of LOCALES) {
-      const body = `${ostinato(locale).a1Body} ${ostinato(locale).pitch3Body}`;
-      expect(body, locale).toMatch(/235/);
-      expect(body, locale).toMatch(/48/);
+      const body = fillOstinatoCounts(`${ostinato(locale).a1Body} ${ostinato(locale).pitch3Body}`);
+      expect(body, locale).toMatch(new RegExp(`${OSTINATO_COUNTS.gtrLessons}`));
+      expect(body, locale).toMatch(new RegExp(`${OSTINATO_COUNTS.earLessons}`));
     }
   });
 });

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { fillOstinatoCounts, OSTINATO_COUNTS } from "@/data/ostinato-counts";
 import type { ReactNode } from "react";
 import fs from "node:fs";
 import path from "node:path";
@@ -31,10 +32,10 @@ const catalogue = (locale: string) =>
 describe("product claims follow the main branches", () => {
   it("never offers Ostinato courses the app does not carry yet", () => {
     const en = catalogue("en").product.ostinato;
-    const copy = [en.lede, en.a1Title, en.a1Body, en.a2Title, en.a2Body, en.r1v, ostinato.short.en, ostinato.description.en].join(" ");
+    const copy = [en.lede, en.a1Title, en.a1Body, en.a2Title, en.a2Body, en.r1v, ostinato.short.en, ostinato.description.en].map(fillOstinatoCounts).join(" ");
     expect(copy).not.toMatch(/four courses|every course opens with free lessons|voice level 1|piano level 1/i);
-    expect(copy).toMatch(/235 lessons/);
-    expect(copy).toMatch(/48 lessons/);
+    expect(copy).toMatch(new RegExp(`${OSTINATO_COUNTS.gtrLessons} lessons`));
+    expect(copy).toMatch(new RegExp(`${OSTINATO_COUNTS.earLessons} lessons`));
     expect(copy).not.toMatch(/\b(690|676|240)\b/);
     expect(copy).toMatch(/ear training level 1 \(24 lessons\)/);
     // WEB-011: voice and piano are not in the shipped pack, so no "coming soon" promise either.

@@ -1,3 +1,4 @@
+import { fillOstinatoCounts } from "@/data/ostinato-counts";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { company } from "@/data/company";
 import { projects } from "@/data/projects";
@@ -173,7 +174,7 @@ export function buildStructuredData(now: Date = new Date()) {
         // Public store listings, when the app has any (App Store / Google Play).
         ...(stores.length > 0 ? { sameAs: stores } : {}),
         ...(p.visuals?.icon ? { image: `${ORIGIN}${p.visuals.icon}` } : {}),
-        description: p.short.en,
+        description: fillOstinatoCounts(p.short.en),
         inLanguage: SUPPORTED_LOCALES,
         publisher: { "@id": `${ORIGIN}/#organization` },
         ...(offers.length > 0 ? { offers } : {}),
