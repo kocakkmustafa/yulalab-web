@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/projects/choreia.ts",
   "publishedSha256": "0ac4df1f8ee2e5c7d4174cbc0c04c93a2c572eadf3dbd34c4b0d137a1b7dde3e",
-  "candidateSha256": "71b0525e43e6230cb97d8922c03fd80e2835f03bca965e5ff8e86ce47055a183",
+  "candidateSha256": "081f1e70dbabf6084aeaf0652765ce67cde09097383c9aa358dc8ce18b57c00a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-168: main'deki WEB-117 Motion+ kapsam sözü (yalnız onu sunan Motion uygulamalarında; Ostinato'da sunulmaz) yayın dalına taşındı; metin main'den aynen"
 }

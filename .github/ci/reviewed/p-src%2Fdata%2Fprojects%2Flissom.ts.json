@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/projects/lissom.ts",
   "publishedSha256": "05b2eebb66f7c400a38de5d6ec4392b5376f0fa07a0581ce75e6963ed2707f01",
-  "candidateSha256": "0a3b292e7b45cf50a74e7a0731ea67ba447ec968935e593e79845dfc8fcf6844",
+  "candidateSha256": "2686dd52e9b048b007a1f65372e2f0e020fffb453fdd99afc7efae1e96bf7933",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-168: main'deki WEB-117 Motion+ kapsam sözü (yalnız onu sunan Motion uygulamalarında; Ostinato'da sunulmaz) yayın dalına taşındı; metin main'den aynen"
 }

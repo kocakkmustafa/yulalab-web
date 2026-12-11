@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "messages/ko.json",
   "publishedSha256": null,
-  "candidateSha256": "1fe2955ffb0b779d446eea1833dd935cd6e3744fbff5d36c43f68a8173973cc6",
+  "candidateSha256": "a82d493a7b466fc1ff20ad46b1978ed0261b578a875b53fce3515ac0ef7007b1",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-164: Ostinato ve gizlilik metinleri (WEB-160) ile gizlilik analitik cumlesi (WEB-155) yayin dalina tasindi"
+  "reason": "WEB-106 r2 (release/2026-12): verifier makbuz sistemi yayın dalına taşındı; dosyalar yayın dalındaki haliyle, içerik değişmedi; satır satır gözden geçirilmedi WEB-164: Ostinato ve gizlilik metinleri (WEB-160) ile gizlilik analitik cumlesi (WEB-155) yayin dalina tasindi WEB-168: main'deki WEB-117 Motion+ kapsam sözü (yalnız onu sunan Motion uygulamalarında; Ostinato'da sunulmaz) yayın dalına taşındı; metin main'den aynen"
 }
