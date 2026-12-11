@@ -46,6 +46,7 @@ beforeEach(async () => {
   process.env.YULA_DATABASE_SCHEMA = SCHEMA;
   process.env.YULA_PURGE_DATABASE_URL = localLoginUrl(SCHEMA);
   process.env.CRON_SECRET = "cron-secret-for-tests";
+  process.env.YULA_PURGE_ENABLED = "1";
 });
 
 afterEach(async () => {
@@ -56,6 +57,7 @@ afterEach(async () => {
   delete process.env.YULA_PURGE_DATABASE_URL;
   delete process.env.YULA_DATABASE_SCHEMA;
   delete process.env.CRON_SECRET;
+  delete process.env.YULA_PURGE_ENABLED;
 });
 
 function call(auth?: string) {

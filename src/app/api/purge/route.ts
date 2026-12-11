@@ -4,6 +4,7 @@ import { purgeExpiredAttributions } from "@/server/attribution";
 import { purgeExpiredLeads, purgeExpiredOutbox } from "@/server/leads";
 import { purgeDataRequestResidue } from "@/server/data-requests";
 import { authorisedByCronSecret } from "@/server/cron-auth";
+import { purgeEnabled } from "@/server/purge-switch";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,13 @@ export async function GET(request: Request): Promise<Response> {
   // anonymous caller cannot learn which it is.
   if (!authorisedByCronSecret(request)) {
     return NextResponse.json({ purged: null, reason: "unauthorized" }, { status: 401 });
+  }
+  // WEB-162: off by default and independent of every secret. Checked after
+  // the auth gate (an unauthorised caller learns nothing about the switch)
+  // and before any storage check or pool, so a disabled purge opens no
+  // database connection and deletes no row.
+  if (!purgeEnabled()) {
+    return NextResponse.json({ purged: null, reason: "purge_disabled" }, { status: 503 });
   }
   if (!isDatabaseConfigured("purge")) {
     return NextResponse.json({ purged: null, reason: "storage_unavailable" }, { status: 503 });
