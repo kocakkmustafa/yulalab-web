@@ -33,6 +33,9 @@
  * 3. The client IP is only as trustworthy as the platform's header handling.
  *    clientIp() behaviour, one table (first match wins):
  *
+ *      Cloudflare (WEB-175; platform.ts detectPlatform) -> `cf-connecting-ip`
+ *                         only; never x-forwarded-for. Ignored on every other
+ *                         provider, where a caller can send it.
  *      VERCEL env set  -> first x-forwarded-for hop, then x-real-ip.
  *                         x-nf-client-connection-ip is ignored. Vercel
  *                         documents that it overwrites x-forwarded-for
@@ -76,6 +79,7 @@
  */
 
 import { isIP } from "node:net";
+import { validIp } from "@/server/platform";
 
 const WINDOW_MS = 60_000;
 /** A real visitor emits a handful of funnel events a minute, not sixty. */
@@ -118,85 +122,9 @@ export function resetRateLimit(): void {
   buckets.clear();
 }
 
-const MAX_IP_LENGTH = 64;
-
-function validIp(value: string | null | undefined): string | null {
-  const v = value?.trim();
-  if (!v || v.length > MAX_IP_LENGTH || v.includes("%")) return null;
-  const kind = isIP(v);
-  if (kind === 0) return null;
-  if (kind === 4) return v;
-  try {
-    // WHATWG URL canonicalises IPv6 (compression, case, mapped IPv4).
-    return new URL(`http://[${v}]`).hostname.slice(1, -1);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * `context.ip` of the current Netlify request, read the way `getContext()` from
- * `@netlify/functions` does (the runtime's `globalThis.Netlify.context`), without
- * adding a dependency. null when not on Netlify, outside a request, or invalid.
- */
-export function netlifyContextIp(): string | null {
-  try {
-    const ctx = (globalThis as { Netlify?: { context?: { ip?: unknown } | null } }).Netlify?.context;
-    return typeof ctx?.ip === "string" ? validIp(ctx.ip) : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The client IP to key rate limits on, or null when no trustworthy valid one
- * exists. See limit 3 in the header comment for which header is trusted where.
- * Values that are empty, over 64 chars or not an IPv4/IPv6 literal are
- * rejected, which also stops junk keys from bloating the bucket map.
- */
-export function clientIp(
-  headers: Headers,
-  env: Record<string, string | undefined> = process.env,
-  platformIp: string | null = env.VERCEL ? null : netlifyContextIp(),
-): string | null {
-  if (!env.VERCEL) {
-    // The runtime's own answer first: it is not a header the caller sends.
-    if (platformIp) return platformIp;
-    // Present-but-invalid is rejected outright, not papered over with XFF.
-    const netlify = headers.get("x-nf-client-connection-ip");
-    if (netlify !== null) return validIp(netlify);
-  }
-
-  const first = headers.get("x-forwarded-for")?.split(",")[0];
-  return validIp(first) ?? validIp(headers.get("x-real-ip"));
-}
-
-/**
- * The client IP for the DURABLE gate (request-gate.ts), or null when the
- * platform gives no address a caller cannot choose.
- *
- * Stricter than clientIp() on purpose. The in-memory limiter can afford a
- * forgeable key (it is per instance and says so); a counter that persists
- * across instances cannot, because a forged key both dodges the cap and lets
- * an attacker spend a victim's quota for up to a day. So:
- *   - Netlify runtime context IP: trusted (not a request header).
- *   - VERCEL: the first x-forwarded-for hop / x-real-ip, which Vercel
- *     overwrites at its edge.
- *   - Anything else, including x-nf-client-connection-ip and a bare
- *     x-forwarded-for on Netlify, is caller-controlled until the live
- *     readback in rate-limit.ts limit 3 is done: NOT trusted, null.
- */
-export function trustedClientIp(
-  headers: Headers,
-  env: Record<string, string | undefined> = process.env,
-  platformIp: string | null = env.VERCEL ? null : netlifyContextIp(),
-): string | null {
-  if (env.VERCEL) {
-    const first = headers.get("x-forwarded-for")?.split(",")[0];
-    return validIp(first) ?? validIp(headers.get("x-real-ip"));
-  }
-  return platformIp;
-}
+// Provider-aware address logic lives in platform.ts (WEB-175); re-exported so
+// existing imports keep working. Header comment limit 3 above describes it.
+export { clientIp, trustedClientIp, netlifyContextIp } from "@/server/platform";
 
 /**
  * The unit a counter is keyed on for an address: an IPv4 address itself, an
