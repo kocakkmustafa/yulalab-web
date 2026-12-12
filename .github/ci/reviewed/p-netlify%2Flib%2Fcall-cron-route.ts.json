@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "netlify/lib/call-cron-route.ts",
   "publishedSha256": null,
-  "candidateSha256": "8645e6fa2b610996c4fbc7424a30041917bb9b31d1998de913712a395f03b8cf",
+  "candidateSha256": "8d37e199c71e5b1e71c7590ad1e335f96de1edf48c6020f1458be2a38a2fca86",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-104 A: zamanlı işlevler 5xx döner (purge her hatada, mail yalnız 401); runbook §6"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-104 A: zamanlı işlevler 5xx döner (purge her hatada, mail yalnız 401); runbook §6 WEB-178: db role validation per called role, separate MAIL_CRON_SECRET for /api/mail (purge refuses it), reviewed by Yulalab Yonetim 2026-12-13"
 }

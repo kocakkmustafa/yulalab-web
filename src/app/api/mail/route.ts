@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
-import { authorisedByCronSecret } from "@/server/cron-auth";
+import { authorisedForMail } from "@/server/cron-auth";
 import { drainOutbox, mailTransport } from "@/server/mail";
 
 export const runtime = "nodejs";
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
  * looks identical to a healthy one from the outside.
  */
 export async function GET(request: Request): Promise<Response> {
-  if (!authorisedByCronSecret(request)) {
+  if (!authorisedForMail(request)) {
     return NextResponse.json({ drained: null, reason: "unauthorized" }, { status: 401 });
   }
   if (!isDatabaseConfigured("mail")) {
