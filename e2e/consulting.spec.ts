@@ -52,7 +52,8 @@ for (const [locale, prefix, title, action] of [
         await page.goto(`${prefix}/projects/burunfarki`);
         await expect(page).toHaveURL(new RegExp(`${prefix}/projects$`));
         await page.goto(prefix || "/");
-        await expect(page.locator('[data-experience-static="true"]')).toBeVisible();
+        // Flag-on build (w8-regression): the static journey; flag-off build (production, leads-open): the 2D scenes.
+        await expect(page.locator(process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1" ? '[data-experience-static="true"]' : "[data-home-scenes]")).toBeVisible();
         await expect(page.getByRole("link", { name: locale === "tr" ? "AI danışmanlığı" : "AI consulting", exact: true }).first()).toHaveAttribute("href", `${prefix}/consulting`);
       }
       expect(errors).toEqual([]);
