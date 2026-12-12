@@ -51,8 +51,8 @@ describe("Motion sales-open copy", () => {
     }
   });
 
-  // Ostinato counts follow ADR-002 (WEB-P0-10c, 2026-11-13): guitar 235 lessons,
-  // ear training 48, 283 in total (lessons only; tests are not mentioned). 690 is a
+  // Ostinato counts follow ADR-002 (WEB-P0-10c, 2026-11-13): guitar and ear-training lesson counts come
+  // from the copied source file (lessons only; tests are not mentioned). 690 is a
   // file count and 676 is not on main: neither is written on the site. Voice
   // and piano are not in the shipped pack (WEB-011). Guitar level 1 (39 lessons) and ear
   // training level 1 (24 lessons) are free, and paid lessons open with an
