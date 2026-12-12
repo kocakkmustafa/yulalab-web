@@ -50,6 +50,16 @@ const FLAG_ON_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[]
   },
 ];
 
+// The production grep as a function of the excluded files: `leads-open` (LEADS_ENABLED=1 build, flag off) reuses it but
+// lets the `consulting` 1440 px tests run (their home check is mode-neutral, see consulting.spec.ts); w8-regression keeps
+// its own copies of them.
+const flagOnOnlyGrep = (skipFile?: string) =>
+  new RegExp(
+    FLAG_ON_ONLY_TESTS.filter(({ file }) => file !== skipFile)
+      .flatMap(({ file, tests }) => tests.map((title) => `(?:^|[\\\\/\\s])${file}\\.spec\\.ts .*${title}`))
+      .join("|"),
+  );
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -76,9 +86,14 @@ export default defineConfig({
       name: "production",
       use: { ...devices["Desktop Chrome"] },
       testIgnore: EXPERIENCE_SPEC_FILES,
-      grepInvert: new RegExp(
-        FLAG_ON_ONLY_TESTS.flatMap(({ file, tests }) => tests.map((title) => `(?:^|[\\\\/\\s])${file}\\.spec\\.ts .*${title}`)).join("|"),
-      ),
+      grepInvert: flagOnOnlyGrep(),
+    },
+    {
+      // Open form mode (CI job leads-open-e2e): flag-off build with LEADS_ENABLED=1; same as production, plus consulting 1440 px.
+      name: "leads-open",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: EXPERIENCE_SPEC_FILES,
+      grepInvert: flagOnOnlyGrep("consulting"),
     },
     {
       name: "w8-regression",

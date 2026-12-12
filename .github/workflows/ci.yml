@@ -617,7 +617,7 @@ jobs:
       # WEB-P2-01c: Braavolabs ajan çalıştırması demosu bayrağı da build sırasında okunur; açık kip aynı build'de koşar.
       BRAAVOLABS_DEMO_ENABLED: '1'
       # Production mode: NEXT_PUBLIC_W8_EXPERIENCE deliberately unset (flag off); Playwright project `production`.
-      # The W8-signature 1440 px consulting tests run in the w8-regression job.
+      # Playwright project `leads-open` = production + the two consulting 1440 px tests (WEB-172); w8-regression keeps its copies.
     steps:
     - name: Checkout
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -639,7 +639,7 @@ jobs:
     - name: Install Chromium
       run: pnpm exec playwright install --with-deps chromium
     - name: Open-mode e2e (consulting + contact + ostinato demo + lifeos demo + braavolabs demo + lab a11y + forms without JavaScript; no retries, so flakiness stays visible)
-      run: pnpm exec playwright test --project=production e2e/consulting.spec.ts e2e/contact.spec.ts e2e/ostinato-rhythm-demo.spec.ts e2e/lifeos-decision-demo.spec.ts e2e/lab-demos.spec.ts e2e/lab-braavolabs-demo.spec.ts e2e/lab-a11y.spec.ts e2e/form-no-js.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
+      run: pnpm exec playwright test --project=leads-open e2e/consulting.spec.ts e2e/contact.spec.ts e2e/ostinato-rhythm-demo.spec.ts e2e/lifeos-decision-demo.spec.ts e2e/lab-demos.spec.ts e2e/lab-braavolabs-demo.spec.ts e2e/lab-a11y.spec.ts e2e/form-no-js.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
     - name: Job özeti
       if: ${{ always() }}
       run: |
