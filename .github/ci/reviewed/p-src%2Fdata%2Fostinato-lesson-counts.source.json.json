@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/ostinato-lesson-counts.source.json",
   "publishedSha256": null,
-  "candidateSha256": "e11323aabe5dfb1dbd9be3384fd7b71d8697b7de0778c76e43ad36c82809a3cb",
+  "candidateSha256": "e48c3b1e677f28d973f1b520f6443421650aa26b84c81c23c1b49074e214b1bb",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-161: Ostinato lesson and test counts come from one versioned copy of the Ostinato generated counts file; copy text and the 14 catalogues use placeholders; new guard test"
+  "reason": "WEB-161: Ostinato lesson and test counts come from one versioned copy of the Ostinato generated counts file; copy text and the 14 catalogues use placeholders; new guard test WEB-176: Ostinato counts copy refreshed to source 6209ef0f (gtr 244 + 5 tests, ear 50 + 2 tests)"
 }
