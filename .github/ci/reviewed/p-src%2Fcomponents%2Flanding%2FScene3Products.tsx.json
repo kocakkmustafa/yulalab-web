@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/Scene3Products.tsx",
   "publishedSha256": null,
-  "candidateSha256": "d3c838832fbe09fddd0478549b1ba597e8b0c1eeee2b2a4d436c422a98417b6c",
+  "candidateSha256": "09c523a53f75cebb541520cd4571defa1dad1d1101079c8a9feaf2b9928454a4",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-180-B: timed claim text and figures removed from static output"
 }
