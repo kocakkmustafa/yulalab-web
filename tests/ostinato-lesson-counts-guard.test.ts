@@ -24,6 +24,13 @@ const C = OSTINATO_COUNTS;
 // Numbers the copy does not carry and that stay hand-written: free lessons per course.
 const HAND_WRITTEN_OK = new Set([39, 24]);
 const DERIVED = new Set<number>([C.gtrLessons, C.earLessons, C.totalLessons]);
+// WEB-173: the hand-typed check no longer compares with today's counts (a refreshed copy would
+// let the old number pass). Any number in count-bearing copy must be a placeholder, a free-lesson
+// count in HAND_WRITTEN_OK, or a single digit.
+// Numbers in the same strings that are not lesson counts: 14-day trial, tempo range 40%-120%.
+// (The proposed bare "39/24/<10" rule fails on these two on today's copy, so they are named.)
+const NON_LESSON_OK = new Set([14, 40, 120]);
+const isHandTypedCount = (n: number): boolean => !HAND_WRITTEN_OK.has(n) && !NON_LESSON_OK.has(n) && n >= 10;
 
 type Catalogue = Record<string, unknown>;
 const uiOstinato = (locale: string): Record<string, string> =>
@@ -76,7 +83,7 @@ describe("Ostinato lesson counts: visible numbers follow the copy (a)", () => {
 
   it.each(SOURCES)("%s: tr and en are written with placeholders, not digits", (_id, tr, en) => {
     for (const value of [tr, en]) {
-      for (const n of numbersIn(value)) expect(DERIVED.has(n), `hand-typed ${n}`).toBe(false);
+      for (const n of numbersIn(value)) expect(isHandTypedCount(n), `hand-typed ${n}`).toBe(false);
     }
   });
 
@@ -131,7 +138,7 @@ describe("Ostinato lesson counts: no hand-typed counts in the 14 catalogues (b)"
     for (const [key, value] of Object.entries(o)) {
       if (!/guitar|gitar|lesson|ders|Lesson/i.test(key + value) && !/\{\w+Lessons\}/.test(value)) continue;
       for (const n of numbersIn(value)) {
-        expect(DERIVED.has(n), `${locale}.product.ostinato.${key}: hand-typed ${n}`).toBe(false);
+        expect(isHandTypedCount(n), `${locale}.product.ostinato.${key}: hand-typed ${n}`).toBe(false);
       }
     }
   });
@@ -146,7 +153,7 @@ describe("Ostinato lesson counts: no hand-typed counts in the 14 catalogues (b)"
     for (const [key, value] of Object.entries(cat)) {
       if (!/guitar|ear training/i.test(key) || !/lesson/i.test(key)) continue;
       for (const n of [...numbersIn(key), ...numbersIn(value)]) {
-        expect(DERIVED.has(n), `${locale}: hand-typed ${n} in "${key.slice(0, 50)}"`).toBe(false);
+        expect(isHandTypedCount(n), `${locale}: hand-typed ${n} in "${key.slice(0, 50)}"`).toBe(false);
       }
     }
   });
