@@ -9,8 +9,31 @@ The default local base is http://localhost:3345 (inside the 3340-3359 infrastruc
 start the same tree first with `pnpm exec next start -p 3345`, or pass another base as the second argument.
 """
 import concurrent.futures as cf
-import hashlib, html, json, re, sys, urllib.error, urllib.request
+import hashlib, html, json, os, re, sys, urllib.error, urllib.request
 from datetime import datetime, timezone
+
+# Ostinato lesson counts come from the versioned copy (WEB-161/WEB-173), never typed here.
+OSTINATO_COPY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "data", "ostinato-lesson-counts.v1.json")
+
+
+def ostinato_expectations(copy_path=OSTINATO_COPY):
+    """Phrases the live Ostinato page must contain, derived from the copy (totals are summed, as in src/data/ostinato-counts.ts)."""
+    with open(copy_path, encoding="utf-8") as fh:
+        courses = json.load(fh)["courses"]
+    g, e = courses["gtr"]["lessons"], courses["ear"]["lessons"]
+    t = g + e
+    return {
+        "gtr": g, "ear": e, "total": t,
+        "label": f"{g} / {e} / {t}",
+        "tr": [f"{g} dersle", f"{e} dersle", f"{t} ders"],
+        "en": [f"{g} lessons", f"{e} lessons", f"{t} lessons in total"],
+    }
+
+
+if len(sys.argv) > 1 and sys.argv[1] == "--print-expectations":
+    # Offline mode for tests: no network, no routes. Optional second argument: another copy file.
+    print(json.dumps(ostinato_expectations(*sys.argv[2:3]), sort_keys=True))
+    sys.exit(0)
 
 LIVE = "https://yulalab.com"
 LOCAL = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:3345"
@@ -110,11 +133,12 @@ for p in pages:
         stale = re.search(r"\b155\b", p["text"])
         add(f"Ostinato no stale 155 {p['path']}", stale is None, hit=stale and p["text"][max(0, stale.start() - 60): stale.end() + 40])
 o_tr, o_en = by[("tr", "/projects/ostinato")]["text"], by[("en", "/projects/ostinato")]["text"]
-add("Ostinato tr: 235 / 48 / 283 ders, 690/676 yok + mic text",
-    "235 dersle" in o_tr and "48 dersle" in o_tr and "283 ders" in o_tr
+OST = ostinato_expectations()
+add(f"Ostinato tr: {OST['label']} ders, 690/676 yok + mic text",
+    all(n in o_tr for n in OST["tr"])
     and not re.search(r"\b(690|676)\b", o_tr) and "oturum sonunda silinir" in o_tr and "kaydedilmez" not in o_tr)
-add("Ostinato en: 235 / 48 / 283 lessons, no 690/676 + mic text",
-    "235 lessons" in o_en and "48 lessons" in o_en and "283 lessons in total" in o_en
+add(f"Ostinato en: {OST['label']} lessons, no 690/676 + mic text",
+    all(n in o_en for n in OST["en"])
     and not re.search(r"\b(690|676)\b", o_en) and "deleted when the session ends" in o_en and "not recorded" not in o_en.lower())
 for title in ["Metronom, akan tab ve döngü.", "Kurulum sihirbazı.", "Akort listesi.", "Seri ve haftalık hedef.", "MIDI, referans ses ve daha fazlası."]:
     add(f"Ostinato tr card: {title}", title in o_tr)
