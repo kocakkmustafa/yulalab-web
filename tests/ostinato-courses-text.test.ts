@@ -19,7 +19,7 @@ describe("Ostinato Kurslar maddesi", () => {
     }
   });
 
-  it("description ile aynı sayıları söyler (235 ders/4 seviye, 48 ders/2 seviye; ADR-002)", () => {
+  it("description ile aynı sayıları söyler (dört ve iki seviye; sayılar kopyadan, ADR-002)", () => {
     expect(filled(description).tr).toContain(`dört seviyede ${OSTINATO_COUNTS.gtrLessons} dersle`);
     expect(filled(description).tr).toContain(`iki seviyede ${OSTINATO_COUNTS.earLessons} dersle`);
     expect(filled(courses).tr).toContain(`dört seviyede ${OSTINATO_COUNTS.gtrLessons} dersle`);
