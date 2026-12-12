@@ -4,7 +4,6 @@ import { Scene3Products } from "@/components/landing/Scene3Products";
 import {
   FLAGSHIP_SLUGS,
   demoSlotOf,
-  proofBadgeOf,
 } from "@/components/landing/scene3-products";
 import { projects } from "@/data/projects";
 import { publicRegistry } from "@/data/public-registry";
@@ -32,11 +31,10 @@ const catalogue = { en, tr } as const;
 function makeT(locale: "en" | "tr") {
   const t = (key: string, values?: Record<string, string | number>) => {
     const found = key
-      .replace(/^scene3\./, "")
       .split(".")
       .reduce<unknown>(
         (n, p) => (n as Record<string, unknown> | undefined)?.[p],
-        catalogue[locale].home.scene3 as unknown,
+        catalogue[locale].home as unknown,
       );
     if (typeof found !== "string") throw new Error(`missing ${key}`);
     return found.replace(/\{(\w+)\}/g, (_, k) => String(values?.[k]));
@@ -53,27 +51,19 @@ const planned = (over: Partial<ProductPublicRecord["claims"][number]>): ProductP
 });
 
 describe("Scene 3 flagship cells", () => {
-  it("renders the three cells with a demo label, a proof badge and a product link", () => {
+  it("renders the three cells with a demo label, a transparency link and a product link", () => {
     const html = render(OPEN);
     for (const slug of FLAGSHIP_SLUGS) {
       expect(html).toContain(`data-scene3-cell="${slug}"`);
       expect(html).toContain(`href="/en/projects/${slug}"`);
+      expect(html).toContain(`href="/en/transparency#${slug}"`);
     }
     expect((html.match(/data-scene3-demo=/g) ?? []).length).toBe(3);
-    expect((html.match(/data-scene3-proof=/g) ?? []).length).toBe(3);
+    expect((html.match(/data-scene3-proof-link=/g) ?? []).length).toBe(3);
     // No flagship has a real product test today, so that label never appears.
     expect(html).toContain("example / simulation");
     expect(html).toContain("not here yet");
     expect(html).not.toContain("real product test");
-  });
-
-  it("badge per cell: braavolabs and lifeos verified while open, ostinato none", () => {
-    const html = render(OPEN);
-    const badge = (slug: string) =>
-      html.match(new RegExp('data-scene3-cell="' + slug + '"[\\s\\S]*?data-scene3-proof="(\\w+)"'))?.[1];
-    expect(badge("braavolabs")).toBe("verified");
-    expect(badge("lifeos")).toBe("verified");
-    expect(badge("ostinato")).toBe("none");
   });
 
   it("has no horizontal scroll container (WCAG 1.4.10 reflow)", () => {
@@ -96,13 +86,19 @@ describe("Scene 3 flagship cells", () => {
     expect(PRODUCT_ORDER.filter((s) => !(FLAGSHIP_SLUGS as readonly string[]).includes(s))).toHaveLength(4);
   });
 
-  it("says verified only while a claim is open; after every window closed it says lapsed", () => {
-    expect(render(OPEN)).toContain('data-scene3-proof="verified"');
-    const closed = render(AFTER_ALL);
-    expect(closed).not.toContain('data-scene3-proof="verified"');
-    expect(closed).not.toMatch(/Verified claims/);
-    expect(closed).toContain('data-scene3-proof="lapsed"');
-    expect(closed).toContain("not shown as verified");
+  it("is byte-identical at today, +1 year and +5 years, and says nothing timed (WEB-180-B)", () => {
+    const base = render(OPEN);
+    for (const years of [1, 5]) {
+      const later = new Date(OPEN);
+      later.setUTCFullYear(later.getUTCFullYear() + years);
+      expect(render(later)).toBe(base);
+    }
+    expect(render(AFTER_ALL)).toBe(base);
+    expect(base).not.toMatch(/Verified claims|window open|not shown as verified|data-scene3-proof="/);
+    for (const c of flagshipClaims) {
+      expect(base).not.toContain(c.statementEn);
+      expect(base).not.toContain(c.statementTr);
+    }
   });
 
   it("claims no availability for the coming-soon product", () => {
@@ -112,21 +108,14 @@ describe("Scene 3 flagship cells", () => {
   });
 });
 
-describe("proofBadgeOf / presentedKindOf", () => {
+describe("presentedKindOf", () => {
   it("withheld claims never read as verified", () => {
     for (const over of [{ claimState: "planned" as const }, { publishableAsPresentTense: false }]) {
       const record = planned({ ...over, expiresAt: expiries[expiries.length - 1] });
-      expect(proofBadgeOf(record, OPEN)).toEqual({ state: "none" });
       expect(presentedKindOf(record, record.claims[0].id, OPEN)).toBe("withheld");
     }
   });
-  it("is none without a record and for a record without claims", () => {
-    expect(proofBadgeOf(undefined, OPEN)).toEqual({ state: "none" });
-    const ostinato = publicRegistry.find((r) => r.slug === "ostinato")!;
-    expect(proofBadgeOf(ostinato, OPEN).state).toBe("none");
-  });
-  it("lapsed once every window closed; unknown claim id is undefined", () => {
-    expect(proofBadgeOf(lifeos, AFTER_ALL).state).toBe("lapsed");
+  it("unknown claim id is undefined", () => {
     expect(presentedKindOf(lifeos, "no-such-claim", OPEN)).toBeUndefined();
   });
   it("a planned claim is dropped from the journey, id prefix or not (no exemption); a lapsed one travels redacted", () => {

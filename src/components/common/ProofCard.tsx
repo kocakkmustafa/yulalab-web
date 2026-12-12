@@ -1,18 +1,42 @@
-import type { Locale } from "@/lib/types";
+import type { Locale, ProductPublicRecord } from "@/lib/types";
 import { text } from "@/lib/localized";
 import type { PresentedClaim } from "@/lib/proof";
 import { SourceStamp } from "./SourceStamp";
 
+type Claim = ProductPublicRecord["claims"][number];
+
 /**
- * One public claim, with its provenance attached.
+ * One public claim, as a dated evidence stamp and nothing else (WEB-180-B).
  *
- * A lapsed claim renders here too, deliberately, but ONLY as a dated marker
- * (SEC-WEB-01): its statement, scope and source link are not shown, because
- * a lapsed claim may not be narrated in the present tense. Dropping the card
- * would make the block quietly shorter and nobody would learn that
- * verification lapsed. See src/lib/proof.ts and isClaimPresentable.
+ * The site is served fully static, so whatever this card prints is frozen at
+ * build time. A "valid now" sentence or figure would turn into a false
+ * statement the day its verification window closes, with nobody rebuilding the
+ * page. With the `claim` prop the card therefore carries only two facts that
+ * stay true forever: how the claim was established (the evidence kind, in
+ * words) and the date it was last verified. The statement, figure, scope and
+ * source link live only in the registry (`/portfolio-registry.json`). This
+ * form never reads the clock; /transparency uses it.
+ *
+ * The `presented` form is the legacy, clock-aware card used only by
+ * ClaimsSection (not rendered by any page today); it is unchanged.
  */
-export function ProofCard({
+export function ProofCard(props: { claim: Claim; locale: Locale } | { presented: PresentedClaim; locale: Locale }) {
+  if ("claim" in props) {
+    return (
+      <li className="glass p-6 h-full">
+        <SourceStamp
+          evidenceKind={props.claim.evidenceKind}
+          verifiedAt={props.claim.verifiedAt}
+          source=""
+          locale={props.locale}
+        />
+      </li>
+    );
+  }
+  return <PresentedProofCard presented={props.presented} locale={props.locale} />;
+}
+
+function PresentedProofCard({
   presented,
   locale,
 }: {

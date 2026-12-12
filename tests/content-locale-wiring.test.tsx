@@ -92,12 +92,12 @@ describe.each(SUPPORTED_LOCALES)("content consumers in %s", (locale) => {
   });
 
   it("renders translated claim/source labels and preserves source IDs and dates", () => {
-    render(<ProofCard presented={{ kind: "lapsed", claim, expiredOn: "2026-02-02" }} locale={locale} />);
-    // SEC-WEB-01: a lapsed claim keeps its dated marker but not its prose.
+    render(<ProofCard claim={claim} locale={locale} />);
+    // WEB-180-B: the card keeps the evidence kind and the date, never prose or a window marker.
     expect(screen.queryByText(`${locale}::Claim source`)).toBeNull();
     expect(screen.queryByText(`${locale}::Narrow scope`)).toBeNull();
     expect(screen.getByText(`${locale}::verified in source code`)).toBeTruthy();
-    expect(screen.getByText(`${locale}::needs re-verification — window closed 2026-02-02`)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("needs re-verification");
     expect(document.body.textContent).not.toContain("ventures/source/record.ts");
     expect(screen.queryByRole("link")).toBeNull();
   });

@@ -14,11 +14,12 @@ import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { StaggerWords } from "@/components/common/StaggerWords";
 import { getProjectBySlug } from "@/data/projects";
 import { company } from "@/data/company";
-import type { Locale, ProjectConfig } from "@/lib/types";
+import type { Locale, ProductPublicRecord, ProjectConfig } from "@/lib/types";
 import { GlassSheen } from "@/components/common/GlassSheen";
 import { ProofCard } from "@/components/common/ProofCard";
 import { publicRegistry } from "@/data/public-registry";
-import { presentClaims } from "@/lib/proof";
+import { VERIFIED_CLAIM_STATES } from "@/lib/public-registry";
+import { siteOrigin } from "@/lib/site-origin";
 import { DevelopmentPreviewSection } from "@/components/projects/DevelopmentPreviewSection";
 import { developmentPreviews } from "@/data/product-presentations";
 import { text } from "@/lib/localized";
@@ -45,10 +46,23 @@ const ADR_SUMMARIES = [
   },
 ] as const;
 
-// SEC-WEB-01a: ISR. `now` is read per (re)generation inside the component, so the
-// claim expiry gate is re-evaluated at least hourly instead of freezing at build.
-// Must stay a literal number (Next reads it statically).
+// WEB-180-B: nothing on this page depends on the clock. A claim card shows only the
+// evidence kind and the verification date; the timed statement, figure, scope and
+// source live in the registry (/portfolio-registry.json), never in frozen HTML.
+// (The revalidate line below is left to the separate ISR-removal change.)
 export const revalidate = 3600;
+
+/**
+ * Claims that were never stated in the present tense (planned / prototype /
+ * unknown, or not marked publishable) get no card. Decided from the record
+ * alone, with no clock, so the output cannot change with the date.
+ */
+function isListed(claim: ProductPublicRecord["claims"][number]): boolean {
+  if (claim.claimState && !VERIFIED_CLAIM_STATES.includes(claim.claimState)) return false;
+  const declared = claim.claimState !== undefined || claim.publishableAsPresentTense !== undefined;
+  if (declared && !(claim.claimState && claim.publishableAsPresentTense === true)) return false;
+  return true;
+}
 
 export async function generateMetadata({
   params,
@@ -97,20 +111,15 @@ function Transparency() {
   const pillars: PillarSlug[] = ["braavolabs", "lifeos"];
   const tp = useTranslations("product");
   const ts = useTranslations("studio");
-  const now = new Date();
   // Every registry record gets a block (and a #<slug> anchor) so the product
   // pages can always deep-link; a record without claims says so in words.
   const records = publicRegistry.map((record) => ({
     record,
     // Withheld (planned/prototype/unknown) claims belong on status labels, not here.
-    // Lapsed claims stay: they are shown and marked, never hidden.
-    presented: presentClaims(record, now).filter((p) => p.kind !== "withheld"),
+    claims: record.claims.filter(isListed),
   }));
   const lifecycle = lifecycleRows();
-  const lapsedClaims = records.reduce(
-    (n, { presented }) => n + presented.filter((p) => p.kind === "lapsed").length,
-    0,
-  );
+  const registryHref = `${siteOrigin()}/portfolio-registry.json`;
 
   return (
     <div className="page-enter relative">
@@ -161,12 +170,6 @@ function Transparency() {
                   <dd className="mt-1 font-display text-3xl font-semibold text-ink-50">{row.count}</dd>
                 </div>
               ))}
-            <div className="glass p-4" data-testid="summary-lapsed">
-              <dt className="font-mono text-[10.5px] tracking-widest uppercase text-ink-400">
-                {text(locale, "Güncellik kontrolü bekleyen iddia", "Claims awaiting re-check")}
-              </dt>
-              <dd className="mt-1 font-display text-3xl font-semibold text-ink-50">{lapsedClaims}</dd>
-            </div>
           </dl>
           <p className="mt-4 text-[13px] leading-relaxed text-ink-400">
             {text(
@@ -258,15 +261,14 @@ function Transparency() {
         </ul>
       </section>
 
-      {/* PRODUCT RECORDS — dated claims and their freshness, moved here from
-          the product pages (founder decision 2026-10-31), which now introduce
-          the finished products. Lapsed claims stay visible and marked. */}
+      {/* PRODUCT RECORDS — evidence kind and verification date per claim, moved here
+          from the product pages (founder decision 2026-10-31). */}
       <section className="relative max-w-7xl mx-auto px-6 lg:px-10 pt-24 pb-8" aria-labelledby="product-records-heading">
         <h2 id="product-records-heading" className="font-mono text-[11px] tracking-widest uppercase text-ink-400 mb-10">
           {tp("claimsHeading")}
         </h2>
         <div className="space-y-14">
-          {records.map(({ record, presented }) => {
+          {records.map(({ record, claims }) => {
             const row = lifecycle.find((r) => r.key === record.lifecycle);
             return (
               <div key={record.slug} id={record.slug} className="scroll-mt-28">
@@ -280,12 +282,24 @@ function Transparency() {
                     </span>
                   ) : null}
                 </div>
-                {presented.length > 0 ? (
-                  <ul role="list" className="grid grid-cols-1 md:grid-cols-2 gap-4 list-none p-0 m-0">
-                    {presented.map((item) => (
-                      <ProofCard key={item.claim.id} presented={item} locale={locale} />
-                    ))}
-                  </ul>
+                {claims.length > 0 ? (
+                  <>
+                    <ul role="list" className="grid grid-cols-1 md:grid-cols-2 gap-4 list-none p-0 m-0">
+                      {claims.map((claim) => (
+                        <ProofCard key={claim.id} claim={claim} locale={locale} />
+                      ))}
+                    </ul>
+                    <p className="mt-3 font-mono text-[10.5px] tracking-[0.1em] uppercase text-ink-300">
+                      <a
+                        href={registryHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline underline-offset-2 hover:text-ink-100 focusable"
+                      >
+                        {text(locale, "kaynak", "source")}
+                      </a>
+                    </p>
+                  </>
                 ) : (
                   <p className="text-[14.5px] leading-relaxed text-ink-300" data-testid="no-claims">
                     {text(locale, "Henüz kaynaklı iddia yok.", "No sourced claim yet.")}
@@ -295,7 +309,6 @@ function Transparency() {
             );
           })}
         </div>
-        <p className="mt-10 max-w-[62ch] text-[14px] leading-[1.7] text-ink-400">{tp("claimsLapsedNote")}</p>
       </section>
 
       {/* Dated development captures, moved here from the product pages
