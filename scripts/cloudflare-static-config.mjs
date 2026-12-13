@@ -93,6 +93,23 @@ export function translateSource(source) {
   return { entries, alternation, splat };
 }
 
+/**
+ * `_headers` / `_redirects` cannot express `has`, `missing`, `locale: false` or
+ * `basePath: false`. Dropping them silently would widen a rule, so stop.
+ */
+function assertNoUnsupportedFields(entry, kind) {
+  for (const field of ["has", "missing"]) {
+    if (entry[field] !== undefined) {
+      throw new Error(`${kind} entry uses unsupported \`${field}\` (Cloudflare cannot express it): ${entry.source}`);
+    }
+  }
+  for (const field of ["locale", "basePath"]) {
+    if (entry[field] === false) {
+      throw new Error(`${kind} entry uses unsupported \`${field}: false\` (Cloudflare cannot express it): ${entry.source}`);
+    }
+  }
+}
+
 function assertHeaderValue(key, value) {
   if (/[\r\n]/.test(key) || /[\r\n]/.test(value)) {
     throw new Error(`header ${key} contains a line break`);
@@ -106,6 +123,7 @@ function assertHeaderValue(key, value) {
 export function buildHeadersFile(headerEntries) {
   const rules = [];
   for (const entry of headerEntries) {
+    assertNoUnsupportedFields(entry, "headers()");
     const { entries, excluded } = translateSource(entry.source);
     for (const { pattern } of entries) {
       for (const { key, value } of entry.headers) assertHeaderValue(key, value);
@@ -143,6 +161,7 @@ export function buildRedirectsFile(redirectEntries) {
   const statics = [];
   const dynamics = [];
   for (const r of redirectEntries) {
+    assertNoUnsupportedFields(r, "redirects()");
     const code = r.statusCode ?? (r.permanent ? REDIRECT_CODES.permanent : REDIRECT_CODES.temporary);
     if (![307, 308].includes(code)) throw new Error(`unexpected redirect code ${code}`);
     const { entries, alternation } = translateSource(r.source);
@@ -184,6 +203,10 @@ async function main() {
   process.env.NODE_ENV = "production";
   const argv = process.argv.slice(2);
   const i = argv.indexOf("--out");
+  if (i >= 0 && (argv[i + 1] === undefined || argv[i + 1].startsWith("--"))) {
+    console.error("usage: node scripts/cloudflare-static-config.mjs [--out <dir>]\n--out needs a directory value");
+    process.exit(2);
+  }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const out = path.resolve(i >= 0 ? argv[i + 1] : path.join(root, "dist", "cloudflare"));
   const { headersFile, redirectsFile } = await generate();
