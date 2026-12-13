@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/cron-auth.ts",
+  "publishedSha256": "e6042936c29b5533ce5a7fc4b3477d09789eeeba24a17e0dbc300c2ccb3ca663",
+  "candidateSha256": "6cff1d2fee0b40b87a803113c70c01f168657d889d674cc1eaf82fabef000b59",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-178: db role validation per called role, separate MAIL_CRON_SECRET for /api/mail (purge refuses it), reviewed by Yulalab Yonetim 2026-12-13"
+}

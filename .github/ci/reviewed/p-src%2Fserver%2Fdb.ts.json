@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/db.ts",
+  "publishedSha256": "eb8bc9f1a4dd2504d5fd3babc49a15991939e5c4b85cecea77f20a7e886c2687",
+  "candidateSha256": "23ac583002336398f298a365e3f1f8228251f61971ca18bf961bed652f58f08c",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-178: db role validation per called role, separate MAIL_CRON_SECRET for /api/mail (purge refuses it), reviewed by Yulalab Yonetim 2026-12-13"
+}
