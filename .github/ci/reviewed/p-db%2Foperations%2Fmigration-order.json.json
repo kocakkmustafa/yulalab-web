@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "032068397d7a27de513c87809aee5aceeeae78de38d2851f389b373c4538ebab",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-018: yeni db/operations/migration-order.json (kanonik migration sirasi, yalniz referans/test girdisi, hicbir sey uygulamaz) ve DB'siz tests/migration-order.test.ts WEB-018 iyilestirme: 0005 girdisine 0006'dan sonra asla notu (migration-order.json) WEB-061 d1: data_requests.product (nullable, additive migration 0011; route accepts optional product lifeos|motion, 400 otherwise; tests) WEB-061 d1 yeniden: guncel main uzerine WEB-061 d1 hesap silme urun talebi, merge sonrasi"
+  "reason": "WEB-018: yeni db/operations/migration-order.json (kanonik migration sirasi, yalniz referans/test girdisi, hicbir sey uygulamaz) ve DB'siz tests/migration-order.test.ts WEB-018 iyilestirme: 0005 girdisine 0006'dan sonra asla notu (migration-order.json) WEB-061 d1: data_requests.product (nullable, additive migration 0011; route accepts optional product lifeos|motion, 400 otherwise; tests) WEB-061 d1 yeniden: guncel main uzerine WEB-061 d1 hesap silme urun talebi, merge sonrasi WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only)"
 }

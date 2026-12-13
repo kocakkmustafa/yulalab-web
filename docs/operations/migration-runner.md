@@ -1,0 +1,47 @@
+# Migration runner (WEB-183)
+
+`scripts/db/migrate.mjs` applies `db/migrations/*.sql` in the order of `db/operations/migration-order.json` and keeps a ledger.
+It uses the existing `pg` dependency. **`apply` and `baseline` write to a test database only.** There is no live mode and no
+live dry run; the live read-only plan needs the migration database address in Actions (YENI-24) and is a separate step.
+The runbook (`docs/operations/runbook.md`) is unchanged.
+
+## Ledger
+
+`db/operations/migration-ledger.sql` creates `yulalab_migration_runner_ledger (name, sha256, applied_at, mode)` in the target
+schema, from the runner's own bootstrap. It is not a numbered migration (`0011` belongs to WEB-061 d1, `0012` to WEB-064).
+`mode` is `applied` (the runner ran the file) or `baseline` (a person proved it was applied earlier). The existing
+`yulalab_migration_ledger` of 0004 is a different table and is not touched.
+
+## Modes
+
+| Command | What it does |
+| --- | --- |
+| `plan` | `BEGIN READ ONLY; ... ROLLBACK;` only. Lists each file as `applied`, `baseline`, `pending` or `skipped`, and prints every stop reason. Creates nothing. |
+| `apply` | One atomic transaction per file: settings, the file, its ledger row, `COMMIT`. A file's own top-level `BEGIN;`/`COMMIT;` pair (0004_studio, 0005, 0006, 0007) is removed so the runner owns the transaction; any other count stops the run. |
+| `baseline --files a.sql,b.sql --confirm-applied-by-human` | Writes `baseline` rows with the file's current digest. The proof that the files are applied is the human's; the runner checks nothing against the database. |
+
+Exit codes: `0` clean, `1` stopped, `2` refused (target or address), `3` usage or configuration.
+
+## Stops (exit 1)
+
+- digest mismatch: a recorded file's bytes changed (`ozet-uyusmazligi`);
+- a ledger row for a file that is not in the order file (`belirsiz`);
+- a gap: an unrecorded file whose successor in the order is recorded (`bosluk`);
+- a SQL error (that file's transaction is rolled back; earlier files stay recorded).
+
+`0004_studio_qualified_event.sql` carries `"runner": "skip-after-0006"` in the order file. Once `0005_*` or `0006_*` is recorded
+and it is not, the runner reports `skipped` and never runs it (it would narrow `attributions_event_name_check`). It is not a gap.
+
+## Configuration (environment)
+
+`MIGRATION_DATABASE_URL`; `YULA_MIGRATE_TARGET=test` (required for `apply`/`baseline`, and the address must be loopback or a unix socket);
+`YULA_MIGRATE_SCHEMA` (default `public`); `YULA_MIGRATE_INTAKE_ROLE`, `_MAIL_ROLE`, `_PURGE_ROLE`, `_COUNT_ROLE`, `_VIEW_OWNER_ROLE`
+(passed to the files as `yulalab.*` settings, as the `apply-*.sql` wrappers do). Test only: `YULA_MIGRATE_ORDER_FILE`, `YULA_MIGRATE_MIGRATIONS_DIR`.
+The runner connects as the table-owning migration role; 0008/0010 additionally need that role to hold ADMIN (no SET, no INHERIT) on the view owner, the founder's set-up described in the `apply-0008`/`apply-0010` headers.
+
+## Not covered
+
+The `apply-*.sql` wrappers (psql `\ir`, preflight, reference-schema rehearsal of 0001-0004) are not run by this runner; the atomic psql runner stays the path for them.
+Live state, the `0005` row count and the role's row visibility are read by `read-live-state.sql` and a separate read-only query, not by this runner.
+
+Tests: `tests/migration-runner.test.ts` (digest, order, mode guards without a database; a full 0001-0010 run against a disposable PostgreSQL).
