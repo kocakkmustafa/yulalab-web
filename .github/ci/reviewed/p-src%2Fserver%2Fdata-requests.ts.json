@@ -5,5 +5,5 @@
   "publishedSha256": "d6d7c075ffeffc32e62d190793ffcfd3ec903305be77efb70b812e4731df2a70",
   "candidateSha256": "df455cdec7e5c8720dd90c3f84ecfe9e7bf2c3624aa5899360c9e5adbd296d5f",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "P5+P4b on P4r2 merge"
+  "reason": "P5+P4b on P4r2 merge WEB-061 d1: data_requests.product (nullable, additive migration 0011; route accepts optional product lifeos|motion, 400 otherwise; tests) WEB-061 d1 (2): read-live-state lists 0011 and shifts context rows; runbook row numbers; duplicate key gains product WEB-061 d1 yeniden: guncel main uzerine"
 }

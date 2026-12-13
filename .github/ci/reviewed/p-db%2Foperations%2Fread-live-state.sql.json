@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "8396713dc7efb8de3290ba4f3f536a87a1eaea7ba84613816bfcd5e0d2a73a0a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-129: read-only live migration state query (db/operations/read-live-state.sql)"
+  "reason": "WEB-129: read-only live migration state query (db/operations/read-live-state.sql) WEB-061 d1 (2): read-live-state lists 0011 and shifts context rows; runbook row numbers; duplicate key gains product WEB-061 d1 yeniden: guncel main uzerine"
 }
