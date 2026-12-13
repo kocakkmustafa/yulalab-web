@@ -58,7 +58,7 @@ export function Scene3Products({
                 <a
                   href={localePath(locale, `/transparency#${slug}`)}
                   data-scene3-proof-link={slug}
-                  className="focusable underline underline-offset-4 hover:text-ink-50"
+                  className="focusable inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-ink-50"
                 >
                   {t("doors.inspect.transparency")}
                 </a>
