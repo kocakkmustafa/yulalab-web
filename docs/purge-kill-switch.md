@@ -21,12 +21,16 @@ paths delete data and do not read it (checked against the source on `main`):
 - `.github/workflows/purge-db.yml` (manual). Trigger is `workflow_dispatch`
   only: no schedule, no push, no pull request. `dry_run` defaults to `true`; a
   real run needs `dry_run=false` and the `confirm` input set to `purge-expired`.
-  It ends green without doing anything when the repository secret
+  It ends green without doing anything when the secret
   `YULA_PURGE_DATABASE_URL` is not set. Otherwise it calls `purge_expired()` on
   the database directly (`psql`, lines 85-87), without the website and without
-  reading `YULA_PURGE_ENABLED`. The file's "approved GitHub environment"
-  suggestion (`purge-prod` with a required reviewer, lines 16-24) is a comment
-  only: the job has no `environment:` line, so no reviewer approval is required.
+  reading `YULA_PURGE_ENABLED`. Since WEB-177 the job is bound to
+  the GitHub environment `purge-prod` (`environment: purge-prod`): the founder is
+  the required reviewer and only `main` may deploy to it, so every run (even one
+  that would end "skipped") waits for the founder's approval and cannot run from
+  another branch. The secret is entered only as a `purge-prod` environment
+  secret, not a repository secret. `tests/purge-db-workflow.test.ts` keeps the
+  line in place.
 - `.github/workflows/purge-count.yml` is read-only: it selects from the view
   `purge_pending_counts` with a role that cannot delete (secret
   `YULA_COUNT_DATABASE_URL`). Nothing to switch.
