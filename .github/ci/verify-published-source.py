@@ -261,7 +261,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Yönetim approved this single EXPECTED update (layout.tsx only).
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (6aa7db0d… → 8d715c5d…, `shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): SceneHost bayrak aciksa dinamik import, kapaliysa Fragment (8d715c5d… → fd52f52d…, `shasum -a 256`).
-    "src/app/[locale]/layout.tsx": "fd52f52ddf0e31185cf1607e4fbf9051d45af3edb945915fd6bb52db72aa3932",
+    # WEB-180-C (2026-12-13, Orchestration bileti YENİ-16 C): NextIntlClientProvider yalniz istemci mesaj alt kumesini alir (fd52f52d… → 63d57f5e…, `shasum -a 256`).
+    "src/app/[locale]/layout.tsx": "63d57f5e38d363e39ad1c0b829b88c1a4ec84470b28472392e1bd2ca5e713c01",
     "src/app/[locale]/operating-system/page.tsx": "3ddace18db624bc912b0a7861473a239852ab6dc0c7b8d62300a7cdbbe60ead6",
     "src/app/[locale]/privacy/page.tsx": "356476b455f8076dbd09cf586ce6be82bc969298058b12e0046c6d06bd00d1d6",
     "src/app/global-not-found.tsx": "a9d32171ba5f793f6ee9c25bb7dbcd1c97db70f4533d08997e8986ab3ad67279",
