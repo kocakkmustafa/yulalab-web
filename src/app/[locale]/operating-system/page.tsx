@@ -11,7 +11,6 @@ import {
   EVIDENCE_LEVELS,
   evidenceCounts,
   forbiddenPatternCount,
-  lapsedSurfaceCount,
   lifecycleRows,
   portfolioCounts,
 } from "@/lib/operating-system";
@@ -29,14 +28,6 @@ import type { Locale } from "@/lib/types";
  * omits what is currently NOT honest, would be the exact failure it claims
  * to prevent.
  */
-/**
- * Same 15-minute window the product routes use (Y-P0-003): the limitations
- * section reports how many surface assertions have lapsed RIGHT NOW, and a
- * fully static page would freeze that number at build time — the page would
- * keep claiming a stale count long after the data moved.
- */
-export const revalidate = 900;
-
 export async function generateMetadata({
   params,
 }: {
@@ -69,9 +60,6 @@ function OperatingSystem() {
   const counts = evidenceCounts();
   const totals = portfolioCounts();
   const lifecycles = lifecycleRows();
-  // Read at render time (the route revalidates), so this figure ages with
-  // the data instead of with the deploy.
-  const lapsed = lapsedSurfaceCount(new Date());
   // Read from the scanner source itself. Stating this as a literal was
   // wrong in both directions: the page could name a number the scanner did
   // not have, and the scanner could gain a pattern the page never mentioned.
@@ -217,7 +205,7 @@ function OperatingSystem() {
         <RuleList
           tone="warn"
           items={
-            [text(locale, "Metin taraması her build'de koşuyor, ama depo-dışı hedefleri yalnız yerelde ve CI'da var — bu sayfayı sunan deploy taramanın daha dar bir sürümünü çalıştırıyor.", "The prose scan runs on every build, but its cross-repository targets exist only locally and in CI — the deploy that serves this page runs a narrower version of it."), text(locale, "Vaka çalışması kendi rakamını yazmaz: kayıtlı bir iddianın doğrulanmış figürlerinden hangisini raporladığını söyler, ekranda gördüğünüz sayı kayıttan okunur. Aynı kural başlığı, ölçüm etiketini ve 'sonrasında ne değişti' bölümünü de kapsar — çünkü bunlar iddia gibi okunur. Başlangıç durumu, kısıt, karar özetleri, artefakt etiketleri, izin kapsamı ve başarısızlık dersi serbest metindir; oralarda rakam olağandır. Bilinen sınır: 'Doğruluk-95' gibi tanımlayıcı biçimli bir dize etiket olarak kabul edilir.", "A case study does not supply its own number: it names which of a registry claim's verified figures it reports, and the numeral you see is read from the registry. The same rule covers the title, the metric label and the 'what changed after' section, because those read as claims. Baseline, constraint, decision summaries, artifact labels, the permission scope and the failure lesson stay free prose — a number is ordinary there. The known edge: an identifier-shaped string such as 'Accuracy-95' is accepted as a label."), text(locale, "Ürün detay sayfası mağaza ve erişim yüzeylerinin doğrulama tarihini kullanır; süresi dolan erişim iddiası yeniden doğrulama uyarısıyla gösterilir. Kayıttaki {lapsed} yüzeyin doğrulama penceresi kapanmıştır. Bu kontrol bütün tanıtım metinlerini kapsamaz.", "Product detail pages use verification dates for store and availability surfaces; expired availability assertions show a re-verification notice. Verification windows have closed for {lapsed} recorded surfaces. This check does not cover every piece of promotional copy.", {"lapsed": lapsed}), text(locale, "Bağlantı erişilebilirliği CI'da engelleyici değil: bozuk bir mağaza adresi uyarı üretir, boru hattını düşürmez.", "Link reachability is not blocking in CI: a dead store URL raises a warning, it does not fail the pipeline."), text(locale, "CI; lint, tip denetimi, test, build ve bağımlılık kontrollerini içerir. Sonuçlar ilgili değişiklik ve çalıştırma kaydıyla değerlendirilir; yerel kontroller üretim yayını anlamına gelmez.", "CI includes lint, type checking, tests, a build and dependency checks. Results are assessed against the relevant change and run record; local checks do not establish a production release."), text(locale, "Varsayılan dağıtım yapılandırmasında posta işi günde bir kez zamanlanır. Bu bir teslim süresi taahhüdü değildir; gönderim posta yapılandırmasına, sağlayıcıya ve işin başarıyla çalışmasına bağlıdır.", "The default deployment configuration schedules the mail job once a day. This is not a delivery-time commitment; sending depends on mail configuration, the provider and successful job execution.")]
+            [text(locale, "Metin taraması her build'de koşuyor, ama depo-dışı hedefleri yalnız yerelde ve CI'da var — bu sayfayı sunan deploy taramanın daha dar bir sürümünü çalıştırıyor.", "The prose scan runs on every build, but its cross-repository targets exist only locally and in CI — the deploy that serves this page runs a narrower version of it."), text(locale, "Vaka çalışması kendi rakamını yazmaz: kayıtlı bir iddianın doğrulanmış figürlerinden hangisini raporladığını söyler, ekranda gördüğünüz sayı kayıttan okunur. Aynı kural başlığı, ölçüm etiketini ve 'sonrasında ne değişti' bölümünü de kapsar — çünkü bunlar iddia gibi okunur. Başlangıç durumu, kısıt, karar özetleri, artefakt etiketleri, izin kapsamı ve başarısızlık dersi serbest metindir; oralarda rakam olağandır. Bilinen sınır: 'Doğruluk-95' gibi tanımlayıcı biçimli bir dize etiket olarak kabul edilir.", "A case study does not supply its own number: it names which of a registry claim's verified figures it reports, and the numeral you see is read from the registry. The same rule covers the title, the metric label and the 'what changed after' section, because those read as claims. Baseline, constraint, decision summaries, artifact labels, the permission scope and the failure lesson stay free prose — a number is ordinary there. The known edge: an identifier-shaped string such as 'Accuracy-95' is accepted as a label."), text(locale, "Bağlantı erişilebilirliği CI'da engelleyici değil: bozuk bir mağaza adresi uyarı üretir, boru hattını düşürmez.", "Link reachability is not blocking in CI: a dead store URL raises a warning, it does not fail the pipeline."), text(locale, "CI; lint, tip denetimi, test, build ve bağımlılık kontrollerini içerir. Sonuçlar ilgili değişiklik ve çalıştırma kaydıyla değerlendirilir; yerel kontroller üretim yayını anlamına gelmez.", "CI includes lint, type checking, tests, a build and dependency checks. Results are assessed against the relevant change and run record; local checks do not establish a production release."), text(locale, "Varsayılan dağıtım yapılandırmasında posta işi günde bir kez zamanlanır. Bu bir teslim süresi taahhüdü değildir; gönderim posta yapılandırmasına, sağlayıcıya ve işin başarıyla çalışmasına bağlıdır.", "The default deployment configuration schedules the mail job once a day. This is not a delivery-time commitment; sending depends on mail configuration, the provider and successful job execution.")]
           }
         />
         <p className="mt-6 text-[14px] leading-relaxed text-ink-400">
