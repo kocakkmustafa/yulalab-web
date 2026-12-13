@@ -4,9 +4,9 @@ import type { ExperienceProduct } from "@/components/experience/types";
 import { publicRegistry } from "@/data/public-registry";
 
 /**
- * SEC-WEB-01a — the home page and /transparency are ISR pages: `revalidate` is an
- * exported literal <= 1 hour and `now` is read per render (not at module load), so a
- * claim that lapses after build is re-gated on the next regeneration.
+ * WEB-180-F — the home page and /transparency are fully static: no `revalidate`
+ * export, and /transparency does not read the clock at render. The home page W8
+ * path (flag on) still reads `now` per render; that is a separate W8 change.
  */
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
@@ -50,16 +50,29 @@ const AFTER = day(gatedExpiries[gatedExpiries.length - 1], 1);
 
 afterEach(() => vi.useRealTimers());
 
-describe("ISR revalidate (SEC-WEB-01a)", () => {
-  it("both pages export a literal revalidate <= 3600", async () => {
+describe("no ISR (WEB-180-F; was SEC-WEB-01a)", () => {
+  it("neither page exports revalidate (revalidate 0: fully static)", async () => {
     const home = await import("@/app/[locale]/page");
     const transparency = await import("@/app/[locale]/transparency/page");
     for (const mod of [home, transparency]) {
-      expect(typeof mod.revalidate).toBe("number");
-      expect(mod.revalidate).toBeGreaterThan(0);
-      expect(mod.revalidate).toBeLessThanOrEqual(3600);
+      expect("revalidate" in mod).toBe(false);
     }
-  });
+  }, 30000);
+
+  it("/transparency renders without reading the clock", async () => {
+    const { default: TransparencyPage } = await import("@/app/[locale]/transparency/page");
+    // Same module, two renders on opposite sides of every claim expiry: the output
+    // must be identical, i.e. nothing in the render depends on the clock.
+    const render = async (now: Date) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(now);
+      const ui = await TransparencyPage({ params: Promise.resolve({ locale: "tr" }) });
+      return JSON.stringify(ui);
+    };
+    const before = await render(BEFORE);
+    const after = await render(AFTER);
+    expect(after).toBe(before);
+  }, 30000);
 
   it("same module, two renders at different clocks: withheld set changes", async () => {
     const { default: LandingPage } = await import("@/app/[locale]/page");
