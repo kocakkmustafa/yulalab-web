@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { pickMessages } from "@/i18n/client-namespaces";
 import { Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import "../globals.css";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -102,6 +103,8 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   const studioOpen = studioEnabled();
   const headerT = await getTranslations({ locale, namespace: "header" });
+  // Only the client-side subset of the active locale goes to the browser (WEB-180-C).
+  const clientMessages = pickMessages(await getMessages({ locale }));
   // W8 build flag (NEXT_PUBLIC_W8_EXPERIENCE, default off; inlined by next.config.mjs).
   // The comparison must stay inline in the condition so the bundler drops the
   // dead import() and the W8 chunk is not built for a flag-off site.
@@ -123,7 +126,7 @@ export default async function LocaleLayout({
       </head>
       <body className="bg-ink-900 text-ink-50 antialiased">
         <JsonLd />
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={clientMessages}>
           <ThemeProvider>
           {/* MotionProvider (client) sets reducedMotion="user" on every Framer
               Motion animation on the site (ProductShot, ProjectCard, page
