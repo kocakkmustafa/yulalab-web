@@ -97,6 +97,7 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/locale-pages.test.tsx": "19e2e854be5bae33a799f2b4e6664c0b643ea1cc87b74d05c1a381b4ff52d87d",
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
+    # WEB-178 (independent review 2026-12-13): authorisedForMail added to the budget test's mocked module.
     "tests/mail-budget.test.ts": "1b79d384b181fdeaa6a9b0ede62205ce3ad81b873af6576ae79367a911f24dce",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.

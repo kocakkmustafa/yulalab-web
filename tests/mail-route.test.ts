@@ -26,6 +26,7 @@ function configureMailIdentity() {
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   delete process.env.CRON_SECRET;
+  delete process.env.MAIL_CRON_SECRET;
   delete process.env.YULA_INTAKE_DATABASE_URL;
   delete process.env.YULA_MAIL_DATABASE_URL;
   delete process.env.YULA_PURGE_DATABASE_URL;
