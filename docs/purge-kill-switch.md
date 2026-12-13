@@ -9,7 +9,9 @@ other value mean off, regardless of `CRON_SECRET` or the database role URLs.
   hint about the switch), then answers 503 `{"purged":null,"reason":"purge_disabled"}`
   before any storage check, opens no database connection and deletes no row.
   `purge-daily` logs `skipped: purge disabled` and never calls the route.
-- On: behaviour is unchanged.
+- On: behaviour is unchanged, except that `purge-daily` with `CRON_SECRET` or `URL`
+  missing sends no request and answers 500 `misconfigured` (the log names only the
+  missing variable). While off, the answer stays 200 whatever is missing.
 - Turning it on needs the founder's explicit word (irreversible deletion on live
   data). The variable name is listed, without a value, in `.env.example`.
 
