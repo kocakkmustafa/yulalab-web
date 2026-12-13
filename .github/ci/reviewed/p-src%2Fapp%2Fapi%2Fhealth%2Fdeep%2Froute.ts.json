@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/api/health/deep/route.ts",
+  "publishedSha256": null,
+  "candidateSha256": "e2986a3e9461b9e6395a0d8cb30d4fc6e8e24d038f1e2f16f80c6a4d37ab7b56",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-182 health and version endpoints"
+}
