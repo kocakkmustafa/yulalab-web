@@ -16,7 +16,8 @@ import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-requ
 
 const boundary = vi.hoisted(() => ({ pool: undefined as unknown }));
 vi.mock("@/server/db", () => ({ getPool: () => boundary.pool, isDatabaseConfigured: () => true }));
-vi.mock("@/server/cron-auth", () => ({ authorisedByCronSecret: () => true }));
+// WEB-178: /api/mail authorises with authorisedForMail (MAIL_CRON_SECRET, CRON_SECRET fallback).
+vi.mock("@/server/cron-auth", () => ({ authorisedByCronSecret: () => true, authorisedForMail: () => true }));
 
 // Ordered I/O, not a SQL engine, locking, real provider or authorization test.
 type Step = {
