@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -47,6 +47,39 @@ describe("verify-render-mode: no ISR", () => {
 
   it("fails rather than passing vacuously on an empty manifest", () => {
     const r = run(null);
+    expect(r.code).toBe(1);
+  });
+
+  function runWithFile(rel: string, text: string) {
+    const cwd = mkdtempSync(path.join(tmpdir(), "render-mode-"));
+    mkdirSync(path.join(cwd, ".next/server/app"), { recursive: true });
+    mkdirSync(path.join(cwd, ".next/static/chunks"), { recursive: true });
+    writeFileSync(path.join(cwd, ".next/prerender-manifest.json"), JSON.stringify({ routes: { "/en": { initialRevalidateSeconds: false } } }));
+    writeFileSync(path.join(cwd, ".next", rel), text);
+    const res = spawnSync(process.execPath, [SCRIPT], { cwd, encoding: "utf8" });
+    return { code: res.status, out: `${res.stdout}${res.stderr}` };
+  }
+  const registry = JSON.parse(readFileSync(path.resolve(__dirname, "../public/portfolio-registry.json"), "utf8"));
+  const claims = registry.products.flatMap((p: { claims: { id: string; statementEn: string }[] }) => p.claims).filter((c: { statementEn: string }) => c.statementEn);
+  const known = claims.find((c: { id: string }) => c.id === "braavolabs-primitive-count");
+
+  it("fails when a page carries a time-limited claim sentence (flag-off build, auditor hit > 0)", () => {
+    const r = runWithFile("server/app/en.html", `<p>${known.statementEn}</p>`);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("time-limited claim text found");
+    expect(r.out).toContain("server/app/en.html");
+  });
+
+  it("tolerates only the known client-chunk remainder, and warns about it", () => {
+    const r = runWithFile("static/chunks/1-abc.js", `x="${known.statementEn}"`);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("WARNING");
+  });
+
+  it("fails on a claim in a client chunk that is not a known remainder id", () => {
+    const other = claims.find((c: { id: string }) => !/^(braavolabs-(primitive|provider)-count|braavolabs-combination-space|lifeos-on-device-encryption)$/.test(c.id));
+    if (!other) return;
+    const r = runWithFile("static/chunks/1-abc.js", `x="${other.statementEn}"`);
     expect(r.code).toBe(1);
   });
 
