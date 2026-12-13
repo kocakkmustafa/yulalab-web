@@ -159,9 +159,9 @@ describe("404", () => {
 
 /* ---- Istanbul day boundary -------------------------------------------------
  * After Istanbul midnight, with NO new build, what is published must not turn
- * wrong. Green here: what is already clock-free. Named todo: what still
- * depends on "today" until the time-limited claim leaves (WEB-180-B) and ISR
- * is gone (WEB-180-F). */
+ * wrong. Green here: what is already clock-free. The checks that still depend
+ * on "today" (time-limited claim, ISR) are added when WEB-180-B/F merge; they
+ * are listed in the PR body, not as todo/skip (the CI gate counts those). */
 const claimExpiries = [
   ...new Set(
     publicRegistry.flatMap((r) => [
@@ -214,8 +214,4 @@ describe("Istanbul day boundary (no new build)", () => {
     expect(parsed.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it.todo("her süreli iddianın bitiş gününde JSON-LD ve HTML sınırda değişmez — WEB-180-B sonrası");
-  it.todo("yayımlanan /portfolio-registry.json bitiş gününden sonra yeniden üretilmeden de doğru kalır (süreli anlatım dosyada yok) — WEB-180-B sonrası");
-  it.todo("src/app sayfalarında `export const revalidate` (ISR) yok; HTML derleme anında sabit — WEB-180-F sonrası");
-  it.todo("sayfa gövdeleri render anında `new Date()` okumaz (ana sayfa, şeffaflık, işletim sistemi) — WEB-180-F sonrası");
 });

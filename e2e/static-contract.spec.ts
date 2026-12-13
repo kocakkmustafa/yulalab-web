@@ -24,7 +24,7 @@ const notFoundTitle = (locale: string) =>
   JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")).notFound.title as string;
 
 for (const entry of URL_MATRIX) {
-  test(`${entry.id} -> ${codes(entry).join("|")} [worker: ${entry.worker}]`, async ({ request, baseURL }) => {
+  test(`${entry.id} -> ${codes(entry).join("|")} [worker: ${entry.worker}]`, async ({ request, page, baseURL }) => {
     const res = await request.get(entry.path, { maxRedirects: 0 });
     expect(codes(entry), entry.path).toContain(res.status());
 
@@ -43,9 +43,12 @@ for (const entry of URL_MATRIX) {
       expect(html).toContain(`<html lang="${entry.locale}"`);
     }
     if (entry.kind === "not-found" && entry.locale) {
-      const html = await res.text();
-      expect(html).toContain(`<html lang="${entry.locale}"`);
-      expect(html).toContain(notFoundTitle(entry.locale).replace(/&/g, "&amp;").replace(/'/g, "&#x27;"));
+      // The raw 404 HTML is the framework error shell (`<html id="__next_error__">`, no lang);
+      // the localized page is the RENDERED document, as e2e/not-found-locales.spec.ts reads it.
+      const response = await page.goto(entry.path, { waitUntil: "load" });
+      expect(response?.status()).toBe(404);
+      await expect(page.locator("html")).toHaveAttribute("lang", entry.locale);
+      await expect(page.getByRole("heading", { level: 1, name: notFoundTitle(entry.locale) })).toBeVisible();
     }
     if (entry.kind === "static-file") {
       const file = STATIC_FILES.find((f) => f.path === entry.path)!;
