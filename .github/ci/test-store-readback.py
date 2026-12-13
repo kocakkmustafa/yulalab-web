@@ -1,0 +1,145 @@
+"""WEB-084: offline tests for scripts/release/store-readback.py (fake answers, no network).
+
+Run: python3 -I -B .github/ci/test-store-readback.py   (standard library only)
+"""
+import importlib.util
+import json
+import pathlib
+import unittest
+import urllib.error
+from datetime import date, datetime, timezone
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("store_readback", ROOT / "scripts/release/store-readback.py")
+sr = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sr)
+
+TODAY = date(2026, 12, 14)
+
+
+def ios(region="us", version="1.2.0", expires="2027-01-17"):
+    return {"product": "p", "surface": "ios", "region": region, "url": "https://apps.apple.com/us/app/x/id123",
+            "version": version, "source": "s", "verifiedAt": "2026-12-02", "expiresAt": expires}
+
+
+def web(expires="2027-01-17"):
+    return {"product": "p", "surface": "web", "region": None, "url": "https://example.com", "version": None,
+            "source": "s", "verifiedAt": "2026-12-02", "expiresAt": expires}
+
+
+def lookup(version, count=1):
+    results = [{"trackName": "X", "version": version}] * count
+    return 200, json.dumps({"resultCount": count, "results": results}).encode()
+
+
+def fake(routes):
+    """routes: substring -> (status, body) | Exception. First matching substring wins."""
+    seen = []
+
+    def fetch(url):
+        seen.append(url)
+        for part, answer in routes.items():
+            if part in url:
+                if isinstance(answer, Exception):
+                    raise answer
+                return answer
+        raise AssertionError(f"unexpected url {url}")
+    fetch.seen = seen
+    return fetch
+
+
+def http_error(code):
+    return urllib.error.HTTPError("u", code, "x", {}, None)
+
+
+class Results(unittest.TestCase):
+    def check(self, entry, routes, today=TODAY):
+        return sr.check_entry(entry, fake(routes), today)[0]
+
+    def test_ok(self):
+        self.assertEqual(self.check(ios(), {"apps.apple.com": (200, b""), "lookup": lookup("1.2.0")}), "ok")
+
+    def test_not_found_store_page(self):
+        self.assertEqual(self.check(ios(), {"apps.apple.com": http_error(404)}), "not_found")
+
+    def test_not_found_web(self):
+        self.assertEqual(self.check(web(), {"example.com": http_error(404)}), "not_found")
+
+    def test_no_listing(self):
+        self.assertEqual(self.check(ios(), {"apps.apple.com": (200, b""), "lookup": lookup("1", count=0)}), "no_listing")
+
+    def test_network_error(self):
+        self.assertEqual(self.check(ios(), {"apps.apple.com": urllib.error.URLError("down")}), "network_error")
+        self.assertEqual(self.check(web(), {"example.com": http_error(500)}), "network_error")
+        self.assertEqual(self.check(ios(), {"apps.apple.com": (200, b""), "lookup": TimeoutError()}), "network_error")
+
+    def test_wrong_version(self):
+        self.assertEqual(self.check(ios(), {"apps.apple.com": (200, b""), "lookup": lookup("1.3.0")}), "wrong_version")
+
+    def test_stale_record_reads_nothing(self):
+        fetch = fake({})
+        self.assertEqual(sr.check_entry(ios(expires="2026-12-13"), fetch, TODAY)[0], "stale_record")
+        self.assertEqual(fetch.seen, [])
+
+    def test_null_version_is_listing_check_only(self):
+        self.assertEqual(self.check(ios(version=None), {"apps.apple.com": (200, b""), "lookup": lookup("9.9")}), "ok")
+        self.assertEqual(self.check(web(), {"example.com": (200, b"")}), "ok")
+
+
+class RegionAndDates(unittest.TestCase):
+    def test_region_goes_into_both_urls(self):
+        fetch = fake({"apps.apple.com": (200, b""), "lookup": lookup("1.2.0")})
+        sr.check_entry(ios(region="tr"), fetch, TODAY)
+        self.assertEqual(fetch.seen, ["https://apps.apple.com/tr/app/id123",
+                                      "https://itunes.apple.com/lookup?id=123&country=tr"])
+
+    def test_expiry_day_itself_is_fresh(self):
+        routes = {"apps.apple.com": (200, b""), "lookup": lookup("1.2.0")}
+        self.assertEqual(sr.check_entry(ios(expires="2026-12-14"), fake(routes), TODAY)[0], "ok")
+
+    def test_day_rollover_is_istanbul(self):
+        # 21:00 UTC on the 13th is already 00:00 on the 14th in Istanbul (UTC+3); 20:59 UTC is still the 13th.
+        self.assertEqual(sr.istanbul_today(datetime(2026, 12, 13, 21, 0, tzinfo=timezone.utc)), date(2026, 12, 14))
+        self.assertEqual(sr.istanbul_today(datetime(2026, 12, 13, 20, 59, tzinfo=timezone.utc)), date(2026, 12, 13))
+
+    def test_record_goes_stale_exactly_at_istanbul_midnight(self):
+        entry = ios(expires="2026-12-13")
+        routes = {"apps.apple.com": (200, b""), "lookup": lookup("1.2.0")}
+        before = sr.istanbul_today(datetime(2026, 12, 13, 20, 59, tzinfo=timezone.utc))
+        after = sr.istanbul_today(datetime(2026, 12, 13, 21, 0, tzinfo=timezone.utc))
+        self.assertEqual(sr.check_entry(entry, fake(routes), before)[0], "ok")
+        self.assertEqual(sr.check_entry(entry, fake(routes), after)[0], "stale_record")
+
+
+class ManifestAndRun(unittest.TestCase):
+    def test_real_manifest_is_valid_and_has_no_invented_versions(self):
+        entries = sr.validate_manifest(json.loads((ROOT / "scripts/release/store-manifest.json").read_text()))
+        self.assertTrue(all(e["region"] in ("us", "tr") for e in entries if e["surface"] != "web"))
+        self.assertEqual(sr.main(["--dry-run"]), 0)
+
+    def test_invalid_manifest_rejected(self):
+        bad = {"schemaVersion": 1, "entries": [dict(ios(region="de"))]}
+        with self.assertRaises(ValueError):
+            sr.validate_manifest(bad)
+        dup = {"schemaVersion": 1, "entries": [ios(), ios()]}
+        with self.assertRaises(ValueError):
+            sr.validate_manifest(dup)
+
+    def test_any_non_ok_fails_run_and_summary_names_result(self):
+        rows = sr.run([ios(), web()], fake({"apps.apple.com": (200, b""), "lookup": lookup("1.0.0"),
+                                              "example.com": (200, b"")}), TODAY)
+        self.assertEqual([r for _, r, _ in rows], ["wrong_version", "ok"])
+        self.assertIn("| wrong_version |", sr.render_summary(rows, TODAY))
+
+    def test_main_exit_codes(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "m.json"
+            path.write_text(json.dumps({"schemaVersion": 1, "entries": [web()]}))
+            now = datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc)
+            self.assertEqual(sr.main(["--manifest", str(path)], fetch=fake({"example.com": (200, b"")}), now=now), 0)
+            self.assertEqual(sr.main(["--manifest", str(path)], fetch=fake({"example.com": http_error(404)}), now=now), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
