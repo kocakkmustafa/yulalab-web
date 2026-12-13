@@ -15,12 +15,7 @@
  * the build. It reads whatever `.next` was built (the production build, flag
  * off); it does not know about the flag.
  *
- * Known remainder (main f038a97b, measured: 12 hits, one client chunk, 4 claim
- * ids): tolerated ONLY while every hit is in a `static/chunks/<name>.js` file,
- * belongs to KNOWN_REMAINING_IDS and the total stays <= KNOWN_REMAINING_MAX.
- * A hit in any page/RSC file, a new claim id, or growth past the ceiling is
- * red. The remainder is printed as a warning on every run. Remove the
- * allowance when that source is gone (then the guard demands 0).
+ * No exceptions: one hit anywhere (page HTML, RSC, any client chunk) is red.
  *
  * Interface kept as before: run from the directory that holds `.next`
  * (the Netlify artifact-proof plugin spawns it with that cwd).
@@ -31,14 +26,6 @@ import { fileURLToPath } from "node:url";
 import { auditClaims, buildNeedles } from "./quality/static-output-audit.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const KNOWN_REMAINING_IDS = new Set([
-  "braavolabs-combination-space",
-  "braavolabs-primitive-count",
-  "braavolabs-provider-count",
-  "lifeos-on-device-encryption",
-]);
-const KNOWN_REMAINING_MAX = 12;
-const CLIENT_CHUNK = /^static\/chunks\/[^/]+\.js$/;
 
 const MANIFEST = path.resolve(process.cwd(), ".next/prerender-manifest.json");
 
@@ -79,27 +66,13 @@ if (needles.filter((n) => n.kind !== "figureWord").length === 0) {
 }
 const claimAudit = auditClaims(path.dirname(MANIFEST), needles, 100000);
 const claimHits = claimAudit.hits.filter((h) => h.kind !== "figureWord");
-const tolerated = claimHits.filter((h) => CLIENT_CHUNK.test(h.file) && KNOWN_REMAINING_IDS.has(h.claimId));
-const forbidden = claimHits.filter((h) => !tolerated.includes(h));
 
-if (forbidden.length > 0 || tolerated.length > KNOWN_REMAINING_MAX) {
+if (claimHits.length > 0) {
   console.error(
     `verify-render-mode: time-limited claim text found in the static output (${claimHits.length} hits); a static build must carry none.`,
   );
-  for (const h of forbidden.slice(0, 25)) console.error(`  ✗ ${h.file} · ${h.claimId} · ${h.kind} · ${h.langs.join("/")}`);
-  if (tolerated.length > KNOWN_REMAINING_MAX) {
-    console.error(`  ✗ known client-chunk remainder grew: ${tolerated.length} > ${KNOWN_REMAINING_MAX}`);
-  }
+  for (const h of claimHits.slice(0, 25)) console.error(`  ✗ ${h.file} · ${h.claimId} · ${h.kind} · ${h.langs.join("/")}`);
   process.exit(1);
 }
-if (tolerated.length > 0) {
-  console.warn(
-    `verify-render-mode: WARNING — ${tolerated.length} known claim hits remain in client chunk(s) ` +
-      `(${[...new Set(tolerated.map((h) => h.file))].join(", ")}); ids: ${[...new Set(tolerated.map((h) => h.claimId))].join(", ")}.`,
-  );
-}
 
-console.log(
-  `verify-render-mode: OK — ${routes.length} prerendered routes, 0 revalidate (full SSG), ` +
-    `${tolerated.length} known client-chunk claim hits, 0 other.`,
-);
+console.log(`verify-render-mode: OK — ${routes.length} prerendered routes, 0 revalidate (full SSG), 0 claim hits.`);

@@ -70,17 +70,22 @@ describe("verify-render-mode: no ISR", () => {
     expect(r.out).toContain("server/app/en.html");
   });
 
-  it("tolerates only the known client-chunk remainder, and warns about it", () => {
+  it("fails on a single claim hit in a client chunk (no exceptions)", () => {
     const r = runWithFile("static/chunks/1-abc.js", `x="${known.statementEn}"`);
-    expect(r.code).toBe(0);
-    expect(r.out).toContain("WARNING");
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("static/chunks/1-abc.js");
   });
 
-  it("fails on a claim in a client chunk that is not a known remainder id", () => {
-    const other = claims.find((c: { id: string }) => !/^(braavolabs-(primitive|provider)-count|braavolabs-combination-space|lifeos-on-device-encryption)$/.test(c.id));
-    if (!other) return;
-    const r = runWithFile("static/chunks/1-abc.js", `x="${other.statementEn}"`);
+  it("fails on a claim hit in RSC output", () => {
+    const r = runWithFile("server/app/en.rsc", `1:"${known.statementEn}"`);
     expect(r.code).toBe(1);
+    expect(r.out).toContain("server/app/en.rsc");
+  });
+
+  it("passes on clean output with no claim text", () => {
+    const r = runWithFile("static/chunks/1-abc.js", `x="nothing time-limited here"`);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("0 claim hits");
   });
 
   it("fails when there is no manifest", () => {
