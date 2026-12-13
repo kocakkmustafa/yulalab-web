@@ -20,8 +20,9 @@ export async function runPurgeDaily(
 
 /**
  * Daily retention purge, 01:00 UTC = 04:00 Europe/Istanbul (same hour as vercel.json).
- * WEB-104: alarm / error / unauthorized answer 500 (a re-run only deletes rows that
- * are already due, so it cannot delete twice); ok and skipped answer 200.
+ * WEB-104: alarm / error / unauthorized / misconfigured answer 500 (a re-run only deletes
+ * rows that are already due, so it cannot delete twice; misconfigured sent no request);
+ * ok and skipped answer 200. Switch off stays 200 "skipped: purge disabled".
  */
 export default async function handler(): Promise<Response> {
   const result = await runPurgeDaily();
