@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Restore drill: decrypt with an age identity file and pipe straight into pg_restore.
+# The decrypted dump is never written to disk. Only a local, throw-away database
+# whose name starts with yula_restore_drill_ is accepted as the target.
+#
+# Usage:   scripts/backup/restore-drill.sh <encrypted-dump> <age-identity-file> <result.json>
+# Inputs (names only):
+#   YULA_BACKUP_DATABASE_URL   source database (read only, used for row counts)
+#   YULA_RESTORE_DRILL_URL     target database URL; host localhost/127.0.0.1 only,
+#                              database name must start with yula_restore_drill_
+# Output: JSON with rto_seconds and a per-table row-count comparison (counts only).
+# Exit codes: 0 ok and all tables match, 2 guard refused, 3 table mismatch, 1 tool failure.
+set -euo pipefail
+umask 077
+
+fail_guard() { printf 'restore-drill: %s\n' "$1" >&2; exit 2; }
+
+[ "$#" -eq 3 ] || fail_guard "usage: restore-drill.sh <encrypted-dump> <age-identity-file> <result.json>"
+[ -n "${YULA_RESTORE_DRILL_URL:-}" ] || fail_guard "YULA_RESTORE_DRILL_URL is not set"
+[ -n "${YULA_BACKUP_DATABASE_URL:-}" ] || fail_guard "YULA_BACKUP_DATABASE_URL is not set"
+
+target="$YULA_RESTORE_DRILL_URL"
+url_re='^postgres(ql)?://([^@/]*@)?([^:/?@]+)(:[0-9]+)?/([^?]+)(\?(.*))?$'
+[[ "$target" =~ $url_re ]] || fail_guard "target URL is not a postgres URL with host and database"
+t_host="${BASH_REMATCH[3]}"
+t_db="${BASH_REMATCH[5]}"
+t_query="${BASH_REMATCH[7]:-}"
+case "$t_host" in
+  localhost|127.0.0.1) ;;
+  *) fail_guard "target host must be localhost or 127.0.0.1" ;;
+esac
+case "$t_db" in
+  yula_restore_drill_*) ;;
+  *) fail_guard "target database name must start with yula_restore_drill_" ;;
+esac
+case "$t_query" in
+  *host*|*service*) fail_guard "target URL must not override host or service" ;;
+esac
+
+enc_file="$1"
+identity="$2"
+out_json="$3"
+[ -f "$enc_file" ] || fail_guard "encrypted dump not found"
+[ -f "$identity" ] || fail_guard "identity file not found"
+
+for tool in age pg_restore psql perl; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "restore-drill: $tool not found" >&2; exit 1; }
+done
+
+now() { perl -MTime::HiRes=time -e 'printf "%.3f", time'; }
+
+list_tables() {
+  psql "$1" -X -A -t -q -v ON_ERROR_STOP=1 \
+    -c "select quote_ident(schemaname)||'.'||quote_ident(tablename) from pg_tables where schemaname not in ('pg_catalog','information_schema') and schemaname not like 'pg_toast%' order by 1"
+}
+count_rows() {
+  psql "$1" -X -A -t -q -v ON_ERROR_STOP=1 -c "select count(*) from $2"
+}
+
+t0="$(now)"
+age -d -i "$identity" "$enc_file" \
+  | pg_restore --no-owner --no-privileges --exit-on-error --dbname="$target"
+t1="$(now)"
+rto="$(perl -e 'printf "%.3f", $ARGV[1]-$ARGV[0]' "$t0" "$t1")"
+
+all_match=true
+rows_json=""
+tables="$(list_tables "$YULA_BACKUP_DATABASE_URL")"
+restored_tables="$(list_tables "$target")"
+[ "$tables" = "$restored_tables" ] || all_match=false
+
+for t in $tables; do
+  s="$(count_rows "$YULA_BACKUP_DATABASE_URL" "$t")"
+  r="$(count_rows "$target" "$t" 2>/dev/null || echo -1)"
+  m=true
+  [ "$s" = "$r" ] || { m=false; all_match=false; }
+  [ -z "$rows_json" ] || rows_json="$rows_json,"
+  rows_json="$rows_json{\"table\":\"$t\",\"source_rows\":$s,\"restored_rows\":$r,\"match\":$m}"
+done
+
+printf '{"rto_seconds":%s,"tables_checked":%s,"all_tables_match":%s,"tables":[%s]}\n' \
+  "$rto" "$(printf '%s\n' "$tables" | grep -c . || true)" "$all_match" "$rows_json" > "$out_json"
+cat "$out_json"
+[ "$all_match" = true ] || exit 3
