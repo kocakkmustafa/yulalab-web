@@ -115,27 +115,31 @@ describe("/transparency", () => {
     return document.body.textContent ?? "";
   }
 
-  it("NOW=2026-11-14: every claim keeps its statement; no lapsed marker and no Burun Farkı claim is rendered", async () => {
+  it("NOW=2026-11-14: no claim statement is printed (WEB-180-B); no lapsed marker and no Burun Farkı claim is rendered", async () => {
     const text = await body(NOW);
-    for (const c of allClaims) expect(text).toContain(c.statementTr);
+    for (const c of allClaims) expect(text).not.toContain(c.statementTr);
     expect(text).not.toMatch(/süre \d{4}-\d{2}-\d{2} tarihinde doldu/);
     expect(text).not.toContain("burunfarki-topk-accuracy");
     expect(text).not.toContain("burunfarki-explainability");
   });
 
-  it("NOW=2027-01-14: no claim statement is shown, dated marker stays", async () => {
+  it("NOW=2027-01-14: still no claim statement, and no re-verification marker either", async () => {
     const text = await body(AFTER_ALL);
     for (const c of allClaims) expect(text).not.toContain(c.statementTr);
-    expect(text).toContain("süre 2027-01-13 tarihinde doldu");
+    expect(text).not.toMatch(/süre \d{4}-\d{2}-\d{2} tarihinde doldu/);
   });
 
-  it("two renders at different clocks change the lapsed-marker count (SEC-WEB-01a)", async () => {
-    const lapsed = (t: string) => t.match(/süre \d{4}-\d{2}-\d{2} tarihinde doldu/g)?.length ?? 0;
-    const before = lapsed(await body(NOW));
+  it("two renders at different clocks are byte-identical (WEB-180-B: nothing time-bound in frozen HTML)", async () => {
+    const before = await body(NOW);
     cleanup();
-    const after = lapsed(await body(AFTER_ALL));
-    expect(before).toBe(0);
-    expect(after).toBeGreaterThan(before);
+    const after = await body(AFTER_ALL);
+    expect(after).toBe(before);
+    cleanup();
+    expect(await body(new Date("2031-11-14T12:00:00+03:00"))).toBe(before);
+    for (const c of allClaims) {
+      expect(before).not.toContain(c.scopeTr);
+      expect(before).not.toContain(c.source);
+    }
   });
 });
 
@@ -234,7 +238,7 @@ describe("Burun Farkı: claims and product removed (founder, 2026-11-18)", () =>
   });
 });
 
-describe("ProofCard (synthetic claim) — lapsed card is redacted", () => {
+describe("ProofCard (synthetic claim): only the kind and the date", () => {
   const bfClaim = {
     id: FIXTURE_ACCURACY_CLAIM_ID,
     statementTr: "BF ifade",
@@ -248,22 +252,13 @@ describe("ProofCard (synthetic claim) — lapsed card is redacted", () => {
     expiresAt: "2026-09-24",
   };
 
-  it("lapsed card shows no sentence, no scope, no source link; keeps the dated marker", () => {
-    const { container } = render(
-      <ProofCard presented={{ kind: "lapsed", claim: bfClaim, expiredOn: "2026-09-24" }} locale="en" />,
-    );
+  it("shows no sentence, no scope, no source link and no re-verification label", () => {
+    const { container } = render(<ProofCard claim={bfClaim} locale="en" />);
     const text = container.textContent ?? "";
     expect(text).not.toContain("BF statement");
     expect(text).not.toContain("BF scope");
     expect(container.querySelector("a")).toBeNull();
-    expect(text).toContain("2026-09-24");
-  });
-
-  it("in-window card keeps the bright text-ink-100 sentence, no border override, no re-verification label", () => {
-    const { container } = render(<ProofCard presented={{ kind: "verified", claim: bfClaim }} locale="en" />);
-    expect(container.querySelector("p")!.className).toBe("text-[15px] leading-[1.7] text-ink-100");
-    expect(container.querySelector("li")!.getAttribute("style")).toBeNull();
-    expect(container.textContent).toContain("verified 2026-08-25");
-    expect(container.textContent).not.toMatch(/re-verification/);
+    expect(text).toContain("verified 2026-08-25");
+    expect(text).not.toMatch(/re-verification/);
   });
 });
