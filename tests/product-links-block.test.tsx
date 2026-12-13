@@ -22,7 +22,7 @@ afterEach(cleanup);
 const LABELS = { support: "Support", privacy: "Privacy", deleteAccount: "Delete account" };
 const record = (slug: string) => publicRegistry.find((r) => r.slug === slug)!;
 const base = (): ProductPublicRecord => ({ ...record("lifeos") });
-// The Braavolabs outside address carries the web surface's window: checked 2026-12-04, valid through 2027-01-19.
+// The library helper still dates the outside address (kept for other callers); the block no longer uses it.
 const INSIDE = new Date("2026-12-10T12:00:00+03:00");
 const LAST_DAY = new Date("2027-01-19T23:30:00+03:00");
 const AFTER = new Date("2027-01-20T00:30:00+03:00");
@@ -36,12 +36,11 @@ describe("ProductLinksBlock", () => {
     expect(screen.getByTestId("access-delete-account").getAttribute("target")).toBeNull();
   });
 
-  it("opens an outside delete-account address in a new tab without leaking the opener", () => {
-    render(<ProductLinksBlock record={record("braavolabs")} labels={LABELS} now={INSIDE} />);
+  it("points an outside delete-account address at the own-site 308 alias, in the same tab (WEB-180-B)", () => {
+    render(<ProductLinksBlock record={record("braavolabs")} labels={LABELS} />);
     const link = screen.getByTestId("access-delete-account");
-    expect(link.getAttribute("href")).toBe("https://www.braavolabs.com/legal/account-deletion");
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.getAttribute("href")).toBe("/delete-account/braavolabs");
+    expect(link.getAttribute("target")).toBeNull();
   });
 
   it("shows no delete-account link when the record has none, and invents none", () => {
@@ -53,19 +52,30 @@ describe("ProductLinksBlock", () => {
     expect(screen.getByTestId("access-support")).toBeTruthy();
   });
 
-  it("shows the outside address through its last valid day and drops it the day after", () => {
-    const { unmount } = render(<ProductLinksBlock record={record("braavolabs")} labels={LABELS} now={LAST_DAY} />);
-    expect(screen.getByTestId("access-delete-account")).toBeTruthy();
-    unmount();
-    render(<ProductLinksBlock record={record("braavolabs")} labels={LABELS} now={AFTER} />);
+  it("renders the same block whatever the date: no clock decides the delete-account link", () => {
+    const html = () => render(<ProductLinksBlock record={record("braavolabs")} labels={LABELS} />).container.innerHTML;
+    const real = Date.now;
+    try {
+      const out = ["2026-12-10", "2027-01-19", "2027-01-20", "2031-06-01"].map((d) => {
+        Date.now = () => new Date(`${d}T12:00:00+03:00`).getTime();
+        const h = html();
+        cleanup();
+        return h;
+      });
+      expect(new Set(out).size).toBe(1);
+      expect(out[0]).toContain('href="/delete-account/braavolabs"');
+    } finally {
+      Date.now = real;
+    }
+  });
+
+  it("an outside address with no own-site alias is not shown", () => {
+    render(<ProductLinksBlock record={{ ...record("lifeos"), deleteAccountUrl: "https://example.org/x" }} labels={LABELS} />);
     expect(screen.queryByTestId("access-delete-account")).toBeNull();
-    // The product's own support and privacy links stay.
-    expect(screen.getByTestId("access-support")).toBeTruthy();
-    expect(screen.getByTestId("access-privacy")).toBeTruthy();
   });
 
   it("an own-site delete-account route does not lapse with a date", () => {
-    render(<ProductLinksBlock record={record("lifeos")} labels={LABELS} now={AFTER} />);
+    render(<ProductLinksBlock record={record("lifeos")} labels={LABELS} />);
     expect(screen.getByTestId("access-delete-account").getAttribute("href")).toBe("/delete-account/lifeos");
   });
 
