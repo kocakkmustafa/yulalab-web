@@ -254,7 +254,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (NEXT_PUBLIC_W8_EXPERIENCE, "1" degilse "0"; bundler olu dali atsin diye her zaman tanimli); layout.tsx SceneHost'u bayrak
     # aciksa dinamik import eder, kapaliysa Fragment kullanir. Ozetler `shasum -a 256` ile hesaplandi.
     # main eslemesi sonrasi (WEB-152 uzerine WEB-150 + WEB-153): 9ae3f334… → 0a6b6c56… (`shasum -a 256`).
-    "next.config.mjs": "0a6b6c568962dc7fe8efd7fffa9876e919f3b231f632f670f11608550ebba0ec",
+    # WEB-180-D (2026-12-13, Orchestration bileti YENİ-16 D): OG kartlari derleme aninda uretilir; redirects() icine yalniz sekiz 308 girisi eklendi
+    # (/opengraph-image ve yedi /projects/<slug>/opengraph-image → public altindaki statik PNG) (0a6b6c56… → b5f33510…, `shasum -a 256`).
+    "next.config.mjs": "b5f33510a477df27a23b1bb0b57b2d02a198b09a374152fd5ff51186f0fa8a34",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);

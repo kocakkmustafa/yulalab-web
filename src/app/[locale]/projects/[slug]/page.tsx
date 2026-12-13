@@ -67,14 +67,14 @@ export async function generateMetadata({
       title: `${project.name} — ${localized(project.tagline, lang)}`,
       description: localized(project.description, lang),
       images: [
-        { url: `/projects/${slug}/opengraph-image`, width: 1200, height: 630 },
+        { url: `/og/projects/${slug}.png`, width: 1200, height: 630 },
       ],
     },
     twitter: {
       card: "summary_large_image",
       title: `${project.name} — ${localized(project.tagline, lang)}`,
       description: localized(project.description, lang),
-      images: [`/projects/${slug}/opengraph-image`],
+      images: [`/og/projects/${slug}.png`],
     },
   };
 }

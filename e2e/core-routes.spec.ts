@@ -548,7 +548,7 @@ test("production locale routing has bounded canonical redirects", async ({ reque
     "/api/leads",
     "/robots.txt",
     "/sitemap.xml",
-    "/opengraph-image",
+    "/opengraph-image/tr.png",
     "/asset.example.js",
   ]) {
     const response = await request.get(`http://127.0.0.1:${e2ePort}${bypassPath}`, {
