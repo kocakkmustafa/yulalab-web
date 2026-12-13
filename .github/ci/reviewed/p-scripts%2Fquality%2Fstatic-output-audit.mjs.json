@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/quality/static-output-audit.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "636c3e1de0b22af8c046181b57d0d09bbc18fc6531b83fc268bfc4f1d723caee",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-180-A: yeni statik cikti denetcisi betigi ve birim testi (rapor kipi, CI'a bagli degil)"
+}

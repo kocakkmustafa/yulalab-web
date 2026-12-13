@@ -66,22 +66,13 @@ describe("/transparency per-product anchors (WEB-UX-05e)", () => {
     for (const el of found) expect(el.textContent).toBe("No sourced claim yet.");
   });
 
-  it("keeps lapsed claims visible and counts them in the summary", async () => {
+  it("has no clock-bound re-check count and no lapsed-claim note (WEB-180-B)", async () => {
     await renderTransparency("tr");
-    const now = FIXED_NOW;
-    const lapsed = publicRegistry.flatMap((r) => presentClaims(r, now)).filter((p) => p.kind === "lapsed");
-    expect(Number(screen.getByTestId("summary-lapsed").querySelector("dd")!.textContent)).toBe(lapsed.length);
+    expect(screen.queryByTestId("summary-lapsed")).toBeNull();
     const body = document.body.textContent ?? "";
-    // The two expired Burun Farkı claims were the only lapsed ones at FIXED_NOW and were
-    // removed (founder, 2026-11-18), so the count is 0 now; the summary must still equal it.
     expect(body).not.toContain("burunfarki-topk-accuracy");
     expect(body).not.toContain("burunfarki-explainability");
-    // Pinned to FIXED_NOW (no real clock). Any lapsed claim stays listed by id/source/dates only:
-    // the gate withholds its statement (no per-product exemption).
-    for (const p of lapsed) {
-      expect(body).not.toContain(p.claim.statementTr);
-      expect(body).toContain(p.claim.expiresAt!);
-    }
+    expect(body).not.toContain("product.claimsLapsedNote");
   });
 
   it("derives the status summary from the registry", async () => {

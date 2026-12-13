@@ -2,27 +2,26 @@ import type { getTranslations } from "next-intl/server";
 import { recordLangAttrs } from "./record-lang";
 import { localePath } from "@/i18n/locales";
 import { projects } from "@/data/projects";
-import { publicRegistry } from "@/data/public-registry";
 import { localized } from "@/lib/localized";
-import { FLAGSHIP_SLUGS, demoSlotOf, proofBadgeOf } from "./scene3-products";
+import { FLAGSHIP_SLUGS, demoSlotOf } from "./scene3-products";
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>;
 
 /**
  * Body of scene 3 (WEB-P0-03d): the three flagship products. Each cell has one
  * human-outcome sentence (the product record's own tagline, in the page
- * language), a demo slot labelled by what it really is, an evidence badge read
- * through `presentClaims` (so a lapsed or withheld claim never says "verified"),
- * and a link to the product page. The other five products stay reachable
+ * language), a demo slot labelled by what it really is, a link to that product's
+ * records on /transparency (WEB-180-B: no timed "verified" badge or count in
+ * frozen HTML; the page never reads the clock), and a link to the product page. The other five products stay reachable
  * through the product index link. Server rendered, no script, no animation.
  */
 export function Scene3Products({
   t,
   locale,
-  now = new Date(),
 }: {
   t: Translate;
   locale: string;
+  /** Accepted for caller compatibility; ignored (the output must not depend on the clock). */
   now?: Date;
 }) {
   const lang = locale === "tr" ? "tr" : "en";
@@ -33,7 +32,6 @@ export function Scene3Products({
           const project = projects.find((p) => p.slug === slug);
           if (!project) throw new Error(`Scene 3: missing product ${slug}`);
           const slot = demoSlotOf(slug, project);
-          const badge = proofBadgeOf(publicRegistry.find((r) => r.slug === slug), now);
           return (
             <li
               key={slug}
@@ -56,17 +54,14 @@ export function Scene3Products({
               <p className="mt-3 font-mono text-[10px] tracking-widest uppercase text-ink-300 md:mt-4">
                 {t("scene3.proofHeading")}
               </p>
-              <p
-                data-scene3-proof={badge.state}
-                className={
-                  "mt-1 text-sm " + (badge.state === "verified" ? "text-ink-50" : "text-ink-300")
-                }
-              >
-                {badge.state === "verified"
-                  ? t("scene3.proof.verified", { count: badge.count })
-                  : badge.state === "lapsed"
-                    ? t("scene3.proof.lapsed", { date: badge.expiredOn })
-                    : t("scene3.proof.none")}
+              <p className="mt-1 text-sm text-ink-300">
+                <a
+                  href={localePath(locale, `/transparency#${slug}`)}
+                  data-scene3-proof-link={slug}
+                  className="focusable inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-ink-50"
+                >
+                  {t("doors.inspect.transparency")}
+                </a>
               </p>
               <a
                 href={localePath(locale, `/projects/${slug}`)}
