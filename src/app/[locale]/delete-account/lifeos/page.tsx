@@ -6,6 +6,8 @@ import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
 import { lastUpdated } from "@/data/legal-versions";
+import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
+import { leadsEnabled } from "@/server/lead-surface";
 
 const LAST_UPDATED = lastUpdated("delete-lifeos");
 const REQUEST_EMAIL = "support@yulalab.com";
@@ -69,6 +71,8 @@ export default async function LifeosAccountDeletionPage({
               >
                 {text(locale, "Silme talebi gönder", "Email a deletion request")} · {REQUEST_EMAIL}
               </a>
+              {/* Evaluated on the server and baked in at build (see `leadsEnabled`); the mailto link above stays either way. */}
+              {leadsEnabled() ? <AccountDeletionRequestForm product="lifeos" locale={locale} /> : null}
             </Section>
 
             <Section title={text(locale, "Uygulama içinden", "In the app")}>
