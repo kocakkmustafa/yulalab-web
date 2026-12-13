@@ -49,8 +49,6 @@ const ADR_SUMMARIES = [
 // WEB-180-B: nothing on this page depends on the clock. A claim card shows only the
 // evidence kind and the verification date; the timed statement, figure, scope and
 // source live in the registry (/portfolio-registry.json), never in frozen HTML.
-// (The revalidate line below is left to the separate ISR-removal change.)
-export const revalidate = 3600;
 
 /**
  * Claims that were never stated in the present tense (planned / prototype /
