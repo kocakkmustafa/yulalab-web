@@ -63,7 +63,9 @@ export async function callCronRoute(
   env: Record<string, string | undefined> = process.env,
   fetchImpl: typeof fetch = fetch,
 ): Promise<CronCallResult> {
-  const secret = env.CRON_SECRET;
+  // WEB-178: mail prefers MAIL_CRON_SECRET (falls back to CRON_SECRET while the
+  // new secret is not set); purge only ever sends CRON_SECRET.
+  const secret = path === "/api/mail" ? env.MAIL_CRON_SECRET || env.CRON_SECRET : env.CRON_SECRET;
   const base = env.URL;
   if (!secret || !base) {
     console.log(`cron ${path}: skipped (CRON_SECRET or URL not set)`);

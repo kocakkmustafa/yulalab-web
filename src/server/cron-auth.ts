@@ -16,6 +16,27 @@ import { timingSafeEqual } from "node:crypto";
 export function authorisedByCronSecret(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
+  // WEB-178: /api/purge accepts only its own secret. A token equal to
+  // MAIL_CRON_SECRET never opens it, even if an operator reused the value.
+  const mail = process.env.MAIL_CRON_SECRET;
+  if (mail && bearerMatches(request, mail)) return false;
+  return bearerMatches(request, secret);
+}
+
+/**
+ * Bearer check for /api/mail (WEB-178). Transition rule: when MAIL_CRON_SECRET
+ * is set, ONLY it is accepted (the old shared CRON_SECRET no longer works for
+ * mail). When it is not set, behaviour is unchanged: CRON_SECRET is accepted,
+ * so the live mail queue keeps draining until the founder enters the new secret.
+ */
+export function authorisedForMail(request: Request): boolean {
+  const mail = process.env.MAIL_CRON_SECRET;
+  if (mail) return bearerMatches(request, mail);
+  const legacy = process.env.CRON_SECRET;
+  return Boolean(legacy) && bearerMatches(request, legacy as string);
+}
+
+function bearerMatches(request: Request, secret: string): boolean {
   const presented = request.headers.get("authorization") ?? "";
   // Length differences still leak through the early return, which is
   // unavoidable without padding and irrelevant against a random 32-byte

@@ -663,9 +663,8 @@ describe("purge-count.yml is manual, read-only and holds no deleting secret — 
     }
   });
 
-  it("the deleting workflow is separate: it never uses the counting secret, and the environment advice is written, not applied", () => {
+  it("the deleting workflow is separate: it never uses the counting secret, and the job is bound to the purge-prod environment (WEB-177)", () => {
     expect(purge).not.toMatch(/YULA_COUNT_DATABASE_URL/);
-    expect(purge).toMatch(/purge-prod/);
-    expect(purge.split("\n").filter((line) => /^\s*environment:/.test(line))).toHaveLength(0);
+    expect(purge.split("\n").filter((line) => /^\s*environment:/.test(line))).toEqual(["    environment: purge-prod"]);
   });
 });

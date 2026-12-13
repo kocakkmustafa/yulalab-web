@@ -76,22 +76,31 @@ function credentialIdentity(connectionString: string): string | undefined {
   }
 }
 
-export function validateDatabaseRoleConfiguration(): DatabaseRoleConfiguration {
+/**
+ * WEB-178: with `role`, only THAT role's URL is required; the other roles are
+ * checked only when they are defined (a Worker that has `intake` and `mail`
+ * but no `purge` must work). Every defined role still has to parse, carry a
+ * distinct PG user name and avoid schema overrides, so two defined roles
+ * sharing a login is still refused. Without `role` all roles are required
+ * (previous behaviour).
+ */
+export function validateDatabaseRoleConfiguration(role?: DatabaseRole): DatabaseRoleConfiguration {
   const schema = process.env.YULA_DATABASE_SCHEMA;
   if (!schema) return { ready: false, reason: "missing_database_schema" };
   if (!/^[a-z_][a-z0-9_]{0,62}$/.test(schema) || ["public", "pg_catalog", "information_schema"].includes(schema)) {
     return { ready: false, reason: "unsafe_database_schema" };
   }
-  const urls = DATABASE_ROLES.map((role) => databaseUrl(role));
-  if (urls.some((url) => !url)) return { ready: false, reason: "missing_role_database_url" };
-  const identities = urls.map((url) => credentialIdentity(url as string));
+  const required = role ? [role] : DATABASE_ROLES;
+  if (required.some((r) => !databaseUrl(r))) return { ready: false, reason: "missing_role_database_url" };
+  const urls = DATABASE_ROLES.map((r) => databaseUrl(r)).filter((url): url is string => Boolean(url));
+  const identities = urls.map((url) => credentialIdentity(url));
   if (identities.some((identity) => !identity)) {
     return { ready: false, reason: "invalid_role_database_url" };
   }
-  if (new Set(identities).size !== DATABASE_ROLES.length) {
+  if (new Set(identities).size !== urls.length) {
     return { ready: false, reason: "shared_role_database_identity" };
   }
-  for (const connectionString of urls as string[]) {
+  for (const connectionString of urls) {
     const url = new URL(connectionString);
     if (url.searchParams.has("search_path")) {
       return { ready: false, reason: "connection_schema_override" };
@@ -105,11 +114,11 @@ export function validateDatabaseRoleConfiguration(): DatabaseRoleConfiguration {
 }
 
 export function isDatabaseConfigured(role: DatabaseRole): boolean {
-  return Boolean(databaseUrl(role)) && validateDatabaseRoleConfiguration().ready;
+  return Boolean(databaseUrl(role)) && validateDatabaseRoleConfiguration(role).ready;
 }
 
 export function getPool(role: DatabaseRole): Pool {
-  const configuration = validateDatabaseRoleConfiguration();
+  const configuration = validateDatabaseRoleConfiguration(role);
   const url = databaseUrl(role);
   if (!configuration.ready || !url) {
     throw new Error("database role configuration is unavailable");
