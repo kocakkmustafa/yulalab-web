@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/backup/pg-backup.sh",
+  "publishedSha256": null,
+  "candidateSha256": "5fdbe96717a638d4138eeef40a1e25fca7de75fa73f5efb5ca312ca8fb9471ff",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-189: new backup and restore-drill scripts, ops doc and guard test (not shipped content)"
+}

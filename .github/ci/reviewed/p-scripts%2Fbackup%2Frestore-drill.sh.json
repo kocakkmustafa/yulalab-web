@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/backup/restore-drill.sh",
+  "publishedSha256": null,
+  "candidateSha256": "7e0e76022f17e0c463d021a6fecf1531e52c9d8026deb4aeb83377b15c6ed9b7",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-189: new backup and restore-drill scripts, ops doc and guard test (not shipped content)"
+}
