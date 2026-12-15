@@ -93,6 +93,12 @@ describe("public registry precursor — company config integrity", () => {
     expect(company.contact.email).toMatch(/.+@.+\..+/);
   });
 
+  it("publishes only company-domain mailboxes (no personal address in the public source)", () => {
+    expect(company.founder.email).toMatch(/@yulalab\.com$/);
+    expect(company.contact.email).toMatch(/@yulalab\.com$/);
+    expect(company.contact.consultingEmail).toMatch(/@yulalab\.com$/);
+  });
+
   it("carries exactly four values (manifesto structure assumes this)", () => {
     expect(company.values).toHaveLength(4);
   });
