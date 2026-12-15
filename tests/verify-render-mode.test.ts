@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -48,6 +48,44 @@ describe("verify-render-mode: no ISR", () => {
   it("fails rather than passing vacuously on an empty manifest", () => {
     const r = run(null);
     expect(r.code).toBe(1);
+  });
+
+  function runWithFile(rel: string, text: string) {
+    const cwd = mkdtempSync(path.join(tmpdir(), "render-mode-"));
+    mkdirSync(path.join(cwd, ".next/server/app"), { recursive: true });
+    mkdirSync(path.join(cwd, ".next/static/chunks"), { recursive: true });
+    writeFileSync(path.join(cwd, ".next/prerender-manifest.json"), JSON.stringify({ routes: { "/en": { initialRevalidateSeconds: false } } }));
+    writeFileSync(path.join(cwd, ".next", rel), text);
+    const res = spawnSync(process.execPath, [SCRIPT], { cwd, encoding: "utf8" });
+    return { code: res.status, out: `${res.stdout}${res.stderr}` };
+  }
+  const registry = JSON.parse(readFileSync(path.resolve(__dirname, "../public/portfolio-registry.json"), "utf8"));
+  const claims = registry.products.flatMap((p: { claims: { id: string; statementEn: string }[] }) => p.claims).filter((c: { statementEn: string }) => c.statementEn);
+  const known = claims.find((c: { id: string }) => c.id === "braavolabs-primitive-count");
+
+  it("fails when a page carries a time-limited claim sentence (flag-off build, auditor hit > 0)", () => {
+    const r = runWithFile("server/app/en.html", `<p>${known.statementEn}</p>`);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("time-limited claim text found");
+    expect(r.out).toContain("server/app/en.html");
+  });
+
+  it("fails on a single claim hit in a client chunk (no exceptions)", () => {
+    const r = runWithFile("static/chunks/1-abc.js", `x="${known.statementEn}"`);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("static/chunks/1-abc.js");
+  });
+
+  it("fails on a claim hit in RSC output", () => {
+    const r = runWithFile("server/app/en.rsc", `1:"${known.statementEn}"`);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("server/app/en.rsc");
+  });
+
+  it("passes on clean output with no claim text", () => {
+    const r = runWithFile("static/chunks/1-abc.js", `x="nothing time-limited here"`);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("0 claim hits");
   });
 
   it("fails when there is no manifest", () => {

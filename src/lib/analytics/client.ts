@@ -1,5 +1,5 @@
 import { isLocale } from "@/i18n/locales";
-import { categoryForHost } from "./events";
+import { categoryForHost } from "./host-category";
 import type { EventName, EventLocale, TargetCategory } from "./events";
 
 /**

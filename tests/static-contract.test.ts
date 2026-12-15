@@ -1,4 +1,6 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
@@ -6,7 +8,7 @@ import { buildRedirectsFile } from "../scripts/cloudflare-static-config.mjs";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { publicRegistry } from "../src/data/public-registry";
 import { buildStructuredData } from "../src/components/common/JsonLd";
-import { checkRegistryExport, siteDate } from "../src/lib/public-registry";
+import { checkRegistryExport, listPresentableClaims, siteDate } from "../src/lib/public-registry";
 import { DYNAMIC_ROUTES, LOCALES, NOT_FOUND_PATH, OG_REDIRECT_CASES, REDIRECT_CASES, STATIC_PAGES, URL_MATRIX, VERIFICATION_ROUTES } from "./fixtures/url-matrix";
 
 /**
@@ -164,8 +166,7 @@ describe("404", () => {
 /* ---- Istanbul day boundary -------------------------------------------------
  * After Istanbul midnight, with NO new build, what is published must not turn
  * wrong. Green here: what is already clock-free. The checks that still depend
- * on "today" (time-limited claim, ISR) are added when WEB-180-B/F merge; they
- * are listed in the PR body, not as todo/skip (the CI gate counts those). */
+ * on "today" (time-limited claim, ISR) were added by WEB-180-F2 (last two tests). */
 const claimExpiries = [
   ...new Set(
     publicRegistry.flatMap((r) => [
@@ -218,4 +219,37 @@ describe("Istanbul day boundary (no new build)", () => {
     expect(parsed.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  it("time-limited claim: the static guard rejects built output that prints a claim, so nothing can lapse after the build", () => {
+    // The sample midnight expires no claim, so the presentable set is the same on both sides...
+    const presentable = (d: Date) => publicRegistry.flatMap((r) => listPresentableClaims(r, d).map((c) => c.id)).sort();
+    expect(presentable(justAfter(SAMPLE_DAY))).toEqual(presentable(justBefore(SAMPLE_DAY)));
+    // ...and the build guard (WEB-180-A auditor claim check, wired by WEB-180-F2) is red on a page that carries one.
+    const statement = publicRegistry.flatMap((r) => r.claims).map((c) => c.statementEn).find((s) => s && s.length > 10);
+    expect(statement).toBeTruthy();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "daybound-claim-"));
+    fs.mkdirSync(path.join(dir, ".next/server/app"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".next/prerender-manifest.json"), JSON.stringify({ routes: { "/en": { initialRevalidateSeconds: false } } }));
+    fs.writeFileSync(path.join(dir, ".next/server/app/en.html"), `<p>${statement}</p>`);
+    const res = spawnSync(process.execPath, [path.join(ROOT, "scripts/verify-render-mode.mjs")], { cwd: dir, encoding: "utf8" });
+    expect(res.status).toBe(1);
+    expect(`${res.stdout}${res.stderr}`).toContain("time-limited claim text found");
+  });
+
+  it("ISR: no page, route or config can regenerate after the build (the 'today' of a page is the build day)", () => {
+    const walk = (d: string): string[] =>
+      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+        const p = path.join(d, e.name);
+        return e.isDirectory() ? walk(p) : /\.(tsx?|mjs)$/.test(e.name) ? [p] : [];
+      });
+    const offenders = walk(path.join(ROOT, "src/app")).filter((f) =>
+      /export\s+const\s+(revalidate|fetchCache)\b|\bunstable_cache\b|\brevalidate\s*:\s*\d/.test(fs.readFileSync(f, "utf8")),
+    );
+    expect(offenders.map((f) => path.relative(ROOT, f))).toEqual([]);
+    // and the guard itself is red on a manifest that regenerates
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "daybound-isr-"));
+    fs.mkdirSync(path.join(dir, ".next"));
+    fs.writeFileSync(path.join(dir, ".next/prerender-manifest.json"), JSON.stringify({ routes: { "/en": { initialRevalidateSeconds: 3600 } } }));
+    const res = spawnSync(process.execPath, [path.join(ROOT, "scripts/verify-render-mode.mjs")], { cwd: dir, encoding: "utf8" });
+    expect(res.status).toBe(1);
+  });
 });
