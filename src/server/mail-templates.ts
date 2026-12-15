@@ -121,13 +121,30 @@ const TEMPLATE_CATALOG: Readonly<
   }),
 });
 
+/**
+ * Template ids substituted for the pinned ones, keyed by env var NAME (WEB-212).
+ * Empty in production: the pinned ids above are the only default and nothing
+ * outside the process can change them (no env switch, on purpose — the pin
+ * is what makes a mistyped or swapped template variable fail closed). Tests
+ * pass fake ids so no real provider id lives in a fixture; call with
+ * `undefined` to restore the pinned ids.
+ */
+let templateIdOverrides: Readonly<Record<string, string>> | undefined;
+
+export function setTemplateIdOverrides(
+  overrides: Readonly<Record<string, string>> | undefined,
+): void {
+  templateIdOverrides = overrides ? Object.freeze({ ...overrides }) : undefined;
+}
+
 function templateDefinition(
   eventType: OutboxEventType,
   locale: "tr" | "en",
 ): TemplateDefinition {
-  const definition = TEMPLATE_CATALOG[eventType][locale];
-  if (!definition) throw new Error("mail template configuration is invalid");
-  return definition;
+  const pinned = TEMPLATE_CATALOG[eventType][locale];
+  if (!pinned) throw new Error("mail template configuration is invalid");
+  const override = templateIdOverrides?.[pinned.envKey];
+  return override === undefined ? pinned : { envKey: pinned.envKey, templateId: override };
 }
 
 /** Which locales each deliverable event actually needs a template for. */
