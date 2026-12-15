@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/quality/static-output-audit.mjs",
   "publishedSha256": null,
-  "candidateSha256": "1adcc6a2887f75baa914cfbcea17febed4a9467e1bf30600519445fabd91adfe",
+  "candidateSha256": "55b110bd570c273f2b2b79e465726cbb4e36c5fd3d1e008c0f44c48426e4aacd",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-A: yeni statik cikti denetcisi betigi ve birim testi (rapor kipi, CI'a bagli degil) WEB-180-E: next.config.mjs gorsel yukleyici custom ve YULA_IMG_VARIANTS; package.json build:images adimi; yeni dosyalar (image-variants betigi, image-loader, testler, denetci bolumu 5)"
+  "reason": "WEB-180-A: yeni statik cikti denetcisi betigi ve birim testi (rapor kipi, CI'a bagli degil) WEB-180-E: next.config.mjs gorsel yukleyici custom ve YULA_IMG_VARIANTS; package.json build:images adimi; yeni dosyalar (image-variants betigi, image-loader, testler, denetci bolumu 5) WEB-180-E duzeltme: custom gorsel yukleyici yalniz W8 bayragi kapaliyken; denetci bolum 5 bayragi bilir"
 }
