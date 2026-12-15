@@ -181,12 +181,52 @@ class ManifestAndRun(unittest.TestCase):
         out, calls, pauses = self._http_get_with([http_error(404)])
         self.assertEqual((calls, pauses), (1, []))
 
-    def test_workflow_is_daily_locked_and_least_privilege(self):
+    def test_connection_failure_is_retried(self):
+        out, calls, pauses = self._http_get_with([urllib.error.URLError("reset"), "ok"])
+        self.assertEqual((out, calls, pauses), ((200, b"x"), 2, [2]))
+        out, calls, pauses = self._http_get_with([urllib.error.URLError("down")] * 3)
+        self.assertIsInstance(out, urllib.error.URLError)
+        self.assertEqual((calls, pauses), (3, [2, 6]))
+
+    def test_dead_store_stays_inside_the_time_budget(self):
+        """A store that never answers: every attempt burns its full timeout. The whole run must end within
+        BUDGET_SECONDS (well under the 180 s job limit), later calls fail at once, and the rows still render."""
+        clock = [0.0]
+        attempts = []
+
+        def fake_urlopen(request, timeout=0):
+            attempts.append(timeout)
+            clock[0] += timeout
+            raise TimeoutError("timed out")
+
+        def fetch(url):
+            return sr.http_get(url, sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+                               clock=lambda: clock[0])
+
+        original = sr.urllib.request.urlopen
+        sr.urllib.request.urlopen = fake_urlopen
+        sr._deadline = clock[0] + sr.BUDGET_SECONDS
+        try:
+            entries = sr.validate_manifest(json.loads((ROOT / "scripts/release/store-manifest.json").read_text()))
+            rows = sr.run(entries, fetch, date(2026, 12, 14))
+        finally:
+            sr.urllib.request.urlopen = original
+            sr._deadline = None
+        self.assertLessEqual(clock[0], sr.BUDGET_SECONDS)
+        self.assertLess(sr.BUDGET_SECONDS, 180)
+        self.assertTrue(all(t <= 20 for t in attempts))
+        self.assertEqual(len(rows), len(entries))
+        self.assertTrue(all(r in ("network_error", "stale_record") for _, r, _ in rows))
+        self.assertIn("| network_error |", sr.render_summary(rows, date(2026, 12, 14)))
+
+    def test_workflow_is_manual_only_locked_and_least_privilege(self):
         text = (ROOT / ".github/workflows/store-readback.yml").read_text()
         self.assertIn("workflow_dispatch: {}", text)
-        self.assertRegex(text, r"schedule:\n  - cron: '\d+ \d+ \* \* \*'")
+        code = "".join(line for line in text.splitlines(True) if not line.startswith("#"))
+        self.assertNotIn("schedule", code)  # the schedule waits for its prerequisites (WEB-195)
         self.assertIn("concurrency:\n  group: store-readback\n  cancel-in-progress: false", text)
         self.assertIn("permissions:\n  contents: read", text)
+        self.assertIn("timeout-minutes: 3", text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("pull_request", text)
 

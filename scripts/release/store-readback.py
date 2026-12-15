@@ -104,16 +104,26 @@ def _transient(error):
     return True
 
 
-def http_get(url, timeout=20, sleep=time.sleep):
+BUDGET_SECONDS = 120  # whole run; the job limit is 180 s, so the per-row summary is always written
+_deadline = None  # monotonic time at which the budget ends; set by main() for real runs
+
+
+def http_get(url, timeout=20, sleep=time.sleep, clock=time.monotonic):
     request = urllib.request.Request(url, headers={"User-Agent": "yulalab-store-readback"})
     for attempt in range(len(RETRY_PAUSES) + 1):
+        left = None if _deadline is None else _deadline - clock()
+        if left is not None and left <= 0:
+            raise TimeoutError("run time budget used up")
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            with urllib.request.urlopen(request, timeout=timeout if left is None else min(timeout, left)) as response:
                 return response.status, response.read()
         except Exception as error:
             if attempt == len(RETRY_PAUSES) or not _transient(error):
                 raise
-            sleep(RETRY_PAUSES[attempt])
+            pause = RETRY_PAUSES[attempt]
+            if _deadline is not None and _deadline - clock() <= pause:
+                raise
+            sleep(pause)
 
 
 def _get(fetch, url):
@@ -189,6 +199,8 @@ def main(argv=None, fetch=http_get, now=None):
             print(f"  {entry['product']} {entry['surface']} {entry['region'] or '-'} "
                   f"{entry['version'] or '-'} (expires {entry['expiresAt']})")
         return 0
+    global _deadline
+    _deadline = time.monotonic() + BUDGET_SECONDS
     rows = run(entries, fetch, today)
     summary = render_summary(rows, today)
     print(summary)
