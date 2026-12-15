@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/backup/restore-drill.sh",
+  "publishedSha256": null,
+  "candidateSha256": "af9548fd1a460449cb53987a6b9e50c52697e10cc8e77a53550ac7b572028ddc",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
+}
