@@ -285,6 +285,16 @@ script stops with an error and a human updates the verifier by hand, with the
 approval reason, before re-running. Order: commit the change, `--receipts`
 (commit), then the pin. `--receipts --check` verifies without writing.
 
+**Correcting a reason (WEB-209).** The modes above only ever append to a reason. To fix the wording of ONE
+existing part without touching its digests, run
+`python3 -I -B .github/ci/refresh-pins.py --receipts --fix-reason <path> --note "<new, complete reason>"`
+(`<path>` is the part's `path` field, or its `p-...json` file name). The `reason` is replaced, not appended; every
+other field and every other part stays byte for byte, so `--receipts --check` stays green. It refuses (exit 1,
+nothing written): no part matches, more than one part matches, an empty or blank `--note`, a note identical to the
+current reason, a part that is not in canonical form, and any combination with `--check`, `--staged`, `--rev`,
+`--delete` or `--delete-reason`. It is a reviewed correction: say in the PR which part changed and why. The
+append-only rule (a note already in the reason is refused) is unchanged in the other modes.
+
 ### Closed by default (WEB-106)
 
 Next loads some files by location alone: a root `app/` (it shadows `src/app` completely), `pages/`, `src/pages/`,
