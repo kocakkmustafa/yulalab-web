@@ -90,7 +90,6 @@ export async function renderLocaleCard(locale: Locale): Promise<Buffer> {
               display: "flex",
               alignItems: "center",
               gap: 16,
-              zIndex: 2,
               fontSize: 30,
               fontWeight: 700,
               letterSpacing: "-0.02em",
@@ -121,7 +120,6 @@ export async function renderLocaleCard(locale: Locale): Promise<Buffer> {
               flexDirection: "column",
               justifyContent: "flex-end",
               flex: 1,
-              zIndex: 2,
               paddingTop: 40,
             }}
           >
@@ -157,7 +155,6 @@ export async function renderLocaleCard(locale: Locale): Promise<Buffer> {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              zIndex: 2,
               fontSize: 22,
               letterSpacing: "0.08em",
               color: "#9A9AA3",
@@ -241,7 +238,6 @@ export async function renderProjectCard(slug: string): Promise<Buffer> {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              zIndex: 2,
             }}
           >
             <div
@@ -307,7 +303,6 @@ export async function renderProjectCard(slug: string): Promise<Buffer> {
               flexDirection: "column",
               justifyContent: "flex-end",
               flex: 1,
-              zIndex: 2,
             }}
           >
             <div
@@ -371,7 +366,6 @@ export async function renderProjectCard(slug: string): Promise<Buffer> {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              zIndex: 2,
               fontSize: 20,
               letterSpacing: "0.06em",
               textTransform: "uppercase",
