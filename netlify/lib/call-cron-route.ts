@@ -4,15 +4,18 @@
  * this is the Netlify-side scheduler (WEB-P0-07b).
  *
  * Reads two environment NAMES, never prints their values: `CRON_SECRET` (the
- * same bearer the routes check) and `URL` (the site's primary URL, set by
- * Netlify). With either missing it does nothing, so the function is inert until
- * the founder sets CRON_SECRET in the Netlify UI.
+ * same bearer the routes check; mail prefers `MAIL_CRON_SECRET`) and `URL` (the
+ * site's primary URL, set by Netlify). The callers only reach this function when
+ * their job is switched on (`purgeEnabled` / `mailDrainEnabled`); if the secret
+ * or `URL` is then missing it makes no request and answers `misconfigured`
+ * (WEB-104 B), which the scheduled function turns into a 500. While a job is
+ * switched off the callers return before this function (200, unchanged).
  *
  * The routes answer 503 when something is skipped, blocked, dead or failed on
  * purpose (a monitor must notice); here that becomes a `console.error` line in
  * the function log with the status only, no body (a body can point at a person).
  */
-export type CronCallResult = "skipped" | "ok" | "alarm" | "unauthorized" | "error";
+export type CronCallResult = "skipped" | "ok" | "alarm" | "unauthorized" | "error" | "misconfigured";
 
 /**
  * WEB-058 (K-H3): the mail outbox only fills while the lead and data-request
@@ -30,11 +33,13 @@ export function mailDrainEnabled(env: Record<string, string | undefined> = proce
  * WEB-104: what the scheduled function itself answers. Until now every
  * outcome ended in `200`, so Netlify showed a green run whatever happened.
  *
- * - `ok` and `skipped` stay `200` (inert until the founder sets CRON_SECRET;
- *   a closed site is not a failure).
+ * - `ok` and `skipped` stay `200` (`skipped`: the job is switched off, which
+ *   is not a failure).
+ * - `misconfigured` is `500` under both policies: the job is on but the secret
+ *   or `URL` is missing, no request was sent, so a re-run cannot do anything twice.
  * - `"all"`: every other outcome is `500`. Only for a route whose second run is
  *   harmless (the purge: deleting rows that are already gone removes nothing).
- * - `"no-side-effects"`: only `unauthorized` is `500`. The route refuses a wrong
+ * - `"no-side-effects"`: only `unauthorized` (and `misconfigured`) is `500`. The route refuses a wrong
  *   secret before it does any work, so a repeated call cannot do anything twice.
  *   The mail drain's other bad outcomes (`alarm`, `error`) stay `200` HERE on
  *   purpose: those runs may have sent mail or spent a retry attempt on a row,
@@ -51,7 +56,7 @@ export type CronRetryPolicy = "all" | "no-side-effects";
 export function cronStatus(result: CronCallResult, policy: CronRetryPolicy): 200 | 500 {
   if (result === "ok" || result === "skipped") return 200;
   if (policy === "all") return 500;
-  return result === "unauthorized" ? 500 : 200;
+  return result === "unauthorized" || result === "misconfigured" ? 500 : 200;
 }
 
 export function cronResponse(result: CronCallResult, policy: CronRetryPolicy): Response {
@@ -68,8 +73,13 @@ export async function callCronRoute(
   const secret = path === "/api/mail" ? env.MAIL_CRON_SECRET || env.CRON_SECRET : env.CRON_SECRET;
   const base = env.URL;
   if (!secret || !base) {
-    console.log(`cron ${path}: skipped (CRON_SECRET or URL not set)`);
-    return "skipped";
+    // Names only, never values. No request is sent.
+    const missing = [
+      ...(secret ? [] : [path === "/api/mail" ? "MAIL_CRON_SECRET or CRON_SECRET" : "CRON_SECRET"]),
+      ...(base ? [] : ["URL"]),
+    ].join(", ");
+    console.error(`cron ${path}: misconfigured (missing: ${missing})`);
+    return "misconfigured";
   }
   try {
     const res = await fetchImpl(new URL(path, base), {
