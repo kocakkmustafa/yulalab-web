@@ -120,6 +120,42 @@ describe("static-output-audit", () => {
     expect(j.claims.claimHits).toBe(0);
   });
 
+  it("WEB-180-E: says there is no runtime sharp when the loader is custom and no app file requires it", () => {
+    const ok = path.join(tmp, "custom-loader");
+    put(ok, "required-server-files.json", JSON.stringify({ config: { images: { loader: "custom" } } }));
+    put(ok, "server/app/en.html", "<p>x</p>");
+    put(ok, "server/chunks/1.js", `require("sharp-like-name-is-not-sharp")`);
+    const res = run(ok, "--strict");
+    expect(res.status).toBe(0);
+    const j = JSON.parse(res.stdout);
+    expect(j.imageRuntime).toMatchObject({ found: true, loader: "custom", appSharpFiles: [], runtimeSharp: false });
+    const text = spawnSync("node", [script, "--root", ok, "--registry", registry, "--messages", messages, "--summary"], { encoding: "utf8" });
+    expect(text.stdout).toContain("5. Gorsel: yukleyici custom · calisma zamaninda sharp: yok");
+  });
+
+  it("WEB-180-E: --strict fails when the default loader is on or an app file requires sharp", () => {
+    const def = path.join(tmp, "default-loader");
+    put(def, "required-server-files.json", JSON.stringify({ config: { images: { loader: "default" } } }));
+    put(def, "server/app/en.html", "<p>x</p>");
+    const a = run(def, "--strict");
+    expect(a.status).toBe(1);
+    expect(a.stderr).toContain("gorsel yukleyici default");
+    // W8 flag-on build keeps the default loader on purpose: reported, not a strict failure, and runtime sharp is "VAR".
+    const w8 = path.join(tmp, "w8-default-loader");
+    put(w8, "required-server-files.json", JSON.stringify({ config: { images: { loader: "default" }, env: { NEXT_PUBLIC_W8_EXPERIENCE: "1" } } }));
+    put(w8, "server/app/en.html", "<p>x</p>");
+    const c = run(w8, "--strict");
+    expect(c.status).toBe(0);
+    expect(JSON.parse(c.stdout).imageRuntime).toMatchObject({ loader: "default", w8Flag: true, runtimeSharp: true });
+    const withSharp = path.join(tmp, "app-sharp");
+    put(withSharp, "required-server-files.json", JSON.stringify({ config: { images: { loader: "custom" } } }));
+    put(withSharp, "server/chunks/9.js", `const s=require("sharp");`);
+    const b = run(withSharp, "--strict");
+    expect(b.status).toBe(1);
+    expect(b.stderr).toContain("sharp");
+    expect(JSON.parse(b.stdout).imageRuntime.appSharpFiles).toEqual(["server/chunks/9.js"]);
+  });
+
   it("exits 2 when the root is missing", () => {
     const res = run(path.join(tmp, "yok"));
     expect(res.status).toBe(2);
