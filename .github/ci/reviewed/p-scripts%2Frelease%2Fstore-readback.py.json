@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/release/store-readback.py",
+  "publishedSha256": null,
+  "candidateSha256": "ef067ff07f8cbda57569db2c331ab45cd0a7e8809bd7e075d6b3f7f18d3b0ea4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-084: store-readback manifest comparison, discrete results, schedule restored"
+}
