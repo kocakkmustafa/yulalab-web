@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/http.ts",
+  "publishedSha256": "203a1e664dbd50977de0df61c31fd7bfff6b3d236490a2c7d6ec39f907317275",
+  "candidateSha256": "e3e26cfeda8c0d923a8b2912fedfb724682d4494794cbcba742b44734528c5dd",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-193: readBounded returns a typed result (too_large/timeout/stream_error); leads gets a Content-Length pre-check"
+}
