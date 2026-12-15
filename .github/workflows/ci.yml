@@ -372,6 +372,19 @@ jobs:
       continue-on-error: true
       shell: bash
       if: ${{ !cancelled() && steps.source_pre.outcome == 'success' }}
+    - name: Production SBOM and license report (WEB-051; output outside the tree)
+      id: sbom
+      if: ${{ !cancelled() }}
+      run: node scripts/license-report.mjs "$RUNNER_TEMP/sbom-license-report"
+      shell: bash
+    - name: Upload SBOM and license report artifact (WEB-051)
+      if: ${{ !cancelled() && steps.sbom.outcome == 'success' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: sbom-license-report
+        path: ${{ runner.temp }}/sbom-license-report/
+        if-no-files-found: error
+        retention-days: 30
     - name: Collect independent test and raw audit outcomes
       id: collect
       if: ${{ always() }}
@@ -385,7 +398,7 @@ jobs:
         root = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence'
         root.mkdir(exist_ok=True)
         steps = json.loads(os.environ['STEP_RESULTS'])
-        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'lint', 'typecheck', 'unit', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'chromium', 'e2e', 'absence_post', 'source_post']
+        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'lint', 'typecheck', 'unit', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'chromium', 'e2e', 'absence_post', 'source_post', 'sbom']
         results = {name: {'outcome': steps.get(name, {}).get('outcome', 'UNRUN'), 'conclusion': steps.get(name, {}).get('conclusion', 'UNRUN')} for name in required + ['audit_prod', 'audit_full']}
         issues = [name + ':' + results[name]['outcome'] for name in required if results[name]['outcome'] != 'success']
         audit_issues = []
@@ -506,7 +519,7 @@ jobs:
                     body = path.read_bytes()
                     files.append({'path': str(path), 'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest()})
         print('CI_EVIDENCE_HASHES ' + json.dumps(files, sort_keys=True))
-        print('No Actions artifact or cache upload; normal tests, raw failures and mandatory provider gates remain unchanged.')
+        print('Only Actions artifact upload: sbom-license-report (WEB-051); no evidence or cache upload; normal tests, raw failures and mandatory provider gates remain unchanged.')
         PY_LOG_RECEIPT
       id: log_receipt
     - name: Final gate — technical PASS and explicit known audit risk boundary
