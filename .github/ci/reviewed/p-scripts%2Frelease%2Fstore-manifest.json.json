@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/release/store-manifest.json",
   "publishedSha256": null,
-  "candidateSha256": "b4299942a88d6a0195713e670a6721c1eecb6eea399f55f989999b1ab9d9025c",
+  "candidateSha256": "9d705a481e77a0a5546a63cdf0d73c594825fc2f942a60e48337afc293625bfe",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-084: store-readback manifest comparison, discrete results, schedule restored WEB-084: braavolabs tr manifest url region"
+  "reason": "WEB-084: store-readback manifest comparison, discrete results, no schedule (the schedule was removed from #264 and is ticket WEB-195; this receipt does not claim one) WEB-084: braavolabs tr manifest url region WEB-194: tr manifest entry source note"
 }

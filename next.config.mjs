@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
@@ -8,6 +9,16 @@ const isDev = process.env.NODE_ENV === "development";
 // Exact public UI locales only. Capability pages own a nonce policy, while
 // unrelated and unsupported paths continue to receive the general policy.
 const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
+
+// WEB-180-E: variants written by scripts/build/image-variants.mjs (git-ignored). Absent before the
+// script ran (plain `next dev`): the loader then returns every source unchanged.
+function imageVariantManifest() {
+  try {
+    return JSON.stringify(JSON.parse(readFileSync(new URL("./public/_img/manifest.json", import.meta.url), "utf8")));
+  } catch {
+    return "{}";
+  }
+}
 
 const securityHeaders = [
   // HSTS — force HTTPS for 2 years, include subdomains, preload-eligible
@@ -31,8 +42,8 @@ const securityHeaders = [
   },
   // Tight CSP — first party only. Inline styles are used by Next.js for
   // CSS-in-JS. next/font self-hosts the Google fonts at build time, and
-  // next/image is served from /_next/image (the Netlify Image CDN
-  // rewrites it on this origin), so no third-party origin is listed.
+  // next/image is served from /_img (build-time variants, WEB-180-E), so no
+  // third-party origin is listed.
   // `unsafe-eval` is added only in dev: Next.js's Fast Refresh runtime calls
   // eval() to patch modules in place, and without it HMR silently breaks
   // (React Refresh throws, falls back to full reloads / stale chunks).
@@ -67,6 +78,7 @@ const nextConfig = {
   env: {
     // WEB-152: W8 build flag, always defined so the bundler can drop the dead branch.
     NEXT_PUBLIC_W8_EXPERIENCE: process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1" ? "1" : "0",
+    YULA_IMG_VARIANTS: imageVariantManifest(),
     LIFEOS_DEMO_ENABLED: process.env.LIFEOS_DEMO_ENABLED ?? "",
     OSTINATO_DEMO_ENABLED: process.env.OSTINATO_DEMO_ENABLED ?? "",
     BRAAVOLABS_DEMO_ENABLED: process.env.BRAAVOLABS_DEMO_ENABLED ?? "",
@@ -77,7 +89,18 @@ const nextConfig = {
   // back to localhost after the middleware has returned it.
   skipMiddlewareUrlNormalize: true,
   images: {
-    formats: ["image/avif", "image/webp"],
+    // WEB-180-E: build-time WebP variants under /_img, no /_next/image. Widths stay on the variant ladder.
+    // Only while the W8 flag is off (the build that ships): the 3D experience hard-codes
+    // `/_next/image?url=…` addresses, which a custom loader would turn into 404s, so the flag-on
+    // regression build keeps Next's default loader and sizes.
+    ...(process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1"
+      ? {}
+      : {
+          loader: "custom",
+          loaderFile: "./src/lib/image-loader.ts",
+          deviceSizes: [640, 828, 1080, 1200, 1920],
+          imageSizes: [64, 128, 256, 384],
+        }),
     remotePatterns: [
       { protocol: "https", hostname: "**.braavolabs.com" },
       { protocol: "https", hostname: "**.burunfark.com" },
