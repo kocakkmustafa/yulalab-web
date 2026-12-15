@@ -7,16 +7,13 @@ name: CI
 permissions:
   contents: read
 jobs:
-  build-and-test:
-    name: lint, typecheck, unit, Next build, localhost e2e, raw audit
-    # Production mode and release gate (the name is bound to branch protection and does not change).
+  production-mode:
+    name: 'Production mode work: lint, typecheck, unit, Next build, localhost e2e, raw audit'
+    # WEB-242: the production-mode work. It has no `needs`, so it starts at once and runs in parallel with
+    # w8-regression. The required check is NOT this job: it is the thin gate job `build-and-test` below, which keeps
+    # the name bound to branch protection and is red unless this job AND w8-regression both ended `success`.
     # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset = off (the build that ships); Playwright project `production`.
-    # The flag-on mode is a separate job (w8-regression); this job waits for it with `needs` and the Final gate
-    # requires it green. `always()`: whether w8-regression is red, skipped or cancelled (also by a manual cancel during
-    # its stage), this job still runs and ends red at the Final gate (W8_RESULT != success); it is never skipped, and a
-    # skipped required check would count as passed.
-    needs: w8-regression
-    if: ${{ always() }}
+    # The flag-on mode is a separate job (w8-regression); nothing in this job uses anything it produces.
     runs-on: ubuntu-24.04
     # WEB-098: 30 -> 45. The run takes ~29 min on a loaded runner (#135 cancelled, #136 ~29 min, #144 cancelled at
     # 511/518 e2e); a timeout cancels the job and leaves partial test output behind, which then also trips the
@@ -527,14 +524,10 @@ jobs:
       id: final_gate
       if: ${{ always() }}
       shell: bash
-      env:
-        W8_RESULT: ${{ needs.w8-regression.result }}
       run: |
         python3 -I - <<'PY_GATE'
         from pathlib import Path
         import json, os
-        if os.environ['W8_RESULT'] != 'success':
-            raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression result=' + os.environ['W8_RESULT'])
         p = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence' / 'verification-results.json'
         r = json.loads(p.read_text())
         if r['technical_checks'] != 'PASS':
@@ -552,6 +545,35 @@ jobs:
         else:
             raise SystemExit('FULL_AUDIT_OUTSIDE_ACCEPTED_RISK_OR_UNVERIFIED')
         PY_GATE
+  build-and-test:
+    name: lint, typecheck, unit, Next build, localhost e2e, raw audit
+    # WEB-242: the REQUIRED check (this name is bound to branch protection and does not change). A thin gate: no
+    # checkout, no install. It needs production-mode (the work) and w8-regression, both running in parallel, and is red
+    # unless BOTH ended exactly `success`. `always()`: whatever the result of either (failure, cancelled, skipped), this
+    # job still runs and ends red; it is never skipped, and a skipped required check would count as passed.
+    needs: [production-mode, w8-regression]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - name: Gate — production-mode and w8-regression must both be success
+      shell: bash
+      env:
+        PRODUCTION_RESULT: ${{ needs.production-mode.result }}
+        W8_RESULT: ${{ needs.w8-regression.result }}
+      run: |
+        python3 -I - <<'PY_REQUIRED_GATE'
+        import os
+        production = os.environ['PRODUCTION_RESULT']
+        w8 = os.environ['W8_RESULT']
+        print('production-mode result=' + production)
+        print('w8-regression result=' + w8)
+        if w8 != 'success':
+            raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression result=' + w8)
+        if production != 'success':
+            raise SystemExit('PRODUCTION_MODE_NOT_GREEN: job production-mode result=' + production)
+        print('Both jobs are success.')
+        PY_REQUIRED_GATE
   deploy-gate:
     # WEB-057 / K-H1 / WEB-165: main ve release/2026-12'ye giden PR başlığında `[skip netlify]` ya da `release:` yoksa kırmızı.
     # Başlık düzenlenince iş yeniden koşmaz (`edited` dinlenmez: tüm CI pahalı); başlığı düzelttikten sonra
@@ -670,9 +692,9 @@ jobs:
         if-no-files-found: ignore
         retention-days: 14
   w8-regression:
-    # 3D experience regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build). It IS in the gate: build-and-test (the required
-    # production-mode job) waits for it with `needs` and its Final gate fails unless this job succeeded. The flag-off
-    # network/axe contract (@flag-off) now runs in build-and-test, which builds flag-off.
+    # 3D experience regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build). It IS in the gate: it runs in parallel with
+    # production-mode (WEB-242), and the thin required job build-and-test (needs both) is red unless this job succeeded.
+    # The flag-off network/axe contract (@flag-off) runs in production-mode, which builds flag-off.
     # @hardware-webgl (the H1 graphics gate) does not run in CI; it is named in this mode's definition as a local gate
     # (.github/ci/README.md). Zero skipped tests.
     name: W8 regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build; in the gate)
