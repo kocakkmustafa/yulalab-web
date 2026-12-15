@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "vitest.config.mts",
   "publishedSha256": "e1278ceb589454a93a99f72218327123d48af001e6f904aa69b9febe6d255bdf",
-  "candidateSha256": "d2ae28de1f9aac215203962c1f47f02ca4969f47db4f4187d6420c298f5470e9",
+  "candidateSha256": "e7c3f7759d8630bf1b7ad905f954de92a55107644efbe8127016dbaab095919f",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "Use jsdom browser storage in test workers when the host Node version exposes its own storage globals; preserve real DOM privacy assertions and support older Node versions without the flag. WEB-075: test coverage floor in CI (vitest v8, lines 79 / branches 70)"
+  "reason": "Use jsdom browser storage in test workers when the host Node version exposes its own storage globals; preserve real DOM privacy assertions and support older Node versions without the flag. WEB-075: test coverage floor in CI (vitest v8, lines 79 / branches 70) WEB-075: coverage include src, honest floor 62/59"
 }
