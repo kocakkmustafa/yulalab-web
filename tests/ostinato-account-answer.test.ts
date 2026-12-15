@@ -31,6 +31,22 @@ const OLD_TRANSLATIONS: Record<string, string> = {
   "zh-Hans": "不需要。免费课时无需账户即可打开；只有订阅和延续学习进度时才需要账户。",
 };
 
+/** Per locale, the fragment that says lesson progress stays on this device (taken from the catalogue text). */
+const STAYS_ON_DEVICE: Record<string, string> = {
+  ar: "ويبقى تقدّمك في الدروس على هذا الجهاز",
+  de: "bleibt auf diesem Gerät",
+  "es-419": "se queda en este dispositivo",
+  fr: "reste sur cet appareil",
+  hi: "इसी डिवाइस पर रहती है",
+  id: "tetap ada di perangkat ini",
+  it: "restano su questo dispositivo",
+  ja: "この端末に残ります",
+  ko: "이 기기에 남습니다",
+  pl: "pozostają na tym urządzeniu",
+  "pt-BR": "fica neste dispositivo",
+  "zh-Hans": "保留在此设备上",
+};
+
 const ostinatoAnswer = () => productShowcase.ostinato.faq.find((item) => item.question.en === QUESTION)!;
 const catalogue = (locale: string) =>
   JSON.parse(fs.readFileSync(path.join(root, `messages/content-${locale}.json`), "utf8")) as Record<string, string>;
@@ -52,6 +68,7 @@ describe("Ostinato account answer", () => {
       expect(cat[en], `${locale} translated`).toBeTruthy();
       expect(cat[en], `${locale} not English`).not.toBe(en);
       expect(cat[en], `${locale} not the old translation`).not.toBe(old);
+      expect(cat[en], `${locale} says progress stays on this device`).toContain(STAYS_ON_DEVICE[locale]);
       expect(cat[OLD_EN], `${locale} old key removed`).toBeUndefined();
     }
   });

@@ -70,7 +70,7 @@ describe("Ostinato product note: the optional own recording", () => {
    * Motion privacy page), so a note that drops a condition or adds a promise there turns red. Fragments avoid
    * apostrophes, which the two texts write differently in French.
    */
-  const OTHER: Record<Exclude<Locale, "en" | "tr">, readonly [string, string, string, string]> = {
+  const OTHER: Record<Exclude<Locale, "en" | "tr">, readonly [string, string, string, string | readonly [string, string]]> = {
     de: ["wenn Sie den nächsten Durchgang starten", "wenn ein Durchgang fehlschlägt oder abgebrochen wird", "wenn Sie die Lektion verlassen", "nie hochgeladen"],
     fr: ["lorsque vous lancez le passage suivant", "échoue ou est abandonné", "lorsque vous quittez la leçon", "jamais téléversé"],
     "es-419": ["cuando empiezas la siguiente tanda", "cuando una tanda falla o se abandona", "cuando sales de la lección", "nunca se sube"],
@@ -78,9 +78,9 @@ describe("Ostinato product note: the optional own recording", () => {
     it: ["quando avvii il giro successivo", "quando un giro fallisce o viene abbandonato", "quando esci dalla lezione", "mai caricato"],
     pl: ["gdy zaczynasz kolejne podejście", "gdy podejście się nie powiedzie lub zostanie porzucone", "gdy opuszczasz lekcję", "nigdy nie jest wysyłany"],
     id: ["saat Anda memulai putaran berikutnya", "saat putaran gagal atau ditinggalkan", "saat Anda keluar dari pelajaran", "tidak pernah diunggah"],
-    ja: ["次の練習を始めたとき", "練習が失敗または中断されたとき", "レッスンを離れたとき", "アップロードされること"],
-    ko: ["다음 회차를 시작할 때", "회차가 실패하거나 중단될 때", "레슨을 나갈 때", "업로드되지 않습니다"],
-    "zh-Hans": ["您开始下一次练习", "某次练习失败或被放弃", "您离开课程时", "不会被上传"],
+    ja: ["次の練習を始めたとき", "練習が失敗または中断されたとき", "レッスンを離れたとき", ["アップロードされることはありません", "アップロードされることもありません"]],
+    ko: ["다음 회차를 시작할 때", "회차가 실패하거나 중단될 때", "레슨을 나갈 때", ["절대 업로드되지 않습니다", "기기를 떠나지 않으며 업로드되지 않습니다"]],
+    "zh-Hans": ["您开始下一次练习", "某次练习失败或被放弃", "您离开课程时", ["绝不会被上传", "也不会被上传"]],
     ar: ["عند بدء الجولة التالية", "وعند فشل الجولة أو التخلي عنها", "وعند مغادرتك الدرس", "ولا يُرفع أبدًا"],
     hi: ["अगला दौर शुरू करने पर", "किसी दौर के विफल होने या अधूरा छोड़े जाने पर", "पाठ से बाहर निकलने पर", "कभी अपलोड नहीं होती"],
   };
@@ -92,8 +92,10 @@ describe("Ostinato product note: the optional own recording", () => {
     const privacy = entries[0][1];
     const value = note(locale);
     for (const piece of OTHER[locale as keyof typeof OTHER]) {
-      expect(value, `note: ${piece}`).toContain(piece);
-      expect(privacy, `privacy translation: ${piece}`).toContain(piece);
+      // A pair is (fragment in the note, fragment in the privacy translation): ja, ko and zh-Hans word "never" differently there.
+      const [inNote, inPrivacy] = typeof piece === "string" ? [piece, piece] : piece;
+      expect(value, `note: ${inNote}`).toContain(inNote);
+      expect(privacy, `privacy translation: ${inPrivacy}`).toContain(inPrivacy);
     }
   });
 
