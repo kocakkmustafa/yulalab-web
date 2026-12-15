@@ -307,6 +307,45 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     expect(logLines().filter((l) => l === "psql ENV:PGSSLMODE=verify-full").length).toBeGreaterThan(0);
   });
 
+  it("no process gets a password, user or address in its argv (a fake env records its argv)", () => {
+    setup("'public.t'");
+    writeFileSync(path.join(bin, "env"), ["#!/bin/sh", `printf 'env ARGV:%s\\n' "$*" >> "${log}"`, 'exec /usr/bin/env "$@"', ""].join("\n"));
+    chmodSync(path.join(bin, "env"), 0o755);
+    try {
+      const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+      reset();
+      const b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl }));
+      expect(b.status).toBe(0);
+      rmSync(outDir, { recursive: true, force: true });
+      const { r } = drill({});
+      expect(r.status).toBe(0);
+      const argv = logLines().filter((l) => l.includes("ARGV:"));
+      expect(argv.length).toBeGreaterThan(0);
+      for (const l of argv) expect(l).not.toMatch(/srcpw|tgtpw|bob|db\.example\.com|PGPASSWORD|PGUSER|PGHOST/);
+    } finally {
+      rmSync(path.join(bin, "env"), { force: true });
+    }
+  });
+
+  it("refuses a weak inherited PGSSLMODE (disable/allow/prefer) for a non-loopback source", () => {
+    for (const m of ["disable", "allow", "prefer"]) {
+      const b = run(backup, [outside], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl, PGSSLMODE: m }));
+      expect(b.status).toBe(2);
+      expect(b.stderr).toContain("PGSSLMODE");
+    }
+    // an explicit sslmode in the URL, or a loopback source, is fine
+    setup("'public.t'");
+    const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+    try {
+      let b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: `${srcUrl}?sslmode=require`, PGSSLMODE: "prefer" }));
+      expect(b.status).toBe(0);
+      b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: "postgres://u@localhost:5432/x", PGSSLMODE: "disable" }));
+      expect(b.status).toBe(0);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+
   it("refuses an unknown upstream PGSSLMODE with exit 2 in both scripts", () => {
     const { r } = drill({ PGSSLMODE: "bogus" });
     expect(r.status).toBe(2);
