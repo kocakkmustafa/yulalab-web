@@ -79,15 +79,14 @@ function failingClient(
 ): FakeClient {
   return {
     query: vi.fn(async (text: string) => {
-      const answered = answer(text);
-      if (answered) return answered;
+      // failOn first: a broad `answer` pattern must never hide the failure path.
       if (failOn(text)) {
         throw Object.assign(new Error(`${SECRET_ERROR} detail: Failing row contains (${SECRET_NAME}, ${SECRET_EMAIL})`), {
           code: "23514",
           detail: `Failing row contains (${SECRET_NAME}, ${SECRET_EMAIL}, ${SECRET_MESSAGE})`,
         });
       }
-      return { rows: [], rowCount: 0 };
+      return answer(text) ?? { rows: [], rowCount: 0 };
     }),
     release: vi.fn(),
   };
@@ -599,6 +598,8 @@ describe("data request: the optional product field (WEB-061 d1) fails safe", () 
     expect(sent).toContain("ROLLBACK");
     expect(sent).not.toContain("COMMIT");
     expect(client.release).toHaveBeenCalledTimes(1);
+    // The failure really came from the product-keyed statement (the path this test is about).
+    expect(sent.some((t) => /AND product = \$5/.test(t))).toBe(true);
     // The product value reached the statement as a parameter, never as text in the SQL.
     const withProduct = client.query.mock.calls.find((c) => Array.isArray(c[1]) && c[1].includes("lifeos"));
     expect(withProduct).toBeDefined();
