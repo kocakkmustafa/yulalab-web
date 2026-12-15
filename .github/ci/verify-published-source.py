@@ -224,18 +224,19 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # tarafindan yazildi; ana dili konusan biri gozden gecirmedi (content-pl "Staramy sie udzielic ..." gozden gecirme sonrasi
     # duzeltildi). Ozetler `shasum -a 256` ile hesaplandi ve Yonetim tarafindan gh ile dogrulandi.
     # WEB-237 (2026-12-15, duzeltme turu): 12 messages/content-<dil>.json katalogunda terms surum satiri icin yeni Ingilizce anahtar eklendi, destek sorusu anahtari yeniden adlandirildi; content-hi Hintce silme cumlesi duzeltildi. Ozetler `shasum -a 256` ile hesaplandi.
-    "messages/content-ar.json": "0b72deac238b29a982603fc851bfc55893fb367f786dab51e10a1e026b918ba0",
-    "messages/content-de.json": "eb774a201849eae5fd6ef1aa679e2d156ed461d469944a7d08058dc675123d44",
-    "messages/content-es-419.json": "ce104a49ba578587bbdd800285512020557cc503d6a8e6d29d2119e040c60714",
-    "messages/content-fr.json": "439ec7190e2b07519fffd64deb128227375ced76082846dcaefd2abe8d24f4e2",
-    "messages/content-hi.json": "dc2d69769522d8e722b411de19930f8207787953d99d59225218bd3cc54c55ff",
-    "messages/content-id.json": "b945378b86cd53dca5e02b10bf89517de46f3efd2e6d954f0747169e59c43e51",
-    "messages/content-it.json": "83ccfdc78317c4aaa51da232d2e3c373c76aa3afd9df0cda409bd11305996efa",
-    "messages/content-ja.json": "b51655df6b3680c98a3463a0a394c957fb7299eafe9f977ecac8b8ea469965ab",
-    "messages/content-ko.json": "a3e37fbb60cd67e5538523c6b0253574ac0e7aa78a6facb9beaea8e17af85ff7",
-    "messages/content-pl.json": "e548f3cacffde2e8bf61af705b4e7e71d82b10f1423d8e0217ead3f1591e0ad2",
-    "messages/content-pt-BR.json": "f7a1df99bbaa1ad2ad63a2a9e20830239d72eb73d42117b4fd67142ae76183a9",
-    "messages/content-zh-Hans.json": "99d3706d215b73ddb87f49e88da46d987afe2926ae784a753479f403d722af45",
+    # WEB-240 (2026-12-15): 12 messages/content-<dil>.json katalogunda Ostinato "Hesap acmam gerekir mi?" yaniti urune uyduruldu; eski ortak cumlenin anahtari ve cevirisi yerine yeni Ingilizce anahtar (cevirisiyle) kondu (satir sayisi ayni). Ozetler `shasum -a 256` ile hesaplandi.
+    "messages/content-ar.json": "d226e5fcc2265bcffd24778d8db321a050b2178bbb656ebeef36b7690c9a737f",
+    "messages/content-de.json": "cac0e851ad930b617c7ee43446883e56edf74e0f5c4217aef61d3b799451ec93",
+    "messages/content-es-419.json": "1e9bbbcb474ffd5bdeb1115317ac1b456b0495ea02f3baeab6d214ccb13f8add",
+    "messages/content-fr.json": "f184c8657c8a99eb71cfe22173724572ba20e489bb941c9fb39e3fc991fa6b92",
+    "messages/content-hi.json": "914766b1ceac7649b4fa1b491b10edd439b02ae6073b60b7b7fb1b6e61b8733f",
+    "messages/content-id.json": "d0d94d24e819ccf7383d1590e1bec56498fc3ee48a11a9f3cdaae19f3f2e4ccf",
+    "messages/content-it.json": "8eec1efb57674e797d5daad5ee942efcb9b006eff49855749acaf6019cb4d59a",
+    "messages/content-ja.json": "40f32c5fc53501479f3ded70885b75d36a4219fc06028de7ff9eaa0306d8599b",
+    "messages/content-ko.json": "4481e72dd672160c9831b4087ec33dc9c6dce8f7b941239b5fd03304394380c0",
+    "messages/content-pl.json": "a3c2fb2ff8bcd822db74a426b191bfcc0acc05f7510ebb203c78d2ea6623106c",
+    "messages/content-pt-BR.json": "806c4f51bbb48340b863e6d10482d98a54b838f88a63551921c52040940c423a",
+    "messages/content-zh-Hans.json": "735865d015b6e86c081b02a073ff3d17a90e380bd0b1978eb3ed4e85d4ab0d3b",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → ec18db07…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
