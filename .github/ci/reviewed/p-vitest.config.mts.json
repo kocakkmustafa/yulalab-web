@@ -5,5 +5,5 @@
   "publishedSha256": "e1278ceb589454a93a99f72218327123d48af001e6f904aa69b9febe6d255bdf",
   "candidateSha256": "e7c3f7759d8630bf1b7ad905f954de92a55107644efbe8127016dbaab095919f",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "Use jsdom browser storage in test workers when the host Node version exposes its own storage globals; preserve real DOM privacy assertions and support older Node versions without the flag. WEB-075: test coverage floor in CI (vitest v8, lines 79 / branches 70) WEB-075: coverage include src, honest floor 62/59"
+  "reason": "Use jsdom browser storage in test workers when the host Node version exposes its own storage globals; preserve real DOM privacy assertions and support older Node versions without the flag. | WEB-075: test coverage floor in CI (vitest v8; coverage includes src; floor lines 62 / branches 59, target 79 / 70)"
 }
