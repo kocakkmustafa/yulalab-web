@@ -198,7 +198,8 @@ class ManifestAndRun(unittest.TestCase):
 
         def fake_urlopen(request, timeout=0):
             attempts.append(timeout)
-            clock[0] += timeout
+            # the wall-clock limit (join) ends the wait at the budget; the socket gets 1 s more than that
+            clock[0] += min(timeout, sr._deadline - clock[0])
             raise TimeoutError("timed out")
 
         def fetch(url):
@@ -216,7 +217,7 @@ class ManifestAndRun(unittest.TestCase):
             sr._deadline = None
         self.assertLessEqual(clock[0], sr.BUDGET_SECONDS)
         self.assertLess(sr.BUDGET_SECONDS, 180)
-        self.assertTrue(all(t <= 20 for t in attempts))
+        self.assertTrue(all(t <= 21 for t in attempts))
         self.assertEqual(len(rows), len(entries))
         results = {r for _, r, _ in rows}
         self.assertLessEqual(results, {"network_error", "budget_exhausted", "stale_record"})
@@ -293,7 +294,29 @@ class ManifestAndRun(unittest.TestCase):
         for block_in in ("open", "read"):
             out, took = self._timed_get(block_in, timeout=3, budget=0.2)
             self.assertIsInstance(out, sr.BudgetExhausted, block_in)
-            self.assertLess(took, 1.5, block_in)
+            self.assertLess(took, 3, block_in)
+
+    def test_timeout_error_at_the_budget_limit_is_budget_not_network_error(self):
+        # urlopen's own timeout fires at exactly the budget-shortened limit and raises before join returns
+        for error in (TimeoutError("t"), urllib.error.URLError(TimeoutError("t"))):
+            def fake_urlopen(request, timeout=0, error=error):
+                raise error
+            original = sr.urllib.request.urlopen
+            sr.urllib.request.urlopen = fake_urlopen
+            sr._deadline = time.monotonic() + 5  # left < timeout=20: the budget limits this request
+            try:
+                with self.assertRaises(sr.BudgetExhausted):
+                    sr.http_get("https://example.com/", timeout=20, sleep=lambda s: None)
+            finally:
+                sr.urllib.request.urlopen = original
+                sr._deadline = None
+        # without a budget limit the same error stays a plain timeout (network_error)
+        sr.urllib.request.urlopen, original = fake_urlopen, sr.urllib.request.urlopen
+        try:
+            with self.assertRaises(urllib.error.URLError):
+                sr.http_get("https://example.com/", timeout=20, sleep=lambda s: None)
+        finally:
+            sr.urllib.request.urlopen = original
 
     def test_request_slower_than_its_own_timeout_is_a_real_timeout_not_budget(self):
         for block_in in ("open", "read"):

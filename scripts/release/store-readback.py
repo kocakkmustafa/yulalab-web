@@ -117,7 +117,12 @@ BUDGET_SECONDS = 120  # whole run; the job limit is 180 s, so the per-row summar
 _deadline = None  # monotonic time at which the budget ends; set by main() for real runs
 
 
-def _open_and_read(request, limit):
+def _is_timeout(error):
+    reason = getattr(error, "reason", error)
+    return isinstance(error, TimeoutError) or isinstance(reason, TimeoutError)
+
+
+def _open_and_read(request, limit, socket_limit=None):
     """urlopen + read under one wall-clock limit. The socket timeout alone covers neither DNS resolution
     nor a slow trickle of bytes, so the work runs in a daemon thread and the caller stops waiting at
     `limit` seconds. Returns (status, body) or raises what urlopen raised; None on no answer in time."""
@@ -125,7 +130,7 @@ def _open_and_read(request, limit):
 
     def work():
         try:
-            with urllib.request.urlopen(request, timeout=limit) as response:
+            with urllib.request.urlopen(request, timeout=socket_limit or limit) as response:
                 box["out"] = (response.status, response.read())
         except BaseException as error:  # handed to the caller below
             box["err"] = error
@@ -148,13 +153,18 @@ def http_get(url, timeout=20, sleep=time.sleep, clock=time.monotonic):
             raise BudgetExhausted("run time budget used up")
         budget_limits = left is not None and left < timeout
         try:
-            out = _open_and_read(request, left if budget_limits else timeout)
+            # With a budget-shortened limit the socket gets a little more than the join, so the wall-clock
+            # limit (not the socket) ends the wait; any timeout-type error then still means the budget.
+            out = _open_and_read(request, left if budget_limits else timeout,
+                                 left + 1 if budget_limits else None)
             if out is None:  # no complete answer within the wall-clock limit
                 if budget_limits:
                     raise BudgetExhausted("run time budget used up during the request")
                 raise TimeoutError(f"no complete answer within {timeout} s")
             return out
         except Exception as error:
+            if budget_limits and _is_timeout(error):
+                raise BudgetExhausted("run time budget used up during the request") from error
             if attempt == len(RETRY_PAUSES) or not _transient(error):
                 raise
             pause = RETRY_PAUSES[attempt]
