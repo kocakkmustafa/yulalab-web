@@ -7,12 +7,16 @@ const ENV = { CRON_SECRET: "test-only-secret", URL: "https://example.test" };
 const res = (status: number) => Promise.resolve(new Response("{}", { status }));
 
 describe("Netlify scheduled cron callers (WEB-P0-07b)", () => {
-  it("are inert until CRON_SECRET and URL exist", async () => {
+  it("answer misconfigured, without a request, when CRON_SECRET or URL is missing (WEB-104 B)", async () => {
     const f = vi.fn();
-    expect(await callCronRoute("/api/mail", {}, f as unknown as typeof fetch)).toBe("skipped");
-    expect(await callCronRoute("/api/mail", { URL: ENV.URL }, f as unknown as typeof fetch)).toBe("skipped");
-    expect(await callCronRoute("/api/purge", { CRON_SECRET: "x" }, f as unknown as typeof fetch)).toBe("skipped");
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await callCronRoute("/api/mail", {}, f as unknown as typeof fetch)).toBe("misconfigured");
+    expect(await callCronRoute("/api/mail", { URL: ENV.URL }, f as unknown as typeof fetch)).toBe("misconfigured");
+    expect(await callCronRoute("/api/purge", { CRON_SECRET: "x" }, f as unknown as typeof fetch)).toBe("misconfigured");
     expect(f).not.toHaveBeenCalled();
+    expect(JSON.stringify(err.mock.calls)).toContain("missing: URL");
+    expect(JSON.stringify(err.mock.calls)).not.toContain('"x"');
+    err.mockRestore();
   });
 
   it("calls the route with the bearer secret and no redirects", async () => {
@@ -92,19 +96,73 @@ describe("Netlify scheduled cron callers (WEB-P0-07b)", () => {
 });
 
 describe("Netlify scheduled functions answer a failing route with 5xx (WEB-104)", () => {
-  const ALL: CronCallResult[] = ["ok", "skipped", "alarm", "unauthorized", "error"];
+  const ALL: CronCallResult[] = ["ok", "skipped", "alarm", "unauthorized", "error", "misconfigured"];
 
   it("purge policy: ok and skipped are 200, every other outcome is 500", () => {
     expect(ALL.map((r) => [r, cronStatus(r, "all")])).toEqual([
-      ["ok", 200], ["skipped", 200], ["alarm", 500], ["unauthorized", 500], ["error", 500],
+      ["ok", 200], ["skipped", 200], ["alarm", 500], ["unauthorized", 500], ["error", 500], ["misconfigured", 500],
     ]);
   });
 
-  it("mail policy: only unauthorized (no work done, a re-run cannot send twice) is 500", () => {
+  it("mail policy: only unauthorized and misconfigured (no work done, a re-run cannot send twice) are 500", () => {
     expect(ALL.map((r) => [r, cronStatus(r, "no-side-effects")])).toEqual([
-      ["ok", 200], ["skipped", 200], ["alarm", 200], ["unauthorized", 500], ["error", 200],
+      ["ok", 200], ["skipped", 200], ["alarm", 200], ["unauthorized", 500], ["error", 200], ["misconfigured", 500],
     ]);
   });
+
+  async function runMail(env: Record<string, string>, f: ReturnType<typeof vi.fn>): Promise<Response> {
+    vi.stubGlobal("fetch", f);
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      return await mailDrain();
+    } finally {
+      log.mockRestore();
+      err.mockRestore();
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  }
+
+  it("job on + secret or URL missing -> 500 misconfigured, no fetch (purge and mail)", async () => {
+    const f = vi.fn();
+    const base = { CRON_SECRET: "", MAIL_CRON_SECRET: "", URL: "" };
+    for (const env of [
+      { ...base, URL: ENV.URL }, // secret missing
+      { ...base, CRON_SECRET: ENV.CRON_SECRET }, // URL missing
+    ]) {
+      const p = await runPurgeWith(f, { ...env, YULA_PURGE_ENABLED: "1" });
+      expect([p.status, await p.text()]).toEqual([500, "misconfigured"]);
+      const m = await runMail({ ...env, LEADS_ENABLED: "1" }, f);
+      expect([m.status, await m.text()]).toEqual([500, "misconfigured"]);
+    }
+    expect(f).toHaveBeenCalledTimes(0);
+  });
+
+  it("job off + secret or URL missing -> 200 skipped, no fetch (live behaviour unchanged)", async () => {
+    const f = vi.fn();
+    const p = await runPurgeWith(f, { YULA_PURGE_ENABLED: "", CRON_SECRET: "", URL: "" });
+    expect([p.status, await p.text()]).toEqual([200, "skipped: purge disabled"]);
+    const m = await runMail({ LEADS_ENABLED: "", CRON_SECRET: "", MAIL_CRON_SECRET: "", URL: "" }, f);
+    expect([m.status, await m.text()]).toEqual([200, "skipped"]);
+    expect(f).toHaveBeenCalledTimes(0);
+  });
+
+  async function runPurgeWith(f: ReturnType<typeof vi.fn>, env: Record<string, string>): Promise<Response> {
+    vi.stubGlobal("fetch", f);
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      return await purgeDaily();
+    } finally {
+      log.mockRestore();
+      err.mockRestore();
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  }
 
   async function runPurge(upstream: () => Promise<Response>, env: Record<string, string>): Promise<Response> {
     vi.stubGlobal("fetch", vi.fn(upstream));
@@ -133,19 +191,6 @@ describe("Netlify scheduled functions answer a failing route with 5xx (WEB-104)"
     expect([alarm.status, await alarm.text()]).toEqual([500, "alarm"]);
     expect([unauthorized.status, await unauthorized.text()]).toEqual([500, "unauthorized"]);
     expect([error.status, await error.text()]).toEqual([500, "error"]);
-  });
-
-  it("purge-daily stays 200 skipped while CRON_SECRET or URL is not set (inert until the founder acts)", async () => {
-    const f = vi.fn();
-    vi.stubGlobal("fetch", f);
-    vi.stubEnv("YULA_PURGE_ENABLED", "1");
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const response = await purgeDaily();
-    expect([response.status, await response.text()]).toEqual([200, "skipped"]);
-    expect(f).not.toHaveBeenCalled();
-    log.mockRestore();
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
   });
 
   it("purge-daily handler answers 200 skipped and never calls the route while YULA_PURGE_ENABLED is off (WEB-163)", async () => {

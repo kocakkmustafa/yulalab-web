@@ -16,6 +16,7 @@ import { readBounded } from "@/server/http";
 import {
   createDataRequest,
   DataRequestCapacityError,
+  isDataRequestProduct,
   verifyDataRequest,
   type DataRequestType,
 } from "@/server/data-requests";
@@ -33,7 +34,7 @@ export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 2_048;
 const TYPES: readonly DataRequestType[] = ["access", "delete", "correct"];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "token", "altcha"]);
+const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "token", "altcha", "product"]);
 
 const ALLOWED_ORIGINS = new Set(["https://yulalab.com", "https://www.yulalab.com"]);
 
@@ -160,6 +161,17 @@ export async function POST(request: Request): Promise<Response> {
   if (locale !== "tr" && locale !== "en") {
     return NextResponse.json({ error: "locale" }, { status: 400 });
   }
+  // Optional. Absent = today's behaviour. Present but not on the allowlist = 400 with the
+  // fixed code only, never the submitted value (WEB-136 pattern). Only a deletion request may
+  // name a product; with any other type the field is refused the same way. That keeps the
+  // verification mails one address can receive in 24 h at 5 (deletion: no product + lifeos +
+  // motion = 3, the other two types 1 each) instead of 9.
+  if (
+    body.product !== undefined &&
+    (body.requestType !== "delete" || !isDataRequestProduct(body.product))
+  ) {
+    return NextResponse.json({ error: "product" }, { status: 400 });
+  }
 
   // Configuration first, so a proof is never spent on a request the site
   // cannot take (a spent ALTCHA solution is gone for good).
@@ -212,7 +224,12 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const created = await createDataRequest(
       getPool("intake"),
-      { email, requestType: body.requestType as DataRequestType, locale },
+      {
+        email,
+        requestType: body.requestType as DataRequestType,
+        locale,
+        ...(isDataRequestProduct(body.product) ? { product: body.product } : {}),
+      },
       { now: new Date() },
     );
     // Fixed text, no request fields. The response is identical either way.
