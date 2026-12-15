@@ -1,0 +1,45 @@
+# OSV-Scanner reviewed ignore list (WEB-246). Read by `osv-scanner scan source --config osv-scanner.toml`.
+# One entry per accepted advisory. Nothing here may reach production code. Every entry expires
+# no later than 2027-01-31 (pinned by tests/security-scan-workflow.test.ts) so it must be re-reviewed.
+# Scanned on 2026-12-16 with osv-scanner 2.7.1; WEB-092 (blocked upstream) tracks the dev-dependency advisories.
+
+[[IgnoredVulns]]
+id = "GHSA-qxg6-89mg-rqv8"
+ignoreUntil = 2027-01-31
+reason = "WEB-092: vitest/@vitest/mocker 4.1.11, dev-only (test runner), not in the production graph; fix 4.1.12 exists but the dev tool chain is blocked upstream"
+
+[[IgnoredVulns]]
+id = "GHSA-xp26-3454-mjgp"
+ignoreUntil = 2027-01-31
+reason = "WEB-092: vitest/@vitest/mocker 4.1.11, dev-only (test runner), not in the production graph; Windows-only path issue"
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-01-31
+reason = "WEB-092: minimatch 10.2.5 via eslint-config-next (dev-only lint tool), not in the production graph"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-01-31
+reason = "WEB-092: minimatch 10.2.5 via eslint-config-next (dev-only lint tool), not in the production graph"
+
+[[IgnoredVulns]]
+id = "GHSA-rj75-hqrm-r3gf"
+ignoreUntil = 2027-01-31
+reason = "WEB-092: postcss-selector-parser 6.0.10 via @tailwindcss/typography (build-time only), not in the production graph"
+
+[[IgnoredVulns]]
+id = "GHSA-6jpm-p5cq-9q44"
+ignoreUntil = 2027-01-31
+reason = "WEB-092: terser 5.46.0 via @opennextjs/cloudflare build tooling (dev-only), not in the production graph"
+
+# semver 6.3.1 is dev-only (eslint-config-next), but the same advisory id also hits semver 7.8.5 which IS in the
+# production graph (next > sharp > semver, fix 7.8.6). An id-wide ignore would hide that one, so this is scoped
+# to the exact dev package version instead of ignoring GHSA-rfgr-cjwv-66j6 by id.
+[[PackageOverrides]]
+name = "semver"
+version = "6.3.1"
+ecosystem = "npm"
+vulnerability.ignore = true
+effectiveUntil = 2027-01-31
+reason = "WEB-092: semver 6.3.1 via eslint-config-next (dev-only lint tool), not in the production graph"

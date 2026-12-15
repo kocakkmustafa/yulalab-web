@@ -384,3 +384,14 @@ writes deletion parts; it never invents one (a baseline file that is missing wit
 without `--delete`, is an error). A deletion part stays while the file stays absent and `--check`
 passes without the flags; if the file is back, the script errors (remove the part by hand, or delete
 the file again). Same refusals as the verifier, reported before CI does.
+
+## Security scan (`.github/workflows/security-scan.yml`, WEB-246)
+
+Two jobs, run on `pull_request`, `push` to `main` and `workflow_dispatch` (no schedule; who receives alerts is WEB-219). Both are red on any finding that is not on the reviewed ignore list; no secrets, no PR comments, no SARIF upload, token permission `contents: read` only.
+
+- `osv-scanner`: OSV-Scanner 2.7.1 (official release binary, SHA-256 checked in the workflow) on `pnpm-lock.yaml` with `osv-scanner.toml`.
+- `gitleaks`: gitleaks 8.30.1 (official release archive, SHA-256 checked), full git history (`fetch-depth: 0`), `--redact`, with `.gitleaksignore`.
+
+Ignore lists: `osv-scanner.toml` (`[[IgnoredVulns]]` or a version-scoped `[[PackageOverrides]]`, each with `reason` and `ignoreUntil` no later than 2027-01-31) and `.gitleaksignore` (one `commit:file:rule:line` fingerprint per finding, with a comment). To add an entry: reproduce the finding locally with the same command as the job, judge it, add exactly that one entry with a reason, rerun. Never ignore a production-graph advisory that has a fixed version. `tests/security-scan-workflow.test.ts` pins triggers, permissions, action pins, no `continue-on-error` and the expiry dates.
+
+The workflow is not yet in the required check list; wiring it into the required gate is a later step, after the gate restructuring (WEB-242) is on `main`.
