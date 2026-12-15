@@ -5,13 +5,19 @@ name: Daily store readback
 # region, expected version, source, verifiedAt/expiresAt). Results are discrete:
 # ok, not_found, no_listing, network_error, wrong_version, stale_record; anything
 # but ok turns the job red and the job summary names the result per row.
-# Checkout is read-only (the manifest) and nothing is installed or committed (a
-# commit to main would start a paid Netlify deploy). Public repo: no paid minutes.
-# Manual trigger only. The daily schedule is opened by a separate task: first a
-# green manual run as proof, then the alert recipient and the owner of the
-# record refresh (expiresAt) are written down.
+# WEB-195: a temporary 429/5xx/timeout is retried inside the script (3 attempts,
+# whole run capped at 120 s) before it counts as network_error. Checkout is
+# read-only (the manifest) and nothing is installed or committed (a commit to
+# main would start a paid Netlify deploy). Public repo: no paid minutes.
+# Manual trigger only. The daily schedule will be added when its prerequisites
+# are done (WEB-195): a green manual run as proof, the alert recipient and the
+# owner and method of the record refresh (expiresAt; stale_record turns every
+# run red after the earliest expiresAt in the manifest).
 'on':
   workflow_dispatch: {}
+concurrency:
+  group: store-readback
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
