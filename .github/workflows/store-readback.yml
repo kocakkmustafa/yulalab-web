@@ -7,10 +7,10 @@ name: Daily store readback
 # but ok turns the job red and the job summary names the result per row.
 # Checkout is read-only (the manifest) and nothing is installed or committed (a
 # commit to main would start a paid Netlify deploy). Public repo: no paid minutes.
-# Schedule restored (was manual-only since WEB-007): 04:17 UTC daily.
+# Manual trigger only. The daily schedule is opened by a separate task: first a
+# green manual run as proof, then the alert recipient and the owner of the
+# record refresh (expiresAt) are written down.
 'on':
-  schedule:
-  - cron: '17 4 * * *'
   workflow_dispatch: {}
 permissions:
   contents: read
