@@ -1,22 +1,20 @@
 #!/usr/bin/env node
 /**
- * Post-build assertion: product pages must not be frozen prerenders.
+ * Post-build assertion: NO prerendered route may use ISR (WEB-180-F).
  *
- * The unit guard reads the source, which is what Next parses — but it runs
- * before `pnpm build` in CI, so the build output itself is never checked
- * there. This script runs after the build and observes the real artifact.
+ * The site is fully static (SSG). Nothing time-derived is printed into the
+ * HTML (WEB-180-B), so no route needs `revalidate`; a regenerating route would
+ * only add a render path, function invocations and a clock read that the
+ * static contract forbids. Every entry of `.next/prerender-manifest.json`
+ * `routes` must therefore carry `initialRevalidateSeconds: false`.
  *
- * Why it matters: with `initialRevalidateSeconds: false`, claim-freshness is
- * evaluated once at build, so an expired claim stays published under
- * "Verified claims" until someone happens to deploy. Expiry was deliberately
- * removed from the build gate on the assumption that runtime would catch it,
- * so when that assumption broke, nothing caught it at all.
+ * Interface kept as before: run from the directory that holds `.next`
+ * (the Netlify artifact-proof plugin spawns it with that cwd).
  */
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 
 const MANIFEST = path.resolve(process.cwd(), ".next/prerender-manifest.json");
-const MAX_SECONDS = 3600;
 
 if (!existsSync(MANIFEST)) {
   console.error("verify-render-mode: no .next/prerender-manifest.json — run `pnpm build` first.");
@@ -25,43 +23,24 @@ if (!existsSync(MANIFEST)) {
 
 const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
 const routes = Object.entries(manifest.routes ?? {});
-// Every route that prints a clock-derived figure, not just product detail.
-// The gate was hardcoded to projects/[slug], so the operating-system page —
-// which states how many surface assertions have lapsed RIGHT NOW — could
-// lose its revalidate and freeze that count at build time with nothing
-// failing. Measured: commenting the export out left all 669 tests green.
-const TIME_DERIVED = [
-  /^\/(tr|en)\/projects\/[a-z0-9-]+$/,
-  /^\/(tr|en)\/operating-system$/,
-  // SEC-WEB-01a: home and /transparency print claim freshness too.
-  /^\/(tr|en)$/,
-  /^\/(tr|en)\/transparency$/,
-];
-const productRoutes = routes.filter(([route]) => TIME_DERIVED.some((re) => re.test(route)));
 
-if (productRoutes.length === 0) {
+if (routes.length === 0) {
   console.error(
-    "verify-render-mode: found no time-derived routes in the manifest. " +
-      "Either the route pattern changed or nothing was prerendered — both need a look, " +
+    "verify-render-mode: the manifest lists no prerendered routes. " +
+      "Either the manifest shape changed or nothing was prerendered — both need a look, " +
       "so this fails rather than passing vacuously.",
   );
   process.exit(1);
 }
 
-const bad = productRoutes.filter(([, cfg]) => {
-  const seconds = cfg.initialRevalidateSeconds;
-  return seconds === false || typeof seconds !== "number" || seconds <= 0 || seconds > MAX_SECONDS;
-});
+const isr = routes.filter(([, cfg]) => cfg.initialRevalidateSeconds !== false);
 
-if (bad.length > 0) {
-  console.error("verify-render-mode: product pages render claim freshness but are not revalidating.");
-  for (const [route, cfg] of bad) {
+if (isr.length > 0) {
+  console.error("verify-render-mode: ISR is not allowed; these routes regenerate.");
+  for (const [route, cfg] of isr) {
     console.error(`  ✗ ${route} → initialRevalidateSeconds = ${JSON.stringify(cfg.initialRevalidateSeconds)}`);
   }
   process.exit(1);
 }
 
-console.log(
-  `verify-render-mode: OK — ${productRoutes.length} time-derived routes revalidate ` +
-    `(${productRoutes[0][1].initialRevalidateSeconds}s).`,
-);
+console.log(`verify-render-mode: OK — ${routes.length} prerendered routes, 0 revalidate (full SSG).`);

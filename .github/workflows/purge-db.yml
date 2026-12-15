@@ -4,24 +4,27 @@ name: Purge expired data (manual)
 #
 # Founder gates (BLOCKED_FOUNDER, none are done by this file):
 #   1) apply migration 0007 to the production database;
-#   2) add the Actions secret YULA_PURGE_DATABASE_URL (the purge role's connection
-#      string) and, if the function is not in the role's default schema, the Actions
-#      variable YULA_DATABASE_SCHEMA;
+#   2) add the secret YULA_PURGE_DATABASE_URL (the purge role's connection string) as an
+#      ENVIRONMENT secret of the `purge-prod` environment only (Settings > Environments >
+#      purge-prod), never as a repository secret; and, if the function is not in the role's
+#      default schema, the Actions variable YULA_DATABASE_SCHEMA;
 #   3) the first real (non dry-run) run on live data.
 # Until the secret exists this workflow does nothing and ends green ("skipped").
 #
 # Manual trigger only: no schedule, no pull_request, no push. A schedule is a
 # separate change after the founder gates.
 #
+# Protection (WEB-177): the job is bound to the GitHub environment `purge-prod`. That
+# environment has the founder as required reviewer and a deployment branch rule that
+# allows `main` only. So EVERY run, including one that would end "skipped" because no
+# secret is set, waits for the founder's approval, and it can only run from `main`.
+# Do NOT remove the `environment:` line below: without it the job would read repository
+# secrets and variables with no approval. A test (tests/purge-db-workflow.test.ts) keeps
+# the line in place.
+#
 # Counting is a different workflow (purge-count.yml, WEB-108): it reads a view with a role that
-# cannot delete. This file is the DELETING one, so its secret should not sit in the repository-wide
-# secret store. Recommendation (WEB-108; NOT applied here, repository settings are the founder's):
-# create a GitHub environment (e.g. `purge-prod`) with a required reviewer = the founder, store
-# YULA_PURGE_DATABASE_URL as an ENVIRONMENT secret there (and remove it from the repository
-# secrets), then add `environment: purge-prod` to the job below. Every run, including a
-# workflow_dispatch from any branch, then waits for the founder's approval before the secret
-# is released. Do not add the `environment:` line before the environment exists with its
-# protection rule: GitHub creates a missing environment on first use, with no protection.
+# cannot delete. This file is the DELETING one, so its secret lives only in the `purge-prod`
+# environment and not in the repository-wide secret store.
 'on':
   workflow_dispatch:
     inputs:
@@ -40,6 +43,7 @@ concurrency:
 jobs:
   purge:
     name: purge_expired() on the database
+    environment: purge-prod
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:

@@ -16,6 +16,9 @@ node scripts/cloudflare-static-config.mjs [--out <klasör>]   # varsayılan: dis
 - CSP ve Referrer-Policy kuralındaki "şu yollar hariç" (negatif ileri bakış) Cloudflare'de yok: `/*` ile verilir, hariç yollarda `! Header` ile geri alınır (`!` yalnız önceki kuralların eklediğini siler; dosya sırası önemlidir).
 - Yönlendirme kodu: kalıcı 308, geçici 307. Statik kurallar dinamiklerden önce.
 
+## Desteklenmeyen alanlar
+`headers()` ya da `redirects()` girdisinde `has`, `missing`, `locale: false` veya `basePath: false` varsa betik hata verip durur (iletide girdinin `source`u yazar): `_headers` ve `_redirects` bu koşulları ifade edemez, sessizce atlamak kuralı genişletirdi, yaklaşık çeviri de yapılmaz. Bugünkü `next.config.mjs` bunların hiçbirini kullanmaz. `--out` değersiz verilirse (son argüman ya da ardından `--` ile başlayan değer) betik kullanım iletisiyle 2 koduyla çıkar.
+
 ## Cloudflare sınırları (resmî belge, 2026-12-12)
 `_headers`: en çok 100 kural, satır 2000 karakter. `_redirects`: 2000 statik + 100 dinamik, kural başına 1000 karakter; kodlar 301/302/303/307/308. Bugünkü çıktı: 63 başlık kuralı, 60 statik + 15 dinamik yönlendirme. Betik sınır aşılırsa hata verir.
 

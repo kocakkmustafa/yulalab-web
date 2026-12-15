@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/route-revalidate.test.ts",
+  "publishedSha256": "29af7b1172d7ce0d214f896c45f48a2bf311d7f3004bf5ae9008657a6439531c",
+  "candidateSha256": "0ba0385962415f7a06ad2304d497d76376fc2685658a89046d8ac3bea045ebaf",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-180-F: ISR kaldirildi, revalidate export'lari ve bekci tersine cevrildi"
+}

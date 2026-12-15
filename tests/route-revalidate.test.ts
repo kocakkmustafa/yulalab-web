@@ -1,95 +1,96 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 /**
- * The product route MUST revalidate.
+ * WEB-180-F — no route may use ISR. The site is fully static: nothing time-derived
+ * is printed into the HTML (WEB-180-B), so a `revalidate` export is a regression.
  *
- * It did not, and the consequence was the worst kind: expiry had been taken
- * out of the BUILD gate specifically because runtime was supposed to catch
- * it, so when the route turned out to be a pure build-time prerender,
- * NEITHER gate caught an expired claim. The site would publish a stale
- * figure under "Verified claims" until someone happened to deploy.
- *
- * `revalidate` is a static export that Next reads by parsing the module, so
- * reading it the same way is testing the real thing rather than a proxy for
- * it. The second test observes the actual build output when one exists,
- * which is the only place the effect is directly visible.
+ * `revalidate` is a static export that Next reads by parsing the module, so reading
+ * the source the same way tests the real thing. The second test observes the actual
+ * build output when one exists.
  */
 const root = path.resolve(import.meta.dirname, "..");
-const ROUTE = "src/app/[locale]/projects/[slug]/page.tsx";
+const ROUTES = [
+  "src/app/[locale]/page.tsx",
+  "src/app/[locale]/transparency/page.tsx",
+  "src/app/[locale]/operating-system/page.tsx",
+  "src/app/[locale]/projects/[slug]/page.tsx",
+  "src/app/[locale]/lab/page.tsx",
+];
+// Routes whose render must not read the clock at all (revalidate 0 / no
+// regeneration means a clock read would freeze at build and mislead).
+// The home page is excluded: its flag-on W8 path still reads `now` (separate W8 change).
+const NO_CLOCK_ROUTES = ROUTES.filter((r) => !r.endsWith("[locale]/page.tsx"));
 
 function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
-describe("product detail route rendering mode", () => {
-  it("declares a bounded revalidate window", () => {
-    // Comments stripped FIRST. Without this, `// export const revalidate =
-    // 900;` satisfied the guard — and commenting a line out to "check
-    // something quickly" is exactly how this regresses, far more likely than
-    // deleting it. Deleting was caught; commenting was not.
-    const source = stripComments(readFileSync(path.resolve(root, ROUTE), "utf8"));
-    const match = source.match(/export const revalidate\s*=\s*(\d+)/);
-    const forceDynamic = /export const dynamic\s*=\s*["']force-dynamic["']/.test(source);
+const REVALIDATE = /export\s+const\s+revalidate\b/;
+const FORCE_DYNAMIC = /export\s+const\s+dynamic\s*=\s*["']force-dynamic["']/;
 
-    if (forceDynamic) return; // also correct, at a per-request cost
+describe("route rendering mode: fully static", () => {
+  for (const route of ROUTES) {
+    it(`${route} declares no revalidate (revalidate 0 / SSG) and is not force-dynamic`, () => {
+      const source = stripComments(readFileSync(path.resolve(root, route), "utf8"));
+      expect(REVALIDATE.test(source), "ISR was removed (WEB-180-F)").toBe(false);
+      expect(FORCE_DYNAMIC.test(source)).toBe(false);
+    });
+  }
 
-    expect(
-      match,
-      "product pages render claim freshness; without `revalidate` (or force-dynamic) that is evaluated once at build and an expired claim stays published until the next deploy",
-    ).toBeTruthy();
-    const seconds = Number(match?.[1]);
-    expect(seconds).toBeGreaterThan(0);
-    // A day-long window would technically satisfy "revalidates" while
-    // leaving a lapsed claim published for most of a day.
-    expect(seconds, "window too long to bound a lapsed claim usefully").toBeLessThanOrEqual(3600);
+  for (const route of NO_CLOCK_ROUTES) {
+    it(`${route} does not read the clock at render`, () => {
+      const source = stripComments(readFileSync(path.resolve(root, route), "utf8"));
+      expect(/new Date\(\s*\)|Date\.now\s*\(/.test(source)).toBe(false);
+    });
+  }
+
+  it("no page or route source under src/app exports revalidate", () => {
+    // Walk via git-free fs listing to catch new routes too.
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = path.join(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(name) && REVALIDATE.test(stripComments(readFileSync(full, "utf8")))) {
+          hits.push(path.relative(root, full));
+        }
+      }
+    };
+    walk(path.resolve(root, "src/app"));
+    expect(hits).toEqual([]);
   });
 
   it("is reflected in the build output when a build is present", () => {
-    // Skipped rather than failed when there is no build: `pnpm test` runs
-    // without one in CI's ordering. The source assertion above always runs,
-    // so this is an extra observation, never the only guard.
+    // Skipped rather than failed when there is no build; the source assertions
+    // above always run, so this is an extra observation.
     const manifest = path.resolve(root, ".next/prerender-manifest.json");
-    if (!existsSync(manifest)) {
-      expect(true).toBe(true);
-      return;
-    }
+    if (!existsSync(manifest)) return;
     const data = JSON.parse(readFileSync(manifest, "utf8")) as {
       routes?: Record<string, { initialRevalidateSeconds?: number | false }>;
     };
-    const productRoutes = Object.entries(data.routes ?? {}).filter(([k]) =>
-      /^\/(tr|en)?\/?projects\/[a-z0-9-]+$/.test(k),
-    );
-    if (productRoutes.length === 0) {
-      expect(true).toBe(true);
-      return;
-    }
-    for (const [route, cfg] of productRoutes) {
-      expect(
-        cfg.initialRevalidateSeconds,
-        `${route} was prerendered with no revalidation — freshness runs once, at build`,
-      ).not.toBe(false);
+    for (const [route, cfg] of Object.entries(data.routes ?? {})) {
+      expect(cfg.initialRevalidateSeconds, `${route} regenerates (ISR)`).toBe(false);
     }
   });
 });
 
 describe("the guard itself", () => {
   it("is not satisfied by a commented-out declaration", () => {
-    // Guarding the guard: this is the mutation that previously passed.
     const commented = stripComments(`
       // export const revalidate = 900;
       /* export const revalidate = 900; */
       export default function Page() { return null; }
     `);
-    expect(/export const revalidate\s*=\s*(\d+)/.test(commented)).toBe(false);
+    expect(REVALIDATE.test(commented)).toBe(false);
   });
 
   it("still sees a real declaration next to comments", () => {
     const real = stripComments(`
-      // revalidate is set below because the route is prerendered
+      // revalidate was removed; do not bring it back
       export const revalidate = 900;
     `);
-    expect(real.match(/export const revalidate\s*=\s*(\d+)/)?.[1]).toBe("900");
+    expect(REVALIDATE.test(real)).toBe(true);
   });
 });
