@@ -34,6 +34,11 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
   variable: "--font-mono",
   display: "swap",
+  // WEB-008: six preloaded mono files delayed the simulated mobile LCP; the metric-matched
+  // "Yula Mono Fallback" face (globals.css) keeps the late swap from shifting layout.
+  preload: false,
+  adjustFontFallback: false,
+  fallback: ["Yula Mono Fallback", "ui-monospace", "monospace"],
 });
 
 export const viewport: Viewport = {

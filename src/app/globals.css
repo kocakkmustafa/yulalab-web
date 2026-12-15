@@ -24,6 +24,19 @@ body {
   color: rgb(var(--yula-ink-50));
 }
 
+/* WEB-008: IBM Plex Mono is not preloaded; until it arrives the text is set in a
+   metric-matched monospace face so the swap does not move anything. Plex Mono and
+   Courier New / Liberation Mono / Cousine all advance 600/1000 em, so size-adjust is
+   100%; vertical metrics are Plex Mono's hhea values (1025 / 275 / 0 of 1000). */
+@font-face {
+  font-family: "Yula Mono Fallback";
+  src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"), local("Cousine");
+  size-adjust: 100%;
+  ascent-override: 102.5%;
+  descent-override: 27.5%;
+  line-gap-override: 0%;
+}
+
 body {
   font-family: var(--font-sans), "Hanken Grotesk", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
