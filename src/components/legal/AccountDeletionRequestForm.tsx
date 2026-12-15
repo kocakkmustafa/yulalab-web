@@ -28,18 +28,18 @@ type ErrorCode = "email" | "closed" | "rateLimited" | "challenge" | "uncertain" 
  * plus a notice. Written as nested objects, not `text()` pairs, so the catalogue
  * gate does not ask for twelve translations of copy that is not translated yet.
  * No sentence here states a processing time, says anything was deleted or
- * promises a hand-off: the site only records the request and marks it verified
- * once the address is confirmed (nothing notifies a team yet: WEB-064).
+ * promises a hand-off: the site stores the request as `pending` at submission and marks it
+ * verified once the address is confirmed (data-requests.ts) (nothing notifies a team yet: WEB-064).
  */
 const COPY = {
   tr: {
     heading: "Çevrimiçi silme talebi",
-    intro: "{product} hesabının e-posta adresini yaz. Talep, bu adresi e-postayla doğrulayınca kayda geçer. Parola ya da başka bir gizli bilgi yazma.",
+    intro: "{product} hesabının e-posta adresini yaz. Talebin gönderdiğin anda saklanır, ama bu adresi e-postayla doğrulayana kadar doğrulanmış sayılmaz. Parola ya da başka bir gizli bilgi yazma.",
     email: "Hesap e-posta adresi",
     submit: "Silme talebi gönder",
     sending: "Gönderiliyor…",
     sentTitle: "Talebin alındı",
-    sentBody: "Yazdığın adrese bir doğrulama bağlantısı gönderilir; bağlantıyı açıp onayladığında talebin kayda geçer.",
+    sentBody: "Yazdığın adrese bir doğrulama bağlantısı gönderilir; talebin şimdi bekleyen olarak saklandı; bağlantıyı açıp onayladığında doğrulanmış olur. Aynı adresle kısa süre içinde yeniden talep gönderirsen yeni e-posta gönderilmez; ilk bağlantıyı kullan.",
     sentHelp: "E-posta gelmezse ya da talebinin durumunu sormak istersen şu adrese yaz:",
     langNotice: "",
     errors: {
@@ -54,14 +54,14 @@ const COPY = {
   },
   en: {
     heading: "Request deletion online",
-    intro: "Enter the email address of your {product} account. The request is recorded once you confirm that address by email. Do not enter a password or any other secret.",
+    intro: "Enter the email address of your {product} account. Your request is stored as soon as you submit it, but it counts as verified only after you confirm that address by email. Do not enter a password or any other secret.",
     email: "Account email address",
     submit: "Send deletion request",
     sending: "Sending…",
     sentTitle: "Your request was received",
-    sentBody: "A confirmation link is sent to the address you entered. Open it and confirm; your request is recorded once you do.",
+    sentBody: "A confirmation link is sent to the address you entered. Your request is saved as pending now and becomes verified once you open the link and confirm. If you send another request for the same address soon after, no new email is sent; use the first link.",
     sentHelp: "If no email arrives, or to ask about the status of your request, write to:",
-    langNotice: "This request form and its confirmation email are available in Turkish and English only; your request and the email will be in English. Other languages are planned.",
+    langNotice: "This request form and its confirmation email are available in Turkish and English only; your request and the email will be in English.",
     errors: {
       email: "Enter a valid email address.",
       closed: "This form is not accepting requests right now. Email us instead:",

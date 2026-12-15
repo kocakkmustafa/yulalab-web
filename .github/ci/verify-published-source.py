@@ -261,7 +261,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (loader "custom", loaderFile src/lib/image-loader.ts, deviceSizes/imageSizes), env.YULA_IMG_VARIANTS (public/_img/manifest.json, yoksa "{}")
     # ve CSP yorumu degisti; `formats` kaldirildi, remotePatterns ayni. Inceleme #278 duzeltmesi: loader/loaderFile/deviceSizes/imageSizes YALNIZ
     # W8 bayragi kapaliyken verilir (bayrak "1" iken Next varsayilani: W8 /_next/image adreslerini sabit yazar) (b5f33510… → 78e45751…, `shasum -a 256`).
-    "next.config.mjs": "78e45751284fb323b9982ac2f4b3ace03df0ce32ea31a07966e04d5e05d3d17e",
+    # YENİ-32-B (Yulalab Orchestration kararı, 2026-12-15): COOP same-origin tüm yollarda; CORP same-origin yalnız `/`, `/projects`, `/api/*`, `/<dil>/*`;
+    # remotePatterns jokerleri tam alan adına; kurucu ya da hukuk onayı DEĞİLDİR (78e45751… → ad51b250…, `shasum -a 256`).
+    "next.config.mjs": "ad51b2506b01464e9be685a6a1499ea02f430349440eca66da1f6e309de0c852",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
@@ -289,7 +291,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",
     "src/components/theme/ThemeProvider.tsx": "474ae6ca7838c87ebc1d5693e02e55978aeb5348de31d7b30002755066decb09",
     "src/components/theme/theme-copy.ts": "d614e9655f272a2b0e0fe86f3cf0bd7b001762f3db9c3b1f6e4c8ae581fa7d7c",
-    "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
+    # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesi 14 dilde eklendi; kurucu ya da hukuk onayı DEĞİLDİR; 14 dilin anadil gözden geçirmesi yapılmadı (94c5753e… → 38cb9e0b…, `shasum -a 256`).
+    "src/data/privacy-copy.ts": "38cb9e0b2b7c9aebe20edf20e8e52ff6b1dd2ee8146c93513b71a0a3ae29f5e6",
     "src/data/verification-copy.ts": "70c16bdcabedf7033449c54d9986323312ead5fb3c46c971c11aec9f17dbe8bc",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     "src/i18n/request.ts": "98f4c0fd5758e1b6dd3f0d1516ddebaeaf41f72cfb25b0d868033dcf1c3c8db8",
@@ -316,7 +319,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Bu giriş A3 haritasındakini (satır 97) geçersiz kılar; A3 satırı bilerek değiştirilmedi (WEB-070 emsali).
     "tests/locale-routing.test.ts": "849ac90e9f455c21b27817928803aa606d7a4e803a3762b346d3b8734a107b13",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
-    "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
+    # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesinin testi eklendi; kurucu ya da hukuk onayı DEĞİLDİR (0fc6bebd… → 3a95131c…, `shasum -a 256`).
+    "tests/privacy-rights-copy.test.tsx": "3a95131c1d08f0a0dae30e20ef650324b3b5338e74af66655709619e1f84d510",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): burunfarki.ts silindi; test slug'i sabit dizeden alir, config.stats beklentisi projects aramasina cevrildi (792c437e… → dbc78a5a…, `shasum -a 256`).
     "tests/stat-number-locales.test.tsx": "dbc78a5a96ed26e02ad850c59f132e0b05457be2757c0cbe7a29a3d702de855a",

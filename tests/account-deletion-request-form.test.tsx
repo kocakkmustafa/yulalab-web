@@ -74,8 +74,12 @@ describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", 
     expect(posted(fetched)).toEqual({ email: "ada@example.com", requestType: "delete", product, locale: "en" });
     const sent = view.container.querySelector<HTMLElement>("[data-account-deletion-sent]")!;
     expect(sent.textContent).toContain("Your request was received");
-    // Only what the system does: the request is recorded once the address is confirmed; status questions go to support.
-    expect(sent.textContent).toContain("your request is recorded once you do");
+    // What the route really does (data-requests.ts): the row is stored `pending` at submission and becomes
+    // verified on confirmation; a repeat request soon after sends no new mail. Never "recorded once you confirm".
+    expect(sent.textContent).toContain("saved as pending now and becomes verified once you open the link");
+    expect(sent.textContent).toContain("no new email is sent");
+    expect(sent.textContent).not.toMatch(/recorded once/i);
+    expect(view.container.textContent).not.toMatch(/recorded once/i);
     expect(sent.textContent).toContain("ask about the status of your request");
     expect(sent.querySelector<HTMLAnchorElement>('a[href^="mailto:support@yulalab.com"]')).not.toBeNull();
     expect(view.container.querySelector("form")).toBeNull();
@@ -122,6 +126,8 @@ describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", 
       expect(before).not.toMatch(/gönderil/i);
       // "A link is sent" is said only once the server accepted the request, never before or on a failure.
       expect(before).not.toMatch(/confirmation link|doğrulama bağlantısı/i);
+      // The old promise ("recorded / kayda geçer once you confirm") is false: the row exists from submission.
+      expect(before + after).not.toMatch(/kayda geçer|recorded once/i);
       expect(after).toMatch(/confirmation link|doğrulama bağlantısı/i);
       cleanup();
     }
@@ -246,6 +252,8 @@ describe("page language", () => {
       const view = mount("motion", locale);
       const notice = view.container.querySelector("[data-account-deletion-lang-notice]");
       expect(notice?.textContent).toContain("Turkish and English only");
+      // No unsourced promise about future languages.
+      expect(notice?.textContent).not.toMatch(/planned/i);
       cleanup();
     }
   });
