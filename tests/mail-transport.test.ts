@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setTemplateIdOverrides } from "@/server/mail-templates";
 import {
   deliverableEventTypes,
   mailTransport,
@@ -356,5 +357,43 @@ describe("the request itself", () => {
       click_tracking: { enable: false, enable_text: false },
       open_tracking: { enable: false },
     });
+  });
+});
+
+describe("fake template ids (WEB-212)", () => {
+  const FAKE_IDS = {
+    SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR: "d-fake-lead-tr",
+    SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR: "d-fake-dsr-tr",
+    SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN: "d-fake-dsr-en",
+  } as const;
+
+  afterEach(() => setTemplateIdOverrides(undefined));
+
+  it("sends the injected fake id, not the pinned one", async () => {
+    setTemplateIdOverrides(FAKE_IDS);
+    for (const [key, value] of Object.entries(FAKE_IDS)) process.env[key] = value;
+    const fetchImpl = respondWith(202);
+    await sendgridTransport("SG.key", IDENTITY, fetchImpl).send(message);
+    const [, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    const body = JSON.parse((init as RequestInit).body as string);
+    expect(body.template_id).toBe("d-fake-lead-tr");
+  });
+
+  it("still rejects an env value that differs from the injected id", () => {
+    setTemplateIdOverrides(FAKE_IDS);
+    configureTemplates(); // pinned real values, not the fakes
+    process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
+    expect(missingTemplates()).toContain("INVALID_SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR");
+  });
+
+  it("falls back to the pinned production ids once the override is cleared", async () => {
+    setTemplateIdOverrides(FAKE_IDS);
+    setTemplateIdOverrides(undefined);
+    configureTemplates();
+    const fetchImpl = respondWith(202);
+    await sendgridTransport("SG.key", IDENTITY, fetchImpl).send(message);
+    const [, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    const body = JSON.parse((init as RequestInit).body as string);
+    expect(body.template_id).toBe("d-2ce67d70cec249aeab61577361a50572");
   });
 });

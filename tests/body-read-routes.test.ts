@@ -1,6 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Body-read failures answer before any storage is touched, so no database is needed.
+// The pool is a hand-written fake (same pattern as forms-negative.test.ts): the
+// tests assert that the write path (getPool / connect / query) is never entered.
+const state = vi.hoisted(() => ({
+  getPool: vi.fn(),
+  pool: { connect: vi.fn(), query: vi.fn() },
+}));
+
+vi.mock("@/server/db", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/server/db")>();
+  return {
+    ...original,
+    getPool: (role: "intake" | "mail" | "purge") => {
+      state.getPool(role);
+      return state.pool;
+    },
+  };
+});
+
+function expectNothingWritten() {
+  expect(state.getPool).not.toHaveBeenCalled();
+  expect(state.pool.connect).not.toHaveBeenCalled();
+  expect(state.pool.query).not.toHaveBeenCalled();
+}
+
 const ORIGIN = "https://yulalab.com";
 const enc = new TextEncoder();
 
@@ -40,6 +64,9 @@ const routes = [
 ] as const;
 
 beforeEach(() => {
+  state.getPool.mockClear();
+  state.pool.connect.mockClear();
+  state.pool.query.mockClear();
   process.env.LEADS_ENABLED = "1";
   process.env.NEXT_PUBLIC_SITE_URL = ORIGIN;
 });
@@ -57,6 +84,7 @@ describe.each(routes)("%s: body read failures", (_name, url, load) => {
     const res = await pending;
     expect(res.status).toBe(408);
     expect(await res.text()).not.toContain("na");
+    expectNothingWritten();
   });
 
   it("mid-body stream error: fixed 400, no error text", async () => {
@@ -64,6 +92,7 @@ describe.each(routes)("%s: body read failures", (_name, url, load) => {
     const res = await POST(req(url, erroring()));
     expect(res.status).toBe(400);
     expect(await res.text()).not.toContain("personal@");
+    expectNothingWritten();
   });
 });
 
