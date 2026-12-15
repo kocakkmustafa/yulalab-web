@@ -57,7 +57,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     const r = spawnSync("python3", ["-I", "-"], {
       input: script,
       encoding: "utf8",
-      env: { PATH: process.env.PATH ?? "", PRODUCTION_RESULT: production, W8_RESULT: w8 },
+      env: { ...process.env, PRODUCTION_RESULT: production, W8_RESULT: w8 },
     });
     const green = production === "success" && w8 === "success";
     expect(r.status === 0).toBe(green);
