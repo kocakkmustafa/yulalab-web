@@ -126,6 +126,15 @@ const nextConfig = {
       // list and every detail path answer a TEMPORARY redirect (307, not 308:
       // the pages may come back) to the Lab hub, in every locale, TR unprefixed.
       { source: "/case-studies/:path*", destination: "/lab", permanent: false },
+      // WEB-180-D: social cards are static files written at build time. The two
+      // former runtime addresses answer a permanent redirect (308) to them.
+      { source: "/opengraph-image", destination: "/opengraph-image/tr.png", permanent: true },
+      // One static rule per project: Cloudflare `_redirects` has no mid-path placeholder here.
+      ...["braavolabs", "choreia", "gravita", "jablab", "lifeos", "lissom", "ostinato"].map((slug) => ({
+        source: `/projects/${slug}/opengraph-image`,
+        destination: `/og/projects/${slug}.png`,
+        permanent: true,
+      })),
       {
         source: `/:locale(${verificationLocales.join("|")})/case-studies/:path*`,
         destination: "/:locale/lab",

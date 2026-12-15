@@ -5,5 +5,5 @@
   "publishedSha256": "e14a590bacfb44a31b83a849f47f1a377ed6dd3568f73db78662f510568c9e4f",
   "candidateSha256": "3830ad4dbf0673371497997df9fc48d402338d9a829f56bf7790da06a8095f0a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "Remove the obsolete LifeOS microsite example from the outbound allowlist explanation; the source still reads project links until the registry owns all destinations. main birlestirme sonrasi CI pin yenileme (PR 91) WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi WEB-180-F2: bekci istisnasiz 0 iddia ister; analytics host-category ayrildi"
+  "reason": "Remove the obsolete LifeOS microsite example from the outbound allowlist explanation; the source still reads project links until the registry owns all destinations. main birlestirme sonrasi CI pin yenileme (PR 91) WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi WEB-180-F2: bekci istisnasiz 0 iddia ister; analytics host-category ayrildi WEB-180-D: merge of origin/main 55b3302 resolved; part hash refreshed WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
 }
