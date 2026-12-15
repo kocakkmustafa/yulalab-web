@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { PoolClient } from "pg";
 import {
   admitDataRequest,
@@ -273,6 +273,33 @@ export async function verifyDataRequest(
   if (!isDataRequestToken(token)) return { verified: false };
 
   const hash = hashToken(token);
+  // WEB-064: a verified request queues ONE staff notice in the same statement (all or nothing; the
+  // partial unique index of migration 0012 makes "once" a property of the table). The queue row
+  // names the request only, no address. Before 0012 the event type is refused by the CHECK
+  // (23514): verification must keep working then, so it falls back to the plain update.
+  try {
+    const spent = await db.query(
+      `WITH spent AS (
+         UPDATE data_requests
+            SET verification_state = 'verified', verification_token_hash = NULL
+          WHERE verification_token_hash = $1
+            AND verification_state = 'pending'
+            AND verification_sent_at IS NOT NULL
+            AND verification_expires_at > $2
+          RETURNING id
+       ), notice AS (
+         INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+         SELECT '${STAFF_NOTICE_EVENT}', id, '{}'::jsonb, $2 FROM spent
+         ON CONFLICT DO NOTHING
+         RETURNING 1
+       )
+       SELECT id FROM spent`,
+      [hash, now],
+    );
+    return { verified: spent.rowCount === 1 };
+  } catch (error) {
+    if (!(error && typeof error === "object" && "code" in error && error.code === "23514")) throw error;
+  }
   const spent = await db.query(
     `UPDATE data_requests
         SET verification_state = 'verified', verification_token_hash = NULL
@@ -284,6 +311,48 @@ export async function verifyDataRequest(
     [hash, now],
   );
   return { verified: spent.rowCount === 1 };
+}
+
+/** Outbox event type of the staff notice (migration 0012). The mail drain has no template for it, so it waits in the queue. */
+export const STAFF_NOTICE_EVENT = "data_request_staff_notice";
+
+export class DataRequestUnauthorizedError extends Error {
+  constructor() {
+    super("data request completion refused");
+    this.name = "DataRequestUnauthorizedError";
+  }
+}
+
+/**
+ * Completes a verified data request (WEB-064): writes completed_at and the owner id.
+ * Server function only, there is no public endpoint. The caller must present the staff
+ * credential (env DATA_REQUEST_COMPLETION_SECRET, compared in constant time); unset or wrong
+ * is refused the same way, so a deployment without the variable can complete nothing.
+ * Returns true when a verified, not yet completed request was completed by this call.
+ */
+export async function completeDataRequest(
+  db: Queryable,
+  input: { requestId: string; assignedTo: string; credential: string },
+  { now, env = process.env }: { now: Date; env?: Record<string, string | undefined> },
+): Promise<boolean> {
+  const secret = env.DATA_REQUEST_COMPLETION_SECRET;
+  const a = Buffer.from(input.credential ?? "");
+  const b = Buffer.from(secret ?? "");
+  if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) throw new DataRequestUnauthorizedError();
+  if (!/^[0-9a-f-]{36}$/i.test(input.requestId) || !/^[A-Za-z0-9_.:-]{1,64}$/.test(input.assignedTo)) {
+    throw new RangeError("invalid completion input");
+  }
+  const done = await db.query(
+    `UPDATE data_requests
+        SET completed_at = $3, assigned_to = $2
+      WHERE id = $1
+        AND verification_state = 'verified'
+        AND completed_at IS NULL
+        AND created_at <= $3
+      RETURNING id`,
+    [input.requestId, input.assignedTo, now],
+  );
+  return done.rowCount === 1;
 }
 
 /**
@@ -310,6 +379,7 @@ export async function purgeExpiredVerifications(db: Queryable, now: Date): Promi
        ), deleted AS (
          DELETE FROM data_requests AS request
           WHERE request.purge_at <= $1
+            AND NOT (request.verification_state = 'verified' AND request.completed_at IS NULL)
             AND NOT EXISTS (
               SELECT 1 FROM event_outbox AS outbox
                WHERE outbox.event_type = 'data_request_verification'
@@ -384,12 +454,16 @@ export async function purgeDataRequestResidue(
       );
       expired += expiredRows.rowCount ?? 0;
       const deletable = await db.query<{ id: string }>(
-        "SELECT id FROM data_requests WHERE id = ANY($1::uuid[]) AND purge_at <= $2 FOR UPDATE",
+        "SELECT id FROM data_requests WHERE id = ANY($1::uuid[]) AND purge_at <= $2 AND NOT (verification_state = 'verified' AND completed_at IS NULL) FOR UPDATE",
         [requestIds, now],
       );
       const deletableIds = deletable.rows.map((row) => row.id);
       if (deletableIds.length > 0) {
-        await db.query("DELETE FROM event_outbox WHERE id = ANY($1::uuid[])", [outboxIds]);
+        // Only the outbox rows of the requests deleted here (an open verified request keeps its row).
+        await db.query(
+          "DELETE FROM event_outbox WHERE id = ANY($1::uuid[]) AND aggregate_id = ANY($2::uuid[])",
+          [outboxIds, deletableIds],
+        );
         const removed = await db.query(
           "DELETE FROM data_requests WHERE id = ANY($1::uuid[]) RETURNING id",
           [deletableIds],
@@ -402,6 +476,7 @@ export async function purgeDataRequestResidue(
       `SELECT request.id
          FROM data_requests AS request
         WHERE request.purge_at <= $1
+          AND NOT (request.verification_state = 'verified' AND request.completed_at IS NULL)
           AND NOT EXISTS (
             SELECT 1 FROM event_outbox AS outbox
              WHERE outbox.event_type = 'data_request_verification'

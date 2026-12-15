@@ -572,7 +572,7 @@ describe("verifying", () => {
   it("consumes with one conditional UPDATE RETURNING rather than SELECT then UPDATE", async () => {
     const token = "d".repeat(64);
     const query = vi.fn(async (sql: string) => {
-      expect(sql).toMatch(/^\s*UPDATE data_requests/i);
+      expect(sql).toMatch(/^\s*(WITH spent AS \(\s*)?UPDATE data_requests/i);
       expect(sql).toMatch(/verification_state\s*=\s*'pending'/i);
       expect(sql).toMatch(/verification_token_hash\s*=\s*\$1/i);
       expect(sql).toMatch(/verification_expires_at\s*>\s*\$2/i);
@@ -719,7 +719,8 @@ describe("unverified requests do not linger", () => {
       `UPDATE data_requests
           SET verification_state = $1,
               verification_token_hash = CASE WHEN $1 = 'pending' THEN verification_token_hash ELSE NULL END,
-              purge_at = $2`,
+              purge_at = $2,
+              completed_at = CASE WHEN $1 = 'verified' THEN created_at ELSE NULL END`,
       [state, purgeAt],
     );
 
