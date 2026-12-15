@@ -47,6 +47,9 @@ const STAYS_ON_DEVICE: Record<string, string> = {
   "zh-Hans": "保留在此设备上",
 };
 
+/** The sentence mark that closes the answer in each language: a full stop, except Hindi and the two CJK languages. */
+const SENTENCE_MARK = (locale: string) => (locale === "hi" ? "।" : locale === "ja" || locale === "zh-Hans" ? "。" : ".");
+
 const ostinatoAnswer = () => productShowcase.ostinato.faq.find((item) => item.question.en === QUESTION)!;
 const catalogue = (locale: string) =>
   JSON.parse(fs.readFileSync(path.join(root, `messages/content-${locale}.json`), "utf8")) as Record<string, string>;
@@ -69,6 +72,8 @@ describe("Ostinato account answer", () => {
       expect(cat[en], `${locale} not English`).not.toBe(en);
       expect(cat[en], `${locale} not the old translation`).not.toBe(old);
       expect(cat[en], `${locale} says progress stays on this device`).toContain(STAYS_ON_DEVICE[locale]);
+      // Nothing may follow it: the answer ends with that clause and the sentence mark (no contradicting clause appended).
+      expect(cat[en].endsWith(STAYS_ON_DEVICE[locale] + SENTENCE_MARK(locale)), `${locale} ends with the stays-on-device clause`).toBe(true);
       expect(cat[OLD_EN], `${locale} old key removed`).toBeUndefined();
     }
   });
