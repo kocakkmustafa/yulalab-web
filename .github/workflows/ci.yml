@@ -233,7 +233,7 @@ jobs:
         JS_PG
           # Production mode (flag off): these four files assert the flag-on homepage (27 of their tests fail on a flag-off
           # build, measured); they run in the w8-regression job instead. Everything else runs here.
-          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"
+          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --coverage --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"
       env:
         USER: postgres
