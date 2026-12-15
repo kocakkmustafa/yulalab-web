@@ -73,9 +73,14 @@ const ALTCHA_KEY = "test-only-altcha-key-FORMS-0123456789abcdef-0123456789";
 const SURFACE_LIST: Surface[] = ["leads", "dsr"];
 
 /** A connection whose every statement after BEGIN fails with a driver error that quotes the row. */
-function failingClient(failOn: (text: string) => boolean = (t) => t !== "BEGIN" && t !== "ROLLBACK"): FakeClient {
+function failingClient(
+  failOn: (text: string) => boolean = (t) => t !== "BEGIN" && t !== "ROLLBACK",
+  answer: (text: string) => { rows: unknown[]; rowCount: number } | undefined = () => undefined,
+): FakeClient {
   return {
     query: vi.fn(async (text: string) => {
+      const answered = answer(text);
+      if (answered) return answered;
       if (failOn(text)) {
         throw Object.assign(new Error(`${SECRET_ERROR} detail: Failing row contains (${SECRET_NAME}, ${SECRET_EMAIL})`), {
           code: "23514",
@@ -572,20 +577,17 @@ describe("data request: the optional product field (WEB-061 d1) fails safe", () 
 
   it("a deletion request naming a product whose write fails: fixed 503, ROLLBACK, never COMMIT, no personal data", async () => {
     // Only the duplicate lookup keyed on the product fails, so the request gets as far as them.
-    const failing = failingClient((t) => /AND product = \$5/.test(t));
-    const client: FakeClient = {
-      release: failing.release,
-      query: vi.fn(async (text: string, params?: unknown[]) => {
-        // The admission count needs one row of zeros ("room"); everything else is the failing fake.
-        if (/FROM event_outbox WHERE event_type = 'data_request_verification'/.test(text)) {
-          return {
-            rows: [{ requests_window: 0, pending_request: 0, waiting_deferred: 0, dead_requests: 0 }],
-            rowCount: 1,
-          };
-        }
-        return failing.query(text, params);
-      }),
-    };
+    // The admission count needs one row of zeros ("room"); everything else is the failing fake.
+    const client = failingClient(
+      (t) => /AND product = \$5/.test(t),
+      (t) =>
+        /FROM event_outbox WHERE event_type = 'data_request_verification'/.test(t)
+          ? {
+              rows: [{ requests_window: 0, pending_request: 0, waiting_deferred: 0, dead_requests: 0 }],
+              rowCount: 1,
+            }
+          : undefined,
+    );
     installPool(async () => client);
     const res = await send("dsr", dsrBody({ requestType: "delete", product: "lifeos" }));
     expect(res.status).toBe(503);

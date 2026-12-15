@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/build/image-variants.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "e73e5690aa7eb609af5e498e3018b50411493f716201f1c5a7aef99275e8c31f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-180-E: next.config.mjs gorsel yukleyici custom ve YULA_IMG_VARIANTS; package.json build:images adimi; yeni dosyalar (image-variants betigi, image-loader, testler, denetci bolumu 5)"
+}

@@ -37,3 +37,6 @@ blob-report/
 # Cloudflare yerel onizleme (WEB-184)
 .open-next/
 .wrangler/
+
+# WEB-180-E: image variants generated at build time (scripts/build/image-variants.mjs)
+/public/_img/
