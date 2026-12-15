@@ -128,7 +128,11 @@ describe("connection URLs never appear in child argv", () => {
     );
   stub("pg_dump", "echo dump");
   stub("psql", "true");
-  stub("pg_restore", "cat >/dev/null");
+  // Like the real pg_restore: without --dbname/-d it ignores PGDATABASE and prints the dump's SQL to stdout.
+  stub(
+    "pg_restore",
+    'cat >/dev/null; has=0; for a in "$@"; do case "$a" in --dbname=*|-d) has=1;; esac; done; [ "$has" = 1 ] || echo "LEAKED-SQL-FROM-DUMP"',
+  );
   stub(
     "age",
     'out=""; prev=""; for a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; done; if [ -n "$out" ]; then cat >"$out"; else true; fi',
@@ -180,9 +184,16 @@ describe("connection URLs never appear in child argv", () => {
       expect(r.status).toBe(0);
       const argvLines = lines().filter((l) => l.includes(" ARGV:"));
       expect(argvLines.length).toBeGreaterThan(1);
-      for (const l of argvLines) expect(l).not.toMatch(/srcpw|tgtpw|postgres:|dbname/);
+      for (const l of argvLines) expect(l).not.toMatch(/srcpw|tgtpw|postgres:|--dbname=(?!yula_restore_drill_a)/);
       expect(lines()).toContain("pg_restore ENV:host=localhost pass=tgtpw db=yula_restore_drill_a hostaddr=127.0.0.1");
       expect(r.stdout + r.stderr).not.toMatch(/srcpw|tgtpw/);
+      // pg_restore must get the target database name explicitly, as a bare name (no URL, host or password).
+      const restoreArgv = lines().find((l) => l.startsWith("pg_restore ARGV:")) ?? "";
+      expect(restoreArgv).toMatch(/--dbname=yula_restore_drill_a(\s|$)/);
+      expect(restoreArgv).not.toMatch(/srcpw|tgtpw|postgres:|localhost|127\.0\.0\.1|@/);
+      // Its stdout (the dump SQL when no database is given) must not reach the script's output or result file.
+      expect(r.stdout + r.stderr).not.toContain("LEAKED-SQL-FROM-DUMP");
+      expect(readFileSync(path.join(work, "o.json"), "utf8")).not.toContain("LEAKED-SQL-FROM-DUMP");
     } finally {
       rmSync(work, { recursive: true, force: true });
     }

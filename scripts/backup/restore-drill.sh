@@ -29,6 +29,10 @@ target="$YULA_RESTORE_DRILL_URL"
 # and none of PGHOST/PGHOSTADDR/PGSERVICE/PGSERVICEFILE/PGDATABASE in the environment (see lib-pgurl.sh, pgurl.pl).
 pgurl_check "$target" local
 pgurl_check "$YULA_BACKUP_DATABASE_URL" any
+# pg_restore does NOT read PGDATABASE: without --dbname it prints the decrypted dump's SQL to stdout.
+# The name below already passed the yula_restore_drill_ gate; host/port/user/password stay in PG* env.
+target_db="$(pgurl_dbname "$target" local)"
+[[ "$target_db" =~ ^yula_restore_drill_[A-Za-z0-9_]+$ ]] || fail_guard "target database name refused"
 
 enc_file="$1"
 identity="$2"
@@ -52,7 +56,7 @@ count_rows() {
 
 t0="$(now)"
 age -d -i "$identity" "$enc_file" \
-  | pgurl_run "$target" local pg_restore --no-owner --no-privileges --exit-on-error
+  | pgurl_run "$target" local pg_restore --dbname="$target_db" --no-owner --no-privileges --exit-on-error >/dev/null
 t1="$(now)"
 rto="$(perl -e 'printf "%.3f", $ARGV[1]-$ARGV[0]' "$t0" "$t1")"
 
@@ -62,14 +66,15 @@ tables="$(list_tables "$YULA_BACKUP_DATABASE_URL" x any)"
 restored_tables="$(list_tables "$target" x local)"
 [ "$tables" = "$restored_tables" ] || all_match=false
 
-for t in $tables; do
+while IFS= read -r -u 3 t; do
+  [ -n "$t" ] || continue
   s="$(count_rows "$YULA_BACKUP_DATABASE_URL" "$t" any)"
   r="$(count_rows "$target" "$t" local 2>/dev/null || echo -1)"
   m=true
   [ "$s" = "$r" ] || { m=false; all_match=false; }
   [ -z "$rows_json" ] || rows_json="$rows_json,"
   rows_json="$rows_json{\"table\":\"$t\",\"source_rows\":$s,\"restored_rows\":$r,\"match\":$m}"
-done
+done 3<<< "$tables"
 
 printf '{"rto_seconds":%s,"tables_checked":%s,"all_tables_match":%s,"tables":[%s]}\n' \
   "$rto" "$(printf '%s\n' "$tables" | grep -c . || true)" "$all_match" "$rows_json" > "$out_json"

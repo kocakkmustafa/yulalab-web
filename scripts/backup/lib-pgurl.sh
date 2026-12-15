@@ -29,3 +29,11 @@ pgurl_run() {
     exec "$@"
   )
 }
+
+# pgurl_dbname <url> <local|any>: print only the (already gate-validated) database name. pg_restore never
+# reads PGDATABASE, so it needs the name as --dbname=<name>; the name carries no host, port or password.
+pgurl_dbname() {
+  local assigns
+  assigns="$(PGURL_IN="$1" PGURL_MODE="$2" perl "$_pgurl_dir/pgurl.pl")" || return 2
+  printf '%s\n' "$assigns" | sed -n "s/^export PGDATABASE='\\(.*\\)'\$/\\1/p"
+}

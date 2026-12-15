@@ -41,4 +41,4 @@ age -d -i <identity file> <backup>  |  pg_restore --no-owner --no-privileges --e
 
 ## Tooling
 
-`pg_dump` and `pg_restore` must match the server major version. `age` (https://github.com/FiloSottile/age) is BSD-3-Clause licensed.
+`pg_dump` and `pg_restore` must match the server major version. `age` (https://github.com/FiloSottile/age) is BSD-3-Clause licensed. `perl` (any 5.x; no extra modules) is required: the scripts use it to parse connection URLs and to time the drill.
