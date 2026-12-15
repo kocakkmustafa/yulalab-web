@@ -372,6 +372,19 @@ jobs:
       continue-on-error: true
       shell: bash
       if: ${{ !cancelled() && steps.source_pre.outcome == 'success' }}
+    - name: Production SBOM and license report (WEB-051; output outside the tree)
+      id: sbom
+      if: ${{ !cancelled() }}
+      run: node scripts/license-report.mjs "$RUNNER_TEMP/sbom-license-report"
+      shell: bash
+    - name: Upload SBOM and license report artifact (WEB-051)
+      if: ${{ !cancelled() && steps.sbom.outcome == 'success' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: sbom-license-report
+        path: ${{ runner.temp }}/sbom-license-report/
+        if-no-files-found: error
+        retention-days: 30
     - name: Collect independent test and raw audit outcomes
       id: collect
       if: ${{ always() }}
