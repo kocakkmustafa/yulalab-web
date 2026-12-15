@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { annotations, failureReport, minRuns, evaluate, median, overallPass, extractRun, toMarkdown } from "../scripts/lighthouse.mjs";
 
@@ -73,5 +75,16 @@ describe("lighthouse kapısı", () => {
     expect(f.json.pass).toBe(false);
     expect(f.annotation.startsWith("::warning")).toBe(true);
     expect(f.annotation).not.toContain("\n");
+  });
+
+  it("CI işi bloklayıcıdır: continue-on-error yok, ad 'bloklamaz' demez (WEB-028)", () => {
+    const ci = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/ci.yml"), "utf8");
+    const start = ci.indexOf("\n  lighthouse:\n");
+    expect(start).toBeGreaterThan(-1);
+    const next = ci.indexOf("\n  leads-open-e2e:\n", start);
+    const job = ci.slice(start, next > -1 ? next : undefined);
+    expect(job).not.toMatch(/continue-on-error/);
+    expect(job).not.toMatch(/bloklamaz/);
+    expect(job).toContain("node scripts/lighthouse.mjs --runs 3");
   });
 });
