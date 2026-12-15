@@ -39,7 +39,7 @@ const COPY = {
     submit: "Silme talebi gönder",
     sending: "Gönderiliyor…",
     sentTitle: "Talebin alındı",
-    sentBody: "Yazdığın adrese bir doğrulama bağlantısı gönderilir; talebin şimdi bekleyen olarak saklandı; bağlantıyı açıp onayladığında doğrulanmış olur. Aynı adresle kısa süre içinde yeniden talep gönderirsen yeni e-posta gönderilmez; ilk bağlantıyı kullan.",
+    sentBody: "Bu adres için yakın zamanda bir talep gönderilmişse yenisi açılmaz ve yeni e-posta gönderilmez; yoksa yazdığın adrese bir doğrulama bağlantısı gönderilir. Bağlantı henüz gönderilmemiş olabilir; bu durumda sırası gelince gönderilir. Bağlantıyı açıp onayladığında talebin doğrulanmış olur.",
     sentHelp: "E-posta gelmezse ya da talebinin durumunu sormak istersen şu adrese yaz:",
     langNotice: "",
     errors: {
@@ -59,7 +59,7 @@ const COPY = {
     submit: "Send deletion request",
     sending: "Sending…",
     sentTitle: "Your request was received",
-    sentBody: "A confirmation link is sent to the address you entered. Your request is saved as pending now and becomes verified once you open the link and confirm. If you send another request for the same address soon after, no new email is sent; use the first link.",
+    sentBody: "If a request for this address was sent recently, no new request is opened and no new email is sent; otherwise a confirmation link is sent to the address you entered. The link may not have been sent yet; if so, it is sent when its turn comes. Once you open the link and confirm, your request counts as verified.",
     sentHelp: "If no email arrives, or to ask about the status of your request, write to:",
     langNotice: "This request form and its confirmation email are available in Turkish and English only; your request and the email will be in English.",
     errors: {
