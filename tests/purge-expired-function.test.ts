@@ -92,8 +92,8 @@ async function seed(pool: Pool, tag: string) {
     const id = randomUUID();
     await pool.query(
       `INSERT INTO data_requests (id, email, request_type, verification_state, verification_token_hash,
-         verification_token_key_id, verification_sent_at, verification_expires_at, verification_queue_expires_at, purge_at, created_at)
-       VALUES ($1, $2, 'access', $3, $4, 'k1', $5, $6, $7, $8, $9)`,
+         verification_token_key_id, verification_sent_at, verification_expires_at, verification_queue_expires_at, purge_at, created_at, completed_at)
+       VALUES ($1, $2, 'access', $3, $4, 'k1', $5, $6, $7, $8, $9, CASE WHEN $3 = 'verified' THEN $9::timestamptz ELSE NULL END)`,
       [id, `${id.slice(0, 8)}@example.test`, state, state === "pending" ? "b".repeat(64) : null, sentAt, expires, queueExpires, purgeAt, now],
     );
     if (withOutbox) {
