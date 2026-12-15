@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/mail-templates.ts",
   "publishedSha256": null,
-  "candidateSha256": "69822b7ed855354916400678a5bc47c9ddcc8f43f5318882e74e76cba258c1f0",
+  "candidateSha256": "53abdb0e91fd10b9be06b1b294ea8a307661e23672676e1fc764727396a1ffc8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-069 p2: mail.ts bölündü (mail-types, mail-budget, mail-templates, mail-sendgrid); saf taşıma, cephe aynı 16 adı dışa aktarır"
+  "reason": "WEB-069 p2: mail.ts bölündü (mail-types, mail-budget, mail-templates, mail-sendgrid); saf taşıma, cephe aynı 16 adı dışa aktarır WEB-212: mail-templates.ts accepts an in-process template id override (default pinned ids unchanged); mail-transport test uses fake ids"
 }
