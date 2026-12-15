@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Pool } from "pg";
+import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
@@ -102,21 +102,76 @@ describe("WEB-186 A-5: closed mode, lead_internal_route rows", () => {
     const left = await pool.query("SELECT count(*)::int AS n FROM event_outbox");
     expect(left.rows[0].n).toBe(0);
   });
+});
 
-  it("an alert row raised under YULA_DATABASE_SCHEMA is delivered as one summary mail with the lead-route template", async () => {
-    // The role split is not materialised here (the test connection is the
-    // schema owner); this pins the drain side of the alert path.
-    process.env.YULA_DATABASE_SCHEMA = SCHEMA;
+describe("WEB-186 A-5(b): the alert row, raised by the REAL intake role", () => {
+  const ROLE_SCHEMA = "t_mail_closed_mode_roles";
+  const INTAKE_ROLE = "t_mcm_intake";
+  const MAIL_ROLE = "t_mcm_mail";
+  const PURGE_ROLE = "t_mcm_purge";
+  let roleAdmin: Pool;
+
+  beforeAll(async () => {
+    roleAdmin = new Pool({ connectionString: testDatabaseUrl(ROLE_SCHEMA), max: 4 });
+    const migrationsDir = path.resolve(import.meta.dirname, "../db/migrations");
+    const chain = [
+      "0001_attribution.sql",
+      "0002_leads_consents_outbox.sql",
+      "0003_data_request_verification.sql",
+    ].map((file) => readFileSync(path.join(migrationsDir, file), "utf8")).join("\n");
+    const boundary = readFileSync(path.join(migrationsDir, "0004_access_boundary.sql"), "utf8");
+    await roleAdmin.query(`BEGIN;
+      DROP SCHEMA IF EXISTS ${ROLE_SCHEMA} CASCADE;
+      CREATE SCHEMA ${ROLE_SCHEMA};
+      SET LOCAL search_path = ${ROLE_SCHEMA};
+      ${chain}
+      DROP ROLE IF EXISTS ${INTAKE_ROLE};
+      DROP ROLE IF EXISTS ${MAIL_ROLE};
+      DROP ROLE IF EXISTS ${PURGE_ROLE};
+      CREATE ROLE ${INTAKE_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+      CREATE ROLE ${MAIL_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+      CREATE ROLE ${PURGE_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+      SELECT set_config('yulalab.runtime_role', '${INTAKE_ROLE}', false);
+      SELECT set_config('yulalab.target_schema', '${ROLE_SCHEMA}', false);
+      SELECT set_config('yulalab.intake_role', '${INTAKE_ROLE}', false);
+      SELECT set_config('yulalab.mail_role', '${MAIL_ROLE}', false);
+      SELECT set_config('yulalab.purge_role', '${PURGE_ROLE}', false);
+      ${boundary}
+      COMMIT;`);
+  });
+
+  afterAll(async () => {
+    await roleAdmin.query(`BEGIN;
+      DROP SCHEMA IF EXISTS ${ROLE_SCHEMA} CASCADE;
+      DROP ROLE IF EXISTS ${INTAKE_ROLE}, ${MAIL_ROLE}, ${PURGE_ROLE};
+      COMMIT;`);
+    await roleAdmin.end();
+  });
+
+  it("the intake role CAN insert the alert row (0004 grants it INSERT + SELECT on event_outbox), and the drain then sends one summary mail with the lead-route template", async () => {
+    await roleAdmin.query("TRUNCATE event_outbox CASCADE");
+    const client = await roleAdmin.connect();
+    try {
+      await client.query(`SET ROLE ${INTAKE_ROLE}`);
+      await raiseAlert(client, new Date());
+      await raiseAlert(client, new Date()); // second call adds nothing: one unsent alert at a time
+    } finally {
+      await client.query("RESET ROLE").catch(() => undefined);
+      client.release();
+    }
+    const raised = await roleAdmin.query("SELECT count(*)::int AS n FROM event_outbox WHERE delivered_at IS NULL");
+    expect(raised.rows[0].n).toBe(1);
+
+    // The drain side runs on the schema-owner connection: the mail role is
+    // not materialised here (drainOutbox takes a Pool, not a role-switched client).
     const fetchMock = fakeFetch();
-    await raiseAlert(pool, new Date());
-
-    const result = await drainOutbox(pool, mailTransport(fetchMock as unknown as typeof fetch));
+    const result = await drainOutbox(roleAdmin, mailTransport(fetchMock as unknown as typeof fetch));
 
     expect(result).toMatchObject({ delivered: 1, digests: 1, dropped: 0, failed: 0 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [body] = sentBodies(fetchMock);
     expect(body.template_id).toBe(TEMPLATE);
-    const pending = await pool.query("SELECT count(*)::int AS n FROM event_outbox WHERE delivered_at IS NULL");
+    const pending = await roleAdmin.query("SELECT count(*)::int AS n FROM event_outbox WHERE delivered_at IS NULL");
     expect(pending.rows[0].n).toBe(0);
   });
 });
