@@ -22,13 +22,21 @@ export type PsqlResult = {
   stdout: string;
   stderr: string;
   error?: Error;
+  signal?: NodeJS.Signals | null;
 };
 
 /** psql is run with `--set=VERBOSITY=verbose`, so the SQLSTATE is printed. */
 const DEADLOCK_VICTIM = /^(?:psql:.*:\d+: )?ERROR:\s+40P01:/m;
 
 export function isDeadlockVictim(result: PsqlResult): boolean {
-  return result.status !== 0 && !result.error && DEADLOCK_VICTIM.test(result.stderr);
+  // psql with ON_ERROR_STOP exits 3 on a script error; a process killed by a
+  // signal (timeout, OOM) is never retried.
+  return (
+    result.status === 3 &&
+    !result.signal &&
+    !result.error &&
+    DEADLOCK_VICTIM.test(result.stderr)
+  );
 }
 
 export function retryOnDeadlockVictim(
@@ -37,6 +45,9 @@ export function retryOnDeadlockVictim(
 ): PsqlResult {
   let result = run();
   for (let attempt = 1; attempt < maxAttempts && isDeadlockVictim(result); attempt += 1) {
+    console.warn(
+      `psql deadlock victim (40P01): retrying, attempt ${attempt + 1}/${maxAttempts}\n${result.stderr}`,
+    );
     result = run();
   }
   return result;

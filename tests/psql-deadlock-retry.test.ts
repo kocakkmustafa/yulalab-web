@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   isDeadlockVictim,
   retryOnDeadlockVictim,
@@ -57,6 +57,34 @@ describe("retryOnDeadlockVictim", () => {
   it("does not call again after a success", () => {
     const seq = sequence([ok, deadlock]);
     expect(retryOnDeadlockVictim(seq.run)).toBe(ok);
+    expect(seq.calls()).toBe(1);
+  });
+
+  it("warns on each retry with attempt count and stderr", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const seq = sequence([deadlock, ok]);
+      retryOnDeadlockVictim(seq.run, 5);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const message = String(warn.mock.calls[0][0]);
+      expect(message).toContain("2/5");
+      expect(message).toContain("40P01: deadlock detected");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("does not retry a process killed by a signal", () => {
+    const killed: PsqlResult = { ...deadlock, signal: "SIGKILL" };
+    const seq = sequence([killed, ok]);
+    expect(retryOnDeadlockVictim(seq.run)).toBe(killed);
+    expect(seq.calls()).toBe(1);
+  });
+
+  it("does not retry a 40P01 line with an exit status other than 3", () => {
+    const odd: PsqlResult = { ...deadlock, status: 1 };
+    const seq = sequence([odd, ok]);
+    expect(retryOnDeadlockVictim(seq.run)).toBe(odd);
     expect(seq.calls()).toBe(1);
   });
 });
