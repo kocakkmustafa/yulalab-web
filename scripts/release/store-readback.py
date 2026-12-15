@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -93,10 +94,26 @@ def validate_manifest(manifest):
     return entries
 
 
-def http_get(url, timeout=20):
+RETRY_PAUSES = (2, 6)  # seconds before the 2nd and 3rd attempt (WEB-195)
+
+
+def _transient(error):
+    """True for a timeout, connection failure, HTTP 429 or HTTP 5xx; a 404 or other 4xx is final."""
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code == 429 or error.code >= 500
+    return True
+
+
+def http_get(url, timeout=20, sleep=time.sleep):
     request = urllib.request.Request(url, headers={"User-Agent": "yulalab-store-readback"})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return response.status, response.read()
+    for attempt in range(len(RETRY_PAUSES) + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.status, response.read()
+        except Exception as error:
+            if attempt == len(RETRY_PAUSES) or not _transient(error):
+                raise
+            sleep(RETRY_PAUSES[attempt])
 
 
 def _get(fetch, url):

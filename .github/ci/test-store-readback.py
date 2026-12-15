@@ -140,6 +140,56 @@ class ManifestAndRun(unittest.TestCase):
             self.assertEqual(sr.main(["--manifest", str(path)], fetch=fake({"example.com": (200, b"")}), now=now), 0)
             self.assertEqual(sr.main(["--manifest", str(path)], fetch=fake({"example.com": http_error(404)}), now=now), 1)
 
+    def _http_get_with(self, answers):
+        """Run the real http_get against a scripted urlopen; returns (result or error, calls, pauses)."""
+        calls, pauses = [], []
+
+        class Reply:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b"x"
+
+        def fake_urlopen(request, timeout=0):
+            calls.append(1)
+            answer = answers[len(calls) - 1]
+            if not isinstance(answer, str):
+                raise answer
+            return Reply()
+
+        original = sr.urllib.request.urlopen
+        sr.urllib.request.urlopen = fake_urlopen
+        try:
+            try:
+                out = sr.http_get("https://example.com/", sleep=pauses.append)
+            except Exception as error:
+                out = error
+        finally:
+            sr.urllib.request.urlopen = original
+        return out, len(calls), pauses
+
+    def test_transient_failures_are_retried_then_succeed(self):
+        for first in (http_error(503), http_error(429), TimeoutError()):
+            out, calls, pauses = self._http_get_with([first, "ok"])
+            self.assertEqual(out, (200, b"x"))
+            self.assertEqual((calls, pauses), (2, [2]))
+
+    def test_retries_are_bounded_and_final_errors_are_not_retried(self):
+        out, calls, pauses = self._http_get_with([http_error(500)] * 3)
+        self.assertIsInstance(out, urllib.error.HTTPError)
+        self.assertEqual((calls, pauses), (3, [2, 6]))
+        out, calls, pauses = self._http_get_with([http_error(404)])
+        self.assertEqual((calls, pauses), (1, []))
+
+    def test_workflow_is_daily_locked_and_least_privilege(self):
+        text = (ROOT / ".github/workflows/store-readback.yml").read_text()
+        self.assertIn("workflow_dispatch: {}", text)
+        self.assertRegex(text, r"schedule:\n  - cron: '\d+ \d+ \* \* \*'")
+        self.assertIn("concurrency:\n  group: store-readback\n  cancel-in-progress: false", text)
+        self.assertIn("permissions:\n  contents: read", text)
+        self.assertNotIn("secrets.", text)
+        self.assertNotIn("pull_request", text)
+
 
 if __name__ == "__main__":
     unittest.main()
