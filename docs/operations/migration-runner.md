@@ -45,8 +45,14 @@ The gate (`parseTarget` + `writeGuard`) parses the URL once and the driver is gi
 `password`, `database`, `ssl`, `application_name`); the raw string is never handed to `pg`. Accepted hosts: `localhost`, `::1`,
 a real IPv4 in `127.0.0.0/8` (`127.999.0.1`, `127.1`, `2130706433` are refused), or `?host=/dir` with an empty URL host.
 Refused: any other query key (`HOST`, `%68ost`, `service`, `dbname`, `ssl`, `options`, `hostaddr`), a repeated key, a scheme other than
-`postgres(ql)://` (e.g. `socket:`), `sslmode` other than `disable`/`require`, a malformed percent-escape (exit 2), and
+`postgres(ql)://` (e.g. `socket:`), a malformed percent-escape (exit 2), and
 `PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE`, `NODE_PG_FORCE_NATIVE` (libpq would read `?service=` and multi-host strings).
+
+**TLS (`?sslmode=`).** `require` and `verify-full` both turn TLS on and verify the server certificate against the system CAs
+(`rejectUnauthorized: true`, host name checked; neither is weaker than `require` was on `main`); `disable` turns TLS off and is
+accepted for a loopback or socket target only (a non-local target with `disable` exits 2); any other value is refused. With no
+`sslmode` the runner passes no `ssl` option, exactly as on `main` (the driver then follows `PGSSLMODE` or connects without TLS), so a
+non-local `plan` should always say `sslmode=verify-full`.
 
 **Known residual risk: tunnels.** The gate checks the address, not what is behind it. It accepts any loopback port and any absolute
 socket directory, so an `ssh -L 127.0.0.1:6543:<live>` forward or a proxy socket (e.g. `/cloudsql/...`) passes as "local" and

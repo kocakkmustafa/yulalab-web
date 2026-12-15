@@ -105,7 +105,7 @@ export function parseTarget(url) {
   if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") return { error: "the database URL scheme must be postgres:// or postgresql://" };
   const keys = [...parsed.searchParams.keys()];
   if (keys.some((key) => !ALLOWED_QUERY_KEYS.has(key)) || [...ALLOWED_QUERY_KEYS].some((key) => parsed.searchParams.getAll(key).length > 1)) {
-    return { error: "unsupported or repeated database URL parameter (only host, sslmode=disable|require, application_name): refused" };
+    return { error: "unsupported or repeated database URL parameter (only host, sslmode=disable|require|verify-full, application_name): refused" };
   }
   let authorityHost;
   let user;
@@ -131,11 +131,13 @@ export function parseTarget(url) {
     host = authorityHost;
   }
   const sslmode = parsed.searchParams.get("sslmode");
-  if (sslmode !== null && sslmode !== "disable" && sslmode !== "require") return { error: "sslmode must be disable or require: refused" };
+  if (sslmode !== null && !["disable", "require", "verify-full"].includes(sslmode)) return { error: "sslmode must be disable, require or verify-full: refused" };
+  if (sslmode === "disable" && !isLocalHost(host)) return { error: "sslmode=disable is accepted for a loopback or socket target only: refused" };
   const config = { host: host.replace(/^\[(.*)\]$/, "$1"), user: user || undefined, password: password || undefined, database: database || undefined };
   if (parsed.port) config.port = Number(parsed.port);
   if (sslmode === "disable") config.ssl = false;
-  if (sslmode === "require") config.ssl = { rejectUnauthorized: false };
+  // `require` and `verify-full` both verify the certificate against the system CAs (as pg-connection-string treats `require` on main).
+  if (sslmode === "require" || sslmode === "verify-full") config.ssl = { rejectUnauthorized: true };
   const applicationName = parsed.searchParams.get("application_name");
   if (applicationName) config.application_name = applicationName;
   return { host, config };

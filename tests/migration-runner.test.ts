@@ -139,7 +139,7 @@ describe("migration runner (no database)", () => {
       expect(writeGuard(T, `postgres://u@/db${query}`), query).not.toBeNull();
     }
     expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=disable&application_name=ci")).toBeNull();
-    expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=verify-full")).not.toBeNull();
+    expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=prefer")).not.toBeNull();
   });
 
   it("refuses PGSERVICE, PGSERVICEFILE and PGHOSTADDR even next to a loopback URL", () => {
@@ -181,6 +181,21 @@ describe("migration runner (no database)", () => {
     expect(seen[0]).toMatchObject({ host: "127.0.0.1", port: 6543, user: "us@er", password: "p:w", database: "my db", ssl: false });
     expect(seen[1]).toMatchObject({ host: "/tmp/sock", user: "u", database: "db" });
     for (const config of seen) expect(config).not.toHaveProperty("connectionString");
+  });
+
+  it("sslmode require and verify-full verify the certificate; disable is loopback only (exit 2 otherwise)", async () => {
+    const ssl = (url: string) => (runner.parseTarget(url).config as { ssl?: unknown } | undefined)?.ssl;
+    for (const mode of ["require", "verify-full"]) {
+      expect(ssl(`postgres://u@127.0.0.1/db?sslmode=${mode}`), mode).toEqual({ rejectUnauthorized: true });
+      expect(ssl(`postgres://u@db.example.com/db?sslmode=${mode}`), mode).toEqual({ rejectUnauthorized: true });
+    }
+    expect(ssl("postgres://u@127.0.0.1/db?sslmode=disable")).toBe(false);
+    expect(ssl("postgres://u@127.0.0.1/db")).toBeUndefined();
+    const sink = quiet();
+    for (const mode of ["plan", "apply"]) {
+      const env = { ...(mode === "apply" ? T : {}), MIGRATION_DATABASE_URL: "postgres://u@db.example.com/db?sslmode=disable" };
+      expect(await main([mode], env, { out: sink.out, connect: never }), mode).toBe(EXIT.REFUSED);
+    }
   });
 
   it("plan keeps accepting a non-local address (the live read-only plan is YENI-24, not decided here)", async () => {
