@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { annotations, failureReport, measureCell, MAX_TOOL_RETRIES, minRuns, evaluate, median, overallPass, extractRun, toMarkdown } from "../scripts/lighthouse.mjs";
+import { annotations, failureReport, classifyRun, measureCell, MAX_TOOL_RETRIES, RETRYABLE_TOOL_ERRORS, toolRetryNotices, minRuns, evaluate, median, overallPass, extractRun, toMarkdown } from "../scripts/lighthouse.mjs";
 
 const run = (performance: number, accessibility: number) => ({ performance, accessibility, tbt: 100, lcp: 2000, cls: 0 });
 
@@ -89,7 +89,7 @@ describe("lighthouse kapısı", () => {
   });
 
   describe("araç hatası yeniden denemesi (WEB-232)", () => {
-    const fail = { ok: false as const, status: 1 };
+    const fail = { ok: false as const, status: 1, retry: true, code: "NO_NAVSTART" };
     const good = (p: number, a = 100) => ({ ok: true as const, run: run(p, a) });
     const cell = (script: (slot: number, attempt: number) => { ok: boolean; status?: number; run?: unknown }) => {
       const calls: Array<[number, number]> = [];
@@ -133,6 +133,8 @@ describe("lighthouse kapısı", () => {
     it("(d) iki yuva tümden düşer: eksik ölçüm, KALDI", () => {
       const r = cell((s) => (s <= 2 ? fail : good(95)));
       expect(r.runs).toHaveLength(1);
+      expect(r.calls).toHaveLength(7);
+      expect(r.toolRetries).toBe(4);
       expect(r.ev.status).toBe("eksik");
       expect(r.ev.pass).toBe(false);
       expect(overallPass([{ route: "/en", ...r.ev }])).toBe(false);
@@ -154,6 +156,55 @@ describe("lighthouse kapısı", () => {
       const md = toMarkdown([{ ...base, toolRetries: 1 }]);
       expect(md).toContain("Araç hatası yeniden denemesi: /en desktop 1");
       expect(md).toContain("| /en | desktop | 1/1 | 90 | 100 |");
+    });
+  });
+
+  describe("classifyRun ve izin listesi (WEB-232 v2)", () => {
+    const rep = (code: string) => ({ runtimeError: { code, message: "x" }, categories: {}, audits: {} });
+    it("izin listesi yalnız NO_NAVSTART", () => {
+      expect(RETRYABLE_TOOL_ERRORS).toEqual(["NO_NAVSTART"]);
+    });
+    it("(a) çıkış 0 + düşük puan: ok, yeniden deneme yok", () => {
+      const r = classifyRun({ status: 0, report: { categories: { performance: { score: 0.1 }, accessibility: { score: 0.5 } }, audits: {} } });
+      expect(r).toMatchObject({ ok: true, run: { performance: 10, accessibility: 50 } });
+      expect(r).not.toHaveProperty("retry");
+    });
+    it("(b) çıkış 1 + NO_NAVSTART: yeniden denenir", () => {
+      expect(classifyRun({ status: 1, report: rep("NO_NAVSTART") })).toMatchObject({ ok: false, retry: true, code: "NO_NAVSTART" });
+    });
+    it("(c) çıkış 1 + site kaynaklı kodlar: yeniden denenmez", () => {
+      for (const code of ["ERRORED_DOCUMENT_REQUEST", "FAILED_DOCUMENT_REQUEST", "PAGE_HUNG", "NO_FCP"]) {
+        expect(classifyRun({ status: 1, report: rep(code) })).toMatchObject({ ok: false, retry: false, code });
+      }
+    });
+    it("(d) çıkış 1 + rapor yok / runtimeError yok: yeniden denenmez", () => {
+      expect(classifyRun({ status: 1, report: null })).toMatchObject({ ok: false, retry: false });
+      expect(classifyRun({ status: 1, report: { categories: {} } })).toMatchObject({ ok: false, retry: false });
+    });
+    it("(e) status null (süre aşımı/sinyal): yeniden denenmez", () => {
+      expect(classifyRun({ status: null, report: rep("NO_NAVSTART") })).toMatchObject({ ok: false, retry: false });
+    });
+    it("(f) hücre: iki yuvada site kaynaklı hata, yeniden deneme çağrısı 0, 1/3 eksik ölçüm KALDI", () => {
+      const calls: Array<[number, number]> = [];
+      const { runs, toolRetries } = measureCell({
+        runsPer: 3,
+        runOnce: (s: number, a: number) => (calls.push([s, a]), s <= 2 ? classifyRun({ status: 1, report: rep("PAGE_HUNG") }) : { ok: true, run: run(95, 100) }),
+      });
+      expect(calls).toHaveLength(3);
+      expect(toolRetries).toBe(0);
+      const ev = evaluate("mobile", runs, undefined, 3);
+      expect(ev.runs).toBe(1);
+      expect(ev.status).toBe("eksik");
+      expect(ev.pass).toBe(false);
+    });
+    it("maxRetries 0: eski davranış, yuva başına tek çağrı", () => {
+      const calls: number[] = [];
+      measureCell({ runsPer: 3, maxRetries: 0, runOnce: (s: number) => (calls.push(s), { ok: false, retry: true, status: 1 }) });
+      expect(calls).toEqual([1, 2, 3]);
+    });
+    it("yeniden deneme bildirimi yalnız sıfırdan büyükse", () => {
+      expect(toolRetryNotices([{ route: "/en", preset: "mobile", toolRetries: 0 }])).toEqual([]);
+      expect(toolRetryNotices([{ route: "/en", preset: "mobile", toolRetries: 2 }])[0]).toMatch(/^::notice title=Lighthouse \/en mobile::/);
     });
   });
 });
