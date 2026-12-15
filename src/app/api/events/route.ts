@@ -3,7 +3,7 @@ import { parseEventPayload, type EventPayload } from "@/lib/analytics/events";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { recordAttribution } from "@/server/attribution";
 import { allowRequest, clientIp } from "@/server/rate-limit";
-import { readBounded } from "@/server/http";
+import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 
 // pg needs the Node.js runtime; the edge runtime has no TCP sockets.
 export const runtime = "nodejs";
@@ -169,10 +169,14 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ stored: false, reason: "origin" }, { status: 403 });
   }
 
-  const raw = await readBounded(request, MAX_BODY_BYTES);
-  if (raw === null) {
-    return NextResponse.json({ stored: false, reason: "too_large" }, { status: 413 });
+  const read = await readBounded(request, MAX_BODY_BYTES);
+  if (!read.ok) {
+    return NextResponse.json(
+      { stored: false, reason: read.reason },
+      { status: BOUNDED_READ_STATUS[read.reason] },
+    );
   }
+  const raw = read.text;
 
   let json: unknown;
   try {

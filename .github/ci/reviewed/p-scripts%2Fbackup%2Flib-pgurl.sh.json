@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/backup/lib-pgurl.sh",
   "publishedSha256": null,
-  "candidateSha256": "c88d11e74508bb00c4115c141870328a6794d5b00856f16dda25ad9f398ade76",
+  "candidateSha256": "9d05d68e1e4ea28c665d784cb65411a8a10a24db477e8891f234e3f78f4e9ffb",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-189 review fix: fail-closed local target gate, connection URLs passed as libpq env not argv (not shipped content) WEB-189 restore-drill pg_restore --dbname fix"
+  "reason": "WEB-189 review fix: fail-closed local target gate, connection URLs passed as libpq env not argv (not shipped content) WEB-189 restore-drill pg_restore --dbname fix WEB-199: backup scripts scrub child environment, keep PGSSLMODE, suppress pg_restore stderr, escape table names in JSON WEB-199 v2: child environment scrubbed by unset and exec so no secret is an argv; weak inherited PGSSLMODE refused for remote hosts"
 }

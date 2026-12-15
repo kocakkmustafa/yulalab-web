@@ -12,7 +12,7 @@ import {
   rateLimitedResponse,
   REFUSAL_CONTACT,
 } from "@/server/rate-limited-response";
-import { readBounded } from "@/server/http";
+import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import {
   createDataRequest,
   DataRequestCapacityError,
@@ -103,8 +103,11 @@ export async function POST(request: Request): Promise<Response> {
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "too_large" }, { status: 413 });
   }
-  const raw = await readBounded(request, MAX_BODY_BYTES);
-  if (raw === null) return NextResponse.json({ error: "too_large" }, { status: 413 });
+  const read = await readBounded(request, MAX_BODY_BYTES);
+  if (!read.ok) {
+    return NextResponse.json({ error: read.reason }, { status: BOUNDED_READ_STATUS[read.reason] });
+  }
+  const raw = read.text;
 
   let body: Record<string, unknown>;
   try {

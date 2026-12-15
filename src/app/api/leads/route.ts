@@ -32,7 +32,7 @@ import {
   CURRENT_NOTICE_VERSION,
   type LeadIntent,
 } from "@/server/leads";
-import { readBounded } from "@/server/http";
+import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { studioEnabled } from "@/server/studio-surface";
 
 export const runtime = "nodejs";
@@ -203,10 +203,15 @@ export async function POST(request: Request): Promise<Response> {
   // header-less POST skipped the content-length check entirely and 8 MB was
   // pulled for a 16 KB cap (measured). /api/events documents this exact bug
   // being got wrong twice; the fix was sitting one file away, unused.
-  const raw = await readBounded(request, MAX_BODY_BYTES);
-  if (raw === null) {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "too_large" }, { status: 413 });
   }
+  const read = await readBounded(request, MAX_BODY_BYTES);
+  if (!read.ok) {
+    return NextResponse.json({ error: read.reason }, { status: BOUNDED_READ_STATUS[read.reason] });
+  }
+  const raw = read.text;
 
   let json: unknown;
   try {
