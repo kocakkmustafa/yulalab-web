@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import {
+  isDeadlockVictim,
+  retryOnDeadlockVictim,
+  type PsqlResult,
+} from "./helpers/psql-deadlock-retry";
+
+const deadlock: PsqlResult = {
+  status: 3,
+  stdout: "",
+  stderr:
+    "psql:/x/apply.sql:22: ERROR:  40P01: deadlock detected\nDETAIL:  Process 2 waits for ...",
+};
+const ok: PsqlResult = { status: 0, stdout: "COMMIT", stderr: "" };
+
+function sequence(results: PsqlResult[]) {
+  let calls = 0;
+  return {
+    run: () => results[Math.min(calls++, results.length - 1)],
+    calls: () => calls,
+  };
+}
+
+describe("retryOnDeadlockVictim", () => {
+  it("retries a 40P01 victim and returns the later success", () => {
+    const seq = sequence([deadlock, deadlock, ok]);
+    expect(retryOnDeadlockVictim(seq.run)).toBe(ok);
+    expect(seq.calls()).toBe(3);
+  });
+
+  it("is bounded: gives up after maxAttempts and returns the deadlock", () => {
+    const seq = sequence([deadlock]);
+    expect(retryOnDeadlockVictim(seq.run, 4)).toBe(deadlock);
+    expect(seq.calls()).toBe(4);
+  });
+
+  it.each([
+    ["another SQLSTATE", "psql:/x/apply.sql:9: ERROR:  P0001: version mismatch 0005"],
+    ["a serialization failure", "psql:/x/apply.sql:9: ERROR:  40001: could not serialize access"],
+    ["an unverbose deadlock line", "psql:/x/apply.sql:22: ERROR:  deadlock detected"],
+    ["a 40P01 mention outside an ERROR line", "NOTICE: saw 40P01: earlier"],
+  ])("does not retry %s", (_name, stderr) => {
+    const failure: PsqlResult = { status: 3, stdout: "", stderr };
+    const seq = sequence([failure, ok]);
+    expect(retryOnDeadlockVictim(seq.run)).toBe(failure);
+    expect(seq.calls()).toBe(1);
+  });
+
+  it("does not retry a spawn error even if stderr looks like a deadlock", () => {
+    const spawnFailure: PsqlResult = { ...deadlock, error: new Error("ENOENT") };
+    const seq = sequence([spawnFailure, ok]);
+    expect(retryOnDeadlockVictim(seq.run)).toBe(spawnFailure);
+    expect(seq.calls()).toBe(1);
+    expect(isDeadlockVictim(ok)).toBe(false);
+  });
+
+  it("does not call again after a success", () => {
+    const seq = sequence([ok, deadlock]);
+    expect(retryOnDeadlockVictim(seq.run)).toBe(ok);
+    expect(seq.calls()).toBe(1);
+  });
+});
