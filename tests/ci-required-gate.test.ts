@@ -45,6 +45,43 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(jobKey(jobBlock("w8-regression"), "needs")).toBeUndefined();
   });
 
+  it("iki iş işinde iş düzeyinde continue-on-error yok (kırmızı iş success görünmez)", () => {
+    expect(jobKey(work, "continue-on-error")).toBeUndefined();
+    expect(jobKey(jobBlock("w8-regression"), "continue-on-error")).toBeUndefined();
+  });
+
+  it("kapı adımı: env sonuçları doğru işten okur, her ad env'de tam bir kez geçer", () => {
+    expect(gate).toMatch(/^ {8}PRODUCTION_RESULT: \$\{\{ needs\.production-mode\.result \}\}$/m);
+    expect(gate).toMatch(/^ {8}W8_RESULT: \$\{\{ needs\.w8-regression\.result \}\}$/m);
+    const envBlock = gate.match(/^ {6}env:\n((?: {8}.*\n)+)/m)?.[1] ?? "";
+    expect(envBlock.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
+    expect(envBlock.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
+    expect(gate.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
+    expect(gate.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
+  });
+
+  it("kapı adımı tek adımdır: adım düzeyinde if / continue-on-error yok, run son anahtar", () => {
+    expect(gate.match(/^ {4}- /gm)).toHaveLength(1);
+    expect(gate).not.toMatch(/^ {6}if:/m);
+    expect(gate).not.toMatch(/continue-on-error/);
+    // Adım anahtarları (6 boşluk) yalnız bunlar; `if`, `continue-on-error`, `timeout-minutes`, `working-directory` vb. girerse kırmızı.
+    const stepKeys = [...gate.matchAll(/^ {6}([A-Za-z0-9_-]+):/gm)].map((m) => m[1]);
+    expect(stepKeys).toEqual(["shell", "env", "run"]);
+    expect(gate).toMatch(/^ {4}- name: .+$/m);
+    const shell = gate.match(/^ {6}shell:[ \t]*(.*)$/m)?.[1];
+    expect(shell === undefined || shell === "bash").toBe(true);
+  });
+
+  it("kapı betiği run bloğunun ilk ve son satırıdır: öncesinde exit, sonrasında komut yok", () => {
+    const runStart = gate.indexOf("      run: |\n");
+    expect(runStart).toBeGreaterThan(-1);
+    const runLines = gate.slice(runStart + "      run: |\n".length).replace(/\s+$/, "").split("\n");
+    expect(runLines[0]).toBe("        python3 -I - <<'PY_REQUIRED_GATE'");
+    expect(runLines[runLines.length - 1]).toBe("        PY_REQUIRED_GATE");
+    expect(runLines.filter((l) => l.trim() === "PY_REQUIRED_GATE")).toHaveLength(1);
+    expect(runLines.filter((l) => /python3/.test(l))).toHaveLength(1);
+  });
+
   const heredoc = gate.match(/python3 -I - <<'PY_REQUIRED_GATE'\n([\s\S]*?)\n {8}PY_REQUIRED_GATE/);
   it("kapı betiği YAML'dan çıkarılabilir", () => {
     expect(heredoc).not.toBeNull();
