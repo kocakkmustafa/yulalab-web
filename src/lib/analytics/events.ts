@@ -1,6 +1,8 @@
 import { publicRegistry } from "@/data/public-registry";
 import { projects } from "@/data/projects";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { FIRST_PARTY_HOSTS, categoryForHost } from "./host-category";
+import type { TargetCategory } from "./host-category";
 
 /**
  * The complete funnel vocabulary (roadmap §8.1). This is an allowlist, not
@@ -53,7 +55,7 @@ export type EventLocale = (typeof LOCALES)[number];
 // could ever produce them — a vocabulary wider than the code is a vocabulary
 // that invites a hand-written value back in.
 export const TARGET_CATEGORIES = ["store", "web", "internal"] as const;
-export type TargetCategory = (typeof TARGET_CATEGORIES)[number];
+export type { TargetCategory };
 
 /** Events that are meaningless without somewhere they sent the visitor. */
 const TARGET_REQUIRED: ReadonlySet<string> = new Set(["store_outbound", "support_outbound"]);
@@ -152,24 +154,13 @@ export function normaliseTarget(raw: string): string {
   return `${url.origin}${url.pathname}`;
 }
 
-/**
- * Server-side truth for the target category. The client sends one, but a
- * sender that mislabels a store click as `internal` would silently corrupt
- * the outbound/store split — the one number this endpoint exists to report
- * — so the server decides and the client's value is only a hint.
- */
-export function categoryForHost(host: string): TargetCategory {
-  if (host === "apps.apple.com" || host === "play.google.com") return "store";
-  if (FIRST_PARTY_HOSTS.includes(host)) return "internal";
-  return "web";
-}
+// categoryForHost lives in ./host-category (no registry import) so the browser
+// client can use it without bundling claim text (WEB-180-F2); re-exported here.
+export { categoryForHost };
 
 export type ParseResult =
   | { ok: true; value: EventPayload }
   | { ok: false; reason: string };
-
-/** Our own surfaces, so an internal CTA target is not treated as a stranger. */
-const FIRST_PARTY_HOSTS = ["yulalab.com", "www.yulalab.com", "links.yulalab.com"];
 
 /**
  * Outbound hosts are derived from the public registry rather than hardcoded,
