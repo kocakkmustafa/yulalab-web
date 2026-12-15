@@ -557,12 +557,12 @@ jobs:
     - name: PR title carries the deploy intent
       run: python3 -I .github/ci/deploy-title-gate.py
   lighthouse:
-    # QA-WEB-02: raporlayan kapı. continue-on-error ile BAŞLAR (paylaşılan runner gürültülü,
-    # TBT kararsız); build-and-test'e bağlı değil, Final gate'e girmez, onu yavaşlatmaz.
-    name: Lighthouse (mobil + masaüstü, 3 koşu medyanı; raporlar, bloklamaz)
+    # WEB-028: bloklayıcı kapı (eşik ve 3 koşu medyanı scripts/lighthouse.mjs'te; kaldı/eksik = kırmızı).
+    # Kapıya alma kanıtı: main'in son 5 CI koşusunda bu adım yeşildi. build-and-test'e bağlı değil,
+    # Final gate'e girmez, onu yavaşlatmaz.
+    name: Lighthouse (mobil + masaüstü, 3 koşu medyanı; bloklayıcı kapı)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    continue-on-error: true
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       # Production mode: NEXT_PUBLIC_W8_EXPERIENCE deliberately unset (flag off = the build that ships).
