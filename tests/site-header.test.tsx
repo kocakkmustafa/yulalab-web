@@ -3,11 +3,13 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Header } from "@/components/layout/Header";
 import { HEADER_NAV } from "@/components/layout/nav-config";
-import { HOME_DOORS } from "@/components/landing/home-doors";
 
 const nav = vi.hoisted(() => ({ pathname: "/en/projects" }));
 
-vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
+// Drop `prefetch` like the real Link does, so it never reaches the DOM.
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ prefetch: _prefetch, ...rest }: { prefetch?: boolean } & Record<string, unknown>) => <a {...rest} />,
+}));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -17,27 +19,39 @@ vi.mock("@/components/layout/LocaleSwitcher", () => ({ LocaleSwitcher: () => nul
 vi.mock("@/components/theme/ThemeControl", () => ({ ThemeControl: () => null }));
 
 let desktopMatches = false;
+let desktopListeners: Array<() => void> = [];
 
 beforeEach(() => {
   nav.pathname = "/en/projects";
   desktopMatches = false;
+  desktopListeners = [];
   vi.stubGlobal("matchMedia", () => ({
     get matches() {
       return desktopMatches;
     },
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
+    addEventListener: (type: string, fn: () => void) => {
+      if (type === "change") desktopListeners.push(fn);
+    },
+    removeEventListener: (type: string, fn: () => void) => {
+      if (type === "change") desktopListeners = desktopListeners.filter((l) => l !== fn);
+    },
   }));
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+  // jsdom has no showModal/close; install them for this test and remove them afterwards.
+  const proto = HTMLDialogElement.prototype as unknown as Record<string, unknown>;
+  proto.showModal = function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+  proto.close = function (this: HTMLDialogElement) {
     this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
   };
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  delete (HTMLDialogElement.prototype as unknown as Record<string, unknown>).showModal;
+  delete (HTMLDialogElement.prototype as unknown as Record<string, unknown>).close;
+  Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   document.body.removeAttribute("style");
 });
 
@@ -51,9 +65,14 @@ describe("Header (WEB-075)", () => {
     const current = Array.from(header().querySelectorAll('a[aria-current="page"]')).map((a) => a.getAttribute("href"));
     expect(current).toEqual(["/projects"]);
     expect(header().querySelectorAll("nav > a")).toHaveLength(HEADER_NAV.length);
+    // The home link (drawer only) must not be marked on a non-root page.
+    const drawer = Array.from(dialog().querySelectorAll('a[aria-current="page"]')).map((a) => a.getAttribute("href"));
+    expect(drawer).toEqual(["/projects"]);
+    expect(dialog().querySelector('a[href="/"]')).not.toBeNull();
+    expect(dialog().querySelector('a[href="/"]')?.getAttribute("aria-current")).toBeNull();
   });
 
-  it("marks the home link on the bare locale root only", () => {
+  it("marks the home link when the path is the bare locale root", () => {
     nav.pathname = "/en";
     render(<Header />);
     const current = Array.from(dialog().querySelectorAll('a[aria-current="page"]')).map((a) => a.getAttribute("href"));
@@ -82,7 +101,7 @@ describe("Header (WEB-075)", () => {
     expect(doorsTrigger().getAttribute("aria-expanded")).toBe("true");
     const panel = document.querySelector("[data-site-doors-panel]") as HTMLElement;
     expect(Array.from(panel.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual(
-      HOME_DOORS.map((d) => d.links[0].href),
+      ["/projects", "/consulting", "/contact#yollar", "/lab"],
     );
     fireEvent.keyDown(document, { key: "Escape" });
     expect(document.querySelector("[data-site-doors-panel]")).toBeNull();
@@ -112,12 +131,29 @@ describe("Header (WEB-075)", () => {
     expect(document.body.style.overflow).toBe("auto");
   });
 
-  it("closes the drawer on Escape, and closes it when the viewport becomes desktop-wide", () => {
+  it("closes the drawer on Escape", () => {
     render(<Header />);
     fireEvent.click(screen.getByRole("button", { name: "header.menuOpen" }));
+    expect(dialog().open).toBe(true);
     fireEvent.keyDown(dialog(), { key: "Escape" });
     expect(dialog().open).toBe(false);
+  });
+
+  it("closes the drawer when the viewport widens to desktop while it is open", () => {
+    render(<Header />);
+    fireEvent.click(screen.getByRole("button", { name: "header.menuOpen" }));
+    expect(dialog().open).toBe(true);
+    expect(desktopListeners).toHaveLength(1);
+    act(() => {
+      desktopMatches = true;
+      desktopListeners.forEach((l) => l());
+    });
+    expect(dialog().open).toBe(false);
+  });
+
+  it("closes at once when the drawer is opened while the viewport is already desktop-wide", () => {
     desktopMatches = true;
+    render(<Header />);
     fireEvent.click(screen.getByRole("button", { name: "header.menuOpen" }));
     expect(dialog().open).toBe(false);
   });
@@ -126,13 +162,14 @@ describe("Header (WEB-075)", () => {
     render(<Header />);
     fireEvent.click(screen.getByRole("button", { name: "header.menuOpen" }));
     const first = screen.getByRole("button", { name: "header.menuClose" });
-    const last = dialog().querySelector("a.rounded-full") as HTMLAnchorElement;
+    // The last focusable control is the call-to-action link at the bottom of the drawer.
+    const last = Array.from(dialog().querySelectorAll("a")).at(-1) as HTMLAnchorElement;
     last.focus();
     expect(fireEvent.keyDown(last, { key: "Tab" })).toBe(false);
     expect(document.activeElement).toBe(first);
     expect(fireEvent.keyDown(first, { key: "Tab", shiftKey: true })).toBe(false);
     expect(document.activeElement).toBe(last);
-    // A middle control keeps native Tab behaviour.
+    // Tab on the first control (without Shift) keeps native behaviour.
     first.focus();
     expect(fireEvent.keyDown(first, { key: "Tab" })).toBe(true);
     expect(document.activeElement).toBe(first);

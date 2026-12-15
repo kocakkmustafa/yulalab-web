@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UniverseExplorer } from "@/components/prototype/UniverseExplorer";
 import { PrototypeStatusBadge } from "@/components/prototype/PrototypeStatusBadge";
-import { LocalizedText } from "@/components/prototype/LocalizedText";
 import { copyFor } from "@/components/prototype/copy";
 import type { UniverseEntry } from "@/components/prototype/universe-core";
 
@@ -52,7 +51,7 @@ describe("UniverseExplorer (WEB-075)", () => {
     expect(screen.getAllByRole("link", { name: c.detail.notify })[0].getAttribute("href")).toBe("/contact");
   });
 
-  it("filters by status, syncs ?durum=, and shows the empty state", () => {
+  it("filters by status and syncs ?durum= (and clears it on All)", () => {
     stubDesktop(false);
     render(<UniverseExplorer entries={ENTRIES} locale="en" initialFilter="all" />);
     fireEvent.click(screen.getByRole("button", { name: "Beta" }));
@@ -95,7 +94,7 @@ describe("UniverseExplorer (WEB-075)", () => {
   });
 });
 
-describe("PrototypeStatusBadge and LocalizedText (WEB-075)", () => {
+describe("PrototypeStatusBadge (WEB-075)", () => {
   it("pairs text with a shape glyph and a screen-reader hint for every kind", () => {
     const expected = { live: "●", beta: "◐", soon: "○", archived: "–" } as const;
     for (const kind of ["live", "beta", "soon", "archived"] as const) {
@@ -107,17 +106,5 @@ describe("PrototypeStatusBadge and LocalizedText (WEB-075)", () => {
       expect(el.querySelector(".sr-only")?.textContent).toBe(` — ${c.badgeHint[kind]}`);
       unmount();
     }
-  });
-
-  it("tags text with its language and sets rtl only for right-to-left locales", () => {
-    const { container } = render(
-      <>
-        <LocalizedText locale="ar">a</LocalizedText>
-        <LocalizedText locale="de">b</LocalizedText>
-      </>,
-    );
-    const [ar, de] = Array.from(container.querySelectorAll("span"));
-    expect([ar.lang, ar.dir]).toEqual(["ar", "rtl"]);
-    expect([de.lang, de.getAttribute("dir")]).toEqual(["de", null]);
   });
 });

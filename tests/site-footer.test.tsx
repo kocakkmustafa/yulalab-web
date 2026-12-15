@@ -1,19 +1,29 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Footer } from "@/components/layout/Footer";
 import { company } from "@/data/company";
 import { projects } from "@/data/projects";
-import { FOOTER_LEGAL_NAV, FOOTER_TRUST_NAV } from "@/components/layout/nav-config";
+import { FOOTER_LEGAL_NAV, FOOTER_TRUST_NAV, SOCIAL_LABEL } from "@/components/layout/nav-config";
 
-vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
+// Drop `prefetch` like the real Link does, so it never reaches the DOM.
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ prefetch: _prefetch, ...rest }: { prefetch?: boolean } & Record<string, unknown>) => <a {...rest} />,
+}));
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations: (ns: string) => (key: string) => `${ns}.${key}`,
 }));
 vi.mock("@/components/layout/FooterWordmark", () => ({ FooterWordmark: () => <i data-testid="wordmark" /> }));
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2031-06-15T12:00:00Z"));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const hrefs = (root: ParentNode) => Array.from(root.querySelectorAll("a")).map((a) => a.getAttribute("href"));
 
@@ -40,9 +50,10 @@ describe("Footer (WEB-075)", () => {
     const { container } = render(<Footer studioEnabled={false} />);
     const external = Array.from(container.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]'));
     expect(external.map((a) => a.getAttribute("href")).sort()).toEqual(Object.values(company.socials).sort());
-    for (const a of external) {
-      expect(a.rel).toBe("noreferrer");
-      expect(["X", "LinkedIn", "Instagram"]).toContain(a.getAttribute("aria-label"));
+    for (const a of external) expect(a.rel).toBe("noreferrer");
+    const label = (href: string) => external.find((a) => a.getAttribute("href") === href)?.getAttribute("aria-label");
+    for (const [key, href] of Object.entries(company.socials)) {
+      expect(label(href), key).toBe(SOCIAL_LABEL[key as keyof typeof SOCIAL_LABEL]);
     }
   });
 
@@ -56,7 +67,7 @@ describe("Footer (WEB-075)", () => {
 
   it("prints the current year, the legal name and uses header labels for the doors entry", () => {
     const { container } = render(<Footer studioEnabled={false} />);
-    expect(container.textContent).toContain(`©${new Date().getFullYear()} Yula Lab`);
+    expect(container.textContent).toContain("©2031 Yula Lab");
     expect(container.textContent).toContain(`${company.legalName}. footer.rights`);
     expect(container.textContent).toContain("header.doors");
     expect(container.querySelector('[data-testid="wordmark"]')).not.toBeNull();
