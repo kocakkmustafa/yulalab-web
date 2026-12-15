@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { describe, expect, it, beforeAll } from "vitest";
 import { buildHeadersFile, buildRedirectsFile, LIMITS, translateSource } from "../scripts/cloudflare-static-config.mjs";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
@@ -186,4 +187,33 @@ describe("generator refuses what it cannot translate", () => {
     expect(() => translateSource("/a/(b|c)+")).toThrow();
     expect(() => translateSource("/:x(\\d+)")).toThrow();
   });
+
+  it("throws on a headers() entry with `has`", () => {
+    const entry = { source: "/x", headers: [{ key: "X-A", value: "1" }], has: [{ type: "header", key: "x" }] };
+    expect(() => buildHeadersFile([entry])).toThrow(/has.*\/x/);
+  });
+
+  it("throws on a redirects() entry with `missing`", () => {
+    const entry = { source: "/y", destination: "/z", permanent: true, missing: [{ type: "cookie", key: "c" }] };
+    expect(() => buildRedirectsFile([entry])).toThrow(/missing.*\/y/);
+  });
+
+  it("throws on `locale: false` and `basePath: false`", () => {
+    const h = { source: "/x", headers: [{ key: "X-A", value: "1" }] };
+    expect(() => buildHeadersFile([{ ...h, locale: false }])).toThrow(/locale/);
+    expect(() =>
+      buildRedirectsFile([{ source: "/y", destination: "/z", permanent: true, basePath: false }]),
+    ).toThrow(/basePath/);
+  });
+});
+
+describe("CLI --out argument", () => {
+  const script = new URL("../scripts/cloudflare-static-config.mjs", import.meta.url).pathname;
+  for (const args of [["--out"], ["--out", "--other"]]) {
+    it(`exits 2 with a usage message for ${args.join(" ")}`, () => {
+      const r = spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+      expect(r.status).toBe(2);
+      expect(r.stderr).toMatch(/usage:/);
+    });
+  }
 });

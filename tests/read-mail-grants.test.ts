@@ -10,7 +10,7 @@ import { requireTestDatabaseUrl, testDatabaseUrl } from "./helpers/attribution-d
  * WEB-188: db/operations/read-mail-grants.sql reports, per role, the table, column and row-level-security
  * rights on event_outbox, leads and data_requests. This suite proves (1) the file can only read catalogs
  * (statement shape, no write verb, no table of personal data as a source) and (2) on a database carrying
- * the whole chain 0001 -> 0010 it reports intake SELECT, INSERT; mail SELECT, DELETE plus UPDATE on three
+ * the whole chain 0001 -> 0011 it reports intake SELECT, INSERT; mail SELECT, DELETE plus UPDATE on three
  * columns only, and no stale column right.
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -166,7 +166,7 @@ async function setup(): Promise<void> {
   await root.query(`ALTER ROLE ${COUNT} CONNECTION LIMIT 2`);
   await root.query(`ALTER ROLE ${COUNT} SET statement_timeout = '10s'`);
 
-  // The whole chain 0001 -> 0010 in a database of its own (same set-up as tests/read-live-state.test.ts).
+  // The whole chain 0001 -> 0011 in a database of its own (same set-up as tests/read-live-state.test.ts).
   await root.query(`CREATE DATABASE ${SECOND_DATABASE}`);
   await root.query(`REVOKE TEMPORARY ON DATABASE ${SECOND_DATABASE} FROM PUBLIC`);
   admin = tolerant(new Pool({ connectionString: dbUrl(SECOND_DATABASE), max: 2 }));
@@ -208,12 +208,21 @@ async function setup(): Promise<void> {
     ${SETTINGS()}
     ${readSql("0009_request_gate.sql")}
     COMMIT;`);
+  await admin.query(`REVOKE ${VIEW_OWNER} FROM ${OWNER}`);
   await admin.query(`GRANT ${VIEW_OWNER} TO ${OWNER} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
   try {
     await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${readSql("0010_purge_request_gate.sql")}\nCOMMIT;`);
   } finally {
     await ownerLogin.query("ROLLBACK").catch(() => undefined);
     await admin.query(`REVOKE ${VIEW_OWNER} FROM ${OWNER}`);
+  }
+  // 0011 (WEB-061 d1): one additive ADD COLUMN; its own BEGIN/COMMIT is kept, the schema comes from the search_path.
+  await ownerLogin.query(`SELECT set_config('search_path', '${FULL}', false)`);
+  try {
+    await ownerLogin.query(readSql("0011_data_request_product.sql"));
+  } finally {
+    await ownerLogin.query("ROLLBACK").catch(() => undefined);
+    await ownerLogin.query("RESET search_path").catch(() => undefined);
   }
 }
 
@@ -242,7 +251,7 @@ function report(): { rows: Row[]; stdout: string } {
 const find = (rows: Row[], bolum: string, nesne: string, rol: string) =>
   rows.filter((row) => row.bolum === bolum && row.nesne === nesne && row.rol === rol).map((row) => row.ayrinti);
 
-describe("read-mail-grants.sql against PostgreSQL (chain 0001 -> 0010)", () => {
+describe("read-mail-grants.sql against PostgreSQL (chain 0001 -> 0011)", () => {
   beforeAll(setup, 180_000);
   afterAll(teardown, 60_000);
 
