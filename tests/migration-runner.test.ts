@@ -11,7 +11,6 @@ import {
   PLAN_BEGIN,
   PLAN_END,
   classify,
-  hostOf,
   loadOrder,
   main,
   parseArgs,
@@ -19,6 +18,7 @@ import {
   stripOwnTransaction,
   writeGuard,
 } from "../scripts/db/migrate.mjs";
+import * as runner from "../scripts/db/migrate.mjs";
 
 // WEB-183: scripts/db/migrate.mjs. Part 1 needs no database (digest, order, mode guards, read-only plan SQL).
 // Part 2 runs the real runner against a disposable test PostgreSQL (CI provides it; it is red locally without one).
@@ -92,7 +92,6 @@ describe("migration runner (no database)", () => {
     expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, local)).toBeNull();
     expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, "postgres://u@/db?host=/tmp")).toBeNull();
     expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, "postgres://u:p@db.example.com:5432/db")).toMatch(/not local/);
-    expect(hostOf("postgres://u:p@LOCALHOST/db".toLowerCase())).toBe("localhost");
     const sink = quiet();
     const env = { MIGRATION_DATABASE_URL: local };
     expect(await main(["apply"], env, { out: sink.out, connect: async () => { throw new Error("must not connect"); } })).toBe(EXIT.REFUSED);
@@ -117,6 +116,79 @@ describe("migration runner (no database)", () => {
     expect(await main(["apply"], bypass, { out: sink.out, connect: never })).toBe(EXIT.REFUSED);
     const empty = { ...t, PGHOST: "db.example.com", MIGRATION_DATABASE_URL: "postgres://u@/db" };
     expect(await main(["apply"], empty, { out: sink.out, connect: never })).toBe(EXIT.REFUSED);
+  });
+
+  // WEB-196: the gate hardening (negative tests first; each of these was accepted or mis-coded before).
+  const T = { YULA_MIGRATE_TARGET: "test" };
+  const never = async () => { throw new Error("must not connect"); };
+
+  it("no longer exports the unused hostOf (the gate is the only host parser)", () => {
+    expect("hostOf" in runner).toBe(false);
+  });
+
+  it("accepts only real loopback IPv4 (127.999.0.1 and non-canonical numeric forms are refused)", () => {
+    for (const ok of ["127.0.0.1", "127.1.2.3", "localhost", "[::1]"]) expect(writeGuard(T, `postgres://u@${ok}/db`)).toBeNull();
+    for (const bad of ["127.999.0.1", "127.1", "2130706433", "0x7f.0.0.1", "017700000001", "0.0.0.0", "localhost.", "localhost.evil.com", "127.0.0.1.nip.io", "[::ffff:7f00:1]"]) {
+      expect(writeGuard(T, `postgres://u@${bad}/db`), bad).not.toBeNull();
+    }
+  });
+
+  it("refuses case and percent-encoded spellings of the host parameter, and every unknown query key", () => {
+    for (const query of ["?HOST=db.example.com", "?%68ost=db.example.com", "?Host=/tmp", "?service=prod", "?hostaddr=10.0.0.5", "?dbname=other", "?ssl=true", "?options=-c%20x%3Dy"]) {
+      expect(writeGuard(T, `postgres://u@127.0.0.1/db${query}`), query).not.toBeNull();
+      expect(writeGuard(T, `postgres://u@/db${query}`), query).not.toBeNull();
+    }
+    expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=disable&application_name=ci")).toBeNull();
+    expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=verify-full")).not.toBeNull();
+  });
+
+  it("refuses PGSERVICE, PGSERVICEFILE and PGHOSTADDR even next to a loopback URL", () => {
+    for (const name of ["PGSERVICE", "PGSERVICEFILE", "PGHOSTADDR"]) {
+      expect(writeGuard({ ...T, [name]: "x" }, "postgres://u@127.0.0.1/db"), name).not.toBeNull();
+    }
+  });
+
+  it("refuses a non-postgres scheme such as socket: (the driver would read the path as a socket)", () => {
+    for (const url of ["socket://localhost/tmp/.s.PGSQL.5432", "http://localhost/db", "mysql://u@127.0.0.1/db"]) {
+      expect(writeGuard(T, url), url).not.toBeNull();
+    }
+  });
+
+  it("refuses NODE_PG_FORCE_NATIVE in every mode (libpq would read ?service= and multi-host)", async () => {
+    expect(writeGuard({ ...T, NODE_PG_FORCE_NATIVE: "1" }, "postgres://u@127.0.0.1/db")).toMatch(/NODE_PG_FORCE_NATIVE/);
+    const sink = quiet();
+    for (const mode of ["plan", "apply"]) {
+      const env = { ...T, NODE_PG_FORCE_NATIVE: "1", MIGRATION_DATABASE_URL: "postgres://u@127.0.0.1/db" };
+      expect(await main([mode], env, { out: sink.out, connect: never }), mode).toBe(EXIT.REFUSED);
+    }
+  });
+
+  it("a malformed percent-escape is a refusal (exit 2), not a crash (exit 1)", async () => {
+    const sink = quiet();
+    for (const url of ["postgres://u@%zz/db", "postgres://u:%zz@127.0.0.1/db", "postgres://u@127.0.0.1/%zz"]) {
+      expect(await main(["apply"], { ...T, MIGRATION_DATABASE_URL: url }, { out: sink.out, connect: never }), url).toBe(EXIT.REFUSED);
+      expect(await main(["plan"], { MIGRATION_DATABASE_URL: url }, { out: sink.out, connect: never }), url).toBe(EXIT.REFUSED);
+    }
+  });
+
+  it("connects with the explicit fields the gate checked, never with the raw connection string", async () => {
+    const seen: unknown[] = [];
+    const client = { query: async (sql: string) => ({ rows: /to_regclass/.test(sql) ? [{ oid: null }] : [] }), end: async () => undefined };
+    const sink = quiet();
+    const connect = async (_url: string, config: unknown) => { seen.push(config); return client; };
+    await main(["plan"], { MIGRATION_DATABASE_URL: "postgres://us%40er:p%3Aw@127.0.0.1:6543/my%20db?sslmode=disable" }, { out: sink.out, connect });
+    await main(["plan"], { MIGRATION_DATABASE_URL: "postgres://u@/db?host=/tmp/sock" }, { out: sink.out, connect });
+    expect(seen[0]).toMatchObject({ host: "127.0.0.1", port: 6543, user: "us@er", password: "p:w", database: "my db", ssl: false });
+    expect(seen[1]).toMatchObject({ host: "/tmp/sock", user: "u", database: "db" });
+    for (const config of seen) expect(config).not.toHaveProperty("connectionString");
+  });
+
+  it("plan keeps accepting a non-local address (the live read-only plan is YENI-24, not decided here)", async () => {
+    const queries: string[] = [];
+    const client = { query: async (sql: string) => { queries.push(sql); return { rows: /to_regclass/.test(sql) ? [{ oid: null }] : [] }; }, end: async () => undefined };
+    const sink = quiet();
+    const code = await main(["plan"], { MIGRATION_DATABASE_URL: "postgres://u@db.example.com/db" }, { out: sink.out, connect: async () => client });
+    expect(code).toBe(EXIT.OK);
   });
 
   it("requires the explicit flag and file list for baseline", () => {

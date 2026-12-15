@@ -16,7 +16,9 @@ export type Classified = {
 export function sha256(bytes: Uint8Array | string): string;
 export function loadOrder(orderPath: string, migrationsDir: string): OrderEntry[];
 export function stripOwnTransaction(sql: string, file: string): string;
-export function hostOf(url: string): string;
+export function parseTarget(url: string):
+  | { error: string; host?: undefined; config?: undefined }
+  | { error?: undefined; host: string; config: Record<string, unknown> };
 export function isLocalHost(host: string): boolean;
 export function writeGuard(env: Record<string, string | undefined>, url: string): string | null;
 export function classify(order: { file: string; runner: string | null; sha256: string }[], rows: LedgerRow[]): Classified;
@@ -24,5 +26,5 @@ export function parseArgs(argv: string[]): { mode: string; files: string[]; conf
 export function main(
   argv: string[],
   env?: Record<string, string | undefined>,
-  deps?: { out?: (line: string) => void; connect?: (url: string) => Promise<unknown> },
+  deps?: { out?: (line: string) => void; connect?: (url: string, config: Record<string, unknown>) => Promise<unknown> },
 ): Promise<number>;
