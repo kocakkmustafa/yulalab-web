@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -61,4 +63,39 @@ it("keeps the EN KVKK deadline distinct from conditional GDPR rights and an expl
   expect(DATA_RIGHTS_COPY.en).toMatch(/KVKK requests[^;]+within 30 days; GDPR requests[^.]+one month/);
   expect(DATA_RIGHTS_COPY.en).toContain("its reasons within the first month");
   expect(CHILD_DATA_CONTACT.en).toContain("do not give a blanket guarantee");
+});
+
+// YENİ-32 (dar): the NEXT_LOCALE cookie is written by src/middleware.ts and by
+// next-intl's default routing cookie. Neither sets max-age/expires, so it is a
+// session cookie; the notice must say so in every approved locale.
+const SESSION_COOKIE_PHRASE: Record<(typeof SUPPORTED_LOCALES)[number], string> = {
+  "tr": "tarayıcı oturumu",
+  "en": "browser session",
+  "es-419": "sesión del navegador",
+  "pt-BR": "sessão do navegador",
+  "de": "Browsersitzung",
+  "fr": "session du navigateur",
+  "ja": "ブラウザーを閉じる",
+  "ar": "جلسة المتصفح",
+  "it": "sessione del browser",
+  "ko": "브라우저 세션",
+  "id": "sesi browser",
+  "pl": "sesji przeglądarki",
+  "hi": "ब्राउज़र सत्र",
+  "zh-Hans": "浏览器会话",
+};
+
+describe("NEXT_LOCALE cookie duration notice", () => {
+  it("matches the code: no max-age or expires is set anywhere the cookie is written", () => {
+    const root = join(__dirname, "..");
+    const middleware = readFileSync(join(root, "src/middleware.ts"), "utf8");
+    const routing = readFileSync(join(root, "src/i18n/routing.ts"), "utf8");
+    expect(middleware).toMatch(/cookies\.set\("NEXT_LOCALE", locale, \{ path: "\/", sameSite: "lax" \}\)/);
+    expect(middleware).not.toMatch(/maxAge|max-age|expires/i);
+    expect(routing).not.toMatch(/localeCookie|maxAge|max-age|expires/i);
+  });
+
+  it.each(SUPPORTED_LOCALES)("states the session lifetime in %s", (locale) => {
+    expect(LANGUAGE_STORAGE_COPY[locale]).toContain(SESSION_COOKIE_PHRASE[locale]);
+  });
 });
