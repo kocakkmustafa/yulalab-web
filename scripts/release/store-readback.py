@@ -7,7 +7,9 @@ source and verifiedAt/expiresAt) and reports one discrete result per row:
   ok             record resolves and matches the manifest
   not_found      HTTP 404 from the store page or the web page
   no_listing     Apple lookup answered with resultCount 0
-  network_error  any other HTTP status, timeout, connection or malformed-answer failure
+  network_error  any other HTTP status, real timeout, connection or malformed-answer failure
+  budget_exhausted  the whole-run time budget ran out before or during the request (not a store fault;
+                 a real timeout of one request stays network_error with detail TimeoutError)
   wrong_version  Apple lookup version differs from the manifest version
   stale_record   the manifest row's expiresAt is before today (Europe/Istanbul date); nothing is read
 
@@ -21,6 +23,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -29,7 +32,7 @@ from datetime import date, datetime, timedelta, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MANIFEST = os.path.join(HERE, "store-manifest.json")
 ISTANBUL = timezone(timedelta(hours=3))
-RESULTS = ("ok", "not_found", "no_listing", "network_error", "wrong_version", "stale_record")
+RESULTS = ("ok", "not_found", "no_listing", "network_error", "budget_exhausted", "wrong_version", "stale_record")
 SURFACES = ("ios", "android", "web")
 REGIONS = ("us", "tr")
 KEYS = ("product", "surface", "region", "url", "version", "source", "verifiedAt", "expiresAt")
@@ -97,8 +100,14 @@ def validate_manifest(manifest):
 RETRY_PAUSES = (2, 6)  # seconds before the 2nd and 3rd attempt (WEB-195)
 
 
+class BudgetExhausted(Exception):
+    """The run's time budget ended; distinct from a real timeout (TimeoutError) of one request."""
+
+
 def _transient(error):
     """True for a timeout, connection failure, HTTP 429 or HTTP 5xx; a 404 or other 4xx is final."""
+    if isinstance(error, BudgetExhausted):
+        return False
     if isinstance(error, urllib.error.HTTPError):
         return error.code == 429 or error.code >= 500
     return True
@@ -108,15 +117,43 @@ BUDGET_SECONDS = 120  # whole run; the job limit is 180 s, so the per-row summar
 _deadline = None  # monotonic time at which the budget ends; set by main() for real runs
 
 
+def _open_and_read(request, limit):
+    """urlopen + read under one wall-clock limit. The socket timeout alone covers neither DNS resolution
+    nor a slow trickle of bytes, so the work runs in a daemon thread and the caller stops waiting at
+    `limit` seconds. Returns (status, body) or raises what urlopen raised; None on no answer in time."""
+    box = {}
+
+    def work():
+        try:
+            with urllib.request.urlopen(request, timeout=limit) as response:
+                box["out"] = (response.status, response.read())
+        except BaseException as error:  # handed to the caller below
+            box["err"] = error
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    worker.join(limit)
+    if worker.is_alive():
+        return None
+    if "err" in box:
+        raise box["err"]
+    return box["out"]
+
+
 def http_get(url, timeout=20, sleep=time.sleep, clock=time.monotonic):
     request = urllib.request.Request(url, headers={"User-Agent": "yulalab-store-readback"})
     for attempt in range(len(RETRY_PAUSES) + 1):
         left = None if _deadline is None else _deadline - clock()
         if left is not None and left <= 0:
-            raise TimeoutError("run time budget used up")
+            raise BudgetExhausted("run time budget used up")
+        budget_limits = left is not None and left < timeout
         try:
-            with urllib.request.urlopen(request, timeout=timeout if left is None else min(timeout, left)) as response:
-                return response.status, response.read()
+            out = _open_and_read(request, left if budget_limits else timeout)
+            if out is None:  # no complete answer within the wall-clock limit
+                if budget_limits:
+                    raise BudgetExhausted("run time budget used up during the request")
+                raise TimeoutError(f"no complete answer within {timeout} s")
+            return out
         except Exception as error:
             if attempt == len(RETRY_PAUSES) or not _transient(error):
                 raise
@@ -127,9 +164,12 @@ def http_get(url, timeout=20, sleep=time.sleep, clock=time.monotonic):
 
 
 def _get(fetch, url):
-    """Return (kind, payload): ('ok', (status, body)), ('not_found', None) or ('network_error', detail)."""
+    """Return (kind, payload): ('ok', (status, body)), ('not_found', None), ('budget_exhausted', detail)
+    or ('network_error', detail)."""
     try:
         status, body = fetch(url)
+    except BudgetExhausted as error:
+        return "budget_exhausted", str(error)
     except urllib.error.HTTPError as error:
         return ("not_found", None) if error.code == 404 else ("network_error", f"HTTP {error.code}")
     except Exception as error:  # URLError, timeout, reset, ...
