@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/operations/migration-ledger.sql",
+  "publishedSha256": null,
+  "candidateSha256": "d96e43df3836e119095eeeb9a78d6e1550a13dd576825fdb278b5285aa4e158a",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only)"
+}
