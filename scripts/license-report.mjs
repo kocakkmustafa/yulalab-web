@@ -4,9 +4,14 @@
 // command output is unusable, or if a package outside the permissive set is not on the explicit
 // ALLOWED_OUTSIDE_PERMISSIVE list (WEB-222: a new LGPL/GPL/BlueOak dependency must be reviewed
 // against NOTICE before it is added here; it never passes silently).
+// Note (WEB-224): the prod list also shows @playwright/test. It is only a devDependency, but Next
+// declares it as an optional peer and pnpm resolves that peer to the installed copy, so the production
+// graph reaches it through next. It is kept on purpose (over-inclusive is the safe side for an SBOM).
+// (The "sees only the installed platform, not compared with the Netlify build" limit is in NOTICE.)
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const PERMISSIVE = new Set(["MIT", "Apache-2.0", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Apache-2.0 AND MIT"]);
 
@@ -31,6 +36,11 @@ export function unexpectedLicenses(rows) {
   );
 }
 
+// Code point order (not localeCompare): the output must not depend on the machine's locale / ICU.
+export function compareCodePoints(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function flatten(grouped) {
   const rows = [];
   for (const [license, pkgs] of Object.entries(grouped)) {
@@ -40,7 +50,7 @@ export function flatten(grouped) {
       }
     }
   }
-  rows.sort((a, b) => (a.name + "@" + a.version).localeCompare(b.name + "@" + b.version));
+  rows.sort((a, b) => compareCodePoints(a.name + "@" + a.version, b.name + "@" + b.version));
   return rows;
 }
 
@@ -70,7 +80,7 @@ export function report(rows) {
   const counts = new Map();
   for (const r of rows) counts.set(r.license, (counts.get(r.license) ?? 0) + 1);
   const lines = ["# Production dependency license report", "", `Packages (name@version): ${rows.length}`, "", "| License | Count |", "|---|---|"];
-  for (const [license, n] of [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) lines.push(`| ${license} | ${n} |`);
+  for (const [license, n] of [...counts].sort((a, b) => b[1] - a[1] || compareCodePoints(a[0], b[0]))) lines.push(`| ${license} | ${n} |`);
   const flagged = rows.filter((r) => !PERMISSIVE.has(r.license));
   lines.push("", "## Outside the permissive set (see NOTICE)", "");
   if (flagged.length === 0) lines.push("None.");
@@ -105,7 +115,7 @@ export function main(raw, outDir, { noticePath = "NOTICE", log = console.log, er
   return bad.length > 0 || unexpected.length > 0 ? 1 : 0;
 }
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop());
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const outDir = process.argv[2];
   if (!outDir) {

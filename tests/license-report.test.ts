@@ -30,6 +30,23 @@ describe("WEB-051 SBOM ve lisans raporu", () => {
   it("düzleştirir ve sıralar (paket@sürüm)", () => {
     expect(flatten(grouped).map((r: { name: string; version: string }) => `${r.name}@${r.version}`)).toEqual(["@scope/b@1.0.0", "@scope/b@2.0.0", "a-lib@3.1.0"]);
   });
+  it("sıralama kod noktası sırasıdır, yerel ayara (ICU) bağlı değildir", () => {
+    const rows = flatten({
+      MIT: [
+        { name: "@parcel/watcher", versions: ["2.5.0"] },
+        { name: "@parcel/watcher-darwin-arm64", versions: ["2.5.0"] },
+        { name: "alpha", versions: ["1.0.0"] },
+        { name: "Zed", versions: ["1.0.0"] },
+      ],
+    });
+    // "-" (0x2d) < "@" (0x40) and "Z" (0x5a) < "a" (0x61); localeCompare would put alpha before Zed.
+    expect(rows.map((r: { name: string; version: string }) => `${r.name}@${r.version}`)).toEqual([
+      "@parcel/watcher-darwin-arm64@2.5.0",
+      "@parcel/watcher@2.5.0",
+      "Zed@1.0.0",
+      "alpha@1.0.0",
+    ]);
+  });
   it("purl kapsamlı paket adını kodlar", () => {
     expect(purl("@scope/b", "1.0.0")).toBe("pkg:npm/%40scope/b@1.0.0");
   });
@@ -89,6 +106,15 @@ describe("WEB-222 izin-dışı lisans izin listesi", () => {
   it("platform deseni yalnız @img/sharp-libvips-* adlarını kapsar", () => {
     const rows = flatten({ "LGPL-3.0-or-later": [{ name: "@img/sharp-libvips-linuxmusl-arm64", versions: ["1"] }, { name: "evil/sharp-libvips-x", versions: ["1"] }] });
     expect(unexpectedLicenses(rows).map((r: { name: string }) => r.name)).toEqual(["evil/sharp-libvips-x"]);
+  });
+});
+
+describe("WEB-224 modül içe aktarılınca ana blok çalışmaz", () => {
+  it("içe aktarma çıkış kodunu değiştirmez (isMain yanlış)", () => {
+    // The module is imported at the top of this file; if isMain were true it would have called
+    // process.exit(2) for the missing output dir argument and this file would not run at all.
+    expect(typeof main).toBe("function");
+    expect(process.exitCode).toBeUndefined();
   });
 });
 
