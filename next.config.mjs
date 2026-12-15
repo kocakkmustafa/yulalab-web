@@ -14,7 +14,9 @@ const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "a
 // pages. Static files (/_next, /_img, /og, /opengraph-image, /brand, /experience, icons, project assets)
 // get NO CORP header, so social previews, e-mail clients and other sites keep embedding them. Each
 // source uses a shape scripts/cloudflare-static-config.mjs can translate, and that script allows only
-// 100 `_headers` rules: the unprefixed Turkish pages (default locale) do not fit and stay without CORP.
+// 100 `_headers` rules (scripts/cloudflare-static-config.mjs:140): the unprefixed Turkish pages
+// (default locale) do not fit and stay WITHOUT CORP. Open work: raise that limit or compact the
+// rules, then add the Turkish page routes.
 // WEB-180-E: variants written by scripts/build/image-variants.mjs (git-ignored). Absent before the
 // script ran (plain `next dev`): the loader then returns every source unchanged.
 function imageVariantManifest() {

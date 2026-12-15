@@ -261,7 +261,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (loader "custom", loaderFile src/lib/image-loader.ts, deviceSizes/imageSizes), env.YULA_IMG_VARIANTS (public/_img/manifest.json, yoksa "{}")
     # ve CSP yorumu degisti; `formats` kaldirildi, remotePatterns ayni. Inceleme #278 duzeltmesi: loader/loaderFile/deviceSizes/imageSizes YALNIZ
     # W8 bayragi kapaliyken verilir (bayrak "1" iken Next varsayilani: W8 /_next/image adreslerini sabit yazar) (b5f33510… → 78e45751…, `shasum -a 256`).
-    "next.config.mjs": "78e45751284fb323b9982ac2f4b3ace03df0ce32ea31a07966e04d5e05d3d17e",
+    # YENİ-32-B (Yulalab Orchestration kararı, 2026-12-15): COOP same-origin tüm yollarda; CORP same-origin yalnız `/`, `/projects`, `/api/*`, `/<dil>/*`;
+    # remotePatterns jokerleri tam alan adına; kurucu ya da hukuk onayı DEĞİLDİR (78e45751… → ad51b250…, `shasum -a 256`).
+    "next.config.mjs": "ad51b2506b01464e9be685a6a1499ea02f430349440eca66da1f6e309de0c852",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
