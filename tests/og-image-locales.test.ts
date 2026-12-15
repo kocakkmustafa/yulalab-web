@@ -125,7 +125,7 @@ describe("build-time card set (WEB-180-D)", () => {
     expect(script).not.toMatch(/Date\.now|new Date|performance\.now|Math\.random/);
     expect(readFileSync(join(root, ".gitignore"), "utf8")).toContain("/public/opengraph-image/");
     expect(readFileSync(join(root, ".gitignore"), "utf8")).toContain("/public/og/");
-    expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts.build).toContain("pnpm build:og-cards && next build");
+    expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts.build).toContain("pnpm build:og-cards && pnpm build:images && next build");
   });
 
   it("the two former runtime addresses answer a permanent redirect to the static files", async () => {

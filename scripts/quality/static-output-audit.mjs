@@ -9,11 +9,13 @@
  *      .html/.rsc/.body/.meta ve static/** icinde aranir. Kaydin kendisi haric;
  *   3. `/_next/image` gecen onceden uretilmis sayfalar ve `node:fs` kullanan
  *      sunucu rotalari;
- *   4. boyutlar: istemci JS gzip toplami, dil basina HTML+RSC, .next/server toplami.
+ *   4. boyutlar: istemci JS gzip toplami, dil basina HTML+RSC, .next/server toplami;
+ *   5. (WEB-180-E) gorsel calisma zamani: images.loader ve uygulama kodunda `sharp`.
  *
  * Varsayilan kip RAPORdur: hicbir bulgu cikis kodunu degistirmez (0).
  * `--strict`: (1) ISR rota sayisi ya da (2) iddia cumlesi/kapsami isabeti sifir
- * degilse cikis kodu 1. Rakam sozcugu isabetleri (figureWords) yalniz bilgi
+ * degilse cikis kodu 1; (5) required-server-files.json varsa (W8 bayragi kapaliyken) loader "custom" degilse ya da
+ * uygulama dosyasi `sharp` yukluyorsa da 1. Rakam sozcugu isabetleri (figureWords) yalniz bilgi
  * amaclidir (kisa, yaygin sozcukler; yanlis pozitif riski) ve strict'i etkilemez.
  * Bu surumde hicbir yerde (ci.yml, build zinciri) --strict cagrilmaz.
  *
@@ -263,6 +265,46 @@ export function auditImageAndFs(root) {
   };
 }
 
+/* ---------- (5) gorsel calisma zamani (WEB-180-E) ---------- */
+const SHARP_RE = /require\(["'](?:sharp|@img\/sharp[^"']*)["']\)|from\s*["'](?:sharp|@img\/sharp[^"']*)["']|import\(["']sharp["']\)/;
+
+/**
+ * `images.loader` "custom" ise sayfalar /_img altindaki derleme-zamani dosyalara baglanir; calisma zamaninda
+ * gorsel boyutlandirma yoktur. Uygulama dosyalari (server/app, server/chunks, middleware) `sharp` yuklemez.
+ * Next'in kendi sunucu izi (next-server.js.nft.json) `sharp`i istege bagli bagimlilik olarak listeleyebilir;
+ * bu yalniz bilgi icin `nextTraceMentionsSharp` altinda raporlanir, uygulama kodu sayilmaz.
+ */
+export function auditImageRuntime(root) {
+  const file = path.join(root, "required-server-files.json");
+  const found = existsSync(file);
+  const cfg = found ? (readJson(file).config ?? {}) : {};
+  const loader = found ? (cfg.images?.loader ?? null) : null;
+  // Bayrakli (W8) derlemede loader bilerek "default": 3D deneyim /_next/image adreslerini sabit yazar.
+  const w8Flag = found && cfg.env?.NEXT_PUBLIC_W8_EXPERIENCE === "1";
+  const appSharpFiles = [];
+  for (const sub of ["server/app", "server/chunks", "server/pages"]) {
+    for (const f of walk(path.join(root, sub))) {
+      if (path.extname(f) === ".js" && SHARP_RE.test(readFileSync(f, "utf8"))) appSharpFiles.push(posix(path.relative(root, f)));
+    }
+  }
+  for (const f of ["server/middleware.js", "server/edge-runtime-webpack.js"]) {
+    const full = path.join(root, f);
+    if (existsSync(full) && SHARP_RE.test(readFileSync(full, "utf8"))) appSharpFiles.push(f);
+  }
+  const trace = path.join(root, "next-server.js.nft.json");
+  const nextTraceMentionsSharp = existsSync(trace) && readFileSync(trace, "utf8").includes("sharp");
+  appSharpFiles.sort();
+  return {
+    found,
+    loader,
+    w8Flag,
+    appSharpFiles,
+    nextTraceMentionsSharp,
+    // "yok": ayar bulundu, yukleyici custom ve uygulama kodu sharp yuklemiyor.
+    runtimeSharp: !(found && loader === "custom" && appSharpFiles.length === 0),
+  };
+}
+
 /* ---------- (4) boyutlar ---------- */
 function dirSize(dir) {
   let total = 0;
@@ -316,6 +358,7 @@ export function audit({ root, registryPath, messagesDir, maxHits }) {
     claims: auditClaims(root, needles, maxHits),
     imageAndFs: auditImageAndFs(root),
     sizes: auditSizes(root),
+    imageRuntime: auditImageRuntime(root),
   };
 }
 
@@ -333,6 +376,8 @@ export function summarize(r, strict) {
   const s = r.sizes;
   lines.push(`4. Boyut: istemci JS gzip ${kb(s.clientJs.gzipBytes)} (${s.clientJs.files} dosya) · .next/server ${kb(s.serverDirBytes)}`);
   for (const [loc, b] of Object.entries(s.perLocaleHtmlRsc)) lines.push(`   - ${loc}: HTML ${kb(b.htmlBytes)} + RSC ${kb(b.rscBytes)} (gzip ${kb(b.htmlRscGzipBytes)}, ${b.files} dosya)`);
+  const ir = r.imageRuntime;
+  lines.push(`5. Gorsel: yukleyici ${ir.found ? ir.loader : "?"} · calisma zamaninda sharp: ${ir.found ? (ir.runtimeSharp ? "VAR" : "yok") : "olculmedi"} (uygulama dosyasi: ${ir.appSharpFiles.length}; Next iz dosyasi sharp anar: ${ir.nextTraceMentionsSharp ? "evet" : "hayir"})`);
   return lines.join("\n");
 }
 
@@ -340,6 +385,9 @@ export function strictFailures(r) {
   const fails = [];
   if (r.revalidate.count > 0) fails.push(`ISR rota sayisi ${r.revalidate.count} (0 olmali)`);
   if (r.claims.claimHits > 0) fails.push(`iddia cumle/kapsam isabeti ${r.claims.claimHits} (0 olmali)`);
+  const ir = r.imageRuntime;
+  if (ir.found && !ir.w8Flag && ir.loader !== "custom") fails.push(`gorsel yukleyici ${ir.loader} (custom olmali)`);
+  if (ir.appSharpFiles.length > 0) fails.push(`uygulama dosyasi sharp yukluyor: ${ir.appSharpFiles.join(", ")}`);
   return fails;
 }
 
