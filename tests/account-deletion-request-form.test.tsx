@@ -74,10 +74,14 @@ describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", 
     expect(posted(fetched)).toEqual({ email: "ada@example.com", requestType: "delete", product, locale: "en" });
     const sent = view.container.querySelector<HTMLElement>("[data-account-deletion-sent]")!;
     expect(sent.textContent).toContain("Your request was received");
-    // What the route really does (data-requests.ts): the row is stored `pending` at submission and becomes
-    // verified on confirmation; a repeat request soon after sends no new mail. Never "recorded once you confirm".
-    expect(sent.textContent).toContain("saved as pending now and becomes verified once you open the link");
-    expect(sent.textContent).toContain("no new email is sent");
+    // What the route really does (data-requests.ts, route.ts): the answer is the same whether the account exists,
+    // whether an earlier request in the repeat window is pending or verified, and whether the mail budget deferred
+    // the mail. So the text is true in every state: no state-specific claim ("saved as pending now", "use the first
+    // link") and no duration. Never "recorded once you confirm".
+    expect(sent.textContent).toContain("no new request is opened and no new email is sent");
+    expect(sent.textContent).toContain("may still be waiting to be sent");
+    expect(sent.textContent).toContain("counts as verified");
+    expect(sent.textContent).not.toMatch(/pending now|use the first link|soon after|when its turn comes/i);
     expect(sent.textContent).not.toMatch(/recorded once/i);
     expect(view.container.textContent).not.toMatch(/recorded once/i);
     expect(sent.textContent).toContain("ask about the status of your request");
@@ -128,7 +132,13 @@ describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", 
       expect(before).not.toMatch(/confirmation link|doğrulama bağlantısı/i);
       // The old promise ("recorded / kayda geçer once you confirm") is false: the row exists from submission.
       expect(before + after).not.toMatch(/kayda geçer|recorded once/i);
+      expect(before + after).not.toMatch(/şimdi bekleyen|ilk bağlantıyı|kısa süre|pending now|first link|soon after|sırası gelince|when its turn comes/i);
       expect(after).toMatch(/confirmation link|doğrulama bağlantısı/i);
+      if (locale === "tr") {
+        expect(after).toContain("Bu adres ve bu ürün için yakın zamanda");
+        expect(after).toContain("sırada bekliyor olabilir");
+        expect(after).toContain("doğrulanmış sayılır");
+      }
       cleanup();
     }
   });

@@ -639,18 +639,9 @@ describe.each(SURFACE_LIST)("%s: a slow, stalled or broken body", (surface) => {
     expect(state.getPool).not.toHaveBeenCalled();
   });
 
-  // FINDING (WEB-029): readBounded() has no timeout. A client that sends part of
-  // a body and then goes quiet keeps the handler awaiting `reader.read()` until the
-  // platform kills the function, and the per-instance limiter runs AFTER the body
-  // is read, so it does not help (src/server/rate-limit.ts says so, limit 2).
-  // Expected: the route gives up within a few seconds with a 4xx (408 or 400),
-  // cancels the stream, and holds nothing open. Not fixed here (src/** is out
-  // of scope for this ticket); tracked as a separate job, no test asserts the
-  // desired behaviour yet because a todo/skipped case turns the CI gate red.
-
-  // FINDING (WEB-029): a stream that ERRORS mid-body makes `reader.read()` reject, and
-  // neither route catches it, so the handler throws instead of answering with a fixed
-  // 4xx body. Expected: a caught, fixed 400, no error text. Not fixed here.
+  // Two WEB-029 findings (a body that stalls, a stream that errors mid-body) were
+  // fixed by WEB-193: readBounded() in src/server/http.ts now answers 408 and 400.
+  // Those cases are asserted in tests/body-read-routes.test.ts, not here.
 });
 
 describe("repeat of the same request (no database: answers stay consistent)", () => {
