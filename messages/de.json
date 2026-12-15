@@ -681,12 +681,12 @@
   },
   "accountDeletion": {
     "heading": "Löschung online beantragen",
-    "intro": "Geben Sie die E-Mail-Adresse Ihres {product}-Kontos ein. Ihre Anfrage wird gespeichert, sobald Sie sie absenden, gilt aber erst als bestätigt, wenn Sie diese Adresse per E-Mail bestätigen. Geben Sie kein Passwort und keine anderen Geheimnisse ein.",
+    "intro": "Geben Sie die E-Mail-Adresse Ihres {product}-Kontos ein. Ihre Anfrage wird gespeichert, sobald Sie sie absenden, gilt aber erst als verifiziert, wenn Sie diese Adresse per E-Mail bestätigen. Geben Sie kein Passwort und keine anderen Geheimnisse ein.",
     "email": "E-Mail-Adresse des Kontos",
     "submit": "Löschanfrage senden",
     "sending": "Wird gesendet…",
     "sentTitle": "Ihre Anfrage ist eingegangen",
-    "sentBody": "Wurde für diese Adresse und dieses Produkt kürzlich eine Anfrage gesendet, wird keine neue Anfrage eröffnet und keine neue E-Mail verschickt; andernfalls wird ein Bestätigungslink an die eingegebene Adresse gesendet. Der Link wartet möglicherweise noch auf den Versand. Sobald Sie den Link öffnen und bestätigen, gilt Ihre Anfrage als bestätigt.",
+    "sentBody": "Wurde für diese Adresse und dieses Produkt kürzlich eine Anfrage gesendet, wird keine neue Anfrage eröffnet und keine neue E-Mail verschickt; andernfalls wird ein Bestätigungslink an die eingegebene Adresse gesendet. Der Link wartet möglicherweise noch auf den Versand. Sobald Sie den Link öffnen und bestätigen, gilt Ihre Anfrage als verifiziert.",
     "sentHelp": "Wenn keine E-Mail ankommt oder Sie sich nach dem Stand Ihrer Anfrage erkundigen möchten, schreiben Sie an:",
     "langNotice": "Die Bestätigungs-E-Mail gibt es nur auf Türkisch und Englisch; Ihre E-Mail kommt auf Englisch.",
     "errors": {

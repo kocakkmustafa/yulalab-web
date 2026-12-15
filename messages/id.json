@@ -686,7 +686,7 @@
     "submit": "Kirim permintaan penghapusan",
     "sending": "Mengirim…",
     "sentTitle": "Permintaan Anda telah diterima",
-    "sentBody": "Jika permintaan untuk alamat dan produk ini baru saja dikirim, tidak ada permintaan baru yang dibuka dan tidak ada email baru yang dikirim; jika tidak, tautan konfirmasi dikirim ke alamat yang Anda masukkan. Tautan itu mungkin masih menunggu untuk dikirim. Setelah Anda membuka tautan dan mengonfirmasi, permintaan Anda dianggap terverifikasi.",
+    "sentBody": "Jika permintaan untuk alamat dan produk ini belum lama ini dikirim, tidak ada permintaan baru yang dibuka dan tidak ada email baru yang dikirim; jika tidak, tautan konfirmasi dikirim ke alamat yang Anda masukkan. Tautan itu mungkin masih menunggu untuk dikirim. Setelah Anda membuka tautan dan mengonfirmasi, permintaan Anda dianggap terverifikasi.",
     "sentHelp": "Jika tidak ada email yang masuk, atau untuk menanyakan status permintaan Anda, tulis ke:",
     "langNotice": "Email verifikasi hanya tersedia dalam bahasa Turki dan Inggris; email Anda akan datang dalam bahasa Inggris.",
     "errors": {

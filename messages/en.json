@@ -688,7 +688,7 @@
     "sentTitle": "Your request was received",
     "sentBody": "If a request for this address and this product was sent recently, no new request is opened and no new email is sent; otherwise a confirmation link is sent to the address you entered. The link may still be waiting to be sent. Once you open the link and confirm, your request counts as verified.",
     "sentHelp": "If no email arrives, or to ask about the status of your request, write to:",
-    "langNotice": "The verification email exists only in Turkish and English; your email will arrive in English.",
+    "langNotice": "The confirmation email is available in Turkish and English only.",
     "errors": {
       "email": "Enter a valid email address.",
       "closed": "This form is not accepting requests right now. Email us instead:",

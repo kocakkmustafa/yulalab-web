@@ -271,8 +271,45 @@ describe("failures", () => {
   });
 });
 
+// "Turkish" and "English" as each page language writes them: the note must name both.
+const NOTICE_WORDS: Record<string, { turkish: string; english: string }> = {
+  ar: { turkish: "التركية", english: "الإنجليزية" },
+  de: { turkish: "Türkisch", english: "Englisch" },
+  "es-419": { turkish: "turco", english: "inglés" },
+  fr: { turkish: "turc", english: "anglais" },
+  hi: { turkish: "तुर्की", english: "अंग्रेज़ी" },
+  id: { turkish: "Turki", english: "Inggris" },
+  it: { turkish: "turco", english: "inglese" },
+  ja: { turkish: "トルコ語", english: "英語" },
+  ko: { turkish: "튀르키예어", english: "영어" },
+  pl: { turkish: "turecku", english: "angielsku" },
+  "pt-BR": { turkish: "turco", english: "inglês" },
+  "zh-Hans": { turkish: "土耳其语", english: "英语" },
+};
+
+// Forbidden meanings in the twelve other languages (the digit check cannot see "tres días" or "三十天"): a
+// number of days, hours or weeks, "was deleted", and "the team" / "passed on". Latin-script roots match at a word
+// start (any suffix); the other scripts (and Arabic, whose prefixes attach to the word) match anywhere.
+// Narrowed on purpose: the page's own word for "deletion" (eliminación, suppression, usunięcie, 削除, 삭제, 删除, حذف,
+// हटाने) is not a root; only the past-tense "was deleted" forms are.
+const FORBIDDEN_ROOTS: Record<string, { anywhere: boolean; roots: string[] }> = {
+  ar: { anywhere: true, roots: ["يوم", "أيام", "ساعة", "ساعات", "أسبوع", "أسابيع", "دقيقة", "دقائق", "تم حذف", "تم الحذف", "حُذف", "حذفنا", "فريق", "أُحيل", "حُوّل"] },
+  de: { anywhere: false, roots: ["tag", "tage", "stunde", "woche", "minute", "gelöscht", "entfernt", "team", "mitarbeiter", "weitergeleitet", "weitergegeben"] },
+  "es-419": { anywhere: false, roots: ["día", "hora", "semana", "minuto", "eliminad", "eliminó", "borrad", "equipo", "reenviad", "transferid"] },
+  fr: { anywhere: false, roots: ["jour", "heure", "semaine", "minute", "supprimé", "effacé", "équipe", "transmis"] },
+  hi: { anywhere: true, roots: ["दिन", "घंटे", "घंटा", "सप्ताह", "हफ्ते", "हफ़्ते", "मिनट", "हटा दिया", "हटा दी", "हटाया गया", "मिटा", "टीम", "आगे भेज"] },
+  id: { anywhere: false, roots: ["hari", "jam", "minggu", "menit", "dihapus", "dihilangkan", "tim", "diteruskan"] },
+  it: { anywhere: false, roots: ["giorn", "ore", "settiman", "minut", "eliminat", "cancellat", "rimoss", "team", "squadra", "inoltrat"] },
+  ja: { anywhere: true, roots: ["日以内", "日間", "営業日", "日後", "時間", "週間", "分以内", "削除されました", "削除しました", "削除済み", "チーム", "担当", "転送"] },
+  ko: { anywhere: true, roots: ["일 이내", "일 내", "영업일", "시간", "주일", "분 이내", "삭제되었", "삭제됨", "삭제했", "팀", "담당", "전달"] },
+  pl: { anywhere: false, roots: ["dzie", "dni", "godzin", "tydzie", "minut", "usunięt", "skasowan", "zespół", "zespo", "przekazan"] },
+  "pt-BR": { anywhere: false, roots: ["dia", "hora", "semana", "minuto", "excluíd", "apagad", "removid", "equipe", "encaminhad"] },
+  "zh-Hans": { anywhere: true, roots: ["天", "小时", "周", "分钟", "已删除", "已被删除", "团队", "小组", "转交", "转发"] },
+};
+
 describe("page language", () => {
   const NOTICE = "[data-account-deletion-lang-notice]";
+
 
   it("tr and en pages carry no language notice; the other twelve say the verification email is tr/en only, in their language", () => {
     for (const locale of ["tr", "en"]) {
@@ -287,8 +324,16 @@ describe("page language", () => {
       expect(notice?.textContent).toBe(block(locale).langNotice);
       expect(notice?.textContent).not.toBe(block("en").langNotice);
       expect(notice?.textContent).not.toMatch(/planned/i);
+      // The note still says what it must: which two languages the email exists in, in this language's own words.
+      expect(notice?.textContent, locale).toContain(NOTICE_WORDS[locale].turkish);
+      expect(notice?.textContent, locale).toContain(NOTICE_WORDS[locale].english);
       cleanup();
     }
+  });
+
+  it("the tr and en notes are never on screen, but stay true if they were: the email exists in those two languages only", () => {
+    expect(block("en").langNotice).toBe("The confirmation email is available in Turkish and English only.");
+    expect(block("tr").langNotice).toBe("Doğrulama e-postası yalnız Türkçe ve İngilizce gönderilir.");
   });
 
   it("the form is in the page language in all fourteen languages: text from the catalogue, no forced lang or dir", () => {
@@ -297,6 +342,8 @@ describe("page language", () => {
       const copy = block(locale);
       expect(root.getAttribute("lang")).toBeNull();
       expect(root.getAttribute("dir")).toBeNull();
+      // Only the address field is forced left-to-right (an address reads that way even on an Arabic page).
+      expect(root.querySelector('input[type="email"]')?.getAttribute("dir"), locale).toBe("ltr");
       expect(root.textContent).toContain(copy.heading);
       expect(root.textContent).toContain(copy.intro.replace("{product}", "LifeOS"));
       expect(root.textContent).toContain(copy.submit);
@@ -344,6 +391,20 @@ describe("page language", () => {
       }
       expect(after, locale).toContain(block(locale).sentTitle);
       cleanup();
+    }
+  });
+
+  it("no language of the twelve states a duration, says anything was deleted or promises a hand-off (root table per language)", () => {
+    expect(Object.keys(FORBIDDEN_ROOTS).sort()).toEqual([...OTHER_LOCALES].sort());
+    for (const locale of OTHER_LOCALES) {
+      const { anywhere, roots } = FORBIDDEN_ROOTS[locale];
+      const text = JSON.stringify(block(locale)).toLowerCase();
+      for (const root of roots) {
+        const found = anywhere
+          ? text.includes(root.toLowerCase())
+          : new RegExp(`(?<![\\p{L}\\p{M}])${root.toLowerCase()}`, "u").test(text);
+        expect(found, `${locale}: ${root}`).toBe(false);
+      }
     }
   });
 

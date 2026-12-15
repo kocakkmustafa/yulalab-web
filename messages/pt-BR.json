@@ -687,7 +687,7 @@
     "sending": "Enviando…",
     "sentTitle": "Recebemos sua solicitação",
     "sentBody": "Se uma solicitação para este endereço e este produto foi enviada recentemente, nenhuma nova solicitação é aberta e nenhum novo e-mail é enviado; caso contrário, um link de confirmação é enviado ao endereço informado. O link ainda pode estar aguardando envio. Quando você abrir o link e confirmar, sua solicitação passa a contar como verificada.",
-    "sentHelp": "Se nenhum e-mail chegar, ou para perguntar sobre o andamento da sua solicitação, escreva para:",
+    "sentHelp": "Se nenhum e-mail chegar, ou para perguntar sobre o status da sua solicitação, escreva para:",
     "langNotice": "O e-mail de verificação existe apenas em turco e inglês; o seu chegará em inglês.",
     "errors": {
       "email": "Informe um endereço de e-mail válido.",

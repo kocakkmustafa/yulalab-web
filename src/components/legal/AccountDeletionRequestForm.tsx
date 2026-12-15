@@ -25,7 +25,8 @@ type ErrorCode = "email" | "closed" | "rateLimited" | "challenge" | "uncertain" 
 /**
  * The text lives in the message catalogue (`accountDeletion` in messages/<locale>.json, one
  * entry per page language, delivered to this client component through
- * CLIENT_MESSAGE_PATHS). The form is shown in all fourteen page languages; the verification
+ * CLIENT_MESSAGE_PATHS; like `leadForm` the namespace comes down from the root layout to every
+ * page, about 1.4-3.3 KB raw per language). The form is shown in all fourteen page languages; the verification
  * email exists in Turkish and English only (`deletionRequestLocale`), so the twelve other
  * languages also show `langNotice`: the email will arrive in English.
  * No sentence states a processing time, says anything was deleted or promises a hand-off:
@@ -173,6 +174,7 @@ export function AccountDeletionRequestForm({
                 required
                 maxLength={254}
                 autoComplete="email"
+                dir="ltr"
                 className={field}
                 disabled={sending}
                 aria-invalid={state.kind === "error" && state.code === "email" ? true : undefined}

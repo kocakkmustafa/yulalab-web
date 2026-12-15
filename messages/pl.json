@@ -681,21 +681,21 @@
   },
   "accountDeletion": {
     "heading": "Poproś o usunięcie online",
-    "intro": "Wpisz adres e-mail swojego konta {product}. Twoja prośba zostaje zapisana w chwili wysłania, ale uznaje się ją za zweryfikowaną dopiero po potwierdzeniu tego adresu e-mailem. Nie wpisuj hasła ani żadnych innych tajnych danych.",
+    "intro": "Wpisz adres e-mail swojego konta {product}. Twój wniosek zostaje zapisany w chwili wysłania, ale uznaje się go za zweryfikowany dopiero po potwierdzeniu tego adresu e-mailem. Nie wpisuj hasła ani żadnych innych tajnych danych.",
     "email": "Adres e-mail konta",
-    "submit": "Wyślij prośbę o usunięcie",
+    "submit": "Wyślij wniosek o usunięcie",
     "sending": "Wysyłanie…",
-    "sentTitle": "Twoja prośba została przyjęta",
-    "sentBody": "Jeśli niedawno wysłano prośbę dotyczącą tego adresu i tego produktu, nowa nie zostanie otwarta i nie zostanie wysłany nowy e-mail; w przeciwnym razie na wpisany adres zostanie wysłany link potwierdzający. Link może jeszcze czekać na wysłanie. Gdy otworzysz link i potwierdzisz, Twoja prośba zostanie uznana za zweryfikowaną.",
-    "sentHelp": "Jeśli e-mail nie przyjdzie albo chcesz zapytać o stan swojej prośby, napisz na adres:",
+    "sentTitle": "Otrzymaliśmy Twój wniosek",
+    "sentBody": "Jeśli niedawno wysłano wniosek dotyczący tego adresu i tego produktu, nowy nie zostanie otwarty i nie zostanie wysłany nowy e-mail; w przeciwnym razie na wpisany adres zostanie wysłany link potwierdzający. Link może jeszcze czekać na wysłanie. Gdy otworzysz link i potwierdzisz, Twój wniosek zostanie uznany za zweryfikowany.",
+    "sentHelp": "Jeśli e-mail nie przyjdzie albo chcesz zapytać o stan swojego wniosku, napisz na adres:",
     "langNotice": "E-mail weryfikacyjny istnieje tylko po turecku i angielsku; Twój przyjdzie po angielsku.",
     "errors": {
       "email": "Wpisz poprawny adres e-mail.",
-      "closed": "Ten formularz nie przyjmuje teraz próśb. Napisz do nas e-mailem:",
+      "closed": "Ten formularz nie przyjmuje teraz wniosków. Napisz do nas e-mailem:",
       "rateLimited": "Zbyt wiele prób. Spróbuj później albo napisz do nas e-mailem:",
       "challenge": "Nie udało się zakończyć automatycznej weryfikacji. Spróbuj ponownie albo napisz do nas e-mailem:",
-      "uncertain": "Nie udało się potwierdzić, że Twoja prośba dotarła. Spróbuj ponownie albo napisz do nas e-mailem:",
-      "generic": "Nie udało się wysłać prośby. Napisz do nas e-mailem:"
+      "uncertain": "Nie udało się potwierdzić, że Twój wniosek dotarł. Spróbuj ponownie albo napisz do nas e-mailem:",
+      "generic": "Nie udało się wysłać wniosku. Napisz do nas e-mailem:"
     },
     "noscript": "Ten formularz wymaga JavaScriptu. Skorzystaj z opcji e-mail na tej stronie:"
   },
