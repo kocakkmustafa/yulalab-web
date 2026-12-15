@@ -72,8 +72,11 @@ b) Hanken Grotesk
    scripts/build-wordmark-sdf.py from scripts/fonts/HankenGrotesk-latin-var.woff2).
    License: SIL Open Font License 1.1, https://openfontlicense.org
    Source:  Google Fonts, https://fonts.google.com/specimen/Hanken+Grotesk
-   The exact upstream copyright line has not been verified against the font
-   file (doğrulamadım); it should be copied into this notice when confirmed.
+   Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+   Copyright line copied verbatim from the first line of the OFL.txt files at
+   https://github.com/google/fonts/blob/main/ofl/hankengrotesk/OFL.txt and
+   https://github.com/marcologous/hanken-grotesk/blob/master/OFL.txt (both
+   read 2026-12-15; the two files carry the same line).
 
 
 4. Everything else
