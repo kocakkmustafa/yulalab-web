@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ogImagePath } from "@/app/opengraph-image/paths";
 import { localePath, normalizeLocale } from "@/i18n/locales";
 import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
@@ -17,9 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t("title"),
     openGraph: {
       title: "404 · Yula Lab", description: t("title"),
-      images: [{ url: "https://yulalab.com/opengraph-image", width: 1200, height: 630, alt: "Yula Lab" }],
+      images: [{ url: `https://yulalab.com${ogImagePath("tr")}`, width: 1200, height: 630, alt: "Yula Lab" }],
     },
-    twitter: { card: "summary_large_image", images: ["https://yulalab.com/opengraph-image"] },
+    twitter: { card: "summary_large_image", images: [`https://yulalab.com${ogImagePath("tr")}`] },
   };
 }
 

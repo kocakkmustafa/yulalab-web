@@ -143,6 +143,16 @@ describe("build-time card set (WEB-180-D)", () => {
     expect(page.match(/\/og\/projects\/\$\{slug\}\.png/g)).toHaveLength(2);
     expect(page).not.toContain("/opengraph-image");
   });
+
+  it("the global 404 page points og:image and twitter:image straight at the static Turkish card, not the 308 address (WEB-200)", () => {
+    const page = readFileSync(join(root, "src/app/global-not-found.tsx"), "utf8");
+    expect(page).not.toMatch(/\/opengraph-image["'`]/);
+    expect(page).toContain('import { ogImagePath } from "@/app/opengraph-image/paths";');
+    expect(page).toContain('images: [{ url: `https://yulalab.com${ogImagePath("tr")}`, width: 1200, height: 630, alt: "Yula Lab" }]');
+    expect(page).toContain('images: [`https://yulalab.com${ogImagePath("tr")}`]');
+    expect(`https://yulalab.com${ogImagePath("tr")}`).toBe("https://yulalab.com/opengraph-image/tr.png");
+    expect(localeCardFiles()).toContain(ogImagePath("tr").slice(1));
+  });
 });
 
 describe("social card addresses", () => {
