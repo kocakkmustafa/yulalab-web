@@ -524,7 +524,7 @@
       "r3v": "14 días para nuevos suscriptores elegibles",
       "r4k": "Estado",
       "r4v": "En App Store · iOS",
-      "note": "Una membresía de Ostinato desbloquea las lecciones de pago de esta aplicación a través de App Store. Los nuevos suscriptores elegibles comienzan con una prueba gratuita de 14 días; cancela desde tu cuenta de la tienda. El audio del micrófono se procesa en tu dispositivo y no se sube. Si activas escuchar tu propia grabación, se guarda solo en tu dispositivo y se borra al terminar la sesión.",
+      "note": "Una membresía de Ostinato desbloquea las lecciones de pago de esta aplicación a través de App Store. Los nuevos suscriptores elegibles comienzan con una prueba gratuita de 14 días; cancela desde tu cuenta de la tienda. El audio del micrófono se procesa en tu dispositivo y no se sube. Si activas el ajuste opcional “Escuchar mi propia grabación” (desactivado de forma predeterminada), tu última tanda de práctica se guarda como archivo de audio temporal (WAV) en tu dispositivo. El archivo se elimina cuando empiezas la siguiente tanda, cuando una tanda falla o se abandona y cuando sales de la lección; nunca se sube.",
       "interfaceNote": "No se publican capturas hasta que la interfaz se estabilice. No dibujamos una pantalla que no existe.",
       "ctaTitle": "Descarga Ostinato.",
       "ctaBody": "Los niveles gratuitos no requieren cuenta. Escríbenos si tienes preguntas.",

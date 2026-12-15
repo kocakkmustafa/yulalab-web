@@ -128,6 +128,16 @@ const TERMS_2026_12_02: LegalVersion = {
   ],
 };
 
+const TERMS_2026_12_11: LegalVersion = {
+  date: "2026-12-11",
+  changes: [
+    {
+      tr: "Hesabın silinmesi artık tüm Motion uygulamalarında silinmesi olarak anlatılıyor.",
+      en: "Deleting the account is now described as deleting it in all Motion apps.",
+    },
+  ],
+};
+
 const DELETE_MOTION_2026_12_02: LegalVersion = {
   date: "2026-12-02",
   changes: [
@@ -200,15 +210,15 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
   },
   terms: {
     current: {
-      date: "2026-12-11",
+      date: "2026-12-15",
       changes: [
         {
-          tr: "Hesabın silinmesi artık tüm Motion uygulamalarında silinmesi olarak anlatılıyor.",
-          en: "Deleting the account is now described as deleting it in all Motion apps.",
+          tr: "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
+          en: "States that only Ostinato is published today.",
         },
       ],
     },
-    archive: [archivedVersion(TERMS_2026_12_02), TERMS_2026_10_30],
+    archive: [archivedVersion(TERMS_2026_12_11), archivedVersion(TERMS_2026_12_02), TERMS_2026_10_30],
   },
   "delete-lifeos": {
     current: {

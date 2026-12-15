@@ -524,7 +524,7 @@
       "r3v": "14 hari bagi pelanggan baru yang memenuhi syarat",
       "r4k": "Status",
       "r4v": "Di App Store · iOS",
-      "note": "Keanggotaan Ostinato membuka pelajaran berbayar di aplikasi ini melalui App Store. Pelanggan baru yang memenuhi syarat memulai dengan uji coba gratis 14 hari; batalkan melalui akun toko Anda. Audio mikrofon diproses di perangkat Anda dan tidak diunggah. Jika Anda menyalakan fitur mendengarkan rekaman sendiri, rekaman hanya disimpan di perangkat Anda dan dihapus saat sesi berakhir.",
+      "note": "Keanggotaan Ostinato membuka pelajaran berbayar di aplikasi ini melalui App Store. Pelanggan baru yang memenuhi syarat memulai dengan uji coba gratis 14 hari; batalkan melalui akun toko Anda. Audio mikrofon diproses di perangkat Anda dan tidak diunggah. Jika Anda mengaktifkan setelan opsional “Dengarkan rekamanku sendiri” (nonaktif secara default), putaran latihan terakhir Anda disimpan sebagai berkas audio sementara (WAV) di perangkat Anda. Berkas itu dihapus saat Anda memulai putaran berikutnya, saat putaran gagal atau ditinggalkan, dan saat Anda keluar dari pelajaran; berkas itu tidak pernah diunggah.",
       "interfaceNote": "Tangkapan layar belum dipublikasikan sampai antarmuka mantap. Kami tidak menggambar layar yang belum ada.",
       "ctaTitle": "Unduh Ostinato.",
       "ctaBody": "Level gratis tidak memerlukan akun. Kirimi kami pesan jika ada pertanyaan.",

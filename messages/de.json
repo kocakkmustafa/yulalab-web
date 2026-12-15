@@ -524,7 +524,7 @@
       "r3v": "14 Tage für berechtigte Neuabonnenten",
       "r4k": "Status",
       "r4v": "Im App Store · iOS",
-      "note": "Eine Ostinato-Mitgliedschaft schaltet die kostenpflichtigen Lektionen dieser App über den App Store frei. Berechtigte Neuabonnenten beginnen mit einer 14-tägigen kostenlosen Testphase; kündigen Sie in Ihrem Store-Konto. Mikrofon-Audio wird auf Ihrem Gerät verarbeitet und nicht hochgeladen. Wenn Sie das Anhören Ihrer eigenen Aufnahme einschalten, bleibt sie nur auf Ihrem Gerät und wird am Ende der Sitzung gelöscht.",
+      "note": "Eine Ostinato-Mitgliedschaft schaltet die kostenpflichtigen Lektionen dieser App über den App Store frei. Berechtigte Neuabonnenten beginnen mit einer 14-tägigen kostenlosen Testphase; kündigen Sie in Ihrem Store-Konto. Mikrofon-Audio wird auf Ihrem Gerät verarbeitet und nicht hochgeladen. Wenn Sie die optionale Einstellung „Meine eigene Aufnahme anhören“ einschalten (standardmäßig aus), wird Ihr letzter Übungsdurchgang als temporäre Audiodatei (WAV) auf Ihrem Gerät gespeichert. Die Datei wird gelöscht, wenn Sie den nächsten Durchgang starten, wenn ein Durchgang fehlschlägt oder abgebrochen wird und wenn Sie die Lektion verlassen; sie wird nie hochgeladen.",
       "interfaceNote": "Screenshots veröffentlichen wir erst, wenn die Oberfläche feststeht. Wir zeichnen keinen Bildschirm, den es nicht gibt.",
       "ctaTitle": "Laden Sie Ostinato herunter.",
       "ctaBody": "Die kostenlosen Stufen brauchen kein Konto. Schreiben Sie uns bei Fragen.",

@@ -571,7 +571,7 @@
       "r3v": "14 jours pour les nouveaux abonnés éligibles",
       "r4k": "Statut",
       "r4v": "Sur l’App Store · iOS",
-      "note": "Un abonnement Ostinato débloque les leçons payantes de cette application via l’App Store. Les nouveaux abonnés éligibles commencent par un essai gratuit de 14 jours ; résiliez depuis votre compte de la boutique. Le son du microphone est traité sur votre appareil et n’est pas envoyé. Si vous activez l’écoute de votre propre enregistrement, il reste uniquement sur votre appareil et est supprimé à la fin de la séance.",
+      "note": "Un abonnement Ostinato débloque les leçons payantes de cette application via l’App Store. Les nouveaux abonnés éligibles commencent par un essai gratuit de 14 jours ; résiliez depuis votre compte de la boutique. Le son du microphone est traité sur votre appareil et n’est pas envoyé. Si vous activez le réglage facultatif « Écouter mon propre enregistrement » (désactivé par défaut), votre dernier passage d’entraînement est enregistré sur votre appareil sous forme de fichier audio temporaire (WAV). Le fichier est supprimé lorsque vous lancez le passage suivant, lorsqu’un passage échoue ou est abandonné et lorsque vous quittez la leçon ; il n’est jamais envoyé.",
       "interfaceNote": "Aucune capture n’est publiée tant que l’interface n’est pas stabilisée. Nous ne dessinons pas un écran qui n’existe pas.",
       "ctaTitle": "Téléchargez Ostinato.",
       "ctaBody": "Les niveaux gratuits ne demandent aucun compte. Écrivez-nous pour toute question.",
