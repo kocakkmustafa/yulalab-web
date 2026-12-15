@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { collectBlockingViolations } from "./helpers/axe-blocking";
+import { AXE_MIN_SCANNED_PER_LOCALE } from "./helpers/axe-floor";
 
 /**
  * WEB-066: every route in the sitemap x tr / en / ar (RTL) is scanned with axe
@@ -85,6 +86,11 @@ for (const locale of LOCALES) {
       paths.length,
     );
     expect(scanned, "at least one page scanned").toBeGreaterThan(0);
+    // WEB-197 lower bound: the equality above holds even if the sitemap shrinks, this does not.
+    expect(
+      scanned,
+      `at least ${AXE_MIN_SCANNED_PER_LOCALE[locale]} ${locale} pages really scanned (floor in e2e/helpers/axe-floor.ts)`,
+    ).toBeGreaterThanOrEqual(AXE_MIN_SCANNED_PER_LOCALE[locale]);
     expect(failures.join("\n"), report).toBe("");
   });
 }
