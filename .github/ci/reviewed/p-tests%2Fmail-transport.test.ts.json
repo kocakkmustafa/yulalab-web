@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/mail-transport.test.ts",
   "publishedSha256": "c353607b83aed1c817ed1f51fe22bde8aa0516897c5761a387d5e20e91afd13d",
-  "candidateSha256": "4a1d23002aef67120b378c07ba0e0891bf41a82e1e9cc32cd00588a366cf916a",
+  "candidateSha256": "03a19605e59f7ef2aabb5c0334ebd153d2fa7188031e16f231cf6d6803f55160",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri. P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi"
+  "reason": "2026-11-23 kurucu sözü: gönderen adresi tüm projeler için yula@yulalab.com; yalnız fromEmail sabiti, örnek ortam değeri ve ilgili test beklentileri. P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi WEB-212: mail-templates.ts accepts an in-process template id override (default pinned ids unchanged); mail-transport test uses fake ids"
 }

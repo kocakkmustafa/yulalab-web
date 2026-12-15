@@ -50,9 +50,18 @@ Refused: any other query key (`HOST`, `%68ost`, `service`, `dbname`, `ssl`, `opt
 
 **TLS (`?sslmode=`).** `require` and `verify-full` both turn TLS on and verify the server certificate against the system CAs
 (`rejectUnauthorized: true`, host name checked; neither is weaker than `require` was on `main`); `disable` turns TLS off and is
-accepted for a loopback or socket target only (a non-local target with `disable` exits 2); any other value is refused. With no
-`sslmode` the runner passes no `ssl` option, exactly as on `main` (the driver then follows `PGSSLMODE` or connects without TLS), so a
-non-local `plan` should always say `sslmode=verify-full`.
+accepted for a loopback or socket target only (a non-local target with `disable` exits 2); any other value is refused.
+A non-local target (WEB-204) must name `sslmode=require` or `sslmode=verify-full` itself, in `plan` too: a URL without `sslmode`
+is refused (exit 2) before any connection. The driver is always given an explicit `ssl` for a named `sslmode`, so an inherited
+`PGSSLMODE` cannot weaken it. Only a loopback or socket target with no `sslmode` still passes no `ssl` option (the driver then
+follows `PGSSLMODE`).
+
+**Ambient variables (WEB-204).** `PGPORT`, `PGUSER`, `PGDATABASE` and `PGOPTIONS` must be unset in every mode (exit 2, the message
+names them). The driver would fill any field the URL omits from them and the gate does not inspect them; refusing (not ignoring)
+keeps the connected target exactly the URL, and `PGOPTIONS` cannot inject session settings. Put port, user and database in the URL.
+
+**Not tested here:** a real TLS handshake against a self-signed server (needs a TLS test cluster; not run in WEB-204). The
+tests check the `ssl` object handed to `pg` and how `pg` resolves it against `PGSSLMODE`.
 
 **Known residual risk: tunnels.** The gate checks the address, not what is behind it. It accepts any loopback port and any absolute
 socket directory, so an `ssh -L 127.0.0.1:6543:<live>` forward or a proxy socket (e.g. `/cloudsql/...`) passes as "local" and
