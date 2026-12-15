@@ -15,7 +15,7 @@ afterAll(() => {
 
 function run(script: string, args: string[], env: Record<string, string>) {
   return spawnSync("bash", [script, ...args], {
-    env: { PATH: process.env.PATH ?? "", ...env },
+    env: Object.assign({} as NodeJS.ProcessEnv, { PATH: process.env.PATH ?? "" }, env),
     encoding: "utf8",
   });
 }
