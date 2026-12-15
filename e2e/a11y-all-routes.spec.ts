@@ -79,6 +79,11 @@ for (const locale of LOCALES) {
     await testInfo.attach(`a11y-${locale}.txt`, { body: report, contentType: "text/plain" });
     console.log(report);
 
+    // Explicit count claim, derived from the sitemap (never a hard-coded number):
+    // every listed route was either scanned or named as a redirect, none silently dropped.
+    expect(scanned + redirected.length, "every sitemap route scanned or skipped as redirect").toBe(
+      paths.length,
+    );
     expect(scanned, "at least one page scanned").toBeGreaterThan(0);
     expect(failures.join("\n"), report).toBe("");
   });
