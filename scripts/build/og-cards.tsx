@@ -27,6 +27,15 @@ export function projectCardFiles(): string[] {
   return getProjectSlugs().map((slug) => `og/projects/${slug}.png`);
 }
 
+/**
+ * Capitals with the text's own language rules. The renderer's CSS upper-casing knows no
+ * language and turns Turkish "i" into "I" (Kişisel -> KIŞISEL); so labels are capitalised here, in
+ * the language they are written in ("tr" for the Turkish card text, "en" for the ASCII address).
+ */
+export function upperCaseFor(text: string, language: "tr" | "en"): string {
+  return text.toLocaleUpperCase(language);
+}
+
 async function toPng(element: React.ReactElement, options: ConstructorParameters<typeof ImageResponse>[1]): Promise<Buffer> {
   const response = new ImageResponse(element, { ...OG_CARD_SIZE, ...options });
   return Buffer.from(await response.arrayBuffer());
@@ -188,7 +197,7 @@ export async function renderProjectCard(slug: string): Promise<Buffer> {
   const gradient = project.brand.gradient;
   // Social cards may remain cached after a publication check expires.
   // Link to the product without freezing a current-availability assertion.
-  const destinationLabel = "Ürün sayfası";
+  const destinationLabel = upperCaseFor("Ürün sayfası", "tr");
 
   return toPng(
         <div
@@ -281,7 +290,6 @@ export async function renderProjectCard(slug: string): Promise<Buffer> {
                 border: `1px solid ${foreground}33`,
                 background: `${foreground}10`,
                 letterSpacing: "0.04em",
-                textTransform: "uppercase",
               }}
             >
               <div
@@ -293,7 +301,7 @@ export async function renderProjectCard(slug: string): Promise<Buffer> {
                   display: "flex",
                 }}
               />
-              <span style={{ display: "flex" }}>{category}</span>
+              <span style={{ display: "flex" }}>{upperCaseFor(category, "tr")}</span>
             </div>
           </div>
 
@@ -368,11 +376,10 @@ export async function renderProjectCard(slug: string): Promise<Buffer> {
               justifyContent: "space-between",
               fontSize: 20,
               letterSpacing: "0.06em",
-              textTransform: "uppercase",
               color: `${foreground}aa`,
             }}
           >
-            <span style={{ display: "flex" }}>yulalab.com/projects/{slug}</span>
+            <span style={{ display: "flex" }}>{upperCaseFor(`yulalab.com/projects/${slug}`, "en")}</span>
             <div
               style={{
                 display: "flex",
