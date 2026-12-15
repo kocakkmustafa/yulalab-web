@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/build/og-cards.tsx",
   "publishedSha256": null,
-  "candidateSha256": "77f83793615cbe0a26556def54f2762f9829729f100600c24ddeb541cdf4a5e0",
+  "candidateSha256": "2e3f9471712446d18d8b9f684e2684c8d162f8575a49d793393db5f054845243",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: OG cards built at build time by scripts/build/og-cards.tsx, runtime OG routes removed Yulalab Orchestration kararı (WEB-203): zIndex satırları kaldırıldı"
+  "reason": "WEB-180-D: OG cards built at build time by scripts/build/og-cards.tsx, runtime OG routes removed Yulalab Orchestration kararı (WEB-203): zIndex satırları kaldırıldı Yulalab Orchestration kararı (WEB-201): OG proje kartı etiketleri dil kurallı büyük harfe çevrilir (Türkçe İ), yazı tipi yüklemesi değişmedi."
 }
