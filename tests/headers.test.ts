@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeAll } from "vitest";
+import { translateSource } from "../scripts/cloudflare-static-config.mjs";
 
 // next.config.mjs reads NODE_ENV at import time to decide whether
 // 'unsafe-eval' is allowed in script-src (dev-only, for Fast Refresh).
@@ -115,5 +116,73 @@ describe("portfolio-registry.json CORS (Y-P0-003 — links.yulalab.com fetches t
 
   it("allows only GET", () => {
     expect(registryHeader("Access-Control-Allow-Methods")).toBe("GET");
+  });
+});
+
+describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
+  type Rule = { source: string; headers: { key: string; value: string }[] };
+  let rules: Rule[];
+  let config: {
+    headers?: () => Promise<unknown>;
+    images?: { remotePatterns?: { protocol?: string; hostname: string }[] };
+  };
+
+  beforeAll(async () => {
+    config = (await import("../next.config.mjs")).default;
+    rules = (await config.headers!()) as Rule[];
+  });
+
+  // Expand each CORP source with the Cloudflare translator (it also proves every shape is supported).
+  function corpFor(pathname: string): string[] {
+    return rules
+      .filter((r) => r.headers.some((h) => h.key === "Cross-Origin-Resource-Policy"))
+      .filter((r) =>
+        translateSource(r.source).entries.some(({ pattern }: { pattern: string }) =>
+          pattern.endsWith("/*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern,
+        ),
+      )
+      .map((r) => r.headers.find((h) => h.key === "Cross-Origin-Resource-Policy")!.value);
+  }
+
+  it("sends Cross-Origin-Opener-Policy: same-origin on every path (no popup depends on an opener)", () => {
+    const all = rules.find((r) => r.source === "/:path*")!;
+    expect(all.headers.find((h) => h.key === "Cross-Origin-Opener-Policy")?.value).toBe("same-origin");
+  });
+
+  it("never sends Cross-Origin-Embedder-Policy (it would break third-party content)", () => {
+    expect(rules.flatMap((r) => r.headers).some((h) => h.key === "Cross-Origin-Embedder-Policy")).toBe(false);
+  });
+
+  it.each(["/", "/en", "/en/projects/lifeos", "/tr/lab", "/zh-Hans/support", "/api/health", "/api/leads"])("%s (page or API) is same-origin, exactly once", (p) => expect(corpFor(p)).toEqual(["same-origin"]));
+
+  it.each([
+    "/opengraph-image/tr.png",
+    "/og/projects/lifeos.png",
+    "/icon.svg",
+    "/apple-icon.svg",
+    "/brand/yulalab-banner.png",
+    "/projects/lifeos/design-preview-01-onboarding-750w.webp",
+    "/_next/static/chunks/a.js",
+    "/_next/image",
+    "/_img/projects/lifeos/icon-256w.webp",
+    "/experience/stella-bg.webp",
+    "/manifest.webmanifest",
+    "/portfolio-registry.json",
+  ])("%s (embeddable asset) gets no CORP header", (p) => expect(corpFor(p)).toEqual([]));
+
+  it("keeps the existing security headers (HSTS, nosniff, CSP) in place", () => {
+    for (const k of ["Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options", "Permissions-Policy"]) {
+      expect(header(k)).toBeTruthy();
+    }
+    expect(header("Content-Security-Policy")).toContain("default-src 'self'");
+  });
+
+  it("remotePatterns holds no wildcard host and keeps every host the repo names", () => {
+    const hosts = (config.images?.remotePatterns ?? []).map((p) => p.hostname);
+    expect(hosts.filter((h) => h.includes("*"))).toEqual([]);
+    expect(hosts).toEqual(
+      expect.arrayContaining(["braavolabs.com", "www.braavolabs.com", "burunfark.com", "kocakkmustafa.github.io"]),
+    );
+    expect((config.images?.remotePatterns ?? []).every((p) => p.protocol === "https")).toBe(true);
   });
 });
