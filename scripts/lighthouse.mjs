@@ -15,7 +15,7 @@
  * Çıktı: <out>/results.json, <out>/summary.md, <out>/raw/*.json. Kapı kaldıysa exit 1.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -102,12 +102,44 @@ export function toMarkdown(results) {
       `| ${r.route} | ${r.preset} | ${r.runs}/${r.target ?? r.runs} | ${fmt(m.performance)} | ${fmt(m.accessibility)} | ${fmt(m.tbt)} | ${fmt(m.lcp)} | ${fmt(m.cls, 3)} | ${r.pass ? "GEÇTİ" : r.status.toUpperCase() + ": " + r.failures.join("; ")} |`,
     );
   }
+  const retried = results.filter((r) => r.toolRetries > 0);
+  if (retried.length) {
+    lines.push("", `Araç hatası yeniden denemesi: ${retried.map((r) => `${r.route} ${r.preset} ${r.toolRetries}`).join(", ")} (rapor üretmeyen ölçüm; raporu olan ölçüm hiç yeniden denenmez)`);
+  }
   lines.push("", `Eşik: perf >= ${THRESHOLDS.mobile.performance} (mobil), >= ${THRESHOLDS.desktop.performance} (masaüstü); a11y >= ${THRESHOLDS.mobile.accessibility}. TBT/LCP/CLS yalnız bilgi.`);
   return lines.join("\n") + "\n";
 }
 
 export function overallPass(results) {
   return results.length > 0 && results.every((r) => r.pass);
+}
+
+/** Rapor üretmeden düşen (araç hatası) tekil ölçüm için yuva başına en çok bu kadar EK deneme. */
+export const MAX_TOOL_RETRIES = 2;
+
+/**
+ * Bir hücrenin (rota x kip) ölçüm döngüsü. runOnce(slot, attempt) -> {ok:true, run} | {ok:false, status}.
+ * Yalnız rapor üretmeden düşen çağrı (ok:false) yeniden denenir; ok:true ölçüm puanı ne olursa olsun
+ * asla yeniden denenmez ya da atılmaz. Denemeler tükenirse yuva geçersiz sayılır (eski davranış).
+ * Dönen: {runs, toolRetries}; runs evaluate()e verilir (eşik/medyan/asgari koşu orada, değişmedi).
+ */
+/** @param {{runsPer: number, runOnce: (slot: number, attempt: number) => any, maxRetries?: number, log?: (message: string) => void, label?: string}} opts */
+export function measureCell({ runsPer, runOnce, maxRetries = MAX_TOOL_RETRIES, log = () => {}, label = "" }) {
+  const runs = [];
+  let toolRetries = 0;
+  for (let slot = 1; slot <= runsPer; slot++) {
+    for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
+      const res = runOnce(slot, attempt);
+      if (res.ok) {
+        runs.push(res.run);
+        break;
+      }
+      const last = attempt > maxRetries;
+      log(`lighthouse başarısız: ${label} #${slot} deneme ${attempt}/${maxRetries + 1} (exit ${res.status})${last ? ", denemeler tükendi, yuva geçersiz" : ", yeniden denenecek"}`);
+      if (!last) toolRetries++;
+    }
+  }
+  return { runs, toolRetries };
 }
 
 /** Lighthouse JSON -> {performance, accessibility, tbt, lcp, cls}. */
@@ -161,20 +193,23 @@ async function main() {
     await waitReady(`${base}${routes[0]}`);
     for (const route of routes) {
       for (const preset of presets) {
-        const runs = [];
-        for (let i = 1; i <= runsPer; i++) {
-          const file = path.join(out, "raw", `${route.replace(/\W+/g, "") || "root"}-${preset}-${i}.json`);
+        const runOnce = (i, attempt) => {
+          // Deneme başına ayrı dosya (ilk deneme eski adı korur); bayat/yarım dosyadan puan okunmaz.
+          const suffix = attempt > 1 ? `-r${attempt - 1}` : "";
+          const file = path.join(out, "raw", `${route.replace(/\W+/g, "") || "root"}-${preset}-${i}${suffix}.json`);
+          rmSync(file, { force: true });
           const args = ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, `${base}${route}`, "--output=json", `--output-path=${file}`,
             "--only-categories=performance,accessibility", "--quiet", "--chrome-flags=--headless=new --no-sandbox"];
           if (preset === "desktop") args.push("--preset=desktop");
           const res = spawnSync("npx", args, { stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
           if (res.status !== 0) {
-            console.error(`lighthouse başarısız: ${route} ${preset} #${i} (exit ${res.status})`);
-            continue;
+            rmSync(file, { force: true });
+            return { ok: false, status: res.status };
           }
-          runs.push(extractRun(JSON.parse(readFileSync(file, "utf8"))));
-        }
-        results.push({ route, ...evaluate(preset, runs, THRESHOLDS, runsPer) });
+          return { ok: true, run: extractRun(JSON.parse(readFileSync(file, "utf8"))) };
+        };
+        const { runs, toolRetries } = measureCell({ runsPer, runOnce, log: console.error, label: `${route} ${preset}` });
+        results.push({ route, ...evaluate(preset, runs, THRESHOLDS, runsPer), toolRetries });
       }
     }
   } catch (error) {
