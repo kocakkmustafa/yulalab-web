@@ -20,6 +20,19 @@ export default defineConfig({
     // Serialize files; explicit concurrent clients inside the security and
     // admission tests still exercise the real locking/race boundaries.
     fileParallelism: false,
+    // Coverage floor (WEB-075). It applies only when `--coverage` is passed (CI
+    // unit step); plain `pnpm test` is unchanged. All application source under
+    // src counts, so an untested file is counted as 0%.
+    coverage: {
+      provider: "v8",
+      reporter: ["text-summary", "json-summary"],
+      include: ["src/**/*.{ts,tsx}"],
+      // Type declarations hold no runtime code.
+      exclude: ["**/*.d.ts"],
+      // Today's honest level (measured lines 63.7, branches 60.8, minus 1 point
+      // margin); target lines 79 / branches 70, WEB-075 remainder.
+      thresholds: { lines: 62, branches: 59 },
+    },
   },
   resolve: {
     alias: {
