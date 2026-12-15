@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/release/store-readback.py",
   "publishedSha256": null,
-  "candidateSha256": "9e1fbf082c9efc5c3f7905a4a2167c06fbf76d7749bc125b2be31ac39a186236",
+  "candidateSha256": "ca131445ad9609acfda29b99aa277195e6d3f51dfe24f8d381e889c083ffc3d1",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-084: store-readback manifest comparison, discrete results, no schedule (the schedule was removed from #264 and is ticket WEB-195; this receipt does not claim one) WEB-195: daily schedule opened in store-readback.yml (cron 17 3, concurrency lock) and transient 429/5xx/timeout retry added (3 attempts); earlier 'no schedule' statement is superseded WEB-195 (revised): schedule not added; retry only (3 attempts, 120 s run budget); schedule waits for prerequisites"
+  "reason": "WEB-084: store-readback manifest comparison, discrete results, no schedule (the schedule was removed from #264 and is ticket WEB-195; this receipt does not claim one) WEB-195: daily schedule opened in store-readback.yml (cron 17 3, concurrency lock) and transient 429/5xx/timeout retry added (3 attempts); earlier 'no schedule' statement is superseded WEB-195 (revised): schedule not added; retry only (3 attempts, 120 s run budget); schedule waits for prerequisites WEB-214: store-readback gets a budget_exhausted result and a wall-clock limit per request WEB-214: a timeout at the budget-shortened limit is budget_exhausted"
 }

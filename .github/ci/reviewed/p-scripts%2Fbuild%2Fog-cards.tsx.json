@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/build/og-cards.tsx",
   "publishedSha256": null,
-  "candidateSha256": "4331c575a181a31c3d731dc5b81ba13c095e2566f9b1e4d4497a7388c1a76ba6",
+  "candidateSha256": "2e3f9471712446d18d8b9f684e2684c8d162f8575a49d793393db5f054845243",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: OG cards built at build time by scripts/build/og-cards.tsx, runtime OG routes removed"
+  "reason": "WEB-180-D: OG cards built at build time by scripts/build/og-cards.tsx, runtime OG routes removed Yulalab Orchestration kararı (WEB-203): zIndex satırları kaldırıldı Yulalab Orchestration kararı (WEB-201): OG proje kartı etiketleri dil kurallı büyük harfe çevrilir (Türkçe İ), yazı tipi yüklemesi değişmedi."
 }
