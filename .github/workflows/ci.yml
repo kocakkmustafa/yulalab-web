@@ -500,11 +500,11 @@ jobs:
             raise SystemExit('FULL_AUDIT_OUTSIDE_ACCEPTED_RISK_OR_UNVERIFIED')
         PY_GATE
   deploy-gate:
-    # WEB-057 / K-H1: main'e giden PR başlığında `[skip netlify]` ya da `release:` yoksa kırmızı.
+    # WEB-057 / K-H1 / WEB-165: main ve release/2026-12'ye giden PR başlığında `[skip netlify]` ya da `release:` yoksa kırmızı.
     # Başlık düzenlenince iş yeniden koşmaz (`edited` dinlenmez: tüm CI pahalı); başlığı düzelttikten sonra
     # boş commit ya da kapat-yeniden-ac. Zorunlu kontrol yapmak depo ayarıdır (bu dosyanın dışında).
     name: Deploy kapısı ([skip netlify] ya da release:)
-    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    if: ${{ github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'release/2026-12') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
