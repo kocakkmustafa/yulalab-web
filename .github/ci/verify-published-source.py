@@ -189,7 +189,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # hesap silme sayfalarına "yalnız Ostinato yayımlı" cümlesi, sürüm özetine mikrofon maddesi ve Lehçe dil bilgisi düzeltmesi (12 katalog); origin/main (9c283e3b) alındı, özetler birleşik baytlardan `shasum -a 256` ile yeniden hesaplandı.
     # WEB-160 ek (2026-12-11, Yulalab Yonetim incelemesi; PR #226): src/data/legal-versions.ts delete-motion surum ozetine "yalniz Ostinato yayimli" maddesi eklendi (EN/TR metni privacy-motion maddesiyle ayni, 12 katalog anahtari zaten var); bu dosyanin ozeti makbuzdan gelir, bu haritalardaki ozetler degismedi.
     # WEB-155 ek (2026-12-11,Yulalab Yönetim incelemesi; PR #226): gizlilik analitik cümlesi "iki siteyi" kapsar; privacy/page.tsx ve 12 content kataloğunda tek cümle değişti (yeni anahtar eklenmedi), özetler `shasum -a 256` ile yeniden hesaplandı.
-    "messages/ar.json": "cdbe841e48e14671b3c0cac4d5d5e529050993629724f7b38534f27d75b2fb49",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (cdbe841e… → ee4c662e…, `shasum -a 256`).
+    "messages/ar.json": "ee4c662e590cb62e1bb369b7351647f1b399f572ce434927aa5aeed0203ec8da",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -236,19 +237,32 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-zh-Hans.json": "3ddf21eb631f4038217aaa5044b0a2852bcefaf56d71e28281235b784305835c",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
-    "messages/de.json": "808a9da397133b4a81543c777a24de1b928685957fcfc16a751e364ad9480c04",
-    "messages/en.json": "0a544dc739726d59f7757ac07e3eba57c5dc085958b08113267f78fa94156dc0",
-    "messages/es-419.json": "fc1604c0c7df709f08d1b57518c91713b40c00460dee4c1121ed9c1c26fa72f9",
-    "messages/fr.json": "81995d8bf15df31d914e69855704d3d302c2bf991c8a1772786fe30fee939666",
-    "messages/hi.json": "b7b4c6d49f294de717ff2fde52fd0517bc0f4ac380cf7c8e87041c76ee4e8769",
-    "messages/id.json": "2ec336c07c90956def8994b946de402b1f95b75de0e8168174cf0653cbd304d3",
-    "messages/it.json": "24932db7147d999e3ef56007b77c0398ad0a6e48fe4bc564c8097e2927305507",
-    "messages/ja.json": "176e323ffd219478320b13fa81795916e8dab5cb5e660e65394403ed0f3f5ff8",
-    "messages/ko.json": "15b8e957fe7ca1e75e3bffc6846ad4373ef9e652accdcb230816536229f09c46",
-    "messages/pl.json": "b7ff7bef708d6680be74196736e2fc8b187f089b74c212c12bbf29d5aa1e5845",
-    "messages/pt-BR.json": "8adddb60206e884451868c949798a9f0d6d0f6e1ec3795cceb15fced7db31049",
-    "messages/tr.json": "232a4a82ec4918d70e7d3b201605c50c484ff0f1b715dbe674ef0540628ead41",
-    "messages/zh-Hans.json": "45a8d530a3d175dedf1abad45f35ef4b057eeec94c2aed7cfb91ac44d7dacd26",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → fa4fd458…, `shasum -a 256`).
+    "messages/de.json": "fa4fd4588f6f7f8afa5ffba2e84f4b99f2e6edbbda96995d393a67b6bdc6df74",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (0a544dc7… → 522032f7…, `shasum -a 256`).
+    "messages/en.json": "522032f72ca64e3625a0107b3bcca2a6defd46da646cb05b56f0c2657972ff70",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (fc1604c0… → 5d98077f…, `shasum -a 256`).
+    "messages/es-419.json": "5d98077f190e77ff3d48a016dc1d32b2c2f3991ddd56d070c926abbc0c127b4b",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 753b81a7…, `shasum -a 256`).
+    "messages/fr.json": "753b81a71dffaeab35f7390de90d2405281012a88c7550207d3ade75c7e31cc8",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7b4c6d4… → c9f9337e…, `shasum -a 256`).
+    "messages/hi.json": "c9f9337ec6ae4f5926f40adc2ff0cb9f6c872da9a3a190315c65060c498baa31",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (2ec336c0… → 473a6a5d…, `shasum -a 256`).
+    "messages/id.json": "473a6a5dbe8d97117298857355de2b16cf36ce97d108d2ac5bb31dc5cbe0fdc1",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (24932db7… → 5581cf15…, `shasum -a 256`).
+    "messages/it.json": "5581cf151c274a2b69390daf19a77e697392630d31946dc9162510bbf7602ead",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (176e323f… → 417241c0…, `shasum -a 256`).
+    "messages/ja.json": "417241c0a0204a6588ad1f504e658c748ad2b0dfc8517835d3c5c9952d7956f3",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (15b8e957… → 1b6a5c22…, `shasum -a 256`).
+    "messages/ko.json": "1b6a5c220e12a6bf68df001fbda0767098d3d9c8b2572dc8524ae1bc504576e7",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7ff7bef… → bf516421…, `shasum -a 256`).
+    "messages/pl.json": "bf516421d3e0b5655fc13d7527aca84948fbce6be164ff439b662b270447fe3b",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → 4882d609…, `shasum -a 256`).
+    "messages/pt-BR.json": "4882d609800d663e0a8d98b0351b742533a27bb373a2692fbde4431197ac4c4d",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (232a4a82… → 7bcf40d5…, `shasum -a 256`).
+    "messages/tr.json": "7bcf40d516001ceb46e9ae7c651b698b986c99fbebeb6430e5b6a595e0f63f28",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → 55819d39…, `shasum -a 256`).
+    "messages/zh-Hans.json": "55819d3963a1dc1f03eb7bf99d7075b709774848cb2e7b46d41f115a00760ccb",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir

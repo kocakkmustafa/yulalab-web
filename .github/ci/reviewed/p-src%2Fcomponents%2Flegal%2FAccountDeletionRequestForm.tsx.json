@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/legal/AccountDeletionRequestForm.tsx",
   "publishedSha256": null,
-  "candidateSha256": "38209b11c1d2c7d0dce35735e2ef3cc2c48cc599f62e0e580a73b760d88c31d8",
+  "candidateSha256": "4b8588050691ffcbc01f9983b247dabee3c4520f2ba45aff959edc2027922611",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-061: delete-account pages render the online deletion request form (flag-gated) with new client component and submission helper; tests added WEB-061 review fixes: request copy states only what the system does; focus, live region, aria and lang fixes in AccountDeletionRequestForm WEB-061 kalan: hesap silme formu metni WEB-217: account deletion form sent text matches the route in every state (no state-specific claim, no duration) WEB-217 v2: gönderim güvencesi veren cümle kaldırıldı"
+  "reason": "WEB-061: delete-account pages render the online deletion request form (flag-gated) with new client component and submission helper; tests added WEB-061 review fixes: request copy states only what the system does; focus, live region, aria and lang fixes in AccountDeletionRequestForm WEB-061 kalan: hesap silme formu metni WEB-217: account deletion form sent text matches the route in every state (no state-specific claim, no duration) WEB-217 v2: gönderim güvencesi veren cümle kaldırıldı WEB-061 (b)(c): hesap silme formu metni kataloga tasindi, 14 dil"
 }
