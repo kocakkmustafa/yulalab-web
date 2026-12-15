@@ -11,7 +11,29 @@ pgurl_refuse_env() {
   for v in PGHOST PGHOSTADDR PGSERVICE PGSERVICEFILE PGDATABASE; do
     if [ -n "${!v:-}" ]; then fail_guard "$v must not be set in the environment"; fi
   done
+  # PGSSLMODE is the one PG* variable the caller may set: it is kept (see pgurl_run) unless the URL names a sslmode.
+  case "${PGSSLMODE:-}" in
+    ""|disable|allow|prefer|require|verify-ca|verify-full) ;;
+    *) fail_guard "PGSSLMODE has an unknown value" ;;
+  esac
 }
+
+# Variables a child process may inherit from the caller; everything else (including YULA_*_URL) is dropped.
+_pgurl_pass_vars="PATH HOME LANG LC_ALL LC_CTYPE LC_MESSAGES TMPDIR TZ"
+
+# _pgurl_envrun "<extra variable names>" <command...>: run with an empty environment plus the allow-listed ones.
+_pgurl_envrun() {
+  local names="$_pgurl_pass_vars $1" v
+  local -a e=()
+  shift
+  for v in $names; do
+    if [ -n "${!v+x}" ]; then e+=("$v=${!v}"); fi
+  done
+  env -i ${e[@]+"${e[@]}"} "$@"
+}
+
+# pgurl_clean_run <command...>: run with the scrubbed environment and no PG* variables.
+pgurl_clean_run() { _pgurl_envrun "" "$@"; }
 
 # pgurl_check <url> <local|any>: validate only.
 pgurl_check() {
@@ -24,9 +46,12 @@ pgurl_run() {
   shift 2
   assigns="$(PGURL_IN="$url" PGURL_MODE="$mode" perl "$_pgurl_dir/pgurl.pl")" || return 2
   (
+    local_ssl_set="${PGSSLMODE:+x}" local_ssl="${PGSSLMODE:-}"
     unset PGHOST PGHOSTADDR PGSERVICE PGSERVICEFILE PGDATABASE PGPORT PGUSER PGPASSWORD PGSSLMODE PGCONNECT_TIMEOUT
     eval "$assigns"
-    exec "$@"
+    # The caller's PGSSLMODE survives unless the URL carried an explicit sslmode (which wins).
+    if [ -z "${PGSSLMODE+x}" ] && [ -n "$local_ssl_set" ]; then PGSSLMODE="$local_ssl"; fi
+    _pgurl_envrun "PGHOST PGHOSTADDR PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGCONNECT_TIMEOUT" "$@"
   )
 }
 

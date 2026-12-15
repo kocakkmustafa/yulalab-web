@@ -29,6 +29,9 @@ target="$YULA_RESTORE_DRILL_URL"
 # and none of PGHOST/PGHOSTADDR/PGSERVICE/PGSERVICEFILE/PGDATABASE in the environment (see lib-pgurl.sh, pgurl.pl).
 pgurl_check "$target" local
 pgurl_check "$YULA_BACKUP_DATABASE_URL" any
+# Keep both URLs in shell variables only: they must not be exported to any child process.
+source_url="$YULA_BACKUP_DATABASE_URL"
+unset YULA_BACKUP_DATABASE_URL YULA_RESTORE_DRILL_URL
 # pg_restore does NOT read PGDATABASE: without --dbname it prints the decrypted dump's SQL to stdout.
 # The name below already passed the yula_restore_drill_ gate; host/port/user/password stay in PG* env.
 target_db="$(pgurl_dbname "$target" local)"
@@ -55,25 +58,43 @@ count_rows() {
 }
 
 t0="$(now)"
-age -d -i "$identity" "$enc_file" \
-  | pgurl_run "$target" local pg_restore --dbname="$target_db" --no-owner --no-privileges --exit-on-error >/dev/null
+# pg_restore's stderr can quote a dump data row (COPY CONTEXT, invalid input values), so it is never forwarded:
+# restore_stderr_summary keeps only connection-failure lines and a count of the suppressed ones.
+restore_stderr_summary() {
+  local line n=0
+  while IFS= read -r line; do
+    n=$((n + 1))
+    case "$line" in
+      "pg_restore: error: connection to server"*|"pg_restore: error: could not connect"*) printf '%s\n' "$line" >&2 ;;
+    esac
+  done
+  if [ "$n" -gt 0 ]; then
+    printf 'restore-drill: pg_restore reported %s message line(s); text suppressed because it can contain dump data\n' "$n" >&2
+  fi
+}
+{
+  pgurl_clean_run age -d -i "$identity" "$enc_file" \
+    | pgurl_run "$target" local pg_restore --dbname="$target_db" --no-owner --no-privileges --exit-on-error 2>&1 >/dev/null
+} | restore_stderr_summary
 t1="$(now)"
 rto="$(perl -e 'printf "%.3f", $ARGV[1]-$ARGV[0]' "$t0" "$t1")"
 
 all_match=true
 rows_json=""
-tables="$(list_tables "$YULA_BACKUP_DATABASE_URL" x any)"
+tables="$(list_tables "$source_url" x any)"
 restored_tables="$(list_tables "$target" x local)"
 [ "$tables" = "$restored_tables" ] || all_match=false
 
 while IFS= read -r -u 3 t; do
   [ -n "$t" ] || continue
-  s="$(count_rows "$YULA_BACKUP_DATABASE_URL" "$t" any)"
+  s="$(count_rows "$source_url" "$t" any)"
   r="$(count_rows "$target" "$t" local 2>/dev/null || echo -1)"
   m=true
   [ "$s" = "$r" ] || { m=false; all_match=false; }
   [ -z "$rows_json" ] || rows_json="$rows_json,"
-  rows_json="$rows_json{\"table\":\"$t\",\"source_rows\":$s,\"restored_rows\":$r,\"match\":$m}"
+  t_json="${t//\\/\\\\}"
+  t_json="${t_json//\"/\\\"}"
+  rows_json="$rows_json{\"table\":\"$t_json\",\"source_rows\":$s,\"restored_rows\":$r,\"match\":$m}"
 done 3<<< "$tables"
 
 printf '{"rto_seconds":%s,"tables_checked":%s,"all_tables_match":%s,"tables":[%s]}\n' \
