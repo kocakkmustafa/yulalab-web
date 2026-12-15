@@ -1,0 +1,24 @@
+{
+  // WEB-184: yerel onizleme yapilandirmasi. Hesap, account_id, Hyperdrive kimligi YOK;
+  // bunlar YENI-17'de (hesapli adim) eklenir. Bkz. docs/cloudflare-preview.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yulalab-web-preview",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    // OpenNext, run_worker_first acikken bu ikisini ister (varlik yolu gecit atlatmasin).
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // Yalniz bu yollar varlik denetiminden once Worker'a gider; gerisi statik varlik.
+    "run_worker_first": ["/api/*", "/data-request/verify", "/*/data-request/verify"]
+  },
+  // Sir degil. next.config.mjs bunlari derleme aninda da gomer (belgeye bkz.).
+  "vars": {
+    "LIFEOS_DEMO_ENABLED": "1",
+    "OSTINATO_DEMO_ENABLED": "1",
+    "BRAAVOLABS_DEMO_ENABLED": "1"
+  }
+}
