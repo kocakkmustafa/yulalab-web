@@ -48,7 +48,7 @@ export function notFoundMetadata(locale: Locale): Metadata {
       description: localized.description,
       images: [
         {
-          url: `${ORIGIN}/opengraph-image`,
+          url: `${ORIGIN}/opengraph-image/tr.png`,
           width: 1200,
           height: 630,
           alt: "Yula Lab — product lab",
@@ -59,7 +59,7 @@ export function notFoundMetadata(locale: Locale): Metadata {
       card: "summary_large_image",
       title: localized.title,
       description: localized.description,
-      images: [`${ORIGIN}/opengraph-image`],
+      images: [`${ORIGIN}/opengraph-image/tr.png`],
     },
   };
 }

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": ".gitignore",
   "publishedSha256": "7998e4dcc0448af05d3c1550a77d6cf1869d922579c1e59c9d017222eb18256d",
-  "candidateSha256": "f84c1a0c287644221a38a50ffa1d65c7fc4e793b49ab9fd2bc3a42a360804f0b",
+  "candidateSha256": "a5517f1ad6125d5fe758b95c97b5d7e07a50d2b3e663fe81163ff4a2eb4a97f6",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-074: gitignore, robots, events log + 2 test WEB-153: Vercel kalintilari temizligi, LICENSE adresi, ci.yml metni WEB-184: .open-next/ ve .wrangler/ yerel onizleme ciktilari git disi; yeni onizleme dosyalari"
+  "reason": "WEB-074: gitignore, robots, events log + 2 test WEB-153: Vercel kalintilari temizligi, LICENSE adresi, ci.yml metni WEB-184: .open-next/ ve .wrangler/ yerel onizleme ciktilari git disi; yeni onizleme dosyalari WEB-180-D: merge of origin/main 55b3302 resolved; part hash refreshed WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
 }

@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { OG_DRAWN_LOCALES, OG_FONT_FILE, OG_STATIC_LOCALES, isOgStaticLocale, loadOgCopy, ogFontGroup } from "@/app/opengraph-image/copy";
-import { renderOgCard, staticCardPath } from "@/app/opengraph-image/og-card";
+import config from "../next.config.mjs";
+import { OG_CARD_SIZE, localeCardFiles, projectCardFiles, renderLocaleCard, renderProjectCard } from "../scripts/build/og-cards";
+import { getProjectSlugs } from "@/data/projects";
 import { ogImageParams, ogImagePath, ogLocaleFromParam } from "@/app/opengraph-image/paths";
 
 const root = join(__dirname, "..");
@@ -59,7 +61,7 @@ describe("per-language social card text", () => {
   });
 
   it.each(OG_STATIC_LOCALES)("%s pre-rendered card is a 1200x630 PNG made from the current landing copy", (locale) => {
-    const bytes = readFileSync(staticCardPath(locale));
+    const bytes = readFileSync(join(fontDir, `og-${locale}.png`));
     expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);
@@ -93,23 +95,62 @@ describe("per-language social card text", () => {
     expect(missing).toEqual([]);
   });
 
-  it.each(SUPPORTED_LOCALES)("%s card renders as a 1200x630 PNG", async (locale) => {
-    const response = await renderOgCard(locale);
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("image/png");
-    const bytes = Buffer.from(await response.arrayBuffer());
+  // The full set (14 + 7) is drawn by `pnpm build:og-cards`; here one card of each kind is drawn.
+  it.each(["tr", "ja", "ar"] as const)("%s card renders as a 1200x630 PNG", async (locale) => {
+    const bytes = await renderLocaleCard(locale);
+    expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(bytes.readUInt32BE(16)).toBe(OG_CARD_SIZE.width);
+    expect(bytes.readUInt32BE(20)).toBe(OG_CARD_SIZE.height);
+  }, 120_000);
+
+  it("a project card renders as a 1200x630 PNG", async () => {
+    const bytes = await renderProjectCard(getProjectSlugs()[0]);
     expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);
-  }, 30_000);
+  }, 120_000);
+});
+
+describe("build-time card set (WEB-180-D)", () => {
+  it("names 14 language cards and 7 project cards", () => {
+    expect(localeCardFiles()).toHaveLength(14);
+    expect(localeCardFiles()).toContain("opengraph-image/tr.png");
+    expect(localeCardFiles()).toContain("opengraph-image/zh-Hans.png");
+    expect(projectCardFiles()).toHaveLength(7);
+    expect(projectCardFiles()).toContain("og/projects/lifeos.png");
+  });
+
+  it("the card script reads no clock and no runtime route draws cards", () => {
+    const script = readFileSync(join(root, "scripts/build/og-cards.tsx"), "utf8");
+    expect(script).not.toMatch(/Date\.now|new Date|performance\.now|Math\.random/);
+    expect(readFileSync(join(root, ".gitignore"), "utf8")).toContain("/public/opengraph-image/");
+    expect(readFileSync(join(root, ".gitignore"), "utf8")).toContain("/public/og/");
+    expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts.build).toContain("pnpm build:og-cards && next build");
+  });
+
+  it("the two former runtime addresses answer a permanent redirect to the static files", async () => {
+    const redirects = await config.redirects!();
+    expect(redirects).toContainEqual({ source: "/opengraph-image", destination: "/opengraph-image/tr.png", permanent: true });
+    // One static rule per project, kept equal to the project data.
+    for (const slug of getProjectSlugs()) {
+      expect(redirects).toContainEqual({ source: `/projects/${slug}/opengraph-image`, destination: `/og/projects/${slug}.png`, permanent: true });
+    }
+    expect(redirects.filter((r) => r.source.endsWith("/opengraph-image"))).toHaveLength(1 + getProjectSlugs().length);
+  });
+
+  it("the project page points og:image and twitter:image at the static card", () => {
+    const page = readFileSync(join(root, "src/app/[locale]/projects/[slug]/page.tsx"), "utf8");
+    expect(page.match(/\/og\/projects\/\$\{slug\}\.png/g)).toHaveLength(2);
+    expect(page).not.toContain("/opengraph-image");
+  });
 });
 
 describe("social card addresses", () => {
-  it("keeps Turkish at the original address and puts the rest under a dotted path", () => {
-    expect(ogImagePath("tr")).toBe("/opengraph-image");
+  it("gives every language (Turkish included) its own dotted static path", () => {
+    expect(ogImagePath("tr")).toBe("/opengraph-image/tr.png");
     expect(ogImagePath("zh-Hans")).toBe("/opengraph-image/zh-Hans.png");
     expect(ogImagePath("es-419")).toBe("/opengraph-image/es-419.png");
-    expect(ogImagePath("xx")).toBe("/opengraph-image");
+    expect(ogImagePath("xx")).toBe("/opengraph-image/tr.png");
   });
 
   it("wires each page's og:image and twitter:image to its own language, and the notes page to the feed", () => {
@@ -121,7 +162,7 @@ describe("social card addresses", () => {
     expect(notes).toContain('"application/rss+xml": feedPath(');
   });
 
-  it("generates one static card per locale and rejects anything else", () => {
+  it("names one static card per locale and rejects anything else", () => {
     expect(ogImageParams().map((entry) => entry.locale).sort()).toEqual(
       SUPPORTED_LOCALES.map((locale) => `${locale}.png`).sort(),
     );
