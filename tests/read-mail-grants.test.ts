@@ -133,7 +133,8 @@ const INTAKE = "t_mg_intake";
 const MAIL = "t_mg_mail";
 const PURGE = "t_mg_purge";
 const COUNT = "t_mg_count";
-const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT];
+const MEMBER = "t_mg_member";
+const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT, MEMBER];
 
 let root: Pool;
 let admin: Pool;
@@ -301,11 +302,49 @@ describe("read-mail-grants.sql against PostgreSQL (chain 0001 -> 0011)", () => {
     ]);
   });
 
-  it("prints no value: no row of any table can appear, only catalog facts", async () => {
-    const live = await admin.query(`SELECT count(*)::int AS n FROM ${FULL}.event_outbox`);
-    expect(live.rows[0].n).toBe(0);
-    const { rows, stdout } = report();
-    expect(new Set(rows.map((row) => row.bolum))).toEqual(new Set(["tablo", "sutun", "rls", "politika"]));
-    expect(stdout).not.toMatch(/@|payload|password|postgres:\/\//i);
+  it("prints no value: rows carrying marker values sit in the tables and none of them reaches the output", async () => {
+    const MARKER_EMAIL = "marker-person-7731@example.com";
+    const MARKER_PAYLOAD = "MARKER_PAYLOAD_7731";
+    try {
+      await admin.query(
+        `INSERT INTO ${FULL}.event_outbox (event_type, aggregate_id, payload_json, purge_at)
+         VALUES ('lead_receipt', gen_random_uuid(), jsonb_build_object('marker', '${MARKER_PAYLOAD}'), now() + interval '1 day')`,
+      );
+      await admin.query(
+        `INSERT INTO ${FULL}.data_requests (email, request_type, verification_state) VALUES ('${MARKER_EMAIL}', 'access', 'verified')`,
+      );
+      // The tables are not empty: there is something to leak.
+      const outbox = await admin.query(`SELECT count(*)::int AS n FROM ${FULL}.event_outbox`);
+      const requests = await admin.query(`SELECT count(*)::int AS n FROM ${FULL}.data_requests`);
+      expect(outbox.rows[0].n).toBeGreaterThan(0);
+      expect(requests.rows[0].n).toBeGreaterThan(0);
+      const { rows, stdout } = report();
+      expect(new Set(rows.map((row) => row.bolum))).toEqual(new Set(["tablo", "sutun", "rls", "politika"]));
+      expect(stdout).not.toContain(MARKER_EMAIL);
+      expect(stdout).not.toContain(MARKER_PAYLOAD);
+      expect(stdout).not.toMatch(/@|payload|password|postgres:\/\//i);
+    } finally {
+      await admin.query(`DELETE FROM ${FULL}.event_outbox`);
+      await admin.query(`DELETE FROM ${FULL}.data_requests`);
+    }
+  });
+
+  it("rights held only through role membership are NOT listed (documented limit: the report reads direct ACL entries)", async () => {
+    await root.query(`CREATE ROLE ${MEMBER} NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`);
+    try {
+      await root.query(`GRANT ${MAIL} TO ${MEMBER}`);
+      // The member really can use the mail role's rights (a plain GRANT inherits by default)...
+      const effective = await admin.query(
+        `SELECT has_table_privilege('${MEMBER}', '${FULL}.event_outbox', 'DELETE') AS can_delete`,
+      );
+      expect(effective.rows[0].can_delete).toBe(true);
+      // ... and the report does not show it. If the report ever resolves membership, this
+      // assertion must change together with the header of read-mail-grants.sql.
+      const { rows } = report();
+      expect(rows.some((row) => row.rol === MEMBER)).toBe(false);
+      expect(find(rows, "tablo", "event_outbox", MAIL)).toEqual(["DELETE, SELECT"]);
+    } finally {
+      await root.query(`DROP ROLE IF EXISTS ${MEMBER}`);
+    }
   });
 });

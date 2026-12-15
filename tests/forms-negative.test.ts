@@ -546,6 +546,64 @@ describe("data request: the verification arm fails safe", () => {
   });
 });
 
+describe("data request: the optional product field (WEB-061 d1) fails safe", () => {
+  const HOSTILE_PRODUCT = "evil<script>_PRODUCT_SENTINEL";
+
+  it.each([
+    ["access", "lifeos"],
+    ["correct", "motion"],
+    ["delete", "not-a-product"],
+    ["delete", HOSTILE_PRODUCT],
+    ["delete", ""],
+    ["delete", 7],
+    ["delete", ["lifeos"]],
+    ["delete", null],
+  ])("requestType %j with product %j is a fixed 400, echoes nothing, touches no database", async (requestType, product) => {
+    const pool = installPool(async () => failingClient());
+    const res = await send("dsr", dsrBody({ requestType, product }));
+    expect(res.status).toBe(400);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ error: "product" });
+    expect(text).not.toContain("_PRODUCT_SENTINEL");
+    expect(logs()).not.toContain("_PRODUCT_SENTINEL");
+    expect(pool.connect).not.toHaveBeenCalled();
+    expect(state.getPool).not.toHaveBeenCalled();
+  });
+
+  it("a deletion request naming a product whose write fails: fixed 503, ROLLBACK, never COMMIT, no personal data", async () => {
+    // Only the duplicate lookup keyed on the product fails, so the request gets as far as them.
+    const failing = failingClient((t) => /AND product = \$5/.test(t));
+    const client: FakeClient = {
+      release: failing.release,
+      query: vi.fn(async (text: string, params?: unknown[]) => {
+        // The admission count needs one row of zeros ("room"); everything else is the failing fake.
+        if (/FROM event_outbox WHERE event_type = 'data_request_verification'/.test(text)) {
+          return {
+            rows: [{ requests_window: 0, pending_request: 0, waiting_deferred: 0, dead_requests: 0 }],
+            rowCount: 1,
+          };
+        }
+        return failing.query(text, params);
+      }),
+    };
+    installPool(async () => client);
+    const res = await send("dsr", dsrBody({ requestType: "delete", product: "lifeos" }));
+    expect(res.status).toBe(503);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ error: "temporarily_unavailable", contact: "support@yulalab.com" });
+    expectNoPersonalData(text);
+    expectNoPersonalData(logs());
+    const sent = client.query.mock.calls.map((c) => String(c[0]));
+    expect(sent).toContain("ROLLBACK");
+    expect(sent).not.toContain("COMMIT");
+    expect(client.release).toHaveBeenCalledTimes(1);
+    // The product value reached the statement as a parameter, never as text in the SQL.
+    const withProduct = client.query.mock.calls.find((c) => Array.isArray(c[1]) && c[1].includes("lifeos"));
+    expect(withProduct).toBeDefined();
+    expect(String(withProduct?.[0])).not.toContain("lifeos");
+  });
+});
+
 describe.each(SURFACE_LIST)("%s: a slow, stalled or broken body", (surface) => {
   const prefix = surface === "leads" ? '{"name":"' : '{"email":"';
 
@@ -571,14 +629,11 @@ describe.each(SURFACE_LIST)("%s: a slow, stalled or broken body", (surface) => {
 
   it("a stalled client holds no database connection while it stalls", async () => {
     const pool = installPool(async () => failingClient());
-    const { stream, probe } = stalledStream(prefix);
-    // Do not await: the stall is the point. Give it a moment, then check nothing was taken.
-    const pending = settleWithin(sendStream(surface, stream), 300);
-    const outcome = await pending;
+    const { stream } = stalledStream(prefix);
+    // The stall is the point: give it a moment, then check nothing was taken.
+    await settleWithin(sendStream(surface, stream), 300);
     expect(pool.connect).not.toHaveBeenCalled();
     expect(state.getPool).not.toHaveBeenCalled();
-    void outcome;
-    void probe;
   });
 
   // FINDING (WEB-029): readBounded() has no timeout. A client that sends part of
