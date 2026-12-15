@@ -23,6 +23,45 @@ export const ALLOWED_OUTSIDE_PERMISSIVE = [
   { name: "caniuse-lite", license: "CC-BY-4.0" },
 ];
 
+// WEB-229: small, dependency-free handling of simple compound SPDX expressions. Only `(A OR B)` /
+// `A OR B` and `A AND B` (one operator kind, single license ids, at most one pair of outer parens)
+// are split. Anything else (WITH, nested parens, mixed OR/AND, lower case operators) returns null and
+// falls back to the exact-match lists, so an unknown expression still fails closed (exit 1).
+const SPDX_ID = /^[A-Za-z0-9.+-]+$/;
+export function parseSimpleSpdx(expression) {
+  let s = String(expression ?? "").trim();
+  if (s.startsWith("(") && s.endsWith(")")) s = s.slice(1, -1).trim();
+  if (/[()]/.test(s)) return null;
+  const tokens = s.split(/\s+/);
+  if (tokens.length < 3 || tokens.length % 2 === 0) return null;
+  const ids = [];
+  const ops = new Set();
+  for (let i = 0; i < tokens.length; i++) {
+    if (i % 2 === 0) {
+      if (!SPDX_ID.test(tokens[i]) || tokens[i] === "AND" || tokens[i] === "OR" || tokens[i] === "WITH") return null;
+      ids.push(tokens[i]);
+    } else {
+      if (tokens[i] !== "OR" && tokens[i] !== "AND") return null;
+      ops.add(tokens[i]);
+    }
+  }
+  if (ops.size !== 1) return null;
+  return { op: [...ops][0], ids };
+}
+
+// Is `license` acceptable? `exact(license)` is the existing exact-match check; compound parts are
+// checked with `exact` too. OR: one allowed part is enough; AND: every part must be allowed.
+function licenseOk(license, exact) {
+  if (exact(license)) return true;
+  const parsed = parseSimpleSpdx(license);
+  if (!parsed) return false;
+  return parsed.op === "OR" ? parsed.ids.some(exact) : parsed.ids.every(exact);
+}
+
+function isPermissive(license) {
+  return licenseOk(license, (l) => PERMISSIVE.has(l));
+}
+
 export function isUnlicensed(r) {
   return !r.license || /^unknown$/i.test(r.license);
 }
@@ -31,8 +70,7 @@ export function unexpectedLicenses(rows) {
   return rows.filter(
     (r) =>
       !isUnlicensed(r) &&
-      !PERMISSIVE.has(r.license) &&
-      !ALLOWED_OUTSIDE_PERMISSIVE.some((a) => a.license === r.license && (typeof a.name === "string" ? a.name === r.name : a.name.test(r.name))),
+      !licenseOk(r.license, (l) => PERMISSIVE.has(l) || ALLOWED_OUTSIDE_PERMISSIVE.some((a) => a.license === l && (typeof a.name === "string" ? a.name === r.name : a.name.test(r.name)))),
   );
 }
 
@@ -81,7 +119,7 @@ export function report(rows) {
   for (const r of rows) counts.set(r.license, (counts.get(r.license) ?? 0) + 1);
   const lines = ["# Production dependency license report", "", `Packages (name@version): ${rows.length}`, "", "| License | Count |", "|---|---|"];
   for (const [license, n] of [...counts].sort((a, b) => b[1] - a[1] || compareCodePoints(a[0], b[0]))) lines.push(`| ${license} | ${n} |`);
-  const flagged = rows.filter((r) => !PERMISSIVE.has(r.license));
+  const flagged = rows.filter((r) => !isPermissive(r.license));
   lines.push("", "## Outside the permissive set (see NOTICE)", "");
   if (flagged.length === 0) lines.push("None.");
   for (const r of flagged) lines.push(`- ${r.name}@${r.version}: ${r.license}`);
