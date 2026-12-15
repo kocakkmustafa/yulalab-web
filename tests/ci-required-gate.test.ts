@@ -14,7 +14,9 @@ const jobBlock = (id: string): string => {
   return next === -1 ? rest : rest.slice(0, id.length + 4 + next);
 };
 // Job-level keys only (4-space indent), so step-level `if` / `needs` / `continue-on-error` do not count.
-const jobKey = (block: string, key: string): string | undefined => block.match(new RegExp(`^ {4}${key}:[ \\t]*(.*)$`, "m"))?.[1];
+// Also reads the other YAML spellings of a key: `'if':`, `"if":`, `if :`.
+const jobKey = (block: string, key: string): string | undefined =>
+  block.match(new RegExp(`^ {4}['"]?${key}['"]?[ \\t]*:[ \\t]*(.*)$`, "m"))?.[1];
 
 const REQUIRED_NAME = "lint, typecheck, unit, Next build, localhost e2e, raw audit";
 const gate = jobBlock("build-and-test");
@@ -48,6 +50,13 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
   it("iki iş işinde iş düzeyinde continue-on-error yok (kırmızı iş success görünmez)", () => {
     expect(jobKey(work, "continue-on-error")).toBeUndefined();
     expect(jobKey(jobBlock("w8-regression"), "continue-on-error")).toBeUndefined();
+    expect(work).not.toMatch(/^ {4}\S*continue-on-error/m);
+    expect(jobBlock("w8-regression")).not.toMatch(/^ {4}\S*continue-on-error/m);
+  });
+
+  it("zorunlu görünen ad ci.yml'de tam bir işte geçer", () => {
+    const named = [...ci.matchAll(/^ {4}name:[ \t]*(.*)$/gm)].filter((m) => m[1].replace(/^['"]|['"]$/g, "") === REQUIRED_NAME);
+    expect(named).toHaveLength(1);
   });
 
   it("kapı adımı: env sonuçları doğru işten okur, her ad env'de tam bir kez geçer", () => {
@@ -58,6 +67,8 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(envBlock.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
+    // env bloğunda (yorum satırları hariç) tam iki anahtar vardır.
+    expect(envBlock.trimEnd().split("\n").filter((l) => !/^\s*#/.test(l))).toHaveLength(2);
   });
 
   it("kapı adımı tek adımdır: adım düzeyinde if / continue-on-error yok, run son anahtar", () => {
@@ -68,10 +79,13 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     const stepKeys = [...gate.matchAll(/^ {6}([A-Za-z0-9_-]+):/gm)].map((m) => m[1]);
     expect(stepKeys).toEqual(["shell", "env", "run"]);
     expect(gate).toMatch(/^ {4}- name: .+$/m);
-    const shell = gate.match(/^ {6}shell:[ \t]*(.*)$/m)?.[1];
-    expect(shell === undefined || shell === "bash").toBe(true);
+    // Adım düzeyinde (6 boşluk) yalnız şu üç satır vardır; tırnaklı `'if':` ya da `if :` yazımı da burada kırmızı olur.
+    expect(gate.split("\n").filter((l) => /^ {6}[^ #]/.test(l))).toEqual(["      shell: bash", "      env:", "      run: |"]);
+    expect(gate.match(/^ {6}shell:[ \t]*(.*)$/m)?.[1]).toBe("bash");
   });
 
+  // Zararsız ama kırmızı olan iki düzenleme: bir sonraki iş kimliğinin hemen üstüne yorum satırı eklemek (kapı bloğunun son satırı
+  // olur) ve ince işe iç içe iş düzeyi eşleme eklemek (adım düzeyi satır listesini bozar). İkisinde de testi bilerek güncelleyin.
   it("kapı betiği run bloğunun ilk ve son satırıdır: öncesinde exit, sonrasında komut yok", () => {
     const runStart = gate.indexOf("      run: |\n");
     expect(runStart).toBeGreaterThan(-1);
@@ -89,6 +103,24 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
   const script = (heredoc?.[1] ?? "").split("\n").map((l) => l.replace(/^ {8}/, "")).join("\n") + "\n";
   const results = ["success", "failure", "cancelled", "skipped"];
   const cases = results.flatMap((production) => results.map((w8) => ({ production, w8 })));
+
+  it("kapı betiği beklenen satırlarla birebir aynı", () => {
+    expect(script).toBe(
+      [
+        "import os",
+        "production = os.environ['PRODUCTION_RESULT']",
+        "w8 = os.environ['W8_RESULT']",
+        "print('production-mode result=' + production)",
+        "print('w8-regression result=' + w8)",
+        "if w8 != 'success':",
+        "    raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression result=' + w8)",
+        "if production != 'success':",
+        "    raise SystemExit('PRODUCTION_MODE_NOT_GREEN: job production-mode result=' + production)",
+        "print('Both jobs are success.')",
+        "",
+      ].join("\n"),
+    );
+  });
 
   it.each(cases)("production=$production w8=$w8", ({ production, w8 }) => {
     const r = spawnSync("python3", ["-I", "-"], {
