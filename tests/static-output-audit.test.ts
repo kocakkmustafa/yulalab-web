@@ -140,6 +140,13 @@ describe("static-output-audit", () => {
     const a = run(def, "--strict");
     expect(a.status).toBe(1);
     expect(a.stderr).toContain("gorsel yukleyici default");
+    // W8 flag-on build keeps the default loader on purpose: reported, not a strict failure, and runtime sharp is "VAR".
+    const w8 = path.join(tmp, "w8-default-loader");
+    put(w8, "required-server-files.json", JSON.stringify({ config: { images: { loader: "default" }, env: { NEXT_PUBLIC_W8_EXPERIENCE: "1" } } }));
+    put(w8, "server/app/en.html", "<p>x</p>");
+    const c = run(w8, "--strict");
+    expect(c.status).toBe(0);
+    expect(JSON.parse(c.stdout).imageRuntime).toMatchObject({ loader: "default", w8Flag: true, runtimeSharp: true });
     const withSharp = path.join(tmp, "app-sharp");
     put(withSharp, "required-server-files.json", JSON.stringify({ config: { images: { loader: "custom" } } }));
     put(withSharp, "server/chunks/9.js", `const s=require("sharp");`);

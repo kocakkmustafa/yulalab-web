@@ -90,10 +90,17 @@ const nextConfig = {
   skipMiddlewareUrlNormalize: true,
   images: {
     // WEB-180-E: build-time WebP variants under /_img, no /_next/image. Widths stay on the variant ladder.
-    loader: "custom",
-    loaderFile: "./src/lib/image-loader.ts",
-    deviceSizes: [640, 828, 1080, 1200, 1920],
-    imageSizes: [64, 128, 256, 384],
+    // Only while the W8 flag is off (the build that ships): the 3D experience hard-codes
+    // `/_next/image?url=…` addresses, which a custom loader would turn into 404s, so the flag-on
+    // regression build keeps Next's default loader and sizes.
+    ...(process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1"
+      ? {}
+      : {
+          loader: "custom",
+          loaderFile: "./src/lib/image-loader.ts",
+          deviceSizes: [640, 828, 1080, 1200, 1920],
+          imageSizes: [64, 128, 256, 384],
+        }),
     remotePatterns: [
       { protocol: "https", hostname: "**.braavolabs.com" },
       { protocol: "https", hostname: "**.burunfark.com" },

@@ -14,7 +14,7 @@
  *
  * Varsayilan kip RAPORdur: hicbir bulgu cikis kodunu degistirmez (0).
  * `--strict`: (1) ISR rota sayisi ya da (2) iddia cumlesi/kapsami isabeti sifir
- * degilse cikis kodu 1; (5) required-server-files.json varsa loader "custom" degilse ya da
+ * degilse cikis kodu 1; (5) required-server-files.json varsa (W8 bayragi kapaliyken) loader "custom" degilse ya da
  * uygulama dosyasi `sharp` yukluyorsa da 1. Rakam sozcugu isabetleri (figureWords) yalniz bilgi
  * amaclidir (kisa, yaygin sozcukler; yanlis pozitif riski) ve strict'i etkilemez.
  * Bu surumde hicbir yerde (ci.yml, build zinciri) --strict cagrilmaz.
@@ -277,7 +277,10 @@ const SHARP_RE = /require\(["'](?:sharp|@img\/sharp[^"']*)["']\)|from\s*["'](?:s
 export function auditImageRuntime(root) {
   const file = path.join(root, "required-server-files.json");
   const found = existsSync(file);
-  const loader = found ? (readJson(file).config?.images?.loader ?? null) : null;
+  const cfg = found ? (readJson(file).config ?? {}) : {};
+  const loader = found ? (cfg.images?.loader ?? null) : null;
+  // Bayrakli (W8) derlemede loader bilerek "default": 3D deneyim /_next/image adreslerini sabit yazar.
+  const w8Flag = found && cfg.env?.NEXT_PUBLIC_W8_EXPERIENCE === "1";
   const appSharpFiles = [];
   for (const sub of ["server/app", "server/chunks", "server/pages"]) {
     for (const f of walk(path.join(root, sub))) {
@@ -294,6 +297,7 @@ export function auditImageRuntime(root) {
   return {
     found,
     loader,
+    w8Flag,
     appSharpFiles,
     nextTraceMentionsSharp,
     // "yok": ayar bulundu, yukleyici custom ve uygulama kodu sharp yuklemiyor.
@@ -382,7 +386,7 @@ export function strictFailures(r) {
   if (r.revalidate.count > 0) fails.push(`ISR rota sayisi ${r.revalidate.count} (0 olmali)`);
   if (r.claims.claimHits > 0) fails.push(`iddia cumle/kapsam isabeti ${r.claims.claimHits} (0 olmali)`);
   const ir = r.imageRuntime;
-  if (ir.found && ir.loader !== "custom") fails.push(`gorsel yukleyici ${ir.loader} (custom olmali)`);
+  if (ir.found && !ir.w8Flag && ir.loader !== "custom") fails.push(`gorsel yukleyici ${ir.loader} (custom olmali)`);
   if (ir.appSharpFiles.length > 0) fails.push(`uygulama dosyasi sharp yukluyor: ${ir.appSharpFiles.join(", ")}`);
   return fails;
 }

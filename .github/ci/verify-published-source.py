@@ -259,8 +259,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (/opengraph-image ve yedi /projects/<slug>/opengraph-image → public altindaki statik PNG) (0a6b6c56… → b5f33510…, `shasum -a 256`).
     # WEB-180-E (2026-12-15, Orchestration bileti WEB-180-E): gorseller derleme aninda uretilen WebP turevlerinden verilir; images blogu
     # (loader "custom", loaderFile src/lib/image-loader.ts, deviceSizes/imageSizes), env.YULA_IMG_VARIANTS (public/_img/manifest.json, yoksa "{}")
-    # ve CSP yorumu degisti; `formats` kaldirildi, remotePatterns ayni (b5f33510… → 31a401c6…, `shasum -a 256`).
-    "next.config.mjs": "31a401c681a24a26b8ff8f0cf57a39c9904aa7ba521b3771804b4ad61e3cb21d",
+    # ve CSP yorumu degisti; `formats` kaldirildi, remotePatterns ayni. Inceleme #278 duzeltmesi: loader/loaderFile/deviceSizes/imageSizes YALNIZ
+    # W8 bayragi kapaliyken verilir (bayrak "1" iken Next varsayilani: W8 /_next/image adreslerini sabit yazar) (b5f33510… → 78e45751…, `shasum -a 256`).
+    "next.config.mjs": "78e45751284fb323b9982ac2f4b3ace03df0ce32ea31a07966e04d5e05d3d17e",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);

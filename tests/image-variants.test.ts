@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import config from "../next.config.mjs";
 import { LADDER as LOADER_LADDER, createImageLoader } from "@/lib/image-loader";
 import { LADDER, variantPath, variantWidthsFor } from "../scripts/build/image-variants.mjs";
@@ -110,5 +110,20 @@ describe("next.config images", () => {
     expect(images.loaderFile).toBe("./src/lib/image-loader.ts");
     const sizes = [...images.deviceSizes!, ...images.imageSizes!];
     for (const w of sizes) expect(LADDER).toContain(w);
+  });
+
+  it("keeps the default /_next/image loader when the W8 build flag is on (W8 files hard-code that address)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_W8_EXPERIENCE", "1");
+    vi.resetModules();
+    try {
+      const on = (await import("../next.config.mjs")).default.images!;
+      expect(on.loader ?? "default").toBe("default");
+      expect(on.loaderFile).toBeUndefined();
+      expect(on.deviceSizes).toBeUndefined();
+      expect(on.imageSizes).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 });
