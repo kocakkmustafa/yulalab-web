@@ -679,6 +679,26 @@
     },
     "sentBodyMailed": "Sua mensagem foi registrada. Enviamos uma cópia por e-mail com a referência abaixo."
   },
+  "accountDeletion": {
+    "heading": "Solicite a exclusão online",
+    "intro": "Informe o e-mail da sua conta do {product}. Sua solicitação é salva assim que você a envia, mas só conta como verificada depois que você confirmar esse endereço por e-mail. Não informe senha nem qualquer outro segredo.",
+    "email": "E-mail da conta",
+    "submit": "Enviar solicitação de exclusão",
+    "sending": "Enviando…",
+    "sentTitle": "Recebemos sua solicitação",
+    "sentBody": "Se uma solicitação para este endereço e este produto foi enviada recentemente, nenhuma nova solicitação é aberta e nenhum novo e-mail é enviado; caso contrário, um link de confirmação é enviado ao endereço informado. O link ainda pode estar aguardando envio. Quando você abrir o link e confirmar, sua solicitação passa a contar como verificada.",
+    "sentHelp": "Se nenhum e-mail chegar, ou para perguntar sobre o andamento da sua solicitação, escreva para:",
+    "langNotice": "O e-mail de verificação existe apenas em turco e inglês; o seu chegará em inglês.",
+    "errors": {
+      "email": "Informe um endereço de e-mail válido.",
+      "closed": "Este formulário não está aceitando solicitações no momento. Escreva para nós por e-mail:",
+      "rateLimited": "Muitas tentativas. Tente novamente mais tarde ou escreva para nós por e-mail:",
+      "challenge": "Não foi possível concluir a verificação automática. Tente novamente ou escreva para nós por e-mail:",
+      "uncertain": "Não conseguimos confirmar que sua solicitação chegou. Tente novamente ou escreva para nós por e-mail:",
+      "generic": "Não foi possível enviar a solicitação. Escreva para nós por e-mail:"
+    },
+    "noscript": "Este formulário precisa de JavaScript. Use a opção de e-mail desta página:"
+  },
   "experience": {
     "navigation": {
       "home": "Início",

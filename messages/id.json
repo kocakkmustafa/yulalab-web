@@ -679,6 +679,26 @@
     },
     "sentBodyMailed": "Pesan Anda telah dicatat. Kami telah mengirimkan salinan beserta referensi di bawah melalui email."
   },
+  "accountDeletion": {
+    "heading": "Ajukan penghapusan secara online",
+    "intro": "Masukkan alamat email akun {product} Anda. Permintaan Anda disimpan begitu dikirim, tetapi baru dianggap terverifikasi setelah Anda mengonfirmasi alamat itu lewat email. Jangan masukkan kata sandi atau rahasia lainnya.",
+    "email": "Alamat email akun",
+    "submit": "Kirim permintaan penghapusan",
+    "sending": "Mengirim…",
+    "sentTitle": "Permintaan Anda telah diterima",
+    "sentBody": "Jika permintaan untuk alamat dan produk ini baru saja dikirim, tidak ada permintaan baru yang dibuka dan tidak ada email baru yang dikirim; jika tidak, tautan konfirmasi dikirim ke alamat yang Anda masukkan. Tautan itu mungkin masih menunggu untuk dikirim. Setelah Anda membuka tautan dan mengonfirmasi, permintaan Anda dianggap terverifikasi.",
+    "sentHelp": "Jika tidak ada email yang masuk, atau untuk menanyakan status permintaan Anda, tulis ke:",
+    "langNotice": "Email verifikasi hanya tersedia dalam bahasa Turki dan Inggris; email Anda akan datang dalam bahasa Inggris.",
+    "errors": {
+      "email": "Masukkan alamat email yang valid.",
+      "closed": "Formulir ini sedang tidak menerima permintaan. Kirim email kepada kami:",
+      "rateLimited": "Terlalu banyak percobaan. Coba lagi nanti atau kirim email kepada kami:",
+      "challenge": "Pemeriksaan otomatis tidak dapat diselesaikan. Coba lagi atau kirim email kepada kami:",
+      "uncertain": "Kami tidak dapat memastikan permintaan Anda sampai. Coba lagi atau kirim email kepada kami:",
+      "generic": "Permintaan tidak dapat dikirim. Kirim email kepada kami:"
+    },
+    "noscript": "Formulir ini memerlukan JavaScript. Gunakan opsi email di halaman ini:"
+  },
   "experience": {
     "navigation": {
       "home": "Beranda",

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useHydrated } from "@/lib/forms/use-hydrated";
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
 import {
-  deletionRequestLocale,
   deletionRequestPayload,
   submitDeletionRequest,
   type DeletionProduct,
@@ -23,57 +23,15 @@ type State =
 type ErrorCode = "email" | "closed" | "rateLimited" | "challenge" | "uncertain" | "generic";
 
 /**
- * Turkish and English only (WEB-061 decision): the verification email exists in
- * these two languages, and the other twelve page languages show the English copy
- * plus a notice. Written as nested objects, not `text()` pairs, so the catalogue
- * gate does not ask for twelve translations of copy that is not translated yet.
- * No sentence here states a processing time, says anything was deleted or
- * promises a hand-off: the site stores the request as `pending` at submission and marks it
- * verified once the address is confirmed (data-requests.ts) (nothing notifies a team yet: WEB-064).
+ * The text lives in the message catalogue (`accountDeletion` in messages/<locale>.json, one
+ * entry per page language, delivered to this client component through
+ * CLIENT_MESSAGE_PATHS). The form is shown in all fourteen page languages; the verification
+ * email exists in Turkish and English only (`deletionRequestLocale`), so the twelve other
+ * languages also show `langNotice`: the email will arrive in English.
+ * No sentence states a processing time, says anything was deleted or promises a hand-off:
+ * the site stores the request as `pending` at submission and marks it verified once the
+ * address is confirmed (data-requests.ts) (nothing notifies a team yet: WEB-064).
  */
-const COPY = {
-  tr: {
-    heading: "Çevrimiçi silme talebi",
-    intro: "{product} hesabının e-posta adresini yaz. Talebin gönderdiğin anda saklanır, ama bu adresi e-postayla doğrulayana kadar doğrulanmış sayılmaz. Parola ya da başka bir gizli bilgi yazma.",
-    email: "Hesap e-posta adresi",
-    submit: "Silme talebi gönder",
-    sending: "Gönderiliyor…",
-    sentTitle: "Talebin alındı",
-    sentBody: "Bu adres ve bu ürün için yakın zamanda bir talep gönderilmişse yenisi açılmaz ve yeni e-posta gönderilmez; yoksa yazdığın adrese bir doğrulama bağlantısı gönderilir. Bağlantı henüz gönderilmemiş, sırada bekliyor olabilir. Bağlantıyı açıp onayladığında talebin doğrulanmış sayılır.",
-    sentHelp: "E-posta gelmezse ya da talebinin durumunu sormak istersen şu adrese yaz:",
-    langNotice: "",
-    errors: {
-      email: "Geçerli bir e-posta adresi yaz.",
-      closed: "Bu form şu an talep almıyor. Bunun yerine e-postayla yaz:",
-      rateLimited: "Çok fazla deneme yapıldı. Daha sonra yeniden dene ya da e-postayla yaz:",
-      challenge: "Otomatik doğrulama tamamlanamadı. Yeniden dene ya da e-postayla yaz:",
-      uncertain: "Talebinin ulaşıp ulaşmadığını doğrulayamadık. Yeniden dene ya da e-postayla yaz:",
-      generic: "Talep gönderilemedi. Bunun yerine e-postayla yaz:",
-    },
-    noscript: "Bu form JavaScript gerektirir. Bu sayfadaki e-posta yolunu kullan:",
-  },
-  en: {
-    heading: "Request deletion online",
-    intro: "Enter the email address of your {product} account. Your request is stored as soon as you submit it, but it counts as verified only after you confirm that address by email. Do not enter a password or any other secret.",
-    email: "Account email address",
-    submit: "Send deletion request",
-    sending: "Sending…",
-    sentTitle: "Your request was received",
-    sentBody: "If a request for this address and this product was sent recently, no new request is opened and no new email is sent; otherwise a confirmation link is sent to the address you entered. The link may still be waiting to be sent. Once you open the link and confirm, your request counts as verified.",
-    sentHelp: "If no email arrives, or to ask about the status of your request, write to:",
-    langNotice: "This request form and its confirmation email are available in Turkish and English only; your request and the email will be in English.",
-    errors: {
-      email: "Enter a valid email address.",
-      closed: "This form is not accepting requests right now. Email us instead:",
-      rateLimited: "Too many attempts. Try again later or email us:",
-      challenge: "The automatic check could not be completed. Try again or email us:",
-      uncertain: "We could not confirm that your request arrived. Try again or email us:",
-      generic: "The request could not be sent. Email us instead:",
-    },
-    noscript: "This form needs JavaScript. Use the email option on this page:",
-  },
-} as const;
-
 const PRODUCT_NAME: Record<DeletionProduct, string> = { lifeos: "LifeOS", motion: "Motion" };
 const SUBJECT: Record<DeletionProduct, string> = {
   lifeos: "LifeOS%20account%20deletion",
@@ -117,7 +75,8 @@ export function AccountDeletionRequestForm({
   product: DeletionProduct;
   locale: string;
 }) {
-  const copy = COPY[deletionRequestLocale(locale)];
+  const t = useTranslations("accountDeletion");
+  // The email is sent in tr or en only: every other page language gets the notice.
   const showLangNotice = locale !== "tr" && locale !== "en";
   const altcha = useAltchaProof("data_request");
   const id = useId();
@@ -174,7 +133,7 @@ export function AccountDeletionRequestForm({
     });
   }
 
-  const intro = copy.intro.replace("{product}", PRODUCT_NAME[product]);
+  const intro = t("intro", { product: PRODUCT_NAME[product] });
 
   const field =
     "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-[15px] text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable";
@@ -187,20 +146,13 @@ export function AccountDeletionRequestForm({
   return (
     // The wrapper outlives every state, so its live region is already in the page when the
     // confirmation arrives (a live region inserted together with its text is often not
-    // announced). Outside tr/en the copy is English: say so to screen readers (lang) and keep
-    // the text left-to-right inside a right-to-left page.
-    <div
-      className="mt-8"
-      data-account-deletion-request
-      data-product={product}
-      lang={showLangNotice ? "en" : undefined}
-      dir={showLangNotice ? "ltr" : undefined}
-    >
+    // announced). The text is in the page language, so the wrapper sets no lang or dir.
+    <div className="mt-8" data-account-deletion-request data-product={product}>
       {sent ? null : (
         <>
-          <h3 className="font-display font-bold text-ink-50 text-[18px]">{copy.heading}</h3>
+          <h3 className="font-display font-bold text-ink-50 text-[18px]">{t("heading")}</h3>
           <p className="mt-2">{intro}</p>
-          {showLangNotice ? <p className="mt-2 text-[14px] leading-[1.6] text-ink-300" data-account-deletion-lang-notice>{COPY.en.langNotice}</p> : null}
+          {showLangNotice ? <p className="mt-2 text-[14px] leading-[1.6] text-ink-300" data-account-deletion-lang-notice>{t("langNotice")}</p> : null}
           <form
             method="post"
             onSubmit={onSubmit}
@@ -211,7 +163,7 @@ export function AccountDeletionRequestForm({
           >
             <div>
               <label className="font-mono text-[11px] tracking-widest uppercase text-ink-300" htmlFor={`${id}-email`}>
-                {copy.email}
+                {t("email")}
               </label>
               <input
                 ref={emailRef}
@@ -231,12 +183,12 @@ export function AccountDeletionRequestForm({
             <div id={statusId} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
               {state.kind === "error" ? (
                 <span className="text-[#FF8A8A]">
-                  {copy.errors[state.code]}
+                  {t(`errors.${state.code}`)}
                   {state.code !== "email" ? (
                     <>{" "}<a className="underline focusable" href={`mailto:${contact}?subject=${SUBJECT[product]}`}>{contact}</a></>
                   ) : null}
                 </span>
-              ) : sending ? copy.sending : null}
+              ) : sending ? t("sending") : null}
             </div>
 
             <button
@@ -244,14 +196,14 @@ export function AccountDeletionRequestForm({
               disabled={!hydrated || sending}
               className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
             >
-              {sending ? copy.sending : copy.submit}
+              {sending ? t("sending") : t("submit")}
             </button>
 
             {/* Without JavaScript the form cannot send (it posts through fetch); say so
                 and point at the working path instead of a dead button. */}
             <noscript>
               <p className="text-[14px] leading-[1.6] text-ink-300">
-                {copy.noscript}{" "}
+                {t("noscript")}{" "}
                 <a className="underline focusable" href={mailto}>{FALLBACK_CONTACT}</a>
               </p>
             </noscript>
@@ -262,10 +214,10 @@ export function AccountDeletionRequestForm({
       <div role="status" aria-live="polite" data-account-deletion-outcome>
         {sent ? (
           <div className="glass p-7" data-account-deletion-sent>
-            <h3 ref={sentRef} tabIndex={-1} className="font-display font-bold text-ink-50 text-[18px] focusable">{copy.sentTitle}</h3>
-            <p className="mt-2 text-[15.5px] leading-[1.65] text-ink-200">{copy.sentBody}</p>
+            <h3 ref={sentRef} tabIndex={-1} className="font-display font-bold text-ink-50 text-[18px] focusable">{t("sentTitle")}</h3>
+            <p className="mt-2 text-[15.5px] leading-[1.65] text-ink-200">{t("sentBody")}</p>
             <p className="mt-3 text-[14px] leading-[1.6] text-ink-300">
-              {copy.sentHelp}{" "}
+              {t("sentHelp")}{" "}
               <a className="underline focusable" href={mailto}>{FALLBACK_CONTACT}</a>
             </p>
           </div>

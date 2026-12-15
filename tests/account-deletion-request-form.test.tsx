@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
+import fs from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import {
   DELETION_REQUEST_TIMEOUT_MS,
   deletionRequestLocale,
@@ -21,8 +25,24 @@ vi.mock("@/lib/forms/use-altcha-proof", () => ({
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const CONTACT = { contact: "support@yulalab.com" };
 
+// The text comes from the catalogue (WEB-061 c): the form is mounted the way the root layout mounts it,
+// inside the provider of the page language.
+type Block = {
+  heading: string; intro: string; email: string; submit: string; sending: string;
+  sentTitle: string; sentBody: string; sentHelp: string; langNotice: string; noscript: string;
+  errors: Record<string, string>;
+};
+const catalogue = (locale: string) =>
+  JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) as Record<string, unknown>;
+const block = (locale: string) => catalogue(locale).accountDeletion as Block;
+const OTHER_LOCALES = SUPPORTED_LOCALES.filter((locale) => locale !== "tr" && locale !== "en");
+
 function mount(product: "lifeos" | "motion", locale: string) {
-  const view = render(<AccountDeletionRequestForm product={product} locale={locale} />);
+  const view = render(
+    <NextIntlClientProvider locale={locale} messages={catalogue(locale)}>
+      <AccountDeletionRequestForm product={product} locale={locale} />
+    </NextIntlClientProvider>,
+  );
   const form = view.container.querySelector("form")!;
   const email = form.querySelector<HTMLInputElement>('[name="email"]')!;
   return { ...view, form, email, button: () => within(form).getByRole("button") as HTMLButtonElement };
@@ -252,33 +272,91 @@ describe("failures", () => {
 });
 
 describe("page language", () => {
-  it("tr and en pages carry no language notice; the other twelve say the request and email are tr/en only", () => {
+  const NOTICE = "[data-account-deletion-lang-notice]";
+
+  it("tr and en pages carry no language notice; the other twelve say the verification email is tr/en only, in their language", () => {
     for (const locale of ["tr", "en"]) {
       const view = mount("lifeos", locale);
-      expect(view.container.querySelector("[data-account-deletion-lang-notice]")).toBeNull();
+      expect(view.container.querySelector(NOTICE)).toBeNull();
       cleanup();
     }
-    for (const locale of ["de", "fr", "es-419", "pt-BR", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"]) {
+    for (const locale of OTHER_LOCALES) {
       const view = mount("motion", locale);
-      const notice = view.container.querySelector("[data-account-deletion-lang-notice]");
-      expect(notice?.textContent).toContain("Turkish and English only");
-      // No unsourced promise about future languages.
+      const notice = view.container.querySelector(NOTICE);
+      expect(block(locale).langNotice.trim()).not.toBe("");
+      expect(notice?.textContent).toBe(block(locale).langNotice);
+      expect(notice?.textContent).not.toBe(block("en").langNotice);
       expect(notice?.textContent).not.toMatch(/planned/i);
       cleanup();
     }
   });
 
-  it("marks the English form as English (left-to-right) outside tr/en so screen readers use the right voice", () => {
-    for (const locale of ["tr", "en"]) {
+  it("the form is in the page language in all fourteen languages: text from the catalogue, no forced lang or dir", () => {
+    for (const locale of SUPPORTED_LOCALES) {
       const root = mount("lifeos", locale).container.querySelector<HTMLElement>("[data-account-deletion-request]")!;
+      const copy = block(locale);
       expect(root.getAttribute("lang")).toBeNull();
       expect(root.getAttribute("dir")).toBeNull();
+      expect(root.textContent).toContain(copy.heading);
+      expect(root.textContent).toContain(copy.intro.replace("{product}", "LifeOS"));
+      expect(root.textContent).toContain(copy.submit);
+      expect(root.textContent).toContain(copy.email);
       cleanup();
     }
-    for (const locale of ["de", "fr", "es-419", "pt-BR", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"]) {
-      const root = mount("motion", locale).container.querySelector<HTMLElement>("[data-account-deletion-request]")!;
-      expect(root.getAttribute("lang")).toBe("en");
-      expect(root.getAttribute("dir")).toBe("ltr");
+  });
+
+  it("every language has every key of the form, none empty, and keeps {product} in the intro", () => {
+    const keys = (value: unknown, prefix = ""): string[] =>
+      typeof value === "string"
+        ? [prefix]
+        : Object.entries(value as Record<string, unknown>).flatMap(([k, v]) => keys(v, prefix ? `${prefix}.${k}` : k));
+    const expectedKeys = keys(block("en")).sort();
+    expect(expectedKeys).toEqual([
+      "email", "errors.challenge", "errors.closed", "errors.email", "errors.generic", "errors.rateLimited", "errors.uncertain",
+      "heading", "intro", "langNotice", "noscript", "sending", "sentBody", "sentHelp", "sentTitle", "submit",
+    ]);
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(keys(block(locale)).sort()).toEqual(expectedKeys);
+      for (const key of expectedKeys) {
+        const value = key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], block(locale));
+        expect(typeof value, `${locale} ${key}`).toBe("string");
+        expect((value as string).trim(), `${locale} ${key}`).not.toBe("");
+        if (key === "intro") expect(value, locale).toContain("{product}");
+        else expect(value, `${locale} ${key}`).not.toMatch(/[{}]/);
+      }
+    }
+  });
+
+  it("no language states a number (so no day or hour count) or an English hand-off or deletion word, sent or not", async () => {
+    const digits = /[0-9٠-٩۰-۹०-९０-９]/;
+    const words = /\b(?:deleted|removed|erased|forwarded|passed on|team|staff)\b/i;
+    for (const locale of SUPPORTED_LOCALES) {
+      vi.stubGlobal("fetch", vi.fn<typeof fetch>(() => Promise.resolve(json(202, { status: "submitted" }))));
+      const view = mount("lifeos", locale);
+      const before = view.container.textContent ?? "";
+      fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+      await act(async () => { fireEvent.click(view.button()); });
+      const after = view.container.textContent ?? "";
+      // Error and no-script lines are not on screen until needed: check the whole block too.
+      for (const copy of [before, after, JSON.stringify(block(locale))]) {
+        expect(copy, locale).not.toMatch(digits);
+        expect(copy, locale).not.toMatch(words);
+      }
+      expect(after, locale).toContain(block(locale).sentTitle);
+      cleanup();
+    }
+  });
+
+  it("every language posts the same email language as before: tr for tr, en for the other thirteen", async () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const fetched = vi.fn<typeof fetch>(() => Promise.resolve(json(202, { status: "submitted" })));
+      vi.stubGlobal("fetch", fetched);
+      const view = mount("motion", locale);
+      fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+      await act(async () => { fireEvent.click(view.button()); });
+      expect(posted(fetched), locale).toEqual({
+        email: "ada@example.com", requestType: "delete", product: "motion", locale: locale === "tr" ? "tr" : "en",
+      });
       cleanup();
     }
   });

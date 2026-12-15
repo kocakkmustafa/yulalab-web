@@ -679,6 +679,26 @@
     },
     "sentBodyMailed": "Your message has been recorded. We have emailed you a copy along with the reference below."
   },
+  "accountDeletion": {
+    "heading": "Request deletion online",
+    "intro": "Enter the email address of your {product} account. Your request is stored as soon as you submit it, but it counts as verified only after you confirm that address by email. Do not enter a password or any other secret.",
+    "email": "Account email address",
+    "submit": "Send deletion request",
+    "sending": "Sending…",
+    "sentTitle": "Your request was received",
+    "sentBody": "If a request for this address and this product was sent recently, no new request is opened and no new email is sent; otherwise a confirmation link is sent to the address you entered. The link may still be waiting to be sent. Once you open the link and confirm, your request counts as verified.",
+    "sentHelp": "If no email arrives, or to ask about the status of your request, write to:",
+    "langNotice": "The verification email exists only in Turkish and English; your email will arrive in English.",
+    "errors": {
+      "email": "Enter a valid email address.",
+      "closed": "This form is not accepting requests right now. Email us instead:",
+      "rateLimited": "Too many attempts. Try again later or email us:",
+      "challenge": "The automatic check could not be completed. Try again or email us:",
+      "uncertain": "We could not confirm that your request arrived. Try again or email us:",
+      "generic": "The request could not be sent. Email us instead:"
+    },
+    "noscript": "This form needs JavaScript. Use the email option on this page:"
+  },
   "experience": {
     "navigation": {
       "home": "Home",

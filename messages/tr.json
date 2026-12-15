@@ -679,6 +679,26 @@
     },
     "sentBodyMailed": "Mesajın kaydedildi. Aşağıdaki referans numarasıyla birlikte e-posta ile de bir kopyasını gönderdik."
   },
+  "accountDeletion": {
+    "heading": "Çevrimiçi silme talebi",
+    "intro": "{product} hesabının e-posta adresini yaz. Talebin gönderdiğin anda saklanır, ama bu adresi e-postayla doğrulayana kadar doğrulanmış sayılmaz. Parola ya da başka bir gizli bilgi yazma.",
+    "email": "Hesap e-posta adresi",
+    "submit": "Silme talebi gönder",
+    "sending": "Gönderiliyor…",
+    "sentTitle": "Talebin alındı",
+    "sentBody": "Bu adres ve bu ürün için yakın zamanda bir talep gönderilmişse yenisi açılmaz ve yeni e-posta gönderilmez; yoksa yazdığın adrese bir doğrulama bağlantısı gönderilir. Bağlantı henüz gönderilmemiş, sırada bekliyor olabilir. Bağlantıyı açıp onayladığında talebin doğrulanmış sayılır.",
+    "sentHelp": "E-posta gelmezse ya da talebinin durumunu sormak istersen şu adrese yaz:",
+    "langNotice": "Doğrulama e-postası yalnız Türkçe ve İngilizce; e-postan İngilizce gelecek.",
+    "errors": {
+      "email": "Geçerli bir e-posta adresi yaz.",
+      "closed": "Bu form şu an talep almıyor. Bunun yerine e-postayla yaz:",
+      "rateLimited": "Çok fazla deneme yapıldı. Daha sonra yeniden dene ya da e-postayla yaz:",
+      "challenge": "Otomatik doğrulama tamamlanamadı. Yeniden dene ya da e-postayla yaz:",
+      "uncertain": "Talebinin ulaşıp ulaşmadığını doğrulayamadık. Yeniden dene ya da e-postayla yaz:",
+      "generic": "Talep gönderilemedi. Bunun yerine e-postayla yaz:"
+    },
+    "noscript": "Bu form JavaScript gerektirir. Bu sayfadaki e-posta yolunu kullan:"
+  },
   "experience": {
     "navigation": {
       "home": "Ana sayfa",
