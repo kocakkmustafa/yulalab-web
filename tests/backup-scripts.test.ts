@@ -199,3 +199,191 @@ describe("connection URLs never appear in child argv", () => {
     }
   });
 });
+
+// WEB-199: environment and output hardening.
+describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
+  const bin = mkdtempSync(path.join(tmpdir(), "yula-backup-hard-"));
+  const log = path.join(bin, "calls.log");
+  const stub = (name: string, body: string) => {
+    writeFileSync(
+      path.join(bin, name),
+      ["#!/usr/bin/env bash", `env | sed 's/^/${name} ENV:/' >> "${log}"`, body, ""].join("\n"),
+    );
+    chmodSync(path.join(bin, name), 0o755);
+  };
+  const reset = () => writeFileSync(log, "");
+  const logLines = () => readFileSync(log, "utf8").split("\n");
+  afterAll(() => rmSync(bin, { recursive: true, force: true }));
+  const withStubs = (env: Record<string, string>) => ({ ...env, PATH: `${bin}:${process.env.PATH ?? ""}` });
+
+  const poison = {
+    FOO_PARENT_SECRET: "parent-secret",
+    PGOPTIONS: "-c search_path=evil",
+    PGPASSFILE: "/nonexistent/passfile",
+    PGSSLROOTCERT: "/nonexistent/root.crt",
+    HOME: tmpdir(),
+  };
+  const dbPattern = "yula_restore_drill_a";
+  const tgt = `postgres://u:tgtpw@localhost:5432/${dbPattern}`;
+  const srcUrl = "postgres://bob:srcpw@db.example.com/prod";
+
+  const setup = (tables: string) => {
+    stub("pg_dump", "echo dump");
+    stub("age", 'out=""; prev=""; for a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; done; if [ -n "$out" ]; then cat >"$out"; else true; fi');
+    stub("pg_restore", "cat >/dev/null");
+    stub("psql", `case "$*" in *pg_tables*) printf '%s\\n' ${tables};; *) echo 3;; esac`);
+  };
+
+  const drill = (env: Record<string, string>, tables = "'public.t'") => {
+    setup(tables);
+    reset();
+    const work = mkdtempSync(path.join(tmpdir(), "yula-restore-hard-"));
+    writeFileSync(path.join(work, "a.age"), "x");
+    writeFileSync(path.join(work, "id.txt"), "x");
+    const out = path.join(work, "o.json");
+    const r = run(restore, [path.join(work, "a.age"), path.join(work, "id.txt"), out], withStubs({ YULA_BACKUP_DATABASE_URL: srcUrl, YULA_RESTORE_DRILL_URL: tgt, ...env }));
+    let json = "";
+    try {
+      json = readFileSync(out, "utf8");
+    } catch {}
+    rmSync(work, { recursive: true, force: true });
+    return { r, json };
+  };
+
+  it("pg-backup.sh children do not inherit the parent environment or YULA_*_URL", () => {
+    setup("'public.t'");
+    reset();
+    const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+    try {
+      const r = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl, ...poison }));
+      expect(r.status).toBe(0);
+      const all = logLines();
+      expect(all.some((l) => l.startsWith("pg_dump ENV:PGHOST=db.example.com"))).toBe(true);
+      expect(all.some((l) => l.startsWith("age ENV:"))).toBe(true);
+      for (const l of all) {
+        expect(l).not.toMatch(/ENV:(YULA_|FOO_PARENT_SECRET|PGOPTIONS|PGPASSFILE|PGSSLROOTCERT)/);
+        expect(l).not.toMatch(/postgres:\/\//);
+      }
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+
+  it("restore-drill.sh children do not inherit the parent environment or YULA_*_URL", () => {
+    const { r } = drill(poison);
+    expect(r.status).toBe(0);
+    const all = logLines();
+    for (const n of ["age", "pg_restore", "psql"]) expect(all.some((l) => l.startsWith(`${n} ENV:`))).toBe(true);
+    for (const l of all) {
+      expect(l).not.toMatch(/ENV:(YULA_|FOO_PARENT_SECRET|PGOPTIONS|PGPASSFILE|PGSSLROOTCERT)/);
+      expect(l).not.toMatch(/postgres:\/\//);
+    }
+  });
+
+  it("keeps an upstream PGSSLMODE when the URL names none; an explicit URL sslmode wins", () => {
+    const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+    try {
+      setup("'public.t'");
+      reset();
+      let r = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl, PGSSLMODE: "verify-full" }));
+      expect(r.status).toBe(0);
+      expect(logLines()).toContain("pg_dump ENV:PGSSLMODE=verify-full");
+      rmSync(outDir, { recursive: true, force: true });
+      const out2 = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+      reset();
+      r = run(backup, [out2], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: `${srcUrl}?sslmode=require`, PGSSLMODE: "verify-full" }));
+      expect(r.status).toBe(0);
+      expect(logLines()).toContain("pg_dump ENV:PGSSLMODE=require");
+      rmSync(out2, { recursive: true, force: true });
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+
+  it("restore-drill.sh keeps an upstream PGSSLMODE for psql and pg_restore", () => {
+    const { r } = drill({ PGSSLMODE: "verify-full" });
+    expect(r.status).toBe(0);
+    expect(logLines().filter((l) => l === "pg_restore ENV:PGSSLMODE=verify-full").length).toBe(1);
+    expect(logLines().filter((l) => l === "psql ENV:PGSSLMODE=verify-full").length).toBeGreaterThan(0);
+  });
+
+  it("no process gets a password, user or address in its argv (a fake env records its argv)", () => {
+    setup("'public.t'");
+    writeFileSync(path.join(bin, "env"), ["#!/bin/sh", `printf 'env ARGV:%s\\n' "$*" >> "${log}"`, 'exec /usr/bin/env "$@"', ""].join("\n"));
+    chmodSync(path.join(bin, "env"), 0o755);
+    try {
+      const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+      reset();
+      const b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl }));
+      expect(b.status).toBe(0);
+      rmSync(outDir, { recursive: true, force: true });
+      const { r } = drill({});
+      expect(r.status).toBe(0);
+      const argv = logLines().filter((l) => l.includes("ARGV:"));
+      expect(argv.length).toBeGreaterThan(0);
+      for (const l of argv) expect(l).not.toMatch(/srcpw|tgtpw|bob|db\.example\.com|PGPASSWORD|PGUSER|PGHOST/);
+    } finally {
+      rmSync(path.join(bin, "env"), { force: true });
+    }
+  });
+
+  it("refuses a weak inherited PGSSLMODE (disable/allow/prefer) for a non-loopback source", () => {
+    for (const m of ["disable", "allow", "prefer"]) {
+      const b = run(backup, [outside], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl, PGSSLMODE: m }));
+      expect(b.status).toBe(2);
+      expect(b.stderr).toContain("PGSSLMODE");
+    }
+    // an explicit sslmode in the URL, or a loopback source, is fine
+    setup("'public.t'");
+    // One output directory per run: the backup file name carries a one-second timestamp, so two runs into the
+    // same directory within the same second would hit the (correct) "output file already exists" refusal.
+    const outA = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+    const outB = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+    try {
+      let b = run(backup, [outA], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: `${srcUrl}?sslmode=require`, PGSSLMODE: "prefer" }));
+      expect(b.status).toBe(0);
+      b = run(backup, [outB], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: "postgres://u@localhost:5432/x", PGSSLMODE: "disable" }));
+      expect(b.status).toBe(0);
+    } finally {
+      rmSync(outA, { recursive: true, force: true });
+      rmSync(outB, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses an unknown upstream PGSSLMODE with exit 2 in both scripts", () => {
+    const { r } = drill({ PGSSLMODE: "bogus" });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("PGSSLMODE");
+    const b = run(backup, [outside], withStubs({ ...baseBackupEnv, PGSSLMODE: "bogus" }));
+    expect(b.status).toBe(2);
+    expect(b.stderr).toContain("PGSSLMODE");
+  });
+
+  it("pg_restore errors never put dump data on stderr", () => {
+    setup("'public.t'");
+    stub(
+      "pg_restore",
+      'cat >/dev/null; printf "pg_restore: error: COPY failed for table \\"t\\": ERROR:  invalid input syntax for type integer: \\"SECRET-ROW-VALUE\\"\\nCONTEXT:  COPY t, line 1, column a: \\"SECRET-ROW-VALUE\\"\\n" >&2; exit 1',
+    );
+    reset();
+    const work = mkdtempSync(path.join(tmpdir(), "yula-restore-err-"));
+    try {
+      writeFileSync(path.join(work, "a.age"), "x");
+      writeFileSync(path.join(work, "id.txt"), "x");
+      const r = run(restore, [path.join(work, "a.age"), path.join(work, "id.txt"), path.join(work, "o.json")], withStubs({ YULA_BACKUP_DATABASE_URL: srcUrl, YULA_RESTORE_DRILL_URL: tgt }));
+      expect(r.status).not.toBe(0);
+      expect(r.stdout + r.stderr).not.toContain("SECRET-ROW-VALUE");
+      expect(r.stderr).toContain("pg_restore");
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
+  it("result JSON stays valid when a table name contains a double quote or backslash", () => {
+    const { r, json } = drill({}, `'public."we""ird"' 'public."back\\slash"'`);
+    expect(r.status).toBe(0);
+    const parsed = JSON.parse(json);
+    expect(parsed.tables.map((t: { table: string }) => t.table)).toEqual(['public."we""ird"', 'public."back\\slash"']);
+    expect(JSON.parse(r.stdout)).toEqual(parsed);
+  });
+});

@@ -26,6 +26,9 @@ case "$YULA_BACKUP_AGE_RECIPIENT" in
 esac
 
 pgurl_check "$YULA_BACKUP_DATABASE_URL" any
+# Keep the URL in a shell variable only: it must not be exported to any child process.
+source_url="$YULA_BACKUP_DATABASE_URL"
+unset YULA_BACKUP_DATABASE_URL
 
 out_dir_arg="$1"
 [ -d "$out_dir_arg" ] || fail_guard "output directory does not exist"
@@ -48,8 +51,8 @@ cleanup_partial() { rm -f -- "$out_file"; }
 trap cleanup_partial ERR INT TERM
 
 # The URL reaches pg_dump only as libpq environment variables of that child process, never as an argument.
-pgurl_run "$YULA_BACKUP_DATABASE_URL" any pg_dump --format=custom \
-  | age -r "$YULA_BACKUP_AGE_RECIPIENT" -o "$out_file"
+pgurl_run "$source_url" any pg_dump --format=custom \
+  | pgurl_clean_run age -r "$YULA_BACKUP_AGE_RECIPIENT" -o "$out_file"
 
 trap - ERR INT TERM
 chmod 600 "$out_file"
