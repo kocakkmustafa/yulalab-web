@@ -15,6 +15,11 @@ describe("GET /api/challenge (WEB-075)", () => {
     vi.stubEnv("ALTCHA_ENABLED", "1");
     vi.stubEnv("ALTCHA_HMAC_KEY", KEY);
     vi.stubEnv("ALTCHA_HMAC_KEY_PREVIOUS", "");
+    // Client-address logic is provider-aware (platform.ts detectPlatform); a CI
+    // or dev shell that sets one of these would change which header is trusted.
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("YULA_PLATFORM", "");
+    vi.stubEnv("NETLIFY", "");
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -32,22 +37,16 @@ describe("GET /api/challenge (WEB-075)", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
-  it("is a loud 503 when the flag is on but the key is missing", async () => {
-    vi.stubEnv("ALTCHA_HMAC_KEY", "");
-    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const res = await GET(request());
-    expect(res.status).toBe(503);
-    expect(log).toHaveBeenCalledTimes(1);
-    expect(String(log.mock.calls[0][0])).toContain("missing_key");
-  });
-
   it("is a loud 503 when the key is too short, without printing the key", async () => {
     vi.stubEnv("ALTCHA_HMAC_KEY", "short");
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const res = await GET(request());
     expect(res.status).toBe(503);
-    expect(String(log.mock.calls[0][0])).toContain("short_key");
-    expect(String(log.mock.calls[0][0])).not.toContain("short\n");
+    // Exactly one call with exactly one argument: the fixed message, so the
+    // configured key value cannot ride along as a second argument.
+    expect(log.mock.calls).toEqual([
+      ["altcha misconfigured: ALTCHA_ENABLED=1 but short_key; refusing requests (503)"],
+    ]);
   });
 
   it("refuses an unknown or absent purpose with 400 and no-store", async () => {

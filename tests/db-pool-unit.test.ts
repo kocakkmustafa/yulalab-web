@@ -139,6 +139,8 @@ describe("getPool / resetPool (WEB-075)", () => {
     vi.stubEnv("YULA_DATABASE_SCHEMA", "yula_test");
   });
 
+  // Wiring check: the pool options carry the decision. The decision itself is
+  // unit-tested in tests/db-tls.test.ts.
   it("turns TLS off only for a local hostname", () => {
     vi.stubEnv("YULA_INTAKE_DATABASE_URL", "postgres://intake_user:x@localhost:5432/app");
     getPool("intake");
@@ -164,12 +166,16 @@ describe("getPool / resetPool (WEB-075)", () => {
   });
 });
 
-describe("isLocalHost", () => {
-  it("decides on the parsed hostname, not on the whole string", () => {
-    for (const url of ["postgres://u:p@localhost/db", "postgres://u:p@127.0.0.1/db", "postgres://u:p@[::1]/db"]) {
-      expect(isLocalHostForTest(url), url).toBe(true);
-    }
-    expect(isLocalHostForTest("postgres://u:localhost@db.example.test/localhost")).toBe(false);
-    expect(isLocalHostForTest("not a url")).toBe(false);
+// The plain hostname / "password contains localhost" / unparseable cases are
+// already pinned in tests/db-tls.test.ts; only what that file does not cover
+// stays here: the bracketed IPv6 loopback (the once-dead "[::1]" branch) and a
+// non-loopback IPv6 literal.
+describe("isLocalHost (cases not in db-tls.test.ts)", () => {
+  it("accepts the bracketed IPv6 loopback", () => {
+    expect(isLocalHostForTest("postgres://u:p@[::1]:5432/db")).toBe(true);
+  });
+
+  it("rejects a non-loopback IPv6 literal", () => {
+    expect(isLocalHostForTest("postgres://u:p@[2001:db8::1]:5432/db")).toBe(false);
   });
 });
