@@ -9,7 +9,7 @@
 // graph reaches it through next. It is kept on purpose (over-inclusive is the safe side for an SBOM).
 // (The "sees only the installed platform, not compared with the Netlify build" limit is in NOTICE.)
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -23,43 +23,13 @@ export const ALLOWED_OUTSIDE_PERMISSIVE = [
   { name: "caniuse-lite", license: "CC-BY-4.0" },
 ];
 
-// WEB-229: small, dependency-free handling of simple compound SPDX expressions. Only `(A OR B)` /
-// `A OR B` and `A AND B` (one operator kind, single license ids, at most one pair of outer parens)
-// are split. Anything else (WITH, nested parens, mixed OR/AND, lower case operators) returns null and
-// falls back to the exact-match lists, so an unknown expression still fails closed (exit 1).
-const SPDX_ID = /^[A-Za-z0-9.+-]+$/;
-export function parseSimpleSpdx(expression) {
-  let s = String(expression ?? "").trim();
-  if (s.startsWith("(") && s.endsWith(")")) s = s.slice(1, -1).trim();
-  if (/[()]/.test(s)) return null;
-  const tokens = s.split(/\s+/);
-  if (tokens.length < 3 || tokens.length % 2 === 0) return null;
-  const ids = [];
-  const ops = new Set();
-  for (let i = 0; i < tokens.length; i++) {
-    if (i % 2 === 0) {
-      if (!SPDX_ID.test(tokens[i]) || tokens[i] === "AND" || tokens[i] === "OR" || tokens[i] === "WITH") return null;
-      ids.push(tokens[i]);
-    } else {
-      if (tokens[i] !== "OR" && tokens[i] !== "AND") return null;
-      ops.add(tokens[i]);
-    }
-  }
-  if (ops.size !== 1) return null;
-  return { op: [...ops][0], ids };
-}
-
-// Is `license` acceptable? `exact(license)` is the existing exact-match check; compound parts are
-// checked with `exact` too. OR: one allowed part is enough; AND: every part must be allowed.
-function licenseOk(license, exact) {
-  if (exact(license)) return true;
-  const parsed = parseSimpleSpdx(license);
-  if (!parsed) return false;
-  return parsed.op === "OR" ? parsed.ids.some(exact) : parsed.ids.every(exact);
-}
-
+// Decision (WEB-229, review fix): SPDX expressions (`A OR B`, `A AND B`, `(A OR B)`) are refused on
+// purpose; every license string must match PERMISSIVE / ALLOWED_OUTSIDE_PERMISSIVE exactly, as on main.
+// pnpm builds ` OR ` strings itself (a word search of the LICENSE file, or a legacy `licenses` array),
+// so an ` OR ` in its output does not prove the package offers a choice; a person must look at it.
+// A real dual-licensed dependency is added as an explicit entry (name + exact string) after review.
 function isPermissive(license) {
-  return licenseOk(license, (l) => PERMISSIVE.has(l));
+  return PERMISSIVE.has(license);
 }
 
 export function isUnlicensed(r) {
@@ -70,12 +40,14 @@ export function unexpectedLicenses(rows) {
   return rows.filter(
     (r) =>
       !isUnlicensed(r) &&
-      !licenseOk(r.license, (l) => PERMISSIVE.has(l) || ALLOWED_OUTSIDE_PERMISSIVE.some((a) => a.license === l && (typeof a.name === "string" ? a.name === r.name : a.name.test(r.name)))),
+      !PERMISSIVE.has(r.license) &&
+      !ALLOWED_OUTSIDE_PERMISSIVE.some((a) => a.license === r.license && (typeof a.name === "string" ? a.name === r.name : a.name.test(r.name))),
   );
 }
 
-// Code point order (not localeCompare): the output must not depend on the machine's locale / ICU.
-export function compareCodePoints(a, b) {
+// UTF-16 code unit order (plain < and >, not localeCompare): the output must not depend on the
+// machine's locale / ICU. Identical to code point order for the ASCII names npm allows.
+export function compareCodeUnits(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
@@ -88,7 +60,7 @@ export function flatten(grouped) {
       }
     }
   }
-  rows.sort((a, b) => compareCodePoints(a.name + "@" + a.version, b.name + "@" + b.version));
+  rows.sort((a, b) => compareCodeUnits(a.name + "@" + a.version, b.name + "@" + b.version));
   return rows;
 }
 
@@ -118,7 +90,7 @@ export function report(rows) {
   const counts = new Map();
   for (const r of rows) counts.set(r.license, (counts.get(r.license) ?? 0) + 1);
   const lines = ["# Production dependency license report", "", `Packages (name@version): ${rows.length}`, "", "| License | Count |", "|---|---|"];
-  for (const [license, n] of [...counts].sort((a, b) => b[1] - a[1] || compareCodePoints(a[0], b[0]))) lines.push(`| ${license} | ${n} |`);
+  for (const [license, n] of [...counts].sort((a, b) => b[1] - a[1] || compareCodeUnits(a[0], b[0]))) lines.push(`| ${license} | ${n} |`);
   const flagged = rows.filter((r) => !isPermissive(r.license));
   lines.push("", "## Outside the permissive set (see NOTICE)", "");
   if (flagged.length === 0) lines.push("None.");
@@ -153,7 +125,21 @@ export function main(raw, outDir, { noticePath = "NOTICE", log = console.log, er
   return bad.length > 0 || unexpected.length > 0 ? 1 : 0;
 }
 
-const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
+// True when `moduleUrl` is the script started as `argv1`. Compares the path as given and with symlinks
+// resolved (macOS /tmp, symlinked checkouts); a plain suffix check or an unresolved compare would make the
+// gate exit 0 without checking anything.
+/** @param {string} moduleUrl @param {string | undefined} argv1 @param {(p: string) => string} [resolve] */
+export function isMainModule(moduleUrl, argv1, resolve = realpathSync) {
+  if (!argv1) return false;
+  if (moduleUrl === pathToFileURL(argv1).href) return true;
+  try {
+    return moduleUrl === pathToFileURL(resolve(argv1)).href;
+  } catch {
+    return false;
+  }
+}
+
+const isMain = isMainModule(import.meta.url, process.argv[1]);
 if (isMain) {
   const outDir = process.argv[2];
   if (!outDir) {

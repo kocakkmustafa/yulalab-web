@@ -1,11 +1,14 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { ALLOWED_OUTSIDE_PERMISSIVE, cyclonedx, flatten, main, parseSimpleSpdx, purl, report, unexpectedLicenses } from "../scripts/license-report.mjs";
+import { ALLOWED_OUTSIDE_PERMISSIVE, cyclonedx, flatten, isMainModule, main, purl, report, unexpectedLicenses } from "../scripts/license-report.mjs";
 
 const noticePath = path.join(__dirname, "..", "NOTICE");
+const scriptPath = path.join(__dirname, "..", "scripts", "license-report.mjs");
 
 const tempDirs: string[] = [];
 afterEach(async () => {
@@ -37,7 +40,7 @@ describe("WEB-051 SBOM ve lisans raporu", () => {
   it("düzleştirir ve sıralar (paket@sürüm)", () => {
     expect(flatten(grouped).map((r: { name: string; version: string }) => `${r.name}@${r.version}`)).toEqual(["@scope/b@1.0.0", "@scope/b@2.0.0", "a-lib@3.1.0"]);
   });
-  it("sıralama kod noktası sırasıdır, yerel ayara (ICU) bağlı değildir", () => {
+  it("sıralama kod birimi sırasıdır, yerel ayara (ICU) bağlı değildir", () => {
     const rows = flatten({
       MIT: [
         { name: "@parcel/watcher", versions: ["2.5.0"] },
@@ -117,52 +120,68 @@ describe("WEB-222 izin-dışı lisans izin listesi", () => {
   });
 });
 
-describe("WEB-229 basit SPDX ifadeleri", () => {
+describe("WEB-229 SPDX ifadeleri bilerek reddedilir (birebir eşleşme)", () => {
   const one = (license: string) => run({ ...clean, [license]: [{ name: "dual-lib", versions: ["1.0.0"] }] });
-  it("(A OR B): parçalardan biri izinliyse izinli, çıkış 0", () => {
-    const r = one("(MIT OR GPL-3.0-only)");
-    expect(r.code).toBe(0);
-    expect(r.err).toEqual([]);
-    expect(one("MIT OR GPL-3.0-only").code).toBe(0);
-  });
-  it("(A OR B): hiçbiri izinli değilse çıkış 1", () => {
-    const r = one("(GPL-3.0-only OR AGPL-3.0-only)");
-    expect(r.code).toBe(1);
-    expect(r.err.join("\n")).toContain("dual-lib@1.0.0 is (GPL-3.0-only OR AGPL-3.0-only)");
-  });
-  it("A AND B karışık (biri izinsiz): çıkış 1; ikisi de izinliyse 0", () => {
-    expect(one("MIT AND GPL-3.0-only").code).toBe(1);
-    expect(one("MIT AND ISC").code).toBe(0);
-  });
-  it("tanınmayan biçimler birebir eşleşmeye düşer (izin listesinde yoksa çıkış 1)", () => {
-    for (const license of ["MIT WITH Classpath-exception-2.0", "(MIT OR (ISC AND GPL-3.0-only))", "MIT OR ISC AND GPL-3.0-only", "MIT or ISC", "(MIT OR ISC", "MIT OR"]) {
-      expect(parseSimpleSpdx(license)).toBeNull();
-      expect(one(license).code).toBe(1);
-    }
-  });
-  it("var olan birebir girdiler korunur", () => {
+  const refused = ["MIT OR GPL-3.0-only", "GPL-3.0-only OR MIT", "(MIT OR GPL-3.0-only)", "MIT OR Apache-2.0", "MIT AND ISC"];
+  for (const license of refused) {
+    it(`"${license}" reddedilir: çıkış 1, paket ve lisans hata satırında`, () => {
+      const r = one(license);
+      expect(r.code).toBe(1);
+      expect(r.err.join("\n")).toContain(`dual-lib@1.0.0 is ${license}`);
+      expect(unexpectedLicenses(flatten({ [license]: [{ name: "dual-lib", versions: ["1.0.0"] }] })).map((x: { name: string }) => x.name)).toEqual(["dual-lib"]);
+    });
+    it(`"${license}" raporda izinli küme dışı bölümünde listelenir`, () => {
+      const md = report(flatten({ [license]: [{ name: "dual-lib", versions: ["1.0.0"] }] }));
+      expect(md).toContain(`- dual-lib@1.0.0: ${license}`);
+    });
+  }
+  it("var olan birebir girdi korunur", () => {
     expect(one("Apache-2.0 AND MIT").code).toBe(0);
-    expect(parseSimpleSpdx("(MIT OR ISC)")).toEqual({ op: "OR", ids: ["MIT", "ISC"] });
   });
-  it("izinsiz parça, izin listesindeki paket adıyla eşleşiyorsa kabul edilir", () => {
-    const r = run({ ...clean, "(CC-BY-4.0 OR GPL-3.0-only)": [{ name: "caniuse-lite", versions: ["2"] }] });
-    expect(r.code).toBe(0);
-    const bad = run({ ...clean, "(CC-BY-4.0 OR GPL-3.0-only)": [{ name: "other-data", versions: ["2"] }] });
-    expect(bad.code).toBe(1);
-  });
-  it("rapor izinli küme dışındaki bileşik ifadeyi ayrı listeler", () => {
-    const md = report(flatten({ "(GPL-3.0-only OR AGPL-3.0-only)": [{ name: "x", versions: ["1"] }], "(MIT OR ISC)": [{ name: "y", versions: ["1"] }] }));
-    expect(md).toContain("- x@1: (GPL-3.0-only OR AGPL-3.0-only)");
-    expect(md).not.toContain("- y@1:");
+  it("izin listesindeki paket adı ve birebir lisans geçer; ifade biçimi geçmez", () => {
+    expect(run({ ...clean, "CC-BY-4.0": [{ name: "caniuse-lite", versions: ["2"] }] }).code).toBe(0);
+    expect(run({ ...clean, "(CC-BY-4.0 OR GPL-3.0-only)": [{ name: "caniuse-lite", versions: ["2"] }] }).code).toBe(1);
   });
 });
 
-describe("WEB-224 modül içe aktarılınca ana blok çalışmaz", () => {
-  it("içe aktarma çıkış kodunu değiştirmez (isMain yanlış)", () => {
-    // The module is imported at the top of this file; if isMain were true it would have called
-    // process.exit(2) for the missing output dir argument and this file would not run at all.
-    expect(typeof main).toBe("function");
-    expect(process.exitCode).toBeUndefined();
+describe("WEB-224 ana modül denetimi (isMain)", () => {
+  it("isMainModule: doğrudan yol, çözümlenmiş yol, boş argv, hata", () => {
+    const url = pathToFileURL("/a/b/s.mjs").href;
+    expect(isMainModule(url, "/a/b/s.mjs")).toBe(true);
+    expect(isMainModule(url, undefined)).toBe(false);
+    expect(isMainModule(url, "/x/other.mjs", () => "/a/b/s.mjs")).toBe(true);
+    expect(isMainModule(url, "/x/other.mjs", () => "/y/other.mjs")).toBe(false);
+    expect(
+      isMainModule(url, "/x/missing.mjs", () => {
+        throw new Error("ENOENT");
+      }),
+    ).toBe(false);
+  });
+  it("sembolik bağlantılı yoldan başlatılan betik gerçekten çalışır (kullanım satırı, çıkış 2)", () => {
+    const base = mkdtempSync(path.join(tmpdir(), "license-report-spawn-"));
+    tempDirs.push(base);
+    const real = path.join(base, "boşluk ve çğü dir");
+    mkdirSync(real);
+    copyFileSync(scriptPath, path.join(real, "license-report.mjs"));
+    const linkDir = path.join(base, "link dir");
+    symlinkSync(real, linkDir);
+    const linkFile = path.join(base, "file-link.mjs");
+    symlinkSync(path.join(real, "license-report.mjs"), linkFile);
+    for (const target of [path.join(real, "license-report.mjs"), path.join(linkDir, "license-report.mjs"), linkFile]) {
+      const r = spawnSync(process.execPath, [target], { encoding: "utf8" });
+      expect(r.stderr).toContain("usage: node scripts/license-report.mjs <output-dir>");
+      expect(r.status).toBe(2);
+    }
+  });
+  it("modülü içe aktaran betikte ana blok çalışmaz (çıkış 0, kullanım satırı yok)", () => {
+    const base = mkdtempSync(path.join(tmpdir(), "license-report-spawn-"));
+    tempDirs.push(base);
+    copyFileSync(scriptPath, path.join(base, "license-report.mjs"));
+    writeFileSync(path.join(base, "importer.mjs"), 'import { main } from "./license-report.mjs";\nconsole.log(typeof main);\n');
+    const r = spawnSync(process.execPath, [path.join(base, "importer.mjs")], { encoding: "utf8" });
+    expect(r.status).toBe(0);
+    expect(r.stdout.trim()).toBe("function");
+    expect(r.stderr).not.toContain("usage:");
   });
 });
 
