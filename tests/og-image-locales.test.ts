@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { OG_DRAWN_LOCALES, OG_FONT_FILE, OG_STATIC_LOCALES, isOgStaticLocale, loadOgCopy, ogFontGroup } from "@/app/opengraph-image/copy";
 import config from "../next.config.mjs";
-import { OG_CARD_SIZE, localeCardFiles, projectCardFiles, renderLocaleCard, renderProjectCard } from "../scripts/build/og-cards";
+import { OG_CARD_SIZE, localeCardFiles, projectCardFiles, renderLocaleCard, renderProjectCard, upperCaseFor } from "../scripts/build/og-cards";
 import { getProjectSlugs } from "@/data/projects";
 import { ogImageParams, ogImagePath, ogLocaleFromParam } from "@/app/opengraph-image/paths";
 
@@ -109,6 +109,23 @@ describe("per-language social card text", () => {
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);
   }, 120_000);
+});
+
+describe("project card capitals (WEB-201)", () => {
+  it("Turkish labels get a dotted capital I and dotless i becomes I", () => {
+    expect(upperCaseFor("Kendi AI Şirketin", "tr")).toBe("KENDİ AI ŞİRKETİN");
+    expect(upperCaseFor("Kişisel Yaşam İşletim Sistemi", "tr")).toBe("KİŞİSEL YAŞAM İŞLETİM SİSTEMİ");
+    expect(upperCaseFor("ığ", "tr")).toBe("IĞ");
+  });
+
+  it("English text and the ASCII address keep a plain I", () => {
+    expect(upperCaseFor("Your Own AI Company", "en")).toBe("YOUR OWN AI COMPANY");
+    expect(upperCaseFor("yulalab.com/projects/lifeos", "en")).toBe("YULALAB.COM/PROJECTS/LIFEOS");
+  });
+
+  it("the card script no longer asks the renderer to change case", () => {
+    expect(readFileSync(join(root, "scripts/build/og-cards.tsx"), "utf8")).not.toContain("textTransform");
+  });
 });
 
 describe("build-time card set (WEB-180-D)", () => {
