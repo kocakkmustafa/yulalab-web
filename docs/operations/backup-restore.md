@@ -27,7 +27,8 @@ pg_dump --format=custom  |  age -r <public key>  >  yula-backup-<UTC stamp>.dump
 age -d -i <identity file> <backup>  |  pg_restore --no-owner --no-privileges --exit-on-error  ->  local drill database
 ```
 
-- Target (`YULA_RESTORE_DRILL_URL`) must be `localhost` or `127.0.0.1` and the database name must start with `yula_restore_drill_`; otherwise exit 2. A `host` or `service` override in the query string is refused.
+- Target (`YULA_RESTORE_DRILL_URL`) is allow-listed and fails closed (exit 2): host exactly `localhost`, `127.0.0.1` or `[::1]`; no query string at all (so no `host`, `hostaddr`, `dbname`, percent-coded or any other parameter); database name `yula_restore_drill_[A-Za-z0-9_]+`. It is also refused when `PGHOST`, `PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE` or `PGDATABASE` is set in the environment, because libpq would connect elsewhere.
+- Connection URLs (which may hold a password) are never passed as command-line arguments: the scripts parse them and give `pg_dump`/`psql`/`pg_restore` libpq environment variables (`PGHOST`, `PGUSER`, `PGPASSWORD`, ...) that exist only in that child process. The source URL may carry only `sslmode` and `connect_timeout`. Messages never print the URL.
 - After the restore, the script compares row counts per table between the source (`YULA_BACKUP_DATABASE_URL`) and the restored copy and writes JSON (`rto_seconds`, `all_tables_match`, per-table counts only, no row values). Exit 3 when a table differs.
 - The drill needs the source to still be reachable; run it against a copy, not against production.
 

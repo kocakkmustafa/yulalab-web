@@ -6,11 +6,16 @@
 # Inputs (names only, values come from the caller's environment):
 #   YULA_BACKUP_DATABASE_URL    connection URL of the database to dump
 #   YULA_BACKUP_AGE_RECIPIENT   age public key (age1...) of the backup recipient
+# The URL is parsed (sslmode/connect_timeout are the only query keys accepted) and handed to pg_dump through
+# PG* environment variables, so a password never shows in the process list.
 # Exit codes: 0 ok, 2 guard refused (bad input), 1 tool failure.
 set -euo pipefail
 umask 077
 
 fail_guard() { printf 'pg-backup: %s\n' "$1" >&2; exit 2; }
+# shellcheck source=lib-pgurl.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/lib-pgurl.sh"
+pgurl_refuse_env
 
 [ "$#" -eq 1 ] || fail_guard "usage: pg-backup.sh <output-dir>"
 [ -n "${YULA_BACKUP_AGE_RECIPIENT:-}" ] || fail_guard "YULA_BACKUP_AGE_RECIPIENT is not set"
@@ -19,6 +24,8 @@ case "$YULA_BACKUP_AGE_RECIPIENT" in
   age1*) ;;
   *) fail_guard "YULA_BACKUP_AGE_RECIPIENT must be an age public key (age1...)" ;;
 esac
+
+pgurl_check "$YULA_BACKUP_DATABASE_URL" any
 
 out_dir_arg="$1"
 [ -d "$out_dir_arg" ] || fail_guard "output directory does not exist"
@@ -40,7 +47,8 @@ out_file="$out_dir/yula-backup-$stamp.dump.age"
 cleanup_partial() { rm -f -- "$out_file"; }
 trap cleanup_partial ERR INT TERM
 
-pg_dump --format=custom --dbname="$YULA_BACKUP_DATABASE_URL" \
+# The URL reaches pg_dump only as libpq environment variables of that child process, never as an argument.
+pgurl_run "$YULA_BACKUP_DATABASE_URL" any pg_dump --format=custom \
   | age -r "$YULA_BACKUP_AGE_RECIPIENT" -o "$out_file"
 
 trap - ERR INT TERM

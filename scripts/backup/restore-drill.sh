@@ -6,36 +6,29 @@
 # Usage:   scripts/backup/restore-drill.sh <encrypted-dump> <age-identity-file> <result.json>
 # Inputs (names only):
 #   YULA_BACKUP_DATABASE_URL   source database (read only, used for row counts)
-#   YULA_RESTORE_DRILL_URL     target database URL; host localhost/127.0.0.1 only,
-#                              database name must start with yula_restore_drill_
+#   YULA_RESTORE_DRILL_URL     target URL; host exactly localhost/127.0.0.1/[::1], NO query string,
+#                              database name yula_restore_drill_[A-Za-z0-9_]+. PGHOST, PGHOSTADDR,
+#                              PGSERVICE, PGSERVICEFILE, PGDATABASE must be unset (refused otherwise).
+# URLs reach psql/pg_restore only as PG* environment variables of the child, never as arguments.
 # Output: JSON with rto_seconds and a per-table row-count comparison (counts only).
 # Exit codes: 0 ok and all tables match, 2 guard refused, 3 table mismatch, 1 tool failure.
 set -euo pipefail
 umask 077
 
 fail_guard() { printf 'restore-drill: %s\n' "$1" >&2; exit 2; }
+# shellcheck source=lib-pgurl.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/lib-pgurl.sh"
 
 [ "$#" -eq 3 ] || fail_guard "usage: restore-drill.sh <encrypted-dump> <age-identity-file> <result.json>"
 [ -n "${YULA_RESTORE_DRILL_URL:-}" ] || fail_guard "YULA_RESTORE_DRILL_URL is not set"
 [ -n "${YULA_BACKUP_DATABASE_URL:-}" ] || fail_guard "YULA_BACKUP_DATABASE_URL is not set"
 
+pgurl_refuse_env
 target="$YULA_RESTORE_DRILL_URL"
-url_re='^postgres(ql)?://([^@/]*@)?([^:/?@]+)(:[0-9]+)?/([^?]+)(\?(.*))?$'
-[[ "$target" =~ $url_re ]] || fail_guard "target URL is not a postgres URL with host and database"
-t_host="${BASH_REMATCH[3]}"
-t_db="${BASH_REMATCH[5]}"
-t_query="${BASH_REMATCH[7]:-}"
-case "$t_host" in
-  localhost|127.0.0.1) ;;
-  *) fail_guard "target host must be localhost or 127.0.0.1" ;;
-esac
-case "$t_db" in
-  yula_restore_drill_*) ;;
-  *) fail_guard "target database name must start with yula_restore_drill_" ;;
-esac
-case "$t_query" in
-  *host*|*service*) fail_guard "target URL must not override host or service" ;;
-esac
+# Fail closed: the target must be an exact local URL with no query string, a yula_restore_drill_ database,
+# and none of PGHOST/PGHOSTADDR/PGSERVICE/PGSERVICEFILE/PGDATABASE in the environment (see lib-pgurl.sh, pgurl.pl).
+pgurl_check "$target" local
+pgurl_check "$YULA_BACKUP_DATABASE_URL" any
 
 enc_file="$1"
 identity="$2"
@@ -50,28 +43,28 @@ done
 now() { perl -MTime::HiRes=time -e 'printf "%.3f", time'; }
 
 list_tables() {
-  psql "$1" -X -A -t -q -v ON_ERROR_STOP=1 \
+  pgurl_run "$1" "$3" psql -X -A -t -q -v ON_ERROR_STOP=1 \
     -c "select quote_ident(schemaname)||'.'||quote_ident(tablename) from pg_tables where schemaname not in ('pg_catalog','information_schema') and schemaname not like 'pg_toast%' order by 1"
 }
 count_rows() {
-  psql "$1" -X -A -t -q -v ON_ERROR_STOP=1 -c "select count(*) from $2"
+  pgurl_run "$1" "$3" psql -X -A -t -q -v ON_ERROR_STOP=1 -c "select count(*) from $2"
 }
 
 t0="$(now)"
 age -d -i "$identity" "$enc_file" \
-  | pg_restore --no-owner --no-privileges --exit-on-error --dbname="$target"
+  | pgurl_run "$target" local pg_restore --no-owner --no-privileges --exit-on-error
 t1="$(now)"
 rto="$(perl -e 'printf "%.3f", $ARGV[1]-$ARGV[0]' "$t0" "$t1")"
 
 all_match=true
 rows_json=""
-tables="$(list_tables "$YULA_BACKUP_DATABASE_URL")"
-restored_tables="$(list_tables "$target")"
+tables="$(list_tables "$YULA_BACKUP_DATABASE_URL" x any)"
+restored_tables="$(list_tables "$target" x local)"
 [ "$tables" = "$restored_tables" ] || all_match=false
 
 for t in $tables; do
-  s="$(count_rows "$YULA_BACKUP_DATABASE_URL" "$t")"
-  r="$(count_rows "$target" "$t" 2>/dev/null || echo -1)"
+  s="$(count_rows "$YULA_BACKUP_DATABASE_URL" "$t" any)"
+  r="$(count_rows "$target" "$t" local 2>/dev/null || echo -1)"
   m=true
   [ "$s" = "$r" ] || { m=false; all_match=false; }
   [ -z "$rows_json" ] || rows_json="$rows_json,"
