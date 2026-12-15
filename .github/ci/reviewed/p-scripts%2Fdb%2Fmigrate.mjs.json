@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/db/migrate.mjs",
   "publishedSha256": null,
-  "candidateSha256": "c3c8d0e4f7d29bc11a9ce26082ec158c112e262b1c881953bf7b0c22662e3365",
+  "candidateSha256": "5ef61a8ce11caee03152566f60d68770bb4bec1c2375ba6b806fee55865a3c15",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only)"
+  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-183 inceleme duzeltmesi: yazma kapisi surucunun gercek host'unu denetler; ?host= ve bos host (PGHOST dusmesi) reddedilir"
 }
