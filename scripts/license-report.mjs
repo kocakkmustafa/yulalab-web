@@ -1,12 +1,35 @@
 // WEB-051: production SBOM (CycloneDX 1.5 JSON) + license report from `pnpm licenses list --prod --json`.
 // No new dependency, no network. Usage: node scripts/license-report.mjs <output-dir>
 // Output is deterministic (sorted, no timestamp). Exit 1 if a package has no license or the
-// command output is unusable; copyleft/attribution licenses are listed, not failed.
+// command output is unusable, or if a package outside the permissive set is not on the explicit
+// ALLOWED_OUTSIDE_PERMISSIVE list (WEB-222: a new LGPL/GPL/BlueOak dependency must be reviewed
+// against NOTICE before it is added here; it never passes silently).
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const PERMISSIVE = new Set(["MIT", "Apache-2.0", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Apache-2.0 AND MIT"]);
+
+// Expected packages outside PERMISSIVE (WEB-222). Each entry pins package AND license, so a license
+// change on an allowed package fails too. `name` is an exact name or a RegExp (platform variants).
+// Both are described in NOTICE (items 1 and 2); keep the two in step.
+export const ALLOWED_OUTSIDE_PERMISSIVE = [
+  { name: /^@img\/sharp-libvips-[a-z0-9-]+$/, license: "LGPL-3.0-or-later" },
+  { name: "caniuse-lite", license: "CC-BY-4.0" },
+];
+
+export function isUnlicensed(r) {
+  return !r.license || /^unknown$/i.test(r.license);
+}
+
+export function unexpectedLicenses(rows) {
+  return rows.filter(
+    (r) =>
+      !isUnlicensed(r) &&
+      !PERMISSIVE.has(r.license) &&
+      !ALLOWED_OUTSIDE_PERMISSIVE.some((a) => a.license === r.license && (typeof a.name === "string" ? a.name === r.name : a.name.test(r.name))),
+  );
+}
 
 export function flatten(grouped) {
   const rows = [];
@@ -57,6 +80,31 @@ export function report(rows) {
   return lines.join("\n") + "\n";
 }
 
+// Testable main block. Returns the exit code (0 ok, 1 fail); never calls process.exit.
+export function main(raw, outDir, { noticePath = "NOTICE", log = console.log, error = console.error } = {}) {
+  let rows;
+  try {
+    rows = flatten(JSON.parse(raw));
+  } catch (e) {
+    error(`unusable license data: ${e instanceof Error ? e.message : String(e)}`);
+    return 1;
+  }
+  if (rows.length === 0) {
+    error("no packages found");
+    return 1;
+  }
+  const bad = rows.filter(isUnlicensed);
+  const unexpected = unexpectedLicenses(rows);
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "sbom-production.cdx.json"), JSON.stringify(cyclonedx(rows), null, 2) + "\n");
+  writeFileSync(join(outDir, "license-report.md"), report(rows));
+  copyFileSync(noticePath, join(outDir, "NOTICE"));
+  log(`license-report: ${rows.length} packages, ${bad.length} without license`);
+  for (const r of bad) error(`unlicensed: ${r.name}@${r.version}`);
+  for (const r of unexpected) error(`license not allowed: ${r.name}@${r.version} is ${r.license}; not in ALLOWED_OUTSIDE_PERMISSIVE (review NOTICE, then add it)`);
+  return bad.length > 0 || unexpected.length > 0 ? 1 : 0;
+}
+
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop());
 if (isMain) {
   const outDir = process.argv[2];
@@ -65,19 +113,5 @@ if (isMain) {
     process.exit(2);
   }
   const raw = execFileSync("pnpm", ["licenses", "list", "--prod", "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  const rows = flatten(JSON.parse(raw));
-  if (rows.length === 0) {
-    console.error("no packages found");
-    process.exit(1);
-  }
-  const bad = rows.filter((r) => !r.license || /^unknown$/i.test(r.license));
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "sbom-production.cdx.json"), JSON.stringify(cyclonedx(rows), null, 2) + "\n");
-  writeFileSync(join(outDir, "license-report.md"), report(rows));
-  copyFileSync("NOTICE", join(outDir, "NOTICE"));
-  console.log(`license-report: ${rows.length} packages, ${bad.length} without license`);
-  if (bad.length > 0) {
-    for (const r of bad) console.error(`unlicensed: ${r.name}@${r.version}`);
-    process.exit(1);
-  }
+  process.exit(main(raw, outDir));
 }

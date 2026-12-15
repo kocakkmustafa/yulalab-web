@@ -1,7 +1,25 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { cyclonedx, flatten, purl, report } from "../scripts/license-report.mjs";
+import { ALLOWED_OUTSIDE_PERMISSIVE, cyclonedx, flatten, main, purl, report, unexpectedLicenses } from "../scripts/license-report.mjs";
+
+const noticePath = path.join(__dirname, "..", "NOTICE");
+
+function run(data: unknown) {
+  const out: string[] = [];
+  const err: string[] = [];
+  const outDir = mkdtempSync(path.join(tmpdir(), "license-report-"));
+  const raw = typeof data === "string" ? data : JSON.stringify(data);
+  const code = main(raw, outDir, { noticePath, log: (m: string) => out.push(m), error: (m: string) => err.push(m) });
+  return { code, out, err, outDir };
+}
+
+const clean = {
+  MIT: [{ name: "ok-lib", versions: ["1.0.0"] }],
+  "LGPL-3.0-or-later": [{ name: "@img/sharp-libvips-linux-x64", versions: ["1.3.4"] }],
+  "CC-BY-4.0": [{ name: "caniuse-lite", versions: ["1.0.30001810"] }],
+};
 
 const grouped = {
   MIT: [{ name: "@scope/b", versions: ["2.0.0", "1.0.0"], homepage: "https://x" }],
@@ -26,9 +44,81 @@ describe("WEB-051 SBOM ve lisans raporu", () => {
     expect(md).toContain("- a-lib@3.1.0: LGPL-3.0-or-later");
     expect(md).not.toContain("- @scope/b@1.0.0: MIT");
   });
-  it("NOTICE sharp-libvips ve caniuse-lite atıflarını içerir", () => {
-    const notice = readFileSync(path.join(__dirname, "..", "NOTICE"), "utf8");
-    expect(notice).toContain("LGPL-3.0-or-later");
-    expect(notice).toContain("CC BY 4.0");
+  it("NOTICE bölümlerini ve atıf satırlarını içerir", () => {
+    const notice = readFileSync(noticePath, "utf8");
+    expect(notice).toContain("1. sharp-libvips (LGPL-3.0-or-later)");
+    expect(notice).toContain("@img/sharp-libvips-<platform>");
+    expect(notice).toContain("2. caniuse-lite (CC-BY-4.0)");
+    expect(notice).toContain('Attribution: "Browser support data from Can I Use (https://caniuse.com)');
+    expect(notice).toContain("licensed under\nCC BY 4.0.");
+  });
+  it("izin listesindeki her lisans NOTICE'ta geçer", () => {
+    const notice = readFileSync(noticePath, "utf8");
+    for (const a of ALLOWED_OUTSIDE_PERMISSIVE) expect(notice).toContain(a.license);
+  });
+});
+
+describe("WEB-222 izin-dışı lisans izin listesi", () => {
+  it("listedeki paketler (platform varyantları dâhil) geçer, çıkış 0", () => {
+    const r = run(clean);
+    expect(r.code).toBe(0);
+    expect(r.err).toEqual([]);
+  });
+  it("listede olmayan LGPL paketi çıkış 1 verir ve paketi ile lisansını söyler", () => {
+    const r = run({ ...clean, "LGPL-2.1-only": [{ name: "new-lgpl", versions: ["2.0.0"] }] });
+    expect(r.code).toBe(1);
+    expect(r.err.join("\n")).toContain("new-lgpl@2.0.0 is LGPL-2.1-only");
+  });
+  it("GPL ve BlueOak paketleri de çıkış 1 verir", () => {
+    for (const license of ["GPL-3.0-only", "BlueOak-1.0.0"]) {
+      const r = run({ ...clean, [license]: [{ name: "x-lib", versions: ["1.0.0"] }] });
+      expect(r.code).toBe(1);
+      expect(r.err.join("\n")).toContain(`x-lib@1.0.0 is ${license}`);
+    }
+  });
+  it("izinli paket adı ama lisansı değişmişse çıkış 1", () => {
+    const data = { MIT: clean.MIT, "GPL-3.0-only": [{ name: "caniuse-lite", versions: ["1.0.0"] }] };
+    expect(unexpectedLicenses(flatten(data))).toHaveLength(1);
+    expect(run(data).code).toBe(1);
+  });
+  it("izinli lisans ama listede olmayan paket adı çıkış 1", () => {
+    const r = run({ ...clean, "CC-BY-4.0": [{ name: "caniuse-lite", versions: ["1"] }, { name: "other-data", versions: ["1"] }] });
+    expect(r.code).toBe(1);
+    expect(r.err.join("\n")).toContain("other-data@1");
+  });
+  it("platform deseni yalnız @img/sharp-libvips-* adlarını kapsar", () => {
+    const rows = flatten({ "LGPL-3.0-or-later": [{ name: "@img/sharp-libvips-linuxmusl-arm64", versions: ["1"] }, { name: "evil/sharp-libvips-x", versions: ["1"] }] });
+    expect(unexpectedLicenses(rows).map((r: { name: string }) => r.name)).toEqual(["evil/sharp-libvips-x"]);
+  });
+});
+
+describe("WEB-223 main() çıkış kodları", () => {
+  it("temiz küme: çıkış 0, üç çıktı dosyası yazılır, NOTICE kopyası özdeş", () => {
+    const r = run(clean);
+    expect(r.code).toBe(0);
+    expect(r.out[0]).toBe("license-report: 3 packages, 0 without license");
+    expect(readFileSync(path.join(r.outDir, "NOTICE"), "utf8")).toBe(readFileSync(noticePath, "utf8"));
+    expect(readFileSync(path.join(r.outDir, "license-report.md"), "utf8")).toContain("- @img/sharp-libvips-linux-x64@1.3.4: LGPL-3.0-or-later");
+    expect(JSON.parse(readFileSync(path.join(r.outDir, "sbom-production.cdx.json"), "utf8")).components).toHaveLength(3);
+  });
+  it("Unknown lisans çıkış 1", () => {
+    const r = run({ ...clean, Unknown: [{ name: "mystery", versions: ["0.1.0"] }] });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("unlicensed: mystery@0.1.0");
+  });
+  it("boş lisans adı (lisanssız) çıkış 1", () => {
+    const r = run({ ...clean, "": [{ name: "blank", versions: ["0.2.0"] }] });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("unlicensed: blank@0.2.0");
+  });
+  it("boş liste çıkış 1", () => {
+    const r = run({});
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("no packages found");
+  });
+  it("bozuk JSON çıkış 1 (istisna atmaz)", () => {
+    const r = run("not json");
+    expect(r.code).toBe(1);
+    expect(r.err[0]).toContain("unusable license data");
   });
 });
