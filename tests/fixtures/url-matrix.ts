@@ -55,6 +55,7 @@ export const STATIC_FILES = [
   { path: "/portfolio-registry.json", contentType: /application\/json/ },
   { path: "/robots.txt", contentType: /text\/plain/ },
   { path: "/sitemap.xml", contentType: /xml/ },
+  { path: "/version.json", contentType: /application\/json/ },
 ] as const;
 
 /** Dynamic routes; GET without credentials answers the same on every host. */
@@ -66,6 +67,9 @@ export const DYNAMIC_ROUTES = [
   { path: "/api/purge", firstStatus: 401 },
   // 503 while the proof-of-work challenge is off, 400 (no purpose) while it is on.
   { path: "/api/challenge", firstStatus: [400, 503] },
+  // Liveness probe (WEB-182): always 200. The deep probe is 503 while its secret is unset, 401 without the bearer.
+  { path: "/api/health", firstStatus: 200 },
+  { path: "/api/health/deep", firstStatus: [401, 503] },
 ] as const;
 
 /** The two verification routes (per locale): own nonce policy, rendered per request. */

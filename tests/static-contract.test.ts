@@ -78,7 +78,10 @@ describe("matrix shape", () => {
     for (const r of VERIFICATION_ROUTES) {
       expect(fs.existsSync(path.join(ROOT, "src/app/[locale]", r, "route.ts")), r).toBe(true);
     }
-    const apiDirs = fs.readdirSync(path.join(ROOT, "src/app/api")).sort();
+    const apiDirs = (fs.readdirSync(path.join(ROOT, "src/app/api"), { recursive: true }) as string[])
+      .filter((f) => path.basename(f) === "route.ts")
+      .map((f) => path.dirname(f))
+      .sort();
     expect(DYNAMIC_ROUTES.map((d) => d.path.replace("/api/", "")).sort()).toEqual(apiDirs);
   });
 

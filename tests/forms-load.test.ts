@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Pool } from "pg";
+import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
+import { testDatabaseUrl } from "./helpers/attribution-db";
 import { percentile } from "./helpers/forms-db";
 import { ORIGIN, leadBody, send } from "./helpers/forms-requests";
 import {
@@ -38,27 +38,62 @@ const REPORT_ONLY = process.env.FORMS_LOAD_REPORT_ONLY === "1";
 const DSR_SECRET = "test-only-current-data-request-secret-32-bytes";
 let pool: Pool;
 
-const localLoginUrl = (schema: string) => {
+const INTAKE_ROLE = "t_forms_load_intake";
+const MAIL_ROLE = "t_forms_load_mail";
+const PURGE_ROLE = "t_forms_load_purge";
+
+const roleLoginUrl = (schema: string, username: string) => {
   const url = new URL(testDatabaseUrl(schema));
-  url.username = process.env.USER ?? "postgres";
+  url.username = username;
   return url.toString();
 };
 
+// The verification lookup reads columns that only the later migrations add
+// (verification_sent_at is 0004), so the schema mirrors the shipped role split,
+// exactly as data-request-route.test.ts and forms-negative-dsr-db.test.ts do.
 beforeAll(async () => {
-  pool = await createIsolatedSchema(SCHEMA);
-  for (const file of ["0002_leads_consents_outbox.sql", "0003_data_request_verification.sql"]) {
-    await pool.query(readFileSync(path.resolve(import.meta.dirname, "../db/migrations", file), "utf8"));
-  }
+  pool = new Pool({ connectionString: testDatabaseUrl(SCHEMA), max: 6 });
+  const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, file), "utf8");
+  const migrations = [
+    "../db/migrations/0001_attribution.sql",
+    "../db/migrations/0002_leads_consents_outbox.sql",
+    "../db/migrations/0003_data_request_verification.sql",
+  ].map(read).join("\n");
+  await pool.query(`BEGIN;
+    DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE;
+    CREATE SCHEMA ${SCHEMA};
+    SET LOCAL search_path = ${SCHEMA};
+    ${migrations}
+    DROP ROLE IF EXISTS ${INTAKE_ROLE};
+    DROP ROLE IF EXISTS ${MAIL_ROLE};
+    DROP ROLE IF EXISTS ${PURGE_ROLE};
+    CREATE ROLE ${INTAKE_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+    CREATE ROLE ${MAIL_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+    CREATE ROLE ${PURGE_ROLE} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+    SELECT set_config('yulalab.runtime_role', '${INTAKE_ROLE}', false);
+    SELECT set_config('yulalab.target_schema', '${SCHEMA}', false);
+    SELECT set_config('yulalab.intake_role', '${INTAKE_ROLE}', false);
+    SELECT set_config('yulalab.mail_role', '${MAIL_ROLE}', false);
+    SELECT set_config('yulalab.purge_role', '${PURGE_ROLE}', false);
+    ${read("../db/migrations/0004_access_boundary.sql")}
+    ${read("../db/migrations/0009_request_gate.sql")}
+    COMMIT;
+  `);
 });
 
 afterAll(async () => {
-  await dropSchema(pool, SCHEMA);
+  await pool.query(`BEGIN;
+    DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE;
+    DROP ROLE IF EXISTS ${INTAKE_ROLE}, ${MAIL_ROLE}, ${PURGE_ROLE};
+    COMMIT;`);
+  await pool.end();
 });
 
 beforeEach(async () => {
   await pool.query("TRUNCATE leads, lead_consents, event_outbox, data_requests CASCADE");
+  await pool.query("TRUNCATE request_gate_buckets, request_gate_salts");
   process.env.YULA_DATABASE_SCHEMA = SCHEMA;
-  process.env.YULA_INTAKE_DATABASE_URL = localLoginUrl(SCHEMA);
+  process.env.YULA_INTAKE_DATABASE_URL = roleLoginUrl(SCHEMA, INTAKE_ROLE);
   process.env.YULA_MAIL_DATABASE_URL = "postgres://mail-test@invalid.invalid/yula";
   process.env.YULA_PURGE_DATABASE_URL = "postgres://purge-test@invalid.invalid/yula";
   process.env.NEXT_PUBLIC_SITE_URL = ORIGIN;
