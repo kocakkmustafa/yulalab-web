@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "578e53812db890d33016ab1ee08f39ac816bc5103c850713598367eab9e0d291",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
+  "reason": "WEB-180-F2: bekci istisnasiz 0 iddia ister; analytics host-category ayrildi"
 }

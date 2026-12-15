@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "d96e43df3836e119095eeeb9a78d6e1550a13dd576825fdb278b5285aa4e158a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
+  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only)"
 }

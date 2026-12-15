@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "c88d11e74508bb00c4115c141870328a6794d5b00856f16dda25ad9f398ade76",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
+  "reason": "WEB-189 review fix: fail-closed local target gate, connection URLs passed as libpq env not argv (not shipped content) WEB-189 restore-drill pg_restore --dbname fix"
 }

@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "06756624bd6982dff16d36b8eedc72e3a21a866c3b7a4563860d5104ce8f9d1d",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
+  "reason": "WEB-184: .open-next/ ve .wrangler/ yerel onizleme ciktilari git disi; yeni onizleme dosyalari"
 }

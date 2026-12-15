@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "ef067ff07f8cbda57569db2c331ab45cd0a7e8809bd7e075d6b3f7f18d3b0ea4",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
+  "reason": "WEB-084: store-readback manifest comparison, discrete results, schedule restored"
 }

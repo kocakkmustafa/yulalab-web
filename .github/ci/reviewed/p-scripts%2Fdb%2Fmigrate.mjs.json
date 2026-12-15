@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "5ef61a8ce11caee03152566f60d68770bb4bec1c2375ba6b806fee55865a3c15",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
+  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-183 inceleme duzeltmesi: yazma kapisi surucunun gercek host'unu denetler; ?host= ve bos host (PGHOST dusmesi) reddedilir"
 }

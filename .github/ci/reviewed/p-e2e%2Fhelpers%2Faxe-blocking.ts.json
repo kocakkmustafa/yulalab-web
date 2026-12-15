@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "4959ea86534403609151adb215f6727731653b7915e439fbd94e38558b2d3332",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
+  "reason": "WEB-066: yeni e2e yardımcısı e2e/helpers/axe-blocking.ts (axe serious/critical süzgeci); ürün koduna girmez, yalnız test"
 }

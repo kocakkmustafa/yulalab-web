@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "b4299942a88d6a0195713e670a6721c1eecb6eea399f55f989999b1ab9d9025c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi"
+  "reason": "WEB-084: store-readback manifest comparison, discrete results, schedule restored WEB-084: braavolabs tr manifest url region"
 }
