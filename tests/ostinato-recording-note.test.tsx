@@ -4,11 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
-import { MOTION_STORE_NAMES } from "@/data/motion-store-names";
+import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
 import { LEGAL_VERSIONS } from "@/data/legal-versions";
 import { text } from "@/lib/localized";
 import TermsPage from "@/app/[locale]/terms/page";
 import SupportPage from "@/app/[locale]/support/page";
+import MotionPrivacyPage from "@/app/[locale]/privacy/motion/page";
+import MotionDeletePage from "@/app/[locale]/delete-account/motion/page";
 import en from "../messages/en.json";
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
@@ -62,6 +64,39 @@ describe("Ostinato product note: the optional own recording", () => {
     expect(value).not.toMatch(/[‎‏‪-‮⁦-⁩{}]/);
   });
 
+  /**
+   * The same four pieces for the twelve other languages: the three deletion conditions and "never uploaded". Each fragment
+   * must stand in the product note AND in the privacy translation of the recording paragraph (the catalogue entry of the
+   * Motion privacy page), so a note that drops a condition or adds a promise there turns red. Fragments avoid
+   * apostrophes, which the two texts write differently in French.
+   */
+  const OTHER: Record<Exclude<Locale, "en" | "tr">, readonly [string, string, string, string]> = {
+    de: ["wenn Sie den nächsten Durchgang starten", "wenn ein Durchgang fehlschlägt oder abgebrochen wird", "wenn Sie die Lektion verlassen", "nie hochgeladen"],
+    fr: ["lorsque vous lancez le passage suivant", "échoue ou est abandonné", "lorsque vous quittez la leçon", "jamais téléversé"],
+    "es-419": ["cuando empiezas la siguiente tanda", "cuando una tanda falla o se abandona", "cuando sales de la lección", "nunca se sube"],
+    "pt-BR": ["quando você inicia a próxima rodada", "quando uma rodada falha ou é abandonada", "quando você sai da lição", "nunca é enviado"],
+    it: ["quando avvii il giro successivo", "quando un giro fallisce o viene abbandonato", "quando esci dalla lezione", "mai caricato"],
+    pl: ["gdy zaczynasz kolejne podejście", "gdy podejście się nie powiedzie lub zostanie porzucone", "gdy opuszczasz lekcję", "nigdy nie jest wysyłany"],
+    id: ["saat Anda memulai putaran berikutnya", "saat putaran gagal atau ditinggalkan", "saat Anda keluar dari pelajaran", "tidak pernah diunggah"],
+    ja: ["次の練習を始めたとき", "練習が失敗または中断されたとき", "レッスンを離れたとき", "アップロードされること"],
+    ko: ["다음 회차를 시작할 때", "회차가 실패하거나 중단될 때", "레슨을 나갈 때", "업로드되지 않습니다"],
+    "zh-Hans": ["您开始下一次练习", "某次练习失败或被放弃", "您离开课程时", "不会被上传"],
+    ar: ["عند بدء الجولة التالية", "وعند فشل الجولة أو التخلي عنها", "وعند مغادرتك الدرس", "ولا يُرفع أبدًا"],
+    hi: ["अगला दौर शुरू करने पर", "किसी दौर के विफल होने या अधूरा छोड़े जाने पर", "पाठ से बाहर निकलने पर", "कभी अपलोड नहीं होती"],
+  };
+
+  it.each(SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr"))("%s: the three deletion conditions and 'never uploaded' stand in the note and in the privacy translation", (locale) => {
+    const catalogue = JSON.parse(read(`messages/content-${locale}.json`)) as Record<string, string>;
+    const entries = Object.entries(catalogue).filter(([key]) => key.includes("Only if you turn on “Listen to my own recording”"));
+    expect(entries, "privacy translation of the recording paragraph").toHaveLength(1);
+    const privacy = entries[0][1];
+    const value = note(locale);
+    for (const piece of OTHER[locale as keyof typeof OTHER]) {
+      expect(value, `note: ${piece}`).toContain(piece);
+      expect(privacy, `privacy translation: ${piece}`).toContain(piece);
+    }
+  });
+
   // Each piece must stand in the note AND in the privacy page source, so the two cannot drift apart silently.
   const SHARED: Record<"en" | "tr", { setting: string; offByDefault: string; file: string; deletion: string; never: string }> = {
     en: {
@@ -104,15 +139,8 @@ describe("Ostinato product note: the optional own recording", () => {
 });
 
 describe("terms and support: only Ostinato is published today", () => {
-  const sentence = (locale: Locale) =>
-    escaped(
-      text(
-        locale,
-        "Bunlardan bugün yalnız {app} App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.",
-        "Of these, only {app} is published in the App Store today; the others are not available yet.",
-        { app: MOTION_STORE_NAMES[locale][4] },
-      ),
-    );
+  // The pages and this test take the sentence from the one shared function; the pinned wording is checked below.
+  const sentence = (locale: Locale) => escaped(motionPublishedSentence(locale));
   const render = async (
     page: (props: { params: Promise<{ locale: string }> }) => Promise<React.ReactElement>,
     locale: string,
@@ -151,8 +179,8 @@ describe("terms and support: only Ostinato is published today", () => {
     const question = escaped(
       text(
         locale,
-        "Motion uygulamaları (Choreia · Lissom · Gravita · JabLab · Ostinato) için de bunlar geçerli mi?",
-        "Do these apply to the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
+        "Motion uygulamaları (Choreia · Lissom · Gravita · JabLab · Ostinato) için de aynısı geçerli mi?",
+        "Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
       ),
     );
     const block = html.split("<details").find((part) => part.includes(question));
@@ -160,14 +188,36 @@ describe("terms and support: only Ostinato is published today", () => {
     expect(block).toMatch(new RegExp(`<div[^>]*>${sentence(locale).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} `));
   });
 
-  it("the terms record the change in their version history, with the wording of the privacy and deletion pages", () => {
+  it("the four pages show the sentence in the pinned wording of the Turkish, English, German and Japanese catalogue (the shared function changed no text)", async () => {
+    const pinned: Record<string, string> = {
+      tr: "Bunlardan bugün yalnız Ostinato: Müzik Pratiği App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.",
+      en: "Of these, only Ostinato: Music Practice is published in the App Store today; the others are not available yet.",
+      de: "Davon ist heute nur Ostinato: Musik üben im App Store veröffentlicht; die anderen sind noch nicht verfügbar.",
+      ja: "このうち、現在 App Store で公開されているのは Ostinato: 音楽の練習 のみで、その他はまだご利用いただけません。",
+    };
+    for (const [locale, expected] of Object.entries(pinned)) {
+      for (const [name, page] of [["privacy/motion", MotionPrivacyPage], ["delete-account/motion", MotionDeletePage], ["terms", TermsPage], ["support", SupportPage]] as const) {
+        const html = await render(page as Parameters<typeof render>[0], locale);
+        expect(count(html, escaped(expected)), name + " " + locale).toBe(1);
+      }
+    }
+  });
+
+  it("the terms record the change in their own version line; the two Motion documents keep the shared line", () => {
     const history = (doc: "terms" | "privacy-motion" | "delete-motion") => [
-      ...LEGAL_VERSIONS[doc].current.changes.map((change) => `${change.tr} | ${change.en}`),
-      ...LEGAL_VERSIONS[doc].archive.flatMap((version) => version.changes.map(([tr, english]) => `${tr} | ${english}`)),
+      ...LEGAL_VERSIONS[doc].current.changes.map((change) => change.tr + " | " + change.en),
+      ...LEGAL_VERSIONS[doc].archive.flatMap((version) => version.changes.map(([tr, english]) => tr + " | " + english)),
     ];
-    const entry = "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor. | States that only Ostinato is published today.";
-    expect(history("terms")).toContain(entry);
-    expect(history("privacy-motion")).toContain(entry);
-    expect(history("delete-motion")).toContain(entry);
+    const shared = "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor. | States that only Ostinato is published today.";
+    const termsLine = "Motion uygulamalarından bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor. | States that, of the Motion apps, only Ostinato is published today.";
+    // The terms cover every Yula Lab product: "only Ostinato is published" would be untrue there, so the line names the Motion apps.
+    expect(history("terms")).toContain(termsLine);
+    expect(history("terms")).not.toContain(shared);
+    expect(termsLine).toContain("Motion uygulamalarından");
+    expect(termsLine).toContain("of the Motion apps");
+    expect(history("privacy-motion")).toContain(shared);
+    expect(history("delete-motion")).toContain(shared);
+    expect(history("privacy-motion")).not.toContain(termsLine);
+    expect(history("delete-motion")).not.toContain(termsLine);
   });
 });

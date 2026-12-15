@@ -1,5 +1,5 @@
-import { localeAlternates, type Locale } from "@/i18n/locales";
-import { MOTION_STORE_NAMES } from "@/data/motion-store-names";
+import { localeAlternates } from "@/i18n/locales";
+import { motionPublishedSentence } from "@/data/motion-store-names";
 import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -120,7 +120,7 @@ function Terms() {
                 {/* WEB-237: the same sentence and app-name source as privacy/motion and delete-account/motion. It sits here, after
                     a sentence about the Motion apps only: the opening paragraph also lists LifeOS, Burun Farkı and Braavolabs, where
                     "of these, only Ostinato" would be untrue. */}
-                {text(locale, "Bunlardan bugün yalnız {app} App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.", "Of these, only {app} is published in the App Store today; the others are not available yet.", { app: MOTION_STORE_NAMES[locale as Locale][4] })}{" "}
+                {motionPublishedSentence(locale)}{" "}
                 {text(locale, "Yeni abonelere mağaza sunduğunda 14 günlük ücretsiz deneme verilir; deneme, bitiminden en az 24 saat önce iptal edilmezse seçilen pakete mağazanın gösterdiği fiyattan otomatik geçer. Motion+ ücretsiz denemesi hesap başına bir kez sunulur. Her kurs ücretsiz derslerle başlar — en az ilk modülü ya da yaklaşık ilk üçte biri — ve bazı giriş kursları tamamen ücretsizdir; hangi derslerin ücretsiz olduğu uygulamada gösterilir. Kalan dersler ve bağımsız pratik aşaması abonelik gerektirir. İlerleme kayıtlarınız abonelik bitse de görüntülenebilir. Kamera koçluğu ve hareket puanlaması bu sürümde sunulmaz.", "Where the store offers it, new subscribers get a 14-day free trial; unless cancelled at least 24 hours before it ends, the trial continues as the selected plan at the price shown by the store. The Motion+ free trial is offered once per account. Each course opens with free lessons — at least its first module or about its first third — and some introductory courses are entirely free; the app shows which lessons are free. The remaining lessons and the independent practice stage require a subscription. Your progress records stay viewable even after a subscription ends. Camera coaching and movement scoring are not offered in this version.")}
               </p>
             </Section>

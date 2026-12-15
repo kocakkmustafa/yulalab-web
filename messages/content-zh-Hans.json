@@ -242,7 +242,7 @@
   "Contact page": "联系页面",
   "Press · partnerships · other": "媒体 · 合作 · 其他",
   "Frequently asked": "常见问题",
-  "Do these apply to the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "这些说明也适用于 Motion 应用（Choreia · Lissom · Gravita · JabLab · Ostinato）吗？",
+  "Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "这一点也适用于 Motion 应用（Choreia · Lissom · Gravita · JabLab · Ostinato）吗？",
   "How do I cancel my subscription?": "如何取消订阅？",
   "Subscriptions are managed via Apple App Store or Google Play. iOS: Settings > [Your name] > Subscriptions. Android: Play Store > Profile > Payments & subscriptions > Subscriptions. Cancel anytime there; access continues until the end of the current period.": "订阅通过 Apple App Store 或 Google Play 管理。iOS：设置 > [您的姓名] > 订阅。Android：Play Store > 个人资料 > 付款与订阅 > 订阅。您可以随时在这些位置取消；当前计费周期结束之前仍可使用。",
   "How do I delete my account?": "如何删除账户？",
@@ -815,5 +815,6 @@
   "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.": "正文现在讲 Motion 应用和共享账户，不再给出应用数量，也不再说明其他 Motion 应用的麦克风使用。",
   "Of these, only {app} is published in the App Store today; the others are not available yet.": "其中目前仅 {app} 已在 App Store 上架；其余应用暂未开放。",
   "States that only Ostinato is published today.": "说明目前仅 Ostinato 已上架。",
+  "States that, of the Motion apps, only Ostinato is published today.": "说明 Motion 应用中目前仅 Ostinato 已上架。",
   "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.": "本节同时适用于 yulalab.com 和 links.yulalab.com。这两个网站都不加载任何第三方分析或页面浏览统计脚本。"
 }

@@ -242,7 +242,7 @@
   "Contact page": "صفحة التواصل",
   "Press · partnerships · other": "الصحافة · الشراكات · غير ذلك",
   "Frequently asked": "أسئلة شائعة",
-  "Do these apply to the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "هل ينطبق ذلك على تطبيقات Motion ‏(Choreia · Lissom · Gravita · JabLab · Ostinato)؟",
+  "Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "هل ينطبق ذلك على تطبيقات Motion ‏(Choreia · Lissom · Gravita · JabLab · Ostinato)؟",
   "How do I cancel my subscription?": "كيف ألغي اشتراكي؟",
   "Subscriptions are managed via Apple App Store or Google Play. iOS: Settings > [Your name] > Subscriptions. Android: Play Store > Profile > Payments & subscriptions > Subscriptions. Cancel anytime there; access continues until the end of the current period.": "تُدار الاشتراكات عبر Apple App Store أو Google Play. ‏iOS: الإعدادات > [اسمك] > الاشتراكات. ‏Android: ‏Play Store > الملف الشخصي > الدفعات والاشتراكات > الاشتراكات. يمكنك الإلغاء هناك في أي وقت؛ ويستمر الوصول حتى نهاية الفترة الحالية.",
   "How do I delete my account?": "كيف أحذف حسابي؟",
@@ -815,5 +815,6 @@
   "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.": "يشير النص الآن إلى تطبيقات Motion والحساب المشترك دون ذكر عدد التطبيقات، ولم يعد يصف استخدام الميكروفون في تطبيقات Motion الأخرى.",
   "Of these, only {app} is published in the App Store today; the others are not available yet.": "من بين هذه التطبيقات، يتوفر اليوم في App Store تطبيق {app} فقط؛ أما التطبيقات الأخرى فليست متاحة بعد.",
   "States that only Ostinato is published today.": "يذكر أن Ostinato وحده هو المنشور اليوم.",
+  "States that, of the Motion apps, only Ostinato is published today.": "يذكر أنه من بين تطبيقات Motion، تطبيق Ostinato وحده هو المنشور اليوم.",
   "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.": "يغطي هذا القسم كلاً من yulalab.com وlinks.yulalab.com. لا يحمّل أي من الموقعين برنامجًا نصيًا تحليليًا أو لقياس مشاهدات الصفحات من جهات خارجية."
 }

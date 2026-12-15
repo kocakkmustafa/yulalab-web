@@ -213,8 +213,8 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
       date: "2026-12-15",
       changes: [
         {
-          tr: "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
-          en: "States that only Ostinato is published today.",
+          tr: "Motion uygulamalarından bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
+          en: "States that, of the Motion apps, only Ostinato is published today.",
         },
       ],
     },

@@ -242,7 +242,7 @@
   "Contact page": "お問い合わせページ",
   "Press · partnerships · other": "取材 · 協業 · その他",
   "Frequently asked": "よくある質問",
-  "Do these apply to the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "Motionアプリ（Choreia · Lissom · Gravita · JabLab · Ostinato）にも当てはまりますか？",
+  "Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "Motionアプリ（Choreia · Lissom · Gravita · JabLab · Ostinato）にも当てはまりますか？",
   "How do I cancel my subscription?": "サブスクリプションを解約するには？",
   "Subscriptions are managed via Apple App Store or Google Play. iOS: Settings > [Your name] > Subscriptions. Android: Play Store > Profile > Payments & subscriptions > Subscriptions. Cancel anytime there; access continues until the end of the current period.": "サブスクリプションはApple App StoreまたはGoogle Playで管理します。iOS：「設定 > [ご自分の名前] > サブスクリプション」。Android：「Play ストア > プロフィール > お支払いと定期購入 > 定期購入」。そこからいつでも解約でき、現在の契約期間が終わるまでは利用できます。",
   "How do I delete my account?": "アカウントを削除するには？",
@@ -815,5 +815,6 @@
   "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.": "本文は、アプリの数を示さずに、Motionアプリと共通アカウントについて述べるようになり、他のMotionアプリのマイク使用については説明しなくなりました。",
   "Of these, only {app} is published in the App Store today; the others are not available yet.": "このうち、現在 App Store で公開されているのは {app} のみで、その他はまだご利用いただけません。",
   "States that only Ostinato is published today.": "現在公開されているのは Ostinato のみであることを明記しました。",
+  "States that, of the Motion apps, only Ostinato is published today.": "Motionアプリのうち、現在公開されているのは Ostinato のみであることを明記しました。",
   "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.": "このセクションは yulalab.com と links.yulalab.com の両方を対象とします。どちらのサイトも、サードパーティのアナリティクスやページビュー計測のスクリプトを読み込みません。"
 }

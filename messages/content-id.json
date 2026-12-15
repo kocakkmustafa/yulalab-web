@@ -242,7 +242,7 @@
   "Contact page": "Halaman kontak",
   "Press · partnerships · other": "Pers · kemitraan · lainnya",
   "Frequently asked": "Pertanyaan umum",
-  "Do these apply to the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "Apakah ini berlaku untuk aplikasi Motion (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
+  "Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "Apakah hal ini juga berlaku untuk aplikasi Motion (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
   "How do I cancel my subscription?": "Bagaimana cara membatalkan langganan?",
   "Subscriptions are managed via Apple App Store or Google Play. iOS: Settings > [Your name] > Subscriptions. Android: Play Store > Profile > Payments & subscriptions > Subscriptions. Cancel anytime there; access continues until the end of the current period.": "Langganan dikelola melalui Apple App Store atau Google Play. iOS: Pengaturan > [Nama Anda] > Langganan. Android: Play Store > Profil > Pembayaran & langganan > Langganan. Batalkan kapan saja dari sana; akses berlanjut hingga akhir periode saat ini.",
   "How do I delete my account?": "Bagaimana cara menghapus akun?",
@@ -815,5 +815,6 @@
   "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.": "Teks kini merujuk pada aplikasi Motion dan akun bersama tanpa menyebut jumlah aplikasi, dan tidak lagi menjelaskan penggunaan mikrofon oleh aplikasi Motion lainnya.",
   "Of these, only {app} is published in the App Store today; the others are not available yet.": "Dari aplikasi tersebut, hanya {app} yang saat ini dipublikasikan di App Store; yang lain belum tersedia.",
   "States that only Ostinato is published today.": "Menyatakan bahwa saat ini hanya Ostinato yang dipublikasikan.",
+  "States that, of the Motion apps, only Ostinato is published today.": "Menyatakan bahwa, dari aplikasi Motion, saat ini hanya Ostinato yang dipublikasikan.",
   "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.": "Bagian ini mencakup yulalab.com dan links.yulalab.com. Kedua situs tidak memuat skrip analitik atau penghitung tampilan halaman pihak ketiga."
 }

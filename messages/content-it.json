@@ -242,7 +242,7 @@
   "Contact page": "Pagina contatti",
   "Press · partnerships · other": "Stampa · collaborazioni · altro",
   "Frequently asked": "Domande frequenti",
-  "Do these apply to the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "Valgono anche per le app Motion (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
+  "Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "Vale anche per le app Motion (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
   "How do I cancel my subscription?": "Come annullo l'abbonamento?",
   "Subscriptions are managed via Apple App Store or Google Play. iOS: Settings > [Your name] > Subscriptions. Android: Play Store > Profile > Payments & subscriptions > Subscriptions. Cancel anytime there; access continues until the end of the current period.": "Gli abbonamenti sono gestiti da Apple App Store o Google Play. iOS: Impostazioni > [Il tuo nome] > Abbonamenti. Android: Play Store > Profilo > Pagamenti e abbonamenti > Abbonamenti. Puoi annullare in qualsiasi momento da lì; l'accesso continua fino alla fine del periodo in corso.",
   "How do I delete my account?": "Come elimino il mio account?",
@@ -815,5 +815,6 @@
   "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.": "Il testo ora si riferisce alle app Motion e all'account condiviso senza indicare un numero di app e non descrive più l'uso del microfono da parte delle altre app Motion.",
   "Of these, only {app} is published in the App Store today; the others are not available yet.": "Tra queste, oggi solo {app} è pubblicata su App Store; le altre non sono ancora disponibili.",
   "States that only Ostinato is published today.": "Precisa che oggi è pubblicata solo Ostinato.",
+  "States that, of the Motion apps, only Ostinato is published today.": "Precisa che, tra le app Motion, oggi è pubblicata solo Ostinato.",
   "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.": "Questa sezione riguarda sia yulalab.com sia links.yulalab.com. Nessuno dei due siti carica uno script di analisi o di conteggio delle visualizzazioni di pagina di terze parti."
 }
