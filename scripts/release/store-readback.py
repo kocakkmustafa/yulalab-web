@@ -1,0 +1,190 @@
+"""Daily store readback (WEB-084, founder decision K9).
+
+Compares the public store and web records with the expected values in
+`scripts/release/store-manifest.json` (product x surface x region x expected version, each with its
+source and verifiedAt/expiresAt) and reports one discrete result per row:
+
+  ok             record resolves and matches the manifest
+  not_found      HTTP 404 from the store page or the web page
+  no_listing     Apple lookup answered with resultCount 0
+  network_error  any other HTTP status, timeout, connection or malformed-answer failure
+  wrong_version  Apple lookup version differs from the manifest version
+  stale_record   the manifest row's expiresAt is before today (Europe/Istanbul date); nothing is read
+
+Anything but `ok` makes the run fail. Standard library only; run isolated.
+Usage: python3 -I scripts/release/store-readback.py [--dry-run] [--manifest PATH]
+  --dry-run  validates the manifest and prints the plan; no network.
+Istanbul has been on a fixed UTC+3 since 2016, so the day boundary uses that offset (no tz database).
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timedelta, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_MANIFEST = os.path.join(HERE, "store-manifest.json")
+ISTANBUL = timezone(timedelta(hours=3))
+RESULTS = ("ok", "not_found", "no_listing", "network_error", "wrong_version", "stale_record")
+SURFACES = ("ios", "android", "web")
+REGIONS = ("us", "tr")
+KEYS = ("product", "surface", "region", "url", "version", "source", "verifiedAt", "expiresAt")
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def istanbul_today(now=None):
+    """Calendar date in Europe/Istanbul; `now` (aware datetime) is injectable for tests."""
+    return (now or datetime.now(timezone.utc)).astimezone(ISTANBUL).date()
+
+
+def parse_date(text):
+    if not isinstance(text, str) or not ISO_DATE.match(text):
+        raise ValueError(f"not a YYYY-MM-DD date: {text!r}")
+    return date.fromisoformat(text)
+
+
+def validate_manifest(manifest):
+    """Return the entries list; raise ValueError with every problem found."""
+    problems = []
+    entries = manifest.get("entries") if isinstance(manifest, dict) else None
+    if manifest.get("schemaVersion") != 1 if isinstance(manifest, dict) else True:
+        problems.append("schemaVersion must be 1")
+    if not isinstance(entries, list) or not entries:
+        problems.append("entries must be a non-empty list")
+        raise ValueError("; ".join(problems))
+    seen = set()
+    for index, entry in enumerate(entries):
+        label = f"entries[{index}]"
+        if not isinstance(entry, dict) or tuple(entry.keys()) != KEYS:
+            problems.append(f"{label}: keys must be exactly {list(KEYS)} in order")
+            continue
+        label = f"entries[{index}] {entry['product']}/{entry['surface']}/{entry['region']}"
+        if entry["surface"] not in SURFACES:
+            problems.append(f"{label}: surface must be one of {SURFACES}")
+        # Web pages are region-independent (null); store surfaces name us or tr.
+        if entry["surface"] == "web":
+            if entry["region"] is not None:
+                problems.append(f"{label}: web region must be null")
+        elif entry["region"] not in REGIONS:
+            problems.append(f"{label}: region must be one of {REGIONS}")
+        if not isinstance(entry["url"], str) or not entry["url"].startswith("https://"):
+            problems.append(f"{label}: url must be https")
+        if entry["version"] is not None and not isinstance(entry["version"], str):
+            problems.append(f"{label}: version must be a string or null")
+        if entry["surface"] == "ios" and not re.search(r"/id(\d+)", str(entry["url"])):
+            problems.append(f"{label}: ios url needs /id<digits>")
+        if not isinstance(entry["source"], str) or not entry["source"]:
+            problems.append(f"{label}: source required")
+        try:
+            verified, expires = parse_date(entry["verifiedAt"]), parse_date(entry["expiresAt"])
+            if expires <= verified:
+                problems.append(f"{label}: expiresAt must be after verifiedAt")
+        except ValueError as error:
+            problems.append(f"{label}: {error}")
+        key = (entry["product"], entry["surface"], entry["region"])
+        if key in seen:
+            problems.append(f"{label}: duplicate row")
+        seen.add(key)
+    if problems:
+        raise ValueError("; ".join(problems))
+    return entries
+
+
+def http_get(url, timeout=20):
+    request = urllib.request.Request(url, headers={"User-Agent": "yulalab-store-readback"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.status, response.read()
+
+
+def _get(fetch, url):
+    """Return (kind, payload): ('ok', (status, body)), ('not_found', None) or ('network_error', detail)."""
+    try:
+        status, body = fetch(url)
+    except urllib.error.HTTPError as error:
+        return ("not_found", None) if error.code == 404 else ("network_error", f"HTTP {error.code}")
+    except Exception as error:  # URLError, timeout, reset, ...
+        return "network_error", type(error).__name__
+    if status == 404:
+        return "not_found", None
+    if status != 200:
+        return "network_error", f"HTTP {status}"
+    return "ok", (status, body)
+
+
+def check_entry(entry, fetch, today):
+    """Classify one manifest row. Returns (result, detail). `fetch(url) -> (status, bytes)`."""
+    if parse_date(entry["expiresAt"]) < today:
+        return "stale_record", f"expired {entry['expiresAt']}, today {today.isoformat()}"
+    if entry["surface"] == "ios":
+        app_id = re.search(r"/id(\d+)", entry["url"]).group(1)
+        kind, payload = _get(fetch, f"https://apps.apple.com/{entry['region']}/app/id{app_id}")
+        if kind != "ok":
+            return kind, payload or "store page"
+        kind, payload = _get(fetch, f"https://itunes.apple.com/lookup?id={app_id}&country={entry['region']}")
+        if kind != "ok":
+            return ("network_error", "lookup 404") if kind == "not_found" else (kind, payload)
+        try:
+            results = json.loads(payload[1]).get("results", [])
+        except (ValueError, AttributeError):
+            return "network_error", "malformed lookup answer"
+        if len(results) != 1:
+            return "no_listing", "resultCount 0" if not results else f"resultCount {len(results)}"
+        live = results[0].get("version")
+        detail = f"{results[0].get('trackName')} {live}"
+        if entry["version"] is not None and live != entry["version"]:
+            return "wrong_version", f"{detail}, expected {entry['version']}"
+        return "ok", detail
+    kind, payload = _get(fetch, entry["url"])
+    return (kind, payload or "page") if kind != "ok" else ("ok", f"HTTP {payload[0]}")
+
+
+def run(entries, fetch, today):
+    return [(entry, *check_entry(entry, fetch, today)) for entry in entries]
+
+
+def render_summary(rows, today):
+    lines = ["## Store readback", "", f"Istanbul date {today.isoformat()}", "",
+             "| Product | Surface | Region | Expected | Result | Detail |", "|---|---|---|---|---|---|"]
+    for entry, result, detail in rows:
+        lines.append(f"| {entry['product']} | {entry['surface']} | {entry['region'] or '-'} | "
+                     f"{entry['version'] or '-'} | {result} | {str(detail).replace('|', '/')} |")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None, fetch=http_get, now=None):
+    parser = argparse.ArgumentParser(description="Compare public store records with the manifest.")
+    parser.add_argument("--dry-run", action="store_true", help="validate the manifest only; no network")
+    parser.add_argument("--manifest", default=DEFAULT_MANIFEST)
+    args = parser.parse_args(argv)
+    try:
+        with open(args.manifest, encoding="utf-8") as handle:
+            entries = validate_manifest(json.load(handle))
+    except (OSError, ValueError) as error:
+        print(f"manifest invalid: {error}", file=sys.stderr)
+        return 2
+    today = istanbul_today(now)
+    if args.dry_run:
+        print(f"manifest ok: {len(entries)} rows, Istanbul date {today.isoformat()}, no network")
+        for entry in entries:
+            print(f"  {entry['product']} {entry['surface']} {entry['region'] or '-'} "
+                  f"{entry['version'] or '-'} (expires {entry['expiresAt']})")
+        return 0
+    rows = run(entries, fetch, today)
+    summary = render_summary(rows, today)
+    print(summary)
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if target:
+        with open(target, "a", encoding="utf-8") as handle:
+            handle.write(summary)
+    bad = [f"{e['product']} {e['surface']} {e['region'] or '-'}: {r}" for e, r, _ in rows if r != "ok"]
+    if bad:
+        print("Not ok: " + "; ".join(bad), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
