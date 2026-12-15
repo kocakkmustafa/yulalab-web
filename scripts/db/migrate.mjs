@@ -99,11 +99,29 @@ export const isLocalHost = (host) =>
 export function writeGuard(env, url) {
   if (env.YULA_MIGRATE_TARGET !== "test") return "YULA_MIGRATE_TARGET must be exactly `test`: the runner writes to a test database only";
   if (!url) return "no database URL (MIGRATION_DATABASE_URL)";
-  let host;
+  let parsed;
   try {
-    host = hostOf(url);
+    parsed = new URL(url.replace(/^(postgres(?:ql)?:\/\/[^/?#]*@)(?=[/?#])/i, "$1socket.invalid"));
   } catch {
     return "the database URL is not a valid URL";
+  }
+  // Fail closed: check the host the driver will REALLY use (URL host, `?host=`, env fallbacks), not just the URL host.
+  const authorityHost = parsed.hostname === "socket.invalid" ? "" : decodeURIComponent(parsed.hostname);
+  const queryHosts = [...parsed.searchParams.keys()].filter((key) => /^host(addr)?$/i.test(key));
+  if (queryHosts.some((key) => key !== "host") || parsed.searchParams.getAll("host").length > 1) {
+    return "ambiguous database address (hostaddr or repeated host parameter): refused";
+  }
+  const queryHost = parsed.searchParams.get("host");
+  if (env.PGHOSTADDR || env.PGSERVICE || env.PGSERVICEFILE) return "PGHOSTADDR/PGSERVICE/PGSERVICEFILE must be unset: the real host would not be the one in the URL";
+  let host;
+  if (queryHost !== null) {
+    // `?host=` is accepted only as a unix-socket directory with an empty URL host; anything else is a bypass attempt.
+    if (authorityHost !== "" || !queryHost.startsWith("/")) return "the database address is ambiguous (`?host=` with a URL host, or a non-socket `?host=`): refused";
+    host = queryHost;
+  } else {
+    // An empty host would fall back to PGHOST/libpq defaults at connect time: refuse instead of calling it local.
+    if (authorityHost === "") return "the database URL has no host (it would fall back to PGHOST): refused";
+    host = authorityHost;
   }
   if (!isLocalHost(host)) return "the database address is not local (loopback, unix socket): the runner writes to a local or CI test database only";
   return null;

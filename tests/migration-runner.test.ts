@@ -101,6 +101,24 @@ describe("migration runner (no database)", () => {
     expect(await main(["apply"], live, { out: sink.out })).toBe(EXIT.REFUSED);
   });
 
+  it("refuses the ?host= bypass and an empty host that falls back to PGHOST (fail closed)", async () => {
+    const t = { YULA_MIGRATE_TARGET: "test" };
+    expect(writeGuard(t, "postgres://u:p@127.0.0.1/db?host=db.example.com")).not.toBeNull();
+    expect(writeGuard(t, "postgres://u:p@localhost/db?host=db.example.com")).not.toBeNull();
+    expect(writeGuard(t, "postgres://u@/db?host=db.example.com")).not.toBeNull();
+    expect(writeGuard(t, "postgres://u@/db?host=/tmp&host=db.example.com")).not.toBeNull();
+    expect(writeGuard(t, "postgres://u@/db?hostaddr=10.0.0.5")).not.toBeNull();
+    expect(writeGuard({ ...t, PGHOST: "db.example.com" }, "postgres://u@/db")).not.toBeNull();
+    expect(writeGuard({ ...t, PGHOST: "db.example.com" }, "postgres://u:p@:5432/db")).not.toBeNull();
+    expect(writeGuard({ ...t, PGHOSTADDR: "10.0.0.5" }, "postgres://u@127.0.0.1/db")).not.toBeNull();
+    const sink = quiet();
+    const bypass = { ...t, MIGRATION_DATABASE_URL: "postgres://u@127.0.0.1/db?host=db.example.com" };
+    const never = async () => { throw new Error("must not connect"); };
+    expect(await main(["apply"], bypass, { out: sink.out, connect: never })).toBe(EXIT.REFUSED);
+    const empty = { ...t, PGHOST: "db.example.com", MIGRATION_DATABASE_URL: "postgres://u@/db" };
+    expect(await main(["apply"], empty, { out: sink.out, connect: never })).toBe(EXIT.REFUSED);
+  });
+
   it("requires the explicit flag and file list for baseline", () => {
     expect(() => parseArgs(["baseline"])).toThrow();
     expect(() => parseArgs(["baseline", "--files", "a.sql"])).toThrow();

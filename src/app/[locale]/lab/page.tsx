@@ -18,10 +18,8 @@ import { LabDemoGrid } from "@/components/lab/LabDemoGrid";
  * Lab hub (WEB-UX-05e, 04-design §E6). It only points at records that exist:
  * notes and the operating-system page (the case-study card went with the
  * case-study pages, WEB-034). Nothing here is invented; where a record set is
- * empty the card says so in words. Time-dependent: the record counts follow
- * the registry, which lapses claims by date.
+ * empty the card says so in words.
  */
-export const revalidate = 900;
 
 const TITLE = { tr: "Laboratuvar", en: "Lab" } as const;
 const LEDE = {

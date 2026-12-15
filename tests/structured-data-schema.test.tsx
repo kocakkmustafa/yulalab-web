@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JsonLd, buildStructuredData, serializeJsonLd } from "@/components/common/JsonLd";
 import { company } from "@/data/company";
-import { productShowcase } from "@/data/product-showcase";
 import { publicRegistry } from "@/data/public-registry";
 
 type Node = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -101,24 +100,19 @@ describe("structured data schema (local validator)", () => {
     expect(ostinato.url).toBe("https://yulalab.com/projects/ostinato");
   });
 
-  it("keeps the application nodes after the 2027-01-17 verification window lapses, and drops only the offers", () => {
+  it("keeps the application nodes at every date and never emits offers (WEB-180-B: price and availability are timed claims)", () => {
     const before = apps(graphAt("2027-01-16T12:00:00Z"));
     const after = apps(graphAt("2027-06-01T12:00:00Z"));
     expect(after.map((a) => a.name)).toEqual(before.map((a) => a.name));
     expect(before.length).toBeGreaterThan(0);
-    const lifeosBefore = before.find((a) => a.name === "LifeOS")!;
-    expect(lifeosBefore.offers?.length).toBeGreaterThan(0);
-    for (const app of after.filter((a) => registryHasLapsedSurface(a.name))) expect(app.offers).toBeUndefined();
+    for (const app of [...before, ...after]) expect(app.offers).toBeUndefined();
+    expect(JSON.stringify(before)).not.toMatch(/"offers"|"price"|InStock/);
   });
 
-  it("offers only restate the displayed showcase prices and never invent one", () => {
-    const lifeos = apps(graphAt("2026-12-01T12:00:00Z")).find((a) => a.name === "LifeOS")!;
-    const prices = lifeos.offers.map((o: Node) => o.price);
-    const shown = productShowcase.lifeos.price!;
-    expect(prices).toContain(shown.monthly.USD.toFixed(2));
-    expect(prices).toContain(shown.yearly!.USD.toFixed(2));
-    expect(prices).toContain("0");
-    for (const price of prices) expect(["0", shown.monthly.USD.toFixed(2), shown.yearly!.USD.toFixed(2)]).toContain(price);
+  it("the whole graph is identical today, +1 year and +5 years", () => {
+    const base = JSON.stringify(graphAt("2026-12-13T12:00:00Z"));
+    for (const iso of ["2027-12-13T12:00:00Z", "2031-12-13T12:00:00Z"]) expect(JSON.stringify(graphAt(iso))).toBe(base);
+    expect(renderToStaticMarkup(<JsonLd />)).toBe(renderToStaticMarkup(<JsonLd now={new Date("2031-12-13T12:00:00Z")} />));
   });
 
   it("links the store listing as installUrl and sameAs, and the product page as url", () => {
@@ -148,8 +142,3 @@ describe("JSON-LD output escaping (DNT-GUV-08)", () => {
     expect(JSON.parse(body)).toEqual(JSON.parse(JSON.stringify(buildStructuredData(new Date("2026-12-01T12:00:00Z")))));
   });
 });
-
-function registryHasLapsedSurface(name: string): boolean {
-  const record = publicRegistry.find((r) => r.slug === name.toLowerCase());
-  return Boolean(record?.surfaces.some((s) => s.expiresAt && s.expiresAt < "2027-06-01"));
-}

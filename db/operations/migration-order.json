@@ -23,7 +23,8 @@
     { "file": "0007_purge_expired_function.sql", "stage": "after-runner", "applyScript": null, "rerun": "never after 0010_purge_request_gate.sql" },
     { "file": "0008_purge_count_view.sql", "stage": "after-runner", "applyScript": "db/operations/apply-0008-purge-count-view.sql", "rerun": "never after 0010_purge_request_gate.sql" },
     { "file": "0009_request_gate.sql", "stage": "after-runner", "applyScript": "db/operations/apply-0009-request-gate.sql", "rerun": "never after 0010_purge_request_gate.sql" },
-    { "file": "0010_purge_request_gate.sql", "stage": "after-runner", "applyScript": "db/operations/apply-0010-purge-request-gate.sql", "rerun": "safe (documented in the file header and the runbook)" }
+    { "file": "0010_purge_request_gate.sql", "stage": "after-runner", "applyScript": "db/operations/apply-0010-purge-request-gate.sql", "rerun": "safe (documented in the file header and the runbook)" },
+    { "file": "0011_data_request_product.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (ADD COLUMN IF NOT EXISTS; additive, deletes nothing)" }
   ],
   "constraintNote": {
     "constraint": "attributions_event_name_check",
