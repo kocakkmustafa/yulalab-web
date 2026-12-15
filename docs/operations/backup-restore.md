@@ -32,6 +32,14 @@ age -d -i <identity file> <backup>  |  pg_restore --no-owner --no-privileges --e
 - After the restore, the script compares row counts per table between the source (`YULA_BACKUP_DATABASE_URL`) and the restored copy and writes JSON (`rto_seconds`, `all_tables_match`, per-table counts only, no row values). Exit 3 when a table differs.
 - The drill needs the source to still be reachable; run it against a copy, not against production.
 
+## Environment and output hardening (WEB-199)
+
+- Child processes (`pg_dump`, `psql`, `pg_restore`, `age`) start with an empty environment plus `PATH`, `HOME`, `LANG`, `LC_*`, `TMPDIR`, `TZ`; `pg_dump`/`psql`/`pg_restore` additionally get the `PG*` variables parsed from the URL. `YULA_*_URL` is unset in the script after validation and never reaches a child. Other caller variables (for example `PGOPTIONS`, `PGPASSFILE`, `PGSSLROOTCERT`) are not inherited.
+- A `PGSSLMODE` set by the caller is kept for the children (accepted values: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`; any other value is refused with exit 2). A `sslmode` in the source URL wins over it. The local drill target takes the caller's value too. An inherited `disable`, `allow` or `prefer` is refused (exit 2) for a non-loopback source unless the URL sets its own `sslmode`.
+- The environment is scrubbed inside a subshell (unset everything outside the allow-list, then `exec`), never with `env NAME=value`, so no password, user or address is ever an argument of any process.
+- `pg_restore` stderr is never forwarded (COPY errors can quote a data row). On failure the drill prints only connection-failure lines and a count of suppressed message lines; run `pg_restore` by hand against a throw-away copy to see details.
+- Table names are JSON-escaped (`"` and `\`) in the result file.
+
 ## Not covered by this PR
 
 - Scheduler (no workflow, no cron): nothing runs these scripts automatically.
