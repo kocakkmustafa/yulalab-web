@@ -39,6 +39,30 @@ and it is not, the runner reports `skipped` and never runs it (it would narrow `
 (passed to the files as `yulalab.*` settings, as the `apply-*.sql` wrappers do). Test only: `YULA_MIGRATE_ORDER_FILE`, `YULA_MIGRATE_MIGRATIONS_DIR`.
 The runner connects as the table-owning migration role; 0008/0010 additionally need that role to hold ADMIN (no SET, no INHERIT) on the view owner, the founder's set-up described in the `apply-0008`/`apply-0010` headers.
 
+## Address gate (WEB-196)
+
+The gate (`parseTarget` + `writeGuard`) parses the URL once and the driver is given exactly those fields (`host`, `port`, `user`,
+`password`, `database`, `ssl`, `application_name`); the raw string is never handed to `pg`. Accepted hosts: `localhost`, `::1`,
+a real IPv4 in `127.0.0.0/8` (`127.999.0.1`, `127.1`, `2130706433` are refused), or `?host=/dir` with an empty URL host.
+Refused: any other query key (`HOST`, `%68ost`, `service`, `dbname`, `ssl`, `options`, `hostaddr`), a repeated key, a scheme other than
+`postgres(ql)://` (e.g. `socket:`), a malformed percent-escape (exit 2), and
+`PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE`, `NODE_PG_FORCE_NATIVE` (libpq would read `?service=` and multi-host strings).
+
+**TLS (`?sslmode=`).** `require` and `verify-full` both turn TLS on and verify the server certificate against the system CAs
+(`rejectUnauthorized: true`, host name checked; neither is weaker than `require` was on `main`); `disable` turns TLS off and is
+accepted for a loopback or socket target only (a non-local target with `disable` exits 2); any other value is refused. With no
+`sslmode` the runner passes no `ssl` option, exactly as on `main` (the driver then follows `PGSSLMODE` or connects without TLS), so a
+non-local `plan` should always say `sslmode=verify-full`.
+
+**Known residual risk: tunnels.** The gate checks the address, not what is behind it. It accepts any loopback port and any absolute
+socket directory, so an `ssh -L 127.0.0.1:6543:<live>` forward or a proxy socket (e.g. `/cloudsql/...`) passes as "local" and
+`apply`/`baseline` would then write to the remote database. The only defence is that `YULA_MIGRATE_TARGET=test` is set by a person who
+knows where the port leads; no port or socket allow-list is enforced (CI uses one fixed local port). Never run the runner with a
+forward to a live database open.
+
+`plan` has no address gate (it is `BEGIN READ ONLY`); whether it gets one is decided with the live read-only plan (YENI-24). It does
+use the explicit fields and refuses `NODE_PG_FORCE_NATIVE` and unsupported URL parameters.
+
 ## Not covered
 
 The `apply-*.sql` wrappers (psql `\ir`, preflight, reference-schema rehearsal of 0001-0004) are not run by this runner; the atomic psql runner stays the path for them.
