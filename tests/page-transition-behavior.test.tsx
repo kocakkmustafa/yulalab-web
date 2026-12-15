@@ -1,0 +1,151 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PageTransition } from "@/components/layout/PageTransition";
+
+const state = vi.hoisted(() => ({ pathname: "/lab", reduce: false }));
+vi.mock("@/i18n/navigation", () => ({ usePathname: () => state.pathname }));
+// Plain div that exposes what PageTransition asked framer-motion to do.
+vi.mock("framer-motion", () => ({
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useReducedMotion: () => state.reduce,
+  m: {
+    div: ({ animate, exit, children, ...rest }: Record<string, unknown> & { children: React.ReactNode }) => (
+      <div
+        data-testid="wrap"
+        data-opacity={String((animate as { opacity: number }).opacity)}
+        data-exit={JSON.stringify(exit)}
+        data-route-entry={rest["data-route-entry"] as string}
+      >
+        {children}
+      </div>
+    ),
+  },
+}));
+
+const wrap = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-testid="wrap"]')!;
+// A wrapper keeps the Next link-in-page rule quiet: these are plain DOM anchors on purpose.
+const Anchor = (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />;
+const Page = () => (
+  <PageTransition>
+    <main id="main-content" tabIndex={-1}>
+      <Anchor data-testid="internal" href="/manifesto">in</Anchor>
+      <Anchor data-testid="same" href="/lab">same</Anchor>
+      <Anchor data-testid="hash" href="/lab#x">hash</Anchor>
+      <Anchor data-testid="external" href="https://example.org/x">out</Anchor>
+      <Anchor data-testid="blank" href="/notes" target="_blank">blank</Anchor>
+      <Anchor data-testid="dl" href="/file.pdf" download>dl</Anchor>
+    </main>
+  </PageTransition>
+);
+
+// jsdom cannot navigate; cancel the default action so link clicks stay quiet.
+const swallow = (event: Event) => event.preventDefault();
+
+beforeEach(() => {
+  document.addEventListener("click", swallow);
+  vi.useFakeTimers();
+  state.pathname = "/lab";
+  state.reduce = false;
+  window.history.replaceState(null, "", "/lab");
+});
+afterEach(() => {
+  document.removeEventListener("click", swallow);
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe("PageTransition leaving state", () => {
+  it("starts fully visible and fades out on a plain click of an internal link", () => {
+    const { container, getByTestId } = render(<Page />);
+    expect(wrap(container).dataset.opacity).toBe("1");
+    fireEvent.click(getByTestId("internal"), { button: 0 });
+    expect(wrap(container).dataset.opacity).toBe("0");
+  });
+
+  it.each([
+    ["same path", "same"],
+    ["hash jump", "hash"],
+    ["other origin", "external"],
+    ["new tab", "blank"],
+    ["download", "dl"],
+  ])("ignores %s links", (_name, id) => {
+    const { container, getByTestId } = render(<Page />);
+    fireEvent.click(getByTestId(id), { button: 0 });
+    expect(wrap(container).dataset.opacity).toBe("1");
+  });
+
+  it.each([
+    ["meta", { metaKey: true }],
+    ["ctrl", { ctrlKey: true }],
+    ["shift", { shiftKey: true }],
+    ["alt", { altKey: true }],
+    ["middle button", { button: 1 }],
+  ])("ignores a %s click", (_name, init) => {
+    const { container, getByTestId } = render(<Page />);
+    fireEvent.click(getByTestId("internal"), { button: 0, ...init });
+    expect(wrap(container).dataset.opacity).toBe("1");
+  });
+
+  it("ignores clicks that are not on a link", () => {
+    const { container } = render(<Page />);
+    fireEvent.click(container.querySelector("main")!, { button: 0 });
+    expect(wrap(container).dataset.opacity).toBe("1");
+  });
+
+  it("does not stay faded out for ever when the navigation never lands (5 s)", () => {
+    const { container, getByTestId } = render(<Page />);
+    fireEvent.click(getByTestId("internal"), { button: 0 });
+    act(() => { vi.advanceTimersByTime(4999); });
+    expect(wrap(container).dataset.opacity).toBe("0");
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(wrap(container).dataset.opacity).toBe("1");
+  });
+
+  it("becomes visible again as soon as the pathname changes", () => {
+    const view = render(<Page />);
+    fireEvent.click(view.getByTestId("internal"), { button: 0 });
+    state.pathname = "/manifesto";
+    view.rerender(<Page />);
+    expect(wrap(view.container).dataset.opacity).toBe("1");
+  });
+
+  it("does nothing on click and uses a zero-length exit under reduced motion", () => {
+    state.reduce = true;
+    const { container, getByTestId } = render(<Page />);
+    fireEvent.click(getByTestId("internal"), { button: 0 });
+    expect(wrap(container).dataset.opacity).toBe("1");
+    expect(JSON.parse(wrap(container).dataset.exit!)).toEqual({ opacity: 1, transition: { duration: 0 } });
+  });
+
+  it("stops listening after unmount", () => {
+    const view = render(<Page />);
+    const a = view.getByTestId("internal");
+    view.unmount();
+    expect(() => fireEvent.click(a, { button: 0 })).not.toThrow();
+  });
+});
+
+describe("PageTransition focus", () => {
+  it("moves focus to #main-content after a route change", () => {
+    const view = render(<Page />);
+    expect(document.activeElement).not.toBe(document.getElementById("main-content"));
+    state.pathname = "/manifesto";
+    view.rerender(<Page />);
+    expect(document.activeElement).toBe(document.getElementById("main-content"));
+  });
+
+  it("leaves focus alone when the URL carries a hash", () => {
+    const view = render(<Page />);
+    window.history.replaceState(null, "", "/manifesto#values");
+    state.pathname = "/manifesto";
+    view.rerender(<Page />);
+    expect(document.activeElement).not.toBe(document.getElementById("main-content"));
+  });
+
+  it("does not steal focus on a re-render with the same path", () => {
+    const view = render(<Page />);
+    view.rerender(<Page />);
+    expect(document.activeElement).toBe(document.body);
+  });
+});
