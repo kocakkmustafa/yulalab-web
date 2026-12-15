@@ -9,9 +9,11 @@
 // db/operations/migration-ledger.sql (it is not a numbered migration). Documentation: docs/operations/migration-runner.md.
 //
 // Exit codes: 0 clean · 1 stopped (digest mismatch, uncertain file, gap in the order, SQL error) · 2 refused
-// (apply/baseline outside the test target or against a non-local address) · 3 usage or configuration error.
+// (apply/baseline outside the test target or against a non-local address; any mode with an unsupported URL, a malformed
+// percent-escape or NODE_PG_FORCE_NATIVE) · 3 usage or configuration error.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { isIPv4 } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
@@ -79,51 +81,83 @@ export function stripOwnTransaction(sql, file) {
   return stripped;
 }
 
-/** Host of a PostgreSQL URL; a unix-socket URL (`?host=/dir`) yields the directory. */
-export function hostOf(url) {
+/** Loopback only: `localhost`, `::1`, a real IPv4 in 127.0.0.0/8 (not `127.999.0.1`, `127.1`, `2130706433`), or a unix-socket directory. */
+export const isLocalHost = (host) =>
+  host === "" || host === "localhost" || host === "::1" || host === "[::1]" || (isIPv4(host) && host.startsWith("127.")) || host.startsWith("/");
+
+// Query keys the runner understands. Anything else (`service`, `dbname`, `ssl`, `options`, `HOST`, `%68ost`, ...) is refused, so
+// the connection the driver opens is exactly the one the gate looked at.
+const ALLOWED_QUERY_KEYS = new Set(["host", "sslmode", "application_name"]);
+
+/**
+ * Parses the database URL into explicit connection fields and checks them. Returns `{ error }` or `{ host, config }`.
+ * The driver is later given these fields (never the raw string), so the checked address is the connected address.
+ */
+export function parseTarget(url) {
+  if (!url) return { error: "no database URL (MIGRATION_DATABASE_URL)" };
   let parsed;
   try {
     // `postgres://user@/db?host=/dir` (no host part) is not a WHATWG URL; give it a placeholder host first.
     parsed = new URL(url.replace(/^(postgres(?:ql)?:\/\/[^/?#]*@)(?=[/?#])/i, "$1socket.invalid"));
   } catch {
-    throw new RunnerStop("the database URL is not a valid URL", EXIT.USAGE);
+    return { error: "the database URL is not a valid URL" };
   }
-  const host = parsed.hostname === "socket.invalid" ? "" : parsed.hostname;
-  return decodeURIComponent(host || parsed.searchParams.get("host") || "");
+  if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") return { error: "the database URL scheme must be postgres:// or postgresql://" };
+  const keys = [...parsed.searchParams.keys()];
+  if (keys.some((key) => !ALLOWED_QUERY_KEYS.has(key)) || [...ALLOWED_QUERY_KEYS].some((key) => parsed.searchParams.getAll(key).length > 1)) {
+    return { error: "unsupported or repeated database URL parameter (only host, sslmode=disable|require|verify-full, application_name): refused" };
+  }
+  let authorityHost;
+  let user;
+  let password;
+  let database;
+  try {
+    authorityHost = parsed.hostname === "socket.invalid" ? "" : decodeURIComponent(parsed.hostname);
+    user = decodeURIComponent(parsed.username);
+    password = decodeURIComponent(parsed.password);
+    database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
+  } catch {
+    return { error: "the database URL has a malformed percent-escape" };
+  }
+  const queryHost = parsed.searchParams.get("host");
+  let host;
+  if (queryHost !== null) {
+    // `?host=` is accepted only as a unix-socket directory with an empty URL host; anything else is a bypass attempt.
+    if (authorityHost !== "" || !queryHost.startsWith("/")) return { error: "the database address is ambiguous (`?host=` with a URL host, or a non-socket `?host=`): refused" };
+    host = queryHost;
+  } else {
+    // An empty host would fall back to PGHOST/libpq defaults at connect time: refuse instead of calling it local.
+    if (authorityHost === "") return { error: "the database URL has no host (it would fall back to PGHOST): refused" };
+    host = authorityHost;
+  }
+  const sslmode = parsed.searchParams.get("sslmode");
+  if (sslmode !== null && !["disable", "require", "verify-full"].includes(sslmode)) return { error: "sslmode must be disable, require or verify-full: refused" };
+  if (sslmode === "disable" && !isLocalHost(host)) return { error: "sslmode=disable is accepted for a loopback or socket target only: refused" };
+  const config = { host: host.replace(/^\[(.*)\]$/, "$1"), user: user || undefined, password: password || undefined, database: database || undefined };
+  if (parsed.port) config.port = Number(parsed.port);
+  if (sslmode === "disable") config.ssl = false;
+  // `require` and `verify-full` both verify the certificate against the system CAs (as pg-connection-string treats `require` on main).
+  if (sslmode === "require" || sslmode === "verify-full") config.ssl = { rejectUnauthorized: true };
+  const applicationName = parsed.searchParams.get("application_name");
+  if (applicationName) config.application_name = applicationName;
+  return { host, config };
 }
 
-export const isLocalHost = (host) =>
-  host === "" || host === "localhost" || host === "::1" || host === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(host) || host.startsWith("/");
+/** NODE_PG_FORCE_NATIVE would swap in libpq (`pg-native`), which reads `?service=` and multi-host strings the gate does not model. */
+const nativeRefusal = (env) =>
+  env.NODE_PG_FORCE_NATIVE || process.env.NODE_PG_FORCE_NATIVE ? "NODE_PG_FORCE_NATIVE must be unset: libpq would not connect the way the gate checked" : null;
 
 /** Returns a refusal message, or null when `apply`/`baseline` may touch this database. */
 export function writeGuard(env, url) {
   if (env.YULA_MIGRATE_TARGET !== "test") return "YULA_MIGRATE_TARGET must be exactly `test`: the runner writes to a test database only";
-  if (!url) return "no database URL (MIGRATION_DATABASE_URL)";
-  let parsed;
-  try {
-    parsed = new URL(url.replace(/^(postgres(?:ql)?:\/\/[^/?#]*@)(?=[/?#])/i, "$1socket.invalid"));
-  } catch {
-    return "the database URL is not a valid URL";
-  }
-  // Fail closed: check the host the driver will REALLY use (URL host, `?host=`, env fallbacks), not just the URL host.
-  const authorityHost = parsed.hostname === "socket.invalid" ? "" : decodeURIComponent(parsed.hostname);
-  const queryHosts = [...parsed.searchParams.keys()].filter((key) => /^host(addr)?$/i.test(key));
-  if (queryHosts.some((key) => key !== "host") || parsed.searchParams.getAll("host").length > 1) {
-    return "ambiguous database address (hostaddr or repeated host parameter): refused";
-  }
-  const queryHost = parsed.searchParams.get("host");
+  const native = nativeRefusal(env);
+  if (native) return native;
   if (env.PGHOSTADDR || env.PGSERVICE || env.PGSERVICEFILE) return "PGHOSTADDR/PGSERVICE/PGSERVICEFILE must be unset: the real host would not be the one in the URL";
-  let host;
-  if (queryHost !== null) {
-    // `?host=` is accepted only as a unix-socket directory with an empty URL host; anything else is a bypass attempt.
-    if (authorityHost !== "" || !queryHost.startsWith("/")) return "the database address is ambiguous (`?host=` with a URL host, or a non-socket `?host=`): refused";
-    host = queryHost;
-  } else {
-    // An empty host would fall back to PGHOST/libpq defaults at connect time: refuse instead of calling it local.
-    if (authorityHost === "") return "the database URL has no host (it would fall back to PGHOST): refused";
-    host = authorityHost;
+  const target = parseTarget(url);
+  if (target.error) return target.error;
+  if (!isLocalHost(target.host)) {
+    return "the database address is not local (loopback, unix socket): the runner writes to a local or CI test database only. Any loopback port or socket directory is accepted, so an ssh tunnel or proxy socket would pass: see docs/operations/migration-runner.md";
   }
-  if (!isLocalHost(host)) return "the database address is not local (loopback, unix socket): the runner writes to a local or CI test database only";
   return null;
 }
 
@@ -306,20 +340,25 @@ export async function main(argv, env = process.env, deps = {}) {
   try {
     const args = parseArgs(argv);
     const cfg = configFrom(env);
-    if (args.mode !== "plan") {
-      const refusal = writeGuard(env, cfg.url);
-      if (refusal) {
-        out(`REFUSED: ${refusal}`);
-        return EXIT.REFUSED;
-      }
-    } else if (!cfg.url) throw new RunnerStop("no database URL (MIGRATION_DATABASE_URL)", EXIT.USAGE);
+    let refusal;
+    if (args.mode !== "plan") refusal = writeGuard(env, cfg.url);
+    else {
+      // `plan` is read-only and has no address gate (the live read-only plan is YENI-24), but it still connects with explicit fields.
+      if (!cfg.url) throw new RunnerStop("no database URL (MIGRATION_DATABASE_URL)", EXIT.USAGE);
+      refusal = nativeRefusal(env) ?? parseTarget(cfg.url).error ?? null;
+    }
+    if (refusal) {
+      out(`REFUSED: ${refusal}`);
+      return EXIT.REFUSED;
+    }
+    const target = parseTarget(cfg.url);
     const order = loadOrder(cfg.orderPath, cfg.migrationsDir);
-    const connect = deps.connect ?? (async (url) => {
-      const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 10000 });
+    const connect = deps.connect ?? (async (_url, config) => {
+      const client = new pg.Client({ ...config, connectionTimeoutMillis: 10000 });
       await client.connect();
       return client;
     });
-    const client = await connect(cfg.url);
+    const client = await connect(cfg.url, target.config);
     try {
       if (args.mode === "plan") return await runPlan(client, cfg, order, out);
       if (args.mode === "apply") return await runApply(client, cfg, order, out);

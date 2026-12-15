@@ -9,7 +9,7 @@ import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { publicRegistry } from "../src/data/public-registry";
 import { buildStructuredData } from "../src/components/common/JsonLd";
 import { checkRegistryExport, listPresentableClaims, siteDate } from "../src/lib/public-registry";
-import { DYNAMIC_ROUTES, LOCALES, NOT_FOUND_PATH, REDIRECT_CASES, STATIC_PAGES, URL_MATRIX, VERIFICATION_ROUTES } from "./fixtures/url-matrix";
+import { DYNAMIC_ROUTES, LOCALES, NOT_FOUND_PATH, OG_REDIRECT_CASES, REDIRECT_CASES, STATIC_PAGES, URL_MATRIX, VERIFICATION_ROUTES } from "./fixtures/url-matrix";
 
 /**
  * WEB-181, layer 1 of the static contract: NO build, NO server. The URL matrix
@@ -115,8 +115,9 @@ describe("store addresses", () => {
 describe("redirects: matrix = next.config = generated Cloudflare _redirects", () => {
   const redirectEntries = URL_MATRIX.filter((e) => e.kind === "redirect");
 
-  it("matrix redirects: every case in 14 languages", () => {
-    expect(redirectEntries).toHaveLength(REDIRECT_CASES.length * LOCALES.length);
+  it("matrix redirects: every case in 14 languages, plus the eight fixed OG redirects", () => {
+    expect(OG_REDIRECT_CASES).toHaveLength(8);
+    expect(redirectEntries).toHaveLength(REDIRECT_CASES.length * LOCALES.length + OG_REDIRECT_CASES.length);
     expect(new Set(redirectEntries.map((e) => e.firstStatus))).toEqual(new Set([307, 308]));
   });
 
@@ -129,7 +130,7 @@ describe("redirects: matrix = next.config = generated Cloudflare _redirects", ()
 
   it("no redirect rule of next.config is missing from the matrix, and no extra rule exists", () => {
     // 6 sources x (tr + 13 prefixed) expansions = rule count of the config (3 pairs + 1 delete + 1 case-studies pair)
-    const covered = new Set(REDIRECT_CASES.map((c) => c.from.replace(/^\/(case-studies)\/.*$/, "/$1")));
+    const covered = new Set([...REDIRECT_CASES, ...OG_REDIRECT_CASES].map((c) => c.from.replace(/^\/(case-studies)\/.*$/, "/$1")));
     const sources = new Set(
       redirects.map((r) => r.source.replace(/^\/:locale\([^)]*\)/, "").replace(/\/:path\*$/, "")),
     );

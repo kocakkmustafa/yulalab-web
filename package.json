@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:turbo": "next dev --turbopack",
-    "build": "pnpm verify:translations && pnpm verify:claims && pnpm verify:claims:local && next build",
+    "build": "pnpm verify:translations && pnpm verify:claims && pnpm verify:claims:local && pnpm build:og-cards && next build",
+    "build:og-cards": "node --import tsx scripts/build/og-cards.tsx",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",

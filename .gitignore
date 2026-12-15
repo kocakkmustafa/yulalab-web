@@ -4,6 +4,7 @@ node_modules/
 .next/
 out/
 build/
+!/scripts/build/
 dist/
 
 .env
@@ -30,6 +31,9 @@ test-results/
 playwright-report/
 blob-report/
 
+# WEB-180-D: social cards generated at build time (scripts/build/og-cards.tsx)
+/public/opengraph-image/
+/public/og/
 # Cloudflare yerel onizleme (WEB-184)
 .open-next/
 .wrangler/

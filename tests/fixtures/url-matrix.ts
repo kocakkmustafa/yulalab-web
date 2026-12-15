@@ -85,6 +85,17 @@ export const REDIRECT_CASES = [
   { from: "/delete-account/braavolabs", to: "https://www.braavolabs.com/legal/account-deletion", code: 308 },
 ] as const;
 
+/**
+ * WEB-180-D: the eight former runtime OG addresses, now 308 to a static PNG
+ * written at build time (scripts/build/og-cards.tsx). Not per locale: these are
+ * fixed paths, so they sit outside REDIRECT_CASES.
+ */
+export const OG_PROJECT_SLUGS = ["braavolabs", "choreia", "gravita", "jablab", "lifeos", "lissom", "ostinato"] as const;
+export const OG_REDIRECT_CASES = [
+  { from: "/opengraph-image", to: "/opengraph-image/tr.png", code: 308 },
+  ...OG_PROJECT_SLUGS.map((slug) => ({ from: `/projects/${slug}/opengraph-image`, to: `/og/projects/${slug}.png`, code: 308 })),
+] as const;
+
 /** Spellings that middleware canonicalises (explicit TR prefix, case, Simplified Chinese tags). */
 export const ALIAS_CASES = [
   { from: "/tr", to: "/" },
@@ -127,6 +138,9 @@ export function buildMatrix(): MatrixEntry[] {
     }
     const missing = localePath(locale, NOT_FOUND_PATH);
     out.push({ id: `404 ${missing}`, kind: "not-found", path: missing, locale, firstStatus: 404, worker: "none" });
+  }
+  for (const r of OG_REDIRECT_CASES) {
+    out.push({ id: `og-redirect ${r.from}`, kind: "redirect", path: r.from, firstStatus: r.code, location: r.to, worker: "none" });
   }
   for (const f of STATIC_FILES) {
     out.push({ id: `file ${f.path}`, kind: "static-file", path: f.path, firstStatus: 200, worker: "none" });
