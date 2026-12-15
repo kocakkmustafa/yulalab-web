@@ -27,7 +27,7 @@
       "region": "tr",
       "url": "https://apps.apple.com/tr/app/braavolabs/id6771440905",
       "version": "1.2.0",
-      "source": "src/data/public-registry.ts:32-39 (source text: US and TR lookup 2026-12-02, Braavolabs 1.2.0)",
+      "source": "src/data/public-registry.ts:32-39 (source text: US and TR lookup 2026-12-02, Braavolabs 1.2.0; the registry stores only the /us/ store address, this /tr/ address is the same app id with the tr region built from the region field, not a literal registry string)",
       "verifiedAt": "2026-12-02",
       "expiresAt": "2027-01-17"
     },
