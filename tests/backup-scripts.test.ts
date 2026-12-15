@@ -335,14 +335,18 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     }
     // an explicit sslmode in the URL, or a loopback source, is fine
     setup("'public.t'");
-    const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+    // One output directory per run: the backup file name carries a one-second timestamp, so two runs into the
+    // same directory within the same second would hit the (correct) "output file already exists" refusal.
+    const outA = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+    const outB = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
     try {
-      let b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: `${srcUrl}?sslmode=require`, PGSSLMODE: "prefer" }));
+      let b = run(backup, [outA], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: `${srcUrl}?sslmode=require`, PGSSLMODE: "prefer" }));
       expect(b.status).toBe(0);
-      b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: "postgres://u@localhost:5432/x", PGSSLMODE: "disable" }));
+      b = run(backup, [outB], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: "postgres://u@localhost:5432/x", PGSSLMODE: "disable" }));
       expect(b.status).toBe(0);
     } finally {
-      rmSync(outDir, { recursive: true, force: true });
+      rmSync(outA, { recursive: true, force: true });
+      rmSync(outB, { recursive: true, force: true });
     }
   });
 
