@@ -21,9 +21,11 @@ vi.mock("@/components/manifesto/ValueCard", () => ({
 }));
 
 const MESSAGES = { en, tr } as const;
+// A wrong or missing translation key in a page body must fail the test, not print a key path.
+const failOnIntlError = (error: Error): never => { throw error; };
 const render = (element: ReactElement, locale: "en" | "tr") =>
   renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
+    <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]} timeZone="UTC" onError={failOnIntlError}>
       {element}
     </NextIntlClientProvider>,
   );

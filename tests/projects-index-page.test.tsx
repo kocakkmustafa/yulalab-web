@@ -28,9 +28,11 @@ vi.mock("@/components/universe/ProductUniverse", () => ({
 }));
 
 const MESSAGES = { en, tr } as const;
+// A wrong or missing translation key in a page body must fail the test, not print a key path.
+const failOnIntlError = (error: Error): never => { throw error; };
 const render = (element: ReactElement, locale: "en" | "tr") =>
   renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]} timeZone="UTC">
+    <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]} timeZone="UTC" onError={failOnIntlError}>
       {element}
     </NextIntlClientProvider>,
   );
@@ -46,11 +48,11 @@ beforeEach(() => {
 
 describe("projects index metadata", () => {
   it("uses the projectsIndex namespace and the Turkish-root canonical rule", async () => {
-    const tr = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
+    const trMeta = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
     const es = await generateMetadata({ params: Promise.resolve({ locale: "es-419" }) });
-    expect(tr.title).toBe("projectsIndex.title");
-    expect(tr.description).toBe("projectsIndex.intro");
-    expect(tr.alternates?.canonical).toBe("/projects");
+    expect(trMeta.title).toBe("projectsIndex.title");
+    expect(trMeta.description).toBe("projectsIndex.intro");
+    expect(trMeta.alternates?.canonical).toBe("/projects");
     expect(es.alternates?.canonical).toBe("/es-419/projects");
     expect((es.alternates?.languages as Record<string, string>)["x-default"]).toBe("/projects");
   });
@@ -91,7 +93,7 @@ describe("projects index page", () => {
     expect(turkish.access.notify?.label).toBe("Çıkınca haber ver");
   });
 
-  it("falls back to the company contact mail unless the product has its own", async () => {
+  it("points every contact link at a mailto of the registered address (an own-address branch cannot be told apart while the data matches)", async () => {
     const { items } = await open("en");
     for (const item of items) {
       const project = projects.find((p) => p.slug === item.slug)!;
@@ -105,10 +107,22 @@ describe("projects index page", () => {
     for (const s of stores) expect(s.label).toBe(s.kind === "appstore" ? "App Store" : "Google Play");
     expect(seen.strings).toMatchObject({
       supportUrl: "/support",
+      support: en.footer.navSupport,
       privacy: en.footer.navPrivacy,
       statusLink: en.projectsIndex.panelStatusLink,
       screenEmpty: en.projectsIndex.panelScreenEmpty,
     });
+  });
+
+  it("labels the primary action of a product with a public link using its own catalogue text", async () => {
+    const { items } = await open("en");
+    const withPrimary = items.filter((i) => i.access.primary);
+    expect(withPrimary.length).toBeGreaterThan(0);
+    for (const item of withPrimary) {
+      const copy = (en.product as unknown as Record<string, { ctaPrimary: string }>)[item.slug];
+      expect(item.access.primary?.label).toBe(copy.ctaPrimary);
+      expect(item.access.contact.label).not.toBe(copy.ctaPrimary);
+    }
   });
 
   it("uses the localized tagline per language", async () => {

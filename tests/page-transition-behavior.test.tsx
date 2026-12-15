@@ -10,12 +10,11 @@ vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useReducedMotion: () => state.reduce,
   m: {
-    div: ({ animate, exit, children, ...rest }: Record<string, unknown> & { children: React.ReactNode }) => (
+    div: ({ animate, exit, children }: Record<string, unknown> & { children: React.ReactNode }) => (
       <div
         data-testid="wrap"
         data-opacity={String((animate as { opacity: number }).opacity)}
         data-exit={JSON.stringify(exit)}
-        data-route-entry={rest["data-route-entry"] as string}
       >
         {children}
       </div>
@@ -33,6 +32,7 @@ const Page = () => (
       <Anchor data-testid="same" href="/lab">same</Anchor>
       <Anchor data-testid="hash" href="/lab#x">hash</Anchor>
       <Anchor data-testid="external" href="https://example.org/x">out</Anchor>
+      <Anchor data-testid="self" href="/projects" target="_self">self</Anchor>
       <Anchor data-testid="blank" href="/notes" target="_blank">blank</Anchor>
       <Anchor data-testid="dl" href="/file.pdf" download>dl</Anchor>
     </main>
@@ -50,6 +50,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/lab");
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   document.removeEventListener("click", swallow);
   cleanup();
   vi.useRealTimers();
@@ -118,11 +119,34 @@ describe("PageTransition leaving state", () => {
     expect(JSON.parse(wrap(container).dataset.exit!)).toEqual({ opacity: 1, transition: { duration: 0 } });
   });
 
-  it("stops listening after unmount", () => {
+  it("removes the very click handler it added when it unmounts", () => {
+    const add = vi.spyOn(document, "addEventListener");
+    const remove = vi.spyOn(document, "removeEventListener");
     const view = render(<Page />);
-    const a = view.getByTestId("internal");
+    const handler = add.mock.calls.find(([type]) => type === "click")![1];
+    expect(remove).not.toHaveBeenCalledWith("click", handler);
     view.unmount();
-    expect(() => fireEvent.click(a, { button: 0 })).not.toThrow();
+    expect(remove).toHaveBeenCalledWith("click", handler);
+  });
+
+  it("restarts the 5 s safety timer on a second click instead of keeping the first", () => {
+    const { container, getByTestId } = render(<Page />);
+    fireEvent.click(getByTestId("internal"), { button: 0 });
+    act(() => { vi.advanceTimersByTime(3000); });
+    fireEvent.click(getByTestId("internal"), { button: 0 });
+    act(() => { vi.advanceTimersByTime(4999); });
+    expect(wrap(container).dataset.opacity).toBe("0");
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(wrap(container).dataset.opacity).toBe("1");
+  });
+
+  it("treats target=_self as same-window and uses a real fade-out exit when motion is allowed", () => {
+    const { container, getByTestId } = render(<Page />);
+    fireEvent.click(getByTestId("self"), { button: 0 });
+    expect(wrap(container).dataset.opacity).toBe("0");
+    const exit = JSON.parse(wrap(container).dataset.exit!);
+    expect(exit.opacity).toBe(0);
+    expect(exit.transition.duration).toBeGreaterThan(0);
   });
 });
 

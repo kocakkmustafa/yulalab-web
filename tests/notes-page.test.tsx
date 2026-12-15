@@ -17,9 +17,11 @@ vi.mock("@/components/common/GlassSheen", () => ({ GlassSheen: () => null }));
 vi.mock("@/components/common/StaggerWords", () => ({ StaggerWords: ({ text }: { text: string }) => <span>{text}</span> }));
 
 const MESSAGES = { en, tr } as const;
+// A wrong or missing translation key in a page body must fail the test, not print a key path.
+const failOnIntlError = (error: Error): never => { throw error; };
 const render = (element: ReactElement, locale: "en" | "tr") =>
   renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
+    <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]} timeZone="UTC" onError={failOnIntlError}>
       {element}
     </NextIntlClientProvider>,
   );
@@ -55,6 +57,7 @@ describe("notes page body", () => {
     for (const note of notes) {
       expect(html).toContain(`<time dateTime="${note.date}"`);
       expect(html).toContain(escaped(note.title.en));
+      expect(html).toContain(escaped(note.body.en));
     }
   });
 

@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import OperatingSystemPage, { generateMetadata } from "@/app/[locale]/operating-system/page";
 import { EVIDENCE_LEVELS, evidenceCounts, lifecycleRows, portfolioCounts } from "@/lib/operating-system";
 import { RAW_RETENTION_DAYS } from "@/lib/analytics/session-hash";
+import { FORBIDDEN } from "../scripts/forbidden-patterns.mjs";
 
 const setRequestLocale = vi.hoisted(() => vi.fn());
 vi.mock("next-intl/server", () => ({ setRequestLocale }));
@@ -65,6 +66,7 @@ describe("operating-system page body", () => {
     for (const row of rows) {
       expect(html).toContain(row.labelEn);
       expect(html).toContain(row.effectEn.replace(/'/g, "&#x27;"));
+      expect(html).toContain(`products: <bdi>${row.count}</bdi>`);
     }
     expect(html).toContain(`${rows.length} states, each of which mechanically changes something.`);
     expect(html).not.toContain("{lifecycleCount}");
@@ -73,9 +75,27 @@ describe("operating-system page body", () => {
   it("fills the retention window and the scanner pattern count into the prose", async () => {
     const html = await page("en");
     expect(html).toContain(`${RAW_RETENTION_DAYS}-day retention period`);
-    expect(html).toMatch(/a prose scan looks for \d+ statements/i);
+    expect(html).toContain(`A prose scan looks for ${FORBIDDEN.length} statements`);
     expect(html).not.toContain("{RAW_RETENTION_DAYS}");
     expect(html).not.toContain("{forbiddenCount}");
+  });
+
+  it("keeps all six sections, in order, including the limitations block", async () => {
+    const html = await page("en");
+    const titles = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
+    expect(titles).toEqual([
+      "Evidence levels",
+      "Product state machine",
+      "Public claim policy",
+      "Privacy and security",
+      "The AI/human boundary",
+      "Current limitations",
+    ]);
+  });
+
+  it("links the limitations block to the transparency page", async () => {
+    const html = await page("en");
+    expect(html).toMatch(/<a[^>]* href="\/transparency"[^>]*>product transparency<\/a>/);
   });
 
   it("renders Turkish copy for tr and not the English heading", async () => {
