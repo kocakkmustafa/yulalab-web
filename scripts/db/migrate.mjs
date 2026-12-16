@@ -10,7 +10,7 @@
 //
 // Exit codes: 0 clean · 1 stopped (digest mismatch, uncertain file, gap in the order, SQL error) · 2 refused
 // (apply/baseline outside the test target or against a non-local address; any mode with an unsupported URL, a malformed
-// percent-escape or NODE_PG_FORCE_NATIVE) · 3 usage or configuration error.
+// percent-escape, NODE_PG_FORCE_NATIVE, a remote URL without user and password, or NODE_EXTRA_CA_CERTS/NODE_OPTIONS for a remote target) · 3 usage or configuration error.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isIPv4 } from "node:net";
@@ -135,6 +135,9 @@ export function parseTarget(url) {
   if (sslmode === "disable" && !isLocalHost(host)) return { error: "sslmode=disable is accepted for a loopback or socket target only: refused" };
   // WEB-204: a remote target must name a strong sslmode itself. Without one the driver would follow PGSSLMODE (or no TLS at all).
   if (sslmode === null && !isLocalHost(host)) return { error: "a non-local database URL must set sslmode=require or sslmode=verify-full (without it the driver follows PGSSLMODE or connects without TLS): refused" };
+  // WEB-233: a remote target must carry its user and password in the URL. Without them `pg` falls back to USER, PGPASSWORD and PGPASSFILE.
+  // A loopback or socket target keeps the driver defaults (peer/trust authentication has no password to name).
+  if (!isLocalHost(host) && (!user || !password)) return { error: "a non-local database URL must carry both a user name and a password (without them the driver falls back to USER, PGPASSWORD or PGPASSFILE): refused" };
   const config = { host: host.replace(/^\[(.*)\]$/, "$1"), user: user || undefined, password: password || undefined, database: database || undefined };
   if (parsed.port) config.port = Number(parsed.port);
   if (sslmode === "disable") config.ssl = false;
@@ -157,6 +160,17 @@ const AMBIENT_PG_VARS = ["PGPORT", "PGUSER", "PGDATABASE", "PGOPTIONS"];
 export const ambientRefusal = (env) => {
   const set = AMBIENT_PG_VARS.filter((name) => env[name] || process.env[name]);
   return set.length ? `${set.join("/")} must be unset: the target must come from the database URL alone (the driver would fill gaps from the environment)` : null;
+};
+
+/**
+ * WEB-233: these can widen the CAs Node trusts (an extra CA bundle, `--use-openssl-ca`, `--tls-*` flags), which would make the
+ * certificate check for a remote target mean less than the documentation says. Refused for a remote target only (fail closed).
+ */
+const TRUST_VARS = ["NODE_EXTRA_CA_CERTS", "NODE_OPTIONS"];
+export const trustRefusal = (env, host) => {
+  if (isLocalHost(host)) return null;
+  const set = TRUST_VARS.filter((name) => env[name] || process.env[name]);
+  return set.length ? `${set.join("/")} must be unset for a non-local target: they can widen the trusted certificate authorities` : null;
 };
 
 /** Returns a refusal message, or null when `apply`/`baseline` may touch this database. */
@@ -361,11 +375,12 @@ export async function main(argv, env = process.env, deps = {}) {
       if (!cfg.url) throw new RunnerStop("no database URL (MIGRATION_DATABASE_URL)", EXIT.USAGE);
       refusal = nativeRefusal(env) ?? ambientRefusal(env) ?? parseTarget(cfg.url).error ?? null;
     }
+    const target = parseTarget(cfg.url);
+    refusal ??= target.error ?? trustRefusal(env, target.host);
     if (refusal) {
       out(`REFUSED: ${refusal}`);
       return EXIT.REFUSED;
     }
-    const target = parseTarget(cfg.url);
     const order = loadOrder(cfg.orderPath, cfg.migrationsDir);
     const connect = deps.connect ?? (async (_url, config) => {
       const client = new pg.Client({ ...config, connectionTimeoutMillis: 10000 });

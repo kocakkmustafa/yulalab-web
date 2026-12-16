@@ -22,6 +22,7 @@ export function parseTarget(url: string):
 export function isLocalHost(host: string): boolean;
 export function writeGuard(env: Record<string, string | undefined>, url: string): string | null;
 export function ambientRefusal(env: Record<string, string | undefined>): string | null;
+export function trustRefusal(env: Record<string, string | undefined>, host: string): string | null;
 export function classify(order: { file: string; runner: string | null; sha256: string }[], rows: LedgerRow[]): Classified;
 export function parseArgs(argv: string[]): { mode: string; files: string[]; confirm: boolean };
 export function main(

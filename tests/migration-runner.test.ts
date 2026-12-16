@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Pool } from "pg";
 import { createRequire } from "node:module";
 import { execFile } from "node:child_process";
@@ -31,12 +31,25 @@ const MIGRATIONS = path.join(ROOT, "db/migrations");
 const SCRIPT = path.join(ROOT, "scripts/db/migrate.mjs");
 const exec = promisify(execFile);
 
+// WEB-233: variables the driver or Node would read on its own. The developer's shell must not change what these tests prove.
+const AMBIENT_VARS = ["PGUSER", "PGPORT", "PGHOST", "PGPASSWORD", "PGPASSFILE", "PGSSLMODE", "PGDATABASE", "PGOPTIONS", "PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE"];
+/** The environment of a spawned runner: the current one without any ambient connection variable, plus `extra`. */
+const isolatedEnv = (extra: Record<string, string> = {}) => {
+  const base: Record<string, string | undefined> = { ...process.env };
+  for (const name of AMBIENT_VARS) delete base[name];
+  return { ...base, ...extra } as Record<string, string>;
+};
+
 const quiet = () => {
   const lines: string[] = [];
   return { lines, out: (line: string) => void lines.push(line) };
 };
 
 describe("migration runner (no database)", () => {
+  beforeEach(() => {
+    for (const name of [...AMBIENT_VARS, "NODE_EXTRA_CA_CERTS", "NODE_OPTIONS"]) vi.stubEnv(name, undefined);
+  });
+  afterEach(() => vi.unstubAllEnvs());
   const order = loadOrder(ORDER, MIGRATIONS);
   const row = (file: string, mode: "applied" | "baseline" = "applied", digest?: string) => ({
     name: file,
@@ -119,7 +132,9 @@ describe("migration runner (no database)", () => {
     expect(await main(["apply"], bypass, { out: sink.out, connect: never })).toBe(EXIT.REFUSED);
     expect(sink.lines.join("\n")).toMatch(/ambiguous/);
     const empty = { ...t, PGHOST: "db.example.com", MIGRATION_DATABASE_URL: "postgres://u@/db" };
+    sink.lines.length = 0;
     expect(await main(["apply"], empty, { out: sink.out, connect: never })).toBe(EXIT.REFUSED);
+    expect(sink.lines).toEqual(["REFUSED: the database URL has no host (it would fall back to PGHOST): refused"]);
   });
 
   // WEB-196: the gate hardening (negative tests first; each of these was accepted or mis-coded before).
@@ -132,15 +147,30 @@ describe("migration runner (no database)", () => {
 
   it("accepts only real loopback IPv4 (127.999.0.1 and non-canonical numeric forms are refused)", () => {
     for (const ok of ["127.0.0.1", "127.1.2.3", "localhost", "[::1]"]) expect(writeGuard(T, `postgres://u@${ok}/db`)).toBeNull();
+    // Each spelling names its own credentials and sslmode, so it reaches the address check itself (the older loose pattern was
+    // satisfied by the sslmode refusal and never exercised the loopback test); the exact reason is asserted.
     for (const bad of ["127.999.0.1", "127.1", "2130706433", "0x7f.0.0.1", "017700000001", "0.0.0.0", "localhost.", "localhost.evil.com", "127.0.0.1.nip.io", "[::ffff:7f00:1]"]) {
-      expect(writeGuard(T, `postgres://u@${bad}/db`), bad).toMatch(/not local|no host|valid URL|sslmode/);
+      expect(writeGuard(T, `postgres://u:p@${bad}/db?sslmode=require`), bad).toMatch(/^the database address is not local \(loopback, unix socket\)/);
+      expect(writeGuard(T, `postgres://u@${bad}/db`), bad).toMatch(/^a non-local database URL must set sslmode=require or sslmode=verify-full/);
     }
   });
 
   it("refuses case and percent-encoded spellings of the host parameter, and every unknown query key", () => {
-    for (const query of ["?HOST=db.example.com", "?%68ost=db.example.com", "?Host=/tmp", "?service=prod", "?hostaddr=10.0.0.5", "?dbname=other", "?ssl=true", "?options=-c%20x%3Dy"]) {
-      expect(writeGuard(T, `postgres://u@127.0.0.1/db${query}`), query).not.toBeNull();
-      expect(writeGuard(T, `postgres://u@/db${query}`), query).not.toBeNull();
+    const ambiguous = /^the database address is ambiguous/;
+    const unsupported = /^unsupported or repeated database URL parameter/;
+    const expected: [string, RegExp][] = [
+      ["?HOST=db.example.com", unsupported],
+      ["?%68ost=db.example.com", ambiguous],
+      ["?Host=/tmp", unsupported],
+      ["?service=prod", unsupported],
+      ["?hostaddr=10.0.0.5", unsupported],
+      ["?dbname=other", unsupported],
+      ["?ssl=true", unsupported],
+      ["?options=-c%20x%3Dy", unsupported],
+    ];
+    for (const [query, reason] of expected) {
+      expect(writeGuard(T, `postgres://u@127.0.0.1/db${query}`), query).toMatch(reason);
+      expect(writeGuard(T, `postgres://u@/db${query}`), query).toMatch(reason);
     }
     expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=disable&application_name=ci")).toBeNull();
     expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=prefer")).toMatch(/sslmode must be/);
@@ -191,7 +221,7 @@ describe("migration runner (no database)", () => {
     const ssl = (url: string) => (runner.parseTarget(url).config as { ssl?: unknown } | undefined)?.ssl;
     for (const mode of ["require", "verify-full"]) {
       expect(ssl(`postgres://u@127.0.0.1/db?sslmode=${mode}`), mode).toEqual({ rejectUnauthorized: true });
-      expect(ssl(`postgres://u@db.example.com/db?sslmode=${mode}`), mode).toEqual({ rejectUnauthorized: true });
+      expect(ssl(`postgres://u:p@db.example.com/db?sslmode=${mode}`), mode).toEqual({ rejectUnauthorized: true });
     }
     expect(ssl("postgres://u@127.0.0.1/db?sslmode=disable")).toBe(false);
     expect(ssl("postgres://u@127.0.0.1/db")).toBeUndefined();
@@ -214,7 +244,7 @@ describe("migration runner (no database)", () => {
     }
     expect(out.length).toBe(6);
     for (const line of out) expect(line).toMatch(/non-local database URL must set sslmode=require or sslmode=verify-full/);
-    expect(runner.parseTarget("postgres://u@db.example.com/db?sslmode=require").error).toBeUndefined();
+    expect(runner.parseTarget("postgres://u:p@db.example.com/db?sslmode=require").error).toBeUndefined();
     expect(runner.parseTarget("postgres://u@127.0.0.1/db").error).toBeUndefined();
     expect(runner.parseTarget("postgres://u@/db?host=/tmp/sock").error).toBeUndefined();
   });
@@ -225,7 +255,7 @@ describe("migration runner (no database)", () => {
       for (const weak of ["disable", "no-verify", "prefer", "allow"]) {
         process.env.PGSSLMODE = weak;
         for (const mode of ["require", "verify-full"]) {
-          const { config } = runner.parseTarget(`postgres://u@db.example.com/db?sslmode=${mode}`);
+          const { config } = runner.parseTarget(`postgres://u:p@db.example.com/db?sslmode=${mode}`);
           expect(new ConnectionParameters(config).ssl, `${weak}/${mode}`).toEqual({ rejectUnauthorized: true });
         }
         const local = runner.parseTarget("postgres://u@127.0.0.1/db?sslmode=require").config;
@@ -254,8 +284,90 @@ describe("migration runner (no database)", () => {
     const queries: string[] = [];
     const client = { query: async (sql: string) => { queries.push(sql); return { rows: /to_regclass/.test(sql) ? [{ oid: null }] : [] }; }, end: async () => undefined };
     const sink = quiet();
-    const code = await main(["plan"], { MIGRATION_DATABASE_URL: "postgres://u@db.example.com/db?sslmode=verify-full" }, { out: sink.out, connect: async () => client });
+    const code = await main(["plan"], { MIGRATION_DATABASE_URL: "postgres://u:p@db.example.com/db?sslmode=verify-full" }, { out: sink.out, connect: async () => client });
     expect(code).toBe(EXIT.OK);
+  });
+
+  // WEB-233 (a): a remote target names its own user and password.
+  it("refuses a non-local URL without a user name or without a password (plan and apply), local targets keep working", async () => {
+    const reason = /^a non-local database URL must carry both a user name and a password/;
+    const remote = ["postgres://db.example.com/db", "postgres://u@db.example.com/db", "postgres://u:@db.example.com/db", "postgres://:p@db.example.com/db", "postgres://@db.example.com/db"];
+    for (const base of remote) {
+      const url = `${base}?sslmode=require`;
+      expect(runner.parseTarget(url).error, url).toMatch(reason);
+      for (const mode of ["plan", "apply"]) {
+        const out: string[] = [];
+        const env = { ...(mode === "apply" ? T : {}), MIGRATION_DATABASE_URL: url };
+        expect(await main([mode], env, { out: (l: string) => out.push(l), connect: never }), `${mode} ${url}`).toBe(EXIT.REFUSED);
+        expect(out, `${mode} ${url}`).toHaveLength(1);
+        expect(out[0]).toMatch(/^REFUSED: a non-local database URL must carry both a user name and a password/);
+      }
+    }
+    const full = runner.parseTarget("postgres://us%40er:p%3Aw@db.example.com:6432/db?sslmode=verify-full");
+    expect(full.error).toBeUndefined();
+    expect(full.config).toMatchObject({ host: "db.example.com", port: 6432, user: "us@er", password: "p:w", database: "db" });
+    for (const local of ["postgres://127.0.0.1/db", "postgres://u@127.0.0.1/db", "postgres://localhost/db", "postgres://u@/db?host=/tmp/sock", "postgres://:p@[::1]/db"]) {
+      expect(runner.parseTarget(local).error, local).toBeUndefined();
+    }
+    expect(writeGuard(T, "postgres://127.0.0.1/db")).toBeNull();
+  });
+
+  // WEB-233 (b): hostile ambient variables never change the target.
+  it("a hostile PGUSER, PGPORT, PGHOST, PGPASSWORD or PGPASSFILE is refused (apply and plan) and never reaches the driver", async () => {
+    const hostile = { PGUSER: "evil", PGPORT: "5999", PGHOST: "evil.example.com", PGPASSWORD: "evil", PGPASSFILE: "/tmp/evil" };
+    for (const mode of ["plan", "apply"]) {
+      const out: string[] = [];
+      const env = { ...(mode === "apply" ? T : {}), ...hostile, MIGRATION_DATABASE_URL: "postgres://u:p@127.0.0.1:6543/db" };
+      expect(await main([mode], env, { out: (l: string) => out.push(l), connect: never }), mode).toBe(EXIT.REFUSED);
+      expect(out, mode).toEqual(["REFUSED: PGPORT/PGUSER must be unset: the target must come from the database URL alone (the driver would fill gaps from the environment)"]);
+    }
+  });
+
+  it("the spawned runner (isolated environment) connects to the URL's port even when the developer's shell is hostile", async () => {
+    vi.stubEnv("PGUSER", "evil");
+    vi.stubEnv("PGPORT", "5999");
+    vi.stubEnv("PGHOST", "evil.example.com");
+    vi.stubEnv("PGPASSWORD", "evil");
+    vi.stubEnv("PGSSLMODE", "disable");
+    const clean = isolatedEnv({ MIGRATION_DATABASE_URL: "postgres://u:p@127.0.0.1:1/db" });
+    for (const name of AMBIENT_VARS) expect(clean, name).not.toHaveProperty(name);
+    const settle = (run: Promise<{ stdout: string }>) =>
+      run.then(
+        (ok) => ({ code: 0, stdout: ok.stdout }),
+        (error: { code: number; stdout: string }) => ({ code: error.code, stdout: error.stdout }),
+      );
+    const result = await settle(exec(process.execPath, [SCRIPT, "plan"], { env: clean }));
+    // Nothing listens on port 1: the driver is refused at the URL's own address, not at PGPORT/PGHOST.
+    expect(result.code).toBe(EXIT.STOP);
+    expect(result.stdout).toMatch(/^ERROR: connect ECONNREFUSED 127\.0\.0\.1:1$/m);
+    expect(result.stdout).not.toMatch(/5999|evil/);
+    // The same hostile shell handed to the runner unfiltered is refused outright (nothing is connected).
+    const raw = await settle(exec(process.execPath, [SCRIPT, "plan"], { env: { ...process.env, MIGRATION_DATABASE_URL: "postgres://u:p@127.0.0.1:1/db" } }));
+    expect(raw.code).toBe(EXIT.REFUSED);
+    expect(raw.stdout).toMatch(/^REFUSED: PGPORT\/PGUSER must be unset/m);
+  });
+
+  // WEB-233 (e): variables that widen the trusted CAs.
+  it("refuses NODE_EXTRA_CA_CERTS and NODE_OPTIONS for a non-local target (plan and apply), not for a local one", async () => {
+    const remote = "postgres://u:p@db.example.com/db?sslmode=verify-full";
+    const client = { query: async (sql: string) => ({ rows: /to_regclass/.test(sql) ? [{ oid: null }] : [] }), end: async () => undefined };
+    for (const name of ["NODE_EXTRA_CA_CERTS", "NODE_OPTIONS"]) {
+      expect(runner.trustRefusal({ [name]: "x" }, "db.example.com"), name).toBe(`${name} must be unset for a non-local target: they can widen the trusted certificate authorities`);
+      expect(runner.trustRefusal({ [name]: "x" }, "127.0.0.1"), name).toBeNull();
+      expect(runner.trustRefusal({ [name]: "x" }, "/tmp/sock"), name).toBeNull();
+      const out: string[] = [];
+      expect(await main(["plan"], { [name]: "x", MIGRATION_DATABASE_URL: remote }, { out: (l: string) => out.push(l), connect: never }), name).toBe(EXIT.REFUSED);
+      expect(out, name).toEqual([`REFUSED: ${name} must be unset for a non-local target: they can widen the trusted certificate authorities`]);
+      const local = await main(["plan"], { [name]: "x", MIGRATION_DATABASE_URL: "postgres://u@127.0.0.1/db" }, { out: () => undefined, connect: async () => client });
+      expect(local, name).toBe(EXIT.OK);
+    }
+    // The process environment counts too, and both together are named.
+    vi.stubEnv("NODE_OPTIONS", "--use-openssl-ca");
+    const out: string[] = [];
+    expect(await main(["plan"], { NODE_EXTRA_CA_CERTS: "/tmp/ca.pem", MIGRATION_DATABASE_URL: remote }, { out: (l: string) => out.push(l), connect: never })).toBe(EXIT.REFUSED);
+    expect(out[0]).toMatch(/^REFUSED: NODE_EXTRA_CA_CERTS\/NODE_OPTIONS must be unset for a non-local target/);
+    vi.stubEnv("NODE_OPTIONS", undefined);
+    expect(await main(["plan"], { MIGRATION_DATABASE_URL: remote }, { out: () => undefined, connect: async () => client })).toBe(EXIT.OK);
   });
 
   it("requires the explicit flag and file list for baseline", () => {
@@ -310,7 +422,7 @@ describe("migration runner (test database; verified in CI)", () => {
     return url.toString();
   };
   const env = (extra: Record<string, string> = {}) => ({
-    ...process.env,
+    ...isolatedEnv(),
     MIGRATION_DATABASE_URL: dbUrl(OWNER),
     YULA_MIGRATE_SCHEMA: SCHEMA,
     YULA_MIGRATE_INTAKE_ROLE: INTAKE,

@@ -60,6 +60,21 @@ follows `PGSSLMODE`).
 names them). The driver would fill any field the URL omits from them and the gate does not inspect them; refusing (not ignoring)
 keeps the connected target exactly the URL, and `PGOPTIONS` cannot inject session settings. Put port, user and database in the URL.
 
+**Credentials (WEB-233).** A non-local target (`plan` included) must carry both a user name and a password in the URL (exit 2 otherwise,
+before any connection): without them the driver falls back to `USER`, `PGPASSWORD` and `PGPASSFILE`. So for a remote target the address,
+port, user, password, database and TLS all come from the URL and nothing else. A loopback or socket target is the one exception to
+"only from the URL": an omitted user or password there is still filled by the driver (`USER`, `PGPASSWORD`, `PGPASSFILE`), because
+peer/trust authentication on a local test cluster has no password to write. `PGAPPNAME`, `PGCLIENT_ENCODING` and `PGSSLNEGOTIATION` are
+not target fields and are not inspected.
+
+**Trusted CAs (WEB-233).** `NODE_EXTRA_CA_CERTS` and `NODE_OPTIONS` (which can carry `--use-openssl-ca` or `--tls-*` flags) can widen the
+certificate authorities Node trusts, so for a non-local target they must be unset (exit 2, the message names them). The runner refuses
+instead of warning because a warning cannot be seen in a CI log nobody reads and the whole point of `sslmode=verify-full` is that the
+check means what it says. A loopback or socket target is not affected.
+
+The tests run the runner with every ambient connection variable removed from its environment (`PGUSER`, `PGPORT`, `PGHOST`,
+`PGPASSWORD`, `PGPASSFILE`, `PGSSLMODE`, `PGDATABASE` and the rest), so a developer's shell cannot change what they prove.
+
 **Not tested here:** a real TLS handshake against a self-signed server (needs a TLS test cluster; not run in WEB-204). The
 tests check the `ssl` object handed to `pg` and how `pg` resolves it against `PGSSLMODE`.
 
