@@ -13,9 +13,9 @@ import {
 } from "@/server/mail-admission";
 import { GET } from "@/app/api/mail/route";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
-import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 
-useFakeTemplateIds();
+installFakeTemplateIds();
 
 const boundary = vi.hoisted(() => ({ pool: undefined as unknown }));
 vi.mock("@/server/db", () => ({ getPool: () => boundary.pool, isDatabaseConfigured: () => true }));

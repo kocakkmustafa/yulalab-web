@@ -18,9 +18,9 @@ import {
 import { DATA_REQUEST_MAIL_LIMIT } from "@/server/mail-admission";
 import { drainOutbox, MAX_ATTEMPTS, type MailMessage, type MailTransport } from "@/server/mail";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
-import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 
-useFakeTemplateIds();
+installFakeTemplateIds();
 
 const SCHEMA = "t_data_request_delivery";
 const CURRENT_KEY_ID = "2026-08-current";

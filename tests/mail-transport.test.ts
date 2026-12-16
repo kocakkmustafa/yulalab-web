@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { setTemplateIdOverrides, templateFor } from "@/server/mail-templates";
-import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import {
   deliverableEventTypes,
   mailTransport,
@@ -30,7 +30,7 @@ const message: MailMessage = {
   data: { receiptId: "YL-1", route: "studio", intent: "studio" },
 };
 
-useFakeTemplateIds();
+installFakeTemplateIds();
 
 const IDENTITY: MailIdentity = {
   fromEmail: "yula@yulalab.com",
@@ -369,7 +369,7 @@ describe("fake template ids (WEB-212)", () => {
   } as const;
 
   // Back to the file-wide fake ids (not to the pinned ones) after each test.
-  afterEach(() => useFakeTemplateIds());
+  afterEach(() => installFakeTemplateIds());
 
   it("sends the injected fake id, not the pinned one", async () => {
     setTemplateIdOverrides(FAKE_IDS);

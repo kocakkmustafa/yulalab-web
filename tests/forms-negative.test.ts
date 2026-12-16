@@ -22,9 +22,9 @@ import {
   stalledStream,
   type Surface,
 } from "./helpers/forms-requests";
-import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 
-useFakeTemplateIds();
+installFakeTemplateIds();
 
 /**
  * WEB-029: negative and resilience behaviour of /api/leads and /api/data-request.

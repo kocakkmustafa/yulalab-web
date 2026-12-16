@@ -12,6 +12,6 @@ export const FAKE_TEMPLATE_IDS = {
   SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN: "d-test0000000000000000000000000003",
 } as const;
 
-export function useFakeTemplateIds(): void {
+export function installFakeTemplateIds(): void {
   setTemplateIdOverrides(FAKE_TEMPLATE_IDS);
 }

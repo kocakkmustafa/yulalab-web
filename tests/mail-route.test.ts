@@ -9,9 +9,9 @@ import {
   DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
-import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 
-useFakeTemplateIds();
+installFakeTemplateIds();
 
 const original = { ...process.env };
 const localLoginUrl = (schema: string) => {

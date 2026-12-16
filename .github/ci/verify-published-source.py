@@ -98,8 +98,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     # WEB-178 (independent review 2026-12-13): authorisedForMail added to the budget test's mocked module.
-    # WEB-235 (2026-12-16): template ids in the fixture are obviously fake (tests/helpers/fake-template-ids.ts); (1b79d384… → 1befe9a8…, `shasum -a 256`).
-    "tests/mail-budget.test.ts": "1befe9a875e87652916488194fa54d1397870af5deec6433cb3b340c5288de05",
+    # WEB-235 (2026-12-16): template ids in the fixture are obviously fake (tests/helpers/fake-template-ids.ts); (1b79d384… → b63bbe13…, `shasum -a 256`).
+    "tests/mail-budget.test.ts": "b63bbe137af01283c9caa926108c930b63a23ff0a4f8d3669862e9a1cc90d9df",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",

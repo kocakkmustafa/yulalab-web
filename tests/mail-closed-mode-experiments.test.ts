@@ -8,9 +8,9 @@ import { raiseAlert } from "@/server/mail-admission";
 import { resetPool } from "@/server/db";
 import { GET } from "@/app/api/mail/route";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
-import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 
-useFakeTemplateIds();
+installFakeTemplateIds();
 
 /**
  * WEB-186 (A-5) and WEB-187 (A-1): closed-mode mail experiments.
