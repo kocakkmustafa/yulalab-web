@@ -1,0 +1,118 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import PrototypeProductPage, { metadata } from "@/app/[locale]/prototype/projects/[slug]/page";
+import { copyFor } from "@/components/prototype/copy";
+import { accessFor, badgeKindFor } from "@/components/prototype/universe";
+import { getProjectBySlug } from "@/data/projects";
+import { publicRegistry } from "@/data/public-registry";
+
+const setRequestLocale = vi.hoisted(() => vi.fn());
+const panel = vi.hoisted(() => ({ props: undefined as undefined | Record<string, unknown> }));
+vi.mock("next-intl/server", () => ({ setRequestLocale }));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+vi.mock("next/image", () => ({
+  default: ({ src, alt }: { src: string; alt: string }) => <span data-image-src={src} data-alt={alt} />,
+}));
+vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/components/common/GlassSheen", () => ({ GlassSheen: () => null }));
+vi.mock("@/components/prototype/SimulationPanel", () => ({
+  SimulationPanel: (props: Record<string, unknown>) => {
+    panel.props = props;
+    return <div data-simulation="" />;
+  },
+}));
+vi.mock("@/components/prototype/ResponsiveDetails", () => ({
+  ResponsiveDetails: ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
+    <section data-details={id} aria-label={title}>{children}</section>
+  ),
+}));
+
+const records = publicRegistry.filter((r) => getProjectBySlug(r.slug));
+const shipped = records.find((r) => ["live", "beta"].includes(badgeKindFor(r.lifecycle)))!;
+const research = records.find((r) => !["live", "beta"].includes(badgeKindFor(r.lifecycle)))!;
+
+const render = async (locale: string, slug: string) =>
+  renderToStaticMarkup(await PrototypeProductPage({ params: Promise.resolve({ locale, slug }) }));
+
+beforeEach(() => {
+  panel.props = undefined;
+  setRequestLocale.mockClear();
+  vi.stubEnv("UX_PROTOTYPE", "1");
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe("prototype product page", () => {
+  it("has a shipped and a not-yet-shipped product to test against", () => {
+    expect(shipped).toBeDefined();
+    expect(research).toBeDefined();
+  });
+
+  it("is never indexed", () => {
+    expect(metadata.robots).toEqual({ index: false, follow: false });
+  });
+
+  it("answers 404 while the gate is closed, and for a slug that is not in both data sets", async () => {
+    vi.stubEnv("UX_PROTOTYPE", "");
+    await expect(render("en", shipped.slug)).rejects.toThrow("NEXT_NOT_FOUND");
+    vi.stubEnv("UX_PROTOTYPE", "1");
+    await expect(render("en", "no-such-product")).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("shows features and the short text of a shipped product, and passes its access to the panel", async () => {
+    const project = getProjectBySlug(shipped.slug)!;
+    const d = copyFor("en").detail;
+    const html = await render("en", shipped.slug);
+    expect(setRequestLocale).toHaveBeenCalledExactlyOnceWith("en");
+    expect(html).toContain(project.name);
+    expect(html).toContain(d.s2empty);
+    expect(html).not.toContain(d.s2research);
+    expect(html).not.toContain(d.s3none);
+    for (const f of project.features) expect(html).toContain(f.title.en.replace(/&/g, "&amp;"));
+    expect(panel.props).toMatchObject({
+      locale: "en",
+      name: project.name,
+      badge: badgeKindFor(shipped.lifecycle),
+      access: accessFor(shipped, project),
+    });
+  });
+
+  it("says the product is still research when it has not shipped", async () => {
+    const c = copyFor("en");
+    const html = await render("en", research.slug);
+    expect(html).toContain(c.researchNote);
+    expect(html).toContain(c.detail.s2research);
+    expect(html).toContain(c.detail.s3none);
+    expect(html).not.toContain(c.detail.s2empty);
+  });
+
+  it("links privacy and support from the record, and the transparency page", async () => {
+    const html = await render("en", shipped.slug);
+    expect(html).toContain(`href="${shipped.privacyUrl}"`);
+    expect(html).toContain(`href="${shipped.supportUrl}"`);
+    expect(html).toContain('href="/transparency"');
+    expect(html).toContain('href="/prototype/projects"');
+  });
+
+  it("lists the screenshots of the record, or says there are none", async () => {
+    const withShots = records.find((r) => r.screenshots.length > 0);
+    const without = records.find((r) => r.screenshots.length === 0);
+    const d = copyFor("en").detail;
+    if (withShots) {
+      const html = await render("en", withShots.slug);
+      for (const s of withShots.screenshots) expect(html).toContain(`data-image-src="${s.path}"`);
+      expect(html).not.toContain(d.s4empty);
+    }
+    if (without) expect(await render("en", without.slug)).toContain(d.s4empty);
+    expect(withShots || without).toBeTruthy();
+  });
+
+  it("prints the claim count and the update date of the record", async () => {
+    const html = await render("tr", shipped.slug);
+    expect(html).toContain(shipped.updatedAt);
+    expect(html).toContain(copyFor("tr").detail.s6claims(shipped.claims.length, 0).split(String(shipped.claims.length))[0]);
+  });
+});
