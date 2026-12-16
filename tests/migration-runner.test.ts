@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { execFile } from "node:child_process";
 import { cpSync, mkdtempSync, appendFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createServer } from "node:net";
 import path from "node:path";
 import { promisify } from "node:util";
 import { requireTestDatabaseUrl, testDatabaseUrl } from "./helpers/attribution-db";
@@ -171,9 +172,9 @@ describe("migration runner (no database)", () => {
   });
 
   it("refuses case and percent-encoded spellings of the host parameter, and every unknown query key", () => {
-    const ambiguous = /^the database address is ambiguous/;
-    const unsupported = /^unsupported or repeated database URL parameter/;
-    const expected: [string, RegExp][] = [
+    const ambiguous = MSG_AMBIGUOUS;
+    const unsupported = MSG_UNSUPPORTED;
+    const expected: [string, string][] = [
       ["?HOST=db.example.com", unsupported],
       ["?%68ost=db.example.com", ambiguous],
       ["?Host=/tmp", unsupported],
@@ -184,8 +185,8 @@ describe("migration runner (no database)", () => {
       ["?options=-c%20x%3Dy", unsupported],
     ];
     for (const [query, reason] of expected) {
-      expect(writeGuard(T, `postgres://u@127.0.0.1/db${query}`), query).toMatch(reason);
-      expect(writeGuard(T, `postgres://u@/db${query}`), query).toMatch(reason);
+      expect(writeGuard(T, `postgres://u@127.0.0.1/db${query}`), query).toBe(reason);
+      expect(writeGuard(T, `postgres://u@/db${query}`), query).toBe(reason);
     }
     expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=disable&application_name=ci")).toBeNull();
     expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=prefer")).toMatch(/sslmode must be/);
@@ -345,7 +346,16 @@ describe("migration runner (no database)", () => {
     vi.stubEnv("PGHOST", "evil.example.com");
     vi.stubEnv("PGPASSWORD", "evil");
     vi.stubEnv("PGSSLMODE", "disable");
-    const clean = isolatedEnv({ MIGRATION_DATABASE_URL: "postgres://u:p@127.0.0.1:1/db" });
+    // WEB-256: a port the test itself proved closed (bound, then released), not an assumed one.
+    const closedPort = await new Promise<number>((resolve, reject) => {
+      const probe = createServer();
+      probe.once("error", reject);
+      probe.listen(0, "127.0.0.1", () => {
+        const { port } = probe.address() as { port: number };
+        probe.close(() => resolve(port));
+      });
+    });
+    const clean = isolatedEnv({ MIGRATION_DATABASE_URL: `postgres://u:p@127.0.0.1:${closedPort}/db` });
     for (const name of AMBIENT_VARS) expect(clean, name).not.toHaveProperty(name);
     const settle = (run: Promise<{ stdout: string }>) =>
       run.then(
@@ -353,14 +363,28 @@ describe("migration runner (no database)", () => {
         (error: { code: number; stdout: string }) => ({ code: error.code, stdout: error.stdout }),
       );
     const result = await settle(exec(process.execPath, [SCRIPT, "plan"], { env: clean }));
-    // Nothing listens on port 1: the driver is refused at the URL's own address, not at PGPORT/PGHOST.
+    // Nothing listens on the closed port: the driver is refused at the URL's own address, not at PGPORT/PGHOST.
     expect(result.code).toBe(EXIT.STOP);
-    expect(result.stdout).toMatch(/^ERROR: connect ECONNREFUSED 127\.0\.0\.1:1$/m);
+    expect(result.stdout).toMatch(new RegExp(`^ERROR: connect ECONNREFUSED 127\\.0\\.0\\.1:${closedPort}$`, "m"));
     expect(result.stdout).not.toMatch(/5999|evil/);
     // The same hostile shell handed to the runner unfiltered is refused outright (nothing is connected).
-    const raw = await settle(exec(process.execPath, [SCRIPT, "plan"], { env: { ...process.env, MIGRATION_DATABASE_URL: "postgres://u:p@127.0.0.1:1/db" } }));
+    const raw = await settle(exec(process.execPath, [SCRIPT, "plan"], { env: { ...process.env, MIGRATION_DATABASE_URL: `postgres://u:p@127.0.0.1:${closedPort}/db` } }));
     expect(raw.code).toBe(EXIT.REFUSED);
     expect(raw.stdout).toMatch(/^REFUSED: PGPORT\/PGUSER must be unset/m);
+  });
+
+  // WEB-256: the flag path end to end. `main` reads the real `process.execArgv` of the spawned runner; the refusal comes before
+  // any connection, so no database is needed.
+  it("the spawned runner refuses a CA-widening node flag for a non-local target before connecting", async () => {
+    const env = isolatedEnv({ MIGRATION_DATABASE_URL: "postgres://u:p@db.example.com/db?sslmode=verify-full" });
+    const run = (args: string[]) =>
+      exec(process.execPath, args, { env }).then(
+        (ok) => ({ code: 0, stdout: ok.stdout }),
+        (error: { code: number; stdout: string }) => ({ code: error.code, stdout: error.stdout }),
+      );
+    const flagged = await run(["--use-system-ca", SCRIPT, "plan"]);
+    expect(flagged.code).toBe(EXIT.REFUSED);
+    expect(flagged.stdout.trim()).toBe("REFUSED: --use-system-ca must be unset for a non-local target: they can widen the trusted certificate authorities");
   });
 
   // WEB-233 (e): variables that widen the trusted CAs.

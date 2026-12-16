@@ -225,17 +225,24 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
     })(pathname) !== false;
 
   // The Cloudflare model reads the generated `_headers` text (buildHeadersFile), not
-  // translateSource().entries: rules apply in file order, `/prefix/*` matches by prefix, any other
-  // pattern exactly, and a `! Key` line detaches that header (how the file expresses exclusions).
-  const cloudflareValues = (key: string, pathname: string): string[] => {
+  // translateSource().entries: rules apply in file order, `/prefix/*` matches by prefix, a plain
+  // path (no wildcard, placeholder or group characters) exactly, and a `! Key` line detaches that
+  // header (how the file expresses exclusions). Any other pattern shape throws: the "no COEP/CORP"
+  // assertions must never pass because the model silently failed to understand a rule.
+  const PREFIX_PATTERN = /^\/([^*:()?+\s]*\/)?\*$/;
+  const EXACT_PATTERN = /^\/[^*:()?+\s]*$/;
+  const cloudflareValues = (key: string, pathname: string, fileText = buildHeadersFile(allRules)): string[] => {
     const rules: { pattern: string; lines: string[] }[] = [];
-    for (const line of buildHeadersFile(allRules).split("\n")) {
+    for (const line of fileText.split("\n")) {
       if (line === "" || line.startsWith("#")) continue;
       if (line.startsWith("  ")) rules[rules.length - 1].lines.push(line.slice(2));
       else rules.push({ pattern: line, lines: [] });
     }
     let values: string[] = [];
     for (const { pattern, lines } of rules) {
+      if (!PREFIX_PATTERN.test(pattern) && !EXACT_PATTERN.test(pattern)) {
+        throw new Error(`Cloudflare model does not understand the pattern shape: ${pattern}`);
+      }
       const hit = pattern.endsWith("/*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern;
       if (!hit) continue;
       for (const l of lines) {
@@ -279,7 +286,7 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
       expect(valuesFor("Cross-Origin-Opener-Policy", nextMatches, p)).toEqual(["same-origin"]));
   });
 
-  describe("Cloudflare path (translateSource of the same rules)", () => {
+  describe("Cloudflare path (the generated _headers text through the prefix/exact model)", () => {
     it.each(SAME_ORIGIN_PATHS)("%s gets CORP same-origin, exactly once", (p) => expect(cfCorp(p)).toEqual(["same-origin"]));
     it.each(EMBEDDABLE_PATHS)("%s (embeddable) gets no CORP", (p) => expect(cfCorp(p)).toEqual([]));
     it.each(KNOWN_GAP_UNPREFIXED_TR)("%s (known gap: unprefixed Turkish page) gets no CORP", (p) => expect(cfCorp(p)).toEqual([]));
@@ -296,6 +303,15 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
     const none = Object.fromEntries(all.map((p) => [p, []]));
     expect(coep((p) => valuesFor("Cross-Origin-Embedder-Policy", nextMatches, p))).toEqual(none);
     expect(coep((p) => cloudflareValues("Cross-Origin-Embedder-Policy", p))).toEqual(none);
+  });
+
+  it("the Cloudflare model throws on any pattern shape it does not understand", () => {
+    for (const pattern of ["/a/:id", "/a/(x|y)", "/a/*/b", "/a*", "/a/:rest*", "/a?"]) {
+      expect(() => cloudflareValues("Cross-Origin-Embedder-Policy", "/a/b", `${pattern}\n  Cross-Origin-Opener-Policy: same-origin`), pattern).toThrow(/does not understand/);
+    }
+    expect(cloudflareValues("K", "/a/b", "/a/*\n  K: v")).toEqual(["v"]);
+    expect(cloudflareValues("K", "/a", "/a\n  K: v")).toEqual(["v"]);
+    expect(cloudflareValues("K", "/a", "/*\n  K: v")).toEqual(["v"]);
   });
 
   it("the two paths agree on every listed path except the named known differences", () => {
