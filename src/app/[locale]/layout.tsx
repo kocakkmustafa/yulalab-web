@@ -23,8 +23,11 @@ import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
 
 // W1: tek govde+baslik ailesi Hanken Grotesk (degisken agirlik), menu/etiket IBM Plex Mono.
 // --font-display ve --font-grotesk globals.css icinde --font-sans'a eslenir.
+// WEB-008: `subsets` only chooses which files are PRELOADED; every subset's @font-face is
+// still emitted, so a page that needs another subset still loads it. No site locale is
+// Vietnamese, so its 10 KB file is no longer preloaded on every page.
 const hanken = Hanken_Grotesk({
-  subsets: ["latin", "latin-ext", "vietnamese"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-sans",
   display: "swap",
 });

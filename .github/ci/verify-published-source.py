@@ -307,7 +307,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-180-C (2026-12-13, Orchestration bileti YENİ-16 C): NextIntlClientProvider yalniz istemci mesaj alt kumesini alir (fd52f52d… → 63d57f5e…, `shasum -a 256`).
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v2): IBM Plex Mono preload kapali + olcu-eslesen yerel yedek yuzu (63d57f5e… → 6a93fc92…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v3, inceleme H1): ikinci Arial yedek yuzu (Arapca) yigina eklendi (6a93fc92… → f5dd48fc…, `shasum -a 256`); kurucu onayi DEGILDIR.
-    "src/app/[locale]/layout.tsx": "f5dd48fcc0481255563d425af900c114b1eef0a667169ac65cc8b15c23529e3c",
+    # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v4): Hanken Grotesk Vietnamca alt kumesi artik onyuklenmiyor (yuz hala uretiliyor) (f5dd48fc… → a53e7561…, `shasum -a 256`); kurucu onayi DEGILDIR.
+    "src/app/[locale]/layout.tsx": "a53e756148c941ec23e475e6a0d6c35eca5d8ac35fd47bf33448918d979cda88",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     "src/app/[locale]/operating-system/page.tsx": "c720713e63e71b8ed9e554f217baa374ef3d03097cb80bc28c443cc22589e7b5",
     "src/app/[locale]/privacy/page.tsx": "356476b455f8076dbd09cf586ce6be82bc969298058b12e0046c6d06bd00d1d6",
