@@ -293,23 +293,30 @@ const NOTICE_WORDS: Record<string, { turkish: string; english: string }> = {
 // Narrowed on purpose: the page's own word for "deletion" (eliminación, suppression, usunięcie, 削除, 삭제, 删除, حذف,
 // हटाने) is not a root; only the past-tense "was deleted" forms are.
 const FORBIDDEN_ROOTS: Record<string, { anywhere: boolean; roots: string[] }> = {
-  ar: { anywhere: true, roots: ["يوم", "أيام", "ساعة", "ساعات", "أسبوع", "أسابيع", "دقيقة", "دقائق", "تم حذف", "تم الحذف", "حُذف", "حذفنا", "فريق", "أُحيل", "حُوّل"] },
-  de: { anywhere: false, roots: ["tag", "tage", "stunde", "woche", "minute", "gelöscht", "entfernt", "team", "mitarbeiter", "weitergeleitet", "weitergegeben"] },
-  "es-419": { anywhere: false, roots: ["día", "hora", "semana", "minuto", "eliminad", "eliminó", "borrad", "equipo", "reenviad", "transferid"] },
-  fr: { anywhere: false, roots: ["jour", "heure", "semaine", "minute", "supprimé", "effacé", "équipe", "transmis"] },
+  ar: { anywhere: true, roots: ["يوم", "أيام", "ساعة", "ساعات", "أسبوع", "أسابيع", "دقيقة", "دقائق", "تم حذف", "تم الحذف", "حُذف", "حذفنا", "فريق", "أُحيل", "حُوّل", "ساعت", "ايام", "إحالة"] },
+  de: { anywhere: false, roots: ["tag", "tage", "stunde", "woche", "minute", "gelöscht", "entfernt", "team", "mitarbeiter", "weitergeleitet", "weitergegeben", "werktag", "arbeitstag", "supportteam"] },
+  "es-419": { anywhere: false, roots: ["día", "hora", "semana", "minuto", "eliminad", "eliminó", "borrad", "equipo", "reenviad", "transferid", "eliminamos", "borr"] },
+  fr: { anywhere: false, roots: ["jour", "heure", "semaine", "minute", "supprimé", "effacé", "équipe", "transmis", "supprimons"] },
   hi: { anywhere: true, roots: ["दिन", "घंटे", "घंटा", "सप्ताह", "हफ्ते", "हफ़्ते", "मिनट", "हटा दिया", "हटा दी", "हटाया गया", "मिटा", "टीम", "आगे भेज"] },
-  id: { anywhere: false, roots: ["hari", "jam", "minggu", "menit", "dihapus", "dihilangkan", "tim", "diteruskan"] },
+  id: { anywhere: false, roots: ["hari", "jam", "minggu", "menit", "dihapus", "dihilangkan", "tim", "diteruskan", "seminggu", "sehari", "terhapus"] },
   it: { anywhere: false, roots: ["giorn", "ore", "settiman", "minut", "eliminat", "cancellat", "rimoss", "team", "squadra", "inoltrat"] },
-  ja: { anywhere: true, roots: ["日以内", "日間", "営業日", "日後", "時間", "週間", "分以内", "削除されました", "削除しました", "削除済み", "チーム", "担当", "転送"] },
-  ko: { anywhere: true, roots: ["일 이내", "일 내", "영업일", "시간", "주일", "분 이내", "삭제되었", "삭제됨", "삭제했", "팀", "담당", "전달"] },
-  pl: { anywhere: false, roots: ["dzie", "dni", "godzin", "tydzie", "minut", "usunięt", "skasowan", "zespół", "zespo", "przekazan"] },
-  "pt-BR": { anywhere: false, roots: ["dia", "hora", "semana", "minuto", "excluíd", "apagad", "removid", "equipe", "encaminhad"] },
-  "zh-Hans": { anywhere: true, roots: ["天", "小时", "周", "分钟", "已删除", "已被删除", "团队", "小组", "转交", "转发"] },
+  ja: { anywhere: true, roots: ["日以内", "日間", "営業日", "日後", "時間", "週間", "分以内", "削除されました", "削除しました", "削除済み", "チーム", "担当", "転送", "数日", "削除された"] },
+  ko: { anywhere: true, roots: ["일 이내", "(?<!메)일 내", "영업일", "시간", "주일", "분 이내", "삭제되었", "삭제됨", "삭제했", "팀", "담당", "전달", "며칠", "이틀"] },
+  pl: { anywhere: false, roots: ["dzie", "dni", "godzin", "tydzie", "minut", "usunięt", "skasowan", "zespół", "zespo", "przekazan", "tygod", "usunęli", "przekazali"] },
+  "pt-BR": { anywhere: false, roots: ["dia", "hora", "semana", "minuto", "excluíd", "apagad", "removid", "equipe", "encaminhad", "excluím", "time"] },
+  "zh-Hans": { anywhere: true, roots: ["天", "小时", "周", "分钟", "已删除", "已被删除", "团队", "小组", "转交", "转发", "日内", "工作日", "删除了"] },
 };
+
+// One root against one text: `anywhere` roots match inside a word (they are regular expressions, so a root may carry a
+// lookbehind, as Korean "(?<!메)일 내" does to spare "이메일 내용"); the others match at a word start, any suffix.
+function rootFound(anywhere: boolean, root: string, text: string): boolean {
+  return anywhere
+    ? new RegExp(root.toLowerCase(), "u").test(text)
+    : new RegExp(`(?<![\\p{L}\\p{M}])${root.toLowerCase()}`, "u").test(text);
+}
 
 describe("page language", () => {
   const NOTICE = "[data-account-deletion-lang-notice]";
-
 
   it("tr and en pages carry no language notice; the other twelve say the verification email is tr/en only, in their language", () => {
     for (const locale of ["tr", "en"]) {
@@ -326,7 +333,10 @@ describe("page language", () => {
       expect(notice?.textContent).not.toMatch(/planned/i);
       // The note still says what it must: which two languages the email exists in, in this language's own words.
       expect(notice?.textContent, locale).toContain(NOTICE_WORDS[locale].turkish);
-      expect(notice?.textContent, locale).toContain(NOTICE_WORDS[locale].english);
+      // "English" twice: the twelve notes carry one clause more than the English source on purpose (the English
+      // source says "Turkish and English only"; these also say that the reader's own copy arrives in English), so a
+      // re-sync that drops the second clause turns this red.
+      expect(notice?.textContent?.split(NOTICE_WORDS[locale].english).length, locale).toBeGreaterThanOrEqual(3);
       cleanup();
     }
   });
@@ -400,12 +410,18 @@ describe("page language", () => {
       const { anywhere, roots } = FORBIDDEN_ROOTS[locale];
       const text = JSON.stringify(block(locale)).toLowerCase();
       for (const root of roots) {
-        const found = anywhere
-          ? text.includes(root.toLowerCase())
-          : new RegExp(`(?<![\\p{L}\\p{M}])${root.toLowerCase()}`, "u").test(text);
-        expect(found, `${locale}: ${root}`).toBe(false);
+        expect(rootFound(anywhere, root, text), `${locale}: ${root}`).toBe(false);
       }
     }
+  });
+
+  it("the Korean day root spares 'e-mail contents' but still catches 'within N days' and 'a few days'", () => {
+    const { anywhere, roots } = FORBIDDEN_ROOTS.ko;
+    const hits = (text: string) => roots.some((root) => rootFound(anywhere, root, text));
+    expect(hits("확인 이메일 내용은 영어로 옵니다. 이메일 내의 링크를 누르세요.")).toBe(false);
+    expect(hits("삼일 내에 처리됩니다")).toBe(true);
+    expect(hits("3일 이내에 처리됩니다")).toBe(true);
+    expect(hits("며칠 걸립니다")).toBe(true);
   });
 
   it("every language posts the same email language as before: tr for tr, en for the other thirteen", async () => {
