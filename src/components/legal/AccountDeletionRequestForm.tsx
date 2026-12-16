@@ -219,6 +219,7 @@ export function AccountDeletionRequestForm({
           <div className="glass p-7" data-account-deletion-sent>
             <h3 ref={sentRef} tabIndex={-1} className="font-display font-bold text-ink-50 text-[18px] focusable">{t("sentTitle")}</h3>
             <p className="mt-2 text-[15.5px] leading-[1.65] text-ink-200">{t("sentBody")}</p>
+            <p className="mt-2 text-[15.5px] leading-[1.65] text-ink-200" data-account-deletion-expiry>{t("sentExpiry")}</p>
             <p className="mt-3 text-[14px] leading-[1.6] text-ink-300">
               {t("sentHelp")}{" "}
               <a className="underline focusable" href={mailto}>{FALLBACK_CONTACT}</a>

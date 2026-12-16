@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/lighthouse.mjs",
   "publishedSha256": null,
-  "candidateSha256": "bed7b691b9a76a9786ee92495913e71407da2cd82e98c259db26d6a560b0621c",
+  "candidateSha256": "1dec026eb6c7498bc34ca4260356c88882f4314204c6a3d0c76bb347c66e2353",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-232 lighthouse araç hatası yeniden denemesi WEB-232 v2 izin listeli yeniden deneme"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-232 lighthouse araç hatası yeniden denemesi WEB-232 v2 izin listeli yeniden deneme WEB-244 lighthouse classifyRun kalanları (null rapor, sayı olmayan status, özet/günlük nedeni)"
 }

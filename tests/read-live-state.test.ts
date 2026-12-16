@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { tolerateServerTermination } from "./helpers/pool-termination";
 import { requireTestDatabaseUrl, testDatabaseUrl } from "./helpers/attribution-db";
+import { retryOnDeadlockVictim } from "./helpers/psql-deadlock-retry";
 
 /**
  * WEB-129: db/operations/read-live-state.sql reports, per migration file, whether a database already
@@ -202,23 +203,24 @@ const dropRoles = () => root.query(`DROP ROLE IF EXISTS ${ROLES.join(", ")}`);
 
 /** The atomic runner (apply-0001-0004-atomic.sql) on the shared test database, retried only on a rolled-back deadlock (40P01). */
 function runRunner(schema: string) {
-  for (let attempt = 1; ; attempt += 1) {
-    const result = psql(
-      DATABASE_URL,
-      schema,
-      [
-        "--set=VERBOSITY=verbose",
-        `--set=target_schema=${schema}`,
-        `--set=runtime_role=${INTAKE}`,
-        `--set=intake_role=${INTAKE}`,
-        `--set=mail_role=${MAIL}`,
-        `--set=purge_role=${PURGE}`,
-        "--file",
-        APPLY_RUNNER,
-      ],
-    );
-    if (attempt >= 3 || result.error || result.signal || result.status !== 3 || !/\bERROR:\s+40P01:/.test(result.stderr)) return result;
-  }
+  return retryOnDeadlockVictim(
+    () =>
+      psql(
+        DATABASE_URL,
+        schema,
+        [
+          "--set=VERBOSITY=verbose",
+          `--set=target_schema=${schema}`,
+          `--set=runtime_role=${INTAKE}`,
+          `--set=intake_role=${INTAKE}`,
+          `--set=mail_role=${MAIL}`,
+          `--set=purge_role=${PURGE}`,
+          "--file",
+          APPLY_RUNNER,
+        ],
+      ),
+    3,
+  );
 }
 
 async function setup(): Promise<void> {
