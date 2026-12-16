@@ -233,7 +233,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-de.json": "402ec7facee05c66bf3205455d2f5cd5f2fa1dbd1dfcd2e4659f4825aa084d0d",
     "messages/content-es-419.json": "5c348979f6423b173d8aa181fed97ba3a26883d4306d93a58e6d53d80a0ae119",
     "messages/content-fr.json": "b015d233c79bfe521d5a72d5e1d37dd80483c53f42c2f7176e8ca3b4e8fbe86f",
-    "messages/content-hi.json": "ff72cea5b7dfe5fa30e49d977730d13828d25823d1ce8dcd76a19de5b0e5cd1f",
+    "messages/content-hi.json": "3d83fa79dc811614045f73160da58343bdb297812f3f340e0fce2222894c42d0",
     "messages/content-id.json": "9cd741bb6e7ba2b851a62033f33b9fe0ac77e39f775059683b26df48ccd94991",
     "messages/content-it.json": "83a25fd3e2b153a77936a1b1a635e8b18800fea49afc12499d011fb9793a9925",
     "messages/content-ja.json": "929d8024ee09606f746e457f529921cf5271e9dfaa1c08a5770e26afcaceb29d",
