@@ -93,10 +93,22 @@ describe("public registry precursor — company config integrity", () => {
     expect(company.contact.email).toMatch(/.+@.+\..+/);
   });
 
+  // Anchored at both ends: one address only (no list, no display name), and the domain is the whole tail.
+  const COMPANY_MAILBOX = /^[^@\s,;<>]+@yulalab\.com$/;
+
   it("publishes only company-domain mailboxes (no personal address in the public source)", () => {
-    expect(company.founder.email).toMatch(/@yulalab\.com$/);
-    expect(company.contact.email).toMatch(/@yulalab\.com$/);
-    expect(company.contact.consultingEmail).toMatch(/@yulalab\.com$/);
+    expect(company.founder.email).toMatch(COMPANY_MAILBOX);
+    expect(company.contact.email).toMatch(COMPANY_MAILBOX);
+    expect(company.contact.consultingEmail).toMatch(COMPANY_MAILBOX);
+  });
+
+  it("keeps the per-product contactEmail fields on company-domain mailboxes too", () => {
+    for (const p of projects) {
+      if (p.contactEmail !== undefined) expect(p.contactEmail, p.slug).toMatch(COMPANY_MAILBOX);
+    }
+    // Pinned as they are today (WEB-248); a change here is a deliberate edit of this test as well.
+    expect(getProjectBySlug("lifeos")?.contactEmail).toBe("support@yulalab.com");
+    expect(getProjectBySlug("braavolabs")?.contactEmail).toBe("support@yulalab.com");
   });
 
   it("carries exactly four values (manifesto structure assumes this)", () => {

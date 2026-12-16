@@ -24,6 +24,8 @@ const Section = () => (
 );
 const details = (c: HTMLElement) => c.querySelector("details")!;
 
+const originalScrollIntoView = Element.prototype.scrollIntoView;
+
 beforeEach(() => {
   wide = false;
   stubMedia();
@@ -34,6 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  Element.prototype.scrollIntoView = originalScrollIntoView;
 });
 
 describe("ResponsiveDetails", () => {

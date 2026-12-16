@@ -54,8 +54,8 @@ export const SHOWCASE_LABELS = {
   perMonth: { tr: "aylık", en: "per month" },
   perYear: { tr: "yıllık", en: "per year" },
   storePriceNote: {
-    tr: "Fiyatlar ülkeye göre değişebilir; App Store'da ya da Google Play'de gösterilen fiyat geçerlidir.",
-    en: "Prices can vary by country; the price shown in the App Store or Google Play applies.",
+    tr: "Fiyatlar ülkeye göre değişebilir; App Store'da ya da, uygulama orada sunuluyorsa, Google Play'de gösterilen fiyat geçerlidir.",
+    en: "Prices can vary by country; the price shown in the App Store or, where an app is offered there, Google Play applies.",
   },
 } as const satisfies Record<string, Copy>;
 
@@ -405,8 +405,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Ücretsiz ilk dersler.", en: "Free first lessons." },
         body: {
-          tr: "Her kursun ilk dersleri ücretsizdir ve hesap gerektirmez.",
-          en: "The first lessons of every course are free and need no account.",
+          tr: "Her kursun ilk dersleri ücretsizdir ve hesap gerektirmez. Bunlar uygulama yayımlandığında geçerlidir.",
+          en: "The first lessons of every course are free and need no account. This applies once the app is published.",
         },
       },
     ],
@@ -471,8 +471,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Ücretsiz başlangıç.", en: "A free start." },
         body: {
-          tr: "Her kursun açılış bölümleri ücretsizdir; kalistenik kursunu hesapsız keşfedebilirsin.",
-          en: "The opening modules of every course are free, and you can explore the calisthenics course without an account.",
+          tr: "Her kursun açılış bölümleri ücretsizdir; kalistenik kursunu hesapsız keşfedebilirsin. Bunlar uygulama yayımlandığında geçerlidir.",
+          en: "The opening modules of every course are free, and you can explore the calisthenics course without an account. This applies once the app is published.",
         },
       },
     ],
@@ -537,8 +537,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Ücretsiz açılış bölümleri.", en: "Free opening sections." },
         body: {
-          tr: "Her kursun ilk bölümü ücretsizdir; hesap ya da kamera gerektirmez.",
-          en: "The first part of every course is free and needs no account or camera.",
+          tr: "Her kursun ilk bölümü ücretsizdir; hesap ya da kamera gerektirmez. Bunlar uygulama yayımlandığında geçerlidir.",
+          en: "The first part of every course is free and needs no account or camera. This applies once the app is published.",
         },
       },
     ],
@@ -604,8 +604,8 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         title: { tr: "Ücretsiz ilk dersler.", en: "Free first lessons." },
         body: {
-          tr: "Her kursun ilk dersleri ücretsizdir; hesap ya da kamera gerektirmez.",
-          en: "The first lessons of every course are free and need no account or camera.",
+          tr: "Her kursun ilk dersleri ücretsizdir; hesap ya da kamera gerektirmez. Bunlar uygulama yayımlandığında geçerlidir.",
+          en: "The first lessons of every course are free and need no account or camera. This applies once the app is published.",
         },
       },
     ],

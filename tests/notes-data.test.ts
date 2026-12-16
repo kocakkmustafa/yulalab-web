@@ -128,7 +128,7 @@ describe("notes data (WEB-P0-09)", () => {
   it("calls notFound for an unknown article slug", async () => {
     await expect(
       NoteArticlePage({ params: Promise.resolve({ locale: "tr", slug: "no-such-note" }) }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
     const meta = await generateMetadata({ params: Promise.resolve({ locale: "tr", slug: "no-such-note" }) });
     expect(meta.alternates?.canonical).not.toContain("no-such-note");
   });

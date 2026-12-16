@@ -119,9 +119,9 @@ describe("projects index page", () => {
     const withPrimary = items.filter((i) => i.access.primary);
     expect(withPrimary.length).toBeGreaterThan(0);
     for (const item of withPrimary) {
-      const copy = (en.product as unknown as Record<string, { ctaPrimary: string }>)[item.slug];
+      const copy = (en.product as unknown as Record<string, { ctaPrimary: string; ctaSecondary: string }>)[item.slug];
       expect(item.access.primary?.label).toBe(copy.ctaPrimary);
-      expect(item.access.contact.label).not.toBe(copy.ctaPrimary);
+      expect(item.access.contact.label).toBe(copy.ctaSecondary);
     }
   });
 
