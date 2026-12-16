@@ -1,7 +1,13 @@
 "use client";
 
-import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
+import { LazyMotion, MotionConfig } from "framer-motion";
 import type { ReactNode } from "react";
+
+// WEB-008: the animation features (domAnimation, ~18 KB gzip) load as their own chunk after
+// hydration instead of with the first-load JS, so they no longer compete with the first paint
+// on a slow link. Until they arrive `m` components render their static state; nothing on the
+// site animates on first load (PageTransition starts with initial={false}).
+const loadMotionFeatures = () => import("@/lib/motion-features").then((mod) => mod.default);
 
 /**
  * Site-wide Framer Motion provider.
@@ -18,13 +24,14 @@ import type { ReactNode } from "react";
  *
  * This is a client file because `domAnimation` holds functions, which cannot
  * cross the server → client boundary as a prop of the (server) locale layout.
- * The features are bundled synchronously (not `() => import(...)`), so the
- * first animation never waits for an extra chunk.
+ * The features load asynchronously (WEB-008, see loadMotionFeatures above);
+ * the first animation that can run is a route exit after a click, by which
+ * time the chunk has long arrived.
  */
 export function MotionProvider({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
-      <LazyMotion features={domAnimation} strict>
+      <LazyMotion features={loadMotionFeatures} strict>
         {children}
       </LazyMotion>
     </MotionConfig>

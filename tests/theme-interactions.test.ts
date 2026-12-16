@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const lenisInstances: { destroy: ReturnType<typeof vi.fn>; options: Record<string, unknown> }[] = [];
@@ -37,10 +39,11 @@ afterEach(() => {
 });
 
 describe("site smooth scroll (Lenis)", () => {
-  it("starts only when motion is allowed, with a fine pointer, off the experience", () => {
+  it("starts only when motion is allowed, with a fine pointer, off the experience", async () => {
     mockMedia({ [FINE]: true });
     expect(smoothScrollAllowed(window)).toBe(true);
     const stop = startSiteSmoothScroll(window);
+    await vi.dynamicImportSettled();
     expect(lenisInstances).toHaveLength(1);
     expect(lenisInstances[0].options.lerp).toBe(SITE_SMOOTH_LERP);
     expect(lenisInstances[0].options.anchors).toBe(false);
@@ -48,25 +51,45 @@ describe("site smooth scroll (Lenis)", () => {
     expect(lenisInstances[0].destroy).toHaveBeenCalled();
   });
 
-  it("does not start under prefers-reduced-motion", () => {
+  it("does not start under prefers-reduced-motion", async () => {
     mockMedia({ [FINE]: true, [REDUCED]: true });
     expect(smoothScrollAllowed(window)).toBe(false);
-    startSiteSmoothScroll(window)();
+    const stop = startSiteSmoothScroll(window);
+    await vi.dynamicImportSettled();
     expect(lenisInstances).toHaveLength(0);
+    stop();
   });
 
-  it("keeps touch devices native", () => {
+  it("keeps touch devices native", async () => {
     mockMedia({ [FINE]: false });
-    startSiteSmoothScroll(window)();
+    const stop = startSiteSmoothScroll(window);
+    await vi.dynamicImportSettled();
     expect(lenisInstances).toHaveLength(0);
+    stop();
   });
 
-  it("yields to the home experience's own scroll management", () => {
+  it("yields to the home experience's own scroll management", async () => {
     mockMedia({ [FINE]: true });
     document.body.innerHTML = '<div data-yula-experience="true"></div>';
     expect(smoothScrollAllowed(window)).toBe(false);
-    startSiteSmoothScroll(window)();
+    const stop = startSiteSmoothScroll(window);
+    await vi.dynamicImportSettled();
     expect(lenisInstances).toHaveLength(0);
+    stop();
+  });
+
+  // WEB-008: Lenis is imported lazily; a teardown before the import settles creates none.
+  it("creates no Lenis when stopped before the lazy import settles", async () => {
+    mockMedia({ [FINE]: true });
+    startSiteSmoothScroll(window)();
+    await vi.dynamicImportSettled();
+    expect(lenisInstances).toHaveLength(0);
+  });
+
+  it("keeps Lenis out of the module's static imports (loaded only where it runs)", () => {
+    const source = readFileSync(path.resolve(__dirname, "../src/lib/smooth-scroll.ts"), "utf8");
+    expect(source).not.toMatch(/^import\s+(?!type\b)[^;]*from\s+["']lenis["']/m);
+    expect(source).toMatch(/import\("lenis"\)/);
   });
 });
 
