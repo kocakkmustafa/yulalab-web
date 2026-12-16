@@ -124,7 +124,7 @@ describe("next.config noindex for Worker-rendered pages", () => {
     else process.env.YULA_PREVIEW_NOINDEX = flag;
     try {
       const config = (await import("../next.config.mjs")).default;
-      const entries = (await config.headers()) as { source: string; headers: { key: string; value: string }[] }[];
+      const entries = ((await config.headers?.()) ?? []) as { source: string; headers: { key: string; value: string }[] }[];
       return entries.flatMap((e) => e.headers.filter((h) => h.key === "X-Robots-Tag").map((h) => `${e.source} ${h.value}`));
     } finally {
       if (before === undefined) delete process.env.YULA_PREVIEW_NOINDEX;
