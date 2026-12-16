@@ -184,6 +184,35 @@ describe("lighthouse kapısı", () => {
     it("(e) status null (süre aşımı/sinyal): yeniden denenmez", () => {
       expect(classifyRun({ status: null, report: rep("NO_NAVSTART") })).toMatchObject({ ok: false, retry: false });
     });
+    it("(WEB-244 a) çıkış 0 + null rapor: eskisi gibi fırlatır, geçersiz yuva sayılmaz", () => {
+      expect(() => classifyRun({ status: 0, report: null })).toThrow();
+    });
+    it("(WEB-244 b) sayı olmayan status (SIGTERM, ETIMEDOUT, undefined): rapor NO_NAVSTART dese de yeniden denenmez", () => {
+      for (const status of ["SIGTERM", "ETIMEDOUT", undefined, "1"]) {
+        expect(classifyRun({ status: status as never, report: rep("NO_NAVSTART") })).toMatchObject({ ok: false, retry: false });
+      }
+    });
+    it("(WEB-244 c) reason günlüğe yazılır, özet izin listesini söyler", () => {
+      const logs: string[] = [];
+      measureCell({
+        runsPer: 2,
+        maxRetries: 0,
+        log: (m: string) => { logs.push(m); },
+        label: "/tr mobile",
+        runOnce: (s: number) => (s === 1 ? classifyRun({ status: 1, report: null }) : classifyRun({ status: 1, report: rep("PAGE_HUNG") })) as never,
+      });
+      expect(logs[0]).toContain("rapor yok ya da runtimeError yok");
+      expect(logs[1]).toContain("izin listesinde olmayan hata PAGE_HUNG");
+      const base = { route: "/en", ...evaluate("desktop", [run(90, 100)], undefined, 1), toolRetries: 1 };
+      expect(toMarkdown([base])).toContain("(araç hatası NO_NAVSTART;");
+      RETRYABLE_TOOL_ERRORS.push("YENI_KOD");
+      try {
+        expect(toMarkdown([base])).toContain("(araç hatası NO_NAVSTART, YENI_KOD;");
+      } finally {
+        RETRYABLE_TOOL_ERRORS.pop();
+      }
+      expect(RETRYABLE_TOOL_ERRORS).toEqual(["NO_NAVSTART"]);
+    });
     it("(f) hücre: iki yuvada site kaynaklı hata, yeniden deneme çağrısı 0, 1/3 eksik ölçüm KALDI", () => {
       const calls: Array<[number, number]> = [];
       const { runs, toolRetries } = measureCell({

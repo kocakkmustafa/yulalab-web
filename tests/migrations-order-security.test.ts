@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { requireTestDatabaseUrl } from "./helpers/attribution-db";
+import { retryOnDeadlockVictimAsync } from "./helpers/psql-deadlock-retry";
 
 const read = (relative: string) =>
   readFileSync(path.resolve(import.meta.dirname, relative), "utf8");
@@ -79,17 +80,13 @@ async function waitForCatalogWritersToQuiesce(): Promise<void> {
 async function runApply(schema: string) {
   // Autovacuum can start after a quiet catalog sample. PostgreSQL aborts a
   // deadlocked transaction atomically; a fresh psql invocation repeats every
-  // lock and preflight. Retry only that SQLSTATE, never a rejected pre-state,
-  // lock timeout, process timeout, or failed concurrency assertion.
-  for (let attempt = 1; ; attempt += 1) {
+  // lock and preflight. The shared helper retries only that SQLSTATE (40P01),
+  // never a rejected pre-state, lock timeout, process timeout, or failed
+  // concurrency assertion. Three attempts, as before WEB-234.
+  return retryOnDeadlockVictimAsync(async () => {
     await waitForCatalogWritersToQuiesce();
-    const result = psql(APPLY, schema);
-    if (attempt >= 3 || result.error || result.signal || result.status !== 3 || !/\bERROR:\s+40P01:/.test(result.stderr)) {
-      return result;
-    }
-    console.warn(`Atomic migration test ${schema}: retrying rolled-back PostgreSQL 40P01 (attempt ${attempt}/3)\n${result.stderr}`);
-    await new Promise((resolve) => setTimeout(resolve, attempt === 1 ? 100 : 250));
-  }
+    return psql(APPLY, schema);
+  }, 3);
 }
 
 beforeAll(async () => {
@@ -715,6 +712,7 @@ describe("the immutable 0001 -> 0004 deployment boundary", () => {
     const args = [
       DATABASE_URL,
       "--no-psqlrc",
+      "--set=VERBOSITY=verbose",
       `--set=target_schema=${schema}`,
       `--set=runtime_role=${intakeRole}`,
       `--set=intake_role=${intakeRole}`,
@@ -724,30 +722,48 @@ describe("the immutable 0001 -> 0004 deployment boundary", () => {
       "--file",
       APPLY,
     ];
-    const child = spawn("psql", args, {
-      env: { ...process.env, PGAPPNAME: appName, PGOPTIONS: `-c search_path=${schema}` },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    let child: ChildProcess | undefined;
+    let completed: Promise<number | null> = Promise.resolve(null);
     let stdout = "";
     let stderr = "";
-    child.stdout.on("data", (chunk) => { stdout += String(chunk); });
-    child.stderr.on("data", (chunk) => { stderr += String(chunk); });
-    const completed = new Promise<number | null>((resolve) => child.once("close", resolve));
+    let paused: { pid: number; txid: string } | undefined;
     const contenders = new Pool({ connectionString: DATABASE_URL, max: 10 });
     try {
-      let paused: { pid: number; txid: string } | undefined;
-      for (let attempt = 0; attempt < 100; attempt += 1) {
-        const activity = await admin.query(
-          `SELECT pid, backend_xid::text AS txid FROM pg_stat_activity
-            WHERE application_name = $1 AND state = 'active' AND query LIKE 'SELECT pg_sleep%'`,
-          [appName],
-        );
-        if (activity.rowCount) {
-          paused = { pid: activity.rows[0].pid, txid: activity.rows[0].txid };
-          break;
+      // The apply takes its catalog locks before the preflight pause, so a
+      // 40P01 victim (WEB-230) can only end the child before the pause is
+      // reached. The shared helper retries exactly that; an attempt that
+      // reaches the pause is reported as a success placeholder and the child
+      // stays live for the DDL contention below.
+      await retryOnDeadlockVictimAsync(async () => {
+        await waitForCatalogWritersToQuiesce();
+        stdout = "";
+        stderr = "";
+        const current = spawn("psql", args, {
+          env: { ...process.env, PGAPPNAME: appName, PGOPTIONS: `-c search_path=${schema}` },
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        child = current;
+        current.stdout.on("data", (chunk) => { stdout += String(chunk); });
+        current.stderr.on("data", (chunk) => { stderr += String(chunk); });
+        completed = new Promise<number | null>((resolve) => current.once("close", resolve));
+        for (let attempt = 0; attempt < 100 && current.exitCode === null && current.signalCode === null; attempt += 1) {
+          const activity = await admin.query(
+            `SELECT pid, backend_xid::text AS txid FROM pg_stat_activity
+              WHERE application_name = $1 AND state = 'active' AND query LIKE 'SELECT pg_sleep%'`,
+            [appName],
+          );
+          if (activity.rowCount) {
+            paused = { pid: activity.rows[0].pid, txid: activity.rows[0].txid };
+            return { status: 0, stdout: "", stderr: "" };
+          }
+          await new Promise((resolve) => setTimeout(resolve, 20));
         }
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      }
+        if (current.exitCode === null && current.signalCode === null) {
+          return { status: null, stdout, stderr, error: new Error("apply never reached the preflight pause") };
+        }
+        const status = await completed;
+        return { status, stdout, stderr, signal: current.signalCode };
+      }, 3);
       expect(paused, `apply never reached locked preflight pause\n${stdout}\n${stderr}`).toBeDefined();
 
       const ddl = [
@@ -802,7 +818,7 @@ describe("the immutable 0001 -> 0004 deployment boundary", () => {
       await admin.query(`CREATE TABLE ${schema}.injected(id int)`);
       await admin.query(`DROP TABLE ${schema}.injected`);
     } finally {
-      if (child.exitCode === null) child.kill("SIGTERM");
+      if (child && child.exitCode === null) child.kill("SIGTERM");
       await completed.catch(() => undefined);
       await contenders.end();
       await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
