@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResponsiveDetails } from "@/components/projects/ResponsiveDetails";
 
 let wide = false;
@@ -36,7 +36,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  Element.prototype.scrollIntoView = originalScrollIntoView;
+  // jsdom has no scrollIntoView: restore "absent", not an own `undefined` property.
+  if (originalScrollIntoView === undefined) delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  else Element.prototype.scrollIntoView = originalScrollIntoView;
 });
 
 describe("ResponsiveDetails", () => {
@@ -128,4 +130,9 @@ describe("ResponsiveDetails", () => {
     const { container } = render(<Section />);
     expect(details(container).open).toBe(true);
   });
+});
+
+afterAll(() => {
+  // The last afterEach has restored it: an environment without scrollIntoView stays without the key.
+  expect("scrollIntoView" in Element.prototype).toBe(originalScrollIntoView !== undefined);
 });

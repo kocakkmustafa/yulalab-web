@@ -34,7 +34,12 @@ body {
    cmap tables of the twelve subset files, inside their own unicode-range values; 836 code
    points). Recompute it when the font package or its subsets change. Everything else (Arabic,
    U+2192, rare Latin, controls, ...) skips this face and reaches the Arial face below, exactly
-   as before. */
+   as before.
+   Deliberate difference (WEB-253 d): 43 code points are in neither Plex Mono nor Courier New nor
+   Arial; on macOS they fall through to the stack's final generic `monospace` (layout.tsx
+   `fallback` ends `"ui-monospace", "monospace"`), i.e. Courier. None of them occurs on the site
+   today. The stack is left as it is on purpose (the tail serves the other platforms' own mono
+   fonts); if such a code point ever appears in mono text, look at it on macOS. */
 @font-face {
   font-family: "Yula Mono Fallback";
   src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"), local("Cousine");

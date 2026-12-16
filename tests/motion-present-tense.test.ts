@@ -273,7 +273,8 @@ describe("present tense only for what is published (WEB-241)", () => {
     "ar": ["App Store أو Google Play", "App Store أو في Google Play إن كان التطبيق متاحًا فيه"],
     "hi": ["App Store या Google Play", "App Store में, और यदि ऐप वहाँ उपलब्ध है तो Google Play में भी"],
   };
-  const STORE_NOTE_EN = "Prices can vary by country; the price shown in the App Store or, where an app is offered there, Google Play applies.";
+  /** The full Hindi note (WEB-253 g): a fragment check cannot see a doubled "में भी में" or a lost tail. */
+  const STORE_NOTE_HI = "कीमतें देश के अनुसार बदल सकती हैं; App Store में, और यदि ऐप वहाँ उपलब्ध है तो Google Play में भी दिखाई गई कीमत ही लागू होती है।";
 
   it.each(LOCALES)("%s: the shared store price note qualifies Google Play", (locale) => {
     const source = read("src/data/product-showcase.ts");
@@ -285,9 +286,17 @@ describe("present tense only for what is published (WEB-241)", () => {
       expect(line).not.toContain(old);
     } else {
       const cat = catalogue(locale);
-      expect(cat[STORE_NOTE_EN], "catalogue entry").toContain(qualified);
-      expect(cat[STORE_NOTE_EN]).not.toContain(old);
-      expect(Object.keys(cat).filter((k) => k.startsWith("Prices can vary by country")), "no stale key").toEqual([STORE_NOTE_EN]);
+      // The key is the English source read from product-showcase.ts itself (WEB-253 h), not a copy kept here.
+      const enLiterals = literals(source, "en", "Prices can vary by country");
+      expect(enLiterals, "one English storePriceNote literal").toHaveLength(1);
+      const storeNoteEn = enLiterals[0];
+      expect(cat[storeNoteEn], "catalogue entry").toContain(qualified);
+      expect(cat[storeNoteEn]).not.toContain(old);
+      expect(Object.keys(cat).filter((k) => k.startsWith("Prices can vary by country")), "no stale key").toEqual([storeNoteEn]);
+      if (locale === "hi") {
+        expect(cat[storeNoteEn]).toBe(STORE_NOTE_HI);
+        expect(cat[storeNoteEn]).not.toContain("में भी में");
+      }
     }
   });
 
