@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/db/migrate.mjs",
   "publishedSha256": null,
-  "candidateSha256": "ef80943df1e62d1b18d9a8e9b5b020c67ac46b4e823b1c92f34a1a38d0167b1d",
+  "candidateSha256": "13205b354898a2e3892e437967493611d8ccd50f707f8ef1c5240b6f102325bd",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-183 inceleme duzeltmesi: yazma kapisi surucunun gercek host'unu denetler; ?host= ve bos host (PGHOST dusmesi) reddedilir WEB-196 migration runner gate hardening WEB-196 sslmode fix WEB-204: runner requires strong sslmode on remote targets and refuses ambient PGPORT/PGUSER/PGDATABASE/PGOPTIONS"
+  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-183 inceleme duzeltmesi: yazma kapisi surucunun gercek host'unu denetler; ?host= ve bos host (PGHOST dusmesi) reddedilir WEB-196 migration runner gate hardening WEB-196 sslmode fix WEB-204: runner requires strong sslmode on remote targets and refuses ambient PGPORT/PGUSER/PGDATABASE/PGOPTIONS WEB-233: runner refuses remote URL without user/password and NODE_EXTRA_CA_CERTS/NODE_OPTIONS for remote targets"
 }
