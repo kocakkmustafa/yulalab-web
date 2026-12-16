@@ -1,5 +1,5 @@
 import { localeAlternates, type Locale } from "@/i18n/locales";
-import { MOTION_STORE_NAMES } from "@/data/motion-store-names";
+import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
 import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
@@ -74,7 +74,7 @@ export default async function MotionAccountDeletionPage({
             ))}
           </ul>
           <p className="mt-3 text-[15.5px] leading-[1.75] text-ink-200">
-            {text(locale, "Bunlardan bugün yalnız {app} App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.", "Of these, only {app} is published in the App Store today; the others are not available yet.", { app: MOTION_STORE_NAMES[locale as Locale][4] })}
+            {motionPublishedSentence(locale)}
           </p>
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-9">
