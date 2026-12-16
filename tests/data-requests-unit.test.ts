@@ -113,6 +113,10 @@ describe("completeDataRequest", () => {
     await expect(completeDataRequest({ query }, { ...input, requestId: "nope" }, { now: NOW, env: ENV })).rejects.toBeInstanceOf(
       RangeError,
     );
+    // 36 characters of the right alphabet but not a UUID: refused here (400), not left to the database (22P02 -> 503).
+    await expect(completeDataRequest({ query }, { ...input, requestId: "-".repeat(36) }, { now: NOW, env: ENV })).rejects.toBeInstanceOf(
+      RangeError,
+    );
     await expect(completeDataRequest({ query }, { ...input, assignedTo: "has space" }, { now: NOW, env: ENV })).rejects.toBeInstanceOf(
       RangeError,
     );

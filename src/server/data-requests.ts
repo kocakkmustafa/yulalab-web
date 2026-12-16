@@ -365,7 +365,7 @@ export async function completeDataRequest(
   const a = Buffer.from(input.credential ?? "");
   const b = Buffer.from(secret ?? "");
   if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) throw new DataRequestUnauthorizedError();
-  if (!/^[0-9a-f-]{36}$/i.test(input.requestId) || !/^[A-Za-z0-9_.:-]{1,64}$/.test(input.assignedTo)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.requestId) || !/^[A-Za-z0-9_.:-]{1,64}$/.test(input.assignedTo)) {
     throw new RangeError("invalid completion input");
   }
   const done = await db.query(
