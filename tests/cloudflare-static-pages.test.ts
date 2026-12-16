@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+  assertAssetFolder,
   buildRedirectsFile,
   copyStaticPages,
   listStaticPages,
@@ -156,6 +157,39 @@ describe("copyStaticPages", () => {
     expect(() => copyStaticPages(app, out2, pages)).toThrow(/overwrite an existing asset: ar\/projects\.html/);
     // checked before the first copy: nothing was written
     expect(existsSync(path.join(out2, "en.html"))).toBe(false);
+  });
+});
+
+describe("assertAssetFolder", () => {
+  const setup = (extra: string[]) => {
+    const app = fixture();
+    const out = mkdtempSync(path.join(tmpdir(), "cf-static-assets-"));
+    for (const f of ["_next/static/chunks/app/api/health/route.js", "cdn-cgi/_next_cache/b/en.cache", "brand/logo.svg", ...extra]) {
+      mkdirSync(path.dirname(path.join(out, f)), { recursive: true });
+      writeFileSync(path.join(out, f), "x");
+    }
+    const pages = listStaticPages(app, { locales, redirectsFile });
+    copyStaticPages(app, out, pages);
+    return () => assertAssetFolder(out, pages);
+  };
+
+  it("accepts the copied pages, static files and OpenNext's cache folder", () => {
+    expect(setup([])).not.toThrow();
+  });
+
+  it.each([
+    "api/health",
+    "api/x.json",
+    "data-request/verify",
+    "en/data-request/verify.html",
+    "de/motion/consent/index.txt",
+    "links.html",
+    "en/links",
+    "index.html",
+    "brand/page.html",
+    "tr/projects.html",
+  ])("fails on %s", (f) => {
+    expect(setup([f])).toThrow(/must reach the Worker or unexpected HTML/);
   });
 });
 

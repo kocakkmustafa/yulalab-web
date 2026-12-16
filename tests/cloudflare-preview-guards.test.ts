@@ -138,6 +138,10 @@ describe("wrangler.jsonc preview guards", () => {
     walk(path.join(root, "public"), "");
     expect(files.filter((f) => /\.html?$/i.test(f))).toEqual([]);
     expect(files.filter((f) => /^(api|data-request|motion|links|tr)(\/|$)/.test(f))).toEqual([]);
+    // the same Worker-only routes under a locale prefix (e.g. public/en/data-request/verify)
+    expect(files.filter((f) => /(^|\/)(data-request|motion\/consent|links)(\.|\/|$)/.test(f))).toEqual([]);
+    // cf:build re-checks the whole built asset folder (assertAssetFolder, tests/cloudflare-static-pages.test.ts)
+    expect(pkg.scripts["cf:build"]).toMatch(/--static-pages/);
   });
 });
 

@@ -290,6 +290,28 @@ export function copyStaticPages(appDir, out, pages) {
   return pages.length;
 }
 
+// After the copy, the asset folder (outside OpenNext's own `cdn-cgi/` cache) may hold no other
+// `.html` file (html_handling would give it an alias) and nothing at a path that must reach the
+// Worker: run_worker_first is gone, so an asset there would answer instead of the Worker.
+const WORKER_ONLY_ASSET = /^(api(\/|$)|([^/]+\/)?(data-request\/verify|motion\/consent|links)(\.|\/|$))/;
+
+/** Throws when the asset folder holds an unexpected `.html` file or a Worker-only path. */
+export function assertAssetFolder(out, pages) {
+  const expected = new Set(pages.map((p) => p.file));
+  const bad = [];
+  const walk = (dir, rel) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (!rel && e.name === "cdn-cgi") continue;
+      if (WORKER_ONLY_ASSET.test(r)) bad.push(r);
+      else if (e.isDirectory()) walk(path.join(dir, e.name), r);
+      else if (/\.html?$/i.test(e.name) && !expected.has(r)) bad.push(r);
+    }
+  };
+  walk(out, "");
+  if (bad.length) throw new Error(`asset folder holds paths that must reach the Worker or unexpected HTML: ${bad.slice(0, 10).join(", ")}`);
+}
+
 export async function loadConfig() {
   const config = (await import("../next.config.mjs")).default;
   return { headers: await config.headers(), redirects: await config.redirects() };
@@ -330,6 +352,7 @@ async function main() {
     const { SUPPORTED_LOCALES } = await import("../src/i18n/locales.ts");
     const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
     const n = copyStaticPages(appDir, out, pages);
+    assertAssetFolder(out, pages);
     console.log(`copied ${n} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
   }
 }
