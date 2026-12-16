@@ -43,21 +43,44 @@ export function isDeadlockVictim(result: PsqlResult): boolean {
   );
 }
 
+function warnRetry(result: PsqlResult, attempt: number, maxAttempts: number): void {
+  console.warn(
+    `psql deadlock victim (40P01): retrying, attempt ${attempt + 1}/${maxAttempts}\n${result.stderr}`,
+  );
+}
+
+function giveUp(result: PsqlResult, maxAttempts: number): Error {
+  return new Error(
+    `psql deadlock victim (40P01): gave up after ${maxAttempts} attempts\n${result.stderr}`,
+  );
+}
+
 export function retryOnDeadlockVictim(
   run: () => PsqlResult,
   maxAttempts = 5,
 ): PsqlResult {
   let result = run();
   for (let attempt = 1; attempt < maxAttempts && isDeadlockVictim(result); attempt += 1) {
-    console.warn(
-      `psql deadlock victim (40P01): retrying, attempt ${attempt + 1}/${maxAttempts}\n${result.stderr}`,
-    );
+    warnRetry(result, attempt, maxAttempts);
     result = run();
   }
-  if (isDeadlockVictim(result)) {
-    throw new Error(
-      `psql deadlock victim (40P01): gave up after ${maxAttempts} attempts\n${result.stderr}`,
-    );
+  if (isDeadlockVictim(result)) throw giveUp(result, maxAttempts);
+  return result;
+}
+
+/**
+ * Same policy for a caller that must await something before each attempt (for
+ * example waiting for the catalog writers to go quiet, or an async child).
+ */
+export async function retryOnDeadlockVictimAsync(
+  run: () => Promise<PsqlResult>,
+  maxAttempts = 5,
+): Promise<PsqlResult> {
+  let result = await run();
+  for (let attempt = 1; attempt < maxAttempts && isDeadlockVictim(result); attempt += 1) {
+    warnRetry(result, attempt, maxAttempts);
+    result = await run();
   }
+  if (isDeadlockVictim(result)) throw giveUp(result, maxAttempts);
   return result;
 }
