@@ -163,7 +163,7 @@ def http_get(url, timeout=20, sleep=time.sleep, clock=time.monotonic):
                 raise TimeoutError(f"no complete answer within {timeout} s")
             return out
         except Exception as error:
-            if budget_limits and _is_timeout(error):
+            if budget_limits and _is_timeout(error) and clock() >= _deadline - 1:
                 raise BudgetExhausted("run time budget used up during the request") from error
             if attempt == len(RETRY_PAUSES) or not _transient(error):
                 raise
