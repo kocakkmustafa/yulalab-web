@@ -94,7 +94,9 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     const run = String(unitSteps[0].run ?? "");
     const testCommands = run.split("\n").filter((l) => /^\s*pnpm test\b/.test(l));
     expect(testCommands).toHaveLength(1);
-    expect(testCommands[0]).toMatch(/(^|\s)--coverage(\s|$)/);
+    // Tam olarak bir `--coverage` anahtarı: `--coverage.enabled=false`, `--no-coverage`, `--coverage.thresholds.*` gibi
+    // eşiği ya da ölçümü kapatabilecek ek anahtarlar kırmızı olur.
+    expect(testCommands[0].match(/--(?:no-)?coverage\S*/g)).toEqual(["--coverage"]);
     // Eşik sayıları sabitlenmez (başka bir dal yükseltir); yalnız bildirimin var ve sayısal olduğu.
     const config = readFileSync(path.resolve(import.meta.dirname, "../vitest.config.mts"), "utf8");
     expect(config).toMatch(/thresholds:\s*\{[^}]*\blines:\s*\d+(\.\d+)?\b[^}]*\}/);
@@ -103,6 +105,8 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
 
   it("w8-regression kapının dışında kalmaz ve kapıya bağlı değildir", () => {
     expect(jobKey(jobBlock("w8-regression"), "needs")).toBeUndefined();
+    // Ayrıştırılmış YAML: `"ne\x65ds"` gibi başka yazımlar da yakalanır.
+    expect(Object.keys(jobs["w8-regression"])).not.toContain("needs");
   });
 
   it("iki iş işinde iş düzeyinde continue-on-error yok (kırmızı iş success görünmez)", () => {
