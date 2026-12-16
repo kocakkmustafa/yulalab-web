@@ -3,7 +3,8 @@ name: Daily store readback
 # day. WEB-084: the logic lives in scripts/release/store-readback.py and compares
 # each live record with scripts/release/store-manifest.json (product, surface,
 # region, expected version, source, verifiedAt/expiresAt). Results are discrete:
-# ok, not_found, no_listing, network_error, wrong_version, stale_record; anything
+# ok, not_found, no_listing, network_error, wrong_version, stale_record,
+# budget_exhausted; anything
 # but ok turns the job red and the job summary names the result per row.
 # WEB-195: a temporary 429/5xx/timeout is retried inside the script (3 attempts,
 # whole run capped at 120 s) before it counts as network_error. Checkout is
