@@ -293,7 +293,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/app/[locale]/operating-system/page.tsx": "c720713e63e71b8ed9e554f217baa374ef3d03097cb80bc28c443cc22589e7b5",
     "src/app/[locale]/privacy/page.tsx": "356476b455f8076dbd09cf586ce6be82bc969298058b12e0046c6d06bd00d1d6",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
-    "src/app/global-not-found.tsx": "0f75bf2a294a7d84946f5c4f255d54822b962213308c3e7a26513c87e32cc2ad",
+    # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → 7ce45047…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
+    "src/app/global-not-found.tsx": "7ce450477cbea75f9387f2696be8667cb6ecf4c60aa16ef95639d99ac496b206",
     # WEB-008 (variant A, 2026-12-03): globals.css gains the first-paint `.word:not(.is-ready)` entrance (+ `wordIn` keyframes),
     # the `[data-route-entry="initial"] .page-enter` first-load skip and the matching reduced-motion rule; Yönetim approved the EXPECTED update.
     "src/app/globals.css": "413c6f2fc89a39ac45e1119260d92d29432ad2dffc199035284102f2fe201878",
