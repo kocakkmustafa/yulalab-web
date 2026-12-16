@@ -79,9 +79,12 @@ describe("expectations come from the existing pins", () => {
     const secured = buildChecks().filter((c) => c.secure).map((c) => c.path);
     expect(secured.length).toBeGreaterThan(20);
     for (const p of secured) expect(corpExpected(p), p).toBe(matches(p));
-    // and the matrix really exercises both sides
-    expect(secured.filter((p) => corpExpected(p)).length).toBeGreaterThan(0);
-    expect(secured.filter((p) => !corpExpected(p)).length).toBeGreaterThan(0);
+    // WEB-236: every secured page carries CORP; the static files of the matrix (not secured) and
+    // the known static folders must agree with Next's matcher too, and do not carry it.
+    expect(secured.every((p) => corpExpected(p))).toBe(true);
+    const statics = [...buildChecks().filter((c) => !c.secure).map((c) => c.path), "/_next/static/x.js", "/brand/x.png", "/og/x.png", "/rss/en", "/rss.xml"];
+    for (const p of statics) expect(corpExpected(p), p).toBe(matches(p));
+    expect(statics.filter((p) => !corpExpected(p)).length).toBeGreaterThan(3);
   });
 });
 
