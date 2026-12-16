@@ -70,6 +70,8 @@ describe("font preload decision (WEB-008)", () => {
     expect(block("hanken")).not.toMatch(/preload:\s*false/);
     expect(block("plexMono")).toMatch(/^\s*preload:\s*false,\s*$/m);
     expect(block("plexMono")).not.toMatch(/preload:\s*true/);
+    // WEB-008 round 4: `subsets` picks only the PRELOADED Hanken files; no locale is Vietnamese.
+    expect(block("hanken")).toMatch(/^\s*subsets:\s*\["latin",\s*"latin-ext"\],\s*$/m);
   });
 
   it("the mono stack is exactly the two Yula faces, then the generic fonts, with the generated fallback off", () => {
