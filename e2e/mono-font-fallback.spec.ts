@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 // WEB-008 (built output): IBM Plex Mono is not preloaded, its stack starts with the two Yula
 // fallback faces, and Arabic text in mono elements is not set in Courier New.
 // Kept in its own file: the CI gate counts exactly three specs in tailwind-migration.spec.ts.
-test("mono font: 3 preloaded font files, Yula fallback stack, Arabic not in Courier New", async ({ page, context }) => {
+test("mono font: 2 preloaded font files (no Vietnamese Hanken subset), Yula fallback stack, Arabic not in Courier New", async ({ page, context }) => {
   await page.goto("/en");
-  expect(await page.locator('link[rel="preload"][as="font"]').count()).toBe(3);
+  expect(await page.locator('link[rel="preload"][as="font"]').count()).toBe(2);
   const stack = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim());
   expect(stack).toMatch(/^["']?IBM Plex Mono["']?\s*,\s*["']?Yula Mono Fallback["']?\s*,\s*["']?Yula Mono Glyph Fallback["']?\s*,\s*ui-monospace\s*,\s*monospace$/);
 
