@@ -686,7 +686,8 @@
     "submit": "Kirim permintaan penghapusan",
     "sending": "Mengirim…",
     "sentTitle": "Permintaan Anda telah diterima",
-    "sentBody": "Jika permintaan untuk alamat dan produk ini belum lama ini dikirim, tidak ada permintaan baru yang dibuka dan tidak ada email baru yang dikirim; jika tidak, tautan konfirmasi dikirim ke alamat yang Anda masukkan. Tautan itu mungkin masih menunggu untuk dikirim. Setelah Anda membuka tautan dan mengonfirmasi, permintaan Anda dianggap terverifikasi.",
+    "sentBody": "Jika permintaan untuk alamat dan produk ini belum lama ini dikirim, tidak ada permintaan baru yang dibuka dan tidak ada email baru yang dikirim; jika tidak, tautan konfirmasi dikirim ke alamat yang Anda masukkan. Tautan itu mungkin masih menunggu untuk dikirim. Selama tautan masih berlaku, permintaan Anda dianggap terverifikasi setelah Anda membuka tautan dan mengonfirmasi.",
+    "sentExpiry": "Tautan hanya berlaku untuk jangka waktu terbatas. Jika sudah kedaluwarsa, halaman yang terbuka menyatakan bahwa hasilnya tidak dapat dikonfirmasi dengan tautan ini; kirim formulir ini lagi untuk mendapatkan tautan baru.",
     "sentHelp": "Jika tidak ada email yang masuk, atau untuk menanyakan status permintaan Anda, tulis ke:",
     "langNotice": "Email verifikasi hanya tersedia dalam bahasa Turki dan Inggris; email Anda akan datang dalam bahasa Inggris.",
     "errors": {

@@ -643,10 +643,19 @@ describe("purge-count.yml is manual, read-only and holds no deleting secret — 
     expect(count).toMatch(/^permissions: \{\}$/m);
   });
 
-  it("reads only YULA_COUNT_DATABASE_URL, skips when it is not set, and the URL reaches the psql step only", () => {
+  it("reads only YULA_COUNT_DATABASE_URL, ends RED when it is not set (YENI-31), and the URL reaches the psql step only", () => {
     expect(count).not.toMatch(/YULA_PURGE_DATABASE_URL/);
     expect(count).toMatch(/HAS_SECRET: \$\{\{ secrets\.YULA_COUNT_DATABASE_URL != '' \}\}/);
-    expect(count).toMatch(/skipped/);
+    // The missing-secret branch fails the job: no green "skipped" run that looks like a count.
+    const start = count.indexOf('if [ "${HAS_SECRET:-false}" != "true" ]; then');
+    const end = count.slice(start).search(/\n\s*fi\n/);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(0);
+    const missing = count.slice(start, start + end);
+    expect(missing).toMatch(/::error::purge-count cannot count/);
+    expect(missing).toMatch(/^\s*exit 1$/m);
+    expect(missing).not.toMatch(/exit 0|run=false/);
+    expect(count).not.toMatch(/skipped/);
     const secretLines = count.split("\n").filter((line) => line.includes("secrets.YULA_COUNT_DATABASE_URL"));
     expect(secretLines.filter((line) => /^\s*DATABASE_URL:/.test(line))).toHaveLength(1);
     expect(count.indexOf("DATABASE_URL: ${{ secrets")).toBeGreaterThan(count.indexOf("name: Count rows due"));

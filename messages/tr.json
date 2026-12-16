@@ -686,7 +686,8 @@
     "submit": "Silme talebi gönder",
     "sending": "Gönderiliyor…",
     "sentTitle": "Talebin alındı",
-    "sentBody": "Bu adres ve bu ürün için yakın zamanda bir talep gönderilmişse yenisi açılmaz ve yeni e-posta gönderilmez; yoksa yazdığın adrese bir doğrulama bağlantısı gönderilir. Bağlantı henüz gönderilmemiş, sırada bekliyor olabilir. Bağlantıyı açıp onayladığında talebin doğrulanmış sayılır.",
+    "sentBody": "Bu adres ve bu ürün için yakın zamanda bir talep gönderilmişse yenisi açılmaz ve yeni e-posta gönderilmez; yoksa yazdığın adrese bir doğrulama bağlantısı gönderilir. Bağlantı henüz gönderilmemiş, sırada bekliyor olabilir. Bağlantı geçerliyken açıp onayladığında talebin doğrulanmış sayılır.",
+    "sentExpiry": "Bağlantı sınırlı bir süre geçerlidir. Süresi dolmuşsa açılan sayfa bu bağlantıyla sonucun teyit edilemediğini söyler; yeni bir bağlantı almak için bu formu yeniden gönder.",
     "sentHelp": "E-posta gelmezse ya da talebinin durumunu sormak istersen şu adrese yaz:",
     "langNotice": "Doğrulama e-postası yalnız Türkçe ve İngilizce gönderilir.",
     "errors": {
