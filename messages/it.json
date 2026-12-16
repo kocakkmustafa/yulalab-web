@@ -686,7 +686,8 @@
     "submit": "Invia richiesta di eliminazione",
     "sending": "Invio in corso…",
     "sentTitle": "Abbiamo ricevuto la tua richiesta",
-    "sentBody": "Se di recente è stata inviata una richiesta per questo indirizzo e questo prodotto, non ne viene aperta una nuova e non viene inviata una nuova e-mail; altrimenti un link di conferma viene inviato all'indirizzo che hai inserito. Il link potrebbe essere ancora in attesa di invio. Quando apri il link e confermi, la tua richiesta conta come verificata.",
+    "sentBody": "Se di recente è stata inviata una richiesta per questo indirizzo e questo prodotto, non ne viene aperta una nuova e non viene inviata una nuova e-mail; altrimenti un link di conferma viene inviato all'indirizzo che hai inserito. Il link potrebbe essere ancora in attesa di invio. Finché il link è ancora valido, aprendolo e confermando la tua richiesta conta come verificata.",
+    "sentExpiry": "Il link funziona solo per un periodo limitato. Se è scaduto, la pagina che si apre indica che con questo link non è possibile confermare il risultato; invia di nuovo questo modulo per ricevere un nuovo link.",
     "sentHelp": "Se non arriva nessuna e-mail, o per chiedere lo stato della tua richiesta, scrivi a:",
     "langNotice": "L'e-mail di verifica esiste solo in turco e in inglese; la tua arriverà in inglese.",
     "errors": {
