@@ -51,6 +51,22 @@ export type DataRequestInput = {
 export const VERIFICATION_WINDOW_HOURS = 24;
 export const VERIFICATION_QUEUE_RETENTION_DAYS = 30;
 export const DATA_REQUEST_RETENTION_DAYS = 30;
+/**
+ * WEB-205 / WEB-206: the ceiling for a request that is verified but never completed. Measured from
+ * created_at; after this many days the purge deletes it like any other request past purge_at. The founder
+ * confirms the number before migration 0012 goes live: change it HERE and in db/migrations/0013 (the
+ * `open_request_max_days` line; tests/data-request-retention-ceiling.test.ts fails if they differ).
+ */
+export const VERIFIED_OPEN_REQUEST_MAX_DAYS = 90;
+
+/**
+ * SQL: a verified, not completed request still inside the ceiling (it must be kept). `alias` is the
+ * table alias ("" for none); `asOf` and `days` are the placeholders of the as-of instant and the ceiling.
+ */
+function protectedOpenRequest(alias: string, asOf: string, days: string): string {
+  const a = alias ? `${alias}.` : "";
+  return `(${a}verification_state = 'verified' AND ${a}completed_at IS NULL AND ${a}created_at + interval '1 day' * ${days} > ${asOf})`;
+}
 /** One address/request-type pair can enqueue one message in this window. */
 export const DATA_REQUEST_RECIPIENT_COOLDOWN_HOURS = 24;
 /** A deployment-wide rolling window, enforced under one transaction lock. */
@@ -299,6 +315,16 @@ export async function verifyDataRequest(
     return { verified: spent.rowCount === 1 };
   } catch (error) {
     if (!(error && typeof error === "object" && "code" in error && error.code === "23514")) throw error;
+    // WEB-206: the fallback is the old schema (0012 not applied, so the staff notice cannot be queued).
+    // One structured line: no token, no address, no request id.
+    console.warn(
+      JSON.stringify({
+        event: "data_request_staff_notice_skipped",
+        reason: "event_outbox_type_check_refused",
+        code: "23514",
+        hint: "migration 0012 not applied: request verified without a staff notice",
+      }),
+    );
   }
   const spent = await db.query(
     `UPDATE data_requests
@@ -379,7 +405,7 @@ export async function purgeExpiredVerifications(db: Queryable, now: Date): Promi
        ), deleted AS (
          DELETE FROM data_requests AS request
           WHERE request.purge_at <= $1
-            AND NOT (request.verification_state = 'verified' AND request.completed_at IS NULL)
+            AND NOT ${protectedOpenRequest("request", "$1", "$2")}
             AND NOT EXISTS (
               SELECT 1 FROM event_outbox AS outbox
                WHERE outbox.event_type = 'data_request_verification'
@@ -390,7 +416,7 @@ export async function purgeExpiredVerifications(db: Queryable, now: Date): Promi
        SELECT (
          (SELECT count(*) FROM expired) + (SELECT count(*) FROM deleted)
        )::int AS affected`,
-      [now],
+      [now, VERIFIED_OPEN_REQUEST_MAX_DAYS],
     );
     return result.rows[0]?.affected ?? 0;
   } catch (error) {
@@ -454,8 +480,8 @@ export async function purgeDataRequestResidue(
       );
       expired += expiredRows.rowCount ?? 0;
       const deletable = await db.query<{ id: string }>(
-        "SELECT id FROM data_requests WHERE id = ANY($1::uuid[]) AND purge_at <= $2 AND NOT (verification_state = 'verified' AND completed_at IS NULL) FOR UPDATE",
-        [requestIds, now],
+        `SELECT id FROM data_requests WHERE id = ANY($1::uuid[]) AND purge_at <= $2 AND NOT ${protectedOpenRequest("", "$2", "$3")} FOR UPDATE`,
+        [requestIds, now, VERIFIED_OPEN_REQUEST_MAX_DAYS],
       );
       const deletableIds = deletable.rows.map((row) => row.id);
       if (deletableIds.length > 0) {
@@ -476,14 +502,14 @@ export async function purgeDataRequestResidue(
       `SELECT request.id
          FROM data_requests AS request
         WHERE request.purge_at <= $1
-          AND NOT (request.verification_state = 'verified' AND request.completed_at IS NULL)
+          AND NOT ${protectedOpenRequest("request", "$1", "$2")}
           AND NOT EXISTS (
             SELECT 1 FROM event_outbox AS outbox
              WHERE outbox.event_type = 'data_request_verification'
                AND outbox.aggregate_id = request.id
           )
         FOR UPDATE SKIP LOCKED`,
-      [now],
+      [now, VERIFIED_OPEN_REQUEST_MAX_DAYS],
     );
     if (orphaned.rows.length > 0) {
       const removed = await db.query(

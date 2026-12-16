@@ -8,6 +8,7 @@ import {
   normalizeDataRequestEmail,
   purgeExpiredVerifications,
   STAFF_NOTICE_EVENT,
+  VERIFIED_OPEN_REQUEST_MAX_DAYS,
   verifyDataRequest,
 } from "@/server/data-requests";
 
@@ -134,7 +135,7 @@ describe("purgeExpiredVerifications", () => {
   it("returns the affected count of the current statement", async () => {
     const { query, calls } = db({ rows: [{ affected: 7 }] });
     await expect(purgeExpiredVerifications({ query }, NOW)).resolves.toBe(7);
-    expect((calls.mock.calls[0] as unknown[])[1]).toEqual([NOW]);
+    expect((calls.mock.calls[0] as unknown[])[1]).toEqual([NOW, VERIFIED_OPEN_REQUEST_MAX_DAYS]);
   });
 
   it("returns 0 when the statement answers nothing", async () => {

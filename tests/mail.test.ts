@@ -847,3 +847,43 @@ describe("the summary mail for deferred lead notes", () => {
     expect((await pool.query("SELECT attempts FROM event_outbox")).rows).toEqual([{ attempts: 0 }]);
   });
 });
+
+describe("WEB-206: the staff notice of a verified data request does not keep the monitor red", () => {
+  // Last in the file on purpose: it widens the type CHECK of this schema to what migration 0012 allows.
+  beforeAll(async () => {
+    await pool.query("ALTER TABLE event_outbox DROP CONSTRAINT event_outbox_event_type_check");
+    await pool.query(`ALTER TABLE event_outbox ADD CONSTRAINT event_outbox_event_type_check CHECK (event_type IN
+      ('lead_receipt', 'lead_internal_route', 'data_request_verification', 'data_request_staff_notice'))`);
+  });
+
+  async function queueStaffNotice(): Promise<void> {
+    const { rows } = await pool.query(
+      `INSERT INTO data_requests (email, request_type, verification_state, verification_expires_at)
+       VALUES ('ada@example.com', 'access', 'verified', now() + interval '1 hour') RETURNING id`,
+    );
+    await pool.query(
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
+       VALUES ('data_request_staff_notice', $1, '{}'::jsonb)`,
+      [rows[0].id],
+    );
+  }
+
+  it("a waiting staff notice is not counted as blocked, is never sent and spends no attempt", async () => {
+    await queueStaffNotice();
+    const transport = transportThat("succeeds");
+    const result = await drainOutbox(pool, transport);
+    expect(result.blocked).toBe(0);
+    expect(result.dead).toBe(0);
+    expect(transport.sent).toHaveLength(0);
+    const { rows } = await pool.query("SELECT attempts, delivered_at FROM event_outbox");
+    expect(rows).toEqual([{ attempts: 0, delivered_at: null }]);
+  });
+
+  it("a real failure stays visible next to it: an internal route with no address is still blocked", async () => {
+    await queueStaffNotice();
+    delete process.env[MAIL_IDENTITY_ENV.internalAddress];
+    await queueReceipt();
+    const result = await drainOutbox(pool, transportThat("succeeds"));
+    expect(result.blocked).toBe(1);
+  });
+});
