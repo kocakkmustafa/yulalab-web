@@ -77,6 +77,33 @@ describe("security-scan.yml guard (WEB-246)", () => {
     const leaks = code.filter((l) => /\.\/gitleaks\s+git\b/.test(l));
     expect(leaks).toHaveLength(1);
     expect(leaks[0]).toMatch(/\s--redact(\s|$)/);
+    // The default is 1 already; the flag stays written so nobody can read the step as non-failing.
+    expect(leaks[0]).toMatch(/\s--exit-code\s+1(\s|$)/);
+    // Flow-mapping form (`{if: x}`, `{name: a, "if": b}`) is a skip too.
+    expect(code.filter((l) => /[{,]\s*["']?if["']?\s*:/.test(l))).toHaveLength(0);
+  });
+
+  it("downloads each scanner from its reviewed URL, with the sha256 line of that same file", () => {
+    // Version, URL and checksum move together: change all three here and in the workflow in one pull request.
+    const pins = [
+      {
+        file: "osv-scanner",
+        url: "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64",
+        sha: "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+      },
+      {
+        file: "gitleaks.tar.gz",
+        url: "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz",
+        sha: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+      },
+    ];
+    const downloads = code.filter((l) => /\bcurl\b/.test(l));
+    expect(downloads).toHaveLength(pins.length);
+    for (const { file, url, sha } of pins) {
+      expect(downloads.filter((l) => l.trim() === `curl -sSfL -o ${file} ${url}`), file).toHaveLength(1);
+      expect(code.filter((l) => l.trim() === `echo "${sha}  ${file}" | sha256sum -c -`), file).toHaveLength(1);
+    }
+    expect(code.filter((l) => /\bwget\b|\|\s*(ba)?sh\b/.test(l))).toHaveLength(0);
   });
 
   it("expires every OSV ignore entry no later than 2027-01-31", () => {
