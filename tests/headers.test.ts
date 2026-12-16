@@ -124,7 +124,7 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
   type Rule = { source: string; headers: { key: string; value: string }[] };
   let rules: Rule[];
   let config: {
-    headers?: () => Promise<unknown>;
+    headers?: () => unknown;
     images?: { remotePatterns?: { protocol?: string; hostname: string }[] };
   };
 
@@ -193,7 +193,7 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
 //  - Next path (live today: Netlify + Next server): next.config.mjs headers() `source` patterns
 //    matched by Next's own matcher. getPathMatch is the function Next's router uses for custom
 //    routes (next/dist/server/lib/router-utils/filesystem.js buildCustomRoute): it wraps the
-//    path-to-regexp copy vendored inside next@15.5.29 (next/dist/compiled/path-to-regexp; its
+//    path-to-regexp copy vendored inside next@16.5.2 (next/dist/compiled/path-to-regexp; its
 //    version is not declared in the package, Next's source pins 6.x - not verified here), with
 //    strict:true, removeUnnamedParams:true, case-insensitive, and the same optional trailing
 //    slash rewrite (modifyRouteRegex) that Next applies to non-internal routes.

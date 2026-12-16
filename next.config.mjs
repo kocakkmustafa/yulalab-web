@@ -94,10 +94,11 @@ const nextConfig = {
     BRAAVOLABS_DEMO_ENABLED: process.env.BRAAVOLABS_DEMO_ENABLED ?? "",
   },
   poweredByHeader: false,
-  // Preserve middleware-produced origins verbatim. Without this, Next 15.5's
+  // (Next 16 renamed skipMiddlewareUrlNormalize to skipProxyUrlNormalize; the file stays src/middleware.ts.)
+  // Preserve middleware-produced origins verbatim. Without this, Next's
   // production adapter can normalize a 127.0.0.1 canonical locale redirect
   // back to localhost after the middleware has returned it.
-  skipMiddlewareUrlNormalize: true,
+  skipProxyUrlNormalize: true,
   images: {
     // WEB-180-E: build-time WebP variants under /_img, no /_next/image. Widths stay on the variant ladder.
     // Only while the W8 flag is off (the build that ships): the 3D experience hard-codes
