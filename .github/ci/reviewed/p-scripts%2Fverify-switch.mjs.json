@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/verify-switch.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "5e5cf0ac020ac65ccca18fa3eba90726806476b3d6a0ed84bf5b00b7c9db935c",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-007: new post-switch verification script (read-only GET per path, no deps); expectations pinned to existing tests by tests/verify-switch.test.ts JSDoc type annotations only (Check, VerifyOptions), behaviour unchanged review of #372: own-site Location compared with its query string; /version.json and /api/health must name the same commit when both name one"
+}
