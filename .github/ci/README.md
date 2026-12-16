@@ -394,18 +394,18 @@ Two jobs, run on `pull_request`, `push` to `main` and `workflow_dispatch` (no sc
 
 Both jobs run on `ubuntu-24.04`, like every other workflow here.
 
-Overrides added for the eight OSV advisories, and when each can go. pnpm applies `pkg@range: version` to every dependent whose declared range intersects the key and pins it to that exact version, so each entry also holds later patch releases back. Remove an entry when no dependent needs it any more: check with `pnpm why <pkg>` and a run of OSV-Scanner without the entry.
+Overrides added for six of the eight OSV advisories (the other two, GHSA-qxg6-89mg-rqv8 and GHSA-xp26-3454-mjgp on `@vitest/mocker`, are closed by the vitest bump), and when each can go. pnpm applies `pkg@range: version` to every dependent whose declared range intersects the key and pins it to that exact version, so each entry also holds later patch releases back. Remove an entry when no dependent needs it any more: check with `pnpm why <pkg>` and a run of OSV-Scanner without the entry.
 
 | Override | Advisory | Remove when |
 |---|---|---|
-| `minimatch@10.2.5` to `11.0.13` | GHSA-qxg6-89mg-rqv8 family (no fix on the 10 line) | `@typescript-eslint/typescript-estree` declares a range that includes 11 (8.76.0 declares `^11.0.1`) |
-| `postcss-selector-parser@6.0.10` to `6.1.5` | one of the eight, as reported by OSV on 2026-12-16 | `@tailwindcss/typography` declares a range that includes 6.1.5 |
-| `terser@5.46.0` to `5.51.3` | one of the eight | `@node-minify/terser` declares a range that includes 5.51.3 |
-| `semver@6.3.1` to `6.3.2` | one of the eight | `eslint-plugin-import`, `eslint-plugin-react` and `node-exports-info` resolve 6.3.2 or later by their own range |
-| `semver@7.8.5` to `7.8.6` | one of the eight (production graph through `next > sharp`) | `sharp` and the dev dependents resolve 7.8.6 or later by their own range |
+| `minimatch@10.2.5` to `11.0.13` | GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 (no fix on the 10 line) | `@typescript-eslint/typescript-estree` declares a range that includes 11 (8.76.0 declares `^11.0.1`) |
+| `postcss-selector-parser@6.0.10` to `6.1.5` | GHSA-rj75-hqrm-r3gf | `@tailwindcss/typography` declares a range that includes 6.1.5 |
+| `terser@5.46.0` to `5.51.3` | GHSA-6jpm-p5cq-9q44 | `@node-minify/terser` declares a range that includes 5.51.3 |
+| `semver@6.3.1` to `6.3.2` | GHSA-rfgr-cjwv-66j6 | `eslint-plugin-import`, `eslint-plugin-react` and `node-exports-info` resolve 6.3.2 or later by their own range |
+| `semver@7.8.5` to `7.8.6` | GHSA-rfgr-cjwv-66j6 (production graph through `next > sharp`) | `sharp` and the dev dependents resolve 7.8.6 or later by their own range |
 
-The advisory ids per package are in the OSV output of the base commit; the table does not repeat them where this note could not verify the mapping. The older entry `minimatch@10.1.1` matched no dependent and was removed.
+The older entry `minimatch@10.1.1` matched no dependent and was removed.
 
-Ignore lists: an optional `osv-scanner.toml` in the repo root (not present today; the scanner reads it by itself; `[[IgnoredVulns]]` or a version-scoped `[[PackageOverrides]]`, each with `reason` and an `ignoreUntil`/`effectiveUntil` no later than 2027-01-31) and `.gitleaksignore` (one `commit:file:rule:line` fingerprint per finding, with a comment; today four: a sessionStorage key name and a `history.state` property name, and the two WEB-141 test constants, which wait for the founder's answer). To add an entry: reproduce the finding locally with the same command as the job, judge it, add exactly that one entry with a reason, rerun. Never ignore a production-graph advisory that has a fixed version. `tests/security-scan-workflow.test.ts` pins triggers, permissions, action pins, the runner image, no `continue-on-error`, no `if:` anywhere, the `sha256sum -c` line in both jobs, `--redact` on the gitleaks call and the expiry dates.
+Ignore lists: an optional `osv-scanner.toml` in the repo root (not present today; the scanner reads it by itself; `[[IgnoredVulns]]` or a version-scoped `[[PackageOverrides]]`, each with `reason` and an `ignoreUntil`/`effectiveUntil` no later than 2027-01-31) and `.gitleaksignore` (one `commit:file:rule:line` fingerprint per finding, with a comment; today four: a sessionStorage key name and a `history.state` property name, and the two WEB-141 test constants, which wait for the founder's answer). To add an entry: reproduce the finding locally with the same command as the job, judge it, add exactly that one entry with a reason, rerun. Never ignore a production-graph advisory that has a fixed version. `tests/security-scan-workflow.test.ts` pins triggers, permissions, action pins, the runner image, no `continue-on-error`, no `if:` anywhere (plain or quoted key; when an `if:` is really needed later, change the guard test in the same pull request, with the reason, and never put it on a scanner step or a checksum step), the `sha256sum -c` line in both jobs, `--redact` on the gitleaks call and the expiry dates.
 
 The workflow is not yet in the required check list; wiring it into the required gate is a later step, after the gate restructuring (WEB-242) is on `main`.

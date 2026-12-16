@@ -67,7 +67,7 @@ describe("security-scan.yml guard (WEB-246)", () => {
       "runs-on: ubuntu-24.04",
       "runs-on: ubuntu-24.04",
     ]);
-    expect(code.filter((l) => /^\s*(-\s+)?if\s*:/.test(l))).toHaveLength(0);
+    expect(code.filter((l) => /^\s*(-\s+)?(if|"if"|'if')\s*:/.test(l))).toHaveLength(0);
     for (const id of ["osv-scanner", "gitleaks"]) {
       const start = jobs.indexOf(`  ${id}:`);
       const block: string[] = [];
