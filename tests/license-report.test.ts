@@ -122,7 +122,10 @@ describe("WEB-222 izin-dışı lisans izin listesi", () => {
 
 describe("WEB-229 SPDX ifadeleri bilerek reddedilir (birebir eşleşme)", () => {
   const one = (license: string) => run({ ...clean, [license]: [{ name: "dual-lib", versions: ["1.0.0"] }] });
-  const refused = ["MIT OR GPL-3.0-only", "GPL-3.0-only OR MIT", "(MIT OR GPL-3.0-only)", "MIT OR Apache-2.0", "MIT AND ISC"];
+  const refused = [
+    "MIT OR GPL-3.0-only", "GPL-3.0-only OR MIT", "(MIT OR GPL-3.0-only)", "MIT OR Apache-2.0", "MIT AND ISC",
+    "MIT AND GPL-3.0-only", "(GPL-3.0-only OR AGPL-3.0-only)", "MIT WITH Classpath-exception-2.0", "MIT or ISC", "GPLv3 OR MIT",
+  ];
   for (const license of refused) {
     it(`"${license}" reddedilir: çıkış 1, paket ve lisans hata satırında`, () => {
       const r = one(license);
