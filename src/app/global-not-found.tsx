@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL("https://yulalab.com"),
     title: "404 · Yula Lab",
     description: t("title"),
-    // Turkish card on purpose: a global 404 has no request locale (global-not-found bypasses the locale layout and its locale segment), so getLocale() answers the default and a locale card could not be verified.
+    // Turkish card on purpose: which locale getLocale() yields for an unmatched path has not been measured on a running server, so the Turkish card stays until it is.
     openGraph: {
       title: "404 · Yula Lab", description: t("title"),
       images: [{ url: `https://yulalab.com${ogImagePath("tr")}`, width: 1200, height: 630, alt: "Yula Lab" }],
