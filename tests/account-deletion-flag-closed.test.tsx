@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
+import fs from "node:fs";
+import path from "node:path";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { pickMessages } from "@/i18n/client-namespaces";
 import LifeosAccountDeletionPage from "@/app/[locale]/delete-account/lifeos/page";
 import MotionAccountDeletionPage from "@/app/[locale]/delete-account/motion/page";
 import { POST } from "@/app/api/data-request/route";
@@ -24,7 +27,9 @@ const render = async (
   locale: string,
 ) => {
   const element = await page({ params: Promise.resolve({ locale }) });
-  return renderToStaticMarkup(<NextIntlClientProvider locale={locale} messages={{}}>{element}</NextIntlClientProvider>);
+  // The messages the root layout hands the client provider: the real catalogue through pickMessages.
+  const catalogue = JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) as Record<string, unknown>;
+  return renderToStaticMarkup(<NextIntlClientProvider locale={locale} messages={pickMessages(catalogue)}>{element}</NextIntlClientProvider>);
 };
 
 beforeEach(() => {
@@ -49,6 +54,8 @@ describe.each(Object.entries(PAGES))("%s delete-account page", (product, { page,
     expect(html).toContain(`data-account-deletion-request="true" data-product="${product}"`);
     expect(html.match(/<form/g)).toHaveLength(1);
     expect(html.includes("data-account-deletion-lang-notice")).toBe(locale !== "tr" && locale !== "en");
+    // With the real messages the form never prints a bare key name.
+    expect(html).not.toContain("accountDeletion.");
   });
 
   it("any value other than 1 keeps it closed", async () => {

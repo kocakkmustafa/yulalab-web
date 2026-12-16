@@ -571,7 +571,7 @@
       "r3v": "14 jours pour les nouveaux abonnés éligibles",
       "r4k": "Statut",
       "r4v": "Sur l’App Store · iOS",
-      "note": "Un abonnement Ostinato débloque les leçons payantes de cette application via l’App Store. Les nouveaux abonnés éligibles commencent par un essai gratuit de 14 jours ; résiliez depuis votre compte de la boutique. Le son du microphone est traité sur votre appareil et n’est pas envoyé. Si vous activez l’écoute de votre propre enregistrement, il reste uniquement sur votre appareil et est supprimé à la fin de la séance.",
+      "note": "Un abonnement Ostinato débloque les leçons payantes de cette application via l’App Store. Les nouveaux abonnés éligibles commencent par un essai gratuit de 14 jours ; résiliez depuis votre compte de la boutique. Le son du microphone est traité sur votre appareil et n’est pas envoyé. Si vous activez le réglage facultatif « Écouter mon propre enregistrement » (désactivé par défaut), votre dernier passage d’entraînement est enregistré sur votre appareil sous forme de fichier audio temporaire (WAV). Le fichier est supprimé lorsque vous lancez le passage suivant, lorsqu’un passage échoue ou est abandonné et lorsque vous quittez la leçon ; il n’est jamais envoyé.",
       "interfaceNote": "Aucune capture n’est publiée tant que l’interface n’est pas stabilisée. Nous ne dessinons pas un écran qui n’existe pas.",
       "ctaTitle": "Téléchargez Ostinato.",
       "ctaBody": "Les niveaux gratuits ne demandent aucun compte. Écrivez-nous pour toute question.",
@@ -678,6 +678,26 @@
       "uncertain": "Nous n’avons pas pu confirmer le résultat de l’envoi ; votre message a peut-être été enregistré. Le formulaire conserve vos saisies. Réessayez avec le même contenu ou contactez l’assistance par e-mail."
     },
     "sentBodyMailed": "Votre message a été enregistré. Nous vous avons envoyé une copie par e-mail avec la référence ci-dessous."
+  },
+  "accountDeletion": {
+    "heading": "Demander la suppression en ligne",
+    "intro": "Saisissez l’adresse e-mail de votre compte {product}. Votre demande est enregistrée dès que vous l’envoyez, mais elle n’est considérée comme vérifiée qu’une fois cette adresse confirmée par e-mail. Ne saisissez ni mot de passe ni autre secret.",
+    "email": "Adresse e-mail du compte",
+    "submit": "Envoyer la demande de suppression",
+    "sending": "Envoi en cours…",
+    "sentTitle": "Votre demande a bien été reçue",
+    "sentBody": "Si une demande pour cette adresse et ce produit a été envoyée récemment, aucune nouvelle demande n’est ouverte et aucun nouvel e-mail n’est envoyé ; sinon, un lien de confirmation est envoyé à l’adresse saisie. Le lien peut encore être en attente d’envoi. Dès que vous ouvrez le lien et confirmez, votre demande est considérée comme vérifiée.",
+    "sentHelp": "Si aucun e-mail n’arrive, ou pour vous renseigner sur l’état de votre demande, écrivez à :",
+    "langNotice": "L’e-mail de vérification n’existe qu’en turc et en anglais ; le vôtre arrivera en anglais.",
+    "errors": {
+      "email": "Saisissez une adresse e-mail valide.",
+      "closed": "Ce formulaire n’accepte pas de demandes pour le moment. Écrivez-nous plutôt par e-mail :",
+      "rateLimited": "Trop de tentatives. Réessayez plus tard ou écrivez-nous par e-mail :",
+      "challenge": "La vérification automatique n’a pas pu être menée à terme. Réessayez ou écrivez-nous par e-mail :",
+      "uncertain": "Nous n’avons pas pu confirmer que votre demande est bien arrivée. Réessayez ou écrivez-nous par e-mail :",
+      "generic": "La demande n’a pas pu être envoyée. Écrivez-nous plutôt par e-mail :"
+    },
+    "noscript": "Ce formulaire nécessite JavaScript. Utilisez l’option e-mail de cette page :"
   },
   "experience": {
     "navigation": {

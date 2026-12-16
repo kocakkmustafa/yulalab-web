@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import { text } from "@/lib/localized";
 
 /**
  * Store listing names of the five Motion apps per locale (Choreia, Lissom, Gravita, JabLab,
@@ -21,3 +22,17 @@ export const MOTION_STORE_NAMES: Record<Locale, readonly string[]> = {
   hi: ["Choreia: नृत्य सीखें", "Lissom: योग और गतिशीलता", "Gravita: ताकत और कौशल", "JabLab: शैडो ट्रेनिंग", "Ostinato: संगीत अभ्यास"],
   "zh-Hans": ["Choreia：学跳舞", "Lissom：瑜伽与灵活性", "Gravita：力量与技能", "JabLab：影子训练", "Ostinato：音乐练习"],
 };
+
+/**
+ * WEB-237: the one sentence that says only Ostinato is published today. The Motion privacy page, the Motion deletion
+ * page, the terms and the support page all show it; they take it from here so the wording and the app-name source
+ * cannot drift apart. The twelve translations live in the catalogue under the English text below.
+ */
+export function motionPublishedSentence(locale: string): string {
+  return text(
+    locale,
+    "Bunlardan bugün yalnız {app} App Store'da yayımlıdır; diğerleri henüz kullanıma açık değildir.",
+    "Of these, only {app} is published in the App Store today; the others are not available yet.",
+    { app: MOTION_STORE_NAMES[locale as Locale][4] },
+  );
+}
