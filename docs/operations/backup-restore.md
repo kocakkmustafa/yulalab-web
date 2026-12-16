@@ -117,4 +117,4 @@ Needs: 0008 (and 0010 for the seven-row view) applied (YENI-30), the count role,
 1. Settings, Secrets and variables, Actions, secret `YULA_COUNT_DATABASE_URL`; Variables tab `YULA_DATABASE_SCHEMA` only if the view is not in the role's default schema (a plain lowercase name).
 2. Actions, left list "Count expired data (manual, read-only)" (file `purge-count.yml`; not "Purge expired data (manual)"), Run workflow.
 3. Good: the job summary shows a table `target | affected`, seven rows after 0010 (five before); the step log says nothing about "skipped". Show the table to the founder (that is the receipt).
-4. **Stop condition the row names, and a gap:** the row says a missing secret must end RED, but `purge-count.yml` as it stands ends GREEN with "purge-count skipped" (a green run with no table is NOT a count). Until the workflow is changed (not allowed in this order, to be raised), a run without the table is a failure to report, not a receipt.
+4. **Stop condition the row names:** without the secret the job ends RED with "purge-count cannot count" (no table). A red run or a run without the table is a failure to report, not a receipt.
