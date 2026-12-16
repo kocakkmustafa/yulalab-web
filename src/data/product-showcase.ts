@@ -54,8 +54,8 @@ export const SHOWCASE_LABELS = {
   perMonth: { tr: "aylık", en: "per month" },
   perYear: { tr: "yıllık", en: "per year" },
   storePriceNote: {
-    tr: "Fiyatlar ülkeye göre değişebilir; App Store'da ya da Google Play'de gösterilen fiyat geçerlidir.",
-    en: "Prices can vary by country; the price shown in the App Store or Google Play applies.",
+    tr: "Fiyatlar ülkeye göre değişebilir; App Store'da ya da, uygulama orada sunuluyorsa, Google Play'de gösterilen fiyat geçerlidir.",
+    en: "Prices can vary by country; the price shown in the App Store or, where an app is offered there, Google Play applies.",
   },
 } as const satisfies Record<string, Copy>;
 

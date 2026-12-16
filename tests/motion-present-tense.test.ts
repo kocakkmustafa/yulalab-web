@@ -200,7 +200,11 @@ describe("present tense only for what is published (WEB-241)", () => {
     for (const app of APPS) {
       const p = messages.product[app];
       for (const field of ["pitch3Body", "a2Body", "note"]) expect(p[field], `${app}.${field}: published qualifier`).toContain(PUBLISHED_SENTENCE[locale]);
-      for (const field of ["r1v", "r2v"]) expect(p[field], `${app}.${field}: published row qualifier`).toMatch(new RegExp(` · ${PUBLISHED_ROW[locale]}$`));
+      expect(p.r1v, `${app}.r1v: published row qualifier`).toMatch(new RegExp(` · ${PUBLISHED_ROW[locale]}$`));
+      // r2v names the membership and Motion+; "once published" is not put on it (it could read as "Motion+ arrives with
+      // publication"); the note carries Motion+ "only in Motion apps that offer it" and the closing qualifier.
+      expect(p.r2v, `${app}.r2v: no row qualifier`).not.toContain(PUBLISHED_ROW[locale]);
+      expect(p.r2v, `${app}.r2v: Motion+`).toContain("Motion+");
       for (const field of ["pitch3Body", "note"]) expect(p[field], `${app}.${field}: redundant clause`).not.toContain(RETIRED_WHERE_OFFERED[locale]);
     }
   });
@@ -213,6 +217,7 @@ describe("present tense only for what is published (WEB-241)", () => {
       expect(literals(source, lang, GOOGLE_PLAY_LISTING[lang][1]).length, `${app}: description and short say Google Play with a qualifier`).toBe(2);
       expect(literals(source, lang, GOOGLE_PLAY_LISTING[lang][0]), `${app}: unqualified Google Play`).toEqual([]);
       expect(literals(source, lang, GOOGLE_PLAY_PRICE[lang][1]).length, `${app}: price sentence`).toBe(1);
+      for (const sub of literals(source, lang, GOOGLE_PLAY_PRICE[lang][1])) expect(sub.endsWith(PUBLISHED_SENTENCE[lang]), `${app}: qualifier closes the subscription text`).toBe(true);
       expect(literals(source, lang, GOOGLE_PLAY_PRICE[lang][0]), `${app}: unqualified price sentence`).toEqual([]);
       expect(literals(source, lang, RETIRED_WHERE_OFFERED[lang]), `${app}: redundant clause`).toEqual([]);
     }
@@ -235,6 +240,7 @@ describe("present tense only for what is published (WEB-241)", () => {
           expect(value, `${app}: price sentence qualifier`).toContain(GOOGLE_PLAY_PRICE[locale][1]);
           expect(value, `${app}: unqualified price sentence`).not.toContain(GOOGLE_PLAY_PRICE[locale][0]);
           expect(value, `${app}: redundant clause`).not.toContain(RETIRED_WHERE_OFFERED[locale]);
+          expect(value.endsWith(PUBLISHED_SENTENCE[locale]), `${app}: qualifier closes the subscription text`).toBe(true);
         }
       }
     }
@@ -247,6 +253,41 @@ describe("present tense only for what is published (WEB-241)", () => {
       if (locale === "tr") expect(source, tr).toContain(`tr: "${tr}${joined("tr", PUBLISHED_SENTENCE.tr)}",`);
       else if (locale === "en") expect(source, en).toContain(`en: "${en}${joined("en", PUBLISHED_SENTENCE.en)}",`);
       else expect(cat[en + joined("en", PUBLISHED_SENTENCE.en)], en).toMatch(new RegExp(`${PUBLISHED_SENTENCE[locale]}$`));
+    }
+  });
+
+  /** SHOWCASE_LABELS.storePriceNote (shown on the four unpublished pages, shared with Ostinato): [old fragment, qualified fragment]. */
+  const STORE_NOTE: Record<string, readonly [string, string]> = {
+    "en": ["App Store or Google Play applies", "App Store or, where an app is offered there, Google Play applies"],
+    "tr": ["App Store'da ya da Google Play'de", "App Store'da ya da, uygulama orada sunuluyorsa, Google Play'de"],
+    "de": ["im App Store oder bei Google Play", "im App Store oder, wo die App dort angeboten wird, bei Google Play"],
+    "fr": ["l’App Store ou Google Play", "l’App Store ou, si l’application y est proposée, sur Google Play"],
+    "es-419": ["App Store o Google Play", "App Store o, si la aplicación se ofrece allí, en Google Play"],
+    "pt-BR": ["App Store ou no Google Play", "App Store ou, se o aplicativo for oferecido lá, no Google Play"],
+    "it": ["nell'App Store o su Google Play", "nell'App Store o, se l’app vi è offerta, su Google Play"],
+    "pl": ["App Store lub Google Play", "App Store lub, jeśli aplikacja jest tam dostępna, Google Play"],
+    "id": ["App Store atau Google Play", "App Store atau, jika aplikasinya ditawarkan di sana, Google Play"],
+    "ja": ["App Store または Google Play", "App Store、またはアプリが提供されている場合は Google Play"],
+    "ko": ["App Store 또는 Google Play", "App Store 또는, 앱이 제공되는 경우 Google Play"],
+    "zh-Hans": ["App Store 或 Google Play", "App Store 或（如应用在 Google Play 上架）Google Play"],
+    "ar": ["App Store أو Google Play", "App Store أو في Google Play إن كان التطبيق متاحًا فيه"],
+    "hi": ["App Store या Google Play", "App Store में, और यदि ऐप वहाँ उपलब्ध है तो Google Play में भी"],
+  };
+  const STORE_NOTE_EN = "Prices can vary by country; the price shown in the App Store or, where an app is offered there, Google Play applies.";
+
+  it.each(LOCALES)("%s: the shared store price note qualifies Google Play", (locale) => {
+    const source = read("src/data/product-showcase.ts");
+    const [old, qualified] = STORE_NOTE[locale];
+    if (locale === "en" || locale === "tr") {
+      const [line] = literals(source, locale, locale === "en" ? "Prices can vary by country" : "Fiyatlar ülkeye göre");
+      expect(line, "storePriceNote literal").toBeTruthy();
+      expect(line).toContain(qualified);
+      expect(line).not.toContain(old);
+    } else {
+      const cat = catalogue(locale);
+      expect(cat[STORE_NOTE_EN], "catalogue entry").toContain(qualified);
+      expect(cat[STORE_NOTE_EN]).not.toContain(old);
+      expect(Object.keys(cat).filter((k) => k.startsWith("Prices can vary by country")), "no stale key").toEqual([STORE_NOTE_EN]);
     }
   });
 

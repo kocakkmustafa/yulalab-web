@@ -60,8 +60,8 @@ export const choreia: ProjectConfig = {
     {
       title: { tr: "Abonelik", en: "Subscription" },
       description: {
-        tr: "Uygulama üyeliği bu uygulamadaki ücretli dersleri açar; Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz. Bunlar uygulama yayımlandığında geçerlidir. Kamera koçluğu ve henüz yayımlanmamış dersler dahil değildir. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; fiyat ülkeye göre değişir ve App Store ya da, uygulama orada sunuluyorsa, Google Play'de gösterilir. İptal mağaza hesabından yapılır.",
-        en: "An app membership opens the paid lessons in this app; Motion+ applies only in Motion apps that offer it and is not offered in Ostinato. This applies once the app is published. Camera coaching and lessons not yet released are not included. Eligible new subscribers start with a 14-day free trial; the price varies by country and is shown in the App Store or, where an app is offered there, Google Play. Cancel in your store account.",
+        tr: "Uygulama üyeliği bu uygulamadaki ücretli dersleri açar; Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz. Kamera koçluğu ve henüz yayımlanmamış dersler dahil değildir. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; fiyat ülkeye göre değişir ve App Store ya da, uygulama orada sunuluyorsa, Google Play'de gösterilir. İptal mağaza hesabından yapılır. Bunlar uygulama yayımlandığında geçerlidir.",
+        en: "An app membership opens the paid lessons in this app; Motion+ applies only in Motion apps that offer it and is not offered in Ostinato. Camera coaching and lessons not yet released are not included. Eligible new subscribers start with a 14-day free trial; the price varies by country and is shown in the App Store or, where an app is offered there, Google Play. Cancel in your store account. This applies once the app is published.",
       },
       icon: "BadgeCheck",
     },
