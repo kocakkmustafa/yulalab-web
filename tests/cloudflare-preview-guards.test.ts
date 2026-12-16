@@ -1,0 +1,169 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { addPreviewNoindex, PREVIEW_ROBOTS_VALUE } from "../scripts/cloudflare-static-config.mjs";
+
+// YENI-17 guards: the Workers Builds preview must stay account-free, must not
+// reach the live address, and must not be indexable.
+
+const root = path.resolve(__dirname, "..");
+
+// Minimal JSONC parser: strips comments outside strings and trailing commas.
+function parseJsonc(text: string): Record<string, unknown> {
+  let out = "";
+  let inStr = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      out += c;
+      if (c === "\\") out += text[++i];
+      else if (c === '"') inStr = false;
+    } else if (c === '"') {
+      inStr = true;
+      out += c;
+    } else if (c === "/" && text[i + 1] === "/") {
+      while (i < text.length && text[i] !== "\n") i++;
+      out += "\n";
+    } else if (c === "/" && text[i + 1] === "*") {
+      i = text.indexOf("*/", i + 2) + 1;
+    } else out += c;
+  }
+  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
+}
+
+const wrangler = parseJsonc(readFileSync(path.join(root, "wrangler.jsonc"), "utf8"));
+const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as { scripts: Record<string, string> };
+
+describe("wrangler.jsonc preview guards", () => {
+  it("has no account, route, zone or custom-domain key at any depth", () => {
+    const banned = new Set(["account_id", "routes", "route", "zone_id", "zone_name", "custom_domain", "pattern"]);
+    const found: string[] = [];
+    const walk = (v: unknown, p: string) => {
+      if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${p}[${i}]`));
+      else if (v && typeof v === "object") {
+        for (const [k, x] of Object.entries(v)) {
+          if (banned.has(k)) found.push(`${p}.${k}`);
+          walk(x, `${p}.${k}`);
+        }
+      }
+    };
+    walk(wrangler, "$");
+    expect(found).toEqual([]);
+  });
+
+  it("names no live host in any string value", () => {
+    const strings: string[] = [];
+    const walk = (v: unknown) => {
+      if (typeof v === "string") strings.push(v);
+      else if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    };
+    walk(wrangler);
+    expect(strings.filter((s) => /yulalab\.com/i.test(s))).toEqual([]);
+  });
+
+  it("has no binding that needs a paid or account resource", () => {
+    const banned = [
+      "r2_buckets", "kv_namespaces", "d1_databases", "hyperdrive", "queues", "durable_objects",
+      "vectorize", "ai", "services", "analytics_engine_datasets", "dispatch_namespaces", "browser",
+      "send_email", "mtls_certificates", "pipelines", "containers", "workflows", "migrations",
+    ];
+    expect(banned.filter((k) => k in wrangler)).toEqual([]);
+    // Only the static-assets binding is allowed.
+    expect((wrangler.assets as { binding?: string }).binding).toBe("ASSETS");
+  });
+
+  it("keeps secret-looking values out of vars", () => {
+    const vars = (wrangler.vars ?? {}) as Record<string, unknown>;
+    for (const [k, v] of Object.entries(vars)) {
+      expect(k).not.toMatch(/SECRET|TOKEN|PASSWORD|KEY|DATABASE_URL|API/i);
+      expect(typeof v).toBe("string");
+      expect(String(v)).not.toMatch(/:\/\/|^sk-|^ghp_|Bearer|[A-Za-z0-9+/_-]{32,}/);
+    }
+    expect(Object.keys(vars).sort()).toEqual(["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"]);
+  });
+
+  it("sets workers_dev and preview_urls explicitly", () => {
+    expect(wrangler.workers_dev).toBe(true);
+    expect(wrangler.preview_urls).toBe(false);
+  });
+});
+
+describe("cf:* scripts", () => {
+  it("cf:build runs both steps, fails if either fails, and turns noindex on", () => {
+    const s = pkg.scripts["cf:build"];
+    expect(s).toBeTruthy();
+    const steps = s.split("&&").map((x) => x.trim());
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toMatch(/^YULA_PREVIEW_NOINDEX=1 opennextjs-cloudflare build$/);
+    expect(steps[1]).toMatch(/cloudflare-static-config\.mjs/);
+    expect(steps[1]).toMatch(/--out \.open-next\/assets/);
+    expect(steps[1]).toMatch(/--preview/);
+    expect(s).not.toMatch(/;|\|\||\|/);
+  });
+
+  it("no other script turns the preview switch on", () => {
+    const withSwitch = Object.entries(pkg.scripts).filter(([, v]) => v.includes("--preview")).map(([k]) => k);
+    expect(withSwitch).toEqual(["cf:build"]);
+    const withEnv = Object.entries(pkg.scripts).filter(([, v]) => v.includes("YULA_PREVIEW_NOINDEX")).map(([k]) => k);
+    expect(withEnv).toEqual(["cf:build"]);
+    expect(pkg.scripts.build).not.toMatch(/cloudflare|open-next|opennext/);
+  });
+
+  it("cf:preview is local mode only", () => {
+    expect(pkg.scripts["cf:preview"]).toMatch(/wrangler dev --local/);
+  });
+});
+
+describe("next.config noindex for Worker-rendered pages", () => {
+  const robots = async (flag: string | undefined) => {
+    const before = process.env.YULA_PREVIEW_NOINDEX;
+    if (flag === undefined) delete process.env.YULA_PREVIEW_NOINDEX;
+    else process.env.YULA_PREVIEW_NOINDEX = flag;
+    try {
+      const config = (await import("../next.config.mjs")).default;
+      const entries = (await config.headers()) as { source: string; headers: { key: string; value: string }[] }[];
+      return entries.flatMap((e) => e.headers.filter((h) => h.key === "X-Robots-Tag").map((h) => `${e.source} ${h.value}`));
+    } finally {
+      if (before === undefined) delete process.env.YULA_PREVIEW_NOINDEX;
+      else process.env.YULA_PREVIEW_NOINDEX = before;
+    }
+  };
+
+  it("flag 1 adds a catch-all noindex header", async () => {
+    expect(await robots("1")).toEqual(["/:path* noindex, nofollow"]);
+  });
+
+  it("flag unset or not exactly 1 adds nothing (Netlify and pnpm build)", async () => {
+    expect(await robots(undefined)).toEqual([]);
+    expect(await robots("0")).toEqual([]);
+    expect(await robots("true")).toEqual([]);
+  });
+});
+
+describe("preview noindex switch", () => {
+  const script = path.join(root, "scripts", "cloudflare-static-config.mjs");
+  const run = (args: string[]) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "cf-preview-"));
+    const r = spawnSync(process.execPath, [script, "--out", dir, ...args], { encoding: "utf8" });
+    expect(r.status).toBe(0);
+    return readFileSync(path.join(dir, "_headers"), "utf8");
+  };
+
+  it("--preview appends a catch-all noindex rule", () => {
+    const h = run(["--preview"]);
+    expect(h.trimEnd().endsWith(`/*\n  X-Robots-Tag: ${PREVIEW_ROBOTS_VALUE}`)).toBe(true);
+    expect(PREVIEW_ROBOTS_VALUE).toBe("noindex, nofollow");
+    expect(h).not.toMatch(/! X-Robots-Tag/);
+  });
+
+  it("the default output has no X-Robots-Tag", () => {
+    expect(run([])).not.toMatch(/X-Robots-Tag/i);
+  });
+
+  it("addPreviewNoindex keeps the original rules", () => {
+    expect(addPreviewNoindex("/a\n  X-A: 1\n")).toBe("/a\n  X-A: 1\n/*\n  X-Robots-Tag: noindex, nofollow\n");
+  });
+});

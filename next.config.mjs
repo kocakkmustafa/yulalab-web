@@ -180,6 +180,12 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // YENI-17: Cloudflare preview only. `pnpm cf:build` sets YULA_PREVIEW_NOINDEX=1 so pages the
+      // Worker renders carry noindex (the `_headers` file reaches static assets, not these pages).
+      // Unset on Netlify and in `pnpm build`: no header, output unchanged.
+      ...(process.env.YULA_PREVIEW_NOINDEX === "1"
+        ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]
+        : []),
       {
         source: "/:path*",
         headers: securityHeaders.filter(

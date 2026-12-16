@@ -187,6 +187,16 @@ export function buildRedirectsFile(redirectEntries) {
   return `${out.join("\n")}\n`;
 }
 
+// YENI-17: a workers.dev preview address is public. With `--preview` every
+// response of the asset folder carries `X-Robots-Tag: noindex, nofollow`.
+// Only `cf:build` in package.json passes the switch; the default output (and
+// Netlify, which never runs this script) has no such header.
+export const PREVIEW_ROBOTS_VALUE = "noindex, nofollow";
+
+export function addPreviewNoindex(headersFile) {
+  return `${headersFile}/*\n  X-Robots-Tag: ${PREVIEW_ROBOTS_VALUE}\n`;
+}
+
 export async function loadConfig() {
   const config = (await import("../next.config.mjs")).default;
   return { headers: await config.headers(), redirects: await config.redirects() };
@@ -204,12 +214,14 @@ async function main() {
   const argv = process.argv.slice(2);
   const i = argv.indexOf("--out");
   if (i >= 0 && (argv[i + 1] === undefined || argv[i + 1].startsWith("--"))) {
-    console.error("usage: node scripts/cloudflare-static-config.mjs [--out <dir>]\n--out needs a directory value");
+    console.error("usage: node scripts/cloudflare-static-config.mjs [--out <dir>] [--preview]\n--out needs a directory value");
     process.exit(2);
   }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const out = path.resolve(i >= 0 ? argv[i + 1] : path.join(root, "dist", "cloudflare"));
-  const { headersFile, redirectsFile } = await generate();
+  const generated = await generate();
+  const { redirectsFile } = generated;
+  const headersFile = argv.includes("--preview") ? addPreviewNoindex(generated.headersFile) : generated.headersFile;
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, "_headers"), headersFile);
   writeFileSync(path.join(out, "_redirects"), redirectsFile);
