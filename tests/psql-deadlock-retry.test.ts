@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   isDeadlockVictim,
   retryOnDeadlockVictim,
+  retryOnDeadlockVictimAsync,
   type PsqlResult,
 } from "./helpers/psql-deadlock-retry";
 
@@ -97,5 +98,45 @@ describe("retryOnDeadlockVictim", () => {
     const seq = sequence([odd, ok]);
     expect(retryOnDeadlockVictim(seq.run)).toBe(odd);
     expect(seq.calls()).toBe(1);
+  });
+});
+
+describe("retryOnDeadlockVictimAsync", () => {
+  const asyncSequence = (results: PsqlResult[]) => {
+    let calls = 0;
+    return { run: async () => results[Math.min(calls++, results.length - 1)], calls: () => calls };
+  };
+
+  it("retries a 40P01 victim, awaiting each attempt, and returns the later success", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const seq = asyncSequence([deadlock, deadlock, ok]);
+      await expect(retryOnDeadlockVictimAsync(seq.run, 3)).resolves.toBe(ok);
+      expect(seq.calls()).toBe(3);
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(String(warn.mock.calls[0][0])).toContain("2/3");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("is bounded: rejects after maxAttempts instead of returning the deadlock", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const seq = asyncSequence([deadlock]);
+      await expect(retryOnDeadlockVictimAsync(seq.run, 3)).rejects.toThrow(/40P01.*3 attempts/s);
+      expect(seq.calls()).toBe(3);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("does not retry another SQLSTATE, a signal or a spawn error", async () => {
+    const other: PsqlResult = { status: 3, stdout: "", stderr: "psql:/x:9: ERROR:  P0001: boom" };
+    for (const failure of [other, { ...deadlock, signal: "SIGKILL" as const }, { ...deadlock, error: new Error("x") }]) {
+      const seq = asyncSequence([failure, ok]);
+      await expect(retryOnDeadlockVictimAsync(seq.run)).resolves.toBe(failure);
+      expect(seq.calls()).toBe(1);
+    }
   });
 });
