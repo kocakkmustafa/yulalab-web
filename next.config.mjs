@@ -10,13 +10,26 @@ const isDev = process.env.NODE_ENV === "development";
 // unrelated and unsupported paths continue to receive the general policy.
 const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"];
 
-// YENI-32-B: `Cross-Origin-Resource-Policy: same-origin` goes on API answers and locale-prefixed HTML
-// pages. Static files (/_next, /_img, /og, /opengraph-image, /brand, /experience, icons, project assets)
-// get NO CORP header, so social previews, e-mail clients and other sites keep embedding them. Each
-// source uses a shape scripts/cloudflare-static-config.mjs can translate, and that script allows only
-// 100 `_headers` rules (scripts/cloudflare-static-config.mjs:140): the unprefixed Turkish pages
-// (default locale) do not fit and stay WITHOUT CORP. Open work: raise that limit or compact the
-// rules, then add the Turkish page routes.
+// YENI-32-B / YENI-32 remainder: `Cross-Origin-Resource-Policy: same-origin` goes on every path
+// (pages in every locale including the unprefixed Turkish ones, API answers, 404s) EXCEPT the static
+// files below, so social previews, e-mail clients and other sites keep embedding them. One rule with
+// a negative lookahead instead of a list of page routes: scripts/cloudflare-static-config.mjs turns
+// it into one `/*` rule plus one `! Cross-Origin-Resource-Policy` rule per exception, which keeps
+// `_headers` far under its 100-rule limit (the old per-locale list left Turkish pages out).
+// Every file under public/ must fall under one of these exceptions (tests/headers.test.ts walks it).
+const corpFreePrefixes = ["_next", "_img", "og", "opengraph-image", "brand", "experience", "\\.well-known"];
+const corpFreeFiles = [
+  "icon\\.svg",
+  "apple-icon\\.svg",
+  "manifest\\.webmanifest",
+  "portfolio-registry\\.json",
+  "robots\\.txt",
+  "sitemap\\.xml",
+  "rss\\.xml",
+  "version\\.json",
+];
+// public/projects/<slug>/<file> (exactly two segments; the page /projects/<slug> is one segment).
+const corpSource = `/:path((?!(?:${corpFreePrefixes.join("|")})/|(?:${corpFreeFiles.join("|")})$|projects/[^/]+/[^/]+$).*)`;
 // WEB-180-E: variants written by scripts/build/image-variants.mjs (git-ignored). Absent before the
 // script ran (plain `next dev`): the loader then returns every source unchanged.
 function imageVariantManifest() {
@@ -203,13 +216,8 @@ const nextConfig = {
           ({ key }) => key === "Content-Security-Policy" || key === "Referrer-Policy",
         ),
       },
-      // YENI-32-B: pages and API answers are never embeddable by another origin.
-      ...[
-        "/",
-        "/projects",
-        "/api/:path*",
-        `/:locale(${verificationLocales.join("|")})/:path*`,
-      ].map((source) => ({ source, headers: [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }] })),
+      // YENI-32-B: pages and API answers are never embeddable by another origin (static files are).
+      { source: corpSource, headers: [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }] },
       {
         // links.yulalab.com (a separate origin) fetches this at runtime
         // (Y-P0-003) — CORS must be explicit and public-GET-only, scoped to

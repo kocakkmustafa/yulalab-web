@@ -16,7 +16,9 @@
 //   _redirects : max 2000 static + 100 dynamic, 1000 characters per rule,
 //                codes 301/302/303/307/308, `*` splat and `:name` placeholders,
 //                no regex (developers.cloudflare.com/workers/static-assets/redirects/)
-//   `! Header` detaches a header added by an EARLIER rule only (file order).
+//   `! Header` detaches a header added by an earlier-APPLIED rule only. Workers Static Assets
+//   merges the rules of one path and applies them in path byte order, not file order
+//   (wrangler 4.173.1 constructHeaders, read in the installed code 2026-12-16).
 //
 // Demo flags (LIFEOS_DEMO_ENABLED, OSTINATO_DEMO_ENABLED, BRAAVOLABS_DEMO_ENABLED,
 // all "1" in production, not secrets) are NOT handled here; see
@@ -43,7 +45,11 @@ const REDIRECT_CODES = { permanent: 308, temporary: 307 };
  *   - `:name(a|b|c)` literal alternation, expanded to one entry per value
  *   - trailing `/:name*` (zero or more segments) -> `prefix` and `prefix/*`
  *   - the one negative-lookahead shape used for the CSP/Referrer-Policy rule
- * Returns { entries: [{ pattern, locale? }], lookahead?: { prefixes, paths } }.
+ *   - the one negative-lookahead shape used for the CORP rule (WEB-236 / YENI-32):
+ *     `/:path((?!(?:p1|p2)/|(?:f1|f2)$|dir/[^/]+/[^/]+$).*)` = every path except `/p1/...`,
+ *     the exact files `/f1`, `/f2` and `/dir/<one>/<two>` -> `/*`, with `/p1/*`, `/f1` and
+ *     `/dir/:slug/:file` (a Cloudflare placeholder is one segment, like `[^/]+`) as exclusions
+ * Returns { entries: [{ pattern, locale? }], excluded?: [pattern] }.
  */
 export function translateSource(source) {
   const look = source.match(
@@ -58,6 +64,24 @@ export function translateSource(source) {
         excluded.push(`${prefix}/${p}`, `${prefix}/${p}/`);
       }
     }
+    return { entries: [{ pattern: "/*" }], excluded };
+  }
+
+  const except = source.match(
+    /^\/:(\w+)\(\(\?!\(\?:([^()]+)\)\/\|\(\?:([^()]+)\)\$\|([a-z][a-z0-9-]*)\/\[\^\/\]\+\/\[\^\/\]\+\$\)\.\*\)$/,
+  );
+  if (except) {
+    // `\.` is the only escape allowed; anything else regex-like is refused, never guessed.
+    const literal = (v) => {
+      const out = v.replace(/\\\./g, ".");
+      if (!/^[A-Za-z0-9_.-]+$/.test(out)) throw new Error(`unsupported Next source pattern for Cloudflare: ${source}`);
+      return out;
+    };
+    const excluded = [
+      ...except[2].split("|").map((p) => `/${literal(p)}/*`),
+      ...except[3].split("|").map((f) => `/${literal(f)}`),
+      `/${except[4]}/:slug/:file`,
+    ];
     return { entries: [{ pattern: "/*" }], excluded };
   }
 
@@ -131,8 +155,14 @@ export function buildHeadersFile(headerEntries) {
     }
     if (excluded) {
       // Cloudflare has no negation: the rule above applies everywhere, then the
-      // excluded paths detach exactly those headers (file order matters).
+      // excluded paths detach exactly those headers. Workers Static Assets applies the
+      // matching rules ordered by the bytes of their path, not in file order (wrangler
+      // constructHeaders, mode "workers-static-assets"), and `!` only removes what an
+      // earlier-applied rule added: every exclusion must sort after `/*`.
       for (const pattern of excluded) {
+        if (Buffer.compare(Buffer.from(pattern), Buffer.from("/*")) <= 0) {
+          throw new Error(`_headers exclusion ${pattern} would apply before /*`);
+        }
         rules.push({ pattern, lines: entry.headers.map(({ key }) => `! ${key}`) });
       }
     }
@@ -194,7 +224,17 @@ export function buildRedirectsFile(redirectEntries) {
 export const PREVIEW_ROBOTS_VALUE = "noindex, nofollow";
 
 export function addPreviewNoindex(headersFile) {
-  return `${headersFile}/*\n  X-Robots-Tag: ${PREVIEW_ROBOTS_VALUE}\n`;
+  const out = `${headersFile}/*\n  X-Robots-Tag: ${PREVIEW_ROBOTS_VALUE}\n`;
+  // Cloudflare does not reject a longer file: it applies the first 100 rules and skips the rest
+  // silently, so this rule, written last, would be the one lost.
+  const n = countHeaderRules(out);
+  if (n > LIMITS.headerRules) throw new Error(`_headers has ${n} rules, limit ${LIMITS.headerRules}`);
+  return out;
+}
+
+/** Number of rules (path lines) in a `_headers` text, counted as Cloudflare counts them (before merging). */
+export function countHeaderRules(headersFile) {
+  return headersFile.split("\n").filter((l) => l.startsWith("/")).length;
 }
 
 // YENI-17 static locales (Cloudflare preview only; `cf:build` passes `--static-pages`).
