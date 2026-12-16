@@ -17,6 +17,13 @@ type Step = Record<string, unknown> & { env?: Record<string, unknown>; run?: str
 type Job = Record<string, unknown> & { name?: unknown; steps?: Step[] };
 const jobs = (parseYaml(ci) as { jobs: Record<string, Job> }).jobs;
 
+// WEB-253 (j): the coverage-flag check reads lines continued with a backslash, `--config` / `-c`, and the package.json `test` script.
+const joinContinued = (text: string): string => text.replace(/\\\r?\n[ \t]*/g, " ");
+const testCommandsOf = (run: string): string[] => joinContinued(run).split("\n").filter((l) => /^\s*pnpm test\b/.test(l));
+const coverageFlags = (command: string): string[] => command.match(/--(?:no-)?coverage\S*/g) ?? [];
+const configFlags = (command: string): string[] =>
+  (command.match(/(?:^|\s)(?:--config(?:[= ]\S+)?|-c(?:[= ]\S+)?)(?=\s|$)/g) ?? []).map((m) => m.trim());
+
 const jobBlock = (id: string): string => {
   const start = ci.indexOf(`\n  ${id}:\n`);
   expect(start, `job ${id} exists`).toBeGreaterThan(-1);
@@ -49,6 +56,26 @@ const EXPECTED_SCRIPT = [
   "print('Both jobs are success.')",
   "",
 ].join("\n");
+
+describe("kapsam bayrağı denetiminin okuyucusu (WEB-253 j)", () => {
+  it("ters eğik çizgiyle devam eden satırı tek komut olarak okur", () => {
+    const run = "pnpm test --exclude a \\\n  --no-coverage \\\n  --coverage\necho done";
+    expect(testCommandsOf(run)).toHaveLength(1);
+    expect(coverageFlags(testCommandsOf(run)[0])).toEqual(["--no-coverage", "--coverage"]);
+  });
+
+  it("--config / -c anahtarını (boşluklu ve `=` biçimi) bulur, başka anahtarı config sanmaz", () => {
+    expect(configFlags("pnpm test --config other.mts --coverage")).toEqual(["--config other.mts"]);
+    expect(configFlags("pnpm test --config=other.mts")).toEqual(["--config=other.mts"]);
+    expect(configFlags("pnpm test -c other.mts --coverage")).toEqual(["-c other.mts"]);
+    expect(configFlags("pnpm test --coverage --exclude tests/x.test.ts")).toEqual([]);
+  });
+
+  it("package.json `test` betiğindeki kapatma anahtarlarını yakalar", () => {
+    expect(coverageFlags(joinContinued("vitest run --coverage.enabled=false"))).toEqual(["--coverage.enabled=false"]);
+    expect(coverageFlags(joinContinued("vitest run"))).toEqual([]);
+  });
+});
 
 describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
   it("ad dal korumasına bağlı ad ile birebir aynı", () => {
@@ -92,11 +119,18 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     const unitSteps = stepsOf(workJob).filter((s) => s.id === "unit");
     expect(unitSteps).toHaveLength(1);
     const run = String(unitSteps[0].run ?? "");
-    const testCommands = run.split("\n").filter((l) => /^\s*pnpm test\b/.test(l));
+    const testCommands = testCommandsOf(run);
     expect(testCommands).toHaveLength(1);
     // Tam olarak bir `--coverage` anahtarı: `--coverage.enabled=false`, `--no-coverage`, `--coverage.thresholds.*` gibi
     // eşiği ya da ölçümü kapatabilecek ek anahtarlar kırmızı olur.
-    expect(testCommands[0].match(/--(?:no-)?coverage\S*/g)).toEqual(["--coverage"]);
+    expect(coverageFlags(testCommands[0])).toEqual(["--coverage"]);
+    // Başka bir yapılandırma dosyası (`--config`, `-c`) eşikleri sessizce değiştirebilir.
+    expect(configFlags(testCommands[0])).toEqual([]);
+    // `pnpm test` = package.json `test` betiği; orada da ölçümü kapatan ya da yapılandırmayı değiştiren anahtar olamaz.
+    const pkg = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../package.json"), "utf8")) as { scripts: Record<string, string> };
+    expect(typeof pkg.scripts.test).toBe("string");
+    expect(coverageFlags(joinContinued(pkg.scripts.test))).toEqual([]);
+    expect(configFlags(joinContinued(pkg.scripts.test))).toEqual([]);
     // Eşik sayıları sabitlenmez (başka bir dal yükseltir); yalnız bildirimin var ve sayısal olduğu.
     const config = readFileSync(path.resolve(import.meta.dirname, "../vitest.config.mts"), "utf8");
     expect(config).toMatch(/thresholds:\s*\{[^}]*\blines:\s*\d+(\.\d+)?\b[^}]*\}/);

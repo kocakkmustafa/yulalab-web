@@ -33,7 +33,12 @@ test("mono font: 3 preloaded font files, Yula fallback stack, Arabic not in Cour
     const lo = parseInt(m![1], 16);
     return [lo, m![2] ? parseInt(m![2], 16) : lo];
   });
-  expect(fallbackPoints.filter(([lo, hi]) => lo <= 0x06ff && hi >= 0x0600)).toEqual([]);
+  // The same three blocks as tests/font-preload-decision.test.ts (ARABIC_BLOCKS): Hebrew-Arabic-Syriac-Thaana-
+  // Arabic Extended (U+0590-08FF), Arabic Presentation Forms-A (U+FB1D-FDFF) and -B (U+FE70-FEFE).
+  const arabicBlocks: Array<[number, number]> = [[0x0590, 0x08ff], [0xfb1d, 0xfdff], [0xfe70, 0xfefe]];
+  for (const [blockLo, blockHi] of arabicBlocks) {
+    expect(fallbackPoints.filter(([lo, hi]) => lo <= blockHi && hi >= blockLo), `fallback range meets U+${blockLo.toString(16)}-${blockHi.toString(16)}`).toEqual([]);
+  }
   const cdp = await context.newCDPSession(page);
   await cdp.send("DOM.enable");
   await cdp.send("CSS.enable");
