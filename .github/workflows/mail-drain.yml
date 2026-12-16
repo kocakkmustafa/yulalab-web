@@ -1,0 +1,78 @@
+name: Mail drain (hourly, inert until keys)
+# YENI-25. The Cloudflare build has no scheduled function, so after the switch this workflow takes
+# over from the Netlify function netlify/functions/mail-drain.ts: same cadence (`0 * * * *`), same
+# route (`GET /api/mail`), same bearer header. Until the switch the Netlify function stays the live
+# scheduler; it is removed in the switch pull request (docs/operations/runbook.md section 6b).
+#
+# Founder gates (none are done by this file):
+#   1) the Actions secret MAIL_CRON_SECRET (the same value as MAIL_CRON_SECRET on the host);
+#   2) the Actions variable YULA_MAIL_DRAIN_BASE_URL (the site origin, e.g. https://host, no path);
+#   3) the Actions variable YULA_LEADS_ENABLED=1, set only when LEADS_ENABLED=1 on the host (forms open).
+# Until ALL THREE exist every run ends green ("skipped") without sending any request.
+#
+# Only MAIL_CRON_SECRET is ever sent, never the shared cron secret (that one opens the retention
+# route). This workflow calls the mail route only. No checkout, no action, no token permission.
+# tests/mail-drain-workflow.test.ts pins all of this.
+'on':
+  schedule:
+  - cron: '0 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: mail-drain
+  cancel-in-progress: false
+jobs:
+  drain:
+    name: GET /api/mail with MAIL_CRON_SECRET
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - name: Check the secret and the target exist
+      id: gate
+      shell: bash
+      env:
+        # Only a boolean: the secret itself is exposed to the drain step alone.
+        HAS_SECRET: ${{ secrets.MAIL_CRON_SECRET != '' }}
+        BASE_URL: ${{ vars.YULA_MAIL_DRAIN_BASE_URL }}
+        LEADS: ${{ vars.YULA_LEADS_ENABLED }}
+      run: |
+        set -euo pipefail
+        # Same rule as mailDrainEnabled() in netlify/lib/call-cron-route.ts: while the forms are closed
+        # (anything but exactly "1") the outbox cannot fill, so no request is sent.
+        if [ "${LEADS:-}" != "1" ]; then
+          echo "mail-drain skipped: YULA_LEADS_ENABLED is not 1 (forms are closed, nothing to drain)."
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if [ "${HAS_SECRET:-false}" != "true" ] || [ -z "${BASE_URL:-}" ]; then
+          echo "mail-drain skipped: MAIL_CRON_SECRET or YULA_MAIL_DRAIN_BASE_URL is not set (founder step)."
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if ! printf '%s' "$BASE_URL" | grep -Eq '^https://[A-Za-z0-9.-]+/?$'; then
+          echo "::error::YULA_MAIL_DRAIN_BASE_URL must be an https origin without a path."
+          exit 1
+        fi
+        echo "run=true" >> "$GITHUB_OUTPUT"
+    - name: Drain the outbox
+      if: ${{ steps.gate.outputs.run == 'true' }}
+      shell: bash
+      env:
+        # Referenced by NAME only; the value never appears in this repository or in a command line.
+        MAIL_CRON_SECRET: ${{ secrets.MAIL_CRON_SECRET }}
+        BASE_URL: ${{ vars.YULA_MAIL_DRAIN_BASE_URL }}
+      run: |
+        set -euo pipefail
+        url="${BASE_URL%/}/api/mail"
+        # The header goes in on stdin (printf is a shell builtin), so the secret is never in argv.
+        # No redirect is followed and the body is discarded: it can point at a person.
+        status=$(printf 'Authorization: Bearer %s\n' "$MAIL_CRON_SECRET" \
+          | curl -sS -o /dev/null -w '%{http_code}' --proto '=https' --max-redirs 0 --max-time 25 -H @- "$url" || true)
+        echo "GET /api/mail: ${status:-no answer}"
+        # 200: drained. Anything else is RED so the repository owner is notified: 401 (secret differs
+        # from the host), 503 (skipped, blocked, failed or dead rows, or no database), network error.
+        # A failed scheduled run is not retried by GitHub, so red cannot send a receipt twice.
+        if [ "$status" != "200" ]; then
+          echo "::error::mail-drain: /api/mail answered ${status:-nothing} (see docs/operations/runbook.md section 6b)."
+          exit 1
+        fi
