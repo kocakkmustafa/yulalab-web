@@ -42,7 +42,7 @@ esac
 command -v pg_dump >/dev/null 2>&1 || { echo "pg-backup: pg_dump not found" >&2; exit 1; }
 command -v age >/dev/null 2>&1 || { echo "pg-backup: age not found" >&2; exit 1; }
 
-stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+stamp="$(date -u +%Y%m%dT%H%M%SZ)-$$" # the process id keeps two backups started in the same second apart (YENI-27 rehearsal)
 out_file="$out_dir/yula-backup-$stamp.dump.age"
 [ ! -e "$out_file" ] || fail_guard "output file already exists"
 
