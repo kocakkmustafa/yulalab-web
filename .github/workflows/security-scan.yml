@@ -2,7 +2,7 @@ name: Security scan
 
 # WEB-246: OSV-Scanner (known vulnerabilities in the lockfile) and gitleaks (secrets in git history).
 # Not part of the required check list yet; wiring it into the gate is a later step (see .github/ci/README.md).
-# No secrets, no PR comments, no SARIF upload. Ignore lists: osv-scanner.toml and .gitleaksignore.
+# No secrets, no PR comments, no SARIF upload. Ignore lists: .gitleaksignore, and an optional osv-scanner.toml (none today; the scanner reads it by itself if present).
 
 on:
   pull_request:
@@ -31,7 +31,7 @@ jobs:
           echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  osv-scanner" | sha256sum -c -
           chmod +x osv-scanner
       - name: Scan pnpm-lock.yaml
-        run: ./osv-scanner scan source --lockfile pnpm-lock.yaml --config osv-scanner.toml
+        run: ./osv-scanner scan source --lockfile pnpm-lock.yaml
 
   gitleaks:
     name: gitleaks

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -10,7 +10,9 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const workflow = readFileSync(path.join(ROOT, ".github/workflows/security-scan.yml"), "utf8").split("\n");
 const code = workflow.filter((l) => !/^\s*#/.test(l));
-const osv = readFileSync(path.join(ROOT, "osv-scanner.toml"), "utf8").split("\n");
+// The OSV ignore list is optional (none today); when present every entry must expire in time.
+const OSV_FILE = path.join(ROOT, "osv-scanner.toml");
+const osv = existsSync(OSV_FILE) ? readFileSync(OSV_FILE, "utf8").split("\n") : [];
 
 /** Lines of a top-level block: from `key:` at column 0 to the next column-0 key. */
 function topBlock(key: string): string[] {
@@ -48,7 +50,7 @@ describe("security-scan.yml guard (WEB-246)", () => {
   });
 
   it("never soft-fails", () => {
-    expect(code.join("\n")).not.toMatch(/continue-on-error/);
+    expect(code.join("\n")).not.toMatch(/continue-on-error|\|\|\s*true|--exit-code\s+0/);
   });
 
   it("has both scanner jobs, each with a timeout", () => {
@@ -62,7 +64,6 @@ describe("security-scan.yml guard (WEB-246)", () => {
   it("expires every OSV ignore entry no later than 2027-01-31", () => {
     const dates = osv.filter((l) => /^\s*(ignoreUntil|effectiveUntil)\s*=/.test(l));
     const entries = osv.filter((l) => /^\[\[(IgnoredVulns|PackageOverrides)\]\]/.test(l));
-    expect(entries.length).toBeGreaterThan(0);
     expect(dates).toHaveLength(entries.length);
     for (const l of dates) {
       const m = l.match(/=\s*(\d{4}-\d{2}-\d{2})\s*$/);
