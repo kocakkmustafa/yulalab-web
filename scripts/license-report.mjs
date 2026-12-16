@@ -23,11 +23,7 @@ export const ALLOWED_OUTSIDE_PERMISSIVE = [
   { name: "caniuse-lite", license: "CC-BY-4.0" },
 ];
 
-// Decision (WEB-229, review fix): SPDX expressions (`A OR B`, `A AND B`, `(A OR B)`) are refused on
-// purpose; every license string must match PERMISSIVE / ALLOWED_OUTSIDE_PERMISSIVE exactly, as on main.
-// pnpm builds ` OR ` strings itself (a word search of the LICENSE file, or a legacy `licenses` array),
-// so an ` OR ` in its output does not prove the package offers a choice; a person must look at it.
-// A real dual-licensed dependency is added as an explicit entry (name + exact string) after review.
+// Exact-match lookup in PERMISSIVE; the refusal of SPDX expressions is decided in `unexpectedLicenses` below.
 function isPermissive(license) {
   return PERMISSIVE.has(license);
 }
@@ -36,6 +32,11 @@ export function isUnlicensed(r) {
   return !r.license || /^unknown$/i.test(r.license);
 }
 
+// Decision (WEB-229, review fix): SPDX expressions (`A OR B`, `A AND B`, `(A OR B)`) are refused on
+// purpose; every license string must match PERMISSIVE / ALLOWED_OUTSIDE_PERMISSIVE exactly, as on main.
+// pnpm builds ` OR ` strings itself (a word search of the LICENSE file, or a legacy `licenses` array),
+// so an ` OR ` in its output does not prove the package offers a choice; a person must look at it.
+// A real dual-licensed dependency is added as an explicit entry (name + exact string) after review.
 export function unexpectedLicenses(rows) {
   return rows.filter(
     (r) =>
@@ -126,8 +127,10 @@ export function main(raw, outDir, { noticePath = "NOTICE", log = console.log, er
 }
 
 // True when `moduleUrl` is the script started as `argv1`. Compares the path as given and with symlinks
-// resolved (macOS /tmp, symlinked checkouts); a plain suffix check or an unresolved compare would make the
-// gate exit 0 without checking anything.
+// resolved (macOS /tmp, symlinked checkouts). The flaw of the earlier suffix check was the opposite of a
+// silent pass: it also matched when another module imported this file, so the main block (which runs
+// `pnpm licenses` and exits) ran for importers; an unresolved compare would instead skip the main block
+// for a symlinked checkout, and the gate would exit 0 without checking anything.
 /** @param {string} moduleUrl @param {string | undefined} argv1 @param {(p: string) => string} [resolve] */
 export function isMainModule(moduleUrl, argv1, resolve = realpathSync) {
   if (!argv1) return false;

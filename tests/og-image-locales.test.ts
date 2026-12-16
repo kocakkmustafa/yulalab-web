@@ -1,12 +1,43 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { OG_DRAWN_LOCALES, OG_FONT_FILE, OG_STATIC_LOCALES, isOgStaticLocale, loadOgCopy, ogFontGroup } from "@/app/opengraph-image/copy";
 import config from "../next.config.mjs";
 import { OG_CARD_SIZE, localeCardFiles, projectCardFiles, renderLocaleCard, renderProjectCard, upperCaseFor } from "../scripts/build/og-cards";
 import { getProjectSlugs } from "@/data/projects";
 import { ogImageParams, ogImagePath, ogLocaleFromParam } from "@/app/opengraph-image/paths";
+
+// Records every element handed to the card renderer (the real renderer still runs).
+const rendered = vi.hoisted(() => ({ elements: [] as unknown[] }));
+vi.mock("next/og", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/og")>();
+  class RecordingImageResponse extends actual.ImageResponse {
+    constructor(element: ConstructorParameters<typeof actual.ImageResponse>[0], options?: ConstructorParameters<typeof actual.ImageResponse>[1]) {
+      rendered.elements.push(element);
+      super(element, options);
+    }
+  }
+  return { ...actual, ImageResponse: RecordingImageResponse };
+});
+// The 404 page asks next-intl for the request language; the tests choose it.
+const requestLocale = vi.hoisted(() => ({ value: "tr" as string }));
+vi.mock("next-intl/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next-intl/server")>();
+  return { ...actual, getLocale: async () => requestLocale.value, getTranslations: async () => (key: string) => key };
+});
+
+type CardNode = { props?: { style?: Record<string, unknown>; children?: unknown } } | string | number | null | undefined | boolean | CardNode[];
+/** Every style object and every text leaf of a rendered card element tree. */
+function walkCard(node: CardNode, styles: Record<string, unknown>[] = [], texts: string[] = []) {
+  if (Array.isArray(node)) node.forEach((child) => walkCard(child, styles, texts));
+  else if (typeof node === "string" || typeof node === "number") texts.push(String(node));
+  else if (node && typeof node === "object") {
+    if (node.props?.style) styles.push(node.props.style);
+    walkCard(node.props?.children as CardNode, styles, texts);
+  }
+  return { styles, texts };
+}
 
 const root = join(__dirname, "..");
 const fontDir = join(root, "public/brand/og");
@@ -123,9 +154,16 @@ describe("project card capitals (WEB-201)", () => {
     expect(upperCaseFor("yulalab.com/projects/lifeos", "en")).toBe("YULALAB.COM/PROJECTS/LIFEOS");
   });
 
-  it("the card script no longer asks the renderer to change case", () => {
-    expect(readFileSync(join(root, "scripts/build/og-cards.tsx"), "utf8")).not.toContain("textTransform");
-  });
+  it("the project card draws its labels already capitalised and asks the renderer to change no case", async () => {
+    rendered.elements.length = 0;
+    await renderProjectCard(getProjectSlugs()[0]);
+    expect(rendered.elements).toHaveLength(1);
+    const { styles, texts } = walkCard(rendered.elements[0] as CardNode);
+    expect(styles.length).toBeGreaterThan(0);
+    expect(styles.filter((style) => "textTransform" in style)).toEqual([]);
+    expect(texts).toContain("ÜRÜN SAYFASI");
+    expect(texts).toContain(upperCaseFor(`yulalab.com/projects/${getProjectSlugs()[0]}`, "en"));
+  }, 120_000);
 });
 
 describe("build-time card set (WEB-180-D)", () => {
@@ -161,13 +199,14 @@ describe("build-time card set (WEB-180-D)", () => {
     expect(page).not.toContain("/opengraph-image");
   });
 
-  it("the global 404 page points og:image and twitter:image straight at the static Turkish card, not the 308 address (WEB-200)", () => {
-    const page = readFileSync(join(root, "src/app/global-not-found.tsx"), "utf8");
-    expect(page).not.toMatch(/\/opengraph-image["'`]/);
-    expect(page).toContain('import { ogImagePath } from "@/app/opengraph-image/paths";');
-    expect(page).toContain('images: [{ url: `https://yulalab.com${ogImagePath("tr")}`, width: 1200, height: 630, alt: "Yula Lab" }]');
-    expect(page).toContain('images: [`https://yulalab.com${ogImagePath("tr")}`]');
-    expect(`https://yulalab.com${ogImagePath("tr")}`).toBe("https://yulalab.com/opengraph-image/tr.png");
+  it.each(["tr", "en", "ja"] as const)("the global 404 page (%s request) points og:image and twitter:image straight at the static Turkish card, not the 308 address (WEB-200, WEB-226)", async (locale) => {
+    requestLocale.value = locale;
+    const { generateMetadata } = await import("@/app/global-not-found");
+    const metadata = await generateMetadata();
+    const card = "https://yulalab.com/opengraph-image/tr.png";
+    expect(card).toBe(`https://yulalab.com${ogImagePath("tr")}`);
+    expect(metadata.openGraph?.images).toEqual([{ url: card, width: 1200, height: 630, alt: "Yula Lab" }]);
+    expect(metadata.twitter?.images).toEqual([card]);
     expect(localeCardFiles()).toContain(ogImagePath("tr").slice(1));
   });
 });

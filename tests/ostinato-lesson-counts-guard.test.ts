@@ -71,6 +71,12 @@ describe("Ostinato lesson counts: the copy (c)", () => {
       expect(source[field], field).toBeTruthy();
     }
     expect(source.storeVersionBasis).toMatch(/[0-9a-f]{40}/);
+    // The sentence must restate the copy: its four numbers and the day it was copied.
+    const { gtr, ear } = copy.courses;
+    expect(source.storeVersionBasis).toContain(
+      `${gtr.lessons} guitar and ${ear.lessons} ear lesson files (plus ${gtr.tests} and ${ear.tests} test files)`,
+    );
+    expect(source.storeVersionBasis).toContain(source.copiedOn);
     expect(source.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(source.copiedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(source.copySha256).toBe(createHash("sha256").update(copyBytes).digest("hex"));
