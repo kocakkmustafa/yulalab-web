@@ -41,10 +41,11 @@ const SHA = /^[0-9a-f]{40}$/;
  * `/`, `/projects`, `/api/*`, every prefixed locale). Unprefixed Turkish pages other than those two
  * carry none by design, so they are not checked for it.
  */
+// WEB-236: every path carries CORP except static files (next.config.mjs CORP source); the test
+// below compares this with Next's own matcher on every secured path of the matrix.
+const NO_CORP = /^\/(?:\.well-known\/|_next\/|_img\/|og\/|opengraph-image|brand\/|experience\/|rss(?:\/|\.xml$)|robots\.txt$|sitemap\.xml$|version\.json$|manifest|favicon|icon|apple-icon|portfolio-registry\.json$)/;
 export function corpExpected(path) {
-  if (path === "/" || path === "/projects" || path.startsWith("/api/")) return true;
-  const first = path.split("/")[1] ?? "";
-  return LOCALES.includes(first) && first !== "tr";
+  return !NO_CORP.test(path);
 }
 
 const localePath = (locale, path) => (locale === "tr" ? path : path === "/" ? `/${locale}` : `/${locale}${path}`);
