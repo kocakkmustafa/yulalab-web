@@ -38,3 +38,39 @@ Yük >60 olan koşular (önce mobil; masaüstü sonu) KIYASLANAMAZ: 83 vs 84 ve 
 
 ## Kalan açık neden ve önerilen sonraki bilet
 Simüle LCP'nin kalan ~4,2 sn'si boyamadan önce yüklenen toplam bayttan ve 3 render-blocking CSS'ten gelir. Öneri: `WEB-P0-03a4 — ana sayfa kritik yol bayt bütçesi`: (1) `inlineCss` denemesi (ölçüm + önbellek etkisi), (2) ana sayfa dışı CSS'in bölünmesi (15,9 + 14,4 KB), (3) yazı tipi önyüklemesini dile göre azaltma, (4) hydration JS'in `/` için bölünmesi. Her adım ayrı ölçülmeli. UNKNOWN: gerçek cihaz LCP'si (CrUX/RUM yok); boş makinede kesin ölçüm.
+
+## Tur 5 (WEB-008, 2026-12-17): kök neden kesinleşti, simüle LCP ≤ 2,5 s bu mimaride ulaşılamaz
+
+Ortam: yerel üretim derlemesi (`main` `eca3c6bd` + #375), Lighthouse 12.8.2, CI ile aynı betik ve ayar (`scripts/lighthouse.mjs`, mobil, simüle kısıt). Makine yükü 5-8 (gürültü ±150 ms).
+
+**Mekanizma (Lantern kaynağından okundu, `LargestContentfulPaint.getOptimisticGraph`/`getPessimisticGraph` → `FirstContentfulPaint.getFirstPaintBasedGraph`).** Simüle LCP grafiği, gözlenen (kısıtsız) LCP anından önce biten her ağ isteğini ve o andan önce değerlendirilen her betiği içerir; düşük öncelikli görseller dışında tür ayrımı yoktur. Yerelde sayfa ~100 ms'de boyanır, o ana kadar HTML, 2 CSS, 2 önyüklü yazı tipi, 2 mono yazı tipi ve 11 JS parçası inmiş ve değerlendirilmiştir. Bu yüzden simüle LCP, ~300 KB'ın yavaş 4G'de (150 ms RTT, 1,6 Mbit/s, bant genişliği eşzamanlı isteklere bölünür) inme süresidir; h1 metni gerçekte bunları beklemez (simüle FCP 1,2-1,4 s).
+
+**Ölçümler (3 koşu medyanı).**
+
+| Ölçü | `/tr` | `/en` | `/en/lab` |
+|---|---|---|---|
+| CI, `main` önce (koşu 49758064199) | 2750 | 2993 | 2874 |
+| Yerel, simüle, `main`+#375 | 2974 | 2809 | 2804 |
+| Yerel, UYGULANAN kısıt (`--throttling-method=devtools`, aynı yavaş 4G + 4x CPU) | 2218 | 1621 | 1616 |
+
+`/tr` ölçümü `/` adresine 307 yönlendirmesi içerir (Türkçe dil öneki yok); fazladan bir gidiş-dönüş: simülede ~165 ms, uygulanan kısıtta ~600 ms.
+
+**Ne-olursa analizi** (kaydedilmiş Lighthouse artefaktında yalnız istek boyutu küçültülüp `lighthouse -A` ile yeniden hesaplandı; Lantern 150 ms adımlarla sıçrar):
+
+| Senaryo | `/en` LCP | `/tr` LCP |
+|---|---|---|
+| Olduğu gibi | 2825 | 2964 |
+| HTML yarıya (FCP de değişmedi; Lantern ana belge boyutunu başka alandan okuyor olabilir, doğrulanmadı) | 2825 | - |
+| CSS yarıya | 2825 (FCP 1209 → 1063) | - |
+| 4 yazı tipi dosyası yok | 2525 | - |
+| react-dom parçası (55 KB) yok | 2525 | - |
+| Next çalışma zamanı (47 KB) yok | 2675 | - |
+| Çerçeve dışı tüm uygulama JS'i (~50 KB) yok | 2675 | - |
+| Yazı tipleri + çerçeve dışı JS yok | 2225 | 2361 |
+| Yazı tipleri + tüm JS yok | - | 1810 |
+
+Gerçek istek engelleme koşuları da aynı yönde: yazı tipi engeli gözlenen zamanlamayı değiştirdiği için etkisiz görünür (2805-2831); küçük parçalar (13 KB) ve framer parçası (11 KB) engellenince değişim yok; react-dom engellenince 2560; CPU yavaşlatması 1 yapılınca yalnız 2740 (CPU belirleyici değil).
+
+**Denenen ve geri alınan:** Hanken Grotesk önyüklemesi kapatıldı: `/en` 2809 → 2665, `/en/lab` 2804 → 2670 ama `/tr` 2974 → 3041 ve simüle FCP 1207 → 1515 (yazı tipleri CSS'ten sonra VeryHigh öncelikle keşfedilip FCP grafiğine girer). Net kazanç yok, geri alındı; önyükleme kararı (`tests/font-preload-decision.test.ts`) değişmedi.
+
+**Sonuç.** `/tr` için 2,5 s'nin altına inmek, tüm yazı tiplerini ve çerçeve dışındaki tüm uygulama JS'ini boyamadan önceki pencereden çıkarmayı gerektirir; bu bile 2361 ms verir. Kalan yollar ya tasarımı değiştirir (yazı tipini ilk boyamadan sonra devreye almak: her ilk açılışta görünür yazı tipi değişimi) ya da ölçüyü. Uygulanan kısıtla ölçülen LCP üç rotada da hedefin altında (en kötü `/tr` 2218 ms). Karar kurucuya/Üst'e: (a) LCP ölçütünün kanıtı uygulanan kısıtla (ya da canlıda gerçek kullanıcı ölçümüyle, WEB-042) mi okunacak, (b) Türkçe ana sayfa `/tr` yerine kanonik `/` ile mi ölçülecek. Perf ≥ 80 ve a11y ≥ 95 kapısı ve eşikleri DEĞİŞMEDİ.
