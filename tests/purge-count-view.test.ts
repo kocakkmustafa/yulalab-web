@@ -647,7 +647,11 @@ describe("purge-count.yml is manual, read-only and holds no deleting secret — 
     expect(count).not.toMatch(/YULA_PURGE_DATABASE_URL/);
     expect(count).toMatch(/HAS_SECRET: \$\{\{ secrets\.YULA_COUNT_DATABASE_URL != '' \}\}/);
     // The missing-secret branch fails the job: no green "skipped" run that looks like a count.
-    const missing = count.slice(count.indexOf('if [ "${HAS_SECRET:-false}" != "true" ]; then'), count.indexOf("fi", count.indexOf('!= "true" ]; then')));
+    const start = count.indexOf('if [ "${HAS_SECRET:-false}" != "true" ]; then');
+    const end = count.slice(start).search(/\n\s*fi\n/);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(0);
+    const missing = count.slice(start, start + end);
     expect(missing).toMatch(/::error::purge-count cannot count/);
     expect(missing).toMatch(/^\s*exit 1$/m);
     expect(missing).not.toMatch(/exit 0|run=false/);
