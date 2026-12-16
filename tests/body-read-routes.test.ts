@@ -14,6 +14,8 @@ vi.mock("@/server/db", async (importOriginal) => {
     ...original,
     getPool: (role: "intake" | "mail" | "purge") => {
       state.getPool(role);
+      // Every route under test reads and writes through the intake role only.
+      if (role !== "intake") throw new Error(`unexpected pool role: ${role}`);
       return state.pool;
     },
   };
@@ -106,5 +108,15 @@ describe("leads: Content-Length pre-check", () => {
     });
     const res = await POST(req("/api/leads", body, { "content-length": "999999" }));
     expect(res.status).toBe(413);
+  });
+});
+
+describe("fake getPool", () => {
+  it("serves the intake role and rejects any other role", async () => {
+    const { getPool } = await import("@/server/db");
+    expect(getPool("intake")).toBe(state.pool);
+    expect(state.getPool).toHaveBeenLastCalledWith("intake");
+    expect(() => getPool("mail")).toThrow("unexpected pool role: mail");
+    expect(() => getPool("purge")).toThrow("unexpected pool role: purge");
   });
 });

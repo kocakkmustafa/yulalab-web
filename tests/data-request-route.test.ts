@@ -13,6 +13,9 @@ import {
   DATA_REQUEST_TOKEN_PREVIOUS_SECRET_ENV,
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+
+installFakeTemplateIds();
 
 const SCHEMA = "t_dsr_route";
 const ORIGIN = "https://yulalab.com";
@@ -108,9 +111,9 @@ beforeEach(async () => {
   process.env.SENDGRID_API_KEY = "SG.test";
   configureMailIdentity();
   process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR =
-    "d-934e79bac8f841dfb7066e169d8f4ffc";
+    FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR;
   process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN =
-    "d-e9aeeaa9dc8949679777b61eed0f41dc";
+    FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN;
   process.env.ALTCHA_ENABLED = "1";
   process.env.ALTCHA_HMAC_KEY = ALTCHA_KEY;
   await pool.query("TRUNCATE request_gate_buckets, request_gate_salts");
@@ -283,9 +286,9 @@ describe("submitting", () => {
       process.env.SENDGRID_API_KEY = "SG.test";
       configureMailIdentity();
       process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR =
-        "d-934e79bac8f841dfb7066e169d8f4ffc";
+        FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR;
       process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN =
-        "d-e9aeeaa9dc8949679777b61eed0f41dc";
+        FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN;
       const { resetPool } = await import("@/server/db");
       await resetPool("intake");
     }

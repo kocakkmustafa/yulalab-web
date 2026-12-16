@@ -16,6 +16,10 @@
  * Only SQLSTATE 40P01 is retried. Every other failure (any other code, a
  * non-zero exit without a 40P01 line, a spawn error) is returned on the first
  * attempt, unchanged, so a real apply/rollback failure is never swallowed.
+ *
+ * When every attempt is a 40P01 victim the helper throws (WEB-235): returning
+ * the last failed result let a caller that does not inspect it carry on as if
+ * the script had been applied.
  */
 export type PsqlResult = {
   status: number | null;
@@ -49,6 +53,11 @@ export function retryOnDeadlockVictim(
       `psql deadlock victim (40P01): retrying, attempt ${attempt + 1}/${maxAttempts}\n${result.stderr}`,
     );
     result = run();
+  }
+  if (isDeadlockVictim(result)) {
+    throw new Error(
+      `psql deadlock victim (40P01): gave up after ${maxAttempts} attempts\n${result.stderr}`,
+    );
   }
   return result;
 }
