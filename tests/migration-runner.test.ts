@@ -47,6 +47,9 @@ const MSG_NO_HOST = "the database URL has no host (it would fall back to PGHOST)
 const MSG_INVALID_URL = "the database URL is not a valid URL";
 const MSG_NOT_LOCAL =
   "the database address is not local (loopback, unix socket): the runner writes to a local or CI test database only. Any loopback port or socket directory is accepted, so an ssh tunnel or proxy socket would pass: see docs/operations/migration-runner.md";
+const MSG_TARGET = "YULA_MIGRATE_TARGET must be exactly `test`: the runner writes to a test database only";
+const MSG_NO_SSLMODE = "a non-local database URL must set sslmode=require or sslmode=verify-full (without it the driver follows PGSSLMODE or connects without TLS): refused";
+const MSG_NO_CREDENTIALS = "a non-local database URL must carry both a user name and a password (without them the driver falls back to USER, PGPASSWORD or PGPASSFILE): refused";
 const MSG_DISABLE_REMOTE = "sslmode=disable is accepted for a loopback or socket target only: refused";
 
 const quiet = () => {
@@ -56,7 +59,7 @@ const quiet = () => {
 
 describe("migration runner (no database)", () => {
   beforeEach(() => {
-    for (const name of [...AMBIENT_VARS, "NODE_EXTRA_CA_CERTS", "NODE_OPTIONS"]) vi.stubEnv(name, undefined);
+    for (const name of [...AMBIENT_VARS, "NODE_EXTRA_CA_CERTS", "NODE_OPTIONS", "NODE_USE_SYSTEM_CA", "SSL_CERT_FILE", "SSL_CERT_DIR"]) vi.stubEnv(name, undefined);
   });
   afterEach(() => vi.unstubAllEnvs());
   const order = loadOrder(ORDER, MIGRATIONS);
@@ -112,8 +115,8 @@ describe("migration runner (no database)", () => {
 
   it("refuses apply and baseline without YULA_MIGRATE_TARGET=test or with a non-local address (exit 2)", async () => {
     const local = "postgres://u:p@127.0.0.1:5432/db";
-    expect(writeGuard({}, local)).toMatch(/YULA_MIGRATE_TARGET/);
-    expect(writeGuard({ YULA_MIGRATE_TARGET: "live" }, local)).toMatch(/YULA_MIGRATE_TARGET/);
+    expect(writeGuard({}, local)).toBe(MSG_TARGET);
+    expect(writeGuard({ YULA_MIGRATE_TARGET: "live" }, local)).toBe(MSG_TARGET);
     expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, local)).toBeNull();
     expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, "postgres://u@/db?host=/tmp")).toBeNull();
     expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, "postgres://u:p@db.example.com:5432/db?sslmode=require")).toBe(MSG_NOT_LOCAL);
@@ -163,7 +166,7 @@ describe("migration runner (no database)", () => {
     // satisfied by the sslmode refusal and never exercised the loopback test); the exact reason is asserted.
     for (const bad of ["127.999.0.1", "127.1", "2130706433", "0x7f.0.0.1", "017700000001", "0.0.0.0", "localhost.", "localhost.evil.com", "127.0.0.1.nip.io", "[::ffff:7f00:1]"]) {
       expect(writeGuard(T, `postgres://u:p@${bad}/db?sslmode=require`), bad).toBe(MSG_NOT_LOCAL);
-      expect(writeGuard(T, `postgres://u@${bad}/db`), bad).toMatch(/^a non-local database URL must set sslmode=require or sslmode=verify-full/);
+      expect(writeGuard(T, `postgres://u@${bad}/db`), bad).toBe(MSG_NO_SSLMODE);
     }
   });
 
@@ -257,7 +260,7 @@ describe("migration runner (no database)", () => {
       }
     }
     expect(out.length).toBe(6);
-    for (const line of out) expect(line).toMatch(/non-local database URL must set sslmode=require or sslmode=verify-full/);
+    for (const line of out) expect(line).toBe(`REFUSED: ${MSG_NO_SSLMODE}`);
     expect(runner.parseTarget("postgres://u:p@db.example.com/db?sslmode=require").error).toBeUndefined();
     expect(runner.parseTarget("postgres://u@127.0.0.1/db").error).toBeUndefined();
     expect(runner.parseTarget("postgres://u@/db?host=/tmp/sock").error).toBeUndefined();
@@ -304,17 +307,16 @@ describe("migration runner (no database)", () => {
 
   // WEB-233 (a): a remote target names its own user and password.
   it("refuses a non-local URL without a user name or without a password (plan and apply), local targets keep working", async () => {
-    const reason = /^a non-local database URL must carry both a user name and a password/;
     const remote = ["postgres://db.example.com/db", "postgres://u@db.example.com/db", "postgres://u:@db.example.com/db", "postgres://:p@db.example.com/db", "postgres://@db.example.com/db"];
     for (const base of remote) {
       const url = `${base}?sslmode=require`;
-      expect(runner.parseTarget(url).error, url).toMatch(reason);
+      expect(runner.parseTarget(url).error, url).toBe(MSG_NO_CREDENTIALS);
       for (const mode of ["plan", "apply"]) {
         const out: string[] = [];
         const env = { ...(mode === "apply" ? T : {}), MIGRATION_DATABASE_URL: url };
         expect(await main([mode], env, { out: (l: string) => out.push(l), connect: never }), `${mode} ${url}`).toBe(EXIT.REFUSED);
         expect(out, `${mode} ${url}`).toHaveLength(1);
-        expect(out[0]).toMatch(/^REFUSED: a non-local database URL must carry both a user name and a password/);
+        expect(out[0]).toBe(`REFUSED: ${MSG_NO_CREDENTIALS}`);
       }
     }
     const full = runner.parseTarget("postgres://us%40er:p%3Aw@db.example.com:6432/db?sslmode=verify-full");
