@@ -686,7 +686,8 @@
     "submit": "Löschanfrage senden",
     "sending": "Wird gesendet…",
     "sentTitle": "Ihre Anfrage ist eingegangen",
-    "sentBody": "Wurde für diese Adresse und dieses Produkt kürzlich eine Anfrage gesendet, wird keine neue Anfrage eröffnet und keine neue E-Mail verschickt; andernfalls wird ein Bestätigungslink an die eingegebene Adresse gesendet. Der Link wartet möglicherweise noch auf den Versand. Sobald Sie den Link öffnen und bestätigen, gilt Ihre Anfrage als verifiziert.",
+    "sentBody": "Wurde für diese Adresse und dieses Produkt kürzlich eine Anfrage gesendet, wird keine neue Anfrage eröffnet und keine neue E-Mail verschickt; andernfalls wird ein Bestätigungslink an die eingegebene Adresse gesendet. Der Link wartet möglicherweise noch auf den Versand. Solange der Link noch gültig ist, gilt Ihre Anfrage als verifiziert, sobald Sie ihn öffnen und bestätigen.",
+    "sentExpiry": "Der Link funktioniert nur für einen begrenzten Zeitraum. Ist er abgelaufen, meldet die geöffnete Seite, dass sich das Ergebnis mit diesem Link nicht bestätigen lässt; senden Sie dieses Formular erneut, um einen neuen Link zu erhalten.",
     "sentHelp": "Wenn keine E-Mail ankommt oder Sie sich nach dem Stand Ihrer Anfrage erkundigen möchten, schreiben Sie an:",
     "langNotice": "Die Bestätigungs-E-Mail gibt es nur auf Türkisch und Englisch; Ihre E-Mail kommt auf Englisch.",
     "errors": {

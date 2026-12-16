@@ -686,7 +686,8 @@
     "submit": "Enviar solicitud de eliminación",
     "sending": "Enviando…",
     "sentTitle": "Recibimos tu solicitud",
-    "sentBody": "Si hace poco se envió una solicitud para esta dirección y este producto, no se abre una nueva ni se envía otro correo; de lo contrario, se envía un enlace de confirmación a la dirección que escribiste. Es posible que el enlace aún esté esperando para enviarse. Cuando abras el enlace y confirmes, tu solicitud cuenta como verificada.",
+    "sentBody": "Si hace poco se envió una solicitud para esta dirección y este producto, no se abre una nueva ni se envía otro correo; de lo contrario, se envía un enlace de confirmación a la dirección que escribiste. Es posible que el enlace aún esté esperando para enviarse. Mientras el enlace siga siendo válido, al abrirlo y confirmar tu solicitud cuenta como verificada.",
+    "sentExpiry": "El enlace funciona solo por un período limitado. Si venció, la página que se abre indica que no se puede confirmar el resultado con este enlace; vuelve a enviar este formulario para recibir un enlace nuevo.",
     "sentHelp": "Si no llega ningún correo, o para preguntar por el estado de tu solicitud, escribe a:",
     "langNotice": "El correo de verificación solo existe en turco e inglés; el tuyo llegará en inglés.",
     "errors": {

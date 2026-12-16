@@ -686,7 +686,8 @@
     "submit": "Envoyer la demande de suppression",
     "sending": "Envoi en cours…",
     "sentTitle": "Votre demande a bien été reçue",
-    "sentBody": "Si une demande pour cette adresse et ce produit a été envoyée récemment, aucune nouvelle demande n’est ouverte et aucun nouvel e-mail n’est envoyé ; sinon, un lien de confirmation est envoyé à l’adresse saisie. Le lien peut encore être en attente d’envoi. Dès que vous ouvrez le lien et confirmez, votre demande est considérée comme vérifiée.",
+    "sentBody": "Si une demande pour cette adresse et ce produit a été envoyée récemment, aucune nouvelle demande n’est ouverte et aucun nouvel e-mail n’est envoyé ; sinon, un lien de confirmation est envoyé à l’adresse saisie. Le lien peut encore être en attente d’envoi. Tant que le lien est encore valable, votre demande est considérée comme vérifiée dès que vous l’ouvrez et confirmez.",
+    "sentExpiry": "Le lien ne fonctionne que pendant une durée limitée. S’il a expiré, la page qui s’ouvre indique que le résultat ne peut pas être confirmé avec ce lien ; renvoyez ce formulaire pour recevoir un nouveau lien.",
     "sentHelp": "Si aucun e-mail n’arrive, ou pour vous renseigner sur l’état de votre demande, écrivez à :",
     "langNotice": "L’e-mail de vérification n’existe qu’en turc et en anglais ; le vôtre arrivera en anglais.",
     "errors": {

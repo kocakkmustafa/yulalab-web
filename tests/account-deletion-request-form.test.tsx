@@ -29,7 +29,7 @@ const CONTACT = { contact: "support@yulalab.com" };
 // inside the provider of the page language.
 type Block = {
   heading: string; intro: string; email: string; submit: string; sending: string;
-  sentTitle: string; sentBody: string; sentHelp: string; langNotice: string; noscript: string;
+  sentTitle: string; sentBody: string; sentExpiry: string; sentHelp: string; langNotice: string; noscript: string;
   errors: Record<string, string>;
 };
 const catalogue = (locale: string) =>
@@ -100,7 +100,9 @@ describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", 
     // link") and no duration. Never "recorded once you confirm".
     expect(sent.textContent).toContain("no new request is opened and no new email is sent");
     expect(sent.textContent).toContain("may still be waiting to be sent");
-    expect(sent.textContent).toContain("counts as verified");
+    // WEB-231: "verified" is stated only for a link that is still valid; an expired one is told to send the form again.
+    expect(sent.textContent).toContain("While the link is still valid, opening it and confirming makes your request count as verified.");
+    expect(sent.textContent).toContain("If it has expired, the page that opens says the result cannot be confirmed with this link; send this form again to get a new link.");
     expect(sent.textContent).not.toMatch(/pending now|use the first link|soon after|when its turn comes/i);
     expect(sent.textContent).not.toMatch(/recorded once/i);
     expect(view.container.textContent).not.toMatch(/recorded once/i);
@@ -370,7 +372,7 @@ describe("page language", () => {
     const expectedKeys = keys(block("en")).sort();
     expect(expectedKeys).toEqual([
       "email", "errors.challenge", "errors.closed", "errors.email", "errors.generic", "errors.rateLimited", "errors.uncertain",
-      "heading", "intro", "langNotice", "noscript", "sending", "sentBody", "sentHelp", "sentTitle", "submit",
+      "heading", "intro", "langNotice", "noscript", "sending", "sentBody", "sentExpiry", "sentHelp", "sentTitle", "submit",
     ]);
     for (const locale of SUPPORTED_LOCALES) {
       expect(keys(block(locale)).sort()).toEqual(expectedKeys);
@@ -400,6 +402,8 @@ describe("page language", () => {
         expect(copy, locale).not.toMatch(words);
       }
       expect(after, locale).toContain(block(locale).sentTitle);
+      // WEB-231: the sent screen also says what an expired link does (the text is bound to the route in data-request-flow.test.ts).
+      expect(after, locale).toContain(block(locale).sentExpiry);
       cleanup();
     }
   });
