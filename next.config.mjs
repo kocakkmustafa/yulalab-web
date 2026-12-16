@@ -180,6 +180,13 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // YENI-17: Cloudflare preview only. `pnpm cf:build` sets YULA_PREVIEW_NOINDEX=1 so pages the
+      // Worker renders carry noindex (the `_headers` file reaches static assets, not these pages).
+      // Unset on Netlify and in `pnpm build`: no header, output unchanged. A Netlify build (NETLIFY is
+      // set by Netlify itself) ignores the flag, so a mistake in the Netlify panel cannot de-index the live site.
+      ...(process.env.YULA_PREVIEW_NOINDEX === "1" && !process.env.NETLIFY
+        ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]
+        : []),
       {
         source: "/:path*",
         headers: securityHeaders.filter(
