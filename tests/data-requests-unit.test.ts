@@ -145,7 +145,15 @@ describe("purgeExpiredVerifications", () => {
   it("falls back to the legacy expiry before the queue columns exist (42703)", async () => {
     const { query, calls } = db(pgError("42703"), { rowCount: 3 });
     await expect(purgeExpiredVerifications({ query }, NOW)).resolves.toBe(3);
-    expect(String((calls.mock.calls[1] as unknown[])[0])).toContain("verification_expires_at <= $1");
+    // The primary statement needs the 0004 queue column; the legacy one must not
+    // touch it (nor the purge_at delete half), or it would fail the same way.
+    const primary = String((calls.mock.calls[0] as unknown[])[0]);
+    const legacy = String((calls.mock.calls[1] as unknown[])[0]);
+    expect(primary).toContain("verification_queue_expires_at");
+    expect(legacy).not.toContain("verification_queue_expires_at");
+    expect(legacy).not.toContain("DELETE");
+    expect(legacy).toContain("verification_expires_at <= $1");
+    expect((calls.mock.calls[1] as unknown[])[1]).toEqual([NOW]);
   });
 
   it("treats a missing legacy rowCount as 0", async () => {
