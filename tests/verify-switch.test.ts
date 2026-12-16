@@ -1,0 +1,245 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
+import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { URL_MATRIX } from "./fixtures/url-matrix";
+import {
+  LOCALES,
+  PRODUCT_SLUGS,
+  REDIRECTS,
+  SECURITY_HEADERS,
+  SECURITY_TXT_CONTACT,
+  buildChecks,
+  compare,
+  corpExpected,
+  formatTable,
+  parseArgs,
+  verify,
+} from "../scripts/verify-switch.mjs";
+
+/**
+ * WEB-007: scripts/verify-switch.mjs. Two parts: (1) every expectation the script
+ * carries equals the test or source that already pins it, so the script cannot
+ * invent or drift; (2) the comparison logic, driven by a fake fetch (no network).
+ */
+const ROOT = path.resolve(import.meta.dirname, "..");
+const BASE = "https://preview.example.test";
+const SHA = "0123456789abcdef0123456789abcdef01234567";
+
+type Rule = { source: string; headers: { key: string; value: string }[] };
+let rules: Rule[];
+beforeAll(async () => {
+  rules = (await (await import("../next.config.mjs")).default.headers!()) as Rule[];
+});
+
+describe("expectations come from the existing pins", () => {
+  it("locales are SUPPORTED_LOCALES", () => {
+    expect(LOCALES).toEqual([...SUPPORTED_LOCALES]);
+  });
+
+  it("product slugs are e2e/core-routes.spec.ts PRODUCT_SLUGS", () => {
+    const spec = readFileSync(path.join(ROOT, "e2e/core-routes.spec.ts"), "utf8");
+    const block = spec.match(/const PRODUCT_SLUGS = \[([^\]]*)\]/)![1];
+    expect(PRODUCT_SLUGS).toEqual([...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]));
+  });
+
+  it("every page, redirect and file row agrees with the url-matrix fixture where the fixture has the path", () => {
+    const byPath = new Map(URL_MATRIX.map((e) => [e.path, e]));
+    let compared = 0;
+    for (const check of buildChecks()) {
+      const entry = byPath.get(check.path);
+      if (!entry) continue;
+      compared++;
+      expect(entry.firstStatus, check.path).toBe(check.status);
+      if ("location" in check) expect(entry.location, check.path).toBe(check.location);
+    }
+    // 14 locale homes, 3 redirects, robots, sitemap, /api/health, /version.json
+    expect(compared).toBe(14 + REDIRECTS.length + 4);
+  });
+
+  it("the security.txt contact line is the one the file and its test carry", () => {
+    const file = readFileSync(path.join(ROOT, "public/.well-known/security.txt"), "utf8").split("\n");
+    expect(file).toContain(SECURITY_TXT_CONTACT);
+    expect(SECURITY_TXT_CONTACT).toBe("Contact: mailto:support@yulalab.com");
+  });
+
+  it("security header expectations equal next.config.mjs values", () => {
+    const all = rules.flatMap((r) => r.headers);
+    const value = (k: string) => all.find((h) => h.key.toLowerCase() === k)?.value ?? "";
+    for (const [name, rule] of Object.entries(SECURITY_HEADERS) as [string, { equals?: string; includes?: string[] }][]) {
+      if (rule.equals) expect(value(name), name).toBe(rule.equals);
+      for (const part of rule.includes ?? []) expect(value(name), name).toContain(part);
+    }
+  });
+
+  it("CORP is expected exactly where next.config.mjs sends it (Next's own matcher)", () => {
+    const corpSources = rules.filter((r) => r.headers.some((h) => h.key === "Cross-Origin-Resource-Policy")).map((r) => r.source);
+    const matches = (p: string) => corpSources.some((s) => getPathMatch(s, { strict: true, removeUnnamedParams: true })(p) !== false);
+    const secured = buildChecks().filter((c) => c.secure).map((c) => c.path);
+    expect(secured.length).toBeGreaterThan(20);
+    for (const p of secured) expect(corpExpected(p), p).toBe(matches(p));
+    // and the matrix really exercises both sides
+    expect(secured.filter((p) => corpExpected(p)).length).toBeGreaterThan(0);
+    expect(secured.filter((p) => !corpExpected(p)).length).toBeGreaterThan(0);
+  });
+});
+
+// ---- fake host ---------------------------------------------------------------
+
+const PAGE_HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+  "content-security-policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'",
+};
+
+type Answer = { status: number; headers: Record<string, string>; body: string };
+
+function goodAnswer(p: string): Answer {
+  const check = buildChecks().find((c) => c.path === p)!;
+  const corp = corpExpected(p) ? { "cross-origin-resource-policy": "same-origin" } : {};
+  switch (check.kind) {
+    case "page":
+      return { status: 200, headers: { ...PAGE_HEADERS, ...corp }, body: `<!DOCTYPE html><html lang="${check.lang}">` };
+    case "redirect":
+      return { status: check.status, headers: { location: check.location!.startsWith("http") ? check.location! : `${BASE}${check.location}` }, body: "" };
+    case "security-txt":
+      return { status: 200, headers: { "content-type": "text/plain" }, body: `# x\n${SECURITY_TXT_CONTACT}\nExpires: 2027-11-01T00:00:00.000Z\n` };
+    case "file":
+      return { status: 200, headers: { "content-type": "text/plain" }, body: "User-agent: *\n" };
+    case "sitemap":
+      return { status: 200, headers: { "content-type": "application/xml" }, body: "<urlset><url><loc>https://yulalab.com/</loc></url></urlset>" };
+    case "health":
+      return { status: 200, headers: { ...PAGE_HEADERS, ...corp, "content-type": "application/json" }, body: JSON.stringify({ ok: true, sha: SHA }) };
+    default:
+      return { status: 200, headers: { "content-type": "application/json" }, body: JSON.stringify({ sha: SHA, builtAt: "2026-12-16T00:00:00Z" }) };
+  }
+}
+
+function fakeHost(override: (p: string, a: Answer) => Answer = (_p, a) => a) {
+  const calls: { path: string; method: string; redirect: string }[] = [];
+  const fetchImpl = (async (url: URL, init: RequestInit) => {
+    const p = url.pathname;
+    calls.push({ path: p, method: init.method ?? "GET", redirect: String(init.redirect) });
+    const a = override(p, goodAnswer(p));
+    return new Response(a.status === 204 ? null : a.body, { status: a.status, headers: a.headers });
+  }) as unknown as typeof fetch;
+  return { fetchImpl, calls };
+}
+
+const failing = (rows: { problems: string[]; check: { path: string } }[]) =>
+  Object.fromEntries(rows.filter((r) => r.problems.length).map((r) => [r.check.path, r.problems]));
+
+describe("comparison against a fake host", () => {
+  it("a host that answers like the pins passes every row, with one manual-redirect GET per path", async () => {
+    const { fetchImpl, calls } = fakeHost();
+    const rows = await verify(BASE, { fetchImpl, expectSha: SHA });
+    expect(failing(rows)).toEqual({});
+    expect(rows).toHaveLength(buildChecks().length);
+    expect(new Set(calls.map((c) => c.path)).size).toBe(calls.length);
+    expect(calls.every((c) => c.method === "GET" && c.redirect === "manual")).toBe(true);
+    expect(formatTable(rows)).toMatch(new RegExp(`${rows.length}/${rows.length} rows match$`));
+  });
+
+  it("flags a wrong status, a wrong Location and a followed redirect", async () => {
+    const { fetchImpl } = fakeHost((p, a) => {
+      if (p === "/accessibility") return { ...a, status: 404 };
+      if (p === "/case-studies") return { ...a, status: 308 };
+      if (p === "/delete-account/braavolabs") return { ...a, headers: { location: "https://www.braavolabs.com/" } };
+      if (p === "/projects/burunfarki") return { status: 404, headers: {}, body: "" };
+      return a;
+    });
+    const bad = failing(await verify(BASE, { fetchImpl }));
+    expect(bad["/accessibility"]).toEqual(["status 404 != 200"]);
+    expect(bad["/case-studies"]).toEqual(["status 308 != 307"]);
+    expect(bad["/delete-account/braavolabs"]).toEqual(["Location https://www.braavolabs.com/ != https://www.braavolabs.com/legal/account-deletion"]);
+    expect(bad["/projects/burunfarki"]).toEqual(["status 404 != 308", "no Location"]);
+    expect(Object.keys(bad)).toHaveLength(4);
+  });
+
+  it("an own-site Location may be relative or absolute; another origin is not this site", () => {
+    const check = buildChecks().find((c) => c.path === "/case-studies")!;
+    const res = (location: string) => ({ status: 307, headers: new Headers({ location }), body: "" });
+    expect(compare(check, res("/lab"), { base: BASE })).toEqual([]);
+    expect(compare(check, res(`${BASE}/lab`), { base: BASE })).toEqual([]);
+    expect(compare(check, res("https://evil.example/lab"), { base: BASE })).toEqual(["Location https://evil.example/lab != /lab"]);
+  });
+
+  it("flags each missing or weakened security header and a missing CORP", async () => {
+    const { fetchImpl } = fakeHost((p, a) => {
+      const h = { ...a.headers };
+      if (p === "/") delete h["strict-transport-security"];
+      if (p === "/en") h["x-content-type-options"] = "sniff";
+      if (p === "/de") h["content-security-policy"] = "default-src 'self'";
+      if (p === "/fr") h["permissions-policy"] = "camera=()";
+      if (p === "/ja") h["referrer-policy"] = "unsafe-url";
+      if (p === "/api/health") delete h["cross-origin-resource-policy"];
+      return { ...a, headers: h };
+    });
+    const bad = failing(await verify(BASE, { fetchImpl }));
+    expect(bad).toEqual({
+      "/": ["missing strict-transport-security"],
+      "/en": ["x-content-type-options: sniff"],
+      "/de": ["content-security-policy lacks frame-ancestors 'none', object-src 'none'"],
+      "/fr": ["permissions-policy lacks microphone=(), geolocation=()"],
+      "/ja": ["referrer-policy: unsafe-url"],
+      "/api/health": ["cross-origin-resource-policy: (none)"],
+    });
+  });
+
+  it("checks page language, security.txt contact, sitemap, health and version bodies", async () => {
+    const { fetchImpl } = fakeHost((p, a) => {
+      if (p === "/ar") return { ...a, body: '<html lang="en">' };
+      if (p === "/.well-known/security.txt") return { ...a, body: "Contact: mailto:other@example.com\n" };
+      if (p === "/sitemap.xml") return { ...a, body: "<loc>https://yulalab.com/projects/burunfarki</loc>" };
+      if (p === "/api/health") return { ...a, body: JSON.stringify({ ok: false, sha: SHA }) };
+      if (p === "/version.json") return { ...a, body: "not json" };
+      if (p === "/robots.txt") return { ...a, headers: { "content-type": "text/html" } };
+      return a;
+    });
+    const bad = failing(await verify(BASE, { fetchImpl }));
+    expect(bad).toEqual({
+      "/ar": ['no <html lang="ar">'],
+      "/.well-known/security.txt": ['no "Contact: mailto:support@yulalab.com" line'],
+      "/sitemap.xml": ["sitemap names burunfarki"],
+      "/api/health": ["ok is not true"],
+      "/version.json": ["body is not JSON"],
+      "/robots.txt": ["content-type text/html"],
+    });
+  });
+
+  it("the SHA must equal --expect-sha when given, else be 40-hex or null", async () => {
+    const withSha = (sha: unknown) =>
+      fakeHost((p, a) => (p === "/version.json" ? { ...a, body: JSON.stringify({ sha, builtAt: "x" }) } : a)).fetchImpl;
+    expect(failing(await verify(BASE, { fetchImpl: withSha(null) }))).toEqual({});
+    expect(failing(await verify(BASE, { fetchImpl: withSha("abc") }))).toEqual({ "/version.json": ["version sha not 40-hex or null: abc"] });
+    const other = "f".repeat(40);
+    expect(failing(await verify(BASE, { fetchImpl: withSha(other), expectSha: SHA }))).toEqual({
+      "/version.json": [`version sha ${other} != ${SHA}`],
+    });
+  });
+
+  it("a request that throws is a failed row, not a crash", async () => {
+    const fetchImpl = (async (url: URL) => {
+      if (url.pathname === "/robots.txt") throw new TypeError("network");
+      return new Response(goodAnswer(url.pathname).body, goodAnswer(url.pathname));
+    }) as unknown as typeof fetch;
+    const rows = await verify(BASE, { fetchImpl });
+    expect(failing(rows)).toEqual({ "/robots.txt": ["request failed: TypeError"] });
+    expect(formatTable(rows)).toContain(`${rows.length - 1}/${rows.length} rows match`);
+  });
+});
+
+describe("arguments", () => {
+  it("takes an origin and an optional 40-hex SHA, nothing else", () => {
+    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined });
+    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA });
+    expect(parseArgs([]).error).toBeTruthy();
+    expect(parseArgs([`${BASE}/en`]).error).toBeTruthy();
+    expect(parseArgs([BASE, "--expect-sha", "abc"]).error).toBeTruthy();
+    expect(parseArgs([BASE, "--follow"]).error).toBeTruthy();
+  });
+});

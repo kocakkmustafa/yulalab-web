@@ -259,6 +259,56 @@ Yayın dalı üretime çıkar ve `CRON_SECRET` girilirse işlev, formlar kapalı
 
 ---
 
+## 6b. Cloudflare switch: post-switch checks and the mail scheduler (WEB-007, YENI-25)
+
+Rollback rehearsal and DNS return: [`cloudflare-rollback.md`](cloudflare-rollback.md).
+
+**URL matrix check.** `node scripts/verify-switch.mjs <origin> [--expect-sha <40-hex>]` sends one GET per path
+(no redirect followed, no credentials) and prints one row per path; exit 0 only when every row matches. Rows:
+`/`, the 13 prefixed locale homes, the 7 product pages in `tr` and `en`, `/accessibility`, the redirects
+`/delete-account/braavolabs` (308 to Braavolabs), `/case-studies` (307 to `/lab`) and `/projects/burunfarki`
+(308 to `/projects`; the Burun Farki showcase is gone), `/.well-known/security.txt` (contact line),
+`/robots.txt`, `/sitemap.xml` (no `burunfarki`), `/api/health`, `/version.json` (SHA); on pages and
+`/api/health` also HSTS, CSP, nosniff, Referrer-Policy, Permissions-Policy and CORP where `next.config.mjs`
+sends it. Each expectation is copied from an existing test; `tests/verify-switch.test.ts` fails if one drifts.
+
+**Checklist (operator; the manual rows are ticked by hand):**
+1. Before the switch, against the preview: `node scripts/verify-switch.mjs https://yulalab-web-preview.kocakmkaan.workers.dev`. Known differences are written down before the "go".
+2. Right after the DNS change, against the live host from two networks (mobile data and a fixed line):
+   `node scripts/verify-switch.mjs https://yulalab.com --expect-sha <commit of the switch build>`. Also
+   `curl -sI https://yulalab.com/` shows Cloudflare (`server: cloudflare`), not Netlify. Any failing row:
+   first a Workers rollback, then if needed the DNS return (`cloudflare-rollback.md` sections 1 and 3).
+3. Mail out (manual): with forms open, one test request produces its receipt mail within the hour (the
+   GitHub scheduler below), and the hourly `Mail drain` run is green.
+4. Mail in (manual): a mail to `support@yulalab.com` arrives (MX records must not change with the switch).
+5. Uptime alarm (manual): the Upptime status page shows every address up after the switch, and one
+   deliberately opened test issue reaches the founder (section 4).
+6. 72 h watch (manual): twice a day for three days, the verify-switch table, the `Mail drain` runs, the
+   Cloudflare Worker errors (Workers & Pages > Observability; error 1102 means the CPU limit) and the
+   Upptime issues. After 72 h without a red row, the Netlify warm standby may be retired (founder decision).
+
+**Mail scheduler on GitHub Actions (YENI-25).** `.github/workflows/mail-drain.yml` replaces the Netlify
+function `mail-drain` after the switch: hourly (`0 * * * *`, the same cadence), `GET /api/mail` with
+`Authorization: Bearer <MAIL_CRON_SECRET>` (never `CRON_SECRET`; the route accepts only `MAIL_CRON_SECRET` once it
+is set on the host), one run at a time, no token permissions, no action. Until both the Actions secret
+`MAIL_CRON_SECRET` and the Actions variable `YULA_MAIL_DRAIN_BASE_URL` (the origin, `https://host`) exist,
+every run ends green with "skipped" and sends nothing. With them, 200 is green and every other answer is red
+(401: the secret differs from the host; 503: skipped, blocked, failed or dead rows, or no database). GitHub
+does not re-run a failed scheduled run, so red cannot send a receipt twice; GitHub may delay or drop scheduled
+runs under load (documented by GitHub; the drain is a safety net, not a timer).
+
+Order at the switch (one scheduler per host, never two):
+1. Until the switch the Netlify function stays the live scheduler. Do NOT enter the two GitHub values yet.
+2. The switch pull request removes `netlify/functions/mail-drain.ts` (with `netlify-contract.py` `SCHEDULED`
+   and its tests) together with the Netlify site, or keeps the Netlify site building only as a standby
+   without `LEADS_ENABLED`.
+3. Founder, after the DNS switch: `MAIL_CRON_SECRET` on the Cloudflare Worker (secret) and the same value as
+   the GitHub Actions secret `MAIL_CRON_SECRET` (Settings > Secrets and variables > Actions); the variable
+   `YULA_MAIL_DRAIN_BASE_URL` = `https://yulalab.com`.
+4. Operator: Actions > "Mail drain (hourly, inert until keys)" > Run workflow; green with `GET /api/mail: 200`.
+
+---
+
 ## 7. Form kotası
 
 Formlar kötüye kullanım ve kota korumasıyla korunur; ayrıntılar (sınırlar, sayılar, sürümler arası farklar) depo dışındaki iç kayıtta tutulur. Koruma sınırı aşılınca form kullanıcıya `429` döner ve başvuruyu kabul etmez. Bugün bunun için ayrı bir uyarı e-postası yoktur; sinyal kullanıcıdan gelen bildirimler ve Netlify işlev günlüğüdür.
