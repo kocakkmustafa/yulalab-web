@@ -13,6 +13,9 @@ import {
 } from "@/server/mail-admission";
 import { GET } from "@/app/api/mail/route";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+
+installFakeTemplateIds();
 
 const boundary = vi.hoisted(() => ({ pool: undefined as unknown }));
 vi.mock("@/server/db", () => ({ getPool: () => boundary.pool, isDatabaseConfigured: () => true }));
@@ -89,9 +92,9 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 const templates = {
-  SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR: "d-2ce67d70cec249aeab61577361a50572",
-  SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR: "d-934e79bac8f841dfb7066e169d8f4ffc",
-  SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN: "d-e9aeeaa9dc8949679777b61eed0f41dc",
+  SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR: FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR,
+  SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR: FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR,
+  SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN: FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN,
 };
 beforeEach(() => {
   boundary.pool = undefined;

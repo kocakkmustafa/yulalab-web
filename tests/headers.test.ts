@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll } from "vitest";
-import { translateSource } from "../scripts/cloudflare-static-config.mjs";
+import { buildHeadersFile, translateSource } from "../scripts/cloudflare-static-config.mjs";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 
 // next.config.mjs reads NODE_ENV at import time to decide whether
@@ -224,10 +224,27 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
       regexModifier: (regex: string) => regex.replace(/\$$/, "(?:\\/)?$"),
     })(pathname) !== false;
 
-  const cloudflareMatches = (source: string, pathname: string) =>
-    translateSource(source).entries.some(({ pattern }: { pattern: string }) =>
-      pattern.endsWith("/*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern,
-    );
+  // The Cloudflare model reads the generated `_headers` text (buildHeadersFile), not
+  // translateSource().entries: rules apply in file order, `/prefix/*` matches by prefix, any other
+  // pattern exactly, and a `! Key` line detaches that header (how the file expresses exclusions).
+  const cloudflareValues = (key: string, pathname: string): string[] => {
+    const rules: { pattern: string; lines: string[] }[] = [];
+    for (const line of buildHeadersFile(allRules).split("\n")) {
+      if (line === "" || line.startsWith("#")) continue;
+      if (line.startsWith("  ")) rules[rules.length - 1].lines.push(line.slice(2));
+      else rules.push({ pattern: line, lines: [] });
+    }
+    let values: string[] = [];
+    for (const { pattern, lines } of rules) {
+      const hit = pattern.endsWith("/*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern;
+      if (!hit) continue;
+      for (const l of lines) {
+        if (l === `! ${key}`) values = [];
+        else if (l.startsWith(`${key}: `)) values.push(l.slice(key.length + 2));
+      }
+    }
+    return values;
+  };
 
   const SAME_ORIGIN_PATHS = ["/", "/en", "/en/projects/lifeos", "/tr/lab", "/zh-Hans/support", "/es-419/lab", "/api", "/api/health", "/api/leads", "/projects"];
   // The 12 embeddable paths of YENI-32-B: no CORP, no COEP.
@@ -252,7 +269,7 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
   const KNOWN_PATH_DIFFERENCES: Record<string, { next: string[]; cloudflare: string[] }> = {};
 
   const nextCorp = (p: string) => valuesFor("Cross-Origin-Resource-Policy", nextMatches, p);
-  const cfCorp = (p: string) => valuesFor("Cross-Origin-Resource-Policy", cloudflareMatches, p);
+  const cfCorp = (p: string) => cloudflareValues("Cross-Origin-Resource-Policy", p);
 
   describe("Next path (next.config.mjs source patterns through Next's own matcher)", () => {
     it.each(SAME_ORIGIN_PATHS)("%s gets CORP same-origin, exactly once", (p) => expect(nextCorp(p)).toEqual(["same-origin"]));
@@ -260,8 +277,6 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
     it.each(KNOWN_GAP_UNPREFIXED_TR)("%s (known gap: unprefixed Turkish page) gets no CORP", (p) => expect(nextCorp(p)).toEqual([]));
     it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS])("%s gets COOP same-origin, exactly once", (p) =>
       expect(valuesFor("Cross-Origin-Opener-Policy", nextMatches, p)).toEqual(["same-origin"]));
-    it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...KNOWN_GAP_UNPREFIXED_TR])("%s gets no COEP", (p) =>
-      expect(valuesFor("Cross-Origin-Embedder-Policy", nextMatches, p)).toEqual([]));
   });
 
   describe("Cloudflare path (translateSource of the same rules)", () => {
@@ -269,9 +284,18 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
     it.each(EMBEDDABLE_PATHS)("%s (embeddable) gets no CORP", (p) => expect(cfCorp(p)).toEqual([]));
     it.each(KNOWN_GAP_UNPREFIXED_TR)("%s (known gap: unprefixed Turkish page) gets no CORP", (p) => expect(cfCorp(p)).toEqual([]));
     it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS])("%s gets COOP same-origin, exactly once", (p) =>
-      expect(valuesFor("Cross-Origin-Opener-Policy", cloudflareMatches, p)).toEqual(["same-origin"]));
-    it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...KNOWN_GAP_UNPREFIXED_TR])("%s gets no COEP", (p) =>
-      expect(valuesFor("Cross-Origin-Embedder-Policy", cloudflareMatches, p)).toEqual([]));
+      expect(cloudflareValues("Cross-Origin-Opener-Policy", p)).toEqual(["same-origin"]));
+  });
+
+  // One table-driven test instead of 25 per-path tests per model: every path of every list is
+  // still asserted, and a failure names the model and the path (the object diff shows it).
+  it("no listed path gets COEP on either serving path", () => {
+    const all = [...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...KNOWN_GAP_UNPREFIXED_TR];
+    expect(all).toHaveLength(25);
+    const coep = (values: (p: string) => string[]) => Object.fromEntries(all.map((p) => [p, values(p)]));
+    const none = Object.fromEntries(all.map((p) => [p, []]));
+    expect(coep((p) => valuesFor("Cross-Origin-Embedder-Policy", nextMatches, p))).toEqual(none);
+    expect(coep((p) => cloudflareValues("Cross-Origin-Embedder-Policy", p))).toEqual(none);
   });
 
   it("the two paths agree on every listed path except the named known differences", () => {
