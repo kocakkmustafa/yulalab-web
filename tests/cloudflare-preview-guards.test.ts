@@ -36,6 +36,14 @@ function parseJsonc(text: string): Record<string, unknown> {
 const wrangler = parseJsonc(readFileSync(path.join(root, "wrangler.jsonc"), "utf8"));
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as { scripts: Record<string, string> };
 
+// Top-level config plus every named environment block.
+const blocks: [string, Record<string, unknown>][] = [
+  ["$", wrangler],
+  ...Object.entries((wrangler.env ?? {}) as Record<string, Record<string, unknown>>).map(
+    ([n, b]) => [`env.${n}`, b] as [string, Record<string, unknown>],
+  ),
+];
+
 describe("wrangler.jsonc preview guards", () => {
   it("has no account, route, zone or custom-domain key at any depth", () => {
     const banned = new Set(["account_id", "routes", "route", "zone_id", "zone_name", "custom_domain", "pattern"]);
@@ -70,13 +78,17 @@ describe("wrangler.jsonc preview guards", () => {
       "vectorize", "ai", "services", "analytics_engine_datasets", "dispatch_namespaces", "browser",
       "send_email", "mtls_certificates", "pipelines", "containers", "workflows", "migrations",
     ];
-    expect(banned.filter((k) => k in wrangler)).toEqual([]);
+    // Top level and every env.* block (`wrangler deploy --env x` would pick them up).
+    for (const [name, block] of blocks) {
+      expect(banned.filter((k) => k in block).map((k) => `${name}.${k}`)).toEqual([]);
+    }
     // Only the static-assets binding is allowed.
     expect((wrangler.assets as { binding?: string }).binding).toBe("ASSETS");
   });
 
   it("keeps secret-looking values out of vars", () => {
-    const vars = (wrangler.vars ?? {}) as Record<string, unknown>;
+    const vars: Record<string, unknown> = {};
+    for (const [, block] of blocks) Object.assign(vars, (block.vars ?? {}) as Record<string, unknown>);
     for (const [k, v] of Object.entries(vars)) {
       expect(k).not.toMatch(/SECRET|TOKEN|PASSWORD|KEY|DATABASE_URL|API/i);
       expect(typeof v).toBe("string");
@@ -113,15 +125,20 @@ describe("cf:* scripts", () => {
   });
 
   it("cf:preview is local mode only", () => {
-    expect(pkg.scripts["cf:preview"]).toMatch(/wrangler dev --local/);
+    // `opennextjs-cloudflare preview` populates the static-assets cache, then runs `wrangler dev`.
+    expect(pkg.scripts["cf:preview"]).toMatch(/^opennextjs-cloudflare preview -- .*--local\b/);
+    expect(pkg.scripts["cf:preview"]).not.toMatch(/--remote|deploy/);
   });
 });
 
 describe("next.config noindex for Worker-rendered pages", () => {
-  const robots = async (flag: string | undefined) => {
+  const robots = async (flag: string | undefined, netlify?: string) => {
     const before = process.env.YULA_PREVIEW_NOINDEX;
+    const beforeNetlify = process.env.NETLIFY;
     if (flag === undefined) delete process.env.YULA_PREVIEW_NOINDEX;
     else process.env.YULA_PREVIEW_NOINDEX = flag;
+    if (netlify === undefined) delete process.env.NETLIFY;
+    else process.env.NETLIFY = netlify;
     try {
       const config = (await import("../next.config.mjs")).default;
       const entries = ((await config.headers?.()) ?? []) as { source: string; headers: { key: string; value: string }[] }[];
@@ -129,6 +146,8 @@ describe("next.config noindex for Worker-rendered pages", () => {
     } finally {
       if (before === undefined) delete process.env.YULA_PREVIEW_NOINDEX;
       else process.env.YULA_PREVIEW_NOINDEX = before;
+      if (beforeNetlify === undefined) delete process.env.NETLIFY;
+      else process.env.NETLIFY = beforeNetlify;
     }
   };
 
@@ -136,10 +155,28 @@ describe("next.config noindex for Worker-rendered pages", () => {
     expect(await robots("1")).toEqual(["/:path* noindex, nofollow"]);
   });
 
+  it("a Netlify build ignores the flag, so a panel mistake cannot de-index the live site", async () => {
+    expect(await robots("1", "true")).toEqual([]);
+  });
+
   it("flag unset or not exactly 1 adds nothing (Netlify and pnpm build)", async () => {
     expect(await robots(undefined)).toEqual([]);
     expect(await robots("0")).toEqual([]);
     expect(await robots("true")).toEqual([]);
+  });
+});
+
+describe("open-next.config.ts serves prerendered pages from the static-assets cache", () => {
+  const src = readFileSync(path.join(root, "open-next.config.ts"), "utf8").replace(/\/\/.*$/gm, "");
+
+  it("uses the read-only static-assets incremental cache with interception", () => {
+    expect(src).toMatch(/incrementalCache:\s*staticAssetsIncrementalCache/);
+    expect(src).toMatch(/enableCacheInterception:\s*true/);
+    expect(src).toMatch(/overrides\/incremental-cache\/static-assets-incremental-cache/);
+  });
+
+  it("binds no paid cache (R2, KV, D1)", () => {
+    expect(src).not.toMatch(/r2-incremental-cache|kv-incremental-cache|d1-|regional-cache/);
   });
 });
 

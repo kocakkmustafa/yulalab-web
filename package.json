@@ -26,7 +26,7 @@
     "locale:report": "node --import tsx scripts/locale-report.ts",
     "notes:draft": "node --import tsx scripts/release-notes-draft.ts",
     "cf:build": "YULA_PREVIEW_NOINDEX=1 opennextjs-cloudflare build && node scripts/cloudflare-static-config.mjs --out .open-next/assets --preview",
-    "cf:preview": "wrangler dev --local --port 3351"
+    "cf:preview": "opennextjs-cloudflare preview -- --local --port 3351"
   },
   "dependencies": {
     "@react-three/drei": "10.7.8",

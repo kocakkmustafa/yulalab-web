@@ -266,7 +266,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YENİ-17 (Yulalab Orchestration emri, 2026-12-16): Cloudflare onizleme. next.config.mjs headers() basina, yalniz
     # YULA_PREVIEW_NOINDEX=1 iken (yalniz `pnpm cf:build` verir; Netlify ve `pnpm build` bayraksiz) tek `X-Robots-Tag: noindex, nofollow`
     # girisi eklenir; bayraksiz cikti degismez; kurucu ya da hukuk onayi DEGILDIR (ad51b250… → 621f4c29…, `shasum -a 256`).
-    "next.config.mjs": "621f4c290d65a84219568f99ddf5cf8af050d313f8b9ce6d733887c63fd73cd1",
+    # YENİ-17 duzeltme turu (2026-12-16, inceleme S1): ayni giris NETLIFY ortam degiskeni doluyken (Netlify derlemesi) atlanir; Netlify
+    # panelinde yanlislikla verilen YULA_PREVIEW_NOINDEX canli siteyi indeksten dusuremez; yeni yol yok, baska satir degismedi;
+    # kurucu ya da hukuk onayi DEGILDIR (621f4c29… → 5c947a2b…, `shasum -a 256`).
+    "next.config.mjs": "5c947a2b2bc64c8e54ccc019b79b40e36383c4463a03dc05abb5fa612e06d4c4",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
