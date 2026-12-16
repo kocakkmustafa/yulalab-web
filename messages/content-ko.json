@@ -242,7 +242,7 @@
   "Contact page": "문의 페이지",
   "Press · partnerships · other": "언론 · 협업 · 기타",
   "Frequently asked": "자주 묻는 질문",
-  "Do these apply to the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "Motion 앱에도 적용되나요 (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
+  "Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?": "Motion 앱에도 적용되나요 (Choreia · Lissom · Gravita · JabLab · Ostinato)?",
   "How do I cancel my subscription?": "구독은 어떻게 해지하나요?",
   "Subscriptions are managed via Apple App Store or Google Play. iOS: Settings > [Your name] > Subscriptions. Android: Play Store > Profile > Payments & subscriptions > Subscriptions. Cancel anytime there; access continues until the end of the current period.": "구독은 Apple App Store 또는 Google Play에서 관리합니다. iOS: 설정 > [이름] > 구독. Android: Play Store > 프로필 > 결제 및 정기 결제 > 정기 결제. 언제든 해지할 수 있으며 현재 결제 기간이 끝날 때까지 이용할 수 있습니다.",
   "How do I delete my account?": "계정은 어떻게 삭제하나요?",
@@ -632,7 +632,7 @@
   "Audio stays on your device.": "오디오는 기기에 머뭅니다.",
   "Does it replace a teacher?": "선생님을 대신하나요?",
   "No. Ostinato accompanies your regular practice and complements working with a teacher.": "아니요. Ostinato는 꾸준한 연습을 함께하며, 선생님과의 수업을 보완합니다.",
-  "No. Free lessons open without an account; you only need one for a subscription and to carry your progress.": "아니요. 무료 레슨은 계정 없이 열립니다. 계정은 구독과 진행 상황을 이어 가는 데에만 필요합니다.",
+  "No. Free lessons open without an account. You need one to subscribe or to restore a subscription; your lesson progress stays on this device.": "아니요. 무료 레슨은 계정 없이 열립니다. 계정은 구독을 시작하거나 구독을 복원할 때 필요합니다. 레슨 진행 상황은 이 기기에 남습니다.",
   "Is my audio sent anywhere?": "오디오가 어딘가로 전송되나요?",
   "When can I download it?": "언제 다운로드할 수 있나요?",
   "Ostinato is on the App Store.": "Ostinato는 App Store에 있습니다.",
@@ -815,5 +815,6 @@
   "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.": "본문은 이제 앱 개수를 밝히지 않고 Motion 앱과 공유 계정을 말하며, 다른 Motion 앱의 마이크 사용은 더 이상 설명하지 않습니다.",
   "Of these, only {app} is published in the App Store today; the others are not available yet.": "이 중 현재 App Store에 출시된 앱은 {app}뿐이며, 나머지는 아직 이용할 수 없습니다.",
   "States that only Ostinato is published today.": "현재 Ostinato만 출시되어 있다고 밝힙니다.",
+  "States that, of the Motion apps, only Ostinato is published today.": "Motion 앱 중 현재 Ostinato만 출시되어 있다고 밝힙니다.",
   "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.": "이 섹션은 yulalab.com과 links.yulalab.com 모두에 적용됩니다. 두 사이트 모두 제3자 분석 또는 페이지뷰 측정 스크립트를 불러오지 않습니다."
 }

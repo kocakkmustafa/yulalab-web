@@ -524,7 +524,7 @@
       "r3v": "14 dni dla kwalifikujących się nowych subskrybentów",
       "r4k": "Status",
       "r4v": "W App Store · iOS",
-      "note": "Członkostwo Ostinato odblokowuje płatne lekcje w tej aplikacji przez App Store. Kwalifikujący się nowi subskrybenci zaczynają od 14-dniowego bezpłatnego okresu próbnego; subskrypcję anulujesz na swoim koncie w sklepie. Dźwięk z mikrofonu jest przetwarzany na Twoim urządzeniu i nie jest wysyłany. Jeśli włączysz odsłuch własnego nagrania, zostaje ono tylko na Twoim urządzeniu i jest usuwane po zakończeniu sesji.",
+      "note": "Członkostwo Ostinato odblokowuje płatne lekcje w tej aplikacji przez App Store. Kwalifikujący się nowi subskrybenci zaczynają od 14-dniowego bezpłatnego okresu próbnego; subskrypcję anulujesz na swoim koncie w sklepie. Dźwięk z mikrofonu jest przetwarzany na Twoim urządzeniu i nie jest wysyłany. Jeśli włączysz opcjonalne ustawienie „Odsłuchaj własne nagranie” (domyślnie wyłączone), ostatnie podejście do ćwiczenia jest zapisywane na Twoim urządzeniu jako tymczasowy plik audio (WAV). Plik jest usuwany, gdy zaczynasz kolejne podejście, gdy podejście się nie powiedzie lub zostanie porzucone oraz gdy opuszczasz lekcję; nigdy nie jest wysyłany.",
       "interfaceNote": "Nie publikujemy zrzutów, dopóki interfejs się nie ustabilizuje. Nie rysujemy ekranów, które nie istnieją.",
       "ctaTitle": "Pobierz Ostinato.",
       "ctaBody": "Bezpłatne poziomy działają bez konta. Napisz do nas, jeśli masz pytania.",

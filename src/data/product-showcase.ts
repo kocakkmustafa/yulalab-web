@@ -67,11 +67,12 @@ const CAMERA_TODAY: ShowcaseQuestion = {
   },
 };
 
-const FREE_START: ShowcaseQuestion = {
+/** Ostinato only: what the published app does today (free lessons need no account; the account is for the subscription; progress stays on the device). */
+const OSTINATO_ACCOUNT: ShowcaseQuestion = {
   question: { tr: "Hesap açmam gerekir mi?", en: "Do I need an account?" },
   answer: {
-    tr: "Hayır. Ücretsiz dersler hesapsız açılır; hesap yalnız abonelik ve ilerlemeni taşımak için gerekir.",
-    en: "No. Free lessons open without an account; you only need one for a subscription and to carry your progress.",
+    tr: "Hayır. Ücretsiz dersler hesapsız açılır. Hesap, abonelik başlatmak ya da aboneliğini geri yüklemek için gerekir; ders ilerlemen bu cihazda kalır.",
+    en: "No. Free lessons open without an account. You need one to subscribe or to restore a subscription; your lesson progress stays on this device.",
   },
 };
 
@@ -343,7 +344,7 @@ export const productShowcase: Record<string, ProductShowcase> = {
           en: "No. Ostinato accompanies your regular practice and complements working with a teacher.",
         },
       },
-      FREE_START,
+      OSTINATO_ACCOUNT,
       {
         question: { tr: "Sesim bir yere gönderilir mi?", en: "Is my audio sent anywhere?" },
         answer: {
@@ -425,7 +426,6 @@ export const productShowcase: Record<string, ProductShowcase> = {
         },
       },
       CAMERA_TODAY,
-      FREE_START,
     ],
   },
   gravita: {
@@ -492,7 +492,6 @@ export const productShowcase: Record<string, ProductShowcase> = {
         },
       },
       CAMERA_TODAY,
-      FREE_START,
     ],
   },
   lissom: {
@@ -559,7 +558,6 @@ export const productShowcase: Record<string, ProductShowcase> = {
         },
       },
       CAMERA_TODAY,
-      FREE_START,
     ],
   },
   choreia: {
@@ -627,7 +625,6 @@ export const productShowcase: Record<string, ProductShowcase> = {
         },
       },
       CAMERA_TODAY,
-      FREE_START,
     ],
   },
 };
