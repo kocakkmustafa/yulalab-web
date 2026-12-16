@@ -1,16 +1,17 @@
 name: Scheduled job heartbeat
 # WEB-104 C: alarm when an expected scheduled run did not happen. A failing scheduled run is red on
 # its own (GitHub mails the owner); a run that never starts is silent. GitHub delays or drops
-# scheduled runs under load and disables the schedules of a public repository after 60 days
-# without activity. scripts/ops/job-heartbeat.mjs reads the run history GitHub keeps and turns
-# this job red when a watched workflow is disabled, missed its allowed gap or never ran.
+# scheduled runs under load, and a workflow can be disabled by hand. scripts/ops/job-heartbeat.mjs
+# reads the run history GitHub keeps and turns this job red when a watched workflow is disabled,
+# missed its allowed gap, never ran, or lost its cron line.
 #
 # Read-only: the workflow token may only read Actions and the checkout; nothing is called on the
 # site, no secret is read, nothing is committed (a commit to main would start a paid Netlify
 # deploy). Public repo: no paid minutes. While no watched workflow has an active schedule
 # (before YENI-25's mail-drain.yml lands) every run ends green with `not_scheduled`.
-# Not covered: this watcher's own schedule (if GitHub disables all schedules, it stops too; the
-# external uptime alarm of WEB-007 is the outer check). tests/job-heartbeat.test.ts pins all of this.
+# Not covered: this watcher's own schedule, including GitHub's 60-day inactivity stop of a public
+# repository's schedules (it stops this watcher too); the external uptime alarm of WEB-007 is the
+# outer check. tests/job-heartbeat.test.ts pins all of this.
 'on':
   schedule:
   - cron: '40 */3 * * *'

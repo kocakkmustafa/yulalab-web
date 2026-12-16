@@ -27,10 +27,16 @@ describe("activeCrons", () => {
 });
 
 describe("evaluate", () => {
-  it("is green and quiet while the workflow has no active schedule", () => {
-    const v = evaluate(HOURLY, { scheduled: false, now: NOW });
+  it("is green and quiet while the watched workflow file is not in the tree yet", () => {
+    const v = evaluate(HOURLY, { scheduled: false, present: false, now: NOW });
     expect(v.result).toBe("not_scheduled");
     expect(isRed(v)).toBe(false);
+  });
+
+  it("is red when the watched file is there but its cron was removed or commented out", () => {
+    const v = evaluate(HOURLY, { scheduled: false, present: true, now: NOW });
+    expect(v.result).toBe("unscheduled");
+    expect(isRed(v)).toBe(true);
   });
 
   it("ok when the last scheduled run is inside the allowed gap, whatever its conclusion", () => {
@@ -82,13 +88,13 @@ describe("check (fake GitHub API)", () => {
   }
   const scheduled = "'on':\n  schedule:\n  - cron: '0 * * * *'\n";
 
-  function fakeFetch(routes: Record<string, { status: number; body?: unknown }>) {
+  function fakeFetch(routes: Record<string, { status: number; body?: unknown; headers?: Record<string, string> }>) {
     const calls: { url: string; auth: string | null }[] = [];
     const impl = async (url: string, init: { headers: Record<string, string> }) => {
       calls.push({ url, auth: init.headers.authorization ?? null });
       const key = Object.keys(routes).find((k) => url.includes(k));
       const r = key ? routes[key] : { status: 404 };
-      return new Response(JSON.stringify(r.body ?? {}), { status: r.status });
+      return new Response(JSON.stringify(r.body ?? {}), { status: r.status, headers: r.headers });
     };
     return { calls, impl: impl as unknown as typeof fetch };
   }
@@ -122,6 +128,23 @@ describe("check (fake GitHub API)", () => {
     expect(v[0].result).toBe("api_error");
     expect(f.calls).toHaveLength(2);
     expect(isRed(v[0])).toBe(true);
+  });
+
+  it("a rate-limit 403 is retried once; a plain 403 (permission) is not", async () => {
+    const limited = fakeFetch({ "/actions/workflows/mail-drain.yml": { status: 403, headers: { "retry-after": "1" } } });
+    await check({ root: repoWith({ "mail-drain.yml": scheduled }), repo: "o/r", token: "t", now: NOW, fetchImpl: limited.impl, sleep: noSleep, watched: [HOURLY] });
+    expect(limited.calls).toHaveLength(2);
+    const denied = fakeFetch({ "/actions/workflows/mail-drain.yml": { status: 403 } });
+    const v = await check({ root: repoWith({ "mail-drain.yml": scheduled }), repo: "o/r", token: "t", now: NOW, fetchImpl: denied.impl, sleep: noSleep, watched: [HOURLY] });
+    expect(denied.calls).toHaveLength(1);
+    expect(v[0].result).toBe("api_error");
+  });
+
+  it("a watched file without a cron is red and makes no request", async () => {
+    const f = fakeFetch({});
+    const v = await check({ root: repoWith({ "mail-drain.yml": "'on':\n  workflow_dispatch:\n#  schedule:\n#  - cron: '0 * * * *'\n" }), repo: "o/r", token: "t", now: NOW, fetchImpl: f.impl, sleep: noSleep, watched: [HOURLY] });
+    expect(v[0].result).toBe("unscheduled");
+    expect(f.calls).toHaveLength(0);
   });
 
   it("an unreadable run list is red too", async () => {

@@ -5,18 +5,20 @@
  * After the Cloudflare switch the site's scheduled jobs run as GitHub Actions workflows (the
  * mail drain first, YENI-25). A failing run is already red and GitHub mails the repository
  * owner. What nobody notices is a run that never starts: GitHub delays or drops scheduled
- * runs under load, and it disables every schedule of a public repository after 60 days
- * without activity. This script reads the run history GitHub already keeps (no database, no
- * secret: only the workflow token with `actions: read`) and exits 1, which turns the
- * heartbeat workflow red, when a watched workflow
- *   - is not `active` (disabled by hand or for inactivity),
- *   - has had no scheduled run within its allowed gap, or
- *   - never ran although its schedule is older than that gap.
+ * runs under load, and a workflow can be disabled by hand. This script reads the run history
+ * GitHub already keeps (no database, no secret: only the workflow token with `actions: read`)
+ * and exits 1, which turns the heartbeat workflow red, when a watched workflow
+ *   - is not `active` (for example disabled by hand),
+ *   - has had no scheduled run within its allowed gap,
+ *   - never ran although its schedule is older than that gap, or
+ *   - still exists but has no active `cron:` line any more (`unscheduled`).
+ * Not caught: GitHub's 60-day inactivity stop of a public repository's schedules, because it
+ * stops this watcher too; the outer check is the external uptime alarm (WEB-007).
  *
- * A watched workflow is only checked while its file exists and has an uncommented `cron:` line;
- * otherwise it is reported as `not_scheduled` (green). So the watcher is harmless before the
- * scheduled job lands and switches itself on when it does. tests/job-heartbeat.test.ts pins that
- * every scheduled workflow in .github/workflows (except this watcher) is listed in WATCHED.
+ * A watched workflow whose file does not exist is reported as `not_scheduled` (green). So the
+ * watcher is harmless before the scheduled job lands and switches itself on when it does.
+ * tests/job-heartbeat.test.ts pins that every scheduled workflow in .github/workflows (except
+ * this watcher) is listed in WATCHED.
  *
  * Output: one line per watched workflow (result word, workflow file, age, detail); no token, no
  * run log, no request body. The token goes only into the Authorization header.
@@ -37,7 +39,7 @@ export const WATCHED = [
 /** This watcher's own file: it is scheduled, but it cannot watch itself. */
 export const SELF = "job-heartbeat.yml";
 
-const RED = new Set(["disabled", "missed", "never_ran", "api_error"]);
+const RED = new Set(["disabled", "missed", "never_ran", "unscheduled", "api_error"]);
 
 /** Uncommented `cron:` expressions of a workflow file (plain text, no YAML dependency). */
 export function activeCrons(text) {
@@ -57,14 +59,16 @@ function minutesBetween(later, earlier) {
 /**
  * Pure verdict for one watched workflow.
  * @param {{ workflow: string, maxGapMinutes: number }} entry
- * @param {{ scheduled: boolean, info?: { state?: string, created_at?: string, updated_at?: string } | null,
+ * @param {{ scheduled: boolean, present?: boolean,
+ *           info?: { state?: string, created_at?: string, updated_at?: string } | null,
  *           latestRun?: { created_at?: string, conclusion?: string | null, status?: string } | null,
- *           now: Date }} facts
+ *           now: Date }} facts  `present`: the workflow file exists in the tree (default true).
  * @returns {{ workflow: string, result: string, ageMinutes: number | null, detail: string }}
  */
-export function evaluate(entry, { scheduled, info = null, latestRun = null, now }) {
+export function evaluate(entry, { scheduled, present = true, info = null, latestRun = null, now }) {
   const base = { workflow: entry.workflow, ageMinutes: null };
-  if (!scheduled) return { ...base, result: "not_scheduled", detail: "no active cron in the file (or no file): nothing to expect" };
+  if (!scheduled && present === false) return { ...base, result: "not_scheduled", detail: "workflow file not in the tree yet: nothing to expect" };
+  if (!scheduled) return { ...base, result: "unscheduled", detail: "watched workflow has no active cron: remove it from WATCHED on purpose or restore the schedule" };
   if (!info) return { ...base, result: "api_error", detail: "workflow not readable through the API" };
   if (info.state !== "active") return { ...base, result: "disabled", detail: `workflow state is ${info.state ?? "unknown"}` };
   if (!latestRun || !latestRun.created_at) {
@@ -89,7 +93,12 @@ export function isRed(verdict) {
   return RED.has(verdict.result);
 }
 
-/** GET a GitHub API path with one retry on 429/5xx or a network error. Returns parsed JSON or null. */
+/** A 403 that is a rate limit (GitHub's secondary limit answers 403), not a permission problem. */
+function rateLimited(res) {
+  return res.status === 403 && (res.headers.get("retry-after") !== null || res.headers.get("x-ratelimit-remaining") === "0");
+}
+
+/** GET a GitHub API path with one retry on 429, a rate-limit 403, 5xx or a network error. Returns parsed JSON or null. */
 async function apiGet(apiPath, { token, fetchImpl, sleep }) {
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
@@ -104,7 +113,7 @@ async function apiGet(apiPath, { token, fetchImpl, sleep }) {
         signal: AbortSignal.timeout(15_000),
       });
       if (res.status === 200) return await res.json();
-      if (res.status !== 429 && res.status < 500) return null;
+      if (res.status !== 429 && res.status < 500 && !rateLimited(res)) return null;
     } catch {
       // network error: retried once, then reported as api_error
     }
@@ -126,9 +135,10 @@ export async function check({
   const verdicts = [];
   for (const entry of watched) {
     const file = path.join(root, ".github", "workflows", entry.workflow);
-    const scheduled = existsSync(file) && activeCrons(readFileSync(file, "utf8")).length > 0;
+    const present = existsSync(file);
+    const scheduled = present && activeCrons(readFileSync(file, "utf8")).length > 0;
     if (!scheduled) {
-      verdicts.push(evaluate(entry, { scheduled, now }));
+      verdicts.push(evaluate(entry, { scheduled, present, now }));
       continue;
     }
     const id = encodeURIComponent(entry.workflow);
