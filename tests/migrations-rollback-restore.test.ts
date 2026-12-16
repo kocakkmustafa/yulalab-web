@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { requireTestDatabaseUrl } from "./helpers/attribution-db";
+import { retryOnDeadlockVictim } from "./helpers/psql-deadlock-retry";
 
 const rollback = readFileSync(
   path.resolve(import.meta.dirname, "../db/operations/rollback-0001-0004-empty.sql"),
@@ -26,12 +27,13 @@ let schemaAclBefore: Array<{ grantee: string; privilege_type: string }>;
 let defaultAclBefore: Array<{ defaclobjtype: string; defaclacl: string }>;
 let rawSchemaAclBefore: string | null;
 
-function psql(file: string, targetSchema: string = schema) {
+function psql(file: string, targetSchema: string = schema, extraArgs: string[] = []) {
   return spawnSync(
     "psql",
     [
       DATABASE_URL,
       "--no-psqlrc",
+      ...extraArgs,
       `--set=target_schema=${targetSchema}`,
       `--set=runtime_role=${intakeRole}`,
       `--set=intake_role=${intakeRole}`,
@@ -69,7 +71,10 @@ async function waitForCatalogWritersToQuiesce(): Promise<void> {
 
 async function runApply(targetSchema: string = schema) {
   await waitForCatalogWritersToQuiesce();
-  return psql(APPLY, targetSchema);
+  // Autovacuum's ANALYZE of pg_proc can still start after the poll above and
+  // deadlock with the apply's catalog locks (WEB-230); retry only SQLSTATE
+  // 40P01. VERBOSITY=verbose prints the SQLSTATE so nothing else matches.
+  return retryOnDeadlockVictim(() => psql(APPLY, targetSchema, ["--set=VERBOSITY=verbose"]));
 }
 
 async function canonicalFingerprint(targetSchema: string): Promise<unknown> {

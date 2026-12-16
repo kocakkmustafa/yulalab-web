@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import { translateSource } from "../scripts/cloudflare-static-config.mjs";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 
 // next.config.mjs reads NODE_ENV at import time to decide whether
 // 'unsafe-eval' is allowed in script-src (dev-only, for Fast Refresh).
@@ -184,5 +185,100 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
       expect.arrayContaining(["braavolabs.com", "www.braavolabs.com", "burunfark.com", "kocakkmustafa.github.io"]),
     );
     expect((config.images?.remotePatterns ?? []).every((p) => p.protocol === "https")).toBe(true);
+  });
+});
+
+// WEB-218: the same header rules reach a visitor over two serving paths, and each decides
+// "which path gets which header" with its own matcher. Both are asserted separately.
+//  - Next path (live today: Netlify + Next server): next.config.mjs headers() `source` patterns
+//    matched by Next's own matcher. getPathMatch is the function Next's router uses for custom
+//    routes (next/dist/server/lib/router-utils/filesystem.js buildCustomRoute): it wraps the
+//    path-to-regexp copy vendored inside next@15.5.29 (next/dist/compiled/path-to-regexp; its
+//    version is not declared in the package, Next's source pins 6.x - not verified here), with
+//    strict:true, removeUnnamedParams:true, case-insensitive, and the same optional trailing
+//    slash rewrite (modifyRouteRegex) that Next applies to non-internal routes.
+//  - Cloudflare path (prepared, not live): the translation in scripts/cloudflare-static-config.mjs.
+describe("WEB-218: COOP / CORP over the two serving paths", () => {
+  type HeaderRule = { source: string; headers: { key: string; value: string }[] };
+  let allRules: HeaderRule[];
+
+  beforeAll(async () => {
+    const config = (await import("../next.config.mjs")).default;
+    allRules = (await config.headers!()) as HeaderRule[];
+  });
+
+  const valuesFor = (
+    key: string,
+    matches: (source: string, pathname: string) => boolean,
+    pathname: string,
+  ) =>
+    allRules
+      .filter((r) => matches(r.source, pathname))
+      .flatMap((r) => r.headers.filter((h) => h.key === key).map((h) => h.value));
+
+  const nextMatches = (source: string, pathname: string) =>
+    getPathMatch(source, {
+      strict: true,
+      removeUnnamedParams: true,
+      sensitive: false,
+      regexModifier: (regex: string) => regex.replace(/\$$/, "(?:\\/)?$"),
+    })(pathname) !== false;
+
+  const cloudflareMatches = (source: string, pathname: string) =>
+    translateSource(source).entries.some(({ pattern }: { pattern: string }) =>
+      pattern.endsWith("/*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern,
+    );
+
+  const SAME_ORIGIN_PATHS = ["/", "/en", "/en/projects/lifeos", "/tr/lab", "/zh-Hans/support", "/es-419/lab", "/api", "/api/health", "/api/leads", "/projects"];
+  // The 12 embeddable paths of YENI-32-B: no CORP, no COEP.
+  const EMBEDDABLE_PATHS = [
+    "/opengraph-image/tr.png",
+    "/og/projects/lifeos.png",
+    "/icon.svg",
+    "/apple-icon.svg",
+    "/brand/yulalab-banner.png",
+    "/projects/lifeos/design-preview-01-onboarding-750w.webp",
+    "/_next/static/chunks/a.js",
+    "/_next/image",
+    "/_img/projects/lifeos/icon-256w.webp",
+    "/experience/stella-bg.webp",
+    "/manifest.webmanifest",
+    "/portfolio-registry.json",
+  ];
+  // Known open work: pages without a language prefix (Turkish is the default locale) get no CORP.
+  // Both paths share the gap, so these are asserted as "none" on both until the rule is widened.
+  const KNOWN_GAP_UNPREFIXED_TR = ["/lab", "/support", "/projects/lifeos"];
+  // Paths where the two paths disagree: path -> { next, cloudflare }. Named and explicit on purpose.
+  const KNOWN_PATH_DIFFERENCES: Record<string, { next: string[]; cloudflare: string[] }> = {};
+
+  const nextCorp = (p: string) => valuesFor("Cross-Origin-Resource-Policy", nextMatches, p);
+  const cfCorp = (p: string) => valuesFor("Cross-Origin-Resource-Policy", cloudflareMatches, p);
+
+  describe("Next path (next.config.mjs source patterns through Next's own matcher)", () => {
+    it.each(SAME_ORIGIN_PATHS)("%s gets CORP same-origin, exactly once", (p) => expect(nextCorp(p)).toEqual(["same-origin"]));
+    it.each(EMBEDDABLE_PATHS)("%s (embeddable) gets no CORP", (p) => expect(nextCorp(p)).toEqual([]));
+    it.each(KNOWN_GAP_UNPREFIXED_TR)("%s (known gap: unprefixed Turkish page) gets no CORP", (p) => expect(nextCorp(p)).toEqual([]));
+    it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS])("%s gets COOP same-origin, exactly once", (p) =>
+      expect(valuesFor("Cross-Origin-Opener-Policy", nextMatches, p)).toEqual(["same-origin"]));
+    it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...KNOWN_GAP_UNPREFIXED_TR])("%s gets no COEP", (p) =>
+      expect(valuesFor("Cross-Origin-Embedder-Policy", nextMatches, p)).toEqual([]));
+  });
+
+  describe("Cloudflare path (translateSource of the same rules)", () => {
+    it.each(SAME_ORIGIN_PATHS)("%s gets CORP same-origin, exactly once", (p) => expect(cfCorp(p)).toEqual(["same-origin"]));
+    it.each(EMBEDDABLE_PATHS)("%s (embeddable) gets no CORP", (p) => expect(cfCorp(p)).toEqual([]));
+    it.each(KNOWN_GAP_UNPREFIXED_TR)("%s (known gap: unprefixed Turkish page) gets no CORP", (p) => expect(cfCorp(p)).toEqual([]));
+    it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS])("%s gets COOP same-origin, exactly once", (p) =>
+      expect(valuesFor("Cross-Origin-Opener-Policy", cloudflareMatches, p)).toEqual(["same-origin"]));
+    it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...KNOWN_GAP_UNPREFIXED_TR])("%s gets no COEP", (p) =>
+      expect(valuesFor("Cross-Origin-Embedder-Policy", cloudflareMatches, p)).toEqual([]));
+  });
+
+  it("the two paths agree on every listed path except the named known differences", () => {
+    const all = [...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...KNOWN_GAP_UNPREFIXED_TR];
+    const diff = Object.fromEntries(
+      all.filter((p) => JSON.stringify(nextCorp(p)) !== JSON.stringify(cfCorp(p))).map((p) => [p, { next: nextCorp(p), cloudflare: cfCorp(p) }]),
+    );
+    expect(diff).toEqual(KNOWN_PATH_DIFFERENCES);
   });
 });
