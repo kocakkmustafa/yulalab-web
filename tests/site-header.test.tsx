@@ -131,6 +131,18 @@ describe("Header (WEB-075)", () => {
     expect(document.body.style.overflow).toBe("auto");
   });
 
+  it("keeps its state in step when the dialog is closed natively (the close event)", () => {
+    document.body.style.overflow = "auto";
+    render(<Header />);
+    fireEvent.click(screen.getByRole("button", { name: "header.menuOpen" }));
+    expect(dialog().getAttribute("aria-hidden")).toBe("false");
+    expect(document.body.style.overflow).toBe("hidden");
+    // Not through the component's own handlers: the browser closes the dialog (cancel, form method=dialog) and fires `close`.
+    act(() => dialog().close());
+    expect(dialog().getAttribute("aria-hidden")).toBe("true");
+    expect(document.body.style.overflow).toBe("auto");
+  });
+
   it("closes the drawer on Escape", () => {
     render(<Header />);
     fireEvent.click(screen.getByRole("button", { name: "header.menuOpen" }));
