@@ -1164,6 +1164,10 @@ class ReceiptRefresh(SandboxCase):
         self.assertEqual(done.returncode, 0, done.stderr.decode())
         new = json.loads(target.read_text())
         self.assertEqual(new["reason"], "WEB-209 corrected reason")
+        # WEB-238: the old and the new reason are printed, one plain line each
+        lines = done.stdout.decode().splitlines()
+        self.assertIn("old reason: " + old["reason"], lines)
+        self.assertIn("new reason: WEB-209 corrected reason", lines)
         self.assertEqual({k: v for k, v in new.items() if k != "reason"}, {k: v for k, v in old.items() if k != "reason"})
         self.assertEqual(list(new), list(old), "key order is canonical")
         self.assertEqual(target.read_bytes(), (json.dumps(new, indent=2, ensure_ascii=False) + "\n").encode())
@@ -1205,9 +1209,32 @@ class ReceiptRefresh(SandboxCase):
             self.assertIn(b"non-empty --note", result.stderr)
         self.assertEqual(self.sb.git("status", "--porcelain").decode(), "")
 
+    def test_w238_fix_reason_refuses_a_part_that_is_not_canonical(self):
+        path = self.unpinned_baseline_path_with_part()
+        target = self.part_of(path)
+        part = json.loads(target.read_text())
+        target.write_bytes((json.dumps(part, indent=4, ensure_ascii=False) + "\n").encode())  # same data, other layout
+        self.sb.commit()
+        before = target.read_bytes()
+        result = self.refresh_receipts("--fix-reason", path, "--note", "WEB-238 new reason")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"is not in canonical form", result.stderr)
+        self.assertEqual(target.read_bytes(), before, "a refused fix writes nothing")
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "")
+
+    def test_w238_fix_reason_refuses_the_same_note(self):
+        path = self.unpinned_baseline_path_with_part()
+        target = self.part_of(path)
+        before = target.read_bytes()
+        result = self.refresh_receipts("--fix-reason", path, "--note", json.loads(before)["reason"])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"is already exactly this note", result.stderr)
+        self.assertEqual(target.read_bytes(), before)
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "")
+
     def test_w209_fix_reason_stays_alone_and_the_append_only_rule_stays(self):
         path = self.unpinned_baseline_path_with_part()
-        for extra in (("--check",), ("--rev", "HEAD~0"), ("--delete", path)):
+        for extra in (("--check",), ("--rev", "HEAD~0"), ("--delete", path), ("--delete-reason", "x"), ("--staged",)):
             result = self.refresh_receipts("--fix-reason", path, "--note", "x", *extra)
             self.assertEqual(result.returncode, 1, extra)
             self.assertIn(b"--fix-reason is used alone", result.stderr)

@@ -98,7 +98,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/locale-routing.test.ts": "da74729a065a1b47f79e426236458b471b25054585a8cd493a07e642f67af1cb",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     # WEB-178 (independent review 2026-12-13): authorisedForMail added to the budget test's mocked module.
-    "tests/mail-budget.test.ts": "1b79d384b181fdeaa6a9b0ede62205ce3ad81b873af6576ae79367a911f24dce",
+    # WEB-235 (2026-12-16): template ids in the fixture are obviously fake (tests/helpers/fake-template-ids.ts); (1b79d384… → b63bbe13…, `shasum -a 256`).
+    "tests/mail-budget.test.ts": "b63bbe137af01283c9caa926108c930b63a23ff0a4f8d3669862e9a1cc90d9df",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",
@@ -304,7 +305,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/app/[locale]/operating-system/page.tsx": "c720713e63e71b8ed9e554f217baa374ef3d03097cb80bc28c443cc22589e7b5",
     "src/app/[locale]/privacy/page.tsx": "356476b455f8076dbd09cf586ce6be82bc969298058b12e0046c6d06bd00d1d6",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
-    "src/app/global-not-found.tsx": "0f75bf2a294a7d84946f5c4f255d54822b962213308c3e7a26513c87e32cc2ad",
+    # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
+    "src/app/global-not-found.tsx": "c5c91bd2add418ff1d96b3bf0e6d5ead8ea93f98aa4d25c50784bb7e4ac1a682",
     # WEB-008 (variant A, 2026-12-03): globals.css gains the first-paint `.word:not(.is-ready)` entrance (+ `wordIn` keyframes),
     # the `[data-route-entry="initial"] .page-enter` first-load skip and the matching reduced-motion rule; Yönetim approved the EXPECTED update.
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v2): "Yula Mono Fallback" @font-face (size-adjust 100%) eklendi (413c6f2f… → 67add465…, `shasum -a 256`); kurucu onayi DEGILDIR.

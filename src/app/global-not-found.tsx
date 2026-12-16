@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL("https://yulalab.com"),
     title: "404 · Yula Lab",
     description: t("title"),
+    // Turkish card on purpose: which locale getLocale() yields for an unmatched path has not been measured on a running server, so the Turkish card stays until it is.
     openGraph: {
       title: "404 · Yula Lab", description: t("title"),
       images: [{ url: `https://yulalab.com${ogImagePath("tr")}`, width: 1200, height: 630, alt: "Yula Lab" }],

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/headers.test.ts",
   "publishedSha256": "3ce3ef4a637e0a653bce3d097433da7d834b9845fd37390d00c48c03ee2ddf34",
-  "candidateSha256": "5f6a8aeae0558c593aa8895131cf5487a641ecd6218d1e162f42b33bd7717070",
+  "candidateSha256": "7d0e6627bd4fa7d00cac965e0dbe90b2cbf44e37fb0a2d79904a85cdd75ab7f6",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "EK-6 (2026-10-27): CSP lists first-party sources only; unused Vercel, Google Fonts, burunfark.com frame and https: image sources removed | YENI-32-B: COOP same-origin, CORP same-origin (API, dil onekli sayfalar), remotePatterns tam alan adi | WEB-218: tests/headers.test.ts now asserts COOP/CORP separately for the Next path and the Cloudflare path"
+  "reason": "EK-6 (2026-10-27): CSP lists first-party sources only; unused Vercel, Google Fonts, burunfark.com frame and https: image sources removed | YENI-32-B: COOP same-origin, CORP same-origin (API, dil onekli sayfalar), remotePatterns tam alan adi | WEB-218: tests/headers.test.ts now asserts COOP/CORP separately for the Next path and the Cloudflare path WEB-235: test fixtures use fake template ids / assertions tightened; mail-templates refuses blank template id override"
 }
