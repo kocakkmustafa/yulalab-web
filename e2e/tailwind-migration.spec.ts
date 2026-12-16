@@ -43,6 +43,38 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 320, height: 800 
   });
 }
 
+// WEB-008 (built output): IBM Plex Mono is not preloaded, its stack starts with the two Yula
+// fallback faces, and Arabic text in mono elements is not set in Courier New.
+test("mono font: 3 preloaded font files, Yula fallback stack, Arabic not in Courier New", async ({ page, context }) => {
+  await page.goto("/en");
+  expect(await page.locator('link[rel="preload"][as="font"]').count()).toBe(3);
+  const stack = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim());
+  expect(stack).toMatch(/^["']?(?:IBM Plex Mono|__IBM_Plex_Mono_[0-9a-f]+)["']?, ["']?Yula Mono Fallback["']?, ["']?Yula Mono Glyph Fallback["']?, ui-monospace, monospace$/);
+
+  await page.goto("/ar");
+  await page.evaluate(() => document.fonts.ready);
+  const marked = await page.evaluate(() => {
+    let n = 0;
+    for (const el of Array.from(document.querySelectorAll("body *"))) {
+      const own = Array.from(el.childNodes).some((c) => c.nodeType === 3 && /[؀-ۿ]/.test(c.textContent ?? ""));
+      if (own && /Yula Mono Fallback/.test(getComputedStyle(el).fontFamily)) { el.setAttribute("data-ar-mono", String(n++)); }
+    }
+    return n;
+  });
+  expect(marked).toBeGreaterThan(0);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+  const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "[data-ar-mono]" });
+  const families = new Set<string>();
+  for (const nodeId of nodeIds) {
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    for (const f of fonts) families.add(f.familyName);
+  }
+  expect([...families].filter((name) => /Courier New|Liberation Mono|Cousine/.test(name))).toEqual([]);
+});
+
 test("status colors, font variables, gradients and focus transitions retain their behavior", async ({ page }) => {
   // Dark palette values; the light theme deliberately remaps status colours for contrast.
   await page.emulateMedia({ colorScheme: "dark" });
