@@ -8,6 +8,7 @@ import {
   normalizeDataRequestEmail,
   purgeExpiredVerifications,
   STAFF_NOTICE_EVENT,
+  VERIFIED_OPEN_REQUEST_MAX_DAYS,
   verifyDataRequest,
 } from "@/server/data-requests";
 
@@ -112,6 +113,10 @@ describe("completeDataRequest", () => {
     await expect(completeDataRequest({ query }, { ...input, requestId: "nope" }, { now: NOW, env: ENV })).rejects.toBeInstanceOf(
       RangeError,
     );
+    // 36 characters of the right alphabet but not a UUID: refused here (400), not left to the database (22P02 -> 503).
+    await expect(completeDataRequest({ query }, { ...input, requestId: "-".repeat(36) }, { now: NOW, env: ENV })).rejects.toBeInstanceOf(
+      RangeError,
+    );
     await expect(completeDataRequest({ query }, { ...input, assignedTo: "has space" }, { now: NOW, env: ENV })).rejects.toBeInstanceOf(
       RangeError,
     );
@@ -134,7 +139,7 @@ describe("purgeExpiredVerifications", () => {
   it("returns the affected count of the current statement", async () => {
     const { query, calls } = db({ rows: [{ affected: 7 }] });
     await expect(purgeExpiredVerifications({ query }, NOW)).resolves.toBe(7);
-    expect((calls.mock.calls[0] as unknown[])[1]).toEqual([NOW]);
+    expect((calls.mock.calls[0] as unknown[])[1]).toEqual([NOW, VERIFIED_OPEN_REQUEST_MAX_DAYS]);
   });
 
   it("returns 0 when the statement answers nothing", async () => {

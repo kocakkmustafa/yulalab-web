@@ -115,6 +115,14 @@ const DIGEST_LOCK_KEY = "yulalab:lead-digest";
 const NOT_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
 const IS_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'`;
 /** The alert row (raiseAlert): a reason to send the summary, never a lead. */
+/**
+ * WEB-206: the staff notice of a verified data request (migration 0012) has no mail template and no
+ * recipient by design; it parks in the queue until purge_at. It is NOT counted as `unaddressable`, or
+ * every verified request would keep the mail monitor red for 30 days and hide a real failure. Every other
+ * undeliverable type (and any row that ran out of attempts, `dead`) is still counted.
+ */
+export const PARKED_STAFF_NOTICE_EVENT = "data_request_staff_notice";
+const NOT_PARKED = `event_type <> '${PARKED_STAFF_NOTICE_EVENT}'`;
 const IS_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true'`;
 const NOT_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
 /** A data-request verification mail the admission found no free place for. */
@@ -266,7 +274,7 @@ export async function drainOutbox(
            count(*) FILTER (
              WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${NOT_DEFERRED})::int AS deliverable,
            count(*) FILTER (
-             WHERE attempts < $1 AND NOT (event_type = ANY($2::text[])))::int AS unaddressable,
+             WHERE attempts < $1 AND NOT (event_type = ANY($2::text[])) AND ${NOT_PARKED})::int AS unaddressable,
            count(*) FILTER (WHERE attempts >= $1)::int AS dead,
            count(*) FILTER (
              WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${IS_DEFERRED}
