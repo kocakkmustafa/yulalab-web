@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/ostinato-lesson-counts.source.json",
   "publishedSha256": null,
-  "candidateSha256": "8dd241039a701ebea5b23de9f7ffe0306fef19777ff9403337e6bafab38d1b3e",
+  "candidateSha256": "f3a18fb9346b46e0b32c400ce0ab54989eefd11a14503bc92c85bc82bcb81e2a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-161: Ostinato lesson and test counts come from one versioned copy of the Ostinato generated counts file; copy text and the 14 catalogues use placeholders; new guard test WEB-176: Ostinato counts copy refreshed to source 6209ef0f (gtr 244 + 5 tests, ear 50 + 2 tests) WEB-239: Ostinato ders sayisi magazadaki surume esitlendi (235 + 48 = 283; kaynak ostinato main d0831aa4, release/1.0.2 ve 1.0.3 icerigiyle ayni)"
+  "reason": "WEB-161: Ostinato lesson and test counts come from one versioned copy of the Ostinato generated counts file; copy text and the 14 catalogues use placeholders; new guard test WEB-176: Ostinato counts copy refreshed to source 6209ef0f (gtr 244 + 5 tests, ear 50 + 2 tests) WEB-239: Ostinato ders sayisi magazadaki surume esitlendi (235 + 48 = 283; kaynak ostinato main d0831aa4, release/1.0.2 ve 1.0.3 icerigiyle ayni) WEB-247: license-report comments only (isMainModule flaw stated correctly, SPDX decision comment moved to unexpectedLicenses) and storeVersionBasis names 1.0.2 as in the store"
 }
