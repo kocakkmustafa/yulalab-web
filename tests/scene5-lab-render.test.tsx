@@ -11,8 +11,8 @@ const MESSAGES = { en, tr } as const;
 const render = (locale: "en" | "tr" | "de") => {
   const t = createTranslator({
     locale,
-    messages: (MESSAGES[locale as "en" | "tr"] ?? en) as never,
-    namespace: "home" as never,
+    messages: (MESSAGES[locale as "en" | "tr"] ?? en) as typeof en,
+    namespace: "home",
   });
   return renderToStaticMarkup(<Scene5Lab t={t as never} locale={locale} />);
 };

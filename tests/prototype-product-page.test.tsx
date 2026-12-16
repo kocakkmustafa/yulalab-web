@@ -24,12 +24,17 @@ const FIXTURE_SHOT = vi.hoisted(() => ({
   altTr: "Fixture ekran",
   altEn: "Fixture screen",
 }));
+const REGISTRY_ONLY_SLUG = "registry-only";
 // No registry record carries a screenshot today, so the first record gets one here.
+// One extra record has no project entry: the page must 404 for it (registry AND project are both required).
 vi.mock("@/data/public-registry", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/data/public-registry")>();
   return {
     ...original,
-    publicRegistry: original.publicRegistry.map((r, i) => (i === 0 ? { ...r, screenshots: [FIXTURE_SHOT] } : r)),
+    publicRegistry: [
+      ...original.publicRegistry.map((r, i) => (i === 0 ? { ...r, screenshots: [FIXTURE_SHOT] } : r)),
+      { ...original.publicRegistry[1], slug: "registry-only" },
+    ],
   };
 });
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
@@ -59,7 +64,10 @@ beforeEach(() => {
   setRequestLocale.mockClear();
   vi.stubEnv("UX_PROTOTYPE", "1");
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe("prototype product page", () => {
   it("has a shipped and a not-yet-shipped product to test against", () => {
@@ -76,6 +84,7 @@ describe("prototype product page", () => {
     await expect(render("en", shipped.slug)).rejects.toThrow("NEXT_NOT_FOUND");
     vi.stubEnv("UX_PROTOTYPE", "1");
     await expect(render("en", "no-such-product")).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(render("en", REGISTRY_ONLY_SLUG)).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("shows features and the short text of a shipped product, and passes its access to the panel", async () => {
@@ -128,8 +137,12 @@ describe("prototype product page", () => {
   });
 
   it("prints the claim count and the update date of the record", async () => {
+    // The page counts stale claims against the clock; pin it so the result does not depend on the day.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
     const html = await render("tr", shipped.slug);
     expect(shipped.claims.length).toBeGreaterThan(0);
+    expect(shipped.claims.every((c) => c.expiresAt >= "2026-12-16")).toBe(true);
     expect(html).toContain(shipped.updatedAt);
     expect(html).toContain(copyFor("tr").detail.s6claims(shipped.claims.length, 0));
   });
