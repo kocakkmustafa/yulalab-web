@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/mail-budget.test.ts",
   "publishedSha256": null,
-  "candidateSha256": "1b79d384b181fdeaa6a9b0ede62205ce3ad81b873af6576ae79367a911f24dce",
+  "candidateSha256": "1befe9a875e87652916488194fa54d1397870af5deec6433cb3b340c5288de05",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi P5+P4b on P4r2 merge WEB-178: mail-budget test mock also returns authorisedForMail (test only)"
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. P4r2: P2r2 (0009/0010, #154, #165) alındı; P4 değişiklikleri parça biçimine çevrildi P5+P4b on P4r2 merge WEB-178: mail-budget test mock also returns authorisedForMail (test only) WEB-235: test fixtures use fake template ids / assertions tightened; mail-templates refuses blank template id override"
 }
