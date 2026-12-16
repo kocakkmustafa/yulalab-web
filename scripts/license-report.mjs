@@ -4,9 +4,14 @@
 // command output is unusable, or if a package outside the permissive set is not on the explicit
 // ALLOWED_OUTSIDE_PERMISSIVE list (WEB-222: a new LGPL/GPL/BlueOak dependency must be reviewed
 // against NOTICE before it is added here; it never passes silently).
+// Note (WEB-224): the prod list also shows @playwright/test. It is only a devDependency, but Next
+// declares it as an optional peer and pnpm resolves that peer to the installed copy, so the production
+// graph reaches it through next. It is kept on purpose (over-inclusive is the safe side for an SBOM).
+// (The "sees only the installed platform, not compared with the Netlify build" limit is in NOTICE.)
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const PERMISSIVE = new Set(["MIT", "Apache-2.0", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Apache-2.0 AND MIT"]);
 
@@ -17,6 +22,15 @@ export const ALLOWED_OUTSIDE_PERMISSIVE = [
   { name: /^@img\/sharp-libvips-[a-z0-9-]+$/, license: "LGPL-3.0-or-later" },
   { name: "caniuse-lite", license: "CC-BY-4.0" },
 ];
+
+// Decision (WEB-229, review fix): SPDX expressions (`A OR B`, `A AND B`, `(A OR B)`) are refused on
+// purpose; every license string must match PERMISSIVE / ALLOWED_OUTSIDE_PERMISSIVE exactly, as on main.
+// pnpm builds ` OR ` strings itself (a word search of the LICENSE file, or a legacy `licenses` array),
+// so an ` OR ` in its output does not prove the package offers a choice; a person must look at it.
+// A real dual-licensed dependency is added as an explicit entry (name + exact string) after review.
+function isPermissive(license) {
+  return PERMISSIVE.has(license);
+}
 
 export function isUnlicensed(r) {
   return !r.license || /^unknown$/i.test(r.license);
@@ -31,6 +45,12 @@ export function unexpectedLicenses(rows) {
   );
 }
 
+// UTF-16 code unit order (plain < and >, not localeCompare): the output must not depend on the
+// machine's locale / ICU. Identical to code point order for the ASCII names npm allows.
+export function compareCodeUnits(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function flatten(grouped) {
   const rows = [];
   for (const [license, pkgs] of Object.entries(grouped)) {
@@ -40,7 +60,7 @@ export function flatten(grouped) {
       }
     }
   }
-  rows.sort((a, b) => (a.name + "@" + a.version).localeCompare(b.name + "@" + b.version));
+  rows.sort((a, b) => compareCodeUnits(a.name + "@" + a.version, b.name + "@" + b.version));
   return rows;
 }
 
@@ -70,8 +90,8 @@ export function report(rows) {
   const counts = new Map();
   for (const r of rows) counts.set(r.license, (counts.get(r.license) ?? 0) + 1);
   const lines = ["# Production dependency license report", "", `Packages (name@version): ${rows.length}`, "", "| License | Count |", "|---|---|"];
-  for (const [license, n] of [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) lines.push(`| ${license} | ${n} |`);
-  const flagged = rows.filter((r) => !PERMISSIVE.has(r.license));
+  for (const [license, n] of [...counts].sort((a, b) => b[1] - a[1] || compareCodeUnits(a[0], b[0]))) lines.push(`| ${license} | ${n} |`);
+  const flagged = rows.filter((r) => !isPermissive(r.license));
   lines.push("", "## Outside the permissive set (see NOTICE)", "");
   if (flagged.length === 0) lines.push("None.");
   for (const r of flagged) lines.push(`- ${r.name}@${r.version}: ${r.license}`);
@@ -105,7 +125,21 @@ export function main(raw, outDir, { noticePath = "NOTICE", log = console.log, er
   return bad.length > 0 || unexpected.length > 0 ? 1 : 0;
 }
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop());
+// True when `moduleUrl` is the script started as `argv1`. Compares the path as given and with symlinks
+// resolved (macOS /tmp, symlinked checkouts); a plain suffix check or an unresolved compare would make the
+// gate exit 0 without checking anything.
+/** @param {string} moduleUrl @param {string | undefined} argv1 @param {(p: string) => string} [resolve] */
+export function isMainModule(moduleUrl, argv1, resolve = realpathSync) {
+  if (!argv1) return false;
+  if (moduleUrl === pathToFileURL(argv1).href) return true;
+  try {
+    return moduleUrl === pathToFileURL(resolve(argv1)).href;
+  } catch {
+    return false;
+  }
+}
+
+const isMain = isMainModule(import.meta.url, process.argv[1]);
 if (isMain) {
   const outDir = process.argv[2];
   if (!outDir) {

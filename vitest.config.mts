@@ -22,11 +22,12 @@ export default defineConfig({
     fileParallelism: false,
     // Coverage floor (WEB-075). It applies only when `--coverage` is passed (CI
     // unit step); plain `pnpm test` is unchanged. All application source under
-    // src counts, so an untested file is counted as 0%.
+    // src and the scheduled-job code under netlify count, so an untested file
+    // is counted as 0%.
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "json-summary"],
-      include: ["src/**/*.{ts,tsx}"],
+      include: ["src/**/*.{ts,tsx}", "netlify/**/*.ts"],
       // Type declarations hold no runtime code.
       exclude: ["**/*.d.ts"],
       // Today's honest level (measured lines 63.7, branches 60.8, minus 1 point

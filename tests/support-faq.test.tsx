@@ -120,7 +120,7 @@ describe("support product questions: allowlist", () => {
 
   it("keeps the page's own product page links reachable: the general FAQ is untouched", async () => {
     const { container } = await show("en");
-    const general = within(container).getByText("Do these apply to the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?");
+    const general = within(container).getByText("Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?");
     expect(general).toBeTruthy();
     expect(container.querySelectorAll("details").length).toBe(8 + 3 + 5 + 3);
   });
