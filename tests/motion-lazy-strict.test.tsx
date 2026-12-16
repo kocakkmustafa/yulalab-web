@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { m, motion } from "framer-motion";
+import { domAnimation, domMax, m, motion } from "framer-motion";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 
 afterEach(cleanup);
@@ -32,9 +32,18 @@ describe("framer-motion via LazyMotion", () => {
     const text = readFileSync("src/components/layout/MotionProvider.tsx", "utf8");
     expect(text).toContain('"use client"');
     expect(text).toContain('reducedMotion="user"');
-    expect(text).toMatch(/<LazyMotion features=\{domAnimation\} strict>/);
+    // WEB-008: the features load as their own chunk (async loader), not in the first-load JS.
+    expect(text).toMatch(/<LazyMotion features=\{loadMotionFeatures\} strict>/);
+    expect(text).toMatch(/const loadMotionFeatures = \(\) => import\("@\/lib\/motion-features"\)\.then\(\(mod\) => mod\.default\);/);
+    expect(text).not.toMatch(/import[^;]*\bdomAnimation\b[^;]*from\s*["']framer-motion["']/);
     expect(text).not.toMatch(/import[^;]*\bdomMax\b/);
     expect(text).not.toMatch(/features=\{domMax\}/);
+  });
+
+  it("the lazily loaded feature chunk is exactly domAnimation, not domMax", async () => {
+    const features = (await import("@/lib/motion-features")).default;
+    expect(features).toBe(domAnimation);
+    expect(features).not.toBe(domMax);
   });
 
   it("the locale layout uses the provider and no longer imports framer-motion directly", () => {
