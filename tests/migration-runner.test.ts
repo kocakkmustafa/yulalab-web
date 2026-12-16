@@ -37,7 +37,7 @@ const AMBIENT_VARS = ["PGUSER", "PGPORT", "PGHOST", "PGPASSWORD", "PGPASSFILE", 
 const isolatedEnv = (extra: Record<string, string> = {}) => {
   const base: Record<string, string | undefined> = { ...process.env };
   for (const name of AMBIENT_VARS) delete base[name];
-  return { ...base, ...extra } as Record<string, string>;
+  return { ...base, ...extra } as NodeJS.ProcessEnv;
 };
 
 const quiet = () => {
