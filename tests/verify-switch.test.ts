@@ -100,7 +100,7 @@ type Answer = { status: number; headers: Record<string, string>; body: string };
 
 function goodAnswer(p: string): Answer {
   const check = buildChecks().find((c) => c.path === p)!;
-  const corp = corpExpected(p) ? { "cross-origin-resource-policy": "same-origin" } : {};
+  const corp: Record<string, string> = corpExpected(p) ? { "cross-origin-resource-policy": "same-origin" } : {};
   switch (check.kind) {
     case "page":
       return { status: 200, headers: { ...PAGE_HEADERS, ...corp }, body: `<!DOCTYPE html><html lang="${check.lang}">` };

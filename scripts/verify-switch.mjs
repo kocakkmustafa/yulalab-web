@@ -49,8 +49,18 @@ export function corpExpected(path) {
 
 const localePath = (locale, path) => (locale === "tr" ? path : path === "/" ? `/${locale}` : `/${locale}${path}`);
 
-/** The rows, in print order. `kind` picks the body checks; `secure` adds the header checks. */
+/**
+ * @typedef {{ path: string, status: number, kind: string, lang?: string, secure?: boolean,
+ *   location?: string, contentType?: RegExp }} Check
+ * @typedef {{ fetchImpl?: typeof fetch, expectSha?: string }} VerifyOptions
+ */
+
+/**
+ * The rows, in print order. `kind` picks the body checks; `secure` adds the header checks.
+ * @returns {Check[]}
+ */
 export function buildChecks() {
+  /** @type {Check[]} */
   const checks = [];
   for (const locale of LOCALES) {
     checks.push({ path: localePath(locale, "/"), status: 200, kind: "page", lang: locale, secure: true });
@@ -138,7 +148,11 @@ export function compare(check, res, { base, expectSha } = {}) {
   return problems;
 }
 
-/** Runs every check against `base` with exactly one GET per path. Returns the rows. */
+/**
+ * Runs every check against `base` with exactly one GET per path. Returns the rows.
+ * @param {string} base
+ * @param {VerifyOptions} [options]
+ */
 export async function verify(base, { fetchImpl = fetch, expectSha } = {}) {
   const rows = [];
   for (const check of buildChecks()) {
