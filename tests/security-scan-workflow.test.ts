@@ -61,6 +61,24 @@ describe("security-scan.yml guard (WEB-246)", () => {
     expect(jobs.filter((l) => /^ {4}timeout-minutes:\s*\d+\s*$/.test(l))).toHaveLength(2);
   });
 
+  it("pins the runner image, never skips a job or step, verifies checksums and redacts", () => {
+    const jobs = topBlock("jobs");
+    expect(jobs.filter((l) => /^\s+runs-on:/.test(l)).map((l) => l.trim())).toEqual([
+      "runs-on: ubuntu-24.04",
+      "runs-on: ubuntu-24.04",
+    ]);
+    expect(code.filter((l) => /^\s*(-\s+)?if\s*:/.test(l))).toHaveLength(0);
+    for (const id of ["osv-scanner", "gitleaks"]) {
+      const start = jobs.indexOf(`  ${id}:`);
+      const block: string[] = [];
+      for (let i = start + 1; i < jobs.length && !/^ {2}\S/.test(jobs[i]); i++) block.push(jobs[i]);
+      expect(block.filter((l) => /sha256sum -c -\s*$/.test(l)), id).toHaveLength(1);
+    }
+    const leaks = code.filter((l) => /\.\/gitleaks\s+git\b/.test(l));
+    expect(leaks).toHaveLength(1);
+    expect(leaks[0]).toMatch(/\s--redact(\s|$)/);
+  });
+
   it("expires every OSV ignore entry no later than 2027-01-31", () => {
     const dates = osv.filter((l) => /^\s*(ignoreUntil|effectiveUntil)\s*=/.test(l));
     const entries = osv.filter((l) => /^\[\[(IgnoredVulns|PackageOverrides)\]\]/.test(l));
