@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, it, beforeAll } from "vitest";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import {
   addPreviewNoindex,
@@ -174,6 +175,20 @@ describe("Cloudflare _headers parity with next.config.mjs headers()", () => {
   });
 });
 
+// tests/helpers/cloudflare-headers-model.ts is a hand copy of the asset-worker logic of these exact
+// versions. An upgrade must fail here so someone re-reads parseHeaders / constructHeaders /
+// generateRuleRegExp / attachCustomHeaders in the new code before moving the pins.
+describe("Cloudflare _headers model is pinned to the code it was read from", () => {
+  it("installed wrangler is 4.173.1 and its miniflare is 5.20261208.1", () => {
+    const wranglerDir = realpathSync(path.resolve(__dirname, "../node_modules/wrangler"));
+    const wrangler = JSON.parse(readFileSync(path.join(wranglerDir, "package.json"), "utf8")) as { version: string };
+    const miniflarePkg = createRequire(path.join(wranglerDir, "package.json")).resolve("miniflare/package.json");
+    const miniflare = JSON.parse(readFileSync(miniflarePkg, "utf8")) as { version: string };
+    expect(wrangler.version).toBe("4.173.1");
+    expect(miniflare.version).toBe("5.20261208.1");
+  });
+});
+
 // WEB-236: Next appends `(?:/)?$` to header sources and matches case-insensitively; `_headers`
 // is exact and case-sensitive. On the Cloudflare path a request reaches either the asset layer
 // (`_headers`) or the Worker (next.config.mjs headers()), so BOTH must give a trailing-slash or
@@ -320,6 +335,16 @@ describe("Cloudflare _redirects parity with next.config.mjs redirects()", () => 
 });
 
 describe("generator refuses what it cannot translate", () => {
+  it("refuses an unescaped `.` in the CORP exception shape (any character in Next, a literal dot in Cloudflare)", () => {
+    const corp = (prefixes: string, files: string) => [
+      { source: `/:path((?!(?:${prefixes})/|(?:${files})$|projects/[^/]+/[^/]+$).*)`, headers: [{ key: "X-A", value: "1" }] },
+    ];
+    expect(() => buildHeadersFile(corp("a", "icon.svg"))).toThrow(/unescaped "\."/);
+    expect(() => buildHeadersFile(corp(".well-known", "f"))).toThrow(/unescaped "\."/);
+    expect(buildHeadersFile(corp("\\.well-known|a", "icon\\.svg"))).toContain("\n/.well-known/*\n  ! X-A\n/a/*\n");
+    expect(buildHeadersFile(corp("a", "icon\\.svg"))).toContain("\n/icon.svg\n  ! X-A\n");
+  });
+
   it("throws on an unsupported pattern", () => {
     expect(() => translateSource("/a/(b|c)+")).toThrow();
     expect(() => translateSource("/:x(\\d+)")).toThrow();

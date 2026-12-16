@@ -17,7 +17,9 @@ const verificationLocales = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "a
 // it into one `/*` rule plus one `! Cross-Origin-Resource-Policy` rule per exception, which keeps
 // `_headers` far under its 100-rule limit (the old per-locale list left Turkish pages out).
 // Every file under public/ must fall under one of these exceptions (tests/headers.test.ts walks it).
-const corpFreePrefixes = ["_next", "_img", "og", "opengraph-image", "brand", "experience", "\\.well-known"];
+// `rss` (the per-locale feeds /rss/<locale>) is excluded like /rss.xml: feeds are read, not embedded,
+// and both stay as they were before.
+const corpFreePrefixes = ["_next", "_img", "og", "opengraph-image", "brand", "experience", "\\.well-known", "rss"];
 const corpFreeFiles = [
   "icon\\.svg",
   "apple-icon\\.svg",

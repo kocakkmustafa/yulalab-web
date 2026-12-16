@@ -189,7 +189,8 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
           getPathMatch(r.source, { removeUnnamedParams: true, strict: false })(p) !== false,
       );
     expect(files.filter((f) => corpFor(f).length > 0 || nextCorp(f))).toEqual([]);
-    for (const p of ["/robots.txt", "/sitemap.xml", "/rss.xml", "/version.json"]) {
+    // Feeds are consistent: /rss.xml and the per-locale /rss/<locale> (src/app/rss/[locale]/route.ts).
+    for (const p of ["/robots.txt", "/sitemap.xml", "/rss.xml", "/rss/tr", "/rss/en", "/rss/zh-Hans", "/version.json"]) {
       expect(corpFor(p), p).toEqual([]);
       expect(nextCorp(p), p).toBe(false);
     }

@@ -73,6 +73,8 @@ export function translateSource(source) {
   if (except) {
     // `\.` is the only escape allowed; anything else regex-like is refused, never guessed.
     const literal = (v) => {
+      // An unescaped `.` is "any character" in Next but a literal dot in Cloudflare: refuse it.
+      if (/(^|[^\\])\./.test(v)) throw new Error(`unescaped "." in Next source pattern for Cloudflare: ${source}`);
       const out = v.replace(/\\\./g, ".");
       if (!/^[A-Za-z0-9_.-]+$/.test(out)) throw new Error(`unsupported Next source pattern for Cloudflare: ${source}`);
       return out;

@@ -295,7 +295,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # `opengraph-image`, `brand`, `experience`, `.well-known`, kok dosyalari, `public/projects/<slug>/<dosya>`) DISINDAKI her yolda; tek
     # negatif ileri bakisli kaynak, onceki dort kaynagin yerine; oneksiz Turkce sayfalar da CORP alir; baska baslik degismedi;
     # kurucu ya da hukuk onayi DEGILDIR (5c947a2b… → 7854bd52…, `shasum -a 256`).
-    "next.config.mjs": "7854bd52c5ff1de29afe8a96c89425161c9a4490cc8c2cb9ebdf3c16ced38b49",
+    # WEB-236 inceleme (PR #374, dusuk 1): `/rss/<dil>` akislari da `/rss.xml` gibi CORP disinda (`rss` oneki istisnalara eklendi);
+    # baska satir degismedi; kurucu ya da hukuk onayi DEGILDIR (7854bd52… → 13bc9afd…, `shasum -a 256`).
+    "next.config.mjs": "13bc9afd7646af26280dbcd413fadebba5c6378b0c6c4da27b0a2a1d5d9234ef",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
