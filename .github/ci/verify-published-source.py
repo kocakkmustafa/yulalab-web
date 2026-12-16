@@ -189,8 +189,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # hesap silme sayfalarına "yalnız Ostinato yayımlı" cümlesi, sürüm özetine mikrofon maddesi ve Lehçe dil bilgisi düzeltmesi (12 katalog); origin/main (9c283e3b) alındı, özetler birleşik baytlardan `shasum -a 256` ile yeniden hesaplandı.
     # WEB-160 ek (2026-12-11, Yulalab Yonetim incelemesi; PR #226): src/data/legal-versions.ts delete-motion surum ozetine "yalniz Ostinato yayimli" maddesi eklendi (EN/TR metni privacy-motion maddesiyle ayni, 12 katalog anahtari zaten var); bu dosyanin ozeti makbuzdan gelir, bu haritalardaki ozetler degismedi.
     # WEB-155 ek (2026-12-11,Yulalab Yönetim incelemesi; PR #226): gizlilik analitik cümlesi "iki siteyi" kapsar; privacy/page.tsx ve 12 content kataloğunda tek cümle değişti (yeni anahtar eklenmedi), özetler `shasum -a 256` ile yeniden hesaplandı.
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (cdbe841e… → 974acbe6…, `shasum -a 256`).
-    "messages/ar.json": "f7436fe849dcd0209aeab7822ca23059e3e6fd267d5ae30c513f507e7a304d8f",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (cdbe841e… → 974acbe6…, `shasum -a 256`). WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/ar.json": "94ee8fc010ea230878377bc29d0312856ed0e3bc37c24c1e21aa79ec4e43620e",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -228,46 +228,47 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-243 (2026-12-15): ceviri ince ayari, metin dosyalari: content-ja/ko/zh-Hans gizlilik cevirilerinde gecici kayit dosyasi icin "asla yuklenmez" (urun notuyla ayni guc); zh-Hans hesap yaniti "sadece" kaldirildi; zh-Hans/pt-BR/fr urun notunda ve gizlilik cevirisinde bir sey icin tek sozcuk (ders/aula/gonderildi); fr, pt-BR, zh-Hans messages/<dil>.json ve content-fr/pt-BR ayni nedenle
     # WEB-245 (2026-12-16): ceviri ince ayari 2: content-zh-Hans gizlilik cevirisinde 'ders acilirken' 课程 -> 课时 ve cift 时 giderildi (课时的时候); ayni degisiklik messages/zh-Hans.json urun notunda ve messages/fr.json ana sayfa satirinda (envoye); yalniz bu uc dosyanin ozeti degisti.
     # WEB-241 (2026-12-16): simdiki zaman: yayimlanmamis seyler icin 'sunuldugu yerde' kaydi; Motion+ cumlesi 4 yayimlanmamis uygulamanin urun notu/ozeti (messages/<dil>.json) ve destek yaniti, Google Play ve ucretsiz dersler destek yaniti (content-<dil>.json, ingilizce anahtar degisti); bu surumde yalniz bu dosyalarin ozetleri degisti: messages/<14 dil>.json ve 12 messages/content-<dil>.json (terms/privacy yasal sayfalar degismedi).
-    "messages/content-ar.json": "a579c4e3181b799604a52070fac52a27b86f8414fcbe5257cd025daa9b7baba0",
-    "messages/content-de.json": "19033fe31458700b36c79edb2b68fdf039c7ba51c85abe143780c5d8015eb82c",
+    # WEB-241 (2026-12-16, duzeltme turu): 12 messages/content-<dil>.json: projects/*.ts, product-showcase.ts ve destek yaniti Ingilizce anahtarlari yeniden adlandirildi (yayimlandiginda / Google Play kosulu), cevirileriyle; zh-Hans ve hi Google Play kosulu 'eger' bicimine cevrildi.
+    "messages/content-ar.json": "7d1d54e797985beec7ed344f4da7c791cb4d6666afd20e6b313de7359c1cd285",
+    "messages/content-de.json": "e230921ebec85d64870faf02a442d23a3484bfbd697848dec48bbab128a9f24a",
     "messages/content-es-419.json": "97b7246cc1897bab6526eeee5f08c9db03a82933001f3789a15898e72d383ef1",
-    "messages/content-fr.json": "374768f0f120a179a19938c44d624d31fce8676e649d04d34877e6e6d9765a2f",
-    "messages/content-hi.json": "cb7cfff16cf67da36f72bfff400f76b54f954b74ab6dcb1b9fa9f8f6886abd31",
-    "messages/content-id.json": "d933e8086fdcebd966ad73c21ced864d7fabae1db16b77980b7047621c8caa77",
-    "messages/content-it.json": "eadeb5fba6a8c7ffdae0c11226626db05d2c20ab8e9e43567c72f7a5ffe2815d",
-    "messages/content-ja.json": "09d654487a3d3122466c29bf4e8dd0537a450a56fcc066624587ac169140ad56",
-    "messages/content-ko.json": "2c7f95d140633b9ec054e4d1a829a459c12c220090c17c58040df8068dba7830",
-    "messages/content-pl.json": "0d60bcca1c9aa9c477d58d80ef533332814e110ba7e84c6e4791447c657b265b",
-    "messages/content-pt-BR.json": "d77c09c7ce63fa994ddc82bfd3cea1f3880bac8adff7b38f3d85df05ab0e2855",
-    "messages/content-zh-Hans.json": "196d203398a457f038e98456f46429dbda505924007a5518626651d465a88b94",
+    "messages/content-fr.json": "dde30e2ce8e543f7244d7436b581522a2c3ac3cc866bc4b36980af792325f1ea",
+    "messages/content-hi.json": "4fdd5f91c8b3e3c0df11f1035447242ad959590879c848d0325667969d6df2dc",
+    "messages/content-id.json": "3f8a9b8198805912545e150f47531cded19a539b033a48c808e7a2a0fa99e5eb",
+    "messages/content-it.json": "0693095ebdd0605cd590487bf97e34c23c5dd39fcc61d311027cc39af5b7f00b",
+    "messages/content-ja.json": "d6b6b907719b5f3282ed690d6e56947c0fe46e1b58a0c367fd15b1b879379259",
+    "messages/content-ko.json": "dd29ab404308593ca2eb76e2725fa157888407fdccb4aea381fed615b5482b5b",
+    "messages/content-pl.json": "bbe372fee13875249ecde531b4393e58b968575723afe899b59239d595c9f8ee",
+    "messages/content-pt-BR.json": "780f9010729980681b7263d8831638d2790d458a329ff6b74011c79db38f4d5d",
+    "messages/content-zh-Hans.json": "c28224f65d582386abf1b9673ccd107c518b2785f4bdfcfe6f54f95090564e55",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → ec18db07…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
-    "messages/de.json": "c20e37eb1b7867781a16f0d0442e4e45ecf7042a1369354cffa7f9cd6dc566ba",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (0a544dc7… → 07dea3ce…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
-    "messages/en.json": "a994ada4e03e593b7012a0557ba9ad7016e452cbb5936eb1c995011c2da05986",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → ec18db07…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/de.json": "aea391800ad06f9d4405ea08533888a45a4bdd423c98695e78f00b248a3fcbd4",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (0a544dc7… → 07dea3ce…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/en.json": "bb091265038b6b5ceabc864cfb663618a01a0b77a7a6a7ac0ec123945e18de33",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (fc1604c0… → 88a154fc…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
     "messages/es-419.json": "7b8413078c2aca0e5f8cf4c574c6ac2d2ac7f100de6b3b970e3bbf482eb0ebd9",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 71a939e9…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 'envoyé'; WEB-245 (2026-12-16): ana sayfa satirinda iki 'téléversé' -> 'envoyé'; bu ozet WEB-245 turuna aittir.
-    "messages/fr.json": "2e50386e7cc12ae88e5c3964d0036435843bfb434789ac2a4e5c5775acebfbd8",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7b4c6d4… → 82086737…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir.
-    "messages/hi.json": "59554590118aa9d040c220ff3f9294e060e62259159e0b5a575c6818f3cbd11b",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (2ec336c0… → 4d4f5879…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
-    "messages/id.json": "47b1fb1db654c0da0bbd48a9a58ca5fe0ae2d5df978b7120518aa99425e09de1",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (24932db7… → 2443f0c8…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
-    "messages/it.json": "9e42dc11d73efed0eba7203b3bc9c3692b7a041a8ad28b8801faf10abcae9c29",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (176e323f… → a3427feb…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
-    "messages/ja.json": "d9cf8903b7efd2da32f4f9a7175e08cca0b66b7f2fe4cb4076794aa668ba8e7d",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (15b8e957… → 9f45ce87…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
-    "messages/ko.json": "c94a578508a982f93051c3abb9365f82f997a39aeb3364ebc580f96da3146a04",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7ff7bef… → ff79f929…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
-    "messages/pl.json": "68afffe142137b4016b99f2863b3d96ec69110d223a0ec8eb18cead08063af45",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → e21a5a80…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): ceviri ince ayari, urun notunda 'lição' -> 'aula'; bu ozet o turun notudur.
-    "messages/pt-BR.json": "9b3f597e3f849ea5445ace5360a082fb7c763c101cd082e5babff1a9865fa5af",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (232a4a82… → 10b7b43e…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
-    "messages/tr.json": "2c05e11b1c46d30a8a214af75da115dafac6628520910b4141c71ad784290706",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → f55a37ce…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 课时; WEB-245 (2026-12-16): '课时时' -> '课时的时候' (cift 时 giderildi); bu ozet WEB-245 turuna aittir.
-    "messages/zh-Hans.json": "5948415e091ece53f7fcbd664f8f3f37a2f11cfcf4bbd91c295a1532d1b7cedb",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 71a939e9…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 'envoyé'; WEB-245 (2026-12-16): ana sayfa satirinda iki 'téléversé' -> 'envoyé'; bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/fr.json": "d629afb8e39e5046ef62bc54e052a2fde07f6bf5dd49d8a4a24f8ea242b5de11",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7b4c6d4… → 82086737…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/hi.json": "56e139c5ba3424f91863d637f2778623cc2e1d88cf30efce1508ca6e7bd64c4f",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (2ec336c0… → 4d4f5879…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/id.json": "7fb6d42cee58fa2945bfa7d1edf26888cd5564509fc6350f21cf0fe60d2eca34",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (24932db7… → 2443f0c8…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/it.json": "f9444170c8ad8b77dc1b0d49d60c94e27140d418fffc6c67b4f49e2e1660fbde",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (176e323f… → a3427feb…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/ja.json": "ab92703b33213b7fce8219e2db84b611c92c3c4c528f5fec82120b884e6b64ca",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (15b8e957… → 9f45ce87…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/ko.json": "8a4f948b02860beea7c92861efef35aa2c7f63552b76103781a5ce1baff3e4aa",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7ff7bef… → ff79f929…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/pl.json": "e93e77e6cfe3874a2f2452ebf7b7329e9c77773189457d2a40322315c92777d0",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → e21a5a80…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): ceviri ince ayari, urun notunda 'lição' -> 'aula'; bu ozet o turun notudur. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/pt-BR.json": "f4062ba84dbf557554ccfb8953916733a16581d49d7d878df387498944e81b79",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (232a4a82… → 10b7b43e…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/tr.json": "3ed3903ac9b3bfdbd38c4b7dcda8907b763786397cacfcd860e371514c7c3791",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → f55a37ce…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 课时; WEB-245 (2026-12-16): '课时时' -> '课时的时候' (cift 时 giderildi); bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
+    "messages/zh-Hans.json": "4ab386b9f6fadcc21dcc228c831be23c5a5ce24a1b3c547d4fb38c2fa44d558d",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir

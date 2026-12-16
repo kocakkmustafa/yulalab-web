@@ -15,12 +15,12 @@ export const gravita: ProjectConfig = {
     en: "Build your bodyweight practice step by step.",
   },
   description: {
-    tr: "Gravita, kuvvet ve beceri temelleri için yedi yazılı kurs sunar: 56 derslik kalistenik kursu, dambıl ve kettlebell yolları, halter, alçak halka ve el desteği temelleri. 117 dersin 44'ü ücretsizdir; kalan dersler, program oluşturma ve yeni seans kaydı Gravita üyeliği veya Motion+ aboneliğiyle App Store ve Google Play üzerinden açılır. Canlı kamera koçluğu bu sürümde kapalıdır.",
-    en: "Gravita offers seven written courses on strength and skill foundations: a 56-lesson calisthenics course, dumbbell and kettlebell paths, and barbell, low-ring and hand-support foundations. 44 of the 117 lessons are free; the remaining lessons, program creation and logging new sessions open with a Gravita membership or Motion+ subscription through the App Store and Google Play. Live camera coaching is off in this release.",
+    tr: "Gravita, kuvvet ve beceri temelleri için yedi yazılı kurs sunar: 56 derslik kalistenik kursu, dambıl ve kettlebell yolları, halter, alçak halka ve el desteği temelleri. 117 dersin 44'ü ücretsizdir; kalan dersler, program oluşturma ve yeni seans kaydı Gravita üyeliği veya Motion+ aboneliğiyle App Store üzerinden ve uygulama orada sunuluyorsa Google Play üzerinden açılır. Bunlar uygulama yayımlandığında geçerlidir. Canlı kamera koçluğu bu sürümde kapalıdır.",
+    en: "Gravita offers seven written courses on strength and skill foundations: a 56-lesson calisthenics course, dumbbell and kettlebell paths, and barbell, low-ring and hand-support foundations. 44 of the 117 lessons are free; the remaining lessons, program creation and logging new sessions open with a Gravita membership or Motion+ subscription through the App Store and, where an app is offered there, Google Play. This applies once the app is published. Live camera coaching is off in this release.",
   },
   short: {
-    tr: "Kalistenik, dambıl ve kettlebell, halter, halka ve el desteği için yedi yazılı kurs. 117 dersin 44'ü ücretsiz; gerisi App Store ve Google Play üzerinden abonelikle açılır. Kamera koçluğu kapalı.",
-    en: "Seven written courses in calisthenics, dumbbell and kettlebell, barbell, rings and hand support. 44 of 117 lessons are free; the rest open by subscription through the App Store and Google Play. Camera coaching is off.",
+    tr: "Kalistenik, dambıl ve kettlebell, halter, halka ve el desteği için yedi yazılı kurs. 117 dersin 44'ü ücretsiz; gerisi App Store üzerinden ve uygulama orada sunuluyorsa Google Play üzerinden abonelikle açılır. Bunlar uygulama yayımlandığında geçerlidir. Kamera koçluğu kapalı.",
+    en: "Seven written courses in calisthenics, dumbbell and kettlebell, barbell, rings and hand support. 44 of 117 lessons are free; the rest open by subscription through the App Store and, where an app is offered there, Google Play. This applies once the app is published. Camera coaching is off.",
   },
   brand: {
     primary: "#FF6A45",
@@ -52,16 +52,16 @@ export const gravita: ProjectConfig = {
     {
       title: { tr: "Ücretsiz kısım", en: "Free part" },
       description: {
-        tr: "Her kursun baştaki modülleri ücretsizdir; 117 dersin 44'ü. Kalistenik kursunda 56 dersin 21'i ücretsizdir; kurs misafir olarak, hesap açmadan incelenebilir.",
-        en: "The opening modules of each course are free, 44 of 117 lessons in all. In the calisthenics course 21 of 56 lessons are free; you can explore it as a guest, without an account.",
+        tr: "Her kursun baştaki modülleri ücretsizdir; 117 dersin 44'ü. Kalistenik kursunda 56 dersin 21'i ücretsizdir; kurs misafir olarak, hesap açmadan incelenebilir. Bunlar uygulama yayımlandığında geçerlidir.",
+        en: "The opening modules of each course are free, 44 of 117 lessons in all. In the calisthenics course 21 of 56 lessons are free; you can explore it as a guest, without an account. This applies once the app is published.",
       },
       icon: "Eye",
     },
     {
       title: { tr: "Abonelik", en: "Subscription" },
       description: {
-        tr: "Uygulama üyeliği bu uygulamadaki ücretli dersleri açar; Motion+, sunulduğu yerde, yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz. Kamera koçluğu ve henüz yayımlanmamış dersler dahil değildir. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; fiyat ülkeye göre değişir ve App Store ya da Google Play'de gösterilir. İptal mağaza hesabından yapılır.",
-        en: "An app membership opens the paid lessons in this app; Motion+, where it is offered, applies only in Motion apps that offer it and is not offered in Ostinato. Camera coaching and lessons not yet released are not included. Eligible new subscribers start with a 14-day free trial; the price varies by country and is shown in the App Store or Google Play. Cancel in your store account.",
+        tr: "Uygulama üyeliği bu uygulamadaki ücretli dersleri açar; Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz. Bunlar uygulama yayımlandığında geçerlidir. Kamera koçluğu ve henüz yayımlanmamış dersler dahil değildir. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; fiyat ülkeye göre değişir ve App Store ya da, uygulama orada sunuluyorsa, Google Play'de gösterilir. İptal mağaza hesabından yapılır.",
+        en: "An app membership opens the paid lessons in this app; Motion+ applies only in Motion apps that offer it and is not offered in Ostinato. This applies once the app is published. Camera coaching and lessons not yet released are not included. Eligible new subscribers start with a 14-day free trial; the price varies by country and is shown in the App Store or, where an app is offered there, Google Play. Cancel in your store account.",
       },
       icon: "BadgeCheck",
     },
