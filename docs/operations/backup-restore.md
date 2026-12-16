@@ -42,7 +42,7 @@ age -d -i <identity file> <backup>  |  pg_restore --no-owner --no-privileges --e
 
 ## Not covered by this PR
 
-- Scheduler (no workflow, no cron): nothing runs these scripts automatically.
+- Scheduler: `.github/workflows/db-backup.yml` exists but is disabled (manual trigger only, no cron; see "Real backup job" below). Nothing runs these scripts automatically.
 - Storage location and retention of the encrypted files.
 - Any live or shared database: the database address (YENİ-24) and the public key (YENİ-28) are founder items; no value is in the repository.
 - Key custody and rotation, backup monitoring and alerts.
@@ -50,3 +50,70 @@ age -d -i <identity file> <backup>  |  pg_restore --no-owner --no-privileges --e
 ## Tooling
 
 `pg_dump` and `pg_restore` must match the server major version. `age` (https://github.com/FiloSottile/age) is BSD-3-Clause licensed. `perl` (any 5.x; no extra modules) is required: the scripts use it to parse connection URLs and to time the drill.
+
+## Rehearsal record (YENI-27, 2026-12-16, local real PostgreSQL)
+
+Setup: throw-away cluster, PostgreSQL 18.6 server and client binaries (CI uses 17), port 5544; a throw-away `age` key pair; database `yula_src` with migrations 0001-0012 applied by `scripts/db/migrate.mjs apply` (schema `yula`, five roles), 20,000 `attributions` rows added. Nothing live was touched; the key pair and the cluster were deleted afterwards.
+
+| Step | Result |
+| --- | --- |
+| Backup (`pg-backup.sh`, superuser source) | 0.31 s wall, 1.0 MB encrypted file, file mode 600, SHA-256 printed, no plaintext file written |
+| Restore drill (`restore-drill.sh`) into `yula_restore_drill_a` | `rto_seconds` 0.459 (decrypt + `pg_restore`), exit 0 |
+| Row counts | 9 of 9 tables match (20,000 / 13 ledger rows / seven empty) |
+| Schema compare (`pg_dump --schema-only --no-owner --no-privileges` of both, diff) | identical except the per-dump `\restrict` token and the parentheses PostgreSQL prints in two `*_email_check` CHECK expressions (same meaning); 38 policies, functions and views restored |
+| Wrong identity file | `age: no identity matched`, drill exit 1, no result file |
+
+RPO is the schedule (one run per day = at most 24 h of loss, once the job is switched on). RTO measured here is decrypt plus restore only, on a 20,000-row database: it says the script works, not that 4 h is met for the live size. The live number must come from the first real drill (recipe below).
+
+Findings (all raised loudly by the tools, none silent):
+
+1. **The backup role must bypass row security.** The tables use FORCE ROW LEVEL SECURITY. `pg_dump` as the table owner (a normal login role) stops with `query would be affected by row-level security policy`; only a superuser or `BYPASSRLS` role dumps. Use such a role in `YULA_BACKUP_DATABASE_URL` (a dedicated read-only dump role with BYPASSRLS if the provider allows it).
+2. **The drill target cluster needs the same role names.** The dump carries `CREATE POLICY ... TO <role>`; restoring into a cluster without `yulalab.*` roles fails with `role "..." does not exist` (the drill prints only a suppressed-lines count). Create the five roles (any attributes, `NOLOGIN` is fine) on the drill cluster first.
+3. Fixed: two backups in the same second used to stop with "output file already exists"; the file name now ends with the process id (`yula-backup-<UTC stamp>-<pid>.dump.age`). Test: `tests/backup-scripts.test.ts`.
+4. Not exercised here: a TLS (`sslmode=require`) source, a PostgreSQL 17 server, a database of live size.
+
+## Real backup job (`.github/workflows/db-backup.yml`)
+
+Disabled: only `workflow_dispatch`, no schedule. Fails RED (first step) when `YULA_BACKUP_DATABASE_URL` or `YULA_BACKUP_AGE_RECIPIENT` is missing. Installs `postgresql-client-<major>` (Actions variable `YULA_BACKUP_PG_MAJOR`, default 17) and `age`, runs `scripts/backup/pg-backup.sh` with output outside the checkout, checks the age header, uploads only the `.dump.age` file (retention 7 days). Guard test: `tests/db-backup-workflow.test.ts`. Not run on GitHub (no Actions run was possible from here): the first manual run is the proof.
+
+**Founder / operator steps (names only, never values):**
+
+1. Founder generates the key pair on his own machine: `age-keygen -o backup-identity.txt` (keep the file private, back it up offline; it is never put in GitHub). The line `Public key: age1...` is the public key (YENI-28).
+2. GitHub, repository, Settings, Secrets and variables, Actions, New repository secret: `YULA_BACKUP_AGE_RECIPIENT` = the `age1...` public key; `YULA_BACKUP_DATABASE_URL` = connection string of a BYPASSRLS/superuser dump role, with `?sslmode=require` (or `verify-full`) at the end. Variables tab, only if the server is not PostgreSQL 17: `YULA_BACKUP_PG_MAJOR`.
+3. Actions, "Encrypted database backup (disabled until the founder steps)", Run workflow. Good: green, one artifact `yula-backup-<run id>` holding one `.dump.age` file of plausible size. Bad: red with `::error::db-backup: Actions secret(s) not set` (a secret is missing), `pg_dump: error` (role cannot bypass row security, address or TLS wrong, client major differs from the server).
+4. Download the artifact, then on a machine with `age` and PostgreSQL client tools and a local throw-away database named `yula_restore_drill_<x>` (with the five roles created, finding 2): run `scripts/backup/restore-drill.sh <file> backup-identity.txt result.json` with `YULA_BACKUP_DATABASE_URL` = a read-only URL of the live database (counts only) and `YULA_RESTORE_DRILL_URL=postgres://<user>@localhost:<port>/yula_restore_drill_<x>`. Good: exit 0, `all_tables_match: true`, `rto_seconds` well under 14400. Exit 3 = a table differs: stop.
+5. Only after step 4 is good: add under `on:` in `db-backup.yml` the block `schedule:` / `- cron: '17 2 * * *'` (that needs a code change and a PR; `tests/db-backup-workflow.test.ts` must be updated in the same change to allow exactly that trigger).
+
+## Operator recipes for what waits on the founder
+
+All three read or change a LIVE database. Addresses and passwords are secrets: type them into the secret store or a shell variable that is not echoed, never into chat, notes or a PR. Before any recipe: `pnpm install --frozen-lockfile` in `main` at the commit named in the plan.
+
+### WEB-183, read-only live plan with `migrate.mjs`
+
+Needs: the migration role's connection string. Run on the operator's own machine (there is no Actions workflow for `plan`).
+
+1. `export MIGRATION_DATABASE_URL='postgres://<migration role>:<password>@<host>:<port>/<database>?sslmode=require'` (a non-local address must name `sslmode=require` or `verify-full`, and carry user and password; the runner exits 2 otherwise). `export YULA_MIGRATE_SCHEMA=<schema>` (default `public`) and the five role names `YULA_MIGRATE_INTAKE_ROLE`, `_MAIL_ROLE`, `_PURGE_ROLE`, `_COUNT_ROLE`, `_VIEW_OWNER_ROLE`. `PGUSER`, `PGPORT`, `PGDATABASE`, `PGOPTIONS`, `PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE`, `NODE_EXTRA_CA_CERTS`, `NODE_OPTIONS`, `SSL_CERT_FILE`, `SSL_CERT_DIR` must be unset.
+2. `node scripts/db/migrate.mjs plan` (never `apply` or `baseline`: both refuse a non-local address). It runs `BEGIN READ ONLY ... ROLLBACK` and creates nothing, not even the ledger.
+3. Good output: one line per file in `db/operations/migration-order.json`, each `applied`, `baseline`, `pending` or `skipped`, exit 0. `0004_studio_qualified_event.sql` reads `skipped` once 0005 or 0006 is recorded. On a live database that was migrated by the `apply-*.sql` files the runner ledger does not exist yet, so everything shows `pending`: that is NOT the state. Read the real state with `PGOPTIONS='-c search_path=<schema>' psql "$MIGRATION_DATABASE_URL" --no-psqlrc --file db/operations/read-live-state.sql` (read-only; columns `migration`, `durum`: uygulanmış / uygulanmamış / belirsiz) and put both outputs in the report.
+4. Stop conditions: any `belirsiz` row, a digest mismatch, a gap (`STOP:` lines, exit 1): stop and report, apply nothing. Before any later apply, count the rows `0005` would touch with a role that is verified to see all rows (YENI-38 asks the founder for a word if the count is above 0, or if a file deletes or converts data).
+
+### YENI-30, apply the needed migrations and roles to live and read them back
+
+Prerequisites: YENI-38 answered if it applies; the WEB-205 retention-ceiling decision before `0012`; a fresh backup (the section above, or a provider snapshot) and a green WEB-183 plan. The runner cannot apply to live; the repository's route is `psql` with the `apply-*.sql` wrappers, as the migration role (the table owner), one file at a time, in the order of `migration-order.json` for the files the plan shows missing. Never re-run a file marked "never after ..." in that file (for example 0004 after 0008, or 0007/0008/0009 after 0010).
+
+1. Roles (one time, as an admin; details in the headers of `db/operations/apply-0008-purge-count-view.sql` and `apply-0010-purge-request-gate.sql`): the five roles exist and are `NOSUPERUSER NOBYPASSRLS NOINHERIT` (0004 refuses a role that is not an isolated NOINHERIT login); the count role has `CONNECTION LIMIT` 1 to 5 and `statement_timeout = '10s'`; `REVOKE TEMPORARY ON DATABASE <db> FROM PUBLIC`; the view owner is NOLOGIN. Local rehearsal showed that 0008 and 0010 each stop with a plain message if one of these is missing, and roll back.
+2. Around the files that need it (0008, 0010, 0012): `GRANT <view owner> TO <migration role> WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;` before, `REVOKE <view owner> FROM <migration role>;` after. Audit between runs, must return no row: `SELECT pg_get_userbyid(member), admin_option, inherit_option, set_option FROM pg_auth_members WHERE roleid = '<view owner>'::regrole;`.
+3. Files with a wrapper: `psql "$MIGRATION_DATABASE_URL" --no-psqlrc --set=target_schema=<schema> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --file db/operations/apply-0001-0004-atomic.sql`; `apply-0008-purge-count-view.sql` (adds `--set=count_role=<r> --set=view_owner_role=<r>`); `apply-0009-request-gate.sql`; `apply-0010-purge-request-gate.sql` (all five roles). The `$MIGRATION_DATABASE_URL` is the live address with `sslmode=require`; psql reads the password from the URL only in the operator's shell.
+4. Files without a wrapper (0005, 0006, 0007, 0011, 0012): `PGOPTIONS='-c search_path=<schema> -c yulalab.intake_role=<r> -c yulalab.mail_role=<r> -c yulalab.purge_role=<r> -c yulalab.count_role=<r> -c yulalab.view_owner_role=<r>' psql "$MIGRATION_DATABASE_URL" --no-psqlrc -v ON_ERROR_STOP=1 --file db/migrations/<file>.sql`. NOT VERIFIED: this form follows `read-live-state.sql` and the settings the files read with `current_setting`, but no wrapper or test applies these five files to a live-style target through `psql`; the local rehearsal used the runner. Rehearse it first on a copy.
+5. If a file stops with a deadlock on a catalog table (autovacuum on `pg_proc` against the apply's locks), nothing of that file is applied: run the same command again (WEB-234 item c).
+6. Read back, and put the output (no values) in the report: `read-live-state.sql` as above (every file `uygulanmış`), `db/operations/read-mail-grants.sql` (`PGOPTIONS='-c search_path=<schema>' psql ... --csv --file`), the role audit query of step 2 (no row), and `SELECT target, affected FROM <schema>.purge_pending_counts ORDER BY target;` as the count role (seven rows once 0010 is in). Good: all files applied, no standing membership, count view answers.
+7. Stop: any `STOP`/error, a count or row-visibility doubt (live apply stops; a founder word does not override it), a file that deletes or converts data without the founder's word (YENI-38).
+
+### YENI-31, per-table read-only count (`purge-count.yml`)
+
+Needs: 0008 (and 0010 for the seven-row view) applied (YENI-30), the count role, secret `YULA_COUNT_DATABASE_URL` (the count role's address; never the delete-capable `YULA_PURGE_DATABASE_URL`, never `CRON_SECRET`).
+
+1. Settings, Secrets and variables, Actions, secret `YULA_COUNT_DATABASE_URL`; Variables tab `YULA_DATABASE_SCHEMA` only if the view is not in the role's default schema (a plain lowercase name).
+2. Actions, left list "Count expired data (manual, read-only)" (file `purge-count.yml`; not "Purge expired data (manual)"), Run workflow.
+3. Good: the job summary shows a table `target | affected`, seven rows after 0010 (five before); the step log says nothing about "skipped". Show the table to the founder (that is the receipt).
+4. **Stop condition the row names, and a gap:** the row says a missing secret must end RED, but `purge-count.yml` as it stands ends GREEN with "purge-count skipped" (a green run with no table is NOT a count). Until the workflow is changed (not allowed in this order, to be raised), a run without the table is a failure to report, not a receipt.
