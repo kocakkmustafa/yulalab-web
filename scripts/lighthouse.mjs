@@ -15,7 +15,7 @@
  * Çıktı: <out>/results.json, <out>/summary.md, <out>/raw/*.json. Kapı kaldıysa exit 1.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -102,12 +102,78 @@ export function toMarkdown(results) {
       `| ${r.route} | ${r.preset} | ${r.runs}/${r.target ?? r.runs} | ${fmt(m.performance)} | ${fmt(m.accessibility)} | ${fmt(m.tbt)} | ${fmt(m.lcp)} | ${fmt(m.cls, 3)} | ${r.pass ? "GEÇTİ" : r.status.toUpperCase() + ": " + r.failures.join("; ")} |`,
     );
   }
+  const retried = results.filter((r) => r.toolRetries > 0);
+  if (retried.length) {
+    lines.push("", `Araç hatası yeniden denemesi: ${retried.map((r) => `${r.route} ${r.preset} ${r.toolRetries}`).join(", ")} (araç hatası NO_NAVSTART; çıkış 0 olan ölçüm ve siteden kaynaklanabilen hatalar hiç yeniden denenmez)`);
+  }
   lines.push("", `Eşik: perf >= ${THRESHOLDS.mobile.performance} (mobil), >= ${THRESHOLDS.desktop.performance} (masaüstü); a11y >= ${THRESHOLDS.mobile.accessibility}. TBT/LCP/CLS yalnız bilgi.`);
   return lines.join("\n") + "\n";
 }
 
 export function overallPass(results) {
   return results.length > 0 && results.every((r) => r.pass);
+}
+
+/** Araç hatası (NO_NAVSTART) nedeniyle düşen tekil ölçüm için yuva başına en çok bu kadar EK deneme. */
+export const MAX_TOOL_RETRIES = 2;
+
+/**
+ * Yeniden denenebilir Lighthouse runtimeError kodları (izin listesi). Yalnız "sayfadan değil, izleme
+ * kaydından kaynaklanır" diye okunmuş kodlar girer (lighthouse@12.8.2 core/lib/lh-error.js):
+ * - NO_NAVSTART: ileti `badTraceRecording` ("Something went wrong with recording the trace over your
+ *   page load"); iz kaydı araç/Chrome tarafında bozulur, sayfa içeriğiyle ilgili değildir.
+ * Bilerek EKLENMEYENLER (siteden kaynaklanabilir, yeniden denemek denetimi gevşetir): ERRORED_DOCUMENT_REQUEST,
+ * FAILED_DOCUMENT_REQUEST, PAGE_HUNG, NO_FCP, NO_LCP ve süre aşımı (status null).
+ */
+export const RETRYABLE_TOOL_ERRORS = ["NO_NAVSTART"];
+
+/**
+ * Tek bir lighthouse çağrısının sonucunu sınıflar (saf). status: çıkış kodu (null = süre aşımı/sinyal);
+ * report: ayrıştırılmış rapor JSON'u ya da okunamadıysa null.
+ * Çıkış 0 -> her zaman {ok:true} (puan ne olursa olsun; yeniden deneme yok). Aksi halde yalnız raporda
+ * runtimeError.code izin listesindeyse retry:true; diğer her durumda retry:false (yuva geçersiz, eski davranış).
+ */
+export function classifyRun({ status, report }) {
+  if (status === 0) return { ok: true, run: extractRun(report ?? {}) };
+  if (status === null || status === undefined) return { ok: false, retry: false, status, reason: "süre aşımı ya da sinyal" };
+  const code = report?.runtimeError?.code;
+  if (typeof code !== "string") return { ok: false, retry: false, status, reason: "rapor yok ya da runtimeError yok" };
+  if (RETRYABLE_TOOL_ERRORS.includes(code)) return { ok: false, retry: true, status, code, reason: `araç hatası ${code}` };
+  return { ok: false, retry: false, status, code, reason: `izin listesinde olmayan hata ${code}` };
+}
+
+/**
+ * Bir hücrenin (rota x kip) ölçüm döngüsü. runOnce(slot, attempt) -> {ok:true, run} | {ok:false, retry, status, code?}.
+ * Yalnız retry:true (izin listesindeki araç hatası) yeniden denenir; ok:true ölçüm puanı ne olursa olsun
+ * asla yeniden denenmez ya da atılmaz. Denemeler tükenirse ya da retry:false ise yuva geçersiz sayılır (eski davranış).
+ * Dönen: {runs, toolRetries}; runs evaluate()e verilir (eşik/medyan/asgari koşu orada, değişmedi).
+ * @param {{runsPer: number, runOnce: (slot: number, attempt: number) => any, maxRetries?: number, log?: (message: string) => void, label?: string}} opts
+ */
+export function measureCell({ runsPer, runOnce, maxRetries = MAX_TOOL_RETRIES, log = () => {}, label = "" }) {
+  const runs = [];
+  let toolRetries = 0;
+  for (let slot = 1; slot <= runsPer; slot++) {
+    for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
+      const res = runOnce(slot, attempt);
+      if (res.ok) {
+        runs.push(res.run);
+        break;
+      }
+      const last = attempt > maxRetries;
+      const retry = res.retry === true && !last;
+      const why = res.code ? `${res.code}, exit ${res.status}` : `exit ${res.status}`;
+      const tail = retry ? ", yeniden denenecek" : res.retry === true ? ", denemeler tükendi, yuva geçersiz" : ", yeniden denenmez, yuva geçersiz";
+      log(`lighthouse başarısız: ${label} #${slot} deneme ${attempt}/${maxRetries + 1} (${why})${tail}`);
+      if (!retry) break;
+      toolRetries++;
+    }
+  }
+  return { runs, toolRetries };
+}
+
+/** Yeşil koşuda da görünür: araç hatası yeniden denemesi olan hücreler için ::notice satırları. */
+export function toolRetryNotices(results) {
+  return results.filter((r) => r.toolRetries > 0).map((r) => `::notice title=Lighthouse ${r.route} ${r.preset}::araç hatası (${RETRYABLE_TOOL_ERRORS.join(", ")}) yeniden denemesi: ${r.toolRetries}`);
 }
 
 /** Lighthouse JSON -> {performance, accessibility, tbt, lcp, cls}. */
@@ -161,20 +227,26 @@ async function main() {
     await waitReady(`${base}${routes[0]}`);
     for (const route of routes) {
       for (const preset of presets) {
-        const runs = [];
-        for (let i = 1; i <= runsPer; i++) {
-          const file = path.join(out, "raw", `${route.replace(/\W+/g, "") || "root"}-${preset}-${i}.json`);
+        const runOnce = (i, attempt) => {
+          // Deneme başına ayrı dosya (ilk deneme eski adı korur); bayat/yarım dosyadan puan okunmaz.
+          const suffix = attempt > 1 ? `-r${attempt - 1}` : "";
+          const file = path.join(out, "raw", `${route.replace(/\W+/g, "") || "root"}-${preset}-${i}${suffix}.json`);
+          rmSync(file, { force: true });
           const args = ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, `${base}${route}`, "--output=json", `--output-path=${file}`,
             "--only-categories=performance,accessibility", "--quiet", "--chrome-flags=--headless=new --no-sandbox"];
           if (preset === "desktop") args.push("--preset=desktop");
           const res = spawnSync("npx", args, { stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
-          if (res.status !== 0) {
-            console.error(`lighthouse başarısız: ${route} ${preset} #${i} (exit ${res.status})`);
-            continue;
-          }
-          runs.push(extractRun(JSON.parse(readFileSync(file, "utf8"))));
-        }
-        results.push({ route, ...evaluate(preset, runs, THRESHOLDS, runsPer) });
+          const status = res.status ?? res.signal ?? res.error?.code ?? null;
+          // Çıkış 0: eskisi gibi, bozuk/eksik dosya fırlatır (koşu kırmızı).
+          if (res.status === 0) return classifyRun({ status: 0, report: JSON.parse(readFileSync(file, "utf8")) });
+          // Düşen çağrı: rapor SİLİNMEDEN önce okunur (runtimeError.code), sonra tanı için -failed adıyla saklanır.
+          let report = null;
+          try { report = JSON.parse(readFileSync(file, "utf8")); } catch {}
+          try { renameSync(file, file.replace(/\.json$/, "-failed.json")); } catch {}
+          return { ...classifyRun({ status: res.status, report }), status };
+        };
+        const { runs, toolRetries } = measureCell({ runsPer, runOnce, log: console.error, label: `${route} ${preset}` });
+        results.push({ route, ...evaluate(preset, runs, THRESHOLDS, runsPer), toolRetries });
       }
     }
   } catch (error) {
@@ -193,6 +265,7 @@ async function main() {
   writeFileSync(path.join(out, "summary.md"), md);
   console.log(md);
   for (const line of annotations(results)) console.log(line);
+  for (const line of toolRetryNotices(results)) console.log(line);
   process.exit(pass ? 0 : 1);
 }
 

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/db/migrate.d.mts",
   "publishedSha256": null,
-  "candidateSha256": "665640cb496ee048ffa2d4f33e58ef882bec26aad3d433269d6f0289c8aa591b",
+  "candidateSha256": "4baecb62aba284cdde4eb125e999b0f9180600378e32c20d59a1f75d1052869f",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-196 migration runner gate hardening"
+  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-196 migration runner gate hardening WEB-204: runner requires strong sslmode on remote targets and refuses ambient PGPORT/PGUSER/PGDATABASE/PGOPTIONS"
 }
