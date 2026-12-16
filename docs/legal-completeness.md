@@ -10,17 +10,19 @@ languages (es-419, pt-BR, de, fr, ja, ar, it, ko, id, pl, hi, zh-Hans) come from
 `scripts/verify-translations.ts` runs inside `pnpm build` and fails the build when, for any of the 12 catalogues, a
 pair has no entry, an empty entry, different `{placeholders}`, or an entry identical to the English source that is not
 in `scripts/translation-same-as-en.json`. The data-rights paragraph (`src/data/privacy-copy.ts`) is written out per
-locale for all 14. So a green build means every row below is complete in all 14 languages; the build on this branch is
-green.
+locale for all 14. So a green build means every literal `text()` / `{tr, en}` pair on the pages below is translated in
+all 14 languages; the build on this branch is green. Two deliberate exceptions: the archived "what changed" summaries in
+`src/data/legal-versions.ts` are kept as `[tr, en]` and shown in English in the other 12 languages (file comment, lines
+9-12), and strings built at run time from non-literal values are not collected by the check.
 
 ## Table
 
 | Page | Product | Version date (`legal-versions.ts`) | 14 languages | Processors the page names |
 |---|---|---|---|---|
 | `privacy` | site (yulalab.com, links.yulalab.com) | notice version 2026-10-20 (`src/lib/consent.ts`) | 14/14 | none by name (funnel record and contact data described field by field; "calls no external service") |
-| `privacy/lifeos` | LifeOS | 2026-12-02 | 14/14 | Supabase, Anthropic, Sentry |
-| `privacy/braavolabs` | Braavolabs | 2026-12-04 | 14/14 | Anthropic, Sentry |
-| `privacy/motion` | Motion apps (Choreia, Lissom, Gravita, JabLab, Ostinato) | 2026-12-11 | 14/14 | Supabase, Resend (account mail), Netlify (hosts the site and the parental-consent page) |
+| `privacy/lifeos` | LifeOS | 2026-12-02 | 14/14 | Supabase, Anthropic, Sentry (the page also names optional on-device sources, e.g. CoinGecko, Hugging Face, Apple/Google speech recognition, that are not processors on our behalf) |
+| `privacy/braavolabs` | Braavolabs | 2026-12-04 | 14/14 | Anthropic, Groq, Sentry, Expo / EAS Push |
+| `privacy/motion` | Motion apps (Choreia, Lissom, Gravita, JabLab, Ostinato) | 2026-12-11 | 14/14 | Supabase, Resend (account mail), Netlify (hosts the site and the parental-consent page), Google Workspace (parental-consent mail; shown while `MOTION_PARENTAL_CONSENT_LIVE` is true, today true) |
 | `privacy/burunfarki` | Burun Farkı | no entry in `legal-versions.ts` | 14/14 | Supabase, Sentry |
 | `terms` | all | 2026-12-15 | 14/14 | App Store, Google Play (stores, not processors) |
 | `delete-account/lifeos` | LifeOS | 2026-09-23 | 14/14 | - |
