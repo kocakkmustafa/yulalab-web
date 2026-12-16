@@ -1,0 +1,10 @@
+# gitleaks reviewed ignore list (WEB-246). One fingerprint (commit:file:rule:line) per line, one finding each.
+# Reviewed 2026-12-16 with gitleaks 8.30.1 over the full history of origin/main; each value is redacted in reports.
+
+# Not secrets, flagged by the generic-api-key rule: a sessionStorage key name (SoundPrompt.tsx, line 6) and a history.state property name (YulaExperience.tsx, line 65).
+345097cf5ebde3f44320373fc46b2fa2425792a4:src/components/experience/SoundPrompt.tsx:generic-api-key:6
+5321575c8ae8c6b7a3f7e3030b6b8234ea35f959:src/components/experience/YulaExperience.tsx:generic-api-key:65
+
+# WEB-141: waits for the founder's answer; remove or keep after it
+efb8d7b2af602bc70c66c7b0570ca0fd841f0591:e2e/motion-consent.spec.ts:generic-api-key:12
+79e46d7cb9651b53c3ab16503bb82e4d3f7dc8b1:tests/attribution-db.test.ts:generic-api-key:20

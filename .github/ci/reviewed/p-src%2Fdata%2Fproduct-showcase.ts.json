@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/product-showcase.ts",
   "publishedSha256": null,
-  "candidateSha256": "86f1967cc14827293137abf465fe93eab595c21d472f9fbcfef1cc129df00cea",
+  "candidateSha256": "089c0e1fa93d9eafa4204ff0e4b1d39e8faf8e5b2666e0793b8e73d4f0ecfeab",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-160: Motion count-free wording, optional own-recording audio statement, roadmap card removed (OST-111)"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-160: Motion count-free wording, optional own-recording audio statement, roadmap card removed (OST-111) WEB-240: Ostinato 'hesap gerekir mi' yaniti urune uyduruldu (ilerleme cihazda kalir; hesap uyelik icin), 14 dil"
 }
