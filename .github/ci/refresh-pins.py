@@ -367,9 +367,12 @@ def fix_reason(cwd, target, note):
     if part.get("reason") == note:
         print(f"--fix-reason: the reason of {entry.name} is already exactly this note", file=sys.stderr)
         return 1
+    old_reason = part.get("reason")
     part["reason"] = note
     entry.write_bytes(canonical_part_bytes(part))
     print(f"reason of {entry.name} replaced; digests and other parts untouched")
+    print(f"old reason: {old_reason}")
+    print(f"new reason: {note}")
     return 0
 
 
