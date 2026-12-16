@@ -42,6 +42,10 @@ describe("db-backup.yml guard (YENI-27)", () => {
     expect(g).toContain("secrets.YULA_BACKUP_DATABASE_URL != ''");
     expect(g).toContain("secrets.YULA_BACKUP_AGE_RECIPIENT != ''");
     expect(g).toMatch(/exit 1/);
+    // each missing secret is recorded, and a non-empty list ends the step with exit 1
+    expect(g).toContain('[ "${HAS_URL:-false}" = "true" ] || missing="$missing YULA_BACKUP_DATABASE_URL"');
+    expect(g).toContain('[ "${HAS_KEY:-false}" = "true" ] || missing="$missing YULA_BACKUP_AGE_RECIPIENT"');
+    expect(g).toMatch(/if \[ -n "\$missing" \]; then\n(?:.*\n)*?\s+exit 1\n\s+fi/);
     expect(g).not.toMatch(/exit 0|run=false|skipped/);
     // the guard runs before anything is installed, fetched or dumped
     expect(guardBlock.join("\n")).not.toMatch(/uses:|pg_dump|apt-get/);
