@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/verify-switch.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "8ddcf7cff50740b2b6778594156f9afe22c6666a0725431c5314ce712ad4ac99",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-007: new post-switch verification script (read-only GET per path, no deps); expectations pinned to existing tests by tests/verify-switch.test.ts"
+}
