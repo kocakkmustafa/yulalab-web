@@ -28,9 +28,20 @@ describe("retryOnDeadlockVictim", () => {
     expect(seq.calls()).toBe(3);
   });
 
-  it("is bounded: gives up after maxAttempts and returns the deadlock", () => {
-    const seq = sequence([deadlock]);
-    expect(retryOnDeadlockVictim(seq.run, 4)).toBe(deadlock);
+  it("is bounded: gives up after maxAttempts and throws, never returns the deadlock", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const seq = sequence([deadlock]);
+      expect(() => retryOnDeadlockVictim(seq.run, 4)).toThrow(/40P01.*4 attempts/s);
+      expect(seq.calls()).toBe(4);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("a last-attempt success is returned, not thrown", () => {
+    const seq = sequence([deadlock, deadlock, deadlock, ok]);
+    expect(retryOnDeadlockVictim(seq.run, 4)).toBe(ok);
     expect(seq.calls()).toBe(4);
   });
 

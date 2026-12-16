@@ -18,6 +18,9 @@ import {
 import { DATA_REQUEST_MAIL_LIMIT } from "@/server/mail-admission";
 import { drainOutbox, MAX_ATTEMPTS, type MailMessage, type MailTransport } from "@/server/mail";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+
+installFakeTemplateIds();
 
 const SCHEMA = "t_data_request_delivery";
 const CURRENT_KEY_ID = "2026-08-current";
@@ -87,9 +90,9 @@ beforeEach(async () => {
   delete process.env[DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID_ENV];
   delete process.env[DATA_REQUEST_TOKEN_PREVIOUS_SECRET_ENV];
   process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR =
-    "d-934e79bac8f841dfb7066e169d8f4ffc";
+    FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR;
   process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN =
-    "d-e9aeeaa9dc8949679777b61eed0f41dc";
+    FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN;
   vi.restoreAllMocks();
 });
 
@@ -422,7 +425,7 @@ describe("data-request mail has priority over lead notes and the lead summary", 
   beforeEach(async () => {
     await pool.query("TRUNCATE leads CASCADE");
     process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
-    process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
+    process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR;
   });
 
   /** A lead plus its outbox row, created BEFORE any data request in these tests. */
