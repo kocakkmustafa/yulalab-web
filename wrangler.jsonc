@@ -10,7 +10,8 @@
   // Version URLs are public by default (Cloudflare docs); one address is enough
   // for a single preview and non-production branch builds stay off, so they are off.
   "workers_dev": true,
-  "preview_urls": false,  "compatibility_date": "2026-12-01",
+  "preview_urls": false,
+  "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",

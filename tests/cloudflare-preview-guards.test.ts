@@ -167,7 +167,7 @@ describe("next.config noindex for Worker-rendered pages", () => {
 });
 
 describe("open-next.config.ts serves prerendered pages from the static-assets cache", () => {
-  const src = readFileSync(path.join(root, "open-next.config.ts"), "utf8").replace(/\/\/.*$/gm, "");
+  const src = readFileSync(path.join(root, "open-next.config.ts"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 
   it("uses the read-only static-assets incremental cache with interception", () => {
     expect(src).toMatch(/incrementalCache:\s*staticAssetsIncrementalCache/);
