@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/data-request-delivery.test.ts",
   "publishedSha256": "0035667fb6aee764020129c6809feab0327a1a6f3b6bc200b829cb62a10c2916",
-  "candidateSha256": "b85b461ffdb766b2c94d47b00be3e0ea5a5c89ecab97fee6152495674d71959a",
+  "candidateSha256": "a8df5680652608f7059032d685c6f55369e354bfe5062c527a7878b59ed50030",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "Keep the data-request delivery regression fixture inside its real 30-day queue window with a one-minute clock-skew margin; production behavior and 24-hour assertions remain unchanged. P5+P4b on P4r2 merge WEB-235: test fixtures use fake template ids / assertions tightened; mail-templates refuses blank template id override"
+  "reason": "Keep the data-request delivery regression fixture inside its real 30-day queue window with a one-minute clock-skew margin; production behavior and 24-hour assertions remain unchanged. P5+P4b on P4r2 merge WEB-235: test fixtures use fake template ids / assertions tightened; mail-templates refuses blank template id override WEB-235: helper renamed installFakeTemplateIds (lint)"
 }
