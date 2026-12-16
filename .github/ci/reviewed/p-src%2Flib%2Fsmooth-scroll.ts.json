@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/smooth-scroll.ts",
   "publishedSha256": null,
-  "candidateSha256": "76ead07b4730f01468a526f3adb73819579d5f6afb3cb812b17524b6793e9103",
+  "candidateSha256": "21acccdba17c935ffc646392c4a0f38f31ab0eec8681ca0c7494bb86796cb69b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-008: first-load JS trimmed (async motion features, lazy Lenis) and Vietnamese font preload off for mobile LCP"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-008: first-load JS trimmed (async motion features, lazy Lenis) and Vietnamese font preload off for mobile LCP WEB-008 review low: reset Lenis loading flag on chunk failure"
 }
