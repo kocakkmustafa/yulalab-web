@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "07468070ea5cba02ed282bd15646e3a09c7e2f4e918ac698c5b07e814ce90f30",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-051: CI step uploads production SBOM and license report artifact WEB-222/223: license-report allowlist outside permissive set, testable main(), exit 1 on unexpected license WEB-224/WEB-229: license report sort, isMain, simple SPDX OR/AND parsing and test cleanup WEB-224/229 inceleme duzeltmeleri: SPDX secimi kaldirildi (tam eslesme), ana modul denetimi realpath WEB-247: license-report comments only (isMainModule flaw stated correctly, SPDX decision comment moved to unexpectedLicenses) and storeVersionBasis names 1.0.2 as in the store"
+  "reason": "WEB-051: CI step uploads production SBOM and license report artifact | WEB-222/223: license-report allowlist outside permissive set, testable main(), exit 1 on unexpected license | WEB-224/WEB-229: license report sort, isMain, simple SPDX OR/AND parsing and test cleanup | WEB-224/229 inceleme duzeltmeleri: SPDX secimi kaldirildi (tam eslesme), ana modul denetimi realpath | WEB-247: license-report comments only (isMainModule flaw stated correctly, SPDX decision comment moved to unexpectedLicenses) and storeVersionBasis names 1.0.2 as in the store"
 }
