@@ -67,4 +67,16 @@ describe("note article route", () => {
     expect(html).toContain('href="/transparency"');
     expect(html).toContain('href="/notes"');
   });
+
+  it("prints each source's own verifiedAt, not the note date (a note whose dates differ)", async () => {
+    // articleNotes[0] has verifiedAt === date, so it cannot tell the two apart; this note can.
+    const apart = articleNotes.find((n) => n.sources.length > 0 && n.sources.every((s) => s.verifiedAt !== n.date));
+    expect(apart, "an article note whose sources are all verified on another day than its date").toBeDefined();
+    const html = render(await NoteArticlePage({ params: params("en", apart!.slug) }));
+    expect(html).toContain(`<time dateTime="${apart!.date}"`);
+    for (const source of apart!.sources) {
+      expect(html).toContain(escaped(en.notes.verifiedOn.replace("{date}", source.verifiedAt)));
+    }
+    expect(html).not.toContain(escaped(en.notes.verifiedOn.replace("{date}", apart!.date)));
+  });
 });
