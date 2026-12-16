@@ -226,6 +226,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-237 (2026-12-15, duzeltme turu): 12 messages/content-<dil>.json katalogunda terms surum satiri icin yeni Ingilizce anahtar eklendi, destek sorusu anahtari yeniden adlandirildi; content-hi Hintce silme cumlesi duzeltildi. Ozetler `shasum -a 256` ile hesaplandi.
     # WEB-240 (2026-12-15): 12 messages/content-<dil>.json katalogunda Ostinato "Hesap acmam gerekir mi?" yaniti urune uyduruldu; eski ortak cumlenin anahtari ve cevirisi yerine yeni Ingilizce anahtar (cevirisiyle) kondu (satir sayisi ayni). Ozetler `shasum -a 256` ile hesaplandi.
     # WEB-243 (2026-12-15): ceviri ince ayari, metin dosyalari: content-ja/ko/zh-Hans gizlilik cevirilerinde gecici kayit dosyasi icin "asla yuklenmez" (urun notuyla ayni guc); zh-Hans hesap yaniti "sadece" kaldirildi; zh-Hans/pt-BR/fr urun notunda ve gizlilik cevirisinde bir sey icin tek sozcuk (ders/aula/gonderildi); fr, pt-BR, zh-Hans messages/<dil>.json ve content-fr/pt-BR ayni nedenle
+    # WEB-245 (2026-12-16): ceviri ince ayari 2: content-zh-Hans gizlilik cevirisinde 'ders acilirken' 课程 -> 课时 ve cift 时 giderildi (课时的时候); ayni degisiklik messages/zh-Hans.json urun notunda ve messages/fr.json ana sayfa satirinda (envoye); yalniz bu uc dosyanin ozeti degisti.
     "messages/content-ar.json": "d226e5fcc2265bcffd24778d8db321a050b2178bbb656ebeef36b7690c9a737f",
     "messages/content-de.json": "cac0e851ad930b617c7ee43446883e56edf74e0f5c4217aef61d3b799451ec93",
     "messages/content-es-419.json": "1e9bbbcb474ffd5bdeb1115317ac1b456b0495ea02f3baeab6d214ccb13f8add",
@@ -237,7 +238,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-ko.json": "fb981e400be587a0b794fc7434199694df0c198bfa2472954bedded05f0fd097",
     "messages/content-pl.json": "a3c2fb2ff8bcd822db74a426b191bfcc0acc05f7510ebb203c78d2ea6623106c",
     "messages/content-pt-BR.json": "66e4886ae98622f7a61e2391a6a0b72b38fa4ddd35037d24a1d3a81445c66e7a",
-    "messages/content-zh-Hans.json": "4168d435f278923aebbb06470a94015303937eaea90959a0243865d625d062f6",
+    "messages/content-zh-Hans.json": "9f63337b64e55c0b47ffa1d80ece84525f01fc1b4deef465cda6b4b62d48b6c9",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → ec18db07…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
@@ -246,8 +247,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/en.json": "07dea3ce6e29ef2a8fdbc954434aad7fc6b6c504eda1ad314d3add41f74f5d91",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (fc1604c0… → 88a154fc…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
     "messages/es-419.json": "88a154fc568077c3156ded2e1a415a78ed5e7f1f38aac23c7138aec9ec5bdc49",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 71a939e9…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir.
-    "messages/fr.json": "71a939e980d4f2d0a83b3bfe5d944b5d233cb27a1ebbebad93f4cbfc645ea95b",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 71a939e9…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 'envoyé'; WEB-245 (2026-12-16): ana sayfa satirinda iki 'téléversé' -> 'envoyé'; bu ozet WEB-245 turuna aittir.
+    "messages/fr.json": "2642d37a204c112856068681c0ca0e02fbe68375ae3f3fdfb8c816164d4fc215",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7b4c6d4… → 82086737…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir.
     "messages/hi.json": "7ad57540c6b7268849fc4c48f8c29cfef24856b1834f1d1d8a1d16a7362143e9",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (2ec336c0… → 4d4f5879…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
@@ -260,12 +261,12 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/ko.json": "9f45ce871e202ef2f0a5bba8b1abc22685861e80839fa18754a4da6549bd4f3a",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7ff7bef… → ff79f929…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
     "messages/pl.json": "ff79f929e71807d6e9c8bde8ceb5ff1a6db2fd9fdead19860e61a69e9111a650",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → e21a5a80…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir.
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → e21a5a80…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): ceviri ince ayari, urun notunda 'lição' -> 'aula'; bu ozet o turun notudur.
     "messages/pt-BR.json": "e21a5a808aff170f6877874b4d3c197633043652778eb43f9789fdd5e95200c8",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (232a4a82… → 10b7b43e…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir.
     "messages/tr.json": "10b7b43e7b7595ab178ece512c7f5be90100f62c128a9488dd2198e8b890b826",
-    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → f55a37ce…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir.
-    "messages/zh-Hans.json": "ad0a2a4b3fe6e20e3a77cc44237c352f1db46e24c24fd77570483f414c31bf9e",
+    # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → f55a37ce…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 课时; WEB-245 (2026-12-16): '课时时' -> '课时的时候' (cift 时 giderildi); bu ozet WEB-245 turuna aittir.
+    "messages/zh-Hans.json": "591baaf0c712b11daa58b633bca3381309f12fc50a7d50c099d4863b6216d1fe",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
