@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/job-heartbeat.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "2e298dfb3c718bcf2e18f62d095456d947d80147cda0522300b1a8ad199bdd96",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-104 C: yeni salt-okur nabiz betigi (zamanlanmis Actions kosusu olmadi alarmi) WEB-104 C: inceleme duzeltmesi (cron'suz izlenen dosya kirmizi, hiz siniri 403 yeniden denenir)"
+}
