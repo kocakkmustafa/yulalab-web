@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "696593a7fb302667c5cd313f6c2ccafa1695f83a9f83963453f54a8f9d13c93f",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-051: CI step uploads production SBOM and license report artifact WEB-225: NOTICE now carries the verified Hanken Grotesk copyright line and sources"
+  "reason": "WEB-051: CI step uploads production SBOM and license report artifact | WEB-225: NOTICE now carries the verified Hanken Grotesk copyright line and sources"
 }
