@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ProjectPage, { generateMetadata, generateStaticParams } from "@/app/[locale]/projects/[slug]/page";
 import { getProjectSlugs, getProjectBySlug } from "@/data/projects";
+import { metaDescription } from "@/data/seo-meta";
+import { localeAlternates } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
 import { localized } from "@/lib/localized";
 import { notFoundMetadata } from "@/lib/not-found-metadata";
@@ -37,7 +39,19 @@ describe("product page route", () => {
     expect(en.openGraph?.title).toBe(`${project.name} — ${localized(project.tagline, "en")}`);
     expect(en.openGraph?.description).toBe(localized(project.description, "en"));
     expect(en.openGraph?.images).toEqual([{ url: `/og/projects/${slug}.png`, width: 1200, height: 630 }]);
-    expect(en.twitter).toMatchObject({ card: "summary_large_image", images: [`/og/projects/${slug}.png`] });
+    expect(en.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: `${project.name} — ${localized(project.tagline, "en")}`,
+      description: localized(project.description, "en"),
+      images: [`/og/projects/${slug}.png`],
+    });
+    expect(en.description).toBe(
+      metaDescription(localized(project.description, "en"), [
+        localized(project.short, "en"),
+        localized(project.tagline, "en"),
+      ]),
+    );
+    expect(en.alternates?.languages).toEqual(localeAlternates(`/projects/${slug}`));
   });
 
   it("answers the not-found metadata for an unknown product", async () => {

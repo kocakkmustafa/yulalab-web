@@ -70,6 +70,8 @@ describe("HomeScenes", () => {
   it("hands the locale to the scenes that need it and the engineering scene its language", async () => {
     const html = await render("ja");
     expect(html).toContain('data-body="3" data-locale="ja"');
+    expect(html).toContain('data-body="5" data-locale="ja"');
+    expect(html).toContain('data-body="6" data-locale="ja"');
     expect(html).toContain('data-body="7" data-locale="ja"');
     expect(html).toContain('data-lang="en"');
     expect(await render("tr")).toContain('data-lang="tr"');

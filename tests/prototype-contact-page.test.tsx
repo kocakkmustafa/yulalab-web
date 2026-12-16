@@ -46,6 +46,7 @@ describe("prototype contact page", () => {
     expect(html).toContain(p.builders.title);
     expect(html).toContain(`href="mailto:${company.contact.consultingEmail}"`);
     expect(html.split(`href="mailto:${company.contact.email}"`).length - 1).toBe(3);
+    expect(html).toContain('href="/consulting"');
     expect(html).toContain('href="/prototype/projects"');
     expect(html).toContain('href="/transparency"');
     expect(html.split('href="/consulting#consulting-contact"').length - 1).toBe(2);
@@ -55,6 +56,7 @@ describe("prototype contact page", () => {
     vi.stubEnv("UX_PROTOTYPE", "1");
     const html = await render("en");
     expect(html.match(/data-partner-sentence/g)?.length).toBe(2);
+    expect(html.match(/data-partner-sentence="[^"]*" lang="tr"/g)?.length).toBe(2);
     expect(html).toContain(copyFor("en").contact.partnerSentence);
   });
 

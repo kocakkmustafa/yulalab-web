@@ -12,7 +12,7 @@ const render = (locale: "en" | "tr" | "de") => {
   const t = createTranslator({
     locale,
     messages: (MESSAGES[locale as "en" | "tr"] ?? en) as never,
-    namespace: "home",
+    namespace: "home" as never,
   });
   return renderToStaticMarkup(<Scene5Lab t={t as never} locale={locale} />);
 };
@@ -69,6 +69,17 @@ describe("Scene5Lab", () => {
     const html = render("de");
     expect(html).toContain('lang="en"');
     expect(html).toContain(escaped(changelog[0].title.en));
+    expect(html).toContain(`<a href="/de/notes#${changelog[0].slug}" lang="en" data-scene5-note-link=`);
+  });
+
+  it("puts a note body into the \"what we did\" field and nowhere else", () => {
+    const note = changelog[0];
+    const entry = render("en").split(`data-scene5-entry="${note.slug}"`)[1].split("</li>")[0];
+    const field = (name: string) =>
+      entry.split(`data-scene5-field="${name}"`)[1].split("data-scene5-field=")[0];
+    expect(field("did")).toContain(escaped(note.body.en));
+    expect(field("learned")).not.toContain(escaped(note.body.en));
+    expect(field("learned")).toContain('data-scene5-empty="true"');
   });
 
   it("links to every note and carries the closing remark", () => {

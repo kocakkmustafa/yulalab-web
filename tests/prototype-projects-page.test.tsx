@@ -63,6 +63,16 @@ describe("prototype products page", () => {
     expect(captured.props!.initialSlug).toBeUndefined();
   });
 
+  it("passes a known status filter on and falls back to all for anything else", async () => {
+    vi.stubEnv("UX_PROTOTYPE", "1");
+    await render("en");
+    expect(captured.props!.initialFilter).toBe("all");
+    await render("en", { durum: "beta" });
+    expect(captured.props!.initialFilter).toBe("beta");
+    await render("en", { durum: "nonsense" });
+    expect(captured.props!.initialFilter).toBe("all");
+  });
+
   it("wraps other languages in an English fallback scope", async () => {
     vi.stubEnv("UX_PROTOTYPE", "1");
     expect(await render("de")).toContain('lang="en" dir="ltr"');

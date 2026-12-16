@@ -17,6 +17,21 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/image", () => ({
   default: ({ src, alt }: { src: string; alt: string }) => <span data-image-src={src} data-alt={alt} />,
 }));
+const FIXTURE_SHOT = vi.hoisted(() => ({
+  path: "/fixture-shot.png",
+  sourceBuild: "fixture",
+  capturedAt: "2026-01-02",
+  altTr: "Fixture ekran",
+  altEn: "Fixture screen",
+}));
+// No registry record carries a screenshot today, so the first record gets one here.
+vi.mock("@/data/public-registry", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/data/public-registry")>();
+  return {
+    ...original,
+    publicRegistry: original.publicRegistry.map((r, i) => (i === 0 ? { ...r, screenshots: [FIXTURE_SHOT] } : r)),
+  };
+});
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/components/common/GlassSheen", () => ({ GlassSheen: () => null }));
 vi.mock("@/components/prototype/SimulationPanel", () => ({
@@ -31,6 +46,7 @@ vi.mock("@/components/prototype/ResponsiveDetails", () => ({
   ),
 }));
 
+const FIXTURE_SLUG = publicRegistry[0].slug;
 const records = publicRegistry.filter((r) => getProjectBySlug(r.slug));
 const shipped = records.find((r) => ["live", "beta"].includes(badgeKindFor(r.lifecycle)))!;
 const research = records.find((r) => !["live", "beta"].includes(badgeKindFor(r.lifecycle)))!;
@@ -55,7 +71,7 @@ describe("prototype product page", () => {
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
-  it("answers 404 while the gate is closed, and for a slug that is not in both data sets", async () => {
+  it("answers 404 while the gate is closed, and for an unknown slug", async () => {
     vi.stubEnv("UX_PROTOTYPE", "");
     await expect(render("en", shipped.slug)).rejects.toThrow("NEXT_NOT_FOUND");
     vi.stubEnv("UX_PROTOTYPE", "1");
@@ -91,28 +107,30 @@ describe("prototype product page", () => {
 
   it("links privacy and support from the record, and the transparency page", async () => {
     const html = await render("en", shipped.slug);
-    expect(html).toContain(`href="${shipped.privacyUrl}"`);
-    expect(html).toContain(`href="${shipped.supportUrl}"`);
+    expect(html.split(`href="${shipped.privacyUrl}"`).length - 1).toBe(2);
+    expect(html.split(`href="${shipped.supportUrl}"`).length - 1).toBe(2);
     expect(html).toContain('href="/transparency"');
     expect(html).toContain('href="/prototype/projects"');
   });
 
-  it("lists the screenshots of the record, or says there are none", async () => {
-    const withShots = records.find((r) => r.screenshots.length > 0);
-    const without = records.find((r) => r.screenshots.length === 0);
-    const d = copyFor("en").detail;
-    if (withShots) {
-      const html = await render("en", withShots.slug);
-      for (const s of withShots.screenshots) expect(html).toContain(`data-image-src="${s.path}"`);
-      expect(html).not.toContain(d.s4empty);
-    }
-    if (without) expect(await render("en", without.slug)).toContain(d.s4empty);
-    expect(withShots || without).toBeTruthy();
+  it("lists the screenshots of a record that has them (injected: no real record has one yet)", async () => {
+    const html = await render("en", FIXTURE_SLUG);
+    expect(html).toContain(`data-image-src="${FIXTURE_SHOT.path}"`);
+    expect(html).toContain(`data-alt="${FIXTURE_SHOT.altEn}"`);
+    expect(html).toContain(FIXTURE_SHOT.capturedAt);
+    expect(html).not.toContain(copyFor("en").detail.s4empty);
+  });
+
+  it("says there are no screenshots for a record that has none", async () => {
+    const without = records.find((r) => r.slug !== FIXTURE_SLUG)!;
+    expect(without.screenshots).toHaveLength(0);
+    expect(await render("en", without.slug)).toContain(copyFor("en").detail.s4empty);
   });
 
   it("prints the claim count and the update date of the record", async () => {
     const html = await render("tr", shipped.slug);
+    expect(shipped.claims.length).toBeGreaterThan(0);
     expect(html).toContain(shipped.updatedAt);
-    expect(html).toContain(copyFor("tr").detail.s6claims(shipped.claims.length, 0).split(String(shipped.claims.length))[0]);
+    expect(html).toContain(copyFor("tr").detail.s6claims(shipped.claims.length, 0));
   });
 });

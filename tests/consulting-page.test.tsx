@@ -61,6 +61,7 @@ describe("consulting page body", () => {
     expect(html).toContain(`href="mailto:${company.contact.consultingEmail}?subject=${subject}"`);
     expect(html).toMatch(/<a data-consulting-email[^>]*href="mailto:/);
     expect(html).toContain(company.contact.consultingEmail);
+    expect(html).toContain('href="/projects"');
   });
 
   it("shows the closed-form text and no lead form while the intake is off", async () => {

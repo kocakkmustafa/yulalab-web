@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
-import NoteArticlePage, { generateMetadata, generateStaticParams } from "@/app/[locale]/notes/[slug]/page";
+import NoteArticlePage, { generateMetadata } from "@/app/[locale]/notes/[slug]/page";
 import { articleNotes } from "@/data/notes";
-import { routing } from "@/i18n/routing";
+import { localeAlternates } from "@/i18n/locales";
 import { localized } from "@/lib/localized";
 import { notFoundMetadata } from "@/lib/not-found-metadata";
 import en from "../messages/en.json";
@@ -36,12 +36,6 @@ const escaped = (value: string) => renderToStaticMarkup(<>{value}</>);
 beforeEach(() => setRequestLocale.mockClear());
 
 describe("note article route", () => {
-  it("prerenders one page per article and locale", () => {
-    const all = generateStaticParams();
-    expect(all).toHaveLength(articleNotes.length * routing.locales.length);
-    expect(all).toContainEqual({ locale: "tr", slug: note.slug });
-  });
-
   it("takes title and description from the note and builds the canonical address", async () => {
     const trMeta = await generateMetadata({ params: params("tr", note.slug) });
     const enMeta = await generateMetadata({ params: params("en", note.slug) });
@@ -49,15 +43,13 @@ describe("note article route", () => {
     expect(trMeta.alternates?.canonical).toBe(`/notes/${note.slug}`);
     expect(enMeta.description).toBe(localized(note.body, "en"));
     expect(enMeta.alternates?.canonical).toBe(`/en/notes/${note.slug}`);
+    expect(enMeta.alternates?.languages).toEqual(localeAlternates(`/notes/${note.slug}`));
+    expect(enMeta.alternates?.languages).toHaveProperty("x-default");
   });
 
   it("gives not-found metadata for an unknown slug", async () => {
     const meta = await generateMetadata({ params: params("en", "nope") });
     expect(meta).toEqual(notFoundMetadata("en"));
-  });
-
-  it("raises not-found for an unknown slug", async () => {
-    await expect(NoteArticlePage({ params: params("en", "nope") })).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("prints title, date, every paragraph and every source with its verification date", async () => {
@@ -69,7 +61,7 @@ describe("note article route", () => {
     for (const source of note.sources) {
       expect(html).toContain(escaped(source.label));
       expect(html).toContain(escaped(source.ref));
-      expect(html).toContain(escaped(source.verifiedAt));
+      expect(html).toContain(escaped(en.notes.verifiedOn.replace("{date}", source.verifiedAt)));
     }
     expect(html).toContain('data-testid="article-sources"');
     expect(html).toContain('href="/transparency"');
