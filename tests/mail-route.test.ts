@@ -9,6 +9,9 @@ import {
   DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+
+useFakeTemplateIds();
 
 const original = { ...process.env };
 const localLoginUrl = (schema: string) => {
@@ -133,7 +136,7 @@ describe("when the scheduler actually calls it", () => {
       process.env.SENDGRID_API_KEY = "SG.key";
       configureMailIdentity();
       process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
-      process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
+      process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR;
       const fetchMock = vi.fn(async () => new Response("", { status: 202 }));
       vi.stubGlobal("fetch", fetchMock);
 
@@ -193,9 +196,9 @@ describe("when the scheduler actually calls it", () => {
       process.env.SENDGRID_API_KEY = "SG.key";
       configureMailIdentity();
       process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR =
-        "d-934e79bac8f841dfb7066e169d8f4ffc";
+        FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR;
       process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN =
-        "d-e9aeeaa9dc8949679777b61eed0f41dc";
+        FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN;
       const fetchMock = vi.fn(async () => new Response("", { status: 202 }));
       vi.stubGlobal("fetch", fetchMock);
 
@@ -252,7 +255,7 @@ describe("a queue with rows nothing will ever retry", () => {
       process.env.SENDGRID_API_KEY = "SG.key";
       configureMailIdentity();
       process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
-      process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
+      process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR;
       vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 202 })));
 
       const response = await GET(get("Bearer s3cret"));

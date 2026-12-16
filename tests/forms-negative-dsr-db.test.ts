@@ -11,6 +11,9 @@ import {
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { ORIGIN, SECRET_EMAIL, dsrBody, loggedText, send } from "./helpers/forms-requests";
+import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+
+useFakeTemplateIds();
 
 /**
  * WEB-029, database-backed half of the /api/data-request negative suite
@@ -109,8 +112,8 @@ beforeEach(async () => {
   process.env[MAIL_IDENTITY_ENV.fromEmail] = APPROVED_MAIL_IDENTITY.fromEmail;
   process.env[MAIL_IDENTITY_ENV.fromName] = APPROVED_MAIL_IDENTITY.fromName;
   process.env[MAIL_IDENTITY_ENV.replyToEmail] = APPROVED_MAIL_IDENTITY.replyToEmail;
-  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR = "d-934e79bac8f841dfb7066e169d8f4ffc";
-  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN = "d-e9aeeaa9dc8949679777b61eed0f41dc";
+  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR;
+  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN;
   delete process.env.ALTCHA_ENABLED; // a legal right is not cut off by the proof switch; see data-request-route.test.ts
   const { resetRateLimit } = await import("@/server/rate-limit");
   resetRateLimit();

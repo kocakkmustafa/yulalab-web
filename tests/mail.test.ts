@@ -14,6 +14,9 @@ import {
   DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+
+useFakeTemplateIds();
 
 /**
  * The outbox consumer.
@@ -48,11 +51,11 @@ beforeEach(async () => {
   process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
   // A type is deliverable only once it has BOTH an address and its
   // templates, so the fixture has to supply them like a real deployment.
-  process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = "d-2ce67d70cec249aeab61577361a50572";
+  process.env.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR;
   process.env[DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV] = "2026-08-current";
   process.env[DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV] = "test-only-data-request-secret-at-least-32-bytes";
-  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR = "d-934e79bac8f841dfb7066e169d8f4ffc";
-  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN = "d-e9aeeaa9dc8949679777b61eed0f41dc";
+  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR;
+  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN;
 });
 
 let seq = 0;

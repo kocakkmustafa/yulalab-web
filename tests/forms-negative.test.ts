@@ -22,6 +22,9 @@ import {
   stalledStream,
   type Surface,
 } from "./helpers/forms-requests";
+import { FAKE_TEMPLATE_IDS, useFakeTemplateIds } from "./helpers/fake-template-ids";
+
+useFakeTemplateIds();
 
 /**
  * WEB-029: negative and resilience behaviour of /api/leads and /api/data-request.
@@ -123,8 +126,8 @@ beforeEach(async () => {
   process.env[MAIL_IDENTITY_ENV.fromEmail] = APPROVED_MAIL_IDENTITY.fromEmail;
   process.env[MAIL_IDENTITY_ENV.fromName] = APPROVED_MAIL_IDENTITY.fromName;
   process.env[MAIL_IDENTITY_ENV.replyToEmail] = APPROVED_MAIL_IDENTITY.replyToEmail;
-  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR = "d-934e79bac8f841dfb7066e169d8f4ffc";
-  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN = "d-e9aeeaa9dc8949679777b61eed0f41dc";
+  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR;
+  process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN;
   delete process.env.ALTCHA_ENABLED;
   delete process.env.ALTCHA_HMAC_KEY;
   const { resetRateLimit } = await import("@/server/rate-limit");
