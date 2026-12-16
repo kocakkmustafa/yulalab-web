@@ -49,7 +49,7 @@ test("mono font: 3 preloaded font files, Yula fallback stack, Arabic not in Cour
   await page.goto("/en");
   expect(await page.locator('link[rel="preload"][as="font"]').count()).toBe(3);
   const stack = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim());
-  expect(stack).toMatch(/^["']?(?:IBM Plex Mono|__IBM_Plex_Mono_[0-9a-f]+)["']?, ["']?Yula Mono Fallback["']?, ["']?Yula Mono Glyph Fallback["']?, ui-monospace, monospace$/);
+  expect(stack).toMatch(/^["']?IBM Plex Mono["']?\s*,\s*["']?Yula Mono Fallback["']?\s*,\s*["']?Yula Mono Glyph Fallback["']?\s*,\s*ui-monospace\s*,\s*monospace$/);
 
   await page.goto("/ar");
   await page.evaluate(() => document.fonts.ready);
