@@ -62,6 +62,20 @@ test("mono font: 3 preloaded font files, Yula fallback stack, Arabic not in Cour
     return n;
   });
   expect(marked).toBeGreaterThan(0);
+  // Platform independent (the CDP check below cannot fail on a runner whose Courier substitute has
+  // no Arabic glyphs): the fallback face's own unicode-range must not contain Arabic.
+  const fallbackRange = await page.evaluate(() => {
+    const f = Array.from(document.fonts).find((x) => /Yula Mono Fallback$/.test(x.family.replace(/["']/g, "")));
+    return f ? f.unicodeRange : null;
+  });
+  expect(fallbackRange).not.toBeNull();
+  const fallbackPoints: Array<[number, number]> = fallbackRange!.split(",").map((part) => {
+    const m = part.trim().match(/^U\+([0-9A-Fa-f]+)(?:-([0-9A-Fa-f]+))?$/);
+    expect(m, `bad unicode-range token "${part.trim()}"`).not.toBeNull();
+    const lo = parseInt(m![1], 16);
+    return [lo, m![2] ? parseInt(m![2], 16) : lo];
+  });
+  expect(fallbackPoints.filter(([lo, hi]) => lo <= 0x06ff && hi >= 0x0600)).toEqual([]);
   const cdp = await context.newCDPSession(page);
   await cdp.send("DOM.enable");
   await cdp.send("CSS.enable");
