@@ -23,12 +23,15 @@ equal the published content.
 
 How it was established on 2026-12-15: the generated file does not exist on `release/1.0.2` or `release/1.0.3`, so the
 lesson files there were counted (235 guitar, 48 ear; 5 and 2 test files; same on both branches). The `main` commit
-`d0831aa4` (which created the file) has the same numbers, so the copy comes from it.
+`d0831aa4` (which moved the file to this path, `content/v1/` to `content/meta/`) has the same numbers, so the copy comes from it.
 
 ## Refreshing the copy (when the Ostinato inbox reports a public store release with new counts)
 
-1. In the Ostinato clone, read only: `git fetch origin`. Count the release branch: lesson files in `content/v1/gtr` and
-   `content/v1/ear`, without the `-test`, `-test-a` and `-test-b` files. Find the `main` commit whose file has the same
+1. In the Ostinato clone, read only: `git fetch origin`. Count the release branch of the version that is public in the
+   store (today `origin/release/1.0.2`; `1.0.3` is queued, not in the store): lesson files in `content/v1/gtr` and
+   `content/v1/ear`, without the `-test`, `-test-a` and `-test-b` files, for each course with
+   `git ls-tree --name-only "origin/release/<x.y.z>:content/v1/gtr/" | grep '\.json$' | grep -vcE -- '-test(-a|-b)?\.json$'`
+   (and the same with `ear`; in zsh keep the ref in quotes). Find the `main` commit whose file has the same
    numbers: `git log --format=%H origin/main -- content/meta/lesson_counts.v1.json`, then
    `git show <commit>:content/meta/lesson_counts.v1.json`. If no commit matches, STOP and ask the Ostinato session; never
    type numbers by hand.
