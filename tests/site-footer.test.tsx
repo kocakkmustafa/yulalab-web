@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Footer } from "@/components/layout/Footer";
 import { company } from "@/data/company";
 import { projects } from "@/data/projects";
-import { FOOTER_LEGAL_NAV, FOOTER_TRUST_NAV, SOCIAL_LABEL } from "@/components/layout/nav-config";
+import { FOOTER_LEGAL_NAV, FOOTER_TRUST_NAV } from "@/components/layout/nav-config";
 
 // Drop `prefetch` like the real Link does, so it never reaches the DOM.
 vi.mock("@/i18n/navigation", () => ({
@@ -24,6 +24,9 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
+
+// Written out here on purpose: the component reads its labels from a table, so the expectation must not.
+const EXPECTED_SOCIAL_LABEL: Record<string, string> = { x: "X", linkedin: "LinkedIn", instagram: "Instagram" };
 
 const hrefs = (root: ParentNode) => Array.from(root.querySelectorAll("a")).map((a) => a.getAttribute("href"));
 
@@ -53,7 +56,8 @@ describe("Footer (WEB-075)", () => {
     for (const a of external) expect(a.rel).toBe("noreferrer");
     const label = (href: string) => external.find((a) => a.getAttribute("href") === href)?.getAttribute("aria-label");
     for (const [key, href] of Object.entries(company.socials)) {
-      expect(label(href), key).toBe(SOCIAL_LABEL[key as keyof typeof SOCIAL_LABEL]);
+      expect(EXPECTED_SOCIAL_LABEL[key], `${key} has a literal expectation`).toBeDefined();
+      expect(label(href), key).toBe(EXPECTED_SOCIAL_LABEL[key]);
     }
   });
 
