@@ -74,6 +74,8 @@ describe("Ostinato account answer", () => {
       expect(cat[en], `${locale} says progress stays on this device`).toContain(STAYS_ON_DEVICE[locale]);
       // Nothing may follow it: the answer ends with that clause and the sentence mark (no contradicting clause appended).
       expect(cat[en].endsWith(STAYS_ON_DEVICE[locale] + SENTENCE_MARK(locale)), `${locale} ends with the stays-on-device clause`).toBe(true);
+      // WEB-245: the English answer does not say "only"; the Simplified Chinese one must not bring 才 ("only then") back.
+      if (locale === "zh-Hans") expect(cat[en], "zh-Hans answer has no 才").not.toContain("才");
       expect(cat[OLD_EN], `${locale} old key removed`).toBeUndefined();
     }
   });

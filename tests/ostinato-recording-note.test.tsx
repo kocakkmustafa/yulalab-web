@@ -80,7 +80,7 @@ describe("Ostinato product note: the optional own recording", () => {
     id: ["saat Anda memulai putaran berikutnya", "saat putaran gagal atau ditinggalkan", "saat Anda keluar dari pelajaran", "tidak pernah diunggah"],
     ja: ["次の練習を始めたとき", "練習が失敗または中断されたとき", "レッスンを離れたとき", "アップロードされることはありません"],
     ko: ["다음 회차를 시작할 때", "회차가 실패하거나 중단될 때", "레슨을 나갈 때", "절대 업로드되지 않습니다"],
-    "zh-Hans": ["您开始下一次练习", "某次练习失败或被放弃", "您离开该课时时", "绝不会被上传"],
+    "zh-Hans": ["您开始下一次练习", "某次练习失败或被放弃", "您离开该课时的时候", "绝不会被上传"],
     ar: ["عند بدء الجولة التالية", "وعند فشل الجولة أو التخلي عنها", "وعند مغادرتك الدرس", "ولا يُرفع أبدًا"],
     hi: ["अगला दौर शुरू करने पर", "किसी दौर के विफल होने या अधूरा छोड़े जाने पर", "पाठ से बाहर निकलने पर", "कभी अपलोड नहीं होती"],
   };
@@ -95,6 +95,8 @@ describe("Ostinato product note: the optional own recording", () => {
       expect(value, `note: ${piece}`).toContain(piece);
       expect(privacy, `privacy translation: ${piece}`).toContain(piece);
     }
+    // WEB-245: the shared Korean fragment does not pin "does not leave the device"; the privacy side pins it here.
+    if (locale === "ko") expect(privacy, "ko privacy: does not leave the device and is never uploaded").toContain("기기를 떠나지 않으며 절대 업로드되지 않습니다");
   });
 
   // Each piece must stand in the note AND in the privacy page source, so the two cannot drift apart silently.

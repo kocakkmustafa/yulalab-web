@@ -38,6 +38,12 @@ function move(target: Element, clientX: number, clientY: number) {
 }
 
 describe("GlassSheen (WEB-075)", () => {
+  it("renders nothing itself", () => {
+    stubMedia({ reduce: false, hover: true });
+    const { container } = render(<GlassSheen />);
+    expect(container.innerHTML).toBe("");
+  });
+
   it("writes the pointer position as percentages of the nearest .glass pane, once per frame", () => {
     stubMedia({ reduce: false, hover: true });
     const el = pane();
