@@ -159,17 +159,19 @@ const nativeRefusal = (env) =>
 const AMBIENT_PG_VARS = ["PGPORT", "PGUSER", "PGDATABASE", "PGOPTIONS"];
 export const ambientRefusal = (env) => {
   const set = AMBIENT_PG_VARS.filter((name) => env[name] || process.env[name]);
-  return set.length ? `${set.join("/")} must be unset: the target must come from the database URL alone (the driver would fill gaps from the environment)` : null;
+  return set.length ? `${set.join("/")} must be unset: a remote target must come from the database URL alone (the driver would fill gaps from the environment; a local target may still take its user and password from the driver defaults)` : null;
 };
 
 /**
- * WEB-233: these can widen the CAs Node trusts (an extra CA bundle, `--use-openssl-ca`, `--tls-*` flags), which would make the
- * certificate check for a remote target mean less than the documentation says. Refused for a remote target only (fail closed).
+ * WEB-233: these can widen the CAs Node trusts (an extra CA bundle, the system store, the OpenSSL store or its file/dir, and
+ * `NODE_OPTIONS`, which can carry any `--tls-*` flag), which would make the certificate check for a remote target mean less than the
+ * documentation says. The two CLI flags that widen it are checked on the runner's own `process.execArgv`. Remote target only (fail closed).
  */
-const TRUST_VARS = ["NODE_EXTRA_CA_CERTS", "NODE_OPTIONS"];
-export const trustRefusal = (env, host) => {
+const TRUST_VARS = ["NODE_EXTRA_CA_CERTS", "NODE_OPTIONS", "NODE_USE_SYSTEM_CA", "SSL_CERT_FILE", "SSL_CERT_DIR"];
+const TRUST_FLAGS = ["--use-openssl-ca", "--use-system-ca"];
+export const trustRefusal = (env, host, execArgv = process.execArgv) => {
   if (isLocalHost(host)) return null;
-  const set = TRUST_VARS.filter((name) => env[name] || process.env[name]);
+  const set = [...TRUST_VARS.filter((name) => env[name] || process.env[name]), ...TRUST_FLAGS.filter((flag) => execArgv.includes(flag))];
   return set.length ? `${set.join("/")} must be unset for a non-local target: they can widen the trusted certificate authorities` : null;
 };
 
