@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
-  "path": "osv-scanner.toml",
-  "publishedSha256": null,
-  "candidateSha256": "8379e52a89a1d4f6260307a17c3bbaa436e734ed59c24dcecb3a0be1bf0016ce",
-  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-246: OSV-Scanner ve gitleaks is akisi, yok sayma listeleri, koruma testi"
-}
