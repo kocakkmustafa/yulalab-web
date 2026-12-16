@@ -60,7 +60,7 @@ export const company: CompanyConfig = {
   founder: {
     name: "Mustafa Kaan Koçak",
     role: { tr: "Kurucu & Laboratuvar Lideri", en: "Founder & Lab Lead" },
-    email: "kocakmkaan@gmail.com",
+    email: "support@yulalab.com",
   },
   contact: {
     email: "support@yulalab.com",

@@ -3,13 +3,12 @@ import { claimOnce, onceKey, OnceClaimUnavailableError } from "@/server/once-cla
 
 type Query = { text: string; values?: unknown[] };
 
-function fakeDb(opts: { rowCount?: number; connectDelayMs?: number; failOn?: "begin" | "claim" | "connect" } = {}) {
+function fakeDb(opts: { rowCount?: number; connectDelayMs?: number; failOn?: "claim" | "connect" } = {}) {
   const queries: Query[] = [];
   const release = vi.fn();
   const client = {
     query: vi.fn(async (text: string, values?: unknown[]) => {
       queries.push({ text, values });
-      if (opts.failOn === "begin" && text.startsWith("BEGIN")) throw new Error("boom");
       if (opts.failOn === "claim" && text.includes("INSERT")) throw new Error("boom");
       return { rowCount: opts.rowCount ?? 1 };
     }),
@@ -104,13 +103,25 @@ describe("claimOnce (WEB-075, fake pool)", () => {
   });
 
   it("gives up after timeout + 250 ms and destroys a connection that arrives late", async () => {
-    const { db, release, queries } = fakeDb({ connectDelayMs: 400 });
-    await expect(claimOnce(db, "s", "t", 60, { now: NOW, timeoutMs: 50 })).rejects.toBeInstanceOf(
-      OnceClaimUnavailableError,
-    );
-    // The late connection must be refused work and destroyed, never queried.
-    await new Promise((r) => setTimeout(r, 500));
-    expect(queries).toHaveLength(0);
-    expect(release).toHaveBeenCalledWith(true);
+    vi.useFakeTimers();
+    try {
+      const { db, release, queries } = fakeDb({ connectDelayMs: 400 });
+      const outcome = claimOnce(db, "s", "t", 60, { now: NOW, timeoutMs: 50 }).then(
+        () => "claimed",
+        (error: unknown) => error,
+      );
+      // 299 ms: still inside timeout (50) + 250, so nothing has given up yet.
+      await vi.advanceTimersByTimeAsync(299);
+      expect(release).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await outcome).toBeInstanceOf(OnceClaimUnavailableError);
+      // The connection only arrives at 400 ms: it must be refused work and
+      // destroyed, never queried.
+      await vi.advanceTimersByTimeAsync(200);
+      expect(queries).toHaveLength(0);
+      expect(release).toHaveBeenCalledWith(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

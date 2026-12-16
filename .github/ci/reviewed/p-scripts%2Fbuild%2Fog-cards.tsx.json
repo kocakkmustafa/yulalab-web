@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "2e3f9471712446d18d8b9f684e2684c8d162f8575a49d793393db5f054845243",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-180-D: OG cards built at build time by scripts/build/og-cards.tsx, runtime OG routes removed Yulalab Orchestration kararı (WEB-203): zIndex satırları kaldırıldı Yulalab Orchestration kararı (WEB-201): OG proje kartı etiketleri dil kurallı büyük harfe çevrilir (Türkçe İ), yazı tipi yüklemesi değişmedi."
+  "reason": "WEB-180-D: OG cards built at build time by scripts/build/og-cards.tsx, runtime OG routes removed | Yulalab Orchestration kararı (WEB-203): zIndex satırları kaldırıldı | Yulalab Orchestration kararı (WEB-201): OG proje kartı etiketleri dil kurallı büyük harfe çevrilir (Türkçe İ), yazı tipi yüklemesi değişmedi."
 }
