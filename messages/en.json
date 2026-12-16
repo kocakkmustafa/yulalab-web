@@ -524,7 +524,7 @@
       "r3v": "14 days for eligible new subscribers",
       "r4k": "Status",
       "r4v": "On the App Store · iOS",
-      "note": "An Ostinato membership opens the paid lessons in this app through the App Store. Eligible new subscribers start with a 14-day free trial; cancel in your store account. Microphone audio is processed on your device and is not uploaded. If you turn on listening to your own recording, it is kept only on your device and deleted when the session ends.",
+      "note": "An Ostinato membership opens the paid lessons in this app through the App Store. Eligible new subscribers start with a 14-day free trial; cancel in your store account. Microphone audio is processed on your device and is not uploaded. If you turn on the optional “Listen to my own recording” setting (off by default), your last practice run is saved as a temporary audio file (WAV) on your device. The file is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson; it is never uploaded.",
       "interfaceNote": "No screenshots published until the interface settles. We don't draw a screen that doesn't exist.",
       "ctaTitle": "Get Ostinato.",
       "ctaBody": "The free levels need no account. Write to us with questions.",
@@ -678,6 +678,26 @@
       "uncertain": "We could not confirm the submission outcome; your message may have been recorded. Your entries are preserved. Retry with the same content, or email support."
     },
     "sentBodyMailed": "Your message has been recorded. We have emailed you a copy along with the reference below."
+  },
+  "accountDeletion": {
+    "heading": "Request deletion online",
+    "intro": "Enter the email address of your {product} account. Your request is stored as soon as you submit it, but it counts as verified only after you confirm that address by email. Do not enter a password or any other secret.",
+    "email": "Account email address",
+    "submit": "Send deletion request",
+    "sending": "Sending…",
+    "sentTitle": "Your request was received",
+    "sentBody": "If a request for this address and this product was sent recently, no new request is opened and no new email is sent; otherwise a confirmation link is sent to the address you entered. The link may still be waiting to be sent. Once you open the link and confirm, your request counts as verified.",
+    "sentHelp": "If no email arrives, or to ask about the status of your request, write to:",
+    "langNotice": "The confirmation email is available in Turkish and English only.",
+    "errors": {
+      "email": "Enter a valid email address.",
+      "closed": "This form is not accepting requests right now. Email us instead:",
+      "rateLimited": "Too many attempts. Try again later or email us:",
+      "challenge": "The automatic check could not be completed. Try again or email us:",
+      "uncertain": "We could not confirm that your request arrived. Try again or email us:",
+      "generic": "The request could not be sent. Email us instead:"
+    },
+    "noscript": "This form needs JavaScript. Use the email option on this page:"
   },
   "experience": {
     "navigation": {

@@ -524,7 +524,7 @@
       "r3v": "14 dni dla kwalifikujących się nowych subskrybentów",
       "r4k": "Status",
       "r4v": "W App Store · iOS",
-      "note": "Członkostwo Ostinato odblokowuje płatne lekcje w tej aplikacji przez App Store. Kwalifikujący się nowi subskrybenci zaczynają od 14-dniowego bezpłatnego okresu próbnego; subskrypcję anulujesz na swoim koncie w sklepie. Dźwięk z mikrofonu jest przetwarzany na Twoim urządzeniu i nie jest wysyłany. Jeśli włączysz odsłuch własnego nagrania, zostaje ono tylko na Twoim urządzeniu i jest usuwane po zakończeniu sesji.",
+      "note": "Członkostwo Ostinato odblokowuje płatne lekcje w tej aplikacji przez App Store. Kwalifikujący się nowi subskrybenci zaczynają od 14-dniowego bezpłatnego okresu próbnego; subskrypcję anulujesz na swoim koncie w sklepie. Dźwięk z mikrofonu jest przetwarzany na Twoim urządzeniu i nie jest wysyłany. Jeśli włączysz opcjonalne ustawienie „Odsłuchaj własne nagranie” (domyślnie wyłączone), ostatnie podejście do ćwiczenia jest zapisywane na Twoim urządzeniu jako tymczasowy plik audio (WAV). Plik jest usuwany, gdy zaczynasz kolejne podejście, gdy podejście się nie powiedzie lub zostanie porzucone oraz gdy opuszczasz lekcję; nigdy nie jest wysyłany.",
       "interfaceNote": "Nie publikujemy zrzutów, dopóki interfejs się nie ustabilizuje. Nie rysujemy ekranów, które nie istnieją.",
       "ctaTitle": "Pobierz Ostinato.",
       "ctaBody": "Bezpłatne poziomy działają bez konta. Napisz do nas, jeśli masz pytania.",
@@ -678,6 +678,26 @@
       "uncertain": "Nie udało się potwierdzić wyniku wysłania; wiadomość mogła zostać zapisana. Wpisane dane są zachowane. Ponów próbę z tą samą treścią lub napisz do pomocy."
     },
     "sentBodyMailed": "Wiadomość została zapisana. Wysłaliśmy e-mailem jej kopię wraz z poniższym identyfikatorem."
+  },
+  "accountDeletion": {
+    "heading": "Poproś o usunięcie online",
+    "intro": "Wpisz adres e-mail swojego konta {product}. Twój wniosek zostaje zapisany w chwili wysłania, ale uznaje się go za zweryfikowany dopiero po potwierdzeniu tego adresu e-mailem. Nie wpisuj hasła ani żadnych innych tajnych danych.",
+    "email": "Adres e-mail konta",
+    "submit": "Wyślij wniosek o usunięcie",
+    "sending": "Wysyłanie…",
+    "sentTitle": "Otrzymaliśmy Twój wniosek",
+    "sentBody": "Jeśli niedawno wysłano wniosek dotyczący tego adresu i tego produktu, nowy nie zostanie otwarty i nie zostanie wysłany nowy e-mail; w przeciwnym razie na wpisany adres zostanie wysłany link potwierdzający. Link może jeszcze czekać na wysłanie. Gdy otworzysz link i potwierdzisz, Twój wniosek zostanie uznany za zweryfikowany.",
+    "sentHelp": "Jeśli e-mail nie przyjdzie albo chcesz zapytać o stan swojego wniosku, napisz na adres:",
+    "langNotice": "E-mail weryfikacyjny istnieje tylko po turecku i angielsku; Twój przyjdzie po angielsku.",
+    "errors": {
+      "email": "Wpisz poprawny adres e-mail.",
+      "closed": "Ten formularz nie przyjmuje teraz wniosków. Napisz do nas e-mailem:",
+      "rateLimited": "Zbyt wiele prób. Spróbuj później albo napisz do nas e-mailem:",
+      "challenge": "Nie udało się zakończyć automatycznej weryfikacji. Spróbuj ponownie albo napisz do nas e-mailem:",
+      "uncertain": "Nie udało się potwierdzić, że Twój wniosek dotarł. Spróbuj ponownie albo napisz do nas e-mailem:",
+      "generic": "Nie udało się wysłać wniosku. Napisz do nas e-mailem:"
+    },
+    "noscript": "Ten formularz wymaga JavaScriptu. Skorzystaj z opcji e-mail na tej stronie:"
   },
   "experience": {
     "navigation": {

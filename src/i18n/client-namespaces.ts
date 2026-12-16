@@ -8,6 +8,7 @@
  * when one is missing. A dotted entry ("home.doors") keeps only that subtree.
  */
 export const CLIENT_MESSAGE_PATHS = [
+  "accountDeletion",
   "altcha",
   "braavolabsRunDemo",
   "common",
