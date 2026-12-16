@@ -524,7 +524,7 @@
       "r3v": "14 giorni per i nuovi abbonati idonei",
       "r4k": "Stato",
       "r4v": "Su App Store · iOS",
-      "note": "L'abbonamento Ostinato sblocca le lezioni a pagamento di questa app tramite App Store. I nuovi abbonati idonei iniziano con una prova gratuita di 14 giorni; puoi disdire dall'account dello store. L'audio del microfono viene elaborato sul tuo dispositivo e non viene caricato. Se attivi l'ascolto della tua registrazione, resta solo sul tuo dispositivo e viene eliminata alla fine della sessione.",
+      "note": "L'abbonamento Ostinato sblocca le lezioni a pagamento di questa app tramite App Store. I nuovi abbonati idonei iniziano con una prova gratuita di 14 giorni; puoi disdire dall'account dello store. L'audio del microfono viene elaborato sul tuo dispositivo e non viene caricato. Se attivi l'opzione facoltativa “Ascolta la mia registrazione” (disattivata per impostazione predefinita), il tuo ultimo giro di pratica viene salvato come file audio temporaneo (WAV) sul tuo dispositivo. Il file viene eliminato quando avvii il giro successivo, quando un giro fallisce o viene abbandonato e quando esci dalla lezione; non viene mai caricato.",
       "interfaceNote": "Non pubblichiamo schermate finché l'interfaccia non è definita. Non disegniamo schermate che non esistono.",
       "ctaTitle": "Scarica Ostinato.",
       "ctaBody": "I livelli gratuiti non richiedono un account. Scrivici per qualsiasi domanda.",
@@ -678,6 +678,26 @@
       "uncertain": "Non abbiamo potuto confermare l'esito dell'invio; il messaggio potrebbe essere stato registrato. I dati inseriti restano nel modulo. Riprova con lo stesso contenuto o scrivi all'assistenza."
     },
     "sentBodyMailed": "Il messaggio è stato registrato. Ti abbiamo inviato via e-mail una copia con il riferimento qui sotto."
+  },
+  "accountDeletion": {
+    "heading": "Richiedi l'eliminazione online",
+    "intro": "Inserisci l'indirizzo e-mail del tuo account {product}. La richiesta viene salvata appena la invii, ma conta come verificata solo dopo che hai confermato quell'indirizzo via e-mail. Non inserire una password né altre informazioni segrete.",
+    "email": "Indirizzo e-mail dell'account",
+    "submit": "Invia richiesta di eliminazione",
+    "sending": "Invio in corso…",
+    "sentTitle": "Abbiamo ricevuto la tua richiesta",
+    "sentBody": "Se di recente è stata inviata una richiesta per questo indirizzo e questo prodotto, non ne viene aperta una nuova e non viene inviata una nuova e-mail; altrimenti un link di conferma viene inviato all'indirizzo che hai inserito. Il link potrebbe essere ancora in attesa di invio. Quando apri il link e confermi, la tua richiesta conta come verificata.",
+    "sentHelp": "Se non arriva nessuna e-mail, o per chiedere lo stato della tua richiesta, scrivi a:",
+    "langNotice": "L'e-mail di verifica esiste solo in turco e in inglese; la tua arriverà in inglese.",
+    "errors": {
+      "email": "Inserisci un indirizzo e-mail valido.",
+      "closed": "Questo modulo al momento non accetta richieste. Scrivici invece via e-mail:",
+      "rateLimited": "Troppi tentativi. Riprova più tardi o scrivici via e-mail:",
+      "challenge": "Non è stato possibile completare la verifica automatica. Riprova o scrivici via e-mail:",
+      "uncertain": "Non siamo riusciti a confermare che la tua richiesta sia arrivata. Riprova o scrivici via e-mail:",
+      "generic": "Non è stato possibile inviare la richiesta. Scrivici invece via e-mail:"
+    },
+    "noscript": "Questo modulo richiede JavaScript. Usa l'opzione e-mail di questa pagina:"
   },
   "experience": {
     "navigation": {

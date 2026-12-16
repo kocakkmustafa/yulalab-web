@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
+import { createRequire } from "node:module";
 import { execFile } from "node:child_process";
 import { cpSync, mkdtempSync, appendFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,6 +20,8 @@ import {
   writeGuard,
 } from "../scripts/db/migrate.mjs";
 import * as runner from "../scripts/db/migrate.mjs";
+
+const ConnectionParameters = createRequire(import.meta.url)("pg/lib/connection-parameters") as new (config: unknown) => { ssl: unknown };
 
 // WEB-183: scripts/db/migrate.mjs. Part 1 needs no database (digest, order, mode guards, read-only plan SQL).
 // Part 2 runs the real runner against a disposable test PostgreSQL (CI provides it; it is red locally without one).
@@ -91,7 +94,7 @@ describe("migration runner (no database)", () => {
     expect(writeGuard({ YULA_MIGRATE_TARGET: "live" }, local)).toMatch(/YULA_MIGRATE_TARGET/);
     expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, local)).toBeNull();
     expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, "postgres://u@/db?host=/tmp")).toBeNull();
-    expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, "postgres://u:p@db.example.com:5432/db")).toMatch(/not local/);
+    expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, "postgres://u:p@db.example.com:5432/db?sslmode=require")).toMatch(/not local/);
     const sink = quiet();
     const env = { MIGRATION_DATABASE_URL: local };
     expect(await main(["apply"], env, { out: sink.out, connect: async () => { throw new Error("must not connect"); } })).toBe(EXIT.REFUSED);
@@ -102,18 +105,19 @@ describe("migration runner (no database)", () => {
 
   it("refuses the ?host= bypass and an empty host that falls back to PGHOST (fail closed)", async () => {
     const t = { YULA_MIGRATE_TARGET: "test" };
-    expect(writeGuard(t, "postgres://u:p@127.0.0.1/db?host=db.example.com")).not.toBeNull();
-    expect(writeGuard(t, "postgres://u:p@localhost/db?host=db.example.com")).not.toBeNull();
-    expect(writeGuard(t, "postgres://u@/db?host=db.example.com")).not.toBeNull();
-    expect(writeGuard(t, "postgres://u@/db?host=/tmp&host=db.example.com")).not.toBeNull();
-    expect(writeGuard(t, "postgres://u@/db?hostaddr=10.0.0.5")).not.toBeNull();
-    expect(writeGuard({ ...t, PGHOST: "db.example.com" }, "postgres://u@/db")).not.toBeNull();
-    expect(writeGuard({ ...t, PGHOST: "db.example.com" }, "postgres://u:p@:5432/db")).not.toBeNull();
-    expect(writeGuard({ ...t, PGHOSTADDR: "10.0.0.5" }, "postgres://u@127.0.0.1/db")).not.toBeNull();
+    expect(writeGuard(t, "postgres://u:p@127.0.0.1/db?host=db.example.com")).toMatch(/ambiguous/);
+    expect(writeGuard(t, "postgres://u:p@localhost/db?host=db.example.com")).toMatch(/ambiguous/);
+    expect(writeGuard(t, "postgres://u@/db?host=db.example.com")).toMatch(/ambiguous/);
+    expect(writeGuard(t, "postgres://u@/db?host=/tmp&host=db.example.com")).toMatch(/repeated database URL parameter/);
+    expect(writeGuard(t, "postgres://u@/db?hostaddr=10.0.0.5")).toMatch(/unsupported or repeated/);
+    expect(writeGuard({ ...t, PGHOST: "db.example.com" }, "postgres://u@/db")).toMatch(/no host/);
+    expect(writeGuard({ ...t, PGHOST: "db.example.com" }, "postgres://u:p@:5432/db")).toMatch(/not a valid URL/);
+    expect(writeGuard({ ...t, PGHOSTADDR: "10.0.0.5" }, "postgres://u@127.0.0.1/db")).toMatch(/PGHOSTADDR/);
     const sink = quiet();
     const bypass = { ...t, MIGRATION_DATABASE_URL: "postgres://u@127.0.0.1/db?host=db.example.com" };
     const never = async () => { throw new Error("must not connect"); };
     expect(await main(["apply"], bypass, { out: sink.out, connect: never })).toBe(EXIT.REFUSED);
+    expect(sink.lines.join("\n")).toMatch(/ambiguous/);
     const empty = { ...t, PGHOST: "db.example.com", MIGRATION_DATABASE_URL: "postgres://u@/db" };
     expect(await main(["apply"], empty, { out: sink.out, connect: never })).toBe(EXIT.REFUSED);
   });
@@ -129,7 +133,7 @@ describe("migration runner (no database)", () => {
   it("accepts only real loopback IPv4 (127.999.0.1 and non-canonical numeric forms are refused)", () => {
     for (const ok of ["127.0.0.1", "127.1.2.3", "localhost", "[::1]"]) expect(writeGuard(T, `postgres://u@${ok}/db`)).toBeNull();
     for (const bad of ["127.999.0.1", "127.1", "2130706433", "0x7f.0.0.1", "017700000001", "0.0.0.0", "localhost.", "localhost.evil.com", "127.0.0.1.nip.io", "[::ffff:7f00:1]"]) {
-      expect(writeGuard(T, `postgres://u@${bad}/db`), bad).not.toBeNull();
+      expect(writeGuard(T, `postgres://u@${bad}/db`), bad).toMatch(/not local|no host|valid URL|sslmode/);
     }
   });
 
@@ -139,18 +143,18 @@ describe("migration runner (no database)", () => {
       expect(writeGuard(T, `postgres://u@/db${query}`), query).not.toBeNull();
     }
     expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=disable&application_name=ci")).toBeNull();
-    expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=prefer")).not.toBeNull();
+    expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=prefer")).toMatch(/sslmode must be/);
   });
 
   it("refuses PGSERVICE, PGSERVICEFILE and PGHOSTADDR even next to a loopback URL", () => {
     for (const name of ["PGSERVICE", "PGSERVICEFILE", "PGHOSTADDR"]) {
-      expect(writeGuard({ ...T, [name]: "x" }, "postgres://u@127.0.0.1/db"), name).not.toBeNull();
+      expect(writeGuard({ ...T, [name]: "x" }, "postgres://u@127.0.0.1/db"), name).toMatch(new RegExp(name));
     }
   });
 
   it("refuses a non-postgres scheme such as socket: (the driver would read the path as a socket)", () => {
     for (const url of ["socket://localhost/tmp/.s.PGSQL.5432", "http://localhost/db", "mysql://u@127.0.0.1/db"]) {
-      expect(writeGuard(T, url), url).not.toBeNull();
+      expect(writeGuard(T, url), url).toMatch(/scheme must be postgres/);
     }
   });
 
@@ -198,11 +202,59 @@ describe("migration runner (no database)", () => {
     }
   });
 
+
+  // WEB-204: remote TLS floor and ambient PG* variables.
+  it("refuses a non-local URL without sslmode (plan and apply) before connecting, with the sslmode reason", async () => {
+    const out: string[] = [];
+    for (const mode of ["plan", "apply"]) {
+      for (const url of ["postgres://u@db.example.com/db", "postgres://u@10.0.0.5:5432/db", "postgres://u@[2001:db8::1]/db"]) {
+        const env = { ...(mode === "apply" ? T : {}), MIGRATION_DATABASE_URL: url };
+        expect(await main([mode], env, { out: (l: string) => out.push(l), connect: never }), `${mode} ${url}`).toBe(EXIT.REFUSED);
+      }
+    }
+    expect(out.length).toBe(6);
+    for (const line of out) expect(line).toMatch(/non-local database URL must set sslmode=require or sslmode=verify-full/);
+    expect(runner.parseTarget("postgres://u@db.example.com/db?sslmode=require").error).toBeUndefined();
+    expect(runner.parseTarget("postgres://u@127.0.0.1/db").error).toBeUndefined();
+    expect(runner.parseTarget("postgres://u@/db?host=/tmp/sock").error).toBeUndefined();
+  });
+
+  it("an inherited PGSSLMODE cannot weaken the target: pg resolves the explicit ssl, not the environment", () => {
+    const saved = process.env.PGSSLMODE;
+    try {
+      for (const weak of ["disable", "no-verify", "prefer", "allow"]) {
+        process.env.PGSSLMODE = weak;
+        for (const mode of ["require", "verify-full"]) {
+          const { config } = runner.parseTarget(`postgres://u@db.example.com/db?sslmode=${mode}`);
+          expect(new ConnectionParameters(config).ssl, `${weak}/${mode}`).toEqual({ rejectUnauthorized: true });
+        }
+        const local = runner.parseTarget("postgres://u@127.0.0.1/db?sslmode=require").config;
+        expect(new ConnectionParameters(local).ssl, weak).toEqual({ rejectUnauthorized: true });
+      }
+    } finally {
+      if (saved === undefined) delete process.env.PGSSLMODE;
+      else process.env.PGSSLMODE = saved;
+    }
+  });
+
+  it("refuses PGPORT, PGUSER, PGDATABASE and PGOPTIONS in every mode, naming the variable", async () => {
+    for (const name of ["PGPORT", "PGUSER", "PGDATABASE", "PGOPTIONS"]) {
+      expect(writeGuard({ ...T, [name]: "x" }, "postgres://u@127.0.0.1/db"), name).toMatch(new RegExp(`${name}.*must be unset`));
+      for (const mode of ["plan", "apply"]) {
+        const out: string[] = [];
+        const env = { ...(mode === "apply" ? T : {}), [name]: "x", MIGRATION_DATABASE_URL: "postgres://u@127.0.0.1/db" };
+        expect(await main([mode], env, { out: (l: string) => out.push(l), connect: never }), `${mode} ${name}`).toBe(EXIT.REFUSED);
+        expect(out.join("\n")).toMatch(new RegExp(`${name}.*must be unset`));
+      }
+    }
+    expect(runner.ambientRefusal({})).toBeNull();
+  });
+
   it("plan keeps accepting a non-local address (the live read-only plan is YENI-24, not decided here)", async () => {
     const queries: string[] = [];
     const client = { query: async (sql: string) => { queries.push(sql); return { rows: /to_regclass/.test(sql) ? [{ oid: null }] : [] }; }, end: async () => undefined };
     const sink = quiet();
-    const code = await main(["plan"], { MIGRATION_DATABASE_URL: "postgres://u@db.example.com/db" }, { out: sink.out, connect: async () => client });
+    const code = await main(["plan"], { MIGRATION_DATABASE_URL: "postgres://u@db.example.com/db?sslmode=verify-full" }, { out: sink.out, connect: async () => client });
     expect(code).toBe(EXIT.OK);
   });
 

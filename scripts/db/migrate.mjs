@@ -133,6 +133,8 @@ export function parseTarget(url) {
   const sslmode = parsed.searchParams.get("sslmode");
   if (sslmode !== null && !["disable", "require", "verify-full"].includes(sslmode)) return { error: "sslmode must be disable, require or verify-full: refused" };
   if (sslmode === "disable" && !isLocalHost(host)) return { error: "sslmode=disable is accepted for a loopback or socket target only: refused" };
+  // WEB-204: a remote target must name a strong sslmode itself. Without one the driver would follow PGSSLMODE (or no TLS at all).
+  if (sslmode === null && !isLocalHost(host)) return { error: "a non-local database URL must set sslmode=require or sslmode=verify-full (without it the driver follows PGSSLMODE or connects without TLS): refused" };
   const config = { host: host.replace(/^\[(.*)\]$/, "$1"), user: user || undefined, password: password || undefined, database: database || undefined };
   if (parsed.port) config.port = Number(parsed.port);
   if (sslmode === "disable") config.ssl = false;
@@ -147,11 +149,23 @@ export function parseTarget(url) {
 const nativeRefusal = (env) =>
   env.NODE_PG_FORCE_NATIVE || process.env.NODE_PG_FORCE_NATIVE ? "NODE_PG_FORCE_NATIVE must be unset: libpq would not connect the way the gate checked" : null;
 
+/**
+ * WEB-204: `pg` fills any field the URL leaves out from these variables (PGPORT, PGUSER, PGDATABASE, PGOPTIONS), and the gate does not
+ * look at them. The target must come from the URL alone, so their presence is refused (fail closed) rather than silently ignored.
+ */
+const AMBIENT_PG_VARS = ["PGPORT", "PGUSER", "PGDATABASE", "PGOPTIONS"];
+export const ambientRefusal = (env) => {
+  const set = AMBIENT_PG_VARS.filter((name) => env[name] || process.env[name]);
+  return set.length ? `${set.join("/")} must be unset: the target must come from the database URL alone (the driver would fill gaps from the environment)` : null;
+};
+
 /** Returns a refusal message, or null when `apply`/`baseline` may touch this database. */
 export function writeGuard(env, url) {
   if (env.YULA_MIGRATE_TARGET !== "test") return "YULA_MIGRATE_TARGET must be exactly `test`: the runner writes to a test database only";
   const native = nativeRefusal(env);
   if (native) return native;
+  const ambient = ambientRefusal(env);
+  if (ambient) return ambient;
   if (env.PGHOSTADDR || env.PGSERVICE || env.PGSERVICEFILE) return "PGHOSTADDR/PGSERVICE/PGSERVICEFILE must be unset: the real host would not be the one in the URL";
   const target = parseTarget(url);
   if (target.error) return target.error;
@@ -345,7 +359,7 @@ export async function main(argv, env = process.env, deps = {}) {
     else {
       // `plan` is read-only and has no address gate (the live read-only plan is YENI-24), but it still connects with explicit fields.
       if (!cfg.url) throw new RunnerStop("no database URL (MIGRATION_DATABASE_URL)", EXIT.USAGE);
-      refusal = nativeRefusal(env) ?? parseTarget(cfg.url).error ?? null;
+      refusal = nativeRefusal(env) ?? ambientRefusal(env) ?? parseTarget(cfg.url).error ?? null;
     }
     if (refusal) {
       out(`REFUSED: ${refusal}`);
