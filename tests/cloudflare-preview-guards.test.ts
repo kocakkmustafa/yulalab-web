@@ -3,12 +3,14 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import openNextConfig from "../open-next.config";
 import { addPreviewNoindex, PREVIEW_ROBOTS_VALUE } from "../scripts/cloudflare-static-config.mjs";
 
 // YENI-17 guards: the Workers Builds preview must stay account-free, must not
 // reach the live address, and must not be indexable.
 
 const root = path.resolve(__dirname, "..");
+const openNextSource = readFileSync(path.join(root, "open-next.config.ts"), "utf8");
 
 // Minimal JSONC parser: strips comments outside strings and trailing commas.
 function parseJsonc(text: string): Record<string, unknown> {
@@ -43,6 +45,13 @@ const blocks: [string, Record<string, unknown>][] = [
     ([n, b]) => [`env.${n}`, b] as [string, Record<string, unknown>],
   ),
 ];
+
+describe("parseJsonc self-test", () => {
+  it("keeps `//` and `/*` inside strings, and does not let a `//` line open a block comment", () => {
+    const src = '{\n  // note /* not a block\n  "url": "https://x.test/a", "s": "/* kept */",\n  "k": 1, /* gone */ "z": [1, 2,],\n}\n// tail */\n';
+    expect(parseJsonc(src)).toEqual({ url: "https://x.test/a", s: "/* kept */", k: 1, z: [1, 2] });
+  });
+});
 
 describe("wrangler.jsonc preview guards", () => {
   it("has no account, route, zone or custom-domain key at any depth", () => {
@@ -167,16 +176,34 @@ describe("next.config noindex for Worker-rendered pages", () => {
 });
 
 describe("open-next.config.ts serves prerendered pages from the static-assets cache", () => {
-  const src = readFileSync(path.join(root, "open-next.config.ts"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  // Checked on the evaluated config object, not on the source text, so comments and strings cannot hide or fake anything.
+  type Loader = () => Promise<{ name: string }>;
+  type Override = { incrementalCache?: Loader | { name: string }; tagCache?: unknown; queue?: unknown };
+  const cfg = openNextConfig as unknown as {
+    default: { override: Override };
+    middleware?: { override?: Override };
+    dangerous?: { enableCacheInterception?: unknown };
+  };
+  const cacheName = async (o: Override) => {
+    const c = o.incrementalCache;
+    return typeof c === "function" ? (await c()).name : c?.name;
+  };
 
-  it("uses the read-only static-assets incremental cache with interception", () => {
-    expect(src).toMatch(/incrementalCache:\s*staticAssetsIncrementalCache/);
-    expect(src).toMatch(/enableCacheInterception:\s*true/);
-    expect(src).toMatch(/overrides\/incremental-cache\/static-assets-incremental-cache/);
+  it("uses the read-only static-assets incremental cache with interception", async () => {
+    expect(await cacheName(cfg.default.override)).toBe("cf-static-assets-incremental-cache");
+    expect(cfg.dangerous?.enableCacheInterception).toBe(true);
+    // Keeps the import path pinned too (raw source, import lines only).
+    expect(openNextSource).toMatch(/from\s+"@opennextjs\/cloudflare\/overrides\/incremental-cache\/static-assets-incremental-cache"/);
   });
 
-  it("binds no paid cache (R2, KV, D1)", () => {
-    expect(src).not.toMatch(/r2-incremental-cache|kv-incremental-cache|d1-|regional-cache/);
+  it("binds no paid cache (R2, KV, D1) anywhere: not in the main nor the middleware override, tag cache and queue stay dummy", async () => {
+    expect(cfg.default.override.tagCache).toBe("dummy");
+    expect(cfg.default.override.queue).toBe("dummy");
+    if (cfg.middleware?.override?.incrementalCache) {
+      expect(await cacheName(cfg.middleware.override)).toBe("cf-static-assets-incremental-cache");
+    }
+    const imports = openNextSource.split("\n").filter((l) => /^\s*(import|export)\b.*\bfrom\b/.test(l));
+    expect(imports.filter((l) => /r2-|kv-|d1-|regional-cache|queue|tag-cache/.test(l))).toEqual([]);
   });
 });
 
