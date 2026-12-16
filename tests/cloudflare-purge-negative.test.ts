@@ -89,25 +89,37 @@ describe("wrangler.jsonc schedules nothing and carries no purge path (YENI-26)",
   });
 });
 
+// A value the process already had: the route suite overwrites it per test and must put it back.
+const PRIOR_CRON_SECRET = "prior-value-y26";
+process.env.CRON_SECRET = PRIOR_CRON_SECRET;
+
 describe("/api/purge with the Worker's own variables plus every secret (YENI-26)", () => {
   const SECRETS = { CRON_SECRET: "cron-y26", MAIL_CRON_SECRET: "mail-y26", YULA_HEALTH_SECRET: "health-y26" };
-  const touched = new Set<string>();
+  /** Values the process had before each test (undefined = unset), restored afterwards. */
+  let saved: Map<string, string | undefined>;
+  const remember = (k: string) => {
+    if (!saved.has(k)) saved.set(k, process.env[k]);
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    saved = new Map();
     // Start from a process without the switch, then set exactly what wrangler.jsonc hands the
     // Worker at runtime, then every secret an operator could add (none of them is the switch).
-    touched.add("YULA_PURGE_ENABLED");
+    remember("YULA_PURGE_ENABLED");
     delete process.env.YULA_PURGE_ENABLED;
     const vars = { ...((wrangler.vars ?? {}) as Record<string, string>) };
     for (const [k, v] of Object.entries({ ...vars, ...SECRETS })) {
-      touched.add(k);
+      remember(k);
       process.env[k] = v;
     }
   });
 
   afterEach(() => {
-    for (const k of touched) delete process.env[k];
+    for (const [k, v] of saved) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
   });
 
   async function call(auth?: string) {
@@ -135,5 +147,14 @@ describe("/api/purge with the Worker's own variables plus every secret (YENI-26)
     expect(getPool).not.toHaveBeenCalled();
     expect(isDatabaseConfigured).not.toHaveBeenCalled();
     for (const f of Object.values(purges)) expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("the route suite restores the environment it found", () => {
+  it("a value set before the suite is back after it, and an unset one stays unset", () => {
+    // Runs after the route suite above (vitest keeps declaration order within a file).
+    expect(process.env.CRON_SECRET).toBe(PRIOR_CRON_SECRET);
+    expect(process.env.MAIL_CRON_SECRET).toBeUndefined();
+    expect(process.env.YULA_PURGE_ENABLED).toBeUndefined();
   });
 });

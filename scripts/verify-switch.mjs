@@ -87,7 +87,7 @@ export function buildChecks() {
 /** Location as the static contract reads it: a path for this site, the full URL for another host. */
 function locationOf(location, base) {
   const url = new URL(location, base);
-  return url.origin === new URL(base).origin ? url.pathname : url.href;
+  return url.origin === new URL(base).origin ? url.pathname + url.search : url.href;
 }
 
 function shaProblem(label, sha, expectSha) {
@@ -155,6 +155,8 @@ export function compare(check, res, { base, expectSha } = {}) {
  */
 export async function verify(base, { fetchImpl = fetch, expectSha } = {}) {
   const rows = [];
+  /** @type {Record<string, unknown>} sha per kind ("health", "version"), when the body had one */
+  const shas = {};
   for (const check of buildChecks()) {
     let res;
     try {
@@ -175,6 +177,17 @@ export async function verify(base, { fetchImpl = fetch, expectSha } = {}) {
       location: res.headers.get("location") ?? "",
       problems: compare(check, res, { base, expectSha }),
     });
+    if (check.kind === "health" || check.kind === "version") {
+      try {
+        shas[check.kind] = JSON.parse(res.body)?.sha;
+      } catch {
+        // already reported by compare()
+      }
+    }
+  }
+  // The running Worker and the static build file must name the same commit when both name one.
+  if (typeof shas.health === "string" && typeof shas.version === "string" && shas.health !== shas.version) {
+    rows.find((r) => r.check.kind === "version")?.problems.push(`version sha ${shas.version} != health sha ${shas.health}`);
   }
   return rows;
 }

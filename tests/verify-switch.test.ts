@@ -166,6 +166,8 @@ describe("comparison against a fake host", () => {
     expect(compare(check, res("/lab"), { base: BASE })).toEqual([]);
     expect(compare(check, res(`${BASE}/lab`), { base: BASE })).toEqual([]);
     expect(compare(check, res("https://evil.example/lab"), { base: BASE })).toEqual(["Location https://evil.example/lab != /lab"]);
+    // the query string counts too
+    expect(compare(check, res("/lab?from=case-studies"), { base: BASE })).toEqual(["Location /lab?from=case-studies != /lab"]);
   });
 
   it("flags each missing or weakened security header and a missing CORP", async () => {
@@ -212,14 +214,32 @@ describe("comparison against a fake host", () => {
   });
 
   it("the SHA must equal --expect-sha when given, else be 40-hex or null", async () => {
+    // health answers sha null here, so only the version row's own rule is exercised (the cross-check has its own test)
     const withSha = (sha: unknown) =>
-      fakeHost((p, a) => (p === "/version.json" ? { ...a, body: JSON.stringify({ sha, builtAt: "x" }) } : a)).fetchImpl;
+      fakeHost((p, a) =>
+        p === "/version.json"
+          ? { ...a, body: JSON.stringify({ sha, builtAt: "x" }) }
+          : p === "/api/health"
+            ? { ...a, body: JSON.stringify({ ok: true, sha: null }) }
+            : a,
+      ).fetchImpl;
     expect(failing(await verify(BASE, { fetchImpl: withSha(null) }))).toEqual({});
     expect(failing(await verify(BASE, { fetchImpl: withSha("abc") }))).toEqual({ "/version.json": ["version sha not 40-hex or null: abc"] });
     const other = "f".repeat(40);
     expect(failing(await verify(BASE, { fetchImpl: withSha(other), expectSha: SHA }))).toEqual({
       "/version.json": [`version sha ${other} != ${SHA}`],
+      // --expect-sha binds both rows: a null health sha is a mismatch too
+      "/api/health": [`health sha null != ${SHA}`],
     });
+  });
+
+  it("health and version must name the same commit when both name one", async () => {
+    const other = "e".repeat(40);
+    const { fetchImpl } = fakeHost((p, a) => (p === "/api/health" ? { ...a, body: JSON.stringify({ ok: true, sha: other }) } : a));
+    expect(failing(await verify(BASE, { fetchImpl }))).toEqual({ "/version.json": [`version sha ${SHA} != health sha ${other}`] });
+    // one side null: no cross-check (each row still checks its own shape)
+    const nullHealth = fakeHost((p, a) => (p === "/api/health" ? { ...a, body: JSON.stringify({ ok: true, sha: null }) } : a)).fetchImpl;
+    expect(failing(await verify(BASE, { fetchImpl: nullHealth }))).toEqual({});
   });
 
   it("a request that throws is a failed row, not a crash", async () => {

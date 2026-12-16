@@ -273,7 +273,7 @@ Rollback rehearsal and DNS return: [`cloudflare-rollback.md`](cloudflare-rollbac
 sends it. Each expectation is copied from an existing test; `tests/verify-switch.test.ts` fails if one drifts.
 
 **Checklist (operator; the manual rows are ticked by hand):**
-1. Before the switch, against the preview: `node scripts/verify-switch.mjs https://yulalab-web-preview.kocakmkaan.workers.dev`. Known differences are written down before the "go".
+1. Before the switch, against the preview: `node scripts/verify-switch.mjs https://yulalab-web-preview.kocakmkaan.workers.dev --expect-sha <commit of the preview build>` (the commit is on the Workers Builds row in the dashboard). Without `--expect-sha` the script only checks that `/version.json` and `/api/health` name the same commit (or null). Known differences are written down before the "go".
 2. Right after the DNS change, against the live host from two networks (mobile data and a fixed line):
    `node scripts/verify-switch.mjs https://yulalab.com --expect-sha <commit of the switch build>`. Also
    `curl -sI https://yulalab.com/` shows Cloudflare (`server: cloudflare`), not Netlify. Any failing row:
@@ -292,7 +292,8 @@ function `mail-drain` after the switch: hourly (`0 * * * *`, the same cadence), 
 `Authorization: Bearer <MAIL_CRON_SECRET>` (never `CRON_SECRET`; the route accepts only `MAIL_CRON_SECRET` once it
 is set on the host), one run at a time, no token permissions, no action. Until both the Actions secret
 `MAIL_CRON_SECRET` and the Actions variable `YULA_MAIL_DRAIN_BASE_URL` (the origin, `https://host`) exist,
-every run ends green with "skipped" and sends nothing. With them, 200 is green and every other answer is red
+every run ends green with "skipped" and sends nothing; the same holds while the Actions variable
+`YULA_LEADS_ENABLED` is not exactly `1` (forms closed, like `mailDrainEnabled` on Netlify). With them, 200 is green and every other answer is red
 (401: the secret differs from the host; 503: skipped, blocked, failed or dead rows, or no database). GitHub
 does not re-run a failed scheduled run, so red cannot send a receipt twice; GitHub may delay or drop scheduled
 runs under load (documented by GitHub; the drain is a safety net, not a timer).
@@ -304,7 +305,11 @@ Order at the switch (one scheduler per host, never two):
    without `LEADS_ENABLED`.
 3. Founder, after the DNS switch: `MAIL_CRON_SECRET` on the Cloudflare Worker (secret) and the same value as
    the GitHub Actions secret `MAIL_CRON_SECRET` (Settings > Secrets and variables > Actions); the variable
-   `YULA_MAIL_DRAIN_BASE_URL` = `https://yulalab.com`.
+   `YULA_MAIL_DRAIN_BASE_URL` = `https://yulalab.com`. The third value, the Actions variable
+   `YULA_LEADS_ENABLED` = `1`, is entered only when `LEADS_ENABLED=1` is set on the Worker (forms open,
+   database bound). Until then every run ends green with "skipped" and calls nothing, the same rule as
+   the Netlify function's `LEADS_ENABLED` gate; otherwise a closed site would answer 503 every hour
+   and turn the run red 24 times a day. When the forms are closed again, delete the variable first.
 4. Operator: Actions > "Mail drain (hourly, inert until keys)" > Run workflow; green with `GET /api/mail: 200`.
 
 ---

@@ -40,8 +40,12 @@ one, A, and the one before, B). If there is only one, the rehearsal waits for th
      (answer the confirmation prompt; without an id wrangler picks the previous version), or
    - Dashboard: Workers & Pages > `yulalab-web-preview` > Deployments > row B > "..." > Rollback, enter
      the message, confirm.
-   A rollback changes which uploaded version serves traffic. It does not build, does not touch DNS,
-   secrets or bindings, and Cloudflare documents it as immediate (not verified here).
+   A rollback changes which uploaded version serves traffic: version B as it was uploaded, with B's
+   own code, `vars` and bindings (B's configuration, not the current one; whether a secret changed
+   since B keeps its new value is per Cloudflare's rollback documentation and NOT verified here). It
+   does not build and does not touch DNS; Cloudflare documents it as immediate (not verified here).
+   So before rolling back, compare B's `wrangler.jsonc` (the commit B was built from) with today's:
+   a binding or variable added after B is absent while B serves.
 4. **After.** Read `wrangler deployments status` (B at 100 %), then `/version.json` and
    `/api/health`: both show B's commit (or B's `builtAt`). Re-run step 2 against B. Note the time
    from step 3 until the answers changed.
@@ -52,17 +56,22 @@ one, A, and the one before, B). If there is only one, the rehearsal waits for th
 
 Caveats: a later Workers Builds build deploys over a rollback (move the `cloudflare-preview` branch
 only after the rehearsal). The static-assets cache belongs to each version, so a rollback also
-serves B's prerendered pages; nothing else holds state on the Worker.
+serves B's prerendered pages.
 
 ## 2. Netlify warm standby
 
 Until the switch PR removes it, the Netlify site keeps building `main`'s production branch only
-on a `release:` trigger (runbook section 3). The standby is its own `*.netlify.app` address
-(the founder reads the exact name in Netlify > Site configuration > Site details; it is not
-written here and was not read for this document).
+on a `release:` trigger (runbook section 3). Do NOT measure the bare `<site>.netlify.app`
+address: Netlify answers it with a 301 to the primary custom domain, so after the switch that
+check would land on Cloudflare and prove nothing about Netlify. Measure the permalink of the last
+published production deploy instead, `https://<deploy-id>--<site>.netlify.app`, which Netlify serves
+without that redirect (Netlify documentation on deploy permalinks; not verified on this site).
+How to find it (founder or operator with access): Netlify > the site > Deploys > the top deploy
+marked "Published" (production) > open it; the deploy page shows its permalink (the address with
+`<deploy-id>--` in front). Neither value is written here and none was read for this document.
 
-1. Up: `node scripts/verify-switch.mjs https://<site>.netlify.app` (all rows, or note which differ;
-   HSTS and the canonical host are expected to match `next.config.mjs` there as well).
+1. Up: `node scripts/verify-switch.mjs https://<deploy-id>--<site>.netlify.app --expect-sha <its commit>`
+   (all rows, or note which differ; HSTS and CSP come from `next.config.mjs` there as well).
 2. Current: `/version.json` sha on the standby equals the sha of the last `release:` deploy in
    Netlify > Deploys, and the operator records whether that sha equals the Cloudflare one. A
    standby older than the Cloudflare version is a decision for Yulalab Orchestration (rebuild with

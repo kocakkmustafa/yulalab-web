@@ -83,6 +83,14 @@ describe("mail-drain.yml (YENI-25)", () => {
     expect(stepScript("Drain the outbox")).toMatch(/MAIL_CRON_SECRET: \$\{\{ secrets\.MAIL_CRON_SECRET \}\}/);
   });
 
+  it("ends green without a request while the forms are closed (YULA_LEADS_ENABLED not exactly 1), like mailDrainEnabled", () => {
+    const fn = readFileSync(path.join(ROOT, "netlify/lib/call-cron-route.ts"), "utf8");
+    expect(fn).toMatch(/return env\.LEADS_ENABLED === "1";/);
+    const gate = stepScript("Check the secret and the target exist");
+    expect(gate).toMatch(/LEADS: \$\{\{ vars\.YULA_LEADS_ENABLED \}\}/);
+    expect(gate).toMatch(/set -euo pipefail\n(\s+#[^\n]*\n)*\s+if \[ "\$\{LEADS:-\}" != "1" \]; then\n\s+echo "mail-drain skipped[^\n]*\n\s+echo "run=false" >> "\$GITHUB_OUTPUT"\n\s+exit 0\n\s+fi/);
+  });
+
   it("follows no redirect, keeps the secret out of argv and the body out of the log, and is red on anything but 200", () => {
     const drain = stepScript("Drain the outbox");
     expect(drain).toMatch(/--max-redirs 0/);
