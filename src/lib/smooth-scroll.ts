@@ -38,6 +38,9 @@ export function startSiteSmoothScroll(win: Window = window): () => void {
         loading = false;
         if (stopped || lenis || !smoothScrollAllowed(win)) return;
         lenis = new LenisClass({ lerp: SITE_SMOOTH_LERP, smoothWheel: true, anchors: false, autoRaf: true });
+      }, () => {
+        // A failed chunk load leaves native scrolling; the next sync may try again.
+        loading = false;
       });
     } else if (!allowed && lenis) {
       lenis.destroy();
