@@ -66,7 +66,7 @@ describe("manifesto page body", () => {
     expect(html).not.toContain(escaped(company.vision.tr));
   });
 
-  it("switches to the Turkish copy and a locale-aware contact link", async () => {
+  it("switches to the Turkish copy and links the contact page (the mocked Link passes the href through)", async () => {
     const html = render(await ManifestoPage({ params: Promise.resolve({ locale: "tr" }) }), "tr");
     expect(html).toContain(escaped(company.vision.tr));
     expect(html).toContain(escaped(localized(company.founder.role, "tr")));

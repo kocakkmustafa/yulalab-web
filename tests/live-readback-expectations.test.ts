@@ -38,7 +38,7 @@ describe("live-readback.py Ostinato expectation", () => {
     expect(e).not.toEqual(run());
   });
 
-  it("the script no longer hard-codes the old numbers", () => {
+  it("the script does not hard-code lesson counts", () => {
     expect(readFileSync(SCRIPT, "utf8")).not.toMatch(/\b(235|283)\b/);
   });
 });
