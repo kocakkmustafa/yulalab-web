@@ -42,12 +42,12 @@ describe("Motion sales-open copy", () => {
     const [free, total] = FREE_OF_TOTAL[slug];
     for (const text of [project.short.en, project.description.en]) {
       expect(text).toMatch(new RegExp(`${free} of (?:the )?${total} lessons are free`));
-      expect(text).toMatch(/subscription through the App Store and Google Play/);
+      expect(text).toMatch(/subscription through the App Store and, where an app is offered there, Google Play/);
       expect(text).toMatch(/[Cc]amera (?:(?:coaching|measurement|practice) is |is )?off/);
     }
     for (const text of [project.short.tr, project.description.tr]) {
       expect(text).toMatch(new RegExp(`${total} dersin ${free}'\\p{L}+ ücretsiz`, "u"));
-      expect(text).toMatch(/App Store ve Google Play üzerinden/);
+      expect(text).toMatch(/App Store üzerinden ve uygulama orada sunuluyorsa Google Play üzerinden/);
     }
   });
 
