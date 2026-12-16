@@ -29,7 +29,9 @@ function parseJsonc(text: string): Record<string, unknown> {
       while (i < text.length && text[i] !== "\n") i++;
       out += "\n";
     } else if (c === "/" && text[i + 1] === "*") {
-      i = text.indexOf("*/", i + 2) + 1;
+      const end = text.indexOf("*/", i + 2);
+      if (end < 0) throw new Error("parseJsonc: unclosed /* comment");
+      i = end + 1;
     } else out += c;
   }
   return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
@@ -50,6 +52,10 @@ describe("parseJsonc self-test", () => {
   it("keeps `//` and `/*` inside strings, and does not let a `//` line open a block comment", () => {
     const src = '{\n  // note /* not a block\n  "url": "https://x.test/a", "s": "/* kept */",\n  "k": 1, /* gone */ "z": [1, 2,],\n}\n// tail */\n';
     expect(parseJsonc(src)).toEqual({ url: "https://x.test/a", s: "/* kept */", k: 1, z: [1, 2] });
+  });
+
+  it("throws on an unclosed block comment instead of looping", () => {
+    expect(() => parseJsonc('{"a": 1 /* never closed')).toThrow(/unclosed/);
   });
 });
 
@@ -192,18 +198,34 @@ describe("open-next.config.ts serves prerendered pages from the static-assets ca
   it("uses the read-only static-assets incremental cache with interception", async () => {
     expect(await cacheName(cfg.default.override)).toBe("cf-static-assets-incremental-cache");
     expect(cfg.dangerous?.enableCacheInterception).toBe(true);
-    // Keeps the import path pinned too (raw source, import lines only).
-    expect(openNextSource).toMatch(/from\s+"@opennextjs\/cloudflare\/overrides\/incremental-cache\/static-assets-incremental-cache"/);
+    // The cache name above is the pin; a commented-out import cannot satisfy it.
   });
 
-  it("binds no paid cache (R2, KV, D1) anywhere: not in the main nor the middleware override, tag cache and queue stay dummy", async () => {
+  it("binds no paid cache (R2, KV, D1) anywhere: source, main, middleware and split-function overrides", async () => {
+    // Raw source text, comments NOT stripped: strictly stronger than the old stripped check (stripping only removes
+    // text), and it needs no comment parser. A comment that merely mentions such a module name must be reworded.
+    expect(openNextSource).not.toMatch(/r2-incremental-cache|kv-incremental-cache|d1-|regional-cache/);
     expect(cfg.default.override.tagCache).toBe("dummy");
     expect(cfg.default.override.queue).toBe("dummy");
     if (cfg.middleware?.override?.incrementalCache) {
       expect(await cacheName(cfg.middleware.override)).toBe("cf-static-assets-incremental-cache");
     }
-    const imports = openNextSource.split("\n").filter((l) => /^\s*(import|export)\b.*\bfrom\b/.test(l));
-    expect(imports.filter((l) => /r2-|kv-|d1-|regional-cache|queue|tag-cache/.test(l))).toEqual([]);
+    // Walk the evaluated object (functions.*.override included) for every cache/queue override.
+    const found: string[] = [];
+    const walk = async (v: unknown, at: string): Promise<void> => {
+      if (!v || typeof v !== "object") return;
+      for (const [k, x] of Object.entries(v)) {
+        if (k === "incrementalCache" || k === "tagCache" || k === "queue") {
+          const name = typeof x === "string" ? x : typeof x === "function" ? (await x()).name : (x as { name?: string })?.name;
+          found.push(`${at}.${k}=${name}`);
+        } else await walk(x, `${at}.${k}`);
+      }
+    };
+    await walk(cfg, "$");
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.filter((f) => /r2-|kv-|d1-|regional-cache/.test(f))).toEqual([]);
+    expect(found.filter((f) => /incrementalCache/.test(f) && !/cf-static-assets-incremental-cache$/.test(f))).toEqual([]);
+    expect(found.filter((f) => /\.(tagCache|queue)=/.test(f) && !/=dummy$/.test(f))).toEqual([]);
   });
 });
 
