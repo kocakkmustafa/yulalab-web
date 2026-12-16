@@ -79,15 +79,14 @@ function failingClient(
 ): FakeClient {
   return {
     query: vi.fn(async (text: string) => {
-      const answered = answer(text);
-      if (answered) return answered;
+      // failOn first: a broad `answer` pattern must never hide the failure path.
       if (failOn(text)) {
         throw Object.assign(new Error(`${SECRET_ERROR} detail: Failing row contains (${SECRET_NAME}, ${SECRET_EMAIL})`), {
           code: "23514",
           detail: `Failing row contains (${SECRET_NAME}, ${SECRET_EMAIL}, ${SECRET_MESSAGE})`,
         });
       }
-      return { rows: [], rowCount: 0 };
+      return answer(text) ?? { rows: [], rowCount: 0 };
     }),
     release: vi.fn(),
   };
@@ -599,6 +598,8 @@ describe("data request: the optional product field (WEB-061 d1) fails safe", () 
     expect(sent).toContain("ROLLBACK");
     expect(sent).not.toContain("COMMIT");
     expect(client.release).toHaveBeenCalledTimes(1);
+    // The failure really came from the product-keyed statement (the path this test is about).
+    expect(sent.some((t) => /AND product = \$5/.test(t))).toBe(true);
     // The product value reached the statement as a parameter, never as text in the SQL.
     const withProduct = client.query.mock.calls.find((c) => Array.isArray(c[1]) && c[1].includes("lifeos"));
     expect(withProduct).toBeDefined();
@@ -638,18 +639,9 @@ describe.each(SURFACE_LIST)("%s: a slow, stalled or broken body", (surface) => {
     expect(state.getPool).not.toHaveBeenCalled();
   });
 
-  // FINDING (WEB-029): readBounded() has no timeout. A client that sends part of
-  // a body and then goes quiet keeps the handler awaiting `reader.read()` until the
-  // platform kills the function, and the per-instance limiter runs AFTER the body
-  // is read, so it does not help (src/server/rate-limit.ts says so, limit 2).
-  // Expected: the route gives up within a few seconds with a 4xx (408 or 400),
-  // cancels the stream, and holds nothing open. Not fixed here (src/** is out
-  // of scope for this ticket); tracked as a separate job, no test asserts the
-  // desired behaviour yet because a todo/skipped case turns the CI gate red.
-
-  // FINDING (WEB-029): a stream that ERRORS mid-body makes `reader.read()` reject, and
-  // neither route catches it, so the handler throws instead of answering with a fixed
-  // 4xx body. Expected: a caught, fixed 400, no error text. Not fixed here.
+  // Two WEB-029 findings (a body that stalls, a stream that errors mid-body) were
+  // fixed by WEB-193: readBounded() in src/server/http.ts now answers 408 and 400.
+  // Those cases are asserted in tests/body-read-routes.test.ts, not here.
 });
 
 describe("repeat of the same request (no database: answers stay consistent)", () => {

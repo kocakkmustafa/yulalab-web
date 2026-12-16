@@ -1152,6 +1152,75 @@ class ReceiptRefresh(SandboxCase):
         self.assertGreen(self.sb.verifier())
         self.assertIn(b"0 written, 0 removed", self.refresh_receipts("--note", "n-one").stdout)
 
+    # --- WEB-209: `--receipts --fix-reason <path> --note <reason>` rewrites the reason of exactly one part ---
+    def test_w209_fix_reason_changes_only_the_reason_of_one_part(self):
+        """Success: one part gets the new reason; digests, other fields and every other part stay byte for byte."""
+        path = self.unpinned_baseline_path_with_part()
+        parts = sorted(self.sb.path(PARTS_DIR).iterdir())
+        before = {p.name: p.read_bytes() for p in parts}
+        target = self.part_of(path)
+        old = json.loads(target.read_text())
+        done = self.refresh_receipts("--fix-reason", path, "--note", "WEB-209 corrected reason")
+        self.assertEqual(done.returncode, 0, done.stderr.decode())
+        new = json.loads(target.read_text())
+        self.assertEqual(new["reason"], "WEB-209 corrected reason")
+        self.assertEqual({k: v for k, v in new.items() if k != "reason"}, {k: v for k, v in old.items() if k != "reason"})
+        self.assertEqual(list(new), list(old), "key order is canonical")
+        self.assertEqual(target.read_bytes(), (json.dumps(new, indent=2, ensure_ascii=False) + "\n").encode())
+        for part in parts:
+            if part.name != target.name:
+                self.assertEqual(part.read_bytes(), before[part.name], f"{part.name} must not change")
+        self.assertEqual(self.sb.git("status", "--porcelain").decode().split(), ["M", PARTS_DIR + "/" + target.name])
+        self.sb.commit()
+        self.assertGreen(self.sb.verifier())
+        self.assertGreen(self.refresh_receipts("--check"))
+        # the part file name selects the same part
+        again = self.refresh_receipts("--fix-reason", target.name, "--note", "WEB-209 second correction")
+        self.assertEqual(again.returncode, 0, again.stderr.decode())
+        self.assertEqual(json.loads(target.read_text())["reason"], "WEB-209 second correction")
+
+    def test_w209_fix_reason_refuses_an_unknown_part(self):
+        before = self.sb.git("status", "--porcelain").decode()
+        result = self.refresh_receipts("--fix-reason", "src/no/such/file.ts", "--note", "x")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"no reviewed part matches", result.stderr)
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), before, "a refused fix writes nothing")
+
+    def test_w209_fix_reason_refuses_a_path_that_matches_several_parts(self):
+        path = self.unpinned_baseline_path_with_part()
+        original = self.part_of(path)
+        twin = self.sb.path(PARTS_DIR + "/p-twin.json")  # a second part claiming the same path
+        twin.write_bytes(original.read_bytes())
+        before = {p.name: p.read_bytes() for p in self.sb.path(PARTS_DIR).iterdir()}
+        result = self.refresh_receipts("--fix-reason", path, "--note", "x")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"exactly one is required", result.stderr)
+        self.assertEqual({p.name: p.read_bytes() for p in self.sb.path(PARTS_DIR).iterdir()}, before)
+
+    def test_w209_fix_reason_refuses_an_empty_reason(self):
+        path = self.unpinned_baseline_path_with_part()
+        for extra in (("--note", ""), ("--note", "   "), ()):
+            result = self.refresh_receipts("--fix-reason", path, *extra)
+            self.assertEqual(result.returncode, 1, extra)
+            self.assertIn(b"non-empty --note", result.stderr)
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "")
+
+    def test_w209_fix_reason_stays_alone_and_the_append_only_rule_stays(self):
+        path = self.unpinned_baseline_path_with_part()
+        for extra in (("--check",), ("--rev", "HEAD~0"), ("--delete", path)):
+            result = self.refresh_receipts("--fix-reason", path, "--note", "x", *extra)
+            self.assertEqual(result.returncode, 1, extra)
+            self.assertIn(b"--fix-reason is used alone", result.stderr)
+        self.assertNotEqual(self.sb.refresh("--fix-reason", path, "--note", "x").returncode, 0, "needs --receipts")
+        self.assertEqual(self.sb.git("status", "--porcelain").decode(), "")
+        # the other modes still only append: a note already inside the reason is refused
+        self.append(path, b"\nmore\n")
+        self.sb.commit()
+        reason = json.loads(self.part_of(path).read_text())["reason"]
+        stale = self.refresh_receipts("--note", reason[:20])
+        self.assertEqual(stale.returncode, 1)
+        self.assertIn(b"already appears in the reason", stale.stderr)
+
     def pinned_paths(self, *, in_baseline):
         verifier_text = self.sb.path(VERIFIER).read_text()
         manifest = json.loads(self.sb.path(".github/ci/published-files.json").read_text())

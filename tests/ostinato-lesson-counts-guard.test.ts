@@ -67,9 +67,10 @@ describe("Ostinato lesson counts: the copy (c)", () => {
 
   it("has a provenance record that names the Ostinato commit and matches the copy bytes", () => {
     const source = JSON.parse(readFileSync(SOURCE_PATH, "utf8")) as Record<string, string>;
-    for (const field of ["repository", "branch", "path", "commit", "copiedOn", "copySha256"]) {
+    for (const field of ["repository", "branch", "path", "commit", "copiedOn", "copySha256", "storeVersionBasis"]) {
       expect(source[field], field).toBeTruthy();
     }
+    expect(source.storeVersionBasis).toMatch(/[0-9a-f]{40}/);
     expect(source.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(source.copiedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(source.copySha256).toBe(createHash("sha256").update(copyBytes).digest("hex"));

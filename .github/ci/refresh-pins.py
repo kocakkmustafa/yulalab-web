@@ -17,6 +17,8 @@ Kullanım (cwd = depo; stdlib; her zaman izole):
 Kaynak makbuzu (yol başına parça, `.github/ci/reviewed/p-<kodlu-yol>.json`; WEB-067 adım 1b):
     python3 -I -B .github/ci/refresh-pins.py --receipts --note "<neden>"   # parçaları ağaçtan türet, yaz
     python3 -I -B .github/ci/refresh-pins.py --receipts --check            # eskimiş mi? (yazmaz)
+    python3 -I -B .github/ci/refresh-pins.py --receipts --fix-reason <yol> --note "<yeni gerekçe>"
+        # WEB-209: TEK parçanın `reason` alanını değiştirir (özetlere ve öbür parçalara dokunmaz)
 Makbuz ağacın bir fonksiyonudur: baseline dosyası baseline özetinden farklıysa parça gerekir, geri
 dönmüşse parça silinir (P4); baseline dışı HER izli dosya parça ister, yalnız verifier'ın NOT_SHIPPED
 listesindekiler (WEB-106; betik listeyi verifier'dan okur) ve makbuz parçalarının kendisi hariç; verifier'ın EXPECTED
@@ -330,6 +332,47 @@ def refresh_receipts(rev, cwd, note, check, deletions=(), delete_reason=""):
     return 0
 
 
+def fix_reason(cwd, target, note):
+    """WEB-209: replace the `reason` of exactly ONE existing part; every other byte of every part stays.
+
+    `target` is the part's `path` field (a tracked file path) or its part file name. It must name exactly one part
+    and `note` (the new, complete reason) must be non-blank and different from the current one. The part must
+    already be in canonical form, so the rewrite changes the `reason` line and nothing else (digests, other
+    fields and other parts are never touched). The append-only rule of the other modes is unchanged.
+    """
+    root = Path(cwd or ".")
+    parts_dir = root / PARTS_DIR
+    if not note.strip():
+        print("--fix-reason needs a non-empty --note (the new reason)", file=sys.stderr)
+        return 1
+    matches = []
+    if parts_dir.is_dir():
+        for entry in sorted(parts_dir.iterdir()):
+            if entry.is_symlink() or not entry.is_file() or not PART_NAME.fullmatch(entry.name):
+                continue
+            part = json.loads(entry.read_text(encoding="utf-8"))
+            if part.get("path") == target or entry.name == target:
+                matches.append((entry, part))
+    if not matches:
+        print(f"--fix-reason: no reviewed part matches {target}", file=sys.stderr)
+        return 1
+    if len(matches) > 1:
+        print(f"--fix-reason: {target} matches {len(matches)} parts ({', '.join(e.name for e, _ in matches)}); "
+              f"exactly one is required", file=sys.stderr)
+        return 1
+    entry, part = matches[0]
+    if entry.read_bytes() != canonical_part_bytes(part):
+        print(f"--fix-reason: {entry.name} is not in canonical form; fix it by hand first", file=sys.stderr)
+        return 1
+    if part.get("reason") == note:
+        print(f"--fix-reason: the reason of {entry.name} is already exactly this note", file=sys.stderr)
+        return 1
+    part["reason"] = note
+    entry.write_bytes(canonical_part_bytes(part))
+    print(f"reason of {entry.name} replaced; digests and other parts untouched")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--receipts", action="store_true",
@@ -338,6 +381,8 @@ def main(argv=None):
     parser.add_argument("--delete", action="append", default=[], metavar="PATH",
                         help="(--receipts) exact baseline file path to record as a reviewed deletion; repeatable")
     parser.add_argument("--delete-reason", default="", help="(--receipts) reason for a NEW reviewed deletion")
+    parser.add_argument("--fix-reason", default=None, metavar="PATH",
+                        help="(--receipts) replace the reason of the ONE part for PATH with --note; nothing else changes")
     parser.add_argument("--rev", default="HEAD", help="git revision to pin (default HEAD)")
     parser.add_argument("--check", action="store_true", help="verify the committed pin, do not write")
     parser.add_argument("--staged", action="store_true",
@@ -355,6 +400,12 @@ def main(argv=None):
     if (args.delete or args.delete_reason) and not args.receipts:
         print("--delete and --delete-reason belong to --receipts", file=sys.stderr)
         return 1
+    if args.fix_reason is not None:
+        if not args.receipts or args.check or args.staged or args.delete or args.delete_reason or args.rev != "HEAD":
+            print("--fix-reason is used alone with --receipts and --note (no --check/--staged/--rev/--delete)",
+                  file=sys.stderr)
+            return 1
+        return fix_reason(cwd, args.fix_reason, args.note)
     if args.receipts:
         return refresh_receipts(args.rev, cwd, args.note, args.check, args.delete, args.delete_reason)
     expected = compute_pin(args.rev, cwd).encode() + b"\n"

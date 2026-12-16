@@ -5,6 +5,8 @@ Run: python3 -I -B .github/ci/test-store-readback.py   (standard library only)
 import importlib.util
 import json
 import pathlib
+import threading
+import time
 import unittest
 import urllib.error
 from datetime import date, datetime, timezone
@@ -196,7 +198,8 @@ class ManifestAndRun(unittest.TestCase):
 
         def fake_urlopen(request, timeout=0):
             attempts.append(timeout)
-            clock[0] += timeout
+            # the wall-clock limit (join) ends the wait at the budget; the socket gets 1 s more than that
+            clock[0] += min(timeout, sr._deadline - clock[0])
             raise TimeoutError("timed out")
 
         def fetch(url):
@@ -214,10 +217,112 @@ class ManifestAndRun(unittest.TestCase):
             sr._deadline = None
         self.assertLessEqual(clock[0], sr.BUDGET_SECONDS)
         self.assertLess(sr.BUDGET_SECONDS, 180)
-        self.assertTrue(all(t <= 20 for t in attempts))
+        self.assertTrue(all(t <= 21 for t in attempts))
         self.assertEqual(len(rows), len(entries))
-        self.assertTrue(all(r in ("network_error", "stale_record") for _, r, _ in rows))
-        self.assertIn("| network_error |", sr.render_summary(rows, date(2026, 12, 14)))
+        results = {r for _, r, _ in rows}
+        self.assertLessEqual(results, {"network_error", "budget_exhausted", "stale_record"})
+        self.assertIn("budget_exhausted", results)  # later rows hit the spent budget, not a real timeout
+        self.assertIn("| budget_exhausted |", sr.render_summary(rows, date(2026, 12, 14)))
+
+    def test_budget_exhaustion_is_labelled_apart_from_a_real_timeout(self):
+        spent = sr.BudgetExhausted("run time budget used up")
+
+        def raiser(error):
+            def fetch(url):
+                raise error
+            return fetch
+
+        self.assertEqual(sr.check_entry(web(), raiser(spent), TODAY)[0], "budget_exhausted")
+        self.assertEqual(sr.check_entry(ios(), raiser(spent), TODAY)[0], "budget_exhausted")
+        self.assertEqual(sr.check_entry(web(), raiser(TimeoutError("t")), TODAY), ("network_error", "TimeoutError"))
+        self.assertIn("budget_exhausted", sr.RESULTS)
+        self.assertFalse(issubclass(sr.BudgetExhausted, TimeoutError))
+        rows = [(web(), "budget_exhausted", "run time budget used up")]
+        self.assertIn("| budget_exhausted |", sr.render_summary(rows, TODAY))
+
+    def test_spent_budget_fails_the_run_with_exit_code_1(self):
+        # exit-code contract unchanged: anything but ok is 1
+        import tempfile
+        manifest = {"schemaVersion": 1, "entries": [web()]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "m.json"
+            path.write_text(json.dumps(manifest))
+            now = datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc)
+            fetch = lambda url: (_ for _ in ()).throw(sr.BudgetExhausted("x"))
+            self.assertEqual(sr.main(["--manifest", str(path)], fetch=fetch, now=now), 1)
+
+    def _blocking_urlopen(self, block_in):
+        """urlopen stand-in that blocks (DNS / connect stand-in or slow body) until released."""
+        release = threading.Event()
+
+        class Reply:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self):
+                if block_in == "read":
+                    release.wait(5)
+                return b"x"
+
+        def fake_urlopen(request, timeout=0):
+            if block_in == "open":
+                release.wait(5)
+            return Reply()
+
+        return fake_urlopen, release
+
+    def _timed_get(self, block_in, timeout, budget):
+        fake_urlopen, release = self._blocking_urlopen(block_in)
+        original = sr.urllib.request.urlopen
+        sr.urllib.request.urlopen = fake_urlopen
+        sr._deadline = time.monotonic() + budget
+        started = time.monotonic()
+        try:
+            try:
+                sr.http_get("https://example.com/", timeout=timeout, sleep=lambda s: None)
+                out = None
+            except Exception as error:
+                out = error
+        finally:
+            release.set()
+            sr.urllib.request.urlopen = original
+            sr._deadline = None
+        return out, time.monotonic() - started
+
+    def test_budget_covers_total_wall_time_including_connect_and_slow_body(self):
+        # the stand-in ignores its socket timeout: only a wall-clock limit can end the wait
+        for block_in in ("open", "read"):
+            out, took = self._timed_get(block_in, timeout=3, budget=0.2)
+            self.assertIsInstance(out, sr.BudgetExhausted, block_in)
+            self.assertLess(took, 3, block_in)
+
+    def test_timeout_error_at_the_budget_limit_is_budget_not_network_error(self):
+        # urlopen's own timeout fires at exactly the budget-shortened limit and raises before join returns
+        for error in (TimeoutError("t"), urllib.error.URLError(TimeoutError("t"))):
+            def fake_urlopen(request, timeout=0, error=error):
+                raise error
+            original = sr.urllib.request.urlopen
+            sr.urllib.request.urlopen = fake_urlopen
+            sr._deadline = time.monotonic() + 5  # left < timeout=20: the budget limits this request
+            try:
+                with self.assertRaises(sr.BudgetExhausted):
+                    sr.http_get("https://example.com/", timeout=20, sleep=lambda s: None)
+            finally:
+                sr.urllib.request.urlopen = original
+                sr._deadline = None
+        # without a budget limit the same error stays a plain timeout (network_error)
+        sr.urllib.request.urlopen, original = fake_urlopen, sr.urllib.request.urlopen
+        try:
+            with self.assertRaises(urllib.error.URLError):
+                sr.http_get("https://example.com/", timeout=20, sleep=lambda s: None)
+        finally:
+            sr.urllib.request.urlopen = original
+
+    def test_request_slower_than_its_own_timeout_is_a_real_timeout_not_budget(self):
+        for block_in in ("open", "read"):
+            out, took = self._timed_get(block_in, timeout=0.1, budget=60)
+            self.assertIsInstance(out, TimeoutError, block_in)
+            self.assertNotIsInstance(out, sr.BudgetExhausted, block_in)
 
     def test_workflow_is_manual_only_locked_and_least_privilege(self):
         text = (ROOT / ".github/workflows/store-readback.yml").read_text()
