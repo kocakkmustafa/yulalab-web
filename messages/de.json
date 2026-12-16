@@ -679,6 +679,26 @@
     },
     "sentBodyMailed": "Ihre Nachricht wurde gespeichert. Eine Kopie mit der folgenden Referenz haben wir Ihnen per E-Mail geschickt."
   },
+  "accountDeletion": {
+    "heading": "Löschung online beantragen",
+    "intro": "Geben Sie die E-Mail-Adresse Ihres {product}-Kontos ein. Ihre Anfrage wird gespeichert, sobald Sie sie absenden, gilt aber erst als verifiziert, wenn Sie diese Adresse per E-Mail bestätigen. Geben Sie kein Passwort und keine anderen Geheimnisse ein.",
+    "email": "E-Mail-Adresse des Kontos",
+    "submit": "Löschanfrage senden",
+    "sending": "Wird gesendet…",
+    "sentTitle": "Ihre Anfrage ist eingegangen",
+    "sentBody": "Wurde für diese Adresse und dieses Produkt kürzlich eine Anfrage gesendet, wird keine neue Anfrage eröffnet und keine neue E-Mail verschickt; andernfalls wird ein Bestätigungslink an die eingegebene Adresse gesendet. Der Link wartet möglicherweise noch auf den Versand. Sobald Sie den Link öffnen und bestätigen, gilt Ihre Anfrage als verifiziert.",
+    "sentHelp": "Wenn keine E-Mail ankommt oder Sie sich nach dem Stand Ihrer Anfrage erkundigen möchten, schreiben Sie an:",
+    "langNotice": "Die Bestätigungs-E-Mail gibt es nur auf Türkisch und Englisch; Ihre E-Mail kommt auf Englisch.",
+    "errors": {
+      "email": "Geben Sie eine gültige E-Mail-Adresse ein.",
+      "closed": "Dieses Formular nimmt derzeit keine Anfragen an. Schreiben Sie uns stattdessen per E-Mail:",
+      "rateLimited": "Zu viele Versuche. Versuchen Sie es später erneut oder schreiben Sie uns per E-Mail:",
+      "challenge": "Die automatische Prüfung konnte nicht abgeschlossen werden. Versuchen Sie es erneut oder schreiben Sie uns per E-Mail:",
+      "uncertain": "Wir konnten nicht bestätigen, dass Ihre Anfrage angekommen ist. Versuchen Sie es erneut oder schreiben Sie uns per E-Mail:",
+      "generic": "Die Anfrage konnte nicht gesendet werden. Schreiben Sie uns stattdessen per E-Mail:"
+    },
+    "noscript": "Dieses Formular benötigt JavaScript. Nutzen Sie die E-Mail-Option auf dieser Seite:"
+  },
   "experience": {
     "navigation": {
       "home": "Start",

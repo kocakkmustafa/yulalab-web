@@ -679,6 +679,26 @@
     },
     "sentBodyMailed": "Tu mensaje quedó registrado. Te enviamos una copia por correo con la referencia que aparece abajo."
   },
+  "accountDeletion": {
+    "heading": "Solicita la eliminación en línea",
+    "intro": "Escribe la dirección de correo electrónico de tu cuenta de {product}. Tu solicitud se guarda en cuanto la envías, pero cuenta como verificada solo después de que confirmes esa dirección por correo electrónico. No escribas una contraseña ni ningún otro secreto.",
+    "email": "Correo electrónico de la cuenta",
+    "submit": "Enviar solicitud de eliminación",
+    "sending": "Enviando…",
+    "sentTitle": "Recibimos tu solicitud",
+    "sentBody": "Si hace poco se envió una solicitud para esta dirección y este producto, no se abre una nueva ni se envía otro correo; de lo contrario, se envía un enlace de confirmación a la dirección que escribiste. Es posible que el enlace aún esté esperando para enviarse. Cuando abras el enlace y confirmes, tu solicitud cuenta como verificada.",
+    "sentHelp": "Si no llega ningún correo, o para preguntar por el estado de tu solicitud, escribe a:",
+    "langNotice": "El correo de verificación solo existe en turco e inglés; el tuyo llegará en inglés.",
+    "errors": {
+      "email": "Escribe una dirección de correo electrónico válida.",
+      "closed": "Este formulario no acepta solicitudes por ahora. Escríbenos por correo electrónico:",
+      "rateLimited": "Demasiados intentos. Inténtalo más tarde o escríbenos por correo electrónico:",
+      "challenge": "No se pudo completar la verificación automática. Inténtalo de nuevo o escríbenos por correo electrónico:",
+      "uncertain": "No pudimos confirmar que tu solicitud llegó. Inténtalo de nuevo o escríbenos por correo electrónico:",
+      "generic": "No se pudo enviar la solicitud. Escríbenos por correo electrónico:"
+    },
+    "noscript": "Este formulario necesita JavaScript. Usa la opción de correo electrónico de esta página:"
+  },
   "experience": {
     "navigation": {
       "home": "Inicio",

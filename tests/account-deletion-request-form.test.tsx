@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
+import fs from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import {
   DELETION_REQUEST_TIMEOUT_MS,
   deletionRequestLocale,
@@ -21,8 +25,24 @@ vi.mock("@/lib/forms/use-altcha-proof", () => ({
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const CONTACT = { contact: "support@yulalab.com" };
 
+// The text comes from the catalogue (WEB-061 c): the form is mounted the way the root layout mounts it,
+// inside the provider of the page language.
+type Block = {
+  heading: string; intro: string; email: string; submit: string; sending: string;
+  sentTitle: string; sentBody: string; sentHelp: string; langNotice: string; noscript: string;
+  errors: Record<string, string>;
+};
+const catalogue = (locale: string) =>
+  JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) as Record<string, unknown>;
+const block = (locale: string) => catalogue(locale).accountDeletion as Block;
+const OTHER_LOCALES = SUPPORTED_LOCALES.filter((locale) => locale !== "tr" && locale !== "en");
+
 function mount(product: "lifeos" | "motion", locale: string) {
-  const view = render(<AccountDeletionRequestForm product={product} locale={locale} />);
+  const view = render(
+    <NextIntlClientProvider locale={locale} messages={catalogue(locale)}>
+      <AccountDeletionRequestForm product={product} locale={locale} />
+    </NextIntlClientProvider>,
+  );
   const form = view.container.querySelector("form")!;
   const email = form.querySelector<HTMLInputElement>('[name="email"]')!;
   return { ...view, form, email, button: () => within(form).getByRole("button") as HTMLButtonElement };
@@ -251,34 +271,153 @@ describe("failures", () => {
   });
 });
 
+// "Turkish" and "English" as each page language writes them: the note must name both.
+const NOTICE_WORDS: Record<string, { turkish: string; english: string }> = {
+  ar: { turkish: "التركية", english: "الإنجليزية" },
+  de: { turkish: "Türkisch", english: "Englisch" },
+  "es-419": { turkish: "turco", english: "inglés" },
+  fr: { turkish: "turc", english: "anglais" },
+  hi: { turkish: "तुर्की", english: "अंग्रेज़ी" },
+  id: { turkish: "Turki", english: "Inggris" },
+  it: { turkish: "turco", english: "inglese" },
+  ja: { turkish: "トルコ語", english: "英語" },
+  ko: { turkish: "튀르키예어", english: "영어" },
+  pl: { turkish: "turecku", english: "angielsku" },
+  "pt-BR": { turkish: "turco", english: "inglês" },
+  "zh-Hans": { turkish: "土耳其语", english: "英语" },
+};
+
+// Forbidden meanings in the twelve other languages (the digit check cannot see "tres días" or "三十天"): a
+// number of days, hours or weeks, "was deleted", and "the team" / "passed on". Latin-script roots match at a word
+// start (any suffix); the other scripts (and Arabic, whose prefixes attach to the word) match anywhere.
+// Narrowed on purpose: the page's own word for "deletion" (eliminación, suppression, usunięcie, 削除, 삭제, 删除, حذف,
+// हटाने) is not a root; only the past-tense "was deleted" forms are.
+const FORBIDDEN_ROOTS: Record<string, { anywhere: boolean; roots: string[] }> = {
+  ar: { anywhere: true, roots: ["يوم", "أيام", "ساعة", "ساعات", "أسبوع", "أسابيع", "دقيقة", "دقائق", "تم حذف", "تم الحذف", "حُذف", "حذفنا", "فريق", "أُحيل", "حُوّل"] },
+  de: { anywhere: false, roots: ["tag", "tage", "stunde", "woche", "minute", "gelöscht", "entfernt", "team", "mitarbeiter", "weitergeleitet", "weitergegeben"] },
+  "es-419": { anywhere: false, roots: ["día", "hora", "semana", "minuto", "eliminad", "eliminó", "borrad", "equipo", "reenviad", "transferid"] },
+  fr: { anywhere: false, roots: ["jour", "heure", "semaine", "minute", "supprimé", "effacé", "équipe", "transmis"] },
+  hi: { anywhere: true, roots: ["दिन", "घंटे", "घंटा", "सप्ताह", "हफ्ते", "हफ़्ते", "मिनट", "हटा दिया", "हटा दी", "हटाया गया", "मिटा", "टीम", "आगे भेज"] },
+  id: { anywhere: false, roots: ["hari", "jam", "minggu", "menit", "dihapus", "dihilangkan", "tim", "diteruskan"] },
+  it: { anywhere: false, roots: ["giorn", "ore", "settiman", "minut", "eliminat", "cancellat", "rimoss", "team", "squadra", "inoltrat"] },
+  ja: { anywhere: true, roots: ["日以内", "日間", "営業日", "日後", "時間", "週間", "分以内", "削除されました", "削除しました", "削除済み", "チーム", "担当", "転送"] },
+  ko: { anywhere: true, roots: ["일 이내", "일 내", "영업일", "시간", "주일", "분 이내", "삭제되었", "삭제됨", "삭제했", "팀", "담당", "전달"] },
+  pl: { anywhere: false, roots: ["dzie", "dni", "godzin", "tydzie", "minut", "usunięt", "skasowan", "zespół", "zespo", "przekazan"] },
+  "pt-BR": { anywhere: false, roots: ["dia", "hora", "semana", "minuto", "excluíd", "apagad", "removid", "equipe", "encaminhad"] },
+  "zh-Hans": { anywhere: true, roots: ["天", "小时", "周", "分钟", "已删除", "已被删除", "团队", "小组", "转交", "转发"] },
+};
+
 describe("page language", () => {
-  it("tr and en pages carry no language notice; the other twelve say the request and email are tr/en only", () => {
+  const NOTICE = "[data-account-deletion-lang-notice]";
+
+
+  it("tr and en pages carry no language notice; the other twelve say the verification email is tr/en only, in their language", () => {
     for (const locale of ["tr", "en"]) {
       const view = mount("lifeos", locale);
-      expect(view.container.querySelector("[data-account-deletion-lang-notice]")).toBeNull();
+      expect(view.container.querySelector(NOTICE)).toBeNull();
       cleanup();
     }
-    for (const locale of ["de", "fr", "es-419", "pt-BR", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"]) {
+    for (const locale of OTHER_LOCALES) {
       const view = mount("motion", locale);
-      const notice = view.container.querySelector("[data-account-deletion-lang-notice]");
-      expect(notice?.textContent).toContain("Turkish and English only");
-      // No unsourced promise about future languages.
+      const notice = view.container.querySelector(NOTICE);
+      expect(block(locale).langNotice.trim()).not.toBe("");
+      expect(notice?.textContent).toBe(block(locale).langNotice);
+      expect(notice?.textContent).not.toBe(block("en").langNotice);
       expect(notice?.textContent).not.toMatch(/planned/i);
+      // The note still says what it must: which two languages the email exists in, in this language's own words.
+      expect(notice?.textContent, locale).toContain(NOTICE_WORDS[locale].turkish);
+      expect(notice?.textContent, locale).toContain(NOTICE_WORDS[locale].english);
       cleanup();
     }
   });
 
-  it("marks the English form as English (left-to-right) outside tr/en so screen readers use the right voice", () => {
-    for (const locale of ["tr", "en"]) {
+  it("the tr and en notes are never on screen, but stay true if they were: the email exists in those two languages only", () => {
+    expect(block("en").langNotice).toBe("The confirmation email is available in Turkish and English only.");
+    expect(block("tr").langNotice).toBe("Doğrulama e-postası yalnız Türkçe ve İngilizce gönderilir.");
+  });
+
+  it("the form is in the page language in all fourteen languages: text from the catalogue, no forced lang or dir", () => {
+    for (const locale of SUPPORTED_LOCALES) {
       const root = mount("lifeos", locale).container.querySelector<HTMLElement>("[data-account-deletion-request]")!;
+      const copy = block(locale);
       expect(root.getAttribute("lang")).toBeNull();
       expect(root.getAttribute("dir")).toBeNull();
+      // Only the address field is forced left-to-right (an address reads that way even on an Arabic page).
+      expect(root.querySelector('input[type="email"]')?.getAttribute("dir"), locale).toBe("ltr");
+      expect(root.textContent).toContain(copy.heading);
+      expect(root.textContent).toContain(copy.intro.replace("{product}", "LifeOS"));
+      expect(root.textContent).toContain(copy.submit);
+      expect(root.textContent).toContain(copy.email);
       cleanup();
     }
-    for (const locale of ["de", "fr", "es-419", "pt-BR", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"]) {
-      const root = mount("motion", locale).container.querySelector<HTMLElement>("[data-account-deletion-request]")!;
-      expect(root.getAttribute("lang")).toBe("en");
-      expect(root.getAttribute("dir")).toBe("ltr");
+  });
+
+  it("every language has every key of the form, none empty, and keeps {product} in the intro", () => {
+    const keys = (value: unknown, prefix = ""): string[] =>
+      typeof value === "string"
+        ? [prefix]
+        : Object.entries(value as Record<string, unknown>).flatMap(([k, v]) => keys(v, prefix ? `${prefix}.${k}` : k));
+    const expectedKeys = keys(block("en")).sort();
+    expect(expectedKeys).toEqual([
+      "email", "errors.challenge", "errors.closed", "errors.email", "errors.generic", "errors.rateLimited", "errors.uncertain",
+      "heading", "intro", "langNotice", "noscript", "sending", "sentBody", "sentHelp", "sentTitle", "submit",
+    ]);
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(keys(block(locale)).sort()).toEqual(expectedKeys);
+      for (const key of expectedKeys) {
+        const value = key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], block(locale));
+        expect(typeof value, `${locale} ${key}`).toBe("string");
+        expect((value as string).trim(), `${locale} ${key}`).not.toBe("");
+        if (key === "intro") expect(value, locale).toContain("{product}");
+        else expect(value, `${locale} ${key}`).not.toMatch(/[{}]/);
+      }
+    }
+  });
+
+  it("no language states a number (so no day or hour count) or an English hand-off or deletion word, sent or not", async () => {
+    const digits = /[0-9٠-٩۰-۹०-९０-９]/;
+    const words = /\b(?:deleted|removed|erased|forwarded|passed on|team|staff)\b/i;
+    for (const locale of SUPPORTED_LOCALES) {
+      vi.stubGlobal("fetch", vi.fn<typeof fetch>(() => Promise.resolve(json(202, { status: "submitted" }))));
+      const view = mount("lifeos", locale);
+      const before = view.container.textContent ?? "";
+      fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+      await act(async () => { fireEvent.click(view.button()); });
+      const after = view.container.textContent ?? "";
+      // Error and no-script lines are not on screen until needed: check the whole block too.
+      for (const copy of [before, after, JSON.stringify(block(locale))]) {
+        expect(copy, locale).not.toMatch(digits);
+        expect(copy, locale).not.toMatch(words);
+      }
+      expect(after, locale).toContain(block(locale).sentTitle);
+      cleanup();
+    }
+  });
+
+  it("no language of the twelve states a duration, says anything was deleted or promises a hand-off (root table per language)", () => {
+    expect(Object.keys(FORBIDDEN_ROOTS).sort()).toEqual([...OTHER_LOCALES].sort());
+    for (const locale of OTHER_LOCALES) {
+      const { anywhere, roots } = FORBIDDEN_ROOTS[locale];
+      const text = JSON.stringify(block(locale)).toLowerCase();
+      for (const root of roots) {
+        const found = anywhere
+          ? text.includes(root.toLowerCase())
+          : new RegExp(`(?<![\\p{L}\\p{M}])${root.toLowerCase()}`, "u").test(text);
+        expect(found, `${locale}: ${root}`).toBe(false);
+      }
+    }
+  });
+
+  it("every language posts the same email language as before: tr for tr, en for the other thirteen", async () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const fetched = vi.fn<typeof fetch>(() => Promise.resolve(json(202, { status: "submitted" })));
+      vi.stubGlobal("fetch", fetched);
+      const view = mount("motion", locale);
+      fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+      await act(async () => { fireEvent.click(view.button()); });
+      expect(posted(fetched), locale).toEqual({
+        email: "ada@example.com", requestType: "delete", product: "motion", locale: locale === "tr" ? "tr" : "en",
+      });
       cleanup();
     }
   });
