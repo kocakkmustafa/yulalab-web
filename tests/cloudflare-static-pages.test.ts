@@ -1,0 +1,232 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import {
+  assertAssetFolder,
+  buildRedirectsFile,
+  copyStaticPages,
+  listStaticPages,
+  PLAIN_PRERENDER_HEADERS,
+  plainPrerender,
+  redirectPatterns,
+  STATIC_PAGE_WORKER_ONLY,
+} from "../scripts/cloudflare-static-config.mjs";
+import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { routing } from "../src/i18n/routing";
+
+// YENI-17 static locales: `cf:build` copies the prerendered HTML of the 13 prefixed locales into the
+// Cloudflare asset folder, so the Worker is not invoked for them. Turkish, `/`, capability pages, the
+// links alias and every redirected path must stay with the Worker.
+
+const root = path.resolve(__dirname, "..");
+const script = path.join(root, "scripts", "cloudflare-static-config.mjs");
+const locales = [...SUPPORTED_LOCALES];
+const prefixed = locales.filter((l) => l !== "tr");
+
+let redirectsFile: string;
+beforeAll(async () => {
+  const config = (await import("../next.config.mjs")).default;
+  redirectsFile = buildRedirectsFile(await config.redirects!());
+});
+
+const PLAIN_META = JSON.stringify({ headers: { "x-nextjs-stale-time": "300", "x-nextjs-prerender": "1", "x-next-cache-tags": "_N_T_/x" } });
+
+/**
+ * A fake `.next/server/app` with the shapes Next writes (html + meta + rsc, route bodies, internal pages).
+ * Every `.html` gets a plain `.meta` unless `metas` overrides it (null = no meta file).
+ */
+function fixture(extra: string[] = [], omit: string[] = [], metas: Record<string, string | null> = {}): string {
+  const dir = mkdtempSync(path.join(tmpdir(), "cf-static-app-"));
+  const files = [
+    "index.html", "_not-found.html", "_global-error.html", "tr.html", "tr/projects.html",
+    "robots.txt.body", "sitemap.xml.body", "en.rsc", "en.meta",
+    ...locales.flatMap((l) => [
+      `${l}.html`,
+      `${l}/projects.html`,
+      `${l}/projects/lifeos.html`,
+      `${l}/privacy/burunfarki.html`,
+      `${l}/links.html`,
+      `${l}/data-request/verify.html`,
+      `${l}/motion/consent.html`,
+      `${l}/projects/burunfarki.html`,
+      `${l}/privacy/ostinato.html`,
+      `${l}/case-studies.html`,
+      `${l}/case-studies/some-case.html`,
+      `${l}/delete-account/braavolabs.html`,
+      `${l}/_not-found.html`,
+      `${l}/studio.html`,
+    ]),
+    "xx.html",
+    "xx/projects.html",
+    ...extra,
+  ].filter((f) => !omit.includes(f));
+  for (const f of files) {
+    mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+    writeFileSync(path.join(dir, f), `<!doctype html><title>${f}</title>`);
+    if (!f.endsWith(".html")) continue;
+    const base = f.slice(0, -".html".length);
+    // Next stores a build-time redirect() as status + location in the page's .meta (real shape, /en/studio).
+    const studio = /(^|\/)studio$/.test(base)
+      ? JSON.stringify({ status: 307, headers: { location: `/${base.split("/")[0]}/contact`, "x-nextjs-prerender": "1" } })
+      : PLAIN_META;
+    const meta = base in metas ? metas[base] : studio;
+    if (meta !== null) writeFileSync(path.join(dir, `${base}.meta`), meta);
+  }
+  return dir;
+}
+
+describe("listStaticPages", () => {
+  it("keeps the default locale the script assumes", () => {
+    expect(routing.defaultLocale).toBe("tr");
+    expect(prefixed).toHaveLength(13);
+  });
+
+  it("lists exactly the ordinary pages of the 13 prefixed locales", () => {
+    const pages = listStaticPages(fixture(), { locales, redirectsFile });
+    const expected = prefixed.flatMap((l) => [`/${l}`, `/${l}/privacy/burunfarki`, `/${l}/projects`, `/${l}/projects/lifeos`]);
+    expect(pages.map((p) => p.url).sort()).toEqual(expected.sort());
+    for (const p of pages) expect(p.file).toBe(`${p.url.slice(1)}.html`);
+  });
+
+  it("never lists Turkish, the root, unknown prefixes or internal pages", () => {
+    const urls = listStaticPages(fixture(), { locales, redirectsFile }).map((p) => p.url);
+    expect(urls.filter((u) => u === "/tr" || u.startsWith("/tr/"))).toEqual([]);
+    expect(urls).not.toContain("/index");
+    expect(urls.filter((u) => u.startsWith("/xx"))).toEqual([]);
+    expect(urls.filter((u) => u.includes("/_"))).toEqual([]);
+  });
+
+  it("leaves the links alias and capability pages to the Worker in every locale", () => {
+    expect(STATIC_PAGE_WORKER_ONLY).toEqual(["links", "data-request/verify", "motion/consent"]);
+    const urls = listStaticPages(fixture(), { locales, redirectsFile }).map((p) => p.url);
+    for (const l of prefixed) {
+      for (const w of STATIC_PAGE_WORKER_ONLY) expect(urls).not.toContain(`/${l}/${w}`);
+    }
+  });
+
+  it("never copies a page that a generated `_redirects` rule covers", () => {
+    const patterns = redirectPatterns(redirectsFile);
+    expect(patterns).toContain("/en/projects/burunfarki");
+    expect(patterns).toContain("/en/case-studies/*");
+    const urls = listStaticPages(fixture(), { locales, redirectsFile }).map((p) => p.url);
+    for (const l of prefixed) {
+      for (const r of ["projects/burunfarki", "privacy/ostinato", "case-studies", "case-studies/some-case", "delete-account/braavolabs"]) {
+        expect(urls).not.toContain(`/${l}/${r}`);
+      }
+    }
+  });
+
+  it("copies only plain 200 prerenders: a build-time redirect, an extra header or a missing .meta stays with the Worker", () => {
+    expect(PLAIN_PRERENDER_HEADERS).toEqual(["x-next-cache-tags", "x-nextjs-prerender", "x-nextjs-stale-time"]);
+    const app = fixture([], [], {
+      "de/projects": null,
+      "fr/projects": JSON.stringify({ status: 200, headers: { "x-nextjs-prerender": "1" } }),
+      "it/projects": JSON.stringify({ headers: { "x-nextjs-prerender": "1", "set-cookie": "a=1" } }),
+      "ko/projects": JSON.stringify({ status: 404, headers: {} }),
+    });
+    const urls = listStaticPages(app, { locales, redirectsFile }).map((p) => p.url);
+    for (const l of prefixed) expect(urls).not.toContain(`/${l}/studio`);
+    expect(urls).not.toContain("/de/projects");
+    expect(urls).toContain("/fr/projects");
+    expect(urls).not.toContain("/it/projects");
+    expect(urls).not.toContain("/ko/projects");
+    expect(plainPrerender(path.join(app, "en.meta"))).toBe(true);
+    expect(plainPrerender(path.join(app, "en/studio.meta"))).toBe(false);
+    expect(plainPrerender(path.join(app, "de/projects.meta"))).toBe(false);
+  });
+
+  it("fails when a prefixed locale has no prerendered home page", () => {
+    expect(() => listStaticPages(fixture([], ["ja.html"]), { locales, redirectsFile })).toThrow(/locale\(s\): ja/);
+  });
+});
+
+describe("copyStaticPages", () => {
+  it("copies byte for byte and refuses to overwrite an existing asset", () => {
+    const app = fixture();
+    const out = mkdtempSync(path.join(tmpdir(), "cf-static-out-"));
+    const pages = listStaticPages(app, { locales, redirectsFile });
+    expect(copyStaticPages(app, out, pages)).toBe(pages.length);
+    expect(readFileSync(path.join(out, "de/projects/lifeos.html"), "utf8")).toBe(
+      readFileSync(path.join(app, "de/projects/lifeos.html"), "utf8"),
+    );
+    const out2 = mkdtempSync(path.join(tmpdir(), "cf-static-out-"));
+    mkdirSync(path.join(out2, "ar"), { recursive: true });
+    writeFileSync(path.join(out2, "ar/projects.html"), "existing");
+    expect(() => copyStaticPages(app, out2, pages)).toThrow(/overwrite an existing asset: ar\/projects\.html/);
+    // checked before the first copy: nothing was written
+    expect(existsSync(path.join(out2, "en.html"))).toBe(false);
+  });
+});
+
+describe("assertAssetFolder", () => {
+  const setup = (extra: string[]) => {
+    const app = fixture();
+    const out = mkdtempSync(path.join(tmpdir(), "cf-static-assets-"));
+    for (const f of ["_next/static/chunks/app/api/health/route.js", "cdn-cgi/_next_cache/b/en.cache", "brand/logo.svg", ...extra]) {
+      mkdirSync(path.dirname(path.join(out, f)), { recursive: true });
+      writeFileSync(path.join(out, f), "x");
+    }
+    const pages = listStaticPages(app, { locales, redirectsFile });
+    copyStaticPages(app, out, pages);
+    return () => assertAssetFolder(out, pages);
+  };
+
+  it("accepts the copied pages, static files and OpenNext's cache folder", () => {
+    expect(setup([])).not.toThrow();
+  });
+
+  it.each([
+    "api/health",
+    "api/x.json",
+    "data-request/verify",
+    "en/data-request/verify.html",
+    "de/motion/consent/index.txt",
+    "links.html",
+    "en/links",
+    "index.html",
+    "brand/page.html",
+    "tr/projects.html",
+  ])("fails on %s", (f) => {
+    expect(setup([f])).toThrow(/must reach the Worker or unexpected HTML/);
+  });
+});
+
+describe("cloudflare-static-config.mjs --static-pages", () => {
+  const run = (args: string[]) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+
+  it("writes _headers, _redirects and the locale pages into --out", () => {
+    const app = fixture();
+    const out = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
+    const r = run(["--out", out, "--preview", "--static-pages", app]);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/copied 52 prerendered pages of 13 prefixed locales/);
+    expect(existsSync(path.join(out, "_headers"))).toBe(true);
+    expect(existsSync(path.join(out, "zh-Hans/projects/lifeos.html"))).toBe(true);
+    expect(existsSync(path.join(out, "tr.html"))).toBe(false);
+    expect(existsSync(path.join(out, "tr/projects.html"))).toBe(false);
+    expect(existsSync(path.join(out, "en/data-request/verify.html"))).toBe(false);
+    expect(existsSync(path.join(out, "en/projects/burunfarki.html"))).toBe(false);
+  });
+
+  it("without the switch copies no page", () => {
+    const out = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
+    expect(run(["--out", out]).status).toBe(0);
+    expect(existsSync(path.join(out, "en.html"))).toBe(false);
+  });
+
+  it("rejects --static-pages without a directory", () => {
+    const out = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
+    const r = run(["--out", out, "--static-pages"]);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/--static-pages needs a directory value/);
+  });
+
+  it("fails the build when the app folder lacks a locale home page", () => {
+    const out = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
+    const r = run(["--out", out, "--static-pages", fixture([], ["hi.html"])]);
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toMatch(/locale\(s\): hi/);
+  });
+});

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-static-config.mjs",
   "publishedSha256": null,
-  "candidateSha256": "142ceb6c82f8880d17c519c3cc874be9d6e731a35e7a20320882b4ca35322fa8",
+  "candidateSha256": "91eeab982aeb5ee3250d6dc95b4c688460bd9d6d9b1e8078f05fd9c899af36f7",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-179: Cloudflare statik _headers/_redirects ureteci (derlemeye girmez, dist/cloudflare cikti) WEB-185: Cloudflare üreteci desteklenmeyen alanlarda hata verir, değersiz --out çıkış 2; çıktı bayt bayt aynı YENI-17: Cloudflare preview scripts cf:build/cf:preview, workers_dev/preview_urls explicit, --preview noindex switch, next.config.mjs YULA_PREVIEW_NOINDEX flag"
+  "reason": "WEB-179: Cloudflare statik _headers/_redirects ureteci (derlemeye girmez, dist/cloudflare cikti) WEB-185: Cloudflare üreteci desteklenmeyen alanlarda hata verir, değersiz --out çıkış 2; çıktı bayt bayt aynı YENI-17: Cloudflare preview scripts cf:build/cf:preview, workers_dev/preview_urls explicit, --preview noindex switch, next.config.mjs YULA_PREVIEW_NOINDEX flag YENI-17 static locales: cf:build copies the prerendered pages of the 13 prefixed locales into the Cloudflare asset folder; wrangler serves assets first (html_handling auto-trailing-slash, no run_worker_first). Cloudflare preview only; Netlify runs pnpm build and reads none of these. YENI-17 static locales review lows: after the copy cf:build fails on unexpected HTML or Worker-only paths in the Cloudflare asset folder (assertAssetFolder). Cloudflare preview only."
 }

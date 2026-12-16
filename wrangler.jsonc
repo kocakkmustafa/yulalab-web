@@ -16,11 +16,16 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
-    // OpenNext, run_worker_first acikken bu ikisini ister (varlik yolu gecit atlatmasin).
-    "html_handling": "none",
-    "not_found_handling": "none",
-    // Yalniz bu yollar varlik denetiminden once Worker'a gider; gerisi statik varlik.
-    "run_worker_first": ["/api/*", "/data-request/verify", "/*/data-request/verify"]
+    // YENI-17 static locales: every path checks the asset folder first; the Worker runs only
+    // when no asset matches. `pnpm cf:build` copies the prerendered HTML of the 13 prefixed
+    // locales into the asset folder (scripts/cloudflare-static-config.mjs --static-pages), and
+    // "auto-trailing-slash" serves /en/x from en/x.html, so those pages never invoke the Worker
+    // (Free plan: 10 ms CPU per invocation). Turkish pages, /, /api/*, capability pages,
+    // redirects and 404s have no asset file and still reach the Worker.
+    // No run_worker_first: OpenNext rejects html_handling other than "none" while it is on.
+    // public/ has no .html file, so no other file gains an alias.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
   },
   // Sir degil. next.config.mjs bunlari derleme aninda da gomer (belgeye bkz.).
   "vars": {
