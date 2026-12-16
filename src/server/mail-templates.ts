@@ -144,7 +144,10 @@ function templateDefinition(
   const pinned = TEMPLATE_CATALOG[eventType][locale];
   if (!pinned) throw new Error("mail template configuration is invalid");
   const override = templateIdOverrides?.[pinned.envKey];
-  return override === undefined ? pinned : { envKey: pinned.envKey, templateId: override };
+  // An empty or whitespace-only override is not a template id: keep the pinned one.
+  return override === undefined || override.trim() === ""
+    ? pinned
+    : { envKey: pinned.envKey, templateId: override };
 }
 
 /** Which locales each deliverable event actually needs a template for. */

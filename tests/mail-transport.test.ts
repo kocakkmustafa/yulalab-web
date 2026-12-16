@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setTemplateIdOverrides } from "@/server/mail-templates";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { setTemplateIdOverrides, templateFor } from "@/server/mail-templates";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import {
   deliverableEventTypes,
   mailTransport,
@@ -27,17 +30,15 @@ const message: MailMessage = {
   data: { receiptId: "YL-1", route: "studio", intent: "studio" },
 };
 
+installFakeTemplateIds();
+
 const IDENTITY: MailIdentity = {
   fromEmail: "yula@yulalab.com",
   fromName: "YULALAB",
   replyToEmail: "yula@yulalab.com",
 };
 
-const TEMPLATE_IDS = {
-  SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR: "d-2ce67d70cec249aeab61577361a50572",
-  SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR: "d-934e79bac8f841dfb7066e169d8f4ffc",
-  SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN: "d-e9aeeaa9dc8949679777b61eed0f41dc",
-} as const;
+const TEMPLATE_IDS = FAKE_TEMPLATE_IDS;
 
 function respondWith(status: number, body = "") {
   return vi.fn(async () => new Response(body, { status })) as unknown as typeof fetch;
@@ -367,7 +368,8 @@ describe("fake template ids (WEB-212)", () => {
     SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN: "d-fake-dsr-en",
   } as const;
 
-  afterEach(() => setTemplateIdOverrides(undefined));
+  // Back to the file-wide fake ids (not to the pinned ones) after each test.
+  afterEach(() => installFakeTemplateIds());
 
   it("sends the injected fake id, not the pinned one", async () => {
     setTemplateIdOverrides(FAKE_IDS);
@@ -381,19 +383,47 @@ describe("fake template ids (WEB-212)", () => {
 
   it("still rejects an env value that differs from the injected id", () => {
     setTemplateIdOverrides(FAKE_IDS);
-    configureTemplates(); // pinned real values, not the fakes
+    configureTemplates(); // the file-wide fake ids, not the injected ones
     process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
     expect(missingTemplates()).toContain("INVALID_SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR");
   });
 
+  it.each([["empty", ""], ["whitespace-only", "   "]])(
+    "does not accept an %s override as a template id",
+    (_name, blank) => {
+      const key = "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR";
+      setTemplateIdOverrides({ ...FAKE_IDS, [key]: blank });
+      configureTemplates();
+      process.env[key] = blank; // would have matched a blank override
+      process.env[MAIL_IDENTITY_ENV.internalAddress] = APPROVED_MAIL_IDENTITY.internalAddress;
+      expect(() => templateFor("lead_internal_route", "tr")).toThrow(
+        "mail template configuration is invalid",
+      );
+      expect(missingTemplates().join(" ")).toContain(key);
+    },
+  );
+
   it("falls back to the pinned production ids once the override is cleared", async () => {
+    // The pinned ids are read from the source so no real provider id is copied
+    // into a fixture; they must still be well-formed and differ from every fake.
+    const catalog = readFileSync(
+      path.resolve(import.meta.dirname, "../src/server/mail-templates.ts"),
+      "utf8",
+    );
+    const pinned = Object.fromEntries(
+      [...catalog.matchAll(/envKey: "(\w+)",\s+templateId: "(d-[0-9a-f]{32})"/g)].map(
+        (match) => [match[1], match[2]],
+      ),
+    );
+    expect(Object.keys(pinned).sort()).toEqual(Object.keys(FAKE_TEMPLATE_IDS).sort());
     setTemplateIdOverrides(FAKE_IDS);
     setTemplateIdOverrides(undefined);
-    configureTemplates();
+    for (const [key, value] of Object.entries(pinned)) process.env[key] = value;
     const fetchImpl = respondWith(202);
     await sendgridTransport("SG.key", IDENTITY, fetchImpl).send(message);
     const [, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
     const body = JSON.parse((init as RequestInit).body as string);
-    expect(body.template_id).toBe("d-2ce67d70cec249aeab61577361a50572");
+    expect(body.template_id).toBe(pinned.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR);
+    expect(Object.values(FAKE_TEMPLATE_IDS)).not.toContain(body.template_id);
   });
 });

@@ -8,6 +8,9 @@ import { raiseAlert } from "@/server/mail-admission";
 import { resetPool } from "@/server/db";
 import { GET } from "@/app/api/mail/route";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+
+installFakeTemplateIds();
 
 /**
  * WEB-186 (A-5) and WEB-187 (A-1): closed-mode mail experiments.
@@ -19,7 +22,7 @@ import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identit
  */
 const SCHEMA = "t_mail_closed_mode";
 const ROUTE_SCHEMA = "t_mail_closed_mode_route";
-const TEMPLATE = "d-2ce67d70cec249aeab61577361a50572";
+const TEMPLATE = FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR;
 const original = { ...process.env };
 let pool: Pool;
 
