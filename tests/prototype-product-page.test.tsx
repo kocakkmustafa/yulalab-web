@@ -131,7 +131,9 @@ describe("prototype product page", () => {
   });
 
   it("says there are no screenshots for a record that has none", async () => {
-    const without = records.find((r) => r.slug !== FIXTURE_SLUG)!;
+    const without = records.find((r) => r.screenshots.length === 0)!;
+    expect(without, "a record without screenshots").toBeDefined();
+    expect(without.slug).not.toBe(FIXTURE_SLUG);
     expect(without.screenshots).toHaveLength(0);
     expect(await render("en", without.slug)).toContain(copyFor("en").detail.s4empty);
   });
