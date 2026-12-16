@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "NOTICE",
   "publishedSha256": null,
-  "candidateSha256": "a7c0848369f112121edeac677a71ffab67c9f5489ea7541a867389b17452ec31",
+  "candidateSha256": "696593a7fb302667c5cd313f6c2ccafa1695f83a9f83963453f54a8f9d13c93f",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-051: CI step uploads production SBOM and license report artifact"
+  "reason": "WEB-051: CI step uploads production SBOM and license report artifact | WEB-225: NOTICE now carries the verified Hanken Grotesk copyright line and sources"
 }
