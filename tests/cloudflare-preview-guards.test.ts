@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -101,6 +101,29 @@ describe("wrangler.jsonc preview guards", () => {
     expect(wrangler.workers_dev).toBe(true);
     expect(wrangler.preview_urls).toBe(false);
   });
+
+  it("serves assets first with HTML aliases, so copied locale pages skip the Worker (YENI-17 static locales)", () => {
+    const assets = wrangler.assets as Record<string, unknown>;
+    expect(assets.directory).toBe(".open-next/assets");
+    expect(assets.html_handling).toBe("auto-trailing-slash");
+    expect(assets.not_found_handling).toBe("none");
+    // OpenNext refuses html_handling other than "none" while run_worker_first has a positive rule.
+    expect("run_worker_first" in assets).toBe(false);
+  });
+
+  it("no public file gains an HTML alias or shadows a Worker route", () => {
+    const files: string[] = [];
+    const walk = (dir: string, rel: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const r = rel ? `${rel}/${e.name}` : e.name;
+        if (e.isDirectory()) walk(path.join(dir, e.name), r);
+        else files.push(r);
+      }
+    };
+    walk(path.join(root, "public"), "");
+    expect(files.filter((f) => /\.html?$/i.test(f))).toEqual([]);
+    expect(files.filter((f) => /^(api|data-request|motion|links|tr)(\/|$)/.test(f))).toEqual([]);
+  });
 });
 
 describe("cf:* scripts", () => {
@@ -113,7 +136,13 @@ describe("cf:* scripts", () => {
     expect(steps[1]).toMatch(/cloudflare-static-config\.mjs/);
     expect(steps[1]).toMatch(/--out \.open-next\/assets/);
     expect(steps[1]).toMatch(/--preview/);
+    expect(steps[1]).toMatch(/--static-pages \.next\/server\/app(\s|$)/);
     expect(s).not.toMatch(/;|\|\||\|/);
+  });
+
+  it("no other script copies prerendered pages into an asset folder", () => {
+    const withPages = Object.entries(pkg.scripts).filter(([, v]) => v.includes("--static-pages")).map(([k]) => k);
+    expect(withPages).toEqual(["cf:build"]);
   });
 
   it("no other script turns the preview switch on", () => {

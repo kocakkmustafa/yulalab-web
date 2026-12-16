@@ -22,7 +22,7 @@
 // all "1" in production, not secrets) are NOT handled here; see
 // docs/cloudflare-static-headers.md (they move to wrangler `vars` in YENI-17).
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -197,6 +197,99 @@ export function addPreviewNoindex(headersFile) {
   return `${headersFile}/*\n  X-Robots-Tag: ${PREVIEW_ROBOTS_VALUE}\n`;
 }
 
+// YENI-17 static locales (Cloudflare preview only; `cf:build` passes `--static-pages`).
+// The Free plan allows 10 ms CPU per Worker invocation, and the first request in a new
+// isolate costs ~30-110 ms locally (lazy init of the Next middleware bundle). Pages of the
+// 13 prefixed locales (/en, /de/projects/...) are prerendered, so their HTML is copied into
+// the asset folder and Workers Static Assets answers them without invoking the Worker
+// (wrangler.jsonc: html_handling "auto-trailing-slash", no run_worker_first).
+// Not copied, so they keep reaching the Worker:
+//   - Turkish (default locale, unprefixed): `/` and unprefixed paths need next-intl language
+//     negotiation and the NEXT_LOCALE cookie;
+//   - pages the middleware answers itself (links redirect) or that own a per-response nonce
+//     policy (capability pages): STATIC_PAGE_WORKER_ONLY;
+//   - any page a `_redirects` rule covers (that file is generated from next.config redirects()),
+//     so a copied page can never shadow or race a redirect;
+//   - pages whose prerender `.meta` is not a plain 200 (build-time redirect such as /en/studio),
+//     or that have no `.meta`: see plainPrerender;
+//   - internal files such as `_not-found.html`.
+// Accepted loss on copied pages (founder, 2026-12-16): no NEXT_LOCALE cookie and no RSC soft
+// navigation (a client fetch gets HTML and Next falls back to a full page load).
+export const STATIC_PAGE_WORKER_ONLY = Object.freeze(["links", "data-request/verify", "motion/consent"]);
+
+/** Cloudflare `_redirects` source patterns (`/a`, `/a/*`) from the generated file. */
+export function redirectPatterns(redirectsFile) {
+  return redirectsFile
+    .split("\n")
+    .filter((l) => l.trim() && !l.startsWith("#"))
+    .map((l) => l.trim().split(/\s+/)[0]);
+}
+
+function coveredByRedirect(url, patterns) {
+  return patterns.some((p) => (p.endsWith("/*") ? url.startsWith(p.slice(0, -1)) : url === p));
+}
+
+// Headers Next writes into the `.meta` of an ordinary prerendered page; none of them matters to a
+// browser. Any other header, or any status, means the page answers differently from its HTML
+// (a build-time `redirect()` is stored as status 307 + location, e.g. /en/studio), so it stays
+// with the Worker, which replays the status and headers from the cache.
+export const PLAIN_PRERENDER_HEADERS = Object.freeze(["x-next-cache-tags", "x-nextjs-prerender", "x-nextjs-stale-time"]);
+
+/** True when the page's `.meta` exists and describes a plain 200 HTML page. */
+export function plainPrerender(metaFile) {
+  if (!existsSync(metaFile)) return false;
+  const meta = JSON.parse(readFileSync(metaFile, "utf8"));
+  if (meta.status !== undefined && meta.status !== 200) return false;
+  return Object.keys(meta.headers ?? {}).every((k) => PLAIN_PRERENDER_HEADERS.includes(k.toLowerCase()));
+}
+
+/**
+ * Prerendered pages to serve as static assets: [{ file: "en/projects/lifeos.html", url: "/en/projects/lifeos" }].
+ * `appDir` is Next's `.next/server/app`. Throws if a locale's home page is missing (layout drift
+ * would otherwise silently bring every request back to the Worker).
+ */
+export function listStaticPages(appDir, { locales, defaultLocale = "tr", redirectsFile = "" }) {
+  const staticLocales = locales.filter((l) => l !== defaultLocale);
+  const patterns = redirectPatterns(redirectsFile);
+  const files = [];
+  const walk = (dir, rel) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(path.join(dir, e.name), r);
+      else if (e.isFile() && e.name.endsWith(".html")) files.push(r);
+    }
+  };
+  walk(appDir, "");
+  const pages = [];
+  for (const file of files.sort()) {
+    const url = `/${file.slice(0, -".html".length)}`;
+    const [locale, ...rest] = url.slice(1).split("/");
+    if (!staticLocales.includes(locale)) continue;
+    if (rest.some((s) => s.startsWith("_") || s === "index")) continue;
+    if (STATIC_PAGE_WORKER_ONLY.includes(rest.join("/"))) continue;
+    if (coveredByRedirect(url, patterns)) continue;
+    if (!plainPrerender(path.join(appDir, `${file.slice(0, -".html".length)}.meta`))) continue;
+    pages.push({ file, url });
+  }
+  const missing = staticLocales.filter((l) => !pages.some((p) => p.url === `/${l}`));
+  if (missing.length) throw new Error(`no prerendered home page for locale(s): ${missing.join(", ")} in ${appDir}`);
+  return pages;
+}
+
+/** Copy the pages into the asset folder; never overwrites an existing asset. */
+export function copyStaticPages(appDir, out, pages) {
+  for (const { file } of pages) {
+    const dest = path.join(out, file);
+    if (existsSync(dest)) throw new Error(`static page would overwrite an existing asset: ${file}`);
+  }
+  for (const { file } of pages) {
+    const dest = path.join(out, file);
+    mkdirSync(path.dirname(dest), { recursive: true });
+    copyFileSync(path.join(appDir, file), dest);
+  }
+  return pages.length;
+}
+
 export async function loadConfig() {
   const config = (await import("../next.config.mjs")).default;
   return { headers: await config.headers(), redirects: await config.redirects() };
@@ -212,9 +305,15 @@ async function main() {
   // "development". A production artifact must never get it.
   process.env.NODE_ENV = "production";
   const argv = process.argv.slice(2);
+  const usage = "usage: node scripts/cloudflare-static-config.mjs [--out <dir>] [--preview] [--static-pages <next-app-dir>]";
   const i = argv.indexOf("--out");
   if (i >= 0 && (argv[i + 1] === undefined || argv[i + 1].startsWith("--"))) {
-    console.error("usage: node scripts/cloudflare-static-config.mjs [--out <dir>] [--preview]\n--out needs a directory value");
+    console.error(`${usage}\n--out needs a directory value`);
+    process.exit(2);
+  }
+  const j = argv.indexOf("--static-pages");
+  if (j >= 0 && (argv[j + 1] === undefined || argv[j + 1].startsWith("--"))) {
+    console.error(`${usage}\n--static-pages needs a directory value`);
     process.exit(2);
   }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -226,6 +325,13 @@ async function main() {
   writeFileSync(path.join(out, "_headers"), headersFile);
   writeFileSync(path.join(out, "_redirects"), redirectsFile);
   console.log(`wrote ${path.join(out, "_headers")} and ${path.join(out, "_redirects")}`);
+  if (j >= 0) {
+    const appDir = path.resolve(argv[j + 1]);
+    const { SUPPORTED_LOCALES } = await import("../src/i18n/locales.ts");
+    const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
+    const n = copyStaticPages(appDir, out, pages);
+    console.log(`copied ${n} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
