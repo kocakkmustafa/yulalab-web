@@ -3,8 +3,9 @@
 The site never types Ostinato's lesson or test counts by hand. They come from one
 versioned copy of the Ostinato repo's generated file:
 
-- `src/data/ostinato-lesson-counts.v1.json`: byte-for-byte copy of `content/meta/lesson_counts.v1.json` on Ostinato `main`.
-- `src/data/ostinato-lesson-counts.source.json`: provenance (repository, branch, commit SHA, copy date, SHA-256 of the copy).
+- `src/data/ostinato-lesson-counts.v1.json`: byte-for-byte copy of `content/meta/lesson_counts.v1.json` from an Ostinato `main` commit.
+- `src/data/ostinato-lesson-counts.source.json`: provenance (repository, branch, commit SHA, copy date, SHA-256 of the copy,
+  and `storeVersionBasis`: one sentence saying why this commit).
 - `src/data/ostinato-counts.ts`: reads the copy, sums totals (the source has no total field), and fills the placeholders
   `{gtrLessons}`, `{earLessons}`, `{totalLessons}`, `{gtrTests}`, `{earTests}`, `{totalTests}` in copy text
   (`text()`/`localized()` in `src/lib/localized.ts`, `ProductPage`, `JsonLd`).
@@ -14,14 +15,27 @@ versioned copy of the Ostinato repo's generated file:
 
 The CI never fetches from the Ostinato repo (no network or secret dependency).
 
-## Refreshing the copy (when the Ostinato box reports new counts)
+## The rule (WEB-239)
 
-1. In the Ostinato clone, read only: `git fetch origin`, then `git show origin/main:content/meta/lesson_counts.v1.json`
-   and `git rev-parse origin/main`.
-2. Write that content over `src/data/ostinato-lesson-counts.v1.json` unchanged.
+The site shows the counts of the version published in the store, not of Ostinato `main`: lessons added on `main` reach
+users only with 2.0. The copy is still a byte copy of the generated file, taken from the `main` commit whose numbers
+equal the published content.
+
+How it was established on 2026-12-15: the generated file does not exist on `release/1.0.2` or `release/1.0.3`, so the
+lesson files there were counted (235 guitar, 48 ear; 5 and 2 test files; same on both branches). The `main` commit
+`d0831aa4` (which created the file) has the same numbers, so the copy comes from it.
+
+## Refreshing the copy (when the Ostinato inbox reports a public store release with new counts)
+
+1. In the Ostinato clone, read only: `git fetch origin`. Count the release branch: lesson files in `content/v1/gtr` and
+   `content/v1/ear`, without the `-test`, `-test-a` and `-test-b` files. Find the `main` commit whose file has the same
+   numbers: `git log --format=%H origin/main -- content/meta/lesson_counts.v1.json`, then
+   `git show <commit>:content/meta/lesson_counts.v1.json`. If no commit matches, STOP and ask the Ostinato session; never
+   type numbers by hand.
+2. Write that content over `src/data/ostinato-lesson-counts.v1.json` unchanged (via a temp file and `cp`).
 3. Update `ostinato-lesson-counts.source.json`: `commit`, `fileLastChangedInCommit`
-   (`git log -1 --format=%H origin/main -- content/meta/lesson_counts.v1.json`), `copiedOn`, and `copySha256`
-   (`shasum -a 256` of the copy).
+   (`git log -1 --format=%H <commit> -- content/meta/lesson_counts.v1.json`), `copiedOn`, `copySha256`
+   (`shasum -a 256` of the copy), and `storeVersionBasis` (release branches, their tips, the four numbers, the date).
 4. Run `pnpm exec vitest run tests/ostinato-lesson-counts-guard.test.ts`. It checks the copy's shape and provenance hash,
    that every visible count equals the copy, and that no catalogue types a count by hand.
 5. Normal source receipts and tree pin (`refresh-pins.py`) as for any change.
