@@ -8,11 +8,12 @@ permissions:
   contents: read
 jobs:
   production-mode:
-    name: 'Production mode work: lint, typecheck, unit, Next build, localhost e2e, raw audit'
+    name: 'Production mode work: lint, typecheck, unit, Next build, raw audit (e2e runs in production-e2e shards)'
     # WEB-242: the production-mode work. It has no `needs`, so it starts at once and runs in parallel with
     # w8-regression. The required check is NOT this job: it is the thin gate job `build-and-test` below, which keeps
     # the name bound to branch protection and is red unless this job AND w8-regression both ended `success`.
-    # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset = off (the build that ships); Playwright project `production`.
+    # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset = off (the build that ships). The Playwright project `production` runs
+    # in the production-e2e shards (3 parallel jobs), judged by production-e2e-gate; the required check needs all three.
     # The flag-on mode is a separate job (w8-regression); nothing in this job uses anything it produces.
     runs-on: ubuntu-24.04
     # WEB-098: 30 -> 45. The run takes ~29 min on a loaded runner (#135 cancelled, #136 ~29 min, #144 cancelled at
@@ -296,31 +297,6 @@ jobs:
       continue-on-error: true
       shell: bash
       if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.build.outcome == 'success' }}
-    - name: Install Chromium for localhost E2E
-      run: |
-        {
-          pnpm exec playwright install --with-deps chromium
-        } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/chromium.log"
-      id: chromium
-      continue-on-error: true
-      shell: bash
-    - name: Production-mode localhost E2E (project production, flag-off build) except the separate hardware-WebGL gate
-      # @hardware-webgl native-journey tests need a GPU renderer; GitHub runners
-      # only have SwiftShader, where the product deliberately serves its static
-      # fallback. They run as a separate mandatory local GPU gate before deploy.
-      # Every test that does run here must pass with zero skips. The 3D experience spec files and the individual tests
-      # that wait for its DOM signature run in the w8-regression job (split in playwright.config.ts); @flag-off runs here.
-      run: |
-        {
-          pnpm exec playwright test --project=production --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
-        } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/e2e.log"
-      env:
-        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/results.json
-      id: e2e
-      continue-on-error: true
-      shell: bash
-      if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.build.outcome == 'success' && steps.chromium.outcome
-        == 'success' }}
     - name: Dependency audit (production, high+) (raw failure retained)
       run: |
         set +e
@@ -397,7 +373,7 @@ jobs:
         root = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence'
         root.mkdir(exist_ok=True)
         steps = json.loads(os.environ['STEP_RESULTS'])
-        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'lint', 'typecheck', 'unit', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'chromium', 'e2e', 'absence_post', 'source_post', 'sbom', 'sbom_upload']
+        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'lint', 'typecheck', 'unit', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'absence_post', 'source_post', 'sbom', 'sbom_upload']
         results = {name: {'outcome': steps.get(name, {}).get('outcome', 'UNRUN'), 'conclusion': steps.get(name, {}).get('conclusion', 'UNRUN')} for name in required + ['audit_prod', 'audit_full']}
         issues = [name + ':' + results[name]['outcome'] for name in required if results[name]['outcome'] != 'success']
         audit_issues = []
@@ -425,25 +401,7 @@ jobs:
         except Exception as error:
             unit_counts = {'error': str(error)}
             issues.append('unit:missing_report')
-        try:
-            browser = json.loads(Path('playwright-report/results.json').read_text())
-            stats = browser['stats']
-            css_specs = []
-            def visit(suites):
-                for suite in suites:
-                    for spec in suite.get('specs', []):
-                        if spec.get('file', '').endswith('tailwind-migration.spec.ts'):
-                            css_specs.append(spec)
-                    visit(suite.get('suites', []))
-            visit(browser['suites'])
-            css_pass = len(css_specs) == 3 and all(spec.get('ok') is True and spec.get('tests') and all(test.get('status') == 'expected' and test.get('results') and all(run.get('status') == 'passed' for run in test['results']) for test in spec['tests']) for spec in css_specs)
-            if stats.get('expected', 0) <= 0 or any(stats.get(k, 0) for k in ['unexpected', 'flaky', 'skipped']) or not css_pass:
-                issues.append('e2e:failed_skipped_flaky_or_missing_css')
-            browser_results = {'stats': stats, 'css_cases': len(css_specs), 'css_pass': css_pass}
-        except Exception as error:
-            browser_results = {'error': str(error)}
-            issues.append('e2e:missing_report')
-        report = {'step_results': results, 'technical_checks': 'PASS' if not issues else 'FAIL_OR_UNRUN', 'blocking_issues': issues + audit_issues, 'audit_blocking_issues': audit_issues, 'audits': audits, 'unit': unit_counts, 'e2e_and_css': browser_results, 'provider_packaging_runtime': 'UNVERIFIED_SEPARATE_MANDATORY_GATE', 'production_authorized_by_this_run': False, 'known_risk_acceptance': 'conditional per parent transcript; raw audit failure retained'}
+        report = {'step_results': results, 'technical_checks': 'PASS' if not issues else 'FAIL_OR_UNRUN', 'blocking_issues': issues + audit_issues, 'audit_blocking_issues': audit_issues, 'audits': audits, 'unit': unit_counts, 'provider_packaging_runtime': 'UNVERIFIED_SEPARATE_MANDATORY_GATE', 'production_authorized_by_this_run': False, 'known_risk_acceptance': 'conditional per parent transcript; raw audit failure retained'}
         (root / 'verification-results.json').write_text(json.dumps(report, indent=2) + '\n')
         print(json.dumps(report, indent=2))
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
@@ -546,34 +504,173 @@ jobs:
         else:
             raise SystemExit('FULL_AUDIT_OUTSIDE_ACCEPTED_RISK_OR_UNVERIFIED')
         PY_GATE
+  production-e2e:
+    name: Production-mode localhost e2e shard ${{ matrix.shard }}/3
+    # Split out of production-mode so every job stays under 10 minutes. Same command, same project, same flags; only
+    # `--shard` is added, and the three shard reports are judged together by production-e2e-gate. No `needs`: it starts
+    # at once. e2e needs neither the Links sibling nor PostgreSQL (checked: playwright.config.ts webServer and e2e/*).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      YULA_E2E_PORT: '4189'
+      # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset: production mode (flag off, 2D homepage).
+      EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+    - name: Checkout exact web revision
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+    - name: Assert checkout is the exact expected commit
+      shell: bash
+      run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen product dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+    - name: Build Next artifacts (flag-off production build)
+      shell: bash
+      run: pnpm build
+    - name: Install Chromium for localhost E2E
+      shell: bash
+      run: pnpm exec playwright install --with-deps chromium
+    - name: Production-mode localhost E2E shard (project production, flag-off build) except the separate hardware-WebGL gate
+      # @hardware-webgl native-journey tests need a GPU renderer; GitHub runners
+      # only have SwiftShader, where the product deliberately serves its static
+      # fallback. They run as a separate mandatory local GPU gate before deploy.
+      # Every test that does run here must pass with zero skips. The 3D experience spec files and the individual tests
+      # that wait for its DOM signature run in the w8-regression job (split in playwright.config.ts); @flag-off runs here.
+      shell: bash
+      env:
+        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/results-shard-${{ matrix.shard }}.json
+      run: pnpm exec playwright test --project=production --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/3
+    - name: Verify tree unchanged after build and tests
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        git diff --exit-code
+        git diff --cached --exit-code
+    - name: Upload shard JSON report
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: production-e2e-shard-${{ matrix.shard }}
+        path: playwright-report/results-shard-${{ matrix.shard }}.json
+        if-no-files-found: error
+        retention-days: 3
+    - name: Enforce artifact storage budget
+      if: always()
+      env:
+        JOB_STATUS: ${{ job.status }}
+      run: |
+        python3 -I - <<'PY_BUDGET'
+        from pathlib import Path
+        import os
+        roots = [Path("playwright-report"), Path("test-results")]
+        files = []
+        for root in roots:
+            if root.is_dir():
+                files.extend(path for path in root.rglob("*") if path.is_file())
+        total = sum(path.stat().st_size for path in files)
+        print(f"CI evidence: {len(files)} files, {total} bytes; limit 400 MiB")
+        if total > 400 * 1024 * 1024:
+            raise SystemExit("Evidence exceeds 400 MiB (job status: " + os.environ.get("JOB_STATUS", "unknown") + ")")
+        PY_BUDGET
+  production-e2e-gate:
+    name: Production-mode e2e gate (three shard reports)
+    # Judges the three shard reports together: exactly 3 reports, expected > 0, zero unexpected/flaky/skipped, and the
+    # tailwind-migration CSS check (exactly 3 specs, all passed) across the shards. `always()`: a failed, cancelled or
+    # skipped shard still ends this job red; it is never skipped.
+    needs: [production-e2e]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      SHARDS_RESULT: ${{ needs.production-e2e.result }}
+    steps:
+    - name: Download shard reports
+      uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+      with:
+        pattern: production-e2e-shard-*
+        path: ${{ runner.temp }}/shards
+    - name: Gate — all shards success, clean reports, CSS specs passed
+      shell: bash
+      run: |
+        python3 -I - <<'PY_E2E_GATE'
+        from pathlib import Path
+        import os, json
+        result = os.environ['SHARDS_RESULT']
+        print('production-e2e result=' + result)
+        if result != 'success':
+            raise SystemExit('PRODUCTION_E2E_NOT_GREEN: job production-e2e result=' + result)
+        reports = sorted(Path(os.environ['RUNNER_TEMP'], 'shards').rglob('results-shard-*.json'))
+        if len(reports) != 3:
+            raise SystemExit('PRODUCTION_E2E_REPORTS: expected exactly 3 shard reports, found ' + str(len(reports)))
+        totals = {'expected': 0, 'unexpected': 0, 'flaky': 0, 'skipped': 0}
+        css_specs = []
+        def visit(suites):
+            for suite in suites:
+                for spec in suite.get('specs', []):
+                    if spec.get('file', '').endswith('tailwind-migration.spec.ts'):
+                        css_specs.append(spec)
+                visit(suite.get('suites', []))
+        for report in reports:
+            browser = json.loads(report.read_text())
+            for key in totals:
+                totals[key] += browser['stats'].get(key, 0)
+            visit(browser['suites'])
+        print(json.dumps({'reports': [r.name for r in reports], 'stats': totals, 'css_cases': len(css_specs)}))
+        css_pass = len(css_specs) == 3 and all(spec.get('ok') is True and spec.get('tests') and all(test.get('status') == 'expected' and test.get('results') and all(run.get('status') == 'passed' for run in test['results']) for test in spec['tests']) for spec in css_specs)
+        if totals['expected'] <= 0 or any(totals[k] for k in ['unexpected', 'flaky', 'skipped']) or not css_pass:
+            raise SystemExit('PRODUCTION_E2E_FAILED_SKIPPED_FLAKY_OR_MISSING_CSS')
+        print('Production e2e shards are clean.')
+        PY_E2E_GATE
   build-and-test:
     name: lint, typecheck, unit, Next build, localhost e2e, raw audit
     # WEB-242: the REQUIRED check (this name is bound to branch protection and does not change). A thin gate: no
     # checkout, no install. It needs production-mode (the work) and w8-regression, both running in parallel, and is red
     # unless BOTH ended exactly `success`. `always()`: whatever the result of either (failure, cancelled, skipped), this
     # job still runs and ends red; it is never skipped, and a skipped required check would count as passed.
-    needs: [production-mode, w8-regression]
+    needs: [production-mode, w8-regression, production-e2e-gate]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-    - name: Gate — production-mode and w8-regression must both be success
+    - name: Gate — production-mode, w8-regression and production-e2e-gate must all be success
       shell: bash
       env:
         PRODUCTION_RESULT: ${{ needs.production-mode.result }}
         W8_RESULT: ${{ needs.w8-regression.result }}
+        E2E_RESULT: ${{ needs.production-e2e-gate.result }}
       run: |
         python3 -I - <<'PY_REQUIRED_GATE'
         import os
         production = os.environ['PRODUCTION_RESULT']
         w8 = os.environ['W8_RESULT']
+        e2e = os.environ['E2E_RESULT']
         print('production-mode result=' + production)
         print('w8-regression result=' + w8)
+        print('production-e2e-gate result=' + e2e)
         if w8 != 'success':
             raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression result=' + w8)
         if production != 'success':
             raise SystemExit('PRODUCTION_MODE_NOT_GREEN: job production-mode result=' + production)
-        print('Both jobs are success.')
+        if e2e != 'success':
+            raise SystemExit('PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=' + e2e)
+        print('All three jobs are success.')
         PY_REQUIRED_GATE
   deploy-gate:
     # WEB-057 / K-H1 / WEB-165: main ve release/2026-12'ye giden PR başlığında `[skip netlify]` ya da `release:` yoksa kırmızı.
