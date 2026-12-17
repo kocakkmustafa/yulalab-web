@@ -91,7 +91,6 @@ describe("approved identity and development sources", () => {
   it("keeps normal-app development views separate from publication evidence with exact provenance", () => {
     const expected = {
       "/projects/ostinato/preview-written-lesson-20261016.png": "745e683b1b490258e99a1fb8a798e198e4b05c17e11386eb42743b259168e377",
-      "/projects/ostinato/preview-course-20261016.png": "eb0084ab724970d20101d0d82da2bc861ad161dcf6cfc64a0489262a1ede251a",
       "/projects/lifeos/preview-onboarding-20261016.png": "20fb36a1a27f80d097ef9bf1881040971cbe6819924014e13344f70664771b85",
       "/projects/choreia/preview-native-20261016.png": "15b494d95a3cdd77ec7cc1a2b0d789c77d2a0e9b3035bec18fe2cf2eec1cf239",
       "/projects/jablab/preview-native-20261016.png": "5f6e6ffe9d7da3756f5c811e5f1b1dcc396179e58fa4af699559d820ae1bef45",
@@ -124,6 +123,6 @@ describe("normal Motion media provenance", () => {
   });
   it("keeps the separate LifeOS first-start view labelled as onboarding", () => {
     expect(developmentPreviews.lifeos?.[0].captureKind).toBe("onboarding");
-    expect(Object.values(developmentPreviews).flat()).toHaveLength(8);
+    expect(Object.values(developmentPreviews).flat()).toHaveLength(7);
   });
 });
