@@ -73,7 +73,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Lighthouse mobile and desktop | performance >= 80, accessibility >= 95, median of 3 runs | met as gate on `/tr`, `/en`, `/en/lab`, 2 valid runs of 3 accepted, outside the required `build-and-test` check (job `lighthouse`, `scripts/lighthouse.mjs`, `tests/lighthouse-gate.test.ts`); stricter LCP 2.5 s / INP 200 ms / CLS 0.1: open: WEB-008 (reported, not gated) |
 | Accessibility on all routes | axe, keyboard at 320 px | met for all routes in tr/en/ar (`e2e/a11y-all-routes.spec.ts`, `a11y-keyboard-320.spec.ts`, `tests/axe-floor.test.ts`, merged #292) |
 | Screen reader tour | one pass | open: WEB-023 (H1) |
-| 14 languages, no missing keys, RTL | `verify:translations` in build | met (`scripts/verify-translations.ts`, `tests/locale-contract.test.ts`, `message-keys.test.ts`); native-speaker check open: WEB-216 |
+| 14 languages, no missing keys, RTL | `verify:translations` in build | met (`scripts/verify-translations.ts`, `tests/locale-contract.test.ts`, `message-keys.test.ts`); native-speaker review of the 14 language-storage sentences not done (WEB-216 closed 2026-12-18: the one loose Arabic term fixed, the rest accepted as a low note) |
 | Responsive and mobile navigation | e2e | met (`e2e/responsive.spec.ts`, `mobile-navigation.spec.ts`) |
 | Desktop and mobile acceptance on the live site | screenshots | after switch |
 
