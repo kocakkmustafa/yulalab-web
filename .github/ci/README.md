@@ -35,8 +35,12 @@ longer lives in `production-mode`. Job `production-e2e` runs the identical comma
 shards (`--shard=N/3`, own build, flag off, no Links sibling and no PostgreSQL needed) and uploads one JSON report per
 shard; job `production-e2e-gate` downloads the three, and is red unless the shard jobs were `success`, exactly three
 reports exist, the summed stats have `expected > 0` and zero unexpected/flaky/skipped, and the three
-`tailwind-migration` CSS specs all passed. The required `build-and-test` check now needs `production-mode`,
-`w8-regression` and `production-e2e-gate`. Local E2E uses port 4189;
+`tailwind-migration` CSS specs all passed. The W8 side is split the same way: job `w8-regression` is a matrix of three
+shards (flag-on build, identical command plus `--shard=N/3`, one JSON report per shard), job `w8-regression-gate` is red
+unless the shards were `success`, exactly three reports exist with shard identities 1, 2, 3 of 3, and the summed stats
+have `expected > 0` and zero unexpected/flaky/skipped (no CSS check: W8 had none), and the four W8 unit files with their
+zero-skip check run once in their own job `w8-unit`. The required `build-and-test` check needs `production-mode`,
+`production-e2e-gate`, `w8-unit` and `w8-regression-gate`. Local E2E uses port 4189;
 `YULA_E2E_PORT` may select another isolated local port. Public URL reachability
 is intentionally not requested. Every assertion remains in the baseline
 test suites; local/browser results do not establish canonical hostname or
