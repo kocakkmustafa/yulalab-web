@@ -645,24 +645,66 @@ jobs:
             raise SystemExit('PRODUCTION_E2E_FAILED_SKIPPED_FLAKY_OR_MISSING_CSS')
         print('Production e2e shards are clean.')
         PY_E2E_GATE
+  osv-scanner:
+    name: OSV-Scanner
+    # WEB-246 (moved here from security-scan.yml): known vulnerabilities in pnpm-lock.yaml. No `needs`, starts at once;
+    # the required gate build-and-test needs it. No secrets, no PR comments, no SARIF upload. Ignore list: an optional
+    # osv-scanner.toml (none today; the scanner reads it by itself if present).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - name: Checkout
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Install OSV-Scanner 2.7.1 (official release, checksum pinned)
+      run: |
+        curl -sSfL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+        echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  osv-scanner" | sha256sum -c -
+        chmod +x osv-scanner
+    - name: Scan pnpm-lock.yaml
+      run: ./osv-scanner scan source --lockfile pnpm-lock.yaml
+  gitleaks:
+    name: gitleaks
+    # WEB-246 (moved here from security-scan.yml): secrets in git history. Scope is the history of the checked-out commit
+    # only (`--log-opts=HEAD`: on a pull request the merge commit, so main plus the PR's commits; on push the main tip),
+    # not every fetched ref, so a finding on someone else's branch cannot turn this PR red. Ignore list: .gitleaksignore.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - name: Checkout (full history)
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Install gitleaks 8.30.1 (official release, checksum pinned)
+      run: |
+        curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+        echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+        tar -xzf gitleaks.tar.gz gitleaks
+    - name: Scan the history of the checked-out commit
+      run: ./gitleaks git . --log-opts=HEAD --redact --no-banner --exit-code 1
   build-and-test:
     name: lint, typecheck, unit, Next build, localhost e2e, raw audit
     # WEB-242: the REQUIRED check (this name is bound to branch protection and does not change). A thin gate: no
-    # checkout, no install. It needs production-mode (the work), production-e2e-gate, w8-unit and w8-regression-gate, all
-    # running in parallel, and is red unless ALL ended exactly `success`. `always()`: whatever the result of any (failure,
+    # checkout, no install. It needs production-mode (the work), production-e2e-gate, w8-unit, w8-regression-gate and
+    # (WEB-246) the two security scans osv-scanner and gitleaks, all running in parallel, and is red unless ALL ended exactly `success`. `always()`: whatever the result of any (failure,
     # cancelled, skipped), this job still runs and ends red; it is never skipped, and a skipped required check would count as passed.
-    needs: [production-mode, production-e2e-gate, w8-unit, w8-regression-gate]
+    needs: [production-mode, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-    - name: Gate — production-mode, production-e2e-gate, w8-unit and w8-regression-gate must all be success
+    - name: Gate — production-mode, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner and gitleaks must all be success
       shell: bash
       env:
         PRODUCTION_RESULT: ${{ needs.production-mode.result }}
         E2E_RESULT: ${{ needs.production-e2e-gate.result }}
         W8_UNIT_RESULT: ${{ needs.w8-unit.result }}
         W8_RESULT: ${{ needs.w8-regression-gate.result }}
+        OSV_RESULT: ${{ needs.osv-scanner.result }}
+        GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
       run: |
         python3 -I - <<'PY_REQUIRED_GATE'
         import os
@@ -670,10 +712,14 @@ jobs:
         e2e = os.environ['E2E_RESULT']
         w8_unit = os.environ['W8_UNIT_RESULT']
         w8 = os.environ['W8_RESULT']
+        osv = os.environ['OSV_RESULT']
+        gitleaks = os.environ['GITLEAKS_RESULT']
         print('production-mode result=' + production)
         print('production-e2e-gate result=' + e2e)
         print('w8-unit result=' + w8_unit)
         print('w8-regression-gate result=' + w8)
+        print('osv-scanner result=' + osv)
+        print('gitleaks result=' + gitleaks)
         if w8 != 'success':
             raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression-gate result=' + w8)
         if w8_unit != 'success':
@@ -682,7 +728,11 @@ jobs:
             raise SystemExit('PRODUCTION_MODE_NOT_GREEN: job production-mode result=' + production)
         if e2e != 'success':
             raise SystemExit('PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=' + e2e)
-        print('All four jobs are success.')
+        if osv != 'success':
+            raise SystemExit('OSV_SCANNER_NOT_GREEN: job osv-scanner result=' + osv)
+        if gitleaks != 'success':
+            raise SystemExit('GITLEAKS_NOT_GREEN: job gitleaks result=' + gitleaks)
+        print('All six jobs are success.')
         PY_REQUIRED_GATE
   deploy-gate:
     # WEB-057 / K-H1 / WEB-165: main ve release/2026-12'ye giden PR başlığında `[skip netlify]` ya da `release:` yoksa kırmızı.

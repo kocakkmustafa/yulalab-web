@@ -50,10 +50,14 @@ const EXPECTED_SCRIPT = [
   "e2e = os.environ['E2E_RESULT']",
   "w8_unit = os.environ['W8_UNIT_RESULT']",
   "w8 = os.environ['W8_RESULT']",
+  "osv = os.environ['OSV_RESULT']",
+  "gitleaks = os.environ['GITLEAKS_RESULT']",
   "print('production-mode result=' + production)",
   "print('production-e2e-gate result=' + e2e)",
   "print('w8-unit result=' + w8_unit)",
   "print('w8-regression-gate result=' + w8)",
+  "print('osv-scanner result=' + osv)",
+  "print('gitleaks result=' + gitleaks)",
   "if w8 != 'success':",
   "    raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression-gate result=' + w8)",
   "if w8_unit != 'success':",
@@ -62,7 +66,11 @@ const EXPECTED_SCRIPT = [
   "    raise SystemExit('PRODUCTION_MODE_NOT_GREEN: job production-mode result=' + production)",
   "if e2e != 'success':",
   "    raise SystemExit('PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=' + e2e)",
-  "print('All four jobs are success.')",
+  "if osv != 'success':",
+  "    raise SystemExit('OSV_SCANNER_NOT_GREEN: job osv-scanner result=' + osv)",
+  "if gitleaks != 'success':",
+  "    raise SystemExit('GITLEAKS_NOT_GREEN: job gitleaks result=' + gitleaks)",
+  "print('All six jobs are success.')",
   "",
 ].join("\n");
 
@@ -91,9 +99,9 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(jobKey(gate, "name")).toBe(REQUIRED_NAME);
   });
 
-  it("if always(), needs dört işi tutar, continue-on-error yok, atlanamaz", () => {
+  it("if always(), needs altı işi tutar, continue-on-error yok, atlanamaz", () => {
     expect(jobKey(gate, "if")).toBe("${{ always() }}");
-    expect(jobKey(gate, "needs")).toBe("[production-mode, production-e2e-gate, w8-unit, w8-regression-gate]");
+    expect(jobKey(gate, "needs")).toBe("[production-mode, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks]");
     expect(gate).not.toMatch(/continue-on-error/);
     expect(jobKey(gate, "timeout-minutes")).toBe("5");
     expect(gate).not.toMatch(/actions\/checkout|pnpm install/);
@@ -107,7 +115,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
       expect(Object.keys(step)).not.toContain("uses");
       expect(Object.keys(step)).not.toContain("if");
     }
-    expect(gateJob.needs).toEqual(["production-mode", "production-e2e-gate", "w8-unit", "w8-regression-gate"]);
+    expect(gateJob.needs).toEqual(["production-mode", "production-e2e-gate", "w8-unit", "w8-regression-gate", "osv-scanner", "gitleaks"]);
     expect(gateJob.if).toBe("${{ always() }}");
   });
 
@@ -182,23 +190,31 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(gate).toMatch(/^ {8}W8_RESULT: \$\{\{ needs\.w8-regression-gate\.result \}\}$/m);
     expect(gate).toMatch(/^ {8}W8_UNIT_RESULT: \$\{\{ needs\.w8-unit\.result \}\}$/m);
     expect(gate).toMatch(/^ {8}E2E_RESULT: \$\{\{ needs\.production-e2e-gate\.result \}\}$/m);
+    expect(gate).toMatch(/^ {8}OSV_RESULT: \$\{\{ needs\.osv-scanner\.result \}\}$/m);
+    expect(gate).toMatch(/^ {8}GITLEAKS_RESULT: \$\{\{ needs\.gitleaks\.result \}\}$/m);
     const envBlock = gate.match(/^ {6}env:\n((?: {8}.*\n)+)/m)?.[1] ?? "";
     expect(envBlock.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}W8_UNIT_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}E2E_RESULT:/gm)).toHaveLength(1);
+    expect(envBlock.match(/^ {8}OSV_RESULT:/gm)).toHaveLength(1);
+    expect(envBlock.match(/^ {8}GITLEAKS_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}W8_UNIT_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}E2E_RESULT:/gm)).toHaveLength(1);
-    // env bloğunda (yorum satırları hariç) tam dört anahtar vardır.
-    expect(envBlock.trimEnd().split("\n").filter((l) => !/^\s*#/.test(l))).toHaveLength(4);
-    // Ayrıştırılmış YAML: env tam bu dört anahtardır (başka anahtar ya da değer yok); iş düzeyinde env de yok.
+    expect(gate.match(/^ {8}OSV_RESULT:/gm)).toHaveLength(1);
+    expect(gate.match(/^ {8}GITLEAKS_RESULT:/gm)).toHaveLength(1);
+    // env bloğunda (yorum satırları hariç) tam altı anahtar vardır.
+    expect(envBlock.trimEnd().split("\n").filter((l) => !/^\s*#/.test(l))).toHaveLength(6);
+    // Ayrıştırılmış YAML: env tam bu altı anahtardır (başka anahtar ya da değer yok); iş düzeyinde env de yok.
     expect(stepsOf(gateJob)[0].env).toEqual({
       PRODUCTION_RESULT: "${{ needs.production-mode.result }}",
       E2E_RESULT: "${{ needs.production-e2e-gate.result }}",
       W8_UNIT_RESULT: "${{ needs.w8-unit.result }}",
       W8_RESULT: "${{ needs.w8-regression-gate.result }}",
+      OSV_RESULT: "${{ needs.osv-scanner.result }}",
+      GITLEAKS_RESULT: "${{ needs.gitleaks.result }}",
     });
     expect(Object.keys(gateJob)).not.toContain("env");
   });
@@ -237,31 +253,48 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
   // The same script from the YAML parser's own reading (the run value, indentation removed).
   const parsedScript = (stepsOf(gateJob)[0].run ?? "").match(/^python3 -I - <<'PY_REQUIRED_GATE'\n([\s\S]*)\nPY_REQUIRED_GATE\n?$/)?.[1] ?? null;
   const results = ["success", "failure", "cancelled", "skipped"];
-  const cases = results.flatMap((production) => results.flatMap((w8) => results.flatMap((e2e) => results.map((w8Unit) => ({ production, w8, e2e, w8Unit })))));
+  // All 256 states of the first four with both scans green, all 16 scan states with the first four green, and a non-green
+  // scan next to a non-green first-four job (4^6 states would mean 4096 python runs; each condition is checked on its own).
+  const four = results.flatMap((production) => results.flatMap((w8) => results.flatMap((e2e) => results.map((w8Unit) => ({ production, w8, e2e, w8Unit })))));
+  const ok = { production: "success", w8: "success", e2e: "success", w8Unit: "success" };
+  const cases = [
+    ...four.map((c) => ({ ...c, osv: "success", gitleaks: "success" })),
+    ...results.flatMap((osv) => results.map((gitleaks) => ({ ...ok, osv, gitleaks }))).filter((c) => c.osv !== "success" || c.gitleaks !== "success"),
+    ...results.filter((r) => r !== "success").flatMap((r) => [
+      { ...ok, e2e: r, osv: "failure", gitleaks: "success" },
+      { ...ok, production: r, osv: "success", gitleaks: "failure" },
+      { ...ok, w8: r, osv: "cancelled", gitleaks: "skipped" },
+    ]),
+  ];
 
   it("kapı betiği beklenen satırlarla birebir aynı", () => {
     expect(script).toBe(EXPECTED_SCRIPT);
     expect(`${parsedScript}\n`).toBe(EXPECTED_SCRIPT);
   });
 
-  it.each(cases)("production=$production w8=$w8 e2e=$e2e w8Unit=$w8Unit", ({ production, w8, e2e, w8Unit }) => {
-    // Every state runs exactly the pinned script text (a changed script turns all 256 states red).
+  it.each(cases)("production=$production w8=$w8 e2e=$e2e w8Unit=$w8Unit osv=$osv gitleaks=$gitleaks", ({ production, w8, e2e, w8Unit, osv, gitleaks }) => {
+    // Every state runs exactly the pinned script text (a changed script turns every state red).
     expect(script).toBe(EXPECTED_SCRIPT);
     const r = spawnSync("python3", ["-I", "-"], {
       input: script,
       encoding: "utf8",
-      env: { ...process.env, PRODUCTION_RESULT: production, W8_RESULT: w8, E2E_RESULT: e2e, W8_UNIT_RESULT: w8Unit },
+      env: { ...process.env, PRODUCTION_RESULT: production, W8_RESULT: w8, E2E_RESULT: e2e, W8_UNIT_RESULT: w8Unit, OSV_RESULT: osv, GITLEAKS_RESULT: gitleaks },
     });
-    const green = production === "success" && w8 === "success" && e2e === "success" && w8Unit === "success";
+    const green = [production, w8, e2e, w8Unit, osv, gitleaks].every((r) => r === "success");
     expect(r.status === 0).toBe(green);
     expect(r.stdout).toContain(`production-mode result=${production}`);
     expect(r.stdout).toContain(`w8-unit result=${w8Unit}`);
     expect(r.stdout).toContain(`w8-regression-gate result=${w8}`);
     expect(r.stdout).toContain(`production-e2e-gate result=${e2e}`);
+    expect(r.stdout).toContain(`osv-scanner result=${osv}`);
+    expect(r.stdout).toContain(`gitleaks result=${gitleaks}`);
     if (w8 !== "success") expect(r.stderr).toContain(`W8_REGRESSION_MODE_NOT_GREEN: job w8-regression-gate result=${w8}`);
     else if (w8Unit !== "success") expect(r.stderr).toContain(`W8_UNIT_NOT_GREEN: job w8-unit result=${w8Unit}`);
     else if (production !== "success") expect(r.stderr).toContain(`PRODUCTION_MODE_NOT_GREEN: job production-mode result=${production}`);
     else if (e2e !== "success") expect(r.stderr).toContain(`PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=${e2e}`);
+    else if (osv !== "success") expect(r.stderr).toContain(`OSV_SCANNER_NOT_GREEN: job osv-scanner result=${osv}`);
+    else if (gitleaks !== "success") expect(r.stderr).toContain(`GITLEAKS_NOT_GREEN: job gitleaks result=${gitleaks}`);
+    else expect(r.stdout).toContain("All six jobs are success.");
   });
 });
 

@@ -38,8 +38,8 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 ## 4. Security
 | Row | Threshold | Status |
 |---|---|---|
-| Known vulnerabilities in the lockfile | OSV-Scanner clean | met (workflow `Security scan`, job `OSV-Scanner`, run 49796546435; `tests/security-scan-workflow.test.ts`, merged #341) |
-| Secrets in git history | gitleaks clean | met (job `gitleaks`, full history, same run); not a required check yet: open: YENİ-32 |
+| Known vulnerabilities in the lockfile | OSV-Scanner clean | met (job `OSV-Scanner`, then in workflow `Security scan`, run 49796546435, now in `CI`; `tests/security-scan-workflow.test.ts`, merged #341) |
+| Secrets in git history | gitleaks clean | met (job `gitleaks`, full history, same run); both scans are jobs in `ci.yml` and part of the required `build-and-test` gate since WEB-246 step 2 |
 | Dependency audit | production high+ fails the build | met, with one accepted risk in the full audit (braces GHSA-vfj7-8cjw-p6xm, `.github/ci/audit_gate.py`) (CI steps "Dependency audit (production, high+)" and "(including build and deployment tools, high+)") |
 | Response headers (CSP, HSTS, etc.) | tests per route class | met (`tests/headers.test.ts`, `docs/cloudflare-static-headers.md`); gaps: open: YENİ-32 (CORP on unprefixed Turkish pages), WEB-218, WEB-236 |
 | Live header measurement | live equals tested | after switch (YENİ-32, H1) |
