@@ -47,13 +47,17 @@ const EXPECTED_SCRIPT = [
   "import os",
   "production = os.environ['PRODUCTION_RESULT']",
   "w8 = os.environ['W8_RESULT']",
+  "e2e = os.environ['E2E_RESULT']",
   "print('production-mode result=' + production)",
   "print('w8-regression result=' + w8)",
+  "print('production-e2e-gate result=' + e2e)",
   "if w8 != 'success':",
   "    raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression result=' + w8)",
   "if production != 'success':",
   "    raise SystemExit('PRODUCTION_MODE_NOT_GREEN: job production-mode result=' + production)",
-  "print('Both jobs are success.')",
+  "if e2e != 'success':",
+  "    raise SystemExit('PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=' + e2e)",
+  "print('All three jobs are success.')",
   "",
 ].join("\n");
 
@@ -84,7 +88,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
 
   it("if always(), needs iki işi tutar, continue-on-error yok, atlanamaz", () => {
     expect(jobKey(gate, "if")).toBe("${{ always() }}");
-    expect(jobKey(gate, "needs")).toBe("[production-mode, w8-regression]");
+    expect(jobKey(gate, "needs")).toBe("[production-mode, w8-regression, production-e2e-gate]");
     expect(gate).not.toMatch(/continue-on-error/);
     expect(jobKey(gate, "timeout-minutes")).toBe("5");
     expect(gate).not.toMatch(/actions\/checkout|pnpm install/);
@@ -98,7 +102,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
       expect(Object.keys(step)).not.toContain("uses");
       expect(Object.keys(step)).not.toContain("if");
     }
-    expect(gateJob.needs).toEqual(["production-mode", "w8-regression"]);
+    expect(gateJob.needs).toEqual(["production-mode", "w8-regression", "production-e2e-gate"]);
     expect(gateJob.if).toBe("${{ always() }}");
   });
 
@@ -166,17 +170,21 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
   it("kapı adımı: env sonuçları doğru işten okur, her ad env'de tam bir kez geçer", () => {
     expect(gate).toMatch(/^ {8}PRODUCTION_RESULT: \$\{\{ needs\.production-mode\.result \}\}$/m);
     expect(gate).toMatch(/^ {8}W8_RESULT: \$\{\{ needs\.w8-regression\.result \}\}$/m);
+    expect(gate).toMatch(/^ {8}E2E_RESULT: \$\{\{ needs\.production-e2e-gate\.result \}\}$/m);
     const envBlock = gate.match(/^ {6}env:\n((?: {8}.*\n)+)/m)?.[1] ?? "";
     expect(envBlock.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
+    expect(envBlock.match(/^ {8}E2E_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
-    // env bloğunda (yorum satırları hariç) tam iki anahtar vardır.
-    expect(envBlock.trimEnd().split("\n").filter((l) => !/^\s*#/.test(l))).toHaveLength(2);
-    // Ayrıştırılmış YAML: env tam bu iki anahtardır (başka anahtar ya da değer yok); iş düzeyinde env de yok.
+    expect(gate.match(/^ {8}E2E_RESULT:/gm)).toHaveLength(1);
+    // env bloğunda (yorum satırları hariç) tam üç anahtar vardır.
+    expect(envBlock.trimEnd().split("\n").filter((l) => !/^\s*#/.test(l))).toHaveLength(3);
+    // Ayrıştırılmış YAML: env tam bu üç anahtardır (başka anahtar ya da değer yok); iş düzeyinde env de yok.
     expect(stepsOf(gateJob)[0].env).toEqual({
       PRODUCTION_RESULT: "${{ needs.production-mode.result }}",
       W8_RESULT: "${{ needs.w8-regression.result }}",
+      E2E_RESULT: "${{ needs.production-e2e-gate.result }}",
     });
     expect(Object.keys(gateJob)).not.toContain("env");
   });
@@ -215,26 +223,160 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
   // The same script from the YAML parser's own reading (the run value, indentation removed).
   const parsedScript = (stepsOf(gateJob)[0].run ?? "").match(/^python3 -I - <<'PY_REQUIRED_GATE'\n([\s\S]*)\nPY_REQUIRED_GATE\n?$/)?.[1] ?? null;
   const results = ["success", "failure", "cancelled", "skipped"];
-  const cases = results.flatMap((production) => results.map((w8) => ({ production, w8 })));
+  const cases = results.flatMap((production) => results.flatMap((w8) => results.map((e2e) => ({ production, w8, e2e }))));
 
   it("kapı betiği beklenen satırlarla birebir aynı", () => {
     expect(script).toBe(EXPECTED_SCRIPT);
     expect(`${parsedScript}\n`).toBe(EXPECTED_SCRIPT);
   });
 
-  it.each(cases)("production=$production w8=$w8", ({ production, w8 }) => {
-    // Every state runs exactly the pinned script text (a changed script turns all 16 states red).
+  it.each(cases)("production=$production w8=$w8 e2e=$e2e", ({ production, w8, e2e }) => {
+    // Every state runs exactly the pinned script text (a changed script turns all 64 states red).
     expect(script).toBe(EXPECTED_SCRIPT);
     const r = spawnSync("python3", ["-I", "-"], {
       input: script,
       encoding: "utf8",
-      env: { ...process.env, PRODUCTION_RESULT: production, W8_RESULT: w8 },
+      env: { ...process.env, PRODUCTION_RESULT: production, W8_RESULT: w8, E2E_RESULT: e2e },
     });
-    const green = production === "success" && w8 === "success";
+    const green = production === "success" && w8 === "success" && e2e === "success";
     expect(r.status === 0).toBe(green);
     expect(r.stdout).toContain(`production-mode result=${production}`);
     expect(r.stdout).toContain(`w8-regression result=${w8}`);
+    expect(r.stdout).toContain(`production-e2e-gate result=${e2e}`);
     if (w8 !== "success") expect(r.stderr).toContain(`W8_REGRESSION_MODE_NOT_GREEN: job w8-regression result=${w8}`);
     else if (production !== "success") expect(r.stderr).toContain(`PRODUCTION_MODE_NOT_GREEN: job production-mode result=${production}`);
+    else if (e2e !== "success") expect(r.stderr).toContain(`PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=${e2e}`);
+  });
+});
+
+// Production e2e runs in three parallel shards (own jobs, not in production-mode); a gate job judges the three reports.
+const shard = jobs["production-e2e"];
+const e2eGate = jobs["production-e2e-gate"];
+const shardRuns = stepsOf(shard).map((st) => String(st.run ?? ""));
+const EXPECTED_E2E_GATE_SCRIPT = [
+  "from pathlib import Path",
+  "import os, json",
+  "result = os.environ['SHARDS_RESULT']",
+  "print('production-e2e result=' + result)",
+  "if result != 'success':",
+  "    raise SystemExit('PRODUCTION_E2E_NOT_GREEN: job production-e2e result=' + result)",
+  "reports = sorted(Path(os.environ['RUNNER_TEMP'], 'shards').rglob('results-shard-*.json'))",
+  "if len(reports) != 3:",
+  "    raise SystemExit('PRODUCTION_E2E_REPORTS: expected exactly 3 shard reports, found ' + str(len(reports)))",
+  "totals = {'expected': 0, 'unexpected': 0, 'flaky': 0, 'skipped': 0}",
+  "css_specs = []",
+  "shards = []",
+  "def visit(suites):",
+  "    for suite in suites:",
+  "        for spec in suite.get('specs', []):",
+  "            if spec.get('file', '').endswith('tailwind-migration.spec.ts'):",
+  "                css_specs.append(spec)",
+  "        visit(suite.get('suites', []))",
+  "for report in reports:",
+  "    browser = json.loads(report.read_text())",
+  "    shard = browser.get('config', {}).get('shard') or {}",
+  "    shards.append((shard.get('current'), shard.get('total')))",
+  "    for key in totals:",
+  "        totals[key] += browser['stats'].get(key, 0)",
+  "    visit(browser['suites'])",
+  "if sorted(shards, key=str) != [(1, 3), (2, 3), (3, 3)]:",
+  "    raise SystemExit('PRODUCTION_E2E_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3 of 3: ' + str(shards))",
+  "print(json.dumps({'reports': [r.name for r in reports], 'stats': totals, 'css_cases': len(css_specs)}))",
+  "css_pass = len(css_specs) == 3 and all(spec.get('ok') is True and spec.get('tests') and all(test.get('status') == 'expected' and test.get('results') and all(run.get('status') == 'passed' for run in test['results']) for test in spec['tests']) for spec in css_specs)",
+  "if totals['expected'] <= 0 or any(totals[k] for k in ['unexpected', 'flaky', 'skipped']) or not css_pass:",
+  "    raise SystemExit('PRODUCTION_E2E_FAILED_SKIPPED_FLAKY_OR_MISSING_CSS')",
+  "print('Production e2e shards are clean.')",
+  "",
+].join("\n");
+const gateRun = stepsOf(e2eGate).map((st) => String(st.run ?? "")).join("\n");
+
+describe("production e2e: üç paralel shard + kapı (production-mode içinde değil)", () => {
+  it("production-mode artık Chromium kurmaz, Playwright koşmaz, e2e/chromium adımı yok", () => {
+    expect(stepsOf(workJob).filter((st) => /playwright (?:test|install)/.test(String(st.run ?? "")))).toEqual([]);
+    expect(stepsOf(workJob).map((st) => st.id)).not.toContain("e2e");
+    expect(stepsOf(workJob).map((st) => st.id)).not.toContain("chromium");
+    expect(work).not.toMatch(/tailwind-migration/);
+  });
+
+  it("shard işi: matrix 1..3, fail-fast false, needs yok, timeout 30, aynı env, bayrak kapalı", () => {
+    expect(shard.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3] } });
+    expect(Object.keys(shard)).not.toContain("needs");
+    expect(Object.keys(shard)).not.toContain("continue-on-error");
+    expect(shard["timeout-minutes"]).toBe(30);
+    expect(shard.env).toMatchObject({ NEXT_TELEMETRY_DISABLED: "1", YULA_E2E_PORT: "4189" });
+    expect(Object.keys(shard.env as object)).not.toContain("NEXT_PUBLIC_W8_EXPERIENCE");
+    expect(jobBlock("production-e2e")).not.toMatch(/continue-on-error/);
+  });
+
+  it("shard işi: tam SHA checkout, HEAD doğrulaması, dondurulmuş kurulum, build, Chromium", () => {
+    const steps = stepsOf(shard);
+    expect(String(steps[0].uses)).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
+    expect(steps[0].with).toMatchObject({ "persist-credentials": false, ref: "${{ github.event.pull_request.head.sha || github.sha }}" });
+    expect(shard.env).toMatchObject({ EXPECTED_COMMIT: "${{ github.event.pull_request.head.sha || github.sha }}" });
+    expect(shardRuns).toContain('test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"');
+    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "pnpm exec playwright install --with-deps chromium"]) expect(shardRuns).toContain(cmd);
+    expect(shardRuns.indexOf("pnpm build")).toBeLessThan(shardRuns.findIndex((r) => r.startsWith("pnpm exec playwright test")));
+  });
+
+  it("shard işi: eski komut birebir + --shard, shard başına JSON, sonra ağaç değişmedi, yalnız JSON yüklenir, 400 MiB bütçe", () => {
+    expect(shardRuns.filter((r) => r.startsWith("pnpm exec playwright test"))).toEqual([
+      "pnpm exec playwright test --project=production --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/3",
+    ]);
+    const e2eStep = stepsOf(shard).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
+    expect(e2eStep?.env).toEqual({ PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/results-shard-${{ matrix.shard }}.json" });
+    expect(e2eStep).not.toHaveProperty("continue-on-error");
+    expect(shardRuns.join("\n")).toMatch(/git diff --exit-code\ngit diff --cached --exit-code/);
+    const up = stepsOf(shard).filter((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
+    expect(up).toHaveLength(1);
+    expect(up[0].if).toBe("always()");
+    expect(up[0].with).toEqual({
+      name: "production-e2e-shard-${{ matrix.shard }}",
+      path: "playwright-report/results-shard-${{ matrix.shard }}.json",
+      "if-no-files-found": "error",
+      "retention-days": 3,
+      overwrite: true,
+    });
+    expect(shardRuns.join("\n")).toContain("400 * 1024 * 1024");
+  });
+
+  it("kapı işi: needs production-e2e, always(), sabitlenmiş indirme, tam 3 rapor, toplam sayımlar, CSS 3 spec", () => {
+    expect(e2eGate.needs).toEqual(["production-e2e"]);
+    expect(e2eGate.if).toBe("${{ always() }}");
+    expect(Object.keys(e2eGate)).not.toContain("continue-on-error");
+    const dl = stepsOf(e2eGate).filter((st) => String(st.uses ?? "").startsWith("actions/download-artifact@"));
+    expect(dl).toHaveLength(1);
+    expect(String(dl[0].uses)).toMatch(/^actions\/download-artifact@[0-9a-f]{40}$/);
+    expect(gateRun).toContain("python3 -I -");
+    expect(gateRun).toContain("result != 'success'");
+    expect(gateRun).toContain("len(reports) != 3");
+    expect(gateRun).toContain("totals['expected'] <= 0");
+    expect(gateRun).toContain("['unexpected', 'flaky', 'skipped']");
+    expect(gateRun).toContain("tailwind-migration.spec.ts");
+    expect(gateRun).toContain("len(css_specs) == 3");
+    expect(e2eGate.env).toEqual({ SHARDS_RESULT: "${{ needs.production-e2e.result }}" });
+  });
+  it("kapı işi: iş ya da adım düzeyinde continue-on-error yok, adım düzeyinde if yok, betik birebir sabit", () => {
+    expect(Object.keys(e2eGate)).not.toContain("continue-on-error");
+    expect(e2eGate["timeout-minutes"]).toBe(5);
+    for (const step of stepsOf(e2eGate)) {
+      expect(Object.keys(step)).not.toContain("continue-on-error");
+      expect(Object.keys(step)).not.toContain("if");
+    }
+    expect(e2eGate.name).not.toBe(REQUIRED_NAME);
+    const scripts = stepsOf(e2eGate)
+      .map((st) => String(st.run ?? "").match(/^python3 -I - <<'PY_E2E_GATE'\n([\s\S]*)\nPY_E2E_GATE\n?$/)?.[1])
+      .filter((x) => x !== undefined);
+    expect(scripts).toHaveLength(1);
+    expect(`${scripts[0]}\n`).toBe(EXPECTED_E2E_GATE_SCRIPT);
+  });
+
+  it("kapı betiği: her rapor kendi shard kimliğini taşır (1, 2, 3 / 3)", () => {
+    expect(EXPECTED_E2E_GATE_SCRIPT).toContain("config");
+    expect(EXPECTED_E2E_GATE_SCRIPT).toContain("[(1, 3), (2, 3), (3, 3)]");
+  });
+
+  it("shard yüklemesi overwrite: true (tek shard yeniden koşunca ad çakışması olmaz)", () => {
+    const up = stepsOf(shard).find((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
+    expect((up?.with as Record<string, unknown>).overwrite).toBe(true);
   });
 });
