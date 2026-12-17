@@ -115,4 +115,31 @@ describe("env and buildSha", () => {
     expect(buildSha({ COMMIT_REF: "abc" })).toBeNull();
     expect(buildSha({})).toBeNull();
   });
+  it("buildSha: an empty inlined YULA_BUILD_SHA falls through to the runtime variables (WEB-182)", () => {
+    const sha = "b".repeat(40);
+    expect(buildSha({ YULA_BUILD_SHA: "", COMMIT_REF: sha })).toBe(sha);
+    expect(buildSha({ YULA_BUILD_SHA: sha, COMMIT_REF: "c".repeat(40) })).toBe(sha);
+  });
+  it("buildSha with the default source reads process.env.YULA_BUILD_SHA (the literal next.config inlines)", () => {
+    const sha = "d".repeat(40);
+    const before = process.env.YULA_BUILD_SHA;
+    process.env.YULA_BUILD_SHA = sha;
+    try {
+      expect(buildSha()).toBe(sha);
+    } finally {
+      if (before === undefined) delete process.env.YULA_BUILD_SHA;
+      else process.env.YULA_BUILD_SHA = before;
+    }
+  });
+  it("next.config inlines the build SHA from the provider's build variables (WEB-182)", async () => {
+    const { buildShaAtBuild, default: config } = await import("../next.config.mjs");
+    const sha = "e".repeat(40);
+    expect(buildShaAtBuild({ WORKERS_CI_COMMIT_SHA: sha.toUpperCase() })).toBe(sha);
+    expect(buildShaAtBuild({ COMMIT_REF: sha, WORKERS_CI_COMMIT_SHA: "f".repeat(40) })).toBe(sha);
+    expect(buildShaAtBuild({ YULA_BUILD_SHA: "", COMMIT_REF: sha })).toBe(sha);
+    expect(buildShaAtBuild({ COMMIT_REF: "abc" })).toBe("");
+    expect(buildShaAtBuild({})).toBe("");
+    expect(Object.keys(config.env ?? {})).toContain("YULA_BUILD_SHA");
+    expect(typeof config.env?.YULA_BUILD_SHA).toBe("string");
+  });
 });
