@@ -30,12 +30,13 @@ export default defineConfig({
       include: ["src/**/*.{ts,tsx}", "netlify/**/*.ts"],
       // Type declarations hold no runtime code.
       exclude: ["**/*.d.ts"],
-      // Today's honest level minus 1 point margin, rounded down. Measured by
-      // the CI unit step (with its database, src and netlify counted) on main
-      // 6a62d54c, run 49709666516: lines 68.55, branches 65.6. A local run
-      // without a database measures lower. Target lines 79 / branches 70,
+      // Today's honest level minus 1 point margin, rounded down. Measured with
+      // the CI unit command and a local Postgres (src and netlify counted) on
+      // main d0c180f1 plus WEB-075 slice 2: lines 70.67, branches 67.83
+      // (before the slice: 70.17 / 67.26). A run without a database measures
+      // lower. Target lines 79 / branches 70,
       // WEB-075 remainder; raise the floor after each gain.
-      thresholds: { lines: 67, branches: 64 },
+      thresholds: { lines: 69, branches: 66 },
     },
   },
   resolve: {
