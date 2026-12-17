@@ -1,0 +1,100 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Each retention step of /api/purge runs independently: one failing step is
+// reported (503 + failed[]) without cancelling the others, and a clean run
+// returns every count.
+
+type Steps = {
+  attributions?: () => Promise<number>;
+  leads?: () => Promise<number>;
+  residue?: () => Promise<{ expired: number; deleted: number }>;
+  outbox?: () => Promise<number>;
+};
+
+async function call(steps: Steps) {
+  vi.resetModules();
+  vi.doMock("@/server/db", () => ({ isDatabaseConfigured: () => true, getPool: () => ({}) }));
+  vi.doMock("@/server/attribution", () => ({
+    purgeExpiredAttributions: steps.attributions ?? (async () => 1),
+  }));
+  vi.doMock("@/server/leads", () => ({
+    purgeExpiredLeads: steps.leads ?? (async () => 2),
+    purgeExpiredOutbox: steps.outbox ?? (async () => 4),
+  }));
+  vi.doMock("@/server/data-requests", () => ({
+    purgeDataRequestResidue: steps.residue ?? (async () => ({ expired: 3, deleted: 5 })),
+  }));
+  const { GET } = await import("@/app/api/purge/route");
+  return GET(
+    new Request("https://yulalab.com/api/purge", {
+      headers: { authorization: "Bearer cron-secret-for-tests" },
+    }),
+  );
+}
+
+describe("GET /api/purge steps", () => {
+  beforeEach(() => {
+    process.env.CRON_SECRET = "cron-secret-for-tests";
+    process.env.YULA_PURGE_ENABLED = "1";
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    delete process.env.CRON_SECRET;
+    delete process.env.YULA_PURGE_ENABLED;
+    for (const m of ["@/server/db", "@/server/attribution", "@/server/leads", "@/server/data-requests"]) {
+      vi.doUnmock(m);
+    }
+    vi.restoreAllMocks();
+  });
+
+  it("returns every count with 200 when all steps succeed", async () => {
+    const res = await call({});
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({
+      purged: 1,
+      purgedLeads: 2,
+      purgedOutbox: 4,
+      expiredVerifications: 3,
+      purgedDataRequests: 5,
+    });
+  });
+
+  it("reports each failing step by name, keeps the counts that ran, and returns 503", async () => {
+    const boom = async () => {
+      throw new RangeError("secret detail");
+    };
+    const res = await call({
+      attributions: boom,
+      leads: boom,
+      residue: boom,
+      outbox: boom,
+    });
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.failed).toEqual(["attributions", "leads", "verifications", "outbox"]);
+    expect(body.purged).toBeNull();
+    expect(body.purgedLeads).toBeNull();
+    expect(body.expiredVerifications).toBeNull();
+    expect(body.purgedOutbox).toBeNull();
+    expect(console.error).toHaveBeenCalledTimes(4);
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("secret detail");
+  });
+
+  it("one failure does not cancel the other steps", async () => {
+    const res = await call({
+      leads: async () => {
+        throw new Error("no leads table");
+      },
+    });
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toEqual({
+      purged: 1,
+      purgedLeads: null,
+      purgedOutbox: 4,
+      expiredVerifications: 3,
+      purgedDataRequests: 5,
+      failed: ["leads"],
+    });
+  });
+});
