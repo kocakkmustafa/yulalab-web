@@ -837,7 +837,7 @@ jobs:
         counts = {k: r[k] for k in ['numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests', 'numTodoTests']}
         print(json.dumps(counts))
         if counts['numTotalTests'] <= 0 or counts['numPassedTests'] != counts['numTotalTests'] or any(counts[k] for k in ['numFailedTests', 'numPendingTests', 'numTodoTests']):
-            raise SystemExit('w8-regression: unit tests failed, skipped or none ran')
+            raise SystemExit('w8-unit: unit tests failed, skipped or none ran')
         PY_W8_UNIT
   w8-regression:
     # 3D experience regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build), e2e only, in a matrix of three parallel shards so
