@@ -231,18 +231,23 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-245 (2026-12-16): ceviri ince ayari 2: content-zh-Hans gizlilik cevirisinde 'ders acilirken' 课程 -> 课时 ve cift 时 giderildi (课时的时候); ayni degisiklik messages/zh-Hans.json urun notunda ve messages/fr.json ana sayfa satirinda (envoye); yalniz bu uc dosyanin ozeti degisti.
     # WEB-241 (2026-12-16): simdiki zaman: yayimlanmamis seyler icin 'sunuldugu yerde' kaydi; Motion+ cumlesi 4 yayimlanmamis uygulamanin urun notu/ozeti (messages/<dil>.json) ve destek yaniti, Google Play ve ucretsiz dersler destek yaniti (content-<dil>.json, ingilizce anahtar degisti); bu surumde yalniz bu dosyalarin ozetleri degisti: messages/<14 dil>.json ve 12 messages/content-<dil>.json (terms/privacy yasal sayfalar degismedi).
     # WEB-241 (2026-12-16, duzeltme turu): 12 messages/content-<dil>.json: projects/*.ts, product-showcase.ts ve destek yaniti Ingilizce anahtarlari yeniden adlandirildi (yayimlandiginda / Google Play kosulu), cevirileriyle; zh-Hans ve hi Google Play kosulu 'eger' bicimine cevrildi.
-    "messages/content-ar.json": "54b958e96de8331dd3dd6cb1e6b89312a6b69c9d4c7d84adb384f5451ef39c47",
-    "messages/content-de.json": "402ec7facee05c66bf3205455d2f5cd5f2fa1dbd1dfcd2e4659f4825aa084d0d",
-    "messages/content-es-419.json": "5c348979f6423b173d8aa181fed97ba3a26883d4306d93a58e6d53d80a0ae119",
-    "messages/content-fr.json": "b015d233c79bfe521d5a72d5e1d37dd80483c53f42c2f7176e8ca3b4e8fbe86f",
-    "messages/content-hi.json": "3d83fa79dc811614045f73160da58343bdb297812f3f340e0fce2222894c42d0",
-    "messages/content-id.json": "9cd741bb6e7ba2b851a62033f33b9fe0ac77e39f775059683b26df48ccd94991",
-    "messages/content-it.json": "83a25fd3e2b153a77936a1b1a635e8b18800fea49afc12499d011fb9793a9925",
-    "messages/content-ja.json": "929d8024ee09606f746e457f529921cf5271e9dfaa1c08a5770e26afcaceb29d",
-    "messages/content-ko.json": "86e30a2da16161becb725f2a4b92b709cf04a9e94a67f14213a8143b3beaab36",
-    "messages/content-pl.json": "08217e32be8912bdffb58f907ebbecf5306e362900fcfca7b3d9c48d0bad5fda",
-    "messages/content-pt-BR.json": "823d7f530ed3e52e03ebf2c2e022b8a9b80f179e73370c9d37bd2c0be65d37c6",
-    "messages/content-zh-Hans.json": "5a06b4318416b2e9dd2231cb0869942050dc479633e17909827581a27bc06183",
+    # Ostinato metin sinirlari (2026-12-17, Yulalab Orchestration gorevi; Ostinato istegi, kaynak ostinato docs/support/FAQ.md): 12 messages/content-<dil>.json:
+    # Motion gizlilik paragrafinin anahtarindan ve cevirisinden "kamera videosu kaydedilmez/yuklenmez" cumlesi cikarildi; Ostinato "Is my audio sent anywhere?"
+    # ve "Does it replace a teacher?" yanitlarinin Ingilizce anahtarlari yeniden adlandirildi (duz "Hayir" yok, "yuklenmez" uygulamanin kendi metni olarak,
+    # cokme artigi temizligi; ders icerigi uzman incelemesi bekliyor), cevirileriyle; privacy-motion 2026-12-17 surum maddesi icin 1 yeni anahtar. Her dosya
+    # +4 -3 satir. Ceviriler bu oturumda yazildi; ana dili konusan biri gozden gecirmedi. Ozetler `shasum -a 256` ile hesaplandi.
+    "messages/content-ar.json": "ac2f7279eecaed18341ef2590306c2fa5f49b2ef9de5f96c68994dfc7699c0bb",
+    "messages/content-de.json": "c047ba8211c69c9580be3b9ff522f307ee5cc1e17f1c0c62787a3699d57a8174",
+    "messages/content-es-419.json": "d62539403fa3e2a5e1007d09957080e9b83e684ac43be65341f0386cc46c4553",
+    "messages/content-fr.json": "81a308e9a3159b72dcd2ff40b4809f409c708777ae1463e5131b0d1fcde19745",
+    "messages/content-hi.json": "a9afd6bbfaaf4bf8dce4d9564edecfc46b2432dcd935e8882530b8c9e39893fd",
+    "messages/content-id.json": "e70602831190bbe64e57dff6bf5e484e51e644a7928008ec0d19894b4b22c4e2",
+    "messages/content-it.json": "4124770feaf6f8ee3da5295d0ccfc34400c29f6a33cacd56ebb41783a5d39c53",
+    "messages/content-ja.json": "93b8c8120001713f845a69ed039a00bf09641411c5b8eb0863431e120612aafd",
+    "messages/content-ko.json": "0b8498ab9fe57e8368230e8b70fabe50312416aff121b303db012c37cf84b704",
+    "messages/content-pl.json": "50830fa93d2961c3c4a41848ae053a623b7e7dbc8d1cc31f7bac34d47fa77798",
+    "messages/content-pt-BR.json": "80af48779d7b1fc35595deb039102a8c2c30d45db140562717148e9f3aca3d28",
+    "messages/content-zh-Hans.json": "646d31e468307c843ec5e6a308ae87e63c7457202cdbecbc5ddf5aaa2852318d",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → ec18db07…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
