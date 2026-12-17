@@ -8,9 +8,12 @@ const e2ePort = Number(process.env.YULA_E2E_PORT ?? "4173");
 const ROOT = '[data-yula-experience="true"]';
 
 // Headless Chromium shares a finite GPU context pool. These tests exercise
-// full WebGL scenes, so serial execution removes context starvation without
-// changing the application's runtime or lowering its capture tier.
-test.describe.configure({ mode: "serial", timeout: 60_000 });
+// full WebGL scenes, so they run one at a time: playwright.config.ts pins
+// `workers: 1` and CI passes `--workers=1`. The tests share no state, so the
+// file is NOT one serial group: with `fullyParallel` each test is its own unit
+// and CI's `--shard` can split this file across the W8 shard jobs (a serial
+// group always lands whole in one shard). Every test still runs exactly once.
+test.describe.configure({ mode: "parallel", timeout: 60_000 });
 
 async function openCapture(
   page: Page,
