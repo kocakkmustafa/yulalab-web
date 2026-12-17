@@ -164,7 +164,8 @@ async function proofFor(purpose: "data_request" | "lead" = "data_request", tampe
  * proof once, so a proof can be neither cheaper nor reused. Measured on a loaded
  * dev machine: ~0.58 s per proof (30 proofs = 17 s); CI ~0.25 s. The tests that
  * COUNT 30-41 submissions therefore cannot fit vitest's 5 s default (WEB-059 P4b,
- * CI run 47000309304: 4 timeouts). Only those tests get this explicit timeout;
+ * CI run 47000309304: 4 timeouts). The 14-case prerequisites test (14 proofs) timed
+ * out the same way on main run 49991147506. Only those tests get this explicit timeout;
  * the global timeout is unchanged and no expectation is loosened.
  */
 const COUNTING_TEST_TIMEOUT_MS = 60_000;
@@ -292,7 +293,7 @@ describe("submitting", () => {
       const { resetPool } = await import("@/server/db");
       await resetPool("intake");
     }
-  });
+  }, COUNTING_TEST_TIMEOUT_MS);
 
   it("still reports shape problems, which are the caller's own mistake", async () => {
     expect((await post({ email: "not-an-email", requestType: "delete" })).status).toBe(400);
