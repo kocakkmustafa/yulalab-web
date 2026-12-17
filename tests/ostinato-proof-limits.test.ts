@@ -33,7 +33,8 @@ const RETIRED_CAMERA: Record<Locale, string> = {
   "es-419": "El video de la cámara no se graba",
   "pt-BR": "O vídeo da câmera não é gravado",
   ja: "カメラ映像を録画したりMotionサーバーにアップロードしたりしません",
-  ar: "خوادم Motion. في",
+  // The sentence opens with a shadda-and-fatha word; the escapes keep the stored mark order exact.
+  ar: "يُسجَّل فيديو الكاميرا",
   it: "I video non vengono registrati",
   ko: "카메라 영상을 녹화하거나",
   id: "Video kamera tidak direkam",

@@ -236,17 +236,18 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # ve "Does it replace a teacher?" yanitlarinin Ingilizce anahtarlari yeniden adlandirildi (duz "Hayir" yok, "yuklenmez" uygulamanin kendi metni olarak,
     # cokme artigi temizligi; ders icerigi uzman incelemesi bekliyor), cevirileriyle; privacy-motion 2026-12-17 surum maddesi icin 1 yeni anahtar. Her dosya
     # +4 -3 satir. Ceviriler bu oturumda yazildi; ana dili konusan biri gozden gecirmedi. Ozetler `shasum -a 256` ile hesaplandi.
+    # Ayni PR, inceleme duzeltmesi: content-id (ders "lagi"), content-pl (ozette "uprawnien do kamery"), content-pt-BR ("travamento do app") birer ceviri; bu uc ozet duzeltmeye aittir.
     "messages/content-ar.json": "ac2f7279eecaed18341ef2590306c2fa5f49b2ef9de5f96c68994dfc7699c0bb",
     "messages/content-de.json": "c047ba8211c69c9580be3b9ff522f307ee5cc1e17f1c0c62787a3699d57a8174",
     "messages/content-es-419.json": "d62539403fa3e2a5e1007d09957080e9b83e684ac43be65341f0386cc46c4553",
     "messages/content-fr.json": "81a308e9a3159b72dcd2ff40b4809f409c708777ae1463e5131b0d1fcde19745",
     "messages/content-hi.json": "a9afd6bbfaaf4bf8dce4d9564edecfc46b2432dcd935e8882530b8c9e39893fd",
-    "messages/content-id.json": "e70602831190bbe64e57dff6bf5e484e51e644a7928008ec0d19894b4b22c4e2",
+    "messages/content-id.json": "d395981210113449ff4f8eeb739b9819068b0fa268588261f15f6c9bf700440d",
     "messages/content-it.json": "4124770feaf6f8ee3da5295d0ccfc34400c29f6a33cacd56ebb41783a5d39c53",
     "messages/content-ja.json": "93b8c8120001713f845a69ed039a00bf09641411c5b8eb0863431e120612aafd",
     "messages/content-ko.json": "0b8498ab9fe57e8368230e8b70fabe50312416aff121b303db012c37cf84b704",
-    "messages/content-pl.json": "50830fa93d2961c3c4a41848ae053a623b7e7dbc8d1cc31f7bac34d47fa77798",
-    "messages/content-pt-BR.json": "80af48779d7b1fc35595deb039102a8c2c30d45db140562717148e9f3aca3d28",
+    "messages/content-pl.json": "1acd80e27444b649aa7fcec6d85ceaa10a306827fbadf8746f7e7c712e7cf7bd",
+    "messages/content-pt-BR.json": "21c039f21370585dc3af664c0fe8f9161b982c97cdfce24d67181aed6e42a3d3",
     "messages/content-zh-Hans.json": "646d31e468307c843ec5e6a308ae87e63c7457202cdbecbc5ddf5aaa2852318d",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
