@@ -11,7 +11,7 @@ jobs:
     name: 'Production mode work: lint, typecheck, unit, Next build, raw audit (e2e runs in production-e2e shards)'
     # WEB-242: the production-mode work. It has no `needs`, so it starts at once and runs in parallel with
     # w8-regression. The required check is NOT this job: it is the thin gate job `build-and-test` below, which keeps
-    # the name bound to branch protection and is red unless this job AND the W8 jobs both ended `success`.
+    # the name bound to branch protection and is red unless this job, the W8 jobs and the security scans all ended `success`.
     # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset = off (the build that ships). The Playwright project `production` runs
     # in the production-e2e shards (4 parallel jobs), judged by production-e2e-gate; the required check needs all four.
     # The flag-on mode is a separate job (w8-regression); nothing in this job uses anything it produces.

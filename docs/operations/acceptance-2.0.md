@@ -31,7 +31,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Unit tests with a real database | all pass, 0 skipped | met (CI step "All existing unit tests with disposable PostgreSQL 17", run 49796546462; 100+ files under `tests/`) |
 | Browser e2e, production mode | all pass, no retries hiding failures | met, except the `@hardware-webgl` tests (separate local GPU gate) (job `Production mode work`, step "Production-mode localhost E2E", same run) |
 | 3D regression mode | all pass | met (job `w8-regression`, "Zero failed, flaky or skipped e2e tests") |
-| Required check cannot pass by skipping | gate job `build-and-test` red unless both jobs succeed | met (`tests/ci-required-gate.test.ts`, merged #331) |
+| Required check cannot pass by skipping | gate job `build-and-test` red unless every job it needs succeeds (six since WEB-246 step 2) | met (`tests/ci-required-gate.test.ts`, merged #331, extended in WEB-246 step 2) |
 | Flaky tests named | none left unexplained | open: WEB-017 (queue only; four known: `braavolabs-plan-demo.spec`, `migrations-order-security`, `migrations-rollback-restore`, `ostinato-rhythm-demo.spec`) |
 | Real-device checks (iOS Safari, Android Chrome, text zoom) | pass | open: WEB-133, WEB-050; after switch (H1 device check) |
 
@@ -39,7 +39,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Row | Threshold | Status |
 |---|---|---|
 | Known vulnerabilities in the lockfile | OSV-Scanner clean | met (job `OSV-Scanner`, then in workflow `Security scan`, run 49796546435, now in `CI`; `tests/security-scan-workflow.test.ts`, merged #341) |
-| Secrets in git history | gitleaks clean | met (job `gitleaks`, full history, same run); both scans are jobs in `ci.yml` and part of the required `build-and-test` gate since WEB-246 step 2 |
+| Secrets in git history | gitleaks clean | met (job `gitleaks`, all fetched refs at that run; now the history of the checked-out commit, `--log-opts=HEAD`); both scans are jobs in `ci.yml` and part of the required `build-and-test` gate since WEB-246 step 2 |
 | Dependency audit | production high+ fails the build | met, with one accepted risk in the full audit (braces GHSA-vfj7-8cjw-p6xm, `.github/ci/audit_gate.py`) (CI steps "Dependency audit (production, high+)" and "(including build and deployment tools, high+)") |
 | Response headers (CSP, HSTS, etc.) | tests per route class | met (`tests/headers.test.ts`, `docs/cloudflare-static-headers.md`); gaps: open: YENİ-32 (CORP on unprefixed Turkish pages), WEB-218, WEB-236 |
 | Live header measurement | live equals tested | after switch (YENİ-32, H1) |
