@@ -94,6 +94,15 @@ const securityHeaders = [
   },
 ];
 
+// WEB-182: commit SHA of this build, inlined so the dynamic /api/health can report it at run time.
+// Workers Builds exposes WORKERS_CI_COMMIT_SHA (and Netlify COMMIT_REF) while building; the Worker does
+// not see it later. Same sources and order as buildSha() in src/server/platform.ts; "" unless a full SHA.
+/** @param {Record<string, string | undefined>} [source] */
+export function buildShaAtBuild(source = process.env) {
+  const raw = source.YULA_BUILD_SHA || source.COMMIT_REF || source.VERCEL_GIT_COMMIT_SHA || source.WORKERS_CI_COMMIT_SHA || "";
+  return /^[0-9a-f]{40}$/i.test(raw) ? raw.toLowerCase() : "";
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -107,6 +116,8 @@ const nextConfig = {
     LIFEOS_DEMO_ENABLED: process.env.LIFEOS_DEMO_ENABLED ?? "",
     OSTINATO_DEMO_ENABLED: process.env.OSTINATO_DEMO_ENABLED ?? "",
     BRAAVOLABS_DEMO_ENABLED: process.env.BRAAVOLABS_DEMO_ENABLED ?? "",
+    // WEB-182: the commit SHA for /api/health, read while building (see buildShaAtBuild).
+    YULA_BUILD_SHA: buildShaAtBuild(),
   },
   poweredByHeader: false,
   // Preserve middleware-produced origins verbatim. Without this, Next 15.5's

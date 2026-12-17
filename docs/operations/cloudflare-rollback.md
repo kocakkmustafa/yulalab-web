@@ -21,7 +21,7 @@ accounts, DNS, the "go"). Related: [`runbook.md`](runbook.md) section 6b (post-s
 Response headers do NOT carry the Worker version id (`wrangler.jsonc` has no version-metadata
 binding, and none is added for this). The commit is the bridge: `sha` in `/version.json` and
 `/api/health` equals the commit the Workers Builds row names (`buildSha()` reads
-`WORKERS_CI_COMMIT_SHA`). If both answers say `sha: null`, record `builtAt` instead and compare it
+`YULA_BUILD_SHA`, which `next.config.mjs` fills from `WORKERS_CI_COMMIT_SHA` at build time, WEB-182). If both answers say `sha: null`, record `builtAt` instead and compare it
 with the build time in the dashboard. Wrangler needs the founder's Cloudflare login on the
 operator's machine (`wrangler login`); the dashboard path needs none of the CLI.
 

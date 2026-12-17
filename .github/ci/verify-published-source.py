@@ -322,7 +322,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # kurucu ya da hukuk onayi DEGILDIR (5c947a2b… → 7854bd52…, `shasum -a 256`).
     # WEB-236 inceleme (PR #374, dusuk 1): `/rss/<dil>` akislari da `/rss.xml` gibi CORP disinda (`rss` oneki istisnalara eklendi);
     # baska satir degismedi; kurucu ya da hukuk onayi DEGILDIR (7854bd52… → 13bc9afd…, `shasum -a 256`).
-    "next.config.mjs": "13bc9afd7646af26280dbcd413fadebba5c6378b0c6c4da27b0a2a1d5d9234ef",
+    # WEB-182 (Yulalab Orchestration, 2026-12-17): `env` blogunda tek yeni anahtar YULA_BUILD_SHA (buildShaAtBuild(): YULA_BUILD_SHA,
+    # COMMIT_REF, VERCEL_GIT_COMMIT_SHA, WORKERS_CI_COMMIT_SHA sirasiyla, yalniz tam 40 hex, yoksa ""); /api/health ve /version.json
+    # derleme SHA'sini Workers calisma aninda da okusun diye; baslik, yonlendirme ve baska satir degismedi;
+    # kurucu ya da hukuk onayi DEGILDIR (13bc9afd… → d78361c9…, `shasum -a 256`).
+    "next.config.mjs": "d78361c9ce2622e8ba62623ce3d32583ab404e1f89736bd2d0f368e656004e03",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);

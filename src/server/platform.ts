@@ -42,10 +42,21 @@ export function env(name: string, source: EnvSource = process.env): string | und
   return v === undefined || v === "" ? undefined : v;
 }
 
-/** Commit SHA of the running build, from the provider's own build variable, or null. */
+/**
+ * Commit SHA of the running build, from the provider's own build variable, or null.
+ * WEB-182: next.config.mjs inlines YULA_BUILD_SHA at build time, because Workers Builds sets
+ * WORKERS_CI_COMMIT_SHA only while building. The bundler replaces only the literal
+ * `process.env.YULA_BUILD_SHA`, so it is always read in that form as well (no identity check on
+ * `source`: the Workers runtime's `process.env` need not be the same object every time). An empty
+ * value (no SHA known at build) falls through to the runtime variables.
+ */
 export function buildSha(source: EnvSource = process.env): string | null {
   const raw =
-    source.YULA_BUILD_SHA ?? source.COMMIT_REF ?? source.VERCEL_GIT_COMMIT_SHA ?? source.WORKERS_CI_COMMIT_SHA;
+    source.YULA_BUILD_SHA ||
+    process.env.YULA_BUILD_SHA ||
+    source.COMMIT_REF ||
+    source.VERCEL_GIT_COMMIT_SHA ||
+    source.WORKERS_CI_COMMIT_SHA;
   return raw && /^[0-9a-f]{40}$/i.test(raw) ? raw.toLowerCase() : null;
 }
 
