@@ -1,0 +1,87 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const flags = vi.hoisted(() => ({ studio: false }));
+
+vi.mock("next/font/google", () => ({
+  Hanken_Grotesk: () => ({ variable: "font-sans-var" }),
+  IBM_Plex_Mono: () => ({ variable: "font-mono-var" }),
+}));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+vi.mock("next-intl", () => ({
+  hasLocale: (locales: readonly string[], l: string) => locales.includes(l),
+  NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: vi.fn(),
+  getMessages: async () => ({}),
+  getTranslations: async ({ namespace }: { namespace: string }) => (key: string) => `${namespace}.${key}`,
+}));
+vi.mock("@/i18n/client-namespaces", () => ({ pickMessages: (m: unknown) => m }));
+vi.mock("@/server/studio-surface", () => ({ studioEnabled: () => flags.studio }));
+vi.mock("@/components/layout/MotionProvider", () => ({ MotionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock("@/components/theme/ThemeProvider", () => ({ ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock("@/components/layout/PageTransition", () => ({ PageTransition: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock("@/components/layout/Header", () => ({ Header: () => <header data-stub="header" /> }));
+vi.mock("@/components/layout/Footer", () => ({
+  Footer: ({ studioEnabled }: { studioEnabled: boolean }) => <footer data-stub="footer" data-studio={String(studioEnabled)} />,
+}));
+vi.mock("@/components/layout/SiteEffects", () => ({ SiteEffects: () => null }));
+vi.mock("@/components/common/JsonLd", () => ({ JsonLd: () => null }));
+
+import LocaleLayout, { generateMetadata, generateStaticParams } from "@/app/[locale]/layout";
+import { routing } from "@/i18n/routing";
+
+const render = async (locale: string, studio = false) => {
+  flags.studio = studio;
+  const tree = await LocaleLayout({ children: <p>page body</p>, params: Promise.resolve({ locale }) });
+  return renderToStaticMarkup(tree);
+};
+
+beforeEach(() => {
+  flags.studio = false;
+});
+
+describe("locale layout", () => {
+  it("rejects an unknown locale with notFound", async () => {
+    await expect(render("zz")).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("renders lang, ltr direction, skip link, main landmark and the page body", async () => {
+    const html = await render("en");
+    expect(html).toContain('lang="en"');
+    expect(html).toContain('dir="ltr"');
+    expect(html).toContain('href="#main-content"');
+    expect(html).toContain("header.skipToContent");
+    expect(html).toMatch(/<main id="main-content"[^>]*><p>page body<\/p><\/main>/);
+    expect(html).toContain("font-sans-var font-mono-var");
+  });
+
+  it("uses rtl for Arabic only", async () => {
+    expect(await render("ar")).toContain('dir="rtl"');
+    expect(await render("tr")).toContain('dir="ltr"');
+  });
+
+  it("passes the studio flag to the footer", async () => {
+    expect(await render("en", true)).toContain('data-studio="true"');
+    expect(await render("en", false)).toContain('data-studio="false"');
+  });
+
+  it("generates one static param per locale", () => {
+    expect(generateStaticParams()).toEqual(routing.locales.map((locale) => ({ locale })));
+  });
+
+  it("metadata: Turkish is canonical at the root, other locales are prefixed, and titles come from messages", async () => {
+    const tr = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
+    const en = await generateMetadata({ params: Promise.resolve({ locale: "en" }) });
+    expect(tr.alternates?.canonical).toBe("/");
+    expect(en.alternates?.canonical).toBe("/en");
+    expect(en.title).toEqual({ default: "site.title", template: "%s · Yula Lab" });
+    expect(en.description).toBe("site.description");
+    expect(en.manifest).toBe("/manifest.webmanifest");
+  });
+});
