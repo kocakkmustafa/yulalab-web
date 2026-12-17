@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/platform.ts",
   "publishedSha256": null,
-  "candidateSha256": "d1f9134300f840f8442edb51670ef17134472eaa29aaf52be91fdc6fca7c852b",
+  "candidateSha256": "8a4c4ee15baffbc489b7d0e06fa6a8819610a34cbc0accc2f71274fd8d162f72",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-175: platform.ts sağlayıcı katmanı; clientIp/trustedClientIp taşındı, rate-limit.ts yeniden dışa aktarır WEB-182: build commit SHA inlined at build for /api/health and /version.json; buildSha reads the inlined literal and lets an empty value fall through"
+  "reason": "WEB-175: platform.ts sağlayıcı katmanı; clientIp/trustedClientIp taşındı, rate-limit.ts yeniden dışa aktarır WEB-182: build commit SHA inlined at build for /api/health and /version.json; buildSha reads the inlined literal and lets an empty value fall through WEB-182 review: buildSha always reads the inlined literal process.env.YULA_BUILD_SHA, no identity check on the source object"
 }
