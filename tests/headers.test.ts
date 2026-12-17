@@ -1,6 +1,9 @@
 import { describe, expect, it, beforeAll } from "vitest";
-import { buildHeadersFile, translateSource } from "../scripts/cloudflare-static-config.mjs";
+import { readdirSync } from "node:fs";
+import path from "node:path";
+import { buildHeadersFile } from "../scripts/cloudflare-static-config.mjs";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
+import { cloudflareHeaderValues, cloudflareRuleRegExp } from "./helpers/cloudflare-headers-model";
 
 // next.config.mjs reads NODE_ENV at import time to decide whether
 // 'unsafe-eval' is allowed in script-src (dev-only, for Fast Refresh).
@@ -133,16 +136,11 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
     rules = (await config.headers!()) as Rule[];
   });
 
-  // Expand each CORP source with the Cloudflare translator (it also proves every shape is supported).
+  // Run each path through the generated `_headers` text and the Cloudflare asset-worker model
+  // (WEB-236: the CORP rule is `/*` plus `! Cross-Origin-Resource-Policy` exclusions, so the
+  // translated entries alone no longer tell; generating the file also proves every shape is supported).
   function corpFor(pathname: string): string[] {
-    return rules
-      .filter((r) => r.headers.some((h) => h.key === "Cross-Origin-Resource-Policy"))
-      .filter((r) =>
-        translateSource(r.source).entries.some(({ pattern }: { pattern: string }) =>
-          pattern.endsWith("/*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern,
-        ),
-      )
-      .map((r) => r.headers.find((h) => h.key === "Cross-Origin-Resource-Policy")!.value);
+    return cloudflareHeaderValues(buildHeadersFile(rules), pathname)["cross-origin-resource-policy"] ?? [];
   }
 
   it("sends Cross-Origin-Opener-Policy: same-origin on every path (no popup depends on an opener)", () => {
@@ -154,7 +152,7 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
     expect(rules.flatMap((r) => r.headers).some((h) => h.key === "Cross-Origin-Embedder-Policy")).toBe(false);
   });
 
-  it.each(["/", "/en", "/en/projects/lifeos", "/tr/lab", "/zh-Hans/support", "/api/health", "/api/leads"])("%s (page or API) is same-origin, exactly once", (p) => expect(corpFor(p)).toEqual(["same-origin"]));
+  it.each(["/", "/en", "/en/projects/lifeos", "/tr/lab", "/zh-Hans/support", "/api/health", "/api/leads", "/lab", "/projects/lifeos"])("%s (page or API) is same-origin, exactly once", (p) => expect(corpFor(p)).toEqual(["same-origin"]));
 
   it.each([
     "/opengraph-image/tr.png",
@@ -170,6 +168,33 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
     "/manifest.webmanifest",
     "/portfolio-registry.json",
   ])("%s (embeddable asset) gets no CORP header", (p) => expect(corpFor(p)).toEqual([]));
+
+  // WEB-236 / YENI-32: CORP is now on every path except the listed static files, so a file added to
+  // public/ outside those exceptions would silently stop being embeddable. Walk public/ (with the
+  // build-time folders when present) and require no CORP for every file, on both serving paths.
+  it("no file under public/ gets CORP, on the Next path or the Cloudflare path", () => {
+    const files: string[] = [];
+    const walk = (dir: string, rel: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (e.isDirectory()) walk(path.join(dir, e.name), `${rel}/${e.name}`);
+        else files.push(`${rel}/${e.name}`);
+      }
+    };
+    walk(path.resolve(__dirname, "../public"), "");
+    expect(files).toEqual(expect.arrayContaining(["/icon.svg", "/.well-known/security.txt", "/projects/lifeos/icon.png"]));
+    const nextCorp = (p: string) =>
+      rules.some(
+        (r) =>
+          r.headers.some((h) => h.key === "Cross-Origin-Resource-Policy") &&
+          getPathMatch(r.source, { removeUnnamedParams: true, strict: false })(p) !== false,
+      );
+    expect(files.filter((f) => corpFor(f).length > 0 || nextCorp(f))).toEqual([]);
+    // Feeds are consistent: /rss.xml and the per-locale /rss/<locale> (src/app/rss/[locale]/route.ts).
+    for (const p of ["/robots.txt", "/sitemap.xml", "/rss.xml", "/rss/tr", "/rss/en", "/rss/zh-Hans", "/version.json"]) {
+      expect(corpFor(p), p).toEqual([]);
+      expect(nextCorp(p), p).toBe(false);
+    }
+  });
 
   it("keeps the existing security headers (HSTS, nosniff, CSP) in place", () => {
     for (const k of ["Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options", "Permissions-Policy"]) {
@@ -225,25 +250,22 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
     })(pathname) !== false;
 
   // The Cloudflare model reads the generated `_headers` text (buildHeadersFile), not
-  // translateSource().entries: rules apply in file order, `/prefix/*` matches by prefix, any other
-  // pattern exactly, and a `! Key` line detaches that header (how the file expresses exclusions).
-  const cloudflareValues = (key: string, pathname: string): string[] => {
-    const rules: { pattern: string; lines: string[] }[] = [];
-    for (const line of buildHeadersFile(allRules).split("\n")) {
-      if (line === "" || line.startsWith("#")) continue;
-      if (line.startsWith("  ")) rules[rules.length - 1].lines.push(line.slice(2));
-      else rules.push({ pattern: line, lines: [] });
-    }
-    let values: string[] = [];
-    for (const { pattern, lines } of rules) {
-      const hit = pattern.endsWith("/*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern;
-      if (!hit) continue;
-      for (const l of lines) {
-        if (l === `! ${key}`) values = [];
-        else if (l.startsWith(`${key}: `)) values.push(l.slice(key.length + 2));
+  // translateSource().entries, through the asset-worker model in tests/helpers (WEB-236: rules are
+  // merged per path and applied in path byte order, not file order; `/prefix/*` matches by prefix,
+  // `:name` exactly one segment, a plain path exactly, case-sensitive; `! Key` detaches that header).
+  // Only these shapes are accepted; any other pattern throws: the "no COEP/CORP" assertions must
+  // never pass because the generator emitted a shape this model was not written for.
+  const PREFIX_PATTERN = /^\/([^*:()?+\s]*\/)?\*$/;
+  const EXACT_PATTERN = /^\/[^*:()?+\s]*$/;
+  const PLACEHOLDER_PATTERN = /^(\/([^*:()?+\s/]+|:[A-Za-z]\w*))+$/;
+  const cloudflareValues = (key: string, pathname: string, fileText = buildHeadersFile(allRules)): string[] => {
+    for (const line of fileText.split("\n")) {
+      if (line === "" || line.startsWith("#") || line.startsWith("  ")) continue;
+      if (!PREFIX_PATTERN.test(line) && !EXACT_PATTERN.test(line) && !PLACEHOLDER_PATTERN.test(line)) {
+        throw new Error(`Cloudflare model does not understand the pattern shape: ${line}`);
       }
     }
-    return values;
+    return cloudflareHeaderValues(fileText, pathname)[key.toLowerCase()] ?? [];
   };
 
   const SAME_ORIGIN_PATHS = ["/", "/en", "/en/projects/lifeos", "/tr/lab", "/zh-Hans/support", "/es-419/lab", "/api", "/api/health", "/api/leads", "/projects"];
@@ -262,9 +284,9 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
     "/manifest.webmanifest",
     "/portfolio-registry.json",
   ];
-  // Known open work: pages without a language prefix (Turkish is the default locale) get no CORP.
-  // Both paths share the gap, so these are asserted as "none" on both until the rule is widened.
-  const KNOWN_GAP_UNPREFIXED_TR = ["/lab", "/support", "/projects/lifeos"];
+  // YENI-32 remainder (closed by WEB-236): pages without a language prefix (Turkish, the default
+  // locale) used to get no CORP on both paths; they now get it like every other page.
+  const UNPREFIXED_TR = ["/lab", "/support", "/projects/lifeos"];
   // Paths where the two paths disagree: path -> { next, cloudflare }. Named and explicit on purpose.
   const KNOWN_PATH_DIFFERENCES: Record<string, { next: string[]; cloudflare: string[] }> = {};
 
@@ -274,15 +296,15 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
   describe("Next path (next.config.mjs source patterns through Next's own matcher)", () => {
     it.each(SAME_ORIGIN_PATHS)("%s gets CORP same-origin, exactly once", (p) => expect(nextCorp(p)).toEqual(["same-origin"]));
     it.each(EMBEDDABLE_PATHS)("%s (embeddable) gets no CORP", (p) => expect(nextCorp(p)).toEqual([]));
-    it.each(KNOWN_GAP_UNPREFIXED_TR)("%s (known gap: unprefixed Turkish page) gets no CORP", (p) => expect(nextCorp(p)).toEqual([]));
+    it.each(UNPREFIXED_TR)("%s (unprefixed Turkish page) gets CORP same-origin, exactly once", (p) => expect(nextCorp(p)).toEqual(["same-origin"]));
     it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS])("%s gets COOP same-origin, exactly once", (p) =>
       expect(valuesFor("Cross-Origin-Opener-Policy", nextMatches, p)).toEqual(["same-origin"]));
   });
 
-  describe("Cloudflare path (translateSource of the same rules)", () => {
+  describe("Cloudflare path (the generated _headers text through the prefix/exact model)", () => {
     it.each(SAME_ORIGIN_PATHS)("%s gets CORP same-origin, exactly once", (p) => expect(cfCorp(p)).toEqual(["same-origin"]));
     it.each(EMBEDDABLE_PATHS)("%s (embeddable) gets no CORP", (p) => expect(cfCorp(p)).toEqual([]));
-    it.each(KNOWN_GAP_UNPREFIXED_TR)("%s (known gap: unprefixed Turkish page) gets no CORP", (p) => expect(cfCorp(p)).toEqual([]));
+    it.each(UNPREFIXED_TR)("%s (unprefixed Turkish page) gets CORP same-origin, exactly once", (p) => expect(cfCorp(p)).toEqual(["same-origin"]));
     it.each([...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS])("%s gets COOP same-origin, exactly once", (p) =>
       expect(cloudflareValues("Cross-Origin-Opener-Policy", p)).toEqual(["same-origin"]));
   });
@@ -290,7 +312,7 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
   // One table-driven test instead of 25 per-path tests per model: every path of every list is
   // still asserted, and a failure names the model and the path (the object diff shows it).
   it("no listed path gets COEP on either serving path", () => {
-    const all = [...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...KNOWN_GAP_UNPREFIXED_TR];
+    const all = [...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...UNPREFIXED_TR];
     expect(all).toHaveLength(25);
     const coep = (values: (p: string) => string[]) => Object.fromEntries(all.map((p) => [p, values(p)]));
     const none = Object.fromEntries(all.map((p) => [p, []]));
@@ -298,8 +320,24 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
     expect(coep((p) => cloudflareValues("Cross-Origin-Embedder-Policy", p))).toEqual(none);
   });
 
+  it("the Cloudflare model throws on any pattern shape it does not understand", () => {
+    for (const pattern of ["/a/:id*", "/a/(x|y)", "/a/*/b", "/a*", "/a/:rest*", "/a?"]) {
+      expect(() => cloudflareValues("Cross-Origin-Embedder-Policy", "/a/b", `${pattern}\n  Cross-Origin-Opener-Policy: same-origin`), pattern).toThrow(/does not understand/);
+    }
+    expect(cloudflareValues("K", "/a/b", "/a/*\n  K: v")).toEqual(["v"]);
+    expect(cloudflareValues("K", "/a", "/a\n  K: v")).toEqual(["v"]);
+    expect(cloudflareValues("K", "/a", "/*\n  K: v")).toEqual(["v"]);
+    // `:name` is one whole segment, as on Cloudflare (replaces the old "/a/:id throws" case).
+    expect(cloudflareValues("K", "/a/b", "/a/:id\n  K: v")).toEqual(["v"]);
+    expect(cloudflareValues("K", "/a/b/c", "/a/:id\n  K: v")).toEqual([]);
+    expect(cloudflareValues("K", "/a/", "/a/:id\n  K: v")).toEqual([]);
+    expect(cloudflareRuleRegExp("/a/:x/:y").test("/a/b/c")).toBe(true);
+    // Rules apply in path byte order: an exclusion written BEFORE its setter still wins.
+    expect(cloudflareValues("K", "/a/b", "/a/*\n  ! K\n/*\n  K: v")).toEqual([]);
+  });
+
   it("the two paths agree on every listed path except the named known differences", () => {
-    const all = [...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...KNOWN_GAP_UNPREFIXED_TR];
+    const all = [...SAME_ORIGIN_PATHS, ...EMBEDDABLE_PATHS, ...UNPREFIXED_TR];
     const diff = Object.fromEntries(
       all.filter((p) => JSON.stringify(nextCorp(p)) !== JSON.stringify(cfCorp(p))).map((p) => [p, { next: nextCorp(p), cloudflare: cfCorp(p) }]),
     );

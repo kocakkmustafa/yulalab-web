@@ -194,10 +194,10 @@ class ManifestAndRun(unittest.TestCase):
         """A store that never answers: every attempt burns its full timeout. The whole run must end within
         BUDGET_SECONDS (well under the 180 s job limit), later calls fail at once, and the rows still render."""
         clock = [0.0]
-        attempts = []
+        attempts = []  # (socket timeout handed to urlopen, budget left when the call started)
 
         def fake_urlopen(request, timeout=0):
-            attempts.append(timeout)
+            attempts.append((timeout, sr._deadline - clock[0]))
             # the wall-clock limit (join) ends the wait at the budget; the socket gets 1 s more than that
             clock[0] += min(timeout, sr._deadline - clock[0])
             raise TimeoutError("timed out")
@@ -217,12 +217,54 @@ class ManifestAndRun(unittest.TestCase):
             sr._deadline = None
         self.assertLessEqual(clock[0], sr.BUDGET_SECONDS)
         self.assertLess(sr.BUDGET_SECONDS, 180)
-        self.assertTrue(all(t <= 21 for t in attempts))
+        self.assertTrue(attempts)
+        for t, left in attempts:
+            if left >= 20:
+                self.assertLessEqual(t, 20)  # budget not limiting: the plain 20 s socket timeout
+            else:
+                self.assertLessEqual(t, left + 1)  # budget limiting: at most 1 s over what is left
         self.assertEqual(len(rows), len(entries))
         results = {r for _, r, _ in rows}
         self.assertLessEqual(results, {"network_error", "budget_exhausted", "stale_record"})
         self.assertIn("budget_exhausted", results)  # later rows hit the spent budget, not a real timeout
         self.assertIn("| budget_exhausted |", sr.render_summary(rows, date(2026, 12, 14)))
+
+    def _timeout_inside_budget(self, advance_to_deadline):
+        """http_get under a 10 s budget (so the budget limits the request) against a urlopen that raises
+        TimeoutError at once; the fake clock either stays put (a real timeout, budget left) or jumps to
+        the deadline (the budget really ran out). Returns (outcome, calls)."""
+        clock = [0.0]
+        calls = []
+
+        def fake_urlopen(request, timeout=0):
+            calls.append(timeout)
+            if advance_to_deadline:
+                clock[0] = sr._deadline
+            raise TimeoutError("timed out")
+
+        original = sr.urllib.request.urlopen
+        sr.urllib.request.urlopen = fake_urlopen
+        sr._deadline = 10.0
+        try:
+            try:
+                out = sr.http_get("https://example.com/", clock=lambda: clock[0],
+                                  sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+            except Exception as error:
+                out = error
+        finally:
+            sr.urllib.request.urlopen = original
+            sr._deadline = None
+        return out, len(calls)
+
+    def test_timeout_is_budget_exhausted_only_when_the_clock_ran_out(self):
+        out, calls = self._timeout_inside_budget(advance_to_deadline=True)
+        self.assertIsInstance(out, sr.BudgetExhausted)
+        self.assertEqual(calls, 1)
+        # a real timeout with budget left is retried as before; the last one is the plain TimeoutError
+        out, calls = self._timeout_inside_budget(advance_to_deadline=False)
+        self.assertIsInstance(out, TimeoutError)
+        self.assertNotIsInstance(out, sr.BudgetExhausted)
+        self.assertEqual(calls, 3)
 
     def test_budget_exhaustion_is_labelled_apart_from_a_real_timeout(self):
         spent = sr.BudgetExhausted("run time budget used up")
@@ -299,14 +341,17 @@ class ManifestAndRun(unittest.TestCase):
     def test_timeout_error_at_the_budget_limit_is_budget_not_network_error(self):
         # urlopen's own timeout fires at exactly the budget-shortened limit and raises before join returns
         for error in (TimeoutError("t"), urllib.error.URLError(TimeoutError("t"))):
-            def fake_urlopen(request, timeout=0, error=error):
+            clock = [0.0]
+
+            def fake_urlopen(request, timeout=0, error=error, clock=clock):
+                clock[0] = sr._deadline  # the budget really runs out while the request is in flight (WEB-228)
                 raise error
             original = sr.urllib.request.urlopen
             sr.urllib.request.urlopen = fake_urlopen
-            sr._deadline = time.monotonic() + 5  # left < timeout=20: the budget limits this request
+            sr._deadline = 5.0  # left < timeout=20: the budget limits this request
             try:
                 with self.assertRaises(sr.BudgetExhausted):
-                    sr.http_get("https://example.com/", timeout=20, sleep=lambda s: None)
+                    sr.http_get("https://example.com/", timeout=20, sleep=lambda s: None, clock=lambda: clock[0])
             finally:
                 sr.urllib.request.urlopen = original
                 sr._deadline = None

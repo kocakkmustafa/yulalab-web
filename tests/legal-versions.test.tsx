@@ -96,8 +96,10 @@ describe("legal version data", () => {
   });
 
   it("the Motion privacy summary states the removed deletion commitment and the changed notice route", () => {
-    // WEB-160 added a 2026-12-11 version on top; the 2026-12-02 wording now sits first in the archive.
-    const english = LEGAL_VERSIONS["privacy-motion"].archive[0].changes.map(([, en]) => en).join(" ");
+    // WEB-160 added a 2026-12-11 version and the camera-sentence removal a 2026-12-17 version on top; the 2026-12-02
+    // wording now sits second in the archive.
+    expect(LEGAL_VERSIONS["privacy-motion"].archive.map((version) => version.date)).toEqual(["2026-12-11", "2026-12-02", "2026-10-30"]);
+    const english = LEGAL_VERSIONS["privacy-motion"].archive[1].changes.map(([, en]) => en).join(" ");
     expect(english).toContain("30/60-day deletion commitment");
     expect(english).toContain("no fixed period");
     expect(english).toContain("on this page");

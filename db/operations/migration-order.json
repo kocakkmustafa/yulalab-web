@@ -25,7 +25,8 @@
     { "file": "0009_request_gate.sql", "stage": "after-runner", "applyScript": "db/operations/apply-0009-request-gate.sql", "rerun": "never after 0010_purge_request_gate.sql" },
     { "file": "0010_purge_request_gate.sql", "stage": "after-runner", "applyScript": "db/operations/apply-0010-purge-request-gate.sql", "rerun": "never after 0012_data_request_lifecycle.sql (it would put the unguarded purge function back)" },
     { "file": "0011_data_request_product.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (ADD COLUMN IF NOT EXISTS; additive, deletes nothing)" },
-    { "file": "0012_data_request_lifecycle.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (IF NOT EXISTS / CREATE OR REPLACE; deletes and converts nothing); applies as the table owner with the five yulalab.* roles, like 0010" }
+    { "file": "0012_data_request_lifecycle.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (IF NOT EXISTS / CREATE OR REPLACE; deletes and converts nothing); applies as the table owner with the five yulalab.* roles, like 0010; never after 0013_open_request_ceiling.sql (it would put the purge function back without the ceiling)" },
+    { "file": "0013_open_request_ceiling.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (CREATE OR REPLACE; deletes and converts nothing); applies as the table owner with the five yulalab.* roles, like 0012; needs 0012" }
   ],
   "constraintNote": {
     "constraint": "attributions_event_name_check",

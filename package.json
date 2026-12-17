@@ -25,7 +25,7 @@
     "budget:js": "node scripts/quality/js-budget.mjs",
     "locale:report": "node --import tsx scripts/locale-report.ts",
     "notes:draft": "node --import tsx scripts/release-notes-draft.ts",
-    "cf:build": "YULA_PREVIEW_NOINDEX=1 opennextjs-cloudflare build && node scripts/cloudflare-static-config.mjs --out .open-next/assets --preview",
+    "cf:build": "YULA_PREVIEW_NOINDEX=1 opennextjs-cloudflare build && node scripts/cloudflare-static-config.mjs --out .open-next/assets --preview --static-pages .next/server/app",
     "cf:preview": "opennextjs-cloudflare preview -- --local --port 3351"
   },
   "dependencies": {
@@ -89,8 +89,6 @@
       "path-to-regexp@8.3.0": "8.4.0",
       "postcss-selector-parser@6.0.10": "6.1.5",
       "postcss-selector-parser@6.1.2": "6.1.3",
-      "semver@6.3.1": "6.3.2",
-      "semver@7.8.5": "7.8.6",
       "smol-toml@1.5.2": "1.7.1",
       "terser@5.46.0": "5.51.3",
       "tar@7.5.15": "7.5.21",
@@ -98,7 +96,7 @@
       "undici@6.25.0": "6.28.1",
       "undici@7.25.0": "7.29.1",
       "undici@8.10.0": "8.12.2",
-      "vite@8.2.1": "8.2.4"
+      "vite@8.2.1": "8.2.6"
     },
     "patchedDependencies": {
       "braces@3.0.3": "patches/braces@3.0.3.patch"

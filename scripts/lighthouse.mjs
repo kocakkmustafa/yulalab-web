@@ -104,7 +104,7 @@ export function toMarkdown(results) {
   }
   const retried = results.filter((r) => r.toolRetries > 0);
   if (retried.length) {
-    lines.push("", `Araç hatası yeniden denemesi: ${retried.map((r) => `${r.route} ${r.preset} ${r.toolRetries}`).join(", ")} (araç hatası NO_NAVSTART; çıkış 0 olan ölçüm ve siteden kaynaklanabilen hatalar hiç yeniden denenmez)`);
+    lines.push("", `Araç hatası yeniden denemesi: ${retried.map((r) => `${r.route} ${r.preset} ${r.toolRetries}`).join(", ")} (araç hatası ${RETRYABLE_TOOL_ERRORS.join(", ")}; çıkış 0 olan ölçüm ve siteden kaynaklanabilen hatalar hiç yeniden denenmez)`);
   }
   lines.push("", `Eşik: perf >= ${THRESHOLDS.mobile.performance} (mobil), >= ${THRESHOLDS.desktop.performance} (masaüstü); a11y >= ${THRESHOLDS.mobile.accessibility}. TBT/LCP/CLS yalnız bilgi.`);
   return lines.join("\n") + "\n";
@@ -130,12 +130,13 @@ export const RETRYABLE_TOOL_ERRORS = ["NO_NAVSTART"];
 /**
  * Tek bir lighthouse çağrısının sonucunu sınıflar (saf). status: çıkış kodu (null = süre aşımı/sinyal);
  * report: ayrıştırılmış rapor JSON'u ya da okunamadıysa null.
- * Çıkış 0 -> her zaman {ok:true} (puan ne olursa olsun; yeniden deneme yok). Aksi halde yalnız raporda
+ * Çıkış 0 -> her zaman {ok:true} (puan ne olursa olsun; yeniden deneme yok; null rapor extractRun'da fırlatır, WEB-232 öncesi gibi).
+ * Sayı olmayan status (null, "SIGTERM" gibi sinyal/hata kodu) -> retry:false. Aksi halde yalnız raporda
  * runtimeError.code izin listesindeyse retry:true; diğer her durumda retry:false (yuva geçersiz, eski davranış).
  */
 export function classifyRun({ status, report }) {
-  if (status === 0) return { ok: true, run: extractRun(report ?? {}) };
-  if (status === null || status === undefined) return { ok: false, retry: false, status, reason: "süre aşımı ya da sinyal" };
+  if (status === 0) return { ok: true, run: extractRun(report) };
+  if (typeof status !== "number") return { ok: false, retry: false, status, reason: "süre aşımı ya da sinyal" };
   const code = report?.runtimeError?.code;
   if (typeof code !== "string") return { ok: false, retry: false, status, reason: "rapor yok ya da runtimeError yok" };
   if (RETRYABLE_TOOL_ERRORS.includes(code)) return { ok: false, retry: true, status, code, reason: `araç hatası ${code}` };
@@ -161,7 +162,7 @@ export function measureCell({ runsPer, runOnce, maxRetries = MAX_TOOL_RETRIES, l
       }
       const last = attempt > maxRetries;
       const retry = res.retry === true && !last;
-      const why = res.code ? `${res.code}, exit ${res.status}` : `exit ${res.status}`;
+      const why = (res.code ? `${res.code}, exit ${res.status}` : `exit ${res.status}`) + (res.reason ? `; ${res.reason}` : "");
       const tail = retry ? ", yeniden denenecek" : res.retry === true ? ", denemeler tükendi, yuva geçersiz" : ", yeniden denenmez, yuva geçersiz";
       log(`lighthouse başarısız: ${label} #${slot} deneme ${attempt}/${maxRetries + 1} (${why})${tail}`);
       if (!retry) break;

@@ -1,0 +1,91 @@
+name: Encrypted database backup (disabled until the founder steps)
+# YENI-27. pg_dump is piped straight into age (scripts/backup/pg-backup.sh): no plaintext dump is ever written to
+# disk, to a temp file or to an artifact. Only the ENCRYPTED file is uploaded. The private key never comes near
+# this job: only the public key (age1...) is needed to back up.
+#
+# DISABLED: the only trigger is a manual one. There is no schedule yet. The job needs two repository secrets, by
+# NAME only (values are the founder's, never in this repository):
+#   YULA_BACKUP_DATABASE_URL    connection string of the database to dump; a role that bypasses row security
+#                               (pg_dump stops with an error, it never dumps empty tables, on a role that does not),
+#                               and `?sslmode=require` or `verify-full` for a non-local address;
+#   YULA_BACKUP_AGE_RECIPIENT   the age public key (age1...) of the backup recipient (YENI-28).
+# Guard: if either secret is missing the job ends RED, never green (a green run with no backup would be a lie).
+# Optional Actions variable YULA_BACKUP_PG_MAJOR (two digits, default 17): the pg_dump client major version,
+# it must match the server major version.
+#
+# To turn it on (founder, after the secrets exist and one manual run is green): add under `on:` a block
+#   schedule:
+#     - cron: '17 2 * * *'
+# One run per day keeps RPO at 24 hours. The whole procedure is in docs/operations/backup-restore.md.
+'on':
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    name: pg_dump | age
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      PG_MAJOR: ${{ vars.YULA_BACKUP_PG_MAJOR || '17' }}
+    steps:
+    - name: Guard, the secrets must exist (fails red when one is missing)
+      shell: bash
+      env:
+        # Only booleans: the values themselves are given to the backup step alone.
+        HAS_URL: ${{ secrets.YULA_BACKUP_DATABASE_URL != '' }}
+        HAS_KEY: ${{ secrets.YULA_BACKUP_AGE_RECIPIENT != '' }}
+      run: |
+        set -euo pipefail
+        missing=""
+        [ "${HAS_URL:-false}" = "true" ] || missing="$missing YULA_BACKUP_DATABASE_URL"
+        [ "${HAS_KEY:-false}" = "true" ] || missing="$missing YULA_BACKUP_AGE_RECIPIENT"
+        if [ -n "$missing" ]; then
+          echo "::error::db-backup: Actions secret(s) not set (founder step):$missing"
+          exit 1
+        fi
+        if ! printf '%s' "$PG_MAJOR" | grep -Eq '^[0-9]{2}$'; then
+          echo "::error::db-backup: YULA_BACKUP_PG_MAJOR must be two digits"
+          exit 1
+        fi
+    - name: Checkout
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Install the pg_dump client (same major as the server) and age
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+        sudo apt-get install -y --no-install-recommends "postgresql-client-${PG_MAJOR}" age
+        echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
+    - name: Encrypted backup (output outside the checkout)
+      shell: bash
+      env:
+        # Referenced by NAME only; the values never appear in this repository.
+        YULA_BACKUP_DATABASE_URL: ${{ secrets.YULA_BACKUP_DATABASE_URL }}
+        YULA_BACKUP_AGE_RECIPIENT: ${{ secrets.YULA_BACKUP_AGE_RECIPIENT }}
+      run: |
+        set -euo pipefail
+        pg_dump --version | grep -F "pg_dump (PostgreSQL) ${PG_MAJOR}." >/dev/null
+        out="$RUNNER_TEMP/yula-backup"
+        mkdir -m 700 "$out"
+        bash scripts/backup/pg-backup.sh "$out"
+        # An encrypted file only: it must carry the age header and be non-empty.
+        shopt -s nullglob
+        files=("$out"/yula-backup-*.dump.age)
+        [ "${#files[@]}" -eq 1 ] || { echo "::error::db-backup: expected exactly one encrypted file"; exit 1; }
+        head -c 21 "${files[0]}" | grep -q '^age-encryption.org/v1' || { echo "::error::db-backup: output is not an age file"; exit 1; }
+        echo "BACKUP_DIR=$out" >> "$GITHUB_ENV"
+    - name: Upload the encrypted file
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: yula-backup-${{ github.run_id }}
+        path: ${{ env.BACKUP_DIR }}/yula-backup-*.dump.age
+        if-no-files-found: error
+        retention-days: 7

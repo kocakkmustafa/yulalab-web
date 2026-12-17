@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { tolerateServerTermination } from "./helpers/pool-termination";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import {
+  VERIFIED_OPEN_REQUEST_MAX_DAYS,
   completeDataRequest,
   DataRequestUnauthorizedError,
   hashToken,
@@ -127,9 +128,9 @@ afterAll(async () => {
 });
 
 /** Past-due request: created 40 days ago, purge_at 10 days ago. */
-async function mkRequest(state: "pending" | "verified" | "expired", completed: boolean, withOutbox = true) {
+async function mkRequest(state: "pending" | "verified" | "expired", completed: boolean, withOutbox = true, ageDays = 40) {
   const id = randomUUID();
-  const created = new Date(Date.now() - 40 * DAY);
+  const created = new Date(Date.now() - ageDays * DAY);
   await pool.query(
     `INSERT INTO data_requests (id, email, request_type, verification_state, verification_token_hash,
        verification_token_key_id, verification_sent_at, verification_expires_at, verification_queue_expires_at,
@@ -138,7 +139,7 @@ async function mkRequest(state: "pending" | "verified" | "expired", completed: b
     [
       id, `${id.slice(0, 8)}@example.test`, state, state === "pending" ? "b".repeat(64) : null,
       new Date(created.getTime() + 1000), new Date(created.getTime() + DAY), new Date(created.getTime() + 30 * DAY),
-      new Date(Date.now() - 10 * DAY), created, completed ? new Date(created.getTime() + 2 * DAY) : null,
+      new Date(created.getTime() + 30 * DAY), created, completed ? new Date(created.getTime() + 2 * DAY) : null,
     ],
   );
   if (withOutbox) {
@@ -322,5 +323,155 @@ describe("completeDataRequest", () => {
     expect((await pool.query("SELECT assigned_to FROM data_requests WHERE id = $1", [id])).rows[0].assigned_to).toBe("staff-1");
     expect(await completeDataRequest(pool, { requestId: pending, assignedTo: "staff-1", credential: CREDENTIAL }, { now, env })).toBe(false);
     await expect(completeDataRequest(pool, { requestId: id, assignedTo: "a@b.co", credential: CREDENTIAL }, { now, env })).rejects.toBeInstanceOf(RangeError);
+  });
+});
+
+/** A pending request whose verification link is live, plus its token. */
+async function pendingWithLiveToken() {
+  const token = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
+  const id = randomUUID();
+  const now = new Date();
+  await pool.query(
+    `INSERT INTO data_requests (id, email, request_type, verification_state, verification_token_hash,
+       verification_token_key_id, verification_sent_at, verification_expires_at, verification_queue_expires_at, purge_at, created_at)
+     VALUES ($1, $2, 'delete', 'pending', $3, 'k1', $4, $5, $6, $7, $8)`,
+    [id, `${id.slice(0, 8)}@example.test`, hashToken(token), new Date(now.getTime() - 1000), new Date(now.getTime() + DAY),
+     new Date(now.getTime() + 30 * DAY), new Date(now.getTime() + 30 * DAY), new Date(now.getTime() - 2000)],
+  );
+  return { id, token };
+}
+
+describe("WEB-206: the retention ceiling of an open verified request (0013 and the TypeScript helpers)", () => {
+  const ceiling = VERIFIED_OPEN_REQUEST_MAX_DAYS;
+  const inside = ceiling - 5;
+  const past = ceiling + 10;
+  beforeEach(async () => {
+    await pool.query("TRUNCATE data_requests, event_outbox CASCADE");
+  });
+
+  it("the TypeScript constant is 90 and equals the number in 0013 (one line each)", () => {
+    expect(ceiling).toBe(90);
+    const match = /open_request_max_days int := (\d+);/.exec(read("../db/migrations/0013_open_request_ceiling.sql"));
+    expect(match?.[1]).toBe(String(ceiling));
+  });
+
+  it("the TypeScript helpers delete an open verified request past the ceiling and keep one inside it", async () => {
+    const keep = await mkRequest("verified", false, true, inside);
+    const keepOrphan = await mkRequest("verified", false, false, inside);
+    const gone = await mkRequest("verified", false, true, past);
+    const goneOrphan = await mkRequest("verified", false, false, past);
+    const residue = await purgeDataRequestResidue(pool, new Date());
+    expect(residue.deleted).toBe(2);
+    expect(await exists(keep)).toBe(true);
+    expect(await outboxOf(keep)).toBe(1);
+    expect(await exists(keepOrphan)).toBe(true);
+    expect(await exists(gone)).toBe(false);
+    expect(await outboxOf(gone)).toBe(0);
+    expect(await exists(goneOrphan)).toBe(false);
+
+    const orphanInside = await mkRequest("verified", false, false, inside);
+    const orphanPast = await mkRequest("verified", false, false, past);
+    await purgeExpiredVerifications(pool, new Date());
+    expect(await exists(orphanInside)).toBe(true);
+    expect(await exists(orphanPast)).toBe(false);
+  });
+
+  it("0013 applies twice, then purge_expired and the counting view delete past the ceiling only; dry = real = view", async () => {
+    await adminOnly();
+    await run("0013_open_request_ceiling.sql");
+    await run("0013_open_request_ceiling.sql");
+    const marker = await pool.query("SELECT obj_description('purge_expired(boolean, timestamptz)'::regprocedure, 'pg_proc') AS c");
+    expect(marker.rows[0].c).toBe("yulalab:migration=0013:purge-expired-open-request-ceiling");
+    const keep = await mkRequest("verified", false, true, inside);
+    const gone = await mkRequest("verified", false, true, past);
+    const view = await pool.query("SELECT target, affected::int FROM purge_pending_counts WHERE target = 'data_requests_deleted'");
+    const dry = Object.fromEntries((await pool.query("SELECT target, affected::int FROM purge_expired(true)")).rows.map((r) => [r.target, r.affected]));
+    expect(dry.data_requests_deleted).toBe(1);
+    expect(view.rows[0].affected).toBe(1);
+    const real = Object.fromEntries((await pool.query("SELECT target, affected::int FROM purge_expired(false)")).rows.map((r) => [r.target, r.affected]));
+    expect(real.data_requests_deleted).toBe(1);
+    expect(await exists(keep)).toBe(true);
+    expect(await exists(gone)).toBe(false);
+    expect(await outboxOf(gone)).toBe(0);
+    // seen from ten days later the kept one is past the ceiling too, and the dry run says so
+    const later = new Date(Date.now() + 10 * DAY);
+    const dryLater = await pool.query("SELECT affected::int FROM purge_expired(true, $1) WHERE target = 'data_requests_deleted'", [later]);
+    expect(dryLater.rows[0].affected).toBe(1);
+  });
+});
+
+describe("WEB-206: the staff notice and the completion under the intake role and row-level security", () => {
+  let intake: Pool;
+  let mail: Pool;
+  beforeAll(() => {
+    intake = tolerant(new Pool({ connectionString: dbUrl(SCHEMA, INTAKE), max: 2 }));
+    mail = tolerant(new Pool({ connectionString: dbUrl(SCHEMA, MAIL), max: 1 }));
+  });
+  afterAll(async () => {
+    await intake?.end();
+    await mail?.end();
+  });
+  beforeEach(async () => {
+    await pool.query("TRUNCATE data_requests, event_outbox CASCADE");
+  });
+
+  it("the intake role is a plain login and both tables are under forced row-level security", async () => {
+    const who = await intake.query("SELECT current_user AS u, r.rolsuper, r.rolbypassrls FROM pg_roles r WHERE r.rolname = current_user");
+    expect(who.rows[0]).toEqual({ u: INTAKE, rolsuper: false, rolbypassrls: false });
+    const rls = await admin.query(
+      "SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = ANY(ARRAY[$1::regclass, $2::regclass]) ORDER BY relname",
+      [`${SCHEMA}.data_requests`, `${SCHEMA}.event_outbox`],
+    );
+    expect(rls.rows).toEqual([
+      { relname: "data_requests", relrowsecurity: true, relforcerowsecurity: true },
+      { relname: "event_outbox", relrowsecurity: true, relforcerowsecurity: true },
+    ]);
+  });
+
+  it("verification as the intake role writes exactly one staff notice, with no address in it", async () => {
+    const { id, token } = await pendingWithLiveToken();
+    expect(await verifyDataRequest(intake, token, { now: new Date() })).toEqual({ verified: true });
+    const rows = await pool.query("SELECT payload_json, aggregate_id FROM event_outbox WHERE event_type = $1", [STAFF_NOTICE_EVENT]);
+    expect(rows.rows).toEqual([{ payload_json: {}, aggregate_id: id }]);
+    expect(await verifyDataRequest(intake, token, { now: new Date() })).toEqual({ verified: false });
+    expect((await pool.query("SELECT 1 FROM event_outbox WHERE event_type = $1", [STAFF_NOTICE_EVENT])).rowCount).toBe(1);
+  });
+
+  it("the mail role cannot write the notice (negative control: the row above comes from the intake grant)", async () => {
+    const { id } = await pendingWithLiveToken();
+    await expect(
+      mail.query("INSERT INTO event_outbox (event_type, aggregate_id, payload_json) VALUES ($1, $2, '{}')", [STAFF_NOTICE_EVENT, id]),
+    ).rejects.toMatchObject({ code: "42501" });
+  });
+
+  it("completion as the intake role writes completed_at and assigned_to under RLS", async () => {
+    const id = await mkRequest("verified", false, false);
+    const now = new Date();
+    expect(await completeDataRequest(intake, { requestId: id, assignedTo: "staff-1", credential: CREDENTIAL }, { now, env: { DATA_REQUEST_COMPLETION_SECRET: CREDENTIAL } })).toBe(true);
+    const row = await pool.query("SELECT assigned_to FROM data_requests WHERE id = $1", [id]);
+    expect(row.rows[0].assigned_to).toBe("staff-1");
+  });
+
+  it("the fallback to the old schema leaves one structured warning and no secret", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const calls: string[] = [];
+      const fake = {
+        query: async (sql: string) => {
+          calls.push(sql);
+          if (calls.length === 1) throw Object.assign(new Error("check"), { code: "23514" });
+          return { rowCount: 1, rows: [{ id: "x" }] };
+        },
+      };
+      const token = "a".repeat(64);
+      expect(await verifyDataRequest(fake as never, token, { now: new Date() })).toEqual({ verified: true });
+      expect(warn).toHaveBeenCalledTimes(1);
+      const line = String(warn.mock.calls[0][0]);
+      expect(JSON.parse(line)).toMatchObject({ event: "data_request_staff_notice_skipped", code: "23514" });
+      expect(line).not.toContain(token);
+      expect(line).not.toContain(hashToken(token));
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

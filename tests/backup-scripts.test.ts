@@ -250,6 +250,22 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     return { r, json };
   };
 
+  it("pg-backup.sh: two backups into the same directory in the same second do not collide (YENI-27)", () => {
+    setup("'public.t'");
+    reset();
+    const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
+    try {
+      const a = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl }));
+      const b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl }));
+      expect(a.status).toBe(0);
+      expect(b.status).toBe(0);
+      const files = readdirSync(outDir).filter((f) => /^yula-backup-\d{8}T\d{6}Z-\d+\.dump\.age$/.test(f));
+      expect(files.length).toBe(2);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+
   it("pg-backup.sh children do not inherit the parent environment or YULA_*_URL", () => {
     setup("'public.t'");
     reset();

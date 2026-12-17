@@ -1,4 +1,4 @@
-import Lenis from "lenis";
+import type Lenis from "lenis";
 
 /** Referans olcumu: tek tekerlek 300 px ~ 1 sn atalet (lerp ~0.1). */
 export const SITE_SMOOTH_LERP = 0.1;
@@ -25,11 +25,23 @@ export function smoothScrollAllowed(win: Window): boolean {
  */
 export function startSiteSmoothScroll(win: Window = window): () => void {
   let lenis: Lenis | null = null;
+  let loading = false;
+  let stopped = false;
 
+  // WEB-008: Lenis is fetched only where it runs (fine pointer, motion allowed), after
+  // hydration; phones and the first-load JS never carry it.
   const sync = () => {
     const allowed = smoothScrollAllowed(win);
-    if (allowed && !lenis) {
-      lenis = new Lenis({ lerp: SITE_SMOOTH_LERP, smoothWheel: true, anchors: false, autoRaf: true });
+    if (allowed && !lenis && !loading) {
+      loading = true;
+      void import("lenis").then(({ default: LenisClass }) => {
+        loading = false;
+        if (stopped || lenis || !smoothScrollAllowed(win)) return;
+        lenis = new LenisClass({ lerp: SITE_SMOOTH_LERP, smoothWheel: true, anchors: false, autoRaf: true });
+      }, () => {
+        // A failed chunk load leaves native scrolling; the next sync may try again.
+        loading = false;
+      });
     } else if (!allowed && lenis) {
       lenis.destroy();
       lenis = null;
@@ -50,6 +62,7 @@ export function startSiteSmoothScroll(win: Window = window): () => void {
   for (const q of queries) q?.addEventListener?.("change", sync);
 
   return () => {
+    stopped = true;
     mo.disconnect();
     if (frame) win.cancelAnimationFrame(frame);
     for (const q of queries) q?.removeEventListener?.("change", sync);
