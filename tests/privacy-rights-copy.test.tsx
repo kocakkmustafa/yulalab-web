@@ -98,4 +98,10 @@ describe("NEXT_LOCALE cookie duration notice", () => {
   it.each(SUPPORTED_LOCALES)("states the session lifetime in %s", (locale) => {
     expect(LANGUAGE_STORAGE_COPY[locale]).toContain(SESSION_COOKIE_PHRASE[locale]);
   });
+
+  // WEB-216: Arabic said "ملف جلسة" ("session file"); it must name a session cookie.
+  it("calls it a session cookie in Arabic, not a session file", () => {
+    expect(LANGUAGE_STORAGE_COPY.ar).toContain("ملف تعريف ارتباط للجلسة");
+    expect(LANGUAGE_STORAGE_COPY.ar).not.toMatch(/ملف جلسة/);
+  });
 });
