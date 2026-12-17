@@ -25,6 +25,13 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
  *    Motion privacy page already says so and is the reference: the English and Turkish notes must share its wording.
  * 2. The terms and the support page name all five Motion apps; like the privacy and deletion pages they now say that
  *    only Ostinato is published today.
+ *
+ * Ostinato proof limits, round 2 (2026-12-17; source text: kocakkmustafa/ostinato `docs/support/FAQ.md` answer 8): the
+ * note no longer states "processed on your device", "not uploaded" or "never uploaded" as the site's own fact. It quotes
+ * the app ("the app's own text says ... is not uploaded"; the app's own-recording text says "It is not uploaded"),
+ * because the network test does not cover native code or plugins and no on-device capture was done
+ * (`docs/store/PRIVACY-DECLARATIONS-2.0.md:28`). The deletion wording still matches the privacy page. The privacy page
+ * keeps its own "never uploaded" sentence until a new legal version can be dated, so "never" is pinned there only.
  */
 const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf8");
@@ -65,9 +72,10 @@ describe("Ostinato product note: the optional own recording", () => {
   });
 
   /**
-   * The same four pieces for the twelve other languages: the three deletion conditions and "never uploaded". Each fragment
-   * must stand in the product note AND in the privacy translation of the recording paragraph (the catalogue entry of the
-   * Motion privacy page), so a note that drops a condition or adds a promise there turns red. Fragments avoid
+   * The same pieces for the twelve other languages: the three deletion conditions and the privacy page's "never uploaded".
+   * The three conditions must stand in the product note AND in the privacy translation of the recording paragraph (the
+   * catalogue entry of the Motion privacy page), so a note that drops a condition turns red. The fourth piece ("never
+   * uploaded") stays in the privacy translation and must NOT come back into the note as a flat claim. Fragments avoid
    * apostrophes, which the two texts write differently in French.
    */
   const OTHER: Record<Exclude<Locale, "en" | "tr">, readonly [string, string, string, string]> = {
@@ -85,53 +93,81 @@ describe("Ostinato product note: the optional own recording", () => {
     hi: ["अगला दौर शुरू करने पर", "किसी दौर के विफल होने या अधूरा छोड़े जाने पर", "पाठ से बाहर निकलने पर", "कभी अपलोड नहीं होती"],
   };
 
-  it.each(SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr"))("%s: the three deletion conditions and 'never uploaded' stand in the note and in the privacy translation", (locale) => {
+  /** The note's own words for "the app's own text says the file is not uploaded" (FAQ.md answer 8 level). */
+  const NOTE_APP_SAYS: Record<Exclude<Locale, "en" | "tr">, string> = {
+    de: "laut dem eigenen Text der App wird sie nicht hochgeladen",
+    fr: "selon le texte de l’application, il n’est pas envoyé",
+    "es-419": "según el propio texto de la app, no se sube",
+    "pt-BR": "segundo o próprio texto do app, ele não é enviado",
+    it: "secondo il testo dell'app stessa, non viene caricato",
+    pl: "według tekstu samej aplikacji nie jest wysyłany",
+    id: "menurut teks aplikasi sendiri, berkas itu tidak diunggah",
+    ja: "アプリ自身の説明では、このファイルはアップロードされません",
+    ko: "앱 자체 안내에 따르면 업로드되지 않습니다",
+    "zh-Hans": "据应用自身的说明，该文件不会上传",
+    ar: "ووفق نص التطبيق نفسه لا يُرفع",
+    hi: "ऐप के अपने पाठ के अनुसार यह अपलोड नहीं होती",
+  };
+
+  it.each(SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr"))("%s: the three deletion conditions stand in the note and in the privacy translation; the note quotes the app for 'not uploaded'", (locale) => {
     const catalogue = JSON.parse(read(`messages/content-${locale}.json`)) as Record<string, string>;
     const entries = Object.entries(catalogue).filter(([key]) => key.includes("Only if you turn on “Listen to my own recording”"));
     expect(entries, "privacy translation of the recording paragraph").toHaveLength(1);
     const privacy = entries[0][1];
     const value = note(locale);
-    for (const piece of OTHER[locale as keyof typeof OTHER]) {
+    const [first, second, third, never] = OTHER[locale as keyof typeof OTHER];
+    for (const piece of [first, second, third]) {
       expect(value, `note: ${piece}`).toContain(piece);
       expect(privacy, `privacy translation: ${piece}`).toContain(piece);
     }
+    expect(privacy, `privacy translation: ${never}`).toContain(never);
+    expect(value, `note has no flat: ${never}`).not.toContain(never);
+    expect(value, "note quotes the app").toContain(NOTE_APP_SAYS[locale as keyof typeof NOTE_APP_SAYS]);
     // WEB-245: the shared Korean fragment does not pin "does not leave the device"; the privacy side pins it here.
     if (locale === "ko") expect(privacy, "ko privacy: does not leave the device and is never uploaded").toContain("기기를 떠나지 않으며 절대 업로드되지 않습니다");
   });
 
   // Each piece must stand in the note AND in the privacy page source, so the two cannot drift apart silently.
-  const SHARED: Record<"en" | "tr", { setting: string; offByDefault: string; file: string; deletion: string; never: string }> = {
+  const SHARED: Record<"en" | "tr", { setting: string; offByDefault: string; file: string; deletion: string }> = {
     en: {
       setting: "“Listen to my own recording”",
       offByDefault: "(off by default)",
       file: "your last practice run is saved as a temporary audio file (WAV) on",
       deletion: "deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson",
-      never: "is never uploaded",
     },
     tr: {
       setting: "“Kendi kaydımı dinle”",
       offByDefault: "(varsayılan kapalı)",
       file: "geçici bir ses dosyası (WAV) olarak saklanır",
       deletion: "sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir",
-      never: "hiçbir zaman yüklenmez",
     },
   };
+  /** The privacy page's own "never uploaded": pinned on the page, kept out of the note as a flat claim. */
+  const PRIVACY_NEVER = { en: "is never uploaded", tr: "hiçbir zaman yüklenmez" } as const;
+  /** The note's quote of the app (FAQ.md answer 8 level). */
+  const NOTE_FILE_QUOTE = {
+    en: "; the app's own text says it is not uploaded.",
+    tr: "; uygulamanın kendi metni dosyanın yüklenmediğini söyler.",
+  } as const;
 
-  it.each(["en", "tr"] as const)("%s: setting, default, file, the three deletion conditions and 'never uploaded' match the privacy page", (locale) => {
+  it.each(["en", "tr"] as const)("%s: setting, default, file and the three deletion conditions match the privacy page; 'not uploaded' is the app's own text", (locale) => {
     const value = note(locale);
     const privacy = read("src/app/[locale]/privacy/motion/page.tsx");
     for (const [name, piece] of Object.entries(SHARED[locale])) {
       expect(value, `note: ${name}`).toContain(piece);
       expect(privacy, `privacy page: ${name}`).toContain(piece);
     }
+    expect(privacy, "privacy page: never").toContain(PRIVACY_NEVER[locale]);
+    expect(value, "note: no flat never").not.toContain(PRIVACY_NEVER[locale]);
+    expect(value.endsWith(NOTE_FILE_QUOTE[locale]), "note ends with the quote of the app").toBe(true);
     expect(value).toMatch(locale === "en" ? /\boptional\b/ : /İsteğe bağlı/);
   });
 
   it("keeps the rest of the note and adds no promise the privacy page does not make", () => {
     const english = note("en");
     const turkish = note("tr");
-    expect(english.startsWith("An Ostinato membership opens the paid lessons in this app through the App Store. Eligible new subscribers start with a 14-day free trial; cancel in your store account. Microphone audio is processed on your device and is not uploaded. ")).toBe(true);
-    expect(turkish.startsWith("Ostinato üyeliği bu uygulamadaki ücretli dersleri App Store üzerinden açar. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; aboneliği mağaza hesabından iptal edebilirsin. Mikrofon sesi cihazında işlenir ve yüklenmez. ")).toBe(true);
+    expect(english.startsWith("An Ostinato membership opens the paid lessons in this app through the App Store. Eligible new subscribers start with a 14-day free trial; cancel in your store account. The app's own text says microphone audio is processed on your device and is not uploaded. ")).toBe(true);
+    expect(turkish.startsWith("Ostinato üyeliği bu uygulamadaki ücretli dersleri App Store üzerinden açar. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar; aboneliği mağaza hesabından iptal edebilirsin. Uygulamanın kendi metni mikrofon sesinin cihazında işlendiğini ve yüklenmediğini söyler. ")).toBe(true);
     // The only number is the trial length: no retention period in days or hours.
     expect(english.match(/\d+/g)).toEqual(["14"]);
     expect(turkish.match(/\d+/g)).toEqual(["14"]);

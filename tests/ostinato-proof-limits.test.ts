@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { productShowcase } from "@/data/product-showcase";
+import { ostinato as project } from "@/data/projects/ostinato";
 import { LEGAL_VERSIONS } from "@/data/legal-versions";
 import { text } from "@/lib/localized";
 
@@ -18,11 +19,16 @@ import { text } from "@/lib/localized";
  *    leftover sweep that the store build 1.0.2 (c49654b6) and main both do when a lesson opens. "When the app goes to
  *    the background" and "the next time the app opens" are main-only (not in 1.0.2) and wait for the release (WEB-167).
  * 3. Ostinato "Does it replace a teacher?": the lesson content is awaiting expert review.
+ * 4. Round 2 (same day, review finding 1 of #379): the rest of the Ostinato copy (product card, project description and
+ *    highlight, product page lede, pitch and note) and the audio answer quote the app for "processed on your device" and
+ *    "not uploaded", as FAQ.md answer 8 does; the app's own-recording text says "It is not uploaded", so the site no
+ *    longer says "never". The Motion privacy page is not changed here (its 2026-12-17 version is already taken).
  */
 const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf8");
 const catalogue = (locale: Locale) => JSON.parse(read(`messages/content-${locale}.json`)) as Record<string, string>;
 const SECONDARY = SUPPORTED_LOCALES.filter((locale) => locale !== "tr" && locale !== "en");
+const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
 /** The retired camera-video sentence of each language, as it stood before this change. */
 const RETIRED_CAMERA: Record<Locale, string> = {
@@ -33,7 +39,7 @@ const RETIRED_CAMERA: Record<Locale, string> = {
   "es-419": "El video de la cámara no se graba",
   "pt-BR": "O vídeo da câmera não é gravado",
   ja: "カメラ映像を録画したりMotionサーバーにアップロードしたりしません",
-  // The sentence opens with a shadda-and-fatha word; the escapes keep the stored mark order exact.
+  // The sentence opens with a shadda-and-fatha word; the fragment is copied byte for byte from the stored text.
   ar: "يُسجَّل فيديو الكاميرا",
   it: "I video non vengono registrati",
   ko: "카메라 영상을 녹화하거나",
@@ -85,7 +91,8 @@ describe("Ostinato FAQ answers stay inside the proof", () => {
     expect(audio.en.startsWith("No")).toBe(false);
     expect(audio.tr.startsWith("Hayır")).toBe(false);
     expect(audio.en).toContain("the app's own text says it is not uploaded");
-    expect(audio.tr).toContain("uygulamanın kendi metni sesin yüklenmediğini söyler");
+    expect(audio.tr).toContain("Uygulamanın kendi metni sesin cihazında işlendiğini ve yüklenmediğini söyler");
+    expect(audio.en.startsWith("The app's own text says audio is processed on your device and is not uploaded.")).toBe(true);
   });
 
   it("the audio answer lists the deletion points of the store build, with the crash sweep, and not the main-only ones", () => {
@@ -112,5 +119,91 @@ describe("Ostinato FAQ answers stay inside the proof", () => {
     };
     expect(text(locale, audio.tr, audio.en).startsWith(before[locale])).toBe(false);
     expect(text(locale, audio.tr, audio.en)).toContain("WAV");
+  });
+});
+
+describe("the rest of the Ostinato copy quotes the app for 'not uploaded' (round 2)", () => {
+  type Pair = { tr: string; en: string };
+  const card = ostinato.features.find((feature) => feature.body.en.startsWith("You start the microphone yourself."));
+  const highlight = project.features.find((feature) => feature.description.en.startsWith("Live camera practice is off in this release."));
+  const audio = answer("Is my audio sent anywhere?");
+  /** Copy read through text(): its twelve other languages live in messages/content-<locale>.json. */
+  const viaCatalogue: Record<string, Pair> = {
+    "project description": project.description,
+    "project highlight": highlight!.description,
+    "product card title": card!.title,
+    "product card": card!.body,
+    "audio answer": audio,
+  };
+  const page = (locale: Locale) =>
+    (JSON.parse(read(`messages/${locale}.json`)) as { product: { ostinato: Record<string, string> } }).product.ostinato;
+  const PAGE_KEYS = ["lede", "pitch1Body", "note"] as const;
+  /** "The app's own text says" in each language, written without its first letter so both cases match. */
+  const APP_SAYS: Record<Exclude<Locale, "en" | "tr">, string> = {
+    de: "aut dem eigenen Text der App",
+    fr: "elon le texte de l",
+    "es-419": "egún el propio texto de la app",
+    "pt-BR": "egundo o próprio texto do app",
+    it: "econdo il testo dell'app stessa",
+    pl: "edług tekstu samej aplikacji",
+    id: "enurut teks aplikasi sendiri",
+    ja: "アプリ自身の説明では",
+    ko: "앱 자체 안내에 따르면",
+    "zh-Hans": "据应用自身的说明",
+    ar: "وفق نص التطبيق نفسه",
+    hi: "ऐप के अपने पाठ के अनुसार",
+  };
+
+  /** The retired "never uploaded" of each language (the privacy translation keeps it; the copy here must not). */
+  const NEVER: Record<Exclude<Locale, "en" | "tr">, string> = {
+    de: "nie hochgeladen",
+    fr: "jamais envoy",
+    "es-419": "nunca se sube",
+    "pt-BR": "nunca é enviado",
+    it: "mai caricato",
+    pl: "nigdy nie jest wysyłany",
+    id: "tidak pernah diunggah",
+    ja: "アップロードされることはありません",
+    ko: "절대 업로드되지 않습니다",
+    "zh-Hans": "绝不会被上传",
+    ar: "لا يُرفع أبدًا",
+    hi: "कभी अपलोड नहीं होती",
+  };
+
+  it("finds the card and the highlight", () => {
+    expect(card, "product card").toBeTruthy();
+    expect(highlight, "project highlight").toBeTruthy();
+  });
+
+  it("en and tr: every 'uploaded' / 'yüklen' sits in a sentence that quotes the app; no 'never', no 'audio stays'", () => {
+    const english = [...Object.values(viaCatalogue).map((pair) => pair.en), ...PAGE_KEYS.map((key) => page("en")[key])];
+    const turkish = [...Object.values(viaCatalogue).map((pair) => pair.tr), ...PAGE_KEYS.map((key) => page("tr")[key])];
+    for (const value of english) {
+      expect(count(value, "uploaded"), value).toBe(count(value.toLowerCase(), "the app's own text says"));
+      expect(value).not.toMatch(/never uploaded|Your practice stays|Audio stays/);
+    }
+    for (const value of turkish) {
+      expect(count(value, "yüklen"), value).toBe(count(value.toLocaleLowerCase("tr"), "uygulamanın kendi metni"));
+      expect(value).not.toMatch(/hiçbir zaman yüklenmez|hiçbir yere yüklenmez|Ses cihazında kalır|Pratiğin cihazında/);
+    }
+    expect(card!.title.en).toBe("The microphone and your own recording.");
+    expect(page("en").lede.endsWith("Your lesson progress stays on your device.")).toBe(true);
+    expect(page("tr").lede.endsWith("Ders ilerlemen cihazında kalır.")).toBe(true);
+  });
+
+  it.each(SECONDARY)("%s: each text quotes the app as often as the English one, and is translated", (locale) => {
+    const says = APP_SAYS[locale as keyof typeof APP_SAYS];
+    for (const [name, pair] of Object.entries(viaCatalogue)) {
+      const translated = text(locale, pair.tr, pair.en);
+      expect(translated, `${name} translated`).not.toBe(pair.en);
+      expect(count(translated, says), name).toBe(count(pair.en.toLowerCase(), "the app's own text says"));
+      expect(translated, `${name}: no 'never'`).not.toContain(NEVER[locale as keyof typeof NEVER]);
+    }
+    for (const key of PAGE_KEYS) {
+      const value = page(locale)[key];
+      expect(value, `${key} translated`).not.toBe(page("en")[key]);
+      expect(value, `${key}: no 'never'`).not.toContain(NEVER[locale as keyof typeof NEVER]);
+      expect(count(value, says), key).toBe(count(page("en")[key].toLowerCase(), "the app's own text says"));
+    }
   });
 });
