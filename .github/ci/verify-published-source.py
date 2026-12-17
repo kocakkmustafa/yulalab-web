@@ -364,7 +364,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/theme/ThemeProvider.tsx": "474ae6ca7838c87ebc1d5693e02e55978aeb5348de31d7b30002755066decb09",
     "src/components/theme/theme-copy.ts": "d614e9655f272a2b0e0fe86f3cf0bd7b001762f3db9c3b1f6e4c8ae581fa7d7c",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesi 14 dilde eklendi; kurucu ya da hukuk onayı DEĞİLDİR; 14 dilin anadil gözden geçirmesi yapılmadı (94c5753e… → 38cb9e0b…, `shasum -a 256`).
-    "src/data/privacy-copy.ts": "38cb9e0b2b7c9aebe20edf20e8e52ff6b1dd2ee8146c93513b71a0a3ae29f5e6",
+    # WEB-216 (Yulalab Orchestration, 2026-12-18): Arapça cümlede "ملف جلسة" → "ملف تعريف ارتباط للجلسة" (oturum çerezi); anlam aynı, tek terim (38cb9e0b… → 93e6518b…, `shasum -a 256`).
+    "src/data/privacy-copy.ts": "93e6518b57dd3126236dbedad5338a71fe89bca0dbcae2ad73738f5b6f06f945",
     "src/data/verification-copy.ts": "c99d895695465f2e21abc6c4d9f71b020c104b5cf7f0a15378e64507dcecd193",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     "src/i18n/request.ts": "98f4c0fd5758e1b6dd3f0d1516ddebaeaf41f72cfb25b0d868033dcf1c3c8db8",
@@ -392,7 +393,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "tests/locale-routing.test.ts": "849ac90e9f455c21b27817928803aa606d7a4e803a3762b346d3b8734a107b13",
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesinin testi eklendi; kurucu ya da hukuk onayı DEĞİLDİR (0fc6bebd… → 3a95131c…, `shasum -a 256`).
-    "tests/privacy-rights-copy.test.tsx": "3a95131c1d08f0a0dae30e20ef650324b3b5338e74af66655709619e1f84d510",
+    # WEB-216 (2026-12-18): Arapça oturum çerezi terimini sabitleyen bir test eklendi (3a95131c… → b6a0208e…, `shasum -a 256`).
+    "tests/privacy-rights-copy.test.tsx": "b6a0208e8b65a9f08e0f86d1d33bb8255f7a48a9a2ab035463f86b75654227d6",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): burunfarki.ts silindi; test slug'i sabit dizeden alir, config.stats beklentisi projects aramasina cevrildi (792c437e… → dbc78a5a…, `shasum -a 256`).
     "tests/stat-number-locales.test.tsx": "dbc78a5a96ed26e02ad850c59f132e0b05457be2757c0cbe7a29a3d702de855a",
