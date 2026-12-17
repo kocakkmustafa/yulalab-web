@@ -243,11 +243,12 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # govdesi ile "Is my audio sent anywhere?" yaniti (product-showcase.ts) icin Ingilizce anahtarlar yeniden adlandirildi: "cihazda islenir ve yuklenmez"
     # ve gecici dosya icin "hic yuklenmez" artik uygulamanin kendi metni olarak ("yuklenmez", "hic" yok); cevirileriyle. Her dosya +5 -5 satir, yeni anahtar
     # yok. Ceviriler bu oturumda yazildi; ana dili konusan biri gozden gecirmedi. Ozetler `shasum -a 256` ile hesaplandi.
+    # Ayni PR, inceleme dusuk notu 3: content-hi vurgu cevirisinde ozne eklendi ("यह फ़ाइल"); content-hi ozeti bu duzeltmeye aittir (cd2e1ec3… → c1eb7886…).
     "messages/content-ar.json": "fc4728b42f8c95b88a7bc0acd10f90926249840991e210e3dbab1bc5a4c876ae",
     "messages/content-de.json": "e9ec702ca15b37b4703e46c560a59d67c6dcb915b4c2908edb6b63045e657d72",
     "messages/content-es-419.json": "174ea21ae132b97631275ff2ef571ad61940ccf86ea687c33ec0f4544939d8a6",
     "messages/content-fr.json": "de59c24d5e63eba53cec3aab0279641eabda0c8230bf3014bc51db273a5626dd",
-    "messages/content-hi.json": "cd2e1ec34b99c98100830171ac8df44e1c526b52d3a0e7ce1b4b06c9eb8f618d",
+    "messages/content-hi.json": "c1eb78866214237ce8343942deeba0ade2ad95f50dc5b597f28b6075f488559a",
     "messages/content-id.json": "d8ac25f5dd6feadd5f1e0a24d7e4b70bc3e74675a98e358ae38eaf35b00711f1",
     "messages/content-it.json": "3500d61b2779b6d83fb9cfeb1cd18a6a1f72e7b1eb1cc88b9f4104e3943995c0",
     "messages/content-ja.json": "d76568219b5d4e07a9fafef56a8ae969f22e1f927d3a114129bee3b5e19ef522",

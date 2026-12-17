@@ -154,6 +154,22 @@ describe("the rest of the Ostinato copy quotes the app for 'not uploaded' (round
     hi: "ऐप के अपने पाठ के अनुसार",
   };
 
+  /** The retired "never uploaded" of each language (the privacy translation keeps it; the copy here must not). */
+  const NEVER: Record<Exclude<Locale, "en" | "tr">, string> = {
+    de: "nie hochgeladen",
+    fr: "jamais envoy",
+    "es-419": "nunca se sube",
+    "pt-BR": "nunca é enviado",
+    it: "mai caricato",
+    pl: "nigdy nie jest wysyłany",
+    id: "tidak pernah diunggah",
+    ja: "アップロードされることはありません",
+    ko: "절대 업로드되지 않습니다",
+    "zh-Hans": "绝不会被上传",
+    ar: "لا يُرفع أبدًا",
+    hi: "कभी अपलोड नहीं होती",
+  };
+
   it("finds the card and the highlight", () => {
     expect(card, "product card").toBeTruthy();
     expect(highlight, "project highlight").toBeTruthy();
@@ -181,10 +197,12 @@ describe("the rest of the Ostinato copy quotes the app for 'not uploaded' (round
       const translated = text(locale, pair.tr, pair.en);
       expect(translated, `${name} translated`).not.toBe(pair.en);
       expect(count(translated, says), name).toBe(count(pair.en.toLowerCase(), "the app's own text says"));
+      expect(translated, `${name}: no 'never'`).not.toContain(NEVER[locale as keyof typeof NEVER]);
     }
     for (const key of PAGE_KEYS) {
       const value = page(locale)[key];
       expect(value, `${key} translated`).not.toBe(page("en")[key]);
+      expect(value, `${key}: no 'never'`).not.toContain(NEVER[locale as keyof typeof NEVER]);
       expect(count(value, says), key).toBe(count(page("en")[key].toLowerCase(), "the app's own text says"));
     }
   });
