@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/quality/js-budget.mjs",
   "publishedSha256": null,
-  "candidateSha256": "c3fb150683d58eac298e06643ec47e019d96acab1c8e71406155c34d64a86e85",
+  "candidateSha256": "2a08122bd7e1dbb4da8ce950012b573148f1b4f3a1728c309a7e943c379efbdc",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-123 Next 16.5.2 upgrade: next/eslint-config-next 16.5.2, @opennextjs/cloudflare 1.21.1, ESLint flat config and lint script eslint src, skipProxyUrlNormalize rename, tsconfig jsx react-jsx and .next/dev types (Next 16 rewrite), js-budget reads first-load JS from prerender HTML because Next 16 has no app-build-manifest.json (baselines moved to Next 16 measurement), verify-tool-compatibility uses next/dist/server/image-optimizer/sharp.js WEB-123: js-budget limits restored to the original 200000 / 198000 B after merging main; HTML-script-tag method comment updated, no gate loosened"
 }

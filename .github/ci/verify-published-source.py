@@ -326,7 +326,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # COMMIT_REF, VERCEL_GIT_COMMIT_SHA, WORKERS_CI_COMMIT_SHA sirasiyla, yalniz tam 40 hex, yoksa ""); /api/health ve /version.json
     # derleme SHA'sini Workers calisma aninda da okusun diye; baslik, yonlendirme ve baska satir degismedi;
     # kurucu ya da hukuk onayi DEGILDIR (13bc9afd… → d78361c9…, `shasum -a 256`).
-    "next.config.mjs": "d78361c9ce2622e8ba62623ce3d32583ab404e1f89736bd2d0f368e656004e03",
+    # WEB-123 (2026-12-18, Orchestration bileti WEB-123): Next 16. Tek kod degisikligi: `skipMiddlewareUrlNormalize` -> `skipProxyUrlNormalize`
+    # (Next 16 yeniden adlandirmasi, ayni deger true) ve onun yorumu; baska satir degismedi (d78361c9… → bac77de3…, `shasum -a 256`).
+    "next.config.mjs": "bac77de31db9e8012c91936642ea5e58a5833cad18a44e69083e5fce1c536fff",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);

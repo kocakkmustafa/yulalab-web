@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tsconfig.json",
+  "publishedSha256": "ea6125dd5a756e3f9f17e57463a615ebd2dfbee1c9f30facf8a6b89458faf952",
+  "candidateSha256": "5e84bc0c9bf901d0c2af53c37e00e4bd0704739deafb086fb9a9162ad8258f18",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "WEB-123 Next 16.5.2 upgrade: next/eslint-config-next 16.5.2, @opennextjs/cloudflare 1.21.1, ESLint flat config and lint script eslint src, skipProxyUrlNormalize rename, tsconfig jsx react-jsx and .next/dev types (Next 16 rewrite), js-budget reads first-load JS from prerender HTML because Next 16 has no app-build-manifest.json (limits unchanged at the Next 15 base 200000/198000/801000 B; measured 175513/185210/339998 B), verify-tool-compatibility uses next/dist/server/image-optimizer/sharp.js"
+}
