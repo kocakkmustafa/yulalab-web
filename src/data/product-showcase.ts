@@ -340,16 +340,16 @@ export const productShowcase: Record<string, ProductShowcase> = {
       {
         question: { tr: "Öğretmenin yerini tutar mı?", en: "Does it replace a teacher?" },
         answer: {
-          tr: "Hayır. Ostinato düzenli pratiğine eşlik eder; bir öğretmenle çalışmayı tamamlar.",
-          en: "No. Ostinato accompanies your regular practice and complements working with a teacher.",
+          tr: "Hayır. Ostinato düzenli pratiğine eşlik eder; bir öğretmenle çalışmayı tamamlar. Ders içeriği uzman incelemesi bekliyor; henüz bir müzik öğretmeni onaylamış değil.",
+          en: "No. Ostinato accompanies your regular practice and complements working with a teacher. Lesson content is awaiting expert review; no music teacher has signed it off yet.",
         },
       },
       OSTINATO_ACCOUNT,
       {
         question: { tr: "Sesim bir yere gönderilir mi?", en: "Is my audio sent anywhere?" },
         answer: {
-          tr: "Hayır. Ses cihazında işlenir ve yüklenmez. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur, hiçbir zaman yüklenmez; sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir. Ayrıntılar Motion gizlilik politikasında.",
-          en: "No. Audio is processed on your device and is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device, is never uploaded, and is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson. Details are in the Motion privacy policy.",
+          tr: "Ses cihazında işlenir; uygulamanın kendi metni sesin yüklenmediğini söyler. Kendi kaydını dinlemeyi açarsan (varsayılan kapalı) cihazında geçici bir ses dosyası (WAV) tutulur; uygulamanın kendi metni bu dosyanın hiçbir zaman yüklenmediğini söyler. Dosya sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir; çökmeden kalan artık bir sonraki ders açılışında temizlenir. Ayrıntılar Motion gizlilik politikasında.",
+          en: "Audio is processed on your device; the app's own text says it is not uploaded. If you turn on listening to your own recording (off by default), a temporary audio file (WAV) is kept on your device; the app's own text says it is never uploaded. It is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson; any leftover after a crash is cleared the next time you open a lesson. Details are in the Motion privacy policy.",
         },
       },
       {

@@ -128,6 +128,25 @@ const TERMS_2026_12_02: LegalVersion = {
   ],
 };
 
+// WEB-160 (2026-12-11): the Motion privacy version that was current until the camera sentence was removed on 2026-12-17.
+const PRIVACY_MOTION_2026_12_11: LegalVersion = {
+  date: "2026-12-11",
+  changes: [
+    {
+      tr: "Metin artık uygulama sayısı vermeden Motion uygulamalarından ve ortak hesaptan söz ediyor ve öteki Motion uygulamalarının mikrofon kullanımını anlatmıyor.",
+      en: "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.",
+    },
+    {
+      tr: "Mikrofon ifadesi artık isteğe bağlı “Kendi kaydımı dinle” ayarını (varsayılan kapalı), cihazda tutulan geçici ses dosyasını, ne zaman silindiğini ve hiçbir zaman yüklenmediğini anlatıyor.",
+      en: "The microphone wording now describes the optional “Listen to my own recording” setting (off by default), the temporary audio file kept on your device, when it is deleted, and that it is never uploaded.",
+    },
+    {
+      tr: "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
+      en: "States that only Ostinato is published today.",
+    },
+  ],
+};
+
 const TERMS_2026_12_11: LegalVersion = {
   date: "2026-12-11",
   changes: [
@@ -178,24 +197,19 @@ export const LEGAL_VERSIONS: Record<LegalDocKey, LegalDoc> = {
     archive: [NOTICES_2026_10_30],
   },
   "privacy-motion": {
+    // 2026-12-17 (Ostinato request of 2026-12-17, founder decision of 2026-12-16): the camera-video sentence is not
+    // backed by an on-device network capture of the camera path, and the camera part is closed in this release.
     current: {
-      date: "2026-12-11",
+      date: "2026-12-17",
       changes: [
         {
-          tr: "Metin artık uygulama sayısı vermeden Motion uygulamalarından ve ortak hesaptan söz ediyor ve öteki Motion uygulamalarının mikrofon kullanımını anlatmıyor.",
-          en: "The text now refers to the Motion apps and the shared account without giving a number of apps and no longer describes the microphone use of the other Motion apps.",
-        },
-        {
-          tr: "Mikrofon ifadesi artık isteğe bağlı “Kendi kaydımı dinle” ayarını (varsayılan kapalı), cihazda tutulan geçici ses dosyasını, ne zaman silindiğini ve hiçbir zaman yüklenmediğini anlatıyor.",
-          en: "The microphone wording now describes the optional “Listen to my own recording” setting (off by default), the temporary audio file kept on your device, when it is deleted, and that it is never uploaded.",
-        },
-        {
-          tr: "Bugün yalnız Ostinato'nun yayımlı olduğunu söylüyor.",
-          en: "States that only Ostinato is published today.",
+          tr: "Kamera videosunun kaydedilmediğini ve Motion sunucusuna yüklenmediğini söyleyen cümle kaldırıldı; sayfa, bu sürümde kamera koçluğunun kapalı olduğunu ve kursların kamera izni gerektirmediğini söylemeyi sürdürüyor.",
+          en: "The sentence saying camera video is not recorded or uploaded to Motion servers was removed; the page still says that camera coaching is disabled in this release and that the courses do not require camera permission.",
         },
       ],
     },
     archive: [
+      archivedVersion(PRIVACY_MOTION_2026_12_11),
       archivedVersion(PRIVACY_MOTION_2026_12_02),
       {
         date: "2026-10-30",
