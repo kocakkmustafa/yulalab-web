@@ -32,11 +32,11 @@ export default defineConfig({
       exclude: ["**/*.d.ts"],
       // Today's honest level minus 1 point margin, rounded down. Measured with
       // the CI unit command and a local Postgres (src and netlify counted) on
-      // main c871d8fc plus WEB-075 slice 6: lines 72.23, branches 69.57
-      // (before the slice: 71.25 / 68.79). A run without a database measures
+      // main 447c72ba plus WEB-075 slice 7: lines 72.56, branches 70.67
+      // (before the slice: 72.23 / 69.57). A run without a database measures
       // lower. Target lines 79 / branches 70,
       // WEB-075 remainder; raise the floor after each gain.
-      thresholds: { lines: 71, branches: 68 },
+      thresholds: { lines: 71, branches: 69 },
     },
   },
   resolve: {
