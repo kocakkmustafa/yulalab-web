@@ -22,7 +22,6 @@ export const IMAGE_DIMENSIONS: Readonly<Record<string, { width: number; height: 
   "/projects/jablab/preview-native-20261016.png": { width: 1206, height: 2622 },
   "/projects/lifeos/preview-onboarding-20261016.png": { width: 1206, height: 2622 },
   "/projects/lissom/preview-native-20261016.png": { width: 1206, height: 2622 },
-  "/projects/ostinato/preview-course-20261016.png": { width: 1206, height: 2622 },
   "/projects/ostinato/preview-native-20261016.png": { width: 1206, height: 2622 },
   "/projects/ostinato/preview-written-lesson-20261016.png": { width: 1206, height: 2622 },
 };

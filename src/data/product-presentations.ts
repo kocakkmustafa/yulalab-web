@@ -30,16 +30,6 @@ export const developmentPreviews: Partial<Record<string, readonly DevelopmentPre
         "en": "Ostinato written guitar lesson in the iOS development build. This is not a teaching or microphone-accuracy measurement."
       },
       "captureKind": "functional"
-    },
-    {
-      "path": "/projects/ostinato/preview-course-20261016.png",
-      "sourceBuild": "development-ios-9e4253433bdf428717abc92cd92fed082e2be48f",
-      "capturedAt": "2026-10-16",
-      "alt": {
-        "tr": "Ostinato kurs görünümü, iOS geliştirme sürümü; öz bildirime dayalı ilerleme.",
-        "en": "Ostinato course view in the iOS development build; progress is self-reported."
-      },
-      "captureKind": "functional"
     }
   ],
   "lifeos": [

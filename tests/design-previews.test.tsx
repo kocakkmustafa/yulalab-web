@@ -78,7 +78,7 @@ describe("design previews are honest design images, not screenshots", () => {
   });
 
   it("leaves the dated development previews untouched", () => {
-    expect(Object.values(developmentPreviews).flat()).toHaveLength(8);
+    expect(Object.values(developmentPreviews).flat()).toHaveLength(7);
   });
 });
 
