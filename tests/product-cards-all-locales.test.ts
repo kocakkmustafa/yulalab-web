@@ -141,6 +141,25 @@ const OLD_SCENE1_RESULT = [
   "由聊天与编程智能体接手，每次运行的费用一目了然。",
 ];
 
+// "coding" in each language (a coding agent must not appear as present in the card
+// tagline or the scene 1 line) and the roadmap word each language's hero line uses
+const CODING_WORDS =
+  /coding|Coding|kodlama|programación|programmation|programmazione|programação|programowania|pemrograman|कोडिंग|コーディング|코딩|编程|البرمجة/;
+const ROADMAP_WORD: Record<string, string> = {
+  ar: "خارطة الطريق",
+  de: "Roadmap",
+  "es-419": "hoja de ruta",
+  fr: "feuille de route",
+  hi: "रोडमैप",
+  id: "rencana pengembangan",
+  it: "roadmap",
+  ja: "ロードマップ",
+  ko: "로드맵",
+  pl: "w planach",
+  "pt-BR": "roadmap",
+  "zh-Hans": "路线图",
+};
+
 describe("Braavolabs card and home scene 1 do not claim the coding agent or the Company run today", () => {
   const braavolabs = projects.find((p) => p.slug === "braavolabs")!;
 
@@ -149,7 +168,7 @@ describe("Braavolabs card and home scene 1 do not claim the coding agent or the 
     expect(braavolabs.short.en).toBe(NEW_CARD_EN.short);
     expect(braavolabs.tagline.tr).not.toMatch(/kod|AI şirketi/i);
     expect(braavolabs.short.tr).toMatch(/yol haritasında/);
-    expect(braavolabs.short.tr).not.toMatch(/Sohbet ve kodlama ajanı/);
+    expect(braavolabs.short.tr).not.toMatch(/Sohbet ve kodlama/);
     expect(braavolabs.short.en).not.toMatch(/chat and coding agent|running on your computer/i);
   });
 
@@ -164,10 +183,17 @@ describe("Braavolabs card and home scene 1 do not claim the coding agent or the 
         expect(v?.trim(), `${locale} ${key}`).toBeTruthy();
         expect(v, `${locale} still English`).not.toBe(key);
       }
-      // the short text keeps both parts: present part, then the roadmap part
+      // the short text keeps both parts: present part, then the roadmap part, worded
+      // like this language's own hero line (product.braavolabs.lede)
       expect(c[NEW_CARD_EN.short].length, `${locale} short has both parts`).toBeGreaterThan(
         c[NEW_CARD_EN.tagline].length,
       );
+      expect(c[NEW_CARD_EN.short], `${locale} short names the roadmap`).toContain(ROADMAP_WORD[locale]);
+      expect((await load(locale)).product.braavolabs.lede, `${locale} lede names the roadmap`).toContain(
+        ROADMAP_WORD[locale],
+      );
+      // the coding agent is not offered as present: the tagline never names coding
+      expect(c[NEW_CARD_EN.tagline], `${locale} tagline`).not.toMatch(CODING_WORDS);
     },
   );
 
@@ -176,6 +202,7 @@ describe("Braavolabs card and home scene 1 do not claim the coding agent or the 
     const result = m.home.scene1.signals.s1.result;
     expect(result?.trim()).toBeTruthy();
     expect(OLD_SCENE1_RESULT).not.toContain(result);
+    expect(result, `${locale} scene 1 result`).not.toMatch(CODING_WORDS);
     if (locale === "en") expect(result).toBe("A chat agent takes it on; you see the cost of every run.");
     if (locale === "tr") expect(result).not.toMatch(/kodlama/);
   });
