@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/mail/route.ts",
   "publishedSha256": "f395d63c102ba2a408d24f962654864acbb262f993006e55e30b60e2cb9dd1af",
-  "candidateSha256": "ca255f1563a553f61d6b01b76486db879c5b5256581fb8307b2a6a5cd98bc0f6",
+  "candidateSha256": "850cc98d75d92b692047c1aa87026215388c2202a196567da6ed86a8b32a3932",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-178: db role validation per called role, separate MAIL_CRON_SECRET for /api/mail (purge refuses it), reviewed by Yulalab Yonetim 2026-12-13"
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. WEB-178: db role validation per called role, separate MAIL_CRON_SECRET for /api/mail (purge refuses it), reviewed by Yulalab Yonetim 2026-12-13 YL-061b: mail drain lease (one active consumer) and reconcile-before-resend"
 }
