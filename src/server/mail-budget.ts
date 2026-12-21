@@ -1,4 +1,4 @@
-import type { Pool, PoolClient, QueryResult, QueryResultRow } from "pg";
+import type { PoolClient, QueryResult, QueryResultRow } from "pg";
 
 /**
  * Time budgets and bounded database access of the outbox drain (WEB-069
@@ -54,7 +54,10 @@ export async function withinBudget<T>(
   }
 }
 
-export async function acquireClient(pool: Pool, deadline: number): Promise<PoolClient> {
+/** Anything that hands out one connection: a Pool, or the drain lease (YL-061b). */
+export type ClientSource = { connect(): Promise<PoolClient> };
+
+export async function acquireClient(pool: ClientSource, deadline: number): Promise<PoolClient> {
   let abandoned = false;
   return withinBudget(async () => {
     const client = await pool.connect();

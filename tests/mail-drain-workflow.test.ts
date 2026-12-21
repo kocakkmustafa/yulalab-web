@@ -3,9 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * YENI-25: .github/workflows/mail-drain.yml is the post-switch mail scheduler. Plain-text
- * checks (no YAML dependency), like tests/purge-db-workflow.test.ts: cadence equals the
- * Netlify function, only MAIL_CRON_SECRET, never CRON_SECRET or /api/purge, no overlap,
+ * YENI-25, YL-061a: .github/workflows/mail-drain.yml is the backup mail trigger. Plain-text
+ * checks (no YAML dependency), like tests/purge-db-workflow.test.ts: a slow backup cadence,
+ * manual dispatch, only MAIL_CRON_SECRET, never CRON_SECRET or /api/purge, no overlap,
  * no token permissions, and a green no-op until the secret and the target are set.
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -34,12 +34,10 @@ function stepScript(name: string): string {
 }
 
 describe("mail-drain.yml (YENI-25)", () => {
-  it("runs on the Netlify function's schedule, plus manual dispatch, nothing else", () => {
-    const fn = readFileSync(path.join(ROOT, "netlify/functions/mail-drain.ts"), "utf8");
-    const netlifyCron = fn.match(/schedule:\s*"([^"]+)"/)![1];
+  it("is the slow backup of the Cloudflare timer (YL-061a): 6-hourly, plus manual dispatch, nothing else", () => {
     const on = topBlock("on");
     expect(on.filter((l) => /^ {2}[a-z_]+:/.test(l)).map((l) => l.trim())).toEqual(["schedule:", "workflow_dispatch:"]);
-    expect(on.filter((l) => /cron:/.test(l)).map((l) => l.trim())).toEqual([`- cron: '${netlifyCron}'`]);
+    expect(on.filter((l) => /cron:/.test(l)).map((l) => l.trim())).toEqual(["- cron: '17 */6 * * *'"]);
     expect(text).not.toMatch(/pull_request|push:|workflow_run/);
   });
 

@@ -1,4 +1,4 @@
-import type { Pool, PoolClient } from "pg";
+import type { PoolClient } from "pg";
 import {
   dataRequestTokenKeyForId,
   dataRequestVerificationUrl,
@@ -16,6 +16,7 @@ import {
   OUTBOX_MAX_ATTEMPTS,
 } from "@/server/mail-admission";
 import {
+  type ClientSource,
   DRAIN_BATCH_LIMIT,
   DRAIN_DB_TIMEOUT_MS,
   DRAIN_TAIL_RESERVE_MS,
@@ -240,6 +241,110 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
   };
 }
 
+function emptyDrainResult(): DrainResult {
+  return {
+    busy: false, reconciled: 0,
+    delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
+    skipped: 0, digests: 0, deferred: null, deferredRequests: null, transient: 0, transientStuck: false, dropped: 0, blocked: 0, remaining: null, dead: null,
+    aborted: false, missingConfig: [],
+  };
+}
+
+/**
+ * YL-061b: at most one active consumer per queue (per schema). Row locks alone
+ * let a second trigger claim a row the first drain just COMMITTED as uncertain
+ * and mail it again. So the run holds a SESSION advisory lock on its one
+ * connection (`max: 1`) and routes every query of the run through it; a drain
+ * that cannot take the lock returns `busy`: no claim, no send. The lock dies
+ * with the connection (a timeout or failed unlock destroys it); the server-side
+ * timeouts end a statement our closed socket would leave waiting, lock in hand.
+ * Needs a direct or session-pooled connection, not a transaction pooler. Not
+ * covered: after a lost provider answer a later run can still mail the row
+ * again when the transport has no `reconcile` (SendGrid, until YL-061c).
+ */
+const DRAIN_LEASE_KEY = "yulalab:mail-drain:";
+
+export async function drainWithLease(
+  pool: ClientSource,
+  transport: MailTransport,
+): Promise<DrainResult> {
+  const deadline = performance.now() + DRAIN_TIME_BUDGET_MS;
+  let client: PoolClient;
+  try {
+    client = await acquireClient(pool, deadline);
+  } catch {
+    return { ...emptyDrainResult(), aborted: true };
+  }
+  let lost = false;
+  let inUse = false;
+  const destroy = () => {
+    if (!lost) client.release(true);
+    lost = true;
+  };
+  try {
+    const { rows } = await withinBudget(() => client.query<{ locked: boolean | null }>(
+      `SELECT pg_try_advisory_lock(hashtextextended($1 || current_schema(), 0)) AS locked,
+              set_config('statement_timeout', $2, false), set_config('lock_timeout', $3, false)`,
+      [DRAIN_LEASE_KEY, `${DRAIN_DB_TIMEOUT_MS}ms`, `${DRAIN_DB_TIMEOUT_MS - 100}ms`],
+    ), deadline, DRAIN_DB_TIMEOUT_MS, "query", destroy);
+    const locked = rows[0]?.locked;
+    if (locked === false) {
+      lost = true;
+      client.release();
+      console.warn("mail drain skipped: another drain holds the consumer lease");
+      return { ...emptyDrainResult(), busy: true };
+    }
+    // NULL (the schema does not resolve) is no answer about another drain.
+    if (locked !== true) throw new Error("mail drain lease is undetermined");
+  } catch {
+    destroy();
+    console.error("mail drain aborted: the consumer lease could not be taken");
+    return { ...emptyDrainResult(), aborted: true };
+  }
+
+  // The drain's own acquire/release, mapped onto the one leased connection.
+  const lease: ClientSource = {
+    async connect() {
+      if (lost || inUse) throw new Error("mail drain lease is not available");
+      inUse = true;
+      let released = false;
+      return {
+        query: client.query.bind(client),
+        release(destroyConnection?: boolean | Error) {
+          if (released) return;
+          released = true;
+          inUse = false;
+          if (destroyConnection) destroy();
+        },
+      } as unknown as PoolClient;
+    },
+  };
+  let result: DrainResult;
+  try {
+    result = await drainOutbox(lease, transport);
+  } catch (error) {
+    destroy();
+    throw error;
+  }
+  if (lost) return { ...result, aborted: true }; // Destroyed mid-run: the lock went with the session.
+  try {
+    // Its own short budget, even past the run's deadline: never leave the lock behind.
+    const { rows } = await withinBudget(() => client.query<{ unlocked: boolean }>(
+      "SELECT pg_advisory_unlock(hashtextextended($1 || current_schema(), 0)) AS unlocked",
+      [DRAIN_LEASE_KEY],
+    ), performance.now() + DRAIN_DB_TIMEOUT_MS, DRAIN_DB_TIMEOUT_MS, "query", destroy);
+    // false: this session did not hold the lock, so the run was not protected.
+    if (rows[0]?.unlocked !== true) throw new Error("mail drain lease was not held");
+    lost = true;
+    client.release();
+  } catch {
+    destroy();
+    result.aborted = true;
+    console.error("mail drain aborted: the consumer lease was not held or not released cleanly");
+  }
+  return result;
+}
+
 /**
  * Claims are serialized by a row lock inside one transaction per message.
  * SKIP LOCKED lets independent workers progress; it does not make an external
@@ -247,16 +352,12 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
  * No new claim starts without enough headroom for one send and its writes.
  */
 export async function drainOutbox(
-  pool: Pool,
+  pool: ClientSource,
   transport: MailTransport,
 ): Promise<DrainResult> {
   const deadline = performance.now() + DRAIN_TIME_BUDGET_MS;
   const workDeadline = deadline - DRAIN_TAIL_RESERVE_MS;
-  const result: DrainResult = {
-    delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
-    skipped: 0, digests: 0, deferred: null, deferredRequests: null, transient: 0, transientStuck: false, dropped: 0, blocked: 0, remaining: null, dead: null,
-    aborted: false, missingConfig: [],
-  };
+  const result = emptyDrainResult();
   const deliverable = deliverableEventTypes();
   const pending = async () => {
     // Own the connection so a timed-out query can be destroyed rather than
@@ -375,7 +476,26 @@ export async function drainOutbox(
       // stamp and COMMIT; ordinary notices need only the latter two.
       const deliveryWriteBudgetMs = (resolution.verification ? 3 : 2) * DRAIN_DB_TIMEOUT_MS;
       let sendStarted = false;
-      try {
+      if (transport.reconcile) {
+        // YL-061b: ask first, by the job id every attempt carries. A lookup
+        // that cannot answer leaves the row as it was (no attempt spent) and
+        // stops the run: never mail without knowing.
+        const lookup = new AbortController();
+        const reconcile = transport.reconcile.bind(transport);
+        let outcome: "accepted" | "not_accepted";
+        try {
+          outcome = await withinBudget(() => reconcile(row.id, { signal: lookup.signal }),
+            workDeadline - deliveryWriteBudgetMs, SEND_TIMEOUT_MS, "send", () => { lookup.abort(); });
+        } catch {
+          await queries.query("COMMIT");
+          result.uncertain += 1;
+          result.aborted = true;
+          console.error("mail provider lookup failed: queued mail is held until the provider can answer");
+          break;
+        }
+        if (outcome === "accepted") providerAccepted = true;
+      }
+      if (!providerAccepted) try {
         // A transport must honor cancellation when possible. The bounded
         // await also covers a faulty double/provider that ignores the signal.
         await withinBudget(() => {
@@ -459,7 +579,8 @@ export async function drainOutbox(
         [row.id],
       );
       await queries.query("COMMIT");
-      result.delivered += 1;
+      if (sendStarted) result.delivered += 1;
+      else result.reconciled += 1;
     } catch (error) {
       if (providerAccepted) result.uncertain += 1;
       // A query timeout can leave SQL in flight: do not queue ROLLBACK behind
@@ -511,6 +632,10 @@ export async function drainOutbox(
     if ((after.dead_requests ?? 0) > 0) {
       console.error("data requests could not be mailed within the retry limit");
     }
+    // YL-061b: no exhausted row is silent. Recovery: docs/operations/mail-recovery.md.
+    if ((after.dead ?? 0) > 0) {
+      console.error("queued mail exhausted its retry limit: operator recovery needed");
+    }
   } catch {
     result.aborted = true; // Preserve completed counts; unknown remains null.
   }
@@ -537,7 +662,7 @@ export async function drainOutbox(
  * run logs a fixed line.
  */
 async function sendLeadDigest(
-  pool: Pool,
+  pool: ClientSource,
   transport: MailTransport,
   result: DrainResult,
   deadline: number,
