@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "workers/mail-trigger/wrangler.jsonc",
+  "publishedSha256": null,
+  "candidateSha256": "8b541521ce83935e0dede4cd53ced175d30b7c655833d91457d246be6130ba6d",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-061a: Cloudflare mail trigger Worker (5 min) with mail-drain.yml as 6-hourly backup; heartbeat gap 720 YL-061a: Cloudflare mail trigger Worker (5 min, keep_vars, no values in file) with mail-drain.yml as 6-hourly backup; heartbeat gap 1000"
+}
