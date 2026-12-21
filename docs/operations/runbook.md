@@ -315,7 +315,7 @@ a second drain then answers `busy`, `mail-recovery.md`):
    `YULA_LEADS_ENABLED` = `1`, is entered only when `LEADS_ENABLED=1` is set on the site Worker (forms open,
    database bound). Until then every run ends green with "skipped" and calls nothing, the same rule as
    the Netlify function's `LEADS_ENABLED` gate; otherwise a closed site would answer 503 on every
-   scheduled run and turn it red. When the forms are closed again, delete the variable first.
+   scheduled run and turn it red. When the forms are closed again, delete the variable first and set `LEADS_ENABLED` to `0` on the `yulalab-mail-trigger` Worker.
 4. Operator: Actions > "Mail drain (backup, inert until keys)" > Run workflow; green with `GET /api/mail: 200`.
 
 ---

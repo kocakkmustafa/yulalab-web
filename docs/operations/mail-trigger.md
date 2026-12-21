@@ -9,11 +9,11 @@ left empty.
 | What | Cloudflare Worker `yulalab-mail-trigger` (`workers/mail-trigger/`) | GitHub Actions `.github/workflows/mail-drain.yml` |
 | When | every 5 minutes (`*/5 * * * *`) | every 6 hours (`17 */6 * * *`) and by hand (Run workflow) |
 | Calls | `GET <origin>/api/mail` with `Authorization: Bearer <MAIL_CRON_SECRET>` | the same |
-| Watched by | Cloudflare cron events (Workers & Pages > yulalab-mail-trigger > Logs) | `job-heartbeat.yml` (alarm after 12 h without a scheduled run) |
+| Watched by | Cloudflare cron events (Workers & Pages > yulalab-mail-trigger > Logs) | `job-heartbeat.yml` (alarm after 1000 min, about 16.7 h, without a scheduled run) |
 
 Both can fire in the same minute. That is safe once YL-061b is on the site: the drain holds one consumer
 lease, a second drain answers `200 {"busy": true}` and sends nothing (`docs/operations/mail-recovery.md`).
-**Deploy the Worker only after YL-061b is live on the host.**
+**Open the Worker (step 4) only after YL-061b is live on the host; deploying it closed is harmless.**
 
 The Worker is narrow. It has no request handler, no route, no custom domain and no `workers.dev` URL, so
 nothing can call it from outside. It has no database or other binding, no dependency of its own, and it
