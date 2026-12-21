@@ -32,6 +32,7 @@ import {
   mailIdentityDiagnosticCodes,
   resolveMailIdentity,
 } from "@/server/mail-identity";
+import { BEGIN_BOUNDED, type LeaseTake, releaseDrainLease, renewDrainLease, takeDrainLease } from "@/server/mail-lease";
 import { MailProviderRejectionError } from "@/server/mail-sendgrid";
 import {
   deliverableEventTypes,
@@ -243,7 +244,7 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
 
 function emptyDrainResult(): DrainResult {
   return {
-    busy: false, reconciled: 0,
+    busy: false, leaseTakenOver: false, reconciled: 0,
     delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
     skipped: 0, digests: 0, deferred: null, deferredRequests: null, transient: 0, transientStuck: false, dropped: 0, blocked: 0, remaining: null, dead: null,
     aborted: false, missingConfig: [],
@@ -251,96 +252,45 @@ function emptyDrainResult(): DrainResult {
 }
 
 /**
- * YL-061b: at most one active consumer per queue (per schema). Row locks alone
- * let a second trigger claim a row the first drain just COMMITTED as uncertain
- * and mail it again. So the run holds a SESSION advisory lock on its one
- * connection (`max: 1`) and routes every query of the run through it; a drain
- * that cannot take the lock returns `busy`: no claim, no send. The lock dies
- * with the connection (a timeout or failed unlock destroys it); the server-side
- * timeouts end a statement our closed socket would leave waiting, lock in hand.
- * Needs a direct or session-pooled connection, not a transaction pooler. Not
- * covered: after a lost provider answer a later run can still mail the row
- * again when the transport has no `reconcile` (SendGrid, until YL-061c).
+ * At most one active consumer per queue (per schema). Row locks alone let a
+ * second trigger claim a row the first drain just COMMITTED as uncertain and
+ * mail it again. So a run first takes the lease row (mail-lease.ts, YL-061c1);
+ * a drain that finds it held by a live run returns `busy`: no claim, no send.
+ * A run that died without releasing it is taken over once the lease expired.
+ * Not covered: after a lost provider answer a later run can still mail the row
+ * again when the transport has no `reconcile` (SendGrid, until YL-061c2).
  */
-const DRAIN_LEASE_KEY = "yulalab:mail-drain:";
-
 export async function drainWithLease(
   pool: ClientSource,
   transport: MailTransport,
 ): Promise<DrainResult> {
-  const deadline = performance.now() + DRAIN_TIME_BUDGET_MS;
-  let client: PoolClient;
+  let lease: LeaseTake;
   try {
-    client = await acquireClient(pool, deadline);
+    lease = await takeDrainLease(pool);
   } catch {
-    return { ...emptyDrainResult(), aborted: true };
-  }
-  let lost = false;
-  let inUse = false;
-  const destroy = () => {
-    if (!lost) client.release(true);
-    lost = true;
-  };
-  try {
-    const { rows } = await withinBudget(() => client.query<{ locked: boolean | null }>(
-      `SELECT pg_try_advisory_lock(hashtextextended($1 || current_schema(), 0)) AS locked,
-              set_config('statement_timeout', $2, false), set_config('lock_timeout', $3, false)`,
-      [DRAIN_LEASE_KEY, `${DRAIN_DB_TIMEOUT_MS}ms`, `${DRAIN_DB_TIMEOUT_MS - 100}ms`],
-    ), deadline, DRAIN_DB_TIMEOUT_MS, "query", destroy);
-    const locked = rows[0]?.locked;
-    if (locked === false) {
-      lost = true;
-      client.release();
-      console.warn("mail drain skipped: another drain holds the consumer lease");
-      return { ...emptyDrainResult(), busy: true };
-    }
-    // NULL (the schema does not resolve) is no answer about another drain.
-    if (locked !== true) throw new Error("mail drain lease is undetermined");
-  } catch {
-    destroy();
     console.error("mail drain aborted: the consumer lease could not be taken");
     return { ...emptyDrainResult(), aborted: true };
   }
-
-  // The drain's own acquire/release, mapped onto the one leased connection.
-  const lease: ClientSource = {
-    async connect() {
-      if (lost || inUse) throw new Error("mail drain lease is not available");
-      inUse = true;
-      let released = false;
-      return {
-        query: client.query.bind(client),
-        release(destroyConnection?: boolean | Error) {
-          if (released) return;
-          released = true;
-          inUse = false;
-          if (destroyConnection) destroy();
-        },
-      } as unknown as PoolClient;
-    },
-  };
+  if (lease === "busy") {
+    console.warn("mail drain skipped: another drain holds the consumer lease");
+    return { ...emptyDrainResult(), busy: true };
+  }
+  if (lease.takenOver) {
+    console.error("mail drain took over an expired lease: an earlier drain ended without releasing it");
+  }
   let result: DrainResult;
   try {
-    result = await drainOutbox(lease, transport);
+    result = await drainOutbox(pool, transport, lease.owner);
   } catch (error) {
-    destroy();
+    await releaseDrainLease(pool, lease.owner).catch(() => {}); // Otherwise it expires by itself.
     throw error;
   }
-  if (lost) return { ...result, aborted: true }; // Destroyed mid-run: the lock went with the session.
+  result.leaseTakenOver = lease.takenOver;
   try {
-    // Its own short budget, even past the run's deadline: never leave the lock behind.
-    const { rows } = await withinBudget(() => client.query<{ unlocked: boolean }>(
-      "SELECT pg_advisory_unlock(hashtextextended($1 || current_schema(), 0)) AS unlocked",
-      [DRAIN_LEASE_KEY],
-    ), performance.now() + DRAIN_DB_TIMEOUT_MS, DRAIN_DB_TIMEOUT_MS, "query", destroy);
-    // false: this session did not hold the lock, so the run was not protected.
-    if (rows[0]?.unlocked !== true) throw new Error("mail drain lease was not held");
-    lost = true;
-    client.release();
+    await releaseDrainLease(pool, lease.owner);
   } catch {
-    destroy();
     result.aborted = true;
-    console.error("mail drain aborted: the consumer lease was not held or not released cleanly");
+    console.error("mail drain aborted: the consumer lease was lost or not released cleanly");
   }
   return result;
 }
@@ -354,6 +304,8 @@ export async function drainWithLease(
 export async function drainOutbox(
   pool: ClientSource,
   transport: MailTransport,
+  /** The lease this run holds; checked and renewed before every send. Only tests drain without one. */
+  leaseOwner?: string,
 ): Promise<DrainResult> {
   const deadline = performance.now() + DRAIN_TIME_BUDGET_MS;
   const workDeadline = deadline - DRAIN_TAIL_RESERVE_MS;
@@ -437,7 +389,7 @@ export async function drainOutbox(
     let providerAccepted = false;
     const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
     try {
-      await queries.query("BEGIN");
+      await queries.query(BEGIN_BOUNDED);
       const claimed = await queries.query<OutboxRow>(
         `SELECT id, event_type, aggregate_id, payload_json
            FROM event_outbox
@@ -495,6 +447,8 @@ export async function drainOutbox(
         }
         if (outcome === "accepted") providerAccepted = true;
       }
+      // The fence, after the lookup: a drain that lost its lease stops here, unsent.
+      if (!providerAccepted && leaseOwner) await renewDrainLease(queries, leaseOwner);
       if (!providerAccepted) try {
         // A transport must honor cancellation when possible. The bounded
         // await also covers a faulty double/provider that ignores the signal.
@@ -612,7 +566,7 @@ export async function drainOutbox(
     !result.aborted && deliverable.includes("lead_internal_route") &&
     ((before.deferred ?? 0) > 0 || (before.alerts ?? 0) > 0)
   ) {
-    await sendLeadDigest(pool, transport, result, deadline, workDeadline);
+    await sendLeadDigest(pool, transport, result, deadline, workDeadline, leaseOwner);
   }
 
   try {
@@ -667,6 +621,7 @@ async function sendLeadDigest(
   result: DrainResult,
   deadline: number,
   workDeadline: number,
+  leaseOwner?: string,
 ): Promise<void> {
   if (workDeadline - performance.now() < MIN_ROW_BUDGET_MS) {
     result.budgetExhausted = true;
@@ -683,7 +638,7 @@ async function sendLeadDigest(
   let providerAccepted = false;
   const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
   try {
-    await queries.query("BEGIN");
+    await queries.query(BEGIN_BOUNDED);
     const lock = await queries.query<{ locked: boolean }>(
       "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS locked",
       [DIGEST_LOCK_KEY],
@@ -788,6 +743,7 @@ async function sendLeadDigest(
       return; // Address configuration is checked per run; nothing to attempt.
     }
 
+    if (leaseOwner) await renewDrainLease(queries, leaseOwner);
     const controller = new AbortController();
     const deliveryWriteBudgetMs = 2 * DRAIN_DB_TIMEOUT_MS;
     let sendStarted = false;

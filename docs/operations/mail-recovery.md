@@ -1,22 +1,26 @@
-# Mail queue: one consumer, retries, manual recovery (YL-061b)
+# Mail queue: one consumer, retries, manual recovery (YL-061b, YL-061c)
 
 Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` (`src/server/mail.ts`).
 
-- **One active drain.** The run holds a Postgres session advisory lock (`yulalab:mail-drain:` plus the
-  schema) on its one connection, with server-side statement (1 s) and lock (0.9 s) timeouts. A second drain
-  answers `200 {"busy": true}`, logs `mail drain skipped: another drain holds the consumer lease`, and
-  claims and sends nothing. A lock that cannot be taken or released cleanly answers `503` (`aborted`).
+- **One active drain.** A run takes the one row of `mail_drain_lease` (migration `0014`; `src/server/mail-lease.ts`)
+  with a random owner id, for 60 s by the database's clock, and renews it right before every send. A second
+  drain answers `200 {"busy": true}`, logs `mail drain skipped: another drain holds the consumer lease`, and
+  claims and sends nothing. A drain that lost its lease stops before its next send. A lease that cannot be
+  taken or released cleanly answers `503` (`aborted`); so does a database without migration `0014`.
+- **A crashed run blocks mail for 60 s at most.** The next run takes the expired lease over, logs `mail drain
+  took over an expired lease: an earlier drain ended without releasing it` and answers `"leaseTakenOver": true`.
+  Once is harmless; in many runs it means that drains keep dying (host log). The table refuses leases over 5 min.
 - **Exhausted retries are never silent.** Rows past 5 attempts count in `dead` and the route answers `503`;
   a run with a configured provider also logs `queued mail exhausted its retry limit: operator recovery needed`.
 
-**Known gap: a lost provider answer can still send the same mail twice, until YL-061c.** If SendGrid accepts
+**Known gap: a lost provider answer can still send the same mail twice, until YL-061c2.** If SendGrid accepts
 a message and its answer is lost, a later run sends it again. The lease does not close this. Asking the
 provider first (`MailTransport.reconcile`) is **not active in production**: the SendGrid transport has no
 lookup (it needs a paid add-on), so only tests use it.
 
-**Not on Hyperdrive.** The lease needs a direct or session-pooled connection. Cloudflare Hyperdrive pools per
-transaction and [does not support session advisory locks](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/):
-a lock can stay behind and every later drain is `busy`. Do not bind the mail role through it with this lease.
+**Transaction poolers (Cloudflare Hyperdrive).** The lease keeps nothing in the session, so it holds there too;
+the tests run it with a new connection per transaction. Not run against a real Hyperdrive. Before the mail role
+is bound through it, see the two settings in `docs/cloudflare-preview.md` ("Hyperdrive").
 
 ## Manual recovery (operator)
 
@@ -41,11 +45,9 @@ run them **as the mail role**: row security is forced, so the table owner can se
    ```
 
    Then run step 1. The 5 is `OUTBOX_MAX_ATTEMPTS`. Other event types are never mailed; leave them to purge.
-4. **Every run `busy` for longer than one drain period:** a session still holds the lock. Find exactly that
-   session, then end it with `SELECT pg_terminate_backend(<pid>)`:
+4. **Every run `busy`:** the lease cannot stay held by a dead run, so a live one is on it each time (two triggers
+   at the same minute). Look at the row; `expires_at` in the past means the next run takes it over by itself:
 
    ```sql
-   SELECT l.pid, a.usename, a.state, a.state_change FROM pg_locks l JOIN pg_stat_activity a USING (pid)
-    WHERE l.locktype = 'advisory' AND l.granted AND l.objsubid = 1 AND a.datname = current_database()
-      AND ((l.classid::bigint << 32) | l.objid::bigint) = hashtextextended('yulalab:mail-drain:yulalab_private', 0);
+   SELECT owner, acquired_at, expires_at, now() FROM yulalab_private.mail_drain_lease;
    ```

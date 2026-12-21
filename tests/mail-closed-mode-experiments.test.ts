@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
+import { applyMailLease } from "./helpers/mail-lease-db";
 import { drainOutbox, mailTransport } from "@/server/mail";
 import { raiseAlert } from "@/server/mail-admission";
 import { resetPool } from "@/server/db";
@@ -214,6 +215,7 @@ describe("WEB-187 A-1: two pending rows of the same type, one drain run", () => 
     const routePool = await createIsolatedSchema(ROUTE_SCHEMA);
     try {
       await applyMigrations(routePool);
+      await applyMailLease(routePool);
       await queueLeadNote(routePool, "2026-12-01T10:00:00Z");
       await queueLeadNote(routePool, "2026-12-01T10:05:00Z");
 

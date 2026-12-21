@@ -25,6 +25,8 @@ YENİ-17: the first two steps and the `_headers` step are one command, `pnpm cf:
 ## Hyperdrive (yalnız belge; bağlama dosyada YOK)
 Worker'a yalnız `intake` ve `mail` rolleri bağlanır (`YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL` karşılığı). `purge` ve `count` Worker'a bağlanmaz. Hyperdrive kimlikleri hesap açılınca YENİ-17'de eklenir; uydurma kimlik konmaz. Yerelde veritabanı yoktur; `/api/*` uçları bu önizlemede ölçülmez.
 
+Two settings before the `mail` (or `intake`) role is bound (YL-061c; read in the Cloudflare docs 2026-12-22, not tried on an account): (1) **query caching off** for that Hyperdrive configuration: it is on by default and answers repeated SELECTs from a cache for 60 s, so the queue counts would be stale. (2) **`search_path` on the role itself** (`ALTER ROLE <mail role> SET search_path = <schema>`): `src/server/db.ts` sends it as a startup option, and the Hyperdrive docs do not say that such options reach the database. If it is missing the drain finds no tables, sends nothing and answers `503`. The drain needs no session state: its lease is a row and its time limits are `SET LOCAL`, which Hyperdrive keeps for the transaction.
+
 ## Workers Builds connection (YENİ-17)
 Repository side is ready (2026-12-16). A person connects it in the Cloudflare panel (Workers & Pages > Create > Import a repository). Nothing here was deployed or connected by the repo lane; every panel value below is what to enter, not something that was verified in a panel.
 

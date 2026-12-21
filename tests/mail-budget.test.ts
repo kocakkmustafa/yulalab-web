@@ -11,6 +11,7 @@ import {
   LEAD_MAIL_LIMIT,
   MAIL_RUN_LIMIT,
 } from "@/server/mail-admission";
+import { BEGIN_BOUNDED } from "@/server/mail-lease";
 import { GET } from "@/app/api/mail/route";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
@@ -50,15 +51,17 @@ function transaction(id: number, tail: Step[] = [{ sql: STAMP, rowCount: 1 }, { 
   return [{ sql: "BEGIN" }, { sql: CLAIM, rows: [row(id)] },
     { sql: RECIPIENT, rows: [{ "?column?": 1 }] }, ...tail];
 }
-// YL-061b: the route drains through the lease, one connection for the whole run.
-const LEASE: Step = { sql: /^SELECT pg_try_advisory_lock\(hashtextextended\(\$1 \|\| current_schema\(\), 0\)\) AS locked, set_config\('statement_timeout'/, rows: [{ locked: true }] };
-const UNLEASE: Step = { sql: /^SELECT pg_advisory_unlock\(/, rows: [{ unlocked: true }] };
-const leased = (...groups: Step[][]): Step[][] => [[LEASE, ...groups.flat(), UNLEASE]];
+// YL-061c1: the route takes the lease row first and releases it last.
+const TAKE = /^SELECT owner IS NOT NULL AS held, .* FROM mail_drain_lease WHERE name = 'mail-drain' FOR UPDATE NOWAIT$/;
+const LEASE: Step[] = [{ sql: "BEGIN" }, { sql: TAKE, rows: [{ held: false, live: false }] },
+  { sql: /^UPDATE mail_drain_lease SET owner = \$1, /, rowCount: 1 }, { sql: "COMMIT" }];
+const UNLEASE: Step[] = [{ sql: /^UPDATE mail_drain_lease SET owner = NULL, /, rowCount: 1 }];
+const leased = (...groups: Step[][]): Step[][] => [LEASE, ...groups, UNLEASE];
 function empty(): Step[] { return [{ sql: "BEGIN" }, { sql: CLAIM }, { sql: "COMMIT" }]; }
 function client(steps: Step[]) {
   let cursor = 0;
   const query = vi.fn(async (input: string) => {
-    const sql = input.replace(/\s+/g, " ").trim();
+    const sql = input.replace(BEGIN_BOUNDED, "BEGIN").replace(/\s+/g, " ").trim();
     const step = steps[cursor++];
     if (!step) throw new Error(`unexpected SQL: ${sql}`);
     if (typeof step.sql === "string") expect(sql).toBe(step.sql);
@@ -315,7 +318,7 @@ describe("actual mail GET counter meaning with fixed local boundaries", () => {
     expect(response.status).toBe(503); expect(await response.json()).toMatchObject({ skipped: 3, delivered: 0, remaining: 3 }); s.consumed();
   });
   it("answers200 busy, with no claim, when another drain holds the lease (YL-061b)", async () => {
-    const s = script([[{ ...LEASE, rows: [{ locked: false }] }]]); boundary.pool = s.pool;
+    const s = script([[LEASE[0], { sql: TAKE, rows: [{ held: true, live: true }] }, LEASE[3]]]); boundary.pool = s.pool;
     const response = await GET(new Request("https://example.invalid/api/mail"));
     expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ busy: true, delivered: 0, remaining: null }); s.consumed();
   });

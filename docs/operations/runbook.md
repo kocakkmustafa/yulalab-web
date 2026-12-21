@@ -301,7 +301,7 @@ every run ends green with "skipped" and sends nothing; the same holds while the 
 does not re-run a failed scheduled run, so red cannot send a receipt twice; GitHub may delay or drop scheduled
 runs under load (documented by GitHub; the drain is a safety net, not a timer).
 
-Order at the switch (the Worker and the backup may overlap only once YL-061b's drain lease is live on the host;
+Order at the switch (the Worker and the backup may overlap only once YL-061c's drain lease (migration 0014) is live on the host;
 a second drain then answers `busy`, `mail-recovery.md`):
 1. Until the switch the Netlify function stays the live scheduler. Do NOT enter the three GitHub values or
    open the `yulalab-mail-trigger` Worker yet.
