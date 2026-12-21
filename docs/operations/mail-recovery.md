@@ -21,7 +21,8 @@ Database steps need the founder's approval. Replace `yulalab_private` with the l
 1. **Drain now:** GitHub Actions > "Mail drain" > Run workflow. During another drain it answers `busy` and
    ends green without draining: look for the log line above on the host, then run it again.
 2. **A `503`** means `skipped` (no provider), `blocked` (template or address missing, see `missingConfig`),
-   `failed` / `uncertain` (provider trouble), `aborted` (database or lease trouble), or `dead` > 0.
+   `failed` / `uncertain` (provider trouble), `dead` > 0, or `aborted` (database or lease trouble; the mail
+   database URL must be a direct or session-pooled connection, not a transaction pooler).
 3. **Dead rows:** fix the cause first (a provider 4xx: template, sender, address). **Warning: a reset can
    mail people again.** An attempt is also spent when the answer was lost, so a dead row may already have
    arrived. Check each `id` with the provider where possible and reset only the ids you checked:
