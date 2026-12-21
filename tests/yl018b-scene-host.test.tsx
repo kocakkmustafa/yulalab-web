@@ -15,7 +15,7 @@ const ctl = vi.hoisted(() => ({
   scheduled: [] as Array<() => void>,
   cancelled: 0,
   canvas: null as null | Record<string, unknown>,
-  toggle: (() => {}) as (j: unknown) => void,
+  toggle: (() => {}) as (j: any) => void, // eslint-disable-line @typescript-eslint/no-explicit-any
 }));
 
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => ctl.path }));
