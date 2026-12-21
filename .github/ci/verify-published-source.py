@@ -98,7 +98,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     # WEB-178 (independent review 2026-12-13): authorisedForMail added to the budget test's mocked module.
     # WEB-235 (2026-12-16): template ids in the fixture are obviously fake (tests/helpers/fake-template-ids.ts); (1b79d384… → b63bbe13…, `shasum -a 256`).
-    "tests/mail-budget.test.ts": "b63bbe137af01283c9caa926108c930b63a23ff0a4f8d3669862e9a1cc90d9df",
+    # YL-061b (2026-12-21, Orchestration brief YENİ-25 single trigger): the route drains through the consumer lease, so the three scripted route tests expect the lock/unlock step and one busy test is added (b63bbe13… → 8c0097e0…, `shasum -a 256`); not a founder approval.
+    "tests/mail-budget.test.ts": "8c0097e0ce38ac7dcf5b81de4b50bc26585c004cfa42a640644f625a21b26db3",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",

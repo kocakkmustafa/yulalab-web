@@ -1,14 +1,8 @@
 import type { MailMessage, MailTransport } from "@/server/mail-types";
 
 /**
- * YL-061b: an in-memory mail provider for the delivery tests. Nothing leaves
- * the process. It keeps what a real provider keeps: the set of messages it
- * ACCEPTED, keyed by the outbox id (the job id). `delivered` counts what a
- * person would actually receive, which is what "never send twice" is about.
- *
- * `loseNextResponse`: the provider accepts the next message, but the answer
- * never reaches the drain (a network error after acceptance, the uncertain
- * case). `lookupFails`: the provider cannot be asked right now.
+ * YL-061b: in-memory mail provider; nothing leaves the process. It records what it ACCEPTED by
+ * outbox id (the job id). `loseNextResponse`: accept, then lose the answer (the uncertain case).
  */
 export function syntheticMailProvider(options: { sendDelayMs?: number; withLookup?: boolean } = {}) {
   const accepted = new Map<string, MailMessage>();
@@ -39,12 +33,8 @@ export function syntheticMailProvider(options: { sendDelayMs?: number; withLooku
     state,
     attempts,
     lookups,
-    /** Messages a recipient received, per outbox id. */
     deliveredTo(outboxId: string): number {
       return [...accepted.values()].filter((m) => m.outboxId === outboxId).length;
-    },
-    get delivered(): number {
-      return accepted.size;
     },
   };
 }

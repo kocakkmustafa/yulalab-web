@@ -35,21 +35,14 @@ export interface MailTransport {
   readonly configured: boolean;
   send(message: MailMessage, options?: { signal?: AbortSignal }): Promise<void>;
   /**
-   * YL-061b: ask the provider whether it already accepted the message with
-   * this outbox id (the job id, sent with every attempt). When present, the
-   * drain asks BEFORE every send, so a retry after an uncertain outcome (lost
-   * response, lost COMMIT) stamps the row instead of mailing it again. It must
-   * throw when it cannot tell: the drain then holds the row and sends nothing.
-   * Absent (SendGrid today) means at-least-once, as documented in mail.ts.
+   * YL-061b: did the provider already accept this outbox id? Asked before every
+   * send; must throw when it cannot tell. Absent (SendGrid today): at-least-once.
    */
   reconcile?(outboxId: string, options?: { signal?: AbortSignal }): Promise<"accepted" | "not_accepted">;
 }
 
 export interface DrainResult {
-  /**
-   * YL-061b: another drain holds the consumer lease, so this run did nothing
-   * (a duplicate trigger). Every count below is zero or null.
-   */
+  /** YL-061b: another drain holds the consumer lease; this run did nothing. */
   busy: boolean;
   /** Rows the provider had already accepted (see `reconcile`): stamped, not sent again. */
   reconciled: number;

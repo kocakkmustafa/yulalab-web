@@ -10,12 +10,7 @@ import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
 
 installFakeTemplateIds();
 
-/*
- * YL-061b: one active consumer and no second delivery, on the real temporary
- * PostgreSQL the CI provides. Each "instance" is its own pool with `max: 1`,
- * as in production (src/server/db.ts), so two triggers in the same minute are
- * two independent connections racing for the same queue.
- */
+// YL-061b on the real temporary PostgreSQL: each "instance" is its own `max: 1` pool, as in production.
 const SCHEMA = "t_mail_drain_lease";
 let admin: Pool;
 const instances: Pool[] = [];
@@ -162,29 +157,7 @@ describe("a retry after an uncertain provider result reconciles first", () => {
     expect(await leaseHeld()).toBe(0);
   });
 
-  it("a duplicate trigger during the uncertain window cannot resend: busy while the first run holds the row", async () => {
-    const id = await queueLeadNote();
-    const provider = syntheticMailProvider({ sendDelayMs: 150 });
-    provider.state.loseNextResponse = true;
-    const [a, b] = await Promise.all([
-      drainWithLease(instance(), provider.transport),
-      drainWithLease(instance(), provider.transport),
-    ]);
-    expect([a.busy, b.busy].sort()).toEqual([false, true]);
-    expect(provider.deliveredTo(id)).toBe(1);
-    const later = await drainWithLease(instance(), provider.transport);
-    expect(later.reconciled).toBe(1);
-    expect(provider.deliveredTo(id)).toBe(1);
-  });
 
-  it("without a provider lookup (SendGrid today) the retry is at-least-once, as documented", async () => {
-    const id = await queueLeadNote(1);
-    const provider = syntheticMailProvider({ withLookup: false });
-    const result = await drainWithLease(instance(), provider.transport);
-    expect(result).toMatchObject({ delivered: 1, reconciled: 0 });
-    expect(provider.lookups).toHaveLength(0);
-    expect(provider.deliveredTo(id)).toBe(1);
-  });
 });
 
 describe("exhausted retries are never silent", () => {

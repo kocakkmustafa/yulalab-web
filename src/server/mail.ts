@@ -251,21 +251,13 @@ function emptyDrainResult(): DrainResult {
 }
 
 /**
- * YL-061b: at most one active consumer per queue (per schema).
- *
- * Two triggers can fire in the same minute (the Cloudflare timer and a manual
- * or backup GitHub run). Row locks alone let the second drain claim a row the
- * first one has just COMMITTED as an uncertain failure, and mail it again
- * seconds later. So the whole run holds a SESSION advisory lock on its one
- * connection (the pool has `max: 1`), and every row transaction, count and
- * digest of the run goes through that same connection. A second drain that
- * cannot take the lock returns `busy` at once: no claim, no send.
- *
- * Safe direction on every failure: the lock lives and dies with the
- * connection. A timed-out query destroys the connection (the lock is gone and
- * this run claims nothing more); an unlock that fails destroys it too. Needs
- * a direct or session-pooled connection: a transaction pooler would hand the
- * lock to another client.
+ * YL-061b: at most one active consumer per queue (per schema). Row locks alone
+ * let a second trigger claim a row the first drain just COMMITTED as uncertain
+ * and mail it again. So the run holds a SESSION advisory lock on its one
+ * connection (`max: 1`) and routes every query of the run through it; a drain
+ * that cannot take the lock returns `busy`: no claim, no send. The lock dies
+ * with the connection (a timeout or failed unlock destroys it). Needs a direct
+ * or session-pooled connection, not a transaction pooler.
  */
 const DRAIN_LEASE_KEY = "yulalab:mail-drain:";
 
@@ -487,7 +479,6 @@ export async function drainOutbox(
           console.error("mail provider lookup failed: queued mail is held until the provider can answer");
           break;
         }
-        // Accepted earlier and never stamped: the stamp below runs, the send does not.
         if (outcome === "accepted") providerAccepted = true;
       }
       if (!providerAccepted) try {
