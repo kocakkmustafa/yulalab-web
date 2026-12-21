@@ -51,7 +51,9 @@ Run these from the repository root on the founder's machine. Nothing here was ru
    then paste the value when asked (it never goes on the command line or into a file).
 4. **Open it, only when all of these are true:** the DNS switch to Cloudflare is done (before it, the
    Worker would call the Netlify site 288 times a day and spend its credit), YL-061b (the drain lease) is
-   live on the host, and the site's forms are open (`LEADS_ENABLED=1` on the site Worker). Then, in the
+   live on the host, the site's mail database connection is **not** Hyperdrive or another transaction pooler
+   (the lease does not work there, `mail-recovery.md`), and the site's forms are open (`LEADS_ENABLED=1` on the
+   site Worker). Then, in the
    dashboard: Workers & Pages > yulalab-mail-trigger > Settings > Variables and Secrets > add the text
    variables `MAIL_DRAIN_BASE_URL` = `https://yulalab.com` and `LEADS_ENABLED` = `1`. No deploy is needed;
    a later deploy keeps them (`keep_vars`).
