@@ -63,7 +63,8 @@ Run these from the repository root on the founder's machine. Nothing here was ru
 - Workers & Pages > yulalab-mail-trigger > Logs (or `pnpm exec wrangler tail yulalab-mail-trigger`):
   every 5 minutes either `mail-trigger skipped: leads_closed` / `not_configured` (closed), or
   `GET /api/mail: 200` (drained). An error means the drain answered something else: `401` means the secret
-  differs from the site's, and `503` means skipped, blocked, failed, uncertain or dead rows, or no database.
+  differs from the site's, and `503` means skipped, blocked, failed, uncertain or dead rows, a lease that was
+  not taken or released cleanly (`aborted`), or no database.
   Read the drain's counts on the site (`docs/operations/mail-recovery.md`).
 - With the forms open, a test request gets its verification mail within about 5 minutes.
 - GitHub: Actions > "Mail drain (backup, inert until keys)" > Run workflow ends green
@@ -82,5 +83,9 @@ Run these from the repository root on the founder's machine. Nothing here was ru
 ## Known limits
 
 - Cloudflare does not retry a failed cron run. The next one comes 5 minutes later.
+- Until YL-061c, a mail whose provider answer was lost is sent again by a later run, so it can arrive twice.
+  The lease only stops two drains at once (`docs/operations/mail-recovery.md`, "Known gap").
+- `200` can also mean `busy`. If a session never lets the lease go, every run stays green and nothing is sent:
+  the site log then repeats `mail drain skipped: another drain holds the consumer lease` (`mail-recovery.md`, step 4).
 - No external watcher covers the Cloudflare timer. If it stops, the GitHub backup still drains every
   6 hours, and the heartbeat watches that backup. The external uptime alarm (WEB-007) does not see mail.

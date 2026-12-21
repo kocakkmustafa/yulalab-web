@@ -2,8 +2,8 @@
  * YL-061a: the mail trigger. A Cloudflare scheduled Worker whose ONLY job is to call the site's mail
  * drain (`GET /api/mail`) with the mail secret, every 5 minutes. No database, no other route, no
  * request handler: nothing on the internet can call this Worker (wrangler.jsonc has no route and
- * `workers_dev: false`). The drain itself guarantees one active consumer and no second delivery
- * (YL-061b, docs/operations/mail-recovery.md), so this timer and the GitHub backup may overlap.
+ * `workers_dev: false`). The drain itself allows one active consumer (YL-061b,
+ * docs/operations/mail-recovery.md), so this timer and the GitHub backup may overlap.
  *
  * Closed by default. It sends nothing unless ALL of these are set (founder steps,
  * docs/operations/mail-trigger.md):
