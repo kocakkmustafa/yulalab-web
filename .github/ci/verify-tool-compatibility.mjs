@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const requireRoot = createRequire(new URL('../../package.json', import.meta.url));
 const requireNext = createRequire(requireRoot.resolve('next/package.json'));
 const sharp = requireNext('sharp');
-const { optimizeImage } = requireNext('next/dist/server/image-optimizer.js');
+const { optimizeImage } = requireNext('next/dist/server/image-optimizer/sharp.js');
 
 // Exercise the native image consumer used by Next, with no image server,
 // network request, temporary file or separate deployment dependency tree.
@@ -13,7 +13,7 @@ const png = await sharp({ create: {
   width: 24, height: 16, channels: 4, background: '#2873ff',
 } }).png().toBuffer();
 const webp = await optimizeImage({
-  buffer: png, width: 12, contentType: 'image/webp', quality: 75,
+  buffer: png, width: 12, contentType: 'image/webp', quality: 75, timeoutInSeconds: 7,
 });
 const metadata = await sharp(webp).metadata();
 assert.equal(metadata.width, 12);
