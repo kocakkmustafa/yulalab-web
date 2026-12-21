@@ -36,7 +36,10 @@ export default defineConfig({
       // (before the slice: 72.56 / 70.67). A run without a database measures
       // lower. Target lines 79 / branches 70,
       // WEB-075 remainder; raise the floor after each gain.
-      thresholds: { lines: 72, branches: 70 },
+      // YL-018a (loading and low-power tests of the experience area): without a
+      // database 70.82 / 68.12 -> 75.47 / 73.18 (+4.65 / +5.06); the floor is
+      // that measured value rounded down (CI, with a database, measures higher).
+      thresholds: { lines: 75, branches: 73 },
     },
   },
   resolve: {
