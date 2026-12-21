@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "workers/mail-trigger/src/index.ts",
   "publishedSha256": null,
-  "candidateSha256": "fc18fec195f43f3106ff0c75e45d3d2fed0ca68a5cf3e527336a03762b6249ae",
+  "candidateSha256": "0f386b7955cd4894681db5422ff9d884374febc62911d07595823256e7b67330",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-061a: Cloudflare mail trigger Worker (5 min) with mail-drain.yml as 6-hourly backup; heartbeat gap 720 YL-061a: Cloudflare mail trigger Worker (5 min, keep_vars, no values in file) with mail-drain.yml as 6-hourly backup; heartbeat gap 1000"
+  "reason": "YL-061a: Cloudflare mail trigger Worker (5 min) with mail-drain.yml as 6-hourly backup; heartbeat gap 720 YL-061a: Cloudflare mail trigger Worker (5 min, keep_vars, no values in file) with mail-drain.yml as 6-hourly backup; heartbeat gap 1000 YL-061a: header comment no longer promises 'no second delivery' (lost provider answer can resend until YL-061c)"
 }
