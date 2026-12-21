@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-profile.mjs",
   "publishedSha256": null,
-  "candidateSha256": "d20c395bbf06a6190077e4dea288d78dbff9c119b98be4186ff7c1ccbfb10591",
+  "candidateSha256": "cf8ced5d0404241c95953dc76d2ae2c2eb6235762f09499e6ae643fcfde56079",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-031: Cloudflare production profile (definition only) and guards for both profiles; robots noindex tag in preview builds only"
+  "reason": "YL-031: Cloudflare production profile (definition only) and guards for both profiles; robots noindex tag in preview builds only YL-031 review fixes: real OpenNext cache paths, .env values in the Worker refused, a refused build is deleted"
 }

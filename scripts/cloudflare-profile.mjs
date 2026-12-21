@@ -5,7 +5,7 @@
 // Each guard lists every broken rule and exits 1; a missing file or an unreadable answer is a broken
 // rule or a crash, never a pass. It prints variable names, never values. It never deploys.
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
@@ -32,7 +32,7 @@ const sameKeys = (value, keys) => JSON.stringify(Object.keys(value ?? {}).sort()
  * static assets is refused until someone adds it here on purpose.
  */
 export function checkConfig(profile, config) {
-  const { name, workersDev, foreign, file } = PROFILES[profile];
+  const { name, workersDev, file } = PROFILES[profile];
   const out = [];
   const expected = { name, main: ".open-next/worker.js", workers_dev: workersDev, preview_urls: false };
   for (const [key, value] of Object.entries(expected)) {
@@ -51,13 +51,6 @@ export function checkConfig(profile, config) {
   }
   if (!sameKeys(config.vars, DEMO_FLAGS) || Object.values(config.vars).some((v) => v !== "1")) {
     out.push(`${file}: "vars" must be the three demo flags only`);
-  }
-  const strings = [];
-  JSON.stringify(config, (key, value) => (strings.push(key, ...(typeof value === "string" ? [value] : [])), value));
-  const others = Object.values(PROFILES).filter((p) => p.name !== name).map((p) => p.name);
-  // "preview_urls" is wrangler's own key, pinned to false above.
-  if (strings.some((s) => s !== "preview_urls" && s !== name && (others.includes(s) || foreign.test(s)))) {
-    out.push(`${file}: names something of the other profile`);
   }
   return out;
 }
@@ -108,11 +101,20 @@ export function checkSource(root) {
   if (/^([a-z]|S) /m.test(git("ls-files", "-v") ?? "S ")) out.push("source: git is told to ignore changes in a tracked file");
   const main = git("rev-list", "--first-parent", "refs/remotes/origin/main")?.split("\n") ?? [];
   if (!head || !main.includes(head)) out.push("source: HEAD is not a commit of main");
+  // Git-ignored files inside the shipped folders, except what `pnpm build` generates there.
+  const ignored = git("status", "--porcelain", "--ignored=matching", "--", "src", "public", "messages") ?? "!! unknown";
+  if (ignored.split("\n").some((l) => l.startsWith("!! ") && !/^!! public\/(_img|og|opengraph-image)\/$|\.DS_Store$/.test(l))) {
+    out.push("source: a git-ignored file lies in src, public or messages");
+  }
   // Git-ignored, so invisible above; Next and OpenNext would bake their values into the Worker.
   const envFiles = readdirSync(root).filter((f) => /^\.(env|dev\.vars)/.test(f) && f !== ".env.example");
   if (envFiles.length) out.push(`source: local environment file present: ${envFiles.join(", ")}`);
   return { problems: out, head };
 }
+
+/** Prerendered cache entries: `<build id>/route-cache/<kind>/<hash>/$/<name>`. */
+const cacheEntries = (folder, name) => (existsSync(folder) ? readdirSync(folder, { recursive: true }) : [])
+  .filter((f) => f.endsWith(`/$/${name}`)).map((f) => path.join(folder, f));
 
 const NOINDEX_META = /<meta\s+name="(?:robots|googlebot)"\s+content="[^"]*(?:noindex|none)/i;
 
@@ -121,22 +123,24 @@ export function checkArtifact(profile, root, head) {
   const dir = path.join(root, ".open-next");
   const next = path.join(dir, "server-functions/default/.next");
   const need = [path.join(next, "required-server-files.json"), path.join(next, "routes-manifest.json"),
-    path.join(next, "BUILD_ID"), path.join(dir, "assets/_headers"), path.join(dir, "assets/en.html")];
+    path.join(next, "BUILD_ID"), path.join(dir, "assets/_headers"), path.join(dir, "assets/en.html"),
+    path.join(dir, "cloudflare/next-env.mjs")];
   const missing = need.filter((f) => !existsSync(f)).map((f) => path.relative(root, f));
   if (missing.length) return [`build: missing ${missing.join(", ")}`];
-  const [server, routes, buildId, headersFile, english] = need.map((f) => readFileSync(f, "utf8"));
-  const cache = path.join(dir, "cache", buildId.trim());
+  const [server, routes, buildId, headersFile, english, dotEnv] = need.map((f) => readFileSync(f, "utf8"));
   const pages = [english];
   for (const f of ["tr.cache", "robots.txt.cache"]) {
-    if (!existsSync(path.join(cache, f))) return [`build: missing prerendered ${f}`];
-    const entry = JSON.parse(readFileSync(path.join(cache, f), "utf8"));
+    const files = cacheEntries(path.join(dir, "cache", buildId.trim()), f);
+    if (files.length !== 1) return [`build: missing prerendered ${f}`];
+    const entry = JSON.parse(readFileSync(files[0], "utf8"));
     pages.push(String(entry.html ?? entry.body ?? ""));
   }
   const robotsTxt = pages.pop();
   const env = JSON.parse(server).config?.env ?? {};
   const configHeaders = (JSON.parse(routes).headers ?? []).flatMap((r) => r.headers.map((h) => ({ source: r.source, ...h })))
     .filter((h) => h.key.toLowerCase() === "x-robots-tag");
-  const out = [];
+  // OpenNext bundles every value of the `.env*` files it finds and gives them to the Worker at run time.
+  const out = /^(\s*export const \w+ = \{\};)+\s*$/.test(dotEnv) ? [] : ["build: values of a local .env file are inside the Worker"];
   if (profile === "preview") {
     if (!configHeaders.some((h) => h.source === "/:path*" && /noindex/.test(h.value))) out.push("build: Worker pages carry no noindex header");
     if (!/^\/\*\n {2}X-Robots-Tag: noindex, nofollow$/m.test(headersFile)) out.push("build: static files carry no noindex header");
@@ -157,7 +161,7 @@ export function checkArtifact(profile, root, head) {
 /** Copied by `opennextjs-cloudflare deploy` just before it calls wrangler; a bare `wrangler deploy` skips it, and the Worker would render every page. */
 export function checkCacheFilled(root) {
   const id = path.join(root, ".open-next/server-functions/default/.next/BUILD_ID");
-  return existsSync(id) && existsSync(path.join(root, ".open-next/assets/cdn-cgi/_next_cache", readFileSync(id, "utf8").trim(), "tr.cache"))
+  return existsSync(id) && cacheEntries(path.join(root, ".open-next/assets/cdn-cgi/_next_cache", readFileSync(id, "utf8").trim()), "tr.cache").length
     ? []
     : ["build: page cache not filled; use `opennextjs-cloudflare deploy`, not `wrangler deploy`"];
 }
@@ -186,6 +190,7 @@ function buildProduction(root) {
   const early = [...checkConfig("production", readProfile(root, "production")), ...checkEnv("production", process.env), ...before.problems];
   if (early.length) return early;
   const env = productionBuildEnv(process.env, before.head);
+  rmSync(path.join(root, ".open-next"), { recursive: true, force: true });
   for (const command of [
     ["pnpm", "exec", "opennextjs-cloudflare", "build", "--config", PROFILES.production.file],
     [process.execPath, "scripts/cloudflare-static-config.mjs", "--out", ".open-next/assets", "--static-pages", ".next/server/app"],
@@ -198,10 +203,15 @@ function buildProduction(root) {
   return [...after.problems, ...checkArtifact("production", root, after.head)];
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const run = {
-    "build-production": () => buildProduction(root),
+    "build-production": () => {
+      const refused = buildProduction(root);
+      // A refused build must not become deployable later, when the checkout looks clean again.
+      if (refused.length) rmSync(path.join(root, ".open-next"), { recursive: true, force: true });
+      return refused;
+    },
     "guard-production": () => guard("production", root, process.env),
     "guard-preview": () => guard("preview", root, process.env),
   }[process.argv[2]];

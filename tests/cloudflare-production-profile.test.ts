@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -32,6 +32,10 @@ const edit = (file: string, change: (text: string) => string) => {
   writeFileSync(path.join(dir, file), after);
 };
 const NEXT = ".open-next/server-functions/default/.next";
+// Paths as OpenNext 1.21.1 writes them for this site (read from a real build, 2026-12-22).
+const HOME = ".open-next/cache/b1/route-cache/APP_PAGE/h1/$/tr.cache";
+const ROBOTS = ".open-next/cache/b1/route-cache/APP_ROUTE/h2/$/robots.txt.cache";
+const DOTENV = ".open-next/cloudflare/next-env.mjs";
 
 /** The files of a finished build that the guards read, for one profile. */
 function writeBuild(profile: Profile) {
@@ -47,18 +51,19 @@ function writeBuild(profile: Profile) {
   }));
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
   write(".open-next/assets/en.html", html);
-  write(".open-next/cache/b1/tr.cache", JSON.stringify({ type: "app", html }));
-  write(".open-next/cache/b1/robots.txt.cache", JSON.stringify({
+  write(HOME, JSON.stringify({ type: "app", html }));
+  write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
+  write(ROBOTS, JSON.stringify({
     type: "route", body: "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n",
   }));
-  write(".open-next/assets/cdn-cgi/_next_cache/b1/tr.cache", "{}");
+  write(".open-next/assets/cdn-cgi/_next_cache/b1/route-cache/APP_PAGE/h1/$/tr.cache", "{}");
 }
 
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "yl031-"));
   git("init", "-q", "-b", "main");
   for (const { file } of Object.values(PROFILES)) copyFileSync(path.join(root, file), path.join(dir, file));
-  write(".gitignore", ".open-next/\n.env*\n.dev.vars*\n");
+  write(".gitignore", ".open-next/\n/public/_img/\n.env*\n.dev.vars*\n");
   git("add", ".");
   git("commit", "-q", "-m", "main");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
@@ -78,6 +83,11 @@ describe("production guard", () => {
     expect(run().join("\n")).toMatch(/build: missing/);
   });
 
+  it.each([HOME, ROBOTS])("refuses when the prerendered page %s is missing", (file) => {
+    rmSync(path.join(dir, file));
+    expect(run()).toEqual([expect.stringMatching(/missing prerendered/)]);
+  });
+
   it.each(["0", ""])("refuses a build with NEXT_PUBLIC_W8_EXPERIENCE %j", (value) => {
     edit(`${NEXT}/required-server-files.json`, (s) => s.replace('EXPERIENCE":"1"', `EXPERIENCE":"${value}"`));
     expect(run()).toEqual([expect.stringMatching(/3D opening is off/)]);
@@ -87,7 +97,8 @@ describe("production guard", () => {
     ["the Worker header", `${NEXT}/routes-manifest.json`, (s: string) => s.replace('"X-A"', '"x-robots-tag"')],
     ["the static file header", ".open-next/assets/_headers", (s: string) => `${s}/*\n  X-Robots-Tag: noindex\n`],
     ["the robots tag of a static page", ".open-next/assets/en.html", () => NOINDEX],
-    ["the robots tag of the Turkish home", ".open-next/cache/b1/tr.cache", () => JSON.stringify({ html: NOINDEX })],
+    ["the robots tag of the Turkish home", HOME, () => JSON.stringify({ html: NOINDEX })],
+    ["a googlebot tag", HOME, () => JSON.stringify({ html: '<meta name="googlebot" content="none"/>' })],
   ])("refuses a build marked noindex by %s", (_name, file, change) => {
     edit(file, change);
     expect(run()).toEqual(["build: marked noindex"]);
@@ -97,7 +108,7 @@ describe("production guard", () => {
     ["closes the site", (s: string) => s.replace("Disallow: /api/", "Disallow: /")],
     ["names another host", (s: string) => s.replaceAll("https://yulalab.com", "https://staging.example.test")],
   ])("refuses a robots.txt that %s", (_name, change) => {
-    edit(".open-next/cache/b1/robots.txt.cache", change);
+    edit(ROBOTS, change);
     expect(run()).toEqual([expect.stringMatching(/robots\.txt/)]);
   });
 
@@ -145,20 +156,31 @@ describe("production guard", () => {
     expect(run()).toEqual([`source: local environment file present: ${file}`]);
   });
 
+  it("refuses a git-ignored file inside a shipped folder", () => {
+    write("public/_img/a.webp", "generated");
+    write("public/.env.txt", "x");
+    expect(run()).toEqual([expect.stringMatching(/git-ignored file lies in/)]);
+  });
+
+  it("refuses a Worker that carries values of a local .env file, without printing them", () => {
+    edit(DOTENV, (s) => s.replace("{}", '{"X":"other-secret"}'));
+    expect(run()).toEqual(["build: values of a local .env file are inside the Worker"]);
+  });
+
   it("refuses a bare wrangler deploy (page cache not filled)", () => {
     rmSync(path.join(dir, ".open-next/assets/cdn-cgi"), { recursive: true });
     expect(run()).toEqual([expect.stringMatching(/page cache not filled/)]);
   });
 
-  it.each([
+  it.each<[string, Record<string, string>]>([
     ["the preview token variable", { CLOUDFLARE_PREVIEW_API_TOKEN: "x" }],
     ["the preview switch", { YULA_PREVIEW_NOINDEX: "1" }],
     ["the preview Worker name", { WRANGLER_CI_OVERRIDE_NAME: "yulalab-web-preview" }],
     ["an env block", { CLOUDFLARE_ENV: "preview" }],
-    ["an automatic job", { WORKERS_CI: "1" }],
-    ["an account-wide key", { CLOUDFLARE_API_KEY: "x" }],
+    ...["CI", "WORKERS_CI", "GITHUB_ACTIONS", "NETLIFY"].map((k) => [`an automatic job (${k})`, { [k]: "1" }] as [string, Record<string, string>]),
+    ...["CLOUDFLARE_API_KEY", "CLOUDFLARE_EMAIL", "CF_API_KEY", "CF_EMAIL", "CF_API_TOKEN"].map((k) => [`an old credential (${k})`, { [k]: "x" }] as [string, Record<string, string>]),
   ])("refuses %s in the environment", (_name, extra) => {
-    const problems = run({ ...goodEnv, ...(extra as Record<string, string>) });
+    const problems = run({ ...goodEnv, ...extra });
     expect(problems).toEqual([expect.stringContaining(Object.keys(extra)[0])]);
   });
 
@@ -189,9 +211,10 @@ describe("preview guard", () => {
 
   it.each([
     ["the Worker header", `${NEXT}/routes-manifest.json`, (s: string) => s.replace("noindex", "all"), /Worker pages/],
+    ["the Worker header on every path", `${NEXT}/routes-manifest.json`, (s: string) => s.replace("/:path*", "/en"), /Worker pages/],
     ["the static file header", ".open-next/assets/_headers", (s: string) => s.replace("noindex", "all"), /static files/],
     ["the robots tag of a static page", ".open-next/assets/en.html", () => "<html></html>", /robots tag/],
-    ["the robots tag of the Turkish home", ".open-next/cache/b1/tr.cache", () => '{"html":""}', /robots tag/],
+    ["the robots tag of the Turkish home", HOME, () => '{"html":""}', /robots tag/],
   ])("refuses a build without %s", (_name, file, change, message) => {
     edit(file, change);
     expect(run()).toEqual([expect.stringMatching(message)]);
@@ -202,6 +225,11 @@ describe("preview guard", () => {
     ["production Worker name", { WRANGLER_CI_OVERRIDE_NAME: "yulalab-web" }],
   ])("refuses the %s", (_name, extra) => {
     expect(run(extra as Record<string, string>)).toEqual([expect.stringContaining(Object.keys(extra)[0])]);
+  });
+
+  it("refuses a Worker that carries values of a local .env file (a production database address, for example)", () => {
+    edit(DOTENV, (s) => s.replace("{}", '{"X":"other-secret"}'));
+    expect(run()).toEqual(["build: values of a local .env file are inside the Worker"]);
   });
 
   it("refuses the production artifact", () => {
@@ -231,6 +259,8 @@ describe.each(["production", "preview"] as const)("%s profile file", (profile) =
     ["a database binding", { hyperdrive: [{ binding: "DB", id: "0" }] }],
     ["a service binding to the other Worker", { services: [{ binding: "S", service: other }] }],
     ["an extra variable", { vars: { ...(config.vars as object), LEADS_ENABLED: "1" } }],
+    ["a closed demo flag", { vars: { ...(config.vars as object), LIFEOS_DEMO_ENABLED: "0" } }],
+    ["another asset folder", { assets: { ...(config.assets as object), directory: "public" } }],
     ["another asset binding", { assets: { ...(config.assets as object), binding: "PREVIEW_ASSETS" } }],
   ])("refuses %s", (_name, change) => {
     expect(checkConfig(profile, { ...config, ...change })).not.toEqual([]);
@@ -244,6 +274,17 @@ describe("nothing deploys production by itself", () => {
     for (const file of files) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(/wrangler\.production|cloudflare-profile|(wrangler|opennextjs-cloudflare)\s+(deploy|upload|versions)/);
     }
+  });
+
+  it("a refused build-production leaves no artifact that could be deployed later", () => {
+    mkdirSync(path.join(dir, "scripts"));
+    copyFileSync(path.join(root, "scripts/cloudflare-profile.mjs"), path.join(dir, "scripts/cloudflare-profile.mjs"));
+    symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
+    writeBuild("production");
+    const r = spawnSync(process.execPath, [path.join(dir, "scripts/cloudflare-profile.mjs"), "build-production"], { encoding: "utf8" });
+    // `dir` is itself behind a symlink on macOS: the command must still run, and refuse (untracked files here).
+    expect([r.status, r.stderr]).toEqual([1, expect.stringMatching(/not clean/)]);
+    expect(readdirSync(dir)).not.toContain(".open-next");
   });
 
   it("the command exits 1 on a refusal and 2 on a wrong mode", () => {
