@@ -1,10 +1,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { previewRobots } from "@/lib/preview-robots";
-import { checkConfig, guard, productionBuildEnv, PROFILES, readProfile } from "../scripts/cloudflare-profile.mjs";
+import { checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile } from "../scripts/cloudflare-profile.mjs";
 
 // YL-031: production and preview profiles. Every guard test starts from a synthetic checkout and build
 // that pass every rule, changes one thing, and expects exactly that rule to refuse.
@@ -63,7 +63,9 @@ beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "yl031-"));
   git("init", "-q", "-b", "main");
   for (const { file } of Object.values(PROFILES)) copyFileSync(path.join(root, file), path.join(dir, file));
-  write(".gitignore", ".open-next/\n/public/_img/\n.env*\n.dev.vars*\n");
+  write(".gitignore", ".open-next/\n/node_modules/\n/public/_img/\n.env*\n.dev.vars*\n");
+  write("pnpm-lock.yaml", "next: 2\n");
+  write("node_modules/.pnpm/lock.yaml", "next: 2\n");
   git("add", ".");
   git("commit", "-q", "-m", "main");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
@@ -160,6 +162,23 @@ describe("production guard", () => {
     write("public/_img/a.webp", "generated");
     write("public/.env.txt", "x");
     expect(run()).toEqual([expect.stringMatching(/git-ignored file lies in/)]);
+  });
+
+  it("refuses packages installed from another lockfile, or none installed", () => {
+    write("node_modules/.pnpm/lock.yaml", "next: 1\n");
+    expect(run()).toEqual([expect.stringMatching(/installed packages differ/)]);
+    rmSync(path.join(dir, "node_modules"), { recursive: true });
+    expect(run()).toEqual([expect.stringMatching(/installed packages differ/)]);
+  });
+
+  it("clears the generated images of an earlier branch before building, and nothing else", () => {
+    write("public/_img/unreleased.webp", "x");
+    write("public/og/unreleased.png", "x");
+    write("public/opengraph-image/unreleased.png", "x");
+    write("public/logo.svg", "x");
+    clearBuildOutput(dir);
+    expect(readdirSync(path.join(dir, "public"))).toEqual(["logo.svg"]);
+    expect(existsSync(path.join(dir, ".open-next"))).toBe(false);
   });
 
   it("refuses a Worker that carries values of a local .env file, without printing them", () => {
@@ -279,6 +298,7 @@ describe("nothing deploys production by itself", () => {
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
     copyFileSync(path.join(root, "scripts/cloudflare-profile.mjs"), path.join(dir, "scripts/cloudflare-profile.mjs"));
+    rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");
     const r = spawnSync(process.execPath, [path.join(dir, "scripts/cloudflare-profile.mjs"), "build-production"], { encoding: "utf8" });

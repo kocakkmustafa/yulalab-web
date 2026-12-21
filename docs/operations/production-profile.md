@@ -28,12 +28,14 @@ Production is refused when:
 - the checkout is not clean, its commit is not on main's own line (local `origin/main`), or the build is of another commit;
 - a `.env*` or `.dev.vars*` file lies next to the build, its values are already inside the Worker, or another
   git-ignored file lies in `src`, `public` or `messages`;
+- the installed packages are not those of `pnpm-lock.yaml`;
 - a preview variable or Worker name is used, or the profile file differs from its fixed list (so no other binding);
 - the token was not taken from `CLOUDFLARE_PRODUCTION_API_TOKEN`, or an old or account-wide key is set;
 - it runs in an automatic job (`CI`, `WORKERS_CI`, `GITHUB_ACTIONS`, `NETLIFY`);
 - the page cache is not filled (`wrangler deploy` used instead of `opennextjs-cloudflare deploy`).
 
-`build-production` deletes `.open-next` first and again when it refuses, so a refused build cannot be deployed later.
+`build-production` first deletes `.open-next` and the generated images in `public` (leftovers of another branch), and
+`.open-next` again when it refuses, so a refused build cannot be deployed later.
 
 The preview is refused when its build is not noindex in all three places, when a local `.env*` file is inside the Worker, when it uses the production name or a
 production variable, or when its profile file gained anything outside its fixed list.
@@ -60,12 +62,13 @@ Adding a binding (Hyperdrive, Images) is a change of the list in `checkConfig`, 
 In a clean checkout of main, after the Git manager's fetch:
 
 ```bash
+pnpm install --frozen-lockfile
 node scripts/cloudflare-profile.mjs build-production
 export CLOUDFLARE_ACCOUNT_ID=...   # Workers & Pages > overview; not a secret, kept out of the repository
 CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-cloudflare deploy --config wrangler.production.jsonc
 ```
 
-Run both lines from the root of that same checkout, with the bare file name: with a path to another checkout, wrangler
+Run all of it from the root of that same checkout, with the bare file name: with a path to another checkout, wrangler
 runs the guard here and uploads the other one. Add no other option or script name: `--name`, `--route`, `--domain`,
 `--var` and `--env` override the file and the guard cannot see them. `wrangler versions deploy`, `rollback`, `triggers
 deploy`, `secret` and `delete` build nothing, so they run no guard; the one-Worker token is what limits them.

@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
 const ORIGIN = "https://yulalab.com";
+// Written by `pnpm build` into public/, git-ignored, and never cleaned there.
+const GENERATED = ["public/_img", "public/og", "public/opengraph-image"];
 const DEMO_FLAGS = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
 export const PROFILES = Object.freeze({
   production: { file: "wrangler.production.jsonc", name: "yulalab-web", workersDev: false, foreign: /PREVIEW/i },
@@ -106,6 +108,10 @@ export function checkSource(root) {
   if (ignored.split("\n").some((l) => l.startsWith("!! ") && !/^!! public\/(_img|og|opengraph-image)\/$|\.DS_Store$/.test(l))) {
     out.push("source: a git-ignored file lies in src, public or messages");
   }
+  // pnpm keeps a copy of the lockfile it installed from: old packages must not be bundled as this commit.
+  const [wanted, installed] = ["pnpm-lock.yaml", "node_modules/.pnpm/lock.yaml"].map((f) => path.join(root, f))
+    .map((f) => (existsSync(f) ? readFileSync(f, "utf8") : null));
+  if (!wanted || wanted !== installed) out.push("source: installed packages differ from pnpm-lock.yaml; run `pnpm install --frozen-lockfile`");
   // Git-ignored, so invisible above; Next and OpenNext would bake their values into the Worker.
   const envFiles = readdirSync(root).filter((f) => /^\.(env|dev\.vars)/.test(f) && f !== ".env.example");
   if (envFiles.length) out.push(`source: local environment file present: ${envFiles.join(", ")}`);
@@ -185,12 +191,17 @@ export function productionBuildEnv(env, head) {
   };
 }
 
+/** Removes earlier output, so nothing built from another branch is shipped again. */
+export function clearBuildOutput(root) {
+  for (const f of [".open-next", ...GENERATED]) rmSync(path.join(root, f), { recursive: true, force: true });
+}
+
 function buildProduction(root) {
   const before = checkSource(root);
   const early = [...checkConfig("production", readProfile(root, "production")), ...checkEnv("production", process.env), ...before.problems];
   if (early.length) return early;
   const env = productionBuildEnv(process.env, before.head);
-  rmSync(path.join(root, ".open-next"), { recursive: true, force: true });
+  clearBuildOutput(root);
   for (const command of [
     ["pnpm", "exec", "opennextjs-cloudflare", "build", "--config", PROFILES.production.file],
     [process.execPath, "scripts/cloudflare-static-config.mjs", "--out", ".open-next/assets", "--static-pages", ".next/server/app"],
