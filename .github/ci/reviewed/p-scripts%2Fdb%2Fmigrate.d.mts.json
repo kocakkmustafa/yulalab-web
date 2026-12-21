@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/db/migrate.d.mts",
   "publishedSha256": null,
-  "candidateSha256": "418aba152b9d1c82eb3abd9a6200f406099b768896f1ef1efe8c05754fea892e",
+  "candidateSha256": "f26b13d66e216dafe8c2fac3019145571bdebf9328894b5daa142fef7eca1e71",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-196 migration runner gate hardening WEB-204: runner requires strong sslmode on remote targets and refuses ambient PGPORT/PGUSER/PGDATABASE/PGOPTIONS WEB-233: runner refuses remote URL without user/password and NODE_EXTRA_CA_CERTS/NODE_OPTIONS for remote targets WEB-233 fix round: trust variables, ambient message wording"
+  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-196 migration runner gate hardening WEB-204: runner requires strong sslmode on remote targets and refuses ambient PGPORT/PGUSER/PGDATABASE/PGOPTIONS WEB-233: runner refuses remote URL without user/password and NODE_EXTRA_CA_CERTS/NODE_OPTIONS for remote targets WEB-233 fix round: trust variables, ambient message wording YL-051b: withHostCheck binds the TLS identity check to the parsed host (IP targets were checked against localhost); real-handshake test"
 }
