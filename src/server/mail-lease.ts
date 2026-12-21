@@ -2,33 +2,23 @@ import { randomUUID } from "node:crypto";
 import { type ClientSource, DRAIN_DB_TIMEOUT_MS, acquireClient, boundedQueries, type Queryable } from "@/server/mail-budget";
 
 /**
- * YL-061c1: the consumer lease of the mail drain, one row in `mail_drain_lease`
- * (migration 0014). It replaces a session advisory lock, which a transaction
- * pooler (Cloudflare Hyperdrive) does not keep. Nothing here needs two
- * transactions to run on the same connection, and all times are the database's.
+ * YL-061c1: the mail drain's consumer lease, one row in `mail_drain_lease` (migration 0014). It replaces a session
+ * advisory lock, which a transaction pooler (Cloudflare Hyperdrive) does not keep: nothing here needs two transactions
+ * to run on the same connection. All times are the database's.
  */
 
-/**
- * Longer than the longest drain (DRAIN_TIME_BUDGET_MS plus take and release),
- * and renewed before every send. A crashed run blocks mail for at most this
- * long. The table refuses a lease of more than five minutes.
- */
+/** Longer than the longest drain, and renewed before every send: a crashed run blocks mail for at most this long. */
 export const DRAIN_LEASE_MS = 60_000;
 
 /**
- * BEGIN with server-side limits. SET LOCAL ends with the transaction, so it is
- * right on a pooled connection too: a statement our closed socket left waiting
- * ends by itself, and so does a transaction whose drain died during its send
- * (longer than SEND_TIMEOUT_MS), which would otherwise keep its row locks.
+ * BEGIN with server-side limits. SET LOCAL ends with the transaction, so it is right on a pooled connection too. A
+ * statement our closed socket left waiting ends by itself, and so does a transaction whose drain died during its send.
  */
 export const BEGIN_BOUNDED = `BEGIN; SET LOCAL statement_timeout = ${DRAIN_DB_TIMEOUT_MS}; `
   + `SET LOCAL lock_timeout = ${DRAIN_DB_TIMEOUT_MS - 100}; SET LOCAL idle_in_transaction_session_timeout = 15000`;
 
 export class MailLeaseLostError extends Error {
-  constructor() {
-    super("mail drain lease lost");
-    this.name = "MailLeaseLostError";
-  }
+  readonly name = "MailLeaseLostError";
 }
 
 /** Runs `work` on one bounded connection; a timed-out connection is destroyed, never reused. */
@@ -60,10 +50,8 @@ export async function takeDrainLease(pool: ClientSource): Promise<LeaseTake> {
       if (!rows[0]) throw new Error("mail drain lease row is missing");
       if (!rows[0].live) {
         await db.query(
-          `UPDATE mail_drain_lease
-              SET owner = $1, acquired_at = clock_timestamp(),
-                  expires_at = clock_timestamp() + interval '1 millisecond' * $2
-            WHERE name = 'mail-drain'`,
+          `UPDATE mail_drain_lease SET owner = $1, acquired_at = clock_timestamp(),
+                  expires_at = clock_timestamp() + interval '1 millisecond' * $2 WHERE name = 'mail-drain'`,
           [owner, DRAIN_LEASE_MS],
         );
       }
@@ -78,18 +66,16 @@ export async function takeDrainLease(pool: ClientSource): Promise<LeaseTake> {
 }
 
 /**
- * The fence. Runs in the row's own transaction, immediately before its send: a
- * drain whose lease expired or was taken over throws here and sends nothing.
- * It is a write on purpose: a pooler may answer a plain SELECT from a cache.
+ * The fence, in the row's own transaction right before its send: a drain whose lease expired or was taken over throws
+ * and sends nothing. A write on purpose: a pooler may answer a plain SELECT from a cache.
  */
 export async function renewDrainLease(db: Queryable, owner: string): Promise<void> {
   const { rowCount } = await db.query(
-    `UPDATE mail_drain_lease
-        SET expires_at = clock_timestamp() + interval '1 millisecond' * $2
+    `UPDATE mail_drain_lease SET expires_at = clock_timestamp() + interval '1 millisecond' * $2
       WHERE name = 'mail-drain' AND owner = $1 AND expires_at > clock_timestamp()`,
     [owner, DRAIN_LEASE_MS],
   );
-  if (rowCount !== 1) throw new MailLeaseLostError();
+  if (rowCount !== 1) throw new MailLeaseLostError("mail drain lease lost");
 }
 
 /** Only the owner's own lease is released; anything else throws. */
@@ -100,6 +86,6 @@ export async function releaseDrainLease(pool: ClientSource, owner: string): Prom
         WHERE name = 'mail-drain' AND owner = $1`,
       [owner],
     );
-    if (rowCount !== 1) throw new MailLeaseLostError();
+    if (rowCount !== 1) throw new MailLeaseLostError("mail drain lease lost");
   });
 }

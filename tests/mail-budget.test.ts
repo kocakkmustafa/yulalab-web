@@ -61,6 +61,7 @@ function empty(): Step[] { return [{ sql: "BEGIN" }, { sql: CLAIM }, { sql: "COM
 function client(steps: Step[]) {
   let cursor = 0;
   const query = vi.fn(async (input: string) => {
+    expect(input).not.toBe("BEGIN"); // every transaction carries its server-side limits
     const sql = input.replace(BEGIN_BOUNDED, "BEGIN").replace(/\s+/g, " ").trim();
     const step = steps[cursor++];
     if (!step) throw new Error(`unexpected SQL: ${sql}`);

@@ -6,7 +6,7 @@ import path from "node:path";
 import { createIsolatedSchema, testDatabaseUrl } from "./helpers/attribution-db";
 import { MAX_ATTEMPTS, drainWithLease } from "@/server/mail";
 import { type ClientSource, DRAIN_TIME_BUDGET_MS } from "@/server/mail-budget";
-import { DRAIN_LEASE_MS, releaseDrainLease, renewDrainLease, takeDrainLease } from "@/server/mail-lease";
+import { BEGIN_BOUNDED, DRAIN_LEASE_MS, releaseDrainLease, renewDrainLease, takeDrainLease } from "@/server/mail-lease";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import { applyMailLease, transactionPooler } from "./helpers/mail-lease-db";
@@ -20,11 +20,7 @@ const SCHEMA = "t_mail_drain_lease";
 const [INTAKE, MAIL, PURGE] = ["t_mdl_intake", "t_mdl_mail", "t_mdl_purge"];
 let admin: Pool;
 const instances: Pool[] = [];
-const mailUrl = (schema: string) => {
-  const url = new URL(testDatabaseUrl(schema));
-  url.username = MAIL;
-  return url.toString();
-};
+const mailUrl = (schema: string) => Object.assign(new URL(testDatabaseUrl(schema)), { username: MAIL }).toString();
 function direct(schema = SCHEMA): Pool {
   instances.push(new Pool({ connectionString: mailUrl(schema), max: 1 }));
   return instances[instances.length - 1];
@@ -41,9 +37,8 @@ beforeAll(async () => {
     ${read("0002_leads_consents_outbox.sql")} ${read("0003_data_request_verification.sql")}
     DROP ROLE IF EXISTS ${INTAKE}, ${MAIL}, ${PURGE};
     ${[INTAKE, MAIL, PURGE].map((r) => `CREATE ROLE ${r} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;`).join(" ")}
-    SELECT set_config('yulalab.runtime_role', '${INTAKE}', true), set_config('yulalab.target_schema', '${SCHEMA}', true),
-           set_config('yulalab.intake_role', '${INTAKE}', true), set_config('yulalab.mail_role', '${MAIL}', true),
-           set_config('yulalab.purge_role', '${PURGE}', true);
+    ${Object.entries({ runtime_role: INTAKE, target_schema: SCHEMA, intake_role: INTAKE, mail_role: MAIL, purge_role: PURGE })
+      .map(([key, value]) => `SELECT set_config('yulalab.${key}', '${value}', true);`).join(" ")}
     ${read("0004_access_boundary.sql")}
     COMMIT;`);
   await applyMailLease(admin, MAIL);
@@ -162,26 +157,18 @@ describe.each(kinds)("one active consumer ($kind)", ({ instance }) => {
     expect(console.error).toHaveBeenCalledExactlyOnceWith("mail drain aborted: the consumer lease could not be taken");
   });
 
-  it("the time limits hold inside every transaction, and a run stuck behind a table lock leaves no lease", async () => {
-    const limits: unknown[] = [];
-    const pool = instance();
-    const spying: ClientSource = {
-      connect: async () => {
-        const client = await pool.connect();
-        return {
-          release: (destroy?: boolean) => client.release(destroy),
-          query: async (text: string, values?: unknown[]) => {
-            if (text === "COMMIT") limits.push((await client.query(`SELECT current_setting('statement_timeout') AS s,
-              current_setting('lock_timeout') AS l, current_setting('idle_in_transaction_session_timeout') AS i`)).rows[0]);
-            return client.query(text, values);
-          },
-        } as never;
-      },
-    };
-    await queueLeadNote();
-    expect(await drainWithLease(spying, syntheticMailProvider().transport)).toMatchObject({ delivered: 1 });
-    const bounded = { s: "1s", l: "900ms", i: "15s" };
-    expect(limits).toEqual([bounded, bounded, bounded]); // take, the row, the empty claim
+  it("the time limits hold for the transaction and end with it", async () => {
+    const db = await instance().connect();
+    const limits = async () => (await db.query(`SELECT current_setting('statement_timeout') AS s, current_setting('lock_timeout') AS l,
+      current_setting('idle_in_transaction_session_timeout') AS i`)).rows[0];
+    await db.query(BEGIN_BOUNDED);
+    expect(await limits()).toEqual({ s: "1s", l: "900ms", i: "15s" });
+    await db.query("COMMIT");
+    expect(await limits()).toEqual({ s: "0", l: "0", i: "0" });
+    db.release();
+  });
+
+  it("a run stuck behind a table lock is aborted and leaves no lease", async () => {
     await whileHolding("LOCK TABLE event_outbox IN ACCESS EXCLUSIVE MODE", async () => {
       expect(await drainWithLease(instance(), syntheticMailProvider().transport)).toMatchObject({ busy: false, aborted: true });
       expect(await lease()).toEqual(FREE);
