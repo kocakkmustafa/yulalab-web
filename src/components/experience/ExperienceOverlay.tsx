@@ -193,7 +193,10 @@ export function ExperienceHeader({
           aria-label={copy.navigation.home}
           onClick={(event) => closeMobileMenu(
             event.currentTarget.closest("details"),
-            event.target instanceof Element ? event.target.closest("a") : null,
+            // A modified click opens the link elsewhere; this page keeps no chosen target.
+            event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+              ? null
+              : event.target instanceof Element ? event.target.closest("a") : null,
           )}
         >
           <Link href="/consulting">{copy.navigation.consulting}</Link>
