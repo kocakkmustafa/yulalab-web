@@ -1,0 +1,38 @@
+# Registry expiry: two separate clocks (YL-021, WEB-220)
+
+Two files carry dates that lapse on their own. They are **independent**: renewing one does not renew the other. All dates are `YYYY-MM-DD`, valid **through** their own day (site zone `Europe/Istanbul`, `isExpired` in `src/lib/public-registry.ts`), so the effect starts the day after.
+
+| Clock | Where | Earliest date | Valid through | First effect |
+| --- | --- | --- | --- | --- |
+| Claim expiry | `expiresAt` of each claim in `src/data/public-registry.ts`, exported to `public/portfolio-registry.json` | 2027-01-13 | 2027-01-13 | 2027-01-14 |
+| Store manifest expiry | `expiresAt` of each row in `scripts/release/store-manifest.json` | 2027-01-17 | 2027-01-17 | 2027-01-18 |
+
+The claim date comes first, so the claim clock bites first (four days earlier). The latest store row is 2027-01-30; the web surface row is 2027-01-19. Surfaces in the registry (`surfaces[].expiresAt`, 2027-01-17 to 2027-01-30) are a third, softer set: a stale surface only loses its "confirmed" marker (`statusConfirmed` in `src/lib/proof.ts`). A fourth date is the Braavolabs delete-account link, `deleteAccountExpiresAt` 2027-01-19 in `src/data/public-registry.ts`: after it the link is no longer shown (`visibleDeleteAccountUrl`).
+
+## Clock 1: claims (2027-01-13)
+
+- **Site.** The site is fully static (`scripts/verify-render-mode.mjs`: no ISR, no `revalidate`), and its pages carry no time-limited claim text (that script fails the build if they do). What goes stale is the published `/portfolio-registry.json`, which still carries each claim's statement until it is re-exported. Nothing re-checks a date after a build, so any change needs a **new export, commit, build and deploy**.
+- **Registry file.** `scripts/export-public-registry.ts` writes `public/portfolio-registry.json` with an `asOf` date (now 2026-12-04). Claims with `expiresAt` before `asOf` are exported withheld. A consumer must not show a statement when `expiresAt` is before today.
+- **CI and build.** From 2027-01-14 `pnpm verify:claims` (required CI gate, and the first step of `pnpm build`, so a Netlify or CI build too) runs `export-public-registry --check` and fails with "portfolio-registry.json bayat", because a claim lapsed after the file's `asOf`. Every PR, push to `main` and deploy build stays red until `pnpm export:registry` is run and committed (this withholds the lapsed claims), or, after re-verification, a new `expiresAt` and verified text go into `src/data/public-registry.ts` and are exported.
+- **Early warning.** `verify:claims` already reports claims expiring soon.
+
+## Clock 2: store manifest (2027-01-17)
+
+- **CI.** `scripts/release/store-readback.py` (`check_entry`) answers `stale_record` for a row whose `expiresAt` is before today, so the daily store readback job (`.github/workflows/store-readback.yml`) turns red on every run from 2027-01-18. That workflow is **manual only** (`workflow_dispatch`, no schedule yet), so nothing turns red by itself until someone runs it. `.github/ci/test-store-readback.py` (in `ci.yml`) tests the script against a fixed day (2026-12-14) and never calls `check_entry` for today, so the real dates do not turn CI red.
+- **Site.** No effect: neither the site nor the build reads the manifest.
+- **Renewal.** Re-read each store page, update `version`, `verifiedAt`, `expiresAt` in the manifest, and keep the `surfaces` in `src/data/public-registry.ts` in step.
+
+## Renewal rule (roadmap section 11)
+
+1. The product owner supplies the evidence (store page, version, test or measurement, with its date).
+2. Yulalab Orchestration (acc3) checks the evidence **the same day** and only then edits `verifiedAt` and `expiresAt`.
+3. No automatic date extension: no script, workflow or bot moves an `expiresAt` forward. A date with no new evidence is left to lapse, and the claim is withheld.
+4. A lapse only shows on the site after a new build and deploy.
+
+## First check and owner
+
+- **First check day: 2027-01-06** (one week before the earliest date, 2027-01-13).
+- **Owner: Yulalab Orchestration (acc3).** On that day acc3 lists every `expiresAt` in both files, asks each product owner for evidence, and after each answer renews with evidence or lets the date lapse.
+- **Escalation to the founder** only when a renewal is critical or an owner has not answered by 2027-01-10.
+
+The dates in the table are pinned by `tests/registry-expiry-doc.test.ts`: it fails if they differ from the earliest `expiresAt` in each file, so a renewal must update this page in the same PR.
