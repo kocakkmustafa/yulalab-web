@@ -21,6 +21,7 @@ export function parseTarget(url: string):
   | { error?: undefined; host: string; sslmode: "disable" | "verify-full" | null; config: Record<string, unknown> };
 export function isLocalHost(host: string): boolean;
 export function writeGuard(env: Record<string, string | undefined>, url: string, throwawayDb?: string): string | null;
+export function withHostCheck(config: Record<string, unknown>): Record<string, unknown>;
 export function ambientRefusal(env: Record<string, string | undefined>): string | null;
 export type Target = { host: string; sslmode: "disable" | "verify-full" | null; config: Record<string, unknown> };
 export function trustRefusal(env: Record<string, string | undefined>, target: Target, execArgv?: string[], throwawayDb?: string): string | null;

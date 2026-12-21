@@ -17,6 +17,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isIPv4 } from "node:net";
 import path from "node:path";
+import { checkServerIdentity } from "node:tls";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 
@@ -406,6 +407,18 @@ export function parseArgs(argv) {
   return { mode, ...flags };
 }
 
+/**
+ * YL-051 b: `pg` sets the TLS server name only for a DNS host. For an IP address (127.0.0.1, ::1, 10.0.0.5) it sets none and Node then
+ * checks the certificate against "localhost", so a certificate for `localhost` was accepted on `127.0.0.1` and the IP itself was
+ * never checked. The identity check is therefore bound to the host the gate parsed, whatever its kind. A config whose `ssl` is not an
+ * object is unchanged (no TLS, or a loopback/socket URL without sslmode where `pg` follows PGSSLMODE: not covered here).
+ */
+export function withHostCheck(config) {
+  if (!config.ssl || typeof config.ssl !== "object") return config;
+  const host = config.host;
+  return { ...config, ssl: { ...config.ssl, checkServerIdentity: (_servername, cert) => checkServerIdentity(host, cert) } };
+}
+
 /** Entry point. `deps.connect(url)` may be injected for tests; it returns a connected pg-like client. */
 export async function main(argv, env = process.env, deps = {}) {
   const out = deps.out ?? ((line) => console.log(line));
@@ -427,7 +440,7 @@ export async function main(argv, env = process.env, deps = {}) {
     }
     const order = loadOrder(cfg.orderPath, cfg.migrationsDir);
     const connect = deps.connect ?? (async (_url, config) => {
-      const client = new pg.Client({ ...config, connectionTimeoutMillis: 10000 });
+      const client = new pg.Client({ ...withHostCheck(config), connectionTimeoutMillis: 10000 });
       await client.connect();
       return client;
     });

@@ -76,11 +76,21 @@ value: it can carry `--tls-*` flags), and the CLI flags `--use-openssl-ca` and `
 `--use-bundled-ca` narrows the set and is not refused. The runner refuses instead of warning because a warning cannot be seen in a CI log
 nobody reads and the whole point of `sslmode=verify-full` is that the check means what it says. Only a named throwaway target is not affected.
 
-The tests run the runner with these eleven variables removed from its environment: `PGUSER`, `PGPORT`, `PGHOST`, `PGPASSWORD`, `PGPASSFILE`,
+The tests in `tests/migration-runner.test.ts` run the runner with these eleven variables removed from its environment: `PGUSER`, `PGPORT`, `PGHOST`, `PGPASSWORD`, `PGPASSFILE`,
 `PGSSLMODE`, `PGDATABASE`, `PGOPTIONS`, `PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE`; so a developer's shell cannot change what they prove.
 
-**Not tested here:** a real TLS handshake against a self-signed server (needs a TLS test cluster; not run in WEB-204). The
-tests check the `ssl` object handed to `pg` and how `pg` resolves it against `PGSSLMODE`.
+**Real handshake (YL-051 b).** `tests/migration-runner-tls.test.ts` generates a throwaway CA, a second CA and server certificates with
+`openssl` at test time (nothing committed, the directory is removed) and runs a minimal PostgreSQL TLS front end on loopback. With the
+runner's own `ssl` object plus only the test CA: the right CA and a matching name (`localhost`, `127.0.0.1`) pass; a certificate for
+another name, a certificate from an untrusted CA, and a `localhost`-only certificate dialled as `127.0.0.1` fail. The spawned runner
+(`plan`) with Node's CA list only refuses the test CA; with `NODE_EXTRA_CA_CERTS` set to the test CA on `127.0.0.1` its own default
+`connect` reaches the front end with the right certificate and is refused with the `localhost`-only one (after YL-051 a the test passes
+`--throwaway-db db`, which a loopback target needs for a CA variable). A refused handshake means the client sent no startup message
+in clear; the front end does not record what it received. `pg` sets a TLS server name only for a DNS host; for an IP address Node then checked the
+certificate against `localhost`, so the IP itself was never checked. `withHostCheck` binds the identity check to the parsed host and the
+runner's default `connect` uses it. The CI PostgreSQL service has no TLS (that would change `ci.yml`); a local run against PostgreSQL 18
+with `ssl=on` gave the same results (YL-051 b receipt in the project notes; not repeated in CI). Not covered: an IPv6 (`[::1]`) handshake,
+and a socket target with `sslmode=verify-full`, which cannot connect (PostgreSQL offers no TLS on a unix socket).
 
 **Tunnels (YL-051, WEB-255).** The gate checks the address, not what is behind it: an `ssh -L 127.0.0.1:6543:<live>` forward, a
 port-forward or a proxy socket (e.g. `/cloudsql/...`) looks local. So a loopback or socket target is accepted, in every mode, only
