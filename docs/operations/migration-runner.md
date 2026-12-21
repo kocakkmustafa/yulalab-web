@@ -77,8 +77,14 @@ nobody reads and the whole point of `sslmode=verify-full` is that the check mean
 The tests run the runner with these eleven variables removed from its environment: `PGUSER`, `PGPORT`, `PGHOST`, `PGPASSWORD`, `PGPASSFILE`,
 `PGSSLMODE`, `PGDATABASE`, `PGOPTIONS`, `PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE`; so a developer's shell cannot change what they prove.
 
-**Not tested here:** a real TLS handshake against a self-signed server (needs a TLS test cluster; not run in WEB-204). The
-tests check the `ssl` object handed to `pg` and how `pg` resolves it against `PGSSLMODE`.
+**Real handshake (YL-051 b).** `tests/migration-runner-tls.test.ts` generates a throwaway CA, a second CA and server certificates with
+`openssl` at test time (nothing committed, the directory is removed) and runs a minimal PostgreSQL TLS front end on loopback. With the
+runner's own `ssl` object plus only the test CA: the right CA and a matching name (`localhost`, `127.0.0.1`) pass; a certificate for
+another name, a certificate from an untrusted CA, and a `localhost`-only certificate dialled as `127.0.0.1` fail; the spawned runner
+(Node's CA list only) refuses the test CA. `pg` sets a TLS server name only for a DNS host; for an IP address Node then checked the
+certificate against `localhost`, so the IP itself was never checked. `withHostCheck` binds the identity check to the parsed host and the
+runner's default `connect` uses it. The CI PostgreSQL service has no TLS (that would change `ci.yml`); a local run against PostgreSQL 18
+with `ssl=on` gave the same results (receipt, H evidence).
 
 **Known residual risk: tunnels.** The gate checks the address, not what is behind it. It accepts any loopback port and any absolute
 socket directory, so an `ssh -L 127.0.0.1:6543:<live>` forward or a proxy socket (e.g. `/cloudsql/...`) passes as "local" and

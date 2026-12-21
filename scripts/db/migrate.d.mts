@@ -20,6 +20,7 @@ export function parseTarget(url: string):
   | { error: string; host?: undefined; config?: undefined }
   | { error?: undefined; host: string; config: Record<string, unknown> };
 export function isLocalHost(host: string): boolean;
+export function withHostCheck(config: Record<string, unknown>): Record<string, unknown>;
 export function writeGuard(env: Record<string, string | undefined>, url: string): string | null;
 export function ambientRefusal(env: Record<string, string | undefined>): string | null;
 export function trustRefusal(env: Record<string, string | undefined>, host: string, execArgv?: string[]): string | null;
