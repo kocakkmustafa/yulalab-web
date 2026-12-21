@@ -18,11 +18,16 @@ export function loadOrder(orderPath: string, migrationsDir: string): OrderEntry[
 export function stripOwnTransaction(sql: string, file: string): string;
 export function parseTarget(url: string):
   | { error: string; host?: undefined; config?: undefined }
-  | { error?: undefined; host: string; config: Record<string, unknown> };
+  | { error?: undefined; host: string; sslmode: "disable" | "verify-full" | null; config: Record<string, unknown> };
 export function isLocalHost(host: string): boolean;
 export function writeGuard(env: Record<string, string | undefined>, url: string): string | null;
 export function ambientRefusal(env: Record<string, string | undefined>): string | null;
-export function trustRefusal(env: Record<string, string | undefined>, host: string, execArgv?: string[]): string | null;
+export function trustRefusal(env: Record<string, string | undefined>, host: string, execArgv?: string[], database?: string): string | null;
+export const THROWAWAY_ENV: "YULA_MIGRATE_THROWAWAY_DB";
+export function tlsRefusal(
+  env: Record<string, string | undefined>,
+  target: { host: string; sslmode: "disable" | "verify-full" | null; config: Record<string, unknown> },
+): string | null;
 export function classify(order: { file: string; runner: string | null; sha256: string }[], rows: LedgerRow[]): Classified;
 export function parseArgs(argv: string[]): { mode: string; files: string[]; confirm: boolean };
 export function main(
