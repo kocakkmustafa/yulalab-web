@@ -34,9 +34,19 @@ export interface MailTransport {
    */
   readonly configured: boolean;
   send(message: MailMessage, options?: { signal?: AbortSignal }): Promise<void>;
+  /**
+   * YL-061b: did the provider already accept this outbox id? Asked before every
+   * one-row send (not the digest); must throw when it cannot tell. Absent
+   * (SendGrid today): at-least-once.
+   */
+  reconcile?(outboxId: string, options?: { signal?: AbortSignal }): Promise<"accepted" | "not_accepted">;
 }
 
 export interface DrainResult {
+  /** YL-061b: another drain holds the consumer lease; this run did nothing. */
+  busy: boolean;
+  /** Rows the provider had already accepted (see `reconcile`): stamped, not sent again. */
+  reconciled: number;
   /** Handed to the provider and stamped. */
   delivered: number;
   /** Failed attempts whose retry counter was committed; see `uncertain`. */

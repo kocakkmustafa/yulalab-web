@@ -374,7 +374,7 @@
     },
     "braavolabs": {
       "eyebrow": "Ürün 03 · Kendi AI şirketin",
-      "lede": "Sohbet, kodlama ajanı, zamanlanmış görevler ve bilgisayarında çalışan hazır ajanlardan bir AI şirketi. Her çalıştırmanın maliyeti görünür; web'den ve telefonundan yönetilir.",
+      "lede": "Sohbet, zamanlanmış görevler ve her çalıştırmanın görünür maliyeti; web'den ve telefonundan yönetilir. Kodlama ajanı ve bilgisayarında çalışan hazır ajanlardan bir AI şirketi yol haritasında.",
       "pitchTitle": "Yapay zekâyı tek bir modelden bir ekibe dönüştür.",
       "pitch1Title": "Modellere aynı anda sor.",
       "pitch1Body": "Aynı soruyu Anthropic, OpenAI, Google, Mistral ve diğer sağlayıcıların modellerine birlikte sor, yanıtları karşılaştır. Kendi anahtarlarınla çalışırsın; arayüz 14 dilde.",

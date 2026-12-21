@@ -374,7 +374,7 @@
     },
     "braavolabs": {
       "eyebrow": "Product 03 · Your own AI company",
-      "lede": "Chat, a coding agent, scheduled tasks and an AI company of ready-made agents running on your computer. The cost of every run is in view, managed from the web and your phone.",
+      "lede": "Chat, scheduled tasks and the cost of every run in view, managed from the web and your phone. A coding agent and an AI company of ready-made agents running on your computer are on the roadmap.",
       "pitchTitle": "Turn AI from a single model into a team.",
       "pitch1Title": "Ask the models side by side.",
       "pitch1Body": "Put the same question to models from Anthropic, OpenAI, Google, Mistral and other providers, and compare the answers. You work with your own keys, in an interface available in 14 languages.",
