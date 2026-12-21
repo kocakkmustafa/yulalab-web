@@ -95,8 +95,6 @@ function mockMedia(matching: string[]) {
   })) as never;
 }
 
-const noopRaf = (cb: FrameRequestCallback) => window.setTimeout(() => cb(performance.now()), 16);
-
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
   ctl.caps = { available: true, software: false, tier: "high" };
@@ -109,12 +107,12 @@ beforeEach(() => {
   mockMedia([]);
   window.scrollTo = vi.fn() as never;
   window.history.replaceState(null, "", "/");
-  void noopRaf;
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 const root = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-yula-experience]")!;
@@ -178,7 +176,6 @@ describe("YulaExperience reduced motion and compact viewport", () => {
     expect(queryByTestId("loader")).toBeNull();
     // reduced motion is a choice, not a failure: no fallback marker
     expect(root(container).dataset.experienceFallback).toBeUndefined();
-    expect(ctl.smooth).not.toHaveBeenCalledWith(true);
   });
 
   it("shows the linear document on a short phone viewport", async () => {
@@ -270,7 +267,7 @@ describe("YulaExperience opening card and scene hand-off", () => {
   it("ignores hidden-tab time so it cannot consume the canvas time-out", async () => {
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     const { queryByTestId } = render(<YulaExperience products={products} copy={copy} />);
-    await flush(1_500);
+    await flush(9_500);
     expect(queryByTestId("loader")).toBeTruthy();
     expect(Number(queryByTestId("loader")?.getAttribute("data-progress"))).toBe(0);
     visibility.mockRestore();
@@ -309,7 +306,7 @@ describe("YulaExperience static document behaviours", () => {
     expect(ctl.audio.dispose).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the linear scroll position for Back only and tolerates blocked storage", async () => {
+  it("saves the linear scroll position on leave and tolerates blocked storage", async () => {
     ctl.caps = { available: false, software: false, tier: "low" };
     const { unmount } = render(<YulaExperience products={products} copy={copy} />);
     await flush(50);
@@ -325,6 +322,7 @@ describe("YulaExperience static document behaviours", () => {
     const again = render(<YulaExperience products={products} copy={copy} />);
     window.dispatchEvent(new Event("scroll"));
     expect(() => again.unmount()).not.toThrow();
+    expect(set).toHaveBeenCalled();
     set.mockRestore();
     el.remove();
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });

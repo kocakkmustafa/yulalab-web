@@ -130,7 +130,10 @@ describe("works card textures", () => {
     const { result, unmount } = renderHook(() => useWorksCardTextures([product("a", { icon: "/a.png" })], true));
     unmount();
     await settle();
+    expect(images.created.length).toBeGreaterThan(0);
     expect(result.current).toEqual([]);
+    // the late result must not even be turned into textures (they would never be disposed)
+    expect(ctx2d.drawImage).not.toHaveBeenCalled();
   });
 });
 
@@ -167,6 +170,7 @@ describe("showcase textures", () => {
     getContextImpl = () => null;
     const { result } = renderHook(() => useShowcaseTextures(false, true, 512));
     await settle();
+    expect(images.created).toHaveLength(serviceMediaPaths.length);
     expect(result.current).toEqual([]);
   });
 });
@@ -264,8 +268,12 @@ describe("WebGL capability probe", () => {
     set(navigator, "connection", { saveData: true });
     expect(detectExperienceCapabilities().tier).toBe("low");
     set(navigator, "connection", { saveData: false });
+    set(window, "innerWidth", 800);
+    set(window, "innerHeight", 600);
     set(window, "devicePixelRatio", 3.5);
     expect(detectExperienceCapabilities().tier).toBe("low");
+    set(window, "innerWidth", 1440);
+    set(window, "innerHeight", 900);
     set(window, "devicePixelRatio", 2);
     set(window, "innerWidth", 3000);
     set(window, "innerHeight", 1500);
