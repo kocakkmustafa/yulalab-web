@@ -6,23 +6,27 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
   schema) on its one connection, with server-side statement (1 s) and lock (0.9 s) timeouts. A second drain
   answers `200 {"busy": true}`, logs `mail drain skipped: another drain holds the consumer lease`, and
   claims and sends nothing. A lock that cannot be taken or released cleanly answers `503` (`aborted`).
-- **Exhausted retries are never silent.** Rows past 5 attempts count in `dead`; the route answers `503`
-  and logs `queued mail exhausted its retry limit: operator recovery needed`.
+- **Exhausted retries are never silent.** Rows past 5 attempts count in `dead` and the route answers `503`;
+  a run with a configured provider also logs `queued mail exhausted its retry limit: operator recovery needed`.
 
 **Known gap: a lost provider answer can still send the same mail twice, until YL-061c.** If SendGrid accepts
 a message and its answer is lost, a later run sends it again. The lease does not close this. Asking the
 provider first (`MailTransport.reconcile`) is **not active in production**: the SendGrid transport has no
 lookup (it needs a paid add-on), so only tests use it.
 
+**Not on Hyperdrive.** The lease needs a direct or session-pooled connection. Cloudflare Hyperdrive pools per
+transaction and [does not support session advisory locks](https://developers.cloudflare.com/hyperdrive/concepts/connection-pooling/):
+a lock can stay behind and every later drain is `busy`. Do not bind the mail role through it with this lease.
+
 ## Manual recovery (operator)
 
-Database steps need the founder's approval. Replace `yulalab_private` with the live `YULA_DATABASE_SCHEMA`.
+Database steps need the founder's approval. Replace `yulalab_private` with the live `YULA_DATABASE_SCHEMA` and
+run them **as the mail role**: row security is forced, so the table owner can see 0 rows without any error.
 
-1. **Drain now:** GitHub Actions > "Mail drain" > Run workflow. During another drain it answers `busy` and
-   ends green without draining: look for the log line above on the host, then run it again.
+1. **Drain now:** GitHub Actions > "Mail drain" > Run workflow. Green alone is no proof: the run log must say
+   `GET /api/mail: 200` (not `skipped`), and the host log must not show the busy line above; if it does, run again.
 2. **A `503`** means `skipped` (no provider), `blocked` (template or address missing, see `missingConfig`),
-   `failed` / `uncertain` (provider trouble), `dead` > 0, or `aborted` (database or lease trouble; the mail
-   database URL must be a direct or session-pooled connection, not a transaction pooler).
+   `failed` / `uncertain` (provider trouble), `dead` > 0, or `aborted` (database or lease trouble).
 3. **Dead rows:** fix the cause first (a provider 4xx: template, sender, address). **Warning: a reset can
    mail people again.** An attempt is also spent when the answer was lost, so a dead row may already have
    arrived. Check each `id` with the provider where possible and reset only the ids you checked:

@@ -36,7 +36,8 @@ export interface MailTransport {
   send(message: MailMessage, options?: { signal?: AbortSignal }): Promise<void>;
   /**
    * YL-061b: did the provider already accept this outbox id? Asked before every
-   * send; must throw when it cannot tell. Absent (SendGrid today): at-least-once.
+   * one-row send (not the digest); must throw when it cannot tell. Absent
+   * (SendGrid today): at-least-once.
    */
   reconcile?(outboxId: string, options?: { signal?: AbortSignal }): Promise<"accepted" | "not_accepted">;
 }
