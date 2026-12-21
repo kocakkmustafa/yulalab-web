@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": ".eslintrc.json",
+  "publishedSha256": "8d4a8d81dab1c22bcb28635249606f2e59fa816e8e58c56eecf6d2430949847a",
+  "deleted": true,
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "Next 16 removed next lint; ESLint flat config eslint.config.mjs (same next/core-web-vitals + next/typescript presets) replaces the legacy .eslintrc.json"
+}

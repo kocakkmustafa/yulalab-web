@@ -24,12 +24,12 @@ beforeAll(() => {
   chunk("static/chunks/shared.js", 4000);
   chunk("static/chunks/app/[locale]/page.js", 2000);
   chunk("static/chunks/app/[locale]/projects/page.js", 1500);
-  writeFileSync(path.join(root, "app-build-manifest.json"), JSON.stringify({
-    pages: {
-      "/[locale]/page": ["static/chunks/shared.js", "static/chunks/app/[locale]/page.js", "static/css/x.css"],
-      "/[locale]/projects/page": ["static/chunks/shared.js", "static/chunks/app/[locale]/projects/page.js"],
-    },
-  }));
+  // Next 16 has no app-build-manifest.json: first-load JS is read from the prerendered HTML script tags.
+  const page = (files: string[]) =>
+    `<html><head>${files.map((f) => `<script src="/_next/${f}?dpl=x" async=""></script>`).join("")}<script src="/_next/static/chunks/legacy.js" noModule=""></script></head></html>`;
+  mkdirSync(path.join(root, "server/app/en"), { recursive: true });
+  writeFileSync(path.join(root, "server/app/en.html"), page(["static/chunks/shared.js", "static/chunks/app/[locale]/page.js"]));
+  writeFileSync(path.join(root, "server/app/en/projects.html"), page(["static/chunks/shared.js", "static/chunks/app/[locale]/projects/page.js"]));
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -59,6 +59,6 @@ describe("js-budget script", () => {
   it("fails with exit 1 when there is no build output", () => {
     const result = spawnSync("node", [script, "--root", path.join(root, "missing")], { encoding: "utf8" });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("app-build-manifest.json yok");
+    expect(result.stderr).toContain("prerender HTML yok");
   });
 });
