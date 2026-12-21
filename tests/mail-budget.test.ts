@@ -51,8 +51,8 @@ function transaction(id: number, tail: Step[] = [{ sql: STAMP, rowCount: 1 }, { 
     { sql: RECIPIENT, rows: [{ "?column?": 1 }] }, ...tail];
 }
 // YL-061b: the route drains through the lease, one connection for the whole run.
-const LEASE: Step = { sql: /^SELECT pg_try_advisory_lock\(hashtextextended\(\$1 \|\| current_schema\(\), 0\)\) AS locked$/, rows: [{ locked: true }] };
-const UNLEASE: Step = { sql: /^SELECT pg_advisory_unlock\(/ };
+const LEASE: Step = { sql: /^SELECT pg_try_advisory_lock\(hashtextextended\(\$1 \|\| current_schema\(\), 0\)\) AS locked, set_config\('statement_timeout'/, rows: [{ locked: true }] };
+const UNLEASE: Step = { sql: /^SELECT pg_advisory_unlock\(/, rows: [{ unlocked: true }] };
 const leased = (...groups: Step[][]): Step[][] => [[LEASE, ...groups.flat(), UNLEASE]];
 function empty(): Step[] { return [{ sql: "BEGIN" }, { sql: CLAIM }, { sql: "COMMIT" }]; }
 function client(steps: Step[]) {

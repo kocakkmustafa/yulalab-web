@@ -256,8 +256,11 @@ function emptyDrainResult(): DrainResult {
  * and mail it again. So the run holds a SESSION advisory lock on its one
  * connection (`max: 1`) and routes every query of the run through it; a drain
  * that cannot take the lock returns `busy`: no claim, no send. The lock dies
- * with the connection (a timeout or failed unlock destroys it). Needs a direct
- * or session-pooled connection, not a transaction pooler.
+ * with the connection (a timeout or failed unlock destroys it); the server-side
+ * timeouts end a statement our closed socket would leave waiting, lock in hand.
+ * Needs a direct or session-pooled connection, not a transaction pooler. Not
+ * covered: after a lost provider answer a later run can still mail the row
+ * again when the transport has no `reconcile` (SendGrid, until YL-061c).
  */
 const DRAIN_LEASE_KEY = "yulalab:mail-drain:";
 
@@ -279,17 +282,23 @@ export async function drainWithLease(
     lost = true;
   };
   try {
-    const { rows } = await withinBudget(() => client.query<{ locked: boolean }>(
-      "SELECT pg_try_advisory_lock(hashtextextended($1 || current_schema(), 0)) AS locked",
-      [DRAIN_LEASE_KEY],
+    const { rows } = await withinBudget(() => client.query<{ locked: boolean | null }>(
+      `SELECT pg_try_advisory_lock(hashtextextended($1 || current_schema(), 0)) AS locked,
+              set_config('statement_timeout', $2, false), set_config('lock_timeout', $3, false)`,
+      [DRAIN_LEASE_KEY, `${DRAIN_DB_TIMEOUT_MS}ms`, `${DRAIN_DB_TIMEOUT_MS - 100}ms`],
     ), deadline, DRAIN_DB_TIMEOUT_MS, "query", destroy);
-    if (!rows[0]?.locked) {
+    const locked = rows[0]?.locked;
+    if (locked === false) {
       lost = true;
       client.release();
+      console.warn("mail drain skipped: another drain holds the consumer lease");
       return { ...emptyDrainResult(), busy: true };
     }
+    // NULL (the schema does not resolve) is no answer about another drain.
+    if (locked !== true) throw new Error("mail drain lease is undetermined");
   } catch {
     destroy();
+    console.error("mail drain aborted: the consumer lease could not be taken");
     return { ...emptyDrainResult(), aborted: true };
   }
 
@@ -310,25 +319,30 @@ export async function drainWithLease(
       } as unknown as PoolClient;
     },
   };
+  let result: DrainResult;
   try {
-    return await drainOutbox(lease, transport);
-  } finally {
-    if (!lost) {
-      try {
-        // Its own short budget, even past the run's deadline: never leave the lock behind.
-        await withinBudget(() => client.query(
-          "SELECT pg_advisory_unlock(hashtextextended($1 || current_schema(), 0))",
-          [DRAIN_LEASE_KEY],
-        ), performance.now() + DRAIN_DB_TIMEOUT_MS, DRAIN_DB_TIMEOUT_MS, "query", destroy);
-        if (!lost) {
-          lost = true;
-          client.release();
-        }
-      } catch {
-        destroy();
-      }
-    }
+    result = await drainOutbox(lease, transport);
+  } catch (error) {
+    destroy();
+    throw error;
   }
+  if (lost) return { ...result, aborted: true }; // Destroyed mid-run: the lock went with the session.
+  try {
+    // Its own short budget, even past the run's deadline: never leave the lock behind.
+    const { rows } = await withinBudget(() => client.query<{ unlocked: boolean }>(
+      "SELECT pg_advisory_unlock(hashtextextended($1 || current_schema(), 0)) AS unlocked",
+      [DRAIN_LEASE_KEY],
+    ), performance.now() + DRAIN_DB_TIMEOUT_MS, DRAIN_DB_TIMEOUT_MS, "query", destroy);
+    // false: this session did not hold the lock, so the run was not protected.
+    if (rows[0]?.unlocked !== true) throw new Error("mail drain lease was not held");
+    lost = true;
+    client.release();
+  } catch {
+    destroy();
+    result.aborted = true;
+    console.error("mail drain aborted: the consumer lease was not held or not released cleanly");
+  }
+  return result;
 }
 
 /**
