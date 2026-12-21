@@ -1,0 +1,27 @@
+// YL-061a: the mail trigger Worker. Separate from the site Worker (../../wrangler.jsonc, preview
+// only): its own name, no route, no custom domain, no workers.dev URL, no binding of any kind.
+// Its only job is a 5-minute timer that calls the site's GET /api/mail (src/index.ts).
+//
+// Closed until the founder's steps in docs/operations/mail-trigger.md:
+//   - the secret MAIL_CRON_SECRET is NOT written here; it is set with
+//     `wrangler secret put MAIL_CRON_SECRET --config workers/mail-trigger/wrangler.jsonc`;
+//   - MAIL_DRAIN_BASE_URL stays empty and LEADS_ENABLED stays "0" until the forms open.
+// tests/mail-trigger-worker.test.ts pins this file.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "yulalab-mail-trigger",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "vars": {
+    "MAIL_DRAIN_BASE_URL": "",
+    "LEADS_ENABLED": "0"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

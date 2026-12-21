@@ -1,8 +1,12 @@
-name: Mail drain (hourly, inert until keys)
-# YENI-25. The Cloudflare build has no scheduled function, so after the switch this workflow takes
-# over from the Netlify function netlify/functions/mail-drain.ts: same cadence (`0 * * * *`), same
-# route (`GET /api/mail`), same bearer header. Until the switch the Netlify function stays the live
-# scheduler; it is removed in the switch pull request (docs/operations/runbook.md section 6b).
+name: Mail drain (backup, inert until keys)
+# YENI-25, YL-061a. After the switch the PRIMARY mail trigger is the Cloudflare Worker
+# workers/mail-trigger (every 5 minutes, docs/operations/mail-trigger.md). This workflow is the
+# BACKUP: a slow safety schedule (every 6 hours, off the top of the hour, because GitHub starts
+# scheduled runs late or drops them) plus manual dispatch for operator recovery
+# (docs/operations/mail-recovery.md). Same route (`GET /api/mail`), same bearer header. Overlapping
+# the Worker is safe: the drain holds one consumer lease and a second drain answers 200 "busy"
+# (YL-061b). Until the switch the Netlify function netlify/functions/mail-drain.ts stays the live
+# scheduler (docs/operations/runbook.md section 6b).
 #
 # Founder gates (none are done by this file):
 #   1) the Actions secret MAIL_CRON_SECRET (the same value as MAIL_CRON_SECRET on the host);
@@ -15,7 +19,7 @@ name: Mail drain (hourly, inert until keys)
 # tests/mail-drain-workflow.test.ts pins all of this.
 'on':
   schedule:
-  - cron: '0 * * * *'
+  - cron: '17 */6 * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:

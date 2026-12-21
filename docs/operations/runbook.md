@@ -279,7 +279,7 @@ sends it. Each expectation is copied from an existing test; `tests/verify-switch
    `curl -sI https://yulalab.com/` shows Cloudflare (`server: cloudflare`), not Netlify. Any failing row:
    first a Workers rollback, then if needed the DNS return (`cloudflare-rollback.md` sections 1 and 3).
 3. Mail out (manual): with forms open, one test request produces its receipt mail within the hour (the
-   GitHub scheduler below), and the hourly `Mail drain` run is green.
+   mail trigger below), and the `Mail drain` backup run (Run workflow) is green.
 4. Mail in (manual): a mail to `support@yulalab.com` arrives (MX records must not change with the switch).
 5. Uptime alarm (manual): the Upptime status page shows every address up after the switch, and one
    deliberately opened test issue reaches the founder (section 4).
@@ -287,8 +287,10 @@ sends it. Each expectation is copied from an existing test; `tests/verify-switch
    Cloudflare Worker errors (Workers & Pages > Observability; error 1102 means the CPU limit) and the
    Upptime issues. After 72 h without a red row, the Netlify warm standby may be retired (founder decision).
 
-**Mail scheduler on GitHub Actions (YENI-25).** `.github/workflows/mail-drain.yml` replaces the Netlify
-function `mail-drain` after the switch: hourly (`0 * * * *`, the same cadence), `GET /api/mail` with
+**Mail trigger after the switch (YENI-25, YL-061a).** The primary is the Cloudflare Worker
+`workers/mail-trigger` (every 5 minutes; founder steps, verify and turn-off in `mail-trigger.md`).
+`.github/workflows/mail-drain.yml` below is its backup: every 6 hours (`17 */6 * * *`) plus manual dispatch,
+`GET /api/mail` with
 `Authorization: Bearer <MAIL_CRON_SECRET>` (never `CRON_SECRET`; the route accepts only `MAIL_CRON_SECRET` once it
 is set on the host), one run at a time, no token permissions, no action. Until both the Actions secret
 `MAIL_CRON_SECRET` and the Actions variable `YULA_MAIL_DRAIN_BASE_URL` (the origin, `https://host`) exist,
@@ -298,7 +300,8 @@ every run ends green with "skipped" and sends nothing; the same holds while the 
 does not re-run a failed scheduled run, so red cannot send a receipt twice; GitHub may delay or drop scheduled
 runs under load (documented by GitHub; the drain is a safety net, not a timer).
 
-Order at the switch (one scheduler per host, never two):
+Order at the switch (the Worker and the backup may overlap only once YL-061b's drain lease is live on the host;
+a second drain then answers `busy`, `mail-recovery.md`):
 1. Until the switch the Netlify function stays the live scheduler. Do NOT enter the two GitHub values yet.
 2. The switch pull request removes `netlify/functions/mail-drain.ts` (with `netlify-contract.py` `SCHEDULED`
    and its tests) together with the Netlify site, or keeps the Netlify site building only as a standby
@@ -309,8 +312,8 @@ Order at the switch (one scheduler per host, never two):
    `YULA_LEADS_ENABLED` = `1`, is entered only when `LEADS_ENABLED=1` is set on the Worker (forms open,
    database bound). Until then every run ends green with "skipped" and calls nothing, the same rule as
    the Netlify function's `LEADS_ENABLED` gate; otherwise a closed site would answer 503 every hour
-   and turn the run red 24 times a day. When the forms are closed again, delete the variable first.
-4. Operator: Actions > "Mail drain (hourly, inert until keys)" > Run workflow; green with `GET /api/mail: 200`.
+   and turn every scheduled run red. When the forms are closed again, delete the variable first.
+4. Operator: Actions > "Mail drain (backup, inert until keys)" > Run workflow; green with `GET /api/mail: 200`.
 
 ---
 

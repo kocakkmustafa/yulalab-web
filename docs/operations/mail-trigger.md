@@ -1,0 +1,81 @@
+# Mail trigger: Cloudflare timer first, GitHub as backup (YL-061a)
+
+Founder decision 2026-12-21: one timer on Cloudflare, with GitHub as the backup. Account setup and
+secret entry are the founder's steps; everything up to them is in the repository, with the secret fields
+left empty.
+
+| | Primary | Backup |
+|---|---|---|
+| What | Cloudflare Worker `yulalab-mail-trigger` (`workers/mail-trigger/`) | GitHub Actions `.github/workflows/mail-drain.yml` |
+| When | every 5 minutes (`*/5 * * * *`) | every 6 hours (`17 */6 * * *`) and by hand (Run workflow) |
+| Calls | `GET <origin>/api/mail` with `Authorization: Bearer <MAIL_CRON_SECRET>` | the same |
+| Watched by | Cloudflare cron events (Workers & Pages > yulalab-mail-trigger > Logs) | `job-heartbeat.yml` (alarm after 12 h without a scheduled run) |
+
+Both can fire in the same minute. That is safe once YL-061b is on the site: the drain holds one consumer
+lease, a second drain answers `200 {"busy": true}` and sends nothing (`docs/operations/mail-recovery.md`).
+**Deploy the Worker only after YL-061b is live on the host.**
+
+The Worker is narrow. It has no request handler, no route, no custom domain and no `workers.dev` URL, so
+nothing can call it from outside. It has no database or other binding, no dependency of its own, and it
+calls one path. It is separate from the site's preview Worker (`wrangler.jsonc` at the repository root).
+
+## Closed until every value is set
+
+The Worker sends nothing unless all three are set; otherwise each run logs `mail-trigger skipped: ...`
+and ends without error:
+
+| Name | Kind | Value | Where it is set |
+|---|---|---|---|
+| `MAIL_CRON_SECRET` | secret | the same value as `MAIL_CRON_SECRET` on the site | `wrangler secret put` (founder) |
+| `MAIL_DRAIN_BASE_URL` | variable | the site origin, `https://yulalab.com` (https, no path) | `workers/mail-trigger/wrangler.jsonc`, empty in the repository |
+| `LEADS_ENABLED` | variable | `1` only while the site's forms are open, else `0` | `workers/mail-trigger/wrangler.jsonc`, `0` in the repository |
+
+A set but malformed origin fails the run loudly. The Worker never sends the shared `CRON_SECRET`.
+
+## Founder steps (in order)
+
+Run these from the repository root on the founder's machine. Nothing here was run by a session.
+
+1. **Account.** Log in to the Cloudflare account that will own the Worker:
+   `pnpm exec wrangler login` (opens the browser), then check with `pnpm exec wrangler whoami`.
+   Cron Triggers are included in the Workers Free plan; 288 runs a day is well under its limits
+   (not verified against the account's plan).
+2. **Deploy the Worker (still closed).**
+   `pnpm exec wrangler deploy --config workers/mail-trigger/wrangler.jsonc`.
+   The output must list the schedule `*/5 * * * *` and no route or URL.
+3. **Secret.** `pnpm exec wrangler secret put MAIL_CRON_SECRET --config workers/mail-trigger/wrangler.jsonc`,
+   then paste the value when asked (it never goes on the command line or into a file).
+4. **Open it, when the forms open.** In `workers/mail-trigger/wrangler.jsonc` set
+   `"MAIL_DRAIN_BASE_URL": "https://yulalab.com"` and `"LEADS_ENABLED": "1"` (a `[skip netlify]` pull
+   request), then repeat step 2. Alternatively set both as variables in the dashboard (Workers & Pages >
+   yulalab-mail-trigger > Settings > Variables); a later `wrangler deploy` overwrites dashboard variables
+   with the file's values, so keep the file in step.
+5. **GitHub backup.** Its three values are unchanged (runbook section 6b): the Actions secret
+   `MAIL_CRON_SECRET`, the Actions variables `YULA_MAIL_DRAIN_BASE_URL` and `YULA_LEADS_ENABLED=1`.
+
+## How to verify
+
+- Workers & Pages > yulalab-mail-trigger > Logs (or `pnpm exec wrangler tail yulalab-mail-trigger`):
+  every 5 minutes either `mail-trigger skipped: leads_closed` / `not_configured` (closed), or
+  `GET /api/mail: 200` (drained). An error means the drain answered something else: `401` means the secret
+  differs from the site's, and `503` means skipped, blocked, failed, uncertain or dead rows, or no database.
+  Read the drain's counts on the site (`docs/operations/mail-recovery.md`).
+- With the forms open, a test request gets its verification mail within about 5 minutes.
+- GitHub: Actions > "Mail drain (backup, inert until keys)" > Run workflow ends green
+  (`GET /api/mail: 200`, also while the Worker is draining: the second drain is `busy`).
+
+## How to turn it off
+
+- **Stop sending, keep the Worker:** set `LEADS_ENABLED` to `0` (file and deploy, or dashboard). The next
+  run is `skipped`.
+- **Stop the timer:** `pnpm exec wrangler triggers deploy --config workers/mail-trigger/wrangler.jsonc`
+  after removing the cron from the file, or delete the Worker: `pnpm exec wrangler delete --config workers/mail-trigger/wrangler.jsonc`.
+- **Emergency:** delete the Worker's secret (`pnpm exec wrangler secret delete MAIL_CRON_SECRET --config workers/mail-trigger/wrangler.jsonc`);
+  the Worker is closed at once. The GitHub backup keeps draining every 6 hours. To stop that too,
+  disable the workflow (Actions > Mail drain > ... > Disable workflow); `job-heartbeat.yml` then turns red, which is expected.
+
+## Known limits
+
+- Cloudflare does not retry a failed cron run. The next one comes 5 minutes later.
+- No external watcher covers the Cloudflare timer. If it stops, the GitHub backup still drains every
+  6 hours, and the heartbeat watches that backup. The external uptime alarm (WEB-007) does not see mail.

@@ -31,9 +31,10 @@ import { fileURLToPath } from "node:url";
 
 /** Workflows whose scheduled runs must keep happening, with the longest gap allowed between two. */
 export const WATCHED = [
-  // YENI-25: hourly mail drain (`0 * * * *`). Three missed slots before the alarm; GitHub often
-  // starts top-of-the-hour schedules late, so one late or skipped slot is not an incident.
-  { workflow: "mail-drain.yml", maxGapMinutes: 180 },
+  // YL-061a: the mail drain workflow is now the 6-hourly BACKUP (`17 */6 * * *`) of the Cloudflare
+  // timer. One skipped slot plus a late start is not an incident (gaps of 218 and 283 min were seen
+  // on the hourly cron); two slots in a row are: 12 h.
+  { workflow: "mail-drain.yml", maxGapMinutes: 720 },
 ];
 
 /** This watcher's own file: it is scheduled, but it cannot watch itself. */
