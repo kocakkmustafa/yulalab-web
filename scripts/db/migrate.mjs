@@ -172,10 +172,10 @@ export const ambientRefusal = (env) => {
  * proxy socket). So a loopback or socket target without `sslmode=verify-full` is accepted only when this very command names it a
  * disposable test database: `--throwaway-db <name>` must equal the URL's database name exactly. It is a command-line flag, not an
  * environment variable, so it cannot be left behind in a shell or an .envrc and silently apply to a later run through a tunnel.
- * It is refused next to a non-local address and for the names a managed live database usually has (`postgres`, `template0/1`).
+ * It is refused next to a non-local address and for default names of managed live databases (`postgres`, `template0/1`, `defaultdb`, `neondb`, `railway`).
  */
 export const THROWAWAY_FLAG = "--throwaway-db";
-const RESERVED_DB_NAMES = new Set(["postgres", "template0", "template1"]);
+const RESERVED_DB_NAMES = new Set(["postgres", "template0", "template1", "defaultdb", "neondb", "railway"]);
 /** True when `throwawayDb` names this loopback/socket target's database as a throwaway test database (and the name is allowed). */
 const isThrowaway = (throwawayDb, target) =>
   isLocalHost(target.host) && Boolean(throwawayDb) && throwawayDb === target.config?.database && !RESERVED_DB_NAMES.has(throwawayDb);
@@ -398,7 +398,7 @@ export function parseArgs(argv) {
     }
     else throw new RunnerStop(`unknown argument: ${rest[i]}`, EXIT.USAGE);
   }
-  if (!["plan", "apply", "baseline"].includes(mode ?? "")) throw new RunnerStop("usage: migrate.mjs plan | apply | baseline --files a.sql,b.sql --confirm-applied-by-human", EXIT.USAGE);
+  if (!["plan", "apply", "baseline"].includes(mode ?? "")) throw new RunnerStop("usage: migrate.mjs plan | apply | baseline --files a.sql,b.sql --confirm-applied-by-human  [--throwaway-db <local test database>]", EXIT.USAGE);
   if (mode !== "baseline" && (flags.files.length > 0 || flags.confirm)) throw new RunnerStop("--files and --confirm-applied-by-human belong to `baseline` only", EXIT.USAGE);
   if (mode === "baseline" && (!flags.confirm || flags.files.length === 0)) {
     throw new RunnerStop("baseline needs --files <names> and --confirm-applied-by-human (the proof that they are applied is the human's, not the runner's)", EXIT.USAGE);
@@ -415,7 +415,7 @@ export async function main(argv, env = process.env, deps = {}) {
     let refusal;
     if (args.mode !== "plan") refusal = writeGuard(env, cfg.url, args.throwawayDb);
     else {
-      // `plan` is read-only and has no address gate (the live read-only plan is YENI-24), but it still connects with explicit fields.
+      // `plan` is read-only and has no local-only gate (the live read-only plan is YENI-24); the TLS, tunnel and CA rules below still apply.
       if (!cfg.url) throw new RunnerStop("no database URL (MIGRATION_DATABASE_URL)", EXIT.USAGE);
       refusal = nativeRefusal(env) ?? ambientRefusal(env) ?? parseTarget(cfg.url).error ?? null;
     }

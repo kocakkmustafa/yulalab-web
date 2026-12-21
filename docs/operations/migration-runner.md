@@ -93,7 +93,7 @@ port-forward or a proxy socket (e.g. `/cloudsql/...`) looks local. So a loopback
   a command-line flag on purpose: an environment variable could stay exported in a shell or an `.envrc` and silently apply to a later run
   through a tunnel (a variable named `YULA_MIGRATE_THROWAWAY_DB` is ignored). It is refused next to a non-local address (`plan`: its own
   message; `apply`/`baseline`: the address gate), when it names another database, is empty or the URL names none, when it is given twice
-  or without a value (exit 3), and for `postgres`, `template0` and `template1` (the name a managed live database often has).
+  or without a value (exit 3), and for `postgres`, `template0`, `template1`, `defaultdb`, `neondb` and `railway` (default names of managed live databases).
 
 Otherwise the runner exits 2 before connecting: "a loopback or socket address may be an ssh tunnel, port-forward or proxy to a remote
 database: without sslmode=verify-full it is accepted only for an explicitly chosen throwaway test database". A unix socket carries no TLS,
