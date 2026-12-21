@@ -23,6 +23,8 @@ const SCRIPT = path.resolve(import.meta.dirname, "../scripts/db/migrate.mjs");
 const exec = promisify(execFile);
 const MARKER = "yl051-tls-front-end-reached";
 const SSL_REQUEST_CODE = 80877103;
+// A spawned runner is a full Node start plus a TLS handshake; the default 5 s is too tight on a loaded runner.
+const SPAWN_TIMEOUT_MS = 30_000;
 
 type Pem = { key: string; cert: string };
 let dir: string;
@@ -196,7 +198,7 @@ describe("migration runner verify-full against a real TLS handshake (throwaway c
     expect(result.code).toBe(1);
     expect(result.stdout).not.toContain(MARKER);
     expect(result.stdout).toMatch(/^ERROR: .*(self[- ]signed certificate in certificate chain|unable to (get local issuer|verify))/m);
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   it("the spawned runner's default connect checks the IP itself (NODE_EXTRA_CA_CERTS = test CA, 127.0.0.1)", async () => {
     const caFile = path.join(dir, "good-ca.crt");
@@ -207,6 +209,6 @@ describe("migration runner verify-full against a real TLS handshake (throwaway c
     expect(dnsOnly.code).toBe(1);
     expect(dnsOnly.stdout).not.toContain(MARKER);
     expect(dnsOnly.stdout).toMatch(/^ERROR: .*IP: 127\.0\.0\.1 is not in the cert's list/m);
-  });
+  }, SPAWN_TIMEOUT_MS);
 
 });
