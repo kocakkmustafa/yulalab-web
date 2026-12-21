@@ -68,7 +68,11 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
     // primary button
     const primary = firstPublicLink(project, project.primaryCtaKind ?? "web");
     if (exp.primary === "none") expect(primary).toBeUndefined();
-    else expect(primary, `${slug} primary button`).toBeTruthy();
+    else {
+      expect(primary, `${slug} primary button`).toBeTruthy();
+      const host = new URL(primary as string).host;
+      expect(host, `${slug} primary host`).toBe(exp.primary === "web" ? "braavolabs.com" : "apps.apple.com");
+    }
 
     // card button leads to the product's own information page, which exists
     expect(record.primaryCta.url).toBe(`/projects/${slug}`);
@@ -96,6 +100,10 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
         expect(p.ctaPrimary).not.toBe(soonLabel);
       }
     }
+    // YL-024b: the coding agent and the Company are roadmap items in the showcase,
+    // so the hero line must not present them as available
+    if (locale === "en") expect(m.product.braavolabs.lede).toMatch(/on the roadmap/);
+    expect(m.product.braavolabs.lede).not.toMatch(/^Chat, a coding agent|^Sohbet, kodlama ajanı/);
     // the in-store products promise a store button; their wording names it
     expect(m.product.lifeos.ctaPrimary).toContain("App Store");
     expect(m.product.ostinato.ctaPrimary).toContain("App Store");

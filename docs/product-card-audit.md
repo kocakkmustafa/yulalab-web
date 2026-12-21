@@ -1,7 +1,7 @@
 # Product cards and pages: audit (YL-024 slice b, 2026-12-22)
 
 Scope: every product card (home, products index, row card) and product page, in all 14 languages. Sources compared: `public/portfolio-registry.json` (generated from `src/data/public-registry.ts`; README names it as the public registry), `src/data/projects/*.ts` (links), `src/data/product-showcase.ts` (roadmap labels) and the vault `projects/<slug>/status.md` (read only).
-Guard: `tests/product-cards-all-locales.test.ts` (status, button target, text, 14 languages x 7 products).
+Guard: `tests/product-cards-all-locales.test.ts` (data-level only: it reads registry, ProjectConfig and messages, it does not render the cards; 14 languages x 7 products).
 
 ## Status and buttons (same in all 14 languages; verified by the test)
 
