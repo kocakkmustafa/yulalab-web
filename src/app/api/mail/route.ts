@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { authorisedForMail } from "@/server/cron-auth";
-import { drainOutbox, mailTransport } from "@/server/mail";
+import { drainWithLease, mailTransport } from "@/server/mail";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const result = await drainOutbox(getPool("mail"), mailTransport());
+    const result = await drainWithLease(getPool("mail"), mailTransport());
     if (
       result.aborted || result.uncertain > 0 || result.failed > 0 ||
       result.blocked > 0 || result.skipped > 0 || (result.dead ?? 0) > 0
