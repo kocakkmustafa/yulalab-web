@@ -74,7 +74,7 @@ value: it can carry `--tls-*` flags), and the CLI flags `--use-openssl-ca` and `
 `--use-bundled-ca` narrows the set and is not refused. The runner refuses instead of warning because a warning cannot be seen in a CI log
 nobody reads and the whole point of `sslmode=verify-full` is that the check means what it says. A loopback or socket target is not affected.
 
-The tests run the runner with these eleven variables removed from its environment: `PGUSER`, `PGPORT`, `PGHOST`, `PGPASSWORD`, `PGPASSFILE`,
+The tests in `tests/migration-runner.test.ts` run the runner with these eleven variables removed from its environment: `PGUSER`, `PGPORT`, `PGHOST`, `PGPASSWORD`, `PGPASSFILE`,
 `PGSSLMODE`, `PGDATABASE`, `PGOPTIONS`, `PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE`; so a developer's shell cannot change what they prove.
 
 **Real handshake (YL-051 b).** `tests/migration-runner-tls.test.ts` generates a throwaway CA, a second CA and server certificates with
@@ -87,7 +87,8 @@ another name, a certificate from an untrusted CA, and a `localhost`-only certifi
 in clear; the front end does not record what it received. `pg` sets a TLS server name only for a DNS host; for an IP address Node then checked the
 certificate against `localhost`, so the IP itself was never checked. `withHostCheck` binds the identity check to the parsed host and the
 runner's default `connect` uses it. The CI PostgreSQL service has no TLS (that would change `ci.yml`); a local run against PostgreSQL 18
-with `ssl=on` gave the same results (receipt, H evidence).
+with `ssl=on` gave the same results (YL-051 b receipt in the project notes; not repeated in CI). Not covered: an IPv6 (`[::1]`) handshake,
+and a socket target with `sslmode=verify-full`, which cannot connect (PostgreSQL offers no TLS on a unix socket).
 
 **Known residual risk: tunnels.** The gate checks the address, not what is behind it. It accepts any loopback port and any absolute
 socket directory, so an `ssh -L 127.0.0.1:6543:<live>` forward or a proxy socket (e.g. `/cloudsql/...`) passes as "local" and

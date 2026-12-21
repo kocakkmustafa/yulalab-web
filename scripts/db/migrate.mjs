@@ -368,7 +368,8 @@ export function parseArgs(argv) {
 /**
  * YL-051 b: `pg` sets the TLS server name only for a DNS host. For an IP address (127.0.0.1, ::1, 10.0.0.5) it sets none and Node then
  * checks the certificate against "localhost", so a certificate for `localhost` was accepted on `127.0.0.1` and the IP itself was
- * never checked. The identity check is therefore bound to the host the gate parsed, whatever its kind. A config without TLS is unchanged.
+ * never checked. The identity check is therefore bound to the host the gate parsed, whatever its kind. A config whose `ssl` is not an
+ * object is unchanged (no TLS, or a loopback/socket URL without sslmode where `pg` follows PGSSLMODE: not covered here).
  */
 export function withHostCheck(config) {
   if (!config.ssl || typeof config.ssl !== "object") return config;
