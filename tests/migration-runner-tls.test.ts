@@ -7,6 +7,7 @@ import path from "node:path";
 import { TLSSocket } from "node:tls";
 import { promisify } from "node:util";
 import pg from "pg";
+import * as runner from "../scripts/db/migrate.mjs";
 import { parseTarget, withHostCheck } from "../scripts/db/migrate.mjs";
 
 // YL-051 b (WEB-255/204): a real TLS handshake with the exact `ssl` object the migration runner hands to `pg` for
@@ -14,7 +15,8 @@ import { parseTarget, withHostCheck } from "../scripts/db/migrate.mjs";
 // `openssl` into a temporary directory that is removed afterwards; no private key is committed. The server is a minimal
 // PostgreSQL front end: it answers the SSLRequest with `S`, completes the TLS handshake and then sends a FATAL
 // ErrorResponse carrying a marker. So "the marker came back" proves the certificate and host name were accepted, and a
-// TLS error proves they were refused before any startup message (user, database) left the client.
+// TLS error proves they were refused during the handshake, so the client sent its startup message (user, database) only over a
+// verified channel (the front end does not record what it received; this is what Node's TLS socket guarantees, not a capture).
 // The CI PostgreSQL service has no TLS (it would need a `ci.yml` change); this front end needs none. A local run against a real
 // PostgreSQL 18 with ssl=on and the same kind of certificates is recorded in the YL-051 receipt (H evidence), not repeated here.
 const SCRIPT = path.resolve(import.meta.dirname, "../scripts/db/migrate.mjs");
@@ -95,6 +97,32 @@ async function connectWith(url: string, ca: string, bare = false): Promise<strin
   }
 }
 
+/** Variables removed from the spawned runner's environment so a developer's shell cannot change what the spawned tests prove. */
+const SCRUBBED = ["PGUSER", "PGPORT", "PGHOST", "PGPASSWORD", "PGPASSFILE", "PGSSLMODE", "PGSSLNEGOTIATION", "PGDATABASE", "PGOPTIONS", "PGHOSTADDR",
+  "PGSERVICE", "PGSERVICEFILE", "NODE_PG_FORCE_NATIVE", "NODE_EXTRA_CA_CERTS", "NODE_OPTIONS", "NODE_USE_SYSTEM_CA", "SSL_CERT_FILE", "SSL_CERT_DIR",
+  "YULA_MIGRATE_TARGET", "YULA_MIGRATE_SCHEMA", "YULA_MIGRATE_ORDER_FILE", "YULA_MIGRATE_MIGRATIONS_DIR"];
+
+/**
+ * Runs `migrate.mjs plan` against `url` with only `extraCa` (a CA file for NODE_EXTRA_CA_CERTS) added to a scrubbed environment.
+ * After YL-051 a (#396) a loopback target refuses CA variables unless `--throwaway-db <database>` names it, so the flag is passed
+ * when the runner has it; before #396 the runner has no such flag and accepts the variable for a loopback target.
+ */
+async function runPlan(url: string, extraCa?: string): Promise<{ code: number; stdout: string }> {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const name of SCRUBBED) delete env[name];
+  env.MIGRATION_DATABASE_URL = url;
+  const args = [SCRIPT, "plan"];
+  if (extraCa) {
+    env.NODE_EXTRA_CA_CERTS = extraCa;
+    const flag = (runner as Record<string, unknown>).THROWAWAY_FLAG;
+    if (typeof flag === "string") args.push(flag, "db");
+  }
+  return exec(process.execPath, args, { env }).then(
+    (ok) => ({ code: 0, stdout: ok.stdout }),
+    (error: { code: number; stdout: string }) => ({ code: error.code, stdout: error.stdout }),
+  );
+}
+
 describe("migration runner verify-full against a real TLS handshake (throwaway certificates)", () => {
   let ports: { good: number; wrongName: number; wrongCa: number; dnsOnly: number };
 
@@ -163,18 +191,22 @@ describe("migration runner verify-full against a real TLS handshake (throwaway c
     }
   });
 
-  it("the spawned runner (Node's CA list only) refuses the throwaway-CA server before any startup message", async () => {
-    const env: NodeJS.ProcessEnv = { ...process.env };
-    for (const name of ["PGUSER", "PGPORT", "PGHOST", "PGPASSWORD", "PGPASSFILE", "PGSSLMODE", "PGDATABASE", "PGOPTIONS", "PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE", "NODE_EXTRA_CA_CERTS", "NODE_OPTIONS", "NODE_USE_SYSTEM_CA", "SSL_CERT_FILE", "SSL_CERT_DIR"]) {
-      delete env[name];
-    }
-    env.MIGRATION_DATABASE_URL = `postgres://u:p@localhost:${ports.good}/db?sslmode=verify-full`;
-    const result = await exec(process.execPath, [SCRIPT, "plan"], { env }).then(
-      (ok) => ({ code: 0, stdout: ok.stdout }),
-      (error: { code: number; stdout: string }) => ({ code: error.code, stdout: error.stdout }),
-    );
+  it("the spawned runner (Node's CA list only) refuses the throwaway-CA server during the handshake", async () => {
+    const result = await runPlan(`postgres://u:p@localhost:${ports.good}/db?sslmode=verify-full`);
     expect(result.code).toBe(1);
     expect(result.stdout).not.toContain(MARKER);
     expect(result.stdout).toMatch(/^ERROR: .*(self[- ]signed certificate in certificate chain|unable to (get local issuer|verify))/m);
   });
+
+  it("the spawned runner's default connect checks the IP itself (NODE_EXTRA_CA_CERTS = test CA, 127.0.0.1)", async () => {
+    const caFile = path.join(dir, "good-ca.crt");
+    const good = await runPlan(`postgres://u:p@127.0.0.1:${ports.good}/db?sslmode=verify-full`, caFile);
+    expect(good.code).toBe(1);
+    expect(good.stdout).toContain(MARKER);
+    const dnsOnly = await runPlan(`postgres://u:p@127.0.0.1:${ports.dnsOnly}/db?sslmode=verify-full`, caFile);
+    expect(dnsOnly.code).toBe(1);
+    expect(dnsOnly.stdout).not.toContain(MARKER);
+    expect(dnsOnly.stdout).toMatch(/^ERROR: .*IP: 127\.0\.0\.1 is not in the cert's list/m);
+  });
+
 });

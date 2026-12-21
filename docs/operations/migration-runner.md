@@ -80,8 +80,11 @@ The tests run the runner with these eleven variables removed from its environmen
 **Real handshake (YL-051 b).** `tests/migration-runner-tls.test.ts` generates a throwaway CA, a second CA and server certificates with
 `openssl` at test time (nothing committed, the directory is removed) and runs a minimal PostgreSQL TLS front end on loopback. With the
 runner's own `ssl` object plus only the test CA: the right CA and a matching name (`localhost`, `127.0.0.1`) pass; a certificate for
-another name, a certificate from an untrusted CA, and a `localhost`-only certificate dialled as `127.0.0.1` fail; the spawned runner
-(Node's CA list only) refuses the test CA. `pg` sets a TLS server name only for a DNS host; for an IP address Node then checked the
+another name, a certificate from an untrusted CA, and a `localhost`-only certificate dialled as `127.0.0.1` fail. The spawned runner
+(`plan`) with Node's CA list only refuses the test CA; with `NODE_EXTRA_CA_CERTS` set to the test CA on `127.0.0.1` its own default
+`connect` reaches the front end with the right certificate and is refused with the `localhost`-only one (after YL-051 a the test passes
+`--throwaway-db db`, which a loopback target needs for a CA variable). A refused handshake means the client sent no startup message
+in clear; the front end does not record what it received. `pg` sets a TLS server name only for a DNS host; for an IP address Node then checked the
 certificate against `localhost`, so the IP itself was never checked. `withHostCheck` binds the identity check to the parsed host and the
 runner's default `connect` uses it. The CI PostgreSQL service has no TLS (that would change `ci.yml`); a local run against PostgreSQL 18
 with `ssl=on` gave the same results (receipt, H evidence).
