@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/db/migrate.d.mts",
   "publishedSha256": null,
-  "candidateSha256": "621af041c288d430540a80fb5e35ba9062f89445bac93cd825a7b00fa6e4a093",
+  "candidateSha256": "74e810deb3795e914dead2184c51b4417d84bd93b255f0aa811f4b2bd09c7800",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-196 migration runner gate hardening WEB-204: runner requires strong sslmode on remote targets and refuses ambient PGPORT/PGUSER/PGDATABASE/PGOPTIONS WEB-233: runner refuses remote URL without user/password and NODE_EXTRA_CA_CERTS/NODE_OPTIONS for remote targets WEB-233 fix round: trust variables, ambient message wording YL-051a: loopback/socket target without sslmode=verify-full needs --throwaway-db naming the URL database; require refused; CA variables refused for loopback verify-full; tests and docs"
+  "reason": "WEB-183: migration runner, ledger bootstrap, order-file runner field, docs and tests (test DB only) WEB-196 migration runner gate hardening WEB-204: runner requires strong sslmode on remote targets and refuses ambient PGPORT/PGUSER/PGDATABASE/PGOPTIONS WEB-233: runner refuses remote URL without user/password and NODE_EXTRA_CA_CERTS/NODE_OPTIONS for remote targets WEB-233 fix round: trust variables, ambient message wording YL-051a: loopback/socket target without sslmode=verify-full needs --throwaway-db naming the URL database; require refused; CA variables refused for loopback verify-full; tests and docs toplu 26: YL-051a and YL-051b merged together (--throwaway-db gate plus withHostCheck)"
 }
