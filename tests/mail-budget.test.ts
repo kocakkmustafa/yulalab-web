@@ -50,6 +50,10 @@ function transaction(id: number, tail: Step[] = [{ sql: STAMP, rowCount: 1 }, { 
   return [{ sql: "BEGIN" }, { sql: CLAIM, rows: [row(id)] },
     { sql: RECIPIENT, rows: [{ "?column?": 1 }] }, ...tail];
 }
+// YL-061b: the route drains through the lease, one connection for the whole run.
+const LEASE: Step = { sql: /^SELECT pg_try_advisory_lock\(hashtextextended\(\$1 \|\| current_schema\(\), 0\)\) AS locked$/, rows: [{ locked: true }] };
+const UNLEASE: Step = { sql: /^SELECT pg_advisory_unlock\(/ };
+const leased = (...groups: Step[][]): Step[][] => [[LEASE, ...groups.flat(), UNLEASE]];
 function empty(): Step[] { return [{ sql: "BEGIN" }, { sql: CLAIM }, { sql: "COMMIT" }]; }
 function client(steps: Step[]) {
   let cursor = 0;
@@ -300,18 +304,23 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
 describe("actual mail GET counter meaning with fixed local boundaries", () => {
   it("returns503 for blocked configured mail without calling a provider", async () => {
     vi.stubEnv("SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR", "");
-    const s = script([counts(0, 2), empty(), counts(0, 2)]); boundary.pool = s.pool;
+    const s = script(leased(counts(0, 2), empty(), counts(0, 2))); boundary.pool = s.pool;
     const response = await GET(new Request("https://example.invalid/api/mail"));
     expect(response.status).toBe(503); expect(await response.json()).toMatchObject({ blocked: 2, delivered: 0 });
     expect(fetch).not.toHaveBeenCalled(); s.consumed();
   });
   it("returns503 for queued work waiting on an unconfigured provider", async () => {
-    vi.stubEnv("SENDGRID_API_KEY", ""); const s = script([counts(3)]); boundary.pool = s.pool;
+    vi.stubEnv("SENDGRID_API_KEY", ""); const s = script(leased(counts(3))); boundary.pool = s.pool;
     const response = await GET(new Request("https://example.invalid/api/mail"));
     expect(response.status).toBe(503); expect(await response.json()).toMatchObject({ skipped: 3, delivered: 0, remaining: 3 }); s.consumed();
   });
+  it("answers200 busy, with no claim, when another drain holds the lease (YL-061b)", async () => {
+    const s = script([[{ ...LEASE, rows: [{ locked: false }] }]]); boundary.pool = s.pool;
+    const response = await GET(new Request("https://example.invalid/api/mail"));
+    expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ busy: true, delivered: 0, remaining: null }); s.consumed();
+  });
   it("does not claim a drained queue from HTTP200 when another worker holds pending work", async () => {
-    const s = script([counts(1), empty(), counts(1)]); boundary.pool = s.pool;
+    const s = script(leased(counts(1), empty(), counts(1))); boundary.pool = s.pool;
     const response = await GET(new Request("https://example.invalid/api/mail"));
     expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ delivered: 0, remaining: 1 }); s.consumed();
   });
