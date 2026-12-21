@@ -20,16 +20,14 @@ export function parseTarget(url: string):
   | { error: string; host?: undefined; config?: undefined }
   | { error?: undefined; host: string; sslmode: "disable" | "verify-full" | null; config: Record<string, unknown> };
 export function isLocalHost(host: string): boolean;
-export function writeGuard(env: Record<string, string | undefined>, url: string): string | null;
+export function writeGuard(env: Record<string, string | undefined>, url: string, throwawayDb?: string): string | null;
 export function ambientRefusal(env: Record<string, string | undefined>): string | null;
-export function trustRefusal(env: Record<string, string | undefined>, host: string, execArgv?: string[], database?: string): string | null;
-export const THROWAWAY_ENV: "YULA_MIGRATE_THROWAWAY_DB";
-export function tlsRefusal(
-  env: Record<string, string | undefined>,
-  target: { host: string; sslmode: "disable" | "verify-full" | null; config: Record<string, unknown> },
-): string | null;
+export type Target = { host: string; sslmode: "disable" | "verify-full" | null; config: Record<string, unknown> };
+export function trustRefusal(env: Record<string, string | undefined>, target: Target, execArgv?: string[], throwawayDb?: string): string | null;
+export const THROWAWAY_FLAG: "--throwaway-db";
+export function tlsRefusal(throwawayDb: string | undefined, target: Target): string | null;
 export function classify(order: { file: string; runner: string | null; sha256: string }[], rows: LedgerRow[]): Classified;
-export function parseArgs(argv: string[]): { mode: string; files: string[]; confirm: boolean };
+export function parseArgs(argv: string[]): { mode: string; files: string[]; confirm: boolean; throwawayDb: string | undefined };
 export function main(
   argv: string[],
   env?: Record<string, string | undefined>,

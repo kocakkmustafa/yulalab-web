@@ -4,6 +4,7 @@
 //   node scripts/db/migrate.mjs plan
 //   node scripts/db/migrate.mjs apply
 //   node scripts/db/migrate.mjs baseline --files <name.sql>[,<name.sql>...] --confirm-applied-by-human
+//   (any mode) --throwaway-db <database>: a loopback/socket test database used without TLS (YL-051)
 //
 // Order source: db/operations/migration-order.json. The ledger table is created by the runner itself from
 // db/operations/migration-ledger.sql (it is not a numbered migration). Documentation: docs/operations/migration-runner.md.
@@ -11,7 +12,7 @@
 // Exit codes: 0 clean · 1 stopped (digest mismatch, uncertain file, gap in the order, SQL error) · 2 refused
 // (apply/baseline outside the test target or against a non-local address; any mode with an unsupported URL, a malformed
 // percent-escape, NODE_PG_FORCE_NATIVE, a remote URL without user and password, NODE_EXTRA_CA_CERTS/NODE_OPTIONS for a TLS-verified target,
-// or a loopback/socket URL without sslmode=verify-full that YULA_MIGRATE_THROWAWAY_DB does not name) · 3 usage or configuration error.
+// or a loopback/socket URL without sslmode=verify-full that --throwaway-db does not name) · 3 usage or configuration error.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isIPv4 } from "node:net";
@@ -145,7 +146,7 @@ export function parseTarget(url) {
   const config = { host: host.replace(/^\[(.*)\]$/, "$1"), user: user || undefined, password: password || undefined, database: database || undefined };
   if (parsed.port) config.port = Number(parsed.port);
   if (sslmode === "disable") config.ssl = false;
-  // `verify-full` verifies the certificate against the system CAs and the host name.
+  // `verify-full` verifies the certificate against Node's CA list and the host name.
   if (sslmode === "verify-full") config.ssl = { rejectUnauthorized: true };
   const applicationName = parsed.searchParams.get("application_name");
   if (applicationName) config.application_name = applicationName;
@@ -168,27 +169,30 @@ export const ambientRefusal = (env) => {
 
 /**
  * YL-051: an address that looks local proves nothing about where the bytes go (`ssh -L 127.0.0.1:6543:<live>`, a port-forward, a
- * proxy socket). So a loopback or socket target without `sslmode=verify-full` is accepted only when the caller has explicitly named it
- * a disposable test database: YULA_MIGRATE_THROWAWAY_DB must equal the URL's database name exactly. The opt-in is refused next to a
- * non-local address, and is read from the runner's own environment argument only (an opt-in widens, so it is never inherited silently).
+ * proxy socket). So a loopback or socket target without `sslmode=verify-full` is accepted only when this very command names it a
+ * disposable test database: `--throwaway-db <name>` must equal the URL's database name exactly. It is a command-line flag, not an
+ * environment variable, so it cannot be left behind in a shell or an .envrc and silently apply to a later run through a tunnel.
+ * It is refused next to a non-local address and for the names a managed live database usually has (`postgres`, `template0/1`).
  */
-export const THROWAWAY_ENV = "YULA_MIGRATE_THROWAWAY_DB";
-/** True when `env` explicitly names this loopback/socket target's database as a throwaway test database. */
-const isThrowaway = (env, host, database) => isLocalHost(host) && Boolean(env[THROWAWAY_ENV]) && env[THROWAWAY_ENV] === database;
-export const tlsRefusal = (env, target) => {
-  const optIn = env[THROWAWAY_ENV];
+export const THROWAWAY_FLAG = "--throwaway-db";
+const RESERVED_DB_NAMES = new Set(["postgres", "template0", "template1"]);
+/** True when `throwawayDb` names this loopback/socket target's database as a throwaway test database (and the name is allowed). */
+const isThrowaway = (throwawayDb, target) =>
+  isLocalHost(target.host) && Boolean(throwawayDb) && throwawayDb === target.config?.database && !RESERVED_DB_NAMES.has(throwawayDb);
+export const tlsRefusal = (throwawayDb, target) => {
   const database = target.config?.database;
   if (!isLocalHost(target.host)) {
-    return optIn ? `${THROWAWAY_ENV} is only for a loopback or socket test database: it must be unset for a non-local target` : null;
+    return throwawayDb === undefined ? null : `${THROWAWAY_FLAG} is only for a loopback or socket test database: it is refused next to a non-local target`;
   }
-  if (optIn !== undefined) {
-    if (!optIn || optIn !== database) {
-      return `${THROWAWAY_ENV} must equal the database name in the URL exactly (${database ? "it names a different database" : "the URL names no database"}): refused`;
+  if (throwawayDb !== undefined) {
+    if (!throwawayDb || throwawayDb !== database) {
+      return `${THROWAWAY_FLAG} must equal the database name in the URL exactly (${database ? "it names a different database" : "the URL names no database"}): refused`;
     }
+    if (RESERVED_DB_NAMES.has(throwawayDb)) return `${THROWAWAY_FLAG} cannot name ${throwawayDb} (a managed live database often has that name): use a dedicated test database`;
     return null;
   }
   if (target.sslmode === "verify-full") return null;
-  return `a loopback or socket address may be an ssh tunnel, port-forward or proxy to a remote database: without sslmode=verify-full it is accepted only for an explicitly chosen throwaway test database (set ${THROWAWAY_ENV} to the database name in the URL): refused`;
+  return `a loopback or socket address may be an ssh tunnel, port-forward or proxy to a remote database: without sslmode=verify-full it is accepted only for an explicitly chosen throwaway test database (pass ${THROWAWAY_FLAG} <the database name in the URL>): refused`;
 };
 
 /**
@@ -199,15 +203,15 @@ export const tlsRefusal = (env, target) => {
  */
 const TRUST_VARS = ["NODE_EXTRA_CA_CERTS", "NODE_OPTIONS", "NODE_USE_SYSTEM_CA", "SSL_CERT_FILE", "SSL_CERT_DIR"];
 const TRUST_FLAGS = ["--use-openssl-ca", "--use-system-ca"];
-export const trustRefusal = (env, host, execArgv = process.execArgv, database = undefined) => {
+export const trustRefusal = (env, target, execArgv = process.execArgv, throwawayDb = undefined) => {
   // YL-051: only an explicitly named throwaway database is exempt; a loopback target that relies on verify-full (a tunnel) is not.
-  if (isThrowaway(env, host, database)) return null;
+  if (isThrowaway(throwawayDb, target)) return null;
   const set = [...TRUST_VARS.filter((name) => env[name] || process.env[name]), ...TRUST_FLAGS.filter((flag) => execArgv.includes(flag))];
   return set.length ? `${set.join("/")} must be unset for a TLS-verified target (anything but a named throwaway test database): they can widen the trusted certificate authorities` : null;
 };
 
-/** Returns a refusal message, or null when `apply`/`baseline` may touch this database. */
-export function writeGuard(env, url) {
+/** Returns a refusal message, or null when `apply`/`baseline` may touch this database. `throwawayDb` is the `--throwaway-db` value. */
+export function writeGuard(env, url, throwawayDb = undefined) {
   if (env.YULA_MIGRATE_TARGET !== "test") return "YULA_MIGRATE_TARGET must be exactly `test`: the runner writes to a test database only";
   const native = nativeRefusal(env);
   if (native) return native;
@@ -217,9 +221,9 @@ export function writeGuard(env, url) {
   const target = parseTarget(url);
   if (target.error) return target.error;
   if (!isLocalHost(target.host)) {
-    return "the database address is not local (loopback, unix socket): the runner writes to a local or CI test database only. Any loopback port or socket directory is accepted, so an ssh tunnel or proxy socket would pass: see docs/operations/migration-runner.md";
+    return "the database address is not local (loopback, unix socket): the runner writes to a local or CI test database only (a loopback address also needs sslmode=verify-full or --throwaway-db: see docs/operations/migration-runner.md)";
   }
-  return tlsRefusal(env, target);
+  return tlsRefusal(throwawayDb, target);
 }
 
 /**
@@ -379,12 +383,19 @@ async function runBaseline(client, cfg, order, files, out) {
 
 export function parseArgs(argv) {
   const [mode, ...rest] = argv;
-  const flags = { files: [], confirm: false };
+  const flags = { files: [], confirm: false, throwawayDb: undefined };
   for (let i = 0; i < rest.length; i += 1) {
     if (rest[i] === "--files") {
       flags.files = (rest[i + 1] ?? "").split(",").map((name) => name.trim()).filter(Boolean);
       i += 1;
     } else if (rest[i] === "--confirm-applied-by-human") flags.confirm = true;
+    else if (rest[i] === THROWAWAY_FLAG) {
+      if (flags.throwawayDb !== undefined || rest[i + 1] === undefined || rest[i + 1].startsWith("--")) {
+        throw new RunnerStop(`${THROWAWAY_FLAG} takes exactly one database name, once`, EXIT.USAGE);
+      }
+      flags.throwawayDb = rest[i + 1];
+      i += 1;
+    }
     else throw new RunnerStop(`unknown argument: ${rest[i]}`, EXIT.USAGE);
   }
   if (!["plan", "apply", "baseline"].includes(mode ?? "")) throw new RunnerStop("usage: migrate.mjs plan | apply | baseline --files a.sql,b.sql --confirm-applied-by-human", EXIT.USAGE);
@@ -402,14 +413,14 @@ export async function main(argv, env = process.env, deps = {}) {
     const args = parseArgs(argv);
     const cfg = configFrom(env);
     let refusal;
-    if (args.mode !== "plan") refusal = writeGuard(env, cfg.url);
+    if (args.mode !== "plan") refusal = writeGuard(env, cfg.url, args.throwawayDb);
     else {
       // `plan` is read-only and has no address gate (the live read-only plan is YENI-24), but it still connects with explicit fields.
       if (!cfg.url) throw new RunnerStop("no database URL (MIGRATION_DATABASE_URL)", EXIT.USAGE);
       refusal = nativeRefusal(env) ?? ambientRefusal(env) ?? parseTarget(cfg.url).error ?? null;
     }
     const target = parseTarget(cfg.url);
-    refusal ??= target.error ?? tlsRefusal(env, target) ?? trustRefusal(env, target.host, process.execArgv, target.config.database);
+    refusal ??= target.error ?? tlsRefusal(args.throwawayDb, target) ?? trustRefusal(env, target, process.execArgv, args.throwawayDb);
     if (refusal) {
       out(`REFUSED: ${refusal}`);
       return EXIT.REFUSED;

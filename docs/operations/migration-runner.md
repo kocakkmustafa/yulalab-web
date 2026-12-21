@@ -35,7 +35,7 @@ and it is not, the runner reports `skipped` and never runs it (it would narrow `
 ## Configuration (environment)
 
 `MIGRATION_DATABASE_URL`; `YULA_MIGRATE_TARGET=test` (required for `apply`/`baseline`, and the address must be loopback or a unix socket);
-`YULA_MIGRATE_THROWAWAY_DB=<database name>` (YL-051: names a disposable local test database so it may be used without TLS; see "Tunnels" below);
+the flag `--throwaway-db <database name>` (any mode; YL-051: names a disposable local test database so it may be used without TLS; see "Tunnels" below);
 `YULA_MIGRATE_SCHEMA` (default `public`); `YULA_MIGRATE_INTAKE_ROLE`, `_MAIL_ROLE`, `_PURGE_ROLE`, `_COUNT_ROLE`, `_VIEW_OWNER_ROLE`
 (passed to the files as `yulalab.*` settings, as the `apply-*.sql` wrappers do). Test only: `YULA_MIGRATE_ORDER_FILE`, `YULA_MIGRATE_MIGRATIONS_DIR`.
 The runner connects as the table-owning migration role; 0008/0010 additionally need that role to hold ADMIN (no SET, no INHERIT) on the view owner, the founder's set-up described in the `apply-0008`/`apply-0010` headers.
@@ -49,8 +49,8 @@ Refused: any other query key (`HOST`, `%68ost`, `service`, `dbname`, `ssl`, `opt
 `postgres(ql)://` (e.g. `socket:`), a malformed percent-escape (exit 2), and
 `PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE`, `NODE_PG_FORCE_NATIVE` (libpq would read `?service=` and multi-host strings).
 
-**TLS (`?sslmode=`).** Two values are accepted. `verify-full` turns TLS on and verifies the server certificate against the system CAs
-and the host name (`rejectUnauthorized: true`). `disable` turns TLS off and is accepted for a loopback or socket target only (a non-local
+**TLS (`?sslmode=`).** Two values are accepted. `verify-full` turns TLS on and verifies the server certificate against Node's CA list (its bundled
+Mozilla list; the OS store is not used and cannot be added, see "Trusted CAs") and the host name (`rejectUnauthorized: true`). `disable` turns TLS off and is accepted for a loopback or socket target only (a non-local
 target with `disable` exits 2). `require` is refused since YL-051 (exit 2): the runner always verified it like `verify-full`, but in libpq
 `require` skips the certificate check, so the URL read weaker than it was and the same URL handed to `psql` would be. Any other value is refused.
 A non-local target (WEB-204) must name `sslmode=verify-full` itself, in `plan` too: a URL without `sslmode` is refused (exit 2) before any
@@ -85,20 +85,23 @@ tests check the `ssl` object handed to `pg` and how `pg` resolves it against `PG
 **Tunnels (YL-051, WEB-255).** The gate checks the address, not what is behind it: an `ssh -L 127.0.0.1:6543:<live>` forward, a
 port-forward or a proxy socket (e.g. `/cloudsql/...`) looks local. So a loopback or socket target is accepted, in every mode, only
 
-- with `sslmode=verify-full` (the server must present a certificate that a system CA signed for the loopback name in the URL; a tunnel
-  to a managed database presents that database's own name and fails the host-name check), or
-- when `YULA_MIGRATE_THROWAWAY_DB` equals the URL's database name exactly. That is the person's explicit statement that this database
-  is a disposable test database (CI sets it to the database its test suite creates and drops). It is read from the runner's environment
-  argument only, refused next to a non-local address (`plan`: its own message; `apply`/`baseline`: the address gate), and refused when
-  it names another database, is empty, or the URL names none.
+- with `sslmode=verify-full` (the server must present a certificate that a trusted CA signed for the loopback name in the URL; a tunnel
+  to a managed database presents that database's own name and should fail the host-name check: that expectation is not verified by a
+  real handshake in this change), or
+- when this command carries `--throwaway-db <name>` and `<name>` equals the URL's database name exactly. That is the person's explicit
+  statement, per run, that this database is a disposable test database (CI passes the database its test suite creates and drops). It is
+  a command-line flag on purpose: an environment variable could stay exported in a shell or an `.envrc` and silently apply to a later run
+  through a tunnel (a variable named `YULA_MIGRATE_THROWAWAY_DB` is ignored). It is refused next to a non-local address (`plan`: its own
+  message; `apply`/`baseline`: the address gate), when it names another database, is empty or the URL names none, when it is given twice
+  or without a value (exit 3), and for `postgres`, `template0` and `template1` (the name a managed live database often has).
 
 Otherwise the runner exits 2 before connecting: "a loopback or socket address may be an ssh tunnel, port-forward or proxy to a remote
 database: without sslmode=verify-full it is accepted only for an explicitly chosen throwaway test database". A unix socket carries no TLS,
-so a socket target in practice needs the opt-in. Remaining risk: the opt-in is a person's word; someone who names a live database's name
-while a forward to it is open still reaches it. Never run the runner with a forward to a live database open.
+so a socket target in practice needs the flag. Remaining risk: the flag is a person's word; someone who names a live database's (non-reserved)
+name while a forward to it is open still reaches it. Never run the runner with a forward to a live database open.
 
-`plan` has no address gate (it is `BEGIN READ ONLY`); whether it gets one is decided with the live read-only plan (YENI-24). It does
-use the explicit fields and refuses `NODE_PG_FORCE_NATIVE` and unsupported URL parameters.
+`plan` has no "local only" gate (it is `BEGIN READ ONLY`; a remote `plan` is the live read-only plan, YENI-24). Everything else above
+applies to it too: the explicit fields, `NODE_PG_FORCE_NATIVE`, unsupported URL parameters, the TLS rules, the tunnel rule and the CA variables.
 
 ## Not covered
 

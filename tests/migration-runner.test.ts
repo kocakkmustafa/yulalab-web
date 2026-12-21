@@ -47,7 +47,7 @@ const MSG_UNSUPPORTED = "unsupported or repeated database URL parameter (only ho
 const MSG_NO_HOST = "the database URL has no host (it would fall back to PGHOST): refused";
 const MSG_INVALID_URL = "the database URL is not a valid URL";
 const MSG_NOT_LOCAL =
-  "the database address is not local (loopback, unix socket): the runner writes to a local or CI test database only. Any loopback port or socket directory is accepted, so an ssh tunnel or proxy socket would pass: see docs/operations/migration-runner.md";
+  "the database address is not local (loopback, unix socket): the runner writes to a local or CI test database only (a loopback address also needs sslmode=verify-full or --throwaway-db: see docs/operations/migration-runner.md)";
 const MSG_TARGET = "YULA_MIGRATE_TARGET must be exactly `test`: the runner writes to a test database only";
 const MSG_NO_SSLMODE = "a non-local database URL must set sslmode=verify-full (without it the driver follows PGSSLMODE or connects without TLS): refused";
 const MSG_NO_CREDENTIALS = "a non-local database URL must carry both a user name and a password (without them the driver falls back to USER, PGPASSWORD or PGPASSFILE): refused";
@@ -118,8 +118,8 @@ describe("migration runner (no database)", () => {
     const local = "postgres://u:p@127.0.0.1:5432/db";
     expect(writeGuard({}, local)).toBe(MSG_TARGET);
     expect(writeGuard({ YULA_MIGRATE_TARGET: "live" }, local)).toBe(MSG_TARGET);
-    expect(writeGuard({ YULA_MIGRATE_TARGET: "test", YULA_MIGRATE_THROWAWAY_DB: "db" }, local)).toBeNull();
-    expect(writeGuard({ YULA_MIGRATE_TARGET: "test", YULA_MIGRATE_THROWAWAY_DB: "db" }, "postgres://u@/db?host=/tmp")).toBeNull();
+    expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, local, "db")).toBeNull();
+    expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, "postgres://u@/db?host=/tmp", "db")).toBeNull();
     expect(writeGuard({ YULA_MIGRATE_TARGET: "test" }, "postgres://u:p@db.example.com:5432/db?sslmode=verify-full")).toBe(MSG_NOT_LOCAL);
     const sink = quiet();
     const env = { MIGRATION_DATABASE_URL: local };
@@ -154,8 +154,9 @@ describe("migration runner (no database)", () => {
   });
 
   // WEB-196: the gate hardening (negative tests first; each of these was accepted or mis-coded before).
-  // YL-051: the local targets below are all named `db` and explicitly chosen as throwaway (no TLS on a disposable test cluster).
-  const T = { YULA_MIGRATE_TARGET: "test", YULA_MIGRATE_THROWAWAY_DB: "db" };
+  const T = { YULA_MIGRATE_TARGET: "test" };
+  // YL-051: the local targets below are all named `db` and explicitly chosen as throwaway (`--throwaway-db db`; no TLS on a test cluster).
+  const guard = (env: Record<string, string | undefined>, url: string) => writeGuard(env, url, "db");
   const never = async () => { throw new Error("must not connect"); };
 
   it("no longer exports the unused hostOf (the gate is the only host parser)", () => {
@@ -163,12 +164,12 @@ describe("migration runner (no database)", () => {
   });
 
   it("accepts only real loopback IPv4 (127.999.0.1 and non-canonical numeric forms are refused)", () => {
-    for (const ok of ["127.0.0.1", "127.1.2.3", "localhost", "[::1]"]) expect(writeGuard(T, `postgres://u@${ok}/db`)).toBeNull();
+    for (const ok of ["127.0.0.1", "127.1.2.3", "localhost", "[::1]"]) expect(guard(T, `postgres://u@${ok}/db`)).toBeNull();
     // Each spelling names its own credentials and sslmode, so it reaches the address check itself (the older loose pattern was
     // satisfied by the sslmode refusal and never exercised the loopback test); the exact reason is asserted.
     for (const bad of ["127.999.0.1", "127.1", "2130706433", "0x7f.0.0.1", "017700000001", "0.0.0.0", "localhost.", "localhost.evil.com", "127.0.0.1.nip.io", "[::ffff:7f00:1]"]) {
-      expect(writeGuard(T, `postgres://u:p@${bad}/db?sslmode=verify-full`), bad).toBe(MSG_NOT_LOCAL);
-      expect(writeGuard(T, `postgres://u@${bad}/db`), bad).toBe(MSG_NO_SSLMODE);
+      expect(guard(T, `postgres://u:p@${bad}/db?sslmode=verify-full`), bad).toBe(MSG_NOT_LOCAL);
+      expect(guard(T, `postgres://u@${bad}/db`), bad).toBe(MSG_NO_SSLMODE);
     }
   });
 
@@ -186,11 +187,11 @@ describe("migration runner (no database)", () => {
       ["?options=-c%20x%3Dy", unsupported],
     ];
     for (const [query, reason] of expected) {
-      expect(writeGuard(T, `postgres://u@127.0.0.1/db${query}`), query).toBe(reason);
-      expect(writeGuard(T, `postgres://u@/db${query}`), query).toBe(reason);
+      expect(guard(T, `postgres://u@127.0.0.1/db${query}`), query).toBe(reason);
+      expect(guard(T, `postgres://u@/db${query}`), query).toBe(reason);
     }
-    expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=disable&application_name=ci")).toBeNull();
-    expect(writeGuard(T, "postgres://u@127.0.0.1/db?sslmode=prefer")).toMatch(/sslmode must be/);
+    expect(guard(T, "postgres://u@127.0.0.1/db?sslmode=disable&application_name=ci")).toBeNull();
+    expect(guard(T, "postgres://u@127.0.0.1/db?sslmode=prefer")).toMatch(/sslmode must be/);
   });
 
   it("refuses PGSERVICE, PGSERVICEFILE and PGHOSTADDR even next to a loopback URL", () => {
@@ -201,7 +202,7 @@ describe("migration runner (no database)", () => {
 
   it("refuses a non-postgres scheme such as socket: (the driver would read the path as a socket)", () => {
     for (const url of ["socket://localhost/tmp/.s.PGSQL.5432", "http://localhost/db", "mysql://u@127.0.0.1/db"]) {
-      expect(writeGuard(T, url), url).toMatch(/scheme must be postgres/);
+      expect(guard(T, url), url).toMatch(/scheme must be postgres/);
     }
   });
 
@@ -227,8 +228,8 @@ describe("migration runner (no database)", () => {
     const client = { query: async (sql: string) => ({ rows: /to_regclass/.test(sql) ? [{ oid: null }] : [] }), end: async () => undefined };
     const sink = quiet();
     const connect = async (_url: string, config: unknown) => { seen.push(config); return client; };
-    await main(["plan"], { YULA_MIGRATE_THROWAWAY_DB: "my db", MIGRATION_DATABASE_URL: "postgres://us%40er:p%3Aw@127.0.0.1:6543/my%20db?sslmode=disable" }, { out: sink.out, connect });
-    await main(["plan"], { YULA_MIGRATE_THROWAWAY_DB: "db", MIGRATION_DATABASE_URL: "postgres://u@/db?host=/tmp/sock" }, { out: sink.out, connect });
+    await main(["plan", "--throwaway-db", "my db"], { MIGRATION_DATABASE_URL: "postgres://us%40er:p%3Aw@127.0.0.1:6543/my%20db?sslmode=disable" }, { out: sink.out, connect });
+    await main(["plan", "--throwaway-db", "db"], { MIGRATION_DATABASE_URL: "postgres://u@/db?host=/tmp/sock" }, { out: sink.out, connect });
     expect(seen[0]).toMatchObject({ host: "127.0.0.1", port: 6543, user: "us@er", password: "p:w", database: "my db", ssl: false });
     expect(seen[1]).toMatchObject({ host: "/tmp/sock", user: "u", database: "db" });
     for (const config of seen) expect(config).not.toHaveProperty("connectionString");
@@ -323,7 +324,7 @@ describe("migration runner (no database)", () => {
     for (const local of ["postgres://127.0.0.1/db", "postgres://u@127.0.0.1/db", "postgres://localhost/db", "postgres://u@/db?host=/tmp/sock", "postgres://:p@[::1]/db"]) {
       expect(runner.parseTarget(local).error, local).toBeUndefined();
     }
-    expect(writeGuard(T, "postgres://127.0.0.1/db")).toBeNull();
+    expect(guard(T, "postgres://127.0.0.1/db")).toBeNull();
   });
 
   // WEB-233 (b): hostile ambient variables never change the target.
@@ -352,14 +353,14 @@ describe("migration runner (no database)", () => {
         probe.close(() => resolve(port));
       });
     });
-    const clean = isolatedEnv({ YULA_MIGRATE_THROWAWAY_DB: "db", MIGRATION_DATABASE_URL: `postgres://u:p@127.0.0.1:${closedPort}/db` });
+    const clean = isolatedEnv({ MIGRATION_DATABASE_URL: `postgres://u:p@127.0.0.1:${closedPort}/db` });
     for (const name of AMBIENT_VARS) expect(clean, name).not.toHaveProperty(name);
     const settle = (run: Promise<{ stdout: string }>) =>
       run.then(
         (ok) => ({ code: 0, stdout: ok.stdout }),
         (error: { code: number; stdout: string }) => ({ code: error.code, stdout: error.stdout }),
       );
-    const result = await settle(exec(process.execPath, [SCRIPT, "plan"], { env: clean }));
+    const result = await settle(exec(process.execPath, [SCRIPT, "plan", "--throwaway-db", "db"], { env: clean }));
     // Nothing listens on the closed port: the driver is refused at the URL's own address, not at PGPORT/PGHOST.
     expect(result.code).toBe(EXIT.STOP);
     expect(result.stdout).toMatch(new RegExp(`^ERROR: connect ECONNREFUSED 127\\.0\\.0\\.1:${closedPort}$`, "m"));
@@ -388,19 +389,27 @@ describe("migration runner (no database)", () => {
   it("refuses every CA-widening variable and flag for a non-local target (plan and apply), not for a local one", async () => {
     const remote = "postgres://u:p@db.example.com/db?sslmode=verify-full";
     const client = { query: async (sql: string) => ({ rows: /to_regclass/.test(sql) ? [{ oid: null }] : [] }), end: async () => undefined };
+    const tgt = (url: string) => {
+      const target = runner.parseTarget(url);
+      if (target.error !== undefined) throw new Error(target.error);
+      return target;
+    };
+    const remoteT = tgt(remote);
+    const localT = tgt("postgres://u@127.0.0.1/db");
+    const sockT = tgt("postgres://u@/db?host=/tmp/sock");
     for (const flag of ["--use-openssl-ca", "--use-system-ca"]) {
-      expect(runner.trustRefusal({}, "db.example.com", [flag]), flag).toBe(`${flag} must be unset for a TLS-verified target (anything but a named throwaway test database): they can widen the trusted certificate authorities`);
-      expect(runner.trustRefusal({ YULA_MIGRATE_THROWAWAY_DB: "db" }, "127.0.0.1", [flag], "db"), flag).toBeNull();
+      expect(runner.trustRefusal({}, remoteT, [flag]), flag).toBe(`${flag} must be unset for a TLS-verified target (anything but a named throwaway test database): they can widen the trusted certificate authorities`);
+      expect(runner.trustRefusal({}, localT, [flag], "db"), flag).toBeNull();
     }
-    expect(runner.trustRefusal({}, "db.example.com", ["--use-bundled-ca", "--max-old-space-size=64"])).toBeNull();
+    expect(runner.trustRefusal({}, remoteT, ["--use-bundled-ca", "--max-old-space-size=64"])).toBeNull();
     for (const name of ["NODE_EXTRA_CA_CERTS", "NODE_OPTIONS", "NODE_USE_SYSTEM_CA", "SSL_CERT_FILE", "SSL_CERT_DIR"]) {
-      expect(runner.trustRefusal({ [name]: "x" }, "db.example.com"), name).toBe(`${name} must be unset for a TLS-verified target (anything but a named throwaway test database): they can widen the trusted certificate authorities`);
-      expect(runner.trustRefusal({ [name]: "x", YULA_MIGRATE_THROWAWAY_DB: "db" }, "127.0.0.1", [], "db"), name).toBeNull();
-      expect(runner.trustRefusal({ [name]: "x", YULA_MIGRATE_THROWAWAY_DB: "db" }, "/tmp/sock", [], "db"), name).toBeNull();
+      expect(runner.trustRefusal({ [name]: "x" }, remoteT), name).toBe(`${name} must be unset for a TLS-verified target (anything but a named throwaway test database): they can widen the trusted certificate authorities`);
+      expect(runner.trustRefusal({ [name]: "x" }, localT, [], "db"), name).toBeNull();
+      expect(runner.trustRefusal({ [name]: "x" }, sockT, [], "db"), name).toBeNull();
       const out: string[] = [];
       expect(await main(["plan"], { [name]: "x", MIGRATION_DATABASE_URL: remote }, { out: (l: string) => out.push(l), connect: never }), name).toBe(EXIT.REFUSED);
       expect(out, name).toEqual([`REFUSED: ${name} must be unset for a TLS-verified target (anything but a named throwaway test database): they can widen the trusted certificate authorities`]);
-      const local = await main(["plan"], { [name]: "x", YULA_MIGRATE_THROWAWAY_DB: "db", MIGRATION_DATABASE_URL: "postgres://u@127.0.0.1/db" }, { out: () => undefined, connect: async () => client });
+      const local = await main(["plan", "--throwaway-db", "db"], { [name]: "x", MIGRATION_DATABASE_URL: "postgres://u@127.0.0.1/db" }, { out: () => undefined, connect: async () => client });
       expect(local, name).toBe(EXIT.OK);
     }
     // The process environment counts too, and both together are named.
@@ -429,7 +438,7 @@ describe("migration runner (no database)", () => {
       end: async () => undefined,
     };
     const sink = quiet();
-    const code = await main(["plan"], { YULA_MIGRATE_THROWAWAY_DB: "db", MIGRATION_DATABASE_URL: "postgres://u@127.0.0.1/db" }, { out: sink.out, connect: async () => client });
+    const code = await main(["plan", "--throwaway-db", "db"], { MIGRATION_DATABASE_URL: "postgres://u@127.0.0.1/db" }, { out: sink.out, connect: async () => client });
     expect(code).toBe(EXIT.OK);
     expect(queries[0]).toBe(PLAN_BEGIN);
     expect(queries[queries.length - 1]).toBe(PLAN_END);
@@ -466,8 +475,6 @@ describe("migration runner (test database; verified in CI)", () => {
   const env = (extra: Record<string, string> = {}) => ({
     ...isolatedEnv(),
     MIGRATION_DATABASE_URL: dbUrl(OWNER),
-    // YL-051: the CI cluster has no TLS; this database is created and dropped by this suite, so it is named as the throwaway one.
-    YULA_MIGRATE_THROWAWAY_DB: DB,
     YULA_MIGRATE_SCHEMA: SCHEMA,
     YULA_MIGRATE_INTAKE_ROLE: INTAKE,
     YULA_MIGRATE_MAIL_ROLE: MAIL,
@@ -478,7 +485,8 @@ describe("migration runner (test database; verified in CI)", () => {
   });
   const run = async (mode: string, extra: Record<string, string> = {}) => {
     try {
-      const { stdout } = await exec(process.execPath, [SCRIPT, mode], { env: env(extra) });
+      // YL-051: the CI cluster has no TLS; this database is created and dropped by this suite, so it is named as the throwaway one.
+      const { stdout } = await exec(process.execPath, [SCRIPT, mode, "--throwaway-db", DB], { env: env(extra) });
       return { code: 0, stdout };
     } catch (error) {
       const e = error as { code: number; stdout: string };
