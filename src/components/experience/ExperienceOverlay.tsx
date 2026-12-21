@@ -143,12 +143,21 @@ export function ExperienceHeader({
   onSoundToggle,
   onLinearView,
 }: ExperienceHeaderProps) {
-  const closeMobileMenu = (menu: HTMLDetailsElement | null) => {
+  const closeMobileMenu = (menu: HTMLDetailsElement | null, link?: HTMLAnchorElement | null) => {
     if (!menu) return;
     menu.open = false;
-    // The native fragment jump also moves focus; restore a visible control
-    // after that default action rather than leaving focus in the closed menu.
-    requestAnimationFrame(() => menu.querySelector("summary")?.focus({ preventScroll: true }));
+    const href = link?.getAttribute("href") ?? "";
+    const fragment = href.startsWith("#") && href.length > 1 ? href.slice(1) : null;
+    // A chosen same-page target keeps focus (Next 16's router no longer focuses
+    // hash targets); dismissal, another route or a target that cannot take
+    // focus returns it to the menu button, never leaving it in the closed menu.
+    requestAnimationFrame(() => {
+      const target = fragment ? document.getElementById(fragment) : null;
+      target?.focus({ preventScroll: true });
+      if (!target || document.activeElement !== target) {
+        menu.querySelector("summary")?.focus({ preventScroll: true });
+      }
+    });
   };
 
   return (
@@ -182,7 +191,10 @@ export function ExperienceHeader({
         </summary>
         <nav
           aria-label={copy.navigation.home}
-          onClick={(event) => closeMobileMenu(event.currentTarget.closest("details"))}
+          onClick={(event) => closeMobileMenu(
+            event.currentTarget.closest("details"),
+            event.target instanceof Element ? event.target.closest("a") : null,
+          )}
         >
           <Link href="/consulting">{copy.navigation.consulting}</Link>
         <NextLink href="#experience-portfolio">{copy.navigation.projects}</NextLink>
