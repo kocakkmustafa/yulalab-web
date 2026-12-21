@@ -180,13 +180,17 @@ describe("SceneHost camera travel between journey and page", () => {
     expect(host(container)).not.toBeNull();
   });
 
-  it("travels the other way when a journey takes the scene back", async () => {
-    ctl.path = "/";
+  it("travels the other way when a journey takes over a live page backdrop", async () => {
     const { container } = render(<Harness initial={null} />);
-    // a backdrop on "/" is not requested by the page; a journey asks for it
-    act(() => toggle(journeyOf({ progress: 0 })));
+    act(() => ctl.scheduled[0]());
     act(() => canvasProps().onReady());
+    expect(shown(container)).toBe(0);
     act(() => toggle(journeyOf({ progress: 0.8, visible: true })));
+    await flush(SCENE_TRANSITION_MS / 2);
+    const mid = shown(container);
+    expect(mid).toBeGreaterThan(0.05);
+    expect(mid).toBeLessThan(0.75);
+    await flush(SCENE_TRANSITION_MS);
     expect(shown(container)).toBeCloseTo(0.8, 3);
   });
 

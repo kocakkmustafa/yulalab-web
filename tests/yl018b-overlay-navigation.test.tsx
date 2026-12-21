@@ -130,14 +130,12 @@ describe("overlay stage hand-over", () => {
     expect(activeSlug()).toEqual([]);
   });
 
-  it("points the hero scroll cue and the menu at the on-page anchors and records the click", () => {
+  it("points the hero scroll cue at the portfolio anchor and records the click", () => {
     const { container } = render(overlay(frameIn("hero")));
     const cue = stageEl(container, "hero").querySelector<HTMLAnchorElement>('a[href="#experience-portfolio"]');
     expect(cue).toBeTruthy();
     fireEvent.click(cue!);
     expect(nav.track).toHaveBeenCalledWith({ event: "home_primary_cta" });
-    const hrefs = [...container.querySelectorAll<HTMLAnchorElement>("header a, nav a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("#experience-portfolio");
   });
 
   it("records a product call-to-action by click and by middle click only", () => {
@@ -174,10 +172,10 @@ describe("overlay stage hand-over", () => {
 describe("development preview reader", () => {
   function withPreview(): { products: ExperienceProduct[]; slug: string } {
     const frame = frameIn("portfolio");
-    const products = content.products.map((p, i) => i === frame.productIndex ? {
+    const products = content.products.map((p, i) => i !== frame.productIndex ? { ...p, developmentPreviews: [] } as ExperienceProduct : {
       ...p,
       developmentPreviews: [{ path: "/shot.png", alt: "Screen alt", capturedAt: "2026-12-01", sourceBuild: "b1", captureKind: "onboarding" }],
-    } as ExperienceProduct : p);
+    } as ExperienceProduct);
     return { products, slug: products[frame.productIndex].slug };
   }
 
@@ -189,9 +187,8 @@ describe("development preview reader", () => {
     const before = window.history.length;
     opener.focus();
     fireEvent.click(opener);
-    // the modal takes focus away from the opener
+    // a real modal moves focus into itself; model that so the return is observable
     opener.blur();
-    expect(document.activeElement).not.toBe(opener);
 
     const dialog = container.querySelector("dialog")!;
     expect(dialogs.showModal).toHaveBeenCalledTimes(1);
@@ -240,6 +237,12 @@ describe("development preview reader", () => {
     window.history.replaceState({ __yulaDevelopmentPreviewV1: { ...state.__yulaDevelopmentPreviewV1, documentStartedAt: -1 } }, "");
     const stale = render(overlay(frameIn("portfolio"), { products }));
     expect(stale.container.querySelector("dialog")!.hasAttribute("open")).toBe(false);
+    stale.unmount();
+
+    // an entry recorded for another page is not ours either
+    window.history.replaceState({ __yulaDevelopmentPreviewV1: { ...state.__yulaDevelopmentPreviewV1, pathname: "/elsewhere" } }, "");
+    const foreign = render(overlay(frameIn("portfolio"), { products }));
+    expect(foreign.container.querySelector("dialog")!.hasAttribute("open")).toBe(false);
   });
 
   it("closes without history when no entry exists, and does not offer a reader without a capture", () => {

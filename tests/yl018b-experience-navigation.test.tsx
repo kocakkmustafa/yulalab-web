@@ -44,6 +44,8 @@ vi.mock("@/components/experience/ExperienceOverlay", () => ({
     return <div data-testid="overlay" />;
   },
 }));
+// Focusability (tabIndex) of the real linear sections is the StaticExperience's own contract; the
+// stand-in only supplies the ids the focus hand-over targets.
 vi.mock("@/components/experience/StaticExperience", () => ({
   StaticExperience: () => (
     <div data-testid="static">
@@ -177,7 +179,7 @@ describe("YulaExperience deep links after the opening card", () => {
     expect(scrolledTo().map((el) => el.id)).toEqual(["experience-manifesto"]);
   });
 
-  it("keeps asking for the restored scroll position until the linear document is tall enough, then stops", async () => {
+  it("keeps asking for the restored scroll position a bounded number of times", async () => {
     // The browser had restored 240 when the card pinned the page; afterwards the short page sits at 0.
     let reads = 0;
     Object.defineProperty(window, "scrollY", { get: () => (reads++ === 0 ? 240 : 0), configurable: true });
@@ -193,7 +195,7 @@ describe("YulaExperience deep links after the opening card", () => {
     expect(restores()).toHaveLength(settled);
   });
 
-  it("also honours a scene hash without an opening card (reduced motion), and never pins the page", async () => {
+  it("also honours a scene hash without an opening card (reduced motion), leaving the page unlocked", async () => {
     mockMedia(["(prefers-reduced-motion: reduce)"]);
     window.history.replaceState(null, "", "/#scene-3-products");
     const target = document.createElement("section");
