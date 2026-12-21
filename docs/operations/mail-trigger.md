@@ -27,10 +27,14 @@ and ends without error:
 | Name | Kind | Value | Where it is set |
 |---|---|---|---|
 | `MAIL_CRON_SECRET` | secret | the same value as `MAIL_CRON_SECRET` on the site | `wrangler secret put` (founder) |
-| `MAIL_DRAIN_BASE_URL` | variable | the site origin, `https://yulalab.com` (https, no path) | `workers/mail-trigger/wrangler.jsonc`, empty in the repository |
-| `LEADS_ENABLED` | variable | `1` only while the site's forms are open, else `0` | `workers/mail-trigger/wrangler.jsonc`, `0` in the repository |
+| `MAIL_DRAIN_BASE_URL` | variable (text) | the site origin, `https://yulalab.com` (https, no path) | dashboard (founder) |
+| `LEADS_ENABLED` | variable (text) | `1` only while the site's forms are open, else `0` or absent | dashboard (founder) |
 
+`workers/mail-trigger/wrangler.jsonc` holds no value at all. It sets `keep_vars: true`, so a later
+`wrangler deploy` keeps the dashboard variables instead of wiping them; secrets always survive a deploy.
 A set but malformed origin fails the run loudly. The Worker never sends the shared `CRON_SECRET`.
+Note: a closed Worker (`skipped`) is not an error, so "forms open but the Worker still closed" does not
+alarm; check the log after step 4.
 
 ## Founder steps (in order)
 
@@ -45,11 +49,12 @@ Run these from the repository root on the founder's machine. Nothing here was ru
    The output must list the schedule `*/5 * * * *` and no route or URL.
 3. **Secret.** `pnpm exec wrangler secret put MAIL_CRON_SECRET --config workers/mail-trigger/wrangler.jsonc`,
    then paste the value when asked (it never goes on the command line or into a file).
-4. **Open it, when the forms open.** In `workers/mail-trigger/wrangler.jsonc` set
-   `"MAIL_DRAIN_BASE_URL": "https://yulalab.com"` and `"LEADS_ENABLED": "1"` (a `[skip netlify]` pull
-   request), then repeat step 2. Alternatively set both as variables in the dashboard (Workers & Pages >
-   yulalab-mail-trigger > Settings > Variables); a later `wrangler deploy` overwrites dashboard variables
-   with the file's values, so keep the file in step.
+4. **Open it, only when all of these are true:** the DNS switch to Cloudflare is done (before it, the
+   Worker would call the Netlify site 288 times a day and spend its credit), YL-061b (the drain lease) is
+   live on the host, and the site's forms are open (`LEADS_ENABLED=1` on the site Worker). Then, in the
+   dashboard: Workers & Pages > yulalab-mail-trigger > Settings > Variables and Secrets > add the text
+   variables `MAIL_DRAIN_BASE_URL` = `https://yulalab.com` and `LEADS_ENABLED` = `1`. No deploy is needed;
+   a later deploy keeps them (`keep_vars`).
 5. **GitHub backup.** Its three values are unchanged (runbook section 6b): the Actions secret
    `MAIL_CRON_SECRET`, the Actions variables `YULA_MAIL_DRAIN_BASE_URL` and `YULA_LEADS_ENABLED=1`.
 
@@ -66,10 +71,10 @@ Run these from the repository root on the founder's machine. Nothing here was ru
 
 ## How to turn it off
 
-- **Stop sending, keep the Worker:** set `LEADS_ENABLED` to `0` (file and deploy, or dashboard). The next
-  run is `skipped`.
-- **Stop the timer:** `pnpm exec wrangler triggers deploy --config workers/mail-trigger/wrangler.jsonc`
-  after removing the cron from the file, or delete the Worker: `pnpm exec wrangler delete --config workers/mail-trigger/wrangler.jsonc`.
+- **Stop sending, keep the Worker:** set `LEADS_ENABLED` to `0` in the dashboard. The next run is `skipped`.
+- **Stop the timer for good:** delete the Worker: `pnpm exec wrangler delete --config workers/mail-trigger/wrangler.jsonc`.
+  (Removing the `triggers` key and running `wrangler triggers deploy` does NOT remove a deployed cron;
+  only `"crons": []` does, and the next deploy from the repository brings the cron back.)
 - **Emergency:** delete the Worker's secret (`pnpm exec wrangler secret delete MAIL_CRON_SECRET --config workers/mail-trigger/wrangler.jsonc`);
   the Worker is closed at once. The GitHub backup keeps draining every 6 hours. To stop that too,
   disable the workflow (Actions > Mail drain > ... > Disable workflow); `job-heartbeat.yml` then turns red, which is expected.

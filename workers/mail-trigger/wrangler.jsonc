@@ -2,10 +2,12 @@
 // only): its own name, no route, no custom domain, no workers.dev URL, no binding of any kind.
 // Its only job is a 5-minute timer that calls the site's GET /api/mail (src/index.ts).
 //
-// Closed until the founder's steps in docs/operations/mail-trigger.md:
-//   - the secret MAIL_CRON_SECRET is NOT written here; it is set with
+// Closed until the founder's steps in docs/operations/mail-trigger.md. No value lives in this file:
+//   - the secret MAIL_CRON_SECRET is set with
 //     `wrangler secret put MAIL_CRON_SECRET --config workers/mail-trigger/wrangler.jsonc`;
-//   - MAIL_DRAIN_BASE_URL stays empty and LEADS_ENABLED stays "0" until the forms open.
+//   - the variables MAIL_DRAIN_BASE_URL and LEADS_ENABLED are set in the dashboard. `keep_vars`
+//     keeps them across later deploys (without it, a deploy would wipe them and close the Worker
+//     silently). Absent values mean closed (src/index.ts).
 // tests/mail-trigger-worker.test.ts pins this file.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
@@ -17,10 +19,7 @@
   "triggers": {
     "crons": ["*/5 * * * *"]
   },
-  "vars": {
-    "MAIL_DRAIN_BASE_URL": "",
-    "LEADS_ENABLED": "0"
-  },
+  "keep_vars": true,
   "observability": {
     "enabled": true
   }

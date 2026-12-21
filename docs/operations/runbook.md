@@ -278,12 +278,13 @@ sends it. Each expectation is copied from an existing test; `tests/verify-switch
    `node scripts/verify-switch.mjs https://yulalab.com --expect-sha <commit of the switch build>`. Also
    `curl -sI https://yulalab.com/` shows Cloudflare (`server: cloudflare`), not Netlify. Any failing row:
    first a Workers rollback, then if needed the DNS return (`cloudflare-rollback.md` sections 1 and 3).
-3. Mail out (manual): with forms open, one test request produces its receipt mail within the hour (the
+3. Mail out (manual): with forms open, one test request produces its receipt mail within about 5 minutes (the
    mail trigger below), and the `Mail drain` backup run (Run workflow) is green.
 4. Mail in (manual): a mail to `support@yulalab.com` arrives (MX records must not change with the switch).
 5. Uptime alarm (manual): the Upptime status page shows every address up after the switch, and one
    deliberately opened test issue reaches the founder (section 4).
-6. 72 h watch (manual): twice a day for three days, the verify-switch table, the `Mail drain` runs, the
+6. 72 h watch (manual): twice a day for three days, the verify-switch table, the `yulalab-mail-trigger`
+   Worker logs and the `Mail drain` backup runs, the
    Cloudflare Worker errors (Workers & Pages > Observability; error 1102 means the CPU limit) and the
    Upptime issues. After 72 h without a red row, the Netlify warm standby may be retired (founder decision).
 
@@ -302,17 +303,19 @@ runs under load (documented by GitHub; the drain is a safety net, not a timer).
 
 Order at the switch (the Worker and the backup may overlap only once YL-061b's drain lease is live on the host;
 a second drain then answers `busy`, `mail-recovery.md`):
-1. Until the switch the Netlify function stays the live scheduler. Do NOT enter the two GitHub values yet.
+1. Until the switch the Netlify function stays the live scheduler. Do NOT enter the three GitHub values or
+   open the `yulalab-mail-trigger` Worker yet.
 2. The switch pull request removes `netlify/functions/mail-drain.ts` (with `netlify-contract.py` `SCHEDULED`
    and its tests) together with the Netlify site, or keeps the Netlify site building only as a standby
    without `LEADS_ENABLED`.
-3. Founder, after the DNS switch: `MAIL_CRON_SECRET` on the Cloudflare Worker (secret) and the same value as
+3. Founder, after the DNS switch: `MAIL_CRON_SECRET` on the site Worker (secret), the same value on the
+   `yulalab-mail-trigger` Worker (`mail-trigger.md` steps 3 and 4) and the same value as
    the GitHub Actions secret `MAIL_CRON_SECRET` (Settings > Secrets and variables > Actions); the variable
    `YULA_MAIL_DRAIN_BASE_URL` = `https://yulalab.com`. The third value, the Actions variable
-   `YULA_LEADS_ENABLED` = `1`, is entered only when `LEADS_ENABLED=1` is set on the Worker (forms open,
+   `YULA_LEADS_ENABLED` = `1`, is entered only when `LEADS_ENABLED=1` is set on the site Worker (forms open,
    database bound). Until then every run ends green with "skipped" and calls nothing, the same rule as
-   the Netlify function's `LEADS_ENABLED` gate; otherwise a closed site would answer 503 every hour
-   and turn every scheduled run red. When the forms are closed again, delete the variable first.
+   the Netlify function's `LEADS_ENABLED` gate; otherwise a closed site would answer 503 on every
+   scheduled run and turn it red. When the forms are closed again, delete the variable first.
 4. Operator: Actions > "Mail drain (backup, inert until keys)" > Run workflow; green with `GET /api/mail: 200`.
 
 ---

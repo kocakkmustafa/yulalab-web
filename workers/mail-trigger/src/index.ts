@@ -8,8 +8,9 @@
  * Closed by default. It sends nothing unless ALL of these are set (founder steps,
  * docs/operations/mail-trigger.md):
  *   - secret MAIL_CRON_SECRET (`wrangler secret put`), the same value as MAIL_CRON_SECRET on the site;
- *   - var MAIL_DRAIN_BASE_URL, the site origin (https, no path);
- *   - var LEADS_ENABLED = "1", set only when the site's forms are open (same rule as mail-drain.yml).
+ *   - variable MAIL_DRAIN_BASE_URL, the site origin (https, no path), set in the dashboard;
+ *   - variable LEADS_ENABLED = "1", set in the dashboard only while the site's forms are open (same
+ *     rule as mail-drain.yml). wrangler.jsonc holds no value and keeps dashboard variables.
  * Only MAIL_CRON_SECRET is ever sent, never the shared cron secret (that one opens the retention
  * route). No dependency: plain TypeScript that wrangler bundles. tests/mail-trigger-worker.test.ts
  * pins all of this.

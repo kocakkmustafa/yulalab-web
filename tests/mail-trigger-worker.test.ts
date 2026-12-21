@@ -67,6 +67,14 @@ describe("one narrow call", () => {
     expect(REQUEST_TIMEOUT_MS).toBeLessThanOrEqual(30_000);
   });
 
+  it("the request deadline is armed with REQUEST_TIMEOUT_MS", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    const fetchImpl = fakeFetch();
+    await triggerMailDrain(ready, fetchImpl);
+    expect(timeout).toHaveBeenCalledWith(REQUEST_TIMEOUT_MS);
+    expect(fetchImpl.mock.calls[0][1]?.signal).toBe(timeout.mock.results[0].value);
+  });
+
   it("a non-200 answer fails the invocation so it shows as an error; 200 (also busy) passes", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.stubGlobal("fetch", fakeFetch(503));
@@ -99,12 +107,13 @@ describe("wrangler.jsonc: separate, unreachable, secrets by name only", () => {
       expect(config).not.toHaveProperty(key);
     }
     expect(Object.keys(config).sort()).toEqual(
-      ["$schema", "compatibility_date", "main", "name", "observability", "preview_urls", "triggers", "vars", "workers_dev"].sort(),
+      ["$schema", "compatibility_date", "keep_vars", "main", "name", "observability", "preview_urls", "triggers", "workers_dev"].sort(),
     );
   });
 
-  it("ships closed: no secret value, empty origin, forms flag off", () => {
-    expect(config.vars).toEqual({ MAIL_DRAIN_BASE_URL: "", LEADS_ENABLED: "0" });
+  it("ships closed: no value in the file, and dashboard variables survive a deploy (keep_vars)", () => {
+    expect(config).not.toHaveProperty("vars");
+    expect(config.keep_vars).toBe(true);
     expect(readFileSync(path.join(dir, "wrangler.jsonc"), "utf8")).not.toMatch(/"MAIL_CRON_SECRET"\s*:/);
   });
 
