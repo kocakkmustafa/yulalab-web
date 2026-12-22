@@ -95,7 +95,7 @@ const LEAVE = "(()=>{const p=location.pathname,n=document.currentScript.parentNo
 /**
  * The ready file of a page: the built HTML plus plain links to the other languages, because the
  * language menu needs script. The links come first in the body, where React skips an element it does
- * not know, and clear the fixed 4rem header.
+ * not know, and clear the fixed header (120px on wide screens, globals.css).
  * @param {string} html
  * @param {string} url
  * @param {Record<string, string>} names LOCALE_LABELS
@@ -104,7 +104,7 @@ export function withLanguageLinks(html, url, names) {
   const links = Object.entries(names).filter(([locale]) => locale !== "tr").map(([locale, name]) =>
     `<a href="/${locale}${url}" hreflang="${locale}" lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}" style="text-decoration:underline;padding:.25rem 0">${name}</a>`);
   const nav = '<nav aria-label="Diğer diller" data-ready-languages="" style="display:flex;flex-wrap:wrap;align-items:center;'
-    + `gap:.25rem 1rem;padding:5rem 1.5rem 0;font-size:.875rem;line-height:1.5"><span>Diğer diller:</span>${links.join("")}<script>${LEAVE}</script></nav>`;
+    + `gap:.25rem 1rem;padding:8rem 1.5rem 0;font-size:.875rem;line-height:1.5"><span>Diğer diller:</span>${links.join("")}<script>${LEAVE}</script></nav>`;
   const parts = html.split(/(<body\b[^>]*>)/i);
   if (parts.length !== 3) throw new Error(`${url}: the page must have exactly one body tag`);
   return parts[0] + parts[1] + nav + parts[2];
