@@ -58,7 +58,7 @@ const bench = path.join(work, "checkout");
 const VERIFY = ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`]);
 // Answers made at run time: every kind that is neither a file nor a prerendered page.
 const RUN_TIME = [...VERIFY, "/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/_next/static/none.js", "/_next/data/x/index.json", "/tr/privacy", "/EN/privacy", "/links", "/studio", "/en/studio",
-  "/privacy/", "/projects/burunfarki", "/%ff", "/api/health", "/api/health/deep", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/mail", "/api/purge", "/api/data-request", "/api/none"];
+  "/privacy/", "/projects/burunfarki", "/%ff", "/api/health", "/api/health/deep", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/mail", "/api/purge", "/api/data-request", "/api/field-speed", "/api/none"];
 
 function run(command, args, options = {}) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GIT|CLOUDFLARE|CF|WRANGLER|YULA)_|^(CI|WORKERS_CI|GITHUB_ACTIONS|NETLIFY)$/.test(k)));
