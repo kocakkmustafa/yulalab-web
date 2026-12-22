@@ -216,7 +216,7 @@ describe("Braavolabs card and home scene 1 do not claim the coding agent or the 
 // the iOS app (the only phone app today), and the 2D home cards use the page language.
 const PLAN_WORD: Record<string, RegExp> = {
   tr: /planlan/, en: /planned/, ar: /المخطط/, de: /Geplant/, "es-419": /previsto/, fr: /prévue/,
-  hi: /योजना/, id: /Direncanakan/, it: /pensata/, ja: /予定/, ko: /계획/, pl: /Ma działać/,
+  hi: /योजना/, id: /Direncanakan/, it: /previsto/, ja: /予定/, ko: /계획/, pl: /Ma działać/,
   "pt-BR": /A ideia é/, "zh-Hans": /计划/,
 };
 const OLD_PRESENT: RegExp[] = [
