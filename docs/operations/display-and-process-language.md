@@ -38,9 +38,9 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 | Data-request route, no language | same | `tr` | `tr` | **yes** | a caller that is not our form gets a Turkish mail |
 | Queue row | `event_outbox.payload_json.locale`, no CHECK | as sent | `en` (from the form) | no | the page language is in `data_requests.display_locale` since `0019` |
 | Same request again in another language | `createDataRequest` | duplicate | duplicate | **yes** | the mail stays in the language of the first request |
-| Verification mail | `mail-render.ts`, `templateFor` | in its own language | English | no | announced by `langNotice`; every mail: `process-mails.md` |
+| Verification mail | `mail-render.ts`, `templateFor` | in its own language | English; with our own text switched on, the page language where we have a text | no | announced by `langNotice`; every mail: `process-mails.md` |
 | Stored value unknown | `resolveRecipient` in `mail.ts` | - | - | **yes** | no mail; for staff the mail monitor stays red (503 while `blocked` > 0) without the cause, until the purge removes the row |
-| Link in the mail | `dataRequestVerificationUrl` | `/tr/...` or `/en/...` | `/en/...` | **yes** | an English page, although the page exists in 14 languages |
+| Link in the mail | `dataRequestVerificationUrl` | `/tr/...` or `/en/...` | `/en/...`; in our own text the language of the mail | **yes** | an English page, although the page exists in 14 languages |
 | Turkish link opened | `/tr/...`, then a redirect that sets the language | Turkish page | - | no | YL-067 a; before, a browser set to German showed the German page. It still does when the browser refuses cookies: the redirect keeps the language in one |
 | Confirmation page | `data-request/verify/route.ts` | 14 languages | 14 languages | - | not narrowed; a wrong prefix is a 404 |
 | Completion of a request | `POST /api/data-request/complete` | no mail, no language | - | - | nothing is sent to the person today |
@@ -76,8 +76,12 @@ the settings `yulalab.mail_role` and `yulalab.purge_role`, and stops if mail cou
   language instead: a German page from before the release sends only `en`, and `en` would then be a false page language.
 - **Reader rule:** `answerLocaleFor`. A known page language decides; empty or unknown leaves the stored process language,
   so every old row means what it meant; when that is gone too the result is `null`: hold it for staff. Nothing calls it
-  yet, the first reader is the completion mail. The verification mail has the same rule in `personMailLocale`
-  (`process-mails.md`); handing it the stored page language is a separate step, not done here.
+  yet, the first reader is the completion mail. **One step comes before it for a mail to a person: our own mail text in
+  the page language, if there is one.** Only a page language without such a text goes through `processLocaleFor`. That is
+  `personMailLocale` (`process-mails.md`), and the verification mail uses it (YL-067 c): `mail.ts` reads `display_locale`
+  with the request and hands it on as `MailMessage.displayLocale`, a required field. It has an effect only with
+  `MAIL_SITE_TEXT_ENABLED=1`; the provider's templates stay in the process language.
+- Without `0019` the mail code reads the page language as empty and sends as before.
 - The same form sent again from a page in another language keeps the first page language, like `locale`.
 - **Order:** the migration first, then the code. The other way round works too: the code asks the catalog inside its
   transaction, stores the record without the page language and logs `display_locale_not_stored` (no content).

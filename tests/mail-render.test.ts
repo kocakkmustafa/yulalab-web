@@ -207,7 +207,7 @@ describe.each(["tr", "en"] as const)("the verification mail in %s, as the provid
   const verificationUrl = dataRequestVerificationUrl(TOKEN, locale);
   const message: MailMessage = {
     outboxId: "11111111-1111-4111-8111-111111111111", eventType: "data_request_verification", to: "ada@example.com", locale,
-    data: { requestType: "delete", verificationUrl },
+    displayLocale: null, data: { requestType: "delete", verificationUrl },
   };
   const send = async (over: Partial<MailMessage> = {}) => {
     const fetchImpl = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response("", { status: 202 }));
