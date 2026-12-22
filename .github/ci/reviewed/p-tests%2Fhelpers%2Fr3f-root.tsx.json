@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/helpers/r3f-root.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "67abdec925d0f372a0e6bb89a34ff64fc383da595c7a1b4c4737340e79c8fffc",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-018c: tests only (new tests/yl018c-*, tests/helpers/r3f-root.tsx) and the coverage floor line in vitest.config.mts"
+}
