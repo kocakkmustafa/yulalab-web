@@ -415,3 +415,18 @@ Overrides added for six of the eight OSV advisories (the two `semver` entries, G
 The older entry `minimatch@10.1.1` matched no dependent and was removed.
 
 Ignore lists: an optional `osv-scanner.toml` in the repo root (not present today; the scanner reads it by itself; `[[IgnoredVulns]]` or a version-scoped `[[PackageOverrides]]`, each with `reason` and an `ignoreUntil`/`effectiveUntil` no later than 2027-01-31) and `.gitleaksignore` (one `commit:file:rule:line` fingerprint per finding, with a comment; today four: a sessionStorage key name and a `history.state` property name, and the two WEB-141 test constants, which wait for the founder's answer). To add an entry: reproduce the finding locally with the same command as the job, judge it, add exactly that one entry with a reason, rerun. Never ignore a production-graph advisory that has a fixed version. `tests/security-scan-workflow.test.ts` pins, for the two jobs: that the old workflow file is gone, the triggers and the `contents: read` permission of `ci.yml`, the gate's `needs` on both, action pins, the runner image, no `needs`, no `continue-on-error`, no `if:` on the job or its steps (plain or quoted key; when an `if:` is really needed later, change the guard test in the same pull request, with the reason, and never put it on a scanner step or a checksum step), the `sha256sum -c` line in both jobs, `--redact`, `--exit-code 1` and `--log-opts=HEAD` on the gitleaks call, and the expiry dates. `tests/ci-required-gate.test.ts` pins the gate script with the two scan results.
+
+## Report checks and job time limits (YL-081a)
+
+`check-reports.py` (tests and mutations: `test-check-reports.py`, run in the fixtures step) turns a job red when the report it should have written is missing, empty, not JSON or holds no test, and lists skipped test files by name and count in the job summary (a skip alone never fails it; the existing gates own that rule). Used by: `production-mode` (unit JSON and `coverage/coverage-summary.json`, step `unit_reports`, part of the collect step's `required` list), both Playwright shard jobs, `w8-unit`, `lighthouse` (`summary.md`, `results.json`) and `mobile-e2e` (now `--reporter=list,json`). `leads-open-e2e` writes no JSON report and stays as it was. `scripts/verify-components.mjs --installed` runs in `production-mode` as a reporting step (never run on Linux yet): a failure is an error annotation and a summary line, and it blocks nothing until the manager has read the first Linux run.
+
+| Job | Limit (min) | Source of the number |
+|---|---|---|
+| mobile-e2e | 15 (was 20) | 7 min 13 s, first green run (QA-MOBILE brief, 2026-12-22); about twice that |
+| production-mode | 45 | kept; time to be read by the manager (the old 29 min note predates the shard split) |
+| production-e2e shards (4), w8-regression shards (3) | 30 | kept; time to be read by the manager |
+| lighthouse | 30 | kept; time to be read by the manager |
+| leads-open-e2e | 30 | kept; time to be read by the manager |
+| w8-unit | 15 | kept; time to be read by the manager |
+| osv-scanner, gitleaks | 10 | kept; time to be read by the manager |
+| gate jobs (production-e2e-gate, w8-regression-gate, build-and-test, deploy-gate) | 5 | kept; time to be read by the manager |

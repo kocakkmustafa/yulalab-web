@@ -527,10 +527,18 @@ test("production locale routing has bounded canonical redirects", async ({ reque
       "/tr/%252F%252Fevil.example",
       "/tr/%5Cevil.example",
       "/tr//evil.example",
+      // YL-SEC-01: spellings the URL parser turns into "//evil.example" after decoding.
+      "/tr/%09/evil%2eexample",
+      "/tr/%0A/evil%2eexample",
+      "/TR/%0D/evil%2eexample",
+      "/tr/%2e%2F%2Fevil%2eexample",
+      "/tr/%252e%2F%2Fevil%2eexample",
+      "/EN/%2e%2e%2F%2Fevil%2eexample",
     ]) {
       const response = await request.get(`${origin}${edgePath}`, {
         maxRedirects: 0,
       });
+      if (edgePath.endsWith("evil%2eexample")) expect(response.status(), edgePath).toBe(400);
       expect([307, 308, 400, 404]).toContain(response.status());
 
       const rawLocation = response.headers().location;
