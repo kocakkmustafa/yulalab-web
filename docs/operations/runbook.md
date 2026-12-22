@@ -118,7 +118,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 1. **0–3 dk:** panelde son yayın "Published" ve kaynak commit `release:` birleşmesi (kurucu ya da Yönetim okur).
 2. **3–5 dk:** her mağaza zorunlu adres için durum kodu (gövde için §2 md.1'deki komutu kullan): `for p in /privacy /privacy/lifeos /privacy/motion /privacy/braavolabs /privacy/burunfarki /terms /contact /support /delete-account/lifeos /delete-account/motion /portfolio-registry.json; do printf '%s ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "https://yulalab.com$p"; done`. **Hepsi 200 olmalı.**
 3. **5–9 dk:** `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` ile canlı ile yerel derleme karşılaştırılır (varsayılan yerel taban `http://localhost:3345`: önce `pnpm exec next start -p 3345`; yerel `next start` ağır iştir: ortak ağır iş kilidi altında koşulur).
-3b. **Mağaza kayıtları:** `store-readback` iş akışı elle tetiklenir (Actions → "Daily store readback" → Run workflow; kredi harcamaz) ve yeşil görülür: site açıkken kayıt defterindeki canlı mağaza/web yüzeylerini okur.
+3b. **Mağaza kayıtları:** `store-readback` iş akışı elle tetiklenir (Actions → "Daily store readback" → Run workflow; kredi harcamaz) ve yeşil görülür: mağaza sayfalarını ve mağazaların tuttuğu bütün adresleri okur (`store-readback.md`).
 4. **Karar:** hepsi 200 + readback eşit + `store-readback` yeşil → kayıt: yeni "dönüş noktası" (bu yayının kimliği + kaynak SHA) ve sayaç +1. **Bir mağaza zorunlu adresi 200 değilse → hemen §5 madde 3 (doğrudan geri alma)**; ileri düzeltme beklenmez.
 5. **10. dk:** Yönetim'e tek satır: `canlı doğrulama: n/n adres 200 · readback eşit/fark · karar`.
 
@@ -138,7 +138,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 **Sınırlar:**
 - Upptime'ın `Setup CI` ve `Update Template CI` iş akışları kapalıdır (varsayılan belirteçte `workflows` izni yok; çözüm bir kişisel belirteç sırrı girmektir, bu kurucu kararıdır). `.upptimerc.yml` değişirse iş akışları yeniden üretilmez; adres listesi değişikliği kurucu işidir.
 - Alarm bir insana yalnız GitHub bildirimiyle ulaşır (web, mobil uygulama ya da e-posta; kurucunun bildirim ayarına bağlı). İkinci bir kanal yok. Öneri: kurucu GitHub bildirimini e-posta ve mobil için açar, bir test issue'suyla kanıtlar.
-- `store-readback` zamanlaması şu an kapalıdır (`workflow_dispatch`); site açılıp bildirim kanalı bağlıyken zamanlama (`17 4 * * *`) geri açılacaktır.
+- `store-readback` zamanlaması şu an kapalıdır (`workflow_dispatch`); elle yeşil bir çalışma ve kurucunun alıcı/yöntem sözünden sonra zamanlama (`17 4 * * *`) açılır: `store-readback.md`.
 - **Netlify zamanlı işlevlerin hataları bu kanala bağlı değildir:** `mail-drain`/`purge-daily` hatası yalnız Netlify işlev günlüğünde görünür (§6).
 
 **Müdahale (issue açıldı):**

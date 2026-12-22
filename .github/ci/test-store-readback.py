@@ -1,14 +1,25 @@
-"""WEB-084: offline tests for scripts/release/store-readback.py (fake answers, no network).
+"""WEB-084, YL-030: offline tests for scripts/release/store-readback.py (made-up answers in the form of recorded ones).
+Nothing leaves this machine; one test asks a server of its own on 127.0.0.1.
 
 Run: python3 -I -B .github/ci/test-store-readback.py   (standard library only)
 """
+import contextlib
+import copy
+import html
+import http.client
+import http.server
 import importlib.util
+import io
 import json
+import os
 import pathlib
+import re
+import tempfile
 import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 from datetime import date, datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -17,25 +28,70 @@ sr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sr)
 
 TODAY = date(2026, 12, 14)
+DAY = datetime(2026, 12, 22, 9, 0, tzinfo=timezone.utc)  # the day the real files were read
+
+
+os.environ.pop("GITHUB_ACTIONS", None)  # the tests choose the public mode themselves
+os.environ.pop("GITHUB_STEP_SUMMARY", None)
+MANIFEST = json.loads((ROOT / "scripts/release/store-manifest.json").read_text(encoding="utf-8"))
+REGISTRY = json.loads((ROOT / "public/portfolio-registry.json").read_text(encoding="utf-8"))
+CURRENCY = {"us": "USD", "tr": "TRY", "de": "EUR"}
+EXAMPLE = {"finalHost": "example.com", "identity": "canonical"}
 
 
 def ios(region="us", version="1.2.0", expires="2027-01-17"):
     return {"product": "p", "surface": "ios", "region": region, "url": "https://apps.apple.com/us/app/x/id123",
-            "version": version, "source": "s", "verifiedAt": "2026-12-02", "expiresAt": expires}
+            "name": "X", "version": version, "price": 0, "currency": CURRENCY.get(region, "USD"),
+            "source": "read 2026-12-02", "verifiedAt": "2026-12-02", "expiresAt": expires}
 
 
 def web(expires="2027-01-17"):
-    return {"product": "p", "surface": "web", "region": None, "url": "https://example.com", "version": None,
-            "source": "s", "verifiedAt": "2026-12-02", "expiresAt": expires}
+    return {"product": "p", "surface": "web", "region": None, "url": "https://example.com", "name": None, "version": None,
+            "price": None, "currency": None, "source": "read 2026-12-02", "verifiedAt": "2026-12-02", "expiresAt": expires}
 
 
-def lookup(version, count=1):
-    results = [{"trackName": "X", "version": version}] * count
-    return 200, json.dumps({"resultCount": count, "results": results}).encode()
+def manifest_of(*entries):
+    return {"schemaVersion": 2, "renewal": {"renewedBy": "keeper", "evidenceFrom": "owner", "warnDays": 7},
+            "sites": {"example.com": EXAMPLE}, "pageCounts": {}, "entries": list(entries), "notPublic": []}
+
+
+def registry_of(*surfaces):
+    return {"products": [{"slug": "p", "surfaces": [{"kind": k, "status": "live", "expiresAt": "2027-01-17"} for k in surfaces],
+                          "claims": []}], "storeAddresses": []}
+
+
+def target(entry):
+    data = {**entry, "site": EXAMPLE} if entry["surface"] == "web" else entry
+    return sr.Target(f"{entry['product']} {entry['surface']} {entry['region'] or '-'}", entry["surface"], data)
+
+
+def check(entry, fetch, today=TODAY):
+    return sr.check_target(target(entry), fetch, today)
+
+
+def html_page(canonical, lang="tr", title="T", og=None):
+    og = f'<meta property="og:title" content="{html.escape(og)}">' if og else ""
+    return (f'<!DOCTYPE html><html lang="{lang}" dir="ltr"><head><title>{html.escape(title)}</title>'
+            f'<link rel="canonical" href="{canonical}"/>{og}</head><body><p>text</p></body></html>\n').encode()
+
+
+def store_page(region="us", app="123", name="X"):
+    address = f"https://apps.apple.com/{region}/app/some-name/id{app}"
+    return 200, html_page(address, "en-GB", f"{name} App - App Store", f"{name} App - App Store"), address
+
+
+def lookup(version, count=1, region="us", app="123", name="X", price=0.0, **more):
+    result = {"trackId": int(app), "trackName": name, "version": version, "price": price, "formattedPrice": "Free",
+              "currency": CURRENCY.get(region, "GBP"), "trackViewUrl": f"https://apps.apple.com/{region}/app/some-name/id{app}?uo=4", **more}
+    return 200, json.dumps({"resultCount": count, "results": [result] * count}).encode(), "https://itunes.apple.com/lookup"
+
+
+STORE = store_page()
+SITE_PAGE = (200, html_page("https://example.com"), "https://example.com/")
 
 
 def fake(routes):
-    """routes: substring -> (status, body) | Exception. First matching substring wins."""
+    """routes: substring -> (status, body, final address) | Exception. First matching substring wins."""
     seen = []
 
     def fetch(url):
@@ -56,48 +112,49 @@ def http_error(code):
 
 class Results(unittest.TestCase):
     def check(self, entry, routes, today=TODAY):
-        return sr.check_entry(entry, fake(routes), today)[0]
+        return check(entry, fake(routes), today)[0]
 
     def test_ok(self):
-        self.assertEqual(self.check(ios(), {"apps.apple.com": (200, b""), "lookup": lookup("1.2.0")}), "ok")
+        self.assertEqual(self.check(ios(), {"apps.apple.com": STORE, "lookup": lookup("1.2.0")}), "ok")
 
     def test_not_found_store_page(self):
-        self.assertEqual(self.check(ios(), {"apps.apple.com": http_error(404)}), "not_found")
+        self.assertEqual(self.check(ios(), {"apps.apple.com": http_error(404), "lookup": lookup("1.2.0")}), "not_found")
 
     def test_not_found_web(self):
         self.assertEqual(self.check(web(), {"example.com": http_error(404)}), "not_found")
 
     def test_no_listing(self):
-        self.assertEqual(self.check(ios(), {"apps.apple.com": (200, b""), "lookup": lookup("1", count=0)}), "no_listing")
+        self.assertEqual(self.check(ios(), {"apps.apple.com": STORE, "lookup": lookup("1", count=0)}), "no_listing")
 
     def test_network_error(self):
-        self.assertEqual(self.check(ios(), {"apps.apple.com": urllib.error.URLError("down")}), "network_error")
+        self.assertEqual(self.check(ios(), {"apps.apple.com": urllib.error.URLError("down"), "lookup": lookup("1.2.0")}), "network_error")
         self.assertEqual(self.check(web(), {"example.com": http_error(500)}), "network_error")
-        self.assertEqual(self.check(ios(), {"apps.apple.com": (200, b""), "lookup": TimeoutError()}), "network_error")
+        self.assertEqual(self.check(ios(), {"apps.apple.com": STORE, "lookup": TimeoutError()}), "network_error")
 
     def test_wrong_version(self):
-        self.assertEqual(self.check(ios(), {"apps.apple.com": (200, b""), "lookup": lookup("1.3.0")}), "wrong_version")
+        self.assertEqual(self.check(ios(), {"apps.apple.com": STORE, "lookup": lookup("1.3.0")}), "wrong_version")
 
     def test_stale_record_reads_nothing(self):
         fetch = fake({})
-        self.assertEqual(sr.check_entry(ios(expires="2026-12-13"), fetch, TODAY)[0], "stale_record")
+        self.assertEqual(check(ios(expires="2026-12-13"), fetch)[0], "stale_record")
         self.assertEqual(fetch.seen, [])
 
-    def test_null_version_is_listing_check_only(self):
-        self.assertEqual(self.check(ios(version=None), {"apps.apple.com": (200, b""), "lookup": lookup("9.9")}), "ok")
-        self.assertEqual(self.check(web(), {"example.com": (200, b"")}), "ok")
+    def test_a_store_row_without_a_version_is_refused_and_a_web_row_has_none(self):
+        with self.assertRaisesRegex(ValueError, "ios needs version"):
+            sr.validate_manifest(manifest_of(ios(version=None)))
+        self.assertEqual(self.check(web(), {"example.com": SITE_PAGE}), "ok")
 
 
 class RegionAndDates(unittest.TestCase):
     def test_region_goes_into_both_urls(self):
-        fetch = fake({"apps.apple.com": (200, b""), "lookup": lookup("1.2.0")})
-        sr.check_entry(ios(region="tr"), fetch, TODAY)
-        self.assertEqual(fetch.seen, ["https://apps.apple.com/tr/app/id123",
-                                      "https://itunes.apple.com/lookup?id=123&country=tr"])
+        fetch = fake({"apps.apple.com": store_page("tr"), "lookup": lookup("1.2.0", region="tr")})
+        self.assertEqual(check(ios(region="tr"), fetch)[0], "ok")
+        self.assertEqual(fetch.seen, ["https://itunes.apple.com/lookup?id=123&country=tr",
+                                      "https://apps.apple.com/tr/app/id123"])
 
     def test_expiry_day_itself_is_fresh(self):
-        routes = {"apps.apple.com": (200, b""), "lookup": lookup("1.2.0")}
-        self.assertEqual(sr.check_entry(ios(expires="2026-12-14"), fake(routes), TODAY)[0], "ok")
+        routes = {"apps.apple.com": STORE, "lookup": lookup("1.2.0")}
+        self.assertEqual(check(ios(expires="2026-12-14"), fake(routes))[0], "ok")
 
     def test_day_rollover_is_istanbul(self):
         # 21:00 UTC on the 13th is already 00:00 on the 14th in Istanbul (UTC+3); 20:59 UTC is still the 13th.
@@ -106,41 +163,48 @@ class RegionAndDates(unittest.TestCase):
 
     def test_record_goes_stale_exactly_at_istanbul_midnight(self):
         entry = ios(expires="2026-12-13")
-        routes = {"apps.apple.com": (200, b""), "lookup": lookup("1.2.0")}
+        routes = {"apps.apple.com": STORE, "lookup": lookup("1.2.0")}
         before = sr.istanbul_today(datetime(2026, 12, 13, 20, 59, tzinfo=timezone.utc))
         after = sr.istanbul_today(datetime(2026, 12, 13, 21, 0, tzinfo=timezone.utc))
-        self.assertEqual(sr.check_entry(entry, fake(routes), before)[0], "ok")
-        self.assertEqual(sr.check_entry(entry, fake(routes), after)[0], "stale_record")
+        self.assertEqual(check(entry, fake(routes), before)[0], "ok")
+        self.assertEqual(check(entry, fake(routes), after)[0], "stale_record")
 
 
 class ManifestAndRun(unittest.TestCase):
     def test_real_manifest_is_valid_and_has_no_invented_versions(self):
-        entries = sr.validate_manifest(json.loads((ROOT / "scripts/release/store-manifest.json").read_text()))
+        entries = sr.validate_manifest(MANIFEST)
         self.assertTrue(all(e["region"] in ("us", "tr", "de") for e in entries if e["surface"] != "web"))
-        self.assertEqual(sr.main(["--dry-run"]), 0)
+        self.assertTrue(all(e["version"] is None for e in entries if e["surface"] == "web"))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(sr.main(["--dry-run"], now=DAY), 0)
 
     def test_invalid_manifest_rejected(self):
-        bad = {"schemaVersion": 1, "entries": [dict(ios(region="fr"))]}
-        with self.assertRaises(ValueError):
+        bad = manifest_of(ios(region="fr"))
+        with self.assertRaisesRegex(ValueError, "region must be"):
             sr.validate_manifest(bad)
-        dup = {"schemaVersion": 1, "entries": [ios(), ios()]}
-        with self.assertRaises(ValueError):
+        dup = manifest_of(ios(), ios())
+        with self.assertRaisesRegex(ValueError, "duplicate row"):
             sr.validate_manifest(dup)
 
     def test_any_non_ok_fails_run_and_summary_names_result(self):
-        rows = sr.run([ios(), web()], fake({"apps.apple.com": (200, b""), "lookup": lookup("1.0.0"),
-                                              "example.com": (200, b"")}), TODAY)
-        self.assertEqual([r for _, r, _ in rows], ["wrong_version", "ok"])
+        rows = sr.run([target(ios()), target(web())], fake({"apps.apple.com": STORE, "lookup": lookup("1.0.0"),
+                                              "example.com": SITE_PAGE}), TODAY)
+        self.assertEqual([r.code for r in rows], ["wrong_version", "ok"])
         self.assertIn("| wrong_version |", sr.render_summary(rows, TODAY))
 
-    def test_main_exit_codes(self):
-        import tempfile
+    def _main(self, fetch, now=datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc)):
         with tempfile.TemporaryDirectory() as tmp:
-            path = pathlib.Path(tmp) / "m.json"
-            path.write_text(json.dumps({"schemaVersion": 1, "entries": [web()]}))
-            now = datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc)
-            self.assertEqual(sr.main(["--manifest", str(path)], fetch=fake({"example.com": (200, b"")}), now=now), 0)
-            self.assertEqual(sr.main(["--manifest", str(path)], fetch=fake({"example.com": http_error(404)}), now=now), 1)
+            argv = []
+            for flag, content in {"--manifest": manifest_of(web()), "--registry": registry_of("web")}.items():
+                path = pathlib.Path(tmp) / f"{flag[2:]}.json"
+                path.write_text(json.dumps(content))
+                argv += [flag, str(path)]
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                return sr.main(argv, fetch=fetch, now=now, sleep=lambda s: None)
+
+    def test_main_exit_codes(self):
+        self.assertEqual(self._main(fake({"example.com": SITE_PAGE})), 0)
+        self.assertEqual(self._main(fake({"example.com": http_error(404)})), 1)
 
     def _http_get_with(self, answers):
         """Run the real http_get against a scripted urlopen; returns (result or error, calls, pauses)."""
@@ -151,6 +215,7 @@ class ManifestAndRun(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self, *a): return False
             def read(self): return b"x"
+            def geturl(self): return "https://example.com/"
 
         def fake_urlopen(request, timeout=0):
             calls.append(1)
@@ -173,7 +238,7 @@ class ManifestAndRun(unittest.TestCase):
     def test_transient_failures_are_retried_then_succeed(self):
         for first in (http_error(503), http_error(429), TimeoutError()):
             out, calls, pauses = self._http_get_with([first, "ok"])
-            self.assertEqual(out, (200, b"x"))
+            self.assertEqual(out, (200, b"x", "https://example.com/"))
             self.assertEqual((calls, pauses), (2, [2]))
 
     def test_retries_are_bounded_and_final_errors_are_not_retried(self):
@@ -185,14 +250,14 @@ class ManifestAndRun(unittest.TestCase):
 
     def test_connection_failure_is_retried(self):
         out, calls, pauses = self._http_get_with([urllib.error.URLError("reset"), "ok"])
-        self.assertEqual((out, calls, pauses), ((200, b"x"), 2, [2]))
+        self.assertEqual((out, calls, pauses), ((200, b"x", "https://example.com/"), 2, [2]))
         out, calls, pauses = self._http_get_with([urllib.error.URLError("down")] * 3)
         self.assertIsInstance(out, urllib.error.URLError)
         self.assertEqual((calls, pauses), (3, [2, 6]))
 
     def test_dead_store_stays_inside_the_time_budget(self):
         """A store that never answers: every attempt burns its full timeout. The whole run must end within
-        BUDGET_SECONDS (well under the 180 s job limit), later calls fail at once, and the rows still render."""
+        BUDGET_SECONDS (well under the job limit), later calls fail at once, and the rows still render."""
         clock = [0.0]
         attempts = []  # (socket timeout handed to urlopen, budget left when the call started)
 
@@ -210,13 +275,14 @@ class ManifestAndRun(unittest.TestCase):
         sr.urllib.request.urlopen = fake_urlopen
         sr._deadline = clock[0] + sr.BUDGET_SECONDS
         try:
-            entries = sr.validate_manifest(json.loads((ROOT / "scripts/release/store-manifest.json").read_text()))
-            rows = sr.run(entries, fetch, date(2026, 12, 14))
+            entries = sr.with_sites(sr.build_targets(MANIFEST, REGISTRY), MANIFEST)
+            rows = sr.run(entries, fetch, DAY.date())
         finally:
             sr.urllib.request.urlopen = original
             sr._deadline = None
         self.assertLessEqual(clock[0], sr.BUDGET_SECONDS)
-        self.assertLess(sr.BUDGET_SECONDS, 180)
+        limit = re.search(r"timeout-minutes: (\d+)", (ROOT / ".github/workflows/store-readback.yml").read_text())
+        self.assertLessEqual(sr.BUDGET_SECONDS, int(limit.group(1)) * 60 - 60)  # a minute is left to write the report
         self.assertTrue(attempts)
         for t, left in attempts:
             if left >= 20:
@@ -224,10 +290,10 @@ class ManifestAndRun(unittest.TestCase):
             else:
                 self.assertLessEqual(t, left + 1)  # budget limiting: at most 1 s over what is left
         self.assertEqual(len(rows), len(entries))
-        results = {r for _, r, _ in rows}
+        results = {r.code for r in rows}
         self.assertLessEqual(results, {"network_error", "budget_exhausted", "stale_record"})
         self.assertIn("budget_exhausted", results)  # later rows hit the spent budget, not a real timeout
-        self.assertIn("| budget_exhausted |", sr.render_summary(rows, date(2026, 12, 14)))
+        self.assertIn("| budget_exhausted |", sr.render_summary(rows, DAY.date()))
 
     def _timeout_inside_budget(self, advance_to_deadline):
         """http_get under a 10 s budget (so the budget limits the request) against a urlopen that raises
@@ -274,24 +340,19 @@ class ManifestAndRun(unittest.TestCase):
                 raise error
             return fetch
 
-        self.assertEqual(sr.check_entry(web(), raiser(spent), TODAY)[0], "budget_exhausted")
-        self.assertEqual(sr.check_entry(ios(), raiser(spent), TODAY)[0], "budget_exhausted")
-        self.assertEqual(sr.check_entry(web(), raiser(TimeoutError("t")), TODAY), ("network_error", "TimeoutError"))
+        self.assertEqual(check(web(), raiser(spent))[0], "budget_exhausted")
+        self.assertEqual(check(ios(), raiser(spent))[0], "budget_exhausted")
+        self.assertEqual(check(web(), raiser(TimeoutError("t"))), ("network_error", "TimeoutError"))
         self.assertIn("budget_exhausted", sr.RESULTS)
         self.assertFalse(issubclass(sr.BudgetExhausted, TimeoutError))
-        rows = [(web(), "budget_exhausted", "run time budget used up")]
+        rows = sr.run([target(web())], raiser(spent), TODAY)
         self.assertIn("| budget_exhausted |", sr.render_summary(rows, TODAY))
 
     def test_spent_budget_fails_the_run_with_exit_code_1(self):
         # exit-code contract unchanged: anything but ok is 1
-        import tempfile
-        manifest = {"schemaVersion": 1, "entries": [web()]}
-        with tempfile.TemporaryDirectory() as tmp:
-            path = pathlib.Path(tmp) / "m.json"
-            path.write_text(json.dumps(manifest))
-            now = datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc)
-            fetch = lambda url: (_ for _ in ()).throw(sr.BudgetExhausted("x"))
-            self.assertEqual(sr.main(["--manifest", str(path)], fetch=fetch, now=now), 1)
+        def fetch(url):
+            raise sr.BudgetExhausted("x")
+        self.assertEqual(self._main(fetch), 1)
 
     def _blocking_urlopen(self, block_in):
         """urlopen stand-in that blocks (DNS / connect stand-in or slow body) until released."""
@@ -305,6 +366,7 @@ class ManifestAndRun(unittest.TestCase):
                 if block_in == "read":
                     release.wait(5)
                 return b"x"
+            def geturl(self): return "https://example.com/"
 
         def fake_urlopen(request, timeout=0):
             if block_in == "open":
@@ -376,9 +438,401 @@ class ManifestAndRun(unittest.TestCase):
         self.assertNotIn("schedule", code)  # the schedule waits for its prerequisites (WEB-195)
         self.assertIn("concurrency:\n  group: store-readback\n  cancel-in-progress: false", text)
         self.assertIn("permissions:\n  contents: read", text)
-        self.assertIn("timeout-minutes: 3", text)
+        self.assertIn("timeout-minutes: 10", text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("pull_request", text)
+        self.assertIn("store-readback.py --public\n", text)  # the log of a public repository names no difference
+
+    def test_the_prepared_daily_timer_is_two_lines_and_once_a_day(self):
+        text = (ROOT / ".github/workflows/store-readback.yml").read_text()
+        prepared = "#  schedule:\n#  - cron: '17 4 * * *'\n"
+        self.assertEqual(text.count(prepared), 1)
+        on = text.replace(prepared, prepared.replace("#", ""))
+        self.assertIn("'on':\n  schedule:\n  - cron: '17 4 * * *'\n  workflow_dispatch: {}\n", on)
+
+
+class World:
+    """Every answer of one run as the real servers give them, all right. `change` maps a full address to another answer."""
+
+    NAMES = {"6771527233": ("LifeOS: Personal Life Tracker", "1.6.1"), "6771440905": ("Braavolabs", "1.2.0"),
+             "6794717868": ("Ostinato: Music Practice", "1.0.2")}
+
+    def __init__(self, **change):
+        self.change, self.seen = change.get("change", {}), []
+
+    def __call__(self, url):
+        self.seen.append(url)
+        answer = self.change[url] if url in self.change else self.right(url)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    @classmethod
+    def right(cls, url):
+        parts = urllib.parse.urlsplit(url)
+        if parts.hostname == "itunes.apple.com":
+            query = dict(urllib.parse.parse_qsl(parts.query))
+            name, version = cls.name(query["id"], query["country"])
+            return lookup(version, region=query["country"], app=query["id"], name=name)
+        if parts.hostname == "apps.apple.com":
+            region, app = re.fullmatch(r"/([a-z]{2})/app/id([0-9]+)", parts.path).groups()
+            return store_page(region, app, cls.name(app, region)[0])
+        if parts.hostname == "play.google.com":
+            raise http_error(404)
+        if parts.hostname == "braavolabs.com":
+            final = f"https://www.braavolabs.com{parts.path}"
+            return 200, html_page(final, "en", "Some page | Braavolabs"), final
+        if parts.hostname == "yulalab.com":
+            path = "/" + "/".join(p for p in parts.path.split("/") if p and p != "tr")
+            first = path.split("/")[1]
+            lang = first if first in ("en", "ar", "de", "es-419", "fr", "hi", "id", "it", "ja", "ko", "pl", "pt-BR", "zh-Hans") else "tr"
+            return 200, html_page(f"https://yulalab.com{path}".rstrip("/"), lang), f"https://yulalab.com{path}"
+        raise AssertionError(f"unexpected address {url}")
+
+    @classmethod
+    def name(cls, app, region):
+        name, version = cls.NAMES[app]
+        return ("Ostinato: Musik \u00fcben" if (app, region) == ("6794717868", "de") else name), version
+
+
+LOOKUP = "https://itunes.apple.com/lookup?id=6771527233&country=tr"
+LIFEOS = {"region": "tr", "app": "6771527233", "name": "LifeOS: Personal Life Tracker"}
+PAGE = "https://apps.apple.com/tr/app/id6771527233"
+PLAY = "https://play.google.com/store/apps/details?id=com.mustafakaankocak.lifeos"
+OWN = "https://yulalab.com/en/privacy/lifeos"
+OUTSIDE = "https://braavolabs.com/support"
+WHOLE_LOOKUP = lookup("1.6.1", **LIFEOS)[1]
+
+# (what goes wrong, address, answer, target that must say so, code, verdict)
+FAULTS = [
+    ("another version is live", LOOKUP, lookup("1.6.2", **LIFEOS), "lifeos ios tr", "wrong_version", "wrong"),
+    ("the app is gone: empty lookup", LOOKUP, lookup("1.6.1", count=0, **LIFEOS), "lifeos ios tr", "no_listing", "wrong"),
+    ("the app is gone: no store page", PAGE, http_error(404), "lifeos ios tr", "not_found", "wrong"),
+    ("it costs something now", LOOKUP, lookup("1.6.1", price=49.99, **LIFEOS), "lifeos ios tr", "wrong_price", "wrong"),
+    ("it has another name", LOOKUP, lookup("1.6.1", **{**LIFEOS, "name": "LifeOS"}), "lifeos ios tr", "wrong_name", "wrong"),
+    ("the page has another name", PAGE, store_page("tr", "6771527233", "Other"), "lifeos ios tr", "wrong_name", "wrong"),
+    ("the lookup answers for another country", LOOKUP, lookup("1.6.1", **{**LIFEOS, "region": "us"}), "lifeos ios tr", "wrong_country", "wrong"),
+    ("the page is of another country", PAGE, store_page("us", "6771527233", LIFEOS["name"]), "lifeos ios tr", "wrong_country", "wrong"),
+    ("the page is of another app", PAGE, store_page("tr", "999", LIFEOS["name"]), "lifeos ios tr", "wrong_page", "wrong"),
+    ("the lookup is cut off", LOOKUP, (200, WHOLE_LOOKUP[:80], LOOKUP), "lifeos ios tr", "cut_off", "unread"),
+    ("the connection ends in the middle", LOOKUP, http.client.IncompleteRead(b"{", 900), "lifeos ios tr", "cut_off", "unread"),
+    ("the store page is cut off", PAGE, (200, store_page("tr", "6771527233", LIFEOS["name"])[1][:-20], PAGE), "lifeos ios tr", "cut_off", "unread"),
+    ("the store page is redesigned", PAGE, (200, b"<html lang='tr'><body><div id=app></div></body></html>", PAGE), "lifeos ios tr", "unknown_layout", "unread"),
+    ("the lookup has another form", LOOKUP, (200, b'{"apps": [{"title": "LifeOS"}]}', LOOKUP), "lifeos ios tr", "unknown_layout", "unread"),
+    ("the lookup names no price", LOOKUP, lookup("1.6.1", **{**LIFEOS, "price": None}), "lifeos ios tr", "unknown_layout", "unread"),
+    ("no answer in time", LOOKUP, TimeoutError("t"), "lifeos ios tr", "network_error", "unread"),
+    ("the time of the run is over", LOOKUP, sr.BudgetExhausted("over"), "lifeos ios tr", "budget_exhausted", "unread"),
+    ("too many requests", PAGE, http_error(429), "lifeos ios tr", "too_many_requests", "unread"),
+    ("the store refuses us", PAGE, http_error(403), "lifeos ios tr", "network_error", "unread"),
+    ("a public Google Play page", PLAY, (200, b"<html></html>", PLAY), "lifeos android -", "now_public", "wrong"),
+    ("Google Play does not answer", PLAY, http_error(503), "lifeos android -", "network_error", "unread"),
+    ("Google Play has had enough", PLAY, http_error(429), "lifeos android -", "too_many_requests", "unread"),
+    ("a page we gave the store is gone", OWN, http_error(404), f"page {OWN}", "not_found", "wrong"),
+    ("it ends at another page", OWN, (200, html_page("https://yulalab.com/en", "en"), "https://yulalab.com/en"), f"page {OWN}", "wrong_page", "wrong"),
+    ("it has another language", OWN, (200, html_page(OWN, "tr"), OWN), f"page {OWN}", "wrong_page", "wrong"),
+    ("another page under its address", OWN, (200, html_page("https://yulalab.com/en", "en"), OWN), f"page {OWN}", "wrong_page", "wrong"),
+    ("the page is cut off", OWN, (200, html_page(OWN, "en")[:-10], OWN), f"page {OWN}", "cut_off", "unread"),
+    ("the page does not say which one it is", OWN, (200, b'<html lang="en"></html>', OWN), f"page {OWN}", "unknown_layout", "unread"),
+    ("our server is down", OWN, http_error(500), f"page {OWN}", "network_error", "unread"),
+    ("an outside page became somebody else's", OUTSIDE, (200, html_page("x", "en", "For sale"), "https://www.braavolabs.com/support"), f"page {OUTSIDE}", "wrong_page", "wrong"),
+]
+
+
+def whole_run(world, now=DAY, manifest=MANIFEST, registry=REGISTRY, argv=()):
+    """main() over the real files with made-up answers. Returns (exit code, output, full report or None)."""
+    out = io.StringIO()
+    with tempfile.TemporaryDirectory() as tmp:
+        files = []
+        for flag, content in (("--manifest", manifest), ("--registry", registry)):
+            path = pathlib.Path(tmp) / f"{flag[2:]}.json"
+            path.write_text(json.dumps(content), encoding="utf-8")
+            files += [flag, str(path)]
+        report = pathlib.Path(tmp) / "report.md"
+        extra = list(argv) or ["--report", str(report)]
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                code = sr.main(files + extra, fetch=world, now=now, sleep=lambda seconds: None)
+        finally:
+            sr._deadline = None
+        return code, out.getvalue(), report.read_text(encoding="utf-8") if report.exists() else None
+
+
+def line_of(report, key):
+    lines = [line for line in report.splitlines() if line.startswith(f"| {key} |")]
+    assert len(lines) == 1, (key, lines)
+    return [cell.strip() for cell in lines[0].strip("|").split("|")]
+
+
+class WholeRun(unittest.TestCase):
+    def test_one_run_reads_every_target_of_the_records(self):
+        world = World()
+        code, _, report = whole_run(world)
+        self.assertEqual(code, 0, report)
+        self.assertIn("43 targets: 43 right, 0 wrong, 0 could not be read.", report)
+        # Counted here by hand from the record, not from the script: 3 products x 3 countries, twice (lookup and page);
+        # 3 Google Play addresses; 26 pages of ours and 4 of Braavolabs. The web row is one of the 4 and is not asked twice.
+        hosts = [urllib.parse.urlsplit(u).hostname for u in world.seen]
+        self.assertEqual({h: hosts.count(h) for h in set(hosts)}, {"itunes.apple.com": 9, "apps.apple.com": 9, "play.google.com": 3,
+                                                                    "yulalab.com": 26, "braavolabs.com": 4})
+        held = {v["url"] for r in REGISTRY["storeAddresses"] for f in r["languages"].values() for v in f.values() if v["state"] == "set"}
+        for address in held:
+            self.assertIn(urllib.parse.urljoin("https://yulalab.com", address), world.seen)
+
+    def test_the_report_says_what_was_expected_what_was_found_and_when(self):
+        _, _, report = whole_run(World(change={LOOKUP: lookup("1.6.2", **LIFEOS)}))
+        _, verdict, code, expected, found, at = line_of(report, "lifeos ios tr")
+        self.assertEqual((verdict, code), ("wrong", "wrong_version"))
+        self.assertEqual(expected, "LifeOS: Personal Life Tracker, 1.6.1, 0 TRY, country tr")
+        self.assertEqual(found, "LifeOS: Personal Life Tracker, 1.6.2, 0 TRY, country tr")
+        self.assertRegex(at, r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
+
+    def test_every_fault_is_red_once_with_its_own_name_and_only_there(self):
+        for what, address, answer, key, code, verdict in FAULTS:
+            with self.subTest(what):
+                self.assertIsNotNone(World.right(address) if "play" not in address else 404)  # a real address of the run
+                exit_code, _, report = whole_run(World(change={address: answer}))
+                self.assertEqual(exit_code, 1)
+                self.assertEqual(line_of(report, key)[1:3], [verdict, code], report)
+                closed = code == "too_many_requests"  # that host is not asked again, so its other targets are unread too
+                others = [l for l in report.splitlines() if re.match(r"\| .* \| (wrong|unread) \|", l) and not l.startswith(f"| {key} |")]
+                self.assertTrue(all("| too_many_requests |" in l for l in others) if closed else not others, others)
+
+    def test_every_code_of_the_three_verdicts_is_rehearsed(self):
+        elsewhere = {"ok", "stale_record", "missing", "reader_fault"}  # each has a test of its own
+        self.assertEqual({f[4] for f in FAULTS} | elsewhere, set(sr.RESULTS))
+        self.assertEqual(set(sr.VERDICTS.values()), {"right", "wrong", "unread"})
+        self.assertEqual([c for c, v in sr.VERDICTS.items() if v == "right"], ["ok"])
+
+    def test_nothing_readable_is_never_right(self):
+        def dead(url):
+            raise urllib.error.URLError("down")
+        code, _, report = whole_run(dead)
+        self.assertEqual(code, 1)
+        self.assertIn("43 targets: 0 right, 0 wrong, 43 could not be read.", report)
+
+    def test_an_empty_200_is_never_right_except_as_a_public_play_page_which_is_wrong(self):
+        _, _, report = whole_run(lambda url: (200, b"", url))
+        self.assertIn("43 targets: 0 right,", report)
+
+    def test_a_fault_of_the_reader_itself_stops_no_other_target(self):
+        code, _, report = whole_run(World(change={OWN: (200, None, OWN)}))
+        self.assertEqual(code, 1)
+        self.assertEqual(line_of(report, f"page {OWN}")[1:3], ["unread", "reader_fault"])
+        self.assertIn("42 right", report)
+
+
+class MissingTargets(unittest.TestCase):
+    def assert_missing(self, manifest, registry, key):
+        code, _, report = whole_run(World(), manifest=manifest, registry=registry)
+        self.assertEqual(code, 1)
+        self.assertEqual(line_of(report, key)[1:3], ["unread", "missing"])
+
+    def test_a_row_taken_out_of_the_manifest_is_red(self):
+        for index, entry in enumerate(MANIFEST["entries"]):
+            manifest = copy.deepcopy(MANIFEST)
+            del manifest["entries"][index]
+            self.assert_missing(manifest, REGISTRY, f"{entry['product']} {entry['surface']} {entry['region'] or '-'}")
+        for index, record in enumerate(MANIFEST["notPublic"]):
+            manifest = copy.deepcopy(MANIFEST)
+            del manifest["notPublic"][index]
+            self.assert_missing(manifest, REGISTRY, f"{record['product']} android -")
+
+    def test_a_store_read_a_country_or_a_page_taken_out_of_the_registry_is_red(self):
+        registry = copy.deepcopy(REGISTRY)
+        registry["storeAddresses"] = [r for r in registry["storeAddresses"] if (r["product"], r["store"]) != ("ostinato", "google-play")]
+        self.assert_missing(MANIFEST, registry, "ostinato/google-play pages")
+        self.assert_missing(MANIFEST, registry, "ostinato android -")
+        registry = copy.deepcopy(REGISTRY)
+        registry["storeAddresses"][0]["countriesRead"].remove("de")
+        self.assert_missing(MANIFEST, registry, "lifeos ios de")
+        registry = copy.deepcopy(REGISTRY)
+        registry["storeAddresses"][0]["languages"]["en-US"]["privacyPolicy"] = {"state": "empty"}
+        self.assert_missing(MANIFEST, registry, "lifeos apple pages")
+
+    def test_a_product_that_goes_live_without_records_is_red(self):
+        registry = copy.deepcopy(REGISTRY)
+        next(p for p in registry["products"] if p["slug"] == "gravita")["surfaces"] = [{"kind": "ios", "status": "live", "expiresAt": "2027-02-20"}]
+        self.assert_missing(MANIFEST, registry, "gravita apple")
+
+    def test_a_page_on_a_site_nobody_described_is_red(self):
+        manifest = copy.deepcopy(MANIFEST)
+        del manifest["sites"]["braavolabs.com"]
+        self.assert_missing(manifest, REGISTRY, f"page {OUTSIDE}")
+
+    def test_the_google_play_ids_are_the_ones_of_our_apps(self):
+        # A mistyped id would answer 404 for ever and look right.
+        self.assertEqual({r["product"]: r["url"].split("id=")[1] for r in MANIFEST["notPublic"]},
+                         {"lifeos": "com.mustafakaankocak.lifeos", "braavolabs": "com.braavolabs.mobile", "ostinato": "com.yulalab.ostinato"})
+
+    def test_a_target_without_a_result_is_named(self):
+        targets = sr.build_targets(MANIFEST, REGISTRY)
+        rows = sr.run(sr.with_sites(targets, MANIFEST)[:-1], World(), DAY.date())
+        self.assertEqual(sr.unanswered(targets, rows), [targets[-1].key])
+
+    def test_a_later_public_play_listing_is_read_as_one(self):
+        manifest, registry = copy.deepcopy(MANIFEST), copy.deepcopy(REGISTRY)
+        manifest["notPublic"] = [r for r in manifest["notPublic"] if r["product"] != "lifeos"]
+        row = next(e for e in manifest["entries"] if e["product"] == "lifeos" and e["region"] == "tr")
+        manifest["entries"].append({**row, "surface": "android", "url": PLAY, "version": None, "price": None, "currency": None})
+        next(s for p in registry["products"] if p["slug"] == "lifeos" for s in p["surfaces"] if s["kind"] == "android")["status"] = "live"
+        address = f"{PLAY}&hl=en&gl=TR"
+        for name, body, expected in (("right", html_page("x", "en", og=f"{row['name']} - Apps on Google Play"), "ok"),
+                                     ("wrong", html_page("x", "en", og="Other - Apps on Google Play"), "wrong_name"),
+                                     ("unread", b"<html></html>", "unknown_layout")):
+            _, _, report = whole_run(World(change={address: (200, body, address)}), manifest=manifest, registry=registry)
+            self.assertEqual(line_of(report, "lifeos android tr")[1:3], [name, expected])
+
+
+class Renewal(unittest.TestCase):
+    def run_on(self, day, **more):
+        return whole_run(World(), now=datetime(*day, 9, 0, tzinfo=timezone.utc), **more)
+
+    def test_red_seven_days_before_the_first_record_ends_with_the_role_that_renews(self):
+        self.assertEqual(self.run_on((2027, 1, 5))[0], 0)
+        code, _, report = self.run_on((2027, 1, 6))  # the first claims end on 13 January
+        self.assertEqual(code, 1)
+        self.assertIn("43 right, 0 wrong, 0 could not be read", report)  # the reading itself is right
+        self.assertIn("### To renew (4)", report)
+        self.assertIn("- 2027-01-13: claim lifeos-on-device-encryption (registry)", report)
+        self.assertIn("checked and entered by Yulalab Orchestration", report)
+
+    def test_a_store_record_is_named_before_it_ends_and_not_read_after(self):
+        self.assertIn("- 2027-02-20: lifeos ios tr (manifest)\n", self.run_on((2027, 2, 13))[2])
+        code, _, report = self.run_on((2027, 2, 21))
+        self.assertEqual(code, 1)
+        self.assertIn("(ended)", report)
+        self.assertEqual(line_of(report, "lifeos ios tr")[1:3], ["unread", "stale_record"])
+        self.assertEqual(line_of(report, "lifeos android -")[1:3], ["unread", "stale_record"])
+
+    def test_a_claim_left_to_lapse_and_withheld_asks_for_nothing(self):
+        registry = copy.deepcopy(REGISTRY)
+        for product in registry["products"]:
+            for claim in product["claims"]:
+                claim["presentation"] = "withheld"
+        self.assertEqual(self.run_on((2027, 1, 9), registry=registry)[0], 0)
+
+    def refused(self, reason, **change):
+        for part in ("entries", "notPublic"):
+            manifest = copy.deepcopy(MANIFEST)
+            manifest[part][1].update(change)
+            code, out, report = whole_run(World(), now=datetime(2027, 2, 1, 9, 0, tzinfo=timezone.utc), manifest=manifest)
+            self.assertEqual((code, report), (2, None))
+            self.assertIn(reason, out)
+
+    def test_a_date_alone_is_refused(self):
+        self.refused("expiresAt was moved without a new read", expiresAt="2027-04-20")
+        self.refused("a date alone is no evidence", verifiedAt="2027-01-20", expiresAt="2027-03-20")
+        self.refused("in the future", verifiedAt="2027-02-10", expiresAt="2027-03-20", source="read 2027-02-10")
+
+    def test_the_files_name_a_role_and_no_address(self):
+        self.assertNotIn("@", json.dumps(MANIFEST))
+        manifest = manifest_of(web())
+        manifest["renewal"]["renewedBy"] = "someone@example.com"
+        with self.assertRaisesRegex(ValueError, "a role, never an address"):
+            sr.validate_manifest(manifest)
+
+
+class PublicLog(unittest.TestCase):
+    def test_a_difference_is_counted_and_not_named(self):
+        for change, key in (({LOOKUP: lookup("1.6.2", **LIFEOS)}, "lifeos ios tr"), ({OWN: http_error(404)}, OWN)):
+            code, out, _ = whole_run(World(change=change), argv=["--public"])
+            self.assertEqual(code, 1)
+            self.assertIn("43 targets: 42 right, 1 wrong, 0 could not be read.", out)
+            for private in (key, "1.6.2", "lifeos", "wrong_version", "not_found"):
+                self.assertNotIn(private, out)
+
+    def test_github_is_always_public_and_never_writes_the_full_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = pathlib.Path(tmp) / "summary.md"
+            os.environ.update(GITHUB_ACTIONS="true", GITHUB_STEP_SUMMARY=str(summary))
+            try:
+                code, out, _ = whole_run(World(change={LOOKUP: lookup("1.6.2", **LIFEOS)}), argv=["--dry-run"])
+                self.assertEqual(code, 0)
+                world = World(change={LOOKUP: lookup("1.6.2", **LIFEOS)})
+                self.assertEqual(whole_run(world)[0], 2)  # with --report
+                self.assertEqual(world.seen, [])
+                self.assertEqual(whole_run(world, argv=["--public"])[0], 1)
+                self.assertIn("1 wrong", summary.read_text())
+                self.assertNotIn("1.6.2", summary.read_text())
+            finally:
+                del os.environ["GITHUB_ACTIONS"], os.environ["GITHUB_STEP_SUMMARY"]
+
+    def test_all_right_or_unread_is_told_in_full(self):
+        self.assertEqual(line_of(whole_run(World(), argv=["--public"])[1], "lifeos ios tr")[1], "right")
+        out = whole_run(World(change={PAGE: http_error(403)}), argv=["--public"])[1]
+        self.assertEqual(line_of(out, "lifeos ios tr")[1:3], ["unread", "network_error"])
+
+
+class PoliteReading(unittest.TestCase):
+    def reader(self, world):
+        clock, asked = [0.0], []
+
+        def fetch(url):
+            asked.append((urllib.parse.urlsplit(url).hostname, clock[0]))
+            clock[0] += 0.1
+            return world(url)
+        return sr.PoliteReader(fetch, sleep=lambda s: clock.__setitem__(0, clock[0] + s), clock=lambda: clock[0]), asked, clock
+
+    def test_pauses_between_two_requests_to_one_host_and_the_whole_run_fits_its_time(self):
+        reader, asked, clock = self.reader(World())
+        rows = sr.run(sr.with_sites(sr.build_targets(MANIFEST, REGISTRY), MANIFEST), reader, DAY.date())
+        self.assertEqual({r.code for r in rows}, {"ok"})
+        for host in {h for h, _ in asked}:
+            times = [t for h, t in asked if h == host]
+            least = 4 if host == "itunes.apple.com" else 2
+            self.assertTrue(all(b - a >= least for a, b in zip(times, times[1:])), host)
+        self.assertLess(clock[0], sr.BUDGET_SECONDS / 2)
+
+    def test_a_host_that_says_stop_is_not_asked_again(self):
+        reader, asked, _ = self.reader(World(change={LOOKUP: http_error(429)}))
+        with self.assertRaises(urllib.error.HTTPError):
+            reader(LOOKUP)
+        with self.assertRaises(sr.TooManyRequests):
+            reader(LOOKUP.replace("=tr", "=us"))
+        self.assertEqual(len(asked), 1)
+        self.assertEqual(reader(PAGE)[0], 200)  # another host is still asked
+
+    def test_retry_after_is_kept_and_a_long_one_ends_the_attempts(self):
+        def refusal(seconds):
+            return urllib.error.HTTPError("u", 429, "x", {"Retry-After": seconds}, None)
+        out, calls, pauses = ManifestAndRun()._http_get_with([refusal("20"), "ok"])
+        self.assertEqual((out[0], calls, pauses), (200, 2, [20]))
+        for long in ("3600", "Wed, 23 Dec 2026 07:28:00 GMT"):
+            out, calls, pauses = ManifestAndRun()._http_get_with([refusal(long)])
+            self.assertIsInstance(out, urllib.error.HTTPError)
+            self.assertEqual((calls, pauses), (1, []))
+
+    def test_over_a_real_connection_generic_name_no_contact_and_a_cut_answer_is_no_answer(self):
+        seen = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append(dict(self.headers))
+                if self.path == "/old":
+                    self.send_response(307)
+                    self.send_header("Location", "/new")
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Length", "5" if self.path == "/new" else "500")
+                self.end_headers()
+                self.wfile.write(b"whole")
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            self.assertEqual(sr.http_get(f"{base}/old"), (200, b"whole", f"{base}/new"))
+            code, _ = sr._get(lambda url: sr.http_get(url, sleep=lambda s: None), f"{base}/cut")
+            self.assertEqual(code, "cut_off")
+        finally:
+            server.shutdown()
+            server.server_close()
+        self.assertEqual({h["User-Agent"] for h in seen}, {"store-readback/2.0"})
+        self.assertFalse({"From", "Cookie", "Authorization", "Referer"} & {k for h in seen for k in h})
 
 
 if __name__ == "__main__":

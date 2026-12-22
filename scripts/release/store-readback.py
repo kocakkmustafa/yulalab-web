@@ -1,24 +1,36 @@
-"""Daily store readback (WEB-084, founder decision K9).
+"""Store readback (WEB-084, founder decision K9; YL-030: every target in one run).
 
-Compares the public store and web records with the expected values in
-`scripts/release/store-manifest.json` (product x surface x region x expected version, each with its
-source and verifiedAt/expiresAt) and reports one discrete result per row:
+Reads the public store and web pages and compares them with what is recorded. The targets come from two files that must
+name the same ones: `scripts/release/store-manifest.json` (what each store listing must show) and
+`public/portfolio-registry.json` (the export of the one record: stores, countries, and every page address a store holds).
+A target only one of them names, or one without a result at the end, is red.
 
-  ok             record resolves and matches the manifest
-  not_found      HTTP 404 from the store page or the web page
-  no_listing     Apple lookup answered with resultCount 0
-  network_error  any other HTTP status, real timeout, connection or malformed-answer failure
-  budget_exhausted  the whole-run time budget ran out before or during the request (not a store fault;
-                 a real timeout of one request stays network_error with detail TimeoutError)
-  wrong_version  Apple lookup version differs from the manifest version
-  stale_record   the manifest row's expiresAt is before today (Europe/Istanbul date); nothing is read
+  App Store     per product and country: store page and Apple's lookup (name, version, price, country)
+  Google Play   per product: not public yet, so a public page is the wrong answer
+  pages         every address a store holds: final address, language, and that it is the right page
 
-Anything but `ok` makes the run fail. Standard library only; run isolated.
-Usage: python3 -I scripts/release/store-readback.py [--dry-run] [--manifest PATH]
-  --dry-run  validates the manifest and prints the plan; no network.
-Istanbul has been on a fixed UTC+3 since 2016, so the day boundary uses that offset (no tz database).
+Three verdicts, never mixed up: `right`, `wrong` (it was read and differs) and `unread` (nobody knows). An unread target is
+never right. The code says why:
+
+  right   ok
+  wrong   not_found, no_listing, wrong_version, wrong_name, wrong_price, wrong_country, wrong_page, now_public
+  unread  network_error, cut_off, too_many_requests, budget_exhausted (the time of the whole run, not a store fault),
+          unknown_layout (the page came, but not in the form we know), stale_record (nothing is read),
+          missing (named by one file only), reader_fault
+
+Apart from the verdicts: a record that ends within `renewal.warnDays` days makes the run red, with the role that renews it.
+No script moves a date, and a date without evidence of its own day is refused (docs/operations/store-readback.md).
+
+Exit 0: everything right, nothing to renew. 1: anything else. 2: a file is invalid.
+Usage: python3 -I scripts/release/store-readback.py [--dry-run] [--report FILE] [--public]
+  --dry-run  checks both files and prints the targets; no network.
+  --report   also writes the full report to FILE. Keep it outside this public repository.
+  --public   (always on in GitHub Actions) the log is public: a difference is counted, not named.
+Standard library only; run isolated. Istanbul has been on a fixed UTC+3 since 2016 (no tz database needed).
 """
 import argparse
+import html
+import http.client
 import json
 import os
 import re
@@ -26,17 +38,34 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from collections import namedtuple
 from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MANIFEST = os.path.join(HERE, "store-manifest.json")
+DEFAULT_REGISTRY = os.path.join(HERE, "..", "..", "public", "portfolio-registry.json")
+SITE = "https://yulalab.com"
 ISTANBUL = timezone(timedelta(hours=3))
-RESULTS = ("ok", "not_found", "no_listing", "network_error", "budget_exhausted", "wrong_version", "stale_record")
+VERDICTS = {
+    "ok": "right",
+    **dict.fromkeys(("not_found", "no_listing", "wrong_version", "wrong_name", "wrong_price", "wrong_country",
+                     "wrong_page", "now_public"), "wrong"),
+    **dict.fromkeys(("network_error", "cut_off", "too_many_requests", "budget_exhausted", "unknown_layout",
+                     "stale_record", "missing", "reader_fault"), "unread"),
+}
+RESULTS = tuple(VERDICTS)
 SURFACES = ("ios", "android", "web")
 REGIONS = ("us", "tr", "de")
-KEYS = ("product", "surface", "region", "url", "version", "source", "verifiedAt", "expiresAt")
+KEYS = ("product", "surface", "region", "url", "name", "version", "price", "currency", "source", "verifiedAt", "expiresAt")
+NOT_PUBLIC_KEYS = ("product", "surface", "url", "source", "verifiedAt", "expiresAt")
+MAX_WINDOW_DAYS = 60  # the same limit as tests/registry-single-source.test.ts
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# key: unique name of the target; kind: ios, android, web, not_public, page or missing; data: its record.
+Target = namedtuple("Target", "key kind data")
+Row = namedtuple("Row", "target code expected found at")
 
 
 def istanbul_today(now=None):
@@ -50,12 +79,46 @@ def parse_date(text):
     return date.fromisoformat(text)
 
 
-def validate_manifest(manifest):
+# --- the two files -----------------------------------------------------------------------------------------------------
+
+def _record_problems(label, record, today):
+    """Dates and evidence of one record: a date alone is never a renewal (YL-022 c)."""
+    if not isinstance(record["source"], str) or not record["source"]:
+        return [f"{label}: source required"]
+    try:
+        verified, expires = parse_date(record["verifiedAt"]), parse_date(record["expiresAt"])
+    except ValueError as error:
+        return [f"{label}: {error}"]
+    problems = []
+    if expires <= verified:
+        problems.append(f"{label}: expiresAt must be after verifiedAt")
+    if (expires - verified).days > MAX_WINDOW_DAYS:
+        problems.append(f"{label}: more than {MAX_WINDOW_DAYS} days; expiresAt was moved without a new read")
+    if record["verifiedAt"] not in record["source"]:
+        problems.append(f"{label}: source does not name the read of {record['verifiedAt']}; a date alone is no evidence")
+    if today is not None and verified > today:
+        problems.append(f"{label}: verifiedAt is in the future")
+    return problems
+
+
+def validate_manifest(manifest, today=None):
     """Return the entries list; raise ValueError with every problem found."""
     problems = []
-    entries = manifest.get("entries") if isinstance(manifest, dict) else None
-    if manifest.get("schemaVersion") != 1 if isinstance(manifest, dict) else True:
-        problems.append("schemaVersion must be 1")
+    manifest = manifest if isinstance(manifest, dict) else {}
+    if manifest.get("schemaVersion") != 2:
+        problems.append("schemaVersion must be 2")
+    renewal = manifest.get("renewal")
+    if not isinstance(renewal, dict) or not all(isinstance(renewal.get(k), str) and renewal[k] for k in ("renewedBy", "evidenceFrom")) \
+            or not isinstance(renewal.get("warnDays"), int) or renewal["warnDays"] < 1:
+        problems.append("renewal needs renewedBy, evidenceFrom and warnDays (1 or more)")
+    elif "@" in json.dumps(renewal):
+        problems.append("renewal names a role, never an address")
+    for name in ("sites", "pageCounts"):
+        if not isinstance(manifest.get(name), dict):
+            problems.append(f"{name} must be an object")
+    if not isinstance(manifest.get("notPublic"), list):
+        problems.append("notPublic must be a list")
+    entries = manifest.get("entries")
     if not isinstance(entries, list) or not entries:
         problems.append("entries must be a non-empty list")
         raise ValueError("; ".join(problems))
@@ -78,30 +141,101 @@ def validate_manifest(manifest):
             problems.append(f"{label}: url must be https")
         if entry["version"] is not None and not isinstance(entry["version"], str):
             problems.append(f"{label}: version must be a string or null")
-        if entry["surface"] == "ios" and not re.search(r"/id(\d+)", str(entry["url"])):
-            problems.append(f"{label}: ios url needs /id<digits>")
-        if not isinstance(entry["source"], str) or not entry["source"]:
-            problems.append(f"{label}: source required")
-        try:
-            verified, expires = parse_date(entry["verifiedAt"]), parse_date(entry["expiresAt"])
-            if expires <= verified:
-                problems.append(f"{label}: expiresAt must be after verifiedAt")
-        except ValueError as error:
-            problems.append(f"{label}: {error}")
+        if entry["surface"] == "ios":
+            if not re.search(r"/id(\d+)", str(entry["url"])):
+                problems.append(f"{label}: ios url needs /id<digits>")
+            if not isinstance(entry["version"], str) or not entry["version"] or not isinstance(entry["currency"], str) \
+                    or isinstance(entry["price"], bool) or not isinstance(entry["price"], (int, float)):
+                problems.append(f"{label}: ios needs version, price and currency")
+        if entry["surface"] in ("ios", "android") and (not isinstance(entry["name"], str) or not entry["name"]):
+            problems.append(f"{label}: a store row needs the name")
+        problems += _record_problems(label, entry, today)
         key = (entry["product"], entry["surface"], entry["region"])
         if key in seen:
             problems.append(f"{label}: duplicate row")
         seen.add(key)
+    for index, record in enumerate(manifest.get("notPublic") or []):
+        label = f"notPublic[{index}]"
+        if not isinstance(record, dict) or tuple(record.keys()) != NOT_PUBLIC_KEYS:
+            problems.append(f"{label}: keys must be exactly {list(NOT_PUBLIC_KEYS)} in order")
+            continue
+        if record["surface"] != "android" or not re.fullmatch(r"https://play\.google\.com/store/apps/details\?id=[\w.]+", str(record["url"])):
+            problems.append(f"{label}: only a Google Play address can be not public")
+        problems += _record_problems(label, record, today)
+        if (record["product"], "android") in {k[:2] for k in seen}:
+            problems.append(f"{label}: duplicate row, or public and not public at once")
+        seen.add((record["product"], "android", None))
     if problems:
         raise ValueError("; ".join(problems))
     return entries
 
 
+def build_targets(manifest, registry):
+    """Every target of one run. What only one of the two files names comes back with the kind `missing`."""
+    entries = {(e["product"], e["surface"], e["region"]): e for e in manifest["entries"]}
+    closed = {r["product"]: r for r in manifest["notPublic"]}
+    wanted, pages, targets = set(), {}, []
+
+    def missing(name, where):
+        targets.append(Target(name, "missing", where))
+
+    reads = {(r["product"], r["store"]): r for r in registry["storeAddresses"]}
+    for product in registry["products"]:
+        slug = product["slug"]
+        live = {s["kind"] for s in product["surfaces"] if s["status"] == "live"}
+        if "web" in live:
+            wanted.add((slug, "web", None))
+        if "android" in live:  # a public listing; its countries are whatever the manifest names, at least one
+            wanted |= {k for k in entries if k[:2] == (slug, "android")} or {(slug, "android", "?")}
+        for surface, store in (("ios", "apple"), ("android", "google-play")):
+            if surface in live and not (reads.get((slug, store)) or {}).get("languages"):
+                missing(f"{slug} {store}", "live in the registry, but no store read is recorded")
+    for (slug, store), read in reads.items():
+        if store == "apple":
+            wanted |= {(slug, "ios", region) for region in read["countriesRead"]}
+        elif read["liveVersion"] is None and not any(k[:2] == (slug, "android") for k in wanted):
+            wanted.add((slug, "android", None))
+        addresses = {value["url"] for fields in read["languages"].values() for value in fields.values() if value["state"] == "set"}
+        for url in sorted(addresses):
+            pages.setdefault(urllib.parse.urljoin(SITE, url), []).append(f"{slug}/{store}")
+        if manifest["pageCounts"].get(f"{slug}/{store}") != len(addresses):
+            missing(f"{slug} {store} pages", f"the registry has {len(addresses)} addresses, the manifest expects {manifest['pageCounts'].get(f'{slug}/{store}')}")
+    for name in manifest["pageCounts"]:
+        if tuple(name.split("/")) not in reads:
+            missing(f"{name} pages", "the registry has no such store read")
+
+    have = set(entries) | {(slug, "android", None) for slug in closed}
+    for slug, surface, region in sorted(wanted | have, key=str):
+        name = f"{slug} {surface} {region or '-'}"
+        if (slug, surface, region) not in have:
+            missing(name, "in the registry, not in the manifest")
+        elif (slug, surface, region) not in wanted:
+            missing(name, "in the manifest, not in the registry")
+        elif (slug, surface, region) in entries:
+            targets.append(Target(name, surface, entries[(slug, surface, region)]))
+        else:
+            targets.append(Target(name, "not_public", closed[slug]))
+    for url, users in sorted(pages.items()):
+        host = urllib.parse.urlsplit(url).hostname
+        targets.append(Target(f"page {url}", "page", {"url": url, "users": users, "site": manifest["sites"].get(host)}))
+    return targets
+
+
+# --- reading -----------------------------------------------------------------------------------------------------------
+
 RETRY_PAUSES = (2, 6)  # seconds before the 2nd and 3rd attempt (WEB-195)
+LONGEST_WAIT = 30  # a server that asks for more patience than this is left alone for the rest of the run
+HOST_GAP = 2  # seconds between two requests to the same host
+HOST_GAPS = {"itunes.apple.com": 4}  # Apple asks for about 20 lookups a minute at most
+USER_AGENT = "store-readback/2.0"  # generic on purpose: no name, no address
 
 
 class BudgetExhausted(Exception):
     """The run's time budget ended; distinct from a real timeout (TimeoutError) of one request."""
+
+
+class TooManyRequests(Exception):
+    """The server answered 429 to the end, or had done so before in this run."""
 
 
 def _transient(error):
@@ -113,7 +247,7 @@ def _transient(error):
     return True
 
 
-BUDGET_SECONDS = 120  # whole run; the job limit is 180 s, so the per-row summary is always written
+BUDGET_SECONDS = 480  # whole run; the job limit is 600 s, so the report is always written
 _deadline = None  # monotonic time at which the budget ends; set by main() for real runs
 
 
@@ -122,16 +256,22 @@ def _is_timeout(error):
     return isinstance(error, TimeoutError) or isinstance(reason, TimeoutError)
 
 
+def _retry_after(error):
+    """Seconds the server asks us to wait, or 0. The date form counts as `longer than we wait`."""
+    text = (error.headers.get("Retry-After") if isinstance(error, urllib.error.HTTPError) and error.headers else None) or "0"
+    return int(text) if text.strip().isdigit() else LONGEST_WAIT + 1
+
+
 def _open_and_read(request, limit, socket_limit=None):
     """urlopen + read under one wall-clock limit. The socket timeout alone covers neither DNS resolution
     nor a slow trickle of bytes, so the work runs in a daemon thread and the caller stops waiting at
-    `limit` seconds. Returns (status, body) or raises what urlopen raised; None on no answer in time."""
+    `limit` seconds. Returns (status, body, final address) or raises what urlopen raised; None on no answer in time."""
     box = {}
 
     def work():
         try:
             with urllib.request.urlopen(request, timeout=socket_limit or limit) as response:
-                box["out"] = (response.status, response.read())
+                box["out"] = (response.status, response.read(), response.geturl())
         except BaseException as error:  # handed to the caller below
             box["err"] = error
 
@@ -146,7 +286,7 @@ def _open_and_read(request, limit, socket_limit=None):
 
 
 def http_get(url, timeout=20, sleep=time.sleep, clock=time.monotonic):
-    request = urllib.request.Request(url, headers={"User-Agent": "yulalab-store-readback"})
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     for attempt in range(len(RETRY_PAUSES) + 1):
         left = None if _deadline is None else _deadline - clock()
         if left is not None and left <= 0:
@@ -165,102 +305,355 @@ def http_get(url, timeout=20, sleep=time.sleep, clock=time.monotonic):
         except Exception as error:
             if budget_limits and _is_timeout(error) and clock() >= _deadline - 1:
                 raise BudgetExhausted("run time budget used up during the request") from error
-            if attempt == len(RETRY_PAUSES) or not _transient(error):
+            asked = _retry_after(error)
+            if attempt == len(RETRY_PAUSES) or not _transient(error) or asked > LONGEST_WAIT:
                 raise
-            pause = RETRY_PAUSES[attempt]
+            pause = max(RETRY_PAUSES[attempt], asked)
             if _deadline is not None and _deadline - clock() <= pause:
                 raise
             sleep(pause)
 
 
+class PoliteReader:
+    """One request per address and run, a pause between two requests to a host, and none to a host that said 429."""
+
+    def __init__(self, fetch, sleep=time.sleep, clock=time.monotonic):
+        self.fetch, self.sleep, self.clock = fetch, sleep, clock
+        self.answers, self.last, self.closed = {}, {}, set()
+
+    def __call__(self, url):
+        if url not in self.answers:
+            try:
+                self.answers[url] = (self._read(url), None)
+            except Exception as error:
+                self.answers[url] = (None, error)
+        answer, error = self.answers[url]
+        if error:
+            raise error
+        return answer
+
+    def _read(self, url):
+        host = urllib.parse.urlsplit(url).hostname
+        if host in self.closed:
+            raise TooManyRequests("the server had asked us to stop")
+        if host in self.last:
+            wait = self.last[host] + HOST_GAPS.get(host, HOST_GAP) - self.clock()
+            if wait > 0:
+                self.sleep(wait)
+        try:
+            return self.fetch(url)
+        except urllib.error.HTTPError as error:
+            if error.code == 429:
+                self.closed.add(host)
+            raise
+        finally:
+            self.last[host] = self.clock()
+
+
 def _get(fetch, url):
-    """Return (kind, payload): ('ok', (status, body)), ('not_found', None), ('budget_exhausted', detail)
-    or ('network_error', detail)."""
+    """Return (code, payload): ('ok', (body text, final address)), ('not_found', detail) or an unread code with its detail."""
     try:
-        status, body = fetch(url)
+        status, body, final = fetch(url)
     except BudgetExhausted as error:
         return "budget_exhausted", str(error)
+    except TooManyRequests as error:
+        return "too_many_requests", str(error)
     except urllib.error.HTTPError as error:
-        return ("not_found", None) if error.code == 404 else ("network_error", f"HTTP {error.code}")
+        if error.code in (404, 410):
+            return "not_found", f"HTTP {error.code}"
+        return ("too_many_requests" if error.code == 429 else "network_error"), f"HTTP {error.code}"
+    except http.client.IncompleteRead:
+        return "cut_off", "the answer ended too early"
     except Exception as error:  # URLError, timeout, reset, ...
         return "network_error", type(error).__name__
-    if status == 404:
-        return "not_found", None
+    if status in (404, 410):
+        return "not_found", f"HTTP {status}"
     if status != 200:
         return "network_error", f"HTTP {status}"
-    return "ok", (status, body)
+    return "ok", (body.decode("utf-8", "replace"), final)
 
 
-def check_entry(entry, fetch, today):
-    """Classify one manifest row. Returns (result, detail). `fetch(url) -> (status, bytes)`."""
-    if parse_date(entry["expiresAt"]) < today:
-        return "stale_record", f"expired {entry['expiresAt']}, today {today.isoformat()}"
-    if entry["surface"] == "ios":
-        app_id = re.search(r"/id(\d+)", entry["url"]).group(1)
-        kind, payload = _get(fetch, f"https://apps.apple.com/{entry['region']}/app/id{app_id}")
-        if kind != "ok":
-            return kind, payload or "store page"
-        kind, payload = _get(fetch, f"https://itunes.apple.com/lookup?id={app_id}&country={entry['region']}")
-        if kind != "ok":
-            return ("network_error", "lookup 404") if kind == "not_found" else (kind, payload)
+# --- comparing ---------------------------------------------------------------------------------------------------------
+
+def _attribute(tag, name):
+    found = re.search(rf"""\s{name}\s*=\s*(?:"([^"]*)"|'([^']*)')""", tag)
+    return html.unescape(found.group(1) or found.group(2) or "") if found else None
+
+
+def page_facts(text):
+    """What a page says about itself; None where it says nothing. `complete` is False for a page that was cut off."""
+    facts = {"lang": None, "canonical": None, "og_title": None, "complete": bool(re.search(r"</html>\s*$", text, re.I))}
+    root = re.search(r"<html\b[^>]*>", text, re.I)
+    facts["lang"] = _attribute(root.group(0), "lang") if root else None
+    title = re.search(r"<title[^>]*>(.*?)</title>", text, re.I | re.S)
+    facts["title"] = html.unescape(title.group(1)).strip() if title else None
+    for tag in re.findall(r"<(?:link|meta)\b[^>]*>", text, re.I):
+        if _attribute(tag, "rel") == "canonical":
+            facts["canonical"] = _attribute(tag, "href")
+        elif _attribute(tag, "property") == "og:title":
+            facts["og_title"] = _attribute(tag, "content")
+    return facts
+
+
+def _money(price, currency):
+    return f"{price:g} {currency}"
+
+
+def _apple(address):
+    """(country, app id) of an App Store address, or None."""
+    parts = urllib.parse.urlsplit(address or "")
+    found = re.fullmatch(r"/([a-z]{2})/app/(?:[^/]+/)?id(\d+)", parts.path)
+    return found.groups() if parts.hostname == "apps.apple.com" and found else None
+
+
+def _check_ios(entry, fetch):
+    app_id, region = re.search(r"/id(\d+)", entry["url"]).group(1), entry["region"]
+    # The lookup comes first: it says plainly whether the app is there.
+    code, payload = _get(fetch, f"https://itunes.apple.com/lookup?id={app_id}&country={region}")
+    if code != "ok":
+        return ("network_error", "lookup 404") if code == "not_found" else (code, f"lookup: {payload}")
+    try:
+        results = json.loads(payload[0])["results"]
+        if not isinstance(results, list) or not all(isinstance(r, dict) for r in results):
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        return ("unknown_layout" if payload[0].rstrip().endswith("}") else "cut_off"), "malformed lookup answer"
+    if len(results) != 1:
+        return ("no_listing", "resultCount 0") if not results else ("unknown_layout", f"resultCount {len(results)}")
+    app = results[0]
+    place = _apple(app.get("trackViewUrl"))
+    if not place or not isinstance(app.get("price"), (int, float)) or not all(isinstance(app.get(k), str) for k in ("trackName", "version", "currency")):
+        return "unknown_layout", "the lookup answer lacks name, version, price, currency or address"
+    found = f"{app['trackName']}, {app['version']}, {_money(app['price'], app['currency'])}, country {place[0]}"
+    for code, right in (("wrong_page", place[1] == app_id),
+                        ("wrong_country", place[0] == region and app["currency"] == entry["currency"]),
+                        ("wrong_name", app["trackName"] == entry["name"]),
+                        ("wrong_version", app["version"] == entry["version"]),
+                        ("wrong_price", app["price"] == entry["price"])):
+        if not right:
+            return code, found
+    code, payload = _get(fetch, f"https://apps.apple.com/{region}/app/id{app_id}")
+    if code != "ok":
+        return code, f"store page: {payload}"
+    facts = page_facts(payload[0])
+    if not facts["complete"]:
+        return "cut_off", "store page without an end"
+    place = _apple(facts["canonical"])
+    if not place or not facts["og_title"]:
+        return "unknown_layout", "store page without its own address or name in the known form"
+    if place[1] != app_id:
+        return "wrong_page", f"store page of app {place[1]}"
+    if place[0] != region:
+        return "wrong_country", f"store page of country {place[0]}"
+    if not facts["og_title"].startswith(entry["name"]):
+        return "wrong_name", f"store page: {facts['og_title']}"
+    return "ok", found
+
+
+def _check_play(entry, fetch):
+    """A public Google Play listing. Its page states no version we could compare; the expectation says so."""
+    code, payload = _get(fetch, f"{entry['url']}&hl=en&gl={entry['region'].upper()}")
+    if code != "ok":
+        return code, payload
+    facts = page_facts(payload[0])
+    if not facts["complete"]:
+        return "cut_off", "store page without an end"
+    if not facts["og_title"]:
+        return "unknown_layout", "store page without its name in the known form"
+    return ("ok" if facts["og_title"].startswith(entry["name"]) else "wrong_name"), facts["og_title"]
+
+
+def _check_not_public(record, fetch):
+    code, payload = _get(fetch, record["url"])
+    if code == "not_found":
+        return "ok", f"no public page ({payload})"
+    return ("now_public", "a public page answers") if code == "ok" else (code, payload)
+
+
+def _same_address(a, b):
+    return a is not None and a.rstrip("/") == b.rstrip("/")
+
+
+def _expected_page(url, site):
+    """(final address, language) for a page a store holds. Turkish has no prefix on our own site."""
+    path = urllib.parse.urlsplit(url).path
+    if site["identity"] == "title":
+        return f"https://{site['finalHost']}{path}", site["lang"]
+    lang = re.match(r"/(tr|en|ar|de|es-419|fr|hi|id|it|ja|ko|pl|pt-BR|zh-Hans)(?=/|$)", path)
+    path = path[3:] if lang and lang.group(1) == "tr" else path
+    return f"https://{site['finalHost']}{path}", lang.group(1) if lang else "tr"
+
+
+def _check_page(page, fetch):
+    site = page["site"]
+    if not site:
+        return "missing", "the manifest does not describe this site"
+    code, payload = _get(fetch, page["url"])
+    if code != "ok":
+        return code, payload
+    text, final = payload
+    address, lang = _expected_page(page["url"], site)
+    facts = page_facts(text)
+    if not _same_address(final, address):
+        return "wrong_page", f"ends at {final}"
+    if not facts["complete"]:
+        return "cut_off", "page without an end"
+    if not facts["lang"] or not facts["canonical" if site["identity"] == "canonical" else "title"]:
+        return "unknown_layout", "page without its language or its own name in the known form"
+    found = f"{final}, language {facts['lang']}, title {facts['title']}"
+    if site["identity"] == "canonical" and not _same_address(facts["canonical"], address):
+        return "wrong_page", f"{found}, calls itself {facts['canonical']}"
+    if site["identity"] == "title" and site["title"] not in facts["title"]:
+        return "wrong_page", found
+    return ("ok" if facts["lang"] == lang else "wrong_page"), found
+
+
+def expected_text(target):
+    data = target.data
+    if target.kind == "ios":
+        return f"{data['name']}, {data['version']}, {_money(data['price'], data['currency'])}, country {data['region']}"
+    if target.kind == "android":
+        return f"{data['name']}, public (its page states no version)"
+    if target.kind == "not_public":
+        return "no public page"
+    if target.kind == "missing":
+        return "the same targets in both files"
+    site = data.get("site")
+    if not site:
+        return "a described site"
+    address, lang = _expected_page(data["url"], site)
+    return f"{address}, language {lang}" + (f", title with {site['title']}" if site["identity"] == "title" else "")
+
+
+def check_target(target, fetch, today):
+    """Classify one target. Returns (code, found). `fetch(url) -> (status, bytes, final address)`."""
+    data = target.data
+    if target.kind == "missing":
+        return "missing", data
+    if "expiresAt" in data and parse_date(data["expiresAt"]) < today:
+        return "stale_record", f"expired {data['expiresAt']}, today {today.isoformat()}"
+    return {"ios": _check_ios, "android": _check_play, "not_public": _check_not_public,
+            "web": _check_page, "page": _check_page}[target.kind](data, fetch)
+
+
+def with_sites(targets, manifest):
+    """The web rows of the manifest are read like every other page."""
+    sites = manifest["sites"]
+    return [t._replace(data={**t.data, "site": sites.get(urllib.parse.urlsplit(t.data["url"]).hostname)}) if t.kind == "web" else t
+            for t in targets]
+
+
+def run(targets, fetch, today, now=lambda: datetime.now(timezone.utc)):
+    rows = []
+    for target in targets:
         try:
-            results = json.loads(payload[1]).get("results", [])
-        except (ValueError, AttributeError):
-            return "network_error", "malformed lookup answer"
-        if len(results) != 1:
-            return "no_listing", "resultCount 0" if not results else f"resultCount {len(results)}"
-        live = results[0].get("version")
-        detail = f"{results[0].get('trackName')} {live}"
-        if entry["version"] is not None and live != entry["version"]:
-            return "wrong_version", f"{detail}, expected {entry['version']}"
-        return "ok", detail
-    kind, payload = _get(fetch, entry["url"])
-    return (kind, payload or "page") if kind != "ok" else ("ok", f"HTTP {payload[0]}")
+            code, found = check_target(target, fetch, today)
+        except Exception as error:  # one odd answer must not hide the other targets
+            code, found = "reader_fault", type(error).__name__
+        rows.append(Row(target, code, expected_text(target), found, now().astimezone(ISTANBUL).strftime("%Y-%m-%d %H:%M:%S")))
+    return rows
 
 
-def run(entries, fetch, today):
-    return [(entry, *check_entry(entry, fetch, today)) for entry in entries]
+def unanswered(targets, rows):
+    """Targets that have no result at the end of the run."""
+    return sorted({t.key for t in targets} - {r.target.key for r in rows})
 
 
-def render_summary(rows, today):
-    lines = ["## Store readback", "", f"Istanbul date {today.isoformat()}", "",
-             "| Product | Surface | Region | Expected | Result | Detail |", "|---|---|---|---|---|---|"]
-    for entry, result, detail in rows:
-        lines.append(f"| {entry['product']} | {entry['surface']} | {entry['region'] or '-'} | "
-                     f"{entry['version'] or '-'} | {result} | {str(detail).replace('|', '/')} |")
-    return "\n".join(lines) + "\n"
+# --- renewal -----------------------------------------------------------------------------------------------------------
+
+def dated_records(manifest, registry):
+    """(name, last day) of every dated record behind the site's store buttons, addresses and claims."""
+    out = [(f"{e['product']} {e['surface']} {e['region'] or '-'} (manifest)", e["expiresAt"]) for e in manifest["entries"]]
+    out += [(f"{r['product']} {r['surface']} not public (manifest)", r["expiresAt"]) for r in manifest["notPublic"]]
+    out += [(f"{r['product']} {r['store']} addresses (registry)", r["expiresAt"]) for r in registry["storeAddresses"] if r["expiresAt"]]
+    for product in registry["products"]:
+        slug = product["slug"]
+        out += [(f"{slug} {s['kind']} (registry)", s["expiresAt"]) for s in product["surfaces"] if s.get("expiresAt")]
+        # A claim that was left to lapse is exported without its statement: nothing left to renew.
+        out += [(f"claim {c['id']} (registry)", c["expiresAt"]) for c in product["claims"] if c.get("expiresAt") and c.get("presentation") != "withheld"]
+        if product.get("deleteAccountExpiresAt"):
+            out.append((f"{slug} deletion address (registry)", product["deleteAccountExpiresAt"]))
+    return out
 
 
-def main(argv=None, fetch=http_get, now=None):
+def to_renew(manifest, registry, today):
+    """Records that end within the warning days or have ended, the earliest first."""
+    last = today + timedelta(days=manifest["renewal"]["warnDays"])
+    return sorted(((day, name) for name, day in dated_records(manifest, registry) if parse_date(day) <= last))
+
+
+# --- telling -----------------------------------------------------------------------------------------------------------
+
+def _cell(text):
+    return re.sub(r"\s+", " ", str(text)).replace("|", "/")
+
+
+def render_summary(rows, today, renew=(), renewal=None, lost=(), public=False):
+    """The report. In public a difference is only counted: which target differs, and how, belongs into no public log."""
+    count = {v: sum(VERDICTS[r.code] == v for r in rows) for v in ("right", "wrong", "unread")}
+    lines = ["## Store readback", "", f"Istanbul date {today.isoformat()}. {len(rows)} targets: {count['right']} right, "
+             f"{count['wrong']} wrong, {count['unread']} could not be read.", ""]
+    if public and count["wrong"]:
+        lines += ["At least one target is wrong. Which one is not written here, because this log is public.",
+                  "Run it by hand for the full report: docs/operations/store-readback.md, \"When it is red\".", ""]
+    else:
+        lines += ["| Target | Verdict | Code | Expected | Found | Read at |", "|---|---|---|---|---|---|"]
+        for r in sorted(rows, key=lambda r: VERDICTS[r.code] == "right"):
+            lines.append(f"| {_cell(r.target.key)} | {VERDICTS[r.code]} | {r.code} | {_cell(r.expected)} | {_cell(r.found)} | {r.at} |")
+        lines.append("")
+    if lost:
+        lines += [f"No result for: {', '.join(lost)}", ""]
+    if renew:
+        lines += [f"### To renew ({len(renew)})", "",
+                  f"Evidence from {renewal['evidenceFrom']}; checked and entered by {renewal['renewedBy']}. A date alone is never moved.", ""]
+        lines += [f"- {day}: {name}{' (ended)' if parse_date(day) < today else ''}" for day, name in renew] + [""]
+    return "\n".join(lines)
+
+
+def main(argv=None, fetch=http_get, now=None, sleep=time.sleep):
     parser = argparse.ArgumentParser(description="Compare public store records with the manifest.")
-    parser.add_argument("--dry-run", action="store_true", help="validate the manifest only; no network")
+    parser.add_argument("--dry-run", action="store_true", help="validate the files only; no network")
     parser.add_argument("--manifest", default=DEFAULT_MANIFEST)
+    parser.add_argument("--registry", default=DEFAULT_REGISTRY)
+    parser.add_argument("--report", help="also write the full report to this file (outside the public repository)")
+    parser.add_argument("--public", action="store_true", help="count differences instead of naming them")
     args = parser.parse_args(argv)
+    today = istanbul_today(now)
     try:
         with open(args.manifest, encoding="utf-8") as handle:
-            entries = validate_manifest(json.load(handle))
-    except (OSError, ValueError) as error:
-        print(f"manifest invalid: {error}", file=sys.stderr)
+            manifest = json.load(handle)
+        validate_manifest(manifest, today)
+        with open(args.registry, encoding="utf-8") as handle:
+            registry = json.load(handle)
+        targets = with_sites(build_targets(manifest, registry), manifest)
+        renew = to_renew(manifest, registry, today)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        print(f"manifest or registry invalid: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
-    today = istanbul_today(now)
+    absent = [t for t in targets if t.kind == "missing"]
     if args.dry_run:
-        print(f"manifest ok: {len(entries)} rows, Istanbul date {today.isoformat()}, no network")
-        for entry in entries:
-            print(f"  {entry['product']} {entry['surface']} {entry['region'] or '-'} "
-                  f"{entry['version'] or '-'} (expires {entry['expiresAt']})")
-        return 0
+        print(f"manifest ok: {len(targets)} targets, Istanbul date {today.isoformat()}, no network")
+        for target in targets:
+            print(f"  {target.key}: {target.data if target.kind == 'missing' else expected_text(target)}")
+        return 1 if absent else 0
+    public = args.public or os.environ.get("GITHUB_ACTIONS") == "true"
+    if public and args.report:
+        print("--report holds the differences and is not written in public", file=sys.stderr)
+        return 2
     global _deadline
     _deadline = time.monotonic() + BUDGET_SECONDS
-    rows = run(entries, fetch, today)
-    summary = render_summary(rows, today)
+    rows = run(targets, PoliteReader(fetch, sleep=sleep), today)
+    lost = unanswered(targets, rows)
+    told = (rows, today, renew, manifest["renewal"], lost)
+    summary = render_summary(*told, public=public)
     print(summary)
-    target = os.environ.get("GITHUB_STEP_SUMMARY")
-    if target:
-        with open(target, "a", encoding="utf-8") as handle:
-            handle.write(summary)
-    bad = [f"{e['product']} {e['surface']} {e['region'] or '-'}: {r}" for e, r, _ in rows if r != "ok"]
-    if bad:
-        print("Not ok: " + "; ".join(bad), file=sys.stderr)
+    step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    for path, mode, text in ((step_summary, "a", summary), (args.report, "w", render_summary(*told))):
+        if path:
+            with open(path, mode, encoding="utf-8") as handle:
+                handle.write(text)
+    if lost or renew or any(r.code != "ok" for r in rows):
+        print("Not all right: see the report above", file=sys.stderr)
         return 1
     return 0
 
