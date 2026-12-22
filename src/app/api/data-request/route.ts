@@ -28,6 +28,8 @@ import {
   logAltchaMisconfiguration,
   verifyAltchaPayload,
 } from "@/server/altcha";
+import { errorName, reportError } from "@/server/error-report";
+import { OnceClaimUnavailableError } from "@/server/once-claim";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -143,7 +145,8 @@ export async function POST(request: Request): Promise<Response> {
       // token would leak which links are live.
       return NextResponse.json({ verified }, { status: 200 });
     } catch (error) {
-      console.error("data request verify failed", error instanceof Error ? error.name : "unknown");
+      console.error("data request verify failed", errorName(error));
+      reportError(error, "/api/data-request");
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
     }
   }
@@ -202,6 +205,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!proof.ok) {
       if (proof.reason === "unavailable") {
         console.error("data request proof unavailable");
+        reportError(new OnceClaimUnavailableError(), "/api/data-request");
         return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
       }
       return challengeRefusedResponse();
@@ -223,6 +227,7 @@ export async function POST(request: Request): Promise<Response> {
     } catch (error) {
       if (!(error instanceof RequestGateUnavailableError)) throw error;
       console.error("data request gate unavailable");
+      reportError(error, "/api/data-request");
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
     }
   }
@@ -252,12 +257,13 @@ export async function POST(request: Request): Promise<Response> {
       // caller over the ceiling can tell it from an exact duplicate (202), but
       // the ceiling is a flood state, not a per-address signal. Keep the log
       // free of request fields; the lead summary mail carries the UYARI line.
-      console.error("data request storage ceiling reached: refusing new requests (429)", error.name);
+      console.error("data request storage ceiling reached: refusing new requests (429)", errorName(error));
       return rateLimitedResponse(3600);
     }
     // Not surfaced to the caller: whether the write succeeded is itself a
     // signal about that address. Logged as a shape only.
-    console.error("data request write failed", error instanceof Error ? error.name : "unknown");
+    console.error("data request write failed", errorName(error));
+    reportError(error, "/api/data-request");
     return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
   }
   return NextResponse.json(SUBMITTED, { status: 202 });
