@@ -1,22 +1,27 @@
 name: Encrypted database backup (disabled until the founder steps)
 # YENI-27. pg_dump is piped straight into age (scripts/backup/pg-backup.sh): no plaintext dump is ever written to
-# disk, to a temp file or to an artifact. Only the ENCRYPTED file is uploaded. The private key never comes near
-# this job: only the public key (age1...) is needed to back up.
+# disk, to a temp file or to an artifact. Only the ENCRYPTED file leaves the machine, and only to the private target
+# (YL-055, scripts/backup/private-target.mjs): never as an Actions artifact, this repository is public. The private
+# key never comes near this job: only the public key (age1...) is needed to back up.
 #
-# DISABLED: the only trigger is a manual one. There is no schedule yet. The job needs two repository secrets, by
+# DISABLED: the only trigger is a manual one. There is no schedule yet. The job needs five repository secrets, by
 # NAME only (values are the founder's, never in this repository):
 #   YULA_BACKUP_DATABASE_URL    connection string of the database to dump; a role that bypasses row security
 #                               (pg_dump stops with an error, it never dumps empty tables, on a role that does not),
-#                               and `?sslmode=require` or `verify-full` for a non-local address;
-#   YULA_BACKUP_AGE_RECIPIENT   the age public key (age1...) of the backup recipient (YENI-28).
-# Guard: if either secret is missing the job ends RED, never green (a green run with no backup would be a lie).
+#                               and `?sslmode=verify-full&sslrootcert=system` (without a checked certificate it is refused);
+#   YULA_BACKUP_AGE_RECIPIENT   the age public key (age1...) of the backup recipient (YENI-28);
+#   YULA_BACKUP_TARGET_URL      https://<host>/<bucket>[/<folder>] of the approved private target (S3 protocol);
+#   YULA_BACKUP_TARGET_KEY_ID, YULA_BACKUP_TARGET_SECRET   its access: this bucket only, read and write; no
+#                               delete, or a lock on the bucket that refuses it.
+# Guard: if one secret is missing the job ends RED, never green (a green run with no backup would be a lie).
 # Optional Actions variable YULA_BACKUP_PG_MAJOR (two digits, default 17): the pg_dump client major version,
-# it must match the server major version.
+# it must match the server major version. YULA_DATABASE_SCHEMA: copy only this schema (needed when the database holds
+# anything else). YULA_BACKUP_TARGET_REGION: region name of the provider (default auto).
 #
 # To turn it on (founder, after the secrets exist and one manual run is green): add under `on:` a block
 #   schedule:
-#     - cron: '17 2 * * *'
-# One run per day keeps RPO at 24 hours. The whole procedure is in docs/operations/backup-restore.md.
+#     - cron: '17 2,14 * * *'
+# Two runs a day: GitHub starts late or drops a run, and a copy may never be older than 24 hours. The whole procedure is in docs/operations/backup-restore.md.
 'on':
   workflow_dispatch:
 permissions: {}
@@ -39,11 +44,17 @@ jobs:
         # Only booleans: the values themselves are given to the backup step alone.
         HAS_URL: ${{ secrets.YULA_BACKUP_DATABASE_URL != '' }}
         HAS_KEY: ${{ secrets.YULA_BACKUP_AGE_RECIPIENT != '' }}
+        HAS_TARGET: ${{ secrets.YULA_BACKUP_TARGET_URL != '' }}
+        HAS_TARGET_ID: ${{ secrets.YULA_BACKUP_TARGET_KEY_ID != '' }}
+        HAS_TARGET_SECRET: ${{ secrets.YULA_BACKUP_TARGET_SECRET != '' }}
       run: |
         set -euo pipefail
         missing=""
         [ "${HAS_URL:-false}" = "true" ] || missing="$missing YULA_BACKUP_DATABASE_URL"
         [ "${HAS_KEY:-false}" = "true" ] || missing="$missing YULA_BACKUP_AGE_RECIPIENT"
+        [ "${HAS_TARGET:-false}" = "true" ] || missing="$missing YULA_BACKUP_TARGET_URL"
+        [ "${HAS_TARGET_ID:-false}" = "true" ] || missing="$missing YULA_BACKUP_TARGET_KEY_ID"
+        [ "${HAS_TARGET_SECRET:-false}" = "true" ] || missing="$missing YULA_BACKUP_TARGET_SECRET"
         if [ -n "$missing" ]; then
           echo "::error::db-backup: Actions secret(s) not set (founder step):$missing"
           exit 1
@@ -57,6 +68,10 @@ jobs:
       with:
         fetch-depth: 1
         persist-credentials: false
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
     - name: Install the pg_dump client (same major as the server) and age
       shell: bash
       run: |
@@ -70,6 +85,7 @@ jobs:
         # Referenced by NAME only; the values never appear in this repository.
         YULA_BACKUP_DATABASE_URL: ${{ secrets.YULA_BACKUP_DATABASE_URL }}
         YULA_BACKUP_AGE_RECIPIENT: ${{ secrets.YULA_BACKUP_AGE_RECIPIENT }}
+        YULA_BACKUP_SCHEMA: ${{ vars.YULA_DATABASE_SCHEMA }}
       run: |
         set -euo pipefail
         pg_dump --version | grep -F "pg_dump (PostgreSQL) ${PG_MAJOR}." >/dev/null
@@ -82,10 +98,15 @@ jobs:
         [ "${#files[@]}" -eq 1 ] || { echo "::error::db-backup: expected exactly one encrypted file"; exit 1; }
         head -c 21 "${files[0]}" | grep -q '^age-encryption.org/v1' || { echo "::error::db-backup: output is not an age file"; exit 1; }
         echo "BACKUP_DIR=$out" >> "$GITHUB_ENV"
-    - name: Upload the encrypted file
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-      with:
-        name: yula-backup-${{ github.run_id }}
-        path: ${{ env.BACKUP_DIR }}/yula-backup-*.dump.age
-        if-no-files-found: error
-        retention-days: 7
+    - name: Send to the private target, read back whole, compare
+      shell: bash
+      env:
+        # This step has no database address, the step before has no access to the target.
+        YULA_BACKUP_TARGET_URL: ${{ secrets.YULA_BACKUP_TARGET_URL }}
+        YULA_BACKUP_TARGET_KEY_ID: ${{ secrets.YULA_BACKUP_TARGET_KEY_ID }}
+        YULA_BACKUP_TARGET_SECRET: ${{ secrets.YULA_BACKUP_TARGET_SECRET }}
+        YULA_BACKUP_TARGET_REGION: ${{ vars.YULA_BACKUP_TARGET_REGION }}
+      run: |
+        set -euo pipefail
+        node scripts/backup/private-target.mjs put "$BACKUP_DIR"/yula-backup-*.dump.age
+        node scripts/backup/private-target.mjs newest --max-age-hours 1

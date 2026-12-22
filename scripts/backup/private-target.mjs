@@ -9,7 +9,8 @@
  * Inputs (names only, the values come from the caller's environment):
  *   YULA_BACKUP_TARGET_URL      https://<host>/<bucket>[/<folder>]
  *   YULA_BACKUP_TARGET_REGION   region name of the provider (default "auto")
- *   YULA_BACKUP_TARGET_KEY_ID, YULA_BACKUP_TARGET_SECRET   an access for this bucket only, read and write, no delete
+ *   YULA_BACKUP_TARGET_KEY_ID, YULA_BACKUP_TARGET_SECRET   an access for this bucket only, read and write; no delete,
+ *                               or a lock on the bucket that refuses it
  *
  * Only finished, encrypted copies made by pg-backup.sh are sent. Before anything is sent and again afterwards the target is asked
  * WITHOUT an access: if it answers, it is not private and the run is red. (A second public address that a provider can

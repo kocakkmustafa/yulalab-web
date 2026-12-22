@@ -62,6 +62,13 @@ count_rows() {
   pgurl_run "$1" "$3" psql -X -A -t -q -v ON_ERROR_STOP=1 -c "select count(*) from $2"
 }
 
+# A copy of the schema "public" alone brings CREATE SCHEMA public with it, and every new database already has one. Without
+# CASCADE: a drill database that is not empty stops here, nothing in it is lost.
+if [ "$schema" = public ]; then
+  pgurl_run "$target" local psql -X -q -v ON_ERROR_STOP=1 -c 'drop schema if exists public' >/dev/null 2>&1 \
+    || { echo "restore-drill: the drill database is away or not empty" >&2; exit 1; }
+fi
+
 t0="$(now)"
 # pg_restore's stderr can quote a dump data row (COPY CONTEXT, invalid input values), so it is never forwarded:
 # restore_stderr_summary keeps only connection-failure lines and a count of the suppressed ones.

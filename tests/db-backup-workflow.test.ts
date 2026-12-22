@@ -5,7 +5,7 @@ import path from "node:path";
 /**
  * YENI-27: db-backup.yml takes the encrypted backup. It must stay disabled (manual trigger only, no schedule) until
  * the founder turns it on, fail RED when a secret is missing, never put a secret value into a command line, never
- * soft-fail, and upload only the encrypted file. Plain-text checks (no YAML dependency).
+ * soft-fail, and send only the encrypted file, only to the private target (YL-055). Plain-text checks (no YAML dependency).
  */
 const FILE = path.resolve(import.meta.dirname, "../.github/workflows/db-backup.yml");
 const all = readFileSync(FILE, "utf8").split("\n");
@@ -35,7 +35,7 @@ describe("db-backup.yml guard (YENI-27)", () => {
     expect(code.filter((l) => /^ {6}contents:/.test(l)).map((l) => l.trim())).toEqual(["contents: read"]);
   });
 
-  it("fails red, as its first step, when either secret is missing", () => {
+  it("fails red, as its first step, when one of the five secrets is missing", () => {
     const firstStep = code.findIndex((l) => /^ {4}- name:/.test(l));
     const guardBlock = code.slice(firstStep, code.findIndex((l, i) => i > firstStep && /^ {4}- name:/.test(l)));
     const g = guardBlock.join("\n");
@@ -45,6 +45,10 @@ describe("db-backup.yml guard (YENI-27)", () => {
     // each missing secret is recorded, and a non-empty list ends the step with exit 1
     expect(g).toContain('[ "${HAS_URL:-false}" = "true" ] || missing="$missing YULA_BACKUP_DATABASE_URL"');
     expect(g).toContain('[ "${HAS_KEY:-false}" = "true" ] || missing="$missing YULA_BACKUP_AGE_RECIPIENT"');
+    for (const [flag, name] of [["HAS_TARGET", "YULA_BACKUP_TARGET_URL"], ["HAS_TARGET_ID", "YULA_BACKUP_TARGET_KEY_ID"], ["HAS_TARGET_SECRET", "YULA_BACKUP_TARGET_SECRET"]]) {
+      expect(g).toContain(`${flag}: \${{ secrets.${name} != '' }}`);
+      expect(g).toContain(`[ "\${${flag}:-false}" = "true" ] || missing="$missing ${name}"`);
+    }
     expect(g).toMatch(/if \[ -n "\$missing" \]; then\n(?:.*\n)*?\s+exit 1\n\s+fi/);
     expect(g).not.toMatch(/exit 0|run=false|skipped/);
     // the guard runs before anything is installed, fetched or dumped
@@ -59,9 +63,11 @@ describe("db-backup.yml guard (YENI-27)", () => {
   it("hands secrets to steps only as env values, never inside a run line", () => {
     for (const l of code) {
       if (!/\$\{\{\s*secrets\./.test(l)) continue;
-      expect(l).toMatch(/^\s+(HAS_URL|HAS_KEY|YULA_BACKUP_DATABASE_URL|YULA_BACKUP_AGE_RECIPIENT):\s+\$\{\{/);
+      expect(l).toMatch(/^\s+(HAS_URL|HAS_KEY|HAS_TARGET|HAS_TARGET_ID|HAS_TARGET_SECRET|YULA_BACKUP_(?:DATABASE_URL|AGE_RECIPIENT|TARGET_URL|TARGET_KEY_ID|TARGET_SECRET)):\s+\$\{\{/);
     }
-    expect(text.match(/secrets\.YULA_BACKUP_DATABASE_URL/g)?.length).toBe(2);
+    for (const name of ["DATABASE_URL", "AGE_RECIPIENT", "TARGET_URL", "TARGET_KEY_ID", "TARGET_SECRET"]) {
+      expect(text.split(`secrets.YULA_BACKUP_${name} `).length - 1, name).toBe(2);
+    }
   });
 
   it("pins every action to a full commit SHA", () => {
@@ -70,20 +76,29 @@ describe("db-backup.yml guard (YENI-27)", () => {
     for (const l of uses) expect(l).toMatch(/uses:\s+\S+@[0-9a-f]{40}(\s|$)/);
   });
 
-  it("writes no plaintext dump: the only dump path is pg-backup.sh, output outside the checkout, only *.dump.age is uploaded", () => {
+  it("writes no plaintext dump: the only dump path is pg-backup.sh, output outside the checkout, only *.dump.age is sent", () => {
     expect(text).toContain("bash scripts/backup/pg-backup.sh");
     const dumpLines = code.filter((l) => /pg_dump/.test(l) && !/^\s+pg_dump --version \|/.test(l)).join("\n");
     expect(dumpLines).not.toMatch(/>|--file|-f\s/);
     expect(text).not.toMatch(/pg_restore|--format=plain|-Fp/);
     expect(text).toContain('out="$RUNNER_TEMP/yula-backup"');
-    const up = code.findIndex((l) => /actions\/upload-artifact@/.test(l));
-    const uploadBlock = code.slice(up).join("\n");
-    expect(uploadBlock).toMatch(/path:\s+\$\{\{ env\.BACKUP_DIR \}\}\/yula-backup-\*\.dump\.age\s*$/m);
-    expect(uploadBlock).toMatch(/if-no-files-found:\s+error/);
-    expect(uploadBlock).toMatch(/retention-days:\s+\d+/);
+    expect(text).toContain('private-target.mjs put "$BACKUP_DIR"/yula-backup-*.dump.age');
   });
 
-  it("checks the output really is an age file before it uploads", () => {
+  it("keeps the copy out of this public repository: no artifact, no cache, no summary, and no private key by any name", () => {
+    expect(text).not.toMatch(/upload-artifact|actions\/cache|GITHUB_STEP_SUMMARY|gh release|git push|age-keygen|IDENTITY|AGE-SECRET/i);
+  });
+
+  it("the step that reads the database has no access to the target, and the other way round", () => {
+    const steps = text.split(/^ {4}- name:/m);
+    const dump = steps.find((s) => s.includes("pg-backup.sh"))!;
+    const send = steps.find((s) => s.includes("private-target.mjs"))!;
+    expect(dump).not.toContain("TARGET");
+    expect(send).not.toMatch(/DATABASE_URL|RECIPIENT/);
+    expect(steps.indexOf(send)).toBeGreaterThan(steps.indexOf(dump));
+  });
+
+  it("checks the output really is an age file before it is sent", () => {
     expect(text).toContain("age-encryption.org/v1");
   });
 });

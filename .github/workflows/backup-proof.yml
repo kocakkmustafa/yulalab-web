@@ -1,0 +1,45 @@
+name: Backup proof with real tools
+# YL-055. The whole way of an encrypted copy on this throwaway runner: real pg_dump, age and PostgreSQL 17, made-up
+# data, a pretended private target on 127.0.0.1, a throwaway key. No secret, no real database, no real target.
+# Its own job because the unit job has neither age nor the PostgreSQL 17 programs, and a skipped test is not allowed there.
+'on':
+  pull_request:
+    paths:
+    - 'scripts/backup/**'
+    - 'db/**'
+    - 'tests/helpers/pretend-target.ts'
+    - '.github/workflows/backup-proof.yml'
+    - '.github/workflows/db-backup.yml'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: backup-proof-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  proof:
+    name: pg_dump | age | private target | restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install PostgreSQL 17 and age
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+        sudo apt-get install -y --no-install-recommends postgresql-17 age lsof
+    - name: Proof
+      shell: bash
+      env:
+        YULA_PROOF_PG_BIN: /usr/lib/postgresql/17/bin
+      run: node --no-warnings scripts/backup/proof.mjs
