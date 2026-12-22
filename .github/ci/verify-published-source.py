@@ -87,7 +87,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     # YL-072 (two independent reviews 2026-12-22): `challenge_unavailable` joins the 503 answers that mean "nothing was stored".
-    "src/lib/forms/lead-submission.ts": "7ff9ea28909abc6da6a65253c74ef69b3717a6ff206d18adf4753ae83596d909",
+    # YL-065a: supportsLeadIntake asks the language contract (src/i18n/process-locale.ts); same answer for every value.
+    "src/lib/forms/lead-submission.ts": "e6d718a639e42ca162d48f07956246f7b1e6b52d724f6f0ea59a7fd6292f44e4",
     "src/lib/localized.ts": "27521cc101a44755c43c8400f76718c86e07627978bf523bb2dae53bba2ac432",
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
     # YL-072: the closed text is now followed by the mail link; jsdom's 0 ms selectionchange (focus) runs before the timer count.
