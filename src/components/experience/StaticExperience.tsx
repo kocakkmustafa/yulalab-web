@@ -85,10 +85,10 @@ export function StaticExperience({
         </p>
       </section>
 
-      <section id="experience-portfolio" tabIndex={-1} className={styles.staticSection}>
+      <section id="experience-portfolio" tabIndex={-1} aria-labelledby="static-experience-portfolio-title" className={styles.staticSection}>
         <header className={styles.staticSectionHeading}>
           <p className={styles.kicker}>{copy.portfolio.kicker}</p>
-          <h2>{copy.navigation.projects}</h2>
+          <h2 id="static-experience-portfolio-title">{copy.navigation.projects}</h2>
         </header>
         <div className={styles.staticProducts}>
           {products.map((product, index) => {
@@ -161,16 +161,16 @@ export function StaticExperience({
         </div>
       </section>
 
-      <section id="experience-proof" tabIndex={-1} className={`${styles.staticSection} ${styles.staticManifesto}`}>
+      <section id="experience-proof" tabIndex={-1} aria-labelledby="static-experience-proof-title" className={`${styles.staticSection} ${styles.staticManifesto}`}>
         <p className={styles.kicker}>{copy.proof.kicker}</p>
-        <h2>{copy.proof.title}</h2>
+        <h2 id="static-experience-proof-title">{copy.proof.title}</h2>
         <p>{copy.fallback.reason}</p>
       </section>
 
-      <section id="experience-manifesto" tabIndex={-1} className={`${styles.staticSection} ${styles.staticManifesto}`}>
+      <section id="experience-manifesto" tabIndex={-1} aria-labelledby="static-experience-mission-title" className={`${styles.staticSection} ${styles.staticManifesto}`}>
         <article>
           <p className={styles.kicker}>{copy.mission.kicker}</p>
-          <h2>{copy.mission.title}</h2>
+          <h2 id="static-experience-mission-title">{copy.mission.title}</h2>
           <p>{copy.mission.sub}</p>
         </article>
         <article id="experience-vision" tabIndex={-1}>
@@ -180,10 +180,10 @@ export function StaticExperience({
         </article>
       </section>
 
-      <section id="experience-values" tabIndex={-1} className={styles.staticSection}>
+      <section id="experience-values" tabIndex={-1} aria-labelledby="static-experience-values-title" className={styles.staticSection}>
         <header className={styles.staticSectionHeading}>
           <p className={styles.kicker}>{copy.values.kicker}</p>
-          <h2>{copy.values.title}</h2>
+          <h2 id="static-experience-values-title">{copy.values.title}</h2>
         </header>
         <div className={styles.staticValues}>
           {copy.values.items.map((value, index) => (
