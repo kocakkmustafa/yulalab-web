@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "public/projects/braavolabs/design-board-04-risk-monitor-1500w.webp",
   "publishedSha256": null,
-  "candidateSha256": "d6481e7333e964a8e6a1c5ec6b0887f1e87211de47fc49ef8630782a6e1ac17e",
+  "candidateSha256": "941d2aaf56ea7f156c1f276a5636387193abc0f405c50d00f7e0ec686c845c45",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md"
+  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md YL-082, after two reviews (2026-12-22): made-up data named on the Braavolabs page in 14 languages, risk board says five repeats like the product, embedded app icons kept out of the own-work statement"
 }

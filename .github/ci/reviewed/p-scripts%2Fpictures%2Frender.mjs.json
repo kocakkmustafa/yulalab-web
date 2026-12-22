@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/pictures/render.mjs",
   "publishedSha256": null,
-  "candidateSha256": "1bdaf25c6419cb6e0b92ce24cd8dd35415e467f792861c104e3b61ecb3973763",
+  "candidateSha256": "4add931739e01c75a36908f2fa29d5a350f350997135fdf8c0756b0b6007d9df",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md"
+  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md YL-082, after two reviews (2026-12-22): made-up data named on the Braavolabs page in 14 languages, risk board says five repeats like the product, embedded app icons kept out of the own-work statement"
 }
