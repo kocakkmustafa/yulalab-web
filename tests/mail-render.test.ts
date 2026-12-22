@@ -186,8 +186,10 @@ describe("the catalogue", () => {
 
   it.each(PERSON_MAIL_LOCALES)("%s uses the published sentences of the page the link opens", (locale) => {
     const copy = VERIFICATION_COPY[locale];
-    expect(PROCESS_MAILS.data_request_verification.texts[locale])
-      .toEqual({ subject: copy.title, heading: copy.heading, paragraphs: [copy.intro], action: copy.button });
+    const { paragraphs, ...rest } = PROCESS_MAILS.data_request_verification.texts[locale];
+    expect(rest).toEqual({ subject: copy.title, heading: copy.heading, action: copy.button });
+    expect(paragraphs).toHaveLength(4); // The other three exist only in the mail: process-mails-languages.test.ts.
+    expect(paragraphs[1]).toBe(copy.intro);
   });
 });
 
@@ -195,11 +197,11 @@ describe("the catalogue", () => {
 const GOLDEN: Record<"tr" | "en", { subject: string; text: string }> = {
   tr: {
     subject: "Veri talebini doğrula · Yula Lab",
-    text: `Veri talebini doğrula\n\nBu işlem, talebin e-posta adresinin size ait olduğunu doğrular.\n\nTalebi doğrula\nhttps://yulalab.com/tr/data-request/verify#token=${TOKEN}\n\nYula Lab\n`,
+    text: `Veri talebini doğrula\n\nBu e-postadaki düğme yalnızca bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın.\n\nBu işlem, talebin e-posta adresinin size ait olduğunu doğrular.\n\nBağlantı 24 saat geçerlidir.\n\nBu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz.\n\nTalebi doğrula\nhttps://yulalab.com/tr/data-request/verify#token=${TOKEN}\n\nYula Lab\n`,
   },
   en: {
     subject: "Verify data request · Yula Lab",
-    text: `Verify your data request\n\nThis action confirms that the request email address belongs to you.\n\nVerify request\nhttps://yulalab.com/en/data-request/verify#token=${TOKEN}\n\nYula Lab\n`,
+    text: `Verify your data request\n\nThe button in this email only opens a page. To finish, press “Verify request” on that page.\n\nThis action confirms that the request email address belongs to you.\n\nThe link is valid for 24 hours.\n\nIf you did not make this request, you can ignore this email.\n\nVerify request\nhttps://yulalab.com/en/data-request/verify#token=${TOKEN}\n\nYula Lab\n`,
   },
 };
 
@@ -215,7 +217,7 @@ describe.each(["tr", "en"] as const)("the verification mail in %s, as the provid
     return JSON.parse(String(fetchImpl.mock.calls[0][1]?.body));
   };
   const envelope = {
-    from: { email: "yula@yulalab.com", name: "YULALAB" }, reply_to: { email: "yula@yulalab.com" },
+    from: { email: "yula@yulalab.com", name: "Yula Lab" }, reply_to: { email: "yula@yulalab.com" },
     tracking_settings: { click_tracking: { enable: false, enable_text: false }, open_tracking: { enable: false } },
   };
   const to = { to: [{ email: "ada@example.com" }], custom_args: { yulalab_outbox_id: message.outboxId } };

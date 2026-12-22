@@ -30,10 +30,19 @@ const AFTER = new Date("2027-02-21T00:30:00+03:00");
 describe("ProductLinksBlock", () => {
   it("shows support, privacy and delete-account from the record", () => {
     render(<ProductLinksBlock record={record("lifeos")} labels={LABELS} />);
-    expect(screen.getByTestId("access-support").getAttribute("href")).toBe("/support");
+    expect(screen.getByTestId("access-support").getAttribute("href")).toBe("/support#lifeos");
     expect(screen.getByTestId("access-privacy").getAttribute("href")).toBe("/privacy/lifeos");
     expect(screen.getByTestId("access-delete-account").getAttribute("href")).toBe("/delete-account/lifeos");
     expect(screen.getByTestId("access-delete-account").getAttribute("target")).toBeNull();
+  });
+
+  it("leads to the product's own questions, or to the plain support page when it has none (YL-028)", () => {
+    const own: Record<string, string> = { lifeos: "/support#lifeos", braavolabs: "/support#braavolabs", ostinato: "/support#ostinato" };
+    for (const entry of publicRegistry.filter((r) => r.supportUrl === "/support")) {
+      const { unmount } = render(<ProductLinksBlock record={entry} labels={LABELS} />);
+      expect(screen.getByTestId("access-support").getAttribute("href"), entry.slug).toBe(own[entry.slug] ?? "/support");
+      unmount();
+    }
   });
 
   it("points an outside delete-account address at the own-site 308 alias, in the same tab (WEB-180-B)", () => {
