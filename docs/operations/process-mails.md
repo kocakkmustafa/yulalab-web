@@ -1,10 +1,10 @@
-# Mails the site can write (YL-067)
+# Mails the site can write (YL-067, YL-068)
 
 Read from the code on 2026-12-22. All forms and mail are off; no mail has been sent through this code.
 
 | Mail | Goes to | When | Subject, text, HTML | Language | Link | Values in it |
 |---|---|---|---|---|---|---|
-| `data_request_verification` | the person, address from `data_requests` | a data request was made | provider template, one per language; or our own text, see below | provider template: `tr`, `en`; our own text: eight, see "Which language" | the verification page in that language, token in the fragment | link; the provider template also gets the request type (`access`, `delete`, `correct`) |
+| `data_request_verification` | the person, address from `data_requests` | a data request was made | provider template, one per language; or our own text, see below | provider template: `tr`, `en`; our own text: all 14, see "Which language" | the verification page in that language, token in the fragment | link; the provider template also gets the request type (`access`, `delete`, `correct`) |
 | `lead_internal_route`, one lead | our inbox | a lead was stored | provider template | `tr` | none | receipt id, route, intent. No name, address or message |
 | `lead_internal_route`, summary (`digest`) | our inbox | notes waited or a limit was reached | same template; `intent` carries sentences from `sendLeadDigest` | `tr` | none | counts and fixed warnings |
 | `data_request_staff_notice` | nobody | request verified | none, parked until the purge | - | - | YL-063 |
@@ -43,7 +43,8 @@ address showed the German page in a German browser (`e2e/data-request-verificati
 | All text values | direction marks removed, cut at the length of the variable between visible characters, empty is refused |
 
 A missing variable, language or text does not compile, and is refused at run time. A translation that loses a variable,
-names an unknown one, is too long or has a line break is refused too. Arabic is marked right to left; long words wrap (tested in the HTML, not in a mail client).
+names an unknown one, is too long or has a line break is refused too. Arabic is marked right to left, its address is a
+left-to-right line of its own; long words wrap (looked at in a browser at 320 px, not in a mail client).
 
 No mail of today has a value typed by a person. A mail client turns a typed `www...` into a link, and escaping cannot
 prevent that. Do not put typed text into a mail to an address that is not verified yet.
@@ -58,19 +59,19 @@ prevent that. Do not put typed text into a mail to an address that is not verifi
 3. Decide the proposed sentences below: the second button, the 24-hour limit, "ignore this mail", the request type.
 4. One test mail in each language to our own inbox (rendering in real mail clients was not checked).
 
-## Which language (YL-067 b)
+## Which language (YL-067 b, YL-068)
 
-Our own text exists in `tr`, `en`, `es-419`, `pt-BR`, `de`, `fr`, `it`, `pl`. Subject, plain text, HTML (`lang`), link and
+Our own text exists in all 14 page languages. Subject, plain text, HTML (`lang`), link and
 the page behind the link are always one language (`tests/process-mails-languages.test.ts`).
 
-`personMailLocale(stored, display)` in `process-mails.ts` decides. It follows the reader rule in `display-and-process-language.md` with
-one step before it: a page language that has our own text gets that text, and only the others go through `processLocaleFor`.
+`personMailLocale(stored, display)` in `process-mails.ts` decides: a known page language gets its own text, anything else leaves
+the process language. Once the page language is passed in (below), none falls back to English. A new page language does not
+compile without its text.
 
 | Stored page language (`display_locale`) | Our own text | Provider template (switch off) |
 |---|---|---|
 | no column yet, `NULL`, or a value we do not know | the process language, `tr` or `en`, as today | process language |
-| one of the eight | that language | process language |
-| `ar`, `ja`, `ko`, `id`, `hi`, `zh-Hans` | `en`, through `processLocaleFor`, until YL-068 | process language |
+| one of the 14 | that language | process language |
 
 Migration `0019` (YL-065 b) adds the column, but nothing passes it yet and every mail stays `tr` or `en`. Once `0019` is
 applied (first the migration, then this code: reading a missing column aborts every mail run), it is passed in here:
@@ -85,8 +86,8 @@ applied (first the migration, then this code: reading a missing column aborts ev
 4. A test from a stored row with `display_locale = 'de'` through the drain to the request body, switch on and off.
 
 `accountDeletion.langNotice` (`messages/*.json`) says the mail comes only in Turkish and English. It becomes false in all
-14 languages when the column is written AND the switch is on: then the eight need no such notice, and the other six say only
-that the mail comes in English. Change it then, not before.
+14 languages when the stored page language reaches the mail (the four steps above) AND the switch is on: then no language needs
+such a notice. Remove it then, not before.
 
 There is no number or date in the text. One that is added is written with `src/lib/locale-format.ts`; a test refuses every digit until then,
 and must then compare with the formatted value.
@@ -102,7 +103,7 @@ and must then compare with the formatted value.
 
 ## PROPOSAL, not approved, not in the code (founder question 11)
 
-Turkish and English only; the other six languages follow after his yes.
+Turkish and English only; the other 12 languages follow after his yes.
 
 | Sentence | tr | en |
 |---|---|---|
@@ -123,6 +124,18 @@ Turkish and English only; the other six languages follow after his yes.
 
 ## YL-068
 
-`process-mail-texts.json` is the list for the translator. The page already has the same four sentences in all 14
-languages. A new language of our own text needs an entry in `PERSON_MAIL_LOCALES`, its texts, and its column in that list.
+`process-mail-texts.json` lists every text in all 14 languages for the person who checks a language. `ar`, `ja`, `ko`, `id`,
+`hi` and `zh-Hans` are the published page sentences; **no native speaker has read them as mail text**. Languages follow
+`SUPPORTED_LOCALES`: a new page language needs its texts in `process-mails.ts` and its column in that list.
+
+Questions for a native reader (the sentences are the same on the page, so an answer changes both):
+
+- All: "This action confirms..." above a button that only opens a page (step 2 before the switch).
+- `ar`: does the subject ask the person to act, or say that the request is confirmed? Is the form of address `أكّد` right for everyone?
+- `ja`: can `データのご依頼` be read as ordering data, and `依頼を確認` as "view the request"? The button lacks the polite `ご` of the heading.
+- `ko`: is `인증` clearer than `확인`, which can also mean "view"? Does the paragraph sound translated?
+- `id`: `Verifikasi` or `Verifikasikan` in the heading and on the button?
+- `hi`: do `कार्रवाई पुष्टि करती है` and `अनुरोध का ईमेल पता` sound natural?
+- `zh-Hans`: can `确认请求` be read as approving the request? Is `验证` clearer?
+
 A new PROCESS language is something else: "Adding a process language" in `display-and-process-language.md`.

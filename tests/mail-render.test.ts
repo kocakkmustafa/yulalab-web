@@ -131,7 +131,7 @@ describe("refused, never an empty place or a foreign link", () => {
   });
 });
 
-describe("ready for the languages of slice b and YL-068", () => {
+describe("right to left (YL-068)", () => {
   it("Arabic comes out right to left, with the address left to right", () => {
     const mail = render({ name: "Ada" }, "ar");
     expect(mail.html).toContain('<html lang="ar" dir="rtl">');
