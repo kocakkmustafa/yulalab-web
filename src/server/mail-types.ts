@@ -37,7 +37,7 @@ export interface MailTransport {
   /**
    * YL-061b: did the provider already accept this outbox id? Asked before every
    * one-row send (not the digest); must throw when it cannot tell. Absent
-   * (SendGrid today): at-least-once.
+   * (SendGrid today): a row with an unknown outcome is held for an operator.
    */
   reconcile?(outboxId: string, options?: { signal?: AbortSignal }): Promise<"accepted" | "not_accepted">;
 }
@@ -55,6 +55,11 @@ export interface DrainResult {
   failed: number;
   /** A started send or provider acceptance could not be durably reconciled. */
   uncertain: number;
+  /**
+   * Rows whose send was started and whose outcome is unknown (YL-061c2): never sent again by
+   * themselves, an operator decides (docs/operations/mail-recovery.md). `null`: not measured.
+   */
+  held: number | null;
   /** Stopped before claiming more work to preserve the total time budget. */
   budgetExhausted: boolean;
   /** Not attempted, because the transport is not configured. */

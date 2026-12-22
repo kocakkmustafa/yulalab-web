@@ -11,6 +11,7 @@ import {
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 
 installFakeTemplateIds();
 
@@ -44,6 +45,7 @@ beforeAll(async () => {
   ]) {
     await pool.query(readFileSync(path.resolve(import.meta.dirname, file), "utf8"));
   }
+  await applyMailDrainMigrations(pool);
 });
 afterAll(async () => { await dropSchema(pool, SCHEMA); });
 afterEach(() => { vi.restoreAllMocks(); });
