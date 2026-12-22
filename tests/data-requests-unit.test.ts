@@ -16,7 +16,10 @@ const NOW = new Date("2026-12-15T12:00:00Z");
 const TOKEN = "ab".repeat(32);
 const ID = "123e4567-e89b-12d3-a456-426614174000";
 // Not a secret: a throwaway string that exists only inside this test file.
-const ENV = { DATA_REQUEST_COMPLETION_SECRET: "unit-test-completion-credential" };
+const ENV = {
+  DATA_REQUEST_COMPLETION_SECRET: "unit-test-completion-credential",
+  DATA_REQUEST_COMPLETION_EXPIRES_AT: "2026-12-16T00:00:00Z",
+};
 
 type Answer = { rowCount?: number | null; rows?: unknown[] } | Error;
 function db(...answers: Answer[]) {
@@ -88,7 +91,7 @@ describe("verifyDataRequest", () => {
 });
 
 describe("completeDataRequest", () => {
-  const input = { requestId: ID, assignedTo: "owner_1", credential: ENV.DATA_REQUEST_COMPLETION_SECRET };
+  const input = { requestId: ID, assignedTo: "owner_1", product: "motion" as const, credential: ENV.DATA_REQUEST_COMPLETION_SECRET };
 
   it("refuses without a configured secret, whatever is presented", async () => {
     const { query, calls } = db();
@@ -96,6 +99,30 @@ describe("completeDataRequest", () => {
       DataRequestUnauthorizedError,
     );
     expect(calls).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unset secret although the expiry is valid", async () => {
+    const { query, calls } = db();
+    const env = { ...ENV, DATA_REQUEST_COMPLETION_SECRET: "" };
+    await expect(completeDataRequest({ query }, { ...input, credential: "" }, { now: NOW, env })).rejects.toBeInstanceOf(
+      DataRequestUnauthorizedError,
+    );
+    expect(calls).not.toHaveBeenCalled();
+  });
+
+  it.each(["2026-12-15T12:00:00Z", "2026-12-15T11:59:59.999Z", "2027-13-01T00:00:00Z", "2027-02-31T00:00:00Z", "2027-01-01", "never", ""])(
+    "refuses the right credential when its expiry is %j (now is 2026-12-15T12:00:00Z)",
+    async (expiry) => {
+      const { query, calls } = db();
+      const env = { ...ENV, DATA_REQUEST_COMPLETION_EXPIRES_AT: expiry };
+      await expect(completeDataRequest({ query }, input, { now: NOW, env })).rejects.toBeInstanceOf(DataRequestUnauthorizedError);
+      expect(calls).not.toHaveBeenCalled();
+    },
+  );
+
+  it("accepts the credential until the last millisecond before its expiry", async () => {
+    const env = { ...ENV, DATA_REQUEST_COMPLETION_EXPIRES_AT: "2026-12-15T12:00:00.001Z" };
+    await expect(completeDataRequest({ query: db({ rowCount: 1 }).query }, input, { now: NOW, env })).resolves.toBe(true);
   });
 
   it("refuses a wrong or different-length credential the same way", async () => {
@@ -129,7 +156,7 @@ describe("completeDataRequest", () => {
   it("completes a verified request and reports whether this call did it", async () => {
     const done = db({ rowCount: 1 });
     await expect(completeDataRequest({ query: done.query }, input, { now: NOW, env: ENV })).resolves.toBe(true);
-    expect((done.calls.mock.calls[0] as unknown[])[1]).toEqual([ID, "owner_1", NOW]);
+    expect((done.calls.mock.calls[0] as unknown[])[1]).toEqual([ID, "owner_1", NOW, "motion"]);
     const again = db({ rowCount: 0 });
     await expect(completeDataRequest({ query: again.query }, input, { now: NOW, env: ENV })).resolves.toBe(false);
   });
