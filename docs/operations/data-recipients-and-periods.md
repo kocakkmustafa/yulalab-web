@@ -12,8 +12,9 @@ One PostgreSQL database, separate from every product database (`.env.example`). 
 | Record | Fields | Why | Deleted | Switch, default |
 |---|---|---|---|---|
 | Contact message, `leads` | number, date, name, email, company (optional), topic, product, message, process language, page language, status, expiry date, matching value (SHA-256 of email, message, topic, product and day). Studio adds budget band, timing and decision role to the message text (`src/lib/forms/lead-submission.ts`) | to answer | `contactDays` after creation; `purgeExpiredLeads` | `LEADS_ENABLED`, off; Studio also `STUDIO_ENABLED`, off |
-| Consent, `lead_consents` | number, contact number, notice version, time, basis | to show what was accepted | with the contact message | same |
+| Notice that was read, `lead_consents` | number, contact number, notice version, time, basis | to show which privacy notice the person said they had read. The box in the form says "read", not "agree" | with the contact message | same |
 | Data request, `data_requests` | number, email, type, product, state, SHA-256 of the link code, name of the key, page language, internal code of the person in charge, times of creation, sending, expiry, completion and deletion | to check the address and handle the request. The form on the site asks for deletion only; the route also takes access and correction | `requestDays`; verified and still open: until completed, at most `openRequestDays`; never before the link in a mail has run out (`linkHours`); `purgeDataRequestResidue` | form and new requests: `LEADS_ENABLED`; a link already sent keeps working |
+| What stays of a completed data request, `data_request_proofs` (migration `0025`) | number of the request, day of completion, result (one word of a fixed list). No name, address, text or product, and no digest of one. Until the request itself is deleted the number is in both records | to show that the request was handled | `requestProofYears` after completion; `purgeRequestProofs` | written when a request is completed; `data-request-proof.md` |
 | Sending queue, `event_outbox` | number, kind, number of the record it belongs to, attempts, times of creation, sending, delivery and deletion. Contact: record number, reference number, internal label, topic. Data request: mail language, name of the key; a second row once the request is verified, for the note to ourselves, holding at most the name of the product. No name, address or message | to send mail once | `queueDays` after creation; after a delivery at least `deliveredHours` more; `purgeExpiredOutbox` | with the record |
 | Event, `attributions` | number, version, session pseudonym (HMAC of a random tab token, new key input every day in Istanbul), event name, product, language, campaign tags from a fixed list, page path from a fixed list, link address as we publish it, link class (store, web, internal), day in Istanbul without the time, expiry date. Also from links.yulalab.com. Details: `visit-count.md` | to count what leads to a store or product | `eventDays`; `purgeExpiredAttributions` | `NEXT_PUBLIC_ATTRIBUTION_ENABLED`, off |
 | Request limit, `request_gate_buckets` | HMAC of the IP address (IPv6: of the /64, /56 and /48 network) with the key of the day, name of the limit, number of attempts, start and end | against abuse of the two forms | ends after at most `limitHours`; removed after that by a later form request, or by the purge run (15 minutes after the end at the earliest) | `REQUEST_GATE_ENABLED`, off |
@@ -75,6 +76,7 @@ contact message (`src/server/leads.ts`).
 | `deliveredHours` | 24 hours | `src/server/mail.ts` |
 | `requestDays` | 30 days | `DATA_REQUEST_RETENTION_DAYS` |
 | `openRequestDays` | 90 days | `VERIFIED_OPEN_REQUEST_MAX_DAYS`; migration 0017 |
+| `requestProofYears` | 3 years | `REQUEST_PROOF_YEARS`; migration 0025 |
 | `linkHours` | 24 hours | `VERIFICATION_WINDOW_HOURS` |
 | `eventDays` | 30 days | migration 0001 |
 | `limitHours` | 24 hours | longest window in `GATE_RULES` |
@@ -86,7 +88,7 @@ contact message (`src/server/leads.ts`).
 ## The next privacy notice
 
 - `src/data/privacy-notice-switch.ts`: the switch (off) and the date of the next notice. The version stored with a
-  consent follows the same switch (`src/lib/consent.ts`).
+  contact message follows the same switch (`src/lib/consent.ts`).
 - `src/data/privacy-notice.ts`: the place for the approved text. Drafts do not belong in this public repository. A draft
   is checked where it lies, with `privacyNoticeProblems` of `src/lib/privacy-notice.ts`.
 - A paragraph can depend on a switch (`NOTICE_CONDITIONS`): forms, request limit, check against robots, events, speed.

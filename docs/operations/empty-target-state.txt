@@ -22,3 +22,4 @@ before                             tables 0 columns 0 forced 0 views 0 functions
 0020_narrow_database_rights        tables 9 columns 73 forced 8 views 2 functions 7 row-rules 47 constraints 65
 0021_mail_quota_hours              tables 10 columns 76 forced 9 views 2 functions 7 row-rules 51 constraints 69
 0022_field_speed_counts            tables 11 columns 82 forced 10 views 3 functions 7 row-rules 56 constraints 75
+0025_data_request_proofs           tables 12 columns 85 forced 11 views 3 functions 8 row-rules 59 constraints 78

@@ -5,7 +5,7 @@
  *
  * A right without brackets covers the whole table; `UPDATE(a b)` covers only those columns; "" is nothing; "ALL" is
  * an owner's full set (the table owner can also lift row security, so its login reaches every row). Row rules narrow some
- * of these rights further (ROW_RULES below, 0018 and 0020 to 0022). Decide a new entry by what the code of that role needs, never
+ * of these rights further (ROW_RULES below, 0018, 0020 to 0022 and 0025). Decide a new entry by what the code of that role needs, never
  * by copying what the test printed.
  *
  * YL-061g (migration 0020): the 17 rights YL-071a had found wider than the code needs are gone; the columns below are the
@@ -89,6 +89,12 @@ export const RELATIONS: Record<string, Answer> = {
     rowSecurity: "forced",
     owner: "ALL", viewowner: "SELECT", intake: "SELECT INSERT UPDATE(hits)", mail: "", purge: "SELECT(week) DELETE", count: "",
   },
+  // 0025: what stays of a handled data request. Written by its trigger with the view owner's rights; no login reads the number or the result.
+  data_request_proofs: {
+    columns: "closed_on request_number result",
+    rowSecurity: "forced",
+    owner: "ALL", viewowner: "SELECT(closed_on) INSERT(closed_on request_number result)", intake: "", mail: "", purge: "SELECT(closed_on) DELETE", count: "",
+  },
   // The only way the speed numbers leave the table: percentiles of at least 100 values (0022).
   field_speed_report: {
     columns: "device metric p75 page sample",
@@ -124,6 +130,8 @@ export const FUNCTIONS: Record<string, readonly RoleName[]> = {
   "guard_data_request_change()": ["owner"],
   "guard_request_gate_count()": ["owner"],
   "guard_mail_queue_change()": ["owner"],
+  // Runs only as the trigger of data_requests, with the rights of the view owner.
+  "keep_data_request_proof()": ["viewowner"],
   "purge_expired(boolean,timestamp with time zone)": ["owner", "purge"],
   "set_lead_retention()": ["owner"],
   "set_outbox_purge()": ["owner"],
@@ -187,7 +195,7 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   // The form role: speed counts of the running week only, and no other week can be written.
   { role: "intake", code: "42501", probe: "INSERT INTO field_speed_counts (week, device, page, metric, value, hits) VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date - 7, 'phone', 'home', 'lcp', 1300, 1)" },
   // The purge role: only what is due.
-  ...["attributions", "leads", "event_outbox", "data_requests", "mail_quota_hours", "field_speed_counts"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
+  ...["attributions", "leads", "event_outbox", "data_requests", "mail_quota_hours", "field_speed_counts", "data_request_proofs"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
   { role: "purge", code: "42501", probe: "UPDATE data_requests SET verification_state = 'expired', verification_token_hash = NULL" },
 ];
 

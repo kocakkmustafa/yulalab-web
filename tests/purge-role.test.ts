@@ -28,7 +28,7 @@ const [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT] = ["owner", "viewowner", "
 const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT];
 const DAY = 24 * 60 * 60 * 1000;
 /** They add a target each to the purge function and its views, so a test that goes back to an older text applies them again. */
-const COUNT_TABLES = ["0021_mail_quota_hours.sql", "0022_field_speed_counts.sql"];
+const COUNT_TABLES = ["0021_mail_quota_hours.sql", "0022_field_speed_counts.sql", "0025_data_request_proofs.sql"];
 const migration = (file: string) => readFileSync(path.resolve(import.meta.dirname, "../db/migrations", file), "utf8");
 const SECRET = "test-cron-secret-not-real";
 
@@ -170,7 +170,7 @@ describe("the purge role does its work", () => {
     await admin.query("INSERT INTO lead_consents (lead_id, notice_version, lawful_basis) SELECT id, '2026-01-01', 'consent' FROM leads");
 
     expect(await callRoute()).toEqual({
-      status: 200, body: { purged: 0, purgedLeads: 1, purgedOutbox: 1, expiredVerifications: 2, purgedDataRequests: 5, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 }, mailCounts: 0, speedCounts: 0 },
+      status: 200, body: { purged: 0, purgedLeads: 1, purgedOutbox: 1, expiredVerifications: 2, purgedDataRequests: 5, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 }, mailCounts: 0, speedCounts: 0, requestProofs: 0 },
     });
     expect(await requests()).toEqual([...kept, windowClosed, openRequest].sort());
     // The open request's own mail row went at ITS 30 days (purgedOutbox: 1); the request itself stays.
@@ -181,7 +181,7 @@ describe("the purge role does its work", () => {
     expect((await admin.query("SELECT 1 FROM lead_consents")).rowCount).toBe(1); // by cascade: the role has no right there
 
     expect(await callRoute()).toEqual({
-      status: 200, body: { purged: 0, purgedLeads: 0, purgedOutbox: 0, expiredVerifications: 0, purgedDataRequests: 0, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 }, mailCounts: 0, speedCounts: 0 },
+      status: 200, body: { purged: 0, purgedLeads: 0, purgedOutbox: 0, expiredVerifications: 0, purgedDataRequests: 0, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 }, mailCounts: 0, speedCounts: 0, requestProofs: 0 },
     });
     expect(await requests()).toHaveLength(5);
   });
@@ -413,7 +413,7 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
       mails: ["dueSoon", "lead_internal_route 1 second", "leaving", "mailKept", "windowClosed", "young"],
       leads: 0,
     });
-    for (const again of [await manual(true), await manual(false)]) expect(Object.values(again)).toEqual(Array(9).fill(0));
+    for (const again of [await manual(true), await manual(false)]) expect(Object.values(again)).toEqual(Array(10).fill(0));
   });
 
   it.each([["the route", byRoute, byHand], ["the manual run", byHand, byRoute]])(
@@ -763,6 +763,8 @@ describe("the purge role can do nothing else", () => {
     expect(rows.map((r) => r.right).sort()).toEqual([
       "attributions DELETE",
       "attributions SELECT purge_at",
+      "data_request_proofs DELETE",
+      "data_request_proofs SELECT closed_on",
       "data_requests DELETE",
       "data_requests SELECT completed_at,created_at,id,purge_at,verification_expires_at,verification_queue_expires_at,verification_sent_at,verification_state",
       "data_requests UPDATE verification_state,verification_token_hash",

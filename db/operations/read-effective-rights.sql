@@ -180,7 +180,7 @@ fact(pos, section, object, role, expected, actual, ok) AS (
   UNION ALL SELECT 12, coalesce(w.section, def.section), coalesce(w.object, def.object), '', coalesce(w.expected, CASE WHEN def.section = 'view body' AND NOT EXISTS (SELECT 1 FROM want_def v WHERE v.section = 'view body') THEN NULL ELSE '(no such definition)' END), coalesce(def.found, '(missing)'), coalesce(w.expected = def.found, false)
     FROM want_def w FULL JOIN def ON def.section = w.section AND def.object = w.object
   UNION ALL SELECT 13, 'function', coalesce(w.name, fn.name), '', coalesce(w.expected, '(no such function)'), coalesce(fn.found, '(missing)'), coalesce(w.expected = fn.found, false)
-    FROM (SELECT name, kinds || '; owner ' || :'owner_role' || '; search_path=pg_catalog, pg_temp' AS expected FROM want_fn) w FULL JOIN fn ON fn.name = w.name
+    FROM (SELECT name, kinds || '; owner ' || CASE WHEN kinds ~ '\mviewowner\M' THEN :'view_owner_role' || '; SECURITY DEFINER' ELSE :'owner_role' END || '; search_path=pg_catalog, pg_temp' AS expected FROM want_fn) w FULL JOIN fn ON fn.name = w.name
   UNION ALL SELECT 14, 'beside the schema', k, '', 'none', coalesce(string_agg(side.name, ', ' ORDER BY side.name COLLATE "C"), 'none'), count(side.name) = 0
     FROM unnest(ARRAY['view or other rule that reads our tables', 'inheritance or partition of our tables', 'SECURITY DEFINER function',
                       'event trigger', 'extension', 'foreign server or wrapper', 'subscription', 'large object']) k

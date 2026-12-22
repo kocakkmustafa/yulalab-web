@@ -7,7 +7,8 @@
     "guard_data_request_change()": "f5458c8fc6bf99e5b3667b502de40283",
     "guard_mail_queue_change()": "2382b4fe90568af8ebd9ac924a949359",
     "guard_request_gate_count()": "a00b5152eb62ed08dae7c0286d799d13",
-    "purge_expired(boolean,timestamp with time zone)": "1d3bd203cd442761f409cef12fbd52d3",
+    "keep_data_request_proof()": "f26cd107574c019727793b50973b7ee4",
+    "purge_expired(boolean,timestamp with time zone)": "dfe10f59f91e8d7500214452c7afb839",
     "set_lead_retention()": "4616346263bcbe33f07ea3cfc8ffe177",
     "set_outbox_purge()": "4e3308c3859ec309ccaa0fe0835e0520"
   },
@@ -17,6 +18,9 @@
     "attributions.yulalab_intake_new_only": "intake a restrictive: - | ((created_at <= (now() + '00:15:00'::interval)) AND (purge_at <= (now() + '744:00:00'::interval)))",
     "attributions.yulalab_purge_access": "purge *: true | -",
     "attributions.yulalab_purge_due_only": "purge d restrictive: (purge_at <= (now() + '00:05:00'::interval)) | -",
+    "data_request_proofs.yulalab_count_view_read": "viewowner r: true | -",
+    "data_request_proofs.yulalab_proof_of_today": "viewowner a: - | (closed_on = ((now() AT TIME ZONE 'UTC'::text))::date)",
+    "data_request_proofs.yulalab_purge_access": "purge *: ((closed_on + '3 years'::interval) <= ((now() AT TIME ZONE 'UTC'::text))::date) | -",
     "data_requests.yulalab_count_view_read": "viewowner r: true | -",
     "data_requests.yulalab_intake_access": "intake *: true | true",
     "data_requests.yulalab_intake_new_only": "intake a restrictive: - | ((verification_state = 'pending'::text) AND (created_at <= (now() + '00:15:00'::interval)) AND (verification_queue_expires_at <= (now() + '744:00:00'::interval)) AND (purge_at <= (now() + '744:00:00'::interval)))",
@@ -71,6 +75,7 @@
   },
   "trigger": {
     "data_requests.data_requests_guard": "O CREATE TRIGGER data_requests_guard BEFORE UPDATE ON data_requests FOR EACH ROW EXECUTE FUNCTION guard_data_request_change()",
+    "data_requests.data_requests_keep_proof": "O CREATE TRIGGER data_requests_keep_proof AFTER UPDATE ON data_requests FOR EACH ROW WHEN (((old.completed_at IS NULL) AND (new.completed_at IS NOT NULL))) EXECUTE FUNCTION keep_data_request_proof()",
     "event_outbox.event_outbox_bind_studio_qualified": "O CREATE TRIGGER event_outbox_bind_studio_qualified BEFORE INSERT OR UPDATE OF event_type, aggregate_id, payload_json ON event_outbox FOR EACH ROW EXECUTE FUNCTION enforce_studio_qualified_route()",
     "event_outbox.event_outbox_guard": "O CREATE TRIGGER event_outbox_guard BEFORE UPDATE ON event_outbox FOR EACH ROW EXECUTE FUNCTION guard_mail_queue_change()",
     "event_outbox.outbox_set_purge": "O CREATE TRIGGER outbox_set_purge BEFORE INSERT ON event_outbox FOR EACH ROW EXECUTE FUNCTION set_outbox_purge()",
@@ -78,13 +83,13 @@
     "request_gate_buckets.request_gate_buckets_guard": "O CREATE TRIGGER request_gate_buckets_guard BEFORE UPDATE ON request_gate_buckets FOR EACH ROW EXECUTE FUNCTION guard_request_gate_count()"
   },
   "view body": {
-    "18 purge_due_schedule": "d600c93514e727483c1451902caddbad",
-    "18 purge_pending_counts": "7efa4544074c0d1b3b875c02dd2d6e37",
+    "18 purge_due_schedule": "de6fbe4c3b4cce2f0e9200e0d06cefdf",
+    "18 purge_pending_counts": "e880a44b9f3714fbe88b2e990a8fb894",
     "18 field_speed_report": "590f9bcd30656f8d92e834ab30bf8846"
   },
   "view reads": {
     "field_speed_report": "field_speed_counts.device field_speed_counts.hits field_speed_counts.metric field_speed_counts.page field_speed_counts.value field_speed_counts.week",
-    "purge_due_schedule": "attributions.purge_at data_requests.completed_at data_requests.created_at data_requests.id data_requests.purge_at data_requests.verification_expires_at data_requests.verification_queue_expires_at data_requests.verification_sent_at data_requests.verification_state event_outbox.aggregate_id event_outbox.delivered_at event_outbox.event_type event_outbox.purge_at event_outbox.send_started_at field_speed_counts.week leads.retention_until mail_quota_hours.hour request_gate_buckets.expires_at request_gate_salts.day",
+    "purge_due_schedule": "attributions.purge_at data_request_proofs.closed_on data_requests.completed_at data_requests.created_at data_requests.id data_requests.purge_at data_requests.verification_expires_at data_requests.verification_queue_expires_at data_requests.verification_sent_at data_requests.verification_state event_outbox.aggregate_id event_outbox.delivered_at event_outbox.event_type event_outbox.purge_at event_outbox.send_started_at field_speed_counts.week leads.retention_until mail_quota_hours.hour request_gate_buckets.expires_at request_gate_salts.day",
     "purge_pending_counts": "purge_due_schedule.due_from purge_due_schedule.due_until purge_due_schedule.target"
   }
 }

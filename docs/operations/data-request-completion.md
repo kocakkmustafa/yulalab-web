@@ -19,6 +19,8 @@ Header `Authorization: Bearer <DATA_REQUEST_COMPLETION_SECRET>`, JSON body, all 
 | `assignedTo` | internal id of the employee (`staff-1`); never a name or an address |
 | `product` | `"lifeos"`, `"motion"`, or `null` when the request names no product. Access and correction requests, and the general deletion form, are always `null`; Ostinato requests are stored as `"motion"` |
 
+`result` is a fourth field: always send it. It is the one word that stays as the proof (`data-request-proof.md`).
+
 | Answer | Meaning |
 |---|---|
 | 200 `completed: true` | this call closed the record |
