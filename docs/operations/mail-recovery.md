@@ -13,12 +13,13 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
   Once is harmless; in many runs it means that drains keep dying (host log). The table refuses leases over 5 min.
 - **Exhausted retries are never silent.** Rows past 5 attempts count in `dead` and the route answers `503`;
   a run with a configured provider also logs `queued mail exhausted its retry limit: operator recovery needed`.
-
 - **An uncertain mail is held, never sent again by itself.** Right before the provider call the run commits
-  `event_outbox.send_started_at` (migration `0015`). A clear refusal (an HTTP error other than 408, 502, 504 or 52x, or no connection at all) clears it; an accepted mail
-  gets `delivered_at`. If the answer or the final COMMIT is lost, or the run dies, the marker stays and the row is
-  **held**: no run claims it, `held` counts it, every run that is not `busy` answers `503` and (with a provider) logs `queued mail is held: a send was
-  started and its outcome is unknown, operator check needed`, until step 5 below or its purge after 30 days.
+  `event_outbox.send_started_at` (migration `0015`). A clear refusal clears it (an HTTP error other than 408, 502,
+  504 or 52x, a failed name lookup, a refused connection); an accepted mail gets `delivered_at`. If the answer or the
+  final COMMIT is lost, a connection hangs, or the run dies, the marker stays and the row is **held**: no run claims
+  it and `held` counts it. Every run that is not `busy` answers `503` and (with a provider) logs `queued mail is
+  held: a send was started and its outcome is unknown, operator check needed`, until step 5 below or its purge
+  after 30 days.
 
 **The trade-off.** In the uncertain case a mail goes out at most once, and one that never left (a connection
 that broke before SendGrid read it looks the same) waits for a person instead of being retried. It is never lost silently.

@@ -243,12 +243,18 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
   };
 }
 
+/** Sets the send marker. Returns its exact time as text (microseconds), which names this run's marker. */
+async function setMarker(db: Queryable, ids: string[]): Promise<string | undefined> {
+  const { rows } = await db.query<{ at: string }>(
+    "UPDATE event_outbox SET send_started_at = now() WHERE id = ANY($1::uuid[]) RETURNING send_started_at::text AS at", [ids]);
+  return rows[0]?.at;
+}
+
 /**
  * Ends the claiming transaction by committing the send marker, then locks the rows again for the send itself, so a
  * purge still cannot remove a request whose mail is leaving. Returns how many rows are still there.
  */
-async function markSendStarted(db: Queryable, ids: string[]): Promise<number> {
-  await db.query("UPDATE event_outbox SET send_started_at = now() WHERE id = ANY($1::uuid[])", [ids]);
+async function commitMarkerAndLock(db: Queryable, ids: string[]): Promise<number> {
   await db.query("COMMIT");
   await db.query(BEGIN_BOUNDED);
   const locked = await db.query(
@@ -262,15 +268,19 @@ const roomToSend = (workDeadline: number, writesMs: number) =>
 
 /**
  * This run marked the rows but knows that it never called the provider: free them, best effort, on a new connection.
- * If that fails too they stay held, which is the safe side.
+ * If that fails too they stay held, which is the safe side. Only this run's own marker, and with server-side limits: a
+ * late statement must never clear the marker of a later run.
  */
-async function clearUnusedMarker(pool: ClientSource, ids: string[], deadline: number): Promise<void> {
+async function clearUnusedMarker(pool: ClientSource, marker: string, deadline: number): Promise<void> {
   try {
     const db = await acquireClient(pool, deadline);
     let failed = true;
     try {
-      await boundedQueries(db, deadline, () => {}).query(
-        "UPDATE event_outbox SET send_started_at = NULL WHERE id = ANY($1::uuid[]) AND delivered_at IS NULL", [ids]);
+      const queries = boundedQueries(db, deadline, () => {});
+      await queries.query(BEGIN_BOUNDED);
+      await queries.query(
+        "UPDATE event_outbox SET send_started_at = NULL WHERE send_started_at = $1::timestamptz AND delivered_at IS NULL", [marker]);
+      await queries.query("COMMIT");
       failed = false;
     } finally {
       db.release(failed ? true : undefined);
@@ -447,7 +457,7 @@ export async function drainOutbox(
     let poisoned = false;
     let providerAccepted = false;
     let sendStarted = false;
-    let marked: string[] = [];
+    let marker: string | undefined;
     const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
     try {
       await queries.query(BEGIN_BOUNDED);
@@ -517,8 +527,8 @@ export async function drainOutbox(
           break;
         }
         if (leaseOwner) await renewDrainLease(queries, leaseOwner);
-        marked = [row.id];
-        if (!(await markSendStarted(queries, marked))) {
+        marker = await setMarker(queries, [row.id]);
+        if (!(await commitMarkerAndLock(queries, [row.id]))) {
           await queries.query("COMMIT"); // Purged between the two transactions: nobody to send to.
           result.dropped += 1;
           continue;
@@ -618,7 +628,7 @@ export async function drainOutbox(
       db.release(poisoned ? true : undefined);
     }
     if (result.aborted) {
-      if (marked.length && !sendStarted) await clearUnusedMarker(pool, marked, deadline);
+      if (marker && !sendStarted) await clearUnusedMarker(pool, marker, deadline);
       break;
     }
   }
@@ -708,7 +718,7 @@ async function sendLeadDigest(
   let poisoned = false;
   let providerAccepted = false;
   let sendStarted = false;
-  let marked: string[] = [];
+  let marker: string | undefined;
   const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
   try {
     await queries.query(BEGIN_BOUNDED);
@@ -823,8 +833,8 @@ async function sendLeadDigest(
       return;
     }
     if (leaseOwner) await renewDrainLease(queries, leaseOwner);
-    marked = ids;
-    if (!(await markSendStarted(queries, ids))) {
+    marker = await setMarker(queries, ids);
+    if (!(await commitMarkerAndLock(queries, ids))) {
       await queries.query("COMMIT");
       return;
     }
@@ -894,5 +904,5 @@ async function sendLeadDigest(
   } finally {
     db.release(poisoned ? true : undefined);
   }
-  if (result.aborted && marked.length && !sendStarted) await clearUnusedMarker(pool, marked, deadline);
+  if (result.aborted && marker && !sendStarted) await clearUnusedMarker(pool, marker, deadline);
 }

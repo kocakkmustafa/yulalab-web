@@ -37,7 +37,7 @@ const CLAIM = /^SELECT id, event_type, aggregate_id, payload_json FROM event_out
 const RECIPIENT = "SELECT 1 FROM leads WHERE id = $1";
 const STAMP = /^UPDATE event_outbox SET delivered_at = now\(\), /;
 // YL-061c2: the marker is committed before the send; only a clear refusal clears it.
-const MARK: Step[] = [{ sql: "UPDATE event_outbox SET send_started_at = now() WHERE id = ANY($1::uuid[])", rowCount: 1 }, { sql: "COMMIT" },
+const MARK: Step[] = [{ sql: /^UPDATE event_outbox SET send_started_at = now\(\) WHERE id = ANY\(\$1::uuid\[\]\) RETURNING /, rows: [{ at: "2026-10-19 12:00:00+00" }] }, { sql: "COMMIT" },
   { sql: "BEGIN" }, { sql: /^SELECT id FROM event_outbox WHERE id = ANY\(\$1::uuid\[\]\) AND delivered_at IS NULL .* FOR UPDATE$/, rowCount: 1 }];
 const REJECTED = /^UPDATE event_outbox SET attempts = attempts \+ 1, send_started_at = NULL WHERE id = ANY/;
 const UNCERTAIN = /^UPDATE event_outbox SET attempts = attempts \+ 1 WHERE id = ANY/;
