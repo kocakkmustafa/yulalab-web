@@ -475,7 +475,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (src/lib/own-origin-redirect.ts; canonicalRedirect and next-intl's own redirects use it; 81cbd7ff…7ac5 -> d27c1020…df33).
     # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the NEXT_LOCALE cookie of an address redirect is
     # Secure in a production build (LOCALE_COOKIE_SECURE from src/i18n/routing.ts; 2 lines changed; on top of YL-SEC-01: d27c1020…df33 -> 96364014…0a94).
-    "src/middleware.ts": "963640147d94a3fed4aebc84c9c9142dc942561ad4e0735457cda9ac816c0a94",
+    # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> 2aa92582…, `shasum -a 256`); not a founder approval.
+    "src/middleware.ts": "2aa9258242eb0167c3561410f37d746cae45f4238c042a08d1b75240318ecc44",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
