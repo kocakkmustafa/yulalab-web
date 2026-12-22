@@ -42,12 +42,12 @@ describe("status pill on product cards", () => {
   });
 
   it("maps every project's status to the label its registry lifecycle implies (no 'all live' implication)", () => {
-    const expected = { live: "live", beta: "beta", research: "comingSoon" } as const;
+    const expected = { live: "live", beta: "beta", research: "research" } as const;
     for (const p of projects) {
       const record = publicRegistry.find((r) => r.slug === p.slug)!;
       expect(STATUS_PILL_KEY[p.status], p.slug).toBe(expected[record.lifecycle as keyof typeof expected]);
     }
     expect(STATUS_PILL_KEY[projects.find((p) => p.slug === "ostinato")!.status]).toBe("live"); // WEB-011
-    expect(STATUS_PILL_KEY[projects.find((p) => p.slug === "gravita")!.status]).toBe("comingSoon");
+    expect(STATUS_PILL_KEY[projects.find((p) => p.slug === "gravita")!.status]).toBe("research");
   });
 });

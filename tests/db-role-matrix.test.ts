@@ -356,7 +356,7 @@ describe("rights that are wider than the code needs", () => {
     const { intake, mail } = pools;
     const now = new Date();
     await recordAttribution(intake, { v: 1, session: "s".repeat(32), event: "home_primary_cta", locale: "tr", page: "/tr" } as never, { now, secret: "x".repeat(32) });
-    const lead = { name: "Ada", email: "ada@example.test", intent: "studio", message: "hello", locale: "tr" } as const;
+    const lead = { name: "Ada", email: "ada@example.test", intent: "studio", message: "hello", locale: "en", displayLocale: "de" } as const;
     const { receiptId } = await createLead(intake, lead, { now });
     expect((await createLead(intake, lead, { now })).receiptId).toBe(receiptId);
     resetRequestGateCache();
@@ -369,10 +369,11 @@ describe("rights that are wider than the code needs", () => {
     expect([await claimOnce(intake, "t_once", "proof", 60, { now }), await claimOnce(intake, "t_once", "proof", 60, { now })]).toEqual([true, false]);
 
     const file = (product?: DataRequestInput["product"]) =>
-      createDataRequest(intake, { email: "eve@example.test", requestType: "delete", ...(product ? { product } : {}) }, { now });
+      createDataRequest(intake, { email: "eve@example.test", requestType: "delete", displayLocale: "de", ...(product ? { product } : {}) }, { now });
     const { token } = await file("lifeos");
     expect((await file("lifeos")).token).toBe(token);
     const expired = await file();
+    expect((await admin.query("SELECT display_locale FROM leads UNION ALL SELECT display_locale FROM data_requests")).rows).toEqual(Array(3).fill({ display_locale: "de" }));
     await admin.query("UPDATE data_requests SET created_at = now() - interval '40 days', verification_queue_expires_at = now() - interval '1 day' WHERE product IS NULL");
     await raiseAlert(intake, now);
     const provider = syntheticMailProvider({ withLookup: false });

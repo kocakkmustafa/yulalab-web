@@ -18,10 +18,7 @@ export const IMAGE_DIMENSIONS: Readonly<Record<string, { width: number; height: 
   "/projects/lifeos/design-preview-05-health-score.png": { width: 1170, height: 2532 },
   "/projects/lifeos/design-preview-06-habits.png": { width: 1170, height: 2532 },
   "/projects/choreia/preview-native-20261016.png": { width: 1206, height: 2622 },
-  "/projects/gravita/preview-native-20261016.png": { width: 1206, height: 2622 },
-  "/projects/jablab/preview-native-20261016.png": { width: 1206, height: 2622 },
   "/projects/lifeos/preview-onboarding-20261016.png": { width: 1206, height: 2622 },
-  "/projects/lissom/preview-native-20261016.png": { width: 1206, height: 2622 },
   "/projects/ostinato/preview-native-20261016.png": { width: 1206, height: 2622 },
   "/projects/ostinato/preview-written-lesson-20261016.png": { width: 1206, height: 2622 },
 };

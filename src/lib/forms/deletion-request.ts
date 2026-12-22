@@ -1,3 +1,4 @@
+import { isLocale } from "@/i18n/locales";
 import { processLocaleFor } from "@/i18n/process-locale";
 import { readContact } from "@/lib/forms/lead-submission";
 
@@ -16,6 +17,7 @@ export type DeletionRequestResult =
 /**
  * `locale` is the page language; the request carries the process language, the
  * one the verification email arrives in. When the two differ the form says so.
+ * The page language goes along as `displayLocale`, for the answer to the person.
  */
 export function deletionRequestPayload(input: {
   email: string;
@@ -27,6 +29,7 @@ export function deletionRequestPayload(input: {
     requestType: "delete",
     product: input.product,
     locale: processLocaleFor(input.locale),
+    ...(isLocale(input.locale) ? { displayLocale: input.locale } : {}),
   };
 }
 

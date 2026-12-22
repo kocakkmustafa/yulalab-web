@@ -1,4 +1,5 @@
-import { firstPublicLink, isComingSoon, storeLinksOf, storeSlotsOf } from "@/lib/store-slots";
+import { summariseStatus } from "@/lib/product-universe";
+import { firstPublicLink, storeLinksOf, storeSlotsOf } from "@/lib/store-slots";
 import { localeAlternates } from "@/i18n/locales";
 import { localized } from "@/lib/localized";
 import type { Metadata } from "next";
@@ -14,6 +15,12 @@ import { publicRegistry } from "@/data/public-registry";
 import type { Locale, ProjectConfig } from "@/lib/types";
 import { GlassSheen } from "@/components/common/GlassSheen";
 
+/** Computed from the product data: what you can use today (live + beta) and what is in research. */
+function introCounts() {
+  const { live, beta, research } = summariseStatus(projects);
+  return { live: live + beta, research };
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -23,7 +30,7 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "projectsIndex" });
   return {
     title: t("title"),
-    description: t("intro"),
+    description: t("intro", introCounts()),
     alternates: {
       canonical: locale === "tr" ? "/projects" : `/${locale}/projects`,
       languages: localeAlternates("/projects"),
@@ -42,12 +49,11 @@ export default async function ProjectsIndexPage({
 }
 
 const STORE_NAME = { appstore: "App Store", playstore: "Google Play" } as const;
-const NOTIFY_ME = { tr: "Çıkınca haber ver", en: "Notify me at launch" };
 
 /**
  * Access targets of one product: the same rule as the product page (only a
- * real destination is drawn; a product with none keeps the "notify me" mail
- * and the contact mail).
+ * real destination is drawn; a product with none keeps only the contact mail;
+ * no "notify me at launch", nothing promises a launch).
  */
 function accessOf(
   project: ProjectConfig,
@@ -57,16 +63,9 @@ function accessOf(
   const kind = project.primaryCtaKind ?? "web";
   const web = firstPublicLink(project, kind);
   const email = project.contactEmail ?? company.contact.email;
-  const comingSoon = isComingSoon(project);
   return {
     primary: web ? { href: web, label: p.ctaPrimary } : undefined,
     stores: storeLinksOf(project, kind).map((l) => ({ ...l, label: STORE_NAME[l.kind] })),
-    notify: comingSoon
-      ? {
-          href: `mailto:${email}?subject=${encodeURIComponent(`${project.name} — ${localized(NOTIFY_ME, locale)}`)}`,
-          label: localized(NOTIFY_ME, locale),
-        }
-      : undefined,
     contact: { href: `mailto:${email}`, label: p.ctaSecondary },
   };
 }
@@ -110,7 +109,7 @@ function ProjectsIndex() {
           <StaggerWords text={t("title")} />
         </h1>
         <p className="mt-7 max-w-[58ch] text-[16.5px] leading-[1.65] text-ink-300">
-          {t("intro")}
+          {t("intro", introCounts())}
         </p>
       </section>
 

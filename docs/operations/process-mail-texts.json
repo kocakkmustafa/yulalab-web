@@ -1,5 +1,5 @@
 {
-  "about": "Texts of the mails to people outside, for the translator. Here: the eight languages of YL-067. Next: ar, ja, ko, id, hi, zh-Hans (YL-068).",
+  "about": "Texts of the mails to people outside, in all 14 page languages (YL-067, YL-068), for the person who checks the language.",
   "rules": [
     "Plain sentences: no HTML, no line break, no address, no invisible direction mark (the template sets the direction).",
     "maxLength counts Unicode code points, so vowel signs in Hindi and marks in Arabic count too; {name} counts as written.",
@@ -8,7 +8,7 @@
     "The verification page has the same sentences published in all 14 languages (src/data/verification-copy.ts: title, heading, intro, button). Start from those and check that they also read well in a mail.",
     "This file must equal src/server/process-mails.ts in every language; tests/mail-render.test.ts compares them."
   ],
-  "status": "All eight languages are the published sentences of the page, word for word, not yet approved as mail text. The stored provider templates were never recorded in this repository.",
+  "status": "All 14 languages are the published sentences of the page, word for word, not yet approved as mail text. No native speaker has read ar, ja, ko, id, hi and zh-Hans as mail text. The stored provider templates were never recorded in this repository.",
   "texts": [
     {
       "key": "data_request_verification.subject",
@@ -22,7 +22,13 @@
       "de": "Datenanfrage bestätigen · Yula Lab",
       "fr": "Vérifiez votre demande relative aux données · Yula Lab",
       "it": "Verifica la richiesta sui dati · Yula Lab",
-      "pl": "Potwierdź wniosek dotyczący danych · Yula Lab"
+      "pl": "Potwierdź wniosek dotyczący danych · Yula Lab",
+      "ar": "تأكيد طلب البيانات · Yula Lab",
+      "ja": "データのご依頼の確認 · Yula Lab",
+      "ko": "데이터 요청 확인 · Yula Lab",
+      "id": "Verifikasi permintaan data · Yula Lab",
+      "hi": "डेटा संबंधी अनुरोध का सत्यापन · Yula Lab",
+      "zh-Hans": "确认数据请求 · Yula Lab"
     },
     {
       "key": "data_request_verification.heading",
@@ -36,7 +42,13 @@
       "de": "Bestätigen Sie Ihre Datenanfrage",
       "fr": "Vérifiez votre demande relative aux données",
       "it": "Verifica la tua richiesta sui dati",
-      "pl": "Potwierdź wniosek dotyczący danych"
+      "pl": "Potwierdź wniosek dotyczący danych",
+      "ar": "أكّد طلب بياناتك",
+      "ja": "データのご依頼を確認",
+      "ko": "데이터 요청 확인",
+      "id": "Verifikasi permintaan data Anda",
+      "hi": "अपने डेटा संबंधी अनुरोध का सत्यापन करें",
+      "zh-Hans": "确认您的数据请求"
     },
     {
       "key": "data_request_verification.paragraphs.0",
@@ -50,7 +62,13 @@
       "de": "Diese Aktion bestätigt, dass die E-Mail-Adresse der Anfrage Ihnen gehört.",
       "fr": "Cette action confirme que l’adresse e-mail associée à la demande vous appartient.",
       "it": "Questa azione conferma che l'indirizzo e-mail della richiesta appartiene a te.",
-      "pl": "Ta czynność potwierdza, że adres e-mail podany we wniosku należy do Ciebie."
+      "pl": "Ta czynność potwierdza, że adres e-mail podany we wniosku należy do Ciebie.",
+      "ar": "يؤكد هذا الإجراء أن عنوان البريد الإلكتروني الوارد في الطلب يخصك.",
+      "ja": "この操作で、ご依頼に使われたメールアドレスがご本人のものであることを確認します。",
+      "ko": "이 작업은 요청에 사용한 이메일 주소가 본인 소유임을 확인합니다.",
+      "id": "Tindakan ini mengonfirmasi bahwa alamat email pada permintaan adalah milik Anda.",
+      "hi": "यह कार्रवाई पुष्टि करती है कि अनुरोध का ईमेल पता आपका है।",
+      "zh-Hans": "此操作用于确认请求中的邮箱地址属于您。"
     },
     {
       "key": "data_request_verification.action",
@@ -64,7 +82,13 @@
       "de": "Anfrage bestätigen",
       "fr": "Vérifier la demande",
       "it": "Verifica la richiesta",
-      "pl": "Potwierdź wniosek"
+      "pl": "Potwierdź wniosek",
+      "ar": "تأكيد الطلب",
+      "ja": "依頼を確認",
+      "ko": "요청 확인",
+      "id": "Verifikasi permintaan",
+      "hi": "अनुरोध का सत्यापन करें",
+      "zh-Hans": "确认请求"
     }
   ]
 }

@@ -24,9 +24,11 @@ const toLatinDigits = (s: string) =>
   s.replace(/٫/g, ".").replace(/٬/g, ",").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
     .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10))
     .replace(/[\u00a0\u202f]/g, " ");
-const placeholders = (s: string) => (s.match(/\{[^}]+\}/g) ?? []).sort();
+/** An ICU plural block counts as its one argument: `{n, plural, one {# a} other {# b}}` is `{n}` (YL-024b5). */
+const collapsePlurals = (s: string) => s.replace(/\{(\w+),\s*plural,(?:[^{}]|\{[^{}]*\})*\}/g, "{$1}");
+const placeholders = (s: string) => (collapsePlurals(s).match(/\{[^}]+\}/g) ?? []).sort();
 const numbers = (s: string) =>
-  (toLatinDigits(s).replace(/\b\d+-?D\b/g, " ").replace(/\{[^}]+\}/g, " ").replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, " $1 $2 $3 ").match(/\d+(?:[.,]\d+)*/g) ?? [])
+  (toLatinDigits(collapsePlurals(s)).replace(/\b\d+-?D\b/g, " ").replace(/\{[^}]+\}/g, " ").replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, " $1 $2 $3 ").match(/\d+(?:[.,]\d+)*/g) ?? [])
     .map((x) => x.replace(/[.,](?=\d{3}\b)/g, "").replace(/[.,]/g, ".")); // thousands separators go, decimals stay
 const links = (s: string) => s.match(/https?:\/\/[^\s)"'<>]+[^\s)"'<>.,;:]|[\w.+-]+@[\w-]+\.[\w.]*[a-z]/g) ?? [];
 function missing(src: string[], tgt: string[]): string[] {
@@ -110,7 +112,7 @@ describe.each(OTHER)("%s against the English source", (locale) => {
 });
 
 describe("limits that must read the same in all 14 languages", () => {
-  const products = ["gravita", "lissom", "jablab", "ostinato", "choreia"];
+  const products = ["ostinato"]; // the four research products carry no trial text since YL-024b6
   it.each(SUPPORTED_LOCALES)("%s: the 14-day trial is stated for every store product", (locale) => {
     for (const p of products) {
       const m = (ui[locale] as Record<string, string>);

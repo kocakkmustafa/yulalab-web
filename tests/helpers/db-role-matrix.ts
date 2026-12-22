@@ -28,7 +28,7 @@ export const RELATIONS: Record<string, Answer> = {
     owner: "ALL", viewowner: "SELECT", intake: "SELECT INSERT", mail: "", purge: "SELECT(purge_at) DELETE", count: "",
   },
   leads: {
-    columns: "company created_at dedupe_key email id intent locale message name product_slug retention_until status",
+    columns: "company created_at dedupe_key display_locale email id intent locale message name product_slug retention_until status",
     rowSecurity: "forced",
     owner: "ALL", viewowner: "SELECT", intake: "SELECT INSERT UPDATE", mail: "SELECT",
     purge: `SELECT(${PURGE_READS.leads}) DELETE`, count: "",
@@ -46,7 +46,7 @@ export const RELATIONS: Record<string, Answer> = {
     purge: `SELECT(${PURGE_READS.event_outbox}) DELETE`, count: "",
   },
   data_requests: {
-    columns: "assigned_to completed_at created_at email id product purge_at request_type verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash verification_token_key_id",
+    columns: "assigned_to completed_at created_at display_locale email id product purge_at request_type verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash verification_token_key_id",
     rowSecurity: "forced",
     owner: "ALL", viewowner: "SELECT", intake: "SELECT INSERT UPDATE",
     mail: "SELECT UPDATE(purge_at verification_expires_at verification_sent_at verification_state verification_token_hash)",
@@ -136,7 +136,7 @@ export const WIDER_THAN_NEEDED: ReadonlyArray<{ role: RoleName; probe: string; n
   },
   {
     role: "intake", probe: "INSERT INTO leads (status, name, email, intent, message, locale, dedupe_key) VALUES (DEFAULT, 'X', 'x@example.test', 'studio', 'x', 'tr', repeat('f', 64))",
-    narrower: "REVOKE INSERT ON leads FROM <role>; GRANT INSERT (company, created_at, dedupe_key, email, intent, locale, message, name, product_slug) ON leads TO <role>",
+    narrower: "REVOKE INSERT ON leads FROM <role>; GRANT INSERT (company, created_at, dedupe_key, display_locale, email, intent, locale, message, name, product_slug) ON leads TO <role>",
   },
   {
     role: "intake", probe: "INSERT INTO lead_consents (id, lead_id, notice_version, lawful_basis) SELECT gen_random_uuid(), id, '2026-01-02', 'consent' FROM leads",
@@ -148,7 +148,7 @@ export const WIDER_THAN_NEEDED: ReadonlyArray<{ role: RoleName; probe: string; n
   },
   {
     role: "intake", probe: "INSERT INTO data_requests (email, request_type, verification_state, verification_token_hash, verification_token_key_id, verification_queue_expires_at, purge_at, assigned_to) VALUES ('x@example.test', 'delete', 'pending', repeat('f', 64), 'k1', now() + interval '1 day', now() + interval '30 days', 'staff-1')",
-    narrower: "REVOKE INSERT ON data_requests FROM <role>; GRANT INSERT (id, email, request_type, verification_state, verification_token_hash, verification_token_key_id, verification_queue_expires_at, purge_at, created_at, product) ON data_requests TO <role>",
+    narrower: "REVOKE INSERT ON data_requests FROM <role>; GRANT INSERT (id, email, request_type, verification_state, verification_token_hash, verification_token_key_id, verification_queue_expires_at, purge_at, created_at, product, display_locale) ON data_requests TO <role>",
   },
   {
     role: "intake", probe: "INSERT INTO request_gate_salts (day, salt, created_at) VALUES (current_date - 5, decode(repeat('ab', 32), 'hex'), '2999-01-01')",
@@ -161,7 +161,7 @@ export const WIDER_THAN_NEEDED: ReadonlyArray<{ role: RoleName; probe: string; n
   { role: "mail", probe: "SELECT lead_id FROM lead_consents", narrower: "REVOKE SELECT ON lead_consents FROM <role>" },
   {
     role: "mail", probe: "SELECT product, assigned_to, completed_at FROM data_requests",
-    narrower: "REVOKE SELECT ON data_requests FROM <role>; GRANT SELECT (id, email, request_type, verification_state, verification_token_hash, verification_token_key_id, verification_sent_at, verification_expires_at, verification_queue_expires_at, purge_at, created_at) ON data_requests TO <role>",
+    narrower: "REVOKE SELECT ON data_requests FROM <role>; GRANT SELECT (id, email, request_type, verification_state, verification_token_hash, verification_token_key_id, verification_sent_at, verification_expires_at, verification_queue_expires_at, purge_at, created_at, display_locale) ON data_requests TO <role>",
   },
   {
     role: "viewowner", probe: "SELECT email FROM data_requests",

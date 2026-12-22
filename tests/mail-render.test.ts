@@ -131,7 +131,7 @@ describe("refused, never an empty place or a foreign link", () => {
   });
 });
 
-describe("ready for the languages of slice b and YL-068", () => {
+describe("right to left (YL-068)", () => {
   it("Arabic comes out right to left, with the address left to right", () => {
     const mail = render({ name: "Ada" }, "ar");
     expect(mail.html).toContain('<html lang="ar" dir="rtl">');
@@ -207,7 +207,7 @@ describe.each(["tr", "en"] as const)("the verification mail in %s, as the provid
   const verificationUrl = dataRequestVerificationUrl(TOKEN, locale);
   const message: MailMessage = {
     outboxId: "11111111-1111-4111-8111-111111111111", eventType: "data_request_verification", to: "ada@example.com", locale,
-    data: { requestType: "delete", verificationUrl },
+    displayLocale: null, data: { requestType: "delete", verificationUrl },
   };
   const send = async (over: Partial<MailMessage> = {}) => {
     const fetchImpl = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response("", { status: 202 }));

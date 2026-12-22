@@ -1,9 +1,8 @@
 # Mail quotas (YL-062a)
 
-**Off, and not ready to be switched on.** The provider's real plan and quota are unknown (YL-014). No number in this
-document, the code or the tests is the provider's. Before the switch may be set: the real numbers, REQUESTs 1 and 3, for
-a month limit also REQUEST 2, migration 0015 on the database (without it the forms would answer 503), and a founder
-decision. Today every mail follows the fixed budgets of `src/server/mail-admission.ts` only.
+**Off by default.** The limits are configuration without a default; no number in this document, the code or the tests is a
+provider's. Before the switch may be set: the limits, REQUESTs 1 and 3 below, and for a month limit REQUEST 2. An active
+quota needs migration 0015. Without a quota every mail follows the fixed budgets of `src/server/mail-admission.ts` only.
 
 ## What exists
 

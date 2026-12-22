@@ -38,7 +38,7 @@ type Candidate = { slug: string; status: string; data: unknown; messages: unknow
 
 /** Returns one human-readable violation per offending string or link. */
 export function availabilityClaims(c: Candidate): string[] {
-  if (c.status !== "coming-soon") return [];
+  if (c.status !== "coming-soon" && c.status !== "research") return [];
   const found: string[] = [];
   const all = [...strings(c.data, `${c.slug}.data`), ...c.messages.flatMap((m, i) => strings(m, `${c.slug}.messages[${i}]`))];
   for (const [path, text] of all) {
@@ -69,7 +69,7 @@ function candidate(p: (typeof projects)[number]): Candidate {
 }
 
 describe("coming-soon products make no availability claims", () => {
-  const comingSoon = projects.filter((p) => p.status === "coming-soon");
+  const comingSoon = projects.filter((p) => p.status === "coming-soon" || p.status === "research");
 
   it("there is at least one coming-soon product to check", () => {
     expect(comingSoon.length).toBeGreaterThan(0);

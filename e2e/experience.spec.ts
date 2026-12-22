@@ -466,7 +466,7 @@ test("an app not yet in a store reads as coming soon, never as a shipped build",
   const root = await openCapture(page, gravitaCenter);
   await expect(root).toHaveAttribute("data-active-product", "gravita");
   const panel = page.locator('[data-product="gravita"]').first();
-  await expect(panel.locator("[data-lifecycle]")).toHaveText(/^(Coming soon|Yakında)$/i);
+  await expect(panel.locator("[data-lifecycle]")).toHaveText(/^(In research|Araştırmada)$/i);
   // The copy may say subscriptions go through the stores; the panel itself
   // must offer no store download link.
   await expect(panel.locator('a[href*="apps.apple.com"], a[href*="play.google.com"]')).toHaveCount(0);
@@ -807,11 +807,11 @@ test("all mobile product actions remain reachable with enlarged text", async ({ 
 
 // Founder decision 2026-11-09 ("Evet, rozet ekle", WEB-UX-05a): every home
 // product carries the status label of its registry lifecycle (live → "Live",
-// beta → "Beta", research → "Coming soon"). Publication evidence itself still
+// beta → "Beta", research → "In research"). Publication evidence itself still
 // lives on /transparency; no label is invented here.
 for (const [locale, live, beta, comingSoon] of [
-  ["tr", "Yayında", "Beta", "Yakında"],
-  ["en", "Live", "Beta", "Coming soon"],
+  ["tr", "Yayında", "Beta", "Araştırmada"],
+  ["en", "Live", "Beta", "In research"],
 ] as const) {
   test(`homepage labels each product with its registry status (${locale})`, async ({ page }) => {
     const prefix = locale === "en" ? "/en" : "";
