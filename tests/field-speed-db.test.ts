@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { FIELD_DEVICES, FIELD_METRICS, FIELD_PAGES, type FieldMetric } from "@/lib/field-speed";
-import { purgeFieldSpeed, readFieldSpeed, recordFieldSpeed, type SpeedLine } from "@/server/field-speed";
+import { FIELD_SPEED_RETENTION_DAYS, purgeFieldSpeed, readFieldSpeed, recordFieldSpeed, type SpeedLine } from "@/server/field-speed";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { migrationText, openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
 
@@ -148,6 +148,11 @@ LCP desktop  too few  (n < 100)
 }, 30_000);
 
 it("the daily step deletes only weeks past 13 weeks, whatever clock it is given, and nothing but this table", async () => {
+  // The site's number and the four places in the migration are one: 13 weeks, first due on the 92nd day.
+  expect(FIELD_SPEED_RETENTION_DAYS).toBe(91);
+  const sql = migrationText("0022_field_speed_counts.sql");
+  expect(sql.match(/::date - (\d+)( RETURNING|\)\$policy)/g)).toEqual(["::date - 91)$policy", "::date - 91 RETURNING"]);
+  expect(sql).toContain("q.week + 92");
   for (const weeks of [0, 12, 13, 14, 20]) await add(weeks, "phone", "home", "lcp", 1300, 5);
   await admin.query("INSERT INTO mail_quota_hours (hour, staff) VALUES (date_trunc('hour', now(), 'UTC') - interval '2000 hours', 1)");
   const due = `week < (now() AT TIME ZONE 'UTC')::date - 91`;
@@ -158,6 +163,9 @@ it("the daily step deletes only weeks past 13 weeks, whatever clock it is given,
   expect(await purgeFieldSpeed(purge, new Date())).toBe(0);
   expect((await admin.query("SELECT 1 FROM field_speed_counts")).rowCount).toBe(5 - n);
   expect((await admin.query("SELECT 1 FROM mail_quota_hours")).rowCount).toBe(1);
+  // The statement itself, without the row rule: as the superuser, with a clock far ahead, it still takes the database's.
+  for (const weeks of [0, 12, 14]) await add(weeks, "tablet", "home", "lcp", 1300, 5);
+  expect(await purgeFieldSpeed(admin, new Date(Date.now() + 400 * 86_400_000))).toBe(1);
   // Without the table the step has nothing to do; an error that is not "no table" is one.
   await admin.query("ALTER TABLE field_speed_counts RENAME TO away");
   expect(await purgeFieldSpeed(purge, new Date())).toBeNull();

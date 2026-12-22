@@ -6,7 +6,7 @@
 --
 -- Rights: the form role reaches the RUNNING week alone; there it reads, adds a row and changes only the number of hits. The
 -- mail role gets nothing. The purge role sees and deletes only weeks that began more than 91 days ago (13 weeks from the
--- start of the week), and reads the week alone.
+-- start of the week), and reads the week alone; purge_due_schedule shows it the due date of every row, running week included.
 -- The numbers leave the table through one view, field_speed_report, for the count role of 0008: the 75th percentile and the
 -- sample size in tens, and only where at least 100 values were counted. Smaller counts are not in it, not even as a number.
 --
@@ -17,8 +17,8 @@
 -- The daily route /api/purge has its own step for the table.
 --
 -- APPLY ORDER: ... 0021 -> 0022, as the table owner, with the five settings yulalab.*_role and the view-owner membership
--- exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). The site may be running: no table it uses is locked,
--- and no code needs this table. Running it again is safe. After it never run 0017 or 0018, except as the rollback.
+-- exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). The site may be running: no table that
+-- was there before is locked, and no code needs this one. Running it again is safe; this table is then locked for a moment. After it never run 0017 or 0018, except as the rollback.
 -- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here: the runner
 -- owns the transaction, psql needs --single-transaction, and the file stops at once without it.
 -- Rollback (manual, a founder/ops step; discards the counts and nothing else): switch the measurement off and deploy, then run
@@ -26,7 +26,9 @@
 --   DROP VIEW field_speed_report;
 --   DROP TABLE field_speed_counts;
 -- in this order and never with CASCADE: that would take the purge views along and stop the deletion of personal data.
--- purge_pending_counts keeps a row for this target; it then counts 0.
+-- purge_pending_counts keeps a row for this target; it then counts 0. The runner's ledger still says "applied": delete its row
+-- for this file before applying it again with the runner (docs/operations/migration-runner.md). Take 0022 back before 0021:
+-- the rollback of 0021 alone makes purge_expired() forget this table until 0021 and 0022 have run again.
 
 SELECT set_config('yulalab.one_transaction_0022', 'on', true);
 
@@ -101,7 +103,7 @@ BEGIN
             OR (metric = 'inp' AND value BETWEEN 0 AND 2000 AND value % 10 = 0)
             OR (metric = 'lcp' AND value BETWEEN 0 AND 10000 AND value % 100 = 0)
         ),
-        CONSTRAINT field_speed_hits_positive CHECK (hits > 0)
+        CONSTRAINT field_speed_hits_positive CHECK (hits BETWEEN 1 AND 1000000000)
     );
     COMMENT ON TABLE field_speed_counts IS 'yulalab:migration=0022:field-speed-counts';
     ALTER TABLE field_speed_counts ENABLE ROW LEVEL SECURITY;

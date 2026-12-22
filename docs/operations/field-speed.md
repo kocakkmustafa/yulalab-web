@@ -68,8 +68,9 @@ A counter of 1 can exist inside the table. It says "one page load of this kind o
 speed" and nothing else. Who can see it: the table owner and a backup; the form role sees the running week, because it
 counts there. The report never shows it.
 
-Answers: 202 taken, 204 browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
-503 no storage. Until the table exists the answer is 503 and no value is kept; the log gets the fixed error line.
+Answers: 202 taken (also when the drawn measure was not sent and nothing is counted), 204 browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
+503 no storage. Until the table exists no value is kept: the answer is 503 with the fixed error line in the log, or 202 when nothing was to
+be counted.
 
 ## Report
 
