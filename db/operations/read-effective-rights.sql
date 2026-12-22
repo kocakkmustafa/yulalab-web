@@ -4,13 +4,14 @@
 -- From the repository root (it asks `node` for the expected rights):
 --   psql "<address of the plan role>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> \
 --     --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> \
---     [--set=backup_role=<r>] [--set=plan_role=<r>] [--set=admin_role=<r>] [--set=known=<a,b>] --file db/operations/read-effective-rights.sql
+--     [--set=backup_role=<r>] [--set=plan_role=<r>] [--set=admin_role=<r>] [--set=known='<a>;<b>'] --file db/operations/read-effective-rights.sql
 --
 -- Leave backup_role and plan_role out while they do not exist; any role that is not named and holds a right is red.
 -- admin_role: only where the admin is no superuser. PostgreSQL makes it a member (ADMIN only) of each role it creates and does
 -- not let it leave; that one membership is then shown as info. It is a real power: that login can take any of these roles.
--- known: names a person has read, understood and accepted (the provider's own superuser, an extension it always ships). They are
--- printed as info. Never put a name there only to make the table green.
+-- known: findings a person has read, understood and accepted (the provider's own superuser, an extension it always ships), word for word
+-- as the red line prints them under "actual", with ";" between two. If the same role later gets one more power, it is red again.
+-- They stay visible as info. Never put one there only to make the table green.
 --
 -- "Really" = has_*_privilege: what a role holds itself, through PUBLIC and through an inherited role. Memberships are listed on
 -- their own, because SET ROLE needs no inheritance. Reads system catalogs only, never a row of a table; prints role, table
@@ -18,7 +19,8 @@
 -- schema does, settings PostgreSQL shows to superusers only, or which schema the site asks for (src/server/db.ts sends it).
 --
 -- EXPECTED comes from the repository, not from this file: tests/helpers/db-role-matrix.ts (rights, columns, functions; decided by
--- hand) and expected-definitions.json (row rules, triggers, function bodies, what the views read; refreshed from the migrations).
+-- hand) and expected-definitions.json (row rules, triggers, foreign keys, function and view bodies, what the views read; refreshed from the
+-- migrations). PostgreSQL may print a view differently in another major version, so its body is compared only where one is recorded.
 \set ON_ERROR_STOP on
 \if :{?backup_role} \else \set backup_role '' \endif
 \if :{?plan_role} \else \set plan_role '' \endif
@@ -79,7 +81,8 @@ want_rights AS (
     UNION ALL SELECT 'backup', CASE WHEN w.shape LIKE 'view%' THEN '' ELSE 'SELECT' END WHERE :'backup_role' <> ''
     UNION ALL SELECT 'plan', CASE WHEN w.shape = 'none' THEN 'SELECT' ELSE '' END WHERE :'plan_role' <> '') k
 ),
-want_def AS (SELECT s.key AS section, d.key AS object, d.value AS expected FROM json_each(:'matrix'::json->'definitions') s, json_each_text(s.value) d),
+want_def AS (SELECT s.key AS section, d.key AS object, d.value AS expected FROM json_each(:'matrix'::json->'definitions') s, json_each_text(s.value) d
+              WHERE s.key <> 'view body' OR d.key LIKE current_setting('server_version_num')::int / 10000 || ' %'),
 def(section, object, found) AS (
   -- Row rules: role, command (r read, a insert, w update, d delete, * all): USING | CHECK.
   SELECT 'row rule', rel.rel || '.' || p.polname,
@@ -91,6 +94,8 @@ def(section, object, found) AS (
   UNION ALL SELECT 'trigger', rel.rel || '.' || tgname, tgenabled::text || ' ' || replace(pg_get_triggerdef(t.oid), quote_ident(:'schema') || '.', '')
     FROM pg_trigger t JOIN rel ON rel.oid = tgrelid WHERE NOT tgisinternal
   UNION ALL SELECT 'trigger', rel.rel || '.' || rulename, 'rewrite rule' FROM pg_rewrite JOIN rel ON rel.oid = ev_class WHERE rulename <> '_RETURN'
+  UNION ALL SELECT 'foreign key', rel.rel || '.' || conname, replace(pg_get_constraintdef(f.oid), quote_ident(:'schema') || '.', '') FROM pg_constraint f JOIN rel ON rel.oid = conrelid WHERE contype = 'f'
+  UNION ALL SELECT 'view body', current_setting('server_version_num')::int / 10000 || ' ' || rel.rel, md5(replace(pg_get_viewdef(rel.oid), quote_ident(:'schema') || '.', '')) FROM rel WHERE rel.shape LIKE 'view%'
   UNION ALL SELECT 'function body', replace(p.oid::regprocedure::text, quote_ident(:'schema') || '.', ''), md5(replace(coalesce(p.prosrc, '') || coalesce(p.prosqlbody::text, ''), quote_ident(:'schema') || '.', ''))
     FROM pg_proc p JOIN ns ON ns.oid = p.pronamespace
   -- What a view takes from which column; "whole row" is a row used as one value, which hides its columns.
@@ -113,24 +118,27 @@ acl AS ( -- every single grant on an object of ours, for grants to others and gr
   UNION ALL SELECT p.proname::text, a.*, p.proowner FROM pg_proc p JOIN ns ON ns.oid = p.pronamespace, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
   UNION ALL SELECT 'schema', a.*, ns.nspowner FROM ns, aclexplode(coalesce(ns.nspacl, acldefault('n', ns.nspowner))) a
 ),
-accepted AS (SELECT trim(n) AS name FROM unnest(string_to_array(:'known' || ',' || :'admin_role', ',')) n WHERE trim(n) <> ''),
-stranger AS ( -- every other role with a power over this database, however it got it
+accepted AS (SELECT trim(n) AS name FROM unnest(string_to_array(:'known', ';')) n WHERE trim(n) <> ''),
+stranger AS ( -- every other role with a power over this database, however it got it; "plain" is all an admin that is no superuser needs
   SELECT o.rolname::text AS name, concat_ws(' ', CASE WHEN o.rolsuper THEN 'superuser' END, CASE WHEN o.rolbypassrls THEN 'bypassrls' END, CASE WHEN o.rolreplication THEN 'replication' END,
            CASE WHEN d.datdba = o.oid THEN 'owner of the database' END,
            (SELECT 'may act as ' || string_agg(p.rolname, ' ' ORDER BY p.rolname) FROM pg_roles p WHERE NOT o.rolsuper AND p.oid <> o.oid AND pg_has_role(o.oid, p.oid, 'MEMBER')
-               AND p.rolname <> 'pg_database_owner' AND (p.rolname ~ '^pg_' OR p.rolname = :'admin_role' OR p.oid IN (SELECT oid FROM ours) OR p.rolsuper OR p.rolbypassrls))) AS power
+               AND p.rolname <> 'pg_database_owner' AND (p.rolname ~ '^pg_' OR p.rolname = :'admin_role' OR p.oid = d.datdba OR p.oid IN (SELECT oid FROM ours) OR p.rolsuper OR p.rolbypassrls)),
+           CASE WHEN NOT o.rolsuper AND d.datdba <> o.oid AND (has_database_privilege(o.oid, d.oid, 'CREATE') OR has_schema_privilege(o.oid, 'public', 'CREATE')) THEN 'may create objects' END) AS power,
+         NOT (o.rolsuper OR o.rolreplication OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = o.oid AND m.roleid NOT IN (SELECT oid FROM ours))) AS plain
     FROM pg_roles o JOIN pg_database d ON d.datname = current_database() WHERE o.oid NOT IN (SELECT oid FROM ours) AND o.rolname !~ '^pg_'
 ),
 side(object, name) AS ( -- everything outside the schema that can carry rows or rights past it
-  SELECT 'view or other rule that reads our tables', c.oid::regclass::text FROM pg_depend d JOIN pg_rewrite w ON w.oid = d.objid JOIN pg_class c ON c.oid = w.ev_class
+  SELECT 'view or other rule that reads our tables', 'rule:' || c.oid::regclass::text FROM pg_depend d JOIN pg_rewrite w ON w.oid = d.objid JOIN pg_class c ON c.oid = w.ev_class
    WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_class'::regclass AND d.refobjid IN (SELECT oid FROM rel) AND c.oid NOT IN (SELECT oid FROM rel)
-  UNION SELECT 'inheritance or partition of our tables', inhparent::regclass || ' > ' || inhrelid::regclass FROM pg_inherits WHERE inhparent IN (SELECT oid FROM rel) OR inhrelid IN (SELECT oid FROM rel)
-  UNION SELECT 'SECURITY DEFINER function of a role that reads our tables', p.oid::regprocedure::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-   WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog', :'schema') AND EXISTS (SELECT 1 FROM rel WHERE has_table_privilege(p.proowner, rel.oid, 'SELECT') OR has_any_column_privilege(p.proowner, rel.oid, 'SELECT'))
-  UNION SELECT 'event trigger', evtname::text FROM pg_event_trigger
-  UNION SELECT 'extension', extname::text FROM pg_extension WHERE extname <> 'plpgsql'
-  UNION SELECT 'foreign server or wrapper', srvname::text FROM pg_foreign_server UNION SELECT 'foreign server or wrapper', fdwname::text FROM pg_foreign_data_wrapper
-  UNION SELECT 'large object', oid::text || ' of ' || pg_get_userbyid(lomowner) FROM pg_largeobject_metadata
+  UNION SELECT 'inheritance or partition of our tables', 'inheritance:' || inhparent::regclass || ' > ' || inhrelid::regclass FROM pg_inherits WHERE inhparent IN (SELECT oid FROM rel) OR inhrelid IN (SELECT oid FROM rel)
+  UNION SELECT 'SECURITY DEFINER function', 'function:' || p.oid::regprocedure || ' of ' || pg_get_userbyid(p.proowner) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.prosecdef AND n.nspname <> :'schema'
+  UNION SELECT 'event trigger', 'event trigger:' || evtname FROM pg_event_trigger
+  UNION SELECT 'extension', 'extension:' || extname FROM pg_extension WHERE extname <> 'plpgsql'
+  UNION SELECT 'foreign server or wrapper', 'server:' || srvname FROM pg_foreign_server UNION SELECT 'foreign server or wrapper', 'wrapper:' || fdwname FROM pg_foreign_data_wrapper
+  UNION SELECT 'subscription', 'subscription:' || subname FROM pg_subscription WHERE subdbid = (SELECT oid FROM pg_database WHERE datname = current_database())
+  UNION SELECT 'large object', 'large object:' || oid || ' of ' || pg_get_userbyid(lomowner) FROM pg_largeobject_metadata
 ),
 fact(pos, section, object, role, expected, actual, ok) AS (
   SELECT 1, 'role', name, kind, attributes, coalesce(CASE WHEN oid IS NOT NULL THEN found END, '(role does not exist)'), oid IS NOT NULL AND attributes = found FROM r
@@ -150,7 +158,7 @@ fact(pos, section, object, role, expected, actual, ok) AS (
             FROM pg_auth_members WHERE member IN (SELECT oid FROM ours) OR roleid IN (SELECT oid FROM ours)) m
   UNION ALL SELECT 5, 'membership', 'can take each of these roles', :'admin_role', NULL, count(*)::text, NULL
     FROM pg_auth_members WHERE pg_get_userbyid(member) = :'admin_role' AND roleid IN (SELECT oid FROM ours) HAVING count(*) > 0
-  UNION ALL SELECT 6, 'other role with power', name, '', CASE WHEN name IN (SELECT name FROM accepted) THEN NULL ELSE 'no such power' END, power, false FROM stranger WHERE power <> ''
+  UNION ALL SELECT 6, 'other role with power', name, '', CASE WHEN name || '=' || power IN (SELECT name FROM accepted) OR (name = :'admin_role' AND plain) THEN NULL ELSE 'no such power' END, name || '=' || power, false FROM stranger WHERE power <> ''
   UNION ALL SELECT 7, 'database', current_database(), kind, 'CONNECT', x.found, x.found = 'CONNECT'
     FROM ours, LATERAL (SELECT coalesce(string_agg(p, ' ' ORDER BY p), '') AS found FROM unnest(ARRAY['CONNECT', 'CREATE', 'TEMPORARY']) p WHERE has_database_privilege(ours.oid, current_database(), p)) x
   UNION ALL SELECT 8, 'schema', 'owner', '', :'owner_role', coalesce((SELECT pg_get_userbyid(nspowner)::text FROM ns), '(schema does not exist)'), coalesce((SELECT pg_get_userbyid(nspowner) = :'owner_role' FROM ns), false)
@@ -166,15 +174,15 @@ fact(pos, section, object, role, expected, actual, ok) AS (
   UNION ALL SELECT 11, 'right', 'held by any other role or PUBLIC, or may be passed on', '', 'none', coalesce(string_agg(t, ', ' ORDER BY t), 'none'), count(*) = 0
     FROM (SELECT DISTINCT format('%s: %s on %s%s', CASE grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(grantee)::text END, privilege_type, object, CASE WHEN is_grantable THEN ' (may pass it on)' ELSE '' END) AS t
             FROM acl WHERE grantee <> holder AND (is_grantable OR grantee NOT IN (SELECT oid FROM ours))) g
-  UNION ALL SELECT 12, coalesce(w.section, def.section), coalesce(w.object, def.object), '', coalesce(w.expected, '(no such definition)'), coalesce(def.found, '(missing)'), coalesce(w.expected = def.found, false)
+  UNION ALL SELECT 12, coalesce(w.section, def.section), coalesce(w.object, def.object), '', coalesce(w.expected, CASE WHEN def.section = 'view body' AND NOT EXISTS (SELECT 1 FROM want_def v WHERE v.section = 'view body') THEN NULL ELSE '(no such definition)' END), coalesce(def.found, '(missing)'), coalesce(w.expected = def.found, false)
     FROM want_def w FULL JOIN def ON def.section = w.section AND def.object = w.object
   UNION ALL SELECT 13, 'function', coalesce(w.name, fn.name), '', coalesce(w.expected, '(no such function)'), coalesce(fn.found, '(missing)'), coalesce(w.expected = fn.found, false)
     FROM (SELECT name, kinds || '; owner ' || :'owner_role' || '; search_path=pg_catalog, pg_temp' AS expected FROM want_fn) w FULL JOIN fn ON fn.name = w.name
   UNION ALL SELECT 14, 'beside the schema', k, '', 'none', coalesce(string_agg(side.name, ', ' ORDER BY side.name), 'none'), count(side.name) = 0
-    FROM unnest(ARRAY['view or other rule that reads our tables', 'inheritance or partition of our tables', 'SECURITY DEFINER function of a role that reads our tables',
-                      'event trigger', 'extension', 'foreign server or wrapper', 'large object']) k
+    FROM unnest(ARRAY['view or other rule that reads our tables', 'inheritance or partition of our tables', 'SECURITY DEFINER function',
+                      'event trigger', 'extension', 'foreign server or wrapper', 'subscription', 'large object']) k
     LEFT JOIN side ON side.object = k AND side.name NOT IN (SELECT name FROM accepted) GROUP BY k
-  UNION ALL SELECT 14, 'accepted by hand', name, '', NULL, 'named in known or admin_role', NULL FROM accepted
+  UNION ALL SELECT 14, 'accepted by hand', name, '', NULL, 'named in known', NULL FROM accepted
   UNION ALL SELECT 15, 'default right', 'for new objects of, or for, one of the roles', '', 'none', coalesce(string_agg(t, ', '), 'none'), count(*) = 0
     FROM (SELECT format('%s: %s on new objects of %s', CASE a.grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END, a.privilege_type, pg_get_userbyid(d.defaclrole)) AS t
             FROM pg_default_acl d, aclexplode(d.defaclacl) a WHERE a.grantee <> d.defaclrole

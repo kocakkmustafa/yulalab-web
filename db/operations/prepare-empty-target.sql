@@ -7,7 +7,8 @@
 --
 -- Admin = the owner of the database; a superuser, or a role with CREATEROLE (PostgreSQL 17 or later).
 -- NO PASSWORD is written here: a role without one cannot log in with a password. The founder sets each with `\password <role>`
--- (psql asks, hides the input and sends only the scram digest). It never stands in a file, a command line or a log.
+-- (psql asks, hides the input and sends only the scram digest). It never stands in a file or a command line;
+-- a server with log_statement = 'ddl' or 'all' writes that digest into its log.
 \set ON_ERROR_STOP on
 BEGIN;
 SET LOCAL search_path = pg_catalog, pg_temp;

@@ -88,8 +88,6 @@ beforeAll(async () => {
   await root.connect();
   await root.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
   await dropRoles();
-  // Whoever is on this test server already (its superuser, roles of other tests) is not the subject here.
-  allVars.known = (await root.query("SELECT string_agg(rolname, ',') AS names FROM pg_roles WHERE rolname !~ '^pg_'")).rows[0].names;
   await root.query(`CREATE ROLE ${ADMIN} LOGIN NOSUPERUSER CREATEROLE BYPASSRLS`);
   await root.query(`CREATE DATABASE ${DB} OWNER ${ADMIN}`);
   admin = new Client({ connectionString: url() });
@@ -106,6 +104,8 @@ beforeAll(async () => {
   applied = run("apply-empty-target.sql", siteVars);
   run("access-plan.sql", { owner_role: SITE.owner, plan_role: NARROW.plan }); // again, now with the ledger
   for (let i = 0; i < 2; i++) run("access-backup.sql", { owner_role: SITE.owner, backup_role: NARROW.backup }); // may be repeated
+  // Whoever is on this test server already (its superuser, roles of other tests) is not the subject here.
+  allVars.known = rights().lines.filter((l) => l.section === "other role with power" && !l.object.startsWith("t_er_")).map((l) => l.actual).join(";");
 });
 
 afterAll(async () => {
@@ -147,8 +147,11 @@ describe("the order on an empty database", () => {
 describe("the rights table", () => {
   it("row rules, triggers, function bodies and what the views read are the recorded ones", async () => {
     const recorded: Record<string, Record<string, string>> = {};
-    for (const l of rights().lines) if (["row rule", "trigger", "function body", "view reads"].includes(l.section) && l.actual !== "(missing)") (recorded[l.section] ??= {})[l.object] = l.actual;
-    expect(Object.keys(recorded).sort()).toEqual(["function body", "row rule", "trigger", "view reads"]);
+    const sections = ["foreign key", "function body", "row rule", "trigger", "view body", "view reads"];
+    for (const l of rights().lines) if (sections.includes(l.section) && l.actual !== "(missing)") (recorded[l.section] ??= {})[l.object] = l.actual;
+    expect(Object.keys(recorded).sort()).toEqual(sections);
+    // Another major version may print a view differently: its body is recorded with PostgreSQL 18, elsewhere the record stays as it is.
+    if (!Object.keys(recorded["view body"])[0].startsWith("18 ")) recorded["view body"] = JSON.parse(readFileSync(path.join(ROOT, "db/operations/expected-definitions.json"), "utf8"))["view body"];
     await expect(`${JSON.stringify(recorded, null, 2)}\n`).toMatchFileSnapshot("../db/operations/expected-definitions.json");
   });
 
@@ -202,7 +205,12 @@ describe("the rights table", () => {
     ["a view elsewhere that reads our rows", `CREATE VIEW public.probe AS SELECT email FROM ${s}.leads`, "DROP VIEW public.probe", "beside the schema | view or other rule that reads our tables | "],
     ["a table elsewhere that our rows show up in", `CREATE TABLE public.above (email text NOT NULL); ALTER TABLE ${s}.leads INHERIT public.above`, `ALTER TABLE ${s}.leads NO INHERIT public.above; DROP TABLE public.above`,
       "beside the schema | inheritance or partition of our tables | "],
-    ["a function elsewhere with a reader's rights", "CREATE FUNCTION public.probe() RETURNS int LANGUAGE sql SECURITY DEFINER AS 'SELECT 1'", "DROP FUNCTION public.probe()", "beside the schema | SECURITY DEFINER function of a role that reads our tables | "],
+    ["a function elsewhere with a reader's rights", "CREATE FUNCTION public.probe() RETURNS int LANGUAGE sql SECURITY DEFINER AS 'SELECT 1'", "DROP FUNCTION public.probe()", "beside the schema | SECURITY DEFINER function | "],
+    ["a function elsewhere with the admin's rights", `CREATE FUNCTION public.probe() RETURNS int LANGUAGE sql SECURITY DEFINER AS 'SELECT 1'; ALTER FUNCTION public.probe() OWNER TO ${ADMIN}`, "DROP FUNCTION public.probe()", "beside the schema | SECURITY DEFINER function | "],
+    ["consents that stay when the person is deleted", `ALTER TABLE ${s}.lead_consents DROP CONSTRAINT lead_consents_lead_id_fkey`,
+      `ALTER TABLE ${s}.lead_consents ADD CONSTRAINT lead_consents_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES ${s}.leads(id) ON DELETE CASCADE`, "foreign key | lead_consents.lead_consents_lead_id_fkey | "],
+    ["an admin with more than it needs", `ALTER ROLE ${ADMIN} REPLICATION`, `ALTER ROLE ${ADMIN} NOREPLICATION`, `other role with power | ${ADMIN} | `],
+    ["a stranger that may create objects", `CREATE ROLE ${EXTRA}; GRANT CREATE ON SCHEMA public TO ${EXTRA}`, `REVOKE CREATE ON SCHEMA public FROM ${EXTRA}; DROP ROLE ${EXTRA}`, `other role with power | ${EXTRA} | `],
     ["an event trigger", "CREATE FUNCTION public.probe() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END'; CREATE EVENT TRIGGER t_er_event ON ddl_command_end EXECUTE FUNCTION public.probe()",
       "DROP EVENT TRIGGER t_er_event; DROP FUNCTION public.probe()", "beside the schema | event trigger | "],
     ["a foreign data wrapper", "CREATE FOREIGN DATA WRAPPER t_er_fdw", "DROP FOREIGN DATA WRAPPER t_er_fdw", "beside the schema | foreign server or wrapper | "],
@@ -227,6 +235,32 @@ describe("the rights table", () => {
   });
 
   it("is green again after all of that", () => {
+    expect(rights().red).toEqual([]);
+  });
+
+  it("red: an accepted role that gets one more power", async () => {
+    await admin.query(`CREATE ROLE ${EXTRA} BYPASSRLS`);
+    try {
+      const known = `${allVars.known};${EXTRA}=bypassrls`;
+      expect(rights({ ...allVars, known }).red).toEqual([]);
+      await admin.query(`GRANT ${ADMIN} TO ${EXTRA}`);
+      expect(rights({ ...allVars, known }).red).toEqual([`other role with power | ${EXTRA} | `]);
+    } finally {
+      await admin.query(`DROP ROLE ${EXTRA}`);
+    }
+  });
+
+  it("red: a view that counts wrong, read by the same columns", async (context) => {
+    const def = (await admin.query(`SELECT pg_get_viewdef('${s}.purge_pending_counts') AS sql, current_setting('server_version_num')::int / 10000 AS major`)).rows[0];
+    if (def.major !== 18) return context.skip(); // its body is recorded for 18 only
+    const wrong = def.sql.replace("d.due_from <= now()", "d.due_from > now()");
+    expect(wrong).not.toBe(def.sql);
+    try {
+      await admin.query(`CREATE OR REPLACE VIEW ${s}.purge_pending_counts WITH (security_barrier=true) AS ${wrong}`);
+      expect(rights().red).toEqual(["view body | 18 purge_pending_counts | "]);
+    } finally {
+      await admin.query(`CREATE OR REPLACE VIEW ${s}.purge_pending_counts WITH (security_barrier=true) AS ${def.sql}`);
+    }
     expect(rights().red).toEqual([]);
   });
 

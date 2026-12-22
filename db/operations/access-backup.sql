@@ -13,7 +13,7 @@ BEGIN;
 SET LOCAL createrole_self_grant = ''; -- some providers let an admin keep the use of every role it creates
 \if :exists
 -- A mistyped name must not widen another role: only this very access, open, may be there already.
-SELECT rolcanlogin AND rolbypassrls AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolinherit) AND rolconnlimit = 2
+SELECT rolcanlogin AND rolbypassrls AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolinherit) AND rolconnlimit BETWEEN 1 AND 2 AND has_schema_privilege(r.oid, :'schema', 'USAGE')
        AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member = r.oid)
        AND EXISTS (SELECT 1 FROM pg_db_role_setting s WHERE s.setrole = r.oid AND 'default_transaction_read_only=on' = ANY (s.setconfig)) AS same
   FROM pg_roles r WHERE rolname = :'backup_role' \gset

@@ -38,8 +38,9 @@ table and column, row rules, triggers, functions, what the views read, schema, d
 that could carry rows past it. Next to it the expected value from the repository. One `RED` line: exit 3. Run it after every
 change of a role or a migration, with the name of each access that exists (`backup_role`, `plan_role`); one that is not named is red on purpose.
 
-`info` lines are for reading, not for passing over. A database at a provider usually has roles or extensions of the provider: they are red at first. Find out what each
-one can do; only then name it in `--set=known=<a,b>`. It then stays visible as `info`.
+`info` lines are for reading, not for passing over. A database at a provider usually has roles or extensions of the provider: they are red at first. Find out what each one
+can do; only then put the text of its `actual` column, word for word, into `--set=known='<a>;<b>'`. It then stays visible as `info`, and is red again
+as soon as it can do more.
 
 ## 3. The narrow accesses
 
@@ -74,13 +75,15 @@ Then the rights table with all names. Something works that should be refused: ta
 psql "$A" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=role=<r> --file db/operations/take-back-access.sql
 ```
 
-`--set=remove=yes` also deletes the role: for backup and plan only. The count role is only locked, the view belongs to it. A locked access is red in the rights table and stays
+`--set=remove=yes` also deletes the role: for backup and plan only. The count role is only locked, the view belongs to it.
+If the deletion stops with `owner of large object`: every PostgreSQL login may make those; a superuser removes them with `lo_unlink`, then run it again. A locked access is red in the rights table and stays
 locked when its file is run again; `ALTER ROLE <r> LOGIN` and a new `\password` open it.
 
 ## 4. Start again
 
 Only while the database is new and holds nothing of anybody. Works after a finished and after an interrupted run. **It deletes the schema with everything in
-it.** First count, as the backup role (make that access now if there is none). If one number is not 0, or the count cannot be made although the tables exist: stop.
+it.** First count, as the backup role (make that access now if there is none), every table of this list that exists; after an early stop leave out those that
+do not. If one number is not 0, or a table exists and cannot be counted: stop.
 
 ```sql
 SELECT (SELECT count(*) FROM <s>.attributions) AS attributions, (SELECT count(*) FROM <s>.leads) AS leads, (SELECT count(*) FROM <s>.lead_consents) AS consents,
