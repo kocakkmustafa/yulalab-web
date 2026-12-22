@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/renew-ostinato-faq.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "913894daf82ec7b9b63038b52ef7f272e454331cbc4446ab9a2945b6536bd36a",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-028 (2026-12-22): help on /support: a link per product and question, proven answers in 14 languages, copyable address, Back and focus after a hash link; Ostinato answers compared with an extract of its FAQ source."
+}
