@@ -6,6 +6,7 @@ import {
   lockMailAdmission,
   raiseAlert,
 } from "@/server/mail-admission";
+import { MAIL_LEAVING } from "@/server/leads";
 import {
   deriveDataRequestToken,
   dataRequestTokenKeyring,
@@ -442,17 +443,11 @@ export async function purgeExpiredVerifications(db: Queryable, now: Date): Promi
 export type DataRequestPurgeResult = { expired: number; deleted: number };
 
 /**
- * The mail drain commits `send_started_at` before it calls the provider (migration 0015) and is done well within a
- * minute. A marker younger than two minutes is a mail that may be leaving right now: its request waits for the next
- * run. An older one is a held mail: it lives no longer than any other and goes with its request when that is due.
- */
-const MAIL_LEAVING = "coalesce(outbox.delivered_at IS NULL AND outbox.send_started_at > now() - interval '2 minutes', false)";
-
-/**
  * Runs as the purge role, which may DELETE from event_outbox but holds no UPDATE right there, so `SELECT ... FOR
  * UPDATE` is refused (YL-061d). Nothing is locked ahead: every statement carries its whole condition, and PostgreSQL
- * checks it again on the newest version of a row it had to wait for. The order (mail rows, then requests) is the
- * drain's own, so the two cannot deadlock; the advisory lock lets one purge run at a time.
+ * checks it again on the newest version of the row it had to wait for (only that row, not the joined request; hence the
+ * mail's own purge_at below). The order (mail rows, then requests) is the drain's own, so the two cannot deadlock. The
+ * advisory lock lets one run of this step go at a time; the manual purge_expired() does not take it.
  */
 export async function purgeDataRequestResidue(
   pool: Connectable,
@@ -467,7 +462,7 @@ export async function purgeDataRequestResidue(
     const mails = await db.query<{ id: string; state: string }>(
       `DELETE FROM event_outbox AS outbox USING data_requests AS request
         WHERE outbox.event_type = 'data_request_verification' AND request.id = outbox.aggregate_id
-          AND request.purge_at <= $1
+          AND request.purge_at <= $1 AND outbox.purge_at <= $1
           AND NOT ${protectedOpenRequest("request", "$1", "$2")}
           AND NOT ${MAIL_LEAVING}
         RETURNING request.id, request.verification_state AS state`,

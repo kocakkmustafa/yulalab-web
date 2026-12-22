@@ -21,7 +21,8 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
   held: a send was started and its outcome is unknown, operator check needed`, until step 5 below or its purge
   after 30 days.
 - **The purge and a marked mail (YL-061d).** `/api/purge` leaves a verification whose marker is younger than two
-  minutes (it may be leaving) and its request for the next run. A held one gets no extra time: at 30 days the mail and
+  minutes (it may be leaving) and its request for the next run; the manual `purge_expired(false)` does not look at the
+  marker, so do not run it while mails go out. A held one gets no extra time: at 30 days the mail and
   the unverified request go together, so release held verifications (step 5) well before that.
 
 **The trade-off.** In the uncertain case a mail goes out at most once, and one that never left (a connection

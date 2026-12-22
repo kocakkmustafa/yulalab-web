@@ -232,15 +232,23 @@ describe("a mail with a send marker (0015)", () => {
     expect((await admin.query("SELECT verification_state AS s FROM data_requests")).rows).toEqual([{ s: "pending" }]);
   });
 
-  it("leaving right now (fresh marker, row locked by the drain): the request stays, and the purge does not wait for it", async () => {
+  it("leaving right now (fresh marker, row locked by the drain): mail and request stay, and the whole route does not wait for it", async () => {
     const id = await due("1 second");
     await whileClaimed(id, async () => {
-      expect(await purgeDataRequestResidue(purge, new Date())).toEqual({ expired: 0, deleted: 0 });
+      expect(await callRoute()).toMatchObject({ status: 200, body: { purgedOutbox: 0, expiredVerifications: 0, purgedDataRequests: 0 } });
     });
     expect(await requests()).toEqual([id]);
+    expect(await mails()).toEqual([id]);
   });
 
-  it("claimed but not marked yet: the purge waits for the drain's commit and then sees the marker", async () => {
+  const extended = "purge_at = now() + interval '24 hours'";
+  it.each([
+    ["the marker", ["UPDATE event_outbox SET send_started_at = now() WHERE aggregate_id = $1"]],
+    ["the delivery and the longer retention", [
+      `UPDATE data_requests SET verification_sent_at = now(), verification_expires_at = now() + interval '24 hours', ${extended} WHERE id = $1`,
+      `UPDATE event_outbox SET delivered_at = now(), ${extended} WHERE aggregate_id = $1`,
+    ]],
+  ])("claimed by the drain: the purge waits for its commit and then sees %s", async (_, writes) => {
     const id = await due();
     await whileClaimed(id, async (drain) => {
       const running = purgeDataRequestResidue(purge, new Date());
@@ -248,11 +256,12 @@ describe("a mail with a send marker (0015)", () => {
         const waiting = await admin.query("SELECT 1 FROM pg_stat_activity WHERE usename = $1 AND wait_event_type = 'Lock'", [PURGE]);
         expect(waiting.rowCount).toBe(1);
       }, { timeout: 4000, interval: 20 });
-      await drain.query("UPDATE event_outbox SET send_started_at = now() WHERE aggregate_id = $1", [id]);
+      for (const sql of writes) await drain.query(sql, [id]);
       await drain.query("COMMIT");
       expect(await running).toEqual({ expired: 0, deleted: 0 });
     });
     expect(await requests()).toEqual([id]);
+    expect(await mails()).toEqual([id]);
     expect((await admin.query("SELECT verification_state AS s FROM data_requests")).rows).toEqual([{ s: "pending" }]);
   });
 });
@@ -284,16 +293,20 @@ describe("the purge role can do nothing else", () => {
       "purge_due_schedule SELECT",
       "purge_expired()",
       "request_gate_buckets DELETE",
-      "request_gate_buckets SELECT",
+      "request_gate_buckets SELECT expires_at",
       "request_gate_salts DELETE",
-      "request_gate_salts SELECT",
+      "request_gate_salts SELECT day",
     ]);
     expect((await admin.query("SELECT 1 FROM pg_auth_members WHERE member = $1::regrole", [PURGE])).rowCount).toBe(0);
   });
 
   it("is refused when it reads a person's data or changes anything but the expiry of a request", async () => {
-    await seed({ created: ago(1) });
+    const verified = await seed({ created: ago(1) });
+    await seed({ created: ago(1), state: "pending" });
     for (const sql of [
+      "UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL",
+      "UPDATE data_requests SET verification_token_hash = repeat('c', 64)",
+      "SELECT salt FROM request_gate_salts", "SELECT key FROM request_gate_buckets",
       "SELECT email FROM data_requests", "SELECT * FROM data_requests", "SELECT verification_token_hash FROM data_requests",
       "SELECT name, email, message FROM leads", "SELECT * FROM lead_consents", "SELECT payload_json FROM event_outbox",
       "SELECT session_id_hash FROM attributions", "SELECT * FROM mail_drain_lease", "SELECT * FROM purge_pending_counts",
@@ -305,5 +318,8 @@ describe("the purge role can do nothing else", () => {
     ]) {
       await expect(purge.query(sql), sql).rejects.toMatchObject({ code: "42501" });
     }
+    // A proven request cannot be set back either: the policy shows the role only pending ones to update.
+    expect((await purge.query("UPDATE data_requests SET verification_state = 'expired', verification_token_hash = NULL")).rowCount).toBe(1);
+    expect((await admin.query("SELECT verification_state AS s FROM data_requests WHERE id = $1", [verified])).rows).toEqual([{ s: "verified" }]);
   });
 });

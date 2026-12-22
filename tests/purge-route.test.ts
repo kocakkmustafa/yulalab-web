@@ -206,8 +206,8 @@ describe("outbox rows do not outlive their retention", () => {
        ) RETURNING id`,
     );
     await pool.query(
-      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, purge_at)
-       VALUES ('data_request_verification', $1, '{"locale":"tr","tokenKeyId":"test-key"}', now() - interval '1 day')`,
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+       VALUES ('data_request_verification', $1, '{"locale":"tr","tokenKeyId":"test-key"}', now() - interval '31 days')`, // its trigger sets purge_at to 30 days later
       [request.rows[0].id],
     );
 
