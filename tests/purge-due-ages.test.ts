@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { PoolClient } from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { migrationText, openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
 
@@ -15,6 +15,7 @@ import { migrationText, openRoleDatabase, type RoleDatabase } from "./helpers/ro
  * right by right in tests/db-role-matrix.test.ts and tests/db-effective-rights.test.ts.
  */
 const SCHEMA = "t_pda";
+vi.setConfig({ testTimeout: 60_000 }); // several start tsx or psql more than once
 const ROOT = path.resolve(import.meta.dirname, "..");
 const AGES = migrationText("0026_purge_due_ages.sql");
 const TABLES = ["attributions", "data_requests", "event_outbox", "field_speed_counts", "leads", "mail_quota_hours", "request_gate_buckets", "request_gate_salts"];
@@ -200,6 +201,18 @@ async function job(env: Record<string, string> = {}) {
 const states = async () => Object.fromEntries((await db.count.query(`SET search_path TO ${SCHEMA}; ${readFileSync(path.join(ROOT, "db/operations/read-count-visibility.sql"), "utf8")}`) as never as { rows: { table_name: string; state: string }[] }[])[1]
   .rows.map((row) => [row.table_name, row.state]));
 
+/** An age is a whole UTC day: a row written just before midnight and read just after is a day older. Then the test runs again. */
+async function withinOneDay(run: () => Promise<void>) {
+  const day = async () => (await db.admin.query(`SELECT ${TODAY}::text AS day`)).rows[0].day as string;
+  const start = await day();
+  try {
+    await run();
+  } catch (error) {
+    if ((await day()) === start) throw error;
+    await run();
+  }
+}
+
 /** Rows that stay, for a login of its own to read. */
 async function commit(statements: string[]) {
   const client = await db.admin.connect();
@@ -217,12 +230,14 @@ describe("zero, not readable and missing are three answers", () => {
   beforeEach(() => commit(Object.values(ROWS).flatMap((make) => make("now() - interval '10 days'"))));
 
   const viewOwner = `${SCHEMA}_viewowner`;
-  const later = `CREATE POLICY t_narrow ON leads AS RESTRICTIVE FOR SELECT TO ${viewOwner} USING (retention_until > now())`;
+  const hides = (role: string) => `CREATE POLICY t_narrow ON leads AS RESTRICTIVE FOR SELECT TO ${role} USING (retention_until > now())`;
   const FAULTS: [string, string, string, string, string][] = [
     ...TABLES.map((table): [string, string, string, string, string] => [`no row rule for the reader on ${table}`, table, "not readable",
       `DROP POLICY yulalab_count_view_read ON ${table}`, `CREATE POLICY yulalab_count_view_read ON ${table} FOR SELECT TO ${viewOwner} USING (true)`]),
     ["a row rule that shows a part", "leads", "not readable", `ALTER POLICY yulalab_count_view_read ON leads USING (retention_until > now() - interval '1 day')`, "ALTER POLICY yulalab_count_view_read ON leads USING (true)"],
-    ["a second rule that hides rows", "leads", "not readable", later, "DROP POLICY t_narrow ON leads"],
+    ["a second rule that hides rows", "leads", "not readable", hides(viewOwner), "DROP POLICY t_narrow ON leads"],
+    ["a second rule, for a role the reader belongs to", "leads", "not readable",
+      `CREATE ROLE t_pda_group; GRANT t_pda_group TO ${viewOwner} WITH INHERIT TRUE; ${hides("t_pda_group")}`, "DROP POLICY t_narrow ON leads; DROP ROLE t_pda_group"],
     ["no right on a column", "attributions", "not readable", `REVOKE SELECT ON attributions FROM ${viewOwner}; REVOKE SELECT (purge_at) ON attributions FROM ${viewOwner}`, `GRANT SELECT (purge_at) ON attributions TO ${viewOwner}`],
     ["a table under another name", "request_gate_salts", "missing", "ALTER TABLE request_gate_salts RENAME TO t_elsewhere", "ALTER TABLE t_elsewhere RENAME TO request_gate_salts"],
   ];
@@ -243,7 +258,7 @@ describe("zero, not readable and missing are three answers", () => {
       await db.admin.query(repair);
     }
     expect(new Set(Object.values(await states()))).toEqual(new Set(["readable"]));
-  }, 60_000);
+  });
 
   it("why the check is needed: without the row rule the count itself says zero and no error", async () => {
     await db.admin.query("DROP POLICY yulalab_count_view_read ON leads");
@@ -265,7 +280,8 @@ describe("zero, not readable and missing are three answers", () => {
     }
   });
 
-  it("the script shows the numbers and the ages, nothing of a row, and changes nothing", async () => {
+  it("the script shows the numbers and the ages, nothing of a row, and changes nothing", () => withinOneDay(async () => {
+    await commit(Object.values(ROWS).flatMap((make) => make("now() - interval '10 days'")));
     await db.admin.query(`INSERT INTO request_gate_salts (day, salt) VALUES (${TODAY} - 402, decode(repeat('ab', 32), 'hex'))`);
     const before = (await db.admin.query(`SELECT ${TABLES.map((t) => `(SELECT md5(string_agg(x::text, ',' ORDER BY x::text)) FROM ${t} x) AS ${t}`).join(", ")}`)).rows;
     const { code, stdout, stderr } = await script();
@@ -279,7 +295,7 @@ describe("zero, not readable and missing are three answers", () => {
     expect(stdout).toContain("A deletion now would take 8 rows, and what belongs to them"); // the two closed links are not among them
     expect(stdout).not.toMatch(/made-up|Made Up|@|[0-9a-f]{8}-[0-9a-f]{4}/);
     expect((await db.admin.query(`SELECT ${TABLES.map((t) => `(SELECT md5(string_agg(x::text, ',' ORDER BY x::text)) FROM ${t} x) AS ${t}`).join(", ")}`)).rows).toEqual(before);
-  });
+  }));
 
   it("the script says zero only when every table was read; no address, no login and no error text otherwise", async () => {
     await commit([]);
@@ -291,6 +307,11 @@ describe("zero, not readable and missing are three answers", () => {
       expect([code, stdout]).toEqual([1, ""]);
       expect(stderr).toMatch(/^NO RESULT, this is not a zero: \w+ [\w-]+\n$/);
     }
+    // An address that gives up the check of the server is refused before anything is sent; .invalid never resolves.
+    for (const part of ["sslmode=disable", "sslmode=no-verify", "sslmode=require&sslmode=prefer", "uselibpqcompat=true&sslmode=require", "ssl=0", "host=127.0.0.1"]) {
+      expect((await script({ YULA_COUNT_DATABASE_URL: `postgres://nobody@db.invalid/x?${part}` })).stderr, part).toBe("NO RESULT, this is not a zero: RangeError no-code\n");
+    }
+    expect((await script({ YULA_COUNT_DATABASE_URL: "postgres://nobody@db.invalid/x?sslmode=verify-full" })).stderr).not.toContain("RangeError");
   });
 });
 
@@ -329,7 +350,18 @@ describe("a target that a later file adds", () => {
   const VIEW = (name: string) => `SELECT pg_get_viewdef('${SCHEMA}.${name}'::regclass) AS sql`;
   const replace = (name: string, sql: string) => db.admin.query(`CREATE OR REPLACE VIEW ${name} WITH (security_barrier = true) AS ${sql}`);
 
-  it("appears by itself in the numbers, the check and the job; forgotten in the count view it makes both red", async () => {
+  /** A view as its file leaves it: owner, rights and marker. */
+  const restore = async (sql: string, name: string) => {
+    await db.admin.query(`CREATE VIEW ${name} WITH (security_barrier = true) AS ${sql.replace(/;\s*$/, "")}; ALTER VIEW ${name} OWNER TO ${db.role.viewowner};
+      GRANT SELECT ON ${name} TO ${name === "purge_due_schedule" ? db.role.purge : db.role.count}; COMMENT ON VIEW ${name} IS '${marks[name]}'`);
+  };
+  let marks: Record<string, string>;
+  beforeAll(async () => {
+    const { rows } = await db.admin.query("SELECT relname, obj_description(oid, 'pg_class') AS mark FROM pg_class WHERE relname IN ('purge_due_schedule', 'purge_pending_counts')");
+    marks = Object.fromEntries(rows.map((row) => [row.relname, row.mark]));
+  });
+
+  it("appears by itself in the numbers, the check and the job; in only one of the two views it makes both red", () => withinOneDay(async () => {
     await commit([]);
     const [schedule, counts] = [(await db.admin.query(VIEW("purge_due_schedule"))).rows[0].sql as string, (await db.admin.query(VIEW("purge_pending_counts"))).rows[0].sql as string];
     await db.admin.query(`CREATE TABLE t_later (ends timestamptz); ALTER TABLE t_later OWNER TO ${db.role.owner}; ALTER TABLE t_later ENABLE ROW LEVEL SECURITY; ALTER TABLE t_later FORCE ROW LEVEL SECURITY;
@@ -338,19 +370,58 @@ describe("a target that a later file adds", () => {
       await replace("purge_due_schedule", `${schedule.replace(/;\s*$/, "")} UNION ALL SELECT 't_later'::text, q.ends, NULL::timestamptz FROM t_later q`);
       expect(await states()).toMatchObject({ t_later: "not readable" }); // its row rule is missing
       await db.admin.query(`CREATE POLICY t_read ON t_later FOR SELECT TO ${db.role.viewowner} USING (true)`);
-      expect(await states()).toMatchObject({ t_later: "readable" });
+      expect(await states()).toMatchObject({ t_later: "not readable" }); // still forgotten in the count view
       expect((await readAges()).t_later).toMatchObject({ affected: null, days_7_29: 1 });
-      expect((await script()).stdout).toContain("NO RESULT: the steps and the total do not agree (t_later)");
-      expect(await job()).toMatchObject({ code: 1, shown: expect.stringContaining("does not add up") });
 
       await replace("purge_pending_counts", counts.replace("::text)) t(target)", "::text), ('t_later'::text)) t(target)"));
+      expect(await states()).toMatchObject({ t_later: "readable" });
       expect((await readAges()).t_later).toMatchObject({ affected: 1, oldest_days: 8, days_7_29: 1 });
       expect((await script()).stdout).toMatch(/^t_later +1 +8 d /m);
       expect(await job()).toMatchObject({ code: 0, summary: expect.stringContaining("- t_later | readable\n") });
+
+      // An earlier file ran again without the later one: the schedule has lost the target, the count still names it and says 0.
+      await db.admin.query("DROP VIEW purge_due_ages, purge_pending_counts, purge_due_schedule");
+      await restore(schedule, "purge_due_schedule");
+      await restore(counts.replace("::text)) t(target)", "::text), ('t_later'::text)) t(target)"), "purge_pending_counts");
+      await db.apply(AGES);
+      expect((await readAges()).t_later).toMatchObject({ affected: 0 });
+      expect(await states()).toMatchObject({ t_later: "not readable", leads: "readable" });
+      const [mine, public_] = [await script(), await job()];
+      expect([mine.code, public_.code]).toEqual([1, 1]);
+      expect(mine.stdout).toMatch(/^t_later +NOT READABLE$/m);
+      expect(public_.summary).toContain("- t_later | not readable\n");
     } finally {
-      await replace("purge_pending_counts", counts);
+      await db.admin.query("DROP VIEW purge_due_ages, purge_pending_counts, purge_due_schedule; DROP TABLE t_later");
+      await restore(schedule, "purge_due_schedule");
+      await restore(counts, "purge_pending_counts");
+      await db.apply(AGES);
+    }
+    expect(new Set(Object.values(await states()))).toEqual(new Set(["readable"]));
+  }));
+
+  it("a total that is not the sum of its steps is no result", async () => {
+    await commit([]);
+    const ages = (await db.admin.query(VIEW("purge_due_ages"))).rows[0].sql as string;
+    await replace("purge_due_ages", ages.replace("c.affected", "c.affected + 1 AS affected"));
+    try {
+      const [mine, public_] = [await script(), await job()];
+      expect([mine.code, public_.code]).toEqual([1, 1]);
+      expect(mine.stdout).toMatch(/^NO RESULT: the steps and the total do not agree \(attributions, /);
+      expect(public_.shown).toContain("does not add up");
+    } finally {
+      await replace("purge_due_ages", ages);
+    }
+  });
+
+  it("a table read through another view is not called readable: its rules would not be seen", async () => {
+    const schedule = (await db.admin.query(VIEW("purge_due_schedule"))).rows[0].sql as string;
+    await db.admin.query(`CREATE VIEW t_between AS SELECT retention_until FROM leads; ALTER VIEW t_between OWNER TO ${db.role.viewowner}`);
+    try {
+      await replace("purge_due_schedule", `${schedule.replace(/;\s*$/, "")} UNION ALL SELECT 'leads'::text, q.retention_until, NULL::timestamptz FROM t_between q`);
+      expect(await states()).toMatchObject({ t_between: "not readable" });
+    } finally {
       await replace("purge_due_schedule", schedule);
-      await db.admin.query("DROP TABLE t_later");
+      await db.admin.query("DROP VIEW t_between");
     }
   });
 });

@@ -21,11 +21,13 @@ Both need all migrations up to `0026`. Both use the count role: `SELECT` on thre
 | `missing` | the table is not in this database: a migration is missing or the schema name is wrong | red, no number at all |
 
 `db/operations/read-count-visibility.sql` finds the word from the catalog, not from the rows: who reads the table through the views, the right
-on each column they use, the row rules, both views. No answer, an unknown word or a total that is not the sum of its steps is red too.
+on each column they use, the row rules, both views. A target that stands in only one of the two views is `not readable` too: a migration
+was run again without the later one that adds the target; run that one again. No answer, an unknown word or a total that is not the sum of its steps is red too.
 
 ## Run the script
 
-The address is a secret: it is typed hidden, never into a command, a chat or a note.
+The address is a secret: it is typed hidden, never into a command, a chat or a note. An address that turns the encryption or the check of
+the server off (`sslmode=disable`, `no-verify`, ...) is refused, except for a database on the same machine.
 
 ```
 read -rs YULA_COUNT_DATABASE_URL; export YULA_COUNT_DATABASE_URL

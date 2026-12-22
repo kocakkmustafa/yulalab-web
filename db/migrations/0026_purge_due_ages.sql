@@ -11,7 +11,7 @@
 -- moment the row fell due). A single row still shows on which day it fell due.
 --
 -- The targets are the ones of the two views, never a list here: a target a later file adds to them appears by itself. One that
--- stands in the schedule only appears with an empty `affected`, so that a forgotten one is seen.
+-- stands in only one of them is no zero, whatever its line says: db/operations/read-count-visibility.sql calls it not readable.
 --
 -- Rights: SELECT for the count role, nothing for anybody else. The view belongs to the view owner of 0008 (no login). No table,
 -- row, function, policy or right that was there before changes; nothing is deleted.

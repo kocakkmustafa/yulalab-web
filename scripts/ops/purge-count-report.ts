@@ -52,7 +52,12 @@ async function main() {
   const connectionString = process.env.YULA_COUNT_DATABASE_URL;
   const schema = process.env.YULA_DATABASE_SCHEMA;
   if (!connectionString || !schema || !/^[a-z_][a-z0-9_]{0,62}$/.test(schema)) throw new TypeError("address or schema missing");
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(connectionString).hostname);
+  const address = new URL(connectionString);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(address.hostname);
+  // What the address says about encryption wins over the option below: only the values that keep the check of the server.
+  const weaker = ["host", "ssl", "uselibpqcompat"].some((name) => address.searchParams.has(name))
+    || address.searchParams.getAll("sslmode").some((mode) => !["require", "verify-ca", "verify-full"].includes(mode));
+  if (!local && weaker) throw new RangeError("the address turns the check of the server off");
   const client = new Client({ connectionString, connectionTimeoutMillis: 10_000, options: `-c search_path=${schema}`, ssl: local ? undefined : { rejectUnauthorized: true } });
   client.on("error", () => {}); // a lost connection fails the query, which is reported below
   try {

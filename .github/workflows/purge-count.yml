@@ -64,6 +64,8 @@ jobs:
       env:
         # Referenced by NAME only; the value never appears in this repository.
         DATABASE_URL: ${{ secrets.YULA_COUNT_DATABASE_URL }}
+        # Never in plain text, unless the address itself says otherwise.
+        PGSSLMODE: require
         SCHEMA: ${{ steps.gate.outputs.schema }}
       run: |
         set -euo pipefail
