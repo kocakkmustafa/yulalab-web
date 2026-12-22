@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { GET } from "@/app/api/mail/route";
-import { applyMailLease } from "./helpers/mail-lease-db";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
 import { resetPool } from "@/server/db";
 import {
@@ -117,7 +117,7 @@ describe("when the scheduler actually calls it", () => {
       ]) {
         await pool.query(readFileSync(path.resolve(import.meta.dirname, file), "utf8"));
       }
-      await applyMailLease(pool);
+      await applyMailDrainMigrations(pool);
       const { rows } = await pool.query(
         `INSERT INTO leads (name, email, intent, message, locale, dedupe_key)
          VALUES ('Ada', 'ada@example.com', 'studio', 'hello', 'tr', repeat('b', 64))
@@ -165,7 +165,7 @@ describe("when the scheduler actually calls it", () => {
       ]) {
         await pool.query(readFileSync(path.resolve(import.meta.dirname, file), "utf8"));
       }
-      await applyMailLease(pool);
+      await applyMailDrainMigrations(pool);
       await pool.query(`ALTER TABLE data_requests
         ADD COLUMN verification_sent_at timestamptz,
         ADD COLUMN verification_token_key_id text,
@@ -238,7 +238,7 @@ describe("a queue with rows nothing will ever retry", () => {
       ]) {
         await pool.query(readFileSync(path.resolve(import.meta.dirname, file), "utf8"));
       }
-      await applyMailLease(pool);
+      await applyMailDrainMigrations(pool);
       const { rows } = await pool.query(
         `INSERT INTO leads (name, email, intent, message, locale, dedupe_key)
          VALUES ('Ada', 'ada@example.com', 'studio', 'hello', 'tr', repeat('c', 64))

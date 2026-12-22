@@ -13,7 +13,7 @@ left empty.
 
 Both can fire in the same minute. That is safe once YL-061c is on the site: the drain holds one consumer
 lease, a second drain answers `200 {"busy": true}` and sends nothing (`docs/operations/mail-recovery.md`).
-**Open the Worker (step 4) only after YL-061c is live on the host and migration `0014` is applied; deploying it closed is harmless.**
+**Open the Worker (step 4) only after YL-061c is live on the host and migrations `0014` and `0015` are applied; deploying it closed is harmless.**
 
 The Worker is narrow. It has no request handler, no route, no custom domain and no `workers.dev` URL, so
 nothing can call it from outside. It has no database or other binding, no dependency of its own, and it
@@ -51,7 +51,7 @@ Run these from the repository root on the founder's machine. Nothing here was ru
    then paste the value when asked (it never goes on the command line or into a file).
 4. **Open it, only when all of these are true:** the DNS switch to Cloudflare is done (before it, the
    Worker would call the Netlify site 288 times a day and spend its credit), YL-061c (the drain lease) is
-   live on the host with migration `0014` applied, the two Hyperdrive settings of `docs/cloudflare-preview.md`
+   live on the host with migrations `0014` and `0015` applied, the two Hyperdrive settings of `docs/cloudflare-preview.md`
    are in place if the mail database is bound through it, and the site's forms are open (`LEADS_ENABLED=1` on the
    site Worker). Then, in the
    dashboard: Workers & Pages > yulalab-mail-trigger > Settings > Variables and Secrets > add the text
@@ -85,8 +85,8 @@ Run these from the repository root on the founder's machine. Nothing here was ru
 ## Known limits
 
 - Cloudflare does not retry a failed cron run. The next one comes 5 minutes later.
-- Until YL-061c2, a mail whose provider answer was lost is sent again by a later run, so it can arrive twice.
-  The lease only stops two drains at once (`docs/operations/mail-recovery.md`, "Known gap").
+- A mail whose provider answer was lost is held for an operator: every run is red until then (`mail-recovery.md`, step 5).
+  The lease only stops two drains at once (`mail-recovery.md`).
 - `200` can also mean `busy`. A dead run or a stuck lock cannot cause that for longer than 60 s; the run after a dead one
   answers `leaseTakenOver` and logs it (`mail-recovery.md`, step 4).
 - No external watcher covers the Cloudflare timer. If it stops, the GitHub backup still drains every

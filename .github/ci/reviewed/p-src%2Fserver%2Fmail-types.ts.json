@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/mail-types.ts",
   "publishedSha256": null,
-  "candidateSha256": "4b2cfda0b6dfeb75f6c5884984fb9010ec5e1ac0c9142581398ea198fd6b0b87",
+  "candidateSha256": "b55c60a074e4674dca1f5547bdc584dce10af25802c4bd36ef15061960aa7903",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-069 p2: mail.ts bölündü (mail-types, mail-budget, mail-templates, mail-sendgrid); saf taşıma, cephe aynı 16 adı dışa aktarır YL-061b: mail drain lease (one active consumer) and reconcile-before-resend YL-061b: consumer lease; NULL lock and false unlock abort, busy is logged, server-side timeouts on the leased session YL-061c1: the mail drain's lease row replaces the session advisory lock (migration 0014)"
+  "reason": "WEB-069 p2: mail.ts bölündü (mail-types, mail-budget, mail-templates, mail-sendgrid); saf taşıma, cephe aynı 16 adı dışa aktarır YL-061b: mail drain lease (one active consumer) and reconcile-before-resend YL-061b: consumer lease; NULL lock and false unlock abort, busy is logged, server-side timeouts on the leased session YL-061c1: the mail drain's lease row replaces the session advisory lock (migration 0014) YL-061c2: the mail drain commits a send marker before the provider call and holds an uncertain mail (migration 0015)"
 }

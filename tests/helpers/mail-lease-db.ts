@@ -3,11 +3,12 @@ import path from "node:path";
 import type { Client, Pool, PoolClient } from "pg";
 import type { ClientSource } from "@/server/mail-budget";
 
-const LEASE_SQL = readFileSync(path.resolve(import.meta.dirname, "../../db/migrations/0014_mail_drain_lease.sql"), "utf8");
+const DRAIN_SQL = ["0014_mail_drain_lease.sql", "0015_mail_send_marker.sql"]
+  .map((file) => readFileSync(path.resolve(import.meta.dirname, "../../db/migrations", file), "utf8")).join("\n");
 
-/** Migration 0014 on the pool's schema. A suite that drains as the superuser needs no role of its own: pg_monitor always exists. */
-export async function applyMailLease(pool: Pool, mailRole = "pg_monitor"): Promise<void> {
-  await pool.query(`BEGIN; SELECT set_config('yulalab.mail_role', '${mailRole}', true); ${LEASE_SQL} COMMIT;`);
+/** Migrations 0014 and 0015 on the pool's schema. A suite that drains as the superuser needs no role of its own: pg_monitor always exists. */
+export async function applyMailDrainMigrations(pool: Pool, mailRole = "pg_monitor"): Promise<void> {
+  await pool.query(`BEGIN; SELECT set_config('yulalab.mail_role', '${mailRole}', true); ${DRAIN_SQL} COMMIT;`);
 }
 
 /**
