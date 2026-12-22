@@ -200,6 +200,14 @@ COMMIT;
 \o
 \set step 0021_mail_quota_hours
 \ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
+\ir ../migrations/0022_field_speed_counts.sql
+COMMIT;
+\o
+\set step 0022_field_speed_counts
+\ir empty-target-state.sql
 -- <<< migrations
 
 RESET ROLE;

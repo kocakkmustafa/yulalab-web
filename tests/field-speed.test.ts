@@ -1,10 +1,13 @@
+import { execFile } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { promisify } from "node:util";
 import { runInNewContext } from "node:vm";
+import type { Pool } from "pg";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FIELD_PAGES, fieldSpeedScript } from "@/lib/field-speed";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
-import { formatLine, MIN_SAMPLE, parseFieldSpeed, summarise } from "@/server/field-speed";
+import { formatLine, parseFieldSpeed, readFieldSpeed, recordFieldSpeed } from "@/server/field-speed";
 import { resetRateLimit } from "@/server/rate-limit";
 
 const db = vi.hoisted(() => ({ query: vi.fn(), configured: true }));
@@ -213,8 +216,11 @@ describe("POST /api/field-speed", () => {
   it("counts a valid message and hands nothing else to the database", async () => {
     const res = await post(good, { "user-agent": "secret-agent", cookie: "NEXT_LOCALE=ar", "x-forwarded-for": "203.0.113.7" });
     expect(res.status).toBe(202);
+    // One of the three values, with the kind of device and page; the version was compared and is not handed on.
     expect(db.query).toHaveBeenCalledTimes(1);
-    expect(db.query.mock.calls[0][1]).toEqual([SHA, "phone", "home", ["cls", "inp", "lcp"], [8, 190, 1300]]);
+    const [sql, handed] = db.query.mock.calls[0];
+    expect([["cls", 8], ["inp", 190], ["lcp", 1300]].map((value) => ["phone", "home", ...value])).toContainEqual(handed);
+    expect(sql).not.toContain("release");
   });
 
   it.each([
@@ -268,24 +274,51 @@ describe("POST /api/field-speed", () => {
   });
 });
 
+describe("one value of each page load", () => {
+  const speed = { release: SHA, device: "phone", page: "home" } as const;
+  const pool = { query: db.query } as unknown as Pool;
+  beforeEach(() => void db.query.mockReset().mockResolvedValue({ rows: [] }));
+
+  it("draws each measure equally often, and one that was not sent does not make another count instead", async () => {
+    for (let i = 0; i < 3_000; i++) await recordFieldSpeed(pool, { ...speed, values: { lcp: 1300, cls: 8 } });
+    const drawn = db.query.mock.calls.map((call) => call[1][2] as string);
+    expect(new Set(drawn)).toEqual(new Set(["cls", "lcp"]));
+    // 1000 each; the chance of leaving this range by accident is below one in a million.
+    for (const metric of ["cls", "lcp"]) {
+      const n = drawn.filter((m) => m === metric).length;
+      expect(n).toBeGreaterThan(860);
+      expect(n).toBeLessThan(1_140);
+    }
+  });
+});
+
 describe("the report", () => {
-  const rows = (n: number, value: number) => ({ metric: "lcp", device: "phone", value, hits: n });
+  const read = (rows: object[]) => readFieldSpeed({ query: vi.fn(async () => ({ rows })) } as unknown as Pool);
 
-  it("gives the 75th percentile next to the sample size, for every device kind", () => {
-    const lines = summarise([rows(25, 9000), rows(75, 2300)]);
-    expect(lines).toHaveLength(9);
-    const line = lines.find((l) => l.metric === "lcp" && l.device === "phone")!;
-    expect(line).toMatchObject({ sample: 100, p75: 2300 });
-    expect(formatLine(line)).toBe("LCP phone    p75 <= 2300 ms  (n = 100)");
-    expect(summarise([rows(26, 9000), rows(74, 2300)]).find((l) => l.sample > 0)!.p75).toBe(9000);
-    for (const l of lines) expect(formatLine(l)).toContain(`n = ${l.sample}`);
+  it("has a line for every measure and device kind, and says no number where the database gave none", async () => {
+    const lines = await read([{ metric: "lcp", device: "phone", p75: 2300, sample: 410 }]);
+    expect(lines.map(formatLine)).toEqual([
+      "CLS phone    too few  (n < 100)", "CLS tablet   too few  (n < 100)", "CLS desktop  too few  (n < 100)",
+      "INP phone    too few  (n < 100)", "INP tablet   too few  (n < 100)", "INP desktop  too few  (n < 100)",
+      "LCP phone    p75 <= 2300 ms  good  (n = 410 or a few more)", "LCP tablet   too few  (n < 100)", "LCP desktop  too few  (n < 100)",
+    ]);
   });
 
-  it("shows no value below the minimum sample, and marks the open end", () => {
-    const few = summarise([rows(MIN_SAMPLE - 1, 2300)]).find((l) => l.sample > 0)!;
-    expect(few.p75).toBeNull();
-    expect(formatLine(few)).toBe("LCP phone    too few  (n = 99, needs 100)");
-    expect(formatLine({ metric: "lcp", device: "tablet", sample: 200, p75: 10_000 })).toContain("10000 ms or more");
-    expect(formatLine({ metric: "cls", device: "desktop", sample: 200, p75: 8 })).toContain("<= 0.08");
+  it("marks the open end and what is too slow", () => {
+    expect(formatLine({ metric: "lcp", device: "tablet", sample: 200, p75: 10_000 })).toContain("p75 10000 ms or more  too slow");
+    expect(formatLine({ metric: "cls", device: "desktop", sample: 200, p75: 8 })).toContain("p75 <= 0.08  good");
+    expect(formatLine({ metric: "inp", device: "desktop", sample: 200, p75: 210 })).toContain("too slow");
   });
+
+  const script = (env: Record<string, string>, ...args: string[]) =>
+    promisify(execFile)(path.join(ROOT, "node_modules/.bin/tsx"), ["scripts/ops/field-speed-report.ts", ...args], { cwd: ROOT, env: { PATH: process.env.PATH, ...env } as never })
+      .then(() => "", (error: { stderr: string }) => error.stderr);
+  it("the script stops with a fixed line and never prints the address", async () => {
+    const secret = "postgres://count:hidden-word@127.0.0.1:1/x";
+    for (const said of [await script({}), await script({ YULA_COUNT_DATABASE_URL: secret, YULA_DATABASE_SCHEMA: "x" }),
+      await script({ YULA_COUNT_DATABASE_URL: secret, YULA_DATABASE_SCHEMA: "x" }, "--page", "contact")]) {
+      expect(said).toMatch(/^no report: \w+ [\w-]+ \(page kinds: all, home, .*\)\n$/);
+      expect(said).not.toContain("hidden-word");
+    }
+  }, 30_000);
 });

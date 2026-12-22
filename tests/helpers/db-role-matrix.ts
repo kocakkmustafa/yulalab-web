@@ -85,9 +85,15 @@ export const RELATIONS: Record<string, Answer> = {
     owner: "ALL", viewowner: "SELECT(hour)", intake: "SELECT", mail: "SELECT INSERT UPDATE(staff verification)", purge: "SELECT(hour) DELETE", count: "",
   },
   field_speed_counts: {
-    columns: "device hits metric page release value week",
+    columns: "device hits metric page value week",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "SELECT(week)", intake: "SELECT INSERT UPDATE(hits)", mail: "", purge: "SELECT(week) DELETE", count: "",
+    owner: "ALL", viewowner: "SELECT", intake: "SELECT INSERT UPDATE(hits)", mail: "", purge: "SELECT(week) DELETE", count: "",
+  },
+  // The only way the speed numbers leave the table: percentiles of at least 100 values (0022).
+  field_speed_report: {
+    columns: "device metric p75 page sample",
+    rowSecurity: "none",
+    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT",
   },
   yulalab_migration_ledger: {
     columns: "applied_at applied_by migration_id prestate",
@@ -178,6 +184,8 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   ...["'2999-01-01', 1, '2999-01-02'", "now(), 2147483647, now() + interval '1 day'"].map((values) =>
     ({ role: "intake", code: "42501", probe: `INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('b', 64), 'probe', ${values})` }) as const),
   { role: "intake", code: "42501", probe: "INSERT INTO request_gate_salts (day, salt) VALUES ('2999-01-01', decode(repeat('ab', 32), 'hex'))" },
+  // The form role: speed counts of the running week only, and no other week can be written.
+  { role: "intake", code: "42501", probe: "INSERT INTO field_speed_counts (week, device, page, metric, value, hits) VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date - 7, 'phone', 'home', 'lcp', 1300, 1)" },
   // The purge role: only what is due.
   ...["attributions", "leads", "event_outbox", "data_requests", "mail_quota_hours", "field_speed_counts"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
   { role: "purge", code: "42501", probe: "UPDATE data_requests SET verification_state = 'expired', verification_token_hash = NULL" },

@@ -1,9 +1,10 @@
 /**
  * YL-103: the server half of the anonymous speed measurement. docs/operations/field-speed.md.
  *
- * Only counters are kept: "this week, this version, this kind of page and device, LCP up to 1200 ms: 7 times". There is
- * no row per visit; with very few visitors the counters of one visit can still be recognised as belonging together.
+ * Only counters are kept: "this week, this kind of page and device, LCP up to 1200 ms: 7 times". There is no row per
+ * visit, and of one page load ONE value is counted, so no two counters belong to the same visit, however few there are.
  */
+import { randomInt } from "node:crypto";
 import type { Pool } from "pg";
 import { FIELD_DEVICES, FIELD_METRICS, FIELD_PAGES, type FieldMetric, type FieldPage } from "@/lib/field-speed";
 
@@ -36,52 +37,59 @@ export function parseFieldSpeed(input: unknown, release: string | null): FieldSp
   return Object.keys(values).length > 0 ? { release, device: body.device, page: body.page, values } : null;
 }
 
-/** Adds one to the counter of each value. The week is the database's, in UTC; rows are locked in one fixed order. */
-export async function recordFieldSpeed(pool: Pool, { release, device, page, values }: FieldSpeed): Promise<void> {
-  const metrics = METRICS.filter((metric) => values[metric] !== undefined);
+/**
+ * Adds one to ONE counter: which of the three measures counts is drawn before looking at what was sent, so a measure that
+ * is often missing (INP needs a click) does not make another one count more often. Drawn but not sent: nothing is counted.
+ * The week is the database's, in UTC. The version is only compared (parseFieldSpeed), never stored.
+ */
+export async function recordFieldSpeed(pool: Pool, { device, page, values }: FieldSpeed, drawn = METRICS[randomInt(METRICS.length)]): Promise<void> {
+  const value = values[drawn];
+  if (value === undefined) return;
   await pool.query(
-    `INSERT INTO field_speed_counts (week, release, device, page, metric, value, hits)
-     SELECT date_trunc('week', now() AT TIME ZONE 'UTC')::date, $1, $2, $3, m, v, 1
-       FROM unnest($4::text[], $5::integer[]) AS t(m, v) ORDER BY m
-     ON CONFLICT (week, release, device, page, metric, value) DO UPDATE SET hits = field_speed_counts.hits + 1`,
-    [release, device, page, metrics, metrics.map((metric) => values[metric])],
+    `INSERT INTO field_speed_counts AS counted (week, device, page, metric, value, hits)
+     VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date, $1, $2, $3, $4, 1)
+     ON CONFLICT (week, device, page, metric, value) DO UPDATE SET hits = counted.hits + 1`,
+    [device, page, drawn, value],
   );
 }
 
-/** Below this many page loads a 75th percentile is not shown. */
-export const MIN_SAMPLE = 100;
-export type SpeedLine = { metric: FieldMetric; device: Device; sample: number; p75: number | null };
-export type CountRow = { metric: string; device: string; value: number; hits: number };
+/** 13 weeks from the start of the week. The database refuses to delete a younger row, whatever stands here. */
+export const FIELD_SPEED_RETENTION_DAYS = 91;
 
-/** One line per metric and device kind, also for those without any value. p75: the smallest step that 75% stay within. */
-export function summarise(rows: readonly CountRow[]): SpeedLine[] {
+/** For the purge role. Null: the table does not exist (migration 0022), so there is nothing to delete. */
+export async function purgeFieldSpeed(pool: Pool, now: Date): Promise<number | null> {
+  const { rows } = await pool.query<{ found: boolean }>("SELECT to_regclass('field_speed_counts') IS NOT NULL AS found");
+  if (!rows[0]?.found) return null;
+  const deleted = await pool.query("DELETE FROM field_speed_counts WHERE week < (least($1::timestamptz, now()) AT TIME ZONE 'UTC')::date - $2::integer",
+    [now, FIELD_SPEED_RETENTION_DAYS]);
+  return deleted.rowCount ?? 0;
+}
+
+/** Below this many values the database gives no percentile and no number (view field_speed_report). */
+export const MIN_SAMPLE = 100;
+/** `sample` in full tens. Both null: fewer than MIN_SAMPLE, how many is not said. */
+export type SpeedLine = { metric: FieldMetric; device: Device } & ({ sample: number; p75: number } | { sample: null; p75: null });
+
+/** One line per metric and device kind, also for those with too few values. p75: the smallest step that 75% stay within. */
+export async function readFieldSpeed(db: Pick<Pool, "query">, page: FieldPage | "all" = "all"): Promise<SpeedLine[]> {
+  const { rows } = await db.query<{ metric: string; device: string; p75: number; sample: number }>(
+    "SELECT metric, device, p75, sample::float8 AS sample FROM field_speed_report WHERE page = $1", [page]);
   return METRICS.flatMap((metric) =>
-    FIELD_DEVICES.map((device) => {
-      const own = rows.filter((row) => row.metric === metric && row.device === device).sort((a, b) => a.value - b.value);
-      const sample = own.reduce((sum, row) => sum + row.hits, 0);
-      if (sample < MIN_SAMPLE) return { metric, device, sample, p75: null };
-      let within = 0;
-      const reached = own.find((row) => (within += row.hits) >= sample * 0.75);
-      return { metric, device, sample, p75: reached?.value ?? null };
+    FIELD_DEVICES.map((device): SpeedLine => {
+      const row = rows.find((r) => r.metric === metric && r.device === device);
+      return row ? { metric, device, sample: row.sample, p75: row.p75 } : { metric, device, sample: null, p75: null };
     }),
   );
 }
 
-/** The four full weeks before this one and the running week, optionally for one kind of page or one version. */
-export async function readFieldSpeed(pool: Pool, only: { page?: string; release?: string } = {}): Promise<SpeedLine[]> {
-  const { rows } = await pool.query<CountRow>(
-    `SELECT metric, device, value, sum(hits)::float8 AS hits FROM field_speed_counts
-      WHERE week >= date_trunc('week', now() AT TIME ZONE 'UTC')::date - 28
-        AND ($1::text IS NULL OR page = $1) AND ($2::text IS NULL OR release = $2)
-      GROUP BY metric, device, value`,
-    [only.page ?? null, only.release ?? null],
-  );
-  return summarise(rows);
-}
+/** Usual limits for "good", in the units of FIELD_METRICS. */
+const GOOD: Record<FieldMetric, number> = { cls: 10, inp: 200, lcp: 2_500 };
 
-export function formatLine({ metric, device, sample, p75 }: SpeedLine): string {
-  const label = `${metric.toUpperCase()} ${device.padEnd(7)}`;
-  if (p75 === null) return `${label}  too few  (n = ${sample}, needs ${MIN_SAMPLE})`;
+export function formatLine(line: SpeedLine): string {
+  const label = `${line.metric.toUpperCase()} ${line.device.padEnd(7)}`;
+  if (line.p75 === null) return `${label}  too few  (n < ${MIN_SAMPLE})`;
+  const { metric, p75, sample } = line;
   const value = metric === "cls" ? (p75 / 100).toFixed(2) : `${p75} ms`;
-  return `${label}  p75 ${p75 === FIELD_METRICS[metric].max ? `${value} or more` : `<= ${value}`}  (n = ${sample})`;
+  const shown = p75 === FIELD_METRICS[metric].max ? `${value} or more` : `<= ${value}`;
+  return `${label}  p75 ${shown}  ${p75 <= GOOD[metric] ? "good" : "too slow"}  (n = ${sample} or a few more)`;
 }

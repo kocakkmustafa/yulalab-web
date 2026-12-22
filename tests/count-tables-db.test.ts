@@ -47,7 +47,7 @@ const countMail = (kind: "verification" | "staff", by: number) =>
 const seedRows = async () => {
   await db.admin.query(`TRUNCATE mail_quota_hours, field_speed_counts`);
   await db.admin.query(`INSERT INTO mail_quota_hours (hour, staff) SELECT ${THIS_HOUR} - h * interval '1 hour', 1 FROM unnest(ARRAY[0, 1487, 1488, 2000]) h`);
-  await db.admin.query(`INSERT INTO field_speed_counts SELECT ${THIS_WEEK} - 7 * w, repeat('a1', 20), 'phone', 'home', 'lcp', 1300, 5 FROM unnest(ARRAY[0, 13, 14, 20]) w`);
+  await db.admin.query(`INSERT INTO field_speed_counts SELECT ${THIS_WEEK} - 7 * w, 'phone', 'home', 'lcp', 1300, 5 FROM unnest(ARRAY[0, 13, 14, 20]) w`);
 };
 const weeksDue = async () => (await db.admin.query(`SELECT count(*)::int AS n FROM field_speed_counts WHERE week < (now() AT TIME ZONE 'UTC')::date - 91`)).rows[0].n as number;
 
@@ -94,7 +94,8 @@ describe("before and at the roll-out", () => {
     // No right, rule, column or check of a table that was there before is different.
     const older = base.split("\n").filter((line) => /^(attributions|leads|lead_consents|event_outbox|data_requests|request_gate_buckets|request_gate_salts|mail_drain_lease)\b/.test(line));
     expect(older.length).toBeGreaterThan(80);
-    expect(older.filter((line) => !withBoth.split("\n").includes(line))).toEqual([]);
+    expect(older.filter((line) => !withBoth.split("\n").includes(line)).map((line) => line.split(" {")[0]))
+      .toEqual(["leads display_locale text f"]); // the one right 0021 names: the mail role reads the page language of a lead
   });
 });
 
@@ -110,7 +111,8 @@ describe("the hourly mail count (0021)", () => {
   it("takes whole hours and numbers from zero up, nothing else", async () => {
     for (const hour of ["now() + interval '1 microsecond'", `${THIS_HOUR} + interval '30 minutes'`, "'infinity'", "'-infinity'"]) {
       if (hour.startsWith("now") && new Date().getUTCMinutes() === 0) continue;
-      await expect(db.mail.query(`INSERT INTO mail_quota_hours (hour) VALUES (${hour})`), hour).rejects.toMatchObject({ code: "23514" });
+      await expect(db.mail.query(`INSERT INTO mail_quota_hours (hour) VALUES (${hour})`), hour)
+        .rejects.toMatchObject({ code: expect.stringMatching(/^(23514|42501)$/) }); // the check, or the row rule before it
     }
     await countMail("staff", 1);
     await expect(db.mail.query("UPDATE mail_quota_hours SET staff = staff - 2")).rejects.toMatchObject({ code: "23514" });
@@ -152,7 +154,7 @@ describe("the purge of both tables", () => {
 
 describe("the way back", () => {
   /** The rollback as the header of the file says it. */
-  const dropLine = (sql: string) => /^-- {3}(DROP TABLE \w+;)$/m.exec(sql)![1];
+  const dropLine = (sql: string) => [...sql.matchAll(/^-- {3}(DROP (?:VIEW|TABLE) \w+;)$/gm)].map((match) => match[1]).join(" ");
   const seven = async () => expect(Object.keys(await run(true))).toEqual(SEVEN);
 
   it("0022 back: 0017, 0018, 0021, then the table; the hourly count stays and is still purged", async () => {

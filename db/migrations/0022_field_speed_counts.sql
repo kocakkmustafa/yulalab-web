@@ -1,16 +1,20 @@
--- YL-061 for YL-103a: how often each measured page speed was seen, per week, release, kind of device and kind of page.
--- Only counts: no visitor, no address, no exact page, no time of day, and the checks below refuse anything finer.
+-- YL-103: how often each measured page speed was seen, per week, kind of device and kind of page.
+-- Only counts: no visitor, no address, no exact page, no version, no time of day, and the checks below refuse anything
+-- finer. Of one page load the site counts ONE value (src/server/field-speed.ts), so no two counts belong to the same visit.
 -- Description and limits: docs/operations/field-speed.md. The measurement stays switched off; without this table the
 -- site behaves as before.
 --
--- Rights: the form role reads, adds a row and changes only the number of hits. The mail role gets nothing. The purge role sees
--- and deletes only weeks that began more than 91 days ago (13 weeks from the start of the week), and reads the week alone.
+-- Rights: the form role reaches the RUNNING week alone; there it reads, adds a row and changes only the number of hits. The
+-- mail role gets nothing. The purge role sees and deletes only weeks that began more than 91 days ago (13 weeks from the
+-- start of the week), and reads the week alone.
+-- The numbers leave the table through one view, field_speed_report, for the count role of 0008: the 75th percentile and the
+-- sample size in tens, and only where at least 100 values were counted. Smaller counts are not in it, not even as a number.
 --
 -- The deletion is part of the same file, so that the table is never without one: purge_expired(), purge_due_schedule and
 -- purge_pending_counts get one more target, `field_speed_counts`. Their definitions are changed in place, each text exactly once or
 -- the file stops (as 0018 does), so that the retention periods of the other tables stay written in 0017 alone. The clock
 -- of the caller is never ahead of the database's, in the dry run too (a forecast more than five minutes ahead excepted).
--- The daily route /api/purge does not know this table yet: until its step exists, only purge_expired() empties it.
+-- The daily route /api/purge has its own step for the table.
 --
 -- APPLY ORDER: ... 0021 -> 0022, as the table owner, with the five settings yulalab.*_role and the view-owner membership
 -- exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). The site may be running: no table it uses is locked,
@@ -19,6 +23,7 @@
 -- owns the transaction, psql needs --single-transaction, and the file stops at once without it.
 -- Rollback (manual, a founder/ops step; discards the counts and nothing else): switch the measurement off and deploy, then run
 -- 0017, 0018 and 0021 again, then
+--   DROP VIEW field_speed_report;
 --   DROP TABLE field_speed_counts;
 -- in this order and never with CASCADE: that would take the purge views along and stop the deletion of personal data.
 -- purge_pending_counts keeps a row for this target; it then counts 0.
@@ -41,6 +46,7 @@ DECLARE
     definition text;
     change text[];
     policy_name text;
+    running_week constant text := 'week = date_trunc(''week'', now() AT TIME ZONE ''UTC'')::date';
 BEGIN
     IF target_schema IS NULL
        OR target_schema IN ('pg_catalog', 'information_schema', 'public')
@@ -81,15 +87,13 @@ BEGIN
     -- 1) The table, with nobody's right but the ones below.
     CREATE TABLE IF NOT EXISTS field_speed_counts (
         week date NOT NULL,
-        release text NOT NULL,
         device text NOT NULL,
         page text NOT NULL,
         metric text NOT NULL,
         value integer NOT NULL,
         hits bigint NOT NULL,
-        PRIMARY KEY (week, release, device, page, metric, value),
+        PRIMARY KEY (week, device, page, metric, value),
         CONSTRAINT field_speed_week_is_monday CHECK (extract(isodow FROM week) = 1),
-        CONSTRAINT field_speed_release_is_a_commit CHECK (release ~ '^[0-9a-f]{40}$'),
         CONSTRAINT field_speed_device_is_coarse CHECK (device IN ('phone', 'tablet', 'desktop')),
         CONSTRAINT field_speed_page_is_a_kind CHECK (page IN ('home', 'products', 'product', 'lab', 'notes', 'note', 'about')),
         CONSTRAINT field_speed_value_is_a_step CHECK (
@@ -112,20 +116,21 @@ BEGIN
         EXECUTE format('DROP POLICY %I ON field_speed_counts', policy_name);
     END LOOP;
     EXECUTE format('GRANT SELECT, INSERT, UPDATE (hits) ON TABLE field_speed_counts TO %I', intake_role);
-    EXECUTE format('CREATE POLICY yulalab_intake_select ON field_speed_counts FOR SELECT TO %I USING (true)', intake_role);
-    EXECUTE format('CREATE POLICY yulalab_intake_insert ON field_speed_counts FOR INSERT TO %I WITH CHECK (true)', intake_role);
-    EXECUTE format('CREATE POLICY yulalab_intake_update ON field_speed_counts FOR UPDATE TO %I USING (true) WITH CHECK (true)', intake_role);
+    -- No older week can be read, filled in later or changed by the site.
+    EXECUTE format('CREATE POLICY yulalab_intake_select ON field_speed_counts FOR SELECT TO %I USING (%s)', intake_role, running_week);
+    EXECUTE format('CREATE POLICY yulalab_intake_insert ON field_speed_counts FOR INSERT TO %I WITH CHECK (%s)', intake_role, running_week);
+    EXECUTE format('CREATE POLICY yulalab_intake_update ON field_speed_counts FOR UPDATE TO %I USING (%s) WITH CHECK (%s)', intake_role, running_week, running_week);
     EXECUTE format('GRANT SELECT (week), DELETE ON TABLE field_speed_counts TO %I', purge_role);
     EXECUTE format($policy$CREATE POLICY yulalab_purge_access ON field_speed_counts FOR ALL TO %I
                     USING (week < (now() AT TIME ZONE 'UTC')::date - 91)$policy$, purge_role);
-    -- The owner of the two purge views reads the date and nothing else.
-    EXECUTE format('GRANT SELECT (week) ON TABLE field_speed_counts TO %I', view_owner);
+    -- The owner of the views (no login): the two purge views need the week, the report the numbers.
+    EXECUTE format('GRANT SELECT ON TABLE field_speed_counts TO %I', view_owner);
     EXECUTE format('CREATE POLICY yulalab_count_view_read ON field_speed_counts FOR SELECT TO %I USING (true)', view_owner);
 
     -- With only pg_catalog in the path the stored texts name every table with its schema.
     PERFORM set_config('search_path', 'pg_catalog, pg_temp', true);
 
-    -- 2) The two views, as their owner (the right to SET ROLE is taken for this transaction only, as in 0017).
+    -- 2) The two purge views and the report, as their owner (the right to SET ROLE is taken for this transaction only, as in 0017).
     IF NOT pg_has_role(current_user, view_owner, 'SET') THEN
         EXECUTE format('GRANT %I TO %I WITH INHERIT FALSE, SET TRUE', view_owner, owner_name);
         PERFORM set_config('yulalab.took_membership_0022', 'on', true);
@@ -147,6 +152,31 @@ BEGIN
         EXECUTE format('CREATE OR REPLACE VIEW %I.%I WITH (security_barrier = true) AS %s', target_schema, 'purge_pending_counts',
                        replace(definition, '::text)) t(target)', '::text), (''field_speed_counts''::text)) t(target)'));
     END IF;
+    -- The report: the four full weeks before the running one, and the running one. page = 'all' is every kind together.
+    EXECUTE format($view$CREATE OR REPLACE VIEW %1$I.field_speed_report WITH (security_barrier = true) AS
+        WITH steps AS (
+            SELECT CASE WHEN grouping(c.page) = 1 THEN 'all' ELSE c.page END AS page, c.device, c.metric, c.value, sum(c.hits) AS hits
+              FROM %1$I.field_speed_counts AS c
+             WHERE c.week BETWEEN date_trunc('week', now() AT TIME ZONE 'UTC')::date - 28 AND date_trunc('week', now() AT TIME ZONE 'UTC')::date
+             GROUP BY c.device, c.metric, c.value, ROLLUP (c.page)
+        ), running AS (
+            SELECT s.page, s.device, s.metric, s.value,
+                   sum(s.hits) OVER (PARTITION BY s.page, s.device, s.metric) AS sample,
+                   sum(s.hits) OVER (PARTITION BY s.page, s.device, s.metric ORDER BY s.value) AS within
+              FROM steps AS s
+        )
+        SELECT r.page, r.device, r.metric, min(r.value) AS p75, (floor(r.sample / 10) * 10)::bigint AS sample
+          FROM running AS r
+         WHERE r.sample >= 100 AND r.within * 4 >= r.sample * 3
+         GROUP BY r.page, r.device, r.metric, r.sample$view$, target_schema);
+    EXECUTE format('COMMENT ON VIEW %I.field_speed_report IS %L', target_schema, 'yulalab:migration=0022:field-speed-report');
+    EXECUTE format('REVOKE ALL ON TABLE %I.field_speed_report FROM PUBLIC', target_schema);
+    FOREACH name IN ARRAY ARRAY['anon', 'authenticated', 'service_role', owner_name, intake_role, mail_role, purge_role, count_role] LOOP
+        IF to_regrole(quote_ident(name)) IS NOT NULL THEN
+            EXECUTE format('REVOKE ALL ON TABLE %I.field_speed_report FROM %I', target_schema, name);
+        END IF;
+    END LOOP;
+    EXECUTE format('GRANT SELECT ON TABLE %I.field_speed_report TO %I', target_schema, count_role);
     EXECUTE format('SET LOCAL ROLE %I', owner_name);
     EXECUTE format('REVOKE CREATE ON SCHEMA %I FROM %I', target_schema, view_owner);
 
@@ -206,6 +236,13 @@ BEGIN
        OR NOT has_table_privilege(purge_role, schedule, 'SELECT') OR has_table_privilege(count_role, schedule, 'SELECT')
        OR NOT has_table_privilege(count_role, counts, 'SELECT') OR has_schema_privilege(view_owner, current_schema(), 'CREATE') THEN
         RAISE EXCEPTION 'purge view boundary check failed';
+    END IF;
+    IF (SELECT count(*) FROM pg_class c WHERE c.oid = 'field_speed_report'::regclass AND c.relkind = 'v'
+           AND c.relowner = to_regrole(quote_ident(view_owner)) AND c.reloptions = ARRAY['security_barrier=true']
+           AND NOT EXISTS (SELECT 1 FROM aclexplode(c.relacl) acl
+                            WHERE acl.grantee <> c.relowner AND (acl.grantee <> to_regrole(quote_ident(count_role)) OR acl.privilege_type <> 'SELECT'))) <> 1
+       OR NOT has_table_privilege(count_role, 'field_speed_report', 'SELECT') THEN
+        RAISE EXCEPTION 'field_speed_report boundary check failed';
     END IF;
     IF EXISTS (
         SELECT 1 FROM pg_proc p WHERE p.oid = purge_fn

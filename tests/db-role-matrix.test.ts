@@ -28,7 +28,8 @@ const DB = "t_rm_db";
 const SCHEMA = "t_rm";
 const ROLE = Object.fromEntries(ROLE_NAMES.map((name) => [name, `t_rm_${name}`])) as Record<RoleName, string>;
 const LOGINS = ROLE_NAMES.filter((name) => name !== "viewowner");
-const TABLES = Object.keys(RELATIONS).filter((name) => !name.startsWith("purge_"));
+/** Without the views: the table owner has a right on every table and on no view. */
+const TABLES = Object.keys(RELATIONS).filter((name) => RELATIONS[name].owner !== "");
 
 let root: Pool;
 let admin: Pool;
@@ -88,8 +89,8 @@ const seedSql = `
   INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('c', 64), 'seed', now(), 2, now() + interval '1 hour');
   INSERT INTO request_gate_salts (day, salt) VALUES (current_date - 1, decode(repeat('ab', 32), 'hex'));
   INSERT INTO mail_quota_hours (hour, verification, staff) VALUES (date_trunc('hour', now(), 'UTC'), 3, 1);
-  INSERT INTO field_speed_counts (week, release, device, page, metric, value, hits)
-    VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date, repeat('a1', 20), 'phone', 'home', 'lcp', 1300, 2);
+  INSERT INTO field_speed_counts (week, device, page, metric, value, hits)
+    VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date, 'phone', 'home', 'lcp', 1300, 2);
   INSERT INTO yulalab_migration_ledger (migration_id, prestate) VALUES ('seed', '{}') ON CONFLICT DO NOTHING`;
 
 /** Every row of every table, and every right, policy, membership, role setting and object: "nothing changed". */

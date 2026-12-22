@@ -281,6 +281,7 @@ items(sira, kind, a, b, c) AS (
   (23, 'rls', 'field_speed_counts', NULL, NULL),
   (23, 'rel_marker', 'field_speed_counts', NULL, '^yulalab:migration=0022:'),
   (23, 'rel_marker', 'purge_due_schedule', NULL, '[+]0022'),
+  (23, 'view', 'field_speed_report', NULL, NULL),
   (23, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0022:')
 ),
 checked AS (
