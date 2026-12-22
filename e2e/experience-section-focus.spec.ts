@@ -5,7 +5,8 @@ import { expect, test } from "@playwright/test";
 // motion, needs a GPU) and in the linear document (reduced motion).
 
 const ROOT = '[data-yula-experience="true"]';
-const SECTIONS = ["experience-portfolio", "experience-manifesto", "experience-proof"];
+// Menu order, with the journey stage each choice leads to.
+const SECTIONS = [["experience-portfolio", "portfolio"], ["experience-manifesto", "mission"], ["experience-proof", "proof"]];
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/*", route => ["localhost", "127.0.0.1"].includes(new URL(route.request().url()).hostname)
@@ -28,7 +29,7 @@ for (const locale of ["tr", "ar"] as const) {
       await expect(root.locator("[data-experience-static]")).toHaveCount(linear ? 1 : 0);
 
       const menu = root.locator("header details");
-      for (const [index, id] of SECTIONS.entries()) {
+      for (const [index, [id, stage]] of SECTIONS.entries()) {
         await menu.locator("summary").focus();
         await page.keyboard.press("Enter");
         await expect(menu).toHaveAttribute("open", "");
@@ -41,9 +42,9 @@ for (const locale of ["tr", "ar"] as const) {
         const target = page.locator(`#${id}`);
         await expect(target).toBeFocused();
         if (!linear) await expect(target).toHaveAccessibleName(/\S/);
-        await page.waitForTimeout(700); // the scroll and the stage change must not take it away
-        await expect(target).toBeFocused();
-        expect(await target.evaluate((element) => Math.abs(element.getBoundingClientRect().top))).toBeLessThan(200);
+        await expect.poll(() => target.evaluate((element) => Math.abs(element.getBoundingClientRect().top)), { timeout: 15_000 }).toBeLessThan(200);
+        if (!linear) await expect(root).toHaveAttribute("data-stage", stage);
+        await expect(target).toBeFocused(); // the scroll and the stage change must not take it away
       }
     });
   }
