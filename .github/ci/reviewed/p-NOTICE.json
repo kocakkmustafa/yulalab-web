@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "NOTICE",
   "publishedSha256": null,
-  "candidateSha256": "8467c61ff466584e3e9f5ea044d38e1bf09e43f96303b1b01fa65cad3c6d5778",
+  "candidateSha256": "2d79ca8ccad709d370172d8f866f91c215904f9ed336e568b7bd63276c415efa",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-051: CI step uploads production SBOM and license report artifact | WEB-225: NOTICE now carries the verified Hanken Grotesk copyright line and sources YL-024b3: Braavolabs lede/pitch3Body wording (14 locales), Scene3Products cards in page language YL-024b3 review fixes: it.json wording; NOTICE font entry"
+  "reason": "WEB-051: CI step uploads production SBOM and license report artifact | WEB-225: NOTICE now carries the verified Hanken Grotesk copyright line and sources YL-024b3: Braavolabs lede/pitch3Body wording (14 locales), Scene3Products cards in page language YL-024b3 review fixes: it.json wording; NOTICE font entry YL-024b4: Braavolabs pitch2Body and showcase title say web and iOS app instead of phone (14 locales); NOTICE IBM Plex Mono copyright line corrected to the official OFL text"
 }

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/challenge/route.ts",
   "publishedSha256": null,
-  "candidateSha256": "292b2bfda8ca5ec3951f75ac7d647aeb48fee06e1b1b1e257762181538b4d271",
+  "candidateSha256": "aaa7c9cdf0a2deb88172991c2a1d3f0a61960bb4090fbf2f568c572d8e96a275",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-059 P2r2: ALTCHA bayrağı ve /api/challenge; yeni ve değişen dosyalar makbuza girdi."
+  "reason": "WEB-059 P2r2: ALTCHA bayrağı ve /api/challenge; yeni ve değişen dosyalar makbuza girdi. YL-072: intake abuse checks. IPv6 /64 counts as one client, the memory limiter keeps no address, e-mail length is checked before the pattern, refusals name the mail address and keep keyboard focus; tests and the list of checks."
 }

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import { recordAttribution } from "@/server/attribution";
 
 const SCHEMA = "t_purge_route";
@@ -33,6 +34,7 @@ beforeAll(async () => {
     ADD COLUMN verification_token_key_id text,
     ADD COLUMN verification_queue_expires_at timestamptz,
     ADD COLUMN purge_at timestamptz`);
+  await applyMailDrainMigrations(pool); // the purge reads the send marker (0015)
 });
 
 afterAll(async () => {
@@ -204,8 +206,8 @@ describe("outbox rows do not outlive their retention", () => {
        ) RETURNING id`,
     );
     await pool.query(
-      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, purge_at)
-       VALUES ('data_request_verification', $1, '{"locale":"tr","tokenKeyId":"test-key"}', now() - interval '1 day')`,
+      `INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+       VALUES ('data_request_verification', $1, '{"locale":"tr","tokenKeyId":"test-key"}', now() - interval '31 days')`, // its trigger sets purge_at to 30 days later
       [request.rows[0].id],
     );
 

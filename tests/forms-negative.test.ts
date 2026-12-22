@@ -581,7 +581,7 @@ describe("data request: the optional product field (WEB-061 d1) fails safe", () 
     // Only the duplicate lookup keyed on the product fails, so the request gets as far as them.
     // The admission count needs one row of zeros ("room"); everything else is the failing fake.
     const client = failingClient(
-      (t) => /AND product = \$5/.test(t),
+      (t) => /->>'product' IS NOT DISTINCT FROM \$5/.test(t),
       (t) =>
         /FROM event_outbox WHERE event_type = 'data_request_verification'/.test(t)
           ? {
@@ -602,7 +602,7 @@ describe("data request: the optional product field (WEB-061 d1) fails safe", () 
     expect(sent).not.toContain("COMMIT");
     expect(client.release).toHaveBeenCalledTimes(1);
     // The failure really came from the product-keyed statement (the path this test is about).
-    expect(sent.some((t) => /AND product = \$5/.test(t))).toBe(true);
+    expect(sent.some((t) => /->>'product' IS NOT DISTINCT FROM \$5/.test(t))).toBe(true);
     // The product value reached the statement as a parameter, never as text in the SQL.
     const withProduct = client.query.mock.calls.find((c) => Array.isArray(c[1]) && c[1].includes("lifeos"));
     expect(withProduct).toBeDefined();
