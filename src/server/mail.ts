@@ -22,6 +22,7 @@ import {
   DRAIN_TAIL_RESERVE_MS,
   DRAIN_TIME_BUDGET_MS,
   MIN_ROW_BUDGET_MS,
+  MIN_SEND_MS,
   SEND_TIMEOUT_MS,
   acquireClient,
   boundedQueries,
@@ -255,18 +256,39 @@ async function markSendStarted(db: Queryable, ids: string[]): Promise<number> {
   return locked.rowCount ?? 0;
 }
 
+/** Time for the marker's own three steps, a useful send and the statements after it. */
+const roomToSend = (workDeadline: number, writesMs: number) =>
+  workDeadline - performance.now() - writesMs - 3 * DRAIN_DB_TIMEOUT_MS >= MIN_SEND_MS;
+
+/**
+ * This run marked the rows but knows that it never called the provider: free them, best effort, on a new connection.
+ * If that fails too they stay held, which is the safe side.
+ */
+async function clearUnusedMarker(pool: ClientSource, ids: string[], deadline: number): Promise<void> {
+  try {
+    const db = await acquireClient(pool, deadline);
+    let failed = true;
+    try {
+      await boundedQueries(db, deadline, () => {}).query(
+        "UPDATE event_outbox SET send_started_at = NULL WHERE id = ANY($1::uuid[]) AND delivered_at IS NULL", [ids]);
+      failed = false;
+    } finally {
+      db.release(failed ? true : undefined);
+    }
+  } catch { /* Counted as held by this run and every later one. */ }
+}
+
 /**
  * Records and commits a send that did not succeed. Only `uncertain` keeps the marker (the row is held);
- * `transient` (429/5xx/account) and `not_started` spend no attempt. True: a row has waited TRANSIENT_STUCK_HOURS.
+ * `transient` (429/5xx/account) spends no attempt. True: a row has waited TRANSIENT_STUCK_HOURS.
  */
 async function recordUnsent(
-  db: Queryable, ids: string[], outcome: "uncertain" | "rejected" | "transient" | "not_started",
+  db: Queryable, ids: string[], outcome: "uncertain" | "rejected" | "transient",
 ): Promise<boolean> {
   const set = {
     uncertain: "attempts = attempts + 1",
     rejected: "attempts = attempts + 1, send_started_at = NULL",
     transient: "send_started_at = NULL",
-    not_started: "send_started_at = NULL",
   }[outcome];
   const { rows } = await db.query<{ stuck: boolean }>(
     `UPDATE event_outbox SET ${set} WHERE id = ANY($1::uuid[])
@@ -424,6 +446,8 @@ export async function drainOutbox(
     }
     let poisoned = false;
     let providerAccepted = false;
+    let sendStarted = false;
+    let marked: string[] = [];
     const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
     try {
       await queries.query(BEGIN_BOUNDED);
@@ -466,7 +490,6 @@ export async function drainOutbox(
       // Verification needs its sent/expiry update as well as the outbox
       // stamp and COMMIT; ordinary notices need only the latter two.
       const deliveryWriteBudgetMs = (resolution.verification ? 3 : 2) * DRAIN_DB_TIMEOUT_MS;
-      let sendStarted = false;
       if (transport.reconcile) {
         // YL-061b: ask first, by the job id every attempt carries. A lookup
         // that cannot answer leaves the row as it was (no attempt spent) and
@@ -488,8 +511,14 @@ export async function drainOutbox(
       }
       // After the lookup, in one commit: the fence (a drain that lost its lease stops here, unsent) and the marker.
       if (!providerAccepted) {
+        if (!roomToSend(workDeadline, deliveryWriteBudgetMs)) {
+          await queries.query("COMMIT");
+          result.budgetExhausted = true;
+          break;
+        }
         if (leaseOwner) await renewDrainLease(queries, leaseOwner);
-        if (!(await markSendStarted(queries, [row.id]))) {
+        marked = [row.id];
+        if (!(await markSendStarted(queries, marked))) {
           await queries.query("COMMIT"); // Purged between the two transactions: nobody to send to.
           result.dropped += 1;
           continue;
@@ -510,17 +539,16 @@ export async function drainOutbox(
       } catch (error) {
         if (!sendStarted) {
           result.budgetExhausted = true;
-          await recordUnsent(queries, [row.id], "not_started");
           throw error; // No send started; do not invent a failed attempt.
         }
-        // Only an explicit HTTP rejection establishes a known failed send.
-        // A generic network error/timeout may follow provider acceptance.
-        const uncertain = !(error instanceof MailProviderRejectionError);
+        // Only an explicit HTTP rejection establishes a known failed send. A
+        // network error, timeout or gateway answer may follow provider acceptance.
+        const uncertain = !(error instanceof MailProviderRejectionError) || error.ambiguous;
         if (uncertain) result.uncertain += 1;
         // A provider 429/5xx is a known failure that says nothing about THIS
         // message: no attempt is spent. A timeout or network error may follow
         // acceptance: the row spends one and stays held.
-        const transient = error instanceof MailProviderRejectionError && error.transient;
+        const transient = !uncertain && error.transient;
         // "Failing for several runs" is read off the row itself: the oldest
         // claimable row, still unsent after TRANSIENT_STUCK_HOURS (3 hourly
         // runs), while the provider is failing now.
@@ -589,7 +617,10 @@ export async function drainOutbox(
     } finally {
       db.release(poisoned ? true : undefined);
     }
-    if (result.aborted) break;
+    if (result.aborted) {
+      if (marked.length && !sendStarted) await clearUnusedMarker(pool, marked, deadline);
+      break;
+    }
   }
 
   // The summary of deferred lead notes goes LAST: every data-request mail and
@@ -676,6 +707,8 @@ async function sendLeadDigest(
   }
   let poisoned = false;
   let providerAccepted = false;
+  let sendStarted = false;
+  let marked: string[] = [];
   const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
   try {
     await queries.query(BEGIN_BOUNDED);
@@ -734,14 +767,14 @@ async function sendLeadDigest(
          (SELECT count(*) FROM leads WHERE created_at > now() - interval '24 hours')::int AS leads_window,
          (SELECT count(*) FROM data_requests WHERE created_at > now() - interval '24 hours')::int AS requests_window,
          (SELECT count(*) FROM event_outbox
-           WHERE delivered_at IS NULL AND attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
+           WHERE delivered_at IS NULL AND send_started_at IS NULL AND attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
          (SELECT count(*) FROM event_outbox
            WHERE delivered_at IS NULL AND attempts < $1 AND event_type = 'data_request_verification'
              AND created_at < now() - interval '1 hour' * $2)::int AS stale_requests,
          (SELECT count(*) FROM data_requests
            WHERE verification_state = 'expired' AND verification_expires_at IS NULL)::int AS expired_requests,
          (SELECT count(*) FROM event_outbox
-           WHERE delivered_at IS NULL AND attempts >= $1
+           WHERE delivered_at IS NULL AND send_started_at IS NULL AND attempts >= $1
              AND event_type = 'data_request_verification')::int AS dead_requests`,
       [MAX_ATTEMPTS, DATA_REQUEST_STALE_HOURS],
     );
@@ -783,14 +816,19 @@ async function sendLeadDigest(
       return; // Address configuration is checked per run; nothing to attempt.
     }
 
+    const deliveryWriteBudgetMs = 2 * DRAIN_DB_TIMEOUT_MS;
+    if (!roomToSend(workDeadline, deliveryWriteBudgetMs)) {
+      await queries.query("COMMIT");
+      result.budgetExhausted = true;
+      return;
+    }
     if (leaseOwner) await renewDrainLease(queries, leaseOwner);
+    marked = ids;
     if (!(await markSendStarted(queries, ids))) {
       await queries.query("COMMIT");
       return;
     }
     const controller = new AbortController();
-    const deliveryWriteBudgetMs = 2 * DRAIN_DB_TIMEOUT_MS;
-    let sendStarted = false;
     try {
       await withinBudget(() => {
         sendStarted = true;
@@ -811,14 +849,13 @@ async function sendLeadDigest(
     } catch (error) {
       if (!sendStarted) {
         result.budgetExhausted = true;
-        await recordUnsent(queries, ids, "not_started");
         throw error;
       }
-      const uncertain = !(error instanceof MailProviderRejectionError);
+      const uncertain = !(error instanceof MailProviderRejectionError) || error.ambiguous;
       if (uncertain) result.uncertain += 1;
       // Same rule as the one-by-one path: a provider 429/5xx spends no attempt,
       // so an outage cannot retire every deferred lead and the alert row.
-      const transient = error instanceof MailProviderRejectionError && error.transient;
+      const transient = !uncertain && error.transient;
       await recordUnsent(queries, ids, uncertain ? "uncertain" : transient ? "transient" : "rejected");
       if (transient) result.transient += 1;
       result.failed += 1;
@@ -857,4 +894,5 @@ async function sendLeadDigest(
   } finally {
     db.release(poisoned ? true : undefined);
   }
+  if (result.aborted && marked.length && !sendStarted) await clearUnusedMarker(pool, marked, deadline);
 }

@@ -15,13 +15,13 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
   a run with a configured provider also logs `queued mail exhausted its retry limit: operator recovery needed`.
 
 - **An uncertain mail is held, never sent again by itself.** Right before the provider call the run commits
-  `event_outbox.send_started_at` (migration `0015`). A clear refusal (any HTTP error) clears it; an accepted mail
+  `event_outbox.send_started_at` (migration `0015`). A clear refusal (an HTTP error other than 408, 502, 504 or 52x, or no connection at all) clears it; an accepted mail
   gets `delivered_at`. If the answer or the final COMMIT is lost, or the run dies, the marker stays and the row is
-  **held**: no run claims it, `held` counts it, every run answers `503` and logs `queued mail is held: a send was
+  **held**: no run claims it, `held` counts it, every run that is not `busy` answers `503` and (with a provider) logs `queued mail is held: a send was
   started and its outcome is unknown, operator check needed`, until step 5 below or its purge after 30 days.
 
-**The trade-off.** In the uncertain case a mail goes out at most once, and one that never left (a network failure
-before SendGrid saw it looks the same) waits for a person instead of being retried. It is never lost silently.
+**The trade-off.** In the uncertain case a mail goes out at most once, and one that never left (a connection
+that broke before SendGrid read it looks the same) waits for a person instead of being retried. It is never lost silently.
 Asking the provider (`MailTransport.reconcile`) would settle it by machine but is **not active in production**:
 the SendGrid transport has no lookup (it needs a paid add-on), so only tests use it.
 
@@ -69,33 +69,25 @@ run them **as the mail role**: row security is forced, so the table owner can se
     WHERE delivered_at IS NULL AND send_started_at < now() - interval '2 minutes' ORDER BY send_started_at;
    ```
 
-   Did it arrive? `lead_internal_route` goes to our own inbox: look there for the time of `send_started_at` (several
-   rows with exactly the same time are one summary mail, `YL-OZET`: decide them together). For
-   `data_request_verification` look for that time in the SendGrid console (Activity; how many days it shows depends on
-   the plan, not verified). Then do ONE of the two, with only the ids you checked:
+   **`data_request_verification`: always release it.** The second mail carries the same link and starts its 24 hours;
+   the link in a mail whose row is held does not work, even if that mail arrived. Do not wait: it is a legal request
+   with a deadline.
 
-   **It arrived: mark it sent.** The first statement starts the 24 hours of a verification link; until then the link
-   in the mail does not work.
+   **`lead_internal_route`** goes to our own inbox: look there for the time of `send_started_at`. Several rows with
+   exactly the same time are one summary mail (`YL-OZET`): decide them together. It is there: mark it sent.
 
    ```sql
-   BEGIN;
-   UPDATE yulalab_private.data_requests SET verification_sent_at = now(),
-          verification_expires_at = now() + interval '24 hours', purge_at = GREATEST(purge_at, now() + interval '24 hours')
-    WHERE verification_state = 'pending' AND verification_sent_at IS NULL AND id IN (
-          SELECT aggregate_id FROM yulalab_private.event_outbox WHERE id = ANY ('{<checked ids>}'::uuid[])
-             AND event_type = 'data_request_verification' AND delivered_at IS NULL AND send_started_at IS NOT NULL);
    UPDATE yulalab_private.event_outbox SET delivered_at = now(), purge_at = GREATEST(purge_at, now() + interval '24 hours')
-    WHERE id = ANY ('{<checked ids>}'::uuid[]) AND delivered_at IS NULL AND send_started_at < now() - interval '2 minutes';
-   COMMIT;
+    WHERE id = ANY ('{<checked ids>}'::uuid[]) AND event_type = 'lead_internal_route'
+      AND delivered_at IS NULL AND send_started_at < now() - interval '2 minutes';
    ```
 
-   **It did not arrive, or nobody can tell: release it.** The next run sends it. If the first one did arrive, the
-   person gets a second mail; for a verification it carries the same link.
+   **It is not there, nobody can tell, or it is a verification: release it.** At worst the mail arrives twice.
 
    ```sql
    UPDATE yulalab_private.event_outbox SET send_started_at = NULL, attempts = 0
     WHERE id = ANY ('{<checked ids>}'::uuid[]) AND delivered_at IS NULL AND send_started_at < now() - interval '2 minutes';
    ```
 
-   Do not leave a data request held: it is a legal request with a deadline, and while it is held new requests may be
-   marked deferred too (their mails still go out).
+   The next run sends it; a summary row waits for the next summary (at most 24 hours), a verification for a free
+   place in the daily mail limit.

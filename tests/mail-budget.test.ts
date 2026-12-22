@@ -322,6 +322,25 @@ describe("actual mail GET counter meaning with fixed local boundaries", () => {
     const response = await GET(new Request("https://example.invalid/api/mail"));
     expect(response.status).toBe(503); expect(await response.json()).toMatchObject({ skipped: 3, delivered: 0, remaining: 3 }); s.consumed();
   });
+  it("returns503 when the only trouble is a held row (YL-061c2)", async () => {
+    const held = (): Step[] => [{ sql: COUNT, rows: [{ deliverable: 0, unaddressable: 0, dead: 0, held: 1 }] }];
+    const s = script(leased(held(), empty(), held())); boundary.pool = s.pool;
+    const response = await GET(new Request("https://example.invalid/api/mail"));
+    expect(response.status).toBe(503); expect(await response.json()).toMatchObject({ held: 1, aborted: false }); s.consumed();
+  });
+  it("starts no send that a slow database would cut short: the row is left as it was", async () => {
+    const slow = (step: Step): Step => ({ ...step, wait: async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 990));
+      return { rows: step.rows ?? [], rowCount: step.rowCount ?? step.rows?.length ?? 0 };
+    } });
+    const s = script([counts(1).map(slow), [{ sql: "BEGIN" }, { sql: CLAIM, rows: [row(1)] },
+      { sql: RECIPIENT, rows: [{ "?column?": 1 }] }, { sql: "COMMIT" }].map(slow), counts(1)], 990);
+    const t = transport(async () => {});
+    const run = drainOutbox(s.pool, t, undefined, performance.now() + DRAIN_TIME_BUDGET_MS - 2_500);
+    await vi.advanceTimersByTimeAsync(DRAIN_TIME_BUDGET_MS);
+    expect(await run).toMatchObject({ budgetExhausted: true, aborted: false, delivered: 0, uncertain: 0, remaining: 1 });
+    expect(t.send).not.toHaveBeenCalled(); s.consumed();
+  });
   it("answers200 busy, with no claim, when another drain holds the lease (YL-061b)", async () => {
     const s = script([[LEASE[0], { sql: TAKE, rows: [{ held: true, live: true }] }, LEASE[3]]]); boundary.pool = s.pool;
     const response = await GET(new Request("https://example.invalid/api/mail"));
