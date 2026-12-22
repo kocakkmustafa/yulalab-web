@@ -261,7 +261,7 @@ describe("submitting", () => {
       ["sender name", () => { delete process.env[MAIL_IDENTITY_ENV.fromName]; }],
       ["reply-to", () => { delete process.env[MAIL_IDENTITY_ENV.replyToEmail]; }],
       ["invalid sender", () => { process.env[MAIL_IDENTITY_ENV.fromEmail] = "other@yulalab.com"; }],
-      ["invalid sender name", () => { process.env[MAIL_IDENTITY_ENV.fromName] = "Yula Lab"; }],
+      ["invalid sender name", () => { process.env[MAIL_IDENTITY_ENV.fromName] = "YULALAB"; }],
       ["invalid reply-to", () => { process.env[MAIL_IDENTITY_ENV.replyToEmail] = "other@yulalab.com"; }],
       ["TR template", () => { delete process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR; }],
       ["EN template", () => { delete process.env.SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN; }],

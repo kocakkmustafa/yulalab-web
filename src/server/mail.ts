@@ -17,6 +17,7 @@ import {
   MAIL_ADMISSION_WINDOW_HOURS,
   type MailKind,
   openMailRoom,
+  quotaHeldLongerThan,
   OUTBOX_MAX_ATTEMPTS,
   STAFF_HAS_ROOM,
 } from "@/server/mail-admission";
@@ -538,10 +539,14 @@ export async function drainOutbox(
       );
       if (!rows[0]) throw new Error("outbox counts are unavailable");
       if (quotaHolds.types.length || quotaHolds.ids.length || summaryHeld) {
-        // Not a failure: no attempt is spent and nothing is lost. But one that waits longer than any day's quota is seen.
-        const held = await boundedQueries(db, deadline, () => { poisoned = true; }).query<{ waiting: number; stuck: boolean }>(
+        // Not a failure: no attempt is spent and nothing is lost. But one the quota holds longer than any day's quota is seen.
+        const queries = boundedQueries(db, deadline, () => { poisoned = true; });
+        const held = await queries.query<{
+          waiting: number; old: Array<{ id: string; event_type: QueuedMailType; single: boolean; created_at: string }>;
+        }>(
           `SELECT count(*)::int AS waiting,
-                  coalesce(bool_or(created_at < now() - interval '1 hour' * $5), false) AS stuck
+                  coalesce(json_agg(json_build_object('id', id, 'event_type', event_type, 'single', ${NOT_DEFERRED}, 'created_at', created_at))
+                    FILTER (WHERE created_at < now() - interval '1 hour' * $5), '[]') AS old
              FROM event_outbox
             WHERE delivered_at IS NULL AND attempts < $1 AND event_type = ANY($2::text[])
               AND (send_started_at IS NULL OR ${RETRY_IS_DUE})
@@ -549,7 +554,13 @@ export async function drainOutbox(
           [MAX_ATTEMPTS, deliverable, quotaHolds.types, quotaHolds.ids, DATA_REQUEST_STALE_HOURS, summaryHeld],
         );
         result.quotaWaiting = held.rows[0]?.waiting ?? null;
-        result.quotaStuck = held.rows[0]?.stuck ?? false;
+        try {
+          result.quotaStuck = await quotaHeldLongerThan(queries, (held.rows[0]?.old ?? []).map((row) => ({
+            id: row.id, kind: row.single ? KIND_OF[row.event_type] : "summary", createdAt: new Date(row.created_at),
+          })), DATA_REQUEST_STALE_HOURS);
+        } catch (error) { // The counts above are known: keep them.
+          console.error("how long the mail quota has held queued mail could not be read", errorName(error));
+        }
       }
       return rows[0];
     } finally {
@@ -764,22 +775,16 @@ export async function drainOutbox(
         );
         if (!refreshed.rowCount) throw new Error("verification delivery state changed after provider acceptance");
       }
-      if (row.event_type === PARKED_STAFF_NOTICE_EVENT && confirms && sendStarted) {
-        // Accepted is not delivered: the marker stays until the provider says so (settleMailEvents).
-        await queries.query(
-          "UPDATE event_outbox SET attempts = 0, purge_at = GREATEST(purge_at, now() + interval '24 hours') WHERE id = $1", [row.id]);
-        await queries.query("COMMIT");
-        result.delivered += 1;
-        continue;
-      }
+      // Accepted is not delivered: such a note keeps its marker until the provider says so (settleMailEvents).
+      const waits = row.event_type === PARKED_STAFF_NOTICE_EVENT && confirms && sendStarted;
       // Keep the database's clock and delivery/expiry writes in one commit. `created_at` is the web server's clock: if that
       // runs ahead, a plain now() would break delivered_after_creation, and the link in the mail would never work.
       // Every earlier attempt was clearly refused: one mail left, so it takes one place in the daily budget.
       const oneMail = marker?.counted && marker.previous === null;
       await queries.query(
         `UPDATE event_outbox
-            SET delivered_at = greatest(now(), created_at),
-                purge_at = GREATEST(purge_at, now() + interval '24 hours')${oneMail ? ", attempts = 1" : ""}
+            SET ${waits ? "attempts = 0" : `delivered_at = greatest(now(), created_at)${oneMail ? ", attempts = 1" : ""}`},
+                purge_at = GREATEST(purge_at, now() + interval '24 hours')
           WHERE id = $1`,
         [row.id],
       );
@@ -889,7 +894,7 @@ export async function settleMailEvents(pool: ClientSource, events: readonly Mail
     };
     await queries.query(BEGIN_BOUNDED);
     const delivered = await settle("delivered",
-      "delivered_at = greatest(now(), o.created_at), purge_at = greatest(o.purge_at, now() + interval '24 hours')",
+      "delivered_at = greatest(now(), o.created_at), purge_at = GREATEST(purge_at, now() + interval '24 hours')",
       `o.delivered_at IS NULL AND o.attempts <= ${MAX_ATTEMPTS}`);
     const refused = await settle("refused", `delivered_at = NULL, attempts = ${MAX_ATTEMPTS + 1}`,
       `(o.delivered_at IS NOT NULL OR o.attempts <= ${MAX_ATTEMPTS})`);
