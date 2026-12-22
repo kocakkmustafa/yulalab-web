@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-profile.mjs",
   "publishedSha256": null,
-  "candidateSha256": "1f0f9ff56cb3d80ef49e6079a981e186414ae5b00e8f0e354e6bb0a88cc39ac2",
+  "candidateSha256": "a993e7230e2e84b147085cf819e7340a8e69d32b4f80909b19a8546bc203ab47",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-031: Cloudflare production profile (definition only) and guards for both profiles; robots noindex tag in preview builds only YL-031 review fixes: real OpenNext cache paths, .env values in the Worker refused, a refused build is deleted YL-031: production build clears generated images and refuses outdated packages YL-032a: checked allow list of 11 Turkish ready pages; every cf:build checks it, nothing is copied and both deploy guards refuse copied Turkish pages until slice b decides the language order YL-032b: ready Turkish files behind the site's own answer, switch off"
+  "reason": "YL-031: Cloudflare production profile (definition only) and guards for both profiles; robots noindex tag in preview builds only YL-031 review fixes: real OpenNext cache paths, .env values in the Worker refused, a refused build is deleted YL-031: production build clears generated images and refuses outdated packages YL-032a: checked allow list of 11 Turkish ready pages; every cf:build checks it, nothing is copied and both deploy guards refuse copied Turkish pages until slice b decides the language order YL-032b: ready Turkish files behind the site's own answer, switch off YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production"
 }
