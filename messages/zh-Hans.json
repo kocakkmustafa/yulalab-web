@@ -410,24 +410,21 @@
       "lede": "Gravita正在研究中。构想：用自身体重循序渐进地练习力量与技能。目前无法使用，也没有发布日期。",
       "ctaTitle": "研究中",
       "ctaBody": "该应用目前无法使用，也没有发布日期。有问题请写信给我们。",
-      "ctaSecondary": "邮件咨询",
-      "disclaimer": "Gravita 不是医疗器械，不诊断伤病。它为动作技能练习提供支持，不能替代真实教练。"
+      "ctaSecondary": "邮件咨询"
     },
     "lissom": {
       "eyebrow": "产品 {n} · 瑜伽与活动度",
       "lede": "Lissom正在研究中。构想：按自己的节奏练习瑜伽与灵活性。目前无法使用，也没有发布日期。",
       "ctaTitle": "研究中",
       "ctaBody": "该应用目前无法使用，也没有发布日期。有问题请写信给我们。",
-      "ctaSecondary": "邮件咨询",
-      "disclaimer": "Lissom 不是物理治疗或医疗工具。它支持柔韧性与活动度练习，不能替代具备资质的专业人员。"
+      "ctaSecondary": "邮件咨询"
     },
     "jablab": {
       "eyebrow": "产品 {n} · 空击训练",
       "lede": "JabLab正在研究中。构想：拳击等格斗项目的无接触单人练习。目前无法使用，也没有发布日期。",
       "ctaTitle": "研究中",
       "ctaBody": "该应用目前无法使用，也没有发布日期。有问题请写信给我们。",
-      "ctaSecondary": "邮件咨询",
-      "disclaimer": "JabLab 不是体育联合会认证的训练工具。它支持单人练习，不能替代真实教练。"
+      "ctaSecondary": "邮件咨询"
     },
     "ostinato": {
       "eyebrow": "产品 {n} · 音乐练习",
@@ -466,8 +463,7 @@
       "lede": "Choreia正在研究中。构想：从第一步开始的单人舞蹈练习。目前无法使用，也没有发布日期。",
       "ctaTitle": "研究中",
       "ctaBody": "该应用目前无法使用，也没有发布日期。有问题请写信给我们。",
-      "ctaSecondary": "邮件咨询",
-      "disclaimer": "Choreia 不认证舞蹈技能或教师资质；它不是物理治疗工具，也不能替代真实舞蹈教师。"
+      "ctaSecondary": "邮件咨询"
     },
     "claimsHeading": "主张与来源",
     "claimsLapsedHeading": "需要重新验证",
@@ -635,7 +631,7 @@
       "kicker": "产品组合 · 01—08",
       "liveAction": "探索",
       "researchAction": "阅读研究摘要",
-      "noPublicBuild": "暂无公开构建",
+      "noPublicBuild": "没有公开构建",
       "productCounter": "产品",
       "allProjects": "全部项目"
     },

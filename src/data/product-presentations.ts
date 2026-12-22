@@ -56,42 +56,10 @@ export const developmentPreviews: Partial<Record<string, readonly DevelopmentPre
       }
     }
   ],
-  "jablab": [
-    {
-      "path": "/projects/jablab/preview-native-20261016.png",
-      "sourceBuild": "development-ios-e2626bd37d8d1e50e28f06a27b2db719d5f7750d",
-      "capturedAt": "2026-10-16",
-      "captureKind": "functional",
-      "alt": {
-        "tr": "JabLab misafir ana ekranı, normal iOS geliştirme sürümü. Yazılı ders başlıkları ve solo boks yolu; bazı derslerde fiziksel teknik incelemesinin beklendiği belirtilir.",
-        "en": "JabLab guest home in the normal iOS development build. Written lesson headings and the solo boxing path; some lessons state that physical technique review is pending."
-      }
-    }
-  ],
-  "gravita": [
-    {
-      "path": "/projects/gravita/preview-native-20261016.png",
-      "sourceBuild": "development-ios-63b8c999e124331b8d64b60e2bb76e81a196503c",
-      "capturedAt": "2026-10-16",
-      "captureKind": "functional",
-      "alt": {
-        "tr": "Gravita misafir ana ekranı, normal iOS geliştirme sürümü; kamera kapalı. Yazılı kurs görünümü fiziksel hareket değerlendirmesi veya koçluk kalitesi kanıtı değildir.",
-        "en": "Gravita guest home in the normal iOS development build; camera off. The written-course view does not establish physical movement assessment or coaching quality."
-      }
-    }
-  ],
-  "lissom": [
-    {
-      "path": "/projects/lissom/preview-native-20261016.png",
-      "sourceBuild": "development-ios-b720e4948e587883025fa7eb3e2cbe64bb17d130",
-      "capturedAt": "2026-10-16",
-      "captureKind": "functional",
-      "alt": {
-        "tr": "Lissom Hatha kursu, normal iOS geliştirme sürümü. İlerleme öz bildirime dayalıdır; kamera pozu puanlamaz.",
-        "en": "Lissom Hatha course in the normal iOS development build. Progress is self-reported; the camera does not score the pose."
-      }
-    }
-  ]
+  // YL-024b6: Gravita, Lissom and JabLab are not listed here on purpose. Their
+  // 2026-10-16 captures show lesson counts ("60 lessons / 0 of 60", "56 lessons",
+  // "39 lessons"), which the "in research, no counts" decision does not allow.
+  // The image files stay in the repository; only the page entries are gone.
 };
 
 /** Approved English design previews (founder decision 2026-11-18). These are

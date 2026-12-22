@@ -407,27 +407,24 @@
     },
     "gravita": {
       "eyebrow": "Produk {n} · Keterampilan & kekuatan",
-      "lede": "Gravita sedang dalam riset. Idenya: latihan kekuatan dan keterampilan selangkah demi selangkah dengan berat badan sendiri. Belum tersedia dan belum ada tanggal rilis.",
+      "lede": "Gravita sedang dalam riset. Idenya: latihan kekuatan dan keterampilan selangkah demi selangkah dengan berat badan sendiri. Tidak tersedia dan tidak ada tanggal rilis.",
       "ctaTitle": "Dalam riset",
-      "ctaBody": "Aplikasi ini belum tersedia dan belum ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
-      "ctaSecondary": "Tanyakan lewat email",
-      "disclaimer": "Gravita bukan perangkat medis dan tidak mendiagnosis cedera. Sebagai panduan keterampilan gerak, aplikasi ini tidak menggantikan pelatih sungguhan."
+      "ctaBody": "Aplikasi ini tidak tersedia dan tidak ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
+      "ctaSecondary": "Tanyakan lewat email"
     },
     "lissom": {
       "eyebrow": "Produk {n} · Yoga & mobilitas",
-      "lede": "Lissom sedang dalam riset. Idenya: latihan yoga dan mobilitas sesuai kecepatanmu. Belum tersedia dan belum ada tanggal rilis.",
+      "lede": "Lissom sedang dalam riset. Idenya: latihan yoga dan mobilitas sesuai kecepatanmu. Tidak tersedia dan tidak ada tanggal rilis.",
       "ctaTitle": "Dalam riset",
-      "ctaBody": "Aplikasi ini belum tersedia dan belum ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
-      "ctaSecondary": "Tanyakan lewat email",
-      "disclaimer": "Lissom bukan alat fisioterapi atau perawatan medis. Aplikasi ini mendukung latihan kelenturan dan mobilitas, bukan menggantikan tenaga profesional yang berkualifikasi."
+      "ctaBody": "Aplikasi ini tidak tersedia dan tidak ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
+      "ctaSecondary": "Tanyakan lewat email"
     },
     "jablab": {
       "eyebrow": "Produk {n} · Latihan bayangan",
-      "lede": "JabLab sedang dalam riset. Idenya: latihan solo tanpa kontak untuk tinju dan bela diri lainnya. Belum tersedia dan belum ada tanggal rilis.",
+      "lede": "JabLab sedang dalam riset. Idenya: latihan solo tanpa kontak untuk tinju dan bela diri lainnya. Tidak tersedia dan tidak ada tanggal rilis.",
       "ctaTitle": "Dalam riset",
-      "ctaBody": "Aplikasi ini belum tersedia dan belum ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
-      "ctaSecondary": "Tanyakan lewat email",
-      "disclaimer": "JabLab bukan alat latihan bersertifikasi federasi; aplikasi ini mendukung latihan mandiri dan tidak menggantikan pelatih sungguhan."
+      "ctaBody": "Aplikasi ini tidak tersedia dan tidak ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
+      "ctaSecondary": "Tanyakan lewat email"
     },
     "ostinato": {
       "eyebrow": "Produk {n} · Latihan musik",
@@ -463,11 +460,10 @@
     },
     "choreia": {
       "eyebrow": "Produk {n} · Latihan tari",
-      "lede": "Choreia sedang dalam riset. Idenya: latihan menari solo sejak langkah pertama. Belum tersedia dan belum ada tanggal rilis.",
+      "lede": "Choreia sedang dalam riset. Idenya: latihan menari solo sejak langkah pertama. Tidak tersedia dan tidak ada tanggal rilis.",
       "ctaTitle": "Dalam riset",
-      "ctaBody": "Aplikasi ini belum tersedia dan belum ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
-      "ctaSecondary": "Tanyakan lewat email",
-      "disclaimer": "Choreia tidak memberikan sertifikasi keterampilan tari atau kualifikasi instruktur; aplikasi ini bukan alat fisioterapi dan tidak menggantikan guru tari sungguhan."
+      "ctaBody": "Aplikasi ini tidak tersedia dan tidak ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
+      "ctaSecondary": "Tanyakan lewat email"
     },
     "claimsHeading": "Klaim dan sumber",
     "claimsLapsedHeading": "Perlu verifikasi ulang",

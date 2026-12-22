@@ -68,7 +68,7 @@
     "beta": "Wersja beta",
     "comingSoon": "Wkrótce",
     "inDevelopment": "W opracowaniu",
-    "research": "W badaniach"
+    "research": "W fazie badań"
   },
   "landing": {
     "eyebrow": "Laboratorium produktów · Turcja",
@@ -163,7 +163,7 @@
   "projectsIndex": {
     "eyebrow": "Projekty",
     "title": "Rodzina produktów.",
-    "intro": "Produkty, z których możesz korzystać: {live}. W badaniach: {research}. Każdy ma własny język projektowy, lecz wszystkie łączy kultura inżynierska, przejrzystość i spokojne doświadczenie użytkownika.",
+    "intro": "Produkty, z których możesz korzystać: {live}. W fazie badań: {research}. Każdy ma własny język projektowy, lecz wszystkie łączy kultura inżynierska, przejrzystość i spokojne doświadczenie użytkownika.",
     "shippedHeading": "Historia publikacji",
     "shippedNote": "Produkty z wcześniejszą publikacją lub wersją beta. Karty wskazują dostępność wymagającą ponownej weryfikacji; datowane źródła i odnośniki znajdują się na stronach produktów.",
     "researchHeading": "W fazie badań",
@@ -174,7 +174,7 @@
     "filterLabel": "Filtruj według statusu",
     "filterAll": "Wszystkie",
     "showing": "Wyświetlane produkty: {count}",
-    "summary": "Dostępne: {live} · Wersja beta: {beta} · W badaniach: {research}",
+    "summary": "Dostępne: {live} · Wersja beta: {beta} · W fazie badań: {research}",
     "noMatch": "Żaden produkt nie pasuje do tego filtra.",
     "panelHeading": "Wybrany produkt",
     "panelHint": "Wybierz produkt, aby zobaczyć tutaj jego szczegóły.",
@@ -407,27 +407,24 @@
     },
     "gravita": {
       "eyebrow": "Produkt {n} · Umiejętności i siła",
-      "lede": "Gravita jest w fazie badań. Pomysł: ćwiczenia siły i umiejętności krok po kroku z własnym ciężarem ciała. Produkt nie jest dostępny i nie ma daty premiery.",
-      "ctaTitle": "W badaniach",
+      "lede": "Gravita jest w fazie badań. Pomysł: ćwiczenia siły i umiejętności krok po kroku z masą własnego ciała. Produkt nie jest dostępny i nie ma daty premiery.",
+      "ctaTitle": "W fazie badań",
       "ctaBody": "Ta aplikacja nie jest dostępna i nie ma daty premiery. Masz pytania? Napisz do nas.",
-      "ctaSecondary": "Zapytaj e-mailem",
-      "disclaimer": "Gravita nie jest wyrobem medycznym i nie diagnozuje urazów. Wspiera ćwiczenie umiejętności ruchowych, ale nie zastępuje trenera."
+      "ctaSecondary": "Zapytaj e-mailem"
     },
     "lissom": {
       "eyebrow": "Produkt {n} · Joga i mobilność",
       "lede": "Lissom jest w fazie badań. Pomysł: praktyka jogi i mobilności we własnym tempie. Produkt nie jest dostępny i nie ma daty premiery.",
-      "ctaTitle": "W badaniach",
+      "ctaTitle": "W fazie badań",
       "ctaBody": "Ta aplikacja nie jest dostępna i nie ma daty premiery. Masz pytania? Napisz do nas.",
-      "ctaSecondary": "Zapytaj e-mailem",
-      "disclaimer": "Lissom nie jest narzędziem fizjoterapii ani leczenia. Wspiera ćwiczenia elastyczności i mobilności, lecz nie zastępuje wykwalifikowanego specjalisty."
+      "ctaSecondary": "Zapytaj e-mailem"
     },
     "jablab": {
       "eyebrow": "Produkt {n} · Walka z cieniem",
       "lede": "JabLab jest w fazie badań. Pomysł: trening solo bez kontaktu w boksie i innych sztukach walki. Produkt nie jest dostępny i nie ma daty premiery.",
-      "ctaTitle": "W badaniach",
+      "ctaTitle": "W fazie badań",
       "ctaBody": "Ta aplikacja nie jest dostępna i nie ma daty premiery. Masz pytania? Napisz do nas.",
-      "ctaSecondary": "Zapytaj e-mailem",
-      "disclaimer": "JabLab nie jest narzędziem treningowym certyfikowanym przez federację. Wspiera samodzielną praktykę i nie zastępuje trenera."
+      "ctaSecondary": "Zapytaj e-mailem"
     },
     "ostinato": {
       "eyebrow": "Produkt {n} · Ćwiczenia muzyczne",
@@ -463,11 +460,10 @@
     },
     "choreia": {
       "eyebrow": "Produkt {n} · Ćwiczenia taneczne",
-      "lede": "Choreia jest w fazie badań. Pomysł: samotna praktyka tańca od pierwszego kroku. Produkt nie jest dostępny i nie ma daty premiery.",
-      "ctaTitle": "W badaniach",
+      "lede": "Choreia jest w fazie badań. Pomysł: samodzielna praktyka tańca od pierwszego kroku. Produkt nie jest dostępny i nie ma daty premiery.",
+      "ctaTitle": "W fazie badań",
       "ctaBody": "Ta aplikacja nie jest dostępna i nie ma daty premiery. Masz pytania? Napisz do nas.",
-      "ctaSecondary": "Zapytaj e-mailem",
-      "disclaimer": "Choreia nie certyfikuje umiejętności tanecznych ani kwalifikacji instruktora; nie jest narzędziem fizjoterapii i nie zastępuje nauczyciela tańca."
+      "ctaSecondary": "Zapytaj e-mailem"
     },
     "claimsHeading": "Deklaracje i źródła",
     "claimsLapsedHeading": "Wymaga ponownej weryfikacji",

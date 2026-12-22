@@ -80,9 +80,10 @@ describe.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: research wording on pages,
     for (const slug of RESEARCH) {
       const p = m.product[slug];
       for (const key of OLD_MESSAGE_KEYS) expect(p[key], `${slug}.${key} must be gone`).toBeUndefined();
-      for (const key of ["eyebrow", "lede", "ctaTitle", "ctaBody", "ctaSecondary", "disclaimer"]) {
+      for (const key of ["eyebrow", "lede", "ctaTitle", "ctaBody", "ctaSecondary"]) {
         expect(p[key]?.trim(), `${slug}.${key}`).toBeTruthy();
       }
+      expect(p.disclaimer, `${slug}.disclaimer: a present-tense coach/tool disclaimer for a product in research`).toBeUndefined();
       expect(p.ctaTitle).toBe(m.status.research);
       for (const key of ["lede", "ctaTitle", "ctaBody", "eyebrow"]) {
         expect(p[key], `${slug}.${key}`).not.toMatch(PROMISE);

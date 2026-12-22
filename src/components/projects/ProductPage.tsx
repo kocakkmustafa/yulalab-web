@@ -337,7 +337,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
 
           {/* (4) real screen / demo — the demo is only ever an example
               simulation; with neither, the empty state says so */}
-          <ResponsiveDetails id="ekran" title={t("screenHeading")} className="pb-12 lg:pb-24">
+          {research ? null : (<ResponsiveDetails id="ekran" title={t("screenHeading")} className="pb-12 lg:pb-24">
             <div data-item="4">
               {productShots.length ? (
                 <ul role="list" className="grid grid-cols-1 sm:grid-cols-2 gap-4 list-none p-0 m-0 mb-12">
@@ -387,7 +387,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
                 </div>
               ) : null}
             </div>
-          </ResponsiveDetails>
+          </ResponsiveDetails>)}
 
           {/* (5) privacy and trust: the product's own policy, then the FAQ */}
           <ResponsiveDetails id="gizlilik" title={t("trustHeading")} className="pb-12 lg:pb-24">

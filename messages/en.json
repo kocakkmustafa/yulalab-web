@@ -410,24 +410,21 @@
       "lede": "Gravita is in research. The idea: step-by-step strength and skill practice with your own bodyweight. It is not available and has no release date.",
       "ctaTitle": "In research",
       "ctaBody": "This app is not available and has no release date. Questions? Write to us.",
-      "ctaSecondary": "Ask by email",
-      "disclaimer": "Gravita is not a medical device and does not diagnose injuries. As a movement-skills coach, it doesn't replace a real trainer."
+      "ctaSecondary": "Ask by email"
     },
     "lissom": {
       "eyebrow": "Product {n} · Yoga & mobility",
       "lede": "Lissom is in research. The idea: yoga and mobility practice at your own pace. It is not available and has no release date.",
       "ctaTitle": "In research",
       "ctaBody": "This app is not available and has no release date. Questions? Write to us.",
-      "ctaSecondary": "Ask by email",
-      "disclaimer": "Lissom isn't a physiotherapy or medical treatment tool. It supports your flexibility/mobility practice — it doesn't replace a qualified professional."
+      "ctaSecondary": "Ask by email"
     },
     "jablab": {
       "eyebrow": "Product {n} · Shadow training",
       "lede": "JabLab is in research. The idea: non-contact solo practice in boxing and other martial arts. It is not available and has no release date.",
       "ctaTitle": "In research",
       "ctaBody": "This app is not available and has no release date. Questions? Write to us.",
-      "ctaSecondary": "Ask by email",
-      "disclaimer": "JabLab isn't a federation-certified training tool; it supports solo practice and doesn't replace a real coach."
+      "ctaSecondary": "Ask by email"
     },
     "ostinato": {
       "eyebrow": "Product {n} · Music practice",
@@ -466,8 +463,7 @@
       "lede": "Choreia is in research. The idea: solo dance practice, from the first step. It is not available and has no release date.",
       "ctaTitle": "In research",
       "ctaBody": "This app is not available and has no release date. Questions? Write to us.",
-      "ctaSecondary": "Ask by email",
-      "disclaimer": "Choreia does not certify dance skills or instructor qualifications; it is not a physical-therapy tool and does not replace a real dance teacher."
+      "ctaSecondary": "Ask by email"
     },
     "claimsHeading": "Claims and sources",
     "claimsLapsedHeading": "Needs re-verification",

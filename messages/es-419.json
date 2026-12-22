@@ -410,24 +410,21 @@
       "lede": "Gravita está en investigación. La idea: práctica de fuerza y habilidad paso a paso con tu propio peso corporal. No está disponible y no tiene fecha de lanzamiento.",
       "ctaTitle": "En investigación",
       "ctaBody": "Esta app no está disponible y no tiene fecha de lanzamiento. ¿Preguntas? Escríbenos.",
-      "ctaSecondary": "Preguntar por correo",
-      "disclaimer": "Gravita no es un dispositivo médico y no diagnostica lesiones. Como guía de habilidades de movimiento, no sustituye a un entrenador real."
+      "ctaSecondary": "Preguntar por correo"
     },
     "lissom": {
       "eyebrow": "Producto {n} · Yoga y movilidad",
       "lede": "Lissom está en investigación. La idea: práctica de yoga y movilidad a tu ritmo. No está disponible y no tiene fecha de lanzamiento.",
       "ctaTitle": "En investigación",
       "ctaBody": "Esta app no está disponible y no tiene fecha de lanzamiento. ¿Preguntas? Escríbenos.",
-      "ctaSecondary": "Preguntar por correo",
-      "disclaimer": "Lissom no es una herramienta de fisioterapia ni de tratamiento médico. Apoya tu práctica de flexibilidad y movilidad; no sustituye a un profesional calificado."
+      "ctaSecondary": "Preguntar por correo"
     },
     "jablab": {
       "eyebrow": "Producto {n} · Entrenamiento de sombra",
       "lede": "JabLab está en investigación. La idea: práctica individual sin contacto de boxeo y otras artes marciales. No está disponible y no tiene fecha de lanzamiento.",
       "ctaTitle": "En investigación",
       "ctaBody": "Esta app no está disponible y no tiene fecha de lanzamiento. ¿Preguntas? Escríbenos.",
-      "ctaSecondary": "Preguntar por correo",
-      "disclaimer": "JabLab no es una herramienta de entrenamiento certificada por una federación; apoya la práctica individual y no sustituye a un entrenador real."
+      "ctaSecondary": "Preguntar por correo"
     },
     "ostinato": {
       "eyebrow": "Producto {n} · Práctica musical",
@@ -466,8 +463,7 @@
       "lede": "Choreia está en investigación. La idea: práctica de baile en solitario desde el primer paso. No está disponible y no tiene fecha de lanzamiento.",
       "ctaTitle": "En investigación",
       "ctaBody": "Esta app no está disponible y no tiene fecha de lanzamiento. ¿Preguntas? Escríbenos.",
-      "ctaSecondary": "Preguntar por correo",
-      "disclaimer": "Choreia no certifica habilidades de baile ni cualificaciones de instructores; no es una herramienta de fisioterapia y no sustituye a un profesor de baile real."
+      "ctaSecondary": "Preguntar por correo"
     },
     "claimsHeading": "Afirmaciones y fuentes",
     "claimsLapsedHeading": "Necesitan nueva verificación",

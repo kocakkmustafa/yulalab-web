@@ -410,24 +410,21 @@
       "lede": "Gravita está em pesquisa. A ideia: prática de força e habilidade passo a passo com o peso do próprio corpo. Não está disponível e não tem data de lançamento.",
       "ctaTitle": "Em pesquisa",
       "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
-      "ctaSecondary": "Perguntar por e-mail",
-      "disclaimer": "O Gravita não é um dispositivo médico e não diagnostica lesões. Como orientador de habilidades de movimento, não substitui um treinador de verdade."
+      "ctaSecondary": "Perguntar por e-mail"
     },
     "lissom": {
       "eyebrow": "Produto {n} · Yoga e mobilidade",
       "lede": "Lissom está em pesquisa. A ideia: prática de yoga e mobilidade no seu ritmo. Não está disponível e não tem data de lançamento.",
       "ctaTitle": "Em pesquisa",
       "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
-      "ctaSecondary": "Perguntar por e-mail",
-      "disclaimer": "O Lissom não é uma ferramenta de fisioterapia nem de tratamento médico. Apoia sua prática de flexibilidade e mobilidade — não substitui um profissional qualificado."
+      "ctaSecondary": "Perguntar por e-mail"
     },
     "jablab": {
       "eyebrow": "Produto {n} · Treino de sombra",
       "lede": "JabLab está em pesquisa. A ideia: treino solo sem contato em boxe e outras artes marciais. Não está disponível e não tem data de lançamento.",
       "ctaTitle": "Em pesquisa",
       "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
-      "ctaSecondary": "Perguntar por e-mail",
-      "disclaimer": "O JabLab não é uma ferramenta de treinamento certificada por uma federação; apoia a prática individual e não substitui um treinador de verdade."
+      "ctaSecondary": "Perguntar por e-mail"
     },
     "ostinato": {
       "eyebrow": "Produto {n} · Prática musical",
@@ -466,8 +463,7 @@
       "lede": "Choreia está em pesquisa. A ideia: prática de dança solo, desde o primeiro passo. Não está disponível e não tem data de lançamento.",
       "ctaTitle": "Em pesquisa",
       "ctaBody": "Este app não está disponível e não tem data de lançamento. Dúvidas? Escreva para nós.",
-      "ctaSecondary": "Perguntar por e-mail",
-      "disclaimer": "O Choreia não certifica habilidades de dança nem qualificações de instrutores; não é uma ferramenta de fisioterapia e não substitui um professor de dança de verdade."
+      "ctaSecondary": "Perguntar por e-mail"
     },
     "claimsHeading": "Afirmações e fontes",
     "claimsLapsedHeading": "Precisam de nova verificação",

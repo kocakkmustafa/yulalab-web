@@ -729,10 +729,11 @@
   "States that only Ostinato is published today.": "現在公開されているのは Ostinato のみであることを明記しました。",
   "States that, of the Motion apps, only Ostinato is published today.": "Motionアプリのうち、現在公開されているのは Ostinato のみであることを明記しました。",
   "This section covers both yulalab.com and links.yulalab.com. Neither site loads a third-party analytics or page-view script.": "このセクションは yulalab.com と links.yulalab.com の両方を対象とします。どちらのサイトも、サードパーティのアナリティクスやページビュー計測のスクリプトを読み込みません。",
-  "In research. No release date.": "調査中。公開予定日はありません。",
-  "Gravita is in research. The idea: step-by-step strength and skill practice with your own bodyweight. It is not available and has no release date.": "Gravitaは調査中です。構想：自分の体重で段階的に進める筋力とスキルの練習。現在は利用できず、公開予定日もありません。",
-  "Lissom is in research. The idea: yoga and mobility practice at your own pace. It is not available and has no release date.": "Lissomは調査中です。構想：自分のペースで行うヨガとモビリティの練習。現在は利用できず、公開予定日もありません。",
-  "JabLab is in research. The idea: non-contact solo practice in boxing and other martial arts. It is not available and has no release date.": "JabLabは調査中です。構想：ボクシングなどの格闘技を、接触なしで一人で行う練習。現在は利用できず、公開予定日もありません。",
-  "Choreia is in research. The idea: solo dance practice, from the first step. It is not available and has no release date.": "Choreiaは調査中です。構想：最初の一歩から始める一人用のダンス練習。現在は利用できず、公開予定日もありません。",
-  "Lissom Hatha course in the normal iOS development build. Progress is self-reported; the camera does not score the pose.": "Lissomのハタ・コース。通常のiOS開発ビルドの画面です。進捗は自己申告で、カメラがポーズを採点することはありません。"
+  "In research. No release date.": "研究段階。公開予定日はありません。",
+  "Gravita is in research. The idea: step-by-step strength and skill practice with your own bodyweight. It is not available and has no release date.": "Gravitaは研究段階です。構想：自分の体重で段階的に進める筋力とスキルの練習。現在は利用できず、公開予定日もありません。",
+  "Lissom is in research. The idea: yoga and mobility practice at your own pace. It is not available and has no release date.": "Lissomは研究段階です。構想：自分のペースで行うヨガとモビリティの練習。現在は利用できず、公開予定日もありません。",
+  "JabLab is in research. The idea: non-contact solo practice in boxing and other martial arts. It is not available and has no release date.": "JabLabは研究段階です。構想：ボクシングなどの格闘技を、接触なしで一人で行う練習。現在は利用できず、公開予定日もありません。",
+  "Choreia is in research. The idea: solo dance practice, from the first step. It is not available and has no release date.": "Choreiaは研究段階です。構想：最初の一歩から始める一人用のダンス練習。現在は利用できず、公開予定日もありません。",
+  "Lissom Hatha course in the normal iOS development build. Progress is self-reported; the camera does not score the pose.": "Lissomのハタ・コース。通常のiOS開発ビルドの画面です。進捗は自己申告で、カメラがポーズを採点することはありません。",
+  "This product is in research; the image shows an early development state.": "この製品は研究段階です。画像は開発初期の状態を示しています。"
 }

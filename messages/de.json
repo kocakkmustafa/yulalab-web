@@ -68,7 +68,7 @@
     "beta": "Beta",
     "comingSoon": "Demnächst",
     "inDevelopment": "In Entwicklung",
-    "research": "In Erforschung"
+    "research": "In der Forschungsphase"
   },
   "landing": {
     "eyebrow": "Produktlabor · Türkiye",
@@ -163,7 +163,7 @@
   "projectsIndex": {
     "eyebrow": "Projekte",
     "title": "Die Produktfamilie.",
-    "intro": "Produkte, die du nutzen kannst: {live}. In Erforschung: {research}. Jedes spricht seine eigene Designsprache; darunter liegen dieselbe Ingenieurskultur, dieselbe Transparenz und dieselbe ruhige Nutzererfahrung.",
+    "intro": "Produkte, die du nutzen kannst: {live}. In der Forschungsphase: {research}. Jedes spricht seine eigene Designsprache; darunter liegen dieselbe Ingenieurskultur, dieselbe Transparenz und dieselbe ruhige Nutzererfahrung.",
     "shippedHeading": "Veröffentlichungsnachweise",
     "shippedNote": "Produkte mit einem früheren Veröffentlichungs- oder Beta-Nachweis. Die Karten kennzeichnen Verfügbarkeitsangaben, die erneut geprüft werden müssen. Datierte Quellen und Links stehen auf der jeweiligen Produktseite.",
     "researchHeading": "In der Forschung",
@@ -407,27 +407,24 @@
     },
     "gravita": {
       "eyebrow": "Produkt {n} · Fähigkeiten & Kraft",
-      "lede": "Gravita ist in Erforschung. Die Idee: Schritt für Schritt Kraft- und Technikübung mit dem eigenen Körpergewicht. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
-      "ctaTitle": "In Erforschung",
+      "lede": "Gravita befindet sich in der Forschungsphase. Die Idee: Schritt für Schritt Kraft- und Technikübung mit dem eigenen Körpergewicht. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
+      "ctaTitle": "In der Forschungsphase",
       "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreib uns.",
-      "ctaSecondary": "Per E-Mail fragen",
-      "disclaimer": "Gravita ist kein Medizinprodukt und diagnostiziert keine Verletzungen. Als Coach für Bewegungsfähigkeiten ersetzt es keinen echten Trainer."
+      "ctaSecondary": "Per E-Mail fragen"
     },
     "lissom": {
       "eyebrow": "Produkt {n} · Yoga & Beweglichkeit",
-      "lede": "Lissom ist in Erforschung. Die Idee: Yoga- und Mobilitätsübung im eigenen Tempo. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
-      "ctaTitle": "In Erforschung",
+      "lede": "Lissom befindet sich in der Forschungsphase. Die Idee: Yoga- und Mobilitätsübung im eigenen Tempo. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
+      "ctaTitle": "In der Forschungsphase",
       "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreib uns.",
-      "ctaSecondary": "Per E-Mail fragen",
-      "disclaimer": "Lissom ist kein Werkzeug für Physiotherapie oder medizinische Behandlung. Es unterstützt Beweglichkeits- und Mobilitätsübungen und ersetzt keine qualifizierte Fachperson."
+      "ctaSecondary": "Per E-Mail fragen"
     },
     "jablab": {
       "eyebrow": "Produkt {n} · Schattentraining",
-      "lede": "JabLab ist in Erforschung. Die Idee: kontaktloses Solotraining in Boxen und anderen Kampfkünsten. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
-      "ctaTitle": "In Erforschung",
+      "lede": "JabLab befindet sich in der Forschungsphase. Die Idee: kontaktloses Solotraining im Boxen und in anderen Kampfkünsten. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
+      "ctaTitle": "In der Forschungsphase",
       "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreib uns.",
-      "ctaSecondary": "Per E-Mail fragen",
-      "disclaimer": "JabLab ist kein von einem Sportverband zertifiziertes Trainingswerkzeug. Es unterstützt das eigenständige Üben und ersetzt keinen echten Coach."
+      "ctaSecondary": "Per E-Mail fragen"
     },
     "ostinato": {
       "eyebrow": "Produkt {n} · Musikpraxis",
@@ -463,11 +460,10 @@
     },
     "choreia": {
       "eyebrow": "Produkt {n} · Tanzpraxis",
-      "lede": "Choreia ist in Erforschung. Die Idee: Solo-Tanzübung ab dem ersten Schritt. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
-      "ctaTitle": "In Erforschung",
+      "lede": "Choreia befindet sich in der Forschungsphase. Die Idee: Solo-Tanzübung ab dem ersten Schritt. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
+      "ctaTitle": "In der Forschungsphase",
       "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreib uns.",
-      "ctaSecondary": "Per E-Mail fragen",
-      "disclaimer": "Choreia zertifiziert weder Tanzfähigkeiten noch die Qualifikation von Lehrkräften. Es ist kein Werkzeug für Physiotherapie und ersetzt keinen echten Tanzlehrer."
+      "ctaSecondary": "Per E-Mail fragen"
     },
     "claimsHeading": "Aussagen und Quellen",
     "claimsLapsedHeading": "Erneute Prüfung nötig",

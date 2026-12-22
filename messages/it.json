@@ -410,24 +410,21 @@
       "lede": "Gravita è in ricerca. L’idea: allenamento graduale di forza e abilità a corpo libero. Non è disponibile e non ha una data di uscita.",
       "ctaTitle": "In ricerca",
       "ctaBody": "Questa app non è disponibile e non ha una data di uscita. Domande? Scrivici.",
-      "ctaSecondary": "Chiedi via e-mail",
-      "disclaimer": "Gravita non è un dispositivo medico e non diagnostica lesioni. Come guida alle abilità motorie, non sostituisce un vero allenatore."
+      "ctaSecondary": "Chiedi via e-mail"
     },
     "lissom": {
       "eyebrow": "Prodotto {n} · Yoga e mobilità",
       "lede": "Lissom è in ricerca. L’idea: pratica di yoga e mobilità al tuo ritmo. Non è disponibile e non ha una data di uscita.",
       "ctaTitle": "In ricerca",
       "ctaBody": "Questa app non è disponibile e non ha una data di uscita. Domande? Scrivici.",
-      "ctaSecondary": "Chiedi via e-mail",
-      "disclaimer": "Lissom non è uno strumento di fisioterapia o trattamento medico. Affianca la pratica di flessibilità e mobilità, senza sostituire un professionista qualificato."
+      "ctaSecondary": "Chiedi via e-mail"
     },
     "jablab": {
       "eyebrow": "Prodotto {n} · Allenamento a vuoto",
       "lede": "JabLab è in ricerca. L’idea: allenamento solitario senza contatto nel pugilato e in altre arti marziali. Non è disponibile e non ha una data di uscita.",
       "ctaTitle": "In ricerca",
       "ctaBody": "Questa app non è disponibile e non ha una data di uscita. Domande? Scrivici.",
-      "ctaSecondary": "Chiedi via e-mail",
-      "disclaimer": "JabLab non è uno strumento di allenamento certificato da una federazione; supporta la pratica individuale e non sostituisce un vero allenatore."
+      "ctaSecondary": "Chiedi via e-mail"
     },
     "ostinato": {
       "eyebrow": "Prodotto {n} · Pratica musicale",
@@ -463,11 +460,10 @@
     },
     "choreia": {
       "eyebrow": "Prodotto {n} · Pratica di danza",
-      "lede": "Choreia è in ricerca. L’idea: pratica di danza solitaria, fin dal primo passo. Non è disponibile e non ha una data di uscita.",
+      "lede": "Choreia è in ricerca. L’idea: pratica di danza individuale, fin dal primo passo. Non è disponibile e non ha una data di uscita.",
       "ctaTitle": "In ricerca",
       "ctaBody": "Questa app non è disponibile e non ha una data di uscita. Domande? Scrivici.",
-      "ctaSecondary": "Chiedi via e-mail",
-      "disclaimer": "Choreia non certifica abilità di danza o qualifiche di insegnante; non è uno strumento di fisioterapia e non sostituisce un vero insegnante di danza."
+      "ctaSecondary": "Chiedi via e-mail"
     },
     "claimsHeading": "Affermazioni e fonti",
     "claimsLapsedHeading": "Da verificare nuovamente",

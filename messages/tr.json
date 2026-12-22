@@ -407,27 +407,24 @@
     },
     "gravita": {
       "eyebrow": "Ürün {n} · Beceri ve kuvvet",
-      "lede": "Gravita araştırma aşamasında. Fikir: kendi vücut ağırlığınla adım adım kuvvet ve beceri pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
+      "lede": "Gravita araştırma aşamasında. Fikir: kendi vücut ağırlığınla adım adım kuvvet ve beceri pratiği. Kullanılamıyor ve yayın tarihi yok.",
       "ctaTitle": "Araştırmada",
       "ctaBody": "Bu uygulama kullanılamıyor ve yayın tarihi yok. Soruların için bize yaz.",
-      "ctaSecondary": "E-posta ile sor",
-      "disclaimer": "Gravita bir tıbbi cihaz değildir, sakatlık teşhisi koymaz. Bir hareket becerisi koçu olarak gerçek bir eğitmenin yerini almaz."
+      "ctaSecondary": "E-posta ile sor"
     },
     "lissom": {
       "eyebrow": "Ürün {n} · Yoga ve mobilite",
-      "lede": "Lissom araştırma aşamasında. Fikir: kendi temponda yoga ve mobilite pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
+      "lede": "Lissom araştırma aşamasında. Fikir: kendi temponda yoga ve mobilite pratiği. Kullanılamıyor ve yayın tarihi yok.",
       "ctaTitle": "Araştırmada",
       "ctaBody": "Bu uygulama kullanılamıyor ve yayın tarihi yok. Soruların için bize yaz.",
-      "ctaSecondary": "E-posta ile sor",
-      "disclaimer": "Lissom bir fizyoterapi veya tıbbi tedavi aracı değildir. Esneklik/mobilite pratiğini desteklemek içindir, gerçek bir uzmanın yerini almaz."
+      "ctaSecondary": "E-posta ile sor"
     },
     "jablab": {
       "eyebrow": "Ürün {n} · Gölge antrenmanı",
-      "lede": "JabLab araştırma aşamasında. Fikir: boks ve diğer dövüş sanatlarında temassız solo pratik. Henüz kullanılamıyor ve yayın tarihi yok.",
+      "lede": "JabLab araştırma aşamasında. Fikir: boks ve diğer dövüş sanatlarında temassız solo pratik. Kullanılamıyor ve yayın tarihi yok.",
       "ctaTitle": "Araştırmada",
       "ctaBody": "Bu uygulama kullanılamıyor ve yayın tarihi yok. Soruların için bize yaz.",
-      "ctaSecondary": "E-posta ile sor",
-      "disclaimer": "JabLab bir federasyon onaylı eğitim aracı değildir; solo antrenmanı desteklemek içindir, gerçek bir antrenörün yerini almaz."
+      "ctaSecondary": "E-posta ile sor"
     },
     "ostinato": {
       "eyebrow": "Ürün {n} · Müzik pratiği",
@@ -463,11 +460,10 @@
     },
     "choreia": {
       "eyebrow": "Ürün {n} · Dans pratiği",
-      "lede": "Choreia araştırma aşamasında. Fikir: ilk adımdan başlayan solo dans pratiği. Henüz kullanılamıyor ve yayın tarihi yok.",
+      "lede": "Choreia araştırma aşamasında. Fikir: ilk adımdan başlayan solo dans pratiği. Kullanılamıyor ve yayın tarihi yok.",
       "ctaTitle": "Araştırmada",
       "ctaBody": "Bu uygulama kullanılamıyor ve yayın tarihi yok. Soruların için bize yaz.",
-      "ctaSecondary": "E-posta ile sor",
-      "disclaimer": "Choreia dans becerisi veya eğitmen yeterliliği için sertifika vermez; fizik tedavi aracı değildir ve gerçek bir dans hocasının yerini almaz."
+      "ctaSecondary": "E-posta ile sor"
     },
     "claimsHeading": "İddialar ve kaynakları",
     "claimsLapsedHeading": "Yeniden doğrulanmalı",
