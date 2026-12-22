@@ -463,7 +463,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (middleware.ts +hasPathUnderPrefix koşulu ve yorum, +6 satır; 65fb7acb…2d74 → 81cbd7ff…7ac5, `shasum -a 256` ile hesaplandı).
     # YL-SEC-01 (2026-12-22, item brief): redirects built from the address stay on our own origin, else 400
     # (src/lib/own-origin-redirect.ts; canonicalRedirect and next-intl's own redirects use it; 81cbd7ff…7ac5 -> d27c1020…df33).
-    "src/middleware.ts": "d27c102084b131e025091038aa15425ae848d69bbea8215900137a4e547bdf33",
+    # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the NEXT_LOCALE cookie of an address redirect is
+    # Secure in a production build (LOCALE_COOKIE_SECURE from src/i18n/routing.ts; 2 lines changed; on top of YL-SEC-01: d27c1020…df33 -> 96364014…0a94).
+    "src/middleware.ts": "963640147d94a3fed4aebc84c9c9142dc942561ad4e0735457cda9ac816c0a94",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
@@ -481,7 +483,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "tests/locale-switcher.test.tsx": "7f02382ba1b685adc83508c026db3265ea7049c47c2bbbd83b8db5099d001b27",
     # YENİ-32 dar (Yulalab Orchestration kararı, 2026-12-15): yalnız NEXT_LOCALE oturum çerezi cümlesinin testi eklendi; kurucu ya da hukuk onayı DEĞİLDİR (0fc6bebd… → 3a95131c…, `shasum -a 256`).
     # WEB-216 (2026-12-18): Arapça oturum çerezi terimini sabitleyen bir test eklendi (3a95131c… → b6a0208e…, `shasum -a 256`).
-    "tests/privacy-rights-copy.test.tsx": "b6a0208e8b65a9f08e0f86d1d33bb8255f7a48a9a2ab035463f86b75654227d6",
+    # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the source check follows the Secure attribute of the
+    # NEXT_LOCALE cookie; "no maxAge or expires" stays (b6a0208e… -> 82bfe4ff…, `shasum -a 256`); not a founder approval.
+    "tests/privacy-rights-copy.test.tsx": "82bfe4ff93911972cf1d77f613f1bab7bfe5e01ad78aa025b35517cd2cc46574",
     "tests/stat-cards.test.tsx": "21bb058cb60440a6f27fd452a522242c37ad3ad8d26acc15842f7f5ccbc3f228",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): burunfarki.ts silindi; test slug'i sabit dizeden alir, config.stats beklentisi projects aramasina cevrildi (792c437e… → dbc78a5a…, `shasum -a 256`).
     "tests/stat-number-locales.test.tsx": "dbc78a5a96ed26e02ad850c59f132e0b05457be2757c0cbe7a29a3d702de855a",
