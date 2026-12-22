@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/migrations/0021_mail_quota_hours.sql",
   "publishedSha256": null,
-  "candidateSha256": "bec453b3214209ae0561aef74897ca5733e04e17c81afbf9a74b992fd093e375",
+  "candidateSha256": "c8319a1d7fd641b36dbd2e4d89eac0661603b47edf586db96cf9ede57d3e8006",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-062: quota at the moment of sending, month count with migration 0021"
+  "reason": "YL-062: quota at the moment of sending, month count with migration 0021 YL-062: quota at the moment of sending, month count with migration 0021; the report of two days without room counts only the time the quota held the mail"
 }
