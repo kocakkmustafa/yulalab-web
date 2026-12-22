@@ -128,7 +128,9 @@ describe("a clock that cannot be read", () => {
     const env = { ALTCHA_ENABLED: "1", ALTCHA_HMAC_KEY: "test-only-altcha-key-CLOCK-0123456789abcdef-0123456789" };
     const challenge = (await createAltchaChallenge("lead", { env })) as never;
     const payload = encodePayload(challenge, await solveChallenge(challenge));
-    expect(await verifyAltchaPayload(payload, "lead", db(), { env, now: broken }))
+    const pool = db();
+    expect(await verifyAltchaPayload(payload, "lead", pool, { env, now: broken }))
       .toEqual({ ok: false, reason: "unavailable" });
+    expect(pool.connect).not.toHaveBeenCalled();
   }, 30_000);
 });

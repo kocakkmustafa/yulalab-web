@@ -62,7 +62,7 @@ afterEach(() => {
 const REFUSALS: Array<[string, number, unknown, string, string]> = [
   ["quota reached", 429, { error: "rate_limited", contact: "support@yulalab.com" }, "rateLimited", "rate"],
   ["intake closed", 503, { error: "not_accepting_submissions" }, "closed", "closed"],
-  ["ALTCHA down", 503, { error: "challenge_unavailable" }, "unavailable", "closed"],
+  ["ALTCHA down", 503, { error: "challenge_unavailable" }, "unavailable", "server"],
   ["database down", 503, { error: "storage_unavailable" }, "uncertain", "uncertain"],
   ["origin refused", 403, { error: "origin" }, "generic", "server"],
 ];
@@ -81,6 +81,8 @@ describe.each(KINDS)("%s form", (kind) => {
       expect(region!.querySelector("a")?.getAttribute("href")).toBe("mailto:support@yulalab.com");
       expect(view.button.disabled).toBe(false);
       expect(document.activeElement).toBe(view.button);
+      // Focus speech may cut the live region off, so the button carries the reason too.
+      expect(document.getElementById(view.button.getAttribute("aria-describedby")!)?.textContent).toContain(text);
       expect((view.form.querySelector('[name="email"]') as HTMLInputElement).value).toBe("person@example.com");
     });
   });
@@ -88,6 +90,7 @@ describe.each(KINDS)("%s form", (kind) => {
   it("a mistake in a field stays a mistake in a field: no address beside it", async () => {
     const view = mount(kind, "en");
     await submit(view, 400, { error: "email" });
+    expect(view.form.textContent).toContain((kind === "contact" ? en.leadForm : en.studio.form).errors.email);
     expect(view.form.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
@@ -99,6 +102,7 @@ describe.each(KINDS)("%s form", (kind) => {
     await act(async () => { fireEvent.submit(view.form); });
     link.focus();
     await act(async () => { answer(new Response("{}", { status: 429 })); });
+    expect(view.form.querySelector('a[href^="mailto:"]')).not.toBeNull();
     expect(document.activeElement).toBe(link);
   });
 

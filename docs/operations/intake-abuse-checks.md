@@ -61,7 +61,10 @@ success.
 - `/api/events` without a valid address counts by a value the caller chooses.
 - A server whose clock runs more than a minute ahead of the others may clear a spent proof early; that proof could then be used
   once more until it expires. Quota and the repeat rule still hold.
-- A caller who pays for the work and has many addresses gets through, up to the daily ceilings.
+- A caller who pays for the work and has many addresses gets through, up to the daily ceilings. One IPv6 customer (/56)
+  holds 256 counted networks and 24 of them fill the 120 leads of a day; real people then get the 429 with the mail link.
+- Only the exact value `1` switches `ALTCHA_ENABLED` and `REQUEST_GATE_ENABLED` on. `true` leaves them off without a word:
+  after switching, check that `/api/challenge` answers 200 and that a lead without a proof gets 403.
 
 ## Tests
 

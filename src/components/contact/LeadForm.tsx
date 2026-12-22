@@ -96,7 +96,8 @@ export function LeadForm({
   useEffect(() => {
     if (document.activeElement !== document.body) return;
     if (state.kind === "sent") sentRef.current?.focus();
-    else if (state.kind === "error") submitRef.current?.focus();
+    // No scroll: someone reading elsewhere on the page has <body> focused too.
+    else if (state.kind === "error") submitRef.current?.focus({ preventScroll: true });
   }, [state]);
   // A server prop is stable for this rendered page, but keeping the selected
   // value fail-closed also protects hydration/re-render boundaries: a stale
@@ -279,7 +280,7 @@ export function LeadForm({
         </span>
       </label>
 
-      <div role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
+      <div id={`${id}-outcome`} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
         {state.kind === "error" ? (
           <span className="text-[#FF8A8A]">
             {state.code === "challenge" ? ta("refused") : t(`errors.${errorKey(state.code)}`)}
@@ -291,6 +292,7 @@ export function LeadForm({
       <button
         ref={submitRef}
         type="submit"
+        aria-describedby={state.kind === "error" ? `${id}-outcome` : undefined}
         disabled={!hydrated || state.kind === "sending"}
         className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
       >

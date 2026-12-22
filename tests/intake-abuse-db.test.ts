@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createAltchaChallenge } from "@/server/altcha";
+import { claimOnce } from "@/server/once-claim";
 import { encodePayload, solveChallenge } from "@/lib/forms/altcha-client";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { ORIGIN, SECRET_EMAIL, SECRET_MESSAGE, SECRET_NAME, leadBody, loggedText, send } from "./helpers/forms-requests";
@@ -97,6 +98,19 @@ describe("the same request again", () => {
     const refused = answers.find((r) => r.status === 403)!;
     expect(await refused.json()).toEqual({ error: "challenge", contact: CONTACT });
     expect(await leads()).toBe(1);
+  });
+
+  it("one proof on 6 server instances at once (6 separate connections): exactly one wins", async () => {
+    // The routes above share one connection (max: 1), so the race itself needs its own pools.
+    const pools = Array.from({ length: 6 }, () => new Pool({ connectionString: process.env.YULA_INTAKE_DATABASE_URL, max: 1 }));
+    try {
+      await Promise.all(pools.map((pool) => pool.query("SELECT 1")));
+      const now = new Date();
+      const wins = await Promise.all(pools.map((pool) => claimOnce(pool, "altcha_used", "a".repeat(64), 300, { now })));
+      expect(wins.filter(Boolean)).toHaveLength(1);
+    } finally {
+      await Promise.all(pools.map((pool) => pool.end()));
+    }
   });
 
   it("a retry with a NEW proof (a lost answer) returns the first receipt and stores nothing twice", async () => {
