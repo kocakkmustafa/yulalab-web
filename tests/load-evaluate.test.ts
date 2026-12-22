@@ -1,0 +1,160 @@
+import { describe, expect, it } from "vitest";
+import { type ClassFigures, evaluate, figuresOf, percentile, type RawReport, reconcile, type Records } from "../scripts/ops/load/evaluate";
+import { SCENARIOS } from "../scripts/ops/load/scenarios";
+
+/** YL-076: the verdict on a raw report. A figure just over a limit is red, and so is every part that is missing. */
+const scenario = (id: string) => SCENARIOS.find((one) => one.id === id)!;
+const figures = (over: Partial<ClassFigures> = {}): ClassFigures => ({ requests: 1_000, ok: 1_000, p50Ms: 10, p95Ms: 20, p99Ms: 30, maxMs: 40, errors: {}, ...over });
+const records = (over: Partial<Records> = {}): Records => ({
+  offered: 0, expected: 0, found: 0, accepted: 0, refused: 0, falseReceipts: 0, wrongReceipts: 0, duplicates: 0,
+  incomplete: 0, storedAlthoughRefused: 0, unanswered: 0, foreign: 0, ...over,
+});
+/** A report of the mixed load that meets every limit exactly. */
+const mixed = (): RawReport => ({
+  scenario: "mixed", scale: 1, stopped: null,
+  sessions: { peak: 1_100, heldSeconds: 300, quietSeconds: 0, perSecond: 100, locales: 14 },
+  figures: { page: figures(), file: figures(), read: figures({ p95Ms: 500 }), write: figures({ requests: 110, ok: 110, p95Ms: 1_000 }) },
+  legal: { answers: 200, wrong: 0 },
+  records: records({ offered: 110, expected: 110, accepted: 110, found: 110 }),
+  mails: { accepted: 80, twice: 0, waiting: 0, unknown: 0, summary: 30 },
+  separate: { queryMs: figures(), waitMs: figures(), queue: { longest: 9, oldestSeconds: 12 } },
+  machine: { before: { load: 3, freePercent: 70 }, after: { load: 9, freePercent: 60 }, lowestFreePercent: 58, clientLagP99Ms: 12 },
+});
+const showcase = (): RawReport => ({
+  ...mixed(), scenario: "showcase", sessions: { peak: 1_100, heldSeconds: 900, quietSeconds: 300, perSecond: 100, locales: 14 },
+  figures: { page: figures(), file: figures() }, memory: { warmMb: 100, peakMb: 400, afterMb: 120 }, records: records(),
+});
+const red = (id: string, raw: RawReport) => evaluate(scenario(id), raw).checks.filter((check) => !check.ok).map((check) => check.name);
+
+describe("limits of roadmap 6.2", () => {
+  it("are the roadmap's numbers", () => {
+    expect(scenario("showcase").limits).toMatchObject({ serverErrorShareBelow: 0.005 });
+    expect(scenario("showcase").visitors?.stages.map((s) => s.sessions)).toEqual([50, 250, 1_000, 1_100]);
+    expect(scenario("showcase").visitors).toMatchObject({ quietSeconds: 300 });
+    expect(scenario("showcase").visitors?.stages.at(-1)?.holdSeconds).toBe(900);
+    expect(scenario("mixed").limits).toMatchObject({ readP95Ms: 500, writeP95Ms: 1_000 });
+    expect(scenario("mixed").visitors?.shares).toEqual({ page: 990, read: 88, write: 22 });
+    expect(scenario("capacity").readsAtOnce?.count).toBe(1_000);
+  });
+
+  it("pass when every limit is met exactly", () => {
+    expect(evaluate(scenario("mixed"), mixed())).toMatchObject({ verdict: "passed", why: [] });
+    expect(evaluate(scenario("showcase"), showcase())).toMatchObject({ verdict: "passed", why: [] });
+  });
+
+  it.each<[string, string, (raw: RawReport) => void]>([
+    ["mixed", "read p95 (ms)", (r) => { r.figures!.read!.p95Ms = 500.1; }],
+    ["mixed", "write p95 (ms)", (r) => { r.figures!.write!.p95Ms = 1_000.1; }],
+    ["mixed", "write successes measured", (r) => { r.figures!.write!.ok = 99; }],
+    ["mixed", "records found", (r) => { r.records!.found = 111; }],
+    ["mixed", "submissions accepted", (r) => { r.records!.accepted = 109; }],
+    ["mixed", "submissions stored twice", (r) => { r.records!.duplicates = 1; }],
+    ["mixed", "receipts without a record", (r) => { r.records!.falseReceipts = 1; }],
+    ["mixed", "mails sent twice", (r) => { r.mails!.twice = 1; }],
+    ["mixed", "mails still waiting", (r) => { r.mails!.waiting = 1; }],
+    ["mixed", "statements timed", (r) => { r.separate!.queryMs = figures({ ok: 0 }); }],
+    ["mixed", "visitors at the same time", (r) => { r.sessions!.peak = 1_099; }],
+    ["showcase", "seconds held", (r) => { r.sessions!.heldSeconds = 899; }],
+    ["showcase", "quiet seconds", (r) => { r.sessions!.quietSeconds = 299; }],
+    ["showcase", "languages", (r) => { r.sessions!.locales = 13; }],
+    ["showcase", "legal and support answers that were wrong", (r) => { r.legal!.wrong = 1; }],
+    ["showcase", "legal and support answers", (r) => { r.legal!.answers = 0; }],
+    ["showcase", "memory after the quiet time, share of warm", (r) => { r.memory!.afterMb = 121; }],
+    ["showcase", "records found", (r) => { r.records!.found = 1; }],
+  ])("%s: just over the limit is red in %j", (id, name, change) => {
+    const raw = structuredClone(id === "mixed" ? mixed() : showcase());
+    change(raw);
+    expect(red(id, raw)).toEqual([name]);
+    expect(evaluate(scenario(id), raw).verdict).toBe("failed");
+  });
+
+  it("counts unwanted errors in every class: 0.5 % is already too much, a 429 and a mail run are not among them", () => {
+    const raw = mixed();
+    raw.figures!.page = figures({ requests: 1_000, errors: { "server 500": 3, timeout: 1, "wrong 404": 1 } });
+    expect(red("mixed", raw)).toEqual(["unwanted errors, share of page"]);
+    raw.figures!.page = figures({ requests: 1_000, errors: { "server 500": 4, "refused 429": 500 } });
+    raw.figures!["mail-run"] = figures({ requests: 10, errors: { "server 503": 10 } });
+    expect(red("mixed", raw)).toEqual([]);
+  });
+
+  it.each(["sessions", "figures", "legal", "records", "mails", "separate"] as const)("a missing part is red: %s", (part) => {
+    const raw = mixed();
+    delete raw[part];
+    const verdict = evaluate(scenario("mixed"), raw);
+    expect(verdict.verdict).toBe("failed");
+    expect(verdict.checks.some((check) => check.measured === "missing" && !check.ok)).toBe(true);
+  });
+  it.each(["page", "read", "write"] as const)("a missing kind of request is red: %s", (kind) => {
+    const raw = mixed();
+    delete raw.figures![kind];
+    expect(evaluate(scenario("mixed"), raw).verdict).toBe("failed");
+  });
+  it("missing memory is red", () => expect(red("showcase", { ...showcase(), memory: undefined })).toEqual(["memory after the quiet time, share of warm"]));
+
+  it("every scenario is red with an empty report", () => {
+    for (const one of SCENARIOS) {
+      const verdict = evaluate(one, { scenario: one.id, scale: 1, stopped: null });
+      expect(verdict.verdict).toBe("failed");
+      expect(verdict.checks.filter((check) => check.ok)).toEqual([]);
+    }
+  });
+});
+
+describe("a run that proves nothing never passes", () => {
+  it.each<[string, (raw: RawReport) => void]>([
+    ["rehearsal", (r) => { r.scale = 0.99; }],
+    ["busy", (r) => { r.machine!.before.load = 10; }],
+    ["busy", (r) => { r.machine!.before.freePercent = 60; }],
+    ["busy", (r) => { r.machine!.before.freePercent = NaN; }],
+    ["tool itself was late", (r) => { r.machine!.clientLagP99Ms = 51; }],
+    ["state of the computer missing", (r) => { delete r.machine; }],
+  ])("%s", (reason, change) => {
+    const raw = mixed();
+    change(raw);
+    const verdict = evaluate(scenario("mixed"), raw);
+    expect(verdict.verdict).toBe("not proven");
+    expect(verdict.why.join()).toContain(reason);
+  });
+  it("a stopped run and a report of another scenario have failed", () => {
+    expect(evaluate(scenario("mixed"), { ...mixed(), stopped: "free memory 44 %" }).verdict).toBe("failed");
+    expect(evaluate(scenario("mixed"), { ...mixed(), scenario: "showcase" }).verdict).toBe("failed");
+  });
+});
+
+describe("figures", () => {
+  it("takes the nearest rank and has no value for nothing", () => {
+    const hundred = Array.from({ length: 100 }, (_, i) => 100 - i);
+    expect([percentile(hundred, 50), percentile(hundred, 95), percentile(hundred, 99), percentile(hundred, 100)]).toEqual([50, 95, 99, 100]);
+    expect(percentile([7], 95)).toBe(7);
+    expect(percentile([], 95)).toBeNull();
+  });
+  it("keeps fast errors out of the times and names every kind", () => {
+    expect(figuresOf([
+      { ms: 100, outcome: "ok", status: 200 }, { ms: 1, outcome: "server", status: 503 }, { ms: 1, outcome: "refused", status: 429 },
+      { ms: 1, outcome: "timeout", status: 0 }, { ms: 1, outcome: "wrong", status: 404 }, { ms: 1, outcome: "server", status: 503 },
+    ])).toEqual({ requests: 6, ok: 1, p50Ms: 100, p95Ms: 100, p99Ms: 100, maxMs: 100, errors: { "server 503": 2, "refused 429": 1, timeout: 1, "wrong 404": 1 } });
+  });
+});
+
+describe("answers against rows", () => {
+  const accepted = (key: string, receipt?: string) => ({ key, outcome: "accepted" as const, ...(receipt ? { receipt } : {}) });
+  const row = (key: string, receipt?: string, parts = true) => ({ key, parts, ...(receipt ? { receipt } : {}) });
+  it("a repeated click and a second try after a lost answer are one submission with one record", () => {
+    expect(reconcile(
+      [accepted("a", "1"), accepted("a", "1"), { key: "a", outcome: "refused" }, { key: "b", outcome: "unknown" }, accepted("b", "2"), { key: "c", outcome: "refused" }],
+      [row("a", "1"), row("b", "2")],
+    )).toEqual(records({ offered: 3, expected: 2, found: 2, accepted: 2, refused: 1 }));
+  });
+  it.each<[keyof Records, Parameters<typeof reconcile>]>([
+    ["falseReceipts", [[accepted("a", "1")], []]],
+    ["wrongReceipts", [[accepted("a", "1")], [row("a", "2")]]],
+    ["wrongReceipts", [[accepted("a", "1"), accepted("a", "2")], [row("a", "1")]]],
+    ["duplicates", [[accepted("a", "1")], [row("a", "1"), row("a", "2")]]],
+    ["incomplete", [[accepted("a", "1")], [row("a", "1", false)]]],
+    ["storedAlthoughRefused", [[{ key: "a", outcome: "refused" }], [row("a", "1")]]],
+    ["unanswered", [[{ key: "a", outcome: "unknown" }], []]],
+    ["foreign", [[], [row("x", "1")]]],
+  ])("finds %s", (name, [attempts, rows]) => {
+    expect(reconcile(attempts, rows)[name]).toBe(1);
+  });
+});

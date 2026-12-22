@@ -1,0 +1,158 @@
+/**
+ * YL-076: one scenario against the production build on this computer, then a raw report and its verdict.
+ *   pnpm exec tsx scripts/ops/load/run.ts <scenario> --out <directory> [--scale 0.05]
+ * There is no option for an address: the tool starts the site itself and talks to that process only.
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { loadavg } from "node:os";
+import path from "node:path";
+import { monitorEventLoopDelay } from "node:perf_hooks";
+import { parseArgs } from "node:util";
+import { openRoleDatabase } from "../../../tests/helpers/role-database";
+import { createDriver, wait } from "./driver";
+import { evaluate, figuresOf, type Machine, type RawReport, reconcile, type RequestClass, type Verdict } from "./evaluate";
+import { SCENARIOS, type Scenario } from "./scenarios";
+import { readMails, readQueue, readRows, setFault, siteSettings, startPostgres, startProvider, startSite, startWire } from "./stand";
+
+export const MIN_FREE_PERCENT = 45;
+export function machine(): Machine {
+  const text = process.platform === "darwin" ? execFileSync("memory_pressure", ["-Q"], { encoding: "utf8" }) : "";
+  // Unknown is NaN, which no limit accepts.
+  return { load: Math.round(loadavg()[0] * 10) / 10, freePercent: Number(/free percentage: (\d+)%/.exec(text)?.[1] ?? NaN) };
+}
+
+const MAIL_RUN = { headers: { authorization: "Bearer load-test-only-mail-secret" } };
+const timed = (ms: readonly number[]) => figuresOf(ms.map((value) => ({ ms: value, outcome: "ok" as const, status: 0 })));
+
+export async function runScenario(scenario: Scenario, { scale = 1, read = machine }: { scale?: number; read?: () => Machine } = {}) {
+  const before = read();
+  if (scenario.quotaUsedUp && new Date(Date.now() + 86_400_000).getUTCDate() === 1) throw new Error("not on the last day of a month");
+  const closers: (() => Promise<unknown>)[] = [];
+  const raw: RawReport = { scenario: scenario.id, scale, stopped: null };
+  const stop = (why: string) => { raw.stopped ??= why; };
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const interrupted = () => stop("interrupted"); // Ends the run in order: nothing is left running.
+  process.once("SIGINT", interrupted).once("SIGTERM", interrupted);
+  try {
+    const postgres = await startPostgres();
+    closers.push(postgres.stop);
+    process.env.ATTRIBUTION_TEST_DATABASE_URL = postgres.url;
+    const database = await openRoleDatabase("t_load");
+    closers.push(database.close);
+    const provider = await startProvider();
+    closers.push(provider.stop);
+    const wire = await startWire(Number(new URL(postgres.url).port));
+    closers.push(wire.stop);
+    const settings = siteSettings({ url: `postgres://127.0.0.1:${wire.port}/t_load_db`, schema: "t_load", role: database.role as Record<"intake" | "mail" | "purge", string> }, provider.url);
+    const site = await startSite({ ...settings.base, ...(scenario.quotaUsedUp ? settings.quotaUsedUp : {}) });
+    closers.push(site.stop);
+    const driver = createDriver(site.address, { run: `r${Date.now().toString(36)}` });
+    closers.push(async () => driver.close());
+
+    await driver.warmUp();
+    const warmMb = await site.collect();
+    site.seen.queryMs.length = site.seen.waitMs.length = site.seen.peakMb = 0;
+    const controls = { wire, provider, admin: database.admin };
+    const lag = monitorEventLoopDelay({ resolution: 10 });
+    lag.enable();
+    let lowest = before.freePercent;
+    let faultOn = false;
+    let judged = 0;
+    let ticks = 0;
+    const queue = { longest: 0, oldestSeconds: 0 };
+    let mailRun: Promise<unknown> = Promise.resolve();
+    timer = setInterval(() => {
+      ticks += 1;
+      if (site.ended()) stop("the site's process ended");
+      if (ticks % 5 === 0) {
+        const free = read().freePercent;
+        lowest = Math.min(lowest, free);
+        if (free < MIN_FREE_PERCENT) stop(`free memory ${free} %`);
+      }
+      if (ticks % 10 === 0 && scenario.writes) {
+        mailRun = Promise.all([driver.send("mail-run", "/api/mail", MAIL_RUN), readQueue(database.admin)]).then(([, now]) => {
+          queue.longest = Math.max(queue.longest, now.waiting);
+          if (now.waiting) queue.oldestSeconds = Math.max(queue.oldestSeconds, Math.round(now.oldestSeconds));
+        }, () => stop("the mail queue could not be read"));
+      }
+      if (ticks % 30 === 0) {
+        const latest = driver.samples.slice(judged);
+        judged = driver.samples.length;
+        const bad = latest.filter((s) => s.class !== "mail-run" && s.outcome !== "ok" && s.outcome !== "refused").length;
+        if (!faultOn && bad > latest.length * 0.05) stop(`${bad} of ${latest.length} answers in 30 seconds were unwanted errors`);
+      }
+      if (raw.stopped !== null) driver.stop();
+    }, 1_000);
+
+    if (scenario.fault) await setFault(scenario.fault, faultOn = true, controls);
+    const work = (async () => {
+      for (let round = 0; round < (scenario.readsAtOnce?.rounds ?? 0) && raw.stopped === null; round += 1) await driver.readsAtOnce(scenario.readsAtOnce!.count);
+      const plans = scenario.writes ?? [];
+      await wait((scenario.writesAfterSeconds ?? 0) * scale * 1_000);
+      // Side by side, except in the capacity trial: there the order decides who meets the ceiling.
+      if (scenario.readsAtOnce) for (const plan of plans) await driver.write(plan);
+      else await Promise.all(plans.map((plan) => driver.write(plan)));
+    })();
+    const visited = scenario.visitors ? await driver.visit(scenario.visitors, { scale }) : undefined;
+    await work;
+    if (scenario.fault) {
+      await setFault(scenario.fault, false, controls);
+      faultOn = false;
+      judged = driver.samples.length;
+    }
+    if (scenario.sendAgain) for (let round = 0; round < 2 && driver.openSubmissions() && raw.stopped === null; round += 1) await driver.sendAgain();
+    const quietFrom = performance.now();
+    while (raw.stopped === null && performance.now() - quietFrom < (scenario.visitors?.quietSeconds ?? 0) * scale * 1_000) await wait(250);
+    const quietSeconds = (performance.now() - quietFrom) / 1_000;
+    clearInterval(timer);
+    await mailRun;
+    lag.disable();
+    if (scenario.writes && !site.ended()) for (let i = 0; i < 20 && (await readQueue(database.admin)).waiting > 0 && !scenario.quotaUsedUp; i += 1) await driver.send("mail-run", "/api/mail", MAIL_RUN);
+    if (site.seen.blocked) stop(`the site tried ${site.seen.blocked} times to leave this computer; the wall refused it`);
+
+    if (visited) raw.sessions = { peak: visited.peak, heldSeconds: visited.heldSeconds, quietSeconds, perSecond: visited.perSecond, locales: visited.locales };
+    const classes = new Set(driver.samples.map((s) => s.class));
+    raw.figures = Object.fromEntries([...classes].map((name: RequestClass) => [name, figuresOf(driver.samples.filter((s) => s.class === name))]));
+    raw.legal = driver.legal;
+    if (!site.ended()) raw.memory = { warmMb, afterMb: await site.collect(), peakMb: site.seen.peakMb };
+    raw.records = reconcile(driver.attempts, await readRows(database.admin));
+    raw.mails = await readMails(database.admin, provider.accepted);
+    raw.separate = { queryMs: timed(site.seen.queryMs), waitMs: timed(site.seen.waitMs), queue };
+    raw.machine = { before, after: read(), lowestFreePercent: lowest, clientLagP99Ms: Math.round(lag.percentile(99) / 1e6) };
+    return { raw, verdict: evaluate(scenario, raw), samples: driver.samples, log: Object.fromEntries(site.seen.log) };
+  } finally {
+    clearInterval(timer);
+    process.off("SIGINT", interrupted).off("SIGTERM", interrupted);
+    for (const close of closers.reverse()) await close().catch(() => {});
+  }
+}
+
+export const describe = ({ verdict, checks, why }: Verdict) =>
+  [`${verdict.toUpperCase()}${why.length ? ` (${why.join("; ")})` : ""}`, ...checks.map((c) => `${c.ok ? "ok " : "RED"} ${c.name}: ${c.measured} (limit ${c.limit})`)].join("\n");
+
+async function main() {
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, scale: { type: "string", default: "1" } } });
+  const scenario = SCENARIOS.find((one) => one.id === positionals[0]);
+  const scale = Number(values.scale);
+  if (!scenario || positionals.length !== 1 || !values.out || !(scale > 0 && scale <= 1)) {
+    throw new Error(`usage: run.ts <${SCENARIOS.map((one) => one.id).join(" | ")}> --out <directory> [--scale 0..1]`);
+  }
+  const state = machine();
+  if (!(state.freePercent >= MIN_FREE_PERCENT)) throw new Error(`free memory ${state.freePercent} %: not started below ${MIN_FREE_PERCENT} %`);
+  const startedAt = new Date().toISOString();
+  const { raw, verdict, samples, log } = await runScenario(scenario, { scale });
+  mkdirSync(values.out, { recursive: true });
+  const file = path.join(values.out, `${scenario.id}-${startedAt.replaceAll(":", "")}`);
+  writeFileSync(`${file}.json`, JSON.stringify({ startedAt, node: process.version, scenario, raw, verdict, log }, null, 2));
+  writeFileSync(`${file}.csv`, ["at_ms,class,status,ms,outcome", ...samples.map((s) => `${Math.round(s.at)},${s.class},${s.status},${s.ms.toFixed(1)},${s.outcome}`)].join("\n"));
+  console.log(`${scenario.id}: ${describe(verdict)}\n${file}.json`);
+  process.exitCode = verdict.verdict === "passed" ? 0 : 1;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : "load tool failed");
+    process.exitCode = 1;
+  });
+}
