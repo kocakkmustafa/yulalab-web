@@ -69,7 +69,8 @@ Longer than the mail's life:
 quota holds back now, the rows of a due summary included) and `quotaStuck`. Waiting is not a fault: the answer stays 200. When the quota itself
 has held one of them for more than 48 hours, `quotaStuck` is true, the answer is 503 and a log line says so. An hour counts only if a
 limit for that mail was used up by its end, read from what left; time lost to the provider or to missing runs does not count.
-Past hours are measured with today's limits. While a limit is full, the
+Past hours are measured with today's limits, and a starting figure (`MAIL_QUOTA_MONTH_START`) with the whole of its month: right
+after switching on, the report can therefore name an old mail that had waited for something else. While a limit is full, the
 summary mail carries a warning line.
 
 ## What counts

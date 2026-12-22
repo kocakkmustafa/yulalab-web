@@ -516,10 +516,13 @@ export async function drainOutbox(
           [MAX_ATTEMPTS, deliverable, quotaHolds.types, quotaHolds.ids, DATA_REQUEST_STALE_HOURS, summaryHeld],
         );
         result.quotaWaiting = held.rows[0]?.waiting ?? null;
-        const ids = new Set(quotaHolds.ids);
-        result.quotaStuck = await quotaHeldLongerThan(queries, (held.rows[0]?.old ?? []).map((row) => ({
-          id: row.id, kind: row.single ? KIND_OF[row.event_type] : "summary", createdAt: new Date(row.created_at), byAddress: ids.has(row.id),
-        })), DATA_REQUEST_STALE_HOURS);
+        try {
+          result.quotaStuck = await quotaHeldLongerThan(queries, (held.rows[0]?.old ?? []).map((row) => ({
+            id: row.id, kind: row.single ? KIND_OF[row.event_type] : "summary", createdAt: new Date(row.created_at),
+          })), DATA_REQUEST_STALE_HOURS);
+        } catch (error) { // The counts above are known: keep them.
+          console.error("how long the mail quota has held queued mail could not be read", errorName(error));
+        }
       }
       return rows[0];
     } finally {

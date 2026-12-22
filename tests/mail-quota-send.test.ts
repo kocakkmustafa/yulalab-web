@@ -262,6 +262,29 @@ describe("a full limit at the moment of sending", () => {
     expect((await drain()).result).toMatchObject({ quotaWaiting: 1, quotaStuck: stuck });
   });
 
+  it("a day that fills late in Istanbul holds a few hours only; a month that is used up holds all of them", async () => {
+    await request("ada@example.com");
+    await admin.query("UPDATE event_outbox SET created_at = now() - interval '100 hours' WHERE delivered_at IS NULL");
+    await admin.query(`INSERT INTO mail_quota_hours SELECT (date_trunc('day', now() AT TIME ZONE 'Europe/Istanbul') - n * interval '1 day'
+      + interval '20 hours') AT TIME ZONE 'Europe/Istanbul', 6, 0 FROM generate_series(1, 6) AS n`);
+    await left(6);
+    quota({ [E.day]: "6", [E.timeZone]: "Europe/Istanbul" }); // At most 4 of the 24 hours of each day, and today.
+    expect((await drain()).result).toMatchObject({ quotaWaiting: 1, quotaStuck: false });
+    await history(1_400, 30);
+    quota({ [E.day]: "unknown", [E.month]: "30" });
+    expect((await drain()).result).toMatchObject({ quotaState: "active", quotaWaiting: 1, quotaStuck: true });
+  });
+
+  it("a failed look at the past keeps the counts and says so", async () => {
+    await left(5);
+    await request("ada@example.com");
+    await admin.query("UPDATE event_outbox SET created_at = now() - interval '55 hours' WHERE delivered_at IS NULL");
+    quota({ [E.day]: "6" });
+    const { result } = await drain(intercept(/generate_series/, async () => { throw new Error("no"); }));
+    expect(result).toMatchObject({ aborted: false, remaining: 1, quotaWaiting: 1, quotaStuck: false });
+    expect(log()).toContain("how long the mail quota has held queued mail could not be read");
+  });
+
   it("the time an address had its mails of the day counts too, read from the queue", async () => {
     quota({ [E.recipientDay]: "5" });
     await request("ada@example.com");

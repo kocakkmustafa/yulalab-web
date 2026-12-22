@@ -271,8 +271,8 @@ export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at:
 /** A queue row lives 30 days: no hold is older. */
 const LONGEST_HOLD = "interval '30 days'";
 
-/** A mail the quota holds back now. `byAddress`: because its address has had its mails of the day. */
-export type HeldMail = { id: string; kind: MailKind; createdAt: Date; byAddress: boolean };
+/** A mail the quota holds back now. */
+export type HeldMail = { id: string; kind: MailKind; createdAt: Date };
 
 /**
  * Has the quota itself held one of these mails for more than `hours`? The age of a mail does not say so: it may have waited
@@ -328,8 +328,8 @@ export async function quotaHeldLongerThan(db: QuotaQueries, held: readonly HeldM
     return { at: row.hour.getTime(), day: row.day_key, inReach: row.in_reach, kinds };
   });
 
-  // The same for single addresses: when each had its mails of a day.
-  const single = held.filter((mail) => mail.byAddress).map((mail) => mail.id);
+  // The same for each address: when it had its mails of a day.
+  const single = held.filter((mail) => mail.kind === "verification").map((mail) => mail.id);
   const addressFull = new Map<string, Map<string, number>>();
   if (single.length && quota.recipientDay !== "unknown") {
     const reached = await db.query<{ id: string; day: string; since: Date }>(
