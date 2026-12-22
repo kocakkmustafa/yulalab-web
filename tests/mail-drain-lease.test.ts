@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Pool } from "pg";
+import { Client, Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -27,7 +27,7 @@ function direct(schema = SCHEMA): Pool {
 }
 const kinds = [
   { kind: "direct connection", instance: direct as (schema?: string) => ClientSource },
-  { kind: "transaction pooler", instance: (schema = SCHEMA) => transactionPooler(mailUrl(schema)) },
+  { kind: "transaction pooler", instance: (schema = SCHEMA) => transactionPooler(() => new Client({ connectionString: mailUrl(schema) })) },
 ];
 
 beforeAll(async () => {
