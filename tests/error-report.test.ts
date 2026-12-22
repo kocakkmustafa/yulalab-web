@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onRequestError, register } from "@/instrumentation";
@@ -78,9 +78,13 @@ describe("the report line", () => {
 describe("the fixed classes", () => {
   it.each([
     [named("error", { code: "57P01" }), "database_error"],
-    [named("Error", { code: "ECONNREFUSED" }), "database_unreachable"],
-    // Five capitals: the shape of a SQLSTATE, but a network code.
-    [named("Error", { code: "EPIPE" }), "database_unreachable"],
+    [named("Error", { code: "ECONNREFUSED" }), "connection_failed"],
+    [new Error("Connection terminated unexpectedly"), "connection_failed"],
+    [new Error("timeout exceeded when trying to connect"), "connection_failed"],
+    [new TypeError("fetch failed"), "connection_failed"],
+    [named("RequestGateUnavailableError"), "intake_check_down"],
+    [named("Error", { code: "EPERM" }), "unknown"],
+    [named("Error", { code: "EPIPE" }), "connection_failed"],
     [named("TimeoutError"), "timeout"],
     [named("MailDrainTimeoutError"), "timeout"],
     [named("MailProviderRejectionError"), "mail_provider"],
@@ -90,6 +94,13 @@ describe("the fixed classes", () => {
     [null, "unknown"],
   ])("%#: %s", (error, expected) => {
     expect(classifyError(error)).toBe(expected);
+  });
+
+  it("knows every error name the server code gives", () => {
+    const dir = path.join(ROOT, "src/server");
+    const names = readdirSync(dir).flatMap((file) => readFileSync(path.join(dir, file), "utf8").match(/(?<=")[A-Z]\w+Error(?=")/g) ?? []);
+    expect(names).toContain("MailLeaseLostError");
+    expect(names.filter((name) => errorName(named(name)) === "other")).toEqual([]);
   });
 
   it("prints only names and codes from the fixed forms", () => {

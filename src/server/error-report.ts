@@ -16,9 +16,10 @@
 export type ErrorClass =
   | "control"
   | "database_error"
-  | "database_unreachable"
+  | "connection_failed"
   | "timeout"
   | "mail_provider"
+  | "intake_check_down"
   | "code_error"
   | "unknown";
 
@@ -40,19 +41,24 @@ export const REPORT_ROUTES: ReadonlySet<string> = new Set([
 const CODE_ERRORS = ["TypeError", "RangeError", "ReferenceError", "SyntaxError", "URIError", "EvalError"];
 const TIMEOUTS = ["AbortError", "TimeoutError", "MailDrainTimeoutError", "LeadTransactionTimeoutError"];
 const UNREACHABLE = new Set(["ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "EHOSTUNREACH", "EPIPE"]);
+/** pg, pg-pool and fetch give these no code. The text is only compared, never printed. */
+const UNREACHABLE_MESSAGES = new Set([
+  "Connection terminated", "Connection terminated unexpectedly", "Connection terminated due to connection timeout",
+  "timeout exceeded when trying to connect", "fetch failed",
+]);
 /** `error` and `DatabaseError` are the two names pg uses for one class. */
 const KNOWN_NAMES = new Set([
   ...CODE_ERRORS, ...TIMEOUTS, "Error", "AggregateError", "error", "DatabaseError",
-  "DataRequestCapacityError", "DataRequestTokenConfigurationError", "DataRequestUnauthorizedError",
-  "LeadCommitUncertainError", "MailProviderRejectionError", "OnceClaimUnavailableError",
-  "RequestGateUnavailableError", "StorageCapExceededError",
+  "DataRequestCapacityError", "DataRequestTokenConfigurationError", "DataRequestTransactionError",
+  "DataRequestUnauthorizedError", "LeadCommitUncertainError", "LeadTransactionError", "MailLeaseLostError",
+  "MailProviderRejectionError", "OnceClaimUnavailableError", "RequestGateUnavailableError", "StorageCapExceededError",
 ]);
 
 /** Thrown only by `raiseControlError`. */
 class ControlError extends Error {}
 
 /** A property of an unknown value; a getter or proxy that throws counts as absent. */
-function read(value: unknown, key: "name" | "code"): unknown {
+function read(value: unknown, key: "name" | "code" | "message"): unknown {
   try {
     return typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined;
   } catch {
@@ -67,10 +73,10 @@ export function errorName(error: unknown): string {
   return typeof name === "string" && KNOWN_NAMES.has(name) ? name : "other";
 }
 
-/** The SQLSTATE of a database error, or null for every other `code` (which could be free text). */
+/** The SQLSTATE of a database error (all in use hold a digit, EPIPE and EPERM do not), or null: any other `code` could be free text. */
 export function sqlState(error: unknown): string | null {
   const code = read(error, "code");
-  return typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) && !UNREACHABLE.has(code) ? code : null;
+  return typeof code === "string" && /^(?=.*\d)[0-9A-Z]{5}$/.test(code) ? code : null;
 }
 
 export function classifyError(error: unknown): ErrorClass {
@@ -79,7 +85,9 @@ export function classifyError(error: unknown): ErrorClass {
   const code = read(error, "code");
   if (TIMEOUTS.includes(name)) return "timeout";
   if (name === "MailProviderRejectionError") return "mail_provider";
-  if (typeof code === "string" && UNREACHABLE.has(code)) return "database_unreachable";
+  if (name === "RequestGateUnavailableError" || name === "OnceClaimUnavailableError") return "intake_check_down";
+  const message = read(error, "message");
+  if ((typeof code === "string" && UNREACHABLE.has(code)) || (typeof message === "string" && UNREACHABLE_MESSAGES.has(message))) return "connection_failed";
   if (sqlState(error)) return "database_error";
   return CODE_ERRORS.includes(name) ? "code_error" : "unknown";
 }

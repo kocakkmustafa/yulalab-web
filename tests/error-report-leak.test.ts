@@ -4,7 +4,7 @@ import { format } from "node:util";
 import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
-import { installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { FAKE_TEMPLATE_IDS } from "./helpers/fake-template-ids";
 
 /**
  * YL-078: made-up personal data goes into every API route (body, query, headers) and comes back
@@ -38,11 +38,11 @@ vi.mock("@/server/db", () => {
   const fail = async () => { throw hostileError(); };
   return { isDatabaseConfigured: () => true, getPool: () => ({ query: fail, connect: fail }) };
 });
-installFakeTemplateIds();
 
 let written: string[];
-beforeEach(() => {
+beforeEach(async () => {
   vi.resetModules();
+  (await import("@/server/mail-templates")).setTemplateIdOverrides(FAKE_TEMPLATE_IDS);
   written = [];
   const keep = (...args: unknown[]) => void written.push(format(...args));
   vi.stubGlobal("console", { ...console, error: keep, warn: keep, log: keep, info: keep, debug: keep, trace: keep });
@@ -50,6 +50,7 @@ beforeEach(() => {
     vi.spyOn(stream, "write").mockImplementation((chunk) => { written.push(String(chunk)); return true; });
   }
   const env = {
+    ...FAKE_TEMPLATE_IDS,
     NODE_ENV: "production", ERROR_REPORTS_ENABLED: "1", NEXT_PUBLIC_SITE_URL: "https://yulalab.com",
     LEADS_ENABLED: "1", ATTRIBUTION_SECRET: SECRET, YULA_PURGE_ENABLED: "1", SENDGRID_API_KEY: SECRET,
     CRON_SECRET: SECRET, MAIL_CRON_SECRET: "", YULA_HEALTH_SECRET: SECRET, DATA_REQUEST_COMPLETION_SECRET: SECRET,
@@ -84,7 +85,7 @@ const lead = { name: PERSON.name, email: PERSON.mail, message: PERSON.message, i
 /** Accepted bodies, so that the request really reaches the database, and the fixed line each failure must write. */
 const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
   "/api/leads": { bodies: [lead], line: "lead write failed" },
-  "/api/data-request": { bodies: [{ email: PERSON.mail, requestType: "delete", locale: "en" }, { token: PERSON.token }], line: "data request" },
+  "/api/data-request": { bodies: [{ email: PERSON.mail, requestType: "delete", locale: "en" }, { token: PERSON.token }], line: "data request write failed" },
   "/api/data-request/complete": {
     bodies: [{ requestId: "7b1f8a52-0c1d-4e57-9a43-0f3c1f6f2a11", assignedTo: "staff-1", product: null }], line: "data request completion failed",
   },
@@ -105,9 +106,9 @@ async function uncaught(error: unknown, url: string, routePath: string) {
     { routerKind: "App Router", routePath, routeType: "render", revalidateReason: undefined } as never);
 }
 
-async function callEverything(file: string, bodies: unknown[]) {
-  const { register } = await import("@/instrumentation");
-  register();
+/** `guarded` false: without the console guard, so a raw error in a log line shows as it is. */
+async function callEverything(file: string, bodies: unknown[], guarded = false) {
+  if (guarded) (await import("@/instrumentation")).register();
   const route = (await import(path.join(ROOT, file))) as Record<string, unknown>;
   const { resetRateLimit } = await import("@/server/rate-limit");
   const url = `https://yulalab.com${patternOf(file)}?email=${PERSON.mail}&token=${PERSON.token}&name=${PERSON.name}`;
@@ -127,6 +128,7 @@ async function callEverything(file: string, bodies: unknown[]) {
       try {
         await handler(request, { params: Promise.resolve({ locale: "en" }) });
       } catch (error) {
+        expect(guarded, "no route lets an error escape").toBe(true);
         await uncaught(error, url, patternOf(file));
       }
     }
@@ -149,13 +151,20 @@ describe("no personal data in anything the server writes", () => {
       if (REACHES[pattern]) expect(reports()).toContainEqual(expect.objectContaining({ class: "unknown", route: pattern }));
     });
 
-    it(`${pattern}: the same with the form checks switched on`, async () => {
+    it(`${pattern}: the same with the form checks on and the console guard installed`, async () => {
       vi.stubEnv("REQUEST_GATE_ENABLED", "1");
       vi.stubEnv("ALTCHA_ENABLED", "1");
-      await callEverything(file, REACHES[pattern]?.bodies ?? []);
+      await callEverything(file, REACHES[pattern]?.bodies ?? [], true);
       expectNoLeak();
     });
   }
+
+  it.each(["/api/leads", "/api/data-request"])("%s: a form check that cannot reach the database is reported", async (pattern) => {
+    vi.stubEnv("REQUEST_GATE_ENABLED", "1");
+    await callEverything(`src/app${pattern}/route.ts`, REACHES[pattern].bodies);
+    expectNoLeak();
+    expect(reports()).toContainEqual(expect.objectContaining({ class: "intake_check_down", route: pattern }));
+  });
 
   it.each(["/[locale]/page", "/[locale]/[...rest]/page", "/[locale]/data-request/verify/route"])(
     "error page of %s: the framework's own line and the report are both clean", async (routePath) => {
@@ -177,40 +186,59 @@ describe("no personal data in anything the server writes", () => {
   });
 });
 
-/** Behaviour above reaches the common failures; this reads every remaining log call in the source. */
-describe("no log call is given a raw error, request or input", () => {
-  const SAFE_CALLS = new Set(["errorName", "sqlState", "classifyError", "redactWriteFailure"]);
-  const RAW = /^(error|err|e|cause|request|req|body|raw|payload|headers|url|token|email|detail|message|stack)$/;
+/** Behaviour above reaches the common failures; this reads every log call in the source and allows only known-safe forms. */
+describe("every log call holds fixed text or a checked value", () => {
+  const SAFE_CALLS = new Set(["errorName", "sqlState", "classifyError", "redactWriteFailure", "routePattern"]);
+  /** Read by hand: fixed route paths, fixed reasons, names of settings, HTTP status numbers, the build commit and the clock. */
+  const REVIEWED: Record<string, string[]> = {
+    "netlify/lib/call-cron-route.ts": ["path", "missing", "res.status"],
+    "src/server/altcha.ts": ["reason"],
+    "src/server/intake-switches.ts": ["name"],
+    "src/server/error-report.ts": ["/^[0-9a-f]{40}$/.test(sha) ? sha : null", "new Date().toISOString()"],
+    "workers/mail-trigger/src/index.ts": ["outcome.reason", "outcome.status"],
+  };
 
-  function rawArguments(file: string, source: string): string[] {
+  function unsafe(file: string, source: string): string[] {
     const found: string[] = [];
     const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-    const inspect = (node: ts.Node): void => {
-      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && SAFE_CALLS.has(node.expression.text)) return;
-      if (ts.isPropertyAssignment(node)) return inspect(node.initializer);
-      if (ts.isIdentifier(node) && RAW.test(node.text)) found.push(`${file}: ${node.parent.getText()}`);
-      ts.forEachChild(node, inspect);
+    const check = (node: ts.Node): void => {
+      if (ts.isStringLiteralLike(node) || REVIEWED[file]?.includes(node.getText())) return;
+      if (ts.isTemplateExpression(node)) return node.templateSpans.forEach((span) => check(span.expression));
+      if (ts.isConditionalExpression(node)) return [node.whenTrue, node.whenFalse].forEach(check);
+      if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) return [node.left, node.right].forEach(check);
+      if (ts.isObjectLiteralExpression(node)) return node.properties.forEach((p) => (ts.isPropertyAssignment(p) ? check(p.initializer) : void found.push(`${file}: ${p.getText()}`)));
+      if (ts.isCallExpression(node)) {
+        if (SAFE_CALLS.has(node.expression.getText())) return;
+        if (node.expression.getText() === "JSON.stringify") return node.arguments.forEach(check);
+      }
+      found.push(`${file}: ${node.getText()}`);
     };
     const visit = (node: ts.Node): void => {
-      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.expression.getText() === "console") {
-        node.arguments.forEach(inspect);
+      // `console` may appear only as `console.<method>(...)`: an alias or a wrapper would escape this test.
+      if (ts.isIdentifier(node) && node.text === "console") {
+        const call = node.parent.parent;
+        if (ts.isPropertyAccessExpression(node.parent) && node.parent.expression === node && ts.isCallExpression(call) && call.expression === node.parent) call.arguments.forEach(check);
+        else found.push(`${file}: ${node.parent.getText()}`);
       }
+      if (ts.isPropertyAccessExpression(node) && /^process\.std(out|err)$/.test(node.getText())) found.push(`${file}: ${node.getText()}`);
       ts.forEachChild(node, visit);
     };
     visit(tree);
     return found;
   }
 
-  it("finds the raw forms it is meant to find", () => {
-    for (const call of ["console.error(error)", 'console.warn("x", err.message)', "console.log(`x ${error.cause}`)", 'console.error("x", error instanceof Error ? error.name : "")', "console.log({ a: request })"]) {
-      expect(rawArguments("x.ts", call), call).not.toEqual([]);
-    }
-    expect(rawArguments("x.ts", 'console.error("lead failed", errorName(error))')).toEqual([]);
+  it.each([
+    "console.error(error)", 'console.warn("x", err.message)', "console.log(`x ${failure}`)", 'console.error("x", error instanceof Error ? error.name : "")',
+    "console.log({ a: request })", "globalThis.console.error(x)", "const { error } = console", "process.stdout.write(x)", 'console.error("x" + failure)',
+  ])("refuses %s", (call) => {
+    expect(unsafe("x.ts", call)).not.toEqual([]);
   });
 
   it("src, netlify and workers are clean", () => {
+    expect(unsafe("x.ts", 'console.error("lead failed", errorName(error), sqlState(error) ?? "no-code")')).toEqual([]);
     const found = ["src", "netlify", "workers"].flatMap((dir) => files(dir, /\.tsx?$/))
-      .flatMap((file) => rawArguments(file, readFileSync(path.join(ROOT, file), "utf8")));
-    expect(found).toEqual([]);
+      .flatMap((file) => unsafe(file, readFileSync(path.join(ROOT, file), "utf8")));
+    // The guard itself takes the console as its default argument.
+    expect(found).toEqual(["src/server/error-report.ts: target: Console = console"]);
   });
 });

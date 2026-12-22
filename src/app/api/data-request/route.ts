@@ -29,6 +29,7 @@ import {
   verifyAltchaPayload,
 } from "@/server/altcha";
 import { errorName, reportError } from "@/server/error-report";
+import { OnceClaimUnavailableError } from "@/server/once-claim";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -204,6 +205,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!proof.ok) {
       if (proof.reason === "unavailable") {
         console.error("data request proof unavailable");
+        reportError(new OnceClaimUnavailableError(), "/api/data-request");
         return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
       }
       return challengeRefusedResponse();
@@ -225,6 +227,7 @@ export async function POST(request: Request): Promise<Response> {
     } catch (error) {
       if (!(error instanceof RequestGateUnavailableError)) throw error;
       console.error("data request gate unavailable");
+      reportError(error, "/api/data-request");
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
     }
   }

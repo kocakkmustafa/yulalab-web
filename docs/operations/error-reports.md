@@ -13,7 +13,7 @@ report line at all. No provider, no storage, no new data collection.
 
 | Value | Where it comes from | Otherwise |
 |---|---|---|
-| `class` | fixed list: `control`, `database_error`, `database_unreachable`, `timeout`, `mail_provider`, `code_error`, `unknown` | `unknown` |
+| `class` | fixed list: `control`, `database_error`, `connection_failed`, `timeout`, `mail_provider`, `intake_check_down`, `code_error`, `unknown` | `unknown` |
 | `release` | commit of the build, checked for its form | `null` |
 | `route` | pattern on a fixed list, for example `/[locale]/projects/[slug]`; a test compares the list with `src/app` | `other` |
 | `time` | clock of the server | |
@@ -22,8 +22,9 @@ Never written: message, stack, cause, any property of the error, address, query,
 user agent, form field. Uncaught errors arrive through `onRequestError` in `src/instrumentation.ts`; its request
 argument is not read.
 
-`database_unreachable` means a refused or broken network connection. In this code that is almost always the database,
-but a mail provider that cannot be reached carries the same codes.
+`connection_failed` is a refused, broken or timed-out network connection, to the database or to the mail provider.
+`intake_check_down` is the proof or the quota of a form that could not be checked, usually because the database is down.
+A connection that broke while idle belongs to no request, so its route is `other`.
 
 ## Framework lines, always on in production
 
@@ -33,10 +34,18 @@ and numbers pass, an error becomes `[TypeError, details withheld]`, any other ob
 **not** depend on the switch, because turning reports off must not bring the raw error back.
 
 The price: the live log no longer shows the message and the stack of an uncaught error. With the report on, class,
-route and release say where to look; the error is then reproduced locally, where whole errors are still printed.
+route and release say where to look; the error is then reproduced locally, where whole errors are still printed. The
+error number (digest) on Next.js's own error page can no longer be looked up in the log either.
 
-Limits: a plain text passed to the console is printed as it is, so `throw "text"` would be too. Our code throws no
-strings, and the source test refuses a log call that is given an error, a request or input.
+Limits: a plain text passed to the console is printed as it is.
+
+- Our own code: throws no strings, and the source test allows a log call only fixed text, the checked helpers and a
+  short list of values read by hand.
+- Netlify's adapter turns an error into text itself (message, cause, stack) if one escapes Next.js's own request
+  handler, and Next.js prints an address with its query as text if a prebuilt page file cannot be read. No request
+  that causes either was found; both are outside our code and stay open.
+- The middleware runs in the host's edge runtime. That the guard is active there on Netlify was not verified. Our
+  middleware reads only the path, the query and the language settings of the browser.
 
 ## Inventory
 
@@ -50,10 +59,10 @@ strings, and the source test refuses a log call that is given an error, a reques
 | `src/app/api/leads` | fixed texts; `redactWriteFailure`; the report | no |
 | `src/app/api/data-request`, `data-request/complete` | fixed texts, error name; the report | before: only if a `name` were free text; now no |
 | `src/server/db.ts`, connection that breaks while idle | before: no listener, so an uncaught exception printed whole with the connection object; now fixed text, error name, the report | before: connection details; now no |
-| Next.js: uncaught error in a route or page, uncaught exception, rejected promise | before: the whole error; now the withheld form | **before: yes**; now no |
+| Next.js: uncaught error in a route or page, uncaught exception, rejected promise | before: the whole error; now the withheld form | **before: yes**; now no, except the limits above |
 | `src/app/api/health`, `health/deep`, `rss*`, `version.json`, verify and consent pages, middleware | nothing of their own | no |
 | `netlify/lib/call-cron-route.ts`, `netlify/functions` | fixed text, route, status, error name | no |
-| `workers/mail-trigger` | fixed reason or status; throws a fixed text with the status | no |
+| `workers/mail-trigger` | fixed reason or status; throws a fixed text with the status, or the network error of its own call | no, there is no visitor in that Worker |
 | Error pages (`not-found`, `global-not-found`, the built-in 500 page) | nothing; there is no `error.tsx` | no |
 | `ExperienceErrorBoundary` (browser) | nothing; React prints to the visitor's own console | stays in the browser |
 | `scripts/**` | operator commands and CI, no visitor data | not part of the running site |
