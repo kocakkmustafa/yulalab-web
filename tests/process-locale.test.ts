@@ -93,7 +93,10 @@ describe("the stored column", () => {
  * exact on purpose: a file that starts to use the contract leaves the list.
  */
 describe("no place maps on its own", () => {
-  const OWN_RULE = /"tr"\s*\|\s*"en"|[!=]==\s*"(?:tr|en)"|\?\?\s*"(?:tr|en)"|\blocale:\s*"(?:tr|en)"/g;
+  const OWN_RULE = new RegExp([
+    /"tr"\s*[|,]\s*"en"/, /"en"\s*[|,]\s*"tr"/, /[!=]==?\s*"(?:tr|en)"/, /"(?:tr|en)"\s*[!=]==?/,
+    /\?\?\s*"(?:tr|en)"/, /\blocale:\s*"(?:tr|en)"/, /\bcase\s+"(?:tr|en)"/,
+  ].map((rule) => rule.source).join("|"), "g");
   const KNOWN: Record<string, number> = {
     // Waiting for the contract: owned by YL-072/072b and YL-064b while this was made
     // (docs/operations/display-and-process-language.md, "Places still to change").
@@ -101,7 +104,12 @@ describe("no place maps on its own", () => {
     "src/app/api/leads/route.ts": 2,
     "src/lib/forms/lead-submission.ts": 3,
     "src/server/data-requests.ts": 2,
-    // Not a process language: the event column before 0006, a page address, display text, option labels.
+    // Not a process language: the event column before 0006, page addresses, display text, option labels.
+    "src/app/[locale]/consulting/page.tsx": 1,
+    "src/app/[locale]/contact/page.tsx": 1,
+    "src/app/[locale]/delete-account/lifeos/page.tsx": 1,
+    "src/app/[locale]/delete-account/motion/page.tsx": 1,
+    "src/app/[locale]/studio/page.tsx": 2,
     "src/app/api/events/route.ts": 2,
     "src/components/contact/LeadForm.tsx": 1,
     "src/components/legal/WhatChanged.tsx": 3,
@@ -113,8 +121,18 @@ describe("no place maps on its own", () => {
       return /\.tsx?$/.test(entry.name) ? [`${dir}/${entry.name}`] : [];
     });
 
+  it.each([
+    'x === "tr"', '"tr" !== x', '["tr", "en"].includes(x)', 'case "en":', 'x ?? "tr"', 'type L = "tr" | "en"', '{ locale: "en" }',
+  ])("sees the form %s", (code) => {
+    expect(code.match(OWN_RULE)).toHaveLength(1);
+  });
+
   it("only the listed places compare with tr or en", () => {
-    const dirs = ["src/server", "src/app/api", "src/lib/forms", "src/components/contact", "src/components/studio", "src/components/legal"];
+    const pages = ["consulting", "contact", "data-request", "delete-account", "studio"].map((page) => `src/app/[locale]/${page}`);
+    const dirs = [
+      ...pages, "src/server", "src/app/api", "src/lib/forms",
+      "src/components/contact", "src/components/studio", "src/components/legal",
+    ];
     const files = [...dirs.flatMap(walk), "src/lib/studio.ts"];
     const found = files
       .map((file) => [file, read(file).match(OWN_RULE)?.length ?? 0] as const)

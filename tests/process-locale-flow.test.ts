@@ -142,6 +142,12 @@ describe("rows and callers from before the contract", () => {
     expect((await drain()).sent.map((mail) => mail.locale)).toEqual([locale]);
   });
 
+  it("a queued row with no language at all is held too", async () => {
+    await askForData({ email: "ada@example.com", requestType: "access" });
+    await pool.query("UPDATE event_outbox SET payload_json = payload_json - 'locale'");
+    expect((await drain()).result).toMatchObject({ delivered: 0, failed: 0, dropped: 0, blocked: 1 });
+  });
+
   it.each(["de", "TR", "", null, 7])("a queued row with the unknown language %j is held: not sent, not counted, not dropped", async (locale) => {
     await askForData({ email: "ada@example.com", requestType: "access" });
     await pool.query("UPDATE event_outbox SET payload_json = payload_json || $1::jsonb", [JSON.stringify({ locale })]);
