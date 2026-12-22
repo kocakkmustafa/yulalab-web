@@ -184,6 +184,8 @@ perl -e '$|=1; binmode STDIN; binmode STDOUT; my $n=0; while (sysread(STDIN, my 
     want(written.size === 1 && [...written][0].endsWith(".dump.age.partial"), `open for writing: ${[...written].join(", ") || "nothing seen"}`);
     want(leaks.length === 0, leaks.join(", "));
     want(readFileSync(at("hold/core"), "utf8").trim() === "0", "memory images are allowed");
+    // Linux hands the image to a program in spite of the limit when the pattern begins with a pipe.
+    if (process.platform === "linux") want(!readFileSync("/proc/sys/kernel/core_pattern", "utf8").startsWith("|"), "memory images go to a program");
     want(end.status === 0 && readdirSync(out).length === 1, `the copy did not finish: ${end.err}`);
   });
 

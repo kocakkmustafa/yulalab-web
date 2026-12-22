@@ -63,7 +63,7 @@ describe("db-backup.yml guard (YENI-27)", () => {
   it("hands secrets to steps only as env values, never inside a run line", () => {
     for (const l of code) {
       if (!/\$\{\{\s*secrets\./.test(l)) continue;
-      expect(l).toMatch(/^\s+(HAS_URL|HAS_KEY|HAS_TARGET|HAS_TARGET_ID|HAS_TARGET_SECRET|YULA_BACKUP_(?:DATABASE_URL|AGE_RECIPIENT|TARGET_URL|TARGET_KEY_ID|TARGET_SECRET)):\s+\$\{\{/);
+      expect(l).toMatch(/^\s+(HAS_URL|HAS_KEY|HAS_TARGET|HAS_TARGET_ID|HAS_TARGET_SECRET|YULA_BACKUP_(?:DATABASE_URL|AGE_RECIPIENT|TARGET_URL|TARGET_KEY_ID|TARGET_SECRET|TARGET_REGION)):\s+\$\{\{/);
     }
     for (const name of ["DATABASE_URL", "AGE_RECIPIENT", "TARGET_URL", "TARGET_KEY_ID", "TARGET_SECRET"]) {
       expect(text.split(`secrets.YULA_BACKUP_${name} `).length - 1, name).toBe(2);
@@ -87,6 +87,12 @@ describe("db-backup.yml guard (YENI-27)", () => {
 
   it("keeps the copy out of this public repository: no artifact, no cache, no summary, and no private key by any name", () => {
     expect(text).not.toMatch(/upload-artifact|actions\/cache|GITHUB_STEP_SUMMARY|gh release|git push|age-keygen|IDENTITY|AGE-SECRET/i);
+  });
+
+  it("takes its secrets from an environment that can be limited to main, and stops memory images before the copy", () => {
+    expect(text).toMatch(/^ {4}environment: backup-prod$/m);
+    expect(text).toContain("kernel.core_pattern=core");
+    expect(text.indexOf("kernel.core_pattern=core")).toBeLessThan(text.indexOf("pg-backup.sh"));
   });
 
   it("the step that reads the database has no access to the target, and the other way round", () => {

@@ -9,7 +9,7 @@ import type { AddressInfo } from "node:net";
  */
 export const ACCESS = { keyId: "pretend-key-id", secret: "pretend-secret", region: "pretend-1", bucket: "copies" };
 
-export type Fault = "" | "full" | "full-hangs-up" | "away" | "away-once" | "cut" | "changed" | "public-list" | "public-copies" | "moved" | "no-note";
+export type Fault = "" | "full" | "full-hangs-up" | "away" | "away-once" | "cut" | "changed" | "public-list" | "public-copies" | "moved" | "no-note" | "locked-answer-lost";
 
 const sha = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 const mac = (key: Buffer | string, text: string) => createHmac("sha256", key).update(text).digest();
@@ -64,8 +64,12 @@ export async function startPretendTarget() {
         return void res.end(`<?xml version="1.0"?><ListBucketResult><IsTruncated>${more}</IsTruncated>${items}${token}</ListBucketResult>`);
       }
       if (req.method === "PUT") {
+        // Like a bucket with a lock: no upload without its md5, no second one under the same name.
+        if (req.headers["content-md5"] !== createHash("md5").update(body).digest("base64")) return say(400, "InvalidRequest");
+        if (copies.has(key)) return say(409, "ObjectLockedByBucketPolicy");
         if (state.fault === "full") return say(403, "QuotaExceeded");
         copies.set(key, { body, note: req.headers["x-amz-meta-sha256"] as string | undefined });
+        if (state.fault === "locked-answer-lost") return void req.socket.destroy();
         return void res.writeHead(200).end();
       }
       const copy = copies.get(key);

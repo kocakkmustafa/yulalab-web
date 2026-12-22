@@ -397,6 +397,20 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     }
   });
 
+  it("a drill that compared nothing is red, and an earlier result does not stay (YL-055)", () => {
+    setup("''");
+    const work = mkdtempSync(path.join(tmpdir(), "yula-restore-none-"));
+    try {
+      for (const f of ["a.age", "id.txt", "o.json"]) writeFileSync(path.join(work, f), "x");
+      const r = run(restore, ["a.age", "id.txt", "o.json"].map((f) => path.join(work, f)), withStubs({ YULA_BACKUP_DATABASE_URL: srcUrl, YULA_RESTORE_DRILL_URL: tgt }));
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("nothing was compared");
+      expect(readdirSync(work).sort()).toEqual(["a.age", "id.txt"]);
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it("result JSON stays valid when a table name contains a double quote or backslash", () => {
     const { r, json } = drill({}, `'public."we""ird"' 'public."back\\slash"'`);
     expect(r.status).toBe(0);

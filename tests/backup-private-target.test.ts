@@ -64,7 +64,7 @@ describe("put", () => {
     expect(r.status).toBe(0);
     expect(r.out).toContain(`stored and read back: ${c.name}\nbytes=${c.body.length}\nsha256=${c.sha256}`);
     expect(target.copies.get(`site/${c.name}`)?.body.equals(c.body)).toBe(true);
-    expect(target.state.requests).toEqual(["GET (list) without access", `HEAD site/${c.name}`, `PUT site/${c.name}`, `GET site/${c.name}`, `GET site/${c.name} without access`]);
+    expect(target.state.requests).toEqual(["GET (list) without access", "GET (list)", `HEAD site/${c.name}`, `PUT site/${c.name}`, `GET site/${c.name}`, `GET site/${c.name} without access`]);
   });
 
   it.each([
@@ -86,6 +86,24 @@ describe("put", () => {
     const c = copy();
     expect((await run(["put", c.file])).status).toBe(0);
     expect(target.state.requests.filter((q) => q.startsWith("PUT"))).toHaveLength(2);
+  });
+
+  it("a locked bucket whose answer was lost: what lies there decides", async () => {
+    target.setFault("locked-answer-lost");
+    const c = copy();
+    const r = await run(["put", c.file]);
+    expect(r.err).toBe("");
+    expect(r.status).toBe(0);
+    expect(target.copies.get(`site/${c.name}`)?.body.equals(c.body)).toBe(true);
+  });
+
+  it("sends nothing when an earlier copy is open to everybody, although the list is closed", async () => {
+    expect((await run(["put", copy(1).file])).status).toBe(0);
+    target.setFault("public-copies");
+    const r = await run(["put", copy().file]);
+    expect(r.status).toBe(1);
+    expect(r.err).toContain("the target is not private");
+    expect(target.copies.size).toBe(1);
   });
 
   it("is red with a wrong access, and never overwrites a copy", async () => {

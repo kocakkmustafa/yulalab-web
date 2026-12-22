@@ -38,6 +38,12 @@ jobs:
         set -euo pipefail
         sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
         sudo apt-get install -y --no-install-recommends postgresql-17 age lsof
+    - name: No memory image of a crashed program (it would hold plain data)
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo sysctl -w kernel.core_pattern=core
+        [ "$(cat /proc/sys/kernel/core_pattern)" = "core" ] || { echo "::error::memory images are not switched off"; exit 1; }
     - name: Proof
       shell: bash
       env:

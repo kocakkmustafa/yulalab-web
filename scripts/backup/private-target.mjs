@@ -33,6 +33,7 @@ const NAME = /^yula-backup-(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z-\d+\.dump\.ag
 const EMPTY = createHash("sha256").update("").digest("hex");
 const IDLE_MS = 60_000;
 const TRIES = 3;
+const MOST_BYTES = 5_000_000_000; // what the providers take in one request
 
 class Stop extends Error {
   constructor(message, code = 1) {
@@ -92,6 +93,7 @@ function once(target, method, key, { query = {}, headers = {}, file, payloadHash
   return new Promise((resolve, reject) => {
     const req = (url.protocol === "https:" ? https : http).request(
       { protocol: url.protocol, hostname: url.hostname, port: url.port, path: url.pathname + (search ? `?${search}` : ""), method, agent: false,
+        rejectUnauthorized: true, // also when NODE_TLS_REJECT_UNAUTHORIZED says otherwise
         headers: file ? { ...signed, "content-length": statSync(file).size } : signed },
       (res) => {
         const done = (extra) => resolve({ status: res.statusCode, headers: res.headers, ...extra });
@@ -121,7 +123,7 @@ async function ask(target, method, key, makeOptions = () => ({})) {
     if (attempt > 1) await new Promise((r) => setTimeout(r, 1000 * attempt));
     try {
       const answer = await once(target, method, key, makeOptions());
-      if (answer.status < 500 || full(answer)) return answer;
+      if (answer.status < 500 || full(answer)) return { ...answer, again: attempt > 1 };
       last = `answer ${answer.status}`;
     } catch (error) {
       last = error.code ?? "the connection broke";
@@ -177,18 +179,28 @@ function checkCopy(file) {
 
 async function put(target, file) {
   const name = checkCopy(file);
-  const hash = createHash("sha256");
-  for await (const part of createReadStream(file)) hash.update(part);
-  const sha256 = hash.digest("hex");
   const { size } = statSync(file);
-  await mustBePrivate(target, "", { "list-type": "2", "max-keys": "1" });
+  if (size > MOST_BYTES) throw new Stop("the copy is larger than 5 GB; providers do not take that in one piece");
+  const [hash, md5] = [createHash("sha256"), createHash("md5")];
+  for await (const part of createReadStream(file)) {
+    hash.update(part);
+    md5.update(part);
+  }
+  const sha256 = hash.digest("hex");
+  await mustBePrivate(target, "", { "list-type": "2", "max-keys": "1", ...(target.folder ? { prefix: target.folder } : {}) });
+  // A place can hide its list and still hand out every copy: ask for one that is there, before the new one is sent.
+  const earlier = (await list(target)).at(-1);
+  if (earlier) await mustBePrivate(target, earlier.name);
   const there = await ask(target, "HEAD", name);
   if (there.status !== 404) {
     if (there.status === 200) throw new Stop("a copy with this name is already there; nothing is overwritten");
     mustBe(there, 404, "looking for the name");
   }
-  const headers = { "content-type": "application/octet-stream", "x-amz-meta-sha256": sha256 };
-  mustBe(await ask(target, "PUT", name, () => ({ file, payloadHash: sha256, headers })), 200, "sending");
+  // A bucket that keeps copies for a time asks for content-md5.
+  const headers = { "content-type": "application/octet-stream", "content-md5": md5.digest("base64"), "x-amz-meta-sha256": sha256 };
+  const sent = await ask(target, "PUT", name, () => ({ file, payloadHash: sha256, headers }));
+  // When only the answer to the first try was lost, a locked bucket refuses the second one: what lies there decides.
+  if (!sent.again || full(sent)) mustBe(sent, 200, "sending");
   const back = await fetchCopy(target, name);
   if (back.sha256 !== sha256 || back.bytes !== size) throw new Stop(`what came back is not what was sent (${back.bytes} of ${size} bytes)`);
   await mustBePrivate(target, name);

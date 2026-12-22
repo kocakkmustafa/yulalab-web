@@ -45,6 +45,7 @@ identity="$2"
 out_json="$3"
 [ -f "$enc_file" ] || fail_guard "encrypted dump not found"
 [ -f "$identity" ] || fail_guard "identity file not found"
+rm -f -- "$out_json" # an earlier green result must not stand for this run
 
 for tool in age pg_restore psql perl; do
   command -v "$tool" >/dev/null 2>&1 || { echo "restore-drill: $tool not found" >&2; exit 1; }
@@ -95,6 +96,7 @@ all_match=true
 rows_json=""
 tables="$(list_tables "$source_url" x any)"
 restored_tables="$(list_tables "$target" x local)"
+[ -n "$tables" ] || { echo "restore-drill: the source shows no table; nothing was compared" >&2; exit 1; }
 [ "$tables" = "$restored_tables" ] || all_match=false
 
 while IFS= read -r -u 3 t; do

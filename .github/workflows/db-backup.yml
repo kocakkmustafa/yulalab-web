@@ -16,7 +16,10 @@ name: Encrypted database backup (disabled until the founder steps)
 # Guard: if one secret is missing the job ends RED, never green (a green run with no backup would be a lie).
 # Optional Actions variable YULA_BACKUP_PG_MAJOR (two digits, default 17): the pg_dump client major version,
 # it must match the server major version. YULA_DATABASE_SCHEMA: copy only this schema (needed when the database holds
-# anything else). YULA_BACKUP_TARGET_REGION: region name of the provider (default auto).
+# anything else). Optional secret YULA_BACKUP_TARGET_REGION: region name of the provider (default auto); a secret only so
+# that the public log does not name the provider.
+# The secrets belong into the environment `backup-prod`, limited to the branch main: a changed copy of this file on another
+# branch then gets none of them.
 #
 # To turn it on (founder, after the secrets exist and one manual run is green): add under `on:` a block
 #   schedule:
@@ -31,6 +34,7 @@ concurrency:
 jobs:
   backup:
     name: pg_dump | age
+    environment: backup-prod
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -79,6 +83,12 @@ jobs:
         sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
         sudo apt-get install -y --no-install-recommends "postgresql-client-${PG_MAJOR}" age
         echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
+    - name: No memory image of a crashed program (it would hold plain data)
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo sysctl -w kernel.core_pattern=core
+        [ "$(cat /proc/sys/kernel/core_pattern)" = "core" ] || { echo "::error::memory images are not switched off"; exit 1; }
     - name: Encrypted backup (output outside the checkout)
       shell: bash
       env:
@@ -105,7 +115,7 @@ jobs:
         YULA_BACKUP_TARGET_URL: ${{ secrets.YULA_BACKUP_TARGET_URL }}
         YULA_BACKUP_TARGET_KEY_ID: ${{ secrets.YULA_BACKUP_TARGET_KEY_ID }}
         YULA_BACKUP_TARGET_SECRET: ${{ secrets.YULA_BACKUP_TARGET_SECRET }}
-        YULA_BACKUP_TARGET_REGION: ${{ vars.YULA_BACKUP_TARGET_REGION }}
+        YULA_BACKUP_TARGET_REGION: ${{ secrets.YULA_BACKUP_TARGET_REGION }}
       run: |
         set -euo pipefail
         node scripts/backup/private-target.mjs put "$BACKUP_DIR"/yula-backup-*.dump.age
