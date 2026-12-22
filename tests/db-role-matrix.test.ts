@@ -91,7 +91,15 @@ const seedSql = `
   INSERT INTO mail_quota_hours (hour, verification, staff) VALUES (date_trunc('hour', now(), 'UTC'), 3, 1);
   INSERT INTO field_speed_counts (week, device, page, metric, value, hits)
     VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date, 'phone', 'home', 'lcp', 1300, 2);
+  INSERT INTO data_request_completion_key (proof_sha256, expires_at) VALUES (repeat('9', 64), now() + interval '1 day');
   INSERT INTO yulalab_migration_ledger (migration_id, prestate) VALUES ('seed', '{}') ON CONFLICT DO NOTHING`;
+
+/** How a function with arguments is called; the others are called as they are named. */
+const CALLS: Record<string, string> = {
+  purge_expired: "purge_expired(false, now() + interval '1 day')",
+  verify_data_request: "verify_data_request(repeat('a', 64))",
+  complete_data_request: "complete_data_request(gen_random_uuid(), 'staff-1', NULL, repeat('a', 64))",
+};
 
 /** Every row of every table, and every right, policy, membership, role setting and object: "nothing changed". */
 async function state(): Promise<Record<string, string>> {
@@ -254,7 +262,7 @@ describe("what is not in the matrix is refused, and leaves nothing behind", () =
     // A view of counts cannot be written at all: PostgreSQL may say so (55000, 42809, 0A000) before it looks at rights.
     expect(await notRefused(role, views, ["42501", "55000", "42809", "0A000"], true)).toEqual([]);
     const calls = Object.entries(FUNCTIONS).filter(([, roles]) => !roles.includes(role)).map(([name]) =>
-      `SELECT ${name.startsWith("purge_expired") ? "purge_expired(false, now() + interval '1 day')" : name}`);
+      `SELECT ${CALLS[name.split("(")[0]] ?? name}`);
     if (role !== "owner") expect(calls.length).toBeGreaterThan(2);
     expect(await notRefused(role, calls, ["42501"], true)).toEqual([]);
     expect(await state()).toEqual(before);
@@ -371,8 +379,9 @@ describe("migration 0020 itself", () => {
 
   it("runs again without a change, and its written rollback gives back exactly the wider rights; then it applies again", async () => {
     const applied = await rights();
-    // 0021 gives the mail role one more right on the leads; 0020 takes it back, so 0021 runs after it (as its header says).
-    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}`;
+    // 0021 gives the mail role one more right on the leads, 0023 the view owner two more columns; 0020 takes them back, so
+    // both run after it (as migration-order.json says).
+    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}; GRANT SELECT (verification_token_hash, product) ON data_requests TO ${ROLE.viewowner}`;
     await run(again);
     expect(await rights()).toBe(applied);
     expect(rollback.split("\n")).toHaveLength(14);
