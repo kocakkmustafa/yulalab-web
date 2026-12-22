@@ -54,8 +54,8 @@ export const DATA_REQUEST_RETENTION_DAYS = 30;
 /**
  * WEB-205 / WEB-206: the ceiling for a request that is verified but never completed. Measured from
  * created_at; after this many days the purge deletes it like any other request past purge_at. The founder
- * confirms the number before migration 0012 goes live: change it HERE and in db/migrations/0013 (the
- * `open_request_max_days` line; tests/data-request-retention-ceiling.test.ts fails if they differ).
+ * decided 90 days on 2026-12-21. Every place that states or uses it, and every exception, is listed in
+ * tests/data-request-retention-ceiling.test.ts, which fails when one of them drifts.
  */
 export const VERIFIED_OPEN_REQUEST_MAX_DAYS = 90;
 

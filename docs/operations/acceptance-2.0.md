@@ -51,10 +51,10 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Row | Threshold | Status |
 |---|---|---|
 | Migrations ordered, roles separated, negative access tests | `tests/migration-order.test.ts`, `migrations-order-security.test.ts`, `forms-negative-db.test.ts`, `forms-negative-dsr-db.test.ts`, `db-role-split-mail-secret.test.ts` | met (CI unit step; DB-backed, run 49796546462) |
-| Live schema equals repo (0001..0012) | read-back from the live database | waits for founder: live data (YENİ-30, YENİ-38 `0005`, WEB-049 `0006`, WEB-048 which database); after switch |
+| Live schema equals repo (every file of `migration-order.json`) | read-back from the live database | waits for founder: live data (YENİ-30, YENİ-38 `0005`, WEB-049 `0006`, WEB-048 which database); after switch |
 | Backup | daily, encrypted, RPO 24 h | open: YENİ-27 (scripts and guard tests on `main`: `scripts/backup/`, `tests/backup-scripts.test.ts`, merged #269); waits for founder: key (YENİ-28 backup key pair, YENİ-24 database address) |
 | Timed restore drill | RTO 4 h | open: YENİ-27 (local drill procedure in `docs/operations/backup-restore.md`); a drill against the real backup: not verified |
-| Account deletion end to end (3 products x 14 languages) | request, receipt, deletion, e2e | open: WEB-061 (d)(e), WEB-058 (waits for founder: live deletion on), WEB-206/WEB-205 (waits for founder: 90-day deletion of unfinished requests) |
+| Account deletion end to end (3 products x 14 languages) | request, receipt, deletion, e2e | open: WEB-061 (d)(e), WEB-058 (waits for founder: live deletion on), WEB-206/WEB-205 (90 days: decided by the founder 2026-12-21, in the code and in `0013`; open: `0013` on live, the text on `/privacy` in 14 languages) |
 | Retention purge | purge function tested, kill switch | met (`tests/purge-expired-function.test.ts`, `purge-switch.test.ts`, `docs/purge-kill-switch.md`); live run waits for founder: live data |
 
 ## 6. Scale
