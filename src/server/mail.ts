@@ -141,8 +141,6 @@ const DATA_REQUEST_HAS_ROOM = `(event_type <> 'data_request_verification'
   OR (SELECT count(*) FROM event_outbox AS sent
        WHERE sent.event_type = 'data_request_verification'
          AND coalesce(sent.delivered_at, sent.send_started_at) > now() - interval '1 hour' * $5) < $4)`;
-/** The send marker, committed before the provider is called. */
-const MARK_SEND_STARTED = "UPDATE event_outbox SET send_started_at = now() WHERE id = ANY($1::uuid[])";
 
 type Resolution =
   | {
@@ -245,7 +243,20 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
 }
 
 /**
- * Records a send that did not succeed, in its own transaction. Only `uncertain` keeps the marker (the row is held);
+ * Ends the claiming transaction by committing the send marker, then locks the rows again for the send itself, so a
+ * purge still cannot remove a request whose mail is leaving. Returns how many rows are still there.
+ */
+async function markSendStarted(db: Queryable, ids: string[]): Promise<number> {
+  await db.query("UPDATE event_outbox SET send_started_at = now() WHERE id = ANY($1::uuid[])", [ids]);
+  await db.query("COMMIT");
+  await db.query(BEGIN_BOUNDED);
+  const locked = await db.query(
+    "SELECT id FROM event_outbox WHERE id = ANY($1::uuid[]) AND delivered_at IS NULL ORDER BY created_at, id FOR UPDATE", [ids]);
+  return locked.rowCount ?? 0;
+}
+
+/**
+ * Records and commits a send that did not succeed. Only `uncertain` keeps the marker (the row is held);
  * `transient` (429/5xx/account) and `not_started` spend no attempt. True: a row has waited TRANSIENT_STUCK_HOURS.
  */
 async function recordUnsent(
@@ -257,7 +268,6 @@ async function recordUnsent(
     transient: "send_started_at = NULL",
     not_started: "send_started_at = NULL",
   }[outcome];
-  await db.query(BEGIN_BOUNDED);
   const { rows } = await db.query<{ stuck: boolean }>(
     `UPDATE event_outbox SET ${set} WHERE id = ANY($1::uuid[])
      RETURNING created_at < now() - interval '1 hour' * $2 AS stuck`,
@@ -321,8 +331,8 @@ export async function drainWithLease(
 }
 
 /**
- * Two short transactions per message, none open during the send: claim the row
- * (row lock, SKIP LOCKED), fence and mark it; then record the outcome.
+ * Two transactions per message: claim the row (SKIP LOCKED), fence and mark it;
+ * then lock it again, send, and record the outcome.
  * No new claim starts without enough headroom for one send and its writes.
  */
 export async function drainOutbox(
@@ -453,9 +463,9 @@ export async function drainOutbox(
       }
 
       const controller = new AbortController();
-      // BEGIN, the outbox stamp and COMMIT; a verification also needs its
-      // sent/expiry update.
-      const deliveryWriteBudgetMs = (resolution.verification ? 4 : 3) * DRAIN_DB_TIMEOUT_MS;
+      // Verification needs its sent/expiry update as well as the outbox
+      // stamp and COMMIT; ordinary notices need only the latter two.
+      const deliveryWriteBudgetMs = (resolution.verification ? 3 : 2) * DRAIN_DB_TIMEOUT_MS;
       let sendStarted = false;
       if (transport.reconcile) {
         // YL-061b: ask first, by the job id every attempt carries. A lookup
@@ -479,9 +489,12 @@ export async function drainOutbox(
       // After the lookup, in one commit: the fence (a drain that lost its lease stops here, unsent) and the marker.
       if (!providerAccepted) {
         if (leaseOwner) await renewDrainLease(queries, leaseOwner);
-        await queries.query(MARK_SEND_STARTED, [[row.id]]);
+        if (!(await markSendStarted(queries, [row.id]))) {
+          await queries.query("COMMIT"); // Purged between the two transactions: nobody to send to.
+          result.dropped += 1;
+          continue;
+        }
       }
-      await queries.query("COMMIT");
       if (!providerAccepted) try {
         // A transport must honor cancellation when possible. The bounded
         // await also covers a faulty double/provider that ignores the signal.
@@ -534,7 +547,6 @@ export async function drainOutbox(
         continue;
       }
 
-      await queries.query(BEGIN_BOUNDED);
       if (resolution.verification) {
         const refreshed = await queries.query(
           `UPDATE data_requests
@@ -772,10 +784,12 @@ async function sendLeadDigest(
     }
 
     if (leaseOwner) await renewDrainLease(queries, leaseOwner);
-    await queries.query(MARK_SEND_STARTED, [ids]);
-    await queries.query("COMMIT");
+    if (!(await markSendStarted(queries, ids))) {
+      await queries.query("COMMIT");
+      return;
+    }
     const controller = new AbortController();
-    const deliveryWriteBudgetMs = 3 * DRAIN_DB_TIMEOUT_MS;
+    const deliveryWriteBudgetMs = 2 * DRAIN_DB_TIMEOUT_MS;
     let sendStarted = false;
     try {
       await withinBudget(() => {
@@ -812,7 +826,6 @@ async function sendLeadDigest(
       return;
     }
 
-    await queries.query(BEGIN_BOUNDED);
     await queries.query(
       `UPDATE event_outbox
           SET delivered_at = now(),

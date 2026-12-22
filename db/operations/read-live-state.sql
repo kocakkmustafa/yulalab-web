@@ -290,14 +290,14 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
       FROM mig m
       LEFT JOIN res x ON x.sira = m.sira
     UNION ALL
-    SELECT 16, '(izin listesi)', '-',
+    SELECT 17, '(izin listesi)', '-',
            CASE WHEN NOT a.present THEN 'attributions_event_name_check yok'
                 ELSE a.n || ' ad: ' || (SELECT array_to_string(allow.names, ',') FROM allow)
                      || '; kısıt yorumu=' || coalesce(a.cmt, 'yok')
            END
       FROM aflag a
     UNION ALL
-    SELECT 17, '(defter)', '-',
+    SELECT 18, '(defter)', '-',
            CASE WHEN NOT EXISTS (SELECT 1 FROM rel WHERE rel.relname = 'yulalab_migration_ledger' AND rel.relkind IN ('r', 'p'))
                   THEN 'yulalab_migration_ledger tablosu yok'
                 WHEN NOT :'has_ledger'::boolean THEN 'tablo var ama okunamadı (SELECT yetkisi ya da sütun biçimi)'
@@ -305,7 +305,7 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
                 ELSE 'satırlar (kimlik@UTC zamanı): ' || trim(both ',' from :'ledger_ids')
            END
     UNION ALL
-    SELECT 18, '(uyarı)', 'dikkat',
+    SELECT 19, '(uyarı)', 'dikkat',
            'izin listesi 0006 adlarını içermiyor ama 0006 sonrası izler var: eski bir 0004 ya da 0005 sonradan koşmuş olabilir; anonim olay izin listesi daralmış olur (db/operations/migration-order.json constraintNote)'
       FROM aflag a
      WHERE a.present AND NOT a.funnel

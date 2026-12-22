@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
 import { testDatabaseUrl } from "./helpers/attribution-db";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import {
   createDataRequest,
   hashToken,
@@ -16,7 +17,7 @@ import {
   deriveDataRequestToken,
 } from "@/server/data-request-token";
 import { DATA_REQUEST_MAIL_LIMIT } from "@/server/mail-admission";
-import { drainOutbox, MAX_ATTEMPTS, type MailMessage, type MailTransport } from "@/server/mail";
+import { drainOutbox, MailProviderRejectionError, MAX_ATTEMPTS, type MailMessage, type MailTransport } from "@/server/mail";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 
@@ -73,6 +74,7 @@ beforeAll(async () => {
     ${migration4}
     COMMIT;
   `);
+  await applyMailDrainMigrations(pool, MAIL_ROLE);
 });
 
 afterAll(async () => {
@@ -211,7 +213,7 @@ describe("durable verification delivery", () => {
     const failing: MailTransport = {
       configured: true,
       async send() {
-        throw new Error("provider non-2xx");
+        throw new MailProviderRejectionError(400);
       },
     };
 
@@ -319,7 +321,7 @@ describe("durable verification delivery", () => {
     const failing: MailTransport = {
       configured: true,
       async send() {
-        throw new Error("provider non-2xx");
+        throw new MailProviderRejectionError(400);
       },
     };
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {

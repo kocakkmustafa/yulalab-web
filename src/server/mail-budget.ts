@@ -15,7 +15,7 @@ export const DRAIN_BATCH_LIMIT = 10;
 export const DRAIN_TIME_BUDGET_MS = 20_000;
 export const DRAIN_DB_TIMEOUT_MS = 1_000;
 export const DRAIN_TAIL_RESERVE_MS = 2_000;
-/** One full send, the four statements that record a verification, and one second for the steps before the send. */
+/** One full send, the three statements that record a verification, and two seconds for the steps before the send. */
 export const MIN_ROW_BUDGET_MS = SEND_TIMEOUT_MS + 5 * DRAIN_DB_TIMEOUT_MS;
 
 class MailDrainTimeoutError extends Error {
