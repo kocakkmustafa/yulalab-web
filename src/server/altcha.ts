@@ -17,8 +17,9 @@
  *
  * Secret handling: `ALTCHA_HMAC_KEY` is a server-only environment value, at
  * least 32 bytes, entered by the founder (never in the repository, never a
- * default, never NEXT_PUBLIC_*). Without it — or without `ALTCHA_ENABLED=1` —
- * ALTCHA is OFF: no challenge is issued and nothing is required. The signing
+ * default, never NEXT_PUBLIC_*). `ALTCHA_ENABLED` empty or `0` is OFF: no
+ * challenge is issued and nothing is required. `1` without a good key, or any
+ * other value, is a fault and the forms refuse (503). The signing
  * secret is derived from it per purpose, so the raw key never signs directly.
  * Rotation: set the new key as ALTCHA_HMAC_KEY and keep the old one in
  * ALTCHA_HMAC_KEY_PREVIOUS until outstanding challenges (5 minutes) expire.
@@ -27,6 +28,7 @@ import { createHmac } from "node:crypto";
 import { createChallenge, verifySolution } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
 import type { Pool } from "pg";
+import { checkSwitch, logInvalidSwitch } from "@/server/intake-switches";
 import { claimOnce, OnceClaimUnavailableError } from "@/server/once-claim";
 
 export const ALTCHA_ALGORITHM = "PBKDF2/SHA-256";
@@ -40,16 +42,24 @@ export const ALTCHA_TTL_SECONDS = 300;
 export const ALTCHA_PURPOSES = ["lead", "data_request"] as const;
 export type AltchaPurpose = (typeof ALTCHA_PURPOSES)[number];
 
-/** Spent-solution rows outlive the challenge by this much, covering clock skew. */
-const REPLAY_GRACE_SECONDS = 60;
+/** How far the clocks of the issuing and the verifying server may differ. */
+const ISSUE_SKEW_SECONDS = 60;
+/**
+ * Spent-solution rows outlive the challenge by this much. They are deleted by
+ * the DATABASE clock (row rule of migration 0009, purge of 0010), so a database
+ * ahead of a web server would otherwise forget a proof that server still
+ * accepts (YL-072b). A quarter of an hour covers any clock that is kept at all.
+ */
+const REPLAY_GRACE_SECONDS = 900;
 const REPLAY_SCOPE = "altcha_used";
 const MIN_KEY_BYTES = 32;
 /** A real payload is ~600 bytes of base64; this only stops oversize input early. */
 const MAX_PAYLOAD_CHARS = 4_096;
 
+type AltchaFault = "invalid_flag" | "missing_key" | "short_key";
 export type AltchaConfig =
   | { enabled: true; secrets: string[] }
-  | { enabled: false; reason: "flag_off" | "missing_key" | "short_key" };
+  | { enabled: false; reason: "flag_off" | AltchaFault };
 
 function signingSecret(key: string): string {
   return createHmac("sha256", key).update("yulalab:altcha:challenge:v1").digest("hex");
@@ -57,7 +67,8 @@ function signingSecret(key: string): string {
 
 /** Reads the environment; never throws, never logs a value. */
 export function altchaConfig(env: Record<string, string | undefined> = process.env): AltchaConfig {
-  if (env.ALTCHA_ENABLED !== "1") return { enabled: false, reason: "flag_off" };
+  const flag = checkSwitch("ALTCHA_ENABLED", env);
+  if (flag !== "on") return { enabled: false, reason: flag === "off" ? "flag_off" : "invalid_flag" };
   const current = env.ALTCHA_HMAC_KEY;
   if (!current) return { enabled: false, reason: "missing_key" };
   const keys = [current];
@@ -74,21 +85,23 @@ export function altchaEnabled(env: Record<string, string | undefined> = process.
 }
 
 /**
- * The flag is ON but the key cannot sign: absent or shorter than 32 bytes.
+ * The flag is ON but the key cannot sign (absent or shorter than 32 bytes), or
+ * the flag holds a value that is neither on nor off (intake-switches.ts).
  * This is an operator mistake, and answering it by quietly behaving as "off"
  * would let forms run unprotected while everyone believes the check is live.
  * Routes answer it with 503 and a log line; flag off stays a plain "off".
  */
 export function altchaMisconfiguration(
   env: Record<string, string | undefined> = process.env,
-): "missing_key" | "short_key" | null {
+): AltchaFault | null {
   const config = altchaConfig(env);
   if (config.enabled || config.reason === "flag_off") return null;
   return config.reason;
 }
 
 /** Fixed text on purpose: only the reason constant, never a key or any length. */
-export function logAltchaMisconfiguration(reason: "missing_key" | "short_key"): void {
+export function logAltchaMisconfiguration(reason: AltchaFault): void {
+  if (reason === "invalid_flag") return logInvalidSwitch("ALTCHA_ENABLED");
   console.error(`altcha misconfigured: ALTCHA_ENABLED=1 but ${reason}; refusing requests (503)`);
 }
 
@@ -236,7 +249,7 @@ export async function verifyAltchaPayload(
   const nowSeconds = now.getTime() / 1000;
   if (payload.parameters.expiresAt < nowSeconds) return { ok: false, reason: "expired" };
   // Never issued: a signed challenge cannot outlive our TTL (+ skew).
-  if (payload.parameters.expiresAt > nowSeconds + ALTCHA_TTL_SECONDS + REPLAY_GRACE_SECONDS) {
+  if (payload.parameters.expiresAt > nowSeconds + ALTCHA_TTL_SECONDS + ISSUE_SKEW_SECONDS) {
     return { ok: false, reason: "invalid" };
   }
 
