@@ -22,7 +22,7 @@ async function main() {
   try {
     await client.connect();
     const lines = await readFieldSpeed(client, values.page as FieldPage | "all");
-    console.log(`Last four full weeks and the running one · page: ${values.page}`);
+    console.log(`Last four full weeks · page: ${values.page}`);
     for (const line of lines) console.log(formatLine(line));
   } finally {
     await client.end().catch(() => {});

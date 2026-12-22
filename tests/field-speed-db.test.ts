@@ -88,10 +88,10 @@ it("the report is right: made-up weeks, compared with percentiles worked out fro
     const { step, max } = FIELD_METRICS[metric];
     const page = FIELD_PAGES[next(3)];
     const value = Math.min(max, next(Math.floor(max / step / (1 + next(4))) + 1) * step);
-    await add(next(5), device, page, metric, value, 1);
+    await add(1 + next(4), device, page, metric, value, 1);
     expected.push({ page, device, metric, value });
   }
-  await add(5, "phone", "home", "lcp", 10_000, 5_000); // older than the report: must not move a number
+  for (const outside of [0, 5]) await add(outside, "phone", "home", "lcp", 10_000, 5_000); // the running week and an older one: must not move a number
 
   let withNumber = 0;
   for (const page of ["all", ...FIELD_PAGES] as const) {
@@ -108,7 +108,7 @@ it("the report is right: made-up weeks, compared with percentiles worked out fro
 }, 60_000);
 
 it("the limits exactly: 99 say nothing, 100 do; 75 of 100 are enough, 74 are not", async () => {
-  await add(0, "phone", "lab", "lcp", 2300, 75);
+  await add(1, "phone", "lab", "lcp", 2300, 75);
   await add(4, "phone", "lab", "lcp", 9000, 24);
   expect((await db.count.query("SELECT * FROM field_speed_report")).rowCount).toBe(0);
   await add(4, "phone", "lab", "lcp", 9000, 1);
@@ -129,7 +129,7 @@ it("the script the founder runs prints the report with the read-only role, which
   const run = (...args: string[]) => promisify(execFile)(path.join(ROOT, "node_modules/.bin/tsx"), ["scripts/ops/field-speed-report.ts", ...args], {
     cwd: ROOT, env: { PATH: process.env.PATH, YULA_COUNT_DATABASE_URL: url.toString(), YULA_DATABASE_SCHEMA: SCHEMA } as never,
   });
-  expect(await run()).toEqual({ stderr: "", stdout: `Last four full weeks and the running one · page: all
+  expect(await run()).toEqual({ stderr: "", stdout: `Last four full weeks · page: all
 CLS phone    too few  (n < 100)
 CLS tablet   too few  (n < 100)
 CLS desktop  p75 <= 0.14  too slow  (n = 120 or a few more)

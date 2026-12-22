@@ -8,7 +8,8 @@
 -- mail role gets nothing. The purge role sees and deletes only weeks that began more than 91 days ago (13 weeks from the
 -- start of the week), and reads the week alone; purge_due_schedule shows it the due date of every row, running week included.
 -- The numbers leave the table through one view, field_speed_report, for the count role of 0008: the 75th percentile and the
--- sample size in tens, and only where at least 100 values were counted. Smaller counts are not in it, not even as a number.
+-- sample size in tens, and only where at least 100 values were counted. Smaller counts are not in it, not even as a number,
+-- and neither is the running week.
 --
 -- The deletion is part of the same file, so that the table is never without one: purge_expired(), purge_due_schedule and
 -- purge_pending_counts get one more target, `field_speed_counts`. Their definitions are changed in place, each text exactly once or
@@ -19,8 +20,7 @@
 -- APPLY ORDER: ... 0021 -> 0022, as the table owner, with the five settings yulalab.*_role and the view-owner membership
 -- exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). The site may be running: no table that
 -- was there before is locked, and no code needs this one. Running it again is safe; this table is then locked for a moment. After it never run 0017 or 0018, except as the rollback.
--- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here: the runner
--- owns the transaction, psql needs --single-transaction, and the file stops at once without it.
+-- No BEGIN/COMMIT here: the runner owns the transaction, psql needs --single-transaction, and the file stops at once without it.
 -- Rollback (manual, a founder/ops step; discards the counts and nothing else): switch the measurement off and deploy, then run
 -- 0017, 0018 and 0021 again, then
 --   DROP VIEW field_speed_report;
@@ -154,12 +154,13 @@ BEGIN
         EXECUTE format('CREATE OR REPLACE VIEW %I.%I WITH (security_barrier = true) AS %s', target_schema, 'purge_pending_counts',
                        replace(definition, '::text)) t(target)', '::text), (''field_speed_counts''::text)) t(target)'));
     END IF;
-    -- The report: the four full weeks before the running one, and the running one. page = 'all' is every kind together.
+    -- The report: the four full weeks before the running one. The running week is left out, so that reading it every day does
+    -- not show what one day added. page = 'all' is every kind together.
     EXECUTE format($view$CREATE OR REPLACE VIEW %1$I.field_speed_report WITH (security_barrier = true) AS
         WITH steps AS (
             SELECT CASE WHEN grouping(c.page) = 1 THEN 'all' ELSE c.page END AS page, c.device, c.metric, c.value, sum(c.hits) AS hits
               FROM %1$I.field_speed_counts AS c
-             WHERE c.week BETWEEN date_trunc('week', now() AT TIME ZONE 'UTC')::date - 28 AND date_trunc('week', now() AT TIME ZONE 'UTC')::date
+             WHERE c.week >= date_trunc('week', now() AT TIME ZONE 'UTC')::date - 28 AND c.week < date_trunc('week', now() AT TIME ZONE 'UTC')::date
              GROUP BY c.device, c.metric, c.value, ROLLUP (c.page)
         ), running AS (
             SELECT s.page, s.device, s.metric, s.value,

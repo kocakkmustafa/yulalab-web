@@ -2,7 +2,7 @@
  * YL-103: the server half of the anonymous speed measurement. docs/operations/field-speed.md.
  *
  * Only counters are kept: "this week, this kind of page and device, LCP up to 1200 ms: 7 times". There is no row per
- * visit, and of one page load ONE value is counted, so no two counters belong to the same visit, however few there are.
+ * visit, and of one page load ONE value is counted, so no two counters come from the same page load, however few there are.
  */
 import { randomInt } from "node:crypto";
 import type { Pool } from "pg";

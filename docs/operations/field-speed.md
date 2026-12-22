@@ -17,7 +17,7 @@ Before switching on, in this order:
 1. the table exists (migration `0022`);
 2. the daily clean-up is itself switched on (`YULA_PURGE_ENABLED`, off by default) and one real run was seen that answers
    `speedCounts` with a number (`null` means: no table);
-3. the privacy text is published in all languages (YL-073), and it is decided whether consent is needed;
+3. the privacy requirements are met: the text is published in all languages (YL-073), with a consent choice if one is needed;
 4. the variable is added to `env` in `next.config.mjs` (`=== "1" ? "1" : "0"`, like the W8 flag, so that it is fixed at
    build) and to `productionBuildEnv` in `scripts/cloudflare-profile.mjs`, which drops every name it does not list;
 5. only then the switch, with a new build; check once in the browser's tools that Back is still instant (the message is
@@ -57,16 +57,18 @@ The server refuses every unknown field and every value outside the lists, also a
 Counters, not visits: week, device, page kind, metric, value step, number.
 
 **Of one page load one value is counted.** The server draws one of the three measures by chance, before it looks at what
-was sent, and drops the other two. So no two counters belong to the same visit: even with a single visitor in a week the
-table does not show that a slow loading and a slow reaction met the same person. Drawing before looking keeps the
+was sent, and drops the other two. So no two counters come from the same page load: even with a single visitor in a week the
+table does not show that a slow loading and a slow reaction met on the same page. Drawing before looking keeps the
 numbers right: a measure that is often missing (INP needs a click) does not make another one count more often. The price
 is a sample of about a third of the page loads.
 
 **The version is not stored.** It would split a week into small groups. To compare two versions, compare weeks.
 
 A counter of 1 can exist inside the table. It says "one page load of this kind on this kind of device, this week, had this
-speed" and nothing else. Who can see it: the table owner and a backup; the form role sees the running week, because it
-counts there. The report never shows it.
+speed". Who can see it: the table owner and a backup; the form role sees the running week, because it counts there. The
+report never shows it. Not claimed: that nobody could ever link one. Whoever reads the raw table again and again AND holds
+the host's request log (address and time of each message) could tie one value to one address while there is little traffic.
+So the host's log stays short, and the database logs no statement parameters.
 
 Answers: 202 taken (also when the drawn measure was not sent and nothing is counted), 204 browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
 503 no storage. Until the table exists no value is kept: the answer is 503 with the fixed error line in the log, or 202 when nothing was to
@@ -76,11 +78,13 @@ be counted.
 
     pnpm exec tsx scripts/ops/field-speed-report.ts [--page product]
 
-Reads only, with the count role of migration `0008` (`YULA_COUNT_DATABASE_URL`, `YULA_DATABASE_SCHEMA`). That role reaches no
-table: it reads the view `field_speed_report`, which gives the 75th percentile and the sample size in full tens, for the
-four full weeks before this one and the running week. Where fewer than 100 values were counted for a device kind and
-metric the view has no row, and the report says `too few` without saying how many. No other account or service is needed.
-Run it on your own machine: the repository and its workflow logs are public, and the numbers do not belong there.
+Reads only, with the count role of migration `0008` (`YULA_COUNT_DATABASE_URL`, `YULA_DATABASE_SCHEMA`). That role
+reaches no table: it reads the view `field_speed_report`, which gives the 75th percentile and the sample size in full
+tens, for the four full weeks before this one. The running week is left out, so that reading it every day does not
+show what one day added. Where fewer than 100 values were counted for a device kind and metric the view has no row,
+and the report says `too few` without saying how many. No other account or service is needed. Run it on your own
+machine: the repository and its workflow logs are public, and the numbers do not belong there (a test keeps the
+workflow that uses the same role away from the view).
 
     LCP phone    p75 <= 2300 ms  good  (n = 410 or a few more)
     LCP tablet   too few  (n < 100)
@@ -89,6 +93,8 @@ Usual limits for "good": LCP 2500 ms, INP 200 ms, CLS 0.10.
 
 ## Limits of the numbers
 
+- 100 values are not 100 people: one visitor can open many pages.
+- `all` minus the shown page kinds tells roughly (in tens) how many values the kinds without a line have, not their speed.
 - Anyone can send made-up values that fit the lists; the limit per address only slows that down. The numbers are a
   hint for our own work, not proof for a public claim.
 - Browsers without these interfaces are missing; one that supports only some sends only those.
