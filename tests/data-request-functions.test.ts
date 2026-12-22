@@ -115,10 +115,10 @@ async function siteWorks() {
   const filed = await server.post({ email: "eve@example.test", requestType: "delete", product: "motion", locale: "en" });
   expect(filed.status, logged.join("|")).toBe(202);
   const [{ id }] = await sql<{ id: string }>("SELECT id FROM data_requests WHERE email = 'eve@example.test'");
-  expect(json(await server.post({ token: linkToken(id) }))).toEqual({ verified: false }); // its mail has not left yet
+  expect(json(await server.post({ token: linkToken(id, "eve@example.test") }))).toEqual({ verified: false }); // its mail has not left yet
   expect((await server.mail()).status).toBe(200);
-  expect(json(await server.post({ token: linkToken(id) }))).toEqual({ verified: true });
-  expect(json(await server.post({ token: linkToken(id) }))).toEqual({ verified: false });
+  expect(json(await server.post({ token: linkToken(id, "eve@example.test") }))).toEqual({ verified: true });
+  expect(json(await server.post({ token: linkToken(id, "eve@example.test") }))).toEqual({ verified: false });
   expect([await row(id), await notes(id)]).toEqual([OPEN, [{ product: "motion" }]]);
   expect(json(await server.complete(id, "lifeos"))).toEqual({ completed: false });
   expect((await server.complete(id, "motion", "a-wrong-credential-of-some-length")).status).toBe(401);

@@ -119,7 +119,7 @@ export async function createDataRequest(
   const requestId = randomUUID();
   const keyring = dataRequestTokenKeyring();
   const key = keyring.current;
-  const token = deriveDataRequestToken(requestId, key.secret);
+  const token = deriveDataRequestToken(requestId, normalizedEmail, key.secret);
   const queueExpiresAt = new Date(
     now.getTime() + VERIFICATION_QUEUE_RETENTION_DAYS * 24 * 60 * 60 * 1000,
   );
@@ -254,7 +254,7 @@ export async function createDataRequest(
     // The HTTP route never exposes a token. The open request's deterministic one keeps the contract for internal
     // callers while the durable effect remains exactly-once.
     const openKey = open?.verification_token_key_id ? keyring.byId.get(open.verification_token_key_id) : undefined;
-    const answer = deriveDataRequestToken(open?.id ?? requestId, openKey?.secret ?? key.secret);
+    const answer = deriveDataRequestToken(open?.id ?? requestId, normalizedEmail, openKey?.secret ?? key.secret);
     return !open && admission === "deferred" ? { token: answer, deferred: true } : { token: answer };
   } catch (error) {
     let rollbackFailed = false;

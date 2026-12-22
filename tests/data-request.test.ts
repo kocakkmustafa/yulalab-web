@@ -374,7 +374,7 @@ describe("submitting a request", () => {
     const { rows } = await pool.query("SELECT * FROM data_requests");
     expect(JSON.stringify(rows[0])).not.toContain(token);
     expect(rows[0].verification_token_hash).toBe(hashToken(token));
-    expect(token).toBe(deriveDataRequestToken(rows[0].id, CURRENT_SECRET));
+    expect(token).toBe(deriveDataRequestToken(rows[0].id, "someone@example.com", CURRENT_SECRET));
   });
 
   it("keeps the token out of the queued payload too", async () => {

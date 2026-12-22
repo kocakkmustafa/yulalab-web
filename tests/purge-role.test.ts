@@ -305,7 +305,7 @@ describe.each([["/api/purge", byRoute], ["purge_expired(false)", byHand]])("a ma
     installFakeTemplateIds();
     for (const [name, value] of Object.entries(FAKE_TEMPLATE_IDS)) vi.stubEnv(name, value);
     await admin.query("UPDATE data_requests SET verification_token_hash = $2, verification_queue_expires_at = now() + interval '1 hour' WHERE id = $1",
-      [id, hashToken(deriveDataRequestToken(id, secret))]);
+      [id, hashToken(deriveDataRequestToken(id, (await admin.query("SELECT email FROM data_requests WHERE id = $1", [id])).rows[0].email, secret))]);
     await admin.query(`UPDATE event_outbox SET payload_json = '{"locale": "tr", "tokenKeyId": "k1"}'`);
     const during: unknown[] = [];
     const sent = await drainWithLease(mail, { configured: true, send: async () => { during.push(await run()); } });

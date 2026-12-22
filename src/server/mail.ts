@@ -4,8 +4,7 @@ import { isProcessLocale, STAFF_PROCESS_LOCALE, type ProcessLocale } from "@/i18
 import {
   dataRequestTokenKeyForId,
   dataRequestVerificationUrl,
-  deriveDataRequestToken,
-  tokenHashMatches,
+  dataRequestTokenForRow,
 } from "@/server/data-request-token";
 import {
   ALERT_PAYLOAD_KEY,
@@ -269,8 +268,7 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
   if (!isProcessLocale(locale)) return { kind: "blocked" };
   const tokenKeyId = row.payload_json.tokenKeyId;
   if (typeof tokenKeyId !== "string") return { kind: "blocked" };
-  const key = dataRequestTokenKeyForId(tokenKeyId);
-  if (!key) return { kind: "blocked" };
+  if (!dataRequestTokenKeyForId(tokenKeyId)) return { kind: "blocked" };
 
   const { rows } = await db.query<{
     email: string;
@@ -305,8 +303,10 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
     return { kind: "dropped" };
   }
 
-  const token = deriveDataRequestToken(row.aggregate_id, key.secret);
-  if (!tokenHashMatches(token, rows[0].verification_token_hash)) return { kind: "blocked" };
+  // Computed from the address this mail goes to: a token made for another address does not fit the row.
+  const token = dataRequestTokenForRow(
+    { id: row.aggregate_id, email: rows[0].email, tokenHash: rows[0].verification_token_hash }, tokenKeyId);
+  if (!token) return { kind: "blocked" };
 
   return {
     kind: "send",
