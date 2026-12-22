@@ -16,6 +16,7 @@ import { routing } from "@/i18n/routing";
 import { localeAlternates, OG_LOCALES } from "@/i18n/locales";
 import { ogImagePath } from "@/app/opengraph-image/paths";
 import { siteOrigin } from "@/lib/site-origin";
+import { previewRobots } from "@/lib/preview-robots";
 import { company } from "@/data/company";
 import { studioEnabled } from "@/server/studio-surface";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
@@ -70,6 +71,7 @@ export async function generateMetadata({
       template: "%s · Yula Lab",
     },
     description: t("description"),
+    robots: previewRobots(),
     applicationName: company.name,
     authors: [{ name: company.founder.name }],
     openGraph: {
