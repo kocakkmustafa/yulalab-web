@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-answer-rules.mjs",
   "publishedSha256": null,
-  "candidateSha256": "527ed40214a43c3ab07a6085df943de02e6639a44edf3c41ce64cfd714b76bdc",
+  "candidateSha256": "0041759cfb50157789e89f4b6d44ea1d2e04eab33ea56dc20f1f0a6dfff504a8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard YL-031/YL-037: proof command for finished Worker builds picture addresses under /cdn-cgi/ are refused before the generated Worker"
+  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard YL-031/YL-037: proof command for finished Worker builds picture addresses under /cdn-cgi/ are refused before the generated Worker an undecodable picture address is refused before the generated Worker throws"
 }
