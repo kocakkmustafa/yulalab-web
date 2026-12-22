@@ -1,11 +1,12 @@
 import type { ProjectConfig } from "@/lib/types";
+import { nameFromRecord, statusFromRecord, storeLinkFromRecord } from "./from-record";
 
 export const lifeos: ProjectConfig = {
   slug: "lifeos",
-  name: "LifeOS",
+  name: nameFromRecord("lifeos"),
   monogram: "L",
   kind: ["mobile"],
-  status: "live",
+  status: statusFromRecord("lifeos"),
   category: {
     tr: "Kişisel Yaşam İşletim Sistemi",
     en: "Personal Life Operating System",
@@ -98,11 +99,11 @@ export const lifeos: ProjectConfig = {
   links: [
     // iOS live on the App Store (verified 2026-07-10). Android still in closed
     // testing → Play link stays hidden until the production track goes live.
-    { kind: "appstore", href: "https://apps.apple.com/app/id6771527233" },
+    storeLinkFromRecord("lifeos", "appstore"),
     // The legal microsite is not a dedicated product website; keep this
     // hidden until a LifeOS website has a verified live URL.
     { kind: "web", href: null },
-    { kind: "playstore", href: null },
+    storeLinkFromRecord("lifeos", "playstore"),
     { kind: "x", href: null },
     { kind: "instagram", href: null },
   ],
