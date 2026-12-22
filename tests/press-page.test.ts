@@ -34,7 +34,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe("the files on the press page", () => {
   it("each is a byte copy of a site file with a recorded origin, with its real size, format and pixel size", () => {
     for (const f of PRESS_FILES) {
-      const copy = join(root, "public/press", f.file);
+      const copy = join(root, "public/brand/press", f.file);
       const original = join(root, "public", f.original);
       expect(sha(copy), f.file).toBe(sha(original));
       expect(statSync(copy).size, f.file).toBe(f.bytes);
@@ -50,8 +50,8 @@ describe("the files on the press page", () => {
     }
   });
 
-  it("public/press holds exactly the listed files, and none of the pictures without a recorded origin", () => {
-    expect(readdirSync(join(root, "public/press")).sort()).toEqual(PRESS_FILES.map((f) => f.file).sort());
+  it("public/brand/press holds exactly the listed files, and none of the pictures without a recorded origin", () => {
+    expect(readdirSync(join(root, "public/brand/press")).sort()).toEqual(PRESS_FILES.map((f) => f.file).sort());
     const unrecorded = [
       "public/brand/yulalab-banner.png",
       "public/projects/braavolabs/screenshot-audit-trail.png",
@@ -62,7 +62,7 @@ describe("the files on the press page", () => {
       // YL-024 removes three of these files; a missing file cannot be on the page.
       if (!existsSync(join(root, p))) continue;
       const hash = sha(join(root, p));
-      for (const f of PRESS_FILES) expect(sha(join(root, "public/press", f.file)), `${f.file} equals ${p}`).not.toBe(hash);
+      for (const f of PRESS_FILES) expect(sha(join(root, "public/brand/press", f.file)), `${f.file} equals ${p}`).not.toBe(hash);
     }
     for (const f of PRESS_FILES) {
       expect(f.original, f.file).not.toMatch(/design-preview|banner|screenshot-|favicon|stella|values-screen/);
@@ -186,7 +186,7 @@ describe("the rendered page", () => {
       const out = html(locale);
       expect(out, locale).not.toMatch(/<script|onclick|onload/i);
       for (const f of PRESS_FILES) {
-        expect(out, `${locale} ${f.file}`).toContain(`href="/press/${f.file}" download`);
+        expect(out, `${locale} ${f.file}`).toContain(`href="/brand/press/${f.file}" download`);
         expect(out, `${locale} ${f.file}`).toContain(formatBytes(f.bytes, locale));
       }
       expect(out, locale).toContain(`mailto:${company.contact.email}`);
@@ -227,14 +227,14 @@ describe("Arabic and phone repairs on the rendered page", () => {
   });
 
   it("the download links are at least 44 px high", () => {
-    const links = [...html("en").matchAll(/<a href="\/press\/[^"]+" download="" class="([^"]+)"/g)];
+    const links = [...html("en").matchAll(/<a href="\/brand\/press\/[^"]+" download="" class="([^"]+)"/g)];
     expect(links).toHaveLength(PRESS_FILES.length);
     for (const [, cls] of links) expect(cls).toContain("min-h-[44px]");
   });
 
   it("no screen capture is among the press files or on the page, and the page works without one", () => {
     expect(PRESS_FILES.filter((f) => /screen|preview|capture/i.test(f.file + f.original))).toEqual([]);
-    expect(readdirSync(join(root, "public/press")).filter((f) => /screen|preview|capture/i.test(f))).toEqual([]);
+    expect(readdirSync(join(root, "public/brand/press")).filter((f) => /screen|preview|capture/i.test(f))).toEqual([]);
     for (const locale of SUPPORTED_LOCALES) expect(html(locale), locale).not.toMatch(/screen-|preview-|\d{8}\.png|-480w/);
   });
 });
