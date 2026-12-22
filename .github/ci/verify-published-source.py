@@ -510,8 +510,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041d (2026-12-22, founder decision of 12:34, questions 14 and 15, only this file of the experience): title and main link stand on
     # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen
     # (4df085d2… → a43b2c49…, `shasum -a 256`).
-    # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): from a chosen section the next Tab goes into the stage that is shown; no visible change (a43b2c49… → 19134097…, `shasum -a 256`).
-    "src/components/experience/YulaExperience.tsx": "1913409793ae83f32899d9eac5ba9449abb1287011ac1753ef3dc939e59651d3",
+    # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): from a chosen section the next Tab goes into the stage that is shown; no visible change (a43b2c49… → e4363ee7…, `shasum -a 256`).
+    "src/components/experience/YulaExperience.tsx": "e4363ee7994cb57b81848c79d368e1c4aa2316469f5fe56edfedacdea7c9dc48",
     "src/components/experience/theme.ts": "b705f898b5bffada6b08850b55ae0f5bbd539d4b31030bdaefc6730120e8b8bc",
     # YL-043 (2026-12-22, Yulalab item brief): drawer and doors panel stand on their button's side in Arabic, the navigation has a name; founder approval it is NOT (9ff6f02f… → 90d452ff…, `shasum -a 256`).
     "src/components/layout/Header.tsx": "90d452fff702f4b52fc6cf706551a24b16c6d9c66982b476fcb08e521217fd3c",

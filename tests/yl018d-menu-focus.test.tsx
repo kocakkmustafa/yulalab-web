@@ -140,6 +140,17 @@ describe.each(["tr", "ar"] as const)("journey menu focus (%s)", (locale) => {
     expect(fireEvent.keyDown(link, { key: "Tab" })).toBe(true); // elsewhere nothing is taken over
   });
 
+  it("a control that cannot take the focus does not swallow the Tab key", async () => {
+    const { container } = await open(locale, false);
+    const target = container.querySelector<HTMLElement>("#experience-portfolio")!;
+    const controls = [...container.querySelectorAll<HTMLElement>('[data-experience-stage][data-active="true"] :is(a[href], button)')];
+    expect(controls.length).toBeGreaterThan(0);
+    for (const control of controls) control.focus = () => {}; // as the browser does with display: none
+    target.focus();
+    expect(fireEvent.keyDown(target, { key: "Tab" })).toBe(true);
+    expect(document.activeElement).toBe(target);
+  });
+
   it("every section of the linear document says its own heading", async () => {
     const { container } = await open(locale, true);
     const sections = [...container.querySelectorAll<HTMLElement>("[data-experience-static] > section")].slice(1);

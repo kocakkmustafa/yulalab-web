@@ -326,12 +326,16 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   const tabIntoStage = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.key !== "Tab" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
     if (!(event.target instanceof HTMLElement) || !event.target.matches("[data-section-target]")) return;
-    const control = [...event.currentTarget.querySelectorAll<HTMLElement>(
+    const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(
       '[data-experience-stage][data-active="true"] :is(a[href], button)',
-    )].find((element) => element.tabIndex >= 0 && !element.closest("[inert]"));
-    if (!control) return;
-    event.preventDefault();
-    control.focus({ preventScroll: true });
+    )].filter((element) => element.tabIndex >= 0 && !element.closest("[inert]"));
+    // A control that is not drawn at this width takes no focus: then the next one, or the browser's own order.
+    for (const control of controls) {
+      control.focus({ preventScroll: true });
+      if (document.activeElement !== control) continue;
+      event.preventDefault();
+      return;
+    }
   };
   // The element that has the keyboard focus. React is silent while it replaces a tree, so a removed element stays here.
   const focused = useRef<HTMLElement | null>(null);
