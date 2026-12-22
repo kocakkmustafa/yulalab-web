@@ -369,8 +369,9 @@ export async function completeDataRequest(
   const b = Buffer.from(secret ?? "");
   if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) throw new DataRequestUnauthorizedError();
   const expiresAt = env.DATA_REQUEST_COMPLETION_EXPIRES_AT ?? "";
-  // The comparison is written so that an unparsable instant (NaN) is refused too.
-  if (!/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(expiresAt) || !(Date.parse(expiresAt) > now.getTime())) {
+  const expiry = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(expiresAt) ? Date.parse(expiresAt) : NaN;
+  // Written so that NaN is refused; the day must survive the round trip (Date.parse reads 02-31 as 03-03).
+  if (!(expiry > now.getTime()) || new Date(expiry).toISOString().slice(0, 10) !== expiresAt.slice(0, 10)) {
     throw new DataRequestUnauthorizedError();
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.requestId) || !/^[A-Za-z0-9_.:-]{1,64}$/.test(input.assignedTo)) {

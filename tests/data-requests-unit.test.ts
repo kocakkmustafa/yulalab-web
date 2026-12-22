@@ -101,6 +101,30 @@ describe("completeDataRequest", () => {
     expect(calls).not.toHaveBeenCalled();
   });
 
+  it("refuses an unset secret although the expiry is valid", async () => {
+    const { query, calls } = db();
+    const env = { ...ENV, DATA_REQUEST_COMPLETION_SECRET: "" };
+    await expect(completeDataRequest({ query }, { ...input, credential: "" }, { now: NOW, env })).rejects.toBeInstanceOf(
+      DataRequestUnauthorizedError,
+    );
+    expect(calls).not.toHaveBeenCalled();
+  });
+
+  it.each(["2026-12-15T12:00:00Z", "2026-12-15T11:59:59.999Z", "2027-13-01T00:00:00Z", "2027-02-31T00:00:00Z", "2027-01-01", "never", ""])(
+    "refuses the right credential when its expiry is %j (now is 2026-12-15T12:00:00Z)",
+    async (expiry) => {
+      const { query, calls } = db();
+      const env = { ...ENV, DATA_REQUEST_COMPLETION_EXPIRES_AT: expiry };
+      await expect(completeDataRequest({ query }, input, { now: NOW, env })).rejects.toBeInstanceOf(DataRequestUnauthorizedError);
+      expect(calls).not.toHaveBeenCalled();
+    },
+  );
+
+  it("accepts the credential until the last millisecond before its expiry", async () => {
+    const env = { ...ENV, DATA_REQUEST_COMPLETION_EXPIRES_AT: "2026-12-15T12:00:00.001Z" };
+    await expect(completeDataRequest({ query: db({ rowCount: 1 }).query }, input, { now: NOW, env })).resolves.toBe(true);
+  });
+
   it("refuses a wrong or different-length credential the same way", async () => {
     const { query, calls } = db();
     for (const credential of ["wrong-credential-of-another-length", "x".repeat(ENV.DATA_REQUEST_COMPLETION_SECRET.length)]) {

@@ -582,7 +582,6 @@ describe("YL-064: POST /api/data-request/complete against the real tables, as th
 
   it.each([
     ["past", () => inHours(-1)],
-    ["reached this moment", () => new Date().toISOString()],
     ["not set", () => ""],
     ["not a time", () => "never"],
     ["without a time zone", () => inHours(48).slice(0, 19)],
