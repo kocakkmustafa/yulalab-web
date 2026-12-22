@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PROCESS_LOCALES, type ProcessLocale } from "@/i18n/process-locale";
+import type { ProcessLocale } from "@/i18n/process-locale";
 import middleware from "@/middleware";
 import { VERIFICATION_COPY } from "@/data/verification-copy";
 import { dataRequestVerificationUrl } from "@/server/data-request-token";
@@ -11,7 +11,7 @@ import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 import {
   MAIL_TEXT_LIMITS, type MailDefinition, mailPageUrl, type MailTexts, MailTemplateError, renderMail,
 } from "@/server/mail-render";
-import { PROCESS_MAILS, renderDataRequestVerification } from "@/server/process-mails";
+import { PERSON_MAIL_LOCALES, type PersonMailLocale, PROCESS_MAILS, renderDataRequestVerification } from "@/server/process-mails";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 
 // As in locale-routing.test.ts; the real language choice is in e2e/data-request-verification.spec.ts.
@@ -144,10 +144,10 @@ describe("ready for the languages of slice b and YL-068", () => {
 
 describe("the catalogue", () => {
   const inventory = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../docs/operations/process-mail-texts.json"), "utf8")) as {
-    texts: { key: string; purpose: string; maxLength: number; placeholders: string[]; tr: string; en: string }[];
+    texts: ({ key: string; purpose: string; maxLength: number; placeholders: string[] } & Record<PersonMailLocale, string>)[];
   };
   const rows = Object.entries(PROCESS_MAILS).flatMap(([mail, { texts: byLocale }]) => {
-    const list = (locale: ProcessLocale): [string, number, string][] => {
+    const list = (locale: PersonMailLocale): [string, number, string][] => {
       const own: MailTexts = byLocale[locale];
       return [
         [`${mail}.subject`, MAIL_TEXT_LIMITS.subject, own.subject], [`${mail}.heading`, MAIL_TEXT_LIMITS.heading, own.heading],
@@ -155,11 +155,11 @@ describe("the catalogue", () => {
         [`${mail}.action`, MAIL_TEXT_LIMITS.action, own.action],
       ];
     };
-    return PROCESS_LOCALES.map((locale) => ({ locale, list: list(locale) }));
+    return PERSON_MAIL_LOCALES.map((locale) => ({ locale, list: list(locale) }));
   });
 
-  it("every process language has every text, with the same places", () => {
-    expect(new Set(rows.map((row) => row.locale))).toEqual(new Set(PROCESS_LOCALES));
+  it("every language has every text, with the same places", () => {
+    expect(new Set(rows.map((row) => row.locale))).toEqual(new Set(PERSON_MAIL_LOCALES));
     for (const { list } of rows) {
       expect(list.map(([key]) => key)).toEqual(rows[0].list.map(([key]) => key));
       for (const [, max, text] of list) {
@@ -167,22 +167,24 @@ describe("the catalogue", () => {
         expect([...text].length).toBeLessThanOrEqual(max);
       }
     }
-    for (const locale of PROCESS_LOCALES) {
-      expect(renderDataRequestVerification(locale, dataRequestVerificationUrl(TOKEN, locale)).locale).toBe(locale);
+    for (const locale of PERSON_MAIL_LOCALES) {
+      expect(renderDataRequestVerification("en", dataRequestVerificationUrl(TOKEN, "en"), locale).locale).toBe(locale);
     }
   });
 
   it("the translator's file is the same as the code", () => {
-    for (const locale of ["tr", "en"] as const) {
+    for (const locale of PERSON_MAIL_LOCALES) {
       expect(inventory.texts.map((row) => [row.key, row.maxLength, row[locale]])).toEqual(rows.filter((row) => row.locale === locale).flatMap((row) => row.list));
     }
     for (const row of inventory.texts) {
       expect(row.purpose).not.toBe("");
-      expect(row.placeholders).toEqual([...row.en.matchAll(/\{(\w+)\}/g)].map(([, name]) => name));
+      for (const locale of PERSON_MAIL_LOCALES) {
+        expect([...row.placeholders].sort()).toEqual([...row[locale].matchAll(/\{(\w+)\}/g)].map(([, name]) => name).sort());
+      }
     }
   });
 
-  it.each(PROCESS_LOCALES)("%s uses the published sentences of the page the link opens", (locale) => {
+  it.each(PERSON_MAIL_LOCALES)("%s uses the published sentences of the page the link opens", (locale) => {
     const copy = VERIFICATION_COPY[locale];
     expect(PROCESS_MAILS.data_request_verification.texts[locale])
       .toEqual({ subject: copy.title, heading: copy.heading, paragraphs: [copy.intro], action: copy.button });

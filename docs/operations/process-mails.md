@@ -4,7 +4,7 @@ Read from the code on 2026-12-22. All forms and mail are off; no mail has been s
 
 | Mail | Goes to | When | Subject, text, HTML | Language | Link | Values in it |
 |---|---|---|---|---|---|---|
-| `data_request_verification` | the person, address from `data_requests` | a data request was made | provider template, one per language; or our own text, see below | `tr`, `en` | the verification page in that language, token in the fragment | request type (`access`, `delete`, `correct`), link |
+| `data_request_verification` | the person, address from `data_requests` | a data request was made | provider template, one per language; or our own text, see below | provider template: `tr`, `en`; our own text: eight, see "Which language" | the verification page in that language, token in the fragment | link; the provider template also gets the request type (`access`, `delete`, `correct`) |
 | `lead_internal_route`, one lead | our inbox | a lead was stored | provider template | `tr` | none | receipt id, route, intent. No name, address or message |
 | `lead_internal_route`, summary (`digest`) | our inbox | notes waited or a limit was reached | same template; `intent` carries sentences from `sendLeadDigest` | `tr` | none | counts and fixed warnings |
 | `data_request_staff_notice` | nobody | request verified | none, parked until the purge | - | - | YL-063 |
@@ -18,8 +18,8 @@ request sends nothing. The mail trigger Worker only calls the site.
 
 The provider stores subject, text and HTML of its three templates. Nobody recorded them here, and whether they have a
 plain-text part, or how they escape the values, was **not verified** (that needs the provider account). One value is
-known to be a raw English word: `requestType` is `delete` in the Turkish mail too. If the Turkish template prints it as
-it is, that mail mixes two languages.
+known to be a raw English word: `requestType` is `delete` in the Turkish mail too. If a template prints it as it is, the
+person reads a code word: see "The request type".
 
 So "the same as before" is proven for what the code sends: the whole request to the provider, field by field, in both
 languages (`tests/mail-render.test.ts`). The one change is the Turkish link, which now names its language: the old
@@ -55,11 +55,74 @@ prevent that. Do not put typed text into a mail to an address that is not verifi
    verification page, not approved mail copy.
 2. Decide the sentence and the button. They come from the page, where the button confirms. In the mail the button only
    opens that page, and the person must press a second one there: "This action confirms..." can make them stop too early.
-3. Decide whether the mail also needs these; none of them has a text yet: how long the link works (24 hours), "ignore
-   this mail if you did not ask", and which kind of request it is.
+3. Decide the proposed sentences below: the second button, the 24-hour limit, "ignore this mail", the request type.
 4. One test mail in each language to our own inbox (rendering in real mail clients was not checked).
 
-## Slice b and YL-068
+## Which language (YL-067 b)
+
+Our own text exists in `tr`, `en`, `es-419`, `pt-BR`, `de`, `fr`, `it`, `pl`. Subject, plain text, HTML (`lang`), link and
+the page behind the link are always one language (`tests/process-mails-languages.test.ts`).
+
+`personMailLocale(stored, display)` in `process-mails.ts` decides. It follows the reader rule in `display-and-process-language.md` with
+one step before it: a page language that has our own text gets that text, and only the others go through `processLocaleFor`.
+
+| Stored page language (`display_locale`) | Our own text | Provider template (switch off) |
+|---|---|---|
+| no column yet, `NULL`, or a value we do not know | the process language, `tr` or `en`, as today | process language |
+| one of the eight | that language | process language |
+| `ar`, `ja`, `ko`, `id`, `hi`, `zh-Hans` | `en`, through `processLocaleFor`, until YL-068 | process language |
+
+The column does not exist yet, so nothing passes it and every mail stays `tr` or `en`. When YL-065 b adds it (first the
+migration, then this code: reading a missing column aborts every mail run), it is passed in here:
+
+1. `mail.ts`: `resolveRecipient` reads `display_locale` with the request; the `Resolution` type carries it; the object given
+   to `transport.send` in the drain hands it on. `locale` and `verificationUrl` stay in the process language; the renderer
+   moves the link to the language of the mail.
+2. `MailMessage` in `mail-types.ts`: `displayLocale: string | null | undefined`, NOT optional (`?`). As an optional field, a
+   forgotten hand-over compiles and a German request silently gets an English mail.
+3. `siteText` in `mail-sendgrid.ts`: `message.displayLocale` as the third argument of `RENDER_PERSON_MAIL`. Do not add it to
+   `dynamicTemplateData`: that would change what the provider gets.
+4. A test from a stored row with `display_locale = 'de'` through the drain to the request body, switch on and off.
+
+`accountDeletion.langNotice` (`messages/*.json`) says the mail comes only in Turkish and English. It becomes false in all
+14 languages when the column is written AND the switch is on: then the eight need no such notice, and the other six say only
+that the mail comes in English. Change it then, not before.
+
+There is no number or date in the text. One that is added is written with `src/lib/locale-format.ts`; a test refuses every digit until then,
+and must then compare with the formatted value.
+
+## The request type (`access`, `delete`, `correct`)
+
+- **Our own text** does not contain it, in any language: it is not passed on to the template, and a test looks for the three words.
+- **The provider's stored templates** still get the code word as `requestType`, and what they do with it was not verified.
+  Someone with provider access must look for `{{requestType}}` in the subject, the HTML and the plain text of the `tr` and
+  the `en` template. If it is there, either remove it or replace it by a condition for each value, for example in Turkish
+  `{{#equals requestType "delete"}}silme{{/equals}}`, and the same for `access` and `correct` (not tried here). English needs
+  it too: "delete" is a code word there as well. Our code does not change for this; sending a translated word instead would change today's request.
+
+## PROPOSAL, not approved, not in the code (founder question 11)
+
+Turkish and English only; the other six languages follow after his yes.
+
+| Sentence | tr | en |
+|---|---|---|
+| Second button on the page | Bağlantı bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın. | The link opens a page. To finish, press “Verify request” on that page. |
+| Time limit | Bağlantının süresi, bu e-posta gönderildikten {duration} sonra dolar. | The link expires {duration} after this email is sent. |
+| Not asked for | Bu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz. O sayfada onay verilmezse talep doğrulanmış sayılmaz. | If you did not make this request, you can ignore this email. Without confirmation on that page, the request does not count as verified. |
+| Request type | Talep türü: {type} | Type of request: {type} |
+
+- `{duration}` is "24 saat" / "24 hours", from `formatNumber(24, locale, { style: "unit", unit: "hour", unitDisplay: "long" })`.
+  The limit stands in the SQL of `mail.ts` (`interval '24 hours'`); `VERIFICATION_WINDOW_HOURS` in `data-requests.ts` says the
+  same but nothing uses it. Let the SQL and the text both use that constant, so that the text cannot name another time.
+- The sentence names an end, not a guarantee: the link works once, and not at all while a mail with an unknown outcome is
+  held for the operator (`mail-recovery.md`).
+- The name of the button must stay the one of the page (`VERIFICATION_COPY[locale].button`).
+- Order: the second-button sentence stands before the published paragraph, so that "This action" means the button on the page.
+- Recommended with it: "not asked for" and the request type, because confirming lets a request, also a deletion, go ahead.
+- `{type}` (erişim, düzeltme, silme / access, correction, deletion) comes from a list per language, never from the stored code word; an unknown value is refused.
+
+## YL-068
 
 `process-mail-texts.json` is the list for the translator. The page already has the same four sentences in all 14
-languages. For each language also follow "Adding a process language" in `display-and-process-language.md`.
+languages. A new language of our own text needs an entry in `PERSON_MAIL_LOCALES`, its texts, and its column in that list.
+A new PROCESS language is something else: "Adding a process language" in `display-and-process-language.md`.
