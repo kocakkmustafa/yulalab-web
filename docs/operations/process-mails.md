@@ -63,7 +63,8 @@ prevent that. Do not put typed text into a mail to an address that is not verifi
 Our own text exists in `tr`, `en`, `es-419`, `pt-BR`, `de`, `fr`, `it`, `pl`. Subject, plain text, HTML (`lang`), link and
 the page behind the link are always one language (`tests/process-mails-languages.test.ts`).
 
-`personMailLocale(stored, display)` in `process-mails.ts` decides, by the contract in `display-and-process-language.md`:
+`personMailLocale(stored, display)` in `process-mails.ts` decides. It follows the reader rule in `display-and-process-language.md` with
+one step before it: a page language that has our own text gets that text, and only the others go through `processLocaleFor`.
 
 | Stored page language (`display_locale`) | Our own text | Provider template (switch off) |
 |---|---|---|
@@ -71,22 +72,28 @@ the page behind the link are always one language (`tests/process-mails-languages
 | one of the eight | that language | process language |
 | `ar`, `ja`, `ko`, `id`, `hi`, `zh-Hans` | `en`, through `processLocaleFor`, until YL-068 | process language |
 
-The column does not exist yet, so nothing passes it and every mail stays `tr` or `en`. When YL-065 b adds it, three places pass it in:
+The column does not exist yet, so nothing passes it and every mail stays `tr` or `en`. When YL-065 b adds it (first the
+migration, then this code: reading a missing column aborts every mail run), it is passed in here:
 
-1. `resolveRecipient` in `mail.ts`: read `display_locale` with the request and hand it on. `locale` and `verificationUrl`
-   stay in the process language; the renderer moves the link to the language of the mail.
-2. `MailMessage` in `mail-types.ts`: a field `displayLocale?: string | null`.
+1. `mail.ts`: `resolveRecipient` reads `display_locale` with the request; the `Resolution` type carries it; the object given
+   to `transport.send` in the drain hands it on. `locale` and `verificationUrl` stay in the process language; the renderer
+   moves the link to the language of the mail.
+2. `MailMessage` in `mail-types.ts`: `displayLocale: string | null | undefined`, NOT optional (`?`). As an optional field, a
+   forgotten hand-over compiles and a German request silently gets an English mail.
 3. `siteText` in `mail-sendgrid.ts`: `message.displayLocale` as the third argument of `RENDER_PERSON_MAIL`. Do not add it to
    `dynamicTemplateData`: that would change what the provider gets.
+4. A test from a stored row with `display_locale = 'de'` through the drain to the request body, switch on and off.
 
-`accountDeletion.langNotice` (`messages/*.json`) says the mail comes only in Turkish and English. Change it for the six new
-languages only when the column is written AND the switch is on; before that the notice is true.
+`accountDeletion.langNotice` (`messages/*.json`) says the mail comes only in Turkish and English. It becomes false in all
+14 languages when the column is written AND the switch is on: then the eight need no such notice, and the other six say only
+that the mail comes in English. Change it then, not before.
 
-There is no number or date in the text. One that is added is written with `src/lib/locale-format.ts`; a test refuses a bare digit.
+There is no number or date in the text. One that is added is written with `src/lib/locale-format.ts`; a test refuses every digit until then,
+and must then compare with the formatted value.
 
 ## The request type (`access`, `delete`, `correct`)
 
-- **Our own text** does not contain it, in any language: the renderer does not receive it, and a test looks for the three words.
+- **Our own text** does not contain it, in any language: it is not passed on to the template, and a test looks for the three words.
 - **The provider's stored templates** still get the code word as `requestType`, and what they do with it was not verified.
   Someone with provider access must look for `{{requestType}}` in the subject, the HTML and the plain text of the `tr` and
   the `en` template. If it is there, either remove it or replace it by a condition for each value, for example in Turkish
@@ -100,15 +107,19 @@ Turkish and English only; the other six languages follow after his yes.
 | Sentence | tr | en |
 |---|---|---|
 | Second button on the page | Bağlantı bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın. | The link opens a page. To finish, press “Verify request” on that page. |
-| Time limit | Bağlantı, bu e-posta gönderildikten sonra {duration} geçerlidir. | The link works for {duration} after this email is sent. |
+| Time limit | Bağlantının süresi, bu e-posta gönderildikten {duration} sonra dolar. | The link expires {duration} after this email is sent. |
 | Not asked for | Bu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz. O sayfada onay verilmezse talep doğrulanmış sayılmaz. | If you did not make this request, you can ignore this email. Without confirmation on that page, the request does not count as verified. |
-| Optional: request type | Talebin türü: {type}. (erişim, düzeltme, silme) | Type of request: {type}. (access, correction, deletion) |
+| Request type | Talep türü: {type} | Type of request: {type} |
 
 - `{duration}` is "24 saat" / "24 hours", from `formatNumber(24, locale, { style: "unit", unit: "hour", unitDisplay: "long" })`.
-  The limit itself stands in the SQL of `mail.ts` (`interval '24 hours'`, counted from the moment before sending). Give both one constant, so that
-  the text cannot promise another time.
+  The limit stands in the SQL of `mail.ts` (`interval '24 hours'`); `VERIFICATION_WINDOW_HOURS` in `data-requests.ts` says the
+  same but nothing uses it. Let the SQL and the text both use that constant, so that the text cannot name another time.
+- The sentence names an end, not a guarantee: the link works once, and not at all while a mail with an unknown outcome is
+  held for the operator (`mail-recovery.md`).
 - The name of the button must stay the one of the page (`VERIFICATION_COPY[locale].button`).
-- `{type}` comes from a list per language, never from the stored code word; an unknown value is refused.
+- Order: the second-button sentence stands before the published paragraph, so that "This action" means the button on the page.
+- Recommended with it: "not asked for" and the request type, because confirming lets a request, also a deletion, go ahead.
+- `{type}` (erişim, düzeltme, silme / access, correction, deletion) comes from a list per language, never from the stored code word; an unknown value is refused.
 
 ## YL-068
 

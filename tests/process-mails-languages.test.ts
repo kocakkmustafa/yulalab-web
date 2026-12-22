@@ -12,7 +12,10 @@ import {
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 
 installFakeTemplateIds();
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 /** YL-067 b: subject, plain text, HTML, link and page in one language. All values here are made up. */
 const TOKEN = "cd".repeat(32);
@@ -22,6 +25,15 @@ const EXPECTED: Record<Locale, Locale> = {
   ar: "en", ja: "en", ko: "en", id: "en", hi: "en", "zh-Hans": "en",
 };
 const EIGHT = ["tr", "en", "es-419", "pt-BR", "de", "fr", "it", "pl"] as const;
+/** Read by hand, one by one, not taken from the page: the same wrong language in page and mail is red too. tr, en: GOLDEN in mail-render.test.ts. */
+const READ = {
+  "es-419": ["Verifica tu solicitud de datos", "Esta acción confirma que la dirección de correo de la solicitud te pertenece.", "Verificar solicitud"],
+  "pt-BR": ["Verifique sua solicitação de dados", "Esta ação confirma que o endereço de e-mail da solicitação pertence a você.", "Verificar solicitação"],
+  de: ["Bestätigen Sie Ihre Datenanfrage", "Diese Aktion bestätigt, dass die E-Mail-Adresse der Anfrage Ihnen gehört.", "Anfrage bestätigen"],
+  fr: ["Vérifiez votre demande relative aux données", "Cette action confirme que l’adresse e-mail associée à la demande vous appartient.", "Vérifier la demande"],
+  it: ["Verifica la tua richiesta sui dati", "Questa azione conferma che l'indirizzo e-mail della richiesta appartiene a te.", "Verifica la richiesta"],
+  pl: ["Potwierdź wniosek dotyczący danych", "Ta czynność potwierdza, że adres e-mail podany we wniosku należy do Ciebie.", "Potwierdź wniosek"],
+} as const;
 const link = (locale: string) => `https://yulalab.com/${locale}/data-request/verify#token=${TOKEN}`;
 const mailIn = (display: string) => renderDataRequestVerification("en", link("en"), display);
 const unescape = (html: string) => html.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"')
@@ -74,8 +86,15 @@ describe.each(EIGHT)("the mail in %s", (locale) => {
     const page = await response.text();
     expect(page).toContain(`<html lang="${locale}" dir="ltr">`);
     expect(between(page, "title")).toBe(mail.subject);
-    expect(between(page, "h1")).toBe(mail.text.split("\n")[0]);
+    const [heading, paragraph, action] = mail.text.split(/\n+/);
+    expect(between(page, "h1")).toBe(heading);
+    expect(between(page.slice(page.indexOf("</h1>")), "p")).toBe(paragraph);
+    expect(between(page, "button")).toBe(action);
   });
+});
+
+it.each(Object.entries(READ))("the words in %s are the ones that were read", (locale, [heading, paragraph, button]) => {
+  expect(mailIn(locale).text).toBe(`${heading}\n\n${paragraph}\n\n${button}\n${link(locale)}\n\nYula Lab\n`);
 });
 
 describe("which language: with and without the stored page language", () => {
@@ -101,14 +120,17 @@ describe("which language: with and without the stored page language", () => {
   });
 
   it.each([
-    ["de", link("de"), "de"], ["en", link("de"), "de"], ["en", link("tr"), "en"], ["en", `${link("en")}0`, "de"],
+    ["de", link("de"), "de"], ["en", link("de"), "de"], ["en", link("tr"), "en"], ["en", `${link("en")}0`, "de"], ["en", `${link("en")}#x`, "de"],
     ["en", link("en").replace("yulalab.com", "yulalab.com.evil.example"), "de"], ["en", undefined, "de"],
-  ])("refuses stored %j with the link %j", (stored, url, display) => {
+  ])("refuses stored %j with the link %j and logs nothing", (stored, url, display) => {
+    const logs = (["log", "info", "warn", "error", "debug"] as const).map((level) => vi.spyOn(console, level).mockImplementation(() => {}));
+    mailIn("de");
     const error = (() => {
       try { return renderDataRequestVerification(stored as ProcessLocale, url as string, display); } catch (caught) { return caught; }
     })();
     expect(error).toMatchObject({ name: "MailTemplateError" });
     expect(String(error)).not.toContain(TOKEN);
+    for (const log of logs) expect(log).not.toHaveBeenCalled();
   });
 });
 
@@ -125,7 +147,7 @@ describe.each(PROCESS_LOCALES)("what leaves for a row stored in %s", (locale) =>
 
   it("switch off: byte for byte the request from before", async () => {
     vi.stubEnv("MAIL_SITE_TEXT_ENABLED", undefined);
-    const template = FAKE_TEMPLATE_IDS[`SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${locale.toUpperCase()}`];
+    const template = FAKE_TEMPLATE_IDS[`SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${locale === "tr" ? "TR" : "EN"}`];
     expect(await send("delete")).toBe(
       '{"personalizations":[{"to":[{"email":"ada@example.com"}],"custom_args":{"yulalab_outbox_id":"11111111-1111-4111-8111-111111111111"},'
       + `"dynamic_template_data":{"requestType":"delete","verificationUrl":"${link(locale)}"}}],`
