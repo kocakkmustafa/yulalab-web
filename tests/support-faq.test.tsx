@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import type { AnchorHTMLAttributes } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import SupportPage from "@/app/[locale]/support/page";
 import { company } from "@/data/company";
-import { productShowcase } from "@/data/product-showcase";
-import { SUPPORT_PRODUCT_FAQ, SUPPORT_PRODUCT_FAQ_MAX, supportProductFaq } from "@/data/support-faq";
+import { helpAnchor, supportHref, supportProductFaq } from "@/data/support-faq";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { localized } from "@/lib/localized";
 import en from "../messages/en.json";
@@ -20,20 +21,35 @@ vi.mock("@/i18n/navigation", () => ({
 afterEach(cleanup);
 
 /**
- * WEB-038: /support carries a first-reply TARGET (never a commitment), product questions taken from each
- * product page's own FAQ (at most five per product), and exactly one support address.
+ * WEB-038: /support carries a first-reply TARGET (never a commitment), product questions, and exactly one support
+ * address. YL-028: every question has a public link of its own, the address can be copied, and the answers are the
+ * proven ones of docs/operations/help-questions.md.
  */
-async function show(locale: Locale) {
+async function pageIn(locale: Locale) {
   const page = await SupportPage({ params: Promise.resolve({ locale }) });
-  return render(
+  return (
     // The page reads the locale only; its copy comes from text()/localized(), not from the messages catalog.
     <NextIntlClientProvider locale={locale} messages={en} timeZone="Europe/Istanbul">
       {page}
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
 }
+const show = async (locale: Locale) => render(await pageIn(locale));
 
-const EXPECTED_COUNTS: Record<string, number> = { lifeos: 3, braavolabs: 5, ostinato: 3 };
+/** The public anchors. A link someone saved must keep working: a line may be added, none may be renamed or removed. */
+const GENERAL = ["motion-apps", "cancel", "delete-account", "refund", "data", "bug", "several-devices", "platforms"];
+const ANCHORS: Record<string, string[]> = {
+  lifeos: ["account", "devices", "health-data", "new-phone", "cancel", "restore", "delete-account"],
+  braavolabs: ["platforms", "models", "paused", "failed-step", "data", "cancel", "restore", "delete-account"],
+  ostinato: [
+    "courses", "download", "teacher", "membership", "restore", "cancel", "audio", "not-heard", "camera", "tuner",
+    "languages", "progress", "sign-in", "delete-account", "crash-reports",
+  ],
+};
+const ALL_ANCHORS = [
+  ...GENERAL.map((id) => helpAnchor("general", id)),
+  ...Object.entries(ANCHORS).flatMap(([slug, ids]) => ids.map((id) => helpAnchor(slug, id))),
+];
 
 describe.each(SUPPORTED_LOCALES)("%s /support (WEB-038)", (locale) => {
   it("shows the first-reply target, links to the privacy policy for personal data requests, and promises nothing", async () => {
@@ -47,23 +63,40 @@ describe.each(SUPPORTED_LOCALES)("%s /support (WEB-038)", (locale) => {
     expect(target!.textContent!.match(/\d+/g)).toEqual(["3"]);
   });
 
-  it("lists at most five questions per product, from the product pages' own FAQ", async () => {
+  it("shows every question and answer of the three products in this language", async () => {
     const { container } = await show(locale);
     const root = container.querySelector<HTMLElement>('[data-testid="support-product-faq"]')!;
-    expect(root).not.toBeNull();
-    const sections = [...root.querySelectorAll<HTMLElement>("section[data-product]")];
-    expect(sections.map((s) => s.dataset.product)).toEqual(["lifeos", "braavolabs", "ostinato"]);
-    for (const section of sections) {
-      const slug = section.dataset.product!;
-      const details = section.querySelectorAll("details");
-      expect(details.length, slug).toBe(EXPECTED_COUNTS[slug]);
-      expect(details.length, slug).toBeLessThanOrEqual(SUPPORT_PRODUCT_FAQ_MAX);
-      const asked = [...details].map((d) => d.querySelector("summary span")?.textContent);
-      const wanted = productShowcase[slug].faq
-        .filter((item) => SUPPORT_PRODUCT_FAQ.find((p) => p.slug === slug)!.questions.some((q) => q === item.question.en))
-        .map((item) => localized(item.question, locale));
-      expect(asked).toEqual(wanted);
+    expect([...root.querySelectorAll("section[data-product]")].map((s) => s.id)).toEqual(["lifeos", "braavolabs", "ostinato"]);
+    for (const { slug, items } of supportProductFaq()) {
+      const details = [...root.querySelectorAll(`section[id="${slug}"] details`)];
+      expect(details.map((d) => d.id), slug).toEqual(ANCHORS[slug].map((id) => helpAnchor(slug, id)));
+      expect(details.map((d) => d.querySelector("summary span")?.textContent), slug).toEqual(items.map((i) => localized(i.question, locale)));
+      items.forEach((item, n) => {
+        expect(details[n].textContent, item.id).toContain(localized(item.answer, locale));
+        for (const link of item.links ?? []) {
+          expect(details[n].querySelector(`a[href="${link.href}"]`)?.textContent, item.id).toBe(localized(link.label, locale));
+        }
+        if (locale !== "en") {
+          expect(localized(item.question, locale), `${item.id}: falls back to English`).not.toBe(item.question.en);
+          expect(localized(item.answer, locale), `${item.id}: falls back to English`).not.toBe(item.answer.en);
+        }
+      });
     }
+  });
+
+  it("gives every question a link of its own with its own spoken name, and every product a link to its section", async () => {
+    const { container } = await show(locale);
+    const details = [...container.querySelectorAll("details")];
+    expect(details.map((d) => d.id)).toEqual(ALL_ANCHORS);
+    const names = details.map((d) => {
+      const link = d.querySelector(`a[href="#${d.id}"]`)!;
+      const name = link.getAttribute("aria-label")!;
+      expect(name.startsWith(link.textContent!), "the visible words are part of the spoken name").toBe(true);
+      return name;
+    });
+    expect(new Set(names).size).toBe(ALL_ANCHORS.length);
+    const nav = container.querySelector('[data-testid="support-product-nav"]')!;
+    expect([...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#lifeos", "#braavolabs", "#ostinato"]);
   });
 
   it("uses a single support address and no other email address", async () => {
@@ -73,30 +106,36 @@ describe.each(SUPPORTED_LOCALES)("%s /support (WEB-038)", (locale) => {
   });
 });
 
-describe("support product questions: allowlist", () => {
-  it("every listed question exists in the product's showcase FAQ and the result is at most five per product", () => {
-    const resolved = supportProductFaq();
-    expect(resolved.map((p) => p.slug)).toEqual(["lifeos", "braavolabs", "ostinato"]);
-    for (const product of resolved) {
-      expect(product.items.length, product.slug).toBe(EXPECTED_COUNTS[product.slug]);
-      expect(product.items.length, product.slug).toBeLessThanOrEqual(SUPPORT_PRODUCT_FAQ_MAX);
-    }
+describe("support product questions", () => {
+  it("sends only a product that has questions to a section of its own", () => {
+    expect(supportProductFaq().map((p) => supportHref(p.slug, "/support"))).toEqual(["/support#lifeos", "/support#braavolabs", "/support#ostinato"]);
+    expect(supportHref("choreia", "/support")).toBe("/support");
+    expect(supportHref("lifeos", "https://example.com/help")).toBe("https://example.com/help");
   });
 
-  it("leaves out the release-bound Braavolabs question and the frozen Motion apps", () => {
+  it("has one proof row for every question in docs/operations/help-questions.md, and none for a question that is gone", () => {
+    const doc = readFileSync("docs/operations/help-questions.md", "utf8");
+    const rows = [...doc.matchAll(/^\| `([a-z-]+)` \| [^|]+ \| [^|]{10,} \|$/gm)].map((m) => m[1]);
+    expect(rows.sort()).toEqual(supportProductFaq().flatMap((p) => p.items.map((i) => helpAnchor(p.slug, i.id))).sort());
+  });
+
+  it("leaves out the release-bound Braavolabs question and the products in research", () => {
     const braavolabs = supportProductFaq().find((p) => p.slug === "braavolabs")!;
     expect(braavolabs.items.some((i) => /What is new in Braavolabs/i.test(i.question.en))).toBe(false);
     expect(supportProductFaq().some((p) => ["jablab", "gravita", "lissom", "choreia"].includes(p.slug))).toBe(false);
   });
 
-  it("selected answers make no price or legal commitment", () => {
-    // Money amounts, price words, subscriptions, refunds, trials, warranties and service levels. The support FAQ carries
-    // no subscription talk: the LifeOS account question is left out of the allowlist (candidate ticket).
-    const money = /[$€₺£]|\b(USD|TRY|EUR)\b|price|pricing|subscription|abonelik|fiyat|ücret|refund|iade|trial|deneme|warranty|garanti|SLA\b/i;
+  it("answers make no price or legal commitment", () => {
+    // Amounts, price words, refunds, trials, warranties, service levels and numbers of days: in no answer.
+    const promise = /[$€₺£]|\b(USD|TRY|EUR)\b|price|pricing|fiyat|refund|iade|trial|deneme|warranty|guarantee|garanti|SLA\b|\d+[ -]?(day|hour|week|month|gün|saat|hafta|ay)/i;
+    // Subscriptions and "free" only in an entry that says it speaks about them (`membership`).
+    const paid = /subscription|abonelik|ücret/i;
     for (const product of supportProductFaq()) {
       for (const item of product.items) {
-        expect(`${item.question.en} ${item.answer.en}`, `${product.slug}: ${item.question.en}`).not.toMatch(money);
-        expect(`${item.question.tr} ${item.answer.tr}`, `${product.slug}: ${item.question.tr}`).not.toMatch(money);
+        for (const words of [`${item.question.en} ${item.answer.en}`, `${item.question.tr} ${item.answer.tr}`]) {
+          expect(words, `${product.slug}: ${item.id}`).not.toMatch(promise);
+          if (!item.membership) expect(words, `${product.slug}: ${item.id}`).not.toMatch(paid);
+        }
       }
     }
   });
@@ -118,10 +157,57 @@ describe("support product questions: allowlist", () => {
     }
   });
 
-  it("keeps the page's own product page links reachable: the general FAQ is untouched", async () => {
+  it("keeps the general FAQ beside the product questions", async () => {
     const { container } = await show("en");
     const general = within(container).getByText("Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?");
     expect(general).toBeTruthy();
-    expect(container.querySelectorAll("details").length).toBe(8 + 3 + 5 + 3);
+    expect(container.querySelectorAll("details").length).toBe(ALL_ANCHORS.length);
+  });
+});
+
+describe("linked question and copyable address (YL-028)", () => {
+  const clipboard = (writeText: (value: string) => Promise<void>) =>
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  const status = () => within(screen.getByTestId("support-copy")).getByRole("status");
+
+  afterEach(() => {
+    window.location.hash = "";
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("opens the question the link points at, on arrival and when the link changes", async () => {
+    window.location.hash = "#ostinato-audio";
+    const { container } = await show("en");
+    const isOpen = (id: string) => container.querySelector<HTMLDetailsElement>(`[id="${id}"]`)!.open;
+    expect(isOpen("ostinato-audio")).toBe(true);
+    expect(isOpen("lifeos-account")).toBe(false);
+    window.location.hash = "#lifeos-account";
+    fireEvent(window, new Event("hashchange"));
+    expect(isOpen("lifeos-account")).toBe(true);
+  });
+
+  it("copies the address and says so in words", async () => {
+    const written: string[] = [];
+    clipboard(async (value) => void written.push(value));
+    await show("en");
+    expect(status().textContent).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    await waitFor(() => expect(status().textContent).toBe("Address copied."));
+    expect(written).toEqual([company.contact.email]);
+  });
+
+  it("says so when the browser refuses, and selects the address", async () => {
+    clipboard(() => Promise.reject(new Error("refused")));
+    await show("en");
+    fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
+    await waitFor(() => expect(status().textContent).toMatch(/could not be copied/));
+    expect(window.getSelection()!.toString()).toBe(company.contact.email);
+  });
+
+  it("without a script the address stands as text and there is no dead button", async () => {
+    const html = renderToStaticMarkup(await pageIn("en"));
+    const block = html.slice(html.indexOf('data-testid="support-copy"'), html.indexOf('data-testid="support-product-nav"'));
+    expect(block).toContain(company.contact.email);
+    expect(html).not.toContain("<button");
   });
 });
