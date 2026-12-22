@@ -2,7 +2,8 @@
 
 How fast the site is for real visitors: loading (LCP), reaction (INP) and layout stability (CLS), as a 75th
 percentile per device kind, always next to the sample size. **Built and switched off.** Proven by
-`tests/field-speed.test.ts` (browser script, server, report) and `tests/field-speed-db.test.ts` (real PostgreSQL).
+`tests/field-speed.test.ts` (browser script, server), `tests/field-speed-db.test.ts` (table, report and purge on a real
+PostgreSQL) and `tests/count-tables-db.test.ts` (roll-out and way back of the migration).
 
 ## Switch
 
@@ -14,7 +15,8 @@ answers 404. A build that does not know its commit sends nothing even when on.
 
 Before switching on, in this order:
 1. the table exists (migration `0022`);
-2. the daily purge covers it (see "Table"), is itself switched on (`YULA_PURGE_ENABLED`, off by default) and one real run was seen;
+2. the daily clean-up is itself switched on (`YULA_PURGE_ENABLED`, off by default) and one real run was seen that answers
+   `speedCounts` with a number (`null` means: no table);
 3. the privacy text is published in all languages (YL-073), and it is decided whether consent is needed;
 4. the variable is added to `env` in `next.config.mjs` (`=== "1" ? "1" : "0"`, like the W8 flag, so that it is fixed at
    build) and to `productionBuildEnv` in `scripts/cloudflare-profile.mjs`, which drops every name it does not list;
@@ -28,7 +30,7 @@ One message per page load, when the page is first hidden or left. Every value is
 | Field | Values |
 |---|---|
 | `v` | 1 |
-| `release` | commit of the build; the server takes only the version it runs itself |
+| `release` | commit of the build; the server takes only the version it runs itself, and does not store it |
 | `device` | `phone`, `tablet`, `desktop`; from touch or mouse and one screen limit (600), the size itself is not sent |
 | `page` | `home`, `products`, `product`, `lab`, `notes`, `note`, `about` |
 | `lcp` | milliseconds, rounded up to 100, at most 10000 |
@@ -52,20 +54,35 @@ The server refuses every unknown field and every value outside the lists, also a
 
 ## What is stored
 
-Counters, not visits: week, version, device, page kind, metric, value step, number. With very few visitors a counter
-can stand for one page load, and its three values can be recognised as belonging together; they still name nobody.
+Counters, not visits: week, device, page kind, metric, value step, number.
 
-Answers: 202 counted, 204 browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
+**Of one page load one value is counted.** The server draws one of the three measures by chance, before it looks at what
+was sent, and drops the other two. So no two counters belong to the same visit: even with a single visitor in a week the
+table does not show that a slow loading and a slow reaction met the same person. Drawing before looking keeps the
+numbers right: a measure that is often missing (INP needs a click) does not make another one count more often. The price
+is a sample of about a third of the page loads.
+
+**The version is not stored.** It would split a week into small groups. To compare two versions, compare weeks.
+
+A counter of 1 can exist inside the table. It says "one page load of this kind on this kind of device, this week, had this
+speed" and nothing else. Who can see it: the table owner and a backup; the form role sees the running week, because it
+counts there. The report never shows it.
+
+Answers: 202 taken, 204 browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
 503 no storage. Until the table exists the answer is 503 and no value is kept; the log gets the fixed error line.
 
 ## Report
 
-`pnpm exec tsx scripts/ops/field-speed-report.ts [--page product] [--release <40-hex>]`, reads only. It covers the four
-full weeks before this one and the running week. Below 100 page loads for a device kind and metric it prints
-`too few` with the sample size and no value.
+    pnpm exec tsx scripts/ops/field-speed-report.ts [--page product]
 
-    LCP phone    p75 <= 2300 ms  (n = 412)
-    LCP tablet   too few  (n = 9, needs 100)
+Reads only, with the count role of migration `0008` (`YULA_COUNT_DATABASE_URL`, `YULA_DATABASE_SCHEMA`). That role reaches no
+table: it reads the view `field_speed_report`, which gives the 75th percentile and the sample size in full tens, for the
+four full weeks before this one and the running week. Where fewer than 100 values were counted for a device kind and
+metric the view has no row, and the report says `too few` without saying how many. No other account or service is needed.
+Run it on your own machine: the repository and its workflow logs are public, and the numbers do not belong there.
+
+    LCP phone    p75 <= 2300 ms  good  (n = 410 or a few more)
+    LCP tablet   too few  (n < 100)
 
 Usual limits for "good": LCP 2500 ms, INP 200 ms, CLS 0.10.
 
@@ -83,11 +100,13 @@ Usual limits for "good": LCP 2500 ms, INP 200 ms, CLS 0.10.
 
 ## Table
 
-Migration `0022_field_speed_counts.sql`: table, checks, rights, row rules and purge. The site counts up and the report reads
-(both as the form role: no DELETE, and only the number can change); the mail role has no right.
+Migration `0022_field_speed_counts.sql`: table, checks, rights, row rules, purge and report view. The form role counts in the
+running week: it cannot read, add or change any other week and cannot delete. The mail role has no right.
 
-**Lifetime: 13 weeks from the start of the week, then deleted by the next purge run (92nd day at the earliest)**, by
-`purge_expired()` (target `field_speed_counts`). The clock is never ahead of the database's, and a row rule keeps the purge
-role from anything younger. `/api/purge` does not empty this table yet: until it does, only the manual run deletes, so
-point 2 above is open. Way back: switch off and new build, then the rollback in the header of the migration, never `DROP TABLE` with
-`CASCADE`: that would take the purge views along and stop the deletion of personal data.
+**Lifetime: 13 weeks from the start of the week, then deleted by the next run of the daily clean-up (92nd day at the
+earliest).** `/api/purge` has its own step (`purgeFieldSpeed`, answer `speedCounts`, failure name `speed-counts`); the manual
+`purge_expired()` does the same (target `field_speed_counts`). The clock is never ahead of the database's, and a row rule keeps
+the purge role from anything younger. A backup keeps its copy as long as the backup itself lives.
+
+Way back: switch off and new build, then the rollback in the header of the migration, never with `CASCADE`: that would take the
+purge views along and stop the deletion of personal data.

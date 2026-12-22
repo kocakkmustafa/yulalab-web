@@ -112,7 +112,7 @@ Prerequisites: YENI-38 answered if it applies; `0012` and `0013` applied togethe
 
 ### YENI-31, per-table read-only count (`purge-count.yml`)
 
-Needs: 0008 (and 0010 for the seven-row view, 0021 for the eighth row) applied (YENI-30), the count role, secret `YULA_COUNT_DATABASE_URL` (the count role's address; never the delete-capable `YULA_PURGE_DATABASE_URL`, never `CRON_SECRET`).
+Needs: 0008 (and 0010 for the seven-row view, 0021 for the eighth row, 0022 for the ninth) applied (YENI-30), the count role, secret `YULA_COUNT_DATABASE_URL` (the count role's address; never the delete-capable `YULA_PURGE_DATABASE_URL`, never `CRON_SECRET`).
 
 1. Settings, Secrets and variables, Actions, secret `YULA_COUNT_DATABASE_URL`; Variables tab `YULA_DATABASE_SCHEMA` only if the view is not in the role's default schema (a plain lowercase name).
 2. Actions, left list "Count expired data (manual, read-only)" (file `purge-count.yml`; not "Purge expired data (manual)"), Run workflow.
