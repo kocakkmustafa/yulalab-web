@@ -221,6 +221,7 @@ jobs:
       id: components
       continue-on-error: true
       shell: bash
+      if: ${{ !cancelled() && steps.install.outcome == 'success' }}
     - name: Lint
       run: |
         {
@@ -265,9 +266,17 @@ jobs:
       shell: bash
     - name: Unit and coverage reports exist and are not empty; skipped test files by name (YL-081a)
       run: |
+        # vitest writes no coverage report when a test failed (reportOnFailure is false), so the coverage file is only
+        # demanded when the unit step itself succeeded; a failed unit step is already its own red.
         {
-          python3 -I -B .github/ci/check-reports.py unit --label "production-mode unit" "$RUNNER_TEMP/verification-evidence/unit-results.json"
-          python3 -I -B .github/ci/check-reports.py files --label "production-mode coverage" coverage/coverage-summary.json
+          rc=0
+          python3 -I -B .github/ci/check-reports.py unit --label "production-mode unit" "$RUNNER_TEMP/verification-evidence/unit-results.json" || rc=1
+          if [ "${{ steps.unit.outcome }}" = "success" ]; then
+            python3 -I -B .github/ci/check-reports.py files --label "production-mode coverage" coverage/coverage-summary.json || rc=1
+          else
+            echo "coverage report not demanded: unit step outcome is ${{ steps.unit.outcome }}"
+          fi
+          exit "$rc"
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit_reports.log"
       id: unit_reports
       continue-on-error: true
@@ -888,7 +897,9 @@ jobs:
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: mobile-e2e-results
-        path: test-results/
+        path: |
+          test-results/
+          playwright-report/mobile-results.json
         if-no-files-found: ignore
         retention-days: 7
   leads-open-e2e:
