@@ -1,11 +1,12 @@
 import type { ProjectConfig } from "@/lib/types";
+import { nameFromRecord, statusFromRecord, storeLinkFromRecord } from "./from-record";
 
 export const braavolabs: ProjectConfig = {
   slug: "braavolabs",
-  name: "Braavolabs",
+  name: nameFromRecord("braavolabs"),
   monogram: "B",
   kind: ["platform", "web", "mobile"],
-  status: "beta",
+  status: statusFromRecord("braavolabs"),
   category: {
     tr: "Kendi AI Şirketin",
     en: "Your Own AI Company",
@@ -117,7 +118,7 @@ export const braavolabs: ProjectConfig = {
   order: 1,
   links: [
     { kind: "web", href: "https://braavolabs.com" },
-    { kind: "appstore", href: "https://apps.apple.com/us/app/braavolabs/id6771440905" },
+    storeLinkFromRecord("braavolabs", "appstore"),
     { kind: "x", href: "https://x.com/braavolabs" },
     { kind: "linkedin", href: "https://www.linkedin.com/company/braavolabs" },
   ],

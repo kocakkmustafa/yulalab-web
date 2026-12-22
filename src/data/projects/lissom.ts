@@ -1,11 +1,12 @@
 import type { ProjectConfig } from "@/lib/types";
+import { nameFromRecord, statusFromRecord } from "./from-record";
 
 export const lissom: ProjectConfig = {
   slug: "lissom",
-  name: "Lissom",
+  name: nameFromRecord("lissom"),
   monogram: "LS",
   kind: ["mobile"],
-  status: "research",
+  status: statusFromRecord("lissom"),
   category: {
     tr: "Yoga ve Mobilite",
     en: "Yoga & Mobility",

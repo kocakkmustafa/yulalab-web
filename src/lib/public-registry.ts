@@ -1,3 +1,4 @@
+import { storeAddressReads } from "../data/public-registry";
 import type { ClaimState, ProductClaim, ProductPublicRecord, VerificationMethod } from "./types";
 
 /**
@@ -428,16 +429,22 @@ export function withholdIfLapsed(claim: ProductClaim, now: Date): ExportedClaim 
 export const REGISTRY_EXPORT_SCHEMA = {
   version: 2,
   notes:
-    "asOf is the site-zone date (Europe/Istanbul) this file was generated for. For every claim whose expiresAt is before asOf, the exporter removes the narration: statementTr, statementEn, scopeTr and scopeEn are empty strings, figures and figureWords are removed, publishableAsPresentTense is false, presentation is \"withheld\" and withheldReason is \"verification-window-closed\"; id, claimState, source, owner, verifiedAt and expiresAt are kept. The file can go stale after asOf (a claim can lapse after the build): a consumer MUST NOT show a claim statement or figure when expiresAt < today (site zone) and must treat presentation \"withheld\" as no statement. CI (export-public-registry --check) fails when a claim lapsed after asOf while the file still carries its statement; fix: regenerate with `npm run export:registry` and commit.",
+    "asOf is the site-zone date (Europe/Istanbul) this file was generated for. For every claim whose expiresAt is before asOf, the exporter removes the narration: statementTr, statementEn, scopeTr and scopeEn are empty strings, figures and figureWords are removed, publishableAsPresentTense is false, presentation is \"withheld\" and withheldReason is \"verification-window-closed\"; id, claimState, source, owner, verifiedAt and expiresAt are kept. The file can go stale after asOf (a claim can lapse after the build): a consumer MUST NOT show a claim statement or figure when expiresAt < today (site zone) and must treat presentation \"withheld\" as no statement. CI (export-public-registry --check) fails when a claim lapsed after asOf while the file still carries its statement; fix: regenerate with `npm run export:registry` and commit. storeAddresses lists, per product and store, the addresses a store holds per language as read on verifiedAt: a field is {state:\"set\",url} (an address was read) or {state:\"empty\"} (the field was read and is empty). A record with notRead true means that store was not read at all (no languages, no version, no dates): it says nothing about whether the store has addresses, and a consumer must show neither \"available\" nor \"not available\" for it. In storeAddresses, a field is state set (an address), empty (read and empty) or notRecorded (a mail address, not a page); a consumer shows an address for set and nothing for the other two; a store with notRead true was not read.",
 } as const;
 
 /** Pure: the exact JSON object written to public/portfolio-registry.json for `now`. */
-export function buildRegistryExport(records: ProductPublicRecord[], now: Date) {
+export function buildRegistryExport(
+  records: ProductPublicRecord[],
+  now: Date,
+  storeAddresses: StoreAddressRead[] = storeAddressReads,
+) {
   return {
     generatedAt: "static", // content is a function of source data + asOf, never of the wall clock at write time
     asOf: siteDate(now),
     schema: REGISTRY_EXPORT_SCHEMA,
     products: records.map((r) => ({ ...r, claims: r.claims.map((c) => withholdIfLapsed(c, now)) })),
+    // YL-022a: store address reads, exported as written (no narration, so nothing to withhold).
+    storeAddresses,
   };
 }
 
@@ -460,6 +467,7 @@ export function checkRegistryExport(
   existing: string,
   records: ProductPublicRecord[],
   now: Date,
+  storeAddresses: StoreAddressRead[] = storeAddressReads,
 ): { errors: string[]; warnings: string[] } {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -489,13 +497,83 @@ export function checkRegistryExport(
     }
   }
   if (errors.length) return { errors, warnings };
-  const expected = `${JSON.stringify(buildRegistryExport(records, asOfDate), null, 2)}\n`;
+  const expected = `${JSON.stringify(buildRegistryExport(records, asOfDate, storeAddresses), null, 2)}\n`;
   if (existing !== expected) {
     errors.push("public/portfolio-registry.json is stale — run `npm run export:registry` and commit the result.");
   } else if (asOf < today) {
     warnings.push(`asOf ${asOf} is behind ${today}; no claim has lapsed since. Consumers must still filter by expiresAt.`);
   }
   return { errors, warnings };
+}
+
+/**
+ * YL-022a — the addresses a store holds for a product, per language, as read on one day.
+ * A field is `set` (an address was read) , `empty` (read and empty) or `notRecorded` (a mail address, not a page). A store nobody read
+ * (Google Play) is `notRead: true` with no languages, and is never filled from another store. A visitor never
+ * sees `empty` or `notRead` as "available" or "not available": `storeAddressForVisitor` gives a link or nothing.
+ */
+export type StoreAddressField = "privacyPolicy" | "privacyChoices" | "support" | "marketing";
+export const STORE_ADDRESS_FIELDS: readonly StoreAddressField[] = ["privacyPolicy", "privacyChoices", "support", "marketing"];
+export type StoreAddressValue = { state: "set"; url: string } | { state: "empty" } | { state: "notRecorded" };
+export type StoreAddressRead = {
+  product: string;
+  store: "apple" | "google-play";
+  /** Live version read from the store; null when the store was not read. */
+  liveVersion: string | null;
+  /** Storefront countries the lookup covered. Not the full country list. */
+  countriesRead: string[];
+  /** Language key: the site's path name (LifeOS: the store's own code). Empty for a store that was not read. */
+  languages: Record<string, Record<StoreAddressField, StoreAddressValue>>;
+  /** The whole store was not read. */
+  notRead?: true;
+  source: string;
+  /** Date of the read and end of its window. Null exactly when `notRead`: nothing was verified, so no date. */
+  verifiedAt: string | null;
+  expiresAt: string | null;
+};
+
+export function storeAddressForVisitor(
+  read: StoreAddressRead,
+  language: string,
+  field: StoreAddressField,
+): { kind: "link"; url: string } | { kind: "none" } {
+  const value = read.notRead ? undefined : read.languages[language]?.[field];
+  return value?.state === "set" ? { kind: "link", url: value.url } : { kind: "none" };
+}
+
+export function storeAddressErrors(reads: StoreAddressRead[]): string[] {
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  for (const r of reads) {
+    const where = `${r.product}/${r.store}`;
+    if (seen.has(where)) errors.push(`duplicate store address read ${where}`);
+    seen.add(where);
+    if (r.notRead) {
+      if (r.verifiedAt !== null || r.expiresAt !== null) errors.push(`${where}: a store that was not read carries no date`);
+    } else {
+      for (const e of dateErrors(`${where} verifiedAt`, r.verifiedAt ?? undefined)) errors.push(e);
+      for (const e of dateErrors(`${where} expiresAt`, r.expiresAt ?? undefined)) errors.push(e);
+    }
+    if (!r.source.trim()) errors.push(`${where} missing source`);
+    const langs = Object.entries(r.languages);
+    if (r.notRead) {
+      if (r.store !== "google-play" || langs.length > 0 || r.liveVersion !== null || r.countriesRead.length > 0) {
+        errors.push(`${where}: a store that was not read carries no language, version or country`);
+      }
+    } else if (langs.length === 0) {
+      errors.push(`${where}: a read store has at least one language`);
+    }
+    for (const [lang, fields] of langs) {
+      for (const f of STORE_ADDRESS_FIELDS) {
+        const v = fields[f];
+        if (!v) errors.push(`${where}/${lang} missing field ${f}`);
+        else if (v.state === "set" && !/^(\/(?!\/)[A-Za-z0-9\-._~/]*|https:\/\/[A-Za-z0-9.-]+(\/[A-Za-z0-9\-._~/]*)?)$/.test(v.url)) {
+          errors.push(`${where}/${lang}/${f}: bad address "${v.url}"`);
+        }
+      }
+    }
+  }
+  return errors;
 }
 
 /** Lapsed claims that never declared a state — surfaced in reports, never failing the build. */
