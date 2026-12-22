@@ -71,25 +71,28 @@ REVIEWED_VISUAL_ADDITIONS = {
 # Evidence: workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json
 # This helper has no self hash in the candidate set.
 REVIEWED_A3_SOURCE_HASHES = {
-    "messages/ar.json": "e105c08e855ae97d174e3fc5e0faa63253bd83d372e70fe3715d02fb3d2e0714",
-    "messages/content-ar.json": "3d445298a6b30d96ae3b949c7d22085464b9e6ae2e10e5aba2e47f53f6170e21",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/ar.json": "832720a32adf281d1817633bd4367af9e1aa0df35a1ad5f1cd5f529a5d60b701",
+    "messages/content-ar.json": "e8e95a8afa93d3dea9811417e62d501b969b88ec786f41794bbb3f6702ca83fb",
     "messages/content-de.json": "c1e538de2e2c716373db11c0977d8817a0589a4e64ee3c1a5b37a6bba10e79e7",
     "messages/content-es-419.json": "ff8b8db57e89977befd813732a9c109ef1e24882c08764d1e6d1a9c5c1ffc676",
     "messages/content-fr.json": "76ee7a636e737c89785acc6b046c1e16d93c2627296f8a68295091def0ca8b1e",
     "messages/content-ja.json": "0b3efedacb1b906e850efe84ace486aa3d09520984a414ad818adc8c3aa40646",
     "messages/content-pt-BR.json": "841327443e3deab9c1c96c7fd02d7189a81715a014765ae8702cce382974f62b",
-    "messages/de.json": "244ec884b34898fc7827bb5c02c2238208277f197e13beb88d792bdce18a45dc",
-    "messages/es-419.json": "0989be5a273ae768ff8574724274aca6e3b943d4b6d62987733c5d87c0ecd865",
-    "messages/fr.json": "296b163544aaab38711ba2c3977c16ff6be4aff8f4966ec16bcb859900547b72",
-    "messages/ja.json": "3bd63a0e1c296ae2aca9aeeca6735d08f54eb87e3f36eae7b25407044f7fb24f",
-    "messages/pt-BR.json": "90760f5bf8161fc3b60b5bf61a889beb7e8645a64b78d70ab3b625e76d61d5b8",
-    "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/de.json": "eb116f2409220f1ff4a5561c8f31dd94105b84ca967a5480aa37d4d8fd3a121d",
+    "messages/es-419.json": "83300969097af26bc4c50fc46662554a8bcc4e160800d2c3cb941f9150bcd2db",
+    "messages/fr.json": "68727009fff3d646b026cef0fa940f954cd923e6b38a072b1d67585c146c3589",
+    "messages/ja.json": "4b7d06f6d4b4be84eb3744521034b527d4b2e85bd2df1a3f351230e1f757b57f",
+    "messages/pt-BR.json": "8ef66b808b8016947c495145c0ec13f282e3ea88ab14b1e428ab0e1032bff739",
+    "scripts/verify-translations.ts": "bd4c797c65883376a2236bc7920f87c200096b1f45e68b4dd83315c4f91d5e37",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     # YL-072 (two independent reviews 2026-12-22): `challenge_unavailable` joins the 503 answers that mean "nothing was stored".
     # YL-065a: supportsLeadIntake asks the language contract (src/i18n/process-locale.ts); same answer for every value.
     "src/lib/forms/lead-submission.ts": "e6d718a639e42ca162d48f07956246f7b1e6b52d724f6f0ea59a7fd6292f44e4",
-    "src/lib/localized.ts": "27521cc101a44755c43c8400f76718c86e07627978bf523bb2dae53bba2ac432",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "src/lib/localized.ts": "6470ab7b30604cfe7903dfb78692aff8fc76e83255f1dad0b80aa3e5f889c610",
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
     # YL-072: the closed text is now followed by the mail link; jsdom's 0 ms selectionchange (focus) runs before the timer count.
     "tests/client-forms.test.tsx": "f190a43bf97fe3f2b1ac01b2fa2f5e231241804890e8b47096bdc1404237322f",
@@ -205,7 +208,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (40fb702c… → 87cfc46d…, `shasum -a 256`).
     # YL-024b3 (2026-12-22): product.braavolabs.lede names the iOS app (the only phone app today), pitch3Body ("Next up: Company") is worded as planned; same change in all 14 messages/<locale>.json below (ar: 87cfc46d… → 076181d9…, `shasum -a 256`); no new claim.
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (076181d9… → 4acdbdde…, `shasum -a 256`).
-    "messages/ar.json": "e105c08e855ae97d174e3fc5e0faa63253bd83d372e70fe3715d02fb3d2e0714",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/ar.json": "832720a32adf281d1817633bd4367af9e1aa0df35a1ad5f1cd5f529a5d60b701",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -259,7 +263,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Ayni PR, inceleme dusuk notu 3: content-hi vurgu cevirisinde ozne eklendi ("यह फ़ाइल"); content-hi ozeti bu duzeltmeye aittir (cd2e1ec3… → c1eb7886…).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (fc4728b4… → dd7e1d06…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (dd7e1d06… → 2bcec715…, `shasum -a 256`).
-    "messages/content-ar.json": "3d445298a6b30d96ae3b949c7d22085464b9e6ae2e10e5aba2e47f53f6170e21",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/content-ar.json": "e8e95a8afa93d3dea9811417e62d501b969b88ec786f41794bbb3f6702ca83fb",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e9ec702c… → 9706e2be…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (9706e2be… → 1202b64c…, `shasum -a 256`).
     "messages/content-de.json": "c1e538de2e2c716373db11c0977d8817a0589a4e64ee3c1a5b37a6bba10e79e7",
@@ -286,7 +291,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "messages/content-ko.json": "768f27af70858141525237db585796fc29204c09fb1ce6ccedf0a4cb24c0bf77",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (5ed7948f… → 9cf00741…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (9cf00741… → 848221dd…, `shasum -a 256`).
-    "messages/content-pl.json": "e571c8f56d54bd14bca333f1dba89facb7ad6aa920265cc2973af52e371dbe47",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/content-pl.json": "f4cc331f71fddbcd3681110a42cd1ff942a5cf0b9ab91036eba339ddf5ce9077",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (1e01c96a… → 33a08f4a…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (33a08f4a… → 504d09bd…, `shasum -a 256`).
     "messages/content-pt-BR.json": "841327443e3deab9c1c96c7fd02d7189a81715a014765ae8702cce382974f62b",
@@ -300,79 +306,92 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (b85be0b3… → faeb2060…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (faeb2060… → 9269c011…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (67ae05bb… → 99c1e7e9…, `shasum -a 256`).
-    "messages/de.json": "244ec884b34898fc7827bb5c02c2238208277f197e13beb88d792bdce18a45dc",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/de.json": "eb116f2409220f1ff4a5561c8f31dd94105b84ca967a5480aa37d4d8fd3a121d",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (0a544dc7… → 07dea3ce…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("lesson progress"), pitch1Body ve note "the app's own text says" duzeyine indirildi (1b67ffaa… → 1de06311…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (1de06311… → 68a78c90…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (68a78c90… → ed585899…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (3eb02356… → 9357235c…, `shasum -a 256`).
-    "messages/en.json": "dc0a45e8af8bbf2c6724ed7210353f57d1ada49413e02321669de73948d7c0ee",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/en.json": "4017b9c731dd53a82fb3e2557d89a8b3383c43e170a3e0dbbd024ea523d921fc",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (fc1604c0… → 88a154fc…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (2446e2f5… → 098a57e6…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (098a57e6… → d786ae74…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d786ae74… → 2a04618b…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (3558f791… → 179873fd…, `shasum -a 256`).
-    "messages/es-419.json": "0989be5a273ae768ff8574724274aca6e3b943d4b6d62987733c5d87c0ecd865",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/es-419.json": "83300969097af26bc4c50fc46662554a8bcc4e160800d2c3cb941f9150bcd2db",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 71a939e9…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 'envoyé'; WEB-245 (2026-12-16): ana sayfa satirinda iki 'téléversé' -> 'envoyé'; bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (06b7cef8… → ef89184c…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (ef89184c… → f560a278…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (f560a278… → 2b6200dd…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (e4450cb5… → b2f12466…, `shasum -a 256`).
-    "messages/fr.json": "296b163544aaab38711ba2c3977c16ff6be4aff8f4966ec16bcb859900547b72",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/fr.json": "68727009fff3d646b026cef0fa940f954cd923e6b38a072b1d67585c146c3589",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7b4c6d4… → 82086737…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (1e1d38fa… → 5f9a852f…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (5f9a852f… → 3d518bad…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (3d518bad… → dc00f354…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (839ad4a7… → 207a6c04…, `shasum -a 256`).
-    "messages/hi.json": "039902ace2087077312ae7117ba6eecfe3201c0f7332772439e6e12b6e410fd6",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/hi.json": "eb07c890d0f1b93d9a29ea739b3c7e2da85fd3e9cc902792af5bad8b6c560fb1",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (2ec336c0… → 4d4f5879…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (dfc8b7af… → 5a00ad7f…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (5a00ad7f… → e8c0ef7d…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e8c0ef7d… → a74c1fed…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (54178c57… → 1255132b…, `shasum -a 256`).
-    "messages/id.json": "682e3f95fa9cea2d567e7281cfd76d88a891323e7ea868b402bac35c7594eb58",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/id.json": "e5c9d4819a4849aa8879732a44d4c3d983667229e4346395c218a8807d2901fa",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (24932db7… → 2443f0c8…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (cc2e3ba9… → d5a9e5ad…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (d5a9e5ad… → 01755814…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (01755814… → 920dc2c6…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (7e3526ef… → c13c5509…, `shasum -a 256`).
-    "messages/it.json": "0eb15528a98d65218774668b7ac39010796fb1a7da16626d4369111268543e98",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/it.json": "c5e3657a0275821337f94c6b77149f2e3a0c4ff23338a17805fe498a601935e4",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (176e323f… → a3427feb…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (ab447e00… → 61b0b263…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (61b0b263… → 78fa4657…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (78fa4657… → c5e32fe7…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (4fcfd811… → 26108a2b…, `shasum -a 256`).
-    "messages/ja.json": "3bd63a0e1c296ae2aca9aeeca6735d08f54eb87e3f36eae7b25407044f7fb24f",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/ja.json": "4b7d06f6d4b4be84eb3744521034b527d4b2e85bd2df1a3f351230e1f757b57f",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (15b8e957… → 9f45ce87…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (69e06a8c… → e3128039…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (e3128039… → e26d4638…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e26d4638… → 5254a237…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (1b876397… → c8b78b42…, `shasum -a 256`).
-    "messages/ko.json": "f9f05b8c2a90c6923555c452cdfb7955e7b1085f33fff6092cea91a98022e191",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/ko.json": "804a74c4d51c10e8397dbf5570be6d749dd542498a89d28ff77ea622c76736d6",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7ff7bef… → ff79f929…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (69b8a4f9… → 45c28a81…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (45c28a81… → 9644481e…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (9644481e… → 9991f2ac…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (b3ae9253… → b3bc13e4…, `shasum -a 256`).
-    "messages/pl.json": "2808453533ca9443dacf665b4c09095cc8f4ea728e7e91f9293b8d03c0383a15",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/pl.json": "7b6e70fde2d8601faa0f465b4012f44fc5a0daa86edb2a8f84e56237db6ef5da",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → e21a5a80…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): ceviri ince ayari, urun notunda 'lição' -> 'aula'; bu ozet o turun notudur. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (91fe5732… → b9b91dc0…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (b9b91dc0… → 88d25ef0…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (88d25ef0… → e3da5315…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (377a2eef… → 10c928d0…, `shasum -a 256`).
-    "messages/pt-BR.json": "90760f5bf8161fc3b60b5bf61a889beb7e8645a64b78d70ab3b625e76d61d5b8",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/pt-BR.json": "8ef66b808b8016947c495145c0ec13f282e3ea88ab14b1e428ab0e1032bff739",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (232a4a82… → 10b7b43e…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("Ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi (e86b7ab4… → 1a820283…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (1a820283… → d264cc51…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d264cc51… → e8098b4f…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (87ba46cf… → 7600e8ae…, `shasum -a 256`).
-    "messages/tr.json": "8d6ffd2555a98cbbf47b4d1a1fb653bce5329b359e55fd0e44ecbdd6edfaf367",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/tr.json": "51ccb444e0743aecea9cb5d5b5c7daac06a4bf4fb9a53177a7dea79de876f3a6",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → f55a37ce…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 课时; WEB-245 (2026-12-16): '课时时' -> '课时的时候' (cift 时 giderildi); bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (bcd945c9… → 0a1cb42b…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (0a1cb42b… → fb42af2b…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (fb42af2b… → 6041d637…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (f4b6432e… → 95b66272…, `shasum -a 256`).
-    "messages/zh-Hans.json": "51b41d61dbfee541b26fc65f3b58d276c5e33a31f8e6974a86bca10ce358ed11",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "messages/zh-Hans.json": "0bdfd514d01ef073a63690e1dd07c79b8d17d6e4d8204cf111252195c6661a20",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
@@ -406,7 +425,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-123 (2026-12-18, Orchestration bileti WEB-123): Next 16. Tek kod degisikligi: `skipMiddlewareUrlNormalize` -> `skipProxyUrlNormalize`
     # (Next 16 yeniden adlandirmasi, ayni deger true) ve onun yorumu; baska satir degismedi (d78361c9… → bac77de3…, `shasum -a 256`).
     "next.config.mjs": "bac77de31db9e8012c91936642ea5e58a5833cad18a44e69083e5fce1c536fff",
-    "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "scripts/verify-translations.ts": "bd4c797c65883376a2236bc7920f87c200096b1f45e68b4dd83315c4f91d5e37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
@@ -453,7 +473,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/data/verification-copy.ts": "c99d895695465f2e21abc6c4d9f71b020c104b5cf7f0a15378e64507dcecd193",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     "src/i18n/request.ts": "98f4c0fd5758e1b6dd3f0d1516ddebaeaf41f72cfb25b0d868033dcf1c3c8db8",
-    "src/lib/localized.ts": "27521cc101a44755c43c8400f76718c86e07627978bf523bb2dae53bba2ac432",
+    # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
+    "src/lib/localized.ts": "6470ab7b30604cfe7903dfb78692aff8fc76e83255f1dad0b80aa3e5f889c610",
     "src/lib/theme.ts": "1b938837b6942c39b918bce0d1c8a8e063f5439c8c4c773958e28f2c76378095",
     # WEB-072 review (Medium, 2026-12-04, Yonetim onayi): an outside deleteAccountUrl carries verifiedAt/expiresAt
     # (deleteAccountVerifiedAt?, deleteAccountExpiresAt?); types.ts +3 satir, -0 (toplam +11 satir, -0).
