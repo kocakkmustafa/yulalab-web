@@ -195,7 +195,9 @@ describe("the switch", () => {
     for (const file of users) expect(sources.get(file), file).not.toMatch(/^\s*["']use client["']/m);
     for (const [file, source] of sources) expect(source, file).not.toMatch(/["'][^"']*privacy\/page["']/);
     const serverUsers = [...sources.keys()].filter((file) => /server\/field-speed["']/.test(sources.get(file) ?? ""));
-    expect(serverUsers).toEqual(["app/api/field-speed/route.ts"]);
+    // The daily clean-up deletes old weeks; it is a server route like the first one.
+    expect(serverUsers.sort()).toEqual(["app/api/field-speed/route.ts", "app/api/purge/route.ts"]);
+    for (const file of serverUsers) expect(sources.get(file), file).not.toMatch(/^\s*["']use client["']/m);
     expect(sources.get(privacyPage)?.match(/fieldSpeed\w*\(/g)).toEqual(["fieldSpeedEnabled("]);
   });
 });
