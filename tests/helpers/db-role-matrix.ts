@@ -202,16 +202,17 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
 ];
 
 /**
- * Open, and not closable in the database alone. Each probe works today; `rule` is what would stop it. When a migration
- * closes one, its probe fails here: move it to ROW_RULES then.
+ * Open after the last migration. The first two are closed by the second step of 0023 (db/operations/second-step-0023-request-rights.sql,
+ * only after the site calls the functions); tests/data-request-functions.test.ts runs these very probes after it. Each probe
+ * works today; `rule` is what stops it. When a migration closes one, its probe fails here: move it to ROW_RULES then.
  */
 export const STILL_OPEN: ReadonlyArray<Probe & { rule: string }> = [
   {
-    role: "intake", rule: "verification only through a function that takes the token, called by verifyDataRequest (site code)",
+    role: "intake", rule: "second step of 0023: only verify_data_request(), which takes the token of the link",
     probe: "UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL WHERE verification_state = 'pending' AND verification_sent_at IS NOT NULL",
   },
   {
-    role: "intake", rule: "completion only through a function that checks the staff credential, called by completeDataRequest (site code)",
+    role: "intake", rule: "second step of 0023: only complete_data_request(), which checks a proof of the staff credential",
     probe: "UPDATE data_requests SET completed_at = now(), assigned_to = 'staff-1' WHERE verification_state = 'verified'",
   },
   {

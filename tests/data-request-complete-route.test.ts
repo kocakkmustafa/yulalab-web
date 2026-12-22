@@ -15,7 +15,7 @@ async function post(body: unknown, auth?: string) {
     getPool: () => ({
       query: async (...args: unknown[]) => {
         queries.push(args);
-        return { rowCount: 1, rows: [{ id: ID }] };
+        return { rowCount: 1, rows: [{ answer: "completed" }] };
       },
     }),
   }));
@@ -47,7 +47,9 @@ describe("POST /api/data-request/complete", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ completed: true });
     expect(queries).toHaveLength(1);
-    expect(queries[0][1]).toEqual([ID, "staff-1", expect.any(Date), null]);
+    // The function of 0023 gets a proof, not the secret (data-request-functions.test.ts).
+    expect(queries[0][1]).toEqual([ID, "staff-1", null, expect.stringMatching(/^[0-9a-f]{64}$/)]);
+    expect(JSON.stringify(queries)).not.toContain(SECRET);
   });
 
   it("answers 401 and writes nothing for a missing, wrong or unconfigured secret", async () => {

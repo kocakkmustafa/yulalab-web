@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { Pool, type PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { recordAttribution } from "@/server/attribution";
-import { completeDataRequest, createDataRequest, type DataRequestInput, verifyDataRequest } from "@/server/data-requests";
+import { completeDataRequest, completionProof, createDataRequest, type DataRequestInput, verifyDataRequest } from "@/server/data-requests";
 import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
 import { createLead } from "@/server/leads";
 import { drainWithLease } from "@/server/mail";
@@ -353,7 +353,7 @@ describe("what the right alone would allow and a row rule or guard refuses (0020
     expect(await state()).toEqual(before);
   });
 
-  it("what the database alone cannot close is named, and still works today", async () => {
+  it("what is still open is named, and still works today", async () => {
     const before = await state();
     expect(await tryAll(STILL_OPEN)).toEqual(STILL_OPEN.map(({ role, probe }) => `${role}: ${probe} -> works`));
     expect(await state()).toEqual(before);
@@ -478,6 +478,7 @@ describe("the site's own functions, each as the role it logs in with", () => {
     expect(await verifyDataRequest(intake, expired.token, { now: new Date() })).toEqual({ verified: false });
     expect(await verifyDataRequest(intake, token, { now: new Date() })).toEqual({ verified: true });
     const { id } = (await admin.query("SELECT id FROM data_requests WHERE verification_state = 'verified'")).rows[0];
+    await admin.query("UPDATE data_request_completion_key SET proof_sha256 = encode(sha256(convert_to($1, 'UTF8')), 'hex')", [completionProof("test-credential-not-real")]);
     expect(await completeDataRequest(intake, { requestId: id, assignedTo: "staff-1", product: "lifeos", credential: "test-credential-not-real" }, {
       now: new Date(),
       env: { DATA_REQUEST_COMPLETION_SECRET: "test-credential-not-real", DATA_REQUEST_COMPLETION_EXPIRES_AT: new Date(Date.now() + 3_600_000).toISOString() },

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   completeDataRequest,
+  completionProof,
   DATA_REQUEST_PRODUCTS,
   DataRequestUnauthorizedError,
   hashToken,
@@ -63,30 +64,40 @@ describe("verifyDataRequest", () => {
     expect(calls).not.toHaveBeenCalled();
   });
 
-  it("verifies exactly one row, querying with the hash and not the token", async () => {
-    const { query, calls } = db({ rowCount: 1 });
+  it("asks the function of 0023, with the token itself, and takes its answer; nothing else is sent", async () => {
+    for (const answer of [true, false]) {
+      const { query, calls } = db({ rowCount: 1, rows: [{ answer }] });
+      await expect(verifyDataRequest({ query }, TOKEN, { now: NOW })).resolves.toEqual({ verified: answer });
+      expect(calls.mock.calls).toEqual([["SELECT verify_data_request($1::text) AS answer", [TOKEN]]]);
+    }
+  });
+
+  it("before 0023 (42883) changes one row itself, querying with the hash and not the token", async () => {
+    const { query, calls } = db(pgError("42883"), { rowCount: 1 });
     await expect(verifyDataRequest({ query }, TOKEN, { now: NOW })).resolves.toEqual({ verified: true });
-    const [sql, values] = calls.mock.calls[0] as unknown as [string, unknown[]];
+    const [sql, values] = calls.mock.calls[1] as unknown as [string, unknown[]];
     expect(sql).toContain(STAFF_NOTICE_EVENT);
     expect(values).toEqual([hashToken(TOKEN), NOW]);
   });
 
   it("gives the same shape for an unknown, spent or expired token", async () => {
-    const { query } = db({ rowCount: 0 });
+    const { query } = db(pgError("42883"), { rowCount: 0 });
     await expect(verifyDataRequest({ query }, TOKEN, { now: NOW })).resolves.toEqual({ verified: false });
   });
 
   it("falls back to the plain update before migration 0012 (23514)", async () => {
-    const { query, calls } = db(pgError("23514"), { rowCount: 1 });
+    const { query, calls } = db(pgError("42883"), pgError("23514"), { rowCount: 1 });
     await expect(verifyDataRequest({ query }, TOKEN, { now: NOW })).resolves.toEqual({ verified: true });
-    expect(calls).toHaveBeenCalledTimes(2);
-    expect(String((calls.mock.calls[1] as unknown[])[0])).not.toContain(STAFF_NOTICE_EVENT);
+    expect(calls).toHaveBeenCalledTimes(3);
+    expect(String((calls.mock.calls[2] as unknown[])[0])).not.toContain(STAFF_NOTICE_EVENT);
   });
 
-  it("rethrows any other database error", async () => {
-    const { query, calls } = db(pgError("57014"));
-    await expect(verifyDataRequest({ query }, TOKEN, { now: NOW })).rejects.toThrow("pg 57014");
-    expect(calls).toHaveBeenCalledTimes(1);
+  it("rethrows any other database error, a refused right on the function too, without trying another way", async () => {
+    for (const code of ["57014", "42501", "23514"]) {
+      const { query, calls } = db(pgError(code));
+      await expect(verifyDataRequest({ query }, TOKEN, { now: NOW })).rejects.toThrow(`pg ${code}`);
+      expect(calls).toHaveBeenCalledTimes(1);
+    }
   });
 });
 
@@ -122,7 +133,7 @@ describe("completeDataRequest", () => {
 
   it("accepts the credential until the last millisecond before its expiry", async () => {
     const env = { ...ENV, DATA_REQUEST_COMPLETION_EXPIRES_AT: "2026-12-15T12:00:00.001Z" };
-    await expect(completeDataRequest({ query: db({ rowCount: 1 }).query }, input, { now: NOW, env })).resolves.toBe(true);
+    await expect(completeDataRequest({ query: db({ rowCount: 1, rows: [{ answer: "completed" }] }).query }, input, { now: NOW, env })).resolves.toBe(true);
   });
 
   it("refuses a wrong or different-length credential the same way", async () => {
@@ -154,11 +165,33 @@ describe("completeDataRequest", () => {
   });
 
   it("completes a verified request and reports whether this call did it", async () => {
-    const done = db({ rowCount: 1 });
-    await expect(completeDataRequest({ query: done.query }, input, { now: NOW, env: ENV })).resolves.toBe(true);
-    expect((done.calls.mock.calls[0] as unknown[])[1]).toEqual([ID, "owner_1", NOW, "motion"]);
-    const again = db({ rowCount: 0 });
-    await expect(completeDataRequest({ query: again.query }, input, { now: NOW, env: ENV })).resolves.toBe(false);
+    for (const [answer, result] of [["completed", true], ["not_completed", false]] as const) {
+      const { query, calls } = db({ rowCount: 1, rows: [{ answer }] });
+      await expect(completeDataRequest({ query }, input, { now: NOW, env: ENV })).resolves.toBe(result);
+      const proof = completionProof(ENV.DATA_REQUEST_COMPLETION_SECRET);
+      expect(calls.mock.calls).toEqual([[expect.stringContaining("SELECT complete_data_request("), [ID, "owner_1", "motion", proof]]]);
+      expect(proof).toMatch(/^[0-9a-f]{64}$/);
+      expect(JSON.stringify(calls.mock.calls)).not.toContain(ENV.DATA_REQUEST_COMPLETION_SECRET);
+    }
+  });
+
+  it.each([["before 0023", () => pgError("42883")], ["while the database has no key", () => ({ rowCount: 1, rows: [{ answer: "no_key" }] })]])(
+    "%s changes the row itself",
+    async (_when, first) => {
+      for (const rowCount of [1, 0]) {
+        const { query, calls } = db(first(), { rowCount });
+        await expect(completeDataRequest({ query }, input, { now: NOW, env: ENV })).resolves.toBe(rowCount === 1);
+        expect((calls.mock.calls[1] as unknown[])[1]).toEqual([ID, "owner_1", NOW, "motion"]);
+      }
+    },
+  );
+
+  it("a key the database refuses is refused like a wrong credential, and an error never becomes another way", async () => {
+    const refused = db({ rowCount: 1, rows: [{ answer: "refused" }] });
+    await expect(completeDataRequest({ query: refused.query }, input, { now: NOW, env: ENV })).rejects.toBeInstanceOf(DataRequestUnauthorizedError);
+    const failed = db(pgError("42501"));
+    await expect(completeDataRequest({ query: failed.query }, input, { now: NOW, env: ENV })).rejects.toThrow("pg 42501");
+    expect([refused.calls.mock.calls.length, failed.calls.mock.calls.length]).toEqual([1, 1]);
   });
 });
 
