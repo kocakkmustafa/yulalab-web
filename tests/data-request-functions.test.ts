@@ -88,14 +88,14 @@ const rights = async () => (await sql<{ all: string }>(`SELECT string_agg(line, 
     UNION ALL SELECT concat_ws(' ', n.nspname, acl.grantee::regrole, acl.privilege_type) FROM pg_namespace n, aclexplode(n.nspacl) acl WHERE n.oid = $1::regnamespace
     UNION ALL SELECT concat_ws(' ', oid::regprocedure, proowner::regrole, prosecdef, proconfig, proacl, prosrc) FROM pg_proc WHERE pronamespace = $1::regnamespace) x`, [S]))[0].all;
 
-/** What the site sent before 0023, word for word. */
-const oldVerify = (token: string): [string, unknown[]] => [`WITH spent AS (
+/** What the site sent before 0023; `bare`: the release before YL-063, whose note names no product. */
+const oldVerify = (token: string, bare = false): [string, unknown[]] => [`WITH spent AS (
      UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL
       WHERE verification_token_hash = $1 AND verification_state = 'pending' AND verification_sent_at IS NOT NULL AND verification_expires_at > $2
       RETURNING id, to_jsonb(data_requests)->>'product' AS product
    ), notice AS (
      INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
-     SELECT 'data_request_staff_notice', id, jsonb_strip_nulls(jsonb_build_object('product', product)), $2 FROM spent ON CONFLICT DO NOTHING RETURNING 1
+     SELECT 'data_request_staff_notice', id, ${bare ? "'{}'::jsonb" : "jsonb_strip_nulls(jsonb_build_object('product', product))"}, $2 FROM spent ON CONFLICT DO NOTHING RETURNING 1
    ) SELECT count(*)::int FROM spent`, [hashDataRequestToken(token), new Date()]];
 const oldComplete = (id: string, product: string | null = null): [string, unknown[]] => [`UPDATE data_requests SET completed_at = $3, assigned_to = $2
     WHERE id = $1 AND verification_state = 'verified' AND completed_at IS NULL AND created_at <= $3 AND product IS NOT DISTINCT FROM $4 RETURNING 1`,
@@ -156,6 +156,9 @@ describe("0023 is there, the site runs the old or the new code, no key is stored
     expect([await row(id), await notes(id)]).toEqual([OPEN, [{ product: "lifeos" }]]);
     expect(await as("intake", oldComplete(id, "motion"), oldComplete(id, "lifeos"), oldComplete(id, "lifeos"))).toEqual([0, 1, 0]);
     expect(await row(id)).toEqual(DONE);
+    const earlier = await request("sent", { product: "lifeos" });
+    expect(await as("intake", oldVerify(linkToken(earlier), true))).toEqual([1]);
+    expect([await row(earlier), await notes(earlier)]).toEqual([OPEN, [{}]]);
   });
 
   it.each(["old", "new"])("both at once on one link and on one completion, the %s code first: one proof, one note, one completion", async (first) => {
@@ -215,7 +218,9 @@ describe("the key", () => {
     const refused = await server.complete(id); // LONG is stored
     expect(refused).toMatchObject({ status: 401, text: '{"error":"unauthorized"}' });
     expect(setKey(CREDENTIAL).status).toBe(0);
-    await sql("UPDATE data_request_completion_key SET expires_at = now()");
+    const close = [...read("db/operations/set-completion-key.sql").matchAll(/^-- {3}((?:BEGIN|ALTER|UPDATE|COMMIT).*;)$/gm)].map((m) => m[1]);
+    expect(close).toHaveLength(5);
+    expect(await as("owner", ...close)).toContainEqual(expect.any(Date)); // the row it has to print
     expect(await server.complete(id)).toEqual(refused);
     expect(await server.complete("00000000-0000-4000-8000-000000000000")).toEqual(refused); // says nothing about the request
     expect(await row(id)).toEqual(OPEN);
@@ -339,16 +344,19 @@ describe("the second step", () => {
   });
 
   it("counts the notes that do not fit their request, and the open requests, and changes none", async () => {
-    const counts = () => secondStep().text.match(/staff notes .*: (\d+) \(has to be 0\); proven requests still open: (\d+)/)?.slice(1).map(Number);
+    const counts = () => secondStep().text.match(/staff notes .*: (\d+) \(has to be 0\); without its product, from an older release: (\d+); proven requests still open: (\d+)/)?.slice(1).map(Number);
     const [waiting, proven] = [await request("sent"), await request("verified")];
-    const [odd, open] = counts()!;
+    const [odd, bare, open] = counts()!;
     await sql("INSERT INTO event_outbox (event_type, aggregate_id, payload_json) VALUES ('data_request_staff_notice', $1, '{}')", [waiting]);
-    expect(counts()).toEqual([odd + 1, open]);
+    expect(counts()).toEqual([odd + 1, bare, open]);
     await sql("DELETE FROM event_outbox WHERE event_type = 'data_request_staff_notice' AND aggregate_id = $1", [proven]);
     await sql("INSERT INTO event_outbox (event_type, aggregate_id, payload_json) VALUES ('data_request_staff_notice', $1, '{\"product\":\"lifeos\"}')", [proven]);
-    expect(counts()).toEqual([odd + 2, open]);
+    expect(counts()).toEqual([odd + 2, bare, open]);
     expect([await notes(waiting), await notes(proven)]).toEqual([[{}], [{ product: "lifeos" }]]);
     expect(odd).toBe(0);
+    await sql("UPDATE data_requests SET product = 'motion' WHERE id = $1", [proven]);
+    await sql("UPDATE event_outbox SET payload_json = '{}' WHERE event_type = 'data_request_staff_notice' AND aggregate_id = $1", [proven]);
+    expect(counts()).toEqual([odd + 1, bare + 1, open]); // the note of an older release is no alarm
   });
 
   it("the new code does the whole way", siteWorks);

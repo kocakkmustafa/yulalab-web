@@ -47,8 +47,11 @@ and keeps only the sha256 of that proof with an end date, in `data_request_compl
   refuses anything under 32 characters.
 - **New credential, or a new end date:** first `db/operations/set-completion-key.sql` (its header has the commands), then the two
   variables at the host, both times the same values. Until the new values reach the site, staff calls answer 401; nobody else notices.
-- **Close at once** (somebody saw the credential): end the key in the database (header of the same file). This works without a deploy.
-- 401 although the site's two variables are right: the key in the database is another one, or has ended.
+- **Close at once** (somebody saw the credential): end the key in the database (header of the same file; it has to print one row), and replace the
+  value at the host. The first acts at once, but only where the code that knows `0023` runs.
+- 401 although the site's two variables are right: the key in the database is another one, or has ended, or the form login was given another
+  default isolation level than `read committed`.
+- After applying `0023` again, or restoring a backup: store the key again before anything else; an older backup holds the older key.
 - No key stored: before the second step the site closes records in the old way; after it, it answers 503.
 
 **Two steps, two releases.** `0023` takes no right away: old and new code both work with it. Only when the new code is live on every copy

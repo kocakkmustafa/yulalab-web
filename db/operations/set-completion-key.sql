@@ -9,9 +9,15 @@
 --   unset DATA_REQUEST_COMPLETION_SECRET
 --
 -- Replaces a stored key. Order for a new credential: this file first, then the value at the host. Between the two, staff calls answer 401.
--- To close at once (credential seen by somebody): as the table owner, in one transaction, with row security not forced
--- as below, UPDATE data_request_completion_key SET expires_at = now(). Do not delete the row before the second step
--- (second-step-0023-request-rights.sql): without a row the site completes in the old way.
+--
+-- To close at once (credential seen by somebody), as the table owner with the schema as search_path. It has to print one row; none
+-- means that no key is stored. Only the code that knows 0023 asks the database: replace the value at the site as well.
+--   BEGIN;
+--   ALTER TABLE data_request_completion_key NO FORCE ROW LEVEL SECURITY;
+--   UPDATE data_request_completion_key SET expires_at = clock_timestamp() RETURNING expires_at;
+--   ALTER TABLE data_request_completion_key FORCE ROW LEVEL SECURITY;
+--   COMMIT;
+-- Do not delete the row before the second step (second-step-0023-request-rights.sql): without a row the site completes in the old way.
 \set ON_ERROR_STOP on
 \set stored `node --no-warnings db/operations/completion-proof.mjs`
 \if :SHELL_ERROR

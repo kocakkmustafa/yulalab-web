@@ -13,11 +13,12 @@
 --     --set=confirm=new-code-is-live-and-read-back --file db/operations/second-step-0023-request-rights.sql
 --
 -- One transaction. Waits at most 400 ms for a busy table, then stops with nothing changed: run it again. Repeating it is safe.
--- It changes no row, but counts what the old right may have left: notes to staff for a request that is not proven or that name
--- another product than their request, and proven requests still open. The first number has to be 0. If not, somebody wrote notes
--- by hand: no request is acted on before each open one was looked at.
+-- It changes no row, but counts what the old right may have left: (a) notes to staff for a request that is not proven, or that name
+-- another product than their request: has to be 0; if not, somebody wrote notes by hand, and no request is acted on before each open
+-- one was looked at; (b) notes without the product their request has: releases before YL-063 wrote them so, look the product
+-- up in the request; (c) proven requests still open.
 -- Afterwards read-effective-rights.sql needs --set=second_step_0023=done.
--- If 0020 is ever run again, it gives the UPDATE back: run 0023 and then this file right behind it.
+-- If 0020 is ever run again: 0020 -> 0021 -> 0022 -> 0023 -> this file, without a pause (0020 gives the UPDATE back).
 --
 -- Way back, as the table owner, in one transaction, at any time and before an older release goes live again; changes no row:
 --   GRANT UPDATE (verification_state, verification_token_hash, completed_at, assigned_to) ON data_requests TO <intake role>;
@@ -66,7 +67,10 @@ ALTER TABLE data_requests NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE event_outbox NO FORCE ROW LEVEL SECURITY;
 SELECT (SELECT count(*) FROM event_outbox n JOIN data_requests r ON r.id = n.aggregate_id
          WHERE n.event_type = 'data_request_staff_notice'
-           AND (r.verification_state <> 'verified' OR n.payload_json->>'product' IS DISTINCT FROM r.product)) AS odd_notes,
+           AND (r.verification_state <> 'verified' OR n.payload_json->>'product' <> coalesce(r.product, ''))) AS odd_notes,
+       (SELECT count(*) FROM event_outbox n JOIN data_requests r ON r.id = n.aggregate_id
+         WHERE n.event_type = 'data_request_staff_notice' AND r.verification_state = 'verified'
+           AND n.payload_json->>'product' IS NULL AND r.product IS NOT NULL) AS bare_notes,
        (SELECT count(*) FROM data_requests WHERE verification_state = 'verified' AND completed_at IS NULL) AS open_requests \gset
 ALTER TABLE event_outbox FORCE ROW LEVEL SECURITY;
 ALTER TABLE data_requests FORCE ROW LEVEL SECURITY;
@@ -75,4 +79,4 @@ SELECT coalesce((SELECT CASE WHEN expires_at > now() THEN 'stored, ends ' ELSE '
 ALTER TABLE data_request_completion_key FORCE ROW LEVEL SECURITY;
 COMMIT;
 \echo done: the form role changes no data request any more. Completion key: :key
-\echo staff notes that do not fit their request: :odd_notes (has to be 0); proven requests still open: :open_requests
+\echo staff notes that do not fit their request: :odd_notes (has to be 0); without its product, from an older release: :bare_notes; proven requests still open: :open_requests

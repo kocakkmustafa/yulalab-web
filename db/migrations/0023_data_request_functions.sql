@@ -24,13 +24,16 @@
 -- APPLY ORDER: ... 0022 -> 0023, as the table owner, with the settings yulalab.intake_role, mail_role, purge_role, count_role and
 -- view_owner_role and the view-owner membership exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). The site may be
 -- running. It locks event_outbox and data_requests for a moment, waits at most 400 ms for each, and otherwise stops with nothing
--- changed: run it again. Running it again after success is safe and keeps a stored key. If 0020 is ever run again, run this file
--- right behind it (0020 takes back what the view owner reads here), and then the second step, if it had been done.
+-- changed: run it again. Running it again after success is safe and keeps a stored key. Right after it, run access-backup.sql again:
+-- until then a dump stops at the new table. If 0020 is ever run again, the whole way is 0020 -> 0021 -> 0022 -> 0023 -> the second
+-- step (if it had been done), without a pause: 0020 takes back what the view owner reads here, and links answer 503 until 0023 is back.
 -- No BEGIN/COMMIT here: the runner owns the transaction, psql needs --single-transaction, and the file stops at once without it.
 --
 -- Rollback (manual, a founder/ops step; changes no request), as the table owner, in one transaction. FIRST take the second step
 -- back if it was done (its own header): without the functions and without the right nobody could prove or complete a request.
--- The site may be running: the code finds no function and changes the rows itself again. The stored key is lost, nothing else.
+-- The site may be running: the code finds no function and changes the rows itself again. The stored key is lost: if it had been
+-- ended because somebody saw the credential, replace the credential at the site FIRST, only the site checks it from then on. After
+-- applying 0023 again, or restoring an older backup, store the key again (set-completion-key.sql).
 --   SET LOCAL lock_timeout = '400ms';
 --   LOCK TABLE event_outbox, data_requests IN ACCESS EXCLUSIVE MODE;
 --   DROP FUNCTION verify_data_request(text);
