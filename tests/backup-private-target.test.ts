@@ -199,7 +199,7 @@ describe("get", () => {
     const r = await run(["get", c.name, to]);
     expect(r.status).toBe(1);
     expect(readdirSync(to)).toEqual([]);
-  });
+  }, 20_000); // "away" waits 2 and 3 seconds between its three tries
 
   it("notices a copy that was replaced together with its note, by the hash from the job's log", async () => {
     const [mine, other] = [copy(), copy()];

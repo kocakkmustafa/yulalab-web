@@ -434,6 +434,7 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | `w8-regression` (4 shards, slowest) | 9.0 | 30 | 30 | five-run maximum of the old three shards, before the split to four; four shards should average about 5 |
 | `lighthouse` | 6.1 | 15 | 15 | five runs |
 | `leads-open-e2e` | 4.9 | 10 | 10 | three runs; the five-run maximum is 5.2, see the open point |
+| `candidate-e2e` | 9.0 | 20 | new | estimate, never run before 2026-12-22; its first runs decide; reports, does not block |
 | `mobile-e2e` (2 shards, slowest) | 5.8 | 20 | 20 | estimate: setup and build 2.3 plus half of the longest test step 7.0 (whole job took up to 9.0) |
 | `w8-unit` | 0.5 | 5 | 5 | five runs |
 | `osv-scanner`, `gitleaks` | 0.5 | 5 | 5 | five runs (gates, scans and W8 unit at most 0.5) |
