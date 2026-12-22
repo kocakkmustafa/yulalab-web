@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { Pool } from "pg";
@@ -10,7 +11,7 @@ import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRE
 import { MailProviderRejectionError, drainOutbox, drainWithLease } from "@/server/mail";
 import type { ClientSource } from "@/server/mail-budget";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
-import { uncountMail } from "@/server/mail-count";
+import { countMail, uncountMail } from "@/server/mail-count";
 import { MAIL_QUOTA_ENV as E, resetMailQuotaLog } from "@/server/mail-quota";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
@@ -322,6 +323,18 @@ describe("the hourly count", () => {
     expect((await admin.query("SELECT verification, staff FROM mail_quota_hours ORDER BY hour")).rows).toEqual([{ verification: 1, staff: 0 }, { verification: 3, staff: 3 }]);
   });
 
+  it("thirty mails counted at once are thirty", async () => {
+    await Promise.all(Array.from({ length: 30 }, async () => {
+      const db = await mail.connect();
+      try {
+        await db.query("BEGIN");
+        expect(await countMail(db, "verification")).toBe(true);
+        await db.query("COMMIT");
+      } finally { db.release(); }
+    }));
+    expect(await counts()).toEqual({ verification: 30, staff: 0 });
+  });
+
   it("the mail role cannot write an hour that has not begun", async () => {
     await expect(mail.query("INSERT INTO mail_quota_hours VALUES (date_trunc('hour', now(), 'UTC') + interval '1 hour', 1, 1)")).rejects.toMatchObject({ code: "42501" });
   });
@@ -469,5 +482,50 @@ describe("the note to our own inbox names the language of the page (YL-065)", ()
     await lead({ page: "de" });
     await admin.query("DELETE FROM leads");
     expect(await drain()).toMatchObject({ to: [], result: { dropped: 1 } });
+  });
+});
+
+// Last in the file: it takes the table away and brings it back.
+describe("migration 0021 itself", () => {
+  const file = (name: string) => readFileSync(path.resolve(import.meta.dirname, "../db/migrations", name), "utf8");
+  const HOURS = file("0021_mail_quota_hours.sql");
+  const settings = (["intake", "mail", "purge", "count"] as const).map((name) => `SELECT set_config('yulalab.${name}_role', '${ROLE[name]}', true);`).join(" ")
+    + ` SELECT set_config('yulalab.view_owner_role', '${ROLE.viewowner}', true);`;
+  /** As the table owner, in one transaction, like the runner. */
+  async function run(text: string) {
+    const owner = open(url(ROLE.owner), 1);
+    try { await owner.query(`BEGIN; ${settings} ${text}; COMMIT`); } finally { await owner.end(); }
+  }
+  const targets = async () => (await admin.query<{ target: string }>("SELECT target FROM purge_pending_counts ORDER BY 1")).rows.map((row) => row.target);
+  const catalog = async () => (await admin.query(
+    `SELECT concat_ws(' ', relname, relacl::text, relrowsecurity, relforcerowsecurity, CASE WHEN relkind = 'v' THEN pg_get_viewdef(oid) END) AS line FROM pg_class WHERE relnamespace = '${SCHEMA}'::regnamespace
+     UNION ALL SELECT concat_ws(' ', attrelid::regclass, attname, attacl::text) FROM pg_attribute JOIN pg_class c ON c.oid = attrelid WHERE relnamespace = '${SCHEMA}'::regnamespace AND attacl IS NOT NULL
+     UNION ALL SELECT concat_ws(' ', polrelid::regclass, polname, polcmd, polroles::regrole[], pg_get_expr(polqual, polrelid), pg_get_expr(polwithcheck, polrelid)) FROM pg_policy
+     UNION ALL SELECT pg_get_functiondef(oid) || proacl::text FROM pg_proc WHERE proname = 'purge_expired' ORDER BY 1`)).rows;
+
+  it("stops without its transaction, and runs again without a change to rights, rules, views, function or numbers", async () => {
+    const before = await catalog();
+    await request("ada@example.com");
+    await drain();
+    const owner = open(url(ROLE.owner), 1);
+    try {
+      await owner.query(settings.replaceAll(", true)", ", false)"));
+      await owner.query("SELECT set_config('yulalab.one_transaction_0021', 'on', true)");
+      await expect(owner.query(HOURS.slice(HOURS.indexOf("DO $mig$")))).rejects.toThrow("in one transaction");
+    } finally { await owner.end(); }
+    await run(HOURS);
+    expect(await catalog()).toEqual(before);
+    expect(await counts()).toEqual({ verification: 1, staff: 0 });
+  });
+
+  it("the written way back: the purge is the one of 0018 again, mails go on, and the file applies once more to the same end", async () => {
+    const [before, eight] = [await catalog(), await targets()];
+    expect(eight).toContain("mail_quota_hours");
+    await run(`${file("0017_manual_purge_send_marker.sql")}; ${file("0018_purge_ended_gate_rows.sql")}; DROP TABLE mail_quota_hours`);
+    expect((await admin.query("SELECT target FROM purge_expired(true) ORDER BY 1")).rows.map((row) => row.target)).toEqual(eight.filter((name) => name !== "mail_quota_hours"));
+    await request("ada@example.com");
+    expect((await drain()).result).toMatchObject({ delivered: 1, aborted: false });
+    await run(HOURS);
+    expect([await catalog(), await targets()]).toEqual([before, eight]);
   });
 });
