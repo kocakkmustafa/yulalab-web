@@ -783,7 +783,7 @@ export async function drainOutbox(
       const oneMail = marker?.counted && marker.previous === null;
       await queries.query(
         `UPDATE event_outbox
-            SET ${waits ? "attempts = 0" : `delivered_at = greatest(now(), created_at)${oneMail ? ", attempts = 1" : ""}`},
+            ${waits ? "SET attempts = 0" : `SET delivered_at = greatest(now(), created_at)${oneMail ? ", attempts = 1" : ""}`},
                 purge_at = GREATEST(purge_at, now() + interval '24 hours')
           WHERE id = $1`,
         [row.id],
