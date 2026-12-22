@@ -96,13 +96,20 @@ export type {
  * the message is lost permanently and nothing records that it did not
  * arrive.
  *
- * An uncertain send is never repeated by itself (YL-061c2). `send_started_at`
- * is committed BEFORE the provider is called. A clear refusal clears it; an
+ * An uncertain send is never repeated by itself (YL-061c2), except the one type
+ * named below. `send_started_at` is committed BEFORE the provider is called. A clear refusal clears it; an
  * accepted mail is stamped delivered. When the answer or the COMMIT that
  * records it is lost, or the run dies, the marker stays: the row is HELD, no
  * run claims it, and every run reports it (`held`, 503, one log line) until an
  * operator marks it sent or releases it (docs/operations/mail-recovery.md).
  * The price: such a mail waits for a person, even if it never left.
+ *
+ * The exception (YL-061c3, founder 2026-12-22): the verification mail of a data
+ * request is sent again by itself, after a growing pause, at most MAX_ATTEMPTS
+ * times in total. Its link does not work until a send is recorded, so holding
+ * it blocks a legal right; a second mail goes to the same person with the same
+ * link. Its attempt is counted in the commit that sets the marker, so a crash
+ * cannot lose it. After the last attempt it is held like every other type.
  */
 
 export const MAX_ATTEMPTS = OUTBOX_MAX_ATTEMPTS;
@@ -116,6 +123,8 @@ export const LEAD_DIGEST_INTERVAL_HOURS = 24;
 export const TRANSIENT_STUCK_HOURS = 3;
 /** A data request still waiting for its verification mail after this long is named in the summary. */
 export const DATA_REQUEST_STALE_HOURS = 48;
+/** Pause before an uncertain verification mail is sent again: 15 min, then 1, 4 and 16 h, so one outage cannot use up every attempt. */
+export const VERIFICATION_RETRY_BASE_MINUTES = 15;
 const DIGEST_LOCK_KEY = "yulalab:lead-digest";
 const NOT_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
 const IS_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'`;
@@ -133,15 +142,21 @@ const NOT_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
 /** A data-request verification mail the admission found no free place for. */
 const IS_REQUEST_DEFERRED = `event_type = 'data_request_verification'
   AND payload_json->>'${DEFERRED_REQUEST_PAYLOAD_KEY}' = 'true'`;
+/** Started, outcome unknown, attempts left ($1 = attempts limit): this one type is sent again by itself (YL-061c3). */
+const IS_RETRYING = `(event_type = 'data_request_verification' AND send_started_at IS NOT NULL AND attempts < $1)`;
+const RETRY_IS_DUE = `(${IS_RETRYING} AND send_started_at
+  <= now() - interval '${VERIFICATION_RETRY_BASE_MINUTES} minutes' * power(4, greatest(attempts - 1, 0)))`;
 /**
  * The data-request mail bucket, enforced where mails are SENT: a data-request
  * verification row is claimable only while fewer than DATA_REQUEST_MAIL_LIMIT
- * of them were delivered, or may have been (held), in the last 24 h ($4 = limit, $5 = window hours).
+ * mails were delivered, or may have been (uncertain), in the last 24 h ($4 = limit, $5 = window hours).
+ * An uncertain row counts every attempt so far, also a refused or older one; one delivered without an
+ * uncertain attempt before it counts once (see the delivery stamp).
  * Rows delivered stay in the table at least 24 h (purge_at), so the count is
  * exact. Deferred requests and fresh ones share this one rule, oldest first.
  */
 const DATA_REQUEST_HAS_ROOM = `(event_type <> 'data_request_verification'
-  OR (SELECT count(*) FROM event_outbox AS sent
+  OR (SELECT coalesce(sum(greatest(sent.attempts, 1)), 0) FROM event_outbox AS sent
        WHERE sent.event_type = 'data_request_verification'
          AND coalesce(sent.delivered_at, sent.send_started_at) > now() - interval '1 hour' * $5) < $4)`;
 
@@ -161,6 +176,8 @@ interface OutboxRow {
   event_type: OutboxEventType;
   aggregate_id: string;
   payload_json: Record<string, unknown>;
+  /** Marker of an earlier uncertain attempt, as text (microseconds). */
+  marked_at: string | null;
 }
 
 /**
@@ -246,11 +263,21 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
   };
 }
 
-/** Sets the send marker. Returns its exact time as text (microseconds), which names this run's marker. */
-async function setMarker(db: Queryable, ids: string[]): Promise<string | undefined> {
+/** This run's send marker, and what to put back when it turns out that this attempt sent nothing. */
+interface Marker {
+  /** Its exact time as text (microseconds), which names it. */
+  at: string | undefined;
+  /** An earlier attempt's marker: that outcome is still unknown, so a refusal now must not wipe it. */
+  previous: string | null;
+  /** The attempt was already counted when the marker was set (verification mails, YL-061c3). */
+  counted: boolean;
+}
+
+async function setMarker(db: Queryable, ids: string[], counted = false, previous: string | null = null): Promise<Marker> {
   const { rows } = await db.query<{ at: string }>(
-    "UPDATE event_outbox SET send_started_at = now() WHERE id = ANY($1::uuid[]) RETURNING send_started_at::text AS at", [ids]);
-  return rows[0]?.at;
+    `UPDATE event_outbox SET send_started_at = now()${counted ? ", attempts = attempts + 1" : ""}
+      WHERE id = ANY($1::uuid[]) RETURNING send_started_at::text AS at`, [ids]);
+  return { at: rows[0]?.at, previous, counted };
 }
 
 /**
@@ -274,7 +301,7 @@ const roomToSend = (workDeadline: number, writesMs: number) =>
  * If that fails too they stay held, which is the safe side. Only this run's own marker, and with server-side limits: a
  * late statement must never clear the marker of a later run.
  */
-async function clearUnusedMarker(pool: ClientSource, marker: string, deadline: number): Promise<void> {
+async function clearUnusedMarker(pool: ClientSource, marker: Marker, deadline: number): Promise<void> {
   try {
     const db = await acquireClient(pool, deadline);
     let failed = true;
@@ -282,7 +309,8 @@ async function clearUnusedMarker(pool: ClientSource, marker: string, deadline: n
       const queries = boundedQueries(db, deadline, () => {});
       await queries.query(BEGIN_BOUNDED);
       await queries.query(
-        "UPDATE event_outbox SET send_started_at = NULL WHERE send_started_at = $1::timestamptz AND delivered_at IS NULL", [marker]);
+        `UPDATE event_outbox SET send_started_at = $2::timestamptz, attempts = attempts - $3::int
+          WHERE send_started_at = $1::timestamptz AND delivered_at IS NULL`, [marker.at, marker.previous, marker.counted ? 1 : 0]);
       await queries.query("COMMIT");
       failed = false;
     } finally {
@@ -296,17 +324,21 @@ async function clearUnusedMarker(pool: ClientSource, marker: string, deadline: n
  * `transient` (429/5xx/account) spends no attempt. True: a row has waited TRANSIENT_STUCK_HOURS.
  */
 async function recordUnsent(
-  db: Queryable, ids: string[], outcome: "uncertain" | "rejected" | "transient",
+  db: Queryable, ids: string[], outcome: "uncertain" | "rejected" | "transient", marker: Marker,
 ): Promise<boolean> {
-  const set = {
+  const set = (marker.counted ? {
+    uncertain: "attempts = attempts",
+    rejected: "send_started_at = $3::timestamptz",
+    transient: "attempts = attempts - 1, send_started_at = $3::timestamptz",
+  } : {
     uncertain: "attempts = attempts + 1",
     rejected: "attempts = attempts + 1, send_started_at = NULL",
     transient: "send_started_at = NULL",
-  }[outcome];
+  })[outcome];
   const { rows } = await db.query<{ stuck: boolean }>(
     `UPDATE event_outbox SET ${set} WHERE id = ANY($1::uuid[])
      RETURNING created_at < now() - interval '1 hour' * $2 AS stuck`,
-    [ids, TRANSIENT_STUCK_HOURS],
+    [ids, TRANSIENT_STUCK_HOURS, ...(marker.counted && outcome !== "uncertain" ? [marker.previous] : [])],
   );
   await db.query("COMMIT");
   return rows.some((row) => row.stuck);
@@ -316,7 +348,7 @@ function emptyDrainResult(): DrainResult {
   return {
     busy: false, leaseTakenOver: false, reconciled: 0,
     delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
-    skipped: 0, held: null, digests: 0, deferred: null, deferredRequests: null, transient: 0, transientStuck: false, dropped: 0, blocked: 0, remaining: null, dead: null,
+    skipped: 0, held: null, retrying: null, digests: 0, deferred: null, deferredRequests: null, transient: 0, transientStuck: false, dropped: 0, blocked: 0, remaining: null, dead: null,
     aborted: false, missingConfig: [],
   };
 }
@@ -390,8 +422,10 @@ export async function drainOutbox(
     try {
       const { rows } = await boundedQueries(db, deadline, () => { poisoned = true; }).query<{
         deliverable: number; unaddressable: number; dead: number; deferred: number; held: number;
-        alerts: number; deferred_requests: number; dead_requests: number;
+        alerts: number; deferred_requests: number; dead_requests: number; retrying: number;
       }>(
+        // A held row waits for a person and is counted apart. A verification that will be sent again
+        // by itself is still waiting to be sent: it stays in every count below, and in `retrying`.
         // Deferred lead notes are not "waiting to be sent one by one": they
         // are waiting for the summary, so they are counted apart.
         `SELECT
@@ -406,12 +440,13 @@ export async function drainOutbox(
            count(*) FILTER (
              WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${IS_ALERT})::int AS alerts,
            count(*) FILTER (
-             WHERE attempts < $1 AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
+             WHERE attempts < $1 AND send_started_at IS NULL AND ${IS_REQUEST_DEFERRED})::int AS deferred_requests,
            count(*) FILTER (
              WHERE attempts >= $1 AND event_type = 'data_request_verification')::int AS dead_requests,
+           count(*) FILTER (WHERE ${IS_RETRYING})::int AS retrying,
            (SELECT count(*) FROM event_outbox
-             WHERE delivered_at IS NULL AND send_started_at IS NOT NULL)::int AS held
-         FROM event_outbox WHERE delivered_at IS NULL AND send_started_at IS NULL`,
+             WHERE delivered_at IS NULL AND send_started_at IS NOT NULL AND NOT ${IS_RETRYING})::int AS held
+         FROM event_outbox WHERE delivered_at IS NULL AND (send_started_at IS NULL OR ${IS_RETRYING})`,
         [MAX_ATTEMPTS, deliverable],
       );
       if (!rows[0]) throw new Error("outbox counts are unavailable");
@@ -441,6 +476,7 @@ export async function drainOutbox(
     result.remaining = before.deliverable;
     result.dead = before.dead;
     result.held = before.held ?? null;
+    result.retrying = before.retrying ?? null;
     result.deferred = before.deferred ?? null;
     result.deferredRequests = before.deferred_requests ?? null;
     return result;
@@ -462,25 +498,25 @@ export async function drainOutbox(
     let poisoned = false;
     let providerAccepted = false;
     let sendStarted = false;
-    let marker: string | undefined;
+    let marker: Marker | undefined;
     const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
     try {
       await queries.query(BEGIN_BOUNDED);
       const claimed = await queries.query<OutboxRow>(
-        `SELECT id, event_type, aggregate_id, payload_json
+        `SELECT id, event_type, aggregate_id, payload_json, send_started_at::text AS marked_at
            FROM event_outbox
           WHERE delivered_at IS NULL
             AND attempts < $1
             AND id <> ALL($2::uuid[])
             AND event_type = ANY($3::text[])
             AND ${NOT_DEFERRED}
-            AND (send_started_at IS NULL OR $6::boolean)
+            AND (send_started_at IS NULL OR $6::boolean OR ${RETRY_IS_DUE})
             AND ${DATA_REQUEST_HAS_ROOM}
-          ORDER BY (event_type = 'data_request_verification') DESC, created_at, id
+          ORDER BY (event_type = 'data_request_verification') DESC, (send_started_at IS NOT NULL), created_at, id
           LIMIT 1
           FOR UPDATE SKIP LOCKED`,
         [MAX_ATTEMPTS, handled, deliverable, DATA_REQUEST_MAIL_LIMIT, MAIL_ADMISSION_WINDOW_HOURS,
-          Boolean(transport.reconcile)], // Only a provider that can be asked may look at a held row again.
+          Boolean(transport.reconcile)], // Only a provider that can be asked may look at any held row again.
       );
       if (!claimed.rowCount) {
         await queries.query("COMMIT");
@@ -532,14 +568,15 @@ export async function drainOutbox(
           break;
         }
         if (leaseOwner) await renewDrainLease(queries, leaseOwner);
-        marker = await setMarker(queries, [row.id]);
+        // A lookup that said "not accepted" settled the earlier attempt: nothing to put back then.
+        marker = await setMarker(queries, [row.id], Boolean(resolution.verification), transport.reconcile ? null : row.marked_at);
         if (!(await commitMarkerAndLock(queries, [row.id]))) {
           await queries.query("COMMIT"); // Purged between the two transactions: nobody to send to.
           result.dropped += 1;
           continue;
         }
       }
-      if (!providerAccepted) try {
+      if (marker) try {
         // A transport must honor cancellation when possible. The bounded
         // await also covers a faulty double/provider that ignores the signal.
         await withinBudget(() => {
@@ -568,7 +605,7 @@ export async function drainOutbox(
         // "Failing for several runs" is read off the row itself: the oldest
         // claimable row, still unsent after TRANSIENT_STUCK_HOURS (3 hourly
         // runs), while the provider is failing now.
-        const stuck = await recordUnsent(queries, [row.id], uncertain ? "uncertain" : transient ? "transient" : "rejected")
+        const stuck = await recordUnsent(queries, [row.id], uncertain ? "uncertain" : transient ? "transient" : "rejected", marker)
           && transient;
         if (stuck) {
           result.transientStuck = true;
@@ -605,10 +642,12 @@ export async function drainOutbox(
         if (!refreshed.rowCount) throw new Error("verification delivery state changed after provider acceptance");
       }
       // Keep the database's clock and delivery/expiry writes in one commit.
+      // Every earlier attempt was clearly refused: one mail left, so it takes one place in the daily budget.
+      const oneMail = marker?.counted && marker.previous === null;
       await queries.query(
         `UPDATE event_outbox
             SET delivered_at = now(),
-                purge_at = GREATEST(purge_at, now() + interval '24 hours')
+                purge_at = GREATEST(purge_at, now() + interval '24 hours')${oneMail ? ", attempts = 1" : ""}
           WHERE id = $1`,
         [row.id],
       );
@@ -658,6 +697,7 @@ export async function drainOutbox(
     result.remaining = after.deliverable;
     result.dead = after.dead;
     result.held = after.held ?? null;
+    result.retrying = after.retrying ?? null;
     result.deferred = after.deferred ?? null;
     result.deferredRequests = after.deferred_requests ?? null;
     // Visible sign in the log (fixed text, no personal data): requests waiting
@@ -725,7 +765,7 @@ async function sendLeadDigest(
   let poisoned = false;
   let providerAccepted = false;
   let sendStarted = false;
-  let marker: string | undefined;
+  let marker: Marker | undefined;
   const queries = boundedQueries(db, workDeadline, () => { poisoned = true; });
   try {
     await queries.query(BEGIN_BOUNDED);
@@ -791,7 +831,7 @@ async function sendLeadDigest(
          (SELECT count(*) FROM data_requests
            WHERE verification_state = 'expired' AND verification_expires_at IS NULL)::int AS expired_requests,
          (SELECT count(*) FROM event_outbox
-           WHERE delivered_at IS NULL AND send_started_at IS NULL AND attempts >= $1
+           WHERE delivered_at IS NULL AND attempts >= $1
              AND event_type = 'data_request_verification')::int AS dead_requests`,
       [MAX_ATTEMPTS, DATA_REQUEST_STALE_HOURS],
     );
@@ -874,7 +914,7 @@ async function sendLeadDigest(
       // Same rule as the one-by-one path: a provider 429/5xx spends no attempt,
       // so an outage cannot retire every deferred lead and the alert row.
       const transient = !uncertain && error.transient;
-      await recordUnsent(queries, ids, uncertain ? "uncertain" : transient ? "transient" : "rejected");
+      await recordUnsent(queries, ids, uncertain ? "uncertain" : transient ? "transient" : "rejected", marker);
       if (transient) result.transient += 1;
       result.failed += 1;
       if (uncertain) result.aborted = true;
