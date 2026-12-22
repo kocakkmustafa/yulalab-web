@@ -4,7 +4,8 @@
  * function or role without an answer here turns it red. Everything not listed is forbidden and is tried for real.
  *
  * A right without brackets covers the whole table; `UPDATE(a b)` covers only those columns; "" is nothing; "ALL" is
- * an owner's full set. Decide a new entry by what the code of that role needs, never by copying what the test printed.
+ * an owner's full set (the table owner can also lift row security, so its login reaches every row). The purge role's
+ * DELETE covers rows that are not due yet, see STILL_OPEN. Decide a new entry by what the code of that role needs, never by copying what the test printed.
  */
 export const ROLE_NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
 export type RoleName = (typeof ROLE_NAMES)[number];
@@ -97,7 +98,7 @@ export const FUNCTIONS: Record<string, readonly RoleName[]> = {
   "set_outbox_purge()": ["owner"],
 };
 
-/** Every other right in the database that is not an owner's own. PUBLIC keeps two PostgreSQL defaults, neither on our schema. */
+/** Rights on schemas, the database, parameters and by default (languages, types and large objects are not read). PUBLIC keeps two PostgreSQL defaults. */
 export const OTHER_RIGHTS: readonly string[] = [
   "PUBLIC: CONNECT on database",
   "PUBLIC: USAGE on schema public",
@@ -128,6 +129,31 @@ export const WIDER_THAN_NEEDED: ReadonlyArray<{ role: RoleName; probe: string; n
     role: "intake", probe: "UPDATE request_gate_buckets SET scope = 'other'",
     narrower: "REVOKE UPDATE ON request_gate_buckets FROM <role>; GRANT UPDATE (hits, window_start, expires_at) ON request_gate_buckets TO <role>",
   },
+  { role: "intake", probe: "SELECT created_at FROM request_gate_salts", narrower: "REVOKE SELECT ON request_gate_salts FROM <role>; GRANT SELECT (day, salt) ON request_gate_salts TO <role>" },
+  {
+    role: "intake", probe: "INSERT INTO attributions (id, event_version, session_id_hash, event_name, locale, page_path, purge_at) VALUES (DEFAULT, 1, repeat('f', 64), 'home_primary_cta', 'tr', '/tr', now() + interval '30 days')",
+    narrower: "REVOKE INSERT ON attributions FROM <role>; GRANT INSERT (campaign, content, created_at, event_name, event_version, locale, medium, page_path, product_slug, purge_at, session_id_hash, source, target_category, target_url) ON attributions TO <role>",
+  },
+  {
+    role: "intake", probe: "INSERT INTO leads (status, name, email, intent, message, locale, dedupe_key) VALUES (DEFAULT, 'X', 'x@example.test', 'studio', 'x', 'tr', repeat('f', 64))",
+    narrower: "REVOKE INSERT ON leads FROM <role>; GRANT INSERT (company, created_at, dedupe_key, email, intent, locale, message, name, product_slug) ON leads TO <role>",
+  },
+  {
+    role: "intake", probe: "INSERT INTO lead_consents (id, lead_id, notice_version, lawful_basis) SELECT gen_random_uuid(), id, '2026-01-02', 'consent' FROM leads",
+    narrower: "REVOKE INSERT ON lead_consents FROM <role>; GRANT INSERT (accepted_at, lawful_basis, lead_id, notice_version) ON lead_consents TO <role>",
+  },
+  {
+    role: "intake", probe: "INSERT INTO event_outbox (event_type, aggregate_id, payload_json, delivered_at) SELECT 'lead_internal_route', gen_random_uuid(), '{}', now()",
+    narrower: "REVOKE INSERT ON event_outbox FROM <role>; GRANT INSERT (event_type, aggregate_id, payload_json, created_at) ON event_outbox TO <role>",
+  },
+  {
+    role: "intake", probe: "INSERT INTO data_requests (email, request_type, verification_state, verification_token_hash, verification_token_key_id, verification_queue_expires_at, purge_at, assigned_to) VALUES ('x@example.test', 'delete', 'pending', repeat('f', 64), 'k1', now() + interval '1 day', now() + interval '30 days', 'staff-1')",
+    narrower: "REVOKE INSERT ON data_requests FROM <role>; GRANT INSERT (id, email, request_type, verification_state, verification_token_hash, verification_token_key_id, verification_queue_expires_at, purge_at, created_at, product) ON data_requests TO <role>",
+  },
+  {
+    role: "intake", probe: "INSERT INTO request_gate_salts (day, salt, created_at) VALUES (current_date - 5, decode(repeat('ab', 32), 'hex'), '2999-01-01')",
+    narrower: "REVOKE INSERT ON request_gate_salts FROM <role>; GRANT INSERT (day, salt) ON request_gate_salts TO <role>",
+  },
   {
     role: "mail", probe: "SELECT name, email, message FROM leads",
     narrower: "REVOKE SELECT ON leads FROM <role>; GRANT SELECT (id, created_at) ON leads TO <role>",
@@ -141,8 +167,42 @@ export const WIDER_THAN_NEEDED: ReadonlyArray<{ role: RoleName; probe: string; n
     role: "viewowner", probe: "SELECT email FROM data_requests",
     narrower: `REVOKE SELECT ON attributions, leads, event_outbox, data_requests, request_gate_buckets, request_gate_salts FROM <role>;
       GRANT SELECT (purge_at) ON attributions TO <role>; GRANT SELECT (${PURGE_READS.leads}) ON leads TO <role>;
-      GRANT SELECT (${PURGE_READS.event_outbox.replaceAll(" ", ", ")}) ON event_outbox TO <role>;
+      GRANT SELECT (aggregate_id, event_type, purge_at) ON event_outbox TO <role>;
       GRANT SELECT (${PURGE_READS.data_requests.replaceAll(" ", ", ")}) ON data_requests TO <role>;
       GRANT SELECT (expires_at) ON request_gate_buckets TO <role>; GRANT SELECT (day) ON request_gate_salts TO <role>`,
+  },
+];
+
+/**
+ * Open, and not closable by a narrower table or column grant (security review of YL-071a). Each probe works today; `rule`
+ * is what would stop it. When a migration closes one, its probe fails here: move it to the refusals of the test then.
+ */
+export const STILL_OPEN: ReadonlyArray<{ role: RoleName; probe: string; rule: string }> = [
+  {
+    role: "mail", rule: "trigger on data_requests: the token hash may be cleared, never replaced",
+    probe: "UPDATE data_requests SET verification_token_hash = repeat('d', 64) WHERE verification_state = 'pending'",
+  },
+  {
+    role: "mail", rule: "yulalab_mail_update on data_requests: 'expired' only once verification_queue_expires_at has passed",
+    probe: "UPDATE data_requests SET verification_state = 'expired', verification_token_hash = NULL WHERE verification_state = 'pending'",
+  },
+  {
+    role: "intake", rule: "restrictive INSERT policy on data_requests: pending, not sent, not completed, dates within the retention",
+    probe: "INSERT INTO data_requests (email, request_type, verification_state, purge_at) VALUES ('x@example.test', 'delete', 'verified', 'infinity')",
+  },
+  {
+    role: "intake", rule: "verification only through a function that takes the token",
+    probe: "UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL WHERE verification_state = 'pending'",
+  },
+  {
+    role: "intake", rule: "restrictive INSERT policy on leads: created_at not in the future (it sets retention_until)",
+    probe: "INSERT INTO leads (name, email, intent, message, locale, dedupe_key, created_at) VALUES ('X', 'x@example.test', 'studio', 'x', 'tr', repeat('e', 64), '2999-01-01')",
+  },
+  { role: "intake", rule: "counting only through a function that adds one", probe: "UPDATE request_gate_buckets SET hits = 1" },
+  { role: "purge", rule: "restrictive DELETE policy on leads: retention_until has passed", probe: "DELETE FROM leads" },
+  { role: "purge", rule: "restrictive DELETE policy on data_requests: due by purge_at and the 90-day limit", probe: "DELETE FROM data_requests" },
+  {
+    role: "count", rule: "by a superuser: REVOKE EXECUTE ON FUNCTION lo_create(oid), lo_creat(integer), lo_from_bytea(oid, bytea) FROM PUBLIC",
+    probe: "SELECT lo_from_bytea(0, 'x')",
   },
 ];

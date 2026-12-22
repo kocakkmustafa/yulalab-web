@@ -13,7 +13,7 @@ import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identit
 import { claimOnce } from "@/server/once-claim";
 import { consumeRequestGate, resetRequestGateCache } from "@/server/request-gate";
 import { testDatabaseUrl } from "./helpers/attribution-db";
-import { FUNCTIONS, OTHER_RIGHTS, RELATIONS, ROLE_NAMES, type RoleName, WIDER_THAN_NEEDED } from "./helpers/db-role-matrix";
+import { FUNCTIONS, OTHER_RIGHTS, RELATIONS, ROLE_NAMES, type RoleName, STILL_OPEN, WIDER_THAN_NEEDED } from "./helpers/db-role-matrix";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import { tolerateServerTermination } from "./helpers/pool-termination";
 import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
@@ -26,7 +26,6 @@ import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
 const DB = "t_rm_db";
 const SCHEMA = "t_rm";
 const ROLE = Object.fromEntries(ROLE_NAMES.map((name) => [name, `t_rm_${name}`])) as Record<RoleName, string>;
-const APP_ROLES = ROLE_NAMES.filter((name) => name !== "owner");
 const LOGINS = ROLE_NAMES.filter((name) => name !== "viewowner");
 const TABLES = Object.keys(RELATIONS).filter((name) => !name.startsWith("purge_"));
 
@@ -45,7 +44,7 @@ const url = (user?: string) => {
 };
 const open = (connectionString: string, max = 2) =>
   tolerateServerTermination(new Pool({ connectionString, max }), () => closing);
-const dropRoles = () => root.query(`DROP ROLE IF EXISTS ${Object.values(ROLE).join(", ")}`);
+const dropRoles = () => root.query(`DROP ROLE IF EXISTS ${Object.values(ROLE).join(", ")}, t_rm_new`);
 
 /** One connection that IS the role: a real login, or for the NOLOGIN view owner the session authorization of one. */
 async function as<T>(role: RoleName, work: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -59,12 +58,13 @@ async function as<T>(role: RoleName, work: (client: PoolClient) => Promise<T>): 
     client.release(true);
   }
 }
-/** Runs each statement on its own; returns those that were NOT refused for a missing right. */
-async function notRefused(role: RoleName, statements: string[], codes = ["42501"]): Promise<string[]> {
+/** Runs each statement on its own; returns those that were NOT refused. `grantOnly`: a refusal by a row rule (also 42501) does not count. */
+async function notRefused(role: RoleName, statements: string[], codes = ["42501"], grantOnly = false): Promise<string[]> {
   return as(role, async (client) => {
     const wrong: string[] = [];
     for (const sql of statements) {
-      const code = await client.query(sql).then(() => "accepted", (error: { code?: string }) => error.code ?? String(error));
+      const code = await client.query(sql).then(() => "accepted", (error: { code?: string; message: string }) =>
+        error.code === "42501" && grantOnly && !error.message.startsWith("permission denied") ? error.message : error.code ?? String(error));
       if (!codes.includes(code)) wrong.push(`${role}: ${sql} -> ${code}`);
     }
     return wrong;
@@ -101,11 +101,14 @@ async function state(): Promise<Record<string, string>> {
     (SELECT string_agg(concat_ws(' ', oid, nspname, nspacl), '|' ORDER BY oid) FROM pg_namespace WHERE nspname !~ '^pg_t'),
     (SELECT string_agg(p::text, '|' ORDER BY p.oid) FROM pg_policy p), (SELECT string_agg(t::text, '|' ORDER BY t.oid) FROM pg_trigger t),
     (SELECT string_agg(r::text, '|' ORDER BY r.rolname) FROM pg_roles r WHERE rolname LIKE 't\\_rm\\_%'),
+    (SELECT count(*) FROM pg_largeobject_metadata), '|',
     (SELECT count(*) FROM pg_auth_members m WHERE m.member::regrole::text LIKE 't\\_rm\\_%' OR m.roleid::regrole::text LIKE 't\\_rm\\_%'))) AS sum`);
   return { ...result, catalog: rows[0].sum };
 }
 
 beforeAll(async () => {
+  // This file drops a database and roles by name before the runner's own check: a local server only.
+  expect(["localhost", "127.0.0.1", "[::1]"]).toContain(new URL(testDatabaseUrl(SCHEMA)).hostname);
   root = open(testDatabaseUrl("public"), 1);
   await root.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
   await dropRoles();
@@ -197,6 +200,11 @@ describe("the matrix, read from the database", () => {
     // Rights of a role on our own tables and functions were compared above; everything else is listed, system objects too.
     expect(rows.filter((r) => r.grantee === "PUBLIC" || !r.ours || !/^(relation|column|function) /.test(r.object))
       .map((r) => `${short(r.grantee)}: ${r.privilege_type} on ${r.object.replace(` ${SCHEMA}`, "")}`).sort()).toEqual([...OTHER_RIGHTS].sort());
+    // PostgreSQL's own tables and functions: exactly the rights they were installed with.
+    expect((await admin.query(`SELECT o.name FROM (SELECT oid, 'pg_class'::regclass AS kind, relname AS name, relnamespace AS ns, relacl AS acl FROM pg_class
+        UNION ALL SELECT oid, 'pg_proc'::regclass, proname, pronamespace, proacl FROM pg_proc) o
+      LEFT JOIN pg_init_privs i ON i.objoid = o.oid AND i.classoid = o.kind AND i.objsubid = 0
+      WHERE o.ns = 'pg_catalog'::regnamespace AND o.acl IS DISTINCT FROM i.initprivs`)).rows).toEqual([]);
   });
 
   it("no role is privileged, no role is a member of another, and no row rule is for PUBLIC", async () => {
@@ -229,21 +237,23 @@ describe("what is not in the matrix is refused, and leaves nothing behind", () =
     return out;
   }
 
-  it.each(APP_ROLES)("%s: every forbidden read and write on every table, column, view and function", async (role) => {
+  it.each(ROLE_NAMES)("%s: every forbidden read and write on every table, column, view and function", async (role) => {
     const before = await state();
     const { tables, views } = forbidden(role);
-    expect(tables.length).toBeGreaterThan(40);
-    expect(await notRefused(role, tables)).toEqual([]);
+    // The owner may do everything to its tables and functions: only the two views are left to refuse.
+    expect(role === "owner" ? views.length : tables.length).toBeGreaterThan(role === "owner" ? 10 : 40);
+    expect(await notRefused(role, tables, ["42501"], true)).toEqual([]);
     // A view of counts cannot be written at all: PostgreSQL may say so (55000, 42809, 0A000) before it looks at rights.
-    expect(await notRefused(role, views, ["42501", "55000", "42809", "0A000"])).toEqual([]);
+    expect(await notRefused(role, views, ["42501", "55000", "42809", "0A000"], true)).toEqual([]);
     const calls = Object.entries(FUNCTIONS).filter(([, roles]) => !roles.includes(role)).map(([name]) =>
       `SELECT ${name.startsWith("purge_expired") ? "purge_expired(false, now() + interval '1 day')" : name}`);
-    expect(calls.length).toBeGreaterThan(2);
-    expect(await notRefused(role, calls)).toEqual([]);
+    if (role !== "owner") expect(calls.length).toBeGreaterThan(2);
+    expect(await notRefused(role, calls, ["42501"], true)).toEqual([]);
     expect(await state()).toEqual(before);
   });
 
-  it.each(APP_ROLES)("%s: cannot become another role, raise itself, create or change an object, or step around row security", async (role) => {
+  // The owner's own schema and tables are left out for the owner: it may change them and lift their row security.
+  it.each(ROLE_NAMES)("%s: cannot become another role, raise itself, create or change an object, or step around row security", async (role) => {
     const before = await state();
     const superuser = (await admin.query("SELECT quote_ident(current_user) AS name")).rows[0].name as string;
     const others = [superuser, ...ROLE_NAMES.filter((name) => name !== role).map((name) => ROLE[name])];
@@ -252,12 +262,12 @@ describe("what is not in the matrix is refused, and leaves nothing behind", () =
       ...(role === "viewowner" ? [] : others.map((name) => `SET SESSION AUTHORIZATION ${name}`)), // it is a superuser's session here
       ...others.map((name) => `GRANT ${name} TO ${ROLE[role]}`),
       `ALTER ROLE ${ROLE[role]} BYPASSRLS`, `ALTER ROLE ${ROLE[role]} SUPERUSER`, "CREATE ROLE t_rm_new", "CREATE DATABASE t_rm_new",
-      ...[SCHEMA, "public"].flatMap((schema) => [
+      ...(role === "owner" ? ["public"] : [SCHEMA, "public"]).flatMap((schema) => [
         `CREATE TABLE ${schema}.t_new (x int)`, `CREATE VIEW ${schema}.t_new AS SELECT 1 AS x`, `CREATE SEQUENCE ${schema}.t_new`,
         `CREATE TYPE ${schema}.t_new AS ENUM ('x')`, `CREATE FUNCTION ${schema}.t_new() RETURNS int LANGUAGE sql AS 'SELECT 1'`,
       ]),
       "CREATE SCHEMA t_new", "CREATE TEMP TABLE t_new (x int)", "SET session_replication_role = replica",
-      ...TABLES.flatMap((table) => [
+      ...(role === "owner" ? [] : TABLES).flatMap((table) => [
         `ALTER TABLE ${table} DISABLE ROW LEVEL SECURITY`, `ALTER TABLE ${table} NO FORCE ROW LEVEL SECURITY`, `DROP TABLE ${table} CASCADE`,
         `ALTER TABLE ${table} ADD COLUMN x int`, `CREATE POLICY t_new ON ${table} USING (true)`, `CREATE INDEX ON ${table} ((1))`,
         `CREATE TRIGGER t_new BEFORE INSERT ON ${table} EXECUTE FUNCTION set_lead_retention()`,
@@ -279,7 +289,7 @@ describe("what is not in the matrix is refused, and leaves nothing behind", () =
     expect(counts).toEqual(forced.map(() => 0));
   });
 
-  it("the mail role's own rights stop at its row rules: it cannot prove a request, touch a proven one, or drop a mail that is still needed", async () => {
+  it("the mail role's own rights stop at its row rules: it cannot set a request to proven, touch a proven one, or delete the queue row of a live record (ways around: STILL_OPEN)", async () => {
     const before = await state();
     expect(await notRefused("mail", [
       "UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL WHERE verification_state = 'pending'",
@@ -307,21 +317,36 @@ describe("what is not in the matrix is refused, and leaves nothing behind", () =
 
 // Last in the file: it changes the rights of this throwaway database and does not put them back.
 describe("rights that are wider than the code needs", () => {
-  const tryAll = () => Promise.all(WIDER_THAN_NEEDED.map(({ role, probe }) => as(role, async (client) => {
-    await client.query("BEGIN");
-    const result = await client.query(probe).then((r) => (r.rowCount ? "works" : "no row"), (error) => error.code);
-    await client.query("ROLLBACK");
-    return `${role}: ${probe} -> ${result}`;
-  })));
+  type Probes = ReadonlyArray<{ role: RoleName; probe: string }>;
+  const all = (list: Probes, result: string) => list.map(({ role, probe }) => `${role}: ${probe} -> ${result}`);
+  /** One at a time, each rolled back. */
+  async function tryAll(list: Probes): Promise<string[]> {
+    const results: string[] = [];
+    for (const entry of list) {
+      await as(entry.role, async (client) => {
+        await client.query("BEGIN");
+        const result = await client.query(entry.probe).then((r) => (r.rowCount ? "works" : "no row"), (error) => error.code);
+        await client.query("ROLLBACK");
+        results.push(...all([entry], result));
+      });
+    }
+    return results;
+  }
+
+  it("what a narrower grant cannot close is named, and still works today", async () => {
+    const before = await state();
+    expect(await tryAll(STILL_OPEN)).toEqual(all(STILL_OPEN, "works"));
+    expect(await state()).toEqual(before);
+  });
 
   it("each works today; with the narrower grant it is refused and the site's own functions still work", async () => {
     const before = await state();
-    expect(await tryAll()).toEqual(WIDER_THAN_NEEDED.map(({ role, probe }) => `${role}: ${probe} -> works`));
+    expect(await tryAll(WIDER_THAN_NEEDED)).toEqual(all(WIDER_THAN_NEEDED, "works"));
     expect(await state()).toEqual(before);
     await as("owner", async (client) => {
       for (const { role, narrower } of WIDER_THAN_NEEDED) await client.query(narrower.replaceAll("<role>", ROLE[role]));
     });
-    expect(await tryAll()).toEqual(WIDER_THAN_NEEDED.map(({ role, probe }) => `${role}: ${probe} -> 42501`));
+    expect(await tryAll(WIDER_THAN_NEEDED)).toEqual(all(WIDER_THAN_NEEDED, "42501"));
 
     for (const key of ["fromEmail", "fromName", "replyToEmail", "internalAddress"] as const) vi.stubEnv(MAIL_IDENTITY_ENV[key], APPROVED_MAIL_IDENTITY[key]);
     for (const [key, value] of Object.entries(FAKE_TEMPLATE_IDS)) vi.stubEnv(key, value);
