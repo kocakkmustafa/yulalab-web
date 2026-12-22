@@ -564,6 +564,7 @@
     "sending": "Sending…",
     "sentEyebrow": "Received",
     "sentBody": "Your message was recorded. Keep the reference below if you need to ask about its status. This screen does not confirm email delivery.",
+    "replyLanguageNote": "The interface language does not promise the language or the time of a reply.",
     "reference": "Reference",
     "errors": {
       "closed": "The form is closed right now. Email us:",
@@ -745,6 +746,7 @@
       },
       "name": "Name",
       "problem": "The problem you want solved",
+      "replyLanguageNote": "The interface language does not promise the language or the time of a reply.",
       "reference": "Reference",
       "sending": "Sending",
       "sentTitle": "Your application is in.",
