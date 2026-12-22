@@ -113,12 +113,6 @@
       "note": "labelled as design boards on the site; the author or tool is not recorded in the repo"
     },
     {
-      "path": "public/projects/braavolabs/screenshot-audit-trail.png, screenshot-builder.png",
-      "license": "unknown",
-      "status": "unknown",
-      "note": "origin not proven (docs/product-visual-provenance.md)"
-    },
-    {
       "path": "public/brand/yulalab-banner.png",
       "license": "unknown",
       "status": "unknown",
@@ -564,7 +558,7 @@
     }
   ],
   "unknownCeiling": 0,
-  "unknownAssetCeiling": 5,
+  "unknownAssetCeiling": 4,
   "components": {
     "@alloc/quick-lru": {"license":"MIT","scope":"dev","basis":"installed","status":"allowed"},
     "@asamuzakjp/css-color": {"license":"MIT","scope":"dev","basis":"installed","status":"allowed"},
