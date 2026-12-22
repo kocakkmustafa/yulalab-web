@@ -22,6 +22,11 @@ export interface MailMessage {
   eventType: OutboxEventType;
   to: string;
   locale: ProcessLocale;
+  /**
+   * The stored page language (`data_requests.display_locale`), `null` when none was recorded or the mail goes to our own
+   * inbox. Required, so that no place can forget it silently. Never part of the data for the provider's template.
+   */
+  displayLocale: string | null;
   /** The queued payload: a receipt id and a route. Never a message body. */
   data: Record<string, unknown>;
 }

@@ -567,7 +567,7 @@
     "reference": "Referensi",
     "errors": {
       "closed": "Formulir sedang ditutup. Alamat email di halaman ini tetap dapat digunakan untuk menghubungi kami.",
-      "rateLimited": "Batas pengiriman telah tercapai. Coba lagi nanti atau hubungi kami lewat email.",
+      "rateLimited": "Batas pengiriman telah tercapai. Coba lagi nanti atau kirim email kepada kami:",
       "unavailable": "Kami belum dapat mencatat pesan Anda saat ini. Silakan gunakan email.",
       "tooLarge": "Pesan terlalu panjang.",
       "offline": "Kami tidak dapat menghubungi server. Periksa koneksi dan coba lagi.",
@@ -575,7 +575,7 @@
       "consent": "Anda perlu menyetujui pemberitahuan privasi untuk melanjutkan.",
       "message": "Pesan tidak boleh kosong dan maksimal 4000 karakter.",
       "name": "Masukkan nama.",
-      "generic": "Pengiriman tidak berhasil. Periksa isian dan coba lagi.",
+      "generic": "Tidak dapat mengirim. Coba lagi atau kirim email kepada kami:",
       "uncertain": "Kami belum dapat mengonfirmasi hasil pengiriman; pesan Anda mungkin telah dicatat. Isian Anda tetap ada di formulir. Coba lagi dengan isi yang sama atau kirim email ke bantuan."
     },
     "sentBodyMailed": "Pesan Anda telah dicatat. Kami telah mengirimkan salinan beserta referensi di bawah melalui email."
@@ -727,7 +727,7 @@
       "email": "Email",
       "errors": {
         "budgetBand": "Pilih rentang anggaran.",
-        "closed": "Pengajuan sedang ditutup.",
+        "closed": "Pengajuan sedang ditutup. Kirim email kepada kami:",
         "company-long": "Nama perusahaan terlalu panjang.",
         "consent": "Persetujuan diperlukan untuk melanjutkan.",
         "decisionRole": "Pilih siapa yang mengambil keputusan.",
@@ -738,8 +738,8 @@
         "name-long": "Nama terlalu panjang.",
         "problem": "Jelaskan masalahnya.",
         "problem-long": "Deskripsi terlalu panjang—bisakah dipersingkat?",
-        "rate": "Batas pengiriman telah tercapai. Coba lagi nanti atau hubungi kami lewat email.",
-        "server": "Tidak dapat mengirim; silakan coba lagi.",
+        "rate": "Batas pengiriman telah tercapai. Coba lagi nanti atau kirim email kepada kami:",
+        "server": "Tidak dapat mengirim. Coba lagi atau kirim email kepada kami:",
         "timing": "Pilih waktu pelaksanaan.",
         "uncertain": "Kami belum dapat mengonfirmasi hasil pengajuan; pengajuan Anda mungkin telah dicatat. Isian Anda tetap ada di formulir. Coba lagi dengan isi yang sama atau kirim email ke bantuan."
       },

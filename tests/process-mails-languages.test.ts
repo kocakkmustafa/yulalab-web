@@ -193,20 +193,20 @@ describe("which language: with and without the stored page language", () => {
 });
 
 describe.each(PROCESS_LOCALES)("what leaves for a row stored in %s", (locale) => {
-  const send = async (requestType: string) => {
+  const send = async (requestType: string, displayLocale: string | null = null) => {
     for (const [key, value] of Object.entries(FAKE_TEMPLATE_IDS)) vi.stubEnv(key, value);
     const fetchImpl = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response("", { status: 202 }));
     await sendgridTransport("SG.key", APPROVED_MAIL_IDENTITY, fetchImpl as unknown as typeof fetch).send({
       outboxId: "11111111-1111-4111-8111-111111111111", eventType: "data_request_verification", to: "ada@example.com", locale,
-      data: { requestType, verificationUrl: dataRequestVerificationUrl(TOKEN, locale) },
+      displayLocale, data: { requestType, verificationUrl: dataRequestVerificationUrl(TOKEN, locale) },
     });
     return String(fetchImpl.mock.calls[0][1]?.body);
   };
 
-  it("switch off: byte for byte the request from before", async () => {
+  it.each([null, "de", "ar", "xx"])("switch off, page language %j: byte for byte the request from before", async (display) => {
     vi.stubEnv("MAIL_SITE_TEXT_ENABLED", undefined);
     const template = FAKE_TEMPLATE_IDS[`SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${locale === "tr" ? "TR" : "EN"}`];
-    expect(await send("delete")).toBe(
+    expect(await send("delete", display)).toBe(
       '{"personalizations":[{"to":[{"email":"ada@example.com"}],"custom_args":{"yulalab_outbox_id":"11111111-1111-4111-8111-111111111111"},'
       + `"dynamic_template_data":{"requestType":"delete","verificationUrl":"${link(locale)}"}}],`
       + '"from":{"email":"yula@yulalab.com","name":"YULALAB"},"reply_to":{"email":"yula@yulalab.com"},'
@@ -215,9 +215,16 @@ describe.each(PROCESS_LOCALES)("what leaves for a row stored in %s", (locale) =>
     );
   });
 
+  it.each([[null, locale], ["xx", locale], ["de", "de"], ["fr", "fr"]] as const)("switch on, page language %j: the mail is in %s", async (display, expected) => {
+    vi.stubEnv("MAIL_SITE_TEXT_ENABLED", "1");
+    const body = JSON.parse(await send("delete", display));
+    expect(body.subject).toBe(VERIFICATION_COPY[expected].title);
+    expect(body.content[0].value).toContain(`${link(expected)}\n`);
+  });
+
   it("switch on: the code word of the request type is nowhere in it", async () => {
     vi.stubEnv("MAIL_SITE_TEXT_ENABLED", "1");
-    const bodies = await Promise.all(["access", "delete", "correct"].map(send));
+    const bodies = await Promise.all(["access", "delete", "correct"].map((type) => send(type)));
     expect(new Set(bodies).size).toBe(1);
     expect(bodies[0]).not.toMatch(/requestType|\b(?:access|delete|correct)\b/);
   });

@@ -567,7 +567,7 @@
     "reference": "Reference",
     "errors": {
       "closed": "The form is closed right now. The email address on this page still reaches us.",
-      "rateLimited": "The submission limit has been reached. Try again later or contact us by email.",
+      "rateLimited": "The submission limit has been reached. Try again later or email us:",
       "unavailable": "We cannot record your message right now. Please use email instead.",
       "tooLarge": "That message is too long.",
       "offline": "We could not reach the server. Check your connection and try again.",
@@ -575,7 +575,7 @@
       "consent": "You need to accept the privacy notice to continue.",
       "message": "The message cannot be empty and must be at most 4000 characters.",
       "name": "Please give a name.",
-      "generic": "That did not send. Could you check the details and try again?",
+      "generic": "Could not send. Try again or email us:",
       "uncertain": "We could not confirm the submission outcome; your message may have been recorded. Your entries are preserved. Retry with the same content, or email support."
     },
     "sentBodyMailed": "Your message has been recorded. We have emailed you a copy along with the reference below."
@@ -727,7 +727,7 @@
       "email": "Email",
       "errors": {
         "budgetBand": "Please choose a budget band.",
-        "closed": "Applications are closed right now.",
+        "closed": "Applications are closed right now. Email us:",
         "company-long": "That company name is too long.",
         "consent": "Consent is required to continue.",
         "decisionRole": "Please choose who decides.",
@@ -738,8 +738,8 @@
         "name-long": "That name is too long.",
         "problem": "Please describe the problem.",
         "problem-long": "That description is too long — could you shorten it?",
-        "rate": "The submission limit has been reached. Try again later or contact us by email.",
-        "server": "Could not send; please try again.",
+        "rate": "The submission limit has been reached. Try again later or email us:",
+        "server": "Could not send. Try again or email us:",
         "timing": "Please choose a timing.",
         "uncertain": "We could not confirm the application outcome; it may have been recorded. Your entries are preserved. Retry with the same content, or email support."
       },
