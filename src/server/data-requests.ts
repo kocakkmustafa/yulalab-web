@@ -1,5 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { PoolClient } from "pg";
+import { type ProcessLocale, UNSTATED_PROCESS_LOCALE } from "@/i18n/process-locale";
 import {
   admitDataRequest,
   DEFERRED_REQUEST_PAYLOAD_KEY,
@@ -40,7 +41,7 @@ export function isDataRequestProduct(value: unknown): value is DataRequestProduc
 export type DataRequestInput = {
   email: string;
   requestType: DataRequestType;
-  locale?: "tr" | "en";
+  locale?: ProcessLocale;
   /**
    * Optional. Absent = the request is stored exactly as before (the statement does not
    * mention the column, so it also works before migration 0011 is applied).
@@ -243,7 +244,7 @@ export async function createDataRequest(
       [
         inserted.rows[0].id,
         JSON.stringify({
-          locale: input.locale ?? "tr",
+          locale: input.locale ?? UNSTATED_PROCESS_LOCALE,
           tokenKeyId: key.id,
           // The drain sends a deferred request's mail when a place frees up
           // and counts it in the "ertelenmiş veri talebi" line (mail.ts).
@@ -456,7 +457,7 @@ export type DataRequestPurgeResult = { expired: number; deleted: number };
  * UPDATE` is refused (YL-061d). Nothing is locked ahead: every statement carries its whole condition, and PostgreSQL
  * checks it again on the newest version of the row it had to wait for (only that row, not the joined request; hence the
  * mail's own purge_at below). The order (mail rows, then requests) is the drain's own, so the two cannot deadlock. The
- * advisory lock lets one run of this step go at a time; the manual purge_expired() does not take it.
+ * advisory lock lets one run of this step go at a time; the manual purge_expired() takes it too (0017).
  */
 export async function purgeDataRequestResidue(
   pool: Connectable,

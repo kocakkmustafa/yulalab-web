@@ -36,7 +36,7 @@ const line = (rel: string, marker: string) => {
 const numbers = (s: string) => (s.match(/\d+/g) ?? []).map(Number);
 const dayNumbers = (s: string) => [...s.matchAll(/(\d+)[ -](?:days?\b|gün)/g)].map((m) => Number(m[1]));
 
-const MIGRATION = "db/migrations/0013_open_request_ceiling.sql";
+const MIGRATION = "db/migrations/0017_manual_purge_send_marker.sql";
 const PURGE_OBJECT = /CREATE (?:OR REPLACE )?(?:FUNCTION|VIEW) \S*(?:purge_expired|purge_due_schedule)\b/i;
 
 describe("the 90 days in the application", () => {
@@ -58,17 +58,17 @@ describe("the 90 days in the application", () => {
 });
 
 describe("the 90 days in the database", () => {
-  it("0013 declares the number once and uses only that value", () => {
+  it("0017 declares the number once and uses only that value", () => {
     const sql = read(MIGRATION);
     expect([...sql.matchAll(/open_request_max_days int := (\d+);/g)].map((m) => Number(m[1]))).toEqual([DAYS]);
     expect(sql).toContain(`created_at + open_request_max_days (${DAYS}, the line marked below)`);
-    // The view (the request and its mail row) and the function's delete step.
-    expect(sql.split("created_at + interval '1 day' * %2$s").length - 1).toBe(3);
+    // The view (the request, its mail follows it) and the function's delete step.
+    expect(sql.split("created_at + interval '1 day' * %2$s").length - 1).toBe(2);
     expect(sql).not.toMatch(/interval '\d+ days?'(?! \* %2\$s)/);
     expect(sql.split("$, target_schema, open_request_max_days);").length - 1).toBe(2);
   });
 
-  it("0013 is the last file that defines the purge function and its schedule", () => {
+  it("0017 is the last file that defines the purge function and its schedule", () => {
     const files = readdirSync(path.join(root, "db/migrations")).filter((f) => f.endsWith(".sql")).sort();
     const defining = files.filter((f) => PURGE_OBJECT.test(read(`db/migrations/${f}`)));
     expect(defining.at(-1), "a later file replaces them: it must carry the 90 days, then point MIGRATION at it").toBe(
@@ -81,6 +81,7 @@ describe("the 90 days in the database", () => {
     const entry = (file: string) => order.find((l) => l.includes(`"file": "${file}`)) ?? "";
     expect(entry("0010_")).toContain("never after 0012");
     expect(entry("0012_")).toContain("never after 0013");
+    expect(entry("0013_")).toContain("never after 0017");
     expect(read("db/operations/apply-0010-purge-request-gate.sql")).toMatch(
       new RegExp(`safe\\n-- only until 0012 is applied .* instead of day ${DAYS}\\)`),
     );
