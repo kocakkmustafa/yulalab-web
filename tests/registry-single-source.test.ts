@@ -78,10 +78,33 @@ describe("support, privacy and delete-account links resolve to real routes and o
 
   it("every ProjectConfig names the same support mailbox as the support page", () => {
     const supportPage = readFileSync(join(ROOT, "src/app/[locale]/support/page.tsx"), "utf8");
+    expect(projects.filter((p) => p.contactEmail).length, "contactEmail fields vanished; the check would pass empty").toBeGreaterThanOrEqual(2);
     for (const p of projects) {
       if (!p.contactEmail) continue;
       expect(supportPage, `${p.slug}: contactEmail ${p.contactEmail} is not on the support page`).toContain(p.contactEmail);
     }
+  });
+});
+
+describe("scripts/release/store-manifest.json restates the registry's store rows", () => {
+  const manifest = JSON.parse(readFileSync(join(ROOT, "scripts/release/store-manifest.json"), "utf8")) as {
+    entries: { product: string; surface: string; url: string; verifiedAt: string; expiresAt: string }[];
+  };
+  const appId = (u: string) => u.match(/id\d+/)?.[0];
+
+  it("every manifest row has a registry surface with the same store id and the same dates", () => {
+    for (const e of manifest.entries) {
+      const surface = publicRegistry.find((r) => r.slug === e.product)?.surfaces.find((x) => x.kind === e.surface);
+      expect(surface, `${e.product}/${e.surface}: no such registry surface`).toBeTruthy();
+      expect(appId(e.url), `${e.product}/${e.surface} store id`).toBe(appId(surface!.url));
+      expect([e.verifiedAt, e.expiresAt], `${e.product}/${e.surface} dates differ from the registry`).toEqual([surface!.verifiedAt, surface!.expiresAt]);
+    }
+  });
+
+  it("every live registry surface has a manifest row", () => {
+    for (const r of publicRegistry)
+      for (const s of r.surfaces.filter((x) => x.status === "live"))
+        expect(manifest.entries.some((e) => e.product === r.slug && e.surface === s.kind), `${r.slug}/${s.kind} missing in manifest`).toBe(true);
   });
 });
 
@@ -96,7 +119,7 @@ describe("a date alone is not evidence (WEB-195/214/228, roadmap §9 YL-022)", (
   type Dated = { label: string; verifiedAt: string; expiresAt: string; evidence: string[] };
   const dated: Dated[] = publicRegistry.flatMap((r) => [
     ...r.surfaces
-      .filter((s) => s.status === "live" || s.status === "beta")
+      .filter((s) => s.verifiedAt && s.expiresAt) // includes the coming-soon android row: its 404 readback is dated evidence too
       .map((s) => ({ label: `${r.slug}/${s.kind}`, verifiedAt: s.verifiedAt, expiresAt: s.expiresAt, evidence: [s.source] })),
     ...r.claims.map((c) => ({
       label: `${r.slug}/${c.id}`,
@@ -110,9 +133,9 @@ describe("a date alone is not evidence (WEB-195/214/228, roadmap §9 YL-022)", (
   ]);
 
   it("finds every dated entry (guards the collector itself)", () => {
-    // 4 live surfaces (braavolabs web+ios, lifeos ios, ostinato ios; the coming-soon
-    // android row is not a claim of being live), 4 claims, 1 delete-account link
-    expect(dated).toHaveLength(9);
+    // 5 dated surfaces (braavolabs web+ios, lifeos ios+android, ostinato ios),
+    // 4 claims, 1 delete-account link
+    expect(dated).toHaveLength(10);
   });
 
   it.each(dated.map((d) => [d.label, d] as const))("%s: window is bounded and the evidence cites the verification day", (_l, d) => {
