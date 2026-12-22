@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "docs/security/components.json",
+  "publishedSha256": null,
+  "candidateSha256": "7bd1a16520b301e6a7c303db9492ce8727a474a373bb313b0047f728791e6714",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped)"
+}
