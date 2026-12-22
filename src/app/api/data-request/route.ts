@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { isLocale } from "@/i18n/locales";
+import { isProcessLocale, UNSTATED_PROCESS_LOCALE } from "@/i18n/process-locale";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import {
@@ -37,7 +39,7 @@ export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 2_048;
 const TYPES: readonly DataRequestType[] = ["access", "delete", "correct"];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "token", "altcha", "product"]);
+const ALLOWED_FIELDS = new Set(["email", "requestType", "locale", "displayLocale", "token", "altcha", "product"]);
 
 const ALLOWED_ORIGINS = new Set(["https://yulalab.com", "https://www.yulalab.com"]);
 
@@ -164,9 +166,14 @@ export async function POST(request: Request): Promise<Response> {
   if (!TYPES.includes(body.requestType as DataRequestType)) {
     return NextResponse.json({ error: "requestType" }, { status: 400 });
   }
-  const locale = body.locale ?? "tr";
-  if (locale !== "tr" && locale !== "en") {
+  const locale = body.locale ?? UNSTATED_PROCESS_LOCALE;
+  if (!isProcessLocale(locale)) {
     return NextResponse.json({ error: "locale" }, { status: 400 });
+  }
+  // The language of the page. Not said is stored as "not recorded"; an unknown value is refused, never mapped.
+  const displayLocale = body.displayLocale ?? undefined;
+  if (displayLocale !== undefined && !isLocale(displayLocale)) {
+    return NextResponse.json({ error: "displayLocale" }, { status: 400 });
   }
   // Optional. Absent = today's behaviour. Present but not on the allowlist = 400 with the
   // fixed code only, never the submitted value (WEB-136 pattern). Only a deletion request may
@@ -239,6 +246,7 @@ export async function POST(request: Request): Promise<Response> {
         email,
         requestType: body.requestType as DataRequestType,
         locale,
+        displayLocale,
         ...(isDataRequestProduct(body.product) ? { product: body.product } : {}),
       },
       { now: new Date() },

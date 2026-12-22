@@ -1,4 +1,4 @@
-import type { Locale } from "@/i18n/locales";
+import { isLocale, type Locale } from "@/i18n/locales";
 
 /**
  * Display language and process language (YL-065 a).
@@ -10,7 +10,8 @@ import type { Locale } from "@/i18n/locales";
  *
  * Every stored `locale` of a lead or a data request is a PROCESS language:
  * `leads.locale` and `event_outbox.payload_json.locale`. Rows written before
- * this file keep exactly that meaning.
+ * this file keep exactly that meaning. The page language has a column of its
+ * own, `display_locale` (migration 0019): empty means "not recorded".
  *
  * Adding a language here is not enough: it needs an approved mail template
  * (`TEMPLATE_CATALOG`, a type error until it is there) and a wider CHECK on
@@ -44,4 +45,16 @@ export function isProcessLocale(value: unknown): value is ProcessLocale {
  */
 export function processLocaleFor(display: string): ProcessLocale {
   return isProcessLocale(display) ? display : PROCESS_FALLBACK_LOCALE;
+}
+
+/**
+ * In which process language do we answer a stored record? The page language
+ * decides when it was recorded; an empty or unknown one (every row from before
+ * migration 0019) leaves the stored process language, as before. Null when
+ * that is gone too: hold it for a person, never guess. Same rule as
+ * `personMailLocale`, which first looks for our own mail text in the language.
+ */
+export function answerLocaleFor(display: unknown, stored: unknown): ProcessLocale | null {
+  if (isLocale(display)) return processLocaleFor(display);
+  return isProcessLocale(stored) ? stored : null;
 }

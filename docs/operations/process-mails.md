@@ -72,8 +72,8 @@ one step before it: a page language that has our own text gets that text, and on
 | one of the eight | that language | process language |
 | `ar`, `ja`, `ko`, `id`, `hi`, `zh-Hans` | `en`, through `processLocaleFor`, until YL-068 | process language |
 
-The column does not exist yet, so nothing passes it and every mail stays `tr` or `en`. When YL-065 b adds it (first the
-migration, then this code: reading a missing column aborts every mail run), it is passed in here:
+Migration `0019` (YL-065 b) adds the column, but nothing passes it yet and every mail stays `tr` or `en`. Once `0019` is
+applied (first the migration, then this code: reading a missing column aborts every mail run), it is passed in here:
 
 1. `mail.ts`: `resolveRecipient` reads `display_locale` with the request; the `Resolution` type carries it; the object given
    to `transport.send` in the drain hands it on. `locale` and `verificationUrl` stay in the process language; the renderer
