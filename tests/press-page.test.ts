@@ -252,6 +252,11 @@ describe("description and rules in 14 languages", () => {
     }
   });
 
+  it("Japanese and Chinese sentences join without a space, the others with one", () => {
+    expect(html("ja")).toContain(text("ja", company.shortDescription.tr, company.shortDescription.en) + PRESS_TEXTS.ja.founder);
+    expect(html("en")).toContain(company.shortDescription.en + " " + PRESS_TEXTS.en.founder);
+  });
+
   it("the approved sentence of use is on the page in every language, with the address, and the switch stays off", () => {
     expect(PRESS_USE_RULES_APPROVED).toBe(true);
     for (const locale of SUPPORTED_LOCALES) {

@@ -7,6 +7,9 @@ import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { GlassSheen } from "@/components/common/GlassSheen";
 
 const STATE_KEY = { live: "stLive", beta: "stBeta", research: "stResearch" } as const;
+const LIST_COMMA: Record<string, string> = { ar: "، ", ja: "、", "zh-Hans": "，" };
+/** Japanese and Chinese sentences join without a space. */
+const joiner = (locale: string) => (locale === "ja" || locale === "zh-Hans" ? "" : " ");
 const LINK = "underline underline-offset-4 decoration-ink-500 hover:decoration-ink-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-50 rounded-sm";
 
 function originLine(t: PressTexts, file: PressFile): string {
@@ -55,7 +58,7 @@ function ProductSection({ product, t, locale }: { product: PressProduct; t: Pres
         {product.version ? (
           <>
             {" · "}{t.version} <Isolated>{product.version.value}</Isolated>
-            {" ("}<bdi>{t.appStore}</bdi>{locale === "ar" ? "، " : ", "}{t.readOn} <Isolated>{product.version.readOn}</Isolated>{")"}
+            {" ("}<bdi>{t.appStore}</bdi>{LIST_COMMA[locale] ?? ", "}{t.readOn} <Isolated>{product.version.readOn}</Isolated>{")"}
           </>
         ) : null}
         {product.appStoreUrl ? (
@@ -78,8 +81,9 @@ export function PressView({ locale, email, rulesApproved }: { locale: string; em
   const t = pressText(locale);
   // The description is the site's own words (company.ts, translated in the site's content files) plus two lines of ours.
   const short = text(locale, company.shortDescription.tr, company.shortDescription.en);
-  const medium = `${short} ${t.founder}`;
-  const long = `${medium} ${text(locale, company.mission.tr, company.mission.en)} ${t.researchNote}`;
+  const j = joiner(locale);
+  const medium = `${short}${j}${t.founder}`;
+  const long = `${medium}${j}${text(locale, company.mission.tr, company.mission.en)}${j}${t.researchNote}`;
   const products = pressProducts();
   const mark = PRESS_FILES.filter((f) => f.product === null);
   return (
