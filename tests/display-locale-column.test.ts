@@ -94,10 +94,13 @@ beforeAll(async () => {
   admin = open(url());
   await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${ROLE.owner}`);
   await admin.query(`GRANT ${ROLE.viewowner} TO ${ROLE.owner} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
-  const order = JSON.parse(readFileSync(path.join(ROOT, "db/operations/migration-order.json"), "utf8")) as { order: { file: string }[] };
-  order.order = order.order.filter((entry) => entry.file < FILE);
-  writeFileSync(path.join(temp, "order.json"), JSON.stringify(order));
-  await migrate(path.join(temp, "order.json"));
+  // Up to the file before this one, and up to this one: later files change rights (the whole chain: tests/db-role-matrix.test.ts).
+  for (const [name, keep] of [["before", (file: string) => file < FILE], ["with", (file: string) => file <= FILE]] as const) {
+    const order = JSON.parse(readFileSync(path.join(ROOT, "db/operations/migration-order.json"), "utf8")) as { order: { file: string }[] };
+    order.order = order.order.filter((entry) => keep(entry.file));
+    writeFileSync(path.join(temp, `${name}.json`), JSON.stringify(order));
+  }
+  await migrate(path.join(temp, "before.json"));
   owner = open(url(ROLE.owner));
   mail = open(url(ROLE.mail));
 }, 180_000);
@@ -301,7 +304,7 @@ describe("migration 0019", () => {
 
   it("applied by the runner, then again by hand: no row, right, rule or other column changes; old rows are empty", async () => {
     const rows = await content();
-    await migrate();
+    await migrate(path.join(temp, "with.json"));
     for (const _ of [1, 2]) {
       expect(await content()).toEqual(rows);
       expect(await catalog()).toEqual(beforeCatalog);
