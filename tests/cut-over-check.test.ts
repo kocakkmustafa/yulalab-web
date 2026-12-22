@@ -1,0 +1,139 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CANDIDATE_VARS, checkConfig, readProfile } from "../scripts/cloudflare-profile.mjs";
+import { checkCandidate, constant, emptySheet, nearest, readSheet, rowsFor } from "../scripts/ops/cut-over-check.mjs";
+import { NOT_A_SETTING, SETTINGS, SHEET_PLACES, WORDS } from "../scripts/ops/cut-over-list.mjs";
+import { FAULTS, goodSheet, judgeFault, makeCandidate, withFault } from "../scripts/ops/cut-over-rehearse.mjs";
+
+/*
+ * YL-045: the check of the candidate. A complete made-up candidate is green; every fault alone is red, for its own reason
+ * only; no answer ever holds a value.
+ */
+type Row = { place: string; kind: keyof typeof WORDS; name: string; day: string | { before: string; after: string }; why: string };
+const root = path.resolve(import.meta.dirname, "..");
+const rows = SETTINGS as readonly Row[];
+const script = path.join(root, "scripts/ops/cut-over-check.mjs");
+const run = (...args: string[]) => spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+
+describe("the rehearsal", () => {
+  let candidate: string;
+  beforeAll(() => { candidate = makeCandidate(); }, 60_000);
+  afterAll(() => rmSync(candidate, { recursive: true, force: true }));
+
+  it.each(["before", "after"])("a complete candidate is green %s the move", (moment) => {
+    expect(checkCandidate(candidate, JSON.stringify(goodSheet(candidate, moment))).red).toEqual([]);
+  });
+
+  it.each(Object.keys(FAULTS))("red, for its own reason only: %s", (name) => {
+    const fault = (FAULTS as unknown as Record<string, never>)[name];
+    expect(judgeFault(fault, withFault(candidate, fault))).toEqual([]);
+  });
+
+  it("every setting that is missing from the sheet or the file is red by name", () => {
+    for (const row of rows.filter((r) => r.place !== "file" && !("soon" in r))) {
+      const red = withFault(candidate, { place: row.place, name: row.name, value: undefined, only: [] } as never) as string[];
+      expect(red, `${row.place} ${row.name}`).toContain(`${row.place} ${row.name}: NOT STATED, must be ${row.day === "either" ? "stated" : typeof row.day === "string" ? row.day : row.day.before}`);
+    }
+  }, 120_000);
+
+  it("a value pasted in by mistake is named by its line and never repeated", () => {
+    const value = "SG.made-up-value-7f3";
+    const sheet = goodSheet(candidate) as unknown as Record<string, Record<string, string>>;
+    sheet.site.SENDGRID_API_KEY = value;
+    sheet.site[value] = "there";
+    const { red, rows: shown } = checkCandidate(candidate, JSON.stringify(sheet, null, 1), { build: false });
+    expect(red.filter((p: string) => /^sheet line \d+: /.test(p))).toHaveLength(2);
+    expect(JSON.stringify([red, shown])).not.toContain("made-up-value");
+  });
+});
+
+describe("the list", () => {
+  it("states a possible day for every setting, once, and no name is both a setting and none", () => {
+    const keys = rows.map((r) => `${r.place} ${r.name}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const r of rows) {
+      expect(r.why, r.name).toBeTruthy();
+      if (r.place === "file") continue;
+      expect(SHEET_PLACES).toContain(r.place);
+      for (const day of typeof r.day === "string" ? [r.day] : [r.day.before, r.day.after]) expect([...WORDS[r.kind], "either"], r.name).toContain(day);
+    }
+    for (const place of ["site", "file", "github"]) {
+      expect(rows.filter((r) => r.place === place && NOT_A_SETTING.includes(r.name)).map((r) => r.name)).toEqual([]);
+    }
+  });
+
+  it("the file rows are the names the production profile allows, each with an allowed value", () => {
+    const file = rows.filter((r) => r.place === "file");
+    expect(file.map((r) => r.name).sort()).toEqual(Object.keys(CANDIDATE_VARS).sort());
+    const config = readProfile(root, "production");
+    const vars = { ...config.vars, ...Object.fromEntries(file.map((r) => [r.name, r.day])) };
+    expect(checkConfig("production", { ...config, vars })).toEqual([]);
+  });
+
+  it("the forms are on, everything that has its own later step is off, and deletion cannot be on", () => {
+    const day = (name: string) => rows.find((r) => r.place === "file" && r.name === name)?.day;
+    expect(["LEADS_ENABLED", "STUDIO_ENABLED", "ALTCHA_ENABLED", "REQUEST_GATE_ENABLED"].map(day)).toEqual(["1", "true", "1", "1"]);
+    expect(["NEXT_PUBLIC_ATTRIBUTION_ENABLED", "EVENTS_V2_ENABLED", "NEXT_PUBLIC_FIELD_SPEED_ENABLED", "ERROR_REPORTS_ENABLED", "YULA_PURGE_ENABLED"].map(day))
+      .toEqual(["0", "0", "0", "0", "0"]);
+    expect((CANDIDATE_VARS as Record<string, { values: string[] }>).YULA_PURGE_ENABLED.values).toEqual(["0"]);
+  });
+});
+
+describe("reading", () => {
+  it("an empty sheet is refused line by line", () => {
+    const all = rowsFor({ site: new Set(), trigger: new Set(), purge: new Set(), github: new Set() }) as Row[];
+    const { problems, states } = readSheet(emptySheet(all), all);
+    expect(states.size).toBe(0);
+    expect(problems).toHaveLength(all.filter((r) => r.place !== "file").length + 1);
+  });
+
+  it.each(["", "[]", "{", "not json"])("%j is no sheet", (text) => expect(readSheet(text, []).problems).not.toEqual([]));
+
+  it("a name or a part that stands twice is refused", () => {
+    const row = rows.find((r) => r.place === "site" && r.name === "YULA_HEALTH_SECRET")!;
+    const { problems } = readSheet('{"moment":"before",\n"site":{"YULA_HEALTH_SECRET":"missing",\n"YULA_HEALTH_SECRET":"there"}}', [row]);
+    expect(problems).toEqual(["sheet line 3: written twice"]);
+  });
+
+  it("reads a constant only when it is a plain value", () => {
+    expect(constant("export const A: boolean = true;", "A")).toBe(true);
+    expect(constant("// export const A = true;\nexport const A = false as boolean;", "A")).toBe(false);
+    expect(constant("export const A = process.env.X === '1';", "A")).toBeUndefined();
+    expect(constant('export const A = Object.freeze({ host: "x" });', "A", "host")).toBe("x");
+  });
+
+  it("names the closest known name, and none for a stranger", () => {
+    expect(nearest("LEADS_ENABLE", ["LEADS_ENABLED", "STUDIO_ENABLED"])).toBe("LEADS_ENABLED");
+    expect(nearest("SOMETHING_ELSE_ENTIRELY", ["LEADS_ENABLED"])).toBeNull();
+  });
+});
+
+describe("the command", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "yl045-cmd-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("wrong use ends with 2, an empty sheet with 1", () => {
+    for (const args of [[], ["check"], ["check", "/nowhere"], ["other"], ["check", "a", "b"]]) expect(run(...args).status, args.join()).toBe(2);
+    const file = path.join(dir, "sheet.json");
+    writeFileSync(file, run("sheet").stdout);
+    const answer = run("check", file, "--settings-only");
+    expect([answer.status, answer.stdout]).toEqual([1, expect.stringMatching(/\nRED \(\d+\)/)]);
+    expect(answer.stdout).not.toMatch(/GREEN/);
+  }, 30_000);
+
+  it("env gives the test build the settings of the day and the 3D opening, and no commit", () => {
+    const lines = run("env").stdout.trim().split("\n");
+    for (const line of ["LEADS_ENABLED=1", "STUDIO_ENABLED=true", "ALTCHA_ENABLED=1", "NEXT_PUBLIC_W8_EXPERIENCE=1", "YULA_PURGE_ENABLED=0"]) expect(lines).toContain(line);
+    expect(lines.join("\n")).not.toMatch(/BUILD_SHA|undefined|PATH=/);
+    expect(new Set(lines.map((l) => l.split("=")[0])).size).toBe(lines.length);
+  });
+
+  it("never asks the network and starts nothing", () => {
+    for (const file of ["cut-over-check", "cut-over-list", "cut-over-triggers"]) {
+      expect(readFileSync(path.join(root, `scripts/ops/${file}.mjs`), "utf8"), file).not.toMatch(/\bfetch\(|node:https?|child_process|writeFile|process\.env\b(?!["'`.])/);
+    }
+  });
+});
