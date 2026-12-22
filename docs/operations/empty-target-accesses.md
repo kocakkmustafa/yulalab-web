@@ -27,8 +27,9 @@ If step 2 stops: the file that failed left nothing, the ones before it stay. Rea
 table, step 2 can simply be run again. `scripts/db/migrate.mjs` gives the same schema, plus its own ledger table; that table is absent here,
 so its `plan` calls every file `pending`: after this way `read-live-state.sql` is the answer.
 
-**After a new migration** in `migration-order.json`: `node scripts/db/empty-target.mjs write`, then `pnpm exec vitest run
-tests/db-effective-rights.test.ts -u`, and read the diff of `db/operations/expected-definitions.json` and `empty-target-state.txt`. A row rule
+**After a new migration** in `migration-order.json`: decide its rights in `tests/helpers/db-role-matrix.ts` and add its trace to
+`db/operations/read-live-state.sql`; then `node scripts/db/empty-target.mjs write` and `pnpm exec vitest run tests/db-effective-rights.test.ts -u`,
+the same once more without `-u` (the first run writes the records at its end and may still be red), and read the diff of `db/operations/expected-definitions.json` and `empty-target-state.txt`. A row rule
 that became wider shows there. The rights themselves are decided by hand in `tests/helpers/db-role-matrix.ts`.
 
 ## 2. The rights table

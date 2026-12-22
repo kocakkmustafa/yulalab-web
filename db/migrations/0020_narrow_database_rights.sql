@@ -6,8 +6,11 @@
 --      whose time is over becomes 'expired'; nothing comes back from either; the mail can set the link's end once, a day
 --      ahead, and never shorten or stretch the lifetime of the row.
 --   2. Counters (trigger `request_gate_buckets_guard`): one more, or a fresh window once the old one has ended.
+--      Queue (trigger `event_outbox_guard`): the mail run can keep a sent mail one day longer, not for ever, and cannot
+--      say that a mail leaves in the future; both would keep the request with its address past its time.
 --   3. New rows of the form role (restrictive INSERT policies `yulalab_intake_new_only`): a request starts unproven, and no
---      date lies further ahead than the site's own periods, so nothing is stored for longer than promised.
+--      date lies further ahead than the site's own periods, so nothing is stored for longer than promised. Periods are written
+--      in hours: a day of the session's own TimeZone can have 23 or 25, or, with a made-up zone, many more.
 --   4. The purge role deletes only what is due (restrictive DELETE policies `yulalab_purge_due_only`), a verified and not
 --      completed request not before its 90 days (VERIFIED_OPEN_REQUEST_MAX_DAYS in src/server/data-requests.ts).
 --   5. Columns instead of whole tables for the form role, the mail role and the owner of the two purge views.
@@ -26,9 +29,14 @@
 -- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here: the runner
 -- owns the transaction, psql needs --single-transaction, and the file stops at once without it.
 --
--- Rollback (manual, a founder/ops step; gives the wider rights back, changes no row), as the table owner, in one transaction:
+-- Rollback (manual, a founder/ops step; gives the wider rights back, changes no row), as the table owner, in one transaction;
+-- the first two lines make it stop at once, with nothing changed, while a mail is being sent (then run it again):
+--   SET LOCAL lock_timeout = '400ms';
+--   LOCK TABLE request_gate_salts, request_gate_buckets, attributions, leads, lead_consents, event_outbox, data_requests IN ACCESS EXCLUSIVE MODE;
 --   DROP TRIGGER data_requests_guard ON data_requests; DROP FUNCTION guard_data_request_change();
 --   DROP TRIGGER request_gate_buckets_guard ON request_gate_buckets; DROP FUNCTION guard_request_gate_count();
+--   DROP TRIGGER event_outbox_guard ON event_outbox; DROP FUNCTION guard_mail_queue_change();
+--   DROP POLICY yulalab_intake_new_only ON request_gate_buckets; DROP POLICY yulalab_intake_new_only ON request_gate_salts;
 --   DROP POLICY yulalab_intake_new_only ON attributions; DROP POLICY yulalab_intake_new_only ON leads;
 --   DROP POLICY yulalab_intake_new_only ON event_outbox; DROP POLICY yulalab_intake_new_only ON data_requests;
 --   DROP POLICY yulalab_purge_due_only ON attributions; DROP POLICY yulalab_purge_due_only ON leads;
@@ -133,7 +141,7 @@ BEGIN
     BEGIN
         IF NOT row_security_active(TG_RELID)
            OR (NEW.hits = OLD.hits + 1 AND NEW.window_start = OLD.window_start AND NEW.expires_at = OLD.expires_at)
-           OR (NEW.hits = 1 AND OLD.expires_at <= now() + interval '15 minutes') THEN
+           OR (NEW.hits = 1 AND OLD.expires_at <= now() + interval '15 minutes' AND NEW.window_start <= now() + interval '15 minutes') THEN
             RETURN NEW;
         END IF;
         RAISE insufficient_privilege USING MESSAGE = 'request_gate_buckets: a count goes up by one, or starts again after its end';
@@ -144,22 +152,52 @@ BEGIN
     CREATE OR REPLACE TRIGGER request_gate_buckets_guard BEFORE UPDATE ON request_gate_buckets
         FOR EACH ROW EXECUTE FUNCTION guard_request_gate_count();
 
+    -- The queue. The mail run moves purge_at to at least 24 hours after sending (src/server/mail.ts).
+    CREATE OR REPLACE FUNCTION guard_mail_queue_change() RETURNS trigger
+    LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $guard$
+    BEGIN
+        IF NOT row_security_active(TG_RELID) THEN
+            RETURN NEW;
+        END IF;
+        IF NEW.purge_at IS DISTINCT FROM OLD.purge_at
+           AND NOT coalesce(NEW.purge_at >= OLD.purge_at AND NEW.purge_at <= now() + interval '25 hours', false) THEN
+            RAISE insufficient_privilege USING MESSAGE = 'event_outbox: the deletion date moves only to one day after sending';
+        END IF;
+        IF NEW.send_started_at IS DISTINCT FROM OLD.send_started_at AND NEW.send_started_at > now() THEN
+            RAISE insufficient_privilege USING MESSAGE = 'event_outbox: a mail does not leave in the future';
+        END IF;
+        RETURN NEW;
+    END
+    $guard$;
+    REVOKE ALL ON FUNCTION guard_mail_queue_change() FROM PUBLIC;
+    COMMENT ON FUNCTION guard_mail_queue_change() IS 'yulalab:migration=0020:narrow-database-rights';
+    CREATE OR REPLACE TRIGGER event_outbox_guard BEFORE UPDATE ON event_outbox
+        FOR EACH ROW EXECUTE FUNCTION guard_mail_queue_change();
+
     -- 3) New rows of the form role. Restrictive: added with AND to the policies of 0004. The triggers of 0002 set
-    --    leads.retention_until and event_outbox.purge_at from created_at before these are checked.
+    --    leads.retention_until (180 days) and event_outbox.purge_at (30 days) from created_at before these are checked;
+    --    each limit is one day wider than the period (744 hours are 31 days, 4344 are 181).
     DROP POLICY IF EXISTS yulalab_intake_new_only ON attributions;
     EXECUTE format($policy$CREATE POLICY yulalab_intake_new_only ON attributions AS RESTRICTIVE FOR INSERT TO %I
-                    WITH CHECK (created_at <= now() + interval '15 minutes' AND purge_at <= now() + interval '31 days')$policy$, intake_role);
+                    WITH CHECK (created_at <= now() + interval '15 minutes' AND purge_at <= now() + interval '744 hours')$policy$, intake_role);
     DROP POLICY IF EXISTS yulalab_intake_new_only ON leads;
     EXECUTE format($policy$CREATE POLICY yulalab_intake_new_only ON leads AS RESTRICTIVE FOR INSERT TO %I
-                    WITH CHECK (created_at <= now() + interval '15 minutes')$policy$, intake_role);
+                    WITH CHECK (created_at <= now() + interval '15 minutes' AND retention_until <= now() + interval '4344 hours')$policy$, intake_role);
     DROP POLICY IF EXISTS yulalab_intake_new_only ON event_outbox;
     EXECUTE format($policy$CREATE POLICY yulalab_intake_new_only ON event_outbox AS RESTRICTIVE FOR INSERT TO %I
-                    WITH CHECK (created_at <= now() + interval '15 minutes')$policy$, intake_role);
+                    WITH CHECK (created_at <= now() + interval '15 minutes' AND purge_at <= now() + interval '744 hours')$policy$, intake_role);
     DROP POLICY IF EXISTS yulalab_intake_new_only ON data_requests;
     EXECUTE format($policy$CREATE POLICY yulalab_intake_new_only ON data_requests AS RESTRICTIVE FOR INSERT TO %I
                     WITH CHECK (verification_state = 'pending' AND created_at <= now() + interval '15 minutes'
-                                AND verification_queue_expires_at <= now() + interval '31 days'
-                                AND purge_at <= now() + interval '31 days')$policy$, intake_role);
+                                AND verification_queue_expires_at <= now() + interval '744 hours'
+                                AND purge_at <= now() + interval '744 hours')$policy$, intake_role);
+    -- A counter or a day salt from the future would close the forms on that day.
+    DROP POLICY IF EXISTS yulalab_intake_new_only ON request_gate_buckets;
+    EXECUTE format($policy$CREATE POLICY yulalab_intake_new_only ON request_gate_buckets AS RESTRICTIVE FOR INSERT TO %I
+                    WITH CHECK (hits = 1 AND window_start <= now() + interval '15 minutes')$policy$, intake_role);
+    DROP POLICY IF EXISTS yulalab_intake_new_only ON request_gate_salts;
+    EXECUTE format($policy$CREATE POLICY yulalab_intake_new_only ON request_gate_salts AS RESTRICTIVE FOR INSERT TO %I
+                    WITH CHECK (day <= ((now() + interval '15 minutes') AT TIME ZONE 'UTC')::date)$policy$, intake_role);
 
     -- 4) Deletion.
     DROP POLICY IF EXISTS yulalab_purge_due_only ON attributions;
@@ -175,7 +213,7 @@ BEGIN
     EXECUTE format($policy$CREATE POLICY yulalab_purge_due_only ON data_requests AS RESTRICTIVE FOR DELETE TO %I
                     USING (purge_at <= now() + interval '5 minutes'
                            AND NOT (verification_state = 'verified' AND completed_at IS NULL
-                                    AND created_at + interval '90 days' > now() + interval '5 minutes'))$policy$, purge_role);
+                                    AND created_at + interval '2160 hours' > now() + interval '5 minutes'))$policy$, purge_role);
 
     -- 5) Columns. A table-level REVOKE also takes back column grants of the same right, so a rerun ends in the same state.
     --    The form role keeps SELECT on every column of event_outbox and data_requests: its code reads the whole row
@@ -246,18 +284,20 @@ BEGIN
         RAISE EXCEPTION 'a role still holds a wider right (granted by another role, or through PUBLIC)';
     END IF;
     IF (SELECT count(*) FROM pg_policy
-         WHERE polrelid IN ('attributions'::regclass, 'leads'::regclass, 'event_outbox'::regclass, 'data_requests'::regclass) AND NOT polpermissive
+         WHERE polrelid IN ('attributions'::regclass, 'leads'::regclass, 'event_outbox'::regclass, 'data_requests'::regclass,
+                            'request_gate_buckets'::regclass, 'request_gate_salts'::regclass) AND NOT polpermissive
            AND ((polname = 'yulalab_intake_new_only' AND polcmd = 'a' AND polroles = ARRAY[to_regrole(quote_ident(intake_role))::oid])
-             OR (polname = 'yulalab_purge_due_only' AND polcmd = 'd' AND polroles = ARRAY[to_regrole(quote_ident(purge_role))::oid]))) <> 8
+             OR (polname = 'yulalab_purge_due_only' AND polcmd = 'd' AND polroles = ARRAY[to_regrole(quote_ident(purge_role))::oid]))) <> 10
        OR (SELECT count(*) FROM pg_class WHERE relrowsecurity AND relforcerowsecurity
-            AND oid IN ('attributions'::regclass, 'leads'::regclass, 'event_outbox'::regclass, 'data_requests'::regclass, 'request_gate_buckets'::regclass)) <> 5 THEN
+            AND oid IN ('attributions'::regclass, 'leads'::regclass, 'event_outbox'::regclass, 'data_requests'::regclass, 'request_gate_buckets'::regclass, 'request_gate_salts'::regclass)) <> 6 THEN
         RAISE EXCEPTION 'the row rules of 0020 are not in place';
     END IF;
     IF (SELECT count(*) FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
          WHERE t.tgenabled = 'O' AND NOT p.prosecdef AND p.proconfig = ARRAY['search_path=pg_catalog, pg_temp']
            AND ((t.tgname = 'data_requests_guard' AND t.tgrelid = 'data_requests'::regclass)
+             OR (t.tgname = 'event_outbox_guard' AND t.tgrelid = 'event_outbox'::regclass)
              OR (t.tgname = 'request_gate_buckets_guard' AND t.tgrelid = 'request_gate_buckets'::regclass))
-           AND NOT EXISTS (SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl WHERE acl.grantee <> p.proowner)) <> 2 THEN
+           AND NOT EXISTS (SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl WHERE acl.grantee <> p.proowner)) <> 3 THEN
         RAISE EXCEPTION 'the guards of 0020 are not in place';
     END IF;
 END
