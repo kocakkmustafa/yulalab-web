@@ -117,14 +117,12 @@ Texts in 14 languages: `src/data/measurement-choice-texts.ts`. Code: `src/lib/me
    English are left out (204);
 2. `ATTRIBUTION_SECRET` is set (without it 503, nothing stored), the purge is on and one real run was seen;
 3. the privacy text that describes this count is published in all languages;
-4. `productionBuildEnv` in `scripts/cloudflare-profile.mjs` drops every name it does not list: add the variable there,
-   with its test;
+4. the variable and `EVENTS_V2_ENABLED` are set to `1` under `vars` in `wrangler.production.jsonc`; the build reads them there;
 5. each of our own browsers has said no;
-6. the script of the hub follows the same rules as `client.ts`: ask for the browser's signal and for `yula_count_visits=yes` before anything is
+6. the site may go first. The hub stays off until its script follows the same rules as `client.ts`: ask for the browser's signal and for `yula_count_visits=yes` before anything is
    kept or sent, no second way beside `sendBeacon` (it would send no cookie), only listed tags, one value per page load
-   when storage is blocked;
-7. the site and the hub are switched on in the same release. With one of them on, the numbers of the way from the hub
-   to a store are wrong.
+   when storage is blocked. Until then clicks on the hub are missing in the report, so it says nothing about the way
+   from the hub to a store.
 
 Way back: switch off, new build. The rows go by themselves after 30 days.
 

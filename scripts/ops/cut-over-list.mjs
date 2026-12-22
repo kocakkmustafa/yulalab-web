@@ -24,7 +24,7 @@ export const SETTINGS = Object.freeze([
   row("file", "switch", "STUDIO_ENABLED", "true", "studio form and its page", { group: FORMS }),
   row("file", "switch", "ALTCHA_ENABLED", "1", "check against robots; needs ALTCHA_HMAC_KEY and the privacy notice", { group: FORMS }),
   row("file", "switch", "REQUEST_GATE_ENABLED", "1", "request limit that all servers share; needs the privacy notice", { group: FORMS }),
-  row("file", "switch", "NEXT_PUBLIC_ATTRIBUTION_ENABLED", "0", "visit count; own step later, together with the Links page"),
+  row("file", "switch", "NEXT_PUBLIC_ATTRIBUTION_ENABLED", "0", "visit count; own step later; the Links page only after its own script asks the visitor"),
   row("file", "switch", "EVENTS_V2_ENABLED", "0", "second generation of the visit count; own step later"),
   row("file", "switch", "NEXT_PUBLIC_FIELD_SPEED_ENABLED", "0", "speed measurement; own step later, the last one"),
   row("file", "switch", "NEXT_PUBLIC_PRESS_PAGE_ENABLED", "0", "press page (YL-108); OFF until the founder says otherwise"),

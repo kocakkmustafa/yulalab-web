@@ -17,7 +17,7 @@ Before switching on, in this order:
 2. the daily clean-up is itself switched on (`YULA_PURGE_ENABLED`, off by default) and one real run was seen that answers
    `speedCounts` with a number (`null` means: no table);
 3. the privacy text that describes it and the choice is published in all languages (YL-073);
-4. the variable is in `productionBuildEnv` in `scripts/cloudflare-profile.mjs`, which drops every name it does not list;
+4. the variable is set to `1` under `vars` in `wrangler.production.jsonc`; the build reads it there;
 5. only then the switch, with a new build; check once in the browser's tools that Back is still instant (the message is
    sent while the page is being left).
 
