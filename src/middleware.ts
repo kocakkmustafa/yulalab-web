@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { routing } from "@/i18n/routing";
+import { LOCALE_COOKIE_SECURE, routing } from "@/i18n/routing";
 import { filterUnsupportedChineseLanguages, normalizeLocale, type Locale } from "@/i18n/locales";
 import { hasUnsafeCharacters, ownOriginTarget } from "@/lib/own-origin-redirect";
 
@@ -35,7 +35,7 @@ function canonicalRedirect(req: NextRequest, pathname: string, locale: Locale) {
   const response = NextResponse.redirect(destination);
   // Explicit locale paths take precedence over a previous cookie or the
   // browser language, including after TR's as-needed prefix is removed.
-  response.cookies.set("NEXT_LOCALE", locale, { path: "/", sameSite: "lax" });
+  response.cookies.set("NEXT_LOCALE", locale, { path: "/", sameSite: "lax", ...LOCALE_COOKIE_SECURE });
   return response;
 }
 

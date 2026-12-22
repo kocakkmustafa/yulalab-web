@@ -24,9 +24,10 @@
 // all "1" in production, not secrets) are NOT handled here; see
 // docs/cloudflare-static-headers.md (they move to wrangler `vars` in YENI-17).
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems, withLanguageLinks } from "./cloudflare-turkish-pages.mjs";
 
 export const LIMITS = Object.freeze({
@@ -401,6 +402,29 @@ export function assertAssetFolder(out, pages) {
   if (bad.length) throw new Error(`asset folder holds paths that must reach the Worker or unexpected HTML: ${bad.slice(0, 10).join(", ")}`);
 }
 
+// YL-033: `_headers` does not reach the Worker's own answers, and OpenNext gives some of them without the
+// headers of next.config.mjs or with a cache time that shares one visitor's language. The generated
+// Worker moves to site-worker.js; worker.js keeps its name (profiles, guards) and adds the rules.
+
+/** The headers next.config.mjs gives to every address, as one object. */
+export function siteWideHeaders(headerEntries, { preview = false } = {}) {
+  const all = headerEntries.filter((e) => translateSource(e.source).entries.some(({ pattern }) => pattern === "/*")).flatMap((e) => e.headers);
+  return Object.fromEntries([...all, ...(preview ? [{ key: "X-Robots-Tag", value: PREVIEW_ROBOTS_VALUE }] : [])].map(({ key, value }) => [key, value]));
+}
+
+/** Puts the answer rules around the Worker OpenNext generated in `dir`; a second run only renews them. */
+export function wrapWorker(dir, security) {
+  const [worker, site] = ["worker.js", "site-worker.js"].map((f) => path.join(dir, f));
+  if (!readFileSync(worker, "utf8").startsWith(WRAPPED_WORKER)) renameSync(worker, site);
+  copyFileSync(new URL("./cloudflare-answer-rules.mjs", import.meta.url), path.join(dir, "answer-rules.mjs"));
+  writeFileSync(worker, `${WRAPPED_WORKER}
+import site from "./site-worker.js";
+import { withAnswerRules } from "./answer-rules.mjs";
+export * from "./site-worker.js";
+export default withAnswerRules(site, ${JSON.stringify(security, null, 2)});
+`);
+}
+
 export async function loadConfig() {
   const config = (await import("../next.config.mjs")).default;
   return { headers: await config.headers(), redirects: await config.redirects() };
@@ -408,7 +432,7 @@ export async function loadConfig() {
 
 export async function generate() {
   const { headers, redirects } = await loadConfig();
-  return { headersFile: buildHeadersFile(headers), redirectsFile: buildRedirectsFile(redirects) };
+  return { headersFile: buildHeadersFile(headers), redirectsFile: buildRedirectsFile(redirects), headers };
 }
 
 async function main() {
@@ -449,6 +473,10 @@ async function main() {
     copyStaticPages(appDir, out, pages);
     if (copyTurkish) writeReadyFiles(appDir, out, turkish.pages, pages, LOCALE_LABELS);
     assertAssetFolder(out, pages);
+    // Only OpenNext's own output folder has a Worker beside the assets; the deploy guards refuse a bare one.
+    if (existsSync(path.join(out, "../worker.js"))) {
+      wrapWorker(path.dirname(out), siteWideHeaders(generated.headers, { preview: argv.includes("--preview") }));
+    }
     console.log(`copied ${pages.length} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
     console.log(`Turkish pages: ${turkish.pages.length} on the list are complete, ${copyTurkish ? `ready in ${READY_DIR}` : "NOT copied (switch off)"}; not on the list: ${turkish.unlisted.join(" ")}`);
   }
