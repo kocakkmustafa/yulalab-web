@@ -17,7 +17,8 @@ import { LOCALES, type EventPayload } from "@/lib/analytics/events";
  */
 const SCHEMA = "t_attribution_db";
 const SECRET = "test-secret-not-a-real-one";
-const RAW_TOKEN = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6";
+// Visibly made up, in the shape of a browser session token (32 hex characters).
+const RAW_TOKEN = "deadbeef".repeat(4);
 
 let pool: Pool;
 

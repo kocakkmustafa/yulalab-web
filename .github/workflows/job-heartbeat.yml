@@ -12,10 +12,26 @@ name: Scheduled job heartbeat
 # Not covered: this watcher's own schedule, including GitHub's 60-day inactivity stop of a public
 # repository's schedules (it stops this watcher too); the external uptime alarm of WEB-007 is the
 # outer check. tests/job-heartbeat.test.ts pins all of this.
+#
+# YL-077, OFF: with the Actions variable YULA_JOB_ALARM_ENABLED exactly `1` the same command also asks the site for the
+# age of its queues and keeps one alarm per event in a PRIVATE repository, where a second watcher watches this one. Only
+# then are the three secrets below handed over; a missing one is red. The private repository's name is a secret so that
+# this public log masks it. Steps: docs/operations/job-alarms.md. At the switch-on the cron line below is replaced by
+#   - cron: '7,22,37,52 * * * *'
+# otherwise a late mail is noticed only every 3 hours, and the job gets, below `runs-on:`, the line
+#   environment: job-alarm
+# which holds the three secrets and which only `main` may use, so that no other branch can read them.
+# The second watcher reads this name: a run without the alarm is not a watched one.
+run-name: ${{ vars.YULA_JOB_ALARM_ENABLED == '1' && 'alarm on' || 'alarm off' }}
 'on':
   schedule:
   - cron: '40 */3 * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: 'Send one test alarm (only while the alarm is switched on). It closes by itself.'
+        type: boolean
+        default: false
 concurrency:
   group: job-heartbeat
   cancel-in-progress: false
@@ -26,7 +42,7 @@ jobs:
   heartbeat:
     name: expected scheduled runs happened
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
     - name: Check out the workflow files and the script
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -38,4 +54,10 @@ jobs:
     - name: Read the last scheduled run of every watched workflow
       env:
         GITHUB_TOKEN: ${{ github.token }}
+        YULA_JOB_ALARM_ENABLED: ${{ vars.YULA_JOB_ALARM_ENABLED }}
+        YULA_JOBS_BASE_URL: ${{ vars.YULA_JOBS_BASE_URL }}
+        YULA_ALARM_DRILL: ${{ inputs.drill }}
+        YULA_HEALTH_SECRET: ${{ vars.YULA_JOB_ALARM_ENABLED == '1' && secrets.YULA_HEALTH_SECRET || '' }}
+        YULA_ALARM_REPOSITORY: ${{ vars.YULA_JOB_ALARM_ENABLED == '1' && secrets.YULA_ALARM_REPOSITORY || '' }}
+        YULA_ALARM_TOKEN: ${{ vars.YULA_JOB_ALARM_ENABLED == '1' && secrets.YULA_ALARM_TOKEN || '' }}
       run: node scripts/ops/job-heartbeat.mjs

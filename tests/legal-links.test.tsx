@@ -39,13 +39,13 @@ type Page = {
   /** Pages with a text of their own: rendered below. `name` must stand in the title in every language. */
   text?: { page: (p: Props) => Promise<React.ReactElement>; meta: (p: Props) => Promise<{ title?: unknown }>; doc?: LegalDocKey; name?: string; support?: string };
 };
-/** A product page is rendered with its slug; it links to `/support` instead of naming the mail address. */
+/** A product page is rendered with its slug; it links to its own section of `/support` instead of naming the mail address. */
 const product = (slug: LinkedProduct, name: string): Page => ({
   kind: "product", products: [slug],
   text: {
     page: async ({ params }) => ProjectPage({ params: Promise.resolve({ ...(await params), slug }) }),
     meta: async ({ params }) => projectMeta({ params: Promise.resolve({ ...(await params), slug }) }),
-    name, support: "/support",
+    name, support: `/support#${slug}`,
   },
 });
 /** The pages a link may end on. A page of a product that is not released is not in the list, so a link to it is red. */

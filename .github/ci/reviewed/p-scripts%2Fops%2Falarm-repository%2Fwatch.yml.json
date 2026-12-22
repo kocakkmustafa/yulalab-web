@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/alarm-repository/watch.yml",
+  "publishedSha256": null,
+  "candidateSha256": "31725cb1594ef4d96c83b9e02846efbe81e56ac7e7a538dd44bd6a11dbf7bea4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off)"
+}

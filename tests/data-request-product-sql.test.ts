@@ -144,9 +144,12 @@ describe("createDataRequest: the INSERT names `product` only when the request ha
 
     /** A recording fake that remembers INSERTed rows and answers the duplicate SELECT the way PostgreSQL would. */
     function statefulPool(store: Stored[], calls: Call[]): Connectable {
+      let saved = 0;
       const client = {
         query: async (text: string, values: unknown[] = []) => {
           calls.push({ sql: text, values });
+          if (/^SAVEPOINT /.test(text)) saved = store.length;
+          if (/^ROLLBACK TO SAVEPOINT /.test(text)) store.length = saved;
           if (/requests_window/.test(text)) {
             return { rows: [{ requests_window: 0, pending_request: 0, waiting_deferred: 0, dead_requests: 0 }] };
           }
