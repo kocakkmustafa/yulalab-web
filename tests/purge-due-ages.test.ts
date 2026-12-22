@@ -24,6 +24,8 @@ type Row = { target: string; affected: number | null; oldest_days: number | null
 let db: RoleDatabase;
 beforeAll(async () => {
   db = await openRoleDatabase(SCHEMA);
+  // The pool here keeps one of the role's two connections, and psql leaves before the server has ended its session: the next one could be refused.
+  await db.admin.query(`ALTER ROLE ${db.role.count} CONNECTION LIMIT 8`);
 }, 180_000);
 afterAll(async () => {
   await db?.close();
