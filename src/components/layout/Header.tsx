@@ -256,7 +256,7 @@ export function Header() {
           }
         }}
         className={
-          "fixed inset-0 z-50 m-0 h-[100dvh] w-screen max-h-none max-w-none border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent xl:hidden transition-opacity duration-400 " +
+          "fixed inset-0 z-50 m-0 h-[100dvh] w-screen max-h-none max-w-none border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent xl:hidden transition-opacity duration-400 motion-reduce:transition-none " +
           (mobile ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0")
         }
         style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
@@ -270,7 +270,7 @@ export function Header() {
           data-lenis-prevent
           data-open={mobile ? "true" : "false"}
           className={
-            "absolute end-0 top-0 bottom-0 w-[82%] max-w-sm border-s border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500 " +
+            "absolute end-0 top-0 bottom-0 w-[82%] max-w-sm border-s border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500 motion-reduce:transition-none " +
             (mobile ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")
           }
           style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}

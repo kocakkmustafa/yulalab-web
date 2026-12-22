@@ -1,0 +1,384 @@
+import { expect, type Page } from "@playwright/test";
+
+// YL-043: the 3D build for everyone. Shared by the `experience-everyone-*` specs (project `w8-regression`, the build
+// with NEXT_PUBLIC_W8_EXPERIENCE=1). Everything here reads what the browser really has: the place and the pixels of the
+// focused control, the accessibility tree, the colours on the screen. See docs/operations/accessibility-3d.md.
+
+export type ThemeChoice = "dark" | "light" | "system";
+export const THEMES: readonly ThemeChoice[] = ["dark", "light", "system"];
+
+export const LOCALES = [
+  { locale: "tr", prefix: "", dir: "ltr" },
+  { locale: "en", prefix: "/en", dir: "ltr" },
+  { locale: "ar", prefix: "/ar", dir: "rtl" },
+] as const;
+export type Lang = (typeof LOCALES)[number];
+
+/** Home is "/" for Turkish: the prefix alone would be empty. */
+export const at = (lang: Lang, path: string) => (path === "/" ? lang.prefix || "/" : `${lang.prefix}${path}`);
+
+/** One page of each kind of the 3D build: product, legal, contact. The home page has its own cases (3D and linear). */
+export const PAGES = [
+  { name: "product", path: "/projects/lifeos" },
+  { name: "legal", path: "/privacy" },
+  { name: "contact", path: "/contact" },
+] as const;
+
+export const PHONE = { width: 390, height: 844 };
+export const DESKTOP = { width: 1280, height: 800 };
+
+/** An exact moment of the 3D scene, drawn by the runner's software renderer. */
+export const SCENE_MOMENTS = [
+  { stage: "hero", progress: 0 },
+  { stage: "portfolio", progress: 0.24 },
+  { stage: "proof", progress: 0.54 },
+  { stage: "mission", progress: 0.72 },
+  { stage: "vision", progress: 0.8 },
+  { stage: "values", progress: 0.9 },
+  { stage: "stella", progress: 0.945 },
+  { stage: "closing", progress: 0.98 },
+] as const;
+
+export async function prepare(page: Page, theme: ThemeChoice = "dark") {
+  await page.route("**/*", (route) =>
+    ["localhost", "127.0.0.1"].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
+  await page.addInitScript((value) => localStorage.setItem("yula.appearance.v1", value), theme);
+}
+
+/** Loaded, the theme decided, the entrance over: what is measured after this no longer moves by itself. */
+export async function settle(page: Page) {
+  await page.waitForLoadState("load");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", /dark|light/);
+  const journey = page.locator("[data-yula-experience]");
+  if (await journey.count()) {
+    await expect(journey).toHaveAttribute("data-experience-ready", "true", { timeout: 75_000 });
+    await expect(journey).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
+  }
+  await expect(page.locator(".theme-control select:disabled")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
+/** The scene at one moment, with a real canvas. */
+export async function openScene(page: Page, lang: Lang, progress: number) {
+  await page.goto(`${at(lang, "/")}?capture=1&progress=${progress}&tier=low`, { waitUntil: "domcontentloaded" });
+  await settle(page);
+  await expect(page.locator("canvas"), "the 3D scene is drawn, not its fallback").toHaveCount(1);
+}
+
+// ---------------------------------------------------------------- keyboard
+
+export type Stop = {
+  key: string;
+  label: string;
+  region: string;
+  /** Page coordinates; `fixed` controls keep their place while the page scrolls. */
+  box: { x: number; y: number; w: number; h: number };
+  fixed: boolean;
+  /** Empty when the control can be seen, else what hides it. */
+  hidden: string;
+};
+
+const STEP_LIMIT = 200;
+
+/** Numbers every control a keyboard must reach: shown, enabled, not inert, not taken out with tabindex=-1. */
+async function numberControls(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const keys: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, [tabindex]")) {
+      if (el.tabIndex < 0 || el.closest("[inert]") || (el as HTMLButtonElement).disabled) continue;
+      if (!el.checkVisibility({ visibilityProperty: true })) continue;
+      const key = `${keys.length + 1}`;
+      el.dataset.everyoneKey = key;
+      keys.push(key);
+    }
+    return keys;
+  });
+}
+
+/** Where the focus is now, once the page has stopped scrolling towards it. */
+export async function currentStop(page: Page): Promise<Stop | null> {
+  return page.evaluate(async () => {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el || el === document.body || el === document.documentElement) return null;
+    // A transparent native select sits inside the label that draws the round button and its ring.
+    const shown = getComputedStyle(el).opacity === "0" ? (el.closest("label") ?? el) : el;
+    let still = 0;
+    let last = "";
+    for (let frame = 0; frame < 180 && still < 4; frame += 1) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const r = shown.getBoundingClientRect();
+      const now = [r.x, r.y, scrollY].map(Math.round).join();
+      still = now === last ? still + 1 : 0;
+      last = now;
+    }
+    const r = shown.getBoundingClientRect();
+    let fixed = false;
+    let opacity = 1;
+    for (let node: HTMLElement | null = shown; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.position === "fixed" || style.position === "sticky") fixed = true;
+      opacity *= Number(style.opacity);
+    }
+    const hit = [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]].some(([px, py]) => {
+      const top = document.elementFromPoint(r.x + r.width * px!, r.y + r.height * py!);
+      return Boolean(top && shown.contains(top));
+    });
+    const hidden = r.width < 1 || r.height < 1 ? "no size" : opacity < 0.5 ? `opacity ${opacity.toFixed(2)}` : hit ? "" : "covered or off the screen";
+    const label = (el.getAttribute("aria-label") ?? (el as HTMLInputElement).labels?.[0]?.textContent ?? el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+    return {
+      key: el.dataset.everyoneKey ?? "",
+      label: `${el.tagName.toLowerCase()} "${label}"`,
+      region: el.closest("dialog") ? "dialog" : el.closest("header") && !el.closest("section") ? "header" : el.closest("footer") ? "footer" : el.closest("main") ? "main" : "page",
+      box: { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height },
+      fixed,
+      hidden,
+    };
+  });
+}
+
+/**
+ * Tab from the top until the focus leaves the page: that it does leave is the proof that nothing holds it.
+ * `each` runs at every stop, before the next Tab.
+ */
+export async function walk(page: Page, each?: (stop: Stop) => Promise<void>) {
+  const expected = await numberControls(page);
+  const stops: Stop[] = [];
+  let left = false;
+  for (let step = 0; step < STEP_LIMIT; step += 1) {
+    await page.keyboard.press("Tab");
+    const stop = await currentStop(page);
+    if (!stop || (stops.length > 0 && stop.key === stops[0]!.key)) {
+      left = true;
+      break;
+    }
+    stops.push(stop);
+    await each?.(stop);
+  }
+  const reached = new Set(stops.map((stop) => stop.key));
+  const missed = await page.evaluate((keys) => keys.map((key) => {
+    const el = document.querySelector<HTMLElement>(`[data-everyone-key="${key}"]`);
+    return el ? `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"` : `gone ${key}`;
+  }), expected.filter((key) => !reached.has(key)));
+  return { stops, left, missed };
+}
+
+/**
+ * Steps that go against the reading order: back in the line, or up without going on to a next column. `rtl` reads from
+ * the right. Header, content and footer are compared each for itself; the walk itself proves their order.
+ */
+export function stepsAgainstReading(stops: Stop[], rtl: boolean): string[] {
+  const start = (stop: Stop) => (rtl ? -(stop.box.x + stop.box.w) : stop.box.x);
+  const wrong: string[] = [];
+  for (let i = 1; i < stops.length; i += 1) {
+    const [a, b] = [stops[i - 1]!, stops[i]!];
+    if (a.region !== b.region || a.fixed !== b.fixed) continue;
+    const overlap = Math.min(a.box.y + a.box.h, b.box.y + b.box.h) - Math.max(a.box.y, b.box.y);
+    const sameLine = overlap > Math.min(a.box.h, b.box.h) / 2;
+    const above = !sameLine && b.box.y < a.box.y;
+    if ((sameLine || above) && start(b) < start(a) - 1) wrong.push(`${a.label} -> ${b.label}`);
+  }
+  return wrong;
+}
+
+export const regionsOf = (stops: Stop[]) => stops.map((stop) => stop.region).filter((region, i, all) => region !== all[i - 1]);
+
+/**
+ * How much of the picture changes, with at least 3:1 between before and after (WCAG 1.4.11), when the focused control
+ * gets its mark. In CSS pixels, against the length of the control's edge: 1 = a line of one pixel all around.
+ */
+export async function focusMark(page: Page): Promise<number> {
+  const clip = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const shown = getComputedStyle(el).opacity === "0" ? (el.closest("label") ?? el) : el;
+    const r = shown.getBoundingClientRect();
+    const x = Math.max(0, r.x - 10);
+    const y = Math.max(0, r.y - 10);
+    return { x, y, width: Math.min(innerWidth, r.right + 10) - x, height: Math.min(innerHeight, r.bottom + 10) - y, edge: 2 * (r.width + r.height) };
+  });
+  const shot = async () => (await page.screenshot({ clip, animations: "disabled", caret: "hide", scale: "css" })).toString("base64");
+  const on = await shot();
+  await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    (window as unknown as { __back: HTMLElement }).__back = el;
+    el.blur();
+  });
+  const off = await shot();
+  await page.evaluate(() => (window as unknown as { __back: HTMLElement }).__back.focus({ preventScroll: true }));
+  const changed = await page.evaluate(async ([a, b]) => {
+    const pixels = async (data: string) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, image.width, image.height).data;
+    };
+    const channel = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+    const light = (d: Uint8ClampedArray, i: number) => 0.2126 * channel(d[i]!) + 0.7152 * channel(d[i + 1]!) + 0.0722 * channel(d[i + 2]!);
+    const [one, two] = [await pixels(a!), await pixels(b!)];
+    let count = 0;
+    for (let i = 0; i < one.length; i += 4) {
+      const [l1, l2] = [light(one, i), light(two, i)];
+      if ((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) >= 3) count += 1;
+    }
+    return count;
+  }, [on, off]);
+  return changed / clip.edge;
+}
+
+// ---------------------------------------------------------------- screen reader
+
+export type Spoken = {
+  role: string;
+  name: string;
+  level?: number;
+  live?: string;
+  invalid?: string;
+  description: string;
+  focusable: boolean;
+  /** Roles from the page down to this node. */
+  parents: string[];
+};
+
+type AXValue = { value?: unknown };
+type AXNode = {
+  nodeId: string;
+  parentId?: string;
+  ignored: boolean;
+  role?: AXValue;
+  name?: AXValue;
+  description?: AXValue;
+  properties?: { name: string; value: AXValue }[];
+  childIds?: string[];
+};
+
+/** The accessibility tree as the browser gives it to a screen reader, in reading order. */
+export async function readTree(page: Page): Promise<Spoken[]> {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as unknown as { nodes: AXNode[] };
+  await cdp.detach();
+  const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+  const out: Spoken[] = [];
+  const visit = (node: AXNode, parents: string[]) => {
+    const property = (key: string) => node.properties?.find((entry) => entry.name === key)?.value.value;
+    const role = String(node.role?.value ?? "");
+    if (!node.ignored) {
+      out.push({
+        role,
+        name: String(node.name?.value ?? "").trim(),
+        description: String(node.description?.value ?? ""),
+        level: property("level") as number | undefined,
+        live: property("live") as string | undefined,
+        invalid: property("invalid") as string | undefined,
+        focusable: property("focusable") === true,
+        parents,
+      });
+    }
+    const below = node.ignored ? parents : [...parents, role];
+    for (const id of node.childIds ?? []) {
+      const child = byId.get(id);
+      if (child) visit(child, below);
+    }
+  };
+  const root = nodes.find((node) => !node.parentId);
+  if (root) visit(root, []);
+  return out;
+}
+
+// ---------------------------------------------------------------- contrast
+
+export type Weak = { text: string; ratio: number; needs: number; size: string };
+
+/**
+ * Every shown text against the pixels that are really behind it: one picture of the window with all text made
+ * transparent, then the text colour (with its opacity) laid over each pixel under each line. The value is the one that
+ * 95 % of the pixels under the text reach, so a single line of the grid behind a letter does not decide.
+ * Large text (24 px, or 18.66 px bold) needs 3, other text 4.5 (WCAG 1.4.3).
+ */
+export async function weakTexts(page: Page): Promise<{ measured: number; weak: Weak[] }> {
+  const texts = await page.evaluate(() => {
+    const context = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
+    const rgba = (value: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      return [r!, g!, b!, a! / 255];
+    };
+    // The overlay of the scene lets the pointer through; while the texts are collected every layer answers.
+    const layers = new CSSStyleSheet();
+    layers.replaceSync("*{pointer-events:auto!important}");
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, layers];
+    const found: { text: string; color: number[]; needs: number; size: string; rects: number[][] }[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim() ?? "";
+      const el = node.parentElement;
+      if (!text || !el || el.closest("script, style, noscript, option, [aria-hidden='true'], [inert], [disabled]")) continue;
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const style = getComputedStyle(el);
+      let opacity = 1;
+      for (let up: HTMLElement | null = el; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rects = [...range.getClientRects()]
+        .filter((r) => r.width > 2 && r.height > 2 && r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)
+        // Only where this text is on top: a line under the sticky header is not read there.
+        .filter((r) => {
+          for (const over of document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2)) {
+            if (el.contains(over) || over.contains(el)) return true;
+            if (rgba(getComputedStyle(over).backgroundColor)[3]! > 0.5) return false;
+          }
+          return true;
+        })
+        .map((r) => [r.x, r.y, r.width, r.height]);
+      if (!rects.length) continue;
+      const px = parseFloat(style.fontSize);
+      const color = rgba(style.color);
+      color[3]! *= opacity;
+      const large = px >= 24 || (px >= 18.66 && Number(style.fontWeight) >= 700);
+      found.push({ text: text.slice(0, 50), color, needs: large ? 3 : 4.5, size: `${px}px`, rects });
+    }
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== layers);
+    return found;
+  });
+  // As a constructed sheet: the content security rule stops an injected <style> element (YL-102).
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important;transition:none!important}");
+    (window as unknown as { __clear: CSSStyleSheet }).__clear = sheet;
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  });
+  const data = (await page.screenshot({ scale: "css" })).toString("base64");
+  await page.evaluate(() => {
+    const { __clear } = window as unknown as { __clear: CSSStyleSheet };
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== __clear);
+  });
+  const weak = await page.evaluate(async ({ picture, lines }) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${picture}`;
+    await image.decode();
+    const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+    context.drawImage(image, 0, 0);
+    const channel = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+    const light = (r: number, g: number, b: number) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    const out: { text: string; ratio: number; needs: number; size: string }[] = [];
+    for (const { text, color, needs, size, rects } of lines) {
+      const ratios: number[] = [];
+      const mix = (c: number, j: number) => color[j]! * color[3]! + c * (1 - color[3]!);
+      for (const [x, y, w, h] of rects) {
+        const d = context.getImageData(Math.floor(x!), Math.floor(y!), Math.max(1, Math.floor(w!)), Math.max(1, Math.floor(h!))).data;
+        for (let i = 0; i < d.length; i += 4) {
+          const back = light(d[i]!, d[i + 1]!, d[i + 2]!);
+          const front = light(mix(d[i]!, 0), mix(d[i + 1]!, 1), mix(d[i + 2]!, 2));
+          ratios.push((Math.max(back, front) + 0.05) / (Math.min(back, front) + 0.05));
+        }
+      }
+      ratios.sort((a, b) => a - b);
+      const ratio = ratios[Math.floor(ratios.length * 0.05)]!;
+      if (ratio < needs) out.push({ text, ratio: Math.round(ratio * 100) / 100, needs, size });
+    }
+    return out;
+  }, { picture: data, lines: texts });
+  return { measured: texts.length, weak };
+}
