@@ -1,0 +1,26 @@
+// YL-045: the daily deletion timer (src/index.ts). Its own Worker, so that the access that may delete is not in the
+// public site Worker: no route, no custom domain, no workers.dev URL, no binding.
+//
+// Closed: no value lives in this file. The founder's steps are in docs/operations/purge-timer.md:
+//   - YULA_PURGE_DATABASE_URL and YULA_DATABASE_SCHEMA are entered as secrets;
+//   - YULA_PURGE_ENABLED = "1" is set in the dashboard only on the founder's own word (deleted rows do not come back).
+//     `keep_vars` keeps it across deploys. Absent means closed.
+// tests/purge-worker.test.ts pins this file.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "yulalab-purge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "alias": { "next/server": "./src/next-server.ts" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    // 04:00 in Istanbul, the hour the old host used.
+    "crons": ["0 1 * * *"]
+  },
+  "keep_vars": true,
+  "observability": {
+    "enabled": true
+  }
+}

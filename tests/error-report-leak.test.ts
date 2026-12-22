@@ -223,6 +223,7 @@ describe("every log call holds fixed text or a checked value", () => {
     "src/server/intake-switches.ts": ["name"],
     "src/server/error-report.ts": ["/^[0-9a-f]{40}$/.test(sha) ? sha : null", "new Date().toISOString()"],
     "workers/mail-trigger/src/index.ts": ["outcome.reason", "outcome.status"],
+    "workers/purge/src/index.ts": ["outcome"],
   };
 
   function unsafe(file: string, source: string): string[] {
