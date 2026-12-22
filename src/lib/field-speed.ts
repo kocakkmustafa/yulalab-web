@@ -41,10 +41,10 @@ export function fieldSpeedEnabled(value = process.env.NEXT_PUBLIC_FIELD_SPEED_EN
   return value === "1";
 }
 
-const LOCALE_PREFIX = `(?:/(?:${SUPPORTED_LOCALES.join("|")}))?`;
 const CONFIG = {
   metrics: FIELD_METRICS,
-  pages: Object.fromEntries(Object.entries(PAGES).map(([kind, path]) => [kind, `^${LOCALE_PREFIX}${path}/?$`])),
+  prefix: `^/(?:${SUPPORTED_LOCALES.join("|")})(?=/|$)`,
+  pages: Object.fromEntries(Object.entries(PAGES).map(([kind, path]) => [kind, `^${path}/?$`])),
 };
 
 /**
@@ -56,7 +56,7 @@ const SCRIPT = `(function(c){try{
 var w=window,n=navigator,d=document,O=w.PerformanceObserver,can=O&&O.supportedEntryTypes||[],start=location.pathname,
 left,done,lcp,cls,sum,first,last,count=0,slow={},seen=[];
 function off(){return n.globalPrivacyControl||/^(1|yes)$/.test(n.doNotTrack||w.doNotTrack||"")}
-function kind(p){for(var k in c.pages)if(new RegExp(c.pages[k]).test(p))return k}
+function kind(p){p=p.replace(new RegExp(c.prefix),"");for(var k in c.pages)if(new RegExp(c.pages[k]).test(p))return k}
 function tap(e){var i=e.interactionId;if(i)slow[i]=Math.max(slow[i]||0,e.duration)}
 var read={"largest-contentful-paint":function(e){lcp=e.startTime},"layout-shift":function(e){var t=e.startTime;if(e.hadRecentInput)return;
 if(!(t-last<1000&&t-first<5000)){sum=0;first=t}last=t;sum+=e.value;cls=Math.max(cls,sum)},event:tap,"first-input":tap};

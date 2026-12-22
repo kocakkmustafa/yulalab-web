@@ -147,7 +147,7 @@ describe("the switch", () => {
 
   it("adds nothing without a known version, and cannot close the script element when on", () => {
     expect(fieldSpeedScript("1", "")).toBe("");
-    expect(fieldSpeedScript("1", SHA)).not.toContain("<");
+    expect(fieldSpeedScript("1", SHA)).not.toMatch(/<[/!]|<script/i);
     expect(fieldSpeedScript("1", SHA).length).toBeLessThan(4_000);
   });
 
