@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/error-report.ts",
   "publishedSha256": null,
-  "candidateSha256": "92e83f1e10f064d07d042bd57fa7f523f88b2c0461d0773a3d53b37a5b452e89",
+  "candidateSha256": "d604f6abd5aa2772c89951cda0cb46a8c4f62f255642cd8a55c0fc9ade69e501",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default"
+  "reason": "YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default YL-078a: error lines without personal data"
 }
