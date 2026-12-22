@@ -429,12 +429,12 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | Jobs | Highest time (min) | Limit (min) | Was | Basis |
 |---|---|---|---|---|
 | `production-mode` | 5.6 | 15 | 25 | estimate: slowest run 11.7 minus its unit step 6.1 (the unit step moved to `unit`) |
-| `unit` | 7.0 | 15 | new | estimate: unit step at most 6.1 plus setup about 0.9 (containers, links checkout, install) |
+| `unit` | 7.0 | 15 | new | estimate: unit step at most 6.1 plus setup about 0.9 (containers, links checkout, install); YL-081d adds the shard guard test (13 `playwright --list` runs, 74 s on a 10-core laptop, in parallel with other files): read the real `unit` time of the first runs |
 | `production-e2e` (4 shards, slowest) | 5.5 | 15 | 15 | estimate (YL-081d): slowest shard by measured time 206 s of tests plus setup 2.1; in run 51112654187 shard 1/4 took 8.6 with count-balanced shards |
 | `w8-regression` (4 shards, slowest) | 8.3 | 30 | 30 | estimate (YL-081d): slowest shard 241 s of tests plus setup 2.2, plus 2 for a slow Chromium install as seen on shard 3/4 (10.3 with count-balanced shards) |
 | `lighthouse` | 6.1 | 15 | 15 | five runs |
 | `leads-open-e2e` | 4.9 | 10 | 10 | three runs; the five-run maximum is 5.2, see the open point |
-| `mobile-e2e` (2 shards, slowest) | 5.6 | 20 | 20 | estimate (YL-081d): 202 s of tests per shard plus setup 2.2 (shard 1/4 took 7.3 with count-balanced shards) |
+| `mobile-e2e` (2 shards, slowest) | 5.6 | 20 | 20 | estimate (YL-081d): 202 s of tests per shard plus setup 2.2 (shard 1/2 took 7.3 with count-balanced shards) |
 | `w8-unit` | 0.5 | 5 | 5 | five runs |
 | `osv-scanner`, `gitleaks` | 0.5 | 5 | 5 | five runs (gates, scans and W8 unit at most 0.5) |
 | `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.5 | 5 | 5 | five runs |
@@ -447,6 +447,6 @@ Playwright's `--shard=N/M` cuts the ordered test list into M contiguous slices o
 
 The three sharded e2e jobs therefore set `PWTEST_SHARD_WEIGHTS` (a Playwright variable, colon separated, one number per shard). The slice sizes become `floor(weight * tests / sum of weights)`, the remainder goes round robin. The weights in `ci.yml` are the tests per shard, so they cut at measured time: production `3:242:199:589`, w8-regression `50:65:36:74`, mobile `26:242`. The gate scripts and `--shard=N/M` are unchanged, so each shard still reports its own identity. The variable is internal to Playwright 1.62.1 (pinned by the lockfile); the guard test fails if an upgrade changes what it does.
 
-Guard: `tests/ci-shard-balance.test.ts` lists the real tests of each project with the job's own weights and checks (1) every test is in exactly one shard (new files included), (2) the slowest shard is at most 25 percent above the mean, using the measured seconds of `shard-durations.json` (a file not in it counts at the project mean), (3) the weights in `ci.yml` match the shard count. When (2) fails after tests were added, the test prints suggested weights; put them into `ci.yml`. Refresh `shard-durations.json` from the job logs (`Slowest tests` / list reporter times) of a newer main run when the numbers drift.
+Guard: `tests/ci-shard-balance.test.ts` lists the real tests of each project with the job's own weights and checks (1) every test is in exactly one shard (new files included), (2) the slice sizes follow the weights (within 5 tests: a `serial` spec file is one group and moves whole), (3) the slowest shard is at most 25 percent above the mean, using the measured seconds of `shard-durations.json` (a file not in it counts at the project mean), (4) the weights in `ci.yml` match the shard count. When (2) fails after tests were added, the test prints suggested weights; put them into `ci.yml`. Refresh `shard-durations.json` from the job logs (`Slowest tests` / list reporter times) of a newer main run when the numbers drift.
 
 Room: the 162 W8 browser tests of YL-043 and the `candidate-e2e` job of YL-045 come with their own branches. New tests are spread in proportion to the weights; if W8 shards pass about 8 minutes, add a fifth shard (matrix, `--shard`, gate identity list and this table) instead of raising a limit.
