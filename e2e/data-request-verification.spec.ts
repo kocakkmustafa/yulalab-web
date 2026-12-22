@@ -125,6 +125,20 @@ for (const locale of ["tr", "en"] as const) {
   });
 }
 
+// YL-067 a: the address in a mail names its language, Turkish too; the plain one follows the browser.
+test("the mailed Turkish link opens the Turkish page in a German browser and keeps its token", async ({ browser }) => {
+  const german = async (address: string) => {
+    const context = await browser.newContext({ locale: "de-DE" });
+    const page = await context.newPage();
+    await page.goto(`http://127.0.0.1:${e2ePort}${address}#token=${TOKEN}`);
+    const seen = { lang: await page.locator("html").getAttribute("lang"), path: new URL(page.url()).pathname, buttons: await page.getByRole("button").count() };
+    await context.close();
+    return seen;
+  };
+  expect(await german("/tr/data-request/verify")).toEqual({ lang: "tr", path: "/data-request/verify", buttons: 1 });
+  expect(await german("/data-request/verify")).toMatchObject({ lang: "de" });
+});
+
 test("malformed fragment is inert, keyboard-safe, and does not overflow at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   let posts = 0;

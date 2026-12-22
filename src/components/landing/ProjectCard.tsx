@@ -81,7 +81,7 @@ function CompactCard({ project, copy }: { project: ProjectConfig; copy: ProjectC
           data-brand-fg="true"
           style={brandInk(project.brand)}
         >
-          <ArrowRight size={14} strokeWidth={2} className="arrow-nudge" />
+          <ArrowRight size={14} strokeWidth={2} className="arrow-nudge rtl:-scale-x-100" />
         </span>
       </div>
     </MotionLink>
@@ -196,7 +196,7 @@ function BigCard({
             style={brandInk(p.brand)}
           >
             <span className="arrow-nudge inline-flex">{tc("openPage")}</span>
-            <ArrowRight size={14} strokeWidth={2} className="arrow-nudge" />
+            <ArrowRight size={14} strokeWidth={2} className="arrow-nudge rtl:-scale-x-100" />
           </span>
           <div className="font-mono text-[11px] tracking-widest uppercase text-ink-300">
             / projects / {p.slug}

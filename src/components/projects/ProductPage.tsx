@@ -115,7 +115,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
             href="/projects"
             className="font-mono text-[10.5px] tracking-[0.16em] uppercase text-ink-400 hover:text-ink-50 transition-colors focusable"
           >
-            ← {t("back")}
+            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t("back")}
           </Link>
           <span className="font-mono text-[10.5px] tracking-[0.16em] uppercase">
             {project.name}
@@ -446,7 +446,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
                 {i === 0 ? t("otherNext") : t("otherAlso")}
               </span>
               <span className="font-grotesk font-semibold text-[clamp(20px,2vw,28px)] tracking-tight">
-                {o.name} →
+                {o.name} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
               </span>
             </Link>
           ))}

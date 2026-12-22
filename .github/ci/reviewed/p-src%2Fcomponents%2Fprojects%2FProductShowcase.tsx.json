@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/projects/ProductShowcase.tsx",
   "publishedSha256": null,
-  "candidateSha256": "99a9d6775277fffb99e4a2efd72fd9565af4556b17c9c17265ce9b7e3f628c65",
+  "candidateSha256": "16f16ef74b441fdb6fdec9f741b16c2d9d09b8038ca726c9857e90579b3d1c8d",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-029b: Arabic arrow mirroring (rtl scale on back and forward arrows), locale-format helper for numbers, dates and money"
 }
