@@ -564,6 +564,7 @@
     "sending": "Invio in corso…",
     "sentEyebrow": "Ricevuto",
     "sentBody": "Il messaggio è stato registrato. Conserva il riferimento qui sotto per chiedere informazioni sullo stato. Questa schermata non conferma la consegna dell'e-mail.",
+    "replyLanguageNote": "La lingua dell'interfaccia non garantisce la lingua o i tempi della risposta.",
     "reference": "Riferimento",
     "errors": {
       "closed": "Il modulo è attualmente chiuso. L'indirizzo e-mail in questa pagina resta disponibile per contattarci.",
@@ -745,6 +746,7 @@
       },
       "name": "Nome",
       "problem": "Il problema da risolvere",
+      "replyLanguageNote": "La lingua dell'interfaccia non garantisce la lingua o i tempi della risposta.",
       "reference": "Riferimento",
       "sending": "Invio in corso",
       "sentTitle": "La candidatura è stata ricevuta.",

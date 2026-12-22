@@ -111,9 +111,10 @@ describe.each(KINDS)("%s form", (kind) => {
     fireEvent.click(view.form.querySelector('input[type="checkbox"]')!); // untick
     const text = (kind === "contact" ? en.leadForm : en.studio.form).errors.consent;
     await act(async () => { fireEvent.submit(view.form); });
-    const first = screen.getByText(text);
+    const announced = () => [...view.form.querySelectorAll('[role="status"] *, [role="alert"] *')].find((node) => node.textContent === text)!;
+    const first = announced();
     await act(async () => { fireEvent.submit(view.form); });
-    const second = screen.getByText(text);
+    const second = announced();
     expect(second).not.toBe(first); // an unchanged node is silent
     expect(first.isConnected).toBe(false);
     expect(second.closest(kind === "contact" ? '[role="status"]' : '[role="alert"]')).not.toBeNull();

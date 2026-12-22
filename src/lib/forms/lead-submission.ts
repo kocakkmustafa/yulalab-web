@@ -1,4 +1,5 @@
-import { isProcessLocale, type ProcessLocale } from "@/i18n/process-locale";
+import { isLocale, type Locale } from "@/i18n/locales";
+import { isProcessLocale, type ProcessLocale, processLocaleFor } from "@/i18n/process-locale";
 import type { StudioApplication } from "@/lib/studio";
 
 /** A UX deadline, not proof that the server rejected or rolled back a write. */
@@ -20,9 +21,14 @@ export function readContact(body: Record<string, unknown> | null): string | unde
   return typeof value === "string" && value.length <= 254 && MAIL_SHAPE.test(value) ? value : undefined;
 }
 
-/** A lead is stored in the language it was written in, so the form opens only in a process language. */
-export function supportsLeadIntake(locale: unknown): locale is ProcessLocale {
-  return isProcessLocale(locale);
+/** The forms open in every page language (YL-066): the page language is stored beside the process language. */
+export function supportsLeadIntake(locale: unknown): locale is Locale {
+  return isLocale(locale);
+}
+
+/** What a form on this page says about language: how the record is handled, and which page the person read. */
+export function leadLanguages(page: Locale): { locale: ProcessLocale; displayLocale: Locale } {
+  return { locale: processLocaleFor(page), displayLocale: page };
 }
 
 /**
@@ -62,7 +68,8 @@ export async function submitLead(
   payload: Record<string, unknown>,
   signal?: AbortSignal,
 ): Promise<LeadSubmissionResult> {
-  if (!supportsLeadIntake(payload.locale)) {
+  // The server refuses any other value; nothing is sent then.
+  if (!isProcessLocale(payload.locale)) {
     return { kind: "rejected", status: 503, error: "not_accepting_submissions" };
   }
   if (signal?.aborted) return { kind: "uncertain" };

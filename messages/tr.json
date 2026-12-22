@@ -564,6 +564,7 @@
     "sending": "Gönderiliyor…",
     "sentEyebrow": "Alındı",
     "sentBody": "Mesajın kaydedildi. Durumunu sormak için aşağıdaki referans numarasını sakla. Bu ekran e-posta teslimini doğrulamaz.",
+    "replyLanguageNote": "Arayüz dili, yanıtın dili veya zamanı için bir taahhüt değildir.",
     "reference": "Referans",
     "errors": {
       "closed": "Form şu anda kapalı. Bu sayfadaki e-posta adresinden bize ulaşabilirsin.",
@@ -745,6 +746,7 @@
       },
       "name": "Ad",
       "problem": "Çözmek istediğiniz problem",
+      "replyLanguageNote": "Arayüz dili, yanıtın dili veya zamanı için bir taahhüt değildir.",
       "reference": "Referans",
       "sending": "Gönderiliyor",
       "sentTitle": "Başvurunuz alındı.",
