@@ -6,15 +6,18 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { Pool } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as verificationPage } from "@/app/[locale]/data-request/verify/route";
 import { POST as postDataRequest } from "@/app/api/data-request/route";
 import { POST as postLead } from "@/app/api/leads/route";
-import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { VERIFICATION_COPY } from "@/data/verification-copy";
+import { type Locale, SUPPORTED_LOCALES } from "@/i18n/locales";
 import { answerLocaleFor } from "@/i18n/process-locale";
 import { deletionRequestPayload } from "@/lib/forms/deletion-request";
-import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
+import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV, deriveDataRequestToken } from "@/server/data-request-token";
 import { resetPool } from "@/server/db";
-import { drainWithLease } from "@/server/mail";
+import { drainWithLease, sendgridTransport } from "@/server/mail";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { PERSON_MAIL_LOCALES } from "@/server/process-mails";
 import { resetRateLimit } from "@/server/rate-limit";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
@@ -31,6 +34,7 @@ const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as cons
 const ROLE = Object.fromEntries(NAMES.map((name) => [name, `t_dl_${name}`])) as Record<(typeof NAMES)[number], string>;
 const ROOT = path.resolve(import.meta.dirname, "..");
 const ORIGIN = "https://yulalab.com";
+const SECRET = "test-only-display-locale-secret-with-32-bytes";
 const SQL = readFileSync(path.join(ROOT, "db/migrations", FILE), "utf8");
 
 let root: Pool;
@@ -116,7 +120,7 @@ beforeEach(() => {
     YULA_MAIL_DATABASE_URL: "postgres://mail-test@invalid.invalid/yula", YULA_PURGE_DATABASE_URL: "postgres://purge-test@invalid.invalid/yula",
     NEXT_PUBLIC_SITE_URL: ORIGIN, LEADS_ENABLED: "1", STUDIO_ENABLED: "true", SENDGRID_API_KEY: "SG.test",
     [DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV]: "k1",
-    [DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV]: "test-only-display-locale-secret-with-32-bytes",
+    [DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV]: SECRET,
     ...FAKE_TEMPLATE_IDS,
   };
   for (const key of ["fromEmail", "fromName", "replyToEmail", "internalAddress"] as const) env[MAIL_IDENTITY_ENV[key]] = APPROVED_MAIL_IDENTITY[key];
@@ -180,6 +184,66 @@ async function oldCodeStores(email: string) {
 
 let beforeCatalog: unknown;
 
+/** YL-067 c: the real SendGrid transport up to the network; `losing`: the provider takes the mail and its answer is lost. */
+function network(losing = false) {
+  const bodies: string[] = [];
+  const fetchImpl = async (_url: unknown, init?: RequestInit) => {
+    bodies.push(String(init?.body));
+    if (losing) throw new TypeError("network connection lost after the provider accepted the message");
+    return new Response("", { status: 202 });
+  };
+  return { bodies, transport: sendgridTransport("SG.test", APPROVED_MAIL_IDENTITY, fetchImpl as typeof fetch) };
+}
+type Queued = { outbox: string; request: string; email: string; type: string; process: Locale; display: string | null };
+const queued = async () => (await admin.query<Queued>(
+  `SELECT o.id AS outbox, r.id AS request, r.email, r.request_type AS type, o.payload_json->>'locale' AS process, to_jsonb(r)->>'display_locale' AS display
+     FROM event_outbox o JOIN data_requests r ON r.id = o.aggregate_id WHERE o.event_type = 'data_request_verification' ORDER BY r.email`)).rows;
+const mailLink = (row: Queued, locale: string) => `${ORIGIN}/${locale}/data-request/verify#token=${deriveDataRequestToken(row.request, SECRET)}`;
+/** Written out: what the provider got for this row before the page language was read. */
+const providerBody = (row: Queued) =>
+  `{"personalizations":[{"to":[{"email":"${row.email}"}],"custom_args":{"yulalab_outbox_id":"${row.outbox}"},`
+  + `"dynamic_template_data":{"requestType":"${row.type}","verificationUrl":"${mailLink(row, row.process)}"}}],`
+  + '"from":{"email":"yula@yulalab.com","name":"YULALAB"},"reply_to":{"email":"yula@yulalab.com"},'
+  + `"template_id":"${FAKE_TEMPLATE_IDS[`SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${row.process === "tr" ? "TR" : "EN"}`]}",`
+  + '"tracking_settings":{"click_tracking":{"enable":false,"enable_text":false},"open_tracking":{"enable":false}}}';
+/** Sends the whole queue as the mail role, then puts it back as it was. Bodies by outbox id. */
+async function sendAll(siteText: "1" | undefined) {
+  vi.stubEnv("MAIL_SITE_TEXT_ENABLED", siteText);
+  const rows = (await admin.query("SELECT 1 FROM event_outbox")).rowCount ?? 0;
+  const { bodies, transport } = network();
+  while (bodies.length < rows) {
+    const run = await drainWithLease(mail, transport);
+    expect(run).toMatchObject({ aborted: false, blocked: 0, failed: 0, dropped: 0 });
+    expect(run.delivered).toBeGreaterThan(0);
+  }
+  await admin.query("UPDATE event_outbox SET delivered_at = NULL, send_started_at = NULL, attempts = 0");
+  await admin.query("UPDATE data_requests SET verification_sent_at = NULL, verification_expires_at = NULL");
+  return new Map(bodies.map((body) => [JSON.parse(body).personalizations[0].custom_args.yulalab_outbox_id as string, body]));
+}
+/** Subject, plain text, HTML, link and the opened page of one mail are all in `locale`. */
+async function expectOwnText(body: string | undefined, row: Queued, locale: Locale) {
+  const { subject, content, template_id } = JSON.parse(body!);
+  const [text, html] = content.map((part: { value: string }) => part.value) as string[];
+  const copy = VERIFICATION_COPY[locale];
+  expect(template_id).toBeUndefined();
+  expect(subject).toBe(copy.title);
+  expect(text).toBe([copy.heading, copy.intro, `${copy.button}\n${mailLink(row, locale)}`, "Yula Lab"].join("\n\n") + "\n");
+  expect([...html.matchAll(/ lang="([^"]*)"/g)].map(([, lang]) => lang)).toEqual([locale, locale]);
+  expect([...html.matchAll(/href="([^"]*)"/g)].map(([, href]) => href)).toEqual(Array(2).fill(mailLink(row, locale)));
+  const page = await verificationPage(new Request(mailLink(row, locale)), { params: Promise.resolve({ locale }) });
+  expect(await page.text()).toContain(`<html lang="${locale}"`);
+}
+/** No page language on record: both kinds of mail are the ones from before, in the process language. */
+async function expectMailsAsBefore(emails: string[]) {
+  const rows = await queued();
+  expect(rows.map((row) => [row.email, row.display])).toEqual(emails.map((email) => [email, null]));
+  const [off, on] = [await sendAll(undefined), await sendAll("1")];
+  for (const row of rows) {
+    expect(off.get(row.outbox)).toBe(providerBody(row));
+    await expectOwnText(on.get(row.outbox), row, row.process);
+  }
+}
+
 describe("the new code on the old database (0019 not applied)", () => {
   it("stores every form as before and says once per record, without any content, that the page language was left out", async () => {
     beforeCatalog = await catalog();
@@ -193,6 +257,10 @@ describe("the new code on the old database (0019 not applied)", () => {
     ]);
     expect(warned.mock.calls.map(([line]) => JSON.parse(String(line)))).toEqual(["leads", "data_requests"].map((table) =>
       ({ event: "display_locale_not_stored", table, hint: "migration 0019 not applied" })));
+  });
+
+  it("the mail run works without the column: every mail as before, switch off and on", async () => {
+    await expectMailsAsBefore(["old-1@example.com", "old-2@example.com"]);
   });
 });
 
@@ -265,9 +333,11 @@ async function migrationRights() {
 
 describe("the new code on the new database", () => {
   it("rows from before mean what they meant: each mail goes out in its stored language, and so does an answer", async () => {
+    await expectMailsAsBefore(["old-1@example.com", "old-2@example.com"]);
     const provider = syntheticMailProvider({ withLookup: false });
     expect(await drainWithLease(mail, provider.transport)).toMatchObject({ delivered: 3, blocked: 0, failed: 0, dropped: 0 });
     expect(provider.attempts.filter((m) => m.eventType === "data_request_verification").map((m) => m.locale).sort()).toEqual(["en", "tr"]);
+    expect(provider.attempts.map((m) => m.displayLocale)).toEqual([null, null, null]);
     for (const row of [...await stored(LEADS), ...await stored(REQUESTS)]) {
       expect(row.display).toBeNull();
       expect(answerLocaleFor(row.display, row.process)).toBe(row.process);
@@ -314,6 +384,56 @@ describe("the new code on the new database", () => {
     for (const sql of [LEADS, REQUESTS]) {
       expect((await stored(sql)).filter((row) => row.email === "same@example.com").map((row) => row.display)).toEqual(["de"]);
     }
+  });
+});
+
+describe("the mail knows the page language (YL-067 c)", () => {
+  beforeEach(() => admin.query("TRUNCATE leads, data_requests, event_outbox CASCADE"));
+
+  it("from the stored row to the request: own text in the page language, the provider's template as before", async () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      resetRateLimit();
+      const sent = await postDataRequest(send("/api/data-request", deletionRequestPayload({ email: `${locale.toLowerCase()}@example.com`, product: "lifeos", locale })));
+      expect(sent.status).toBe(202);
+    }
+    // Shaped like a language, but not one of the site: the process language, never a guess.
+    resetRateLimit();
+    expect((await dataRequest("unknown@example.com", { locale: "tr", displayLocale: "tr" })).status).toBe(202);
+    await admin.query("UPDATE data_requests SET display_locale = 'sv' WHERE email = 'unknown@example.com'");
+    expect((await lead("lead@example.com", { locale: "en", displayLocale: "de" })).status).toBe(201);
+    const rows = await queued();
+    expect(rows).toHaveLength(SUPPORTED_LOCALES.length + 1);
+    const [off, on] = [await sendAll(undefined), await sendAll("1")];
+    const seen: Record<string, Locale> = {};
+    for (const row of rows) {
+      expect(off.get(row.outbox)).toBe(providerBody(row));
+      // Its own text where there is one (eight languages, 14 with YL-068), otherwise the process language of the row.
+      const locale = PERSON_MAIL_LOCALES.find((own) => own === row.display) ?? row.process;
+      await expectOwnText(on.get(row.outbox), row, locale);
+      seen[row.display!] = locale;
+    }
+    expect(seen).toMatchObject({ tr: "tr", en: "en", "es-419": "es-419", "pt-BR": "pt-BR", de: "de", fr: "fr", it: "it", pl: "pl", sv: "tr" });
+    // The note to our own inbox does not follow the person's page.
+    const notes = [off, on].map((bodies) => [...bodies].filter(([outbox]) => !rows.some((row) => row.outbox === outbox)));
+    expect(notes[0]).toHaveLength(1);
+    expect(notes[1]).toEqual(notes[0]);
+    expect(JSON.parse(notes[0][0][1]).template_id).toBe(FAKE_TEMPLATE_IDS.SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR);
+  });
+
+  it.each([undefined, "1"] as const)("switch %j: the automatic second mail is the first one again, also after the form came again from another page", async (siteText) => {
+    vi.stubEnv("MAIL_SITE_TEXT_ENABLED", siteText);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await dataRequest("again@example.com", { locale: "en", displayLocale: "de" })).status).toBe(202);
+    const [row] = await queued();
+    const lost = network(true);
+    expect(await drainWithLease(mail, lost.transport)).toMatchObject({ uncertain: 1, delivered: 0, retrying: 1 });
+    expect((await dataRequest("again@example.com", { locale: "en", displayLocale: "fr" })).status).toBe(202);
+    await admin.query("UPDATE event_outbox SET send_started_at = send_started_at - interval '16 minutes'");
+    const second = network();
+    expect(await drainWithLease(mail, second.transport)).toMatchObject({ delivered: 1, held: 0, remaining: 0 });
+    expect(second.bodies).toEqual(lost.bodies);
+    if (siteText) await expectOwnText(second.bodies[0], row, "de");
+    else expect(second.bodies[0]).toBe(providerBody(row));
   });
 });
 

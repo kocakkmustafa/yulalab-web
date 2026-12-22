@@ -157,7 +157,7 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
  */
 function siteText(message: MailMessage, data: Record<string, string>): RenderedMail | undefined {
   if (message.eventType === "lead_internal_route") return undefined; // Our own inbox, not a person outside.
-  const mail = RENDER_PERSON_MAIL[message.eventType](message.locale, data);
+  const mail = RENDER_PERSON_MAIL[message.eventType](message.locale, data, message.displayLocale);
   return siteMailTextEnabled() ? mail : undefined;
 }
 

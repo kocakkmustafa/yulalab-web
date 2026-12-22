@@ -567,7 +567,7 @@
     "reference": "Referência",
     "errors": {
       "closed": "O formulário está fechado no momento. O endereço de e-mail nesta página continua disponível para contato.",
-      "rateLimited": "O limite de envios foi atingido. Tente novamente mais tarde ou entre em contato por e-mail.",
+      "rateLimited": "O limite de envios foi atingido. Tente novamente mais tarde ou escreva para nós por e-mail:",
       "unavailable": "Não conseguimos registrar sua mensagem agora. Use o e-mail como alternativa.",
       "tooLarge": "A mensagem é longa demais.",
       "offline": "Não foi possível acessar o servidor. Verifique sua conexão e tente novamente.",
@@ -575,7 +575,7 @@
       "consent": "É preciso aceitar o aviso de privacidade para continuar.",
       "message": "A mensagem não pode ficar vazia e deve ter no máximo 4000 caracteres.",
       "name": "Informe um nome.",
-      "generic": "O envio não foi concluído. Confira os dados e tente novamente.",
+      "generic": "Não foi possível enviar. Tente novamente ou escreva para nós por e-mail:",
       "uncertain": "Não foi possível confirmar o resultado do envio; sua mensagem pode ter sido registrada. O formulário manteve os campos preenchidos. Tente novamente com o mesmo conteúdo ou entre em contato com o suporte por e-mail."
     },
     "sentBodyMailed": "Sua mensagem foi registrada. Enviamos uma cópia por e-mail com a referência abaixo."
@@ -727,7 +727,7 @@
       "email": "E-mail",
       "errors": {
         "budgetBand": "Escolha uma faixa de orçamento.",
-        "closed": "As solicitações estão fechadas no momento.",
+        "closed": "As solicitações estão fechadas no momento. Escreva para nós por e-mail:",
         "company-long": "O nome da empresa é longo demais.",
         "consent": "O consentimento é necessário para continuar.",
         "decisionRole": "Escolha quem toma a decisão.",
@@ -738,8 +738,8 @@
         "name-long": "O nome é longo demais.",
         "problem": "Descreva o problema.",
         "problem-long": "A descrição é longa demais — pode resumi-la?",
-        "rate": "O limite de envios foi atingido. Tente novamente mais tarde ou entre em contato por e-mail.",
-        "server": "Não foi possível enviar; tente novamente.",
+        "rate": "O limite de envios foi atingido. Tente novamente mais tarde ou escreva para nós por e-mail:",
+        "server": "Não foi possível enviar. Tente novamente ou escreva para nós por e-mail:",
         "timing": "Escolha um prazo.",
         "uncertain": "Não foi possível confirmar o resultado da solicitação; ela pode ter sido registrada. O formulário manteve os campos preenchidos. Tente novamente com o mesmo conteúdo ou entre em contato com o suporte por e-mail."
       },

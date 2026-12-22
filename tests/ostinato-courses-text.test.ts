@@ -58,8 +58,8 @@ describe("Ostinato Kurslar maddesi", () => {
     const value = json[courses.en];
     expect(value.trim()).not.toBe("");
     if (!contentMayEqualEn(locale, courses.en)) expect(value).not.toBe(courses.en);
-    expect(value).toContain("{gtrLessons}");
-    expect(value).toContain("{earLessons}");
+    expect(value).toMatch(/\{gtrLessons[},]/);
+    expect(value).toMatch(/\{earLessons[},]/);
     expect(fillOstinatoCounts(value)).toContain(`${OSTINATO_COUNTS.gtrLessons}`);
     expect(fillOstinatoCounts(value)).toContain(`${OSTINATO_COUNTS.earLessons}`);
     expect(value).not.toMatch(/\b(690|676|240)\b/);
