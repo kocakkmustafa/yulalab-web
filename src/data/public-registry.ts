@@ -230,11 +230,13 @@ export const publicRegistry: ProductPublicRecord[] = [
 // (11:52-12:02, one network). Only addresses a visitor can see anyway: public yulalab.com paths and the
 // public Braavolabs addresses. Paths without a host are on https://yulalab.com. The full country list was
 // not read; the lookup found each app in TR, US and DE. Fields are per language, not per country. The
-// language keys are the site's path names (ar, es-419, pt-BR, zh-Hans); the store's own language codes for
-// the 14-language listings were not recorded in the read.
+// language keys are the site's path names (ar, es-419, pt-BR, zh-Hans), except LifeOS, which uses the store's
+// own codes (tr, en-US). That Braavolabs and Ostinato list exactly the site's 14 languages is taken from the
+// read's "14" and its path names, not from a list of store codes.
 // Google Play was NOT read (contact website, contact mail, privacy address and data-deletion address need a
 // signed-in console): it is `notRead`, never guessed and never filled from Apple.
-// An empty field was read and is empty. Dates only move with a new read of the same fields.
+// An empty field was read and is empty. Dates only move with a new read of the same fields. A store that was
+// not read carries no date at all.
 const APPLE_READ =
   "Apple App Store Connect version fields read on 2026-12-22 (YL-012 live read, 11:52-12:02, read only, one network) and public Apple lookup in TR, US and DE; full country list not read";
 const APPLE_VERIFIED_AT = "2026-12-22";
@@ -275,9 +277,9 @@ export const storeAddressReads: StoreAddressRead[] = [
     countriesRead: [],
     languages: {},
     notRead: true,
-    source: "not read: contact website, contact mail, privacy address and data-deletion address need an opened Play edit or the signed-in console (YL-012 gap, 2026-12-22); no public page exists (404)",
-    verifiedAt: APPLE_VERIFIED_AT,
-    expiresAt: APPLE_EXPIRES_AT,
+    source: "not read: contact website, contact mail, privacy address and data-deletion address need an opened Play edit or the signed-in console (YL-012 gap, 2026-12-22); no public page was found (404, read 2026-12-22 by the YL-012 note); no date: nothing was verified",
+    verifiedAt: null,
+    expiresAt: null,
   },
   {
     product: "braavolabs",
@@ -303,9 +305,9 @@ export const storeAddressReads: StoreAddressRead[] = [
     countriesRead: [],
     languages: {},
     notRead: true,
-    source: "not read: same gap as LifeOS (YL-012, 2026-12-22); no public page exists (404)",
-    verifiedAt: APPLE_VERIFIED_AT,
-    expiresAt: APPLE_EXPIRES_AT,
+    source: "not read: same gap as LifeOS (YL-012, 2026-12-22); no public page was found (404); no date: nothing was verified",
+    verifiedAt: null,
+    expiresAt: null,
   },
   {
     product: "ostinato",
@@ -327,8 +329,8 @@ export const storeAddressReads: StoreAddressRead[] = [
     countriesRead: [],
     languages: {},
     notRead: true,
-    source: "not read: same gap as LifeOS (YL-012, 2026-12-22); no public page exists (404)",
-    verifiedAt: APPLE_VERIFIED_AT,
-    expiresAt: APPLE_EXPIRES_AT,
+    source: "not read: same gap as LifeOS (YL-012, 2026-12-22); no public page was found (404); no date: nothing was verified",
+    verifiedAt: null,
+    expiresAt: null,
   },
 ];

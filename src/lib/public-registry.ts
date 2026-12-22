@@ -429,7 +429,7 @@ export function withholdIfLapsed(claim: ProductClaim, now: Date): ExportedClaim 
 export const REGISTRY_EXPORT_SCHEMA = {
   version: 2,
   notes:
-    "asOf is the site-zone date (Europe/Istanbul) this file was generated for. For every claim whose expiresAt is before asOf, the exporter removes the narration: statementTr, statementEn, scopeTr and scopeEn are empty strings, figures and figureWords are removed, publishableAsPresentTense is false, presentation is \"withheld\" and withheldReason is \"verification-window-closed\"; id, claimState, source, owner, verifiedAt and expiresAt are kept. The file can go stale after asOf (a claim can lapse after the build): a consumer MUST NOT show a claim statement or figure when expiresAt < today (site zone) and must treat presentation \"withheld\" as no statement. CI (export-public-registry --check) fails when a claim lapsed after asOf while the file still carries its statement; fix: regenerate with `npm run export:registry` and commit.",
+    "asOf is the site-zone date (Europe/Istanbul) this file was generated for. For every claim whose expiresAt is before asOf, the exporter removes the narration: statementTr, statementEn, scopeTr and scopeEn are empty strings, figures and figureWords are removed, publishableAsPresentTense is false, presentation is \"withheld\" and withheldReason is \"verification-window-closed\"; id, claimState, source, owner, verifiedAt and expiresAt are kept. The file can go stale after asOf (a claim can lapse after the build): a consumer MUST NOT show a claim statement or figure when expiresAt < today (site zone) and must treat presentation \"withheld\" as no statement. CI (export-public-registry --check) fails when a claim lapsed after asOf while the file still carries its statement; fix: regenerate with `npm run export:registry` and commit. storeAddresses lists, per product and store, the addresses a store holds per language as read on verifiedAt: a field is {state:\"set\",url} (an address was read) or {state:\"empty\"} (the field was read and is empty). A record with notRead true means that store was not read at all (no languages, no version, no dates): it says nothing about whether the store has addresses, and a consumer must show neither \"available\" nor \"not available\" for it.",
 } as const;
 
 /** Pure: the exact JSON object written to public/portfolio-registry.json for `now`. */
@@ -522,13 +522,14 @@ export type StoreAddressRead = {
   liveVersion: string | null;
   /** Storefront countries the lookup covered. Not the full country list. */
   countriesRead: string[];
-  /** Language key as the store names it. Empty for a store that was not read. */
+  /** Language key: the site's path name (LifeOS: the store's own code). Empty for a store that was not read. */
   languages: Record<string, Record<StoreAddressField, StoreAddressValue>>;
   /** The whole store was not read. */
   notRead?: true;
   source: string;
-  verifiedAt: string;
-  expiresAt: string;
+  /** Date of the read and end of its window. Null exactly when `notRead`: nothing was verified, so no date. */
+  verifiedAt: string | null;
+  expiresAt: string | null;
 };
 
 export function storeAddressForVisitor(
@@ -547,8 +548,12 @@ export function storeAddressErrors(reads: StoreAddressRead[]): string[] {
     const where = `${r.product}/${r.store}`;
     if (seen.has(where)) errors.push(`duplicate store address read ${where}`);
     seen.add(where);
-    for (const e of dateErrors(`${where} verifiedAt`, r.verifiedAt)) errors.push(e);
-    for (const e of dateErrors(`${where} expiresAt`, r.expiresAt)) errors.push(e);
+    if (r.notRead) {
+      if (r.verifiedAt !== null || r.expiresAt !== null) errors.push(`${where}: a store that was not read carries no date`);
+    } else {
+      for (const e of dateErrors(`${where} verifiedAt`, r.verifiedAt ?? undefined)) errors.push(e);
+      for (const e of dateErrors(`${where} expiresAt`, r.expiresAt ?? undefined)) errors.push(e);
+    }
     if (!r.source.trim()) errors.push(`${where} missing source`);
     const langs = Object.entries(r.languages);
     if (r.notRead) {

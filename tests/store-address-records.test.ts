@@ -32,11 +32,18 @@ describe("store address records: shape and dates", () => {
     );
   });
 
-  it.each(storeAddressReads.map((r) => [`${r.product}/${r.store}`, r] as const))("%s: read date is named in its source, window <= 60 days", (_n, r) => {
-    if (r.store === "apple") expect(r.source, "the read date must be written in the evidence text").toContain(r.verifiedAt);
-    const window = days(r.verifiedAt, r.expiresAt);
+  it.each(PRODUCTS)("%s Apple: read date is named in its source, window <= 60 days", (slug) => {
+    const r = apple(slug);
+    expect(r.source, "the read date must be written in the evidence text").toContain(r.verifiedAt!);
+    const window = days(r.verifiedAt!, r.expiresAt!);
     expect(window).toBeGreaterThan(0);
     expect(window, "a longer window means the end date moved without a new read").toBeLessThanOrEqual(60);
+  });
+
+  it.each(PRODUCTS)("%s Google Play: nothing was read, so no date that looks like a check", (slug) => {
+    expect([play(slug).verifiedAt, play(slug).expiresAt]).toEqual([null, null]);
+    const dated = { ...play(slug), verifiedAt: "2026-12-22", expiresAt: "2027-02-20" };
+    expect(storeAddressErrors([dated]).join("|")).toMatch(/carries no date/);
   });
 
   it("the live version and the countries match what the registry and manifest say about the same read", () => {
