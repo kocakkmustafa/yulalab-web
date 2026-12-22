@@ -96,7 +96,7 @@ describe("security headers (Y-P0-002 — Apple/Google reviewers + Lighthouse che
 
     it("lists no third-party origin (fonts, analytics and images are all served from this origin)", () => {
       expect(csp).not.toMatch(/https?:|wss?:|\*/);
-      expect(csp).toContain("img-src 'self' data: blob:;");
+      expect(csp).toContain("img-src 'self' data:;");
       expect(csp).toContain("connect-src 'self';");
     });
 
