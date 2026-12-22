@@ -564,6 +564,7 @@
     "sending": "Wysyłanie…",
     "sentEyebrow": "Odebrano",
     "sentBody": "Wiadomość została zapisana. Zachowaj poniższy identyfikator, aby móc zapytać o jej status. Ten ekran nie potwierdza dostarczenia e-maila.",
+    "replyLanguageNote": "Język interfejsu nie stanowi obietnicy języka odpowiedzi ani terminu dostarczenia.",
     "reference": "Identyfikator",
     "errors": {
       "closed": "Formularz jest obecnie zamknięty. Nadal możesz napisać na adres e-mail na tej stronie.",
@@ -745,6 +746,7 @@
       },
       "name": "Imię i nazwisko",
       "problem": "Problem do rozwiązania",
+      "replyLanguageNote": "Język interfejsu nie stanowi obietnicy języka odpowiedzi ani terminu dostarczenia.",
       "reference": "Identyfikator",
       "sending": "Wysyłanie",
       "sentTitle": "Zgłoszenie zostało przyjęte.",
