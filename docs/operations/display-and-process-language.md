@@ -12,7 +12,10 @@ Two languages, one contract in `src/i18n/process-locale.ts`:
 | Fallback | `PROCESS_FALLBACK_LOCALE` | `en` |
 | Value from outside (request body, stored row) | `isProcessLocale` | unknown is refused (400) or the row is held; the server never maps it |
 | Mail to our own inbox | `STAFF_PROCESS_LOCALE` | `tr` |
-| Data request without a language | `UNSTATED_PROCESS_LOCALE` (the route below still has its own) | `tr`, as before |
+| Data request without a language | `UNSTATED_PROCESS_LOCALE` | `tr`, as before |
+| Page language with the form | `displayLocale` in the request, checked with `isLocale` | optional; unknown is refused (400) |
+| Page language in the record | `display_locale` on `leads` and `data_requests` (migration `0019`) | empty means "not recorded" |
+| Language of an answer to a stored record | `answerLocaleFor(display_locale, stored process language)` | see "The page language in the record" |
 
 Every stored `locale` of a lead or data request is a process language. Old rows keep that meaning.
 
@@ -33,7 +36,7 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 | Deletion form | `deletionRequestPayload` | as it is | `en` | no | the form in the page language plus `langNotice`: the mail comes in English |
 | Data-request route | `POST /api/data-request` | accepted | 400 `locale` | no | the site never sends it |
 | Data-request route, no language | same | `tr` | `tr` | **yes** | a caller that is not our form gets a Turkish mail |
-| Queue row | `event_outbox.payload_json.locale`, no CHECK | as sent | `en` (from the form) | **yes** | the page language is lost here |
+| Queue row | `event_outbox.payload_json.locale`, no CHECK | as sent | `en` (from the form) | no | the page language is in `data_requests.display_locale` since `0019` |
 | Same request again in another language | `createDataRequest` | duplicate | duplicate | **yes** | the mail stays in the language of the first request |
 | Verification mail | `mail-render.ts`, `templateFor` | in its own language | English | no | announced by `langNotice`; every mail: `process-mails.md` |
 | Stored value unknown | `resolveRecipient` in `mail.ts` | - | - | **yes** | no mail; for staff the mail monitor stays red (503 while `blocked` > 0) without the cause, until the purge removes the row |
@@ -47,17 +50,7 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 Which rows exist: only the CHECK and the code were read, not the live database. `leads.locale` can hold only `tr` and
 `en`. The queue has no CHECK, but every writer in the code stores `tr` or `en`.
 
-## Places still to change
-
-YL-072b was changing these two files. They still carry their own rule, with the same result
-(tested for all 14 languages). `tests/process-locale.test.ts` lists them with exact counts: remove the entry with the change.
-
-| File | Now | Then |
-|---|---|---|
-| `src/app/api/leads/route.ts` | `body.locale !== "tr" && body.locale !== "en"` | `!isProcessLocale(body.locale)` |
-| `src/app/api/data-request/route.ts` | `body.locale ?? "tr"`, then the same comparison | `body.locale ?? UNSTATED_PROCESS_LOCALE`, `!isProcessLocale(locale)` |
-
-`null` as the language of a data request counts as "no language" today (`??`). Keep it.
+`null` as the language of a data request counts as "no language" (`??`), also for `displayLocale`.
 
 ## Adding a process language (YL-067)
 
@@ -67,43 +60,47 @@ YL-072b was changing these two files. They still carry their own rule, with the 
 2. A migration that widens `leads_locale_check`. Until it is applied, a lead in the new language fails to store.
 3. `PROCESS_LOCALES`, the expected values in the tests, and `langNotice`, which names Turkish and English.
 
-## Does slice b need a column? Yes, before YL-066
+## The page language in the record (YL-065 b and c)
 
-Slice a needs none. Once YL-066 opens the forms in 14 languages, a German page stores `en`, and nobody can tell it from
-an English page again. Staff then do not know in which language to answer, and a completion mail (up to 90 days later,
-when the queue row is gone) has no language at all.
+Why: once YL-066 opens the forms in 14 languages, a German page stores `en`, and nobody could tell it from an English
+page again. Staff would not know in which language to answer, and a completion mail (up to 90 days later, when the
+queue row is gone) would have no language at all. Rejected: the page language in `leads.locale` (it changes the meaning
+of a column that old code reads as a process language) and only in the queue row (deleted too early).
 
-Rejected: storing the page language in `leads.locale` (it would change the meaning of the column, and old code reads it
-as a process language); storing it only in the queue payload (it is deleted before a completion mail, and a lead's staff
-answer does not go through it); storing both languages on the data request (the process language follows from the page
-language, and should follow the newest contract when the mail is sent; the few rows without one are held, see below).
+Migration `0019_display_locale.sql`: `display_locale text NULL` on `leads` and `data_requests`, with a CHECK on the shape
+only, so a 15th language needs no migration. No default, no backfill, no row, right or rule changes. It needs `0016` and
+the settings `yulalab.mail_role` and `yulalab.purge_role`, and stops if mail could write the column or purge read it.
 
-Request for one additive migration, next free number (0016 is YL-061d, 0017 is YL-061e), in the form of `0011`
-(own transaction, `lock_timeout`, search path pinned):
+- **Stored is only what the caller said.** The three forms send `displayLocale`. A caller that does not (another program,
+  a page loaded before the release) gets `NULL`. This differs from the request of slice a, which stored the process
+  language instead: a German page from before the release sends only `en`, and `en` would then be a false page language.
+- **Reader rule:** `answerLocaleFor`. A known page language decides; empty or unknown leaves the stored process language,
+  so every old row means what it meant; when that is gone too the result is `null`: hold it for staff. Nothing calls it
+  yet, the first reader is the completion mail.
+- The same form sent again from a page in another language keeps the first page language, like `locale`.
+- **Order:** the migration first, then the code. The other way round works too: the code asks the catalog inside its
+  transaction, stores the record without the page language and logs `display_locale_not_stored` (no content).
+- **Way back:** the previous code names its columns and works with `0019` in place; its rows get `NULL`. Drop the columns
+  only if they must go (command in the header of `0019`); that loses only the page languages.
+- **A page that is open during a rollback** still sends `displayLocale`, which the previous route refuses (400
+  `unknown_field`, nothing stored). The person sees an error; a reload fixes it. Roll back while `LEADS_ENABLED` is off
+  or accept this for the open pages.
+- Tests: `tests/display-locale-column.test.ts` (roll-out and way back with the real roles), `tests/db-role-matrix.test.ts`.
 
-```sql
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS display_locale text NULL
-    CONSTRAINT leads_display_locale_shape CHECK (display_locale ~ '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$');
-ALTER TABLE data_requests ADD COLUMN IF NOT EXISTS display_locale text NULL
-    CONSTRAINT data_requests_display_locale_shape CHECK (display_locale ~ '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$');
-```
+### Request: the staff note names the page language
 
-- No default and no backfill: `NULL` means "page language not recorded". Old rows are not touched.
-- The CHECK is a shape, not a list, so a 15th language needs no migration; the route checks with `isLocale`.
-- No new grant: intake has table-level INSERT and mail table-level SELECT (0004). Mail must not get UPDATE on it, and the
-  purge role must not get SELECT. The migration should assert both, so it needs 0016 first (0004 gave purge every column).
-- Register it in `db/operations/migration-order.json` and `db/operations/read-live-state.sql`.
-- Order: the migration first, then the code that writes the column. New code always writes it, also for a caller that
-  names only a process language or none (then that language), so `NULL` comes only from old code.
-- Going back (slice c): the old code names its columns, so it works with the new column in place; its rows get `NULL`.
-  Drop the column only if it must go; that loses only the page language.
-- Reader rule: check with `isLocale` first, then `processLocaleFor(display_locale)`. When it is `NULL` or unknown, use the
-  stored process language (`leads.locale`, or the queue row while it exists). When that is gone too, hold the mail for
-  staff: a guess would answer a Turkish request in English.
-- Before it is written to, `/privacy` in 14 languages (text owner, legal approval):
-  - it calls `leads.locale` "the page language" today. That stops being true with YL-066, so the page language and the
-    language of the record need two separate wordings;
-  - it needs the same for the data-request record, which has no field list there;
-  - it says the queue record carries the language and is used to send a receipt. For leads the code does neither today;
-  - decide whether `CURRENT_NOTICE_VERSION` (`src/lib/consent.ts`) must be raised with it;
-  - `tests/privacy-lead-anchor.test.ts` reads only `0002` and will not notice the new columns; extend it.
+Not done, it needs new text. The note to our inbox is a template stored at the mail provider; it knows `receiptId`,
+`route` and `intent` and has no place for a language. Until the template gets one line for it (for example "Sayfa dili:
+{{pageLanguage}}"), staff read `leads.display_locale`. The code change is then one value in `resolveRecipient` (`mail.ts`,
+the mail role can already read the column).
+
+### Request to YL-073: `/privacy` in 14 languages, before `LEADS_ENABLED` is switched on
+
+- It calls `leads.locale` "the page language". The forms open only in Turkish and English today, so that is still true;
+  it stops being true with YL-066. The page language and the language of the record need two separate wordings.
+- The data-request record needs the same; it has no field list there. For it the difference exists today: the deletion
+  form is open in all 14 languages.
+- It says the queue record carries the language and is used to send a receipt. For leads the code does neither today.
+- Decide whether `CURRENT_NOTICE_VERSION` (`src/lib/consent.ts`) must be raised with it.
+- `tests/privacy-lead-anchor.test.ts` now sees columns of later migrations and lists `display_locale` as waiting for its
+  wording: empty that list with the text.

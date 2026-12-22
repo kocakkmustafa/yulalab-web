@@ -1,0 +1,321 @@
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import { Pool } from "pg";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as postDataRequest } from "@/app/api/data-request/route";
+import { POST as postLead } from "@/app/api/leads/route";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { answerLocaleFor } from "@/i18n/process-locale";
+import { deletionRequestPayload } from "@/lib/forms/deletion-request";
+import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
+import { resetPool } from "@/server/db";
+import { drainWithLease } from "@/server/mail";
+import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { resetRateLimit } from "@/server/rate-limit";
+import { testDatabaseUrl } from "./helpers/attribution-db";
+import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { tolerateServerTermination } from "./helpers/pool-termination";
+import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
+
+/**
+ * YL-065 b and c: migration 0019 and the code around it, in the order of a real roll-out and of the way back. The
+ * repository's runner applies the chain as the table owner, first WITHOUT 0019; the forms log in as the intake role, the
+ * mails as the mail role. The tests build on each other. What each role may not do: tests/db-role-matrix.test.ts.
+ */
+const [DB, SCHEMA, FILE] = ["t_dl_db", "t_dl", "0019_display_locale.sql"];
+const NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
+const ROLE = Object.fromEntries(NAMES.map((name) => [name, `t_dl_${name}`])) as Record<(typeof NAMES)[number], string>;
+const ROOT = path.resolve(import.meta.dirname, "..");
+const ORIGIN = "https://yulalab.com";
+const SQL = readFileSync(path.join(ROOT, "db/migrations", FILE), "utf8");
+
+let root: Pool;
+let admin: Pool;
+let owner: Pool;
+let mail: Pool;
+let closing = false;
+const temp = mkdtempSync(path.join(tmpdir(), "yl-065b-"));
+installFakeTemplateIds();
+
+const url = (user?: string) => {
+  const parsed = new URL(testDatabaseUrl(SCHEMA));
+  parsed.pathname = `/${DB}`;
+  if (user) Object.assign(parsed, { username: user, password: "" });
+  return parsed.toString();
+};
+const open = (connectionString: string, max = 2) =>
+  tolerateServerTermination(new Pool({ connectionString, max }), () => closing);
+const dropRoles = () => root.query(`DROP ROLE IF EXISTS ${Object.values(ROLE).join(", ")}`);
+
+async function migrate(orderPath?: string) {
+  const target = new URL(url(ROLE.owner));
+  target.searchParams.delete("options");
+  await promisify(execFile)(process.execPath, [path.join(ROOT, "scripts/db/migrate.mjs"), "apply", "--throwaway-db", DB], {
+    env: {
+      ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(PG|NODE_)/.test(name))),
+      NODE_ENV: "test", YULA_MIGRATE_TARGET: "test", MIGRATION_DATABASE_URL: target.toString(), YULA_MIGRATE_SCHEMA: SCHEMA,
+      YULA_MIGRATE_INTAKE_ROLE: ROLE.intake, YULA_MIGRATE_MAIL_ROLE: ROLE.mail, YULA_MIGRATE_PURGE_ROLE: ROLE.purge,
+      YULA_MIGRATE_COUNT_ROLE: ROLE.count, YULA_MIGRATE_VIEW_OWNER_ROLE: ROLE.viewowner,
+      ...(orderPath ? { YULA_MIGRATE_ORDER_FILE: orderPath } : {}),
+    } as NodeJS.ProcessEnv,
+  });
+}
+/** The file as psql sends it, with its own BEGIN and COMMIT, on one connection of the table owner. */
+async function applyFile(mailRole = ROLE.mail, purgeRole = ROLE.purge) {
+  const client = await owner.connect();
+  try {
+    await client.query("SELECT set_config('yulalab.mail_role', $1, false), set_config('yulalab.purge_role', $2, false)", [mailRole, purgeRole]);
+    await client.query(SQL);
+  } finally {
+    client.release(true);
+  }
+}
+
+beforeAll(async () => {
+  expect(["localhost", "127.0.0.1", "[::1]"]).toContain(new URL(testDatabaseUrl(SCHEMA)).hostname);
+  root = open(testDatabaseUrl("public"), 1);
+  await root.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  await dropRoles();
+  await root.query(`CREATE DATABASE ${DB}`);
+  await root.query(`REVOKE TEMPORARY ON DATABASE ${DB} FROM PUBLIC`);
+  for (const name of NAMES) {
+    await root.query(`CREATE ROLE ${ROLE[name]} ${name === "viewowner" ? "NOLOGIN" : "LOGIN"} NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
+  }
+  await root.query(`ALTER ROLE ${ROLE.count} CONNECTION LIMIT 2`);
+  await root.query(`ALTER ROLE ${ROLE.count} SET statement_timeout = '10s'`);
+  admin = open(url());
+  await admin.query(`CREATE SCHEMA ${SCHEMA} AUTHORIZATION ${ROLE.owner}`);
+  await admin.query(`GRANT ${ROLE.viewowner} TO ${ROLE.owner} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
+  const order = JSON.parse(readFileSync(path.join(ROOT, "db/operations/migration-order.json"), "utf8")) as { order: { file: string }[] };
+  order.order = order.order.filter((entry) => entry.file < FILE);
+  writeFileSync(path.join(temp, "order.json"), JSON.stringify(order));
+  await migrate(path.join(temp, "order.json"));
+  owner = open(url(ROLE.owner));
+  mail = open(url(ROLE.mail));
+}, 180_000);
+
+afterAll(async () => {
+  closing = true;
+  for (const pool of [mail, owner, admin]) await pool?.end();
+  await root.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  await dropRoles();
+  await root.end();
+  rmSync(temp, { recursive: true });
+});
+
+beforeEach(() => {
+  const env: Record<string, string> = {
+    YULA_DATABASE_SCHEMA: SCHEMA, YULA_INTAKE_DATABASE_URL: url(ROLE.intake),
+    YULA_MAIL_DATABASE_URL: "postgres://mail-test@invalid.invalid/yula", YULA_PURGE_DATABASE_URL: "postgres://purge-test@invalid.invalid/yula",
+    NEXT_PUBLIC_SITE_URL: ORIGIN, LEADS_ENABLED: "1", STUDIO_ENABLED: "true", SENDGRID_API_KEY: "SG.test",
+    [DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV]: "k1",
+    [DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV]: "test-only-display-locale-secret-with-32-bytes",
+    ...FAKE_TEMPLATE_IDS,
+  };
+  for (const key of ["fromEmail", "fromName", "replyToEmail", "internalAddress"] as const) env[MAIL_IDENTITY_ENV[key]] = APPROVED_MAIL_IDENTITY[key];
+  for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+  resetRateLimit();
+});
+afterEach(async () => {
+  await resetPool("intake");
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+const send = (route: string, payload: unknown) => new Request(`${ORIGIN}${route}`, {
+  method: "POST", headers: { "content-type": "application/json", origin: ORIGIN }, body: JSON.stringify(payload),
+});
+const lead = (email: string, fields: object) => postLead(send("/api/leads", {
+  name: "Ada", email, intent: "studio", message: "Hello", consent: true, website: "", ...fields,
+}));
+const dataRequest = (email: string, fields: object) => postDataRequest(send("/api/data-request", { email, requestType: "access", ...fields }));
+
+type Stored = { email: string; process: string; display: string | null | undefined };
+const LEADS = "SELECT email, locale AS process, to_jsonb(l)->'display_locale' AS display FROM leads l ORDER BY email";
+const REQUESTS = `SELECT r.email, o.payload_json->>'locale' AS process, to_jsonb(r)->'display_locale' AS display
+  FROM data_requests r JOIN event_outbox o ON o.aggregate_id = r.id AND o.event_type = 'data_request_verification' ORDER BY r.email`;
+const stored = async (sql: string) => (await admin.query<Stored>(sql)).rows;
+/** Every row without the new column. */
+const content = async () => (await admin.query(
+  `SELECT to_jsonb(l) - 'display_locale' AS row FROM leads l UNION ALL SELECT to_jsonb(r) - 'display_locale' FROM data_requests r
+   UNION ALL SELECT to_jsonb(o) FROM event_outbox o ORDER BY 1`)).rows;
+/** Rights, row rules, indexes, triggers, other constraints and other columns of the schema. */
+const catalog = async () => (await admin.query(
+  `SELECT concat_ws(' ', c.relname, c.relacl::text, c.relrowsecurity, c.relforcerowsecurity) AS line FROM pg_class c WHERE relnamespace = '${SCHEMA}'::regnamespace
+   UNION ALL SELECT concat_ws(' ', polrelid::regclass, polname, polcmd, polpermissive, polroles::text, pg_get_expr(polqual, polrelid), pg_get_expr(polwithcheck, polrelid)) FROM pg_policy
+   UNION ALL SELECT concat_ws(' ', tgrelid::regclass, tgname) FROM pg_trigger WHERE NOT tgisinternal
+   UNION ALL SELECT concat_ws(' ', conrelid::regclass, conname, pg_get_constraintdef(oid)) FROM pg_constraint
+     WHERE connamespace = '${SCHEMA}'::regnamespace AND conname !~ '_display_locale_shape$'
+   UNION ALL SELECT concat_ws(' ', attrelid::regclass, attname, atttypid::regtype, attnotnull, attacl::text) FROM pg_attribute a JOIN pg_class c ON c.oid = attrelid
+     WHERE c.relnamespace = '${SCHEMA}'::regnamespace AND attnum > 0 AND NOT attisdropped AND attname <> 'display_locale'
+   ORDER BY 1`)).rows;
+
+/** The two INSERTs of the site before this change, word for word (0c6c92a5), run as the intake role. */
+async function oldCodeStores(email: string) {
+  const intake = open(url(ROLE.intake), 1);
+  try {
+    await intake.query(
+      `INSERT INTO leads (name, email, company, intent, product_slug, message, locale, dedupe_key, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       ON CONFLICT (dedupe_key) DO NOTHING
+       RETURNING id`, ["Ada", email, null, "studio", null, "Hello", "en", createHash("sha256").update(email).digest("hex"), new Date()]);
+    await intake.query(
+      `INSERT INTO data_requests (
+         id, email, request_type, verification_state, verification_token_hash,
+         verification_token_key_id, verification_queue_expires_at, purge_at, created_at, product
+       )
+       VALUES (gen_random_uuid(),$1,$2,'pending',$3,$4,$5,$6,$7,$8)
+       RETURNING id`, [email, "delete", createHash("sha256").update(`token ${email}`).digest("hex"), "k1", new Date(Date.now() + 864e5), new Date(Date.now() + 864e5), new Date(), "motion"]);
+  } finally {
+    await intake.end();
+  }
+}
+
+let beforeCatalog: unknown;
+
+describe("the new code on the old database (0019 not applied)", () => {
+  it("stores every form as before and says once per record, without any content, that the page language was left out", async () => {
+    beforeCatalog = await catalog();
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await lead("old-1@example.com", { locale: "en", displayLocale: "de" })).status).toBe(201);
+    expect((await dataRequest("old-1@example.com", { locale: "en", displayLocale: "ja" })).status).toBe(202);
+    expect((await dataRequest("old-2@example.com", {})).status).toBe(202);
+    expect(await stored(LEADS)).toEqual([{ email: "old-1@example.com", process: "en", display: null }]);
+    expect(await stored(REQUESTS)).toEqual([
+      { email: "old-1@example.com", process: "en", display: null }, { email: "old-2@example.com", process: "tr", display: null },
+    ]);
+    expect(warned.mock.calls.map(([line]) => JSON.parse(String(line)))).toEqual(["leads", "data_requests"].map((table) =>
+      ({ event: "display_locale_not_stored", table, hint: "migration 0019 not applied" })));
+  });
+});
+
+describe("migration 0019", () => {
+  it("stops, and leaves nothing behind, without the right role names or before 0016", async () => {
+    await expect(applyFile("", ROLE.purge)).rejects.toThrow("must name existing roles");
+    await expect(applyFile(ROLE.mail, "t_dl_nobody")).rejects.toThrow("must name existing roles");
+    await expect(applyFile(ROLE.count, ROLE.purge)).rejects.toThrow("does not name the role of 0004");
+    await expect(applyFile(ROLE.mail, ROLE.mail)).rejects.toThrow("does not name the role of 0004");
+    await owner.query(`GRANT SELECT ON data_requests TO ${ROLE.purge}`);
+    await expect(applyFile()).rejects.toThrow("apply 0016 before 0019: the purge role reaches data_requests.display_locale");
+    await migrationRights();
+    await owner.query(`GRANT UPDATE ON leads TO ${ROLE.mail}`);
+    await expect(applyFile()).rejects.toThrow("the mail role can write leads.display_locale");
+    await owner.query(`REVOKE UPDATE ON leads FROM ${ROLE.mail}`);
+    await owner.query("ALTER TABLE leads ADD COLUMN display_locale text");
+    await expect(applyFile()).rejects.toThrow("leads.display_locale exists but is not the column of 0019");
+    await owner.query("ALTER TABLE leads DROP COLUMN display_locale");
+    expect(await catalog()).toEqual(beforeCatalog);
+    expect((await admin.query("SELECT 1 FROM pg_attribute WHERE attname = 'display_locale' AND NOT attisdropped")).rowCount).toBe(0);
+  });
+
+  it("applied by the runner, then again by hand: no row, right, rule or other column changes; old rows are empty", async () => {
+    const rows = await content();
+    await migrate();
+    for (const _ of [1, 2]) {
+      expect(await content()).toEqual(rows);
+      expect(await catalog()).toEqual(beforeCatalog);
+      expect((await admin.query("SELECT display_locale FROM leads UNION SELECT display_locale FROM data_requests")).rows).toEqual([{ display_locale: null }]);
+      await applyFile();
+    }
+  });
+
+  it("takes every language of the site and nothing that is not shaped like one", async () => {
+    for (const table of ["leads", "data_requests"]) {
+      for (const locale of SUPPORTED_LOCALES) await admin.query(`UPDATE ${table} SET display_locale = $1`, [locale]);
+      for (const wrong of ["", "d", "DE", "de_DE", "de-", "de\n", "de en", "Deutsch", "zh-Hans-CN", "<b>"]) {
+        await expect(admin.query(`UPDATE ${table} SET display_locale = $1`, [wrong]), wrong).rejects.toMatchObject({ code: "23514" });
+      }
+      await admin.query(`UPDATE ${table} SET display_locale = NULL`);
+    }
+  });
+});
+
+/** Puts the rights of 0016 on data_requests back after the probe above. */
+async function migrationRights() {
+  await owner.query(`REVOKE SELECT ON data_requests FROM ${ROLE.purge}`);
+  await owner.query(`GRANT SELECT (id, verification_state, verification_sent_at, verification_expires_at,
+    verification_queue_expires_at, created_at, completed_at, purge_at) ON data_requests TO ${ROLE.purge}`);
+}
+
+describe("the new code on the new database", () => {
+  it("rows from before mean what they meant: each mail goes out in its stored language, and so does an answer", async () => {
+    const provider = syntheticMailProvider({ withLookup: false });
+    expect(await drainWithLease(mail, provider.transport)).toMatchObject({ delivered: 3, blocked: 0, failed: 0, dropped: 0 });
+    expect(provider.attempts.filter((m) => m.eventType === "data_request_verification").map((m) => m.locale).sort()).toEqual(["en", "tr"]);
+    for (const row of [...await stored(LEADS), ...await stored(REQUESTS)]) {
+      expect(row.display).toBeNull();
+      expect(answerLocaleFor(row.display, row.process)).toBe(row.process);
+    }
+    await admin.query("TRUNCATE leads, data_requests, event_outbox CASCADE");
+  });
+
+  it("stores the page language of all fourteen beside the process language, which stays tr or en", async () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      resetRateLimit();
+      const email = `${locale.toLowerCase()}@example.com`;
+      const process = locale === "tr" ? "tr" : "en";
+      expect((await postDataRequest(send("/api/data-request", deletionRequestPayload({ email, product: "lifeos", locale })))).status).toBe(202);
+      expect((await lead(email, { locale: process, displayLocale: locale })).status).toBe(201);
+    }
+    const expected = [...SUPPORTED_LOCALES].map((locale) => ({ email: `${locale.toLowerCase()}@example.com`, process: locale === "tr" ? "tr" : "en", display: locale }));
+    const byEmail = (rows: Stored[]) => [...rows].sort((a, b) => (a.email < b.email ? -1 : 1));
+    expect(byEmail(await stored(LEADS))).toEqual(byEmail(expected));
+    expect(byEmail(await stored(REQUESTS))).toEqual(byEmail(expected));
+    // The queue row is read by the mail code only: it does not get a second copy.
+    expect((await admin.query("SELECT 1 FROM event_outbox WHERE payload_json ? 'displayLocale' OR payload_json ? 'display_locale'")).rowCount).toBe(0);
+    await admin.query("TRUNCATE leads, data_requests, event_outbox CASCADE");
+  });
+
+  it("not said is stored as not recorded, never guessed from the process language; unknown is refused and not echoed", async () => {
+    expect((await lead("a@example.com", { locale: "en" })).status).toBe(201);
+    expect((await dataRequest("a@example.com", { locale: "en" })).status).toBe(202);
+    expect((await dataRequest("b@example.com", { displayLocale: null })).status).toBe(202);
+    for (const displayLocale of ["xx", "TR", "de-DE", "", 7, ["de"]]) {
+      resetRateLimit();
+      for (const answer of [await lead("c@example.com", { locale: "en", displayLocale }), await dataRequest("c@example.com", { displayLocale })]) {
+        expect([answer.status, await answer.json()]).toEqual([400, { error: "displayLocale" }]);
+      }
+    }
+    expect(await stored(LEADS)).toEqual([{ email: "a@example.com", process: "en", display: null }]);
+    expect((await stored(REQUESTS)).map((row) => row.display)).toEqual([null, null]);
+  });
+
+  it("the same form again from a page in another language keeps the first page language", async () => {
+    const first = await (await lead("same@example.com", { locale: "en", displayLocale: "de" })).json();
+    expect(await (await lead("same@example.com", { locale: "en", displayLocale: "fr" })).json()).toEqual(first);
+    await dataRequest("same@example.com", { locale: "en", displayLocale: "de" });
+    expect((await dataRequest("same@example.com", { locale: "en", displayLocale: "fr" })).status).toBe(202);
+    for (const sql of [LEADS, REQUESTS]) {
+      expect((await stored(sql)).filter((row) => row.email === "same@example.com").map((row) => row.display)).toEqual(["de"]);
+    }
+  });
+});
+
+describe("the way back", () => {
+  it("the old code works with the column in place: its rows are empty", async () => {
+    await admin.query("TRUNCATE leads, data_requests, event_outbox CASCADE");
+    await oldCodeStores("back@example.com");
+    expect((await admin.query("SELECT display_locale FROM leads UNION ALL SELECT display_locale FROM data_requests")).rows)
+      .toEqual([{ display_locale: null }, { display_locale: null }]);
+  });
+
+  it("the rollback of the header drops the page language only; both codes work, and 0019 can be applied again", async () => {
+    await lead("kept@example.com", { locale: "en", displayLocale: "de" });
+    const rows = await content();
+    const rollback = /`(ALTER TABLE leads DROP COLUMN display_locale; ALTER TABLE data_requests DROP COLUMN\n-- display_locale;)`/.exec(SQL)?.[1].replace("\n--", "");
+    expect(rollback).toBeDefined();
+    await owner.query(rollback!);
+    expect(await content()).toEqual(rows);
+    expect(await catalog()).toEqual(beforeCatalog);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await oldCodeStores("back-2@example.com");
+    expect((await lead("back-3@example.com", { locale: "tr", displayLocale: "tr" })).status).toBe(201);
+    await applyFile();
+    expect((await lead("back-4@example.com", { locale: "en", displayLocale: "pl" })).status).toBe(201);
+    expect((await stored(LEADS)).map((row) => row.display)).toEqual([null, null, "pl", null, null]);
+  });
+});
