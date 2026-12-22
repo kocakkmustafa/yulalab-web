@@ -4,7 +4,7 @@
 -- From the repository root (it asks `node` for the expected rights):
 --   psql "<address of the plan role>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> \
 --     --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> \
---     [--set=backup_role=<r>] [--set=plan_role=<r>] [--set=admin_role=<r>] [--set=known='<a>;<b>'] --file db/operations/read-effective-rights.sql
+--     [--set=backup_role=<r>] [--set=plan_role=<r>] [--set=admin_role=<r>] [--set=known='<a>;<b>'] [--set=view_bodies='<json>'] --file db/operations/read-effective-rights.sql
 --
 -- Leave backup_role and plan_role out while they do not exist; any role that is not named and holds a right is red.
 -- admin_role: only where the admin is no superuser. PostgreSQL makes it a member (ADMIN only) of each role it creates and does
@@ -20,12 +20,14 @@
 --
 -- EXPECTED comes from the repository, not from this file: tests/helpers/db-role-matrix.ts (rights, columns, functions; decided by
 -- hand) and expected-definitions.json (row rules, triggers, foreign keys, function and view bodies, what the views read; refreshed from the
--- migrations). PostgreSQL may print a view differently in another major version, so its body is compared only where one is recorded.
+-- migrations). PostgreSQL may print a view differently in another major version. Where none is recorded, the bodies are printed as info; compare them:
+-- view_bodies = {"<major> <view>": "<actual>", ...} from a throwaway database of the same major version, fresh from the migrations. It replaces the record.
 \set ON_ERROR_STOP on
 \if :{?backup_role} \else \set backup_role '' \endif
 \if :{?plan_role} \else \set plan_role '' \endif
 \if :{?admin_role} \else \set admin_role '' \endif
 \if :{?known} \else \set known '' \endif
+\if :{?view_bodies} \else \set view_bodies '' \endif
 \set matrix `node --no-warnings scripts/db/empty-target.mjs expected`
 \if :SHELL_ERROR
   \warn the expected rights could not be read: run this from the repository root, with node
@@ -81,7 +83,8 @@ want_rights AS (
     UNION ALL SELECT 'backup', CASE WHEN w.shape LIKE 'view%' THEN '' ELSE 'SELECT' END WHERE :'backup_role' <> ''
     UNION ALL SELECT 'plan', CASE WHEN w.shape = 'none' THEN 'SELECT' ELSE '' END WHERE :'plan_role' <> '') k
 ),
-want_def AS (SELECT s.key AS section, d.key AS object, d.value AS expected FROM json_each(:'matrix'::json->'definitions') s, json_each_text(s.value) d
+want_def AS (SELECT s.key AS section, d.key AS object, d.value AS expected FROM json_each(:'matrix'::json->'definitions') s,
+              json_each_text(CASE WHEN s.key = 'view body' THEN coalesce(nullif(:'view_bodies', '')::json, s.value) ELSE s.value END) d
               WHERE s.key <> 'view body' OR d.key LIKE current_setting('server_version_num')::int / 10000 || ' %'),
 def(section, object, found) AS (
   -- Row rules: role, command (r read, a insert, w update, d delete, * all): USING | CHECK.
@@ -105,10 +108,10 @@ def(section, object, found) AS (
          || CASE WHEN w.ev_action::text ~ '\{VAR :varno \d+ :varattno 0 ' THEN ' WHOLE ROW' ELSE '' END
     FROM pg_rewrite w JOIN rel ON rel.oid = w.ev_class WHERE w.rulename = '_RETURN'
 ),
-want_fn AS (SELECT key AS name, (SELECT string_agg(k, ' ' ORDER BY k) FROM json_array_elements_text(value) k) AS kinds FROM json_each(:'matrix'::json->'functions')),
+want_fn AS (SELECT key AS name, (SELECT string_agg(k, ' ' ORDER BY k COLLATE "C") FROM json_array_elements_text(value) k) AS kinds FROM json_each(:'matrix'::json->'functions')),
 fn AS (
   SELECT replace(p.oid::regprocedure::text, quote_ident(:'schema') || '.', '') AS name,
-         (SELECT string_agg(kind, ' ' ORDER BY kind) FROM ours WHERE has_function_privilege(ours.oid, p.oid, 'EXECUTE')) || '; owner ' || pg_get_userbyid(p.proowner)
+         (SELECT string_agg(kind, ' ' ORDER BY kind COLLATE "C") FROM ours WHERE has_function_privilege(ours.oid, p.oid, 'EXECUTE')) || '; owner ' || pg_get_userbyid(p.proowner)
          || CASE WHEN p.prosecdef THEN '; SECURITY DEFINER' ELSE '' END || '; ' || coalesce(array_to_string(p.proconfig, ','), 'no search_path') AS found
     FROM pg_proc p JOIN ns ON ns.oid = p.pronamespace
 ),
@@ -146,13 +149,13 @@ fact(pos, section, object, role, expected, actual, ok) AS (
   UNION ALL SELECT 3, 'role setting', name, kind, settings, x.found, x.found = settings
     FROM ours, LATERAL (SELECT coalesce(string_agg(cfg, '; ' ORDER BY cfg COLLATE "C"), '') AS found FROM pg_db_role_setting s, unnest(s.setconfig) cfg
                          WHERE s.setrole = ours.oid AND s.setdatabase IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))) x
-  UNION ALL SELECT 4, 'search path', 'settings of the database, or of all roles', '', 'none', coalesce(string_agg(cfg, '; ' ORDER BY cfg), 'none'), count(*) = 0
+  UNION ALL SELECT 4, 'search path', 'settings of the database, or of all roles', '', 'none', coalesce(string_agg(cfg, '; ' ORDER BY cfg COLLATE "C"), 'none'), count(*) = 0
     FROM pg_db_role_setting s, unnest(s.setconfig) cfg WHERE s.setrole = 0 AND s.setdatabase IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
   UNION ALL SELECT 4, 'server setting', name, '', want, reset_val, reset_val = ANY (string_to_array(want, ' or '))
     FROM pg_settings JOIN (VALUES ('password_encryption', 'scram-sha-256'), ('session_replication_role', 'origin'), ('row_security', 'on'), ('log_statement', 'none or ddl')) v(n, want) ON n = name
   UNION ALL SELECT 4, 'search path', 'schema with the name of a role ("$user" puts it first)', '', 'none', coalesce(string_agg(nspname, ', '), 'none'), count(*) = 0
     FROM pg_namespace WHERE nspname IN (SELECT name FROM r)
-  UNION ALL SELECT 5, 'membership', 'in or of one of the roles', '', 'none', coalesce(string_agg(t, ', ' ORDER BY t) FILTER (WHERE NOT known), 'none'), count(*) FILTER (WHERE NOT known) = 0
+  UNION ALL SELECT 5, 'membership', 'in or of one of the roles', '', 'none', coalesce(string_agg(t, ', ' ORDER BY t COLLATE "C") FILTER (WHERE NOT known), 'none'), count(*) FILTER (WHERE NOT known) = 0
     FROM (SELECT format('%s is in %s (admin %s, inherit %s, set %s)', pg_get_userbyid(member), pg_get_userbyid(roleid), admin_option, inherit_option, set_option) AS t,
                  pg_get_userbyid(member) = :'admin_role' AND member NOT IN (SELECT oid FROM ours) AND NOT inherit_option AND NOT set_option AS known
             FROM pg_auth_members WHERE member IN (SELECT oid FROM ours) OR roleid IN (SELECT oid FROM ours)) m
@@ -160,7 +163,7 @@ fact(pos, section, object, role, expected, actual, ok) AS (
     FROM pg_auth_members WHERE pg_get_userbyid(member) = :'admin_role' AND roleid IN (SELECT oid FROM ours) HAVING count(*) > 0
   UNION ALL SELECT 6, 'other role with power', name, '', CASE WHEN name || '=' || power IN (SELECT name FROM accepted) OR (name = :'admin_role' AND plain) THEN NULL ELSE 'no such power' END, name || '=' || power, false FROM stranger WHERE power <> ''
   UNION ALL SELECT 7, 'database', current_database(), kind, 'CONNECT', x.found, x.found = 'CONNECT'
-    FROM ours, LATERAL (SELECT coalesce(string_agg(p, ' ' ORDER BY p), '') AS found FROM unnest(ARRAY['CONNECT', 'CREATE', 'TEMPORARY']) p WHERE has_database_privilege(ours.oid, current_database(), p)) x
+    FROM ours, LATERAL (SELECT coalesce(string_agg(p, ' ' ORDER BY p COLLATE "C"), '') AS found FROM unnest(ARRAY['CONNECT', 'CREATE', 'TEMPORARY']) p WHERE has_database_privilege(ours.oid, current_database(), p)) x
   UNION ALL SELECT 8, 'schema', 'owner', '', :'owner_role', coalesce((SELECT pg_get_userbyid(nspowner)::text FROM ns), '(schema does not exist)'), coalesce((SELECT pg_get_userbyid(nspowner) = :'owner_role' FROM ns), false)
   UNION ALL SELECT 8, 'schema', 'all that can be used', kind, e.expected, x.found, x.found = e.expected
     FROM ours, LATERAL (SELECT string_agg(t, ', ' ORDER BY t COLLATE "C") AS expected FROM unnest(ARRAY['public', :'schema' || CASE WHEN kind = 'owner' THEN ' +CREATE' ELSE '' END]) t) e,
@@ -171,14 +174,14 @@ fact(pos, section, object, role, expected, actual, ok) AS (
   UNION ALL SELECT 9, 'columns', w.rel, '', w.columns, rel.columns, w.columns = rel.columns FROM want w JOIN rel ON rel.rel = w.rel
   UNION ALL SELECT 10, 'right', coalesce(w.rel, h.rel), coalesce(w.kind, h.kind), coalesce(w.expected, ''), coalesce(h.held, '(missing)'), coalesce(w.expected, '') IS NOT DISTINCT FROM h.held
     FROM want_rights w FULL JOIN rights h ON h.rel = w.rel AND h.kind = w.kind
-  UNION ALL SELECT 11, 'right', 'held by any other role or PUBLIC, or may be passed on', '', 'none', coalesce(string_agg(t, ', ' ORDER BY t), 'none'), count(*) = 0
+  UNION ALL SELECT 11, 'right', 'held by any other role or PUBLIC, or may be passed on', '', 'none', coalesce(string_agg(t, ', ' ORDER BY t COLLATE "C"), 'none'), count(*) = 0
     FROM (SELECT DISTINCT format('%s: %s on %s%s', CASE grantee WHEN 0 THEN 'PUBLIC' ELSE pg_get_userbyid(grantee)::text END, privilege_type, object, CASE WHEN is_grantable THEN ' (may pass it on)' ELSE '' END) AS t
             FROM acl WHERE grantee <> holder AND (is_grantable OR grantee NOT IN (SELECT oid FROM ours))) g
   UNION ALL SELECT 12, coalesce(w.section, def.section), coalesce(w.object, def.object), '', coalesce(w.expected, CASE WHEN def.section = 'view body' AND NOT EXISTS (SELECT 1 FROM want_def v WHERE v.section = 'view body') THEN NULL ELSE '(no such definition)' END), coalesce(def.found, '(missing)'), coalesce(w.expected = def.found, false)
     FROM want_def w FULL JOIN def ON def.section = w.section AND def.object = w.object
   UNION ALL SELECT 13, 'function', coalesce(w.name, fn.name), '', coalesce(w.expected, '(no such function)'), coalesce(fn.found, '(missing)'), coalesce(w.expected = fn.found, false)
     FROM (SELECT name, kinds || '; owner ' || :'owner_role' || '; search_path=pg_catalog, pg_temp' AS expected FROM want_fn) w FULL JOIN fn ON fn.name = w.name
-  UNION ALL SELECT 14, 'beside the schema', k, '', 'none', coalesce(string_agg(side.name, ', ' ORDER BY side.name), 'none'), count(side.name) = 0
+  UNION ALL SELECT 14, 'beside the schema', k, '', 'none', coalesce(string_agg(side.name, ', ' ORDER BY side.name COLLATE "C"), 'none'), count(side.name) = 0
     FROM unnest(ARRAY['view or other rule that reads our tables', 'inheritance or partition of our tables', 'SECURITY DEFINER function',
                       'event trigger', 'extension', 'foreign server or wrapper', 'subscription', 'large object']) k
     LEFT JOIN side ON side.object = k AND side.name NOT IN (SELECT name FROM accepted) GROUP BY k
@@ -188,7 +191,7 @@ fact(pos, section, object, role, expected, actual, ok) AS (
             FROM pg_default_acl d, aclexplode(d.defaclacl) a WHERE a.grantee <> d.defaclrole
              AND (d.defaclrole IN (SELECT oid FROM ours) OR a.grantee IN (SELECT oid FROM ours) OR d.defaclnamespace IN (SELECT oid FROM ns))) d
   UNION ALL SELECT 16, 'outside the schema', 'tables, sequences, SECURITY DEFINER functions, parameters', kind, 'none', x.found, x.found = 'none'
-    FROM ours, LATERAL (SELECT coalesce(string_agg(t, ', ' ORDER BY t), 'none') AS found FROM (
+    FROM ours, LATERAL (SELECT coalesce(string_agg(t, ', ' ORDER BY t COLLATE "C"), 'none') AS found FROM (
       SELECT c.oid::regclass::text AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname !~ '^(pg_|information_schema$)' AND n.nspname <> :'schema' AND c.relkind IN ('r', 'p', 'v', 'm', 'f') AND has_schema_privilege(ours.oid, n.oid, 'USAGE')
          AND (has_table_privilege(ours.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') OR has_any_column_privilege(ours.oid, c.oid, 'SELECT, INSERT, UPDATE'))
@@ -198,7 +201,7 @@ fact(pos, section, object, role, expected, actual, ok) AS (
        WHERE n.nspname !~ '^(pg_|information_schema$)' AND CASE WHEN c.relkind = 'S' THEN has_schema_privilege(ours.oid, n.oid, 'USAGE') AND has_sequence_privilege(ours.oid, c.oid, 'USAGE, SELECT, UPDATE') END
       UNION ALL SELECT 'parameter ' || parname FROM pg_parameter_acl, aclexplode(paracl) a WHERE a.grantee IN (0, ours.oid)) o) x
   UNION ALL SELECT 17, 'system objects', 'more than PostgreSQL gives to everybody', kind, 'none', x.found, x.found = 'none'
-    FROM ours, LATERAL (SELECT coalesce(string_agg(t, ', ' ORDER BY t), 'none') AS found FROM (
+    FROM ours, LATERAL (SELECT coalesce(string_agg(t, ', ' ORDER BY t COLLATE "C"), 'none') AS found FROM (
       SELECT c.relname || ' ' || v AS t FROM pg_class c, unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) v
        WHERE c.relnamespace = 'pg_catalog'::regnamespace AND c.relkind IN ('r', 'v') AND has_table_privilege(ours.oid, c.oid, v)
          AND NOT EXISTS (SELECT 1 FROM pg_init_privs i, aclexplode(i.initprivs) a WHERE i.objoid = c.oid AND i.classoid = 'pg_class'::regclass AND i.objsubid = 0 AND a.grantee = 0 AND a.privilege_type = v)
@@ -214,7 +217,7 @@ fact(pos, section, object, role, expected, actual, ok) AS (
       OR EXISTS (SELECT 1 FROM pg_publication_namespace x JOIN ns ON ns.oid = x.pnnspid WHERE x.pnpubid = p.oid)
 )
 SELECT json_agg(json_build_object('section', section, 'object', object, 'role', role, 'expected', coalesce(expected, '(info)'), 'actual', actual,
-                                  'result', CASE WHEN ok THEN 'ok' WHEN expected IS NULL THEN 'info' ELSE 'RED' END) ORDER BY pos, object, role) AS report,
+                                  'result', CASE WHEN ok THEN 'ok' WHEN expected IS NULL THEN 'info' ELSE 'RED' END) ORDER BY pos, section COLLATE "C", object COLLATE "C", role COLLATE "C") AS report,
        count(*) FILTER (WHERE ok IS NOT TRUE AND expected IS NOT NULL) AS red, count(*) FILTER (WHERE ok IS NOT TRUE AND expected IS NOT NULL) > 0 AS is_red, count(*) AS lines
   FROM fact \gset
 SELECT * FROM json_to_recordset(:'report') AS t(result text, section text, object text, role text, expected text, actual text);
