@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "wrangler.jsonc",
   "publishedSha256": null,
-  "candidateSha256": "b02d112c0eb5904c7880b38dd033e2623bf3457f01b8112a00e051736f1285dc",
+  "candidateSha256": "eda0c8e03d54e23a3627a80bbc7d08901267175dd140521a8ea99ae33e04a219",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-184: .open-next/ ve .wrangler/ yerel onizleme ciktilari git disi; yeni onizleme dosyalari YENI-17: Cloudflare preview scripts cf:build/cf:preview, workers_dev/preview_urls explicit, --preview noindex switch, next.config.mjs YULA_PREVIEW_NOINDEX flag YENI-17: static-assets cache, env.* guards, NETLIFY ignores noindex flag, doc fixes YENI-17: review v2 L3, compatibility_date on its own line (formatting only) YENI-17 static locales: cf:build copies the prerendered pages of the 13 prefixed locales into the Cloudflare asset folder; wrangler serves assets first (html_handling auto-trailing-slash, no run_worker_first). Cloudflare preview only; Netlify runs pnpm build and reads none of these."
+  "reason": "WEB-184: .open-next/ ve .wrangler/ yerel onizleme ciktilari git disi; yeni onizleme dosyalari YENI-17: Cloudflare preview scripts cf:build/cf:preview, workers_dev/preview_urls explicit, --preview noindex switch, next.config.mjs YULA_PREVIEW_NOINDEX flag YENI-17: static-assets cache, env.* guards, NETLIFY ignores noindex flag, doc fixes YENI-17: review v2 L3, compatibility_date on its own line (formatting only) YENI-17 static locales: cf:build copies the prerendered pages of the 13 prefixed locales into the Cloudflare asset folder; wrangler serves assets first (html_handling auto-trailing-slash, no run_worker_first). Cloudflare preview only; Netlify runs pnpm build and reads none of these. YL-031: Cloudflare production profile (definition only) and guards for both profiles; robots noindex tag in preview builds only"
 }

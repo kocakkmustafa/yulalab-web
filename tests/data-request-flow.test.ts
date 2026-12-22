@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { testDatabaseUrl } from "./helpers/attribution-db";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import {
   DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV,
   DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
@@ -63,6 +64,7 @@ beforeAll(async () => {
     ${migration("0009_request_gate.sql")}
     COMMIT;
   `);
+  await applyMailDrainMigrations(pool, MAIL_ROLE);
   // 0011 (product column) carries its own transaction and pins the current schema.
   const client = await pool.connect();
   try {

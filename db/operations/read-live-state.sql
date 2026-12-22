@@ -20,7 +20,7 @@
 --   uygulanmış    every trace the file leaves is present
 --   uygulanmamış  no trace of the file is present
 --   belirsiz      only some traces are present, or the file leaves no trace of its own
--- dayanak says how many traces were found and which are missing. Rows with sira 0 and 15 or more
+-- dayanak says how many traces were found and which are missing. Rows with a name in brackets
 -- are context, not migrations. The answer is evidence from the catalog, not a proof: 0004_studio
 -- leaves nothing the later files do not also leave, so it is always belirsiz when the table exists.
 --
@@ -117,7 +117,7 @@ aflag AS (
          coalesce((SELECT allow.names @> ARRAY['home_view', 'lead_form_started', 'lead_form_submitted'] FROM allow), false) AS funnel,
          (SELECT allow.cmt FROM allow) AS cmt
 ),
--- The fourteen files, in the order of db/operations/migration-order.json.
+-- The sixteen files, in the order of db/operations/migration-order.json.
 mig(sira, dosya) AS (
   VALUES (1, '0001_attribution.sql'),
          (2, '0002_leads_consents_outbox.sql'),
@@ -132,7 +132,9 @@ mig(sira, dosya) AS (
          (11, '0010_purge_request_gate.sql'),
          (12, '0011_data_request_product.sql'),
          (13, '0012_data_request_lifecycle.sql'),
-         (14, '0013_open_request_ceiling.sql')
+         (14, '0013_open_request_ceiling.sql'),
+         (15, '0014_mail_drain_lease.sql'),
+         (16, '0015_mail_send_marker.sql')
 ),
 -- The traces each file leaves. kind: table, index, view, rls (RLS enabled and forced), trigger and
 -- column and constraint and policy (a = table, b = name), function (a = name), ledger_row (a = id),
@@ -221,7 +223,14 @@ items(sira, kind, a, b, c) AS (
   (13, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0012|0013):'),
 
   (14, 'rel_marker', 'purge_due_schedule', NULL, '^yulalab:migration=0013:'),
-  (14, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0013:')
+  (14, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0013:'),
+
+  (15, 'table', 'mail_drain_lease', NULL, NULL),
+  (15, 'rls', 'mail_drain_lease', NULL, NULL),
+  (15, 'policy', 'mail_drain_lease', 'yulalab_mail_update', NULL),
+  (15, 'rel_marker', 'mail_drain_lease', NULL, '^yulalab:migration=0014:'),
+
+  (16, 'column', 'event_outbox', 'send_started_at', NULL)
 ),
 checked AS (
   SELECT i.sira,
@@ -281,14 +290,14 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
       FROM mig m
       LEFT JOIN res x ON x.sira = m.sira
     UNION ALL
-    SELECT 15, '(izin listesi)', '-',
+    SELECT 17, '(izin listesi)', '-',
            CASE WHEN NOT a.present THEN 'attributions_event_name_check yok'
                 ELSE a.n || ' ad: ' || (SELECT array_to_string(allow.names, ',') FROM allow)
                      || '; kısıt yorumu=' || coalesce(a.cmt, 'yok')
            END
       FROM aflag a
     UNION ALL
-    SELECT 16, '(defter)', '-',
+    SELECT 18, '(defter)', '-',
            CASE WHEN NOT EXISTS (SELECT 1 FROM rel WHERE rel.relname = 'yulalab_migration_ledger' AND rel.relkind IN ('r', 'p'))
                   THEN 'yulalab_migration_ledger tablosu yok'
                 WHEN NOT :'has_ledger'::boolean THEN 'tablo var ama okunamadı (SELECT yetkisi ya da sütun biçimi)'
@@ -296,7 +305,7 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
                 ELSE 'satırlar (kimlik@UTC zamanı): ' || trim(both ',' from :'ledger_ids')
            END
     UNION ALL
-    SELECT 17, '(uyarı)', 'dikkat',
+    SELECT 19, '(uyarı)', 'dikkat',
            'izin listesi 0006 adlarını içermiyor ama 0006 sonrası izler var: eski bir 0004 ya da 0005 sonradan koşmuş olabilir; anonim olay izin listesi daralmış olur (db/operations/migration-order.json constraintNote)'
       FROM aflag a
      WHERE a.present AND NOT a.funnel

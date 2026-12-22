@@ -1,0 +1,30 @@
+{
+  // YL-031: production profile. DEFINITION ONLY, never deployed; docs/operations/production-profile.md.
+  // Never picked up by accident: wrangler and OpenNext read wrangler.jsonc (the preview) unless
+  // `--config wrangler.production.jsonc` is given, and no script or workflow gives it.
+  // No route, custom domain, account id, resource id or secret value here (tests pin this).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yulalab-web",
+  "main": ".open-next/worker.js",
+  // Wrangler runs this before it bundles, for deploy, versions upload and --dry-run alike; a
+  // non-zero exit stops the command. This is the production guard.
+  "build": { "command": "node scripts/cloudflare-profile.mjs guard-production" },
+  // Reachable nowhere until the founder adds the domain by hand (switch step, YL-046/048).
+  "workers_dev": false,
+  "preview_urls": false,
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Same serving model as the preview (see the comments in wrangler.jsonc).
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  // Not secrets. Secret NAMES are listed in the document above; values are entered by the founder.
+  "vars": {
+    "LIFEOS_DEMO_ENABLED": "1",
+    "OSTINATO_DEMO_ENABLED": "1",
+    "BRAAVOLABS_DEMO_ENABLED": "1"
+  }
+}

@@ -998,7 +998,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Jelaskan sebuah tugas.",
-          "result": "Agen obrolan dan pemrograman mengerjakannya; Anda melihat biaya setiap proses."
+          "result": "Agen obrolan mengerjakannya; Anda melihat biaya setiap proses."
         },
         "s2": {
           "product": "LifeOS",

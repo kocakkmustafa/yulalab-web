@@ -998,7 +998,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Descreva uma tarefa.",
-          "result": "Um agente de chat e programação assume a tarefa; você vê o custo de cada execução."
+          "result": "Um agente de chat assume a tarefa; você vê o custo de cada execução."
         },
         "s2": {
           "product": "LifeOS",

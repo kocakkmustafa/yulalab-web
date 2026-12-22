@@ -15,6 +15,8 @@ export const DRAIN_BATCH_LIMIT = 10;
 export const DRAIN_TIME_BUDGET_MS = 20_000;
 export const DRAIN_DB_TIMEOUT_MS = 1_000;
 export const DRAIN_TAIL_RESERVE_MS = 2_000;
+/** A send that would get less than this is not started: cut short, it would only leave a held row (YL-061c2). */
+export const MIN_SEND_MS = 5_000;
 export const MIN_ROW_BUDGET_MS = SEND_TIMEOUT_MS + 3 * DRAIN_DB_TIMEOUT_MS;
 
 class MailDrainTimeoutError extends Error {
@@ -54,7 +56,7 @@ export async function withinBudget<T>(
   }
 }
 
-/** Anything that hands out one connection: a Pool, or the drain lease (YL-061b). */
+/** Anything that hands out one connection: a Pool, or a test's stand-in for a pooler. */
 export type ClientSource = { connect(): Promise<PoolClient> };
 
 export async function acquireClient(pool: ClientSource, deadline: number): Promise<PoolClient> {
