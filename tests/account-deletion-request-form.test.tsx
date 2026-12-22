@@ -6,9 +6,9 @@ import { NextIntlClientProvider } from "next-intl";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { processLocaleFor } from "@/i18n/process-locale";
 import {
   DELETION_REQUEST_TIMEOUT_MS,
-  deletionRequestLocale,
   deletionRequestPayload,
   submitDeletionRequest,
 } from "@/lib/forms/deletion-request";
@@ -68,10 +68,10 @@ afterEach(() => {
 
 describe("request payload", () => {
   it("is a delete request for the page's product; only tr and en pick their own email language", () => {
-    expect(deletionRequestLocale("tr")).toBe("tr");
-    expect(deletionRequestLocale("en")).toBe("en");
+    expect(processLocaleFor("tr")).toBe("tr");
+    expect(processLocaleFor("en")).toBe("en");
     for (const locale of ["de", "fr", "es-419", "pt-BR", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"]) {
-      expect(deletionRequestLocale(locale)).toBe("en");
+      expect(processLocaleFor(locale)).toBe("en");
     }
     expect(deletionRequestPayload({ email: "  ada@example.com ", product: "lifeos", locale: "tr" })).toEqual({
       email: "ada@example.com", requestType: "delete", product: "lifeos", locale: "tr",

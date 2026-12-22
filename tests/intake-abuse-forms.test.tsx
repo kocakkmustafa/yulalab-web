@@ -106,6 +106,29 @@ describe.each(KINDS)("%s form", (kind) => {
     expect(document.activeElement).toBe(link);
   });
 
+  it("the same consent error twice is announced twice: the live region gets new content (YL-072b)", async () => {
+    const view = mount(kind, "en");
+    fireEvent.click(view.form.querySelector('input[type="checkbox"]')!); // untick
+    const text = (kind === "contact" ? en.leadForm : en.studio.form).errors.consent;
+    await act(async () => { fireEvent.submit(view.form); });
+    const first = screen.getByText(text);
+    await act(async () => { fireEvent.submit(view.form); });
+    const second = screen.getByText(text);
+    expect(second).not.toBe(first); // an unchanged node is silent
+    expect(first.isConnected).toBe(false);
+    expect(second.closest(kind === "contact" ? '[role="status"]' : '[role="alert"]')).not.toBeNull();
+    expect(document.getElementById(view.button.getAttribute("aria-describedby")!)?.textContent).toContain(text);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("the confirmation box has a name (YL-072b)", async () => {
+    const view = mount(kind, "tr");
+    await submit(view, 201, { receiptId: "YL-0000ABCD" });
+    const name = kind === "contact" ? tr.leadForm.sentEyebrow : tr.studio.form.sentTitle;
+    const box = screen.getByRole("status", { name, description: /YL-0000ABCD/ });
+    expect(document.activeElement).toBe(box);
+  });
+
   it("after success focus is on the confirmation, not lost with the removed form", async () => {
     const view = mount(kind, "en");
     await submit(view, 201, { receiptId: "YL-0000ABCD" });
