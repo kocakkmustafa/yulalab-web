@@ -162,7 +162,7 @@ describe("delivery", () => {
       path.resolve(import.meta.dirname, "../src/server/mail.ts"),
       "utf8",
     ).replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
-    expect(source).toMatch(/SET delivered_at = now\(\)/);
+    expect(source).toMatch(/SET delivered_at = greatest\(now\(\), created_at\)/);
     expect(source).not.toMatch(/SET delivered_at = \$/);
 
     const before = new Date();
@@ -637,7 +637,7 @@ describe("an error inside the transaction, not just at connect time", () => {
         }) as typeof client.release;
         client.query = ((...args: unknown[]) => {
           const sql = typeof args[0] === "string" ? args[0] : "";
-          if (sql.includes("UPDATE event_outbox") && sql.includes("delivered_at = now()")) {
+          if (sql.includes("UPDATE event_outbox") && sql.includes("delivered_at = greatest(now()")) {
             stamps += 1;
             // The first row goes through; the connection dies on the second.
             if (stamps > 1) throw new Error("connection terminated mid-transaction");

@@ -124,7 +124,9 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-061c3 (2026-12-22, founder decision 6 of 10:31, automatic resend): the scripted drain tests expect the claim to read the marker and a verification mail to count its attempt with the marker (e9aaba26… → 02d2bf90…, `shasum -a 256`); the bytes themselves are not a founder approval.
     # YL-067 (2026-12-22, Yulalab item brief): the made-up settings name the approved sender Yula Lab; no other line (`shasum -a 256`).
     # YL-071 (2026-12-22, Orchestration brief YL-071): the scripted drain tests expect the lock on the data request before the time check (02d2bf90… → 89ab4423…, `shasum -a 256`); not a founder approval.
-    "tests/mail-budget.test.ts": "6e3bf8e4d474880805e011f6d817438a09ebc7c19ea5191095931efb4cf50eca",
+    # YL-062 (2026-12-22, Orchestration request on the two clocks): the scripted drain tests expect the delivery stamp never before the row's creation (89ab4423… → c2868936…, `shasum -a 256`); not a founder approval.
+    # YL-062 (2026-12-22): both changes together, YL-067's sender name and the line above (6e3bf8e4… and c2868936… → 799be85b…, `shasum -a 256`); not a founder approval.
+    "tests/mail-budget.test.ts": "799be85bf0014f791b5784ebc5778a860d67da360c6d0b858dd6dff34f01d4d0",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",

@@ -21,6 +21,10 @@ One PostgreSQL database, separate from every product database (`.env.example`). 
 | Used proof, `request_gate_buckets` | SHA-256 of the solved task's signature, times | a proof counts once | ends after at most `proofMinutes`, then like the row above | `ALTCHA_ENABLED`, off |
 | Speed counters (table requested, not created; `field-speed.md`) | week, site version, device kind, page kind, measure, step, number | speed for real visitors | `speedWeeks` after the start of the week, by the purge function that comes with the table | `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, off |
 
+Without personal data, so in no row above: `mail_quota_hours` (migration `0021`) holds an hour and two numbers, how many
+verification mails and how many mails to ourselves left in it. No address, no request, no contact message. It is kept 62
+days (`mail-quotas.md`).
+
 **The deletion itself** is a daily run (`netlify/functions/purge-daily.ts`, 01:00 UTC) behind `YULA_PURGE_ENABLED`, off
 by default; a person can also run it (`.github/workflows/purge-db.yml`). A record is therefore gone with the first run
 after its date, up to a day later, and a missed run adds a day. With daily runs a count of the request limit lives about

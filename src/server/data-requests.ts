@@ -80,7 +80,8 @@ export const DATA_REQUEST_GLOBAL_WINDOW_MINUTES = 60;
 export const DATA_REQUEST_GLOBAL_WINDOW_LIMIT = 100;
 
 export class DataRequestCapacityError extends Error {
-  constructor() {
+  /** `mail_quota`: the provider's mail quota has no room for days (YL-062); `storage`: our own ceilings. */
+  constructor(readonly reason: "storage" | "mail_quota" = "storage") {
     super("data request durable capacity exhausted");
     this.name = "DataRequestCapacityError";
   }
@@ -148,7 +149,7 @@ export async function createDataRequest(
     // a bounded queue; past the queue, the storage ceiling or the hourly limit
     // the request is refused (429 + contact in the route), never 202.
     const admission = await admitDataRequest(db, now);
-    let refused = admission === "refused";
+    let refused = admission === "refused" || admission === "quota_full";
     if (!refused) {
       const capacity = await db.query<{ accepted: number }>(
         `SELECT count(*)::int AS accepted
@@ -165,7 +166,7 @@ export async function createDataRequest(
       // Commit the alert row first: the warning mail must go out even though
       // nothing is stored.
       await db.query("COMMIT");
-      throw new DataRequestCapacityError();
+      throw new DataRequestCapacityError(admission === "quota_full" ? "mail_quota" : "storage");
     }
 
     // A duplicate is an OPEN request of the same address, type and product (YL-064b); "no product" is a
@@ -501,7 +502,7 @@ export async function purgeDataRequestResidue(
           FOR UPDATE`,
       [now, mailed],
     );
-    const closed = await db.query(
+    const closed = await db.query<{ unsent: boolean }>(
       `UPDATE data_requests AS request
           SET verification_state = 'expired', verification_token_hash = NULL
         WHERE request.id = ANY($1::uuid[]) AND request.verification_state = 'pending'
@@ -509,7 +510,8 @@ export async function purgeDataRequestResidue(
             SELECT 1 FROM event_outbox AS outbox
              WHERE outbox.event_type = 'data_request_verification' AND outbox.aggregate_id = request.id
                AND NOT ${MAIL_LEAVING}
-          ))`,
+          ))
+        RETURNING request.verification_sent_at IS NULL AS unsent`,
       [over.rows.map((row) => row.id), mailed],
     );
     // Only requests without a mail row: those cleared above, and those whose row went at its own 30 days.
@@ -526,6 +528,10 @@ export async function purgeDataRequestResidue(
     const expired = closed.rowCount ?? 0;
     const deleted = removed.rowCount ?? 0;
     await db.query("COMMIT");
+    // Behind a full mail quota the drain never claims the row, so nothing else would say it. Fixed text, no personal data.
+    if (closed.rows.some((row) => row.unsent)) {
+      console.error("data requests expired without a recorded verification mail: legal requests nobody could confirm");
+    }
     return { expired, deleted };
   } catch (error) {
     let rollbackFailed = false;

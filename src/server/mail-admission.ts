@@ -1,6 +1,8 @@
 import type { PoolClient } from "pg";
 import type { Queryable as QuotaQueries } from "@/server/mail-budget";
-import { type ActiveMailQuota, activeMailQuota, type QuotaPeriod } from "@/server/mail-quota";
+import {
+  type ActiveMailQuota, activeMailQuota, logRefusedMonth, type MailQuota, type QuotaPeriod, readMailQuota,
+} from "@/server/mail-quota";
 
 // Daily mail budgets and storage ceilings (WEB-059 P4 / P4b). Admission
 // budgets, not a drain batch or delivery guarantee: the scheduler must drain
@@ -111,7 +113,7 @@ export async function lockMailAdmission(db: Queryable): Promise<void> {
 }
 
 /**
- * What may leave now under a configured quota (YL-062a, docs/operations/mail-quotas.md). Verification mails may use the
+ * What may leave now under a configured quota (YL-062, docs/operations/mail-quotas.md). Verification mails may use the
  * own share except the summary's places (it carries the warnings); staff mail only LEAD_MAIL_LIMIT / MAIL_RUN_LIMIT of it.
  */
 export type MailKind = "verification" | "note" | "summary";
@@ -132,6 +134,18 @@ export async function lockMailQuota(db: QuotaQueries): Promise<void> {
 
 /** When the provider got it, or may have got it. A clear refusal clears the marker, so it takes no place. */
 const LEFT_AT = "coalesce(o.delivered_at, o.send_started_at)";
+/** Every mail the queue still knows to have left. One summary covers many rows, all stamped in one statement: rows with the same time are one mail. */
+const LEFT_MAILS = `
+       SELECT ${LEFT_AT} AS left_at, greatest(o.attempts, 1) AS n, false AS staff, false AS summary FROM event_outbox AS o
+        WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} IS NOT NULL
+       UNION ALL
+       SELECT ${LEFT_AT}, 1, true, false FROM event_outbox AS o
+        WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
+          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
+       UNION ALL
+       SELECT DISTINCT ${LEFT_AT}, 1, true, true FROM event_outbox AS o
+        WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
+          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'`;
 
 /** Mails that may leave in a period: of any kind together (`all`), and of staff mail (`staff`). A sent summary frees its place. */
 function quotaLimits(kind: MailKind, period: QuotaPeriod, own: number, summaries = 0): { all: number; staff: number } {
@@ -151,33 +165,79 @@ const perPeriod = (kind: MailKind, period: QuotaPeriod, own: number) => {
 /** The shortest a period can be: a wait over several months is given as the earliest date. */
 const PERIOD_MS = { hour: 3_600_000, day: 86_400_000, month: 28 * 86_400_000 };
 
-/** `at`: the database's now() unless given. Needs migration 0015. The month is a lower bound: rows live 30 days. */
+/** Is the hourly count of migration 0021 there? Asked first: one statement cannot name a table that may be missing. */
+async function hasHourlyCount(db: QuotaQueries): Promise<boolean> {
+  const { rows } = await db.query<{ found: boolean }>("SELECT to_regclass('mail_quota_hours') IS NOT NULL AS found");
+  return rows[0]?.found === true;
+}
+
+/**
+ * The quota to enforce, or null for "as without a quota". A month limit is accepted only if the running month is counted
+ * from its first day: the count is older than the month, or a starting figure for it (or an earlier month) was entered.
+ * Otherwise the month would look free although it is not: the whole configuration is refused, with the reason in the log.
+ */
+export async function acceptedMailQuota(db: QuotaQueries, at: Date | null = null): Promise<ActiveMailQuota | null> {
+  const quota = activeMailQuota();
+  if (!quota || quota.own.month === "unknown") return quota;
+  if (!(await hasHourlyCount(db))) {
+    logRefusedMonth("no table");
+    return null;
+  }
+  const { rows } = await db.query<{ month: string; whole: boolean }>(
+    `SELECT to_char(starts, 'YYYY-MM') AS month,
+            EXISTS (SELECT 1 FROM mail_quota_hours WHERE hour < starts AT TIME ZONE $2) AS whole
+       FROM (SELECT date_trunc('month', coalesce($1::timestamptz, now()) AT TIME ZONE $2) AS starts) AS running`,
+    [at, quota.timeZone],
+  );
+  if (!rows[0]) throw new Error("mail quota counts are unavailable");
+  if (rows[0].whole || (quota.monthStart && quota.monthStart.month <= rows[0].month)) return quota;
+  logRefusedMonth("not a whole month");
+  return null;
+}
+
+/** `refused`: a month limit without a whole counted month (acceptedMailQuota). */
+export type MailQuotaState = MailQuota["state"] | "refused";
+
+/** For a sender, inside its claiming transaction: takes the quota's lock if there is a quota. `room` null: none applies. */
+export async function openMailRoom(db: QuotaQueries): Promise<{ state: MailQuotaState; room: MailRoom | null }> {
+  const { state } = readMailQuota();
+  if (!activeMailQuota()) return { state, room: null };
+  await lockMailQuota(db);
+  const quota = await acceptedMailQuota(db);
+  return quota ? { state, room: await readMailRoom(db, quota) } : { state: "refused", room: null };
+}
+
+/**
+ * `at`: the database's now() unless given. Needs migration 0015. Counted twice, and the larger number is used: the queue
+ * rows live 30 days only, and the hourly count can miss a mail (mail-count.ts) or not exist yet.
+ */
 export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at: Date | null = null): Promise<MailRoom> {
-  // One summary covers many rows, all stamped in one statement: rows with the same time are one mail.
-  const { rows } = await db.query<{ period: QuotaPeriod; starts: Date; ends: Date; used: number; staff: number; summaries: number }>(
+  const counted = (await hasHourlyCount(db))
+    ? `SELECT period, sum(verification + staff) AS used, sum(staff) AS staff
+         FROM periods JOIN mail_quota_hours ON hour >= starts GROUP BY period`
+    : "SELECT NULL::text AS period, 0 AS used, 0 AS staff WHERE false";
+  const { rows } = await db.query<{
+    period: QuotaPeriod; month: string; starts: Date; ends: Date; used: number; staff: number; summaries: number;
+  }>(
     `WITH periods AS (
-       SELECT period, date_trunc(period, wall) AT TIME ZONE $2 AS starts,
+       SELECT period, to_char(wall, 'YYYY-MM') AS month, date_trunc(period, wall) AT TIME ZONE $2 AS starts,
               (date_trunc(period, wall) + ('1 ' || period)::interval) AT TIME ZONE $2 AS ends
          FROM (SELECT coalesce($1::timestamptz, now()) AT TIME ZONE $2 AS wall) AS clock,
               unnest(ARRAY['hour', 'day', 'month']) AS period
-     ), mails AS (
-       SELECT ${LEFT_AT} AS left_at, greatest(o.attempts, 1) AS n, false AS staff, false AS summary FROM event_outbox AS o
-        WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} IS NOT NULL
-       UNION ALL
-       SELECT ${LEFT_AT}, 1, true, false FROM event_outbox AS o
-        WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
-          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
-       UNION ALL
-       SELECT DISTINCT ${LEFT_AT}, 1, true, true FROM event_outbox AS o
-        WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
-          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'
-     )
-     SELECT period, starts, ends, coalesce(sum(n), 0)::int AS used,
-            coalesce(sum(n) FILTER (WHERE staff), 0)::int AS staff, count(*) FILTER (WHERE summary)::int AS summaries
-       FROM periods LEFT JOIN mails ON left_at >= starts
-      GROUP BY period, starts, ends`,
+     ), mails AS (${LEFT_MAILS}
+     ), queued AS (
+       SELECT period, coalesce(sum(n), 0) AS used, coalesce(sum(n) FILTER (WHERE staff), 0) AS staff,
+              count(*) FILTER (WHERE summary) AS summaries
+         FROM periods LEFT JOIN mails ON left_at >= starts GROUP BY period
+     ), counted AS (${counted})
+     SELECT period, month, starts, ends, greatest(queued.used, counted.used)::int AS used,
+            greatest(queued.staff, counted.staff)::int AS staff, queued.summaries::int AS summaries
+       FROM periods JOIN queued USING (period) LEFT JOIN counted USING (period)`,
     [at, quota.timeZone],
   );
+  for (const row of rows) {
+    if (row.period === "month" && row.month === quota.monthStart?.month) row.used += quota.monthStart.used;
+  }
   const day = rows.find((row) => row.period === "day");
   // No reading means no room: never guess it from silence.
   if (rows.length !== 3 || !day) throw new Error("mail quota counts are unavailable");
@@ -206,6 +266,94 @@ export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at:
       return waits.length ? new Date(Math.max(...waits)) : null;
     },
   };
+}
+
+/** A queue row lives 30 days: no hold is older. */
+const LONGEST_HOLD = "interval '30 days'";
+
+/** A mail the quota holds back now. */
+export type HeldMail = { id: string; kind: MailKind; createdAt: Date };
+
+/**
+ * Has the quota itself held one of these mails for more than `hours`? The age of a mail does not say so: it may have waited
+ * for the provider, or for a run. So the hours since it was queued are looked at one by one, and one counts only if by its
+ * end a limit that applies to the mail was used up. Read from what left, as readMailRoom does, with today's limits.
+ */
+export async function quotaHeldLongerThan(db: QuotaQueries, held: readonly HeldMail[], hours: number): Promise<boolean> {
+  const quota = held.length ? await acceptedMailQuota(db) : null;
+  if (!quota) return false;
+  const counted = (await hasHourlyCount(db))
+    ? "SELECT hour, (verification + staff)::int AS used, staff::int AS staff FROM mail_quota_hours"
+    : "SELECT NULL::timestamptz AS hour, 0 AS used, 0 AS staff WHERE false";
+  const since = new Date(Math.min(...held.map((mail) => mail.createdAt.getTime())));
+  // From the first of the month in which the oldest was queued: a month is used up by all mails since then.
+  const { rows } = await db.query<{
+    hour: Date; in_reach: boolean; hour_key: string; day_key: string; month_key: string;
+    used: number; staff: number; summaries: number; counted: number; counted_staff: number;
+  }>(
+    `WITH hours AS (
+       SELECT generate_series(
+         date_trunc('hour', date_trunc('month', greatest($1::timestamptz, now() - ${LONGEST_HOLD}) AT TIME ZONE $2) AT TIME ZONE $2, 'UTC'),
+         now(), interval '1 hour') AS hour
+     ), mails AS (${LEFT_MAILS}
+     ), queued AS (
+       SELECT date_trunc('hour', left_at, 'UTC') AS hour, sum(n)::int AS used, coalesce(sum(n) FILTER (WHERE staff), 0)::int AS staff,
+              count(*) FILTER (WHERE summary)::int AS summaries
+         FROM mails GROUP BY 1
+     ), counted AS (${counted})
+     SELECT hour, hour > now() - ${LONGEST_HOLD} AS in_reach, to_char(hour AT TIME ZONE $2, 'YYYY-MM-DD HH24') AS hour_key,
+            to_char(hour AT TIME ZONE $2, 'YYYY-MM-DD') AS day_key, to_char(hour AT TIME ZONE $2, 'YYYY-MM') AS month_key,
+            coalesce(queued.used, 0) AS used, coalesce(queued.staff, 0) AS staff, coalesce(queued.summaries, 0) AS summaries,
+            coalesce(counted.used, 0) AS counted, coalesce(counted.staff, 0) AS counted_staff
+       FROM hours LEFT JOIN queued USING (hour) LEFT JOIN counted USING (hour) ORDER BY hour`,
+    [since, quota.timeZone],
+  );
+  const running = { hour: { key: "", q: [0, 0, 0], c: [0, 0] }, day: { key: "", q: [0, 0, 0], c: [0, 0] }, month: { key: "", q: [0, 0, 0], c: [0, 0] } };
+  const full = rows.map((row) => {
+    const kinds = new Set<MailKind>();
+    for (const period of ["hour", "day", "month"] as const) {
+      const key = row[`${period}_key`];
+      if (running[period].key !== key) running[period] = { key, q: [0, 0, 0], c: [0, 0] };
+      const { q, c } = running[period];
+      q[0] += row.used; q[1] += row.staff; q[2] += row.summaries;
+      c[0] += row.counted; c[1] += row.counted_staff;
+      const own = quota.own[period];
+      if (own === "unknown") continue;
+      const before = period === "month" && quota.monthStart?.month === key ? quota.monthStart.used : 0;
+      for (const kind of ["verification", "note", "summary"] as const) {
+        const limit = quotaLimits(kind, period, own, q[2]);
+        if (Math.max(q[0], c[0]) + before >= limit.all || Math.max(q[1], c[1]) >= limit.staff) kinds.add(kind);
+      }
+    }
+    return { at: row.hour.getTime(), day: row.day_key, inReach: row.in_reach, kinds };
+  });
+
+  // The same for each address: when it had its mails of a day.
+  const single = held.filter((mail) => mail.kind === "verification").map((mail) => mail.id);
+  const addressFull = new Map<string, Map<string, number>>();
+  if (single.length && quota.recipientDay !== "unknown") {
+    const reached = await db.query<{ id: string; day: string; since: Date }>(
+      `WITH mails AS (
+         SELECT lower(btrim(r.email)) AS address, ${LEFT_AT} AS left_at, greatest(o.attempts, 1) AS n
+           FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id
+          WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} IS NOT NULL
+       ), used AS (
+         SELECT address, left_at, to_char(left_at AT TIME ZONE $2, 'YYYY-MM-DD') AS day,
+                sum(n) OVER (PARTITION BY address, date_trunc('day', left_at AT TIME ZONE $2) ORDER BY left_at) AS so_far
+           FROM mails
+       )
+       SELECT o.id, used.day, date_trunc('hour', min(used.left_at), 'UTC') AS since
+         FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id JOIN used ON used.address = lower(btrim(r.email))
+        WHERE o.id = ANY($1::uuid[]) AND used.so_far >= $3 GROUP BY o.id, used.day`,
+      [single, quota.timeZone, quota.recipientDay],
+    );
+    for (const { id, day, since: at } of reached.rows) {
+      addressFull.set(id, (addressFull.get(id) ?? new Map<string, number>()).set(day, at.getTime()));
+    }
+  }
+  return held.some((mail) => full.filter(({ at, day, inReach, kinds }) =>
+    inReach && at + 3_600_000 > mail.createdAt.getTime()
+      && (kinds.has(mail.kind) || at >= (addressFull.get(mail.id)?.get(day) ?? Infinity))).length > hours);
 }
 
 /** The fixed daily budget, or the quota's own if that is smaller. */
@@ -262,7 +410,7 @@ export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission
     throw new StorageCapExceededError("lead");
   }
   const cost = MAIL_JOBS_PER_LEAD;
-  const quota = activeMailQuota();
+  const quota = await acceptedMailQuota(db, now);
   const limit = dayBudget(quota, "note", LEAD_INSTANT_LIMIT);
   return usage.instant_window + cost <= limit &&
     usage.pending_instant + cost <= limit &&
@@ -298,7 +446,8 @@ export async function raiseAlert(db: Queryable, now: Date): Promise<void> {
   );
 }
 
-export type DataRequestAdmission = "instant" | "deferred" | "refused";
+/** `quota_full`: refused as well, but for the mail provider's quota, which can last longer than an hour or a day. */
+export type DataRequestAdmission = "instant" | "deferred" | "refused" | "quota_full";
 
 /**
  * Decides how a NEW data request is handled; the caller holds the shared
@@ -356,12 +505,12 @@ export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRe
     return "refused";
   }
   const cost = MAIL_JOBS_PER_DATA_REQUEST;
-  const quota = activeMailQuota();
+  const quota = await acceptedMailQuota(db, now);
   // A 202 needs a mail within about a day: refused (429 + contact) while the quota cannot give one (YL-062a).
   if (await quotaWaitTooLong(db, quota, "verification", usage.pending_request, now)) {
     console.error("mail quota used up: new data requests are refused until it has room again");
     await raiseAlert(db, now);
-    return "refused";
+    return "quota_full";
   }
   const limit = dayBudget(quota, "verification", DATA_REQUEST_MAIL_LIMIT);
   if (

@@ -17,13 +17,15 @@ export const REFUSAL_CONTACT = "support@yulalab.com";
  * says to write by e-mail, while the contact and consulting pages print the
  * address beside the form. The body carries no counter, scope or limit, which
  * would only teach a script where the ceiling is.
+ *
+ * `null`: nobody can say when it works again, so no time is promised.
  */
-export function rateLimitedResponse(retryAfterSeconds: number = 60): Response {
+export function rateLimitedResponse(retryAfterSeconds: number | null = 60): Response {
   return NextResponse.json(
     { error: "rate_limited", contact: REFUSAL_CONTACT },
     {
       status: 429,
-      headers: { "Retry-After": String(Math.max(1, Math.ceil(retryAfterSeconds))) },
+      ...(retryAfterSeconds === null ? {} : { headers: { "Retry-After": String(Math.max(1, Math.ceil(retryAfterSeconds))) } }),
     },
   );
 }

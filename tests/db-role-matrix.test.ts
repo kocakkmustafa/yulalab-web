@@ -87,6 +87,7 @@ const seedSql = `
     UNION ALL SELECT 'data_request_staff_notice', id, '{}'::jsonb FROM data_requests WHERE verification_state = 'verified';
   INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('c', 64), 'seed', now(), 2, now() + interval '1 hour');
   INSERT INTO request_gate_salts (day, salt) VALUES (current_date - 1, decode(repeat('ab', 32), 'hex'));
+  INSERT INTO mail_quota_hours (hour, verification, staff) VALUES (date_trunc('hour', now(), 'UTC'), 3, 1);
   INSERT INTO yulalab_migration_ledger (migration_id, prestate) VALUES ('seed', '{}') ON CONFLICT DO NOTHING`;
 
 /** Every row of every table, and every right, policy, membership, role setting and object: "nothing changed". */
@@ -367,7 +368,9 @@ describe("migration 0020 itself", () => {
 
   it("runs again without a change, and its written rollback gives back exactly the wider rights; then it applies again", async () => {
     const applied = await rights();
-    await run(sql);
+    // 0021 gives the mail role one more right on the leads; 0020 takes it back, so 0021 runs after it (as its header says).
+    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}`;
+    await run(again);
     expect(await rights()).toBe(applied);
     expect(rollback.split("\n")).toHaveLength(14);
     await run(rollback);
@@ -377,7 +380,7 @@ describe("migration 0020 itself", () => {
       (await admin.query("SELECT has_table_privilege($1, $2, $3) AS ok", [ROLE[role], table, right])).rows[0].ok as boolean;
     expect([await has("intake", "leads", "UPDATE"), await has("mail", "leads", "SELECT"), await has("viewowner", "leads", "SELECT"), await has("mail", "leads", "UPDATE")])
       .toEqual([true, true, true, false]);
-    await run(sql);
+    await run(again);
     expect(await rights()).toBe(applied);
   });
 
@@ -468,7 +471,7 @@ describe("the site's own functions, each as the role it logs in with", () => {
       env: { DATA_REQUEST_COMPLETION_SECRET: "test-credential-not-real", DATA_REQUEST_COMPLETION_EXPIRES_AT: new Date(Date.now() + 3_600_000).toISOString() },
     })).toBe(true);
     // The two counting views, read by the roles that use them, through the narrower view owner.
-    expect((await pools.count.query(`SELECT count(*)::int AS n FROM ${SCHEMA}.purge_pending_counts`)).rows[0].n).toBe(7);
-    expect((await pools.purge.query("SELECT target FROM purge_expired(true)")).rowCount).toBe(7);
+    expect((await pools.count.query(`SELECT count(*)::int AS n FROM ${SCHEMA}.purge_pending_counts`)).rows[0].n).toBe(8);
+    expect((await pools.purge.query("SELECT target FROM purge_expired(true)")).rowCount).toBe(8);
   });
 });

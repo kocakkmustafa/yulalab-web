@@ -21,7 +21,8 @@ const numberIn = (rel: string, pattern: RegExp) => {
   return found[0];
 };
 const DOCUMENT = "docs/operations/data-recipients-and-periods.md";
-const NO_PERSONAL_DATA = ["yulalab_migration_ledger", "mail_drain_lease"];
+// mail_quota_hours (0021): an hour and how many mails left in it, in two numbers. No address, request or lead.
+const NO_PERSONAL_DATA = ["yulalab_migration_ledger", "mail_drain_lease", "mail_quota_hours"];
 const COLUMNS: Record<string, string> = {
   leads: "id created_at name email company intent product_slug message locale display_locale status retention_until dedupe_key",
   lead_consents: "id lead_id notice_version accepted_at lawful_basis",
