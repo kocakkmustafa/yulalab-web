@@ -40,7 +40,8 @@ export const PRIVACY_RECIPIENTS: Readonly<Record<"host" | "mailSender" | "mailbo
   mailSender: "Twilio SendGrid",
   mailbox: "Google Workspace",
   consentService: "Supabase",
-  backup: "GitHub",
+  // YL-055: a private target; which one is not decided yet.
+  backup: null,
   database: null,
 };
 

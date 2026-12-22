@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": ".gitignore",
   "publishedSha256": "7998e4dcc0448af05d3c1550a77d6cf1869d922579c1e59c9d017222eb18256d",
-  "candidateSha256": "afa1832342ab8b33dc8545667b1995ffe571beb6aecbdc8a4d1b3721ab02fa85",
+  "candidateSha256": "e36296a3cc9e5cb61d6b35a20d1cdefa912730a7e6515eb79580660cd833d958",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-074: gitignore, robots, events log + 2 test WEB-153: Vercel kalintilari temizligi, LICENSE adresi, ci.yml metni WEB-184: .open-next/ ve .wrangler/ yerel onizleme ciktilari git disi; yeni onizleme dosyalari WEB-180-D: merge of origin/main 55b3302 resolved; part hash refreshed WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi WEB-180-E: next.config.mjs gorsel yukleyici custom ve YULA_IMG_VARIANTS; package.json build:images adimi; yeni dosyalar (image-variants betigi, image-loader, testler, denetci bolumu 5)"
+  "reason": "WEB-074: gitignore, robots, events log + 2 test WEB-153: Vercel kalintilari temizligi, LICENSE adresi, ci.yml metni WEB-184: .open-next/ ve .wrangler/ yerel onizleme ciktilari git disi; yeni onizleme dosyalari WEB-180-D: merge of origin/main 55b3302 resolved; part hash refreshed WEB-180-D: PR dali main ile eslendi (55b3302), parca ozeti yenilendi WEB-180-E: next.config.mjs gorsel yukleyici custom ve YULA_IMG_VARIANTS; package.json build:images adimi; yeni dosyalar (image-variants betigi, image-loader, testler, denetci bolumu 5) YL-055: encrypted copies go to a private target, never to a public artifact; restore proven batch 55: joined on main 6430330b"
 }

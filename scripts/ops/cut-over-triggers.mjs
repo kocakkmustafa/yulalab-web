@@ -50,12 +50,21 @@ export const TRIGGERS = Object.freeze([
   t(".github/workflows/job-heartbeat.yml · prepared timer 7,22,37,52 * * * *", "keeps", "the same watcher every 15 minutes, for the alarm about late mail; written down but not active", {
     off: "is off: the line is a comment", seen: "the Actions list shows a run every 3 hours only", back: "own step with its own go, `docs/operations/job-alarms.md`",
   }),
-  t(".github/workflows/db-backup.yml · prepared timer 17 2 * * *", "keeps", "daily backup, written down but not active", {
+  t(".github/workflows/db-backup.yml · prepared timer 17 */6 * * *", "keeps", "encrypted backup every 6 hours, written down but not active", {
     off: "is off: the lines are a comment", seen: "the Actions list shows only runs by hand", back: "own step with its own go",
   }),
   t(".github/workflows/db-backup.yml · by workflow_dispatch", "keeps", "backup by hand", BY_HAND),
+  t(".github/workflows/backup-age.yml · prepared timer 47 * * * *", "keeps", "hourly look at the age of the newest encrypted copy, written down but not active", {
+    off: "is off: the lines are a comment", seen: "the Actions list shows only runs by hand", back: "own step with its own go",
+  }),
+  t(".github/workflows/backup-age.yml · by workflow_dispatch", "keeps", "looks how old the newest encrypted copy is; needs the target's read access", BY_HAND),
+  t(".github/workflows/backup-proof.yml · on pull_request", "keeps", "proof of the encrypted copy with made-up data on the runner itself", CHECKS_ONLY),
+  t(".github/workflows/backup-proof.yml · by workflow_dispatch", "keeps", "the same proof, by hand", BY_HAND),
   t(".github/workflows/purge-count.yml · by workflow_dispatch", "keeps", "says per table whether what is due can be counted, without a number; deletes nothing", BY_HAND),
   t(".github/workflows/purge-db.yml · by workflow_dispatch", "keeps", "deletion by hand, the reserve of the new deletion timer; the founder's word for each run", BY_HAND),
+  t(".github/workflows/store-readback.yml · prepared timer 17 4 * * *", "keeps", "daily look at the store pages, written down but not active", {
+    off: "is off: the lines are a comment", seen: "the Actions list shows only runs by hand", back: "own step with its own go",
+  }),
   t(".github/workflows/store-readback.yml · by workflow_dispatch", "keeps", "reads the store pages", BY_HAND),
   t(".github/workflows/speed-compare.yml · by workflow_dispatch", "keeps", "measures the speed of two commits on the runner itself; calls no address of ours", BY_HAND),
   t(".github/workflows/load-scenarios.yml · by workflow_dispatch", "keeps", "load test of a site started on the runner itself, cut off from the network", BY_HAND),

@@ -50,7 +50,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | 3D page (`src/components/experience/`) | that the sound question was answered; page address and scroll position for the way back | session storage of the tab; never sent |
 | Verification page | the link code, from the part of the address after `#`; removed from the address bar, sent to our own server after a click | nothing stored in the browser |
 | Motion parental consent page | code from the link; the page shows the teen's masked address and sends the decision | goes from the browser straight to the consent service of Motion; this site stores nothing |
-| Backup (`.github/workflows/db-backup.yml`) | the whole database, encrypted before it is written | GitHub, `backupDays`; only started by hand |
+| Backup (`.github/workflows/db-backup.yml`) | the whole database, encrypted before it is written | the approved private target (not chosen yet), `backupDays`; only started by hand |
 
 ## Recipients
 
@@ -61,7 +61,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | Twilio SendGrid | verification mail: address, kind of request, link, queue number. Notes to ourselves: reference number, internal label, topic or a count, never name, address or message. Opening and clicks are not tracked | `src/server/mail-sendgrid.ts` | "Twilio stores all Email Activity data in the United States" ([source](https://www.twilio.com/docs/sendgrid/ui/analytics-and-reporting/email-activity-feed.md)) |
 | Google Workspace | mail that a person writes to our addresses, and the notes to ourselves | addresses in `src/server/mail-identity.ts`; that the mailbox is there is not visible in the code | any country where Google or its subprocessors have facilities ([terms](https://cloud.google.com/terms/data-processing-addendum)) |
 | Supabase | on the Motion consent page: IP address, code, decision | `src/data/motion-consent-config.ts` | the region chosen for the project; not visible in the code |
-| GitHub | encrypted backup file | `db-backup.yml` | not checked |
+| Provider of the private target | encrypted backup file | not named (`db-backup.yml` reads the address from a secret) | not known from the code |
 
 The browser loads nothing from other companies: the content policy allows our own address only, and on the consent page
 also the consent service (`next.config.mjs`, `motion/consent/route.ts`). There is no receipt mail to the person after a
@@ -83,7 +83,7 @@ contact message (`src/server/leads.ts`).
 | `proofMinutes` | 20 minutes | `ALTCHA_TTL_SECONDS` and `REPLAY_GRACE_SECONDS` |
 | `memorySeconds` | 60 seconds | `WINDOW_MS` in `rate-limit.ts` |
 | `speedWeeks` | 13 weeks | `FIELD_SPEED_RETENTION_DAYS` (91 days); migration 0022 |
-| `backupDays` | 7 days | `retention-days` in `db-backup.yml` |
+| `backupDays` | 7 days | a rule at the provider of the private target; `--keep-days` in `backup-age.yml` turns red when copies stay longer |
 
 ## The next privacy notice
 

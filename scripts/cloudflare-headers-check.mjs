@@ -47,7 +47,7 @@ function wanted(kind, url, method, visitor, rsc) {
   if (kind.startsWith("redirect")) return /^30[78]$/;
   if (kind.startsWith("wrong method")) return /^405$/;
   if (kind.startsWith("404")) return turkish ? /^40[04]$/ : /^(40[04]|307)$/;
-  if (kind === "API") return url === "/api/none" ? /^404$/ : /^(20\d|40[0135]|503)$/;
+  if (kind === "API") return url === "/api/none" ? /^404$/ : url === "/api/events" ? /^(204|40[0345])$/ : /* 404: the count is switched off (YL-079) */ /^(20\d|40[0135]|503)$/;
   if (method === "POST") return /^(200|307|405)$/;
   if (kind === "page (Worker)") return turkish ? /^200$/ : /^307$/;
   if (kind === "private page" && rsc) return /^(200|307)$/; // Next first adds `?_rsc` to the address

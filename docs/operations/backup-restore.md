@@ -1,10 +1,10 @@
-# Encrypted backup and restore drill (WEB-189, preparation slice)
+# Encrypted backup, private target and restore drill (WEB-189, YL-055)
 
-Scripts: `scripts/backup/pg-backup.sh` and `scripts/backup/restore-drill.sh`. Guard tests: `tests/backup-scripts.test.ts`.
+Scripts in `scripts/backup/`: `pg-backup.sh` (make a copy), `private-target.mjs` (send, read back, fetch, age), `restore-drill.sh` (restore into a throwaway database), `copy-counts.sh` and `table-counts.sql` (rows per table, in a copy and in a database), `lost-database-before.sql` and `-after.sql` (a copy becomes the new database), `proof.mjs` (all of it with real tools and made-up data). Tests: `tests/backup-scripts.test.ts`, `tests/backup-private-target.test.ts`, `tests/db-backup-workflow.test.ts`; the proof runs in `.github/workflows/backup-proof.yml`.
 
 ## Targets
 
-- RPO 24 hours (one backup per day at most 24 hours old).
+- RPO 24 hours: a copy every 6 hours, a warning when the newest one is older than 20 hours. Copies stay 7 days (retention 7 days).
 - RTO 4 hours (from the decision to restore until the restored database passes the row-count check).
 
 These are targets. The drill below measures the restore step on a throw-away local database; the number it reports (`rto_seconds`) covers decrypt plus `pg_restore` only, not provisioning or DNS.
@@ -16,10 +16,29 @@ pg_dump --format=custom  |  age -r <public key>  >  yula-backup-<UTC stamp>-<pid
 ```
 
 - The dump goes through a pipe straight into `age`. No plaintext dump is written to disk, to a temporary file or to an artifact.
-- Inputs (names only): `YULA_BACKUP_DATABASE_URL`, `YULA_BACKUP_AGE_RECIPIENT` (an `age1...` public key). Output directory is the single argument.
-- Guards (exit 2): missing or malformed recipient, missing URL, output directory inside this repository.
-- File mode is 600; a failed pipeline removes the partial file; the script ends by printing the SHA-256 of the encrypted file.
+- Inputs (names only): `YULA_BACKUP_DATABASE_URL`, `YULA_BACKUP_AGE_RECIPIENT` (an `age1...` public key), optional `YULA_BACKUP_SCHEMA` (copy one schema; needed when the database holds anything the backup login may not read). Output directory is the single argument.
+- Guards (exit 2): missing or malformed recipient, missing URL, output directory inside this repository, a private age key in any variable, a database that is not on this machine without `sslmode=verify-full`. The URL may name the list of certificates: `sslrootcert=system` (libpq 16 or later) or `sslrootcert=/absolute/path.pem`.
+- A chosen place without a single table is a fault (exit 1): a wrong address would otherwise give a perfect copy of nothing.
+- File mode is 600. While it is written the file is called `*.partial`; it gets its name when it is complete. A failure removes it. After a `kill -9` an encrypted `*.partial` can stay; it is never sent. Memory images (core files) are switched off in the script; on Linux the job also takes away the program that would get them in spite of that (`kernel.core_pattern`). On another Linux machine do the same first. The script ends by printing the SHA-256 of the encrypted file.
+- The error text of the database tools is not shown, only the kind of fault: the text can hold an address or data, and the job's log is public.
 - Only the public key is ever needed to back up. The private identity stays with the key holder.
+
+## Private target (`private-target.mjs`)
+
+Any storage that speaks the S3 protocol. Inputs: `YULA_BACKUP_TARGET_URL` (`https://<host>/<bucket>[/<folder>]`), `YULA_BACKUP_TARGET_KEY_ID`, `YULA_BACKUP_TARGET_SECRET`, `YULA_BACKUP_TARGET_REGION` (default `auto`).
+
+| Command | Does | Red when |
+| --- | --- | --- |
+| `put <file>` | asks the target without an access for its list and for the newest copy there (both must be refused), sends, fetches the whole copy back and compares size and SHA-256, asks for the copy without an access | open target, full, away after three tries, cut, changed, access refused, name already there, larger than 5 GB (one request takes no more) |
+| `newest [--max-age-hours 20] [--keep-days 7]` | name, size and age of the newest copy | none, older, empty, dated ahead; with `--keep-days` also when a copy is still there a day after its time |
+| `get <name or newest> <dir> [--sha256 <hex>]` | fetches one copy for a restore | cut, changed, hash different; no file is left |
+
+What it cannot do, so it has to be right at the provider:
+
+- **A second public address.** Some providers can publish a bucket under another address (own domain, development address). The questions without an access go to the address in `YULA_BACKUP_TARGET_URL` only. On the very first run no copy is there to ask for: an open place that hides its list shows only after the first encrypted copy was sent. A place open to every customer of the provider is not noticed at all. Look in the provider's panel that no public address is switched on.
+- **Deleting.** The tool never deletes. Give an access without the right to delete, or a lock on the bucket that refuses deleting and overwriting for 6 days, and a rule at the provider that removes copies after 7 days: a person's deleted data lives on in the copies until then, and 7 days is what the privacy facts say (`src/data/privacy-facts.ts`).
+- **Rights of the access.** The copying job needs list, read and write in this bucket; without list `put` stops with `listing: refused (answer 403)`. The watch and a person who restores need list and read only. AWS and Backblaze want their real region name, `auto` is refused there.
+- **Who made the copy.** `age` with a public key hides the content and shows every change, but anybody who has the public key and may write to the target can put a different, valid copy there, and the note with the hash beside it. Before a restore take the hash from the log of the job that made the copy and give it with `--sha256`.
 
 ## Restore drill flow
 
@@ -29,24 +48,25 @@ age -d -i <identity file> <backup>  |  pg_restore --no-owner --no-privileges --e
 
 - A copy restored this way is for counting only, never for the site: without the owners and rights a valid link of a data request answers "not valid" and nothing reports an error. A database that takes over needs its owners and rights, and `read-effective-rights.sql` has to say `GREEN` before the site uses it.
 - Target (`YULA_RESTORE_DRILL_URL`) is allow-listed and fails closed (exit 2): host exactly `localhost`, `127.0.0.1` or `[::1]`; no query string at all (so no `host`, `hostaddr`, `dbname`, percent-coded or any other parameter); database name `yula_restore_drill_[A-Za-z0-9_]+`. It is also refused when `PGHOST`, `PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE` or `PGDATABASE` is set in the environment, because libpq would connect elsewhere.
-- Connection URLs (which may hold a password) are never passed as command-line arguments: the scripts parse them and give `pg_dump`/`psql`/`pg_restore` libpq environment variables (`PGHOST`, `PGUSER`, `PGPASSWORD`, ...) that exist only in that child process. The source URL may carry only `sslmode` and `connect_timeout`. Messages never print the URL.
-- After the restore, the script compares row counts per table between the source (`YULA_BACKUP_DATABASE_URL`) and the restored copy and writes JSON (`rto_seconds`, `all_tables_match`, per-table counts only, no row values). Exit 3 when a table differs.
-- The drill needs the source to still be reachable; run it against a copy, not against production.
+- Connection URLs (which may hold a password) are never passed as command-line arguments: the scripts parse them and give `pg_dump`/`psql`/`pg_restore` libpq environment variables (`PGHOST`, `PGUSER`, `PGPASSWORD`, ...) that exist only in that child process. The source URL may carry only `sslmode`, `sslrootcert` and `connect_timeout`. `YULA_BACKUP_SCHEMA` must be the same as when the copy was made: only that schema is compared, and for `public` the empty schema of the drill database is removed first, because the copy brings its own. Messages never print the URL.
+- After the restore, the script compares the rows per table with the rows inside the copy itself (`copy-counts.sh`, decrypted through a pipe, one moment in time) and writes JSON (`rto_seconds`, `compared_with`, `all_tables_match`, counts only, no row values). Exit 3 when a table differs. **No source is needed**, so it works when the database is gone. With `YULA_BACKUP_DATABASE_URL` it compares with that database instead; that only fits a source nobody writes to.
+- Every attempt needs a new, empty database: what a failed one left makes the next one fail, so a used one is refused.
+- The private key must not lie inside this checkout (refused): one `git add` would publish it.
+- **A drill database must never become the real one.** Owners and rights are left out: the site's logins could not read it, and everybody could run its functions. The way for that is "When the database is lost".
 
 ## Environment and output hardening (WEB-199)
 
 - Child processes (`pg_dump`, `psql`, `pg_restore`, `age`) start with an empty environment plus `PATH`, `HOME`, `LANG`, `LC_*`, `TMPDIR`, `TZ`; `pg_dump`/`psql`/`pg_restore` additionally get the `PG*` variables parsed from the URL. `YULA_*_URL` is unset in the script after validation and never reaches a child. Other caller variables (for example `PGOPTIONS`, `PGPASSFILE`, `PGSSLROOTCERT`) are not inherited.
 - A `PGSSLMODE` set by the caller is kept for the children (accepted values: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`; any other value is refused with exit 2). A `sslmode` in the source URL wins over it. The local drill target takes the caller's value too. An inherited `disable`, `allow` or `prefer` is refused (exit 2) for a non-loopback source unless the URL sets its own `sslmode`.
 - The environment is scrubbed inside a subshell (unset everything outside the allow-list, then `exec`), never with `env NAME=value`, so no password, user or address is ever an argument of any process.
-- `pg_restore` stderr is never forwarded (COPY errors can quote a data row). On failure the drill prints only connection-failure lines and a count of suppressed message lines; run `pg_restore` by hand against a throw-away copy to see details.
+- `pg_restore` stderr is never forwarded (COPY errors can quote a data row). On failure the drill prints only connection-failure lines, the kind of fault (`a-role-of-the-copy-is-missing-here`, `something-is-already-there`, `postgresql-here-is-older-than-the-copy`, `permission-denied`) and a count of suppressed message lines; run `pg_restore` by hand against a throw-away copy to see details.
 - Table names are JSON-escaped (`"` and `\`) in the result file.
 
 ## Not covered by this PR
 
-- Scheduler: `.github/workflows/db-backup.yml` exists but is disabled (manual trigger only, no cron; see "Real backup job" below). Nothing runs these scripts automatically.
-- Storage location and retention of the encrypted files.
+- Scheduler: `.github/workflows/db-backup.yml` exists but is disabled (manual trigger only, no cron; see "Real backup job" below). `backup-age.yml` likewise. Nothing runs these scripts automatically.
 - Any live or shared database: the database address (YENİ-24) and the public key (YENİ-28) are founder items; no value is in the repository.
-- Key custody and rotation, backup monitoring and alerts.
+- Key custody and rotation.
 
 ## Tooling
 
@@ -69,21 +89,63 @@ RPO is the schedule (one run per day = at most 24 h of loss, once the job is swi
 Findings (all raised loudly by the tools, none silent):
 
 1. **The backup role must bypass row security.** The tables use FORCE ROW LEVEL SECURITY. `pg_dump` as the table owner (a normal login role) stops with `query would be affected by row-level security policy`; only a superuser or `BYPASSRLS` role dumps. Use such a role in `YULA_BACKUP_DATABASE_URL` (a dedicated read-only dump role with BYPASSRLS if the provider allows it).
-2. **The drill target cluster needs the same role names.** The dump carries `CREATE POLICY ... TO <role>`; restoring into a cluster without `yulalab.*` roles fails with `role "..." does not exist` (the drill prints only a suppressed-lines count). Create the five roles (any attributes, `NOLOGIN` is fine) on the drill cluster first.
+2. **The drill target cluster needs the same role names.** The dump carries `CREATE POLICY ... TO <role>`; restoring into a cluster without `yulalab.*` roles fails with `role "..." does not exist` (the drill says `a-role-of-the-copy-is-missing-here`). The names must be **exactly those of the source**. Create them once on the drill server: `db/operations/prepare-empty-target.sql` with the same names, in a database of its own (for example `roles_only`).
 3. Fixed: two backups in the same second used to stop with "output file already exists"; the file name now ends with the process id (`yula-backup-<UTC stamp>-<pid>.dump.age`). Test: `tests/backup-scripts.test.ts`.
 4. Not exercised here: a TLS (`sslmode=require`) source, a PostgreSQL 17 server, a database of live size.
 
+## Proof with real tools (YL-055, 2026-12-22, `node scripts/backup/proof.mjs`)
+
+Everything made up: a throwaway PostgreSQL with the site's roles and migrations, 3,000 people, the narrow backup login, a pretended private target on 127.0.0.1, a throwaway key in a directory the copying side never gets. Local: PostgreSQL 18.6, age 1.3.2, macOS: all checks green. PostgreSQL 17 on Linux: the workflow `backup-proof.yml`.
+
+| Shown | Result |
+| --- | --- |
+| First copy | made, sent, read back, fetched, restored with the key; a hash over every value of all 9 tables (none empty) is equal, and so are columns, constraints, row rules, triggers, functions and views |
+| No source | restored and compared with the rows inside the copy; a used drill database and a missing role are named |
+| Database lost | on a second server, by an admin who is no superuser: values, row rules and the whole rights table as before |
+| Timed copies | three by a timer of 3 seconds in place of 12 hours, rows added in between; each restored copy holds the number of its own time |
+| Readable data on the disk | none: in the middle of a copy the only file open for writing is the encrypted one; none after `kill -9`, a crash of `pg_dump`, a polite stop. The search finds a plain dump that is put there on purpose |
+| Red | wrong key, file cut in the middle or by its last 10 bytes, one changed bit, full disk, target full, away, cutting, changing or open, no table, unknown schema, wrong certificate |
+
+Not shown by it: a real provider, a real key, the real amount of data, the real timer.
+
+`throwaway-cluster.mjs` starts such a server and can be used for a rehearsal with two of them.
+
 ## Real backup job (`.github/workflows/db-backup.yml`)
 
-Disabled: only `workflow_dispatch`, no schedule. Fails RED (first step) when `YULA_BACKUP_DATABASE_URL` or `YULA_BACKUP_AGE_RECIPIENT` is missing. Installs `postgresql-client-<major>` (Actions variable `YULA_BACKUP_PG_MAJOR`, default 17) and `age`, runs `scripts/backup/pg-backup.sh` with output outside the checkout, checks the age header, uploads only the `.dump.age` file (retention 7 days). Guard test: `tests/db-backup-workflow.test.ts`. Not run on GitHub (no Actions run was possible from here): the first manual run is the proof.
+Disabled: only `workflow_dispatch`, no schedule. Fails RED (first step) when one of the five secrets is missing. Installs `postgresql-client-<major>` (Actions variable `YULA_BACKUP_PG_MAJOR`, default 17) and `age`, runs `pg-backup.sh` with output outside the checkout, checks the age header, then `private-target.mjs put` and `newest`. The step that reads the database has no access to the target and the other way round. Nothing is stored at GitHub: this repository is public, so its artifacts are no private place. Not run on GitHub yet: the first manual run is the proof.
 
 **Founder / operator steps (names only, never values):**
 
-1. Founder generates the key pair on his own machine: `age-keygen -o backup-identity.txt` (keep the file private, back it up offline; it is never put in GitHub). The line `Public key: age1...` is the public key (YENI-28).
-2. GitHub, repository, Settings, Secrets and variables, Actions, New repository secret: `YULA_BACKUP_AGE_RECIPIENT` = the `age1...` public key; `YULA_BACKUP_DATABASE_URL` = connection string of a BYPASSRLS/superuser dump role, with `?sslmode=require` (or `verify-full`) at the end. Variables tab, only if the server is not PostgreSQL 17: `YULA_BACKUP_PG_MAJOR`.
-3. Actions, "Encrypted database backup (disabled until the founder steps)", Run workflow. Good: green, one artifact `yula-backup-<run id>` holding one `.dump.age` file of plausible size. Bad: red with `::error::db-backup: Actions secret(s) not set` (a secret is missing), `pg_dump: error` (role cannot bypass row security, address or TLS wrong, client major differs from the server).
-4. Download the artifact, then on a machine with `age` and PostgreSQL client tools and a local throw-away database named `yula_restore_drill_<x>` (with the five roles created, finding 2): run `scripts/backup/restore-drill.sh <file> backup-identity.txt result.json` with `YULA_BACKUP_DATABASE_URL` = the address of a restored COPY or snapshot of the database taken at backup time, never production (the drill is run against a copy), read with the same BYPASSRLS dump role as the backup (the tables use FORCE ROW LEVEL SECURITY, so a plain `count(*)` as any other role returns a wrong number; `restore-drill.sh` counts as whatever role the URL names), and `YULA_RESTORE_DRILL_URL=postgres://<user>@localhost:<port>/yula_restore_drill_<x>`. Good: exit 0, `all_tables_match: true`, `rto_seconds` well under 14400. Exit 3 = a table differs. Against a busy source a small drift is expected: compare with counts taken at backup time (a copy or snapshot of that moment has none); a large or unexplained difference: stop.
-5. Only after step 4 is good: add under `on:` in `db-backup.yml` the block `schedule:` / `- cron: '17 2 * * *'` (that needs a code change and a PR; `tests/db-backup-workflow.test.ts` must be updated in the same change to allow exactly that trigger).
+1. Founder generates the key pair on his own machine, in a folder **outside every repository**: `age-keygen -o ~/yula-keys/backup-identity.txt` (keep the file private, back it up offline on two media; it is never put in GitHub). The line `Public key: age1...` is the public key (YENI-28).
+2. GitHub, repository, Settings, Environments: make `backup-prod`, limit it to the branch `main`, and put these secrets into it (not into the repository's list, where every branch can use them): `YULA_BACKUP_AGE_RECIPIENT` = the `age1...` public key; `YULA_BACKUP_DATABASE_URL` = connection string of the backup login (`docs/operations/empty-target-accesses.md`, section 3), with `?sslmode=verify-full&sslrootcert=system` at the end; `YULA_BACKUP_TARGET_URL`, `YULA_BACKUP_TARGET_KEY_ID`, `YULA_BACKUP_TARGET_SECRET` of the approved private target. A second environment `backup-watch`, also limited to `main`, gets the same three target names with a second access that may only list and read. This read-only access, with address and region, is also written down offline next to the key: GitHub never shows a secret again, and without it no copy can be fetched. Variables tab: `YULA_DATABASE_SCHEMA` = the site's schema; `YULA_BACKUP_PG_MAJOR` if the server is not PostgreSQL 17. The secret `YULA_BACKUP_TARGET_REGION` too, in both environments, if the provider names a region. A provider with its own certificate authority (not in the system's list) needs that file in the job: a code change.
+3. Actions, "Encrypted database backup (disabled until the founder steps)", Run workflow. Good: green, and the log ends with `stored and read back: yula-backup-...`, its `sha256=` and an age under one hour. Bad: red with `Actions secret(s) not set`, or one line from `pg-backup:` or `private-target:` that names the kind of fault.
+4. Restore it, on a machine with `age` and PostgreSQL programs of the server's major version or later, and an own PostgreSQL server that has the roles (finding 2). `YULA_BACKUP_TARGET_URL`, `_KEY_ID`, `_SECRET` and `_REGION` are typed with `read -rs` and exported: the read-only access of step 2.
+   1. `node scripts/backup/private-target.mjs get <name> <dir outside the repository> --sha256 <hash from the log>`
+   2. `createdb yula_restore_drill_<x>`, a new one for every attempt.
+   3. `YULA_RESTORE_DRILL_URL=postgres://<user>@localhost:<port>/yula_restore_drill_<x> YULA_BACKUP_SCHEMA=<value of YULA_DATABASE_SCHEMA> scripts/backup/restore-drill.sh <file> <path of the key, outside the repository> <result.json>`. Good: exit 0, `all_tables_match: true`, `compared_with: copy`, `rto_seconds` well under 14400. Exit 3 = a table differs: stop.
+   4. Always at the end: `dropdb yula_restore_drill_<x>` and delete the fetched file. The restored database holds readable names and messages.
+5. Only after step 4 is good, one code change with a PR: under `on:` in `db-backup.yml` the block `schedule:` / `- cron: '17 */6 * * *'`, in `backup-age.yml` `- cron: '47 * * * *'`. In the same change `tests/db-backup-workflow.test.ts` allows exactly these triggers, `tests/data-request-retention-ceiling.test.ts` and `tests/job-heartbeat.test.ts` expect them, and in `scripts/ops/job-heartbeat.mjs` `manualUntilScheduled` goes from `db-backup.yml` and `backup-age.yml` is added. Then the first copy made by the timer is fetched and restored like the first one, and after 8 days the watch must still be green: only then does the rule that removes copies work.
+
+Who notices a missing copy: `backup-age.yml` looks at the target itself and turns red (GitHub mails the owner); the alarm of `job-alarms.md`, once it is on, looks at the last good run. **Open:** GitHub stops all timers of a public repository after 60 days without a change, both of these included. Until a clock outside GitHub asks, somebody runs "Age of the newest backup copy" by hand once a month.
+
+## When the database is lost
+
+A copy becomes the new database. Names in `<>`, `A` (admin address without a password) and `V` as in `empty-target-accesses.md`, section 1; every role name **exactly as in the lost database**, the copy names them. Rehearsed in `proof.mjs` on a second server with an admin who is no superuser.
+
+1. Stop the backup job and the mail run (disable both workflows, timer of the host too), so that no copy of an empty database is made and no mail leaves. Fetch the newest copy at once (step 4.1 above) and the one before it: the provider's rule goes on removing copies.
+2. A new, empty database of the same or a later major version. `psql "$A" --no-psqlrc $V --file db/operations/prepare-empty-target.sql`
+3. `psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --file scripts/backup/lost-database-before.sql` (leave out `plan_role` if there was none). It makes the two accesses and lends the admin the use of the owners until step 5.
+4. The restore, in bash; nothing readable touches the disk. The shown errors can hold data: keep them on this screen.
+
+   ```
+   ulimit -c 0; set -o pipefail; read -rs PGPASSWORD; export PGPASSWORD
+   age -d -i <path of the key> <copy> | pg_restore --exit-on-error --dbname="$A"; echo "exit $?"
+   ```
+5. In every case, also after an error: `psql "$A" --no-psqlrc $V --file scripts/backup/lost-database-after.sql`. If step 4 did not end with `exit 0`: delete this database and its roles and begin at step 2 with an empty one.
+6. Rights: `read-effective-rights.sql` as in `empty-target-accesses.md`, section 2, with `backup_role`, `plan_role` and `admin_role`: `GREEN`. Then `\password` for the logins.
+7. Rows: `diff <(scripts/backup/copy-counts.sh <copy> <path of the key>) <(psql "<address of the backup login>" --no-psqlrc -q -A -t --set=schema=<s> --file scripts/backup/table-counts.sql | LC_ALL=C sort)` prints nothing.
+8. **The copy is older than the loss.** Before anything is switched on: (a) people whose data was deleted after the copy are back: delete them again, from the list of completed requests in the mailbox; (b) rows past their date are back: one run of the deletion; (c) mails that already left can stand as unsent in the queue and would leave twice: look at `event_outbox` first; (d) migrations newer than the copy: `read-live-state.sql`, then the missing ones.
+9. New addresses into the site and the jobs, one form sent as a test, then the first new copy (step 3 of the section above) and the timers on again.
 
 ## Operator recipes for what waits on the founder
 

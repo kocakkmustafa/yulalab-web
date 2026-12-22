@@ -18,9 +18,9 @@ The claim date comes first, so the claim clock bites first (38 days earlier). Ev
 
 ## Clock 2: store manifest (2027-02-20)
 
-- **CI.** `scripts/release/store-readback.py` (`check_entry`) answers `stale_record` for a row whose `expiresAt` is before today, so the daily store readback job (`.github/workflows/store-readback.yml`) turns red on every run from 2027-02-21. That workflow is **manual only** (`workflow_dispatch`, no schedule yet), so nothing turns red by itself until someone runs it. `.github/ci/test-store-readback.py` (in `ci.yml`) tests the script against a fixed day (2026-12-14) and never calls `check_entry` for today, so the real dates do not turn CI red.
+- **CI.** `scripts/release/store-readback.py` (`check_target`) answers `stale_record` for a row whose `expiresAt` is before today, so the daily store readback job (`.github/workflows/store-readback.yml`) turns red on every run from 2027-02-21. Since YL-030 a run is red from 7 days before the end of **any** record of both files, so the claims of clock 1 make it red from 2027-01-06 on (`store-readback.md`, "Renewal"). That workflow is **manual only** (`workflow_dispatch`, no schedule yet), so nothing turns red by itself until someone runs it. `.github/ci/test-store-readback.py` (in `ci.yml`) tests the script against fixed days and never calls `check_target` for today, so the real dates do not turn CI red.
 - **Site.** No effect: neither the site nor the build reads the manifest.
-- **Renewal.** Re-read each store page, update `version`, `verifiedAt`, `expiresAt` in the manifest, and keep the `surfaces` in `src/data/public-registry.ts` in step.
+- **Renewal.** Start the readback by hand (`store-readback.md`), update `source`, `version`, `verifiedAt`, `expiresAt` in the manifest, and keep the `surfaces` in `src/data/public-registry.ts` in step.
 
 ## Renewal rule (roadmap section 11)
 

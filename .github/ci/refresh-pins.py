@@ -11,7 +11,7 @@ hesabının aynısıdır; `test-pins.py` ikisinin aynı sonucu verdiğini sınar
 Kullanım (cwd = depo; stdlib; her zaman izole):
     python3 -I -B .github/ci/refresh-pins.py                # HEAD için hesapla, tree-pin.txt'e yaz
     python3 -I -B .github/ci/refresh-pins.py --check        # HEAD'deki tree-pin.txt doğru mu? (yazmaz)
-    python3 -I -B .github/ci/refresh-pins.py --rev <ref>    # başka bir ref için (örn. origin/release/2026-12)
+    python3 -I -B .github/ci/refresh-pins.py --rev <ref>    # başka bir ref için (örn. origin/main)
     python3 -I -B .github/ci/refresh-pins.py --staged       # commit'ten ÖNCE: indeksteki ağaç için (merge çözümünde)
 
 Kaynak makbuzu (yol başına parça, `.github/ci/reviewed/p-<kodlu-yol>.json`; WEB-067 adım 1b):
