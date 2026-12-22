@@ -1,7 +1,7 @@
 # The 3D build for everyone
 
 How the build with the 3D opening (`NEXT_PUBLIC_W8_EXPERIENCE=1`) is checked for keyboard, screen reader, Arabic, the
-three themes, reduced motion and zoom (YL-043). The checks are the four files `e2e/experience-everyone-*.spec.ts` with
+three themes, reduced motion and zoom (YL-043). The checks are the five files `e2e/experience-everyone-*.spec.ts` with
 `e2e/helpers/everyone.ts`; every `experience*` spec runs in the CI job "W8 regression e2e shard".
 
 Pages: home, one product page, one legal page, contact. Widths: phone (390 px) and desktop (1280 px). The theme "system"
@@ -12,10 +12,11 @@ ends in one of the two drawn themes; one page shows that it does, the dark and t
 | File | Reads | Passes when |
 |---|---|---|
 | `…-keyboard` | presses Tab from the top until the focus leaves the page | every shown control is reached and seen, content and footer are in reading order (from the right in Arabic), and nothing holds the focus |
-| `…-keyboard` | a picture of each focused control with and without focus, in each theme | the mark is as large as a line of one pixel around the control and stands on each side that is in the window, 3:1 against the same place without focus. Also in the opened menus and at the portfolio moment of the scene |
-| `…-keyboard` | skip link, phone drawer, doors panel, menus of the opening page, language list | Enter opens, Escape closes, the focus comes back to the button; the drawer stands on the side of its button; a section chosen in a menu takes the focus |
+| `…-keyboard` | a picture of each focused control with and without focus, in each theme | the mark is as large as a line of one pixel around the control and stands on each side that is in the window, 3:1 against the same place without focus. Also in the opened menus |
+| `…-keyboard` | skip link, phone drawer, doors panel, menus of the opening page, language list | Enter opens, Escape closes, the focus comes back to the button; the drawer stands at the right edge in every language; a section chosen in a menu takes the focus |
 | `…-tree` | the browser's accessibility tree in Turkish, English and Arabic | every control has a name, main and footer (and the site header) are there once, navigations are named, headings leave out no level and are the ones on the screen, the picture is decoration |
 | `…-contrast` | a picture of the window without its text, then the text colour over each pixel behind each line | 95 % of those pixels reach 4.5:1, or 3:1 for large text. Text of controls and fields included; other text marked as decoration, disabled controls and closed menus not |
+| `…-scene` | the scene at each of its moments: contrast, accessibility tree and the walk with Tab in one visit, focus marks at the portfolio moment | the same rules as above; the tree has every heading on the screen and no other |
 | `…-reflow-motion` | 320 px and 200 % zoom | nothing scrolls sideways, no text is cut off |
 | `…-reflow-motion` | reduced motion | no CSS animation or transition runs, the same headings and links as with motion, no text waits for an entrance |
 
@@ -23,8 +24,32 @@ ends in one of the two drawn themes; one page shows that it does, the dark and t
 
 The CI machine draws 3D in software, and the site gives such a machine the linear page. So "home" in the tests is the
 linear page, and the scene is opened with `/?capture=1&progress=<0..1>&tier=low`: a real canvas, held at one moment.
+`openScene` then holds the page's own frames: some stages redraw without end, and in software every step would wait for
+the next picture. One moment is opened once and asked everything, in four rows:
+
+| Language | Theme | Width | Contrast | Tree | Keyboard |
+|---|---|---|---|---|---|
+| English | dark | desktop | yes | yes | yes, with focus marks at the portfolio moment |
+| Arabic | light | desktop | yes | yes | yes |
+| Turkish | dark | phone | yes | yes | no |
+| English | light | phone | yes | no | no |
+
 `SCENE_MOMENTS` lists one moment of each stage that has text, and the check fails when another stage is shown. In this mode the page does not scroll and has no loader and no sound
 question; those are covered by the other `experience*` specs.
+
+## What the measurement itself had wrong
+
+The first run on the CI machine (2026-12-22) was partly red because of the checks. What was corrected, and why the rule
+is not weaker for it:
+
+- Contrast: all text is hidden for the picture, and links with a colour transition came back from that over 300 ms, so the
+  next screen was read with half transparent text. Transitions with an end are now taken to their end before reading.
+- Reading order: the product row scrolls sideways while Tab goes through it. Its scroll distance is added, so cards are
+  compared as they stand next to each other.
+- "Can be seen": a link broken over two lines was looked for in the middle of the box around both. Each line is looked at.
+- Tree over the scene: words of a stage that is not shown also stand in the content below the scene. The whole list of
+  headings is compared instead, in order.
+- Drawer: the check asked for the left edge in Arabic, `e2e/mobile-drawer.spec.ts` for the right. The older one holds.
 
 ## The contact form
 

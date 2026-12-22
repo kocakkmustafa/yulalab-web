@@ -32,8 +32,9 @@ export function ProjectStrip({
     <nav aria-label={label} data-testid="project-strip">
       <ul
         role="list"
-        className="m-0 flex list-none gap-8 overflow-x-auto pb-4 lg:gap-10"
+        className="mx-0 mb-0 flex list-none gap-8 overflow-x-auto -mt-1.5 pt-1.5 pb-4 lg:gap-10"
         // The list bleeds to both viewport edges while its first card stays on the content edge: negative margin and equal padding.
+        // The room above, taken back by the margin, keeps the focus ring of a card from being cut off by the scroll box.
         style={{ scrollbarWidth: "none", marginInline: "calc(50% - 50vw)", paddingInline: "calc(50vw - 50%)" }}
       >
         {projects.map((o) => {

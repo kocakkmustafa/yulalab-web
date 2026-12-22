@@ -48,6 +48,20 @@ export async function prepare(page: Page, theme: ThemeChoice = "dark") {
   await page.addInitScript((value) => localStorage.setItem("yula.appearance.v1", value), theme);
 }
 
+type Frames = { held: boolean; next: typeof requestAnimationFrame };
+
+/** Lets `openScene` stop the scene once it is drawn. Before the page's own scripts, so before `goto`. */
+async function prepareHold(page: Page) {
+  await page.addInitScript(() => {
+    const frames: Frames = { held: false, next: window.requestAnimationFrame.bind(window) };
+    (window as unknown as { __frames: Frames }).__frames = frames;
+    // A frame asked for while the page is held is never drawn.
+    window.requestAnimationFrame = (callback) => frames.next((time) => {
+      if (!frames.held) callback(time);
+    });
+  });
+}
+
 /** Loaded, the theme decided, the entrance over: what is measured after this no longer moves by itself. */
 export async function settle(page: Page) {
   await page.waitForLoadState("load");
@@ -63,13 +77,39 @@ export async function settle(page: Page) {
 
 export const ACTIVE_STAGE = '[data-experience-stage][data-active="true"]';
 
-/** The scene at one moment, with a real canvas. */
+/**
+ * The scene at one moment, with a real canvas. Some stages redraw without end, and a software renderer needs so long for
+ * one picture that every later step waits for it (three minutes for one walk with Tab). So the last drawn picture is
+ * held: the page gets no more frames of its own. Its texts, controls, focus and styles are the real ones.
+ */
 export async function openScene(page: Page, lang: Lang, { stage, progress }: (typeof SCENE_MOMENTS)[number]) {
+  await prepareHold(page);
   await page.goto(`${at(lang, "/")}?capture=1&progress=${progress}&tier=low`, { waitUntil: "domcontentloaded" });
   await settle(page);
   await expect(page.locator("canvas"), "the 3D scene is drawn, not its fallback").toHaveCount(1);
   await expect(page.locator("[data-yula-experience]")).toHaveAttribute("data-stage", stage);
   await expect(page.locator(ACTIVE_STAGE)).toHaveCount(1);
+  await page.evaluate(() => {
+    (window as unknown as { __frames: Frames }).__frames.held = true;
+  });
+}
+
+/**
+ * Entrances and colour changes with an end are taken to that end: a text is judged as it stays, not half faded in.
+ * `weakTexts` needs this for itself too: it hides all text for its picture, and a link with a colour transition comes
+ * back from that over 300 ms, so the next screen of the same page was read with half transparent text.
+ */
+async function finishEntrances(page: Page) {
+  await page.evaluate(async () => {
+    const next = (window as unknown as { __frames?: Frames }).__frames?.next ?? requestAnimationFrame;
+    // A second round: an element that came into view starts its entrance one frame later.
+    for (let round = 0; round < 2; round += 1) {
+      await new Promise((resolve) => next(() => next(resolve)));
+      for (const animation of document.getAnimations()) {
+        if (Number.isFinite(Number(animation.effect?.getComputedTiming().endTime ?? Infinity))) animation.finish();
+      }
+    }
+  });
 }
 
 // ---------------------------------------------------------------- keyboard
@@ -80,7 +120,10 @@ export type Stop = {
   region: string;
   /** Inside <main>, whatever the region is: the opening page has its own header there. */
   inMain: boolean;
-  /** Page coordinates; `fixed` controls keep their place while the page scrolls. */
+  /**
+   * Page coordinates; `fixed` controls keep their place while the page scrolls. What a sideways row has scrolled is
+   * added too: the row moves with every Tab, and its cards must be compared as they stand next to each other.
+   */
   box: { x: number; y: number; w: number; h: number };
   fixed: boolean;
   /** Empty when the control can be seen, else what hides it. */
@@ -90,48 +133,58 @@ export type Stop = {
 const STEP_LIMIT = 200;
 
 /** Numbers every control a keyboard must reach: shown, enabled, not inert, not taken out with tabindex=-1. */
-async function numberControls(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+async function numberControls(page: Page, within: string): Promise<string[]> {
+  return page.evaluate((scope) => {
     const keys: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, [tabindex]")) {
       if (el.tabIndex < 0 || el.closest("[inert]") || (el as HTMLButtonElement).disabled) continue;
-      if (!el.checkVisibility({ visibilityProperty: true })) continue;
+      if (!el.closest(scope) || !el.checkVisibility({ visibilityProperty: true })) continue;
       const key = `${keys.length + 1}`;
       el.dataset.everyoneKey = key;
       keys.push(key);
     }
     return keys;
-  });
+  }, within);
 }
 
-/** Where the focus is now, once the page has stopped scrolling towards it. */
+/** Where the focus is now, once the page has stopped scrolling towards it and its entrance is over. */
 export async function currentStop(page: Page): Promise<Stop | null> {
   return page.evaluate(async () => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body || el === document.documentElement) return null;
     // A transparent native select sits inside the label that draws the round button and its ring.
     const shown = getComputedStyle(el).opacity === "0" ? (el.closest("label") ?? el) : el;
+    const next = (window as unknown as { __frames?: Frames }).__frames?.next ?? requestAnimationFrame;
+    const opacityOf = () => {
+      let opacity = 1;
+      for (let node: Element | null = shown; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+      return opacity;
+    };
     let still = 0;
     let last = "";
     for (let frame = 0; frame < 180 && still < 4; frame += 1) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => next(resolve));
       const r = shown.getBoundingClientRect();
-      const now = [r.x, r.y, scrollY].map(Math.round).join();
+      const now = [r.x, r.y, scrollY, opacityOf() * 100].map(Math.round).join();
       still = now === last ? still + 1 : 0;
       last = now;
     }
     const r = shown.getBoundingClientRect();
     let fixed = false;
-    let opacity = 1;
-    for (let node: HTMLElement | null = shown; node; node = node.parentElement) {
-      const style = getComputedStyle(node);
-      if (style.position === "fixed" || style.position === "sticky") fixed = true;
-      opacity *= Number(style.opacity);
+    const opacity = opacityOf();
+    const scrolled = { x: scrollX, y: scrollY };
+    for (let node: HTMLElement | null = shown; node && node !== document.body; node = node.parentElement) {
+      const { position } = getComputedStyle(node);
+      if (position === "fixed" || position === "sticky") fixed = true;
+      if (node === shown) continue;
+      scrolled.x += node.scrollLeft;
+      scrolled.y += node.scrollTop;
     }
-    const hit = [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]].some(([px, py]) => {
-      const top = document.elementFromPoint(r.x + r.width * px!, r.y + r.height * py!);
+    // Each piece for itself: the middle of a link broken over two lines can be empty paper.
+    const hit = [...shown.getClientRects()].some((piece) => [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]].some(([px, py]) => {
+      const top = document.elementFromPoint(piece.x + piece.width * px!, piece.y + piece.height * py!);
       return Boolean(top && shown.contains(top));
-    });
+    }));
     const hidden = r.width < 1 || r.height < 1 ? "no size" : opacity < 0.5 ? `opacity ${opacity.toFixed(2)}` : hit ? "" : "covered or off the screen";
     const label = (el.getAttribute("aria-label") ?? (el as HTMLInputElement).labels?.[0]?.textContent ?? el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
     return {
@@ -139,7 +192,7 @@ export async function currentStop(page: Page): Promise<Stop | null> {
       label: `${el.tagName.toLowerCase()} "${label}"`,
       region: el.closest("dialog") ? "dialog" : el.closest("header") && !el.closest("section") ? "header" : el.closest("footer") ? "footer" : el.closest("main") ? "main" : "page",
       inMain: Boolean(el.closest("main")),
-      box: { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height },
+      box: { x: r.x + scrolled.x, y: r.y + scrolled.y, w: r.width, h: r.height },
       fixed,
       hidden,
     };
@@ -148,16 +201,22 @@ export async function currentStop(page: Page): Promise<Stop | null> {
 
 /**
  * Tab from the top until the focus leaves the page: that it does leave is the proof that nothing holds it.
- * `each` runs at every stop, before the next Tab.
+ * `each` runs at every stop, before the next Tab. With `within` only that part is walked, and leaving it is the end.
  */
-export async function walk(page: Page, each?: (stop: Stop) => Promise<void>) {
-  const expected = await numberControls(page);
+export async function walk(page: Page, each?: (stop: Stop) => Promise<void>, within = "html") {
+  const expected = await numberControls(page, within);
   const stops: Stop[] = [];
   let left = false;
   for (let step = 0; step < STEP_LIMIT; step += 1) {
     await page.keyboard.press("Tab");
     const stop = await currentStop(page);
     if (!stop || (stops.length > 0 && stop.key === stops[0]!.key)) {
+      left = true;
+      break;
+    }
+    if (!stop.key && within !== "html") {
+      // Before the part (the skip link) or after it.
+      if (!stops.length) continue;
       left = true;
       break;
     }
@@ -254,6 +313,13 @@ export async function focusMark(page: Page): Promise<{ all: number; side: number
   }, { a: on, b: off, clip });
 }
 
+/** Empty when the mark of the focused control is at least one pixel wide, on every side that can be judged. */
+export async function weakMark(page: Page, stop: Stop): Promise<string[]> {
+  const { all, side } = await focusMark(page);
+  return all < 0.9 || side < 0.6 ? [`${stop.region} ${stop.label}: ${all.toFixed(2)}, weakest side ${side.toFixed(2)}`] : [];
+}
+export const unseen = (stops: Stop[]) => stops.filter((stop) => stop.hidden).map((stop) => `${stop.label}: ${stop.hidden}`);
+
 // ---------------------------------------------------------------- screen reader
 
 export type Spoken = {
@@ -313,9 +379,30 @@ export async function readTree(page: Page): Promise<Spoken[]> {
   return out;
 }
 
+/** Every control must have one. */
+export const CONTROLS = ["link", "button", "combobox", "textbox", "checkbox", "slider", "DisclosureTriangle"];
+
+export const namesOf = (tree: Spoken[], role: string) => tree.filter((node) => node.role === role).map((node) => node.name);
+/** What has one of the roles but no name, with the place where it stands. */
+export const nameless = (tree: Spoken[], roles: string[]) =>
+  tree.filter((node) => roles.includes(node.role) && !node.name).map((node) => `${node.role} in ${node.parents.slice(-4).join(" > ")}`);
+
+/** The headings on the screen as they are spoken: without a hidden arrow, and whatever case the design gives them. */
+export const headingsShown = (page: Page, lang: Lang, selector = "h1, h2, h3, h4") => page.evaluate(([css, locale]) =>
+  [...document.querySelectorAll<HTMLElement>(css!)]
+    .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+    .map((el) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll("[aria-hidden='true']").forEach((hidden) => hidden.remove());
+      return { text: copy.textContent!.replace(/\s+/g, "").toLocaleUpperCase(locale), hidden: Boolean(el.closest("[aria-hidden='true'], [inert]")) };
+    }), [selector, lang.locale]);
+export const headingsRead = (tree: Spoken[], lang: Lang) =>
+  namesOf(tree, "heading").map((text) => text.replace(/\s+/g, "").toLocaleUpperCase(lang.locale));
+
 // ---------------------------------------------------------------- contrast
 
 export type Weak = { text: string; ratio: number; needs: number; size: string };
+export const showWeak = (weak: Weak[]) => weak.map(({ text, ratio, needs, size }) => `"${text}" ${ratio} < ${needs} (${size})`);
 
 /**
  * Every shown text against the pixels that are really behind it: one picture of the window with all text made
@@ -324,6 +411,7 @@ export type Weak = { text: string; ratio: number; needs: number; size: string };
  * Large text (24 px, or 18.66 px bold) needs 3, other text 4.5 (WCAG 1.4.3).
  */
 export async function weakTexts(page: Page, within?: string): Promise<{ measured: number; inside: number; weak: Weak[] }> {
+  await finishEntrances(page);
   const texts = await page.evaluate((selector) => {
     const context = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
     const rgba = (value: string) => {

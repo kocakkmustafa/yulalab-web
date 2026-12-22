@@ -1,26 +1,20 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
-  at, currentStop, DESKTOP, focusMark, LOCALES, openScene, PAGES, PHONE, prepare, regionsOf, SCENE_MOMENTS, settle,
-  stepsAgainstReading, THEMES, walk, weakTexts, type Stop,
+  at, currentStop, DESKTOP, LOCALES, PAGES, PHONE, prepare, regionsOf, settle, stepsAgainstReading, THEMES, unseen, walk,
+  weakMark, weakTexts, type Stop,
 } from "./helpers/everyone";
 
 // YL-043: everything by keyboard alone in the build with the 3D opening. What each check proves and what it leaves to a
 // person: docs/operations/accessibility-3d.md.
 
 const VIEWPORTS = [{ name: "phone", size: PHONE }, { name: "desktop", size: DESKTOP }] as const;
-/** "/" is the linear page here: a software renderer gets it instead of the scene. The scene has its own test below. */
+/** "/" is the linear page here: a software renderer gets it instead of the scene. The scene: experience-everyone-scene. */
 const ROUTES = [{ name: "home", path: "/" }, ...PAGES];
 const [TR, EN, AR] = LOCALES;
 const skipLabel = (locale: string) =>
   (JSON.parse(readFileSync(path.resolve(process.cwd(), `messages/${locale}.json`), "utf8")) as { header: { skipToContent: string } }).header.skipToContent;
-/** Empty when the mark of the focused control is at least one pixel wide, on every side that can be judged. */
-const weakMark = async (page: Page, stop: Stop) => {
-  const { all, side } = await focusMark(page);
-  return all < 0.9 || side < 0.6 ? [`${stop.region} ${stop.label}: ${all.toFixed(2)}, weakest side ${side.toFixed(2)}`] : [];
-};
-const unseen = (stops: Stop[]) => stops.filter((stop) => stop.hidden).map((stop) => `${stop.label}: ${stop.hidden}`);
 
 test.describe("keyboard: every control, in the order that is seen, and out again", () => {
   for (const lang of [TR, AR]) {
@@ -35,11 +29,11 @@ test.describe("keyboard: every control, in the order that is seen, and out again
           await expect(page.locator("html")).toHaveAttribute("dir", lang.dir);
           const { stops, left, missed } = await walk(page);
           expect(left, "the focus leaves the page at the end: nothing holds it").toBe(true);
-          expect(missed, "controls a keyboard never reaches").toEqual([]);
-          expect(unseen(stops), "focused but not to be seen").toEqual([]);
+          expect.soft(missed, "controls a keyboard never reaches").toEqual([]);
+          expect.soft(unseen(stops), "focused but not to be seen").toEqual([]);
           // Content and footer, and the site's own header; the opening page brings a header of its own.
           const judged = route.path === "/" ? stops.filter((stop) => stop.region !== "header") : stops;
-          expect(stepsAgainstReading(judged, lang.dir === "rtl"), "steps against the reading order").toEqual([]);
+          expect.soft(stepsAgainstReading(judged, lang.dir === "rtl"), "steps against the reading order").toEqual([]);
           const regions = regionsOf(stops);
           expect(regions).toContain("main");
           expect(regions.indexOf("main"), "the content comes before the footer").toBeLessThan(regions.indexOf("footer"));
@@ -117,13 +111,14 @@ test.describe("keyboard: open, use and leave the menus", () => {
       await trigger.focus();
       await page.keyboard.press("Enter");
       await expect(drawer).toHaveAttribute("open", "");
-      // On the side of the button that opened it: the end of the line, left in Arabic.
+      // On the right in every language, Arabic too (e2e/mobile-drawer.spec.ts holds the same). In a left-to-right page
+      // the button that opened it lies under it.
       const weak: string[] = [];
       await expect.poll(async () => {
         const [button, box] = [(await trigger.boundingBox())!, (await panel.boundingBox())!];
-        const atEdge = rtl ? box.x === 0 : box.x + box.width === PHONE.width;
-        return atEdge && button.x >= box.x && button.x + button.width <= box.x + box.width;
-      }, { message: "the panel stands at the edge where its button is" }).toBe(true);
+        const overButton = button.x >= box.x && button.x + button.width <= box.x + box.width;
+        return box.x + box.width === PHONE.width && (rtl || overButton);
+      }, { message: "the panel stands at the right edge" }).toBe(true);
 
       const seen: Stop[] = [];
       for (;;) {
@@ -240,29 +235,6 @@ test.describe("keyboard: open, use and leave the menus", () => {
       await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     }
   });
-});
-
-test.describe("keyboard: over the 3D scene", () => {
-  for (const lang of [EN, AR]) {
-    for (const moment of SCENE_MOMENTS) {
-      const { stage } = moment;
-      test(`${stage} · ${lang.locale}`, async ({ page }) => {
-        test.setTimeout(180_000);
-        await page.setViewportSize(DESKTOP);
-        await prepare(page);
-        await openScene(page, lang, moment);
-        const weak: string[] = [];
-        const { stops, left, missed } = await walk(page, lang === EN && stage === "portfolio" ? async (stop) => {
-          weak.push(...await weakMark(page, stop));
-        } : undefined);
-        expect(left).toBe(true);
-        expect(missed).toEqual([]);
-        expect(unseen(stops)).toEqual([]);
-        expect(weak, "marks over the scene").toEqual([]);
-        if (lang.dir === "ltr") expect(stepsAgainstReading(stops, false)).toEqual([]);
-      });
-    }
-  }
 });
 
 if (process.env.LEADS_ENABLED === "1") {

@@ -120,7 +120,7 @@ export function Header() {
         className={
           "fixed top-0 inset-x-0 z-[99] transition-all duration-300 " +
           (scrolled
-            ? "backdrop-blur-[10px] bg-ink-900/50 border-b border-hairline"
+            ? "backdrop-blur-[10px] bg-ink-900/60 border-b border-hairline"
             : "bg-transparent border-b border-transparent")
         }
         style={{ transitionTimingFunction: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" }}
@@ -270,8 +270,8 @@ export function Header() {
           data-lenis-prevent
           data-open={mobile ? "true" : "false"}
           className={
-            "absolute end-0 top-0 bottom-0 w-[82%] max-w-sm border-s border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500 " +
-            (mobile ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")
+            "absolute right-0 top-0 bottom-0 w-[82%] max-w-sm border-l border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500 " +
+            (mobile ? "translate-x-0" : "translate-x-full")
           }
           style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
         >

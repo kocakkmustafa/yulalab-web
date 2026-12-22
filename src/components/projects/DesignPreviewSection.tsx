@@ -46,7 +46,7 @@ export function DesignPreviewSection({ slug, locale }: { slug: string; locale: L
                     style={size ? { aspectRatio: `${size.width} / ${size.height}` } : undefined}
                   />
                 </picture>
-                <figcaption className="mt-3 px-6 text-[13px] leading-[1.6] text-ink-300 sm:px-0">{localized(preview.alt, locale)}</figcaption>
+                <figcaption className="mt-3 px-6 text-[13px] leading-[1.6] text-ink-200 sm:px-0">{localized(preview.alt, locale)}</figcaption>
               </figure>
             </li>
           );

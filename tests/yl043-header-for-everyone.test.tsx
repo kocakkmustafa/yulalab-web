@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as icons from "@/components/common/icons";
 import { Header } from "@/components/layout/Header";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
 
-// YL-043: the site header by keyboard and by screen reader. The pixels (Arabic side of the drawer, focus marks) are
+// YL-043: the site header by keyboard and by screen reader. The pixels (side of the drawer, focus marks) are
 // measured in the browser: e2e/experience-everyone-*.spec.ts.
 const replace = vi.hoisted(() => vi.fn());
 vi.mock("@/i18n/navigation", () => ({
@@ -28,6 +29,16 @@ describe("site header navigation", () => {
     const navs = [...container.querySelectorAll("nav")];
     expect(navs).toHaveLength(2);
     for (const nav of navs) expect(nav.getAttribute("aria-label")).toBe("header.mainNavigation");
+  });
+});
+
+describe("icons", () => {
+  const { LINK_ICON, FEATURE_ICON, ...single } = icons;
+  it.each(Object.entries({ ...single, ...LINK_ICON, ...FEATURE_ICON }))("%s is decoration: the text beside it speaks", (_name, Icon) => {
+    const { container } = render(<Icon size={16} className="own" />);
+    const svg = container.querySelector("svg")!;
+    expect(svg.getAttribute("aria-hidden")).toBe("true");
+    expect(svg.classList.contains("own")).toBe(true);
   });
 });
 

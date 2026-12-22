@@ -1,35 +1,17 @@
 import { expect, test } from "@playwright/test";
-import { ACTIVE_STAGE, at, DESKTOP, LOCALES, openScene, PAGES, PHONE, prepare, SCENE_MOMENTS, settle, THEMES, weakTexts } from "./helpers/everyone";
+import { at, DESKTOP, LOCALES, PAGES, PHONE, prepare, settle, showWeak, THEMES, weakTexts } from "./helpers/everyone";
 
 // YL-043: contrast in the three themes, read from the pixels that are really behind each line of text (WCAG 1.4.3).
-// `weakTexts` says how. docs/operations/accessibility-3d.md says what is left to a person.
+// `weakTexts` says how. docs/operations/accessibility-3d.md says what is left to a person. The scene is in
+// experience-everyone-scene.spec.ts.
 
 const EN = LOCALES[1];
 const VIEWPORTS = [{ name: "phone", size: PHONE }, { name: "desktop", size: DESKTOP }] as const;
-const show = (weak: Awaited<ReturnType<typeof weakTexts>>["weak"]) =>
-  weak.map(({ text, ratio, needs, size }) => `"${text}" ${ratio} < ${needs} (${size})`);
 
 for (const theme of THEMES) {
   for (const { name, size } of VIEWPORTS) {
     // "system" ends in one of the two drawn themes: one page and one width show that it does.
     const once = theme === "system";
-    if (!once || name === "desktop") test(`text over the 3D scene, every moment · ${theme} · ${name}`, async ({ page }) => {
-      test.setTimeout(400_000);
-      await page.emulateMedia({ colorScheme: "light" });
-      await page.setViewportSize(size);
-      await prepare(page, theme);
-      const found: string[] = [];
-      for (const moment of SCENE_MOMENTS) {
-        const { stage } = moment;
-        await openScene(page, EN, moment);
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme === "dark" ? "dark" : "light");
-        const { inside, weak } = await weakTexts(page, ACTIVE_STAGE);
-        expect(inside, `${stage}: its own text is measured`).toBeGreaterThan(0);
-        found.push(...show(weak).map((line) => `${stage}: ${line}`));
-      }
-      expect(found, "text that is too weak over the scene").toEqual([]);
-    });
-
     for (const route of [{ name: "home", path: "/" }, ...PAGES]) {
       if (once && route.name !== "home") continue;
       test(`${route.name} from top to bottom · ${theme} · ${name}`, async ({ page }) => {
@@ -44,7 +26,7 @@ for (const theme of THEMES) {
         for (let screen = 0; screen < 60; screen += 1) {
           const result = await weakTexts(page);
           measured += result.measured;
-          for (const line of show(result.weak)) found.add(line);
+          for (const line of showWeak(result.weak)) found.add(line);
           const more = await page.evaluate(async () => {
             const before = scrollY;
             scrollBy({ top: innerHeight * 0.8, behavior: "instant" });
