@@ -14,10 +14,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The first watcher runs every 15 minutes; GitHub starts schedules late or drops some. */
-export const SILENT_MINUTES = 240;
-/** The first watcher is red at most every 6 hours while its chain is broken, so a fault is over when 8 hours had none. */
-export const FAULT_MINUTES = 480;
+/** The first watcher runs every 15 minutes, but GitHub starts schedules late or drops some: gaps of 283 minutes were seen. */
+export const SILENT_MINUTES = 360;
+/** Red at most every 6 hours while its chain is broken, and the next run may come such a gap later: over after 12 hours without. */
+export const FAULT_MINUTES = 720;
+/** `run-name` of the first watcher while YULA_JOB_ALARM_ENABLED is exactly "1". */
+export const ALARM_ON = "alarm on";
 const WATCHER_MARK = "<!-- yula-alarm:watcher -->";
 /** An alarm the relay has not told by then is told by `watch`. */
 export const RELAY_MINUTES = 20;
@@ -53,7 +55,8 @@ export async function relay({ env, event, fetchImpl = fetch }) {
   const { person, repo, token } = settings(env);
   if (!(event.issue.body ?? "").includes("<!-- yula-alarm:")) return;
   const word = event.action === "closed" ? "closed" : "opened";
-  const text = word === "closed" ? "Well again" : "Alarm";
+  // Only an alarm that carries the mark of a well job was closed by the watcher.
+  const text = word === "opened" ? "Alarm" : event.issue.body.includes("<!-- well-since:") ? "Well again" : "Closed by hand";
   await api("POST", `/repos/${repo}/issues/${event.issue.number}/comments`, { token, fetchImpl },
     { body: `@${person} ${text}: ${event.issue.title}\n${relayMark(word)}` });
 }
@@ -65,28 +68,23 @@ export async function watch({ env, now = new Date(), fetchImpl = fetch }) {
   const call = (method, apiPath, body) => api(method, apiPath, { token, fetchImpl }, body);
 
   const base = `/repos/${site}/actions/workflows/job-heartbeat.yml`;
-  const age = async (query) => {
+  const last = async (query) => {
     const { workflow_runs: runs } = await call("GET", `${base}/runs?${query}&per_page=1`);
     if (!Array.isArray(runs)) throw new Error("the run history has another form");
-    return runs[0] ? (now - new Date(runs[0].created_at)) / MINUTE : Infinity;
+    return { age: runs[0] ? (now - new Date(runs[0].created_at)) / MINUTE : Infinity, title: runs[0]?.display_title };
   };
   const { state } = await call("GET", base);
   // Only a run that reached its end counts: one that hangs until its time limit ends as `cancelled` and checked nothing.
-  const silent = Math.min(await age("event=schedule&status=success"), await age("event=schedule&status=failure"));
-  const fault = await age("status=failure");
+  const ends = [await last("event=schedule&status=success"), await last("event=schedule&status=failure")];
+  const newest = ends[0].age <= ends[1].age ? ends[0] : ends[1];
+  const fault = (await last("status=failure")).age;
   const reason = state !== "active" ? "it is switched off"
-    : silent > SILENT_MINUTES ? "it has not finished a run for more than 4 hours"
+    : newest.age > SILENT_MINUTES ? "it has not finished a run for more than 6 hours"
+    // Without its switch it goes on with the old check alone, ends green and asks nothing of the site.
+    : newest.title !== ALARM_ON ? "it runs without the alarm (YULA_JOB_ALARM_ENABLED is not 1)"
     : fault < FAULT_MINUTES ? "it reports a fault of the alarm chain (see its last red run)" : null;
 
   const list = await call("GET", `/repos/${repo}/issues?state=open&per_page=100`);
-  // GitHub does not repeat a relay run that failed or never started, so an alarm nobody was told about is told here.
-  for (const issue of list) {
-    const body = issue.body ?? "";
-    if (!body.includes("<!-- yula-alarm:") || body.includes(WATCHER_MARK) || now - new Date(issue.created_at) < RELAY_MINUTES * MINUTE) continue;
-    const comments = await call("GET", `/repos/${repo}/issues/${issue.number}/comments?since=${issue.created_at}&per_page=100`);
-    if (comments.some((c) => c.user?.login === RELAY_BOT && (c.body ?? "").includes(relayMark("opened")))) continue;
-    await call("POST", `/repos/${repo}/issues/${issue.number}/comments`, { body: `@${person} Alarm: ${issue.title}\n${relayMark("opened")}` });
-  }
   const open = list.filter((issue) => (issue.body ?? "").includes(WATCHER_MARK));
   if (reason && open.length === 0) {
     await call("POST", `/repos/${repo}/issues`, {
@@ -100,6 +98,14 @@ export async function watch({ env, now = new Date(), fetchImpl = fetch }) {
       await call("POST", `/repos/${repo}/issues/${issue.number}/comments`, { body: `@${person} Well again: the watcher of the timed jobs.` });
       await call("PATCH", `/repos/${repo}/issues/${issue.number}`, { state: "closed", state_reason: "completed" });
     }
+  }
+  // GitHub does not repeat a relay run that failed or never started, so an alarm nobody was told about is told here.
+  for (const issue of list) {
+    const body = issue.body ?? "";
+    if (!body.includes("<!-- yula-alarm:") || body.includes(WATCHER_MARK) || now - new Date(issue.created_at) < RELAY_MINUTES * MINUTE) continue;
+    const comments = await call("GET", `/repos/${repo}/issues/${issue.number}/comments?since=${issue.created_at}&per_page=100`);
+    if (comments.some((c) => c.user?.login === RELAY_BOT && (c.body ?? "").includes(relayMark("opened")))) continue;
+    await call("POST", `/repos/${repo}/issues/${issue.number}/comments`, { body: `@${person} Alarm: ${issue.title}\n${relayMark("opened")}` });
   }
   return reason;
 }

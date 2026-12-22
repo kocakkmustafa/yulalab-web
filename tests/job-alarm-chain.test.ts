@@ -8,7 +8,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { GET } from "@/app/api/health/jobs/route";
 import { getPool, resetPool } from "@/server/db";
 import { readJobAges } from "@/server/job-ages";
-import { KEYS, LIMITS, PROBLEMS, readSettings, runAlarm, siteStates, workflowState } from "../scripts/ops/job-alarm.mjs";
+import { ALARM_ON, FAULT_MINUTES, SILENT_MINUTES } from "../scripts/ops/alarm-repository/alarm.mjs";
+import { KEYS, LIMITS, PROBLEMS, readSettings, REPEAT_RED_MINUTES, runAlarm, SECOND_WATCHER_MINUTES, siteStates, workflowState } from "../scripts/ops/job-alarm.mjs";
 import { SELF, WATCHED } from "../scripts/ops/job-heartbeat.mjs";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { ALARM_REPO, FakeGithub, PERSON, SITE_REPO, TOKENS } from "./helpers/fake-github";
@@ -124,6 +125,7 @@ describe("the ages, read with the login of the mail job", () => {
     ["the oldest waiting mail counts", async () => { await mail(50); await mail(7); }, { waiting: 50 }],
     ["a sent mail does not wait", async () => mail(90, { delivered: 80 }), { lastSent: 80 }],
     ["notes for the daily summary have their own age", async () => { await mail(600, { payload: { deferred: "true" } }); await mail(500, { payload: { alert: "true" } }); }, { summary: 600 }],
+    ["a verification put off for the daily budget is not late", async () => mail(700, { type: "data_request_verification", payload: { requestDeferred: "true" } }), { summary: 700 }],
     ["a mail with an unknown outcome is held", async () => mail(300, { started: 200, attempts: 1 }), { held: 200 }],
     ["a mail without attempts left is held", async () => mail(300, { attempts: 5 }), { held: 300 }],
     ["a verification with an unknown outcome is repeated by itself: it waits", async () => mail(40, { type: "data_request_verification", started: 30, attempts: 1 }), { waiting: 40 }],
@@ -253,7 +255,7 @@ describe("the chain from a stopped job to the person", () => {
     expect([world.mailbox, world.github.issues, world.reds()]).toEqual([[], [], 0]);
   });
 
-  it("the mail stops: one alarm after 30 minutes, silence while it lasts, one `well again`", async () => {
+  it("the mail stops: one alarm after 30 minutes, silence while it lasts, one `well again` after 12 good hours", async () => {
     const world = await started();
     world.waiting = world.minute;
     await world.pass(30);
@@ -263,7 +265,7 @@ describe("the chain from a stopped job to the person", () => {
     await world.pass(1440);
     expect(world.mailbox).toHaveLength(1);
     world.waiting = null;
-    await world.pass(30);
+    await world.pass(720);
     expect(world.mailbox).toHaveLength(1);
     await world.pass(15);
     expect(world.mailbox).toEqual(["Alarm: Timed jobs: Mail", "Well again: Timed jobs: Mail"]);
@@ -276,9 +278,20 @@ describe("the chain from a stopped job to the person", () => {
       world.waiting = world.minute;
       await world.pass(60);
       world.waiting = null;
-      await world.pass(60);
+      await world.pass(750);
     }
     expect(world.mailbox.map((line) => line.split(":")[0])).toEqual(["Alarm", "Well again", "Alarm", "Well again"]);
+  });
+
+  it("the timer is dead and only the 6-hourly backup empties the queue: one alarm, no false `well again`", async () => {
+    const world = await started();
+    for (let i = 0; i < 8; i++) {
+      world.waiting = world.minute; // the first mail after the backup run waits for the next one
+      await world.pass(345);
+      world.waiting = null;
+      await world.pass(15);
+    }
+    expect(world.mailbox).toEqual(["Alarm: Timed jobs: Mail"]);
   });
 
   it("a job that goes in and out of its limit is one event, not one per run", async () => {
@@ -329,7 +342,9 @@ describe("the chain from a stopped job to the person", () => {
     expect(world.mailbox).toEqual(["Alarm: Timed jobs: Mail", "Alarm: Timed jobs: Site"]);
     world.siteDown = false;
     await world.pass(60);
-    expect(world.mailbox.slice(2).sort()).toEqual(["Well again: Timed jobs: Mail", "Well again: Timed jobs: Site"]);
+    expect(world.mailbox.slice(2)).toEqual(["Well again: Timed jobs: Site"]);
+    await world.pass(690);
+    expect(world.mailbox.slice(3)).toEqual(["Well again: Timed jobs: Mail"]);
   });
 
   it("a double run and a write whose answer is lost make no second alarm", async () => {
@@ -358,8 +373,36 @@ describe("the chain from a stopped job to the person", () => {
     world.github.broken = () => undefined;
     await world.pass(15);
     expect(world.mailbox[1]).toBe("Alarm: Timed jobs: Mail");
-    await world.pass(720);
+    await world.pass(1080);
     expect(world.mailbox.slice(2)).toEqual(["Well again: the watcher of the timed jobs."]);
+  });
+
+  it("the switch is lost by accident: the runs stay green, and the second watcher says so", async () => {
+    const world = await started();
+    world.github.title = "alarm off";
+    await world.pass(180);
+    expect(world.mailbox).toEqual([expect.stringMatching(/^Alarm: the watcher .*runs without the alarm/)]);
+    world.github.title = "alarm on";
+    await world.pass(180);
+    expect(world.mailbox.slice(1)).toEqual(["Well again: the watcher of the timed jobs."]);
+    const workflow = readFileSync(path.join(ROOT, ".github/workflows/job-heartbeat.yml"), "utf8");
+    expect(workflow).toContain(`\nrun-name: \${{ vars.YULA_JOB_ALARM_ENABLED == '1' && '${ALARM_ON}' || 'alarm off' }}\n`);
+  });
+
+  it("the limits of the second watcher hold the longest gaps seen between two starts (283 min)", () => {
+    expect(SILENT_MINUTES).toBeGreaterThan(283 + 15);
+    expect(FAULT_MINUTES).toBeGreaterThan(REPEAT_RED_MINUTES + 283 + 15);
+    expect(SECOND_WATCHER_MINUTES).toBeGreaterThan(180 + 283);
+  });
+
+  it("an alarm closed by hand is not called well, and comes back while the job is still not well", async () => {
+    const world = await started();
+    world.waiting = world.minute - 60;
+    await world.pass(15);
+    await world.github.fetch(`https://api.github.com/repos/${ALARM_REPO}/issues/1`, { method: "PATCH", headers: { authorization: `Bearer ${TOKENS.alarm}` }, body: '{"state":"closed"}' });
+    await world.github.runRelay();
+    await world.pass(15);
+    expect(world.mailbox).toEqual(["Alarm: Timed jobs: Mail", "Closed by hand: Timed jobs: Mail", "Alarm: Timed jobs: Mail"]);
   });
 
   it("the relay is silent: the run turns red, and the second watcher tells the alarm", async () => {
@@ -408,10 +451,10 @@ describe("the chain from a stopped job to the person", () => {
     expect(world.output.at(-1)).toContain(PROBLEMS.repository);
   });
 
-  it.each(["never", "hangs"] as const)("the first watcher itself stops (%s): the second one says so within 7 hours, once, and says when it is back", async (how) => {
+  it.each(["never", "hangs"] as const)("the first watcher itself stops (%s): the second one says so within 9 hours, once, and says when it is back", async (how) => {
     const world = await started();
     world.watcherRuns = how;
-    await world.pass(420);
+    await world.pass(540);
     expect(world.mailbox).toEqual([expect.stringMatching(/^Alarm: the watcher .*has not finished a run/)]);
     await world.pass(1440);
     expect(world.mailbox).toHaveLength(1);

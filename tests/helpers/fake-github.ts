@@ -11,7 +11,7 @@ export const PERSON = "somebody";
 export const TOKENS = { site: "token-of-the-site-workflow", alarm: "token-of-the-alarm-writer", relay: "token-of-the-private-workflow" };
 const MINUTE = 60_000;
 
-type Run = { workflow: string; event: string; status: string; conclusion: string | null; created_at: string };
+type Run = { workflow: string; event: string; status: string; conclusion: string | null; created_at: string; display_title: string };
 type Comment = { login: string; body: string; created_at: string };
 type Issue = { number: number; title: string; body: string; state: string; created_at: string; closed_at: string | null; comments: Comment[] };
 type Call = { url: URL; method: string; token: string; body: Record<string, string> | null };
@@ -24,6 +24,8 @@ export class FakeGithub {
   siteRuns: Run[] = [];
   alarmRuns: Run[] = [];
   siteWorkflowState = "active";
+  /** The run name of the first watcher. */
+  title = "alarm on";
   /** What the person finds in the mailbox. */
   mailbox: string[] = [];
   /** Asked before every call; an answer replaces the real one. */
@@ -37,7 +39,7 @@ export class FakeGithub {
   }
 
   addRun(list: Run[], workflow: string, conclusion: string | null, { event = "schedule", minutesAgo = 0 } = {}) {
-    list.unshift({ workflow, event, status: conclusion ? "completed" : "in_progress", conclusion, created_at: new Date(+this.now - minutesAgo * MINUTE).toISOString() });
+    list.unshift({ workflow, event, display_title: this.title, status: conclusion ? "completed" : "in_progress", conclusion, created_at: new Date(+this.now - minutesAgo * MINUTE).toISOString() });
     list.sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 

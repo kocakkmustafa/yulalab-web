@@ -17,6 +17,11 @@ import { apiGet, check, WATCHED } from "./job-heartbeat.mjs";
 export const LIMITS = { waiting: 30, summary: 26 * 60, overdue: 36 * 60 };
 /** A job must stay well this long before its alarm is closed, so that a value around its limit sends no pair every run. */
 export const HOLD_MINUTES = 30;
+/**
+ * An empty queue does not prove that the mail timer runs: the backup run empties it every 6 hours too. So the mail alarm
+ * stays open until no mail was late for two backup runs, and a stopped timer is one event instead of four a day.
+ */
+export const MAIL_HOLD_MINUTES = 12 * 60;
 /** The relay answers within seconds; GitHub may start it late. */
 export const RELAY_MINUTES = 20;
 /** The second watcher runs every 3 hours, GitHub starts it late or drops one. */
@@ -40,7 +45,7 @@ export const PROBLEMS = {
 
 const NAMES = {
   site: { what: "Site", text: "The site does not say how old its queues are." },
-  mail: { what: "Mail", text: "Mail waits longer than allowed. Most likely the timer of the mail run has stopped." },
+  mail: { what: "Mail", text: "Mail waits longer than allowed. Most likely the timer of the mail run has stopped, or the mail provider refuses. This alarm closes after 12 hours in which no mail was late." },
   "mail-held": { what: "Mail, a person is needed", text: "At least one mail is not sent any more by itself (docs/operations/mail-recovery.md, step 5)." },
   purge: { what: "Deletion of expired data", text: "Rows past their deletion date are still there." },
   "mail-drain.yml": { what: "Mail, backup run", text: "The backup run of the mail does not run as planned." },
@@ -67,7 +72,7 @@ export function siteStates(answer, { purgeScheduled = false } = {}) {
   if (!valid) return [bad("site", "no usable answer in three tries"), unknown("mail"), unknown("mail-held"), unknown("purge")];
   const sent = mail.lastSent === null ? "no mail sent yet" : `last mail sent ${mail.lastSent} min ago`;
   const late = (mail.waiting ?? 0) > LIMITS.waiting ? `oldest waiting mail ${mail.waiting} min`
-    : (mail.summary ?? 0) > LIMITS.summary ? `oldest note for the daily summary ${mail.summary} min` : null;
+    : (mail.summary ?? 0) > LIMITS.summary ? `oldest mail put off for the daily budget ${mail.summary} min` : null;
   // Switched off on purpose is not late, unless the timed workflow deletes instead of the site.
   const deleting = purge.on || purgeScheduled;
   return [
@@ -232,7 +237,7 @@ export async function runAlarm({
       for (const a of open) {
         const since = WELL.exec(a.body)?.[1];
         if (!since) await send("PATCH", `${issues}/${a.number}`, { body: `${a.body}\n<!-- well-since:${now.toISOString()} -->` });
-        else if (now - new Date(since) >= HOLD_MINUTES * MINUTE) await send("PATCH", `${issues}/${a.number}`, { state: "closed", state_reason: "completed" });
+        else if (now - new Date(since) >= (key === "mail" ? MAIL_HOLD_MINUTES : HOLD_MINUTES) * MINUTE) await send("PATCH", `${issues}/${a.number}`, { state: "closed", state_reason: "completed" });
       }
     }
   }

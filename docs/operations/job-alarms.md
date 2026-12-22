@@ -11,11 +11,11 @@ logins, real route, real scripts; only GitHub's network is pretended), `tests/he
    minutes or `null`, read with the `mail` login. No count, id, address or kind of request.
 2. **The first watcher**, `job-heartbeat.yml` of this repository, reads that answer and the run history of the timed
    workflows. For every event it opens one issue in a **private** alarm repository, and closes it when the job has been
-   well for 30 minutes. The open issue is the only memory: a repeated run finds it and stays silent.
+   well for 30 minutes (mail: 12 hours, see the limits below). The open issue is the only memory: a repeated run finds it and stays silent.
 3. **The relay**, in the private repository, mentions the responsible person in a comment; GitHub sends the mail. The
    first watcher checks that this comment exists.
-4. **The second watcher**, also there, runs every 3 hours: does the first watcher still finish its runs, without a
-   fault, and was every open alarm told? What the relay missed it tells itself. The first watcher checks this one in turn.
+4. **The second watcher**, also there, runs every 3 hours: does the first watcher still finish its runs, with the alarm
+   switched on and without a fault, and was every open alarm told? What the relay missed it tells itself. The first watcher checks this one in turn.
 
 Why a second repository: the site repository is public, so its issues and logs are too; GitHub stops the schedules of
 a public repository after 60 days without activity; and GitHub need not mail a person about something their own token did.
@@ -26,7 +26,7 @@ The public log says only fixed sentences, never which job. The person's name sta
 | Event | Limit |
 |---|---|
 | a mail waits | more than 30 min |
-| a note for the daily summary waits | more than 26 h |
+| a mail put off for the daily budget waits (daily summary, verifications without a free place) | more than 26 h |
 | a mail that nothing sends any more (`mail-recovery.md`, step 5) | at once |
 | a row past its deletion date is still there | more than 36 h, only while the deletion is on or its workflow is scheduled |
 | the site does not answer the question | three tries in one run |
@@ -38,8 +38,9 @@ The last three are started by hand today and raise nothing. Whoever adds a `cron
 out of `WATCHED` in the same change; a test forces it. The 20 hours of the backup need **two** runs a day
 (for example `17 2,14 * * *`); with one run a day it would raise an alarm every day.
 
-A red run of `job-heartbeat.yml` means that the alarm itself is broken, never that a job is late. It is red at most every 6
-hours, because GitHub mails every red run.
+A red run of `job-heartbeat.yml` means that the alarm itself is broken, never that a job is late. A known fault is red
+at most every 6 hours, because GitHub mails every red run; if the run list is not readable or the script cannot start,
+every run is red. One short fault at GitHub (a lost write) is enough for a red run and a mail of the second watcher.
 
 ## Switch on
 
@@ -47,13 +48,18 @@ Needs first: the migrations, the forms and the mail timer are live, and the site
 a day). Every step is the founder's own; no value goes into a chat, a note or a commit.
 
 1. Name the responsible person: a GitHub account that receives mail. Under Settings > Notifications of that account, mail
-   for "Participating, @mentions and custom" is on.
+   for "Participating, @mentions and custom" is on. The account that commits the cron line of step 6 also needs mail for
+   failed runs there ("Actions"): if the private repository itself stops, a red run is the only sign left, and GitHub sends
+   it to that account. Best it is the same one.
 2. Create a **private** repository with issues on. Copy into it `scripts/ops/alarm-repository/alarm.mjs` (to its root) and
-   `relay.yml` and `watch.yml` (to `.github/workflows/`). Give the person read access.
+   `relay.yml` and `watch.yml` (to `.github/workflows/`). Add the person as a
+   collaborator (in a private account that is always write access) and let them accept the invitation; the owner needs none.
 3. There, Settings > Secrets and variables > Actions > Variables: `YULA_ALARM_PERSON` (account name, without `@`) and
    `YULA_SITE_REPOSITORY` (`owner/name` of this repository). While the first one is empty both workflows are red.
-4. There, Actions > "Watch the watcher" > Run workflow. It must be green. This run also comes first because the first
-   watcher is red as long as the second one never succeeded.
+4. There, Actions > "Watch the watcher" > Run workflow. It must be green, and the person must get the
+   mail "Alarm: the watcher of the timed jobs needs a look: it runs without the alarm". That is right at this point and proves
+   the way to the person; it closes by itself after step 6. This step comes first because the first watcher is red as long as
+   the second one never succeeded.
 5. Create a fine-grained token for the alarm repository **only**: Issues read and write, Actions read, Metadata read,
    with an end date. Write the date into the calendar: an expired token turns the first watcher red.
 6. In this repository, secrets `YULA_ALARM_TOKEN`, `YULA_ALARM_REPOSITORY` (`owner/name`; a secret so that the public log
@@ -63,9 +69,13 @@ a day). Every step is the founder's own; no value goes into a chat, a note or a 
 7. **Test alarm:** Actions > "Scheduled job heartbeat" > Run workflow, tick `drill`. The person gets the mail "Alarm: Timed
    jobs: Test alarm", and within about an hour "Well again". Both arrived: the chain works. Nothing arrived: look at
    the run of "Tell the responsible person" and at step 1.
+8. **Red run once:** delete `YULA_ALARM_TOKEN`, run the workflow by hand: it must be red and GitHub must mail it. Enter the
+   token again. (A run by hand is mailed to whoever started it; a scheduled one to the account of step 6.) The second watcher
+   may report this fault for up to 12 hours; that is expected.
 
-**Way back:** `YULA_JOB_ALARM_ENABLED` to `0`: from the next run on the old check alone runs, nothing is asked of the site
-and nothing is written. Then disable "Watch the watcher" and delete the token. Open issues can be closed by hand.
+**Way back:** first disable "Watch the watcher" (otherwise it reports the missing alarm, which is its task), then
+`YULA_JOB_ALARM_ENABLED` to `0`: from the next run on the old check alone runs, nothing is asked of the site and nothing is
+written. Then delete the token. Open issues can be closed by hand.
 
 **Cost:** no new service. The private repository uses about 250 of its free Actions minutes a month for the second watcher
 (8 runs a day, each counted as one started minute) and one per alarm. The public repository's minutes are free.
@@ -73,12 +83,17 @@ and nothing is written. Then disable "Watch the watcher" and delete the token. O
 ## Known limits
 
 - GitHub starts schedules late and sometimes drops one. An alarm usually comes within 15 minutes of its limit; that is
-  not a promise. If the first watcher stops, the second says so 4 to 7 hours later.
+  not a promise. If the first watcher stops, the second says so 6 to 9 hours later, or more if it starts late itself.
 - If GitHub itself is down, or its mail, nobody is told. The external uptime alarm (WEB-007) sees the site, not the jobs.
-- A mail timer that stops while nothing waits is noticed with the first mail that waits 30 minutes.
+- The time of the last mail run is stored nowhere, so the timer is judged by the mails. If it stops while nothing waits, that
+  is noticed with the first mail that waits 30 minutes. The 6-hourly backup run empties the queue as well: therefore the
+  mail alarm closes only after 12 hours without a late mail, and even then the timer may still stand if hardly any mail
+  came. After a mail alarm look at the timer itself (`mail-trigger.md`), not only at the "well again".
+- A mail quota (`mail-quotas.md`) that makes mails wait longer than 30 minutes would raise the mail alarm.
 - The `mail` login may not read when leads and visit counts expire, so they are not part of `overdue`. The same deletion
-  run takes them and fails as a whole when one step fails.
+  run takes them, so a run that stopped shows as soon as one request or mail row is due. If only leads or visit counts are
+  due, the ages stay silent; once the deletion is the scheduled `purge-db.yml`, its own run history shows it.
 - A deletion run started as a dry run ends green and counts as a good run in the history; the age of the rows does not.
-- While an alarm is open, a second mail of the same kind sends no second alarm. An alarm closed by hand while its job is
-  still not well is opened again by the next run.
+- While an alarm is open, a second mail of the same kind sends no second alarm. An alarm closed by hand ("Closed by hand")
+  is opened again by the next run while its job is still not well.
 - A lost "well again" is not repeated; the run turns red instead.

@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import { ALERT_PAYLOAD_KEY, DEFERRED_PAYLOAD_KEY, OUTBOX_MAX_ATTEMPTS } from "@/server/mail-admission";
+import { ALERT_PAYLOAD_KEY, DEFERRED_PAYLOAD_KEY, DEFERRED_REQUEST_PAYLOAD_KEY, OUTBOX_MAX_ATTEMPTS } from "@/server/mail-admission";
 import { PARKED_STAFF_NOTICE_EVENT } from "@/server/mail";
 
 /**
@@ -9,7 +9,8 @@ import { PARKED_STAFF_NOTICE_EVENT } from "@/server/mail";
  * there"); no count, id, address or kind of request. docs/operations/job-alarms.md.
  *
  * waiting   the site should have sent it by now, a verification that is repeated by itself included
- * summary   lead notes and alerts folded into the daily summary mail: up to 24 h is normal
+ * summary   put off by the daily mail budget on purpose, up to about a day: lead notes and alerts folded into the daily
+ *           summary mail, and verifications the admission found no free place for
  * held      nothing sends it any more, a person has to look (unknown outcome, or every attempt used)
  * overdue   past its deletion date. Not counted, because the deletion leaves them on purpose: a verified request and its
  *           mail, and a request whose mail row is not due yet. Not readable here: leads and visit counts; the same run
@@ -22,7 +23,7 @@ export type JobAges = {
 
 const QUERY_TIMEOUT_MS = 2500;
 const HELD = `(attempts >= ${OUTBOX_MAX_ATTEMPTS} OR (send_started_at IS NOT NULL AND event_type <> 'data_request_verification'))`;
-const SUMMARY = `(payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true' OR payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true') IS TRUE`;
+const SUMMARY = `(${[DEFERRED_PAYLOAD_KEY, ALERT_PAYLOAD_KEY, DEFERRED_REQUEST_PAYLOAD_KEY].map((key) => `payload_json->>'${key}' = 'true'`).join(" OR ")}) IS TRUE`;
 /** `greatest` alone would turn "no row" into 0, which reads as "one that is new". */
 const minutes = (time: string) => `CASE WHEN ${time} IS NOT NULL THEN floor(greatest(extract(epoch FROM now() - ${time}), 0) / 60)::int END`;
 

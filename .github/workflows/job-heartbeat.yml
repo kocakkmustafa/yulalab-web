@@ -19,6 +19,8 @@ name: Scheduled job heartbeat
 # this public log masks it. Steps: docs/operations/job-alarms.md. At the switch-on the cron line below is replaced by
 #   - cron: '7,22,37,52 * * * *'
 # otherwise a late mail is noticed only every 3 hours.
+# The second watcher reads this name: a run without the alarm is not a watched one.
+run-name: ${{ vars.YULA_JOB_ALARM_ENABLED == '1' && 'alarm on' || 'alarm off' }}
 'on':
   schedule:
   - cron: '40 */3 * * *'
