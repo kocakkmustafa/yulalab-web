@@ -85,7 +85,7 @@ export default async function LandingPage({
   const lifecycleLabels: Record<ProductLifecycle, string> = {
     live: tStatus("live"),
     beta: tStatus("beta"),
-    research: tStatus("comingSoon"),
+    research: tStatus("research"),
     archived: "",
   };
 
@@ -207,7 +207,7 @@ export default async function LandingPage({
       kicker: t("portfolio.kicker"),
       liveAction: t("portfolio.liveAction"),
       researchAction: t("portfolio.researchAction"),
-      noPublicBuild: tStatus("comingSoon"),
+      noPublicBuild: tStatus("research"),
       productCounter: t("portfolio.productCounter"),
       allProjects: t("portfolio.allProjects"),
     },
@@ -288,16 +288,17 @@ export default async function LandingPage({
 
   // Flag off (default): the 2D showcase alone. The journey owned the page h1, so it is
   // restated here from the non-W8 `site` catalogue; the top padding clears the fixed header.
+  // YL-041d: on a phone (360-479 px) title and first link share the first screen; `!` beats the unlayered h1 rule in globals.css.
   const tSite = await getTranslations({ locale, namespace: "site" });
   return (
     <>
       <TrackView event="home_view" />
-      <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-32 pb-12 bg-[rgb(var(--yula-page-rgb))] relative z-[1]">
-        <h1 className="font-display text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-[26ch]">
+      <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-32 pb-12 min-[360px]:max-[480px]:pt-24 min-[360px]:max-[480px]:pb-5 bg-[rgb(var(--yula-page-rgb))] relative z-[1]">
+        <h1 className="font-display text-3xl md:text-5xl min-[360px]:max-[480px]:hyphens-none! min-[360px]:max-[480px]:text-[34px]! font-semibold leading-[1.1] min-[360px]:max-[480px]:leading-[1.02]! tracking-tight max-w-[26ch]">
           {tSite("title")}
         </h1>
       </div>
-      <HomeScenes locale={locale} now={now} />
+      <HomeScenes locale={locale} now={now} firstView />
     </>
   );
 }

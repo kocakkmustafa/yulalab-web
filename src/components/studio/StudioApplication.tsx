@@ -161,6 +161,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       intent: "studio",
       message,
       locale,
+      displayLocale: locale,
       // The server validates these closed enums and derives the routing
       // verdict. A browser can describe answers, never mint a verdict.
       budgetBand: application.budgetBand,

@@ -189,6 +189,14 @@ describe.each(KINDS)("%s real React submission recovery", (kind) => {
   });
 });
 
+it.each(KINDS)("%s sends the page language beside the process language", async (kind) => {
+  const fetched = vi.fn<typeof fetch>().mockResolvedValueOnce(response());
+  vi.stubGlobal("fetch", fetched);
+  const view = mount(kind);
+  await act(async () => { fireEvent.submit(view.form); });
+  expect(posted(fetched, 0)).toMatchObject({ locale: "tr", displayLocale: "tr" });
+});
+
 it("keeps Studio's business identity across a TR→EN retry without translated labels in the stored message", async () => {
   const fetched = vi.fn<typeof fetch>().mockRejectedValueOnce(new TypeError("response lost")).mockResolvedValueOnce(response());
   vi.stubGlobal("fetch", fetched);
@@ -200,6 +208,7 @@ it("keeps Studio's business identity across a TR→EN retry without translated l
   const first = posted(fetched, 0), retry = posted(fetched, 1);
   expect(first.locale).toBe("tr");
   expect(retry.locale).toBe("en");
+  expect([first.displayLocale, retry.displayLocale]).toEqual(["tr", "en"]);
   expect(retry.message).toBe(first.message);
   expect(retry.message).toContain("qualification codes, not currency amounts");
   expect(retry.message).toContain(DRAFT);

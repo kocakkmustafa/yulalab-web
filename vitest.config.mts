@@ -8,6 +8,9 @@ export default defineConfig({
   // honours that, and the file reaches import-analysis as raw JSX.
   plugins: [react()],
   test: {
+    // YL-018e: next-intl's navigation imports `next/navigation` without an extension, which node cannot resolve from
+    // the externalized package; inlining it lets a test render the real i18n `Link` (tests/stella-content-link.test.tsx).
+    server: { deps: { inline: ["next-intl"] } },
     environment: "node",
     // Node 25+ exposes its own storage globals. Keep jsdom's per-origin
     // Storage in browser suites instead of the host's file-backed storage.

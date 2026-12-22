@@ -3,8 +3,8 @@ import { PHONE } from "./first-view";
 
 // YL-041b: what is requested before the first paint. The browser's own timeline decides: a request counts as
 // "before the paint" when it STARTED before the first contentful paint of the page. That is the first paint of any
-// content, not proof that the title is the painted element (flag on, the full-screen loader paints first; the title
-// is hidden until hydration, see first-view-suite.ts). It is the earliest cut, so the strictest one.
+// content, not proof that the title is the painted element (that is checked in first-view-suite.ts and
+// experience-first-view.spec.ts). It is the earliest cut, so the strictest one.
 
 type Entry = { url: string; kind: string; startTime: number; encoded: number; transfer: number };
 type Probe = { fcp: number | null; lcp: number | null; entries: Entry[] };

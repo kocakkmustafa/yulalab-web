@@ -202,7 +202,7 @@ describe("what is posted", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const body = postedBody(fetchMock);
     expect(Object.keys(body).sort()).toEqual(
-      ["consent", "email", "intent", "locale", "message", "name", "website"].sort(),
+      ["consent", "displayLocale", "email", "intent", "locale", "message", "name", "website"].sort(),
     );
     expect(body.consent).toBe(true);
     expect(body.website).toBe("");
