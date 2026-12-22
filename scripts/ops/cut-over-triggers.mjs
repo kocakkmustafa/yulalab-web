@@ -62,6 +62,9 @@ export const TRIGGERS = Object.freeze([
   t(".github/workflows/backup-proof.yml · by workflow_dispatch", "keeps", "the same proof, by hand", BY_HAND),
   t(".github/workflows/purge-count.yml · by workflow_dispatch", "keeps", "counts what is due, deletes nothing", BY_HAND),
   t(".github/workflows/purge-db.yml · by workflow_dispatch", "keeps", "deletion by hand, the reserve of the new deletion timer; the founder's word for each run", BY_HAND),
+  t(".github/workflows/store-readback.yml · prepared timer 17 4 * * *", "keeps", "daily look at the store pages, written down but not active", {
+    off: "is off: the lines are a comment", seen: "the Actions list shows only runs by hand", back: "own step with its own go",
+  }),
   t(".github/workflows/store-readback.yml · by workflow_dispatch", "keeps", "reads the store pages", BY_HAND),
   t(".github/workflows/speed-compare.yml · by workflow_dispatch", "keeps", "measures the speed of two commits on the runner itself; calls no address of ours", BY_HAND),
   t(".github/workflows/load-scenarios.yml · by workflow_dispatch", "keeps", "load test of a site started on the runner itself, cut off from the network", BY_HAND),

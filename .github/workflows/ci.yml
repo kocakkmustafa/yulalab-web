@@ -1077,6 +1077,10 @@ jobs:
     continue-on-error: true
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      # Read while the pages are built, as at Cloudflare and in netlify.toml.
+      BRAAVOLABS_DEMO_ENABLED: '1'
+      LIFEOS_DEMO_ENABLED: '1'
+      OSTINATO_DEMO_ENABLED: '1'
       EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
     - name: Checkout exact web revision
