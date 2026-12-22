@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": ".github/ci/__pycache__/audit_gate.cpython-315.pyc",
+  "publishedSha256": null,
+  "candidateSha256": "553de19ee1170155793ef8c7664f78c824d9f4545b88cfb61fa53e78da82af55",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "batch 54: joined on main b526988f"
+}
