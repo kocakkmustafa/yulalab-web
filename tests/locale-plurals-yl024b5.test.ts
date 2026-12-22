@@ -44,7 +44,7 @@ describe("Arabic lessons (zero / one / two / few / many / other)", () => {
   it.each([
     [0, "zero", "0 دروس"],
     [1, "one", "درس واحد"],
-    [2, "two", "درسين"],
+    [2, "two", "درسان"],
     [3, "few", "3 دروس"],
     [10, "few", "10 دروس"],
     [11, "many", "11 درسًا"],
@@ -71,6 +71,28 @@ describe("no fixed noun is left next to a lesson count", () => {
       typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(texts) : [];
     for (const s of [...texts(ar), ...texts(contentAr)]) expect(s).not.toMatch(/\{\w+Lessons\} درسًا/);
     for (const s of [...texts(pl), ...texts(contentPl)]) expect(s).not.toMatch(/\{\w+Lessons\} lekcj/);
+  });
+  it("every plural block names the number in each form except the worded one and two", () => {
+    const texts = (o: unknown): string[] =>
+      typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(texts) : [];
+    let blocks = 0;
+    for (const s of [...texts(ar), ...texts(contentAr), ...texts(pl), ...texts(contentPl)]) {
+      for (const m of s.matchAll(/\{\w+, plural,((?:[^{}]|\{[^{}]*\})*)\}/g)) {
+        for (const f of m[1].matchAll(/(\w+) \{([^{}]*)\}/g)) {
+          blocks += 1;
+          if (f[1] === "one" || f[1] === "two") continue;
+          expect(f[2], `${f[1]} form without the number: ${s.slice(0, 50)}`).toContain("#");
+        }
+      }
+    }
+    expect(blocks).toBeGreaterThan(40);
+  });
+  it("the real catalogues render the number at 3 and above in the page language's rules", () => {
+    for (const [msgs, locale] of [[ar.product.ostinato, "ar"], [pl.product.ostinato, "pl"]] as const) {
+      for (const key of ["pitch3Title", "pitch3Body", "a1Body"] as const) {
+        for (const n of [3, 5, 11, 22, 100, 285]) expect(fill(msgs[key], locale, n), `${locale} ${key} ${n}`).toContain(String(n));
+      }
+    }
   });
   it("content files resolve to the right form at the real and at border numbers", () => {
     for (const [content, locale] of [[contentAr, "ar"], [contentPl, "pl"]] as const) {

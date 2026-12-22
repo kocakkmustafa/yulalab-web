@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { OSTINATO_COUNTS, fillOstinatoCounts } from "@/data/ostinato-counts";
+import { OSTINATO_COUNTS, fillOstinatoCounts, fillOstinatoCountsFor } from "@/data/ostinato-counts";
 import { ostinato } from "@/data/projects/ostinato";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { text } from "@/lib/localized";
@@ -125,7 +125,7 @@ describe("Ostinato lesson counts: visible numbers follow the copy (a)", () => {
   it("the interface strings render the copy's numbers in all 14 locales", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const o = uiOstinato(locale);
-      const rendered = fillOstinatoCounts(`${o.pitch3Title} ${o.pitch3Body} ${o.a1Body}`);
+      const rendered = fillOstinatoCountsFor(`${o.pitch3Title} ${o.pitch3Body} ${o.a1Body}`, locale);
       expect(rendered, locale).not.toMatch(/\{\w+\}/);
       for (const n of [C.gtrLessons, C.earLessons, C.totalLessons]) expect(numbersIn(rendered), locale).toContain(n);
     }
