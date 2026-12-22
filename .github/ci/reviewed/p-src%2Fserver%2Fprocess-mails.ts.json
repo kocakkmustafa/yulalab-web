@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/process-mails.ts",
   "publishedSha256": null,
-  "candidateSha256": "7681950bb056cc2a2e218e25228a77c5ca9c47764cfe43387ccfa1c434bc47a8",
+  "candidateSha256": "61f1ebe7caeaab953b4f7a43154a9bf54fce90a56df63bd9e4f6c40f485ac6a1",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-067a: mails to people outside pass one safe template (mail-render.ts, process-mails.ts); the Turkish link names its language; own text only behind MAIL_SITE_TEXT_ENABLED, off YL-067a review: language and direction repeated inside the mail, stateless link rule, one renderer per mail to a person"
+  "reason": "YL-067a: mails to people outside pass one safe template (mail-render.ts, process-mails.ts); the Turkish link names its language; own text only behind MAIL_SITE_TEXT_ENABLED, off YL-067a review: language and direction repeated inside the mail, stateless link rule, one renderer per mail to a person YL-067b: mail to a person in eight languages, page language passed in later; switch stays off"
 }
