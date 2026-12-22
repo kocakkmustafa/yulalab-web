@@ -13,6 +13,10 @@ import { projects } from "@/data/projects";
 import { GlassSheen } from "@/components/common/GlassSheen";
 import { leadsEnabled } from "@/server/lead-surface";
 import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
+import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
+import { attributionEnabled } from "@/lib/analytics/client";
+import { fieldSpeedEnabled } from "@/lib/field-speed";
+import { livePrivacyNotice } from "@/lib/privacy-notice";
 
 export async function generateMetadata({
   params,
@@ -54,6 +58,8 @@ const projectsWithPrivacyPolicy = projects.filter((p) => p.status !== "coming-so
 
 function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
   const locale = useLocale();
+  // YL-073: null while the switch is off; then the published text below is shown, word for word.
+  const notice = livePrivacyNotice();
 
   return (
     <div className="page-enter relative">
@@ -125,6 +131,14 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
             </Link>
           </div>
 
+          {notice ? (
+            <PrivacyNoticeSections
+              notice={notice}
+              locale={locale as Locale}
+              state={{ formOpen, formClosed: !formOpen, eventsOn: attributionEnabled(), speedOn: fieldSpeedEnabled() }}
+            />
+          ) : (
+          <>
           {/* This site's OWN measurement, as distinct from the products'.
               Written from the code rather than from a template: every field
               named below is a field that actually exists in
@@ -188,6 +202,8 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
               {text(locale, "Size makbuz göndermek ve mesajınızı doğru kişiye yönlendirmek için ayrı bir gönderim kuyruğu kullanılır. O kuyruk mesajınızın metnini TAŞIMAZ — kayıt numarası, dil, hangi konu olduğu ve nereye yönlendirileceği bulunur. Kuyruk kayıtları için 30, iletişim kayıtları için 180 günlük saklama süresi tanımlıdır; ilgili tarih her kayıtta tutulur. Teslim edilen bildirimlerin saklama tarihi, teslimatın ardından en az 24 saat kalacak şekilde uzatılabilir. Süresi dolan kayıtlar yetkili temizlik işi çalıştığında silinir.", "A separate delivery queue is used to send you a receipt and route your message to the right person. That queue does NOT carry the text of your message — it carries the record number, language, what the enquiry is about, and where it should go. The retention period is 30 days for queue records and 180 days for contact records; the relevant date is stored on each record. Delivered notifications may have their retention date extended to allow at least 24 hours after delivery. Expired records are removed when the authorized cleanup job runs.")}
             </p>
           </div>
+          </>
+          )}
 
           <div className="mt-16 pt-10 border-t border-white/10" data-publisher-identity>
             <div className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-3">
@@ -209,9 +225,11 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
             <div className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-3">
               {text(locale, "Ortak Çerçeve", "Shared Framework")}
             </div>
+            {notice ? null : (
             <p className="text-[15px] leading-[1.65] text-ink-200 max-w-[60ch]">
               {text(locale, "Veri kategorileri, üçüncü taraflar, saklama süreleri ve hak taleplerinin kapsamı ilgili ürünün gizlilik bilgilerinde ele alınır. Motion sayfası, Motion uygulamalarının (Choreia, Lissom, Gravita, JabLab ve Ostinato) ortak hesap ve veri kapsamını anlatır; uygulama ve sürüme özgü ayrıntılar için bizimle iletişime geçebilirsiniz.", "Data categories, third parties, retention periods and the scope of rights requests are addressed in the relevant product privacy information. The Motion page describes the shared account and data scope of the Motion apps (Choreia, Lissom, Gravita, JabLab and Ostinato); contact us for app- and version-specific details.")}
             </p>
+            )}
             <p className="mt-4 text-[15px] leading-[1.65] text-ink-200 max-w-[60ch]">
               {text(locale, "Bu metin birden çok dilde sunulur. Çeviriler arasında fark olması hâlinde Türkçe metin esas alınır; bu, bulunduğunuz ülkenin tüketicilere tanıdığı emredici hakları sınırlamaz.", "This text is provided in several languages. If translations differ, the Turkish version prevails; this does not limit mandatory consumer rights in your country.")}
             </p>
