@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { LOCALE_COOKIE_SECURE, routing } from "@/i18n/routing";
 import { filterUnsupportedChineseLanguages, normalizeLocale, type Locale } from "@/i18n/locales";
-import { endsInEnglish } from "@/i18n/linked-language";
+import { endsInEnglish, withoutTraditionalChinese } from "@/i18n/linked-language";
 import { hasUnsafeCharacters, ownOriginTarget } from "@/lib/own-origin-redirect";
 
 const intl = createMiddleware(routing);
@@ -59,11 +59,12 @@ function routeLocale(req: NextRequest, decoded: string) {
   return response;
 }
 
+/** Only for the language choice, so without the body: a body can be read once, and the original keeps it. */
 function withLanguages(req: NextRequest, languages: string | null) {
   const headers = new Headers(req.headers);
   if (languages) headers.set("accept-language", languages);
   else headers.delete("accept-language");
-  return new NextRequest(req, { headers });
+  return new NextRequest(req.url, { method: req.method, headers });
 }
 
 export default function middleware(req: NextRequest) {
@@ -137,7 +138,7 @@ export default function middleware(req: NextRequest) {
   }
 
   const languageHeader = req.headers.get("accept-language");
-  const supportedLanguages = filterUnsupportedChineseLanguages(languageHeader);
+  const supportedLanguages = withoutTraditionalChinese(decoded, filterUnsupportedChineseLanguages(languageHeader));
   // Keep ordinary language negotiation and the locale cookie. A Traditional
   // Chinese preference must not be best-fit matched to Simplified Chinese.
   const response = routeLocale(

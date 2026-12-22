@@ -11,6 +11,17 @@ const LINKED_PAGE = /^\/(?:(?:privacy|delete-account|projects)(?:\/[^/]+)?|terms
 
 const OUR_LANGUAGES = new Set(SUPPORTED_LOCALES.map((locale) => locale.split("-")[0]));
 
+/**
+ * On linked pages Cantonese, Min Nan, Hakka and Traditional Mandarin count like `zh-TW`: they are not matched to Simplified Chinese.
+ * `filterUnsupportedChineseLanguages` knows only the `zh` tags and stays as it is for all other pages.
+ */
+export function withoutTraditionalChinese(pathname: string, usable: string | null): string | null {
+  if (!usable || !LINKED_PAGE.test(pathname)) return usable;
+  const entries = usable.split(",");
+  const kept = entries.filter((entry) => !/^\s*(?:(?:yue|nan|hak)(?!-hans)|cmn-(?:hant|tw|hk|mo))(?![a-z0-9])/i.test(entry));
+  return kept.length === entries.length ? usable : kept.join(",");
+}
+
 /** A header entry the visitor accepts: `q=0` means "not this one", `*` names no language. */
 function namedLanguages(header: string | null): string[] {
   return (header ?? "").split(",").flatMap((entry) => {

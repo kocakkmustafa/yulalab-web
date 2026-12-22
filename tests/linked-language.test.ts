@@ -25,7 +25,7 @@ const LINKED = [
   "/terms", "/support", "/privacy", "/privacy/lifeos", "/privacy/motion", "/privacy/braavolabs",
   "/delete-account/lifeos", "/delete-account/motion", "/projects/lifeos", "/motion/consent",
 ];
-const NOT_OURS = ["nl-NL", "ru-RU,ru;q=0.9", "sv", "zh-TW", "zh-Hant-TW,zh-Hant;q=0.9", "nl,zh-HK;q=0.8", "uk-UA,tr;q=0"];
+const NOT_OURS = ["nl-NL", "ru-RU,ru;q=0.9", "sv", "zh-TW", "zh-Hant-TW,zh-Hant;q=0.9", "nl,zh-HK;q=0.8", "uk-UA,tr;q=0", "yue-Hant-HK,yue;q=0.9", "cmn-Hant-TW", "cmn-TW", "nan-Hant-TW", "hak-TW"];
 
 describe("YL-027: a browser that asks only for languages we do not have", () => {
   it.each(LINKED)("%s opens in English", (path) => {
@@ -47,7 +47,7 @@ describe("YL-027: a browser that asks only for languages we do not have", () => 
   it("any of our languages, at any rank, is chosen as before", () => {
     const cases: [string, string | null][] = [
       ["tr-TR", null], ["nl, tr;q=0.5", null], ["nl,en;q=0.8", "/en/terms"], ["nl,de;q=0.3", "/de/terms"], ["zh-TW,ja;q=0.5", "/ja/terms"],
-      ["es-ES", "/es-419/terms"], ["pt-PT", "/pt-BR/terms"], ["zh-CN", "/zh-Hans/terms"], ["zh-TW,zh-CN;q=0.5", "/zh-Hans/terms"],
+      ["es-ES", "/es-419/terms"], ["pt-PT", "/pt-BR/terms"], ["zh-CN", "/zh-Hans/terms"], ["zh-TW,zh-CN;q=0.5", "/zh-Hans/terms"], ["yue-Hant-HK,ja;q=0.5", "/ja/terms"], ["yue-Hans-CN", "/zh-Hans/terms"],
     ];
     for (const [language, to] of cases) expect(open("/terms", language).to, language).toBe(to);
   });
@@ -97,6 +97,15 @@ describe("YL-027: a browser that asks only for languages we do not have", () => 
 
   it("the verification page of data requests and all other pages behave as before", () => {
     for (const path of ["/data-request/verify", "/", "/about", "/contact", "/lab"]) expect(open(path, "nl-NL").to, path).toBeNull();
+  });
+
+  it("a request with a body is answered like one without", () => {
+    for (const language of ["zh-TW", "yue-HK", "nl-NL"]) {
+      const post = new NextRequest(`${ORIGIN}/terms`, { method: "POST", body: "a=1", headers: { "accept-language": language } });
+      const res = middleware(post);
+      expect([res.status, res.headers.get("location")], language).toEqual([307, `${ORIGIN}/en/terms`]);
+      expect(post.bodyUsed).toBe(false);
+    }
   });
 
   it("stays on our own origin", () => {
