@@ -56,14 +56,18 @@ const PRIMARY_HASH = "#experience-portfolio";
 //   short phones likewise, by the media query). Sizes repeat .heroCopy and .scrollCue of Experience.module.css.
 // The card is black in every theme, so both use the dark theme's colours.
 // "card": the journey's own hero lifted above the card, so nothing moves when the scene arrives.
-const SERVER = `[data-first-view="server"]:not(:has(> noscript > style))`;
+//   A tap on the main link before (or without) the scripts makes the section :target: then the linear document opens.
+const SERVER = `[data-first-view="server"]:not(:has(> noscript > style, ${PRIMARY_HASH}:target))`;
 const CARD = `[data-first-view="card"]`;
 const HERO = `${SERVER} #experience-hero`;
 const CUE = `${HERO} a[href="${PRIMARY_HASH}"]`;
 const FIRST_VIEW_CSS = `
+html{scrollbar-gutter:stable}
+[data-first-view="server"]:has(${PRIMARY_HASH}:target) [data-yula-loader]{display:none}
 [data-first-view] .${styles.loaderLine}{visibility:hidden}
 [data-first-view] .${styles.loaderSkip}{--yula-focus:#d7ff00;top:calc(clamp(16px,2.4vh,32px) + var(--safe-top));bottom:auto}
 ${CARD} .${styles.viewport}{--yula-focus:#d7ff00;--yula-exp-fg:#fff;--yula-exp-muted:#ded8e8;--yula-exp-line:#b9acc4;--yula-exp-rgb:9 6 14;z-index:101;color:#fff;background:none!important;visibility:hidden;pointer-events:none}
+${CARD} .${styles.overlay}{--experience-fg:#fff!important;--experience-muted:#ded8e8!important;--experience-line:#b9acc4!important}
 ${CARD} .${styles.viewport} .${styles.heroStage}{visibility:visible}
 ${CARD} .${styles.heroCopy}{pointer-events:auto}
 ${CARD} .${styles.heroCopy}>*,${CARD} .${styles.scrollCue}{opacity:1!important;transform:none!important}
@@ -79,7 +83,8 @@ ${HERO} .${styles.staticLede}{max-width:53ch;margin-top:12px;font-size:12px;line
 ${HERO} a{margin-top:10px}
 ${HERO} a:not(:hover){border-color:rgba(255,255,255,.5)}
 ${HERO} .${styles.staticNotice}{display:inline-flex;margin-top:10px;font-size:8px;line-height:1.6;letter-spacing:.06em}
-${CUE}{position:fixed;left:calc(clamp(28px,5vw,90px) + var(--safe-left));bottom:calc(52px + var(--safe-bottom));gap:13px;min-height:0;margin:0;padding:0;border:0;border-radius:0;color:var(--yula-exp-muted);font-size:9px;letter-spacing:.14em}
+html:is([dir="rtl"],[lang="hi"],[lang="ko"],[lang="zh-Hans"]) ${HERO} :is(h1,p){letter-spacing:normal}
+${CUE}{background:none!important;position:fixed;left:calc(clamp(28px,5vw,90px) + var(--safe-left));bottom:calc(52px + var(--safe-bottom));gap:13px;min-height:0;margin:0;padding:0;border:0;border-radius:0;color:var(--yula-exp-muted);font-size:9px;letter-spacing:.14em}
 ${CUE}>span{display:none}
 ${CUE}::after{position:static;display:block;width:58px;transform:none}
 }
@@ -346,6 +351,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     const lost = focused.current;
     if (!lost || lost.isConnected) return;
     focused.current = null;
+    if (!lost.closest('[data-experience-stage="hero"], #experience-hero, [data-yula-loader]')) return;
     if (document.activeElement && document.activeElement !== document.body) return;
     const href = lost.closest("a")?.getAttribute("href");
     const heroLinks = rootRef.current?.querySelectorAll<HTMLElement>('[data-experience-stage="hero"] a, [data-yula-static] #experience-hero a');
@@ -356,6 +362,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   useLayoutEffect(() => {
     // A link focused before hydration never sent React a focus event.
     const active = document.activeElement;
+    // The main link was tapped before hydration: no full card in front of the section it leads to.
+    if (window.location.hash === PRIMARY_HASH) loaderSkipRef.current = true;
     if (active instanceof HTMLElement && active !== rootRef.current && rootRef.current?.contains(active)) focused.current = active;
   }, []);
 
@@ -867,12 +875,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       </noscript>
       {firstView ? <style dangerouslySetInnerHTML={{ __html: FIRST_VIEW_CSS }} /> : null}
       {useStatic ? (
-        <div
-          data-yula-static="true"
-          aria-hidden={mounted && loaderVisible && !mobileStatic ? "true" : undefined}
-          inert={mounted && loaderVisible && !mobileStatic}
-          style={mounted && loaderVisible ? { display: "none" } : undefined}
-        >
+        <div data-yula-static="true">
           <StaticExperience
             copy={copy}
             products={products}
@@ -938,7 +941,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
 
         </>
       )}
-      {loaderVisible && !(mounted && mobileStatic) ? (
+      {loaderVisible && !(mounted && useStatic) ? (
         <ExperienceLoader
           lines={copy.loader}
           tagline={copy.hero.title}

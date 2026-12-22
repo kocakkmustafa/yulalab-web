@@ -12,7 +12,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { YulaExperience } from "@/components/experience/YulaExperience";
 import tr from "../messages/tr.json";
 
-const ctl = vi.hoisted(() => ({ journey: null as null | { onReady: () => void }, webgl: true }));
+const ctl = vi.hoisted(() => ({ journey: null as null | { onReady: () => void; onContextLost: () => void }, webgl: true }));
 type AnchorProps = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
 vi.mock("next/link", () => ({ default: ({ href, children, ...props }: AnchorProps) => createElement("a", { ...props, href }, children) }));
 vi.mock("@/i18n/navigation", () => ({
@@ -101,7 +101,7 @@ describe("first view on the opening card", () => {
     expect(linear.getAttribute("style")).toBeNull();
     expect(linear.hasAttribute("inert") || linear.hasAttribute("aria-hidden")).toBe(false);
     // The rules reach the browser unescaped and step aside when <noscript> is live.
-    expect(html).toContain('[data-first-view="server"]:not(:has(> noscript > style)) #experience-hero');
+    expect(html).toContain('[data-first-view="server"]:not(:has(> noscript > style, #experience-portfolio:target)) #experience-hero');
   });
 
   it("while the card runs and the 3D file never comes: one title, a reachable main link, then the linear document", async () => {
@@ -149,6 +149,39 @@ describe("first view on the opening card", () => {
     expect(viewport().hasAttribute("inert")).toBe(false);
     expect(document.activeElement?.id).toBe("experience-portfolio");
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("the main link tapped before hydration: the card is shortened and opens at the section", async () => {
+    const { hydrate } = await serverPage();
+    window.history.replaceState(null, "", "/#experience-portfolio");
+    await hydrate();
+    await flush(500);
+    expect(Number(host.querySelector<HTMLElement>("[data-yula-loader]")!.dataset.loaderProgress)).toBeCloseTo(0.9, 2);
+    act(() => ctl.journey!.onReady());
+    await flush(500);
+    expect(host.querySelector("[data-yula-loader]")).toBeNull();
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("the renderer fails while the card runs: no committed state hides the title or has a card over it", async () => {
+    const { hydrate } = await serverPage();
+    await hydrate();
+    await flush(500);
+    host.querySelector<HTMLAnchorElement>(HERO_LINK)!.focus();
+    const bad: string[] = [];
+    const observer = new MutationObserver(() => {
+      const linear = host.querySelector<HTMLElement>("[data-yula-static]");
+      if (linear && (linear.style.display === "none" || linear.hasAttribute("inert") || host.querySelector("[data-yula-loader]"))) {
+        bad.push(linear.outerHTML.slice(0, 120));
+      }
+    });
+    observer.observe(host, { childList: true, subtree: true, attributes: true });
+    await act(async () => { ctl.journey!.onContextLost(); });
+    await flush(50);
+    observer.disconnect();
+    expect(bad).toEqual([]);
+    expect(host.querySelectorAll("h1")).toHaveLength(1);
+    expect(document.activeElement).toBe(host.querySelector(`#experience-hero ${LINK}`));
   });
 
   it("the skip button's focus goes to the journey when the card leaves", async () => {

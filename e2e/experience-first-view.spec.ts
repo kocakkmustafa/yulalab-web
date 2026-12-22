@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { expectPrimaryLink, expectTitle, FIRST_VIEW_LOCALES, PHONE_CONTEXT, PRIMARY_LINK, primaryLinkOf } from "./helpers/first-view";
 import { defineFirstViewRequests, THREE_MARKERS } from "./helpers/first-view-requests";
 import { defineFirstViewSuite } from "./helpers/first-view-suite";
@@ -12,9 +12,12 @@ defineFirstViewRequests("3D on");
 const ROOT = "[data-yula-experience]";
 const SCRIPT = /\/_next\/static\/.*\.js(\?|$)/;
 
-async function onCardPhone(browser: Browser, lang: string, run: (page: Page) => Promise<void>) {
-  const context = await browser.newContext({ ...PHONE_CONTEXT, locale: lang });
+const DESKTOP = { viewport: { width: 1280, height: 800 } };
+
+async function onCardPhone(browser: Browser, lang: string, run: (page: Page) => Promise<void>, device: BrowserContextOptions = PHONE_CONTEXT, theme = "dark") {
+  const context = await browser.newContext({ ...device, locale: lang });
   try {
+    await context.addInitScript((value) => localStorage.setItem("yula.appearance.v1", value), theme);
     await context.addInitScript(() => {
       const original = WebGL2RenderingContext.prototype.getParameter;
       WebGL2RenderingContext.prototype.getParameter = function (name: number) {
@@ -28,11 +31,17 @@ async function onCardPhone(browser: Browser, lang: string, run: (page: Page) => 
   }
 }
 
-type Sample = { stage: string; seen: boolean; settled: boolean; titles: number; box: number[] };
+type Sample = { stage: string; seen: boolean; light: boolean; settled: boolean; titles: number; box: number[] };
 
 for (const { locale, path, lang, dir } of FIRST_VIEW_LOCALES) {
-  test.describe(`opening card on a phone, ${locale}`, () => {
-    test("title and main link are visible in every frame, before and while the card runs, and do not move", async ({ browser }) => {
+  // Every language on a dark phone; one also in the light theme (the card stays black); left and right on a desktop.
+  const runs = [
+    { name: "phone", device: PHONE_CONTEXT as BrowserContextOptions, theme: "dark" },
+    ...(locale === "en" ? [{ name: "phone, light theme", device: PHONE_CONTEXT as BrowserContextOptions, theme: "light" }] : []),
+    ...(locale === "en" || locale === "ar" ? [{ name: "desktop 1280", device: DESKTOP as BrowserContextOptions, theme: "dark" }] : []),
+  ];
+  test.describe(`opening card, ${locale}`, () => {
+    for (const { name, device, theme } of runs) test(`${name}: title and main link are visible in every frame, before and while the card runs, and do not move`, async ({ browser }) => {
       test.setTimeout(120_000);
       await onCardPhone(browser, lang, async (page) => {
         // Long enough for painted frames of the server HTML with its fonts, before any script.
@@ -51,7 +60,9 @@ for (const { locale, path, lang, dir } of FIRST_VIEW_LOCALES) {
                 return Boolean(top && el.contains(top));
               });
               samples.push({
-                stage: root.dataset.firstView ?? "none", seen, settled: document.fonts.status === "loaded",
+                stage: root.dataset.firstView ?? "none", seen,
+                light: parts.every((el) => el && getComputedStyle(el).color.match(/\d+/g)!.slice(0, 3).every((c) => Number(c) > 150)),
+                settled: document.fonts.status === "loaded",
                 titles: document.querySelectorAll("main h1").length,
                 box: parts.flatMap((el) => { const r = el?.getBoundingClientRect(); return r ? [r.x, r.y, r.width, r.height] : []; }),
               });
@@ -67,6 +78,7 @@ for (const { locale, path, lang, dir } of FIRST_VIEW_LOCALES) {
         const samples = await page.evaluate(() => (window as unknown as { __card: Sample[] }).__card);
         for (const stage of ["server", "card"]) expect(samples.filter((s) => s.stage === stage).length, `frames: ${stage}`).toBeGreaterThan(3);
         expect(samples.filter((s) => !s.seen || s.titles !== 1), "frames without title or link, or with two titles").toEqual([]);
+        expect(samples.filter((s) => (s.stage === "server" || s.stage === "card") && !s.light), "frames with dark text on the black card").toEqual([]);
         const settled = samples.filter((s) => s.settled && (s.stage === "server" || s.stage === "card"));
         expect(new Set(settled.map((s) => s.stage)).size, "both stages measured with their fonts").toBe(2);
         for (const s of settled) s.box.forEach((v, i) => expect(Math.abs(v - settled[0]!.box[i]!), `${s.stage}, value ${i}`).toBeLessThanOrEqual(1));
@@ -75,7 +87,7 @@ for (const { locale, path, lang, dir } of FIRST_VIEW_LOCALES) {
           const box = (await page.locator("main h1").boundingBox())!;
           expect(Math.abs(box.y - settled[0]!.box[1]!)).toBeLessThanOrEqual(1);
         }
-      });
+      }, device, theme);
     });
 
     test("the 3D file held back: title and main link are visible and usable while the card waits", async ({ browser }) => {
@@ -105,3 +117,14 @@ for (const { locale, path, lang, dir } of FIRST_VIEW_LOCALES) {
     });
   });
 }
+
+test("opening card, scripts never arrive: the main link opens the linear document at the section", async ({ browser }) => {
+  await onCardPhone(browser, "en-US", async (page) => {
+    await page.route(SCRIPT, (route) => route.abort());
+    await page.goto("/en", { waitUntil: "domcontentloaded" });
+    await expectPrimaryLink(page);
+    await primaryLinkOf(page).click();
+    await expect(page.locator("[data-yula-loader]")).toBeHidden();
+    await expect(page.locator("#experience-portfolio")).toBeInViewport();
+  });
+});
