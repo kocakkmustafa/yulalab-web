@@ -64,6 +64,7 @@ describe("the list", () => {
     "/data-request/verify", "/motion/consent", "/", "", "/index", "/tr", "/tr/privacy", "/en/privacy", "/links", "/api/health",
     "/studio", "/contact", "/consulting", "/start", "/lab", "/prototype/contact", "/notes", "/projects/lifeos",
     "/privacy/", "/privacy/../data-request/verify", "/privacy/%2e%2e", "/Privacy", "/privacy/a/b", "/privacy.html", "//privacy",
+    "/privacy/index", "/privacy/verify", "/delete-account/confirm", "/privacy/consent",
   ])("refuses %j even when someone adds it", (url) => {
     expect(turkishListProblems([url], () => false)).toHaveLength(1);
     expect(() => listTurkishPages(appDir(), { allow: { ...TURKISH_STATIC_PAGES, [url]: "page" } })).toThrow(/outside the areas/);
@@ -138,6 +139,7 @@ describe("page rules: one mutation of a good page breaks exactly one rule", () =
 
   it("accepts the good page", () => {
     expect(turkishPageProblems(good, "/privacy")).toEqual([]);
+    expect(turkishPageProblems(inMain('<img src="/brand/logo@2x.png"/>'), "/privacy")).toEqual([]);
   });
 
   const mutations: [string, string, RegExp][] = [
@@ -164,6 +166,25 @@ describe("page rules: one mutation of a good page breaks exactly one rule", () =
     ["a timed move", good.replace("<title>", '<meta http-equiv="refresh" content="0"><title>'), /moves the visitor/],
     ["somebody's e-mail address", good.replace("self.x=1", 'self.x="ayse@example.com"'), /e-mail address outside/],
     ["a Lab experiment", inMain('<section data-testid="lab-demos"></section>'), /Lab experiment/],
+    ["text that only noscript holds", good.replace(body, `<noscript>${body}</noscript>`), /main text under/],
+    ["a part still waiting for script", inMain("<!--$?-->"), /only with script/],
+    ["a part that failed on the server", inMain("<!--$!-->"), /only with script/],
+    ["a late part outside the main text", good.replace("<footer>", '<div hidden id="S:0">x</div><footer>'), /only with script/],
+    ["text made invisible", inMain('<div style="visibility:hidden">x</div>'), /only with script/],
+    ["text not displayed", inMain('<div style="display:none">x</div>'), /only with script/],
+    ["a text field", inMain("<textarea></textarea>"), /holds a form/],
+    ["a frame", inMain("<iframe></iframe>"), /holds a form/],
+    ["a form inside noscript", inMain("<noscript><form></form></noscript>"), /holds a form/],
+    ["a button that sends", inMain('<button formAction="/x">x</button>'), /holds a form/],
+    ["editable text", inMain('<p contentEditable="true">x</p>'), /holds a form/],
+    ["a link to the consent page", inMain('<a href="/motion/consent">x</a>'), /verification address/],
+    ["an encoded verification address", inMain('<a href="/data-request%2Fverify">x</a>'), /verification address/],
+    ["a code in a link", inMain('<a href="/x?code=1">x</a>'), /verification address/],
+    ["a session in a link", inMain('<a href="/x?session=1">x</a>'), /verification address/],
+    ["a signature in a link", inMain('<a href="/x?signature=1">x</a>'), /verification address/],
+    ["a token in the page data", good.replace("self.x=1", 'self.x="/x?a=1\\u0026access_token=1"'), /verification address/],
+    ["an encoded e-mail address", inMain('<a href="mailto:ayse%40example.com">x</a>'), /e-mail address outside/],
+    ["robots none", good.replace("<title>", '<meta name="robots" content="none"/><title>'), /noindex/],
     ["noindex", good.replace("<title>", '<meta name="robots" content="noindex, nofollow"/><title>'), /noindex/],
   ];
   it.each(mutations)("%s", (_, html, problem) => {

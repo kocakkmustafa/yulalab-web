@@ -15,7 +15,7 @@ import {
 } from "../scripts/cloudflare-static-config.mjs";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { routing } from "../src/i18n/routing";
-import { writeTurkishPages } from "./helpers/turkish-pages";
+import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/turkish-pages";
 
 // YENI-17 static locales: `cf:build` copies the prerendered HTML of the 13 prefixed locales into the
 // Cloudflare asset folder, so the Worker is not invoked for them. Turkish, `/`, capability pages, the
@@ -210,6 +210,12 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
     expect(existsSync(path.join(withTurkish, "privacy.html"))).toBe(true);
     expect(existsSync(path.join(withTurkish, "index.html"))).toBe(false);
     expect(run(["--out", withTurkish, "--turkish-pages"]).status).toBe(2);
+    // A noindex page is what a preview build holds; a production build with one is refused.
+    writeTurkishPage(app, "/terms", goodTurkishPage("/terms").replace("<title>", '<meta name="robots" content="noindex, nofollow"/><title>'));
+    const again = (...args: string[]) =>
+      run(["--out", mkdtempSync(path.join(tmpdir(), "cf-static-cli-")), "--static-pages", app, ...args]);
+    expect(again("--preview").status).toBe(0);
+    expect(again().stderr).toMatch(/\/terms: is marked noindex/);
     expect(r.stdout).toMatch(/copied 52 prerendered pages of 13 prefixed locales/);
     expect(existsSync(path.join(out, "_headers"))).toBe(true);
     expect(existsSync(path.join(out, "zh-Hans/projects/lifeos.html"))).toBe(true);
