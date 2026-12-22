@@ -569,12 +569,6 @@ export async function drainOutbox(
       }
       // After the lookup, in one commit: the fence (a drain that lost its lease stops here, unsent) and the marker.
       if (!providerAccepted) {
-        if (!roomToSend(workDeadline, deliveryWriteBudgetMs)) {
-          await queries.query("COMMIT");
-          result.budgetExhausted = true;
-          break;
-        }
-        if (leaseOwner) await renewDrainLease(queries, leaseOwner);
         // Read again under a lock that ends with the marker's commit, before the provider is called: the purge expires
         // a request under the same lock, so it sees the marker, or this run sees that the link could not be opened.
         if (resolution.verification && !(await queries.query(
@@ -585,6 +579,12 @@ export async function drainOutbox(
           result.dropped += 1;
           continue;
         }
+        if (!roomToSend(workDeadline, deliveryWriteBudgetMs)) {
+          await queries.query("COMMIT");
+          result.budgetExhausted = true;
+          break;
+        }
+        if (leaseOwner) await renewDrainLease(queries, leaseOwner);
         // A lookup that said "not accepted" settled the earlier attempt: nothing to put back then.
         marker = await setMarker(queries, [row.id], Boolean(resolution.verification), transport.reconcile ? null : row.marked_at);
         if (!(await commitMarkerAndLock(queries, [row.id]))) {

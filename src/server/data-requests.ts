@@ -197,7 +197,6 @@ export async function createDataRequest(
     const open = existing.rows[0];
     // The same work for every address: both rows are written either way, and for an address with an open request the
     // savepoint takes them back. The transaction has written in both cases, so its COMMIT waits for the disk in both.
-    // Neither the answer nor its duration says which one it was.
     await db.query("SAVEPOINT new_request");
 
     // The product column exists only from migration 0011 on, the page language from 0019
@@ -458,8 +457,9 @@ export type DataRequestPurgeResult = { expired: number; deleted: number };
  * UPDATE` on it is refused (YL-061d); on data_requests it may lock. PostgreSQL checks a row it had to wait for again, on
  * its newest version, but not the rows joined to it. So each step decides only on the rows it locks itself:
  *   1. Mails past their own 30 days. A mail the drain holds is waited for.
- *   2. Lock the waiting requests whose time is over. One that was verified in that moment is not among them.
- *   3. Expire and count those, except where the mail is leaving. A new statement, so it reads every send marker set until
+ *   2. Lock the waiting requests whose time is over, except where the mail is leaving: the drain must not wait here for
+ *      its delivery to be written. One that was verified in that moment is not among them.
+ *   3. Expire and count those, with the same exception. A new statement, so it reads every send marker set until
  *      the locks were taken; the drain sets its marker under the same lock, or finds the request expired and sends nothing.
  *   4. Delete requests without a mail.
  * The order (mails, then requests) is the drain's own, so the two cannot deadlock. The advisory lock lets one run of this
@@ -492,6 +492,11 @@ export async function purgeDataRequestResidue(
           AND (request.id = ANY($2::uuid[])
             OR CASE WHEN request.verification_sent_at IS NULL THEN request.verification_queue_expires_at
                     ELSE request.verification_expires_at END <= $1)
+          AND NOT EXISTS (
+            SELECT 1 FROM event_outbox AS outbox
+             WHERE outbox.event_type = 'data_request_verification' AND outbox.aggregate_id = request.id
+               AND ${MAIL_LEAVING}
+          )
         ORDER BY request.id
           FOR UPDATE`,
       [now, mailed],

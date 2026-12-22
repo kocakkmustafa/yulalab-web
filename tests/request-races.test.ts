@@ -205,8 +205,13 @@ describe("a mail that leaves in the last moment of its request, against the dail
 
   it("the mail first: the purge leaves the request, and the link that left works", async () => {
     const { id, a, b } = await lastMail();
-    // The worker has locked the request and waits to write its marker.
-    const [mailed, purged] = await inOrder("LOCK TABLE event_outbox IN SHARE MODE", [() => a.mail(), "mail"], [() => b.purge(), "purge"], () => clockAt(2));
+    await b.purge(); // its connection is open too
+    // Stops the worker where it writes its marker, after it has locked the request, and nobody else: the purge then
+    // comes as far as that request and waits for it.
+    await sql(`CREATE FUNCTION t_stop() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock(71); RETURN NEW; END $$;
+      CREATE TRIGGER t_stop BEFORE UPDATE OF send_started_at ON event_outbox FOR EACH ROW EXECUTE FUNCTION t_stop()`);
+    const [mailed, purged] = await inOrder("SELECT pg_advisory_xact_lock(71)", [() => a.mail(), "mail"], [() => b.purge(), "purge"], () => clockAt(2))
+      .finally(() => sql("DROP TRIGGER t_stop ON event_outbox; DROP FUNCTION t_stop()"));
     expect([mailed.status, json(mailed)]).toMatchObject([200, { delivered: 1, uncertain: 0, dropped: 0 }]);
     expect(json(purged)).toMatchObject({ expiredVerifications: 0, purgedDataRequests: 0, purgedOutbox: 0 });
     expect(provider.mails).toHaveLength(1);
