@@ -19,6 +19,7 @@
 -- up in the request; (c) proven requests still open.
 -- Afterwards read-effective-rights.sql needs --set=second_step_0023=done.
 -- If 0020 is ever run again: 0020 -> 0021 -> 0022 -> 0023 -> this file, without a pause (0020 gives the UPDATE back).
+-- With 0025 applied 0021 refuses there: use the order in the header of 0025.
 --
 -- Way back, as the table owner, in one transaction, at any time and before an older release goes live again; changes no row:
 --   GRANT UPDATE (verification_state, verification_token_hash, completed_at, assigned_to) ON data_requests TO <intake role>;

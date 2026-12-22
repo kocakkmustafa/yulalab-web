@@ -251,8 +251,8 @@ export async function createDataRequest(
     );
     await db.query(open ? "ROLLBACK TO SAVEPOINT new_request" : "RELEASE SAVEPOINT new_request");
     await db.query("COMMIT");
-    // The HTTP route never exposes a token. The open request's deterministic one keeps the contract for internal
-    // callers while the durable effect remains exactly-once.
+    // The HTTP route never exposes a token. The open request's own one keeps the contract for internal
+    // callers while the durable effect remains exactly-once (not for an open request that still has the first form of the token).
     const openKey = open?.verification_token_key_id ? keyring.byId.get(open.verification_token_key_id) : undefined;
     const answer = deriveDataRequestToken(open?.id ?? requestId, normalizedEmail, openKey?.secret ?? key.secret);
     return !open && admission === "deferred" ? { token: answer, deferred: true } : { token: answer };

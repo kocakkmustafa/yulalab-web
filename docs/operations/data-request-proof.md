@@ -68,6 +68,6 @@ End it with `ROLLBACK` at once: until then no request can be closed.
 
 ## Order and way back
 
-`0025` needs `0022`. `0023` and `0024` may be there or not, before or after it: the trigger writes the row whether the function
+Apply it before the first request is closed: a request closed earlier never gets a proof. `0025` needs `0022`. `0023` and `0024` may be there or not, before or after it: the trigger writes the row whether the function
 `complete_data_request()` or the older statement closes the request. The site may run with the old or the new code before, during and after. It locks
 `data_requests` for a moment and stops after 400 ms with nothing changed if it cannot; run it again. The way back is in the header of the file; it discards the proofs.

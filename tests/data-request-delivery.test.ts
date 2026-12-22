@@ -291,11 +291,15 @@ describe("durable verification delivery", () => {
     await createDataRequest(pool, { email: "ada@example.test", requestType: "delete", locale: "en" }, { now: NOW });
     await pool.query("UPDATE data_requests SET id = $1", [number]);
     await pool.query("UPDATE event_outbox SET aggregate_id = $1", [number]);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     for (const known of [link, deriveFirstDataRequestToken(number, CURRENT_SECRET)]) {
       await putToken(known);
       expect(await drainOutbox(pool, configuredTransport([]))).toMatchObject({ delivered: 0, blocked: 1 });
       expect(await verifyDataRequest(pool, known, { now: new Date() })).toEqual({ verified: false });
     }
+    const lines = errors.mock.calls.map((call) => call.join(" "));
+    expect(lines.filter((line) => line.includes("does not fit its request"))).toHaveLength(2);
+    expect(lines.join()).not.toMatch(/@|[0-9a-f]{8}-/);
   });
 
   it("the first form of the link: one already mailed stays valid, one still waiting is mailed only under the previous key", async () => {

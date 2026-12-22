@@ -306,7 +306,11 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
   // Computed from the address this mail goes to: a token made for another address does not fit the row.
   const token = dataRequestTokenForRow(
     { id: row.aggregate_id, email: rows[0].email, tokenHash: rows[0].verification_token_hash }, tokenKeyId);
-  if (!token) return { kind: "blocked" };
+  if (!token) {
+    // Fixed text, no personal data: such a row waits until the keys fit or its time is over, so it is never silent.
+    console.error("a verification mail does not fit its request and waits: check the token keys (docs/operations/mail-recovery.md)");
+    return { kind: "blocked" };
+  }
 
   return {
     kind: "send",
