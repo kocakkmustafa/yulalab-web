@@ -15,6 +15,9 @@ import { studioLeadMessage, submitLead, supportsLeadIntake } from "@/lib/forms/l
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
 import type { Locale } from "@/i18n/routing";
 
+/** Outcomes that editing a field cannot cure: these name the address to write to. */
+const NEEDS_ADDRESS = new Set(["rate", "closed", "server", "challenge", "uncertain"]);
+
 /**
  * The studio application.
  *
@@ -38,11 +41,15 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorCodes, setErrorCodes] = useState<string[]>([]);
+  /** Keys the error list: a repeated error is a new alert, an unchanged one would not be announced again. */
+  const [attempt, setAttempt] = useState(0);
   const [receipt, setReceipt] = useState<string | null>(null);
   const [contact, setContact] = useState<string | undefined>(undefined);
   const [consent, setConsent] = useState(false);
   const started = useRef(false);
   const inFlight = useRef<AbortController | null>(null);
+  const sentRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const hydrated = useHydrated();
   useEffect(() => () => {
     inFlight.current?.abort();
@@ -58,6 +65,15 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
     setConsent(false);
     started.current = false;
   }, [open]);
+
+  // Disabling the focused button (sending) and removing the form (sent) both drop
+  // keyboard focus to <body>: bring it back, but never pull it from elsewhere.
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    if (state === "sent") sentRef.current?.focus();
+    // No scroll: someone reading elsewhere on the page has <body> focused too.
+    else if (state === "error") submitRef.current?.focus({ preventScroll: true });
+  }, [state]);
 
   /** Fired once, on first real interaction — not on render. */
   function markStarted() {
@@ -88,6 +104,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current) return;
+    setAttempt((n) => n + 1);
     // UI translation does not activate the unverified database/mail locales.
     // Check before reading a draft or constructing the TR/EN intake contract.
     if (!supportsLeadIntake(locale)) {
@@ -177,10 +194,10 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
   if (state === "sent") {
     return (
-      <div role="status" className="rounded-2xl border border-hairline bg-surface p-6">
-        <h3 className="font-display text-base font-semibold text-ink-50">{t("sentTitle")}</h3>
+      <div ref={sentRef} tabIndex={-1} role="status" aria-labelledby={`${id}-sent`} aria-describedby={receipt ? `${id}-receipt` : undefined} className="focusable rounded-2xl border border-hairline bg-surface p-6">
+        <h3 id={`${id}-sent`} className="font-display text-base font-semibold text-ink-50">{t("sentTitle")}</h3>
         {receipt ? (
-          <p className="mt-3 font-mono text-[12px] text-ink-300">
+          <p id={`${id}-receipt`} className="mt-3 font-mono text-[12px] text-ink-300">
             {t("reference")}: {receipt}
           </p>
         ) : null}
@@ -291,6 +308,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
       {shown.length > 0 ? (
         <ul
+          key={attempt}
+          id={`${id}-errors`}
           role="alert"
           aria-live="polite"
           className="rounded-xl border border-hairline bg-surface-inset p-4 text-[13.5px] text-ink-200"
@@ -298,8 +317,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           {shown.map((code) => (
             <li key={code}>
               {code === "challenge" ? ta("refused") : t(`errors.${code}`)}
-              {code === "uncertain" ? <> <a className="underline focusable" href="mailto:support@yulalab.com">support@yulalab.com</a></> : null}
-              {code === "challenge" ? <> <a className="underline focusable" href={`mailto:${contact ?? "support@yulalab.com"}`}>{contact ?? "support@yulalab.com"}</a></> : null}
+              {NEEDS_ADDRESS.has(code) ? <> <a className="underline focusable" href={`mailto:${contact ?? "support@yulalab.com"}`}>{contact ?? "support@yulalab.com"}</a></> : null}
             </li>
           ))}
         </ul>
@@ -307,7 +325,9 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       <div role="status" aria-live="polite">{state === "sending" ? t("sending") : null}</div>
 
       <button
+        ref={submitRef}
         type="submit"
+        aria-describedby={shown.length > 0 ? `${id}-errors` : undefined}
         disabled={!hydrated || state === "sending"}
         className="focusable rounded-full border border-hairline-strong px-6 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-50 disabled:opacity-60"
       >
@@ -332,6 +352,8 @@ export function studioErrorKey(
 ): StudioErrorCode | "rate" | "closed" | "server" | "challenge" {
   if (status === 429) return "rate";
   if (status === 403 && error === "challenge") return "challenge";
+  // The check is broken, the intake is not closed: do not say it is.
+  if (error === "challenge_unavailable") return "server";
   if (status === 503) return "closed";
   switch (error) {
     case "name":

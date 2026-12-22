@@ -15,6 +15,7 @@
  *    means the receipt and routing can be composed from known values rather
  *    than from a stranger's prose.
  */
+import { isProcessLocale, type ProcessLocale } from "@/i18n/process-locale";
 
 export type BudgetBand = "under-50k" | "50-150k" | "150-400k" | "over-400k" | "unsure";
 export type Timing = "now" | "1-3-months" | "3-6-months" | "exploring";
@@ -30,7 +31,7 @@ export type StudioApplication = {
   timing: Timing;
   /** The applicant's own role in the decision — never a named third party. */
   decisionRole: DecisionRole;
-  locale: "tr" | "en";
+  locale: ProcessLocale;
 };
 
 export type Qualifier = {
@@ -163,7 +164,7 @@ export function validateStudioApplication(
   if (!isBudgetBand(application.budgetBand)) errors.push("budgetBand");
   if (!isTiming(application.timing)) errors.push("timing");
   if (!isDecisionRole(application.decisionRole)) errors.push("decisionRole");
-  if (application.locale !== "tr" && application.locale !== "en") errors.push("locale");
+  if (!isProcessLocale(application.locale)) errors.push("locale");
 
   // De-duplicated at the source: a long problem tripped both the field
   // check and the composed-message check, so the reader saw the same
@@ -180,7 +181,7 @@ export function validateStudioApplication(
  */
 export function qualificationSummary(
   application: StudioApplication,
-  locale: "tr" | "en",
+  locale: ProcessLocale,
 ): string {
   const line = (id: Qualifier["id"], value: string) => {
     const q = STUDIO_QUALIFIERS.find((x) => x.id === id)!;

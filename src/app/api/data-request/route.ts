@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
-import { allowRequest, clientIp } from "@/server/rate-limit";
+import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import {
   consumeRequestGate,
   gateFor,
@@ -13,6 +13,7 @@ import {
   REFUSAL_CONTACT,
 } from "@/server/rate-limited-response";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
+import { leadsEnabled } from "@/server/lead-surface";
 import {
   createDataRequest,
   DataRequestCapacityError,
@@ -46,7 +47,7 @@ const ALLOWED_ORIGINS = new Set(["https://yulalab.com", "https://www.yulalab.com
  * email address, which works today.
  */
 function enabled(): boolean {
-  return process.env.LEADS_ENABLED === "1";
+  return leadsEnabled();
 }
 
 function allowedOrigin(request: Request): boolean {
@@ -72,7 +73,7 @@ function allowedOrigin(request: Request): boolean {
 
 function clientKey(request: Request): string {
   const ip = clientIp(request.headers);
-  return ip ? `dsr:${ip}` : "dsr:unknown";
+  return ip ? `dsr:${ipCounterSubject(ip)}` : "dsr:unknown";
 }
 
 /**
@@ -213,10 +214,12 @@ export async function POST(request: Request): Promise<Response> {
   if (requestGateEnabled()) {
     try {
       const who = gateFor("dataRequest", request.headers);
-      const gate = await consumeRequestGate(getPool("intake"), who.subject, who.rules, {
-        now: new Date(),
-      });
-      if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
+      const now = new Date();
+      // A wider network only counts what the narrower rules let through (YL-072b).
+      for (const count of [who, ...who.wider]) {
+        const gate = await consumeRequestGate(getPool("intake"), count.subject, count.rules, { now });
+        if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
+      }
     } catch (error) {
       if (!(error instanceof RequestGateUnavailableError)) throw error;
       console.error("data request gate unavailable");

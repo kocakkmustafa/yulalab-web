@@ -21,7 +21,7 @@ export type ShowcaseCompany = { title: Copy; body: Copy; roadmap?: true; head: C
 /**
  * Founder decision K6 (2026-10-31). Store apps share one price: TRY in the
  * Turkish locale, USD in every other. Amounts are in major units and are
- * formatted per locale with Intl.NumberFormat.
+ * formatted per locale by src/lib/locale-format.ts.
  */
 export type ShowcasePrice = {
   plan?: string;
@@ -199,7 +199,7 @@ export const productShowcase: Record<string, ProductShowcase> = {
         },
       },
       {
-        title: { tr: "Görünür maliyet, telefondan yönetim.", en: "Visible costs, managed from your phone." },
+        title: { tr: "Görünür maliyet, web'den ve iOS uygulamasından yönetim.", en: "Visible costs, managed from the web and the iOS app." },
         body: {
           tr: "Her çalıştırmanın hangi sağlayıcıda ne kadar tuttuğu defterde. iOS uygulamasından izler ve yönetirsin.",
           en: "The ledger shows what each run cost and with which provider. Follow and manage it from the iOS app.",

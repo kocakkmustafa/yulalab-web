@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { formatMoney } from "@/lib/locale-format";
 import {
   INITIAL_RUN,
   deriveRun,
@@ -71,8 +72,7 @@ export function BraavolabsRunDemoArea() {
   const gateButton = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | null>(null);
   const run = useMemo(() => deriveRun(state), [state]);
-  const money = useMemo(() => new Intl.NumberFormat(locale, { style: "currency", currency: "USD" }), [locale]);
-  const cost = (cents: number) => money.format(cents / 100);
+  const cost = (cents: number) => formatMoney(cents / 100, locale, "USD");
   const secs = (n: number) => t("seconds", { n });
   const clear = () => {
     if (timer.current !== null) window.clearTimeout(timer.current);

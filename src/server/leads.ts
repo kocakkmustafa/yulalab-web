@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { PoolClient, QueryResultRow } from "pg";
+import type { ProcessLocale } from "@/i18n/process-locale";
 import {
   admitLead,
   DEFERRED_PAYLOAD_KEY,
@@ -39,7 +40,7 @@ export type LeadInput = {
   intent: LeadIntent;
   productSlug?: string;
   message: string;
-  locale: "tr" | "en";
+  locale: ProcessLocale;
   /**
    * Optional override for tests. Production always records
    * CURRENT_NOTICE_VERSION; a version chosen by the submitter would make the
@@ -419,7 +420,14 @@ export async function purgeExpiredLeads(db: Queryable, now: Date): Promise<numbe
 }
 
 /**
- * Deletes outbox rows past their own retention.
+ * The mail drain commits `send_started_at` before it calls the provider (migration 0015) and is done well within a
+ * minute. A marker younger than two minutes is a mail that may be leaving right now: it and its request wait for the
+ * next run. An older one is a held mail: it lives no longer than any other and goes with its request when that is due.
+ */
+export const MAIL_LEAVING = "coalesce(outbox.delivered_at IS NULL AND outbox.send_started_at > now() - interval '2 minutes', false)";
+
+/**
+ * Deletes outbox rows past their own retention, except a mail that may be leaving right now.
  *
  * Separate from the lead purge because an outbox row is not owned by a lead
  * — `aggregate_id` also points at data requests, so there is no single
@@ -428,7 +436,7 @@ export async function purgeExpiredLeads(db: Queryable, now: Date): Promise<numbe
  * retention story" the payload design was written to avoid.
  */
 export async function purgeExpiredOutbox(db: Queryable, now: Date): Promise<number> {
-  const result = await db.query("DELETE FROM event_outbox WHERE purge_at <= $1", [now]);
+  const result = await db.query(`DELETE FROM event_outbox AS outbox WHERE purge_at <= $1 AND NOT ${MAIL_LEAVING}`, [now]);
   return result.rowCount ?? 0;
 }
 

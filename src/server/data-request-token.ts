@@ -1,4 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import type { ProcessLocale } from "@/i18n/process-locale";
+import { mailPageUrl } from "@/server/mail-render";
 
 export const DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV = "DATA_REQUEST_TOKEN_CURRENT_KEY_ID";
 export const DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV = "DATA_REQUEST_TOKEN_CURRENT_SECRET";
@@ -113,8 +115,7 @@ export function tokenHashMatches(token: string, expectedHash: unknown): boolean 
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-export function dataRequestVerificationUrl(token: string, locale: "tr" | "en"): string {
+export function dataRequestVerificationUrl(token: string, locale: ProcessLocale): string {
   if (!isDataRequestToken(token)) throw new TypeError("invalid data-request token");
-  const prefix = locale === "en" ? "/en" : "";
-  return `https://yulalab.com${prefix}/data-request/verify#token=${encodeURIComponent(token)}`;
+  return `${mailPageUrl(locale, "/data-request/verify")}#token=${encodeURIComponent(token)}`;
 }

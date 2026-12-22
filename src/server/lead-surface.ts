@@ -23,11 +23,19 @@
  * Flipping it needs a redeploy, not just an env change: the contact page is
  * prerendered, so it evaluates this once, at build. That is the same
  * render-time trap `scripts/verify-render-mode.mjs` exists for.
+ *
+ * A check switch with an unknown value (intake-switches.ts) also closes it, so
+ * the pages fall back to their closed state and the ways to write, instead of
+ * taking submissions without the check (YL-072b). The fault
+ * is logged first, also while LEADS_ENABLED is still off, so it is seen in the
+ * build log before the forms are opened.
  */
+import { checkSwitchFault } from "@/server/intake-switches";
+
 if (typeof window !== "undefined") {
   throw new Error("lead-surface is server-only: LEADS_ENABLED is not a public env var");
 }
 
 export function leadsEnabled(): boolean {
-  return process.env.LEADS_ENABLED === "1";
+  return !checkSwitchFault() && process.env.LEADS_ENABLED === "1";
 }

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { testDatabaseUrl } from "./helpers/attribution-db";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import { recordAttribution, purgeExpiredAttributions } from "@/server/attribution";
 import { purgeExpiredLeads, purgeExpiredOutbox } from "@/server/leads";
 import { purgeDataRequestResidue } from "@/server/data-requests";
@@ -58,6 +59,7 @@ beforeAll(async () => {
   poolTs = new Pool({ connectionString: testDatabaseUrl(SCHEMA_TS), max: 4 });
   await build(poolSql, SCHEMA_SQL);
   await build(poolTs, SCHEMA_TS);
+  await applyMailDrainMigrations(poolTs, MAIL_ROLE); // the helpers read the send marker (0015)
   // 0007 only in the schema that runs the SQL function.
   await poolSql.query(`BEGIN;
     SET LOCAL search_path = ${SCHEMA_SQL};

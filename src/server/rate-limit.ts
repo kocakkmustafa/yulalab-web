@@ -71,13 +71,15 @@
  *      legitimate keyless callers.
  * 5. IPs are validated (IPv4/IPv6 literal, at most 64 chars, no zone id) and
  *    IPv6 is canonicalised, so equivalent spellings share a bucket and junk
- *    cannot inflate the bucket map.
+ *    cannot inflate the bucket map. The public routes key on ipCounterSubject():
+ *    one IPv6 /64 is one client, as in the durable gate.
  *
  * The durable, shared limiter belongs with the lead endpoint in Y-P1-002
  * (roadmap §7.2 `src/server/rate-limit.ts` — this file, extended). Until
  * then this is a floor, not the plan.
  */
 
+import { createHmac, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { validIp } from "@/server/platform";
 
@@ -89,8 +91,11 @@ const MAX_TRACKED_KEYS = 10_000;
 
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
+/** Per process, never stored: the map outlives a window, so it holds no readable address (YL-072). */
+const keySecret = randomBytes(32);
 
-export function allowRequest(key: string, now: number = Date.now()): boolean {
+export function allowRequest(client: string, now: number = Date.now()): boolean {
+  const key = createHmac("sha256", keySecret).update(client).digest("base64url");
   const existing = buckets.get(key);
 
   if (!existing || existing.resetAt <= now) {
@@ -151,4 +156,14 @@ export function ipCounterSubject(ip: string): string | null {
     return `${word[6] >> 8}.${word[6] & 255}.${word[7] >> 8}.${word[7] & 255}`;
   }
   return `v6/64:${word.slice(0, 4).map((n) => n.toString(16)).join(":")}`;
+}
+
+/**
+ * The /56 and the /48 around an IPv6 address, for the looser day counts
+ * (request-gate.ts, YL-072b); null for IPv4 and for anything invalid.
+ */
+export function ipNetworkSubjects(ip: string): { home: string; site: string } | null {
+  const v6 = /^v6\/64:([0-9a-f]+:[0-9a-f]+:[0-9a-f]+):([0-9a-f]+)$/.exec(ipCounterSubject(ip) ?? "");
+  if (!v6) return null;
+  return { home: `v6/56:${v6[1]}:${(Number.parseInt(v6[2], 16) >> 8).toString(16)}`, site: `v6/48:${v6[1]}` };
 }

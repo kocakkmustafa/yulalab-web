@@ -1,6 +1,8 @@
+import type { ProcessLocale } from "@/i18n/process-locale";
+
 /**
  * Types of the outbox consumer (WEB-069 slice 2: moved out of mail.ts
- * unchanged). No imports, so mail.ts and its helper modules can share them
+ * unchanged). Type imports only, so mail.ts and its helper modules can share them
  * without importing each other.
  */
 
@@ -19,7 +21,7 @@ export interface MailMessage {
   outboxId: string;
   eventType: OutboxEventType;
   to: string;
-  locale: "tr" | "en";
+  locale: ProcessLocale;
   /** The queued payload: a receipt id and a route. Never a message body. */
   data: Record<string, unknown>;
 }
