@@ -77,7 +77,7 @@ export async function startProvider() {
 
 /** Between site and database. `slow` delays every packet to the database, `away` cuts, `lost-commit` keeps the answer to the last COMMIT. */
 export async function startWire(databasePort: number) {
-  const state: { mode: "clear" | "slow" | "away" | "lost-commit"; delayMs: number } = { mode: "clear", delayMs: 60 };
+  const state: { mode: "clear" | "slow" | "away" | "lost-commit"; delayMs: number; begun: number } = { mode: "clear", delayMs: 60, begun: 0 };
   const open = new Set<Socket>();
   const stuck = new Set<Socket>();
   const server = net.createServer((site) => {
@@ -88,6 +88,7 @@ export async function startWire(databasePort: number) {
     let ready = Promise.resolve(); // Keeps the packets in order while some of them wait.
     site.on("data", (chunk) => {
       const text = chunk.toString("latin1");
+      if (text.includes("BEGIN")) state.begun += 1;
       if (text.includes("INSERT INTO event_outbox")) stored = true;
       if (state.mode === "lost-commit" && stored && text.includes("COMMIT")) {
         silent = true;
@@ -110,7 +111,7 @@ export async function startWire(databasePort: number) {
   });
   const port = await listen(server);
   return {
-    port,
+    port, state,
     set(mode: typeof state.mode) {
       state.mode = mode;
       for (const socket of mode === "away" ? [...open] : mode === "clear" ? [...stuck] : []) socket.destroy();

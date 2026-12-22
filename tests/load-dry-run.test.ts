@@ -24,8 +24,8 @@ let settings: Record<string, string>;
 /** What the made-up pages do. */
 const pages = { status: 200, extra: "", hang: false };
 const drivers: ReturnType<typeof createDriver>[] = [];
-const newDriver = (run: string, timeoutMs?: number) => {
-  const driver = createDriver(address, { run, timeoutMs, random: () => 0.5 });
+const newDriver = (run: string, timeoutMs?: number, random = () => 0.5) => {
+  const driver = createDriver(address, { run, timeoutMs, random });
   drivers.push(driver);
   return driver;
 };
@@ -84,6 +84,7 @@ beforeEach(async () => {
   for (const method of ["error", "warn"] as const) vi.spyOn(console, method).mockImplementation(() => {});
   await database.admin.query("TRUNCATE leads, lead_consents, event_outbox, data_requests, request_gate_buckets CASCADE");
   provider.accepted.clear();
+  wire.state.begun = 0;
   Object.assign(pages, { status: 200, extra: "", hang: false });
 });
 afterEach(() => {
@@ -147,17 +148,36 @@ describe("dry run", () => {
     expect(await count()).toMatchObject({ offered: 2, unanswered: 0, accepted: 2, found: 2, duplicates: 0 });
   }, 60_000);
 
-  it("a lost answer to the last COMMIT: the row exists without a receipt, the second try names the same row", async () => {
+  it.each(["contact", "request"] as const)("%s, the answer to the last COMMIT is lost: no receipt but an end, the next person is served, the second try finds the same row", async (kind) => {
     const driver = newDriver("dry4");
     await setFault("submit-timeout", true, { wire, provider, admin: database.admin });
     try {
-      await driver.write(people("contact", 1));
+      await driver.write(people(kind, 1));
     } finally {
-      await setFault("submit-timeout", false, { wire, provider, admin: database.admin });
+      wire.state.mode = "clear"; // Only for new connections: the silent one stays silent.
     }
+    expect(driver.samples.filter((s) => s.class === "write")).toMatchObject([{ status: 503, outcome: "server" }]);
     expect(await count()).toMatchObject({ unanswered: 1, accepted: 0, found: 1, falseReceipts: 0 });
+    await driver.write(people("contact", 1));
+    expect(await count()).toMatchObject({ unanswered: 1, accepted: 1, found: 2 });
     await driver.sendAgain();
-    expect(await count()).toMatchObject({ unanswered: 0, accepted: 1, found: 1, wrongReceipts: 0, duplicates: 0 });
+    expect(await count()).toMatchObject({ unanswered: 0, accepted: 2, found: 2, wrongReceipts: 0, duplicates: 0 });
+  }, 60_000);
+
+  it.each(["contact", "request"] as const)("%s, the connection breaks while it is used: a plain 503, nothing stored, then stored once", async (kind) => {
+    const driver = newDriver("dry8");
+    wire.state.delayMs = 150;
+    await setFault("db-slow", true, { wire, provider, admin: database.admin });
+    const written = driver.write(people(kind, 1));
+    // The form's own transaction has begun and waits in the wire.
+    await expect.poll(() => wire.state.begun, { timeout: 20_000, interval: 5 }).toBeGreaterThan(1);
+    await setFault("db-away", true, { wire, provider, admin: database.admin });
+    await written;
+    await setFault("db-away", false, { wire, provider, admin: database.admin });
+    wire.state.delayMs = 60;
+    expect(await count()).toMatchObject({ unanswered: 1, accepted: 0, found: 0 });
+    await driver.sendAgain();
+    expect(await count()).toMatchObject({ unanswered: 0, accepted: 1, found: 1, duplicates: 0 });
   }, 60_000);
 
   it("a provider that answers 503 keeps the mail in the queue, and it leaves once", async () => {
@@ -186,11 +206,15 @@ describe("dry run", () => {
   }, 60_000);
 
   it("notices a wrong legal page, an error page and a page that never answers", async () => {
-    const driver = newDriver("dry7", 300);
-    await driver.warmUp([{ path: "/terms", locale: "tr", legal: true }, { path: "/privacy", locale: "tr", legal: true }]);
+    const driver = newDriver("dry7", 300, () => 0.85); // The support page.
+    await driver.warmUp();
     const visit = () => driver.visit({ stages: [{ sessions: 12, rampSeconds: 0.1, holdSeconds: 0.5 }], quietSeconds: 0, shares: { page: 12, read: 0, write: 0 } }, { thinkMs: () => 50 });
+    await visit();
+    expect(driver.legal.answers).toBeGreaterThan(0);
+    expect(driver.legal.wrong).toBe(0);
     pages.extra = "changed";
     await visit();
+    expect(driver.legal.wrong).toBeGreaterThan(0);
     pages.status = 500;
     await visit();
     pages.hang = true;
@@ -199,6 +223,11 @@ describe("dry run", () => {
     expect(errors["server 500"]).toBeGreaterThan(0);
     expect(errors.timeout).toBeGreaterThan(0);
   }, 60_000);
+
+  it("warms up only on pages that are right", async () => {
+    pages.status = 404;
+    await expect(newDriver("dry9").warmUp()).rejects.toThrow("not ready");
+  });
 
   it("uses only addresses set aside for load tests, a different one per person", () => {
     const some = Array.from({ length: 70_000 }, (_, i) => madeUpAddress(i));

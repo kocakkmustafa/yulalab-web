@@ -35,6 +35,12 @@ const ROLE_ENV: Record<DatabaseRole, string> = {
 };
 const DATABASE_ROLES = Object.keys(ROLE_ENV) as DatabaseRole[];
 const pools = new Map<string, Pool>();
+/**
+ * How long a form waits for one answer of the database. After it the statement fails, the ROLLBACK behind it fails the
+ * same way, and the connection is thrown away instead of reused: at most twice this, inside the 15 seconds a form waits.
+ * Only `intake`: the mail run has its own limits, and the purge may take long.
+ */
+export const INTAKE_ANSWER_TIMEOUT_MS = 3_000;
 
 function isLocalHost(connectionString: string): boolean {
   try {
@@ -135,6 +141,7 @@ export function getPool(role: DatabaseRole): Pool {
       max: 1,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 5_000,
+      ...(role === "intake" ? { query_timeout: INTAKE_ANSWER_TIMEOUT_MS } : {}),
       // Managed Postgres (Neon/Supabase/RDS) terminates plaintext; local
       // development does not speak TLS at all. Decided by the URL rather
       // than by NODE_ENV so a production-pointing local run still uses TLS.
@@ -153,6 +160,8 @@ export function getPool(role: DatabaseRole): Pool {
       console.error("idle database connection lost", errorName(error));
       reportError(error, null);
     });
+    // The same for a connection in use: its statement already fails and is reported by its caller.
+    pool.on("connect", (client) => { client.on("error", () => {}); });
     pools.set(cacheKey, pool);
     return pool;
   }
