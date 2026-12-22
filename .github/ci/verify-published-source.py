@@ -61,7 +61,9 @@ REVIEWED_VISUAL_ADDITIONS = {
     "src/components/experience/useShowcaseTextures.ts": "b9cda4bfabda08c0a93fe5d201fe63a7e8ef917c3ef5f26046e58d3b3755303a",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
-    "src/data/product-presentations.ts": "f850b5264095a3be6be6d81cf2cc3d22798297db7516c0163927318104b82ed4"
+    # YL-082 (2026-12-22, Yulalab item brief): records (file, alt text, date, design direction) of the five Braavolabs boards drawn by our own script;
+    # no other text (`shasum -a 256`); not a founder approval.
+    "src/data/product-presentations.ts": "e9c00c484562b5ed9fdd94e9ab565065f43f039dbabc64bee7fe9a81b49868ef"
 }
 # END APPROVED VISUAL ADDITIONS
 # 2026-10-20 user-approved A3 source/test/message candidate snapshot.
@@ -83,12 +85,14 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     "messages/ar.json": "125c22451168cfb1b4555067b824fdbf3685374046bb58517a13d2847fa83676",
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
-    "messages/content-ar.json": "fc1f34c9b3bc79969f833192de322a18cfe1e0c7ce2746477817808f0779a934",
-    "messages/content-de.json": "7dafd7bbde05091157278a024fdc0382fad5631bb3fdb4f649afe1f13fbb801b",
-    "messages/content-es-419.json": "4f7b198ea7adcf3441a78c432cd1868a91145ec73311908f7fb7f65282143b9f",
-    "messages/content-fr.json": "6c133320f7b58e2a06627475f2a6b46d2956e88f4eb9155a86044063dc5b3372",
-    "messages/content-ja.json": "3838b413de0011ef47c61be8c0bc0361d428025713e297677ae08452d286e920",
-    "messages/content-pt-BR.json": "7eaa6925997470417299539534915545e9fd45777b65f5295f0d04f95d219ea9",
+    # YL-082 (2026-12-22, Yulalab item brief): records (file, alt text, date, design direction) of the five Braavolabs boards drawn by our own script;
+    # no other text (`shasum -a 256`); not a founder approval.
+    "messages/content-ar.json": "dc0bf188a9f9217417fc49490dc1231a6e61d34ba1431907c879ddb3dd3627e3",
+    "messages/content-de.json": "38558ea42b4598c3c8f65e13b3886a0c942f52045228e770bc841c36e9719cc1",
+    "messages/content-es-419.json": "53b71985adf46d6afb91559245fa10f4b03806dc6c9d16a88c7835ce3697caed",
+    "messages/content-fr.json": "1b27383ae33d83b96307b2e42f4bc51f0df1e26ac589843181de722ade4369cb",
+    "messages/content-ja.json": "90ccb08ef210572258c1c0881b313f27aacdbafdd1a7ddd6fa5509e42f5a80bb",
+    "messages/content-pt-BR.json": "b84991a6bf288d42be3b8004a6b0635d408d5c7f9bac189c806dca0c39873bcf",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): new sentence replyLanguageNote in leadForm and studio.form (14 languages); limit text in ar and pl, topic label in ja and ko; no other text, no new claim (`shasum -a 256`).
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
@@ -143,7 +147,7 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
-    "src/data/product-presentations.ts": "f850b5264095a3be6be6d81cf2cc3d22798297db7516c0163927318104b82ed4",
+    "src/data/product-presentations.ts": "e9c00c484562b5ed9fdd94e9ab565065f43f039dbabc64bee7fe9a81b49868ef",
     "tests/structured-data-honesty.test.tsx": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5"
 }
 # BEGIN REVIEWED THEME14 SOURCE HASHES
@@ -308,45 +312,47 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-022a repair (2026-12-22): LifeOS note names the 2026-12-22 Apple read (TR, US, DE, 1.6.1; window to 2027-02-20) instead of the 2026-11-18 lookup; one sentence in {notes.ts, 12 content files}, new hash from `shasum -a 256`.
     # YL-022a repair (2026-12-22): LifeOS note names the 2026-12-22 Apple read (TR, US, DE, 1.6.1; window to 2027-02-20) instead of the 2026-11-18 lookup; one sentence in {notes.ts, 12 content files}, new hash from `shasum -a 256`.
     # YL-028 (2026-12-22, Yulalab item brief): 12 messages/content-<dil>.json: help on /support; new English keys with their translation right after "Product questions" (product questions and answers, link and copy labels), nothing else changed. Written in this session, two independent reviews by a model; not read by a native speaker. New hash of each of the 12 from `shasum -a 256`.
-    "messages/content-ar.json": "fc1f34c9b3bc79969f833192de322a18cfe1e0c7ce2746477817808f0779a934",
+    # YL-082 (2026-12-22, Yulalab item brief): records (file, alt text, date, design direction) of the five Braavolabs boards drawn by our own script;
+    # no other text (`shasum -a 256`); not a founder approval.
+    "messages/content-ar.json": "dc0bf188a9f9217417fc49490dc1231a6e61d34ba1431907c879ddb3dd3627e3",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e9ec702c… → 9706e2be…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (9706e2be… → 1202b64c…, `shasum -a 256`).
-    "messages/content-de.json": "7dafd7bbde05091157278a024fdc0382fad5631bb3fdb4f649afe1f13fbb801b",
+    "messages/content-de.json": "38558ea42b4598c3c8f65e13b3886a0c942f52045228e770bc841c36e9719cc1",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (174ea21a… → 4cd43677…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (4cd43677… → cca259f7…, `shasum -a 256`).
-    "messages/content-es-419.json": "4f7b198ea7adcf3441a78c432cd1868a91145ec73311908f7fb7f65282143b9f",
+    "messages/content-es-419.json": "53b71985adf46d6afb91559245fa10f4b03806dc6c9d16a88c7835ce3697caed",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (de59c24d… → 6a116e51…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (6a116e51… → 9f64fdcf…, `shasum -a 256`).
-    "messages/content-fr.json": "6c133320f7b58e2a06627475f2a6b46d2956e88f4eb9155a86044063dc5b3372",
+    "messages/content-fr.json": "1b27383ae33d83b96307b2e42f4bc51f0df1e26ac589843181de722ade4369cb",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (c1eb7886… → 83c5d1a5…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (83c5d1a5… → 874cd34e…, `shasum -a 256`).
-    "messages/content-hi.json": "e84f904229e56888fe54de313bd974a3a9aeaf7c35561a2151f5b20b6a6b7aa5",
+    "messages/content-hi.json": "1f72a9e86f099dec2ddca949b5342bf2929483a7606335484305613db7a100f3",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d8ac25f5… → e8c94e33…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (e8c94e33… → 735faf01…, `shasum -a 256`).
-    "messages/content-id.json": "bf57456010fec95edb4c5a7563f700470315aa5a2c0c7970404f3ead8ff66573",
+    "messages/content-id.json": "a6ad6762694f91dc6dad0a17927c983fd91a054a978cfe5ee6ff4c664526e413",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (3500d61b… → 8e9190f4…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (8e9190f4… → f42dd868…, `shasum -a 256`).
-    "messages/content-it.json": "80b77661c55d5887c340272de28aec6ba3951c93546751a9fb1f026533a1d4cb",
+    "messages/content-it.json": "29278842abd2202ab7920d776e0917db28748992a9f4cf98397ef87748089015",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d7656821… → bcad5a30…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (bcad5a30… → 01b7a180…, `shasum -a 256`).
-    "messages/content-ja.json": "3838b413de0011ef47c61be8c0bc0361d428025713e297677ae08452d286e920",
+    "messages/content-ja.json": "90ccb08ef210572258c1c0881b313f27aacdbafdd1a7ddd6fa5509e42f5a80bb",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (b7d23c61… → c388ff44…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (c388ff44… → 1d78fe20…, `shasum -a 256`).
-    "messages/content-ko.json": "fbd0566381b1910a628c0883b585933d43bffd3a9df0a795ca56d34078947f14",
+    "messages/content-ko.json": "43ad50d17a2632486a3963b916398ad74e07be040eaf8bbec74063bee265da55",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (5ed7948f… → 9cf00741…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (9cf00741… → 848221dd…, `shasum -a 256`).
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
-    "messages/content-pl.json": "3ea362c63bc733ced2a24780b29fd766135141e5360cb79ab7274ad4ca288243",
+    "messages/content-pl.json": "1af92678d6014aba21e815b109d5d95c12e7e2478a455e9bd39842f857dce03c",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (1e01c96a… → 33a08f4a…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (33a08f4a… → 504d09bd…, `shasum -a 256`).
-    "messages/content-pt-BR.json": "7eaa6925997470417299539534915545e9fd45777b65f5295f0d04f95d219ea9",
+    "messages/content-pt-BR.json": "b84991a6bf288d42be3b8004a6b0635d408d5c7f9bac189c806dca0c39873bcf",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (daf3c18f… → 6f1e35dd…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (6f1e35dd… → 8befaef8…, `shasum -a 256`).
-    "messages/content-zh-Hans.json": "d13a3e49fbdb3530d1fc7509392a4e5f9977542290baf39b85f8c8597f9ca65b",
+    "messages/content-zh-Hans.json": "dd8b66f5d526f55e9141cb578f6ec35addc3ae9536f06657d058e4439e21b870",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → ec18db07…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
