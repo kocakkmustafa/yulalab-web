@@ -1,5 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { PoolClient } from "pg";
+import { type ProcessLocale, UNSTATED_PROCESS_LOCALE } from "@/i18n/process-locale";
 import {
   admitDataRequest,
   DEFERRED_REQUEST_PAYLOAD_KEY,
@@ -40,7 +41,7 @@ export function isDataRequestProduct(value: unknown): value is DataRequestProduc
 export type DataRequestInput = {
   email: string;
   requestType: DataRequestType;
-  locale?: "tr" | "en";
+  locale?: ProcessLocale;
   /**
    * Optional. Absent = the request is stored exactly as before (the statement does not
    * mention the column, so it also works before migration 0011 is applied).
@@ -243,7 +244,7 @@ export async function createDataRequest(
       [
         inserted.rows[0].id,
         JSON.stringify({
-          locale: input.locale ?? "tr",
+          locale: input.locale ?? UNSTATED_PROCESS_LOCALE,
           tokenKeyId: key.id,
           // The drain sends a deferred request's mail when a place frees up
           // and counts it in the "ertelenmiş veri talebi" line (mail.ts).

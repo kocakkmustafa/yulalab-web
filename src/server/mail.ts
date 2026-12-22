@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { isProcessLocale, STAFF_PROCESS_LOCALE, type ProcessLocale } from "@/i18n/process-locale";
 import {
   dataRequestTokenKeyForId,
   dataRequestVerificationUrl,
@@ -147,7 +148,7 @@ type Resolution =
   | {
       kind: "send";
       to: string;
-      locale: "tr" | "en";
+      locale: ProcessLocale;
       data?: Record<string, unknown>;
       verification?: { requestId: string; tokenKeyId: string };
     }
@@ -189,11 +190,12 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
     // discard the notification once the address is finally set.
     const internalRoute = resolveMailIdentity().internalRoute;
     if (!internalRoute.ready) return { kind: "blocked" };
-    return { kind: "send", to: internalRoute.value.address, locale: "tr" };
+    return { kind: "send", to: internalRoute.value.address, locale: STAFF_PROCESS_LOCALE };
   }
 
   const locale = row.payload_json.locale;
-  if (locale !== "tr" && locale !== "en") return { kind: "blocked" };
+  // Not mapped: a stored value we do not know is held, never sent in a guessed language.
+  if (!isProcessLocale(locale)) return { kind: "blocked" };
   const tokenKeyId = row.payload_json.tokenKeyId;
   if (typeof tokenKeyId !== "string") return { kind: "blocked" };
   const key = dataRequestTokenKeyForId(tokenKeyId);
@@ -844,7 +846,7 @@ async function sendLeadDigest(
         sendStarted = true;
         return transport.send({
           outboxId: ids[0], eventType: "lead_internal_route",
-          to: internalRoute.value.address, locale: "tr",
+          to: internalRoute.value.address, locale: STAFF_PROCESS_LOCALE,
           data: {
             digest: true,
             receiptId: "YL-OZET",
