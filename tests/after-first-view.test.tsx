@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
 // YL-041b: motion code the first view does not need waits until the page has loaded and is idle, or the
 // visitor acts. Fake timers drive the wait; the real framer-motion decides what a page change looks like.
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { startTransition, useState } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const asked = vi.hoisted(() => ({ features: 0, lenis: 0, pathname: "/lab" }));
+// Counted where the loader takes the module's content: a mock's factory runs only once per file.
 vi.mock("@/lib/motion-features", async () => {
-  asked.features++;
-  return { default: (await import("framer-motion")).domAnimation };
+  const { domAnimation } = await import("framer-motion");
+  return { get default() { asked.features++; return domAnimation; } };
 });
 vi.mock("lenis", () => {
-  asked.lenis++;
-  return { default: class { destroy() {} } };
+  class Lenis { destroy() {} }
+  return { get default() { asked.lenis++; return Lenis; } };
 });
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => asked.pathname }));
+
+// A wrapper keeps the Next link-in-page rule quiet: a plain DOM anchor on purpose.
+const Anchor = (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />;
 
 let ready: DocumentReadyState;
 let idle: Array<() => void>;
@@ -135,6 +140,34 @@ describe("motion code of the site", () => {
     expect(asked.lenis).toBe(1);
     stop();
   });
+
+  it.each([
+    ["the features arrive between the press and the new page", true],
+    ["the features and the new page arrive together", false],
+  ])("%s: the old page goes, the new one is shown", async (_, featuresFirst) => {
+    const { MotionProvider } = await import("@/components/layout/MotionProvider");
+    const { PageTransition } = await import("@/components/layout/PageTransition");
+    function Site() {
+      const [page, setPage] = useState("old page");
+      // As Next's router does it: the new route is a transition.
+      const go = () => startTransition(() => { asked.pathname = "/notes"; setPage("new page"); });
+      return <MotionProvider><button onClick={go}>router</button><PageTransition><Anchor href="/notes">{page}</Anchor></PageTransition></MotionProvider>;
+    }
+    const keepHere = (event: Event) => event.preventDefault(); // jsdom cannot navigate
+    document.addEventListener("click", keepHere);
+    render(<Site />);
+    const link = screen.getByText("old page");
+    fireEvent.pointerDown(link); // the press asks for the features
+    fireEvent.click(link, { button: 0 });
+    if (featuresFirst) await settle();
+    else await import("@/lib/motion-features");
+    fireEvent.click(screen.getByText("router"));
+    await settle();
+    expect(asked.features).toBe(1);
+    await vi.waitFor(() => expect(screen.queryByText("old page")).toBeNull(), { timeout: 8_000 });
+    await vi.waitFor(() => expect(screen.getByText("new page").parentElement!.style.opacity).not.toBe("0"), { timeout: 8_000 });
+    document.removeEventListener("click", keepHere);
+  }, 20_000);
 
   it("a page change before the features have arrived shows the new page and lets the old one go", async () => {
     const { MotionProvider } = await import("@/components/layout/MotionProvider");

@@ -177,6 +177,17 @@ describe("Hanken Grotesk: each language asks early only for the files it is set 
     }
   });
 
+  it("both hosts let a browser keep the files for good", async () => {
+    const rule = "public, max-age=31536000, immutable";
+    // Netlify serves public/ without Next's own headers, so the rule stands in both places.
+    const netlify = readFileSync(path.join(root, "netlify.toml"), "utf8").split("[[headers]]").filter((b) => b.includes('for = "/brand/fonts/*"'));
+    expect(netlify).toHaveLength(1);
+    expect(netlify[0]).toContain(`Cache-Control = "${rule}"`);
+    const { default: config } = (await import("../next.config.mjs")) as unknown as { default: { headers: () => Promise<Array<{ source: string; headers: Array<{ key: string; value: string }> }>> } };
+    const entry = (await config.headers()).filter((e) => e.source === "/brand/fonts/:path*");
+    expect(entry.map((e) => e.headers)).toEqual([[{ key: "Cache-Control", value: rule }]]);
+  });
+
   it("the faces look as next/font made them: order, weight range, swap and the Arial fallback", () => {
     expect(faces.map((f) => f.file.replace(/^hanken-grotesk-(.*)-[0-9a-f]{12}\.woff2$/, "$1"))).toEqual(["cyrillic-ext", "vietnamese", "latin-ext", "latin"]);
     for (const { body } of faces) {
