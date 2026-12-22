@@ -16,7 +16,7 @@ const assets = (status = 200) => ({
     });
   }),
 });
-const throws = { fetch: async () => { throw new TypeError("secret detail"); } };
+const throws = { fetch: async () => { throw new TypeError("secret detail\n    at visitor@example.com"); } };
 const answers = (status: number) => ({ fetch: vi.fn(async () => new Response("site", { status, headers: { "Set-Cookie": "NEXT_LOCALE=en" } })) });
 
 let log: ReturnType<typeof vi.spyOn>;

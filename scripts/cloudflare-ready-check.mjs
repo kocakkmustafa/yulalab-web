@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { generate, listStaticPages, listTurkishPages, writeReadyFiles } from "./cloudflare-static-config.mjs";
+import { LATE_MS } from "./cloudflare-ready-files.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 import { readProfile } from "./cloudflare-profile.mjs";
 
@@ -24,6 +25,7 @@ const VISITORS = {
   "Turkish browser": { "accept-language": "tr-TR,tr;q=0.9,en;q=0.8" },
 };
 const THROW = "export const handler = async () => { throw new Error('broken on purpose'); };\n";
+const HANG = "export const handler = () => new Promise(() => {});\n";
 // What is broken in each copy: file of `.open-next` -> its new text.
 const CASES = {
   today: { entry: ".open-next/worker.js", broken: {} },
@@ -34,7 +36,10 @@ const CASES = {
     broken: { "middleware/handler.mjs": "export const handler = async () => new Response('x', { status: 500 });\n" },
   },
   "server never answers": {
-    entry: "scripts/cloudflare-worker.mjs", few: true, broken: { "middleware/handler.mjs": "export const handler = () => new Promise(() => {});\n" },
+    entry: "scripts/cloudflare-worker.mjs", few: true, broken: { "middleware/handler.mjs": HANG },
+  },
+  "pages never answer, language choice works": {
+    entry: "scripts/cloudflare-worker.mjs", few: true, noCache: true, broken: { "server-functions/default/handler.mjs": HANG },
   },
   "pages fail, language choice works": {
     entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/handler.mjs": THROW },
@@ -133,6 +138,11 @@ for (const [name, options] of Object.entries(CASES)) {
         else check(isReady(r), `${name}: ${key} is not the ready file (${said})`);
       }
     }
+    if (options.few) {
+      const wait = new Promise((r) => { setTimeout(r, LATE_MS + 2000); });
+      const r = await Promise.race([get(WORKER_ONLY[0]).catch(() => undefined), wait]);
+      check(!r?.headers["x-yula-ready-file"], `${name}: ${WORKER_ONLY[0]} came from a file`);
+    }
     if (name === "today" || name === "working") {
       for (const [url, headers, method = "GET"] of [["/privacy/", {}], ["/privacy?x=1", VISITORS["English browser"]], ["/privacy", {}, "HEAD"],
         ["/tr/privacy", {}], ["/privacy", { rsc: "1" }], ["/terms", { rsc: "1", "next-router-prefetch": "1" }], ["/privacy/none", {}], ["/privacy", {}, "POST"]]) {
@@ -152,14 +162,14 @@ for (const [name, options] of Object.entries(CASES)) {
         }
       }
       const head = await get("/terms", {}, "HEAD");
-      check(head.headers["x-yula-ready-file"] === "1" && head.body === "", `${name}: HEAD answers ${head.status}`);
+      check(head.status === 200 && head.headers["x-yula-ready-file"] === "1", `${name}: HEAD answers ${head.status}`);
       const old = await get("/privacy/ostinato");
       check(old.status === 308 && old.headers.location === "/privacy/motion", `${name}: old address answers ${old.status}`);
       check(isReady(await get("/privacy/?x=1", { "if-none-match": "*", range: "bytes=0-1" })), `${name}: slash, query and conditions`);
       console.log(`  a visitor asking for /${READY_DIR}/privacy gets ${(await get(`/${READY_DIR}/privacy`)).status} here; on Cloudflare /cdn-cgi/ is reserved`);
     }
   });
-  if (!/^(today|working)$/.test(name)) check(/ready file for \/privacy: /.test(log), `${name}: the failure is not in the log`);
+  if (!/^(today|working)$/.test(name)) check((options.few ? /ready file for \/privacy: no answer in time/ : /ready file for \/privacy: /).test(log), `${name}: the failure is not in the log`);
   console.log(`${name}\n${Object.entries(table).map(([v, t]) => `  ${v}: ${JSON.stringify(t)}`).join("\n")}`);
 }
 if (!process.argv.includes("--keep")) rmSync(work, { recursive: true, force: true });

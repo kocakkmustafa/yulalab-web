@@ -44,8 +44,10 @@ export function withReadyFiles(app) {
         if (answer instanceof Response && answer.status < 500) return answer;
         failure = answer instanceof Response ? `status ${answer.status}` : String(answer);
       } catch (error) {
-        // Kind and place, never the message: it may hold something of the visitor.
-        const place = String(error?.stack ?? "").split("\n").filter((line) => /^\s+at /.test(line)).slice(0, 5);
+        // Kind and place, never the message: it may hold something of the visitor, even a line that looks
+        // like a place. So the message is cut off first; a stack that does not start with it is not logged.
+        const [head, stack] = [`${error?.name}: ${error?.message}`, String(error?.stack)];
+        const place = stack.startsWith(head) ? stack.slice(head.length).split("\n").slice(1, 6) : [];
         failure = [error?.name ?? "error", ...place].join("\n");
       } finally {
         clearTimeout(timer);
