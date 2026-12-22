@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/db.ts",
   "publishedSha256": "eb8bc9f1a4dd2504d5fd3babc49a15991939e5c4b85cecea77f20a7e886c2687",
-  "candidateSha256": "23ac583002336398f298a365e3f1f8228251f61971ca18bf961bed652f58f08c",
+  "candidateSha256": "c69fb5fbae61eb1974b3e354738db53d3806f2c3d1671b20c63018972e52f6ee",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-178: db role validation per called role, separate MAIL_CRON_SECRET for /api/mail (purge refuses it), reviewed by Yulalab Yonetim 2026-12-13"
+  "reason": "WEB-178: db role validation per called role, separate MAIL_CRON_SECRET for /api/mail (purge refuses it), reviewed by Yulalab Yonetim 2026-12-13 YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default"
 }
