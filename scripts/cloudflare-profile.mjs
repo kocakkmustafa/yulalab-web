@@ -1,0 +1,237 @@
+// YL-031: the two Cloudflare profiles and their guards. docs/operations/production-profile.md
+//   node scripts/cloudflare-profile.mjs build-production   build the production artifact (no deploy)
+//   node scripts/cloudflare-profile.mjs guard-production   run by wrangler (wrangler.production.jsonc `build`)
+//   node scripts/cloudflare-profile.mjs guard-preview      run by wrangler (wrangler.jsonc `build`)
+// Each guard lists every broken rule and exits 1; a missing file or an unreadable answer is a broken
+// rule or a crash, never a pass. It prints variable names, never values. It never deploys.
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import ts from "typescript";
+
+const ORIGIN = "https://yulalab.com";
+// Written by `pnpm build` into public/, git-ignored, and never cleaned there.
+const GENERATED = ["public/_img", "public/og", "public/opengraph-image"];
+const DEMO_FLAGS = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
+export const PROFILES = Object.freeze({
+  production: { file: "wrangler.production.jsonc", name: "yulalab-web", workersDev: false, foreign: /PREVIEW/i },
+  preview: { file: "wrangler.jsonc", name: "yulalab-web-preview", workersDev: true, foreign: /PRODUCTION/i },
+});
+
+/** Parsed profile file. Throws on a syntax error. */
+export function readProfile(root, profile) {
+  const file = path.join(root, PROFILES[profile].file);
+  const { config, error } = ts.parseConfigFileTextToJson(file, readFileSync(file, "utf8"));
+  if (error) throw new Error(`${PROFILES[profile].file} is not valid JSONC`);
+  return config;
+}
+
+const sameKeys = (value, keys) => JSON.stringify(Object.keys(value ?? {}).sort()) === JSON.stringify([...keys].sort());
+
+/**
+ * The whole file is an allowlist: a route, account id, env block, trigger or any binding besides the
+ * static assets is refused until someone adds it here on purpose.
+ */
+export function checkConfig(profile, config) {
+  const { name, workersDev, file } = PROFILES[profile];
+  const out = [];
+  const expected = { name, main: ".open-next/worker.js", workers_dev: workersDev, preview_urls: false };
+  for (const [key, value] of Object.entries(expected)) {
+    if (config[key] !== value) out.push(`${file}: "${key}" must be ${JSON.stringify(value)}`);
+  }
+  if (!sameKeys(config.build, ["command"]) || config.build.command !== `node scripts/cloudflare-profile.mjs guard-${profile}`) {
+    out.push(`${file}: "build" must run this guard and nothing else`);
+  }
+  const allowed = [...Object.keys(expected), "$schema", "build", "compatibility_date", "compatibility_flags", "assets", "vars"];
+  for (const key of Object.keys(config)) {
+    if (!allowed.includes(key)) out.push(`${file}: "${key}" is not allowed in this profile`);
+  }
+  if (!sameKeys(config.assets, ["directory", "binding", "html_handling", "not_found_handling"])
+    || config.assets.binding !== "ASSETS" || config.assets.directory !== ".open-next/assets") {
+    out.push(`${file}: "assets" must be the ASSETS binding on .open-next/assets only`);
+  }
+  if (!sameKeys(config.vars, DEMO_FLAGS) || Object.values(config.vars).some((v) => v !== "1")) {
+    out.push(`${file}: "vars" must be the three demo flags only`);
+  }
+  return out;
+}
+
+/** Environment of the command. Wrangler reads these variables itself, so they can redirect a deploy. */
+export function checkEnv(profile, env) {
+  const { name, foreign } = PROFILES[profile];
+  const out = [];
+  const set = Object.keys(env).filter((k) => env[k]);
+  for (const k of set) {
+    if (/^(CLOUDFLARE|CF|WRANGLER|YULA)_/.test(k) && foreign.test(k)) out.push(`environment: ${k} belongs to the other profile`);
+  }
+  if (env.WRANGLER_CI_OVERRIDE_NAME && env.WRANGLER_CI_OVERRIDE_NAME !== name) {
+    out.push("environment: WRANGLER_CI_OVERRIDE_NAME names another Worker");
+  }
+  if (env.CLOUDFLARE_ENV) out.push("environment: CLOUDFLARE_ENV must be unset (the profiles have no env blocks)");
+  if (profile === "production") {
+    for (const k of ["CI", "WORKERS_CI", "GITHUB_ACTIONS", "NETLIFY"]) {
+      if (set.includes(k)) out.push(`environment: ${k} is set; production is never deployed by an automatic job`);
+    }
+    for (const k of ["CLOUDFLARE_API_KEY", "CLOUDFLARE_EMAIL", "CF_API_KEY", "CF_EMAIL", "CF_API_TOKEN"]) {
+      if (set.includes(k)) out.push(`environment: ${k} is an old or account-wide credential`);
+    }
+  }
+  return out;
+}
+
+/** The token must have been taken from the production variable; no token means wrangler would use a broad login. */
+export function checkToken(env) {
+  const token = env.CLOUDFLARE_PRODUCTION_API_TOKEN;
+  return token && env.CLOUDFLARE_API_TOKEN === token
+    ? []
+    : ["environment: CLOUDFLARE_API_TOKEN must be set from CLOUDFLARE_PRODUCTION_API_TOKEN"];
+}
+
+/** Clean checkout of a commit on main's own line (first parents of the local origin/main). */
+export function checkSource(root) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
+  const git = (...args) => {
+    const r = spawnSync("git", args, { cwd: root, env, encoding: "utf8", maxBuffer: 1 << 28 });
+    return r.status === 0 ? r.stdout : null;
+  };
+  const out = [];
+  const head = git("rev-parse", "HEAD")?.trim() ?? "";
+  if (!/^[0-9a-f]{40}$/.test(head)) out.push("source: no commit to build from");
+  if (git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none") !== "") out.push("source: the checkout is not clean");
+  // `git update-index --assume-unchanged / --skip-worktree` hides an edit from `git status`.
+  if (/^([a-z]|S) /m.test(git("ls-files", "-v") ?? "S ")) out.push("source: git is told to ignore changes in a tracked file");
+  const main = git("rev-list", "--first-parent", "refs/remotes/origin/main")?.split("\n") ?? [];
+  if (!head || !main.includes(head)) out.push("source: HEAD is not a commit of main");
+  // Git-ignored files inside the shipped folders, except what `pnpm build` generates there.
+  const ignored = git("status", "--porcelain", "--ignored=matching", "--", "src", "public", "messages") ?? "!! unknown";
+  if (ignored.split("\n").some((l) => l.startsWith("!! ") && !/^!! public\/(_img|og|opengraph-image)\/$|\.DS_Store$/.test(l))) {
+    out.push("source: a git-ignored file lies in src, public or messages");
+  }
+  // pnpm keeps a copy of the lockfile it installed from: old packages must not be bundled as this commit.
+  const [wanted, installed] = ["pnpm-lock.yaml", "node_modules/.pnpm/lock.yaml"].map((f) => path.join(root, f))
+    .map((f) => (existsSync(f) ? readFileSync(f, "utf8") : null));
+  if (!wanted || wanted !== installed) out.push("source: installed packages differ from pnpm-lock.yaml; run `pnpm install --frozen-lockfile`");
+  // Git-ignored, so invisible above; Next and OpenNext would bake their values into the Worker.
+  const envFiles = readdirSync(root).filter((f) => /^\.(env|dev\.vars)/.test(f) && f !== ".env.example");
+  if (envFiles.length) out.push(`source: local environment file present: ${envFiles.join(", ")}`);
+  return { problems: out, head };
+}
+
+/** Prerendered cache entries: `<build id>/route-cache/<kind>/<hash>/$/<name>`. */
+const cacheEntries = (folder, name) => (existsSync(folder) ? readdirSync(folder, { recursive: true }) : [])
+  .filter((f) => f.endsWith(`/$/${name}`)).map((f) => path.join(folder, f));
+
+const NOINDEX_META = /<meta\s+name="(?:robots|googlebot)"\s+content="[^"]*(?:noindex|none)/i;
+
+/** What was really built, read from the folder wrangler uploads (never from the current environment). */
+export function checkArtifact(profile, root, head) {
+  const dir = path.join(root, ".open-next");
+  const next = path.join(dir, "server-functions/default/.next");
+  const need = [path.join(next, "required-server-files.json"), path.join(next, "routes-manifest.json"),
+    path.join(next, "BUILD_ID"), path.join(dir, "assets/_headers"), path.join(dir, "assets/en.html"),
+    path.join(dir, "cloudflare/next-env.mjs")];
+  const missing = need.filter((f) => !existsSync(f)).map((f) => path.relative(root, f));
+  if (missing.length) return [`build: missing ${missing.join(", ")}`];
+  const [server, routes, buildId, headersFile, english, dotEnv] = need.map((f) => readFileSync(f, "utf8"));
+  const pages = [english];
+  for (const f of ["tr.cache", "robots.txt.cache"]) {
+    const files = cacheEntries(path.join(dir, "cache", buildId.trim()), f);
+    if (files.length !== 1) return [`build: missing prerendered ${f}`];
+    const entry = JSON.parse(readFileSync(files[0], "utf8"));
+    pages.push(String(entry.html ?? entry.body ?? ""));
+  }
+  const robotsTxt = pages.pop();
+  const env = JSON.parse(server).config?.env ?? {};
+  const configHeaders = (JSON.parse(routes).headers ?? []).flatMap((r) => r.headers.map((h) => ({ source: r.source, ...h })))
+    .filter((h) => h.key.toLowerCase() === "x-robots-tag");
+  // OpenNext bundles every value of the `.env*` files it finds and gives them to the Worker at run time.
+  const out = /^(\s*export const \w+ = \{\};)+\s*$/.test(dotEnv) ? [] : ["build: values of a local .env file are inside the Worker"];
+  if (profile === "preview") {
+    if (!configHeaders.some((h) => h.source === "/:path*" && /noindex/.test(h.value))) out.push("build: Worker pages carry no noindex header");
+    if (!/^\/\*\n {2}X-Robots-Tag: noindex, nofollow$/m.test(headersFile)) out.push("build: static files carry no noindex header");
+    if (!pages.every((html) => NOINDEX_META.test(html))) out.push("build: pages carry no noindex robots tag");
+    return out;
+  }
+  if (env.NEXT_PUBLIC_W8_EXPERIENCE !== "1") out.push("build: the 3D opening is off (NEXT_PUBLIC_W8_EXPERIENCE)");
+  if (!head || env.YULA_BUILD_SHA !== head) out.push("build: not made from the checked-out commit by build-production");
+  if (configHeaders.length || /X-Robots-Tag/i.test(headersFile) || pages.some((html) => NOINDEX_META.test(html))) {
+    out.push("build: marked noindex");
+  }
+  if (/^Disallow:\s*\/\s*$/im.test(robotsTxt) || !robotsTxt.includes(`Sitemap: ${ORIGIN}/sitemap.xml`)) {
+    out.push(`build: robots.txt closes the site or names another host than ${ORIGIN}`);
+  }
+  return out;
+}
+
+/** Copied by `opennextjs-cloudflare deploy` just before it calls wrangler; a bare `wrangler deploy` skips it, and the Worker would render every page. */
+export function checkCacheFilled(root) {
+  const id = path.join(root, ".open-next/server-functions/default/.next/BUILD_ID");
+  return existsSync(id) && cacheEntries(path.join(root, ".open-next/assets/cdn-cgi/_next_cache", readFileSync(id, "utf8").trim()), "tr.cache").length
+    ? []
+    : ["build: page cache not filled; use `opennextjs-cloudflare deploy`, not `wrangler deploy`"];
+}
+
+/** Every rule of a guard, as one list of problems (empty = allowed). */
+export function guard(profile, root, env) {
+  const out = [...checkConfig(profile, readProfile(root, profile)), ...checkEnv(profile, env)];
+  if (profile === "preview") return [...out, ...checkArtifact("preview", root)];
+  const source = checkSource(root);
+  return [...out, ...checkToken(env), ...source.problems, ...checkArtifact("production", root, source.head), ...checkCacheFilled(root)];
+}
+
+/** Build environment: a fixed list, so no flag, secret or preview switch of the shell reaches the build. */
+export function productionBuildEnv(env, head) {
+  const keep = ["PATH", "HOME", "USER", "SHELL", "TMPDIR", "LANG", "NODE_EXTRA_CA_CERTS"];
+  return {
+    ...Object.fromEntries(keep.filter((k) => env[k]).map((k) => [k, env[k]])),
+    ...Object.fromEntries(DEMO_FLAGS.map((k) => [k, "1"])),
+    NEXT_PUBLIC_W8_EXPERIENCE: "1",
+    YULA_BUILD_SHA: head,
+  };
+}
+
+/** Removes earlier output, so nothing built from another branch is shipped again. */
+export function clearBuildOutput(root) {
+  for (const f of [".open-next", ...GENERATED]) rmSync(path.join(root, f), { recursive: true, force: true });
+}
+
+function buildProduction(root) {
+  const before = checkSource(root);
+  const early = [...checkConfig("production", readProfile(root, "production")), ...checkEnv("production", process.env), ...before.problems];
+  if (early.length) return early;
+  const env = productionBuildEnv(process.env, before.head);
+  clearBuildOutput(root);
+  for (const command of [
+    ["pnpm", "exec", "opennextjs-cloudflare", "build", "--config", PROFILES.production.file],
+    [process.execPath, "scripts/cloudflare-static-config.mjs", "--out", ".open-next/assets", "--static-pages", ".next/server/app"],
+  ]) {
+    const r = spawnSync(command[0], command.slice(1), { cwd: root, env, stdio: "inherit" });
+    if (r.status !== 0) return [`build: ${command.slice(0, 4).join(" ")} failed`];
+  }
+  const after = checkSource(root);
+  if (after.head !== before.head) return ["source: HEAD moved during the build"];
+  return [...after.problems, ...checkArtifact("production", root, after.head)];
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const run = {
+    "build-production": () => {
+      const refused = buildProduction(root);
+      // A refused build must not become deployable later, when the checkout looks clean again.
+      if (refused.length) rmSync(path.join(root, ".open-next"), { recursive: true, force: true });
+      return refused;
+    },
+    "guard-production": () => guard("production", root, process.env),
+    "guard-preview": () => guard("preview", root, process.env),
+  }[process.argv[2]];
+  if (!run || process.argv.length !== 3) {
+    console.error("usage: node scripts/cloudflare-profile.mjs build-production | guard-production | guard-preview");
+    process.exit(2);
+  }
+  const problems = run();
+  for (const p of problems) console.error(`  x ${p}`);
+  console.log(`cloudflare-profile ${process.argv[2]}: ${problems.length ? `REFUSED (${problems.length})` : "OK"}`);
+  process.exit(problems.length ? 1 : 0);
+}
