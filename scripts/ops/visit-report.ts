@@ -1,7 +1,7 @@
 /**
  * YL-079, YL-052g: visits per day in Istanbul, event and product (docs/operations/visit-count.md). Reads only.
  *   pnpm exec tsx scripts/ops/visit-report.ts
- * Needs YULA_COUNT_DATABASE_URL (the read-only count login: it may call visit_totals() of migration 0024 and read two views, no
+ * Needs YULA_COUNT_DATABASE_URL (the read-only count login: it may call visit_totals() of migration 0024 and read three views, no
  * table) and YULA_DATABASE_SCHEMA. Prints no address, no session value and no error text.
  */
 import { Client } from "pg";

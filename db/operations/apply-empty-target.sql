@@ -232,6 +232,14 @@ COMMIT;
 \o
 \set step 0025_data_request_proofs
 \ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
+\ir ../migrations/0026_purge_due_ages.sql
+COMMIT;
+\o
+\set step 0026_purge_due_ages
+\ir empty-target-state.sql
 -- <<< migrations
 
 RESET ROLE;

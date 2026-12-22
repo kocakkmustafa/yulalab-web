@@ -144,7 +144,8 @@ mig(sira, dosya) AS (
          (23, '0022_field_speed_counts.sql'),
          (24, '0023_data_request_functions.sql'),
          (25, '0024_visit_totals.sql'),
-         (26, '0025_data_request_proofs.sql')
+         (26, '0025_data_request_proofs.sql'),
+         (27, '0026_purge_due_ages.sql')
 ),
 -- The traces each file leaves. kind: table, index, view, rls (RLS enabled and forced), trigger and
 -- column and constraint and policy (a = table, b = name), function (a = name), ledger_row (a = id),
@@ -303,7 +304,10 @@ items(sira, kind, a, b, c) AS (
   (26, 'trigger', 'data_requests', 'data_requests_keep_proof', NULL),
   (26, 'fn_marker', 'keep_data_request_proof', NULL, '^yulalab:migration=0025:'),
   (26, 'rel_marker', 'purge_due_schedule', NULL, '[+]0025'),
-  (26, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0025:')
+  (26, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0025:'),
+  -- 0026
+  (27, 'view', 'purge_due_ages', NULL, NULL),
+  (27, 'rel_marker', 'purge_due_ages', NULL, '^yulalab:migration=0026:')
 ),
 checked AS (
   SELECT i.sira,
@@ -363,14 +367,14 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
       FROM mig m
       LEFT JOIN res x ON x.sira = m.sira
     UNION ALL
-    SELECT 27, '(izin listesi)', '-',
+    SELECT 28, '(izin listesi)', '-',
            CASE WHEN NOT a.present THEN 'attributions_event_name_check yok'
                 ELSE a.n || ' ad: ' || (SELECT array_to_string(allow.names, ',') FROM allow)
                      || '; kısıt yorumu=' || coalesce(a.cmt, 'yok')
            END
       FROM aflag a
     UNION ALL
-    SELECT 28, '(defter)', '-',
+    SELECT 29, '(defter)', '-',
            CASE WHEN NOT EXISTS (SELECT 1 FROM rel WHERE rel.relname = 'yulalab_migration_ledger' AND rel.relkind IN ('r', 'p'))
                   THEN 'yulalab_migration_ledger tablosu yok'
                 WHEN NOT :'has_ledger'::boolean THEN 'tablo var ama okunamadı (SELECT yetkisi ya da sütun biçimi)'
@@ -378,7 +382,7 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
                 ELSE 'satırlar (kimlik@UTC zamanı): ' || trim(both ',' from :'ledger_ids')
            END
     UNION ALL
-    SELECT 29, '(uyarı)', 'dikkat',
+    SELECT 30, '(uyarı)', 'dikkat',
            'izin listesi 0006 adlarını içermiyor ama 0006 sonrası izler var: eski bir 0004 ya da 0005 sonradan koşmuş olabilir; anonim olay izin listesi daralmış olur (db/operations/migration-order.json constraintNote)'
       FROM aflag a
      WHERE a.present AND NOT a.funnel

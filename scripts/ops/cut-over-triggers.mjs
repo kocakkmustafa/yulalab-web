@@ -60,7 +60,7 @@ export const TRIGGERS = Object.freeze([
   t(".github/workflows/backup-age.yml · by workflow_dispatch", "keeps", "looks how old the newest encrypted copy is; needs the target's read access", BY_HAND),
   t(".github/workflows/backup-proof.yml · on pull_request", "keeps", "proof of the encrypted copy with made-up data on the runner itself", CHECKS_ONLY),
   t(".github/workflows/backup-proof.yml · by workflow_dispatch", "keeps", "the same proof, by hand", BY_HAND),
-  t(".github/workflows/purge-count.yml · by workflow_dispatch", "keeps", "counts what is due, deletes nothing", BY_HAND),
+  t(".github/workflows/purge-count.yml · by workflow_dispatch", "keeps", "says per table whether what is due can be counted, without a number; deletes nothing", BY_HAND),
   t(".github/workflows/purge-db.yml · by workflow_dispatch", "keeps", "deletion by hand, the reserve of the new deletion timer; the founder's word for each run", BY_HAND),
   t(".github/workflows/store-readback.yml · prepared timer 17 4 * * *", "keeps", "daily look at the store pages, written down but not active", {
     off: "is off: the lines are a comment", seen: "the Actions list shows only runs by hand", back: "own step with its own go",
