@@ -22,7 +22,9 @@ function leaves(value: unknown, prefix = ""): Record<string, string> {
   if (value && typeof value === "object") return Object.assign({}, ...Object.entries(value).map(([key, child]) => leaves(child, prefix ? `${prefix}.${key}` : key)));
   throw new Error(`Non-string message leaf: ${prefix}`);
 }
-const placeholders = (value: string) => [...value.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]).sort();
+/** An ICU plural block counts as its one argument (YL-024b5). */
+const collapsePlurals = (value: string) => value.replace(/\{(\w+),\s*plural,(?:[^{}]|\{[^{}]*\})*\}/g, "{$1}");
+const placeholders = (value: string) => [...collapsePlurals(value).matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]).sort();
 const sourceCatalogue = read("en.json");
 const source = leaves(sourceCatalogue);
 const issues: string[] = [];
