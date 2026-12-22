@@ -337,8 +337,8 @@ async function setup(): Promise<void> {
     await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${readSql("0018_purge_ended_gate_rows.sql")}\nCOMMIT;`);
     // 0019 (YL-065 b): two additive columns.
     await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${stripTx(readSql("0019_display_locale.sql"))}\nCOMMIT;`);
-    // 0020 (rights only), 0021 and 0022 (a count table each; the function is stamped again, the view's stamp gets longer), 0023 (two functions and their key), 0025 (the request proofs; stamped once more).
-    for (const file of ["0020_narrow_database_rights.sql", "0021_mail_quota_hours.sql", "0022_field_speed_counts.sql", "0023_data_request_functions.sql", "0025_data_request_proofs.sql"]) {
+    // 0020 (rights only), 0021 and 0022 (a count table each; the function is stamped again, the view's stamp gets longer), 0023 (two functions and their key), 0024 (one function), 0025 (the request proofs; stamped once more).
+    for (const file of ["0020_narrow_database_rights.sql", "0021_mail_quota_hours.sql", "0022_field_speed_counts.sql", "0023_data_request_functions.sql", "0024_visit_totals.sql", "0025_data_request_proofs.sql"]) {
       await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${readSql(file)}\nCOMMIT;`);
     }
   } finally {
@@ -369,9 +369,9 @@ describe("read-live-state.sql against PostgreSQL", () => {
     const context = rows.find((row) => row.sira === 0);
     expect(context?.dayanak).toContain(`şema=${EMPTY}`);
     expect(context?.dayanak).toContain("salt-okur işlem=on");
-    expect(rows.find((row) => row.sira === 27)?.dayanak).toBe("yulalab_migration_ledger tablosu yok");
-    expect(rows.find((row) => row.sira === 26)?.dayanak).toBe("attributions_event_name_check yok");
-    expect(rows.some((row) => row.sira === 28)).toBe(false);
+    expect(rows.find((row) => row.sira === 28)?.dayanak).toBe("yulalab_migration_ledger tablosu yok");
+    expect(rows.find((row) => row.sira === 27)?.dayanak).toBe("attributions_event_name_check yok");
+    expect(rows.some((row) => row.sira === 29)).toBe(false);
   });
 
   it("state B, the atomic runner only: 0001-0004 uygulanmış (with the ledger row the runner wrote), the rest uygulanmamış", () => {
@@ -386,12 +386,12 @@ describe("read-live-state.sql against PostgreSQL", () => {
       }),
     );
     expect(rows.find((row) => row.migration === "0004_access_boundary.sql")?.dayanak).toMatch(/^(\d+)\/\1 iz var$/);
-    const ledger = rows.find((row) => row.sira === 27)?.dayanak ?? "";
+    const ledger = rows.find((row) => row.sira === 28)?.dayanak ?? "";
     expect(ledger).toMatch(/^satırlar \(kimlik@UTC zamanı\): 0001-0004-access-boundary-v2@\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
-    const allowlist = rows.find((row) => row.sira === 26)?.dayanak ?? "";
+    const allowlist = rows.find((row) => row.sira === 27)?.dayanak ?? "";
     expect(allowlist).toContain("13 ad:");
     expect(allowlist).toContain("; kısıt yorumu=yok");
-    expect(rows.some((row) => row.sira === 28)).toBe(false);
+    expect(rows.some((row) => row.sira === 29)).toBe(false);
   });
 
   it("state C, the full 0001 -> 0025 chain: every file uygulanmış except 0004_studio, which leaves no trace of its own", () => {
@@ -400,11 +400,11 @@ describe("read-live-state.sql against PostgreSQL", () => {
     for (const row of rows.filter((entry) => entry.sira >= 1 && entry.sira <= FILES.length && entry.sira !== 5)) {
       expect(row.dayanak, row.migration).toMatch(/^(\d+)\/\1 iz var$/);
     }
-    const allowlist = rows.find((row) => row.sira === 26)?.dayanak ?? "";
+    const allowlist = rows.find((row) => row.sira === 27)?.dayanak ?? "";
     expect(allowlist).toContain("16 ad:");
     expect(allowlist).toContain("lead_form_submitted");
     expect(allowlist).toContain("yulalab:migration=0006:funnel-events-locales");
-    expect(rows.some((row) => row.sira === 28)).toBe(false);
+    expect(rows.some((row) => row.sira === 29)).toBe(false);
     expect(rows.find((row) => row.sira === 0)?.dayanak).toContain(`veritabanı adı=${SECOND_DATABASE}`);
   });
 

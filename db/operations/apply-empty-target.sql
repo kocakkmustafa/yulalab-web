@@ -219,6 +219,14 @@ COMMIT;
 
 \o /dev/null
 BEGIN;
+\ir ../migrations/0024_visit_totals.sql
+COMMIT;
+\o
+\set step 0024_visit_totals
+\ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
 \ir ../migrations/0025_data_request_proofs.sql
 COMMIT;
 \o

@@ -1,8 +1,5 @@
-import { execFile } from "node:child_process";
 import { createServer, request as httpRequest, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import path from "node:path";
-import { promisify } from "node:util";
 import type { Pool } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readVisits, recordAttribution, purgeExpiredAttributions } from "@/server/attribution";
@@ -14,14 +11,12 @@ import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/att
 
 /**
  * YL-079: a known number of visits goes in, the report must say the same number. Real PostgreSQL, the real route
- * behind a real connection, and the real report script.
+ * behind a real connection. The report script and its database function: tests/visit-totals-db.test.ts.
  */
 const SCHEMA = "t_visit_count";
-const READER = "t_visit_count_reader";
 const SITE = "https://yulalab.com";
 const STORE = "https://apps.apple.com/app/id6771527233";
 const SECRET = "test-secret-not-a-real-one";
-const run = promisify(execFile);
 
 let pool: Pool;
 let server: Server;
@@ -53,8 +48,6 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await new Promise((resolve) => server.close(resolve));
-  await pool.query(`DROP OWNED BY ${READER}`).catch(() => {});
-  await pool.query(`DROP ROLE IF EXISTS ${READER}`);
   await dropSchema(pool, SCHEMA);
 });
 
@@ -114,15 +107,6 @@ describe("totals read back", () => {
       ["product_view", "ostinato", 5, 5],
       ["store_outbound", "lifeos", 10, 10],
     ]);
-
-    // The script a person runs says the same, and nothing about a visitor or an address.
-    const { stdout } = await run(process.execPath, ["--import", "tsx", "scripts/ops/visit-report.ts"], {
-      cwd: path.resolve(import.meta.dirname, ".."),
-      env: { ...process.env, YULA_REPORT_DATABASE_URL: login(), YULA_DATABASE_SCHEMA: SCHEMA },
-    });
-    expect(stdout).toMatch(/ any event +40 visits +80 messages/);
-    expect(stdout).toMatch(/store_outbound · lifeos +10 visits +10 messages/);
-    expect(stdout).not.toMatch(/https?:|[0-9a-f]{32}/);
   }, 60_000);
 
   it("a message that is sent twice, also at the same moment, is one visit", async () => {
@@ -197,19 +181,3 @@ describe("the change of the day in Istanbul", () => {
     expect(seen(before)).toEqual([["2026-07-22", null, null, 1, 1], ["2026-07-22", "home_view", null, 1, 1]]);
   });
 });
-
-it("a login that would see only a part gets an error, not a small number", async () => {
-  await pool.query(`DROP ROLE IF EXISTS ${READER}`);
-  await pool.query(`CREATE ROLE ${READER} LOGIN NOSUPERUSER NOBYPASSRLS`);
-  await pool.query(`GRANT USAGE ON SCHEMA ${SCHEMA} TO ${READER}; GRANT SELECT ON attributions TO ${READER}`);
-  await pool.query("ALTER TABLE attributions ENABLE ROW LEVEL SECURITY");
-  try {
-    const report = run(process.execPath, ["--import", "tsx", "scripts/ops/visit-report.ts"], {
-      cwd: path.resolve(import.meta.dirname, ".."),
-      env: { ...process.env, YULA_REPORT_DATABASE_URL: login(READER), YULA_DATABASE_SCHEMA: SCHEMA },
-    });
-    await expect(report).rejects.toMatchObject({ code: 1, stdout: "", stderr: expect.stringContaining("42501 this login may not read the whole table") });
-  } finally {
-    await pool.query("ALTER TABLE attributions DISABLE ROW LEVEL SECURITY");
-  }
-}, 60_000);

@@ -25,6 +25,17 @@ afterAll(async () => {
   await db?.close();
 });
 
+/** As the files say: one that found a table busy for 400 ms (PostgreSQL's own clean-up is enough) changed nothing and is run again. */
+async function apply(text: string): Promise<void> {
+  for (let left = 10; ; left -= 1) {
+    try {
+      return await db.apply(text);
+    } catch (error) {
+      if (left === 0 || (error as { code?: string }).code !== "55P03") throw error;
+    }
+  }
+}
+
 /** Definitions, rights, rules, triggers, comments and memberships, by name. */
 const catalog = async () => (await db.admin.query(
   `SELECT string_agg(line, E'\\n' ORDER BY line COLLATE "C") AS all FROM (
@@ -108,9 +119,9 @@ describe("before the table exists and at the roll-out", () => {
       busy.release();
     }
     expect(await catalog()).toBe(base);
-    await db.apply(PROOFS);
+    await apply(PROOFS);
     applied = await catalog();
-    await db.apply(PROOFS);
+    await apply(PROOFS);
     expect(await catalog()).toBe(applied);
     // No right, rule, column or check that was there before is different; only the two views, the purge function and a trigger.
     const now = applied.split("\n");
@@ -278,14 +289,14 @@ describe("the way back", () => {
     expect([timeout, trigger, fn, table, ...more]).toEqual(["SET LOCAL lock_timeout = '400ms';", "DROP TRIGGER data_requests_keep_proof ON data_requests;",
       "DROP FUNCTION keep_data_request_proof();", "DROP TABLE data_request_proofs;"]);
     await expect(db.apply(`${trigger} ${fn} ${table}`)).rejects.toThrow("other objects depend on it"); // never first, never with CASCADE
-    await db.apply([timeout, trigger, F17, F18, QUOTA, SPEED, fn, table].join("\n"));
+    await apply([timeout, trigger, F17, F18, QUOTA, SPEED, fn, table].join("\n"));
     const names = (text: string) => text.split("\n").filter((line) => /data_request_proof|keep_/.test(line) && !line.includes("('data_request_proofs'::text)) t(target)"));
     expect(names(await catalog())).toEqual([]);
     expect([await purge(true), await pending()]).toEqual([NaN, 0]);
     const id = await verified();
     expect(await completeDataRequest(db.intake, input(id), { now: new Date(), env })).toBe(true);
     expect(await purgeRequestProofs(db.purge, new Date())).toBeNull();
-    await db.apply(PROOFS);
+    await apply(PROOFS);
     expect(await catalog()).toBe(applied);
   });
 });
@@ -298,8 +309,8 @@ describe("with the functions of 0023, applied after 0025", () => {
   const proofOf = async (id: string) => (await proofs()).filter((row) => row.request_number === id).map((row) => [row.today, row.result]);
 
   it("no stored key: the older statement closes, and the proof is written with and without a result", async () => {
-    await db.apply(F23);
-    await db.apply(PROOFS); // again behind it: no refusal, nothing taken away
+    await apply(F23);
+    await apply(PROOFS); // again behind it: no refusal, nothing taken away
     const [told, untold] = [await verified(), await verified()];
     expect(await close(told, "partly_fulfilled")).toEqual({ completed: true, proof: true });
     expect(await completeDataRequest(db.intake, input(untold), { now: new Date(), env })).toBe(true);
@@ -309,7 +320,7 @@ describe("with the functions of 0023, applied after 0025", () => {
   it("a stored key: complete_data_request() closes, also when the form role may no longer change a request, and the proof is the same", async () => {
     const digest = createHash("sha256").update(completionProof(SECRET)).digest("hex");
     await db.admin.query("INSERT INTO data_request_completion_key (proof_sha256, expires_at) VALUES ($1, now() + interval '1 hour')", [digest]);
-    await db.apply(secondStep());
+    await apply(secondStep());
     const [told, untold] = [await verified(), await verified()];
     expect(await close(told, "refused")).toEqual({ completed: true, proof: true });
     expect(await completeDataRequest(db.intake, input(untold), { now: new Date(), env })).toBe(true);
@@ -325,7 +336,7 @@ describe("with the functions of 0023, applied after 0025", () => {
     const sorted = async () => (await catalog()).replace(/\{([^{}\n]*=[^{}\n]*)\}/g, (_, list: string) => `{${list.split(",").sort().join(",")}}`);
     const before = await sorted();
     await expect(db.apply(`${F20}; ${QUOTA}`)).rejects.toThrow("apply 0020 before 0021");
-    for (const file of [F20, F17, F18, QUOTA, SPEED, F23, secondStep(), PROOFS]) await db.apply(file);
+    for (const file of [F20, F17, F18, QUOTA, SPEED, F23, secondStep(), PROOFS]) await apply(file);
     expect(await sorted()).toBe(before);
   });
 });

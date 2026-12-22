@@ -50,10 +50,10 @@ throwaway database of that version, fresh from section 1, and give its two value
 
 | | Backup | Plan | Count |
 | --- | --- | --- | --- |
-| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read two views: nine names with nine numbers, and the page speeds (no table) |
+| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read two views: nine names with nine numbers, and the page speeds; call `visit_totals()`: visits per day, event and product (no table) |
 | May not | change a table | read a row of a person, change a table | read a table, change a table |
 | Connections | 2 | 2 | 2, 10 s per statement |
-| If it leaks | every name, address and message is readable | table and role names | eight numbers |
+| If it leaks | every name, address and message is readable | table and role names | the totals of the two views and of the visits |
 | Made by | `access-backup.sql` with `--set=backup_role=<r>` | `access-plan.sql` with `--set=plan_role=<r>` | `prepare-empty-target.sql` |
 
 Both files: `psql "$A" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=... --file db/operations/access-....sql`. Run them again after a
@@ -68,7 +68,9 @@ DELETE FROM <s>.leads WHERE false;            -- refused for all three
 CREATE TABLE <s>.probe (x int);               -- refused for all three
 SELECT count(*) FROM <s>.leads;               -- backup: a number. plan and count: refused
 SELECT count(*) FROM <s>.yulalab_migration_ledger;  -- backup and plan: 1. count: refused
-SELECT * FROM <s>.purge_pending_counts;       -- count: eight rows. backup and plan: refused
+SELECT * FROM <s>.purge_pending_counts;       -- count: nine rows. backup and plan: refused
+SELECT * FROM <s>.visit_totals(30);             -- count: totals or no row. backup and plan: refused
+SELECT 1 FROM <s>.attributions;                -- backup: allowed. plan and count: refused
 ```
 
 Then the rights table with all names. Something works that should be refused: take the access back.

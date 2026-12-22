@@ -12,7 +12,8 @@
     "purge_expired(boolean,timestamp with time zone)": "dfe10f59f91e8d7500214452c7afb839",
     "set_lead_retention()": "4616346263bcbe33f07ea3cfc8ffe177",
     "set_outbox_purge()": "4e3308c3859ec309ccaa0fe0835e0520",
-    "verify_data_request(text)": "a818aa3b86acdb3adee479f8cdb97226"
+    "verify_data_request(text)": "a818aa3b86acdb3adee479f8cdb97226",
+    "visit_totals(integer)": "27b25921a9ae3d93d338d46c06dc4241"
   },
   "row rule": {
     "attributions.yulalab_count_view_read": "viewowner r: true | -",

@@ -31,7 +31,8 @@ export const RELATIONS: Record<string, Answer> = {
   attributions: {
     columns: "campaign content created_at event_name event_version id locale medium page_path product_slug purge_at session_id_hash source target_category target_url",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "SELECT(purge_at)",
+    // The view owner also owns visit_totals() (0024), which counts different session values: four columns, no page, tag or language.
+    owner: "ALL", viewowner: "SELECT(created_at event_name product_slug purge_at session_id_hash)",
     intake: "INSERT(campaign content created_at event_name event_version locale medium page_path product_slug purge_at session_id_hash source target_category target_url)",
     mail: "", purge: "SELECT(purge_at) DELETE", count: "",
   },
@@ -133,7 +134,7 @@ export const RELATIONS: Record<string, Answer> = {
 
 /** Who may EXECUTE each function (its owner always can). There is no sequence. */
 export const FUNCTIONS: Record<string, readonly RoleName[]> = {
-  // The view owner's functions run with its rights (SECURITY DEFINER, 0023); all others with those of their caller.
+  // The view owner's functions run with its rights (SECURITY DEFINER, 0023 and 0024); all others with those of their caller.
   "complete_data_request(uuid,text,text,text)": ["intake", "viewowner"],
   "enforce_studio_qualified_route()": ["owner"],
   "guard_data_request_change()": ["owner"],
@@ -145,6 +146,7 @@ export const FUNCTIONS: Record<string, readonly RoleName[]> = {
   "set_lead_retention()": ["owner"],
   "set_outbox_purge()": ["owner"],
   "verify_data_request(text)": ["intake", "viewowner"],
+  "visit_totals(integer)": ["count", "viewowner"],
 };
 
 /** Rights on schemas, the database, parameters and by default (languages, types and large objects are not read). PUBLIC keeps two PostgreSQL defaults. */
