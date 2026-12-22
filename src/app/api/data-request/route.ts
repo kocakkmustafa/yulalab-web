@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
-import { allowRequest, clientIp } from "@/server/rate-limit";
+import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import {
   consumeRequestGate,
   gateFor,
@@ -72,7 +72,7 @@ function allowedOrigin(request: Request): boolean {
 
 function clientKey(request: Request): string {
   const ip = clientIp(request.headers);
-  return ip ? `dsr:${ip}` : "dsr:unknown";
+  return ip ? `dsr:${ipCounterSubject(ip)}` : "dsr:unknown";
 }
 
 /**

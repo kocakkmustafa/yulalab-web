@@ -15,6 +15,9 @@ import { studioLeadMessage, submitLead, supportsLeadIntake } from "@/lib/forms/l
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
 import type { Locale } from "@/i18n/routing";
 
+/** Outcomes that editing a field cannot cure: these name the address to write to. */
+const NEEDS_ADDRESS = new Set(["rate", "closed", "server", "challenge", "uncertain"]);
+
 /**
  * The studio application.
  *
@@ -43,6 +46,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
   const [consent, setConsent] = useState(false);
   const started = useRef(false);
   const inFlight = useRef<AbortController | null>(null);
+  const sentRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const hydrated = useHydrated();
   useEffect(() => () => {
     inFlight.current?.abort();
@@ -58,6 +63,14 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
     setConsent(false);
     started.current = false;
   }, [open]);
+
+  // Disabling the focused button (sending) and removing the form (sent) both drop
+  // keyboard focus to <body>: bring it back, but never pull it from elsewhere.
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    if (state === "sent") sentRef.current?.focus();
+    else if (state === "error") submitRef.current?.focus();
+  }, [state]);
 
   /** Fired once, on first real interaction — not on render. */
   function markStarted() {
@@ -177,7 +190,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
   if (state === "sent") {
     return (
-      <div role="status" className="rounded-2xl border border-hairline bg-surface p-6">
+      <div ref={sentRef} tabIndex={-1} role="status" className="focusable rounded-2xl border border-hairline bg-surface p-6">
         <h3 className="font-display text-base font-semibold text-ink-50">{t("sentTitle")}</h3>
         {receipt ? (
           <p className="mt-3 font-mono text-[12px] text-ink-300">
@@ -298,8 +311,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           {shown.map((code) => (
             <li key={code}>
               {code === "challenge" ? ta("refused") : t(`errors.${code}`)}
-              {code === "uncertain" ? <> <a className="underline focusable" href="mailto:support@yulalab.com">support@yulalab.com</a></> : null}
-              {code === "challenge" ? <> <a className="underline focusable" href={`mailto:${contact ?? "support@yulalab.com"}`}>{contact ?? "support@yulalab.com"}</a></> : null}
+              {NEEDS_ADDRESS.has(code) ? <> <a className="underline focusable" href={`mailto:${contact ?? "support@yulalab.com"}`}>{contact ?? "support@yulalab.com"}</a></> : null}
             </li>
           ))}
         </ul>
@@ -307,6 +319,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       <div role="status" aria-live="polite">{state === "sending" ? t("sending") : null}</div>
 
       <button
+        ref={submitRef}
         type="submit"
         disabled={!hydrated || state === "sending"}
         className="focusable rounded-full border border-hairline-strong px-6 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-50 disabled:opacity-60"
