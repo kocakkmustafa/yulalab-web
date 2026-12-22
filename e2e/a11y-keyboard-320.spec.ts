@@ -205,6 +205,18 @@ async function loopingAnimations(page: Page) {
   );
 }
 
+// As a constructed sheet: the content security rule stops an injected <style> element (YL-102).
+async function injectLoopingAnimation(page: Page) {
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("@keyframes yula-probe{to{transform:translateX(1px)}}#yula-probe{animation:yula-probe 1s linear infinite}");
+    document.adoptedStyleSheets.push(sheet);
+    const el = document.createElement("div");
+    el.id = "yula-probe";
+    document.body.append(el);
+  });
+}
+
 test.describe("reduced motion", () => {
   test.use({ viewport: { width: 390, height: 844 }, contextOptions: { reducedMotion: "reduce" } });
 
@@ -232,14 +244,7 @@ test.describe("reduced motion", () => {
   test("positive control: the detector catches an injected infinite animation", async ({ page }) => {
     await page.goto("/tr/projects");
     await page.waitForLoadState("load");
-    await page.evaluate(() => {
-      const style = document.createElement("style");
-      style.textContent = "@keyframes yula-probe{to{transform:translateX(1px)}}#yula-probe{animation:yula-probe 1s linear infinite}";
-      document.head.append(style);
-      const el = document.createElement("div");
-      el.id = "yula-probe";
-      document.body.append(el);
-    });
+    await injectLoopingAnimation(page);
     expect(await loopingAnimations(page)).toContain("yula-probe");
   });
 
@@ -260,14 +265,7 @@ test.describe("reduced motion off (control)", () => {
   test("a product page under no-preference does not suppress looping animation, so the detector is meaningful", async ({ page }) => {
     await page.goto("/tr/projects/lifeos");
     await page.waitForLoadState("networkidle");
-    await page.evaluate(() => {
-      const style = document.createElement("style");
-      style.textContent = "@keyframes yula-probe{to{transform:translateX(1px)}}#yula-probe{animation:yula-probe 1s linear infinite}";
-      document.head.append(style);
-      const el = document.createElement("div");
-      el.id = "yula-probe";
-      document.body.append(el);
-    });
+    await injectLoopingAnimation(page);
     expect(await loopingAnimations(page)).toContain("yula-probe");
   });
 });
