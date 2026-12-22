@@ -1,0 +1,229 @@
+import { readdirSync, readFileSync } from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import sitemap from "@/app/sitemap";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { ask, buildMatrix, judge, PAGES, readAnswer, readTarget, run, SITE, TOKEN } from "../scripts/cloudflare-boundary.mjs";
+
+// YL-038: the boundary command itself. A made-up site gives every row its right answer (all green); then one thing is
+// broken at a time, and each rule must be red once. The run on a real Worker: docs/operations/cloudflare-boundary.md.
+const BASE = "http://localhost:3352";
+const NOW = new Date("2027-01-04T10:00:00Z");
+/* eslint-disable @typescript-eslint/no-explicit-any -- rows are plain data of a .mjs file */
+type Row = any;
+type Raw = { status: number; headers: Record<string, any>; body: Buffer };
+
+const WORDS: Record<string, string> = { ja: "これは試験の文章です", ko: "이것은 시험용 문장입니다", ar: "هذه جملة للتجربة فقط", hi: "यह केवल परीक्षण वाक्य है", "zh-Hans": "这是一个用于测试的句子" };
+/** Eight sentences of one page in one language, equally long in all of them. */
+const text = (locale: string, key: string) => Array.from({ length: 8 }, (_, i) => "<p>" + (WORDS[locale] ?? "sentence").concat(" ").repeat(20).slice(0, 110) + [locale, key, i].join(" ") + "</p>").join("");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const cacheFor = (row: Row) =>
+  row.cache === null ? undefined : ["public, max-age=0, must-revalidate", "private, max-age=0, must-revalidate", "private, no-store, max-age=0", "public, max-age=300, must-revalidate", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"].find((v) => !row.cache || row.cache.test(v));
+let turn = 0;
+let matrix: Row[];
+
+function html(row: Row): string {
+  const key = row.url;
+  const nonce = row.secretPage ? `key${(turn += 1)}x` : "";
+  const s = row.share;
+  const head = [
+    `<title>${esc(row.secretPage?.title ?? `Title ${key}`)}</title>`, '<meta name="robots" content="noindex, nofollow">', `<meta name="description" content="About ${esc(key)} in ${row.lang}">`,
+    ...(s ? [`<link rel="canonical" href="${row.canonical}">`,
+      ...[...SUPPORTED_LOCALES, "x-default"].map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE}${((l === "tr" || l === "x-default" ? "" : `/${l}`) + (row.page === "/" ? "" : row.page))}">`),
+      ...["title", "description"].flatMap((f) => [`<meta property="og:${f}" content="${esc(s[f])}">`, `<meta name="twitter:${f}" content="${esc(s[f])}">`]),
+      `<meta property="og:image" content="${SITE}${s.image}"><meta name="twitter:image" content="${SITE}${s.image}"><meta name="twitter:card" content="summary_large_image">`] : []),
+    ...(nonce ? [`<script nonce="${nonce}">1</script><style nonce="${nonce}"></style>`] : []),
+  ].join("");
+  const prefix = row.lang === "tr" ? "" : `/${row.lang}`;
+  const demos = (row.demos ?? []).map((d: string) => `<section data-testid="${d}"></section>`).join("")
+    + ((row.demos ?? []).length > 1 ? ["lifeos", "ostinato", "braavolabs"].map((p) => `<div data-testid="lab-demo-card-x"><a href="${prefix}/projects/${p}#dene">x</a></div>`).join("") : '<div id="dene"></div>');
+  return `<html lang="${row.lang}" dir="${row.dir}"><head>${head}</head><body><main><h1>${esc(row.secretPage?.heading ?? `Heading ${row.lang}`)}</h1>${text(row.lang, key)}${demos}</main><noscript>${esc(row.secretPage?.noScript ?? "")}</noscript></body></html>`;
+}
+
+function file(row: Row): string {
+  if (row.day === "/portfolio-registry.json") return JSON.stringify({ asOf: "2027-01-04", products: [{ slug: "a", claims: [{ id: "c", expiresAt: "2027-01-04", statementEn: "x" }], deleteAccountUrl: "https://a.example", deleteAccountExpiresAt: "2027-01-04" }] });
+  if (row.day === "/version.json") return JSON.stringify({ sha: "a".repeat(40), builtAt: "2027-01-04T09:00:00.000Z" });
+  if (row.day === "/sitemap.xml") return sitemap().map((e) => `<url><loc>${e.url}</loc><lastmod>2027-01-04</lastmod></url>`).join("");
+  if (row.day?.includes("rss")) return "<pubDate>Mon, 04 Jan 2027 12:00:00 GMT</pubDate>";
+  return "x";
+}
+
+/** The right answer of a row. */
+function good(row: Row): Raw {
+  const png = Buffer.alloc(6000);
+  png.write("PNG", 1);
+  png.writeUInt32BE(1200, 16);
+  png.writeUInt32BE(630, 20);
+  const page = Boolean(row.lang);
+  const body = row.picture ? png : Buffer.from(page ? html(row.sameAs ? matrix.find((r) => r.id === row.sameAs) : row) : row.status[0] === 200 ? file(row) : "");
+  const nonce = /nonce="(\w+)"/.exec(body.toString("latin1"))?.[1];
+  const type = row.picture ? "image/png" : page ? "text/html; charset=utf-8" : row.type?.test("application/json") ? "application/json" : row.type?.test("text/plain") ? "text/plain" : row.type?.test("application/rss+xml") ? "application/rss+xml" : row.type ? "application/xml" : "text/plain";
+  return {
+    status: row.status[0], body,
+    headers: {
+      "content-type": type, "x-robots-tag": "noindex, nofollow", "referrer-policy": row.secretPage ? "no-referrer" : "strict-origin-when-cross-origin",
+      ...(cacheFor(row) ? { "cache-control": cacheFor(row) } : {}), ...(row.location ? { location: row.location } : {}), ...(row.cors ? { "access-control-allow-origin": row.cors } : {}),
+      ...(row.cookie ? { "set-cookie": [`NEXT_LOCALE=${row.cookie}; Path=/`] } : {}), ...(nonce ? { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'` } : {}),
+    },
+  };
+}
+
+let rows: Row[];
+const find = (id: string): Row => {
+  const row = rows.find((r) => r.id === id);
+  if (!row) throw new Error(`no row ${id}`);
+  return row;
+};
+const rules = (row: Row, all = rows) => [...new Set(judge(row, { rows: all, now: NOW, profile: "preview" }).map(([rule]: [string, string]) => rule))].sort();
+/** The rules that turn red when the answer of `id` is changed. */
+function broken(id: string, change: (raw: Raw) => Raw | void) {
+  const row = find(id);
+  const raw = good(row);
+  const next = change(raw) ?? raw;
+  const answer = readAnswer(next);
+  answer.target = next.headers.location ?? undefined;
+  if (row.final) answer.final = 200;
+  const copy = { ...row, answer };
+  return rules(copy, rows.map((r) => (r === row ? copy : r)));
+}
+const edit = (from: string | RegExp, to: string) => (raw: Raw) => {
+  const before = raw.body.toString();
+  const after = before.replace(from, to);
+  if (after === before) throw new Error(`nothing changed: ${from}`);
+  return { ...raw, body: Buffer.from(after) };
+};
+const header = (name: string, value: any) => (raw: Raw) => ({ ...raw, headers: { ...raw.headers, [name]: value } });
+
+beforeAll(async () => {
+  matrix = await buildMatrix();
+  rows = await run(BASE, { rows: matrix, now: NOW, profile: "preview", get: async (_base: string, url: string, row: Row) => (url === row.url ? good(row) : { status: 200, headers: {}, body: Buffer.alloc(0) }) });
+}, 120_000);
+
+describe("the matrix", () => {
+  it("is green on a right site", () => {
+    expect(rows.flatMap((r) => r.problems.map((p: string[]) => `${r.id}: ${p.join(" ")}`))).toEqual([]);
+  });
+
+  it("has one row per name and holds every part of the boundary", () => {
+    expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
+    const count = (g: string) => rows.filter((r) => r.group === g).length;
+    expect(count("page")).toBe(PAGES.length * 14);
+    expect(count("verification")).toBe(2 * (14 + 3 * 3));
+    expect(count("demo")).toBe(3 * 4 * 3);
+    for (const g of ["picture", "links", "device", "language", "redirect", "canonical-alias", "not-found", "static-file", "api"]) expect(count(g), g).toBeGreaterThan(0);
+    for (const l of SUPPORTED_LOCALES) expect(rows.some((r) => r.url === `/${l}/links` && r.location.endsWith(`?lang=${l}`)), l).toBe(true);
+  });
+
+  it("holds every page file of the site", () => {
+    const dir = path.resolve(__dirname, "../src/app/[locale]");
+    const routes = readdirSync(dir, { recursive: true }).map(String).filter((f) => /(^|\/)(page|route)\.tsx?$/.test(f) && !/^prototype\/|\[\.\.\.rest\]/.test(f)).map((f) => `/${f.replace(/\/?(page|route)\.tsx?$/, "")}`);
+    expect(routes.length).toBeGreaterThan(20);
+    for (const route of routes) {
+      const like = new RegExp(`^${route.replace(/\[\w+\]/g, "[^/]+")}$`);
+      expect(rows.some((r) => like.test(r.url)), `${route} is in no row`).toBe(true);
+    }
+  });
+
+  it("holds every address the links site gives a visitor without script", () => {
+    // Read in the links repository on 2026-12-22: home, privacy and the seven products, in 14 languages.
+    for (const page of ["/", "/privacy", ...["braavolabs", "lifeos", "gravita", "lissom", "jablab", "ostinato", "choreia"].map((s) => `/projects/${s}`)]) expect(PAGES).toContain(page);
+  });
+});
+
+describe("each fault is red", () => {
+  const PAGE = "page /de/privacy/lifeos";
+  const SECRET = "verification /en/motion/consent";
+  const FAULTS: Record<string, () => string[]> = {
+    answer: () => rules({ ...find(PAGE), answer: undefined }),
+    status: () => broken(PAGE, (r) => ({ ...r, status: 500 })),
+    location: () => broken("links /ar/links", header("location", "https://links.example/?lang=ar")),
+    final: () => { const row = find("canonical-alias /tr/support"); return rules({ ...row, answer: { ...row.answer, final: 404 } }); },
+    cache: () => broken("page /support", header("cache-control", "public, s-maxage=31536000")),
+    stored: () => broken(SECRET, header("cf-cache-status", "HIT")),
+    type: () => broken("static-file /robots.txt", header("content-type", "text/html")),
+    cors: () => broken("static-file /portfolio-registry.json", header("access-control-allow-origin", "*")),
+    cookie: () => broken("links link that names Turkish, German browser: Turkish, and remembered", header("set-cookie", undefined)),
+    search: () => broken(PAGE, header("x-robots-tag", undefined)),
+    picture: () => broken("picture /opengraph-image/ar.png", (r) => { r.body.writeUInt32BE(600, 16); }),
+    token: () => broken("demo /en/lab, wrong token", edit("</main>", `${TOKEN}</main>`)),
+    html: () => broken(PAGE, edit("<html ", '<html id="__next_error__" ')),
+    lang: () => broken(PAGE, edit('lang="de"', 'lang="en"')),
+    dir: () => broken("page /ar/privacy", edit('dir="rtl"', 'dir="ltr"')),
+    demo: () => broken("page /ar/projects/lifeos", edit("lifeos-decision-demo", "nothing")),
+    referrer: () => broken(SECRET, header("referrer-policy", "origin")),
+    canonical: () => broken(PAGE, edit(`rel="canonical" href="${SITE}/de/`, `rel="canonical" href="${SITE}/`)),
+    languages: () => broken(PAGE, edit(/<link rel="alternate" hreflang="ko"[^>]*>/, "")),
+    title: () => broken(PAGE, edit(/<title>[^<]*/, "<title>")),
+    description: () => broken(PAGE, edit(/name="description" content="[^"]*"/, 'name="description" content=""')),
+    "share-title": () => broken(PAGE, edit(/property="og:title" content="[^"]*"/, 'property="og:title" content="Yula"')),
+    "share-description": () => broken(PAGE, edit(/name="twitter:description" content="[^"]*"/, "")),
+    "share-image": () => broken(PAGE, edit(`property="og:image" content="${SITE}`, 'property="og:image" content="')),
+    heading: () => broken(PAGE, edit(/<h1>[^<]*/, "<h1>")),
+    text: () => broken(PAGE, edit(/<p>.*<\/p>/, "<div hidden><p>it only comes by script</p></div>")),
+    writing: () => broken("page /ja/privacy", edit(/これは試験の文章です/g, "an English sentence")),
+    "wrong-language": () => broken(PAGE, (r) => ({ ...r, body: Buffer.from(r.body.toString().replace(/<p>.*<\/p>/, text("en", "/en/privacy/lifeos"))) })),
+    "no-script": () => broken(SECRET, edit(/<noscript>.*<\/noscript>/, "")),
+    nonce: () => broken(SECRET, header("content-security-policy", "default-src 'none'; script-src 'nonce-old'")),
+    foreign: () => broken(SECRET, edit("</main>", '<img src="https://example.org/x.png"></main>')),
+    same: () => broken("demo /en/lab, reload", edit("</main>", "<p>other</p></main>")),
+    "day-registry": () => broken("static-file /portfolio-registry.json", edit("2027-01-04", "2027-01-05")),
+    "day-expired": () => broken("static-file /portfolio-registry.json", edit('"expiresAt":"2027-01-04"', '"expiresAt":"2027-01-03"')),
+    "day-build": () => broken("static-file /version.json", edit("2027-01-04", "2027-01-05")),
+    sitemap: () => broken("static-file /sitemap.xml", edit(/<url>.*?<\/url>/, "")),
+    "day-sitemap": () => broken("static-file /sitemap.xml", edit("<lastmod>2027-01-04", "<lastmod>2027-01-05")),
+    "day-feed": () => broken("static-file /rss.xml", edit("12:00:00", "21:30:00")),
+  };
+
+  it.each(Object.keys(FAULTS))("%s", (rule) => { expect(FAULTS[rule]()).toContain(rule); });
+
+  it("no rule of the command is left without its fault", () => {
+    const source = readFileSync(path.resolve(__dirname, "../scripts/cloudflare-boundary.mjs"), "utf8");
+    const named = new Set([...source.matchAll(/(?:say\(|\[)"([a-z-]+)", (?=[^\]]*[`(!=.])/g)].map((m) => m[1]).filter((r) => !["x-default", "localhost"].includes(r)));
+    for (const rule of ["answer", "nonce", "day-feed", "wrong-language"]) expect(named).toContain(rule);
+    expect([...named].filter((r) => !(r in FAULTS))).toEqual([]);
+  });
+
+  it("a second visit with the same page key is a stored answer", () => {
+    const first = find(SECRET);
+    const again = find("verification /en/motion/consent, reload");
+    expect(rules({ ...again, answer: first.answer })).toEqual(["nonce"]);
+  });
+
+  it("the token in a redirect to anywhere is red too", () => {
+    expect(broken("canonical-alias /tr/support", header("location", `/support?token=${TOKEN}`))).toContain("token");
+  });
+});
+
+describe("what the command may ask", () => {
+  it.each([[["local"], `http://localhost:3352`], [["http://localhost:3351"], "http://localhost:3351"], [["--remote", "https://x.example.workers.dev"], "https://x.example.workers.dev"]])("%j is allowed", (argv, base) => {
+    expect(readTarget(argv).base).toBe(base);
+  });
+
+  it.each([[[]], [["https://yulalab.com"]], [["http://192.168.1.4:3000"]], [["http://localhost.example.org"]], [["--remote", "http://x.example"]], [["--remote", "https://user:pw@x.example"]], [["--remote", "https://x.example/path"]],
+    [["https://localhost:1"]], [["--remote"]], [["local", "--remote", "https://x.example"]], [["local", "--force"]], [["local", "--report"]]])("%j is refused", (argv) => {
+    expect(() => readTarget(argv)).toThrow();
+  });
+
+  it("sends GET and HEAD only, to that host only, and no header that could hold a secret", async () => {
+    const seen: string[] = [];
+    const server = http.createServer((req, res) => { seen.push(`${req.method} ${req.url} ${req.headers["accept-language"]} ${Object.keys(req.headers).sort().join()}`); res.end("ok"); });
+    await new Promise<void>((r) => { server.listen(0, "127.0.0.1", r); });
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    try {
+      expect((await ask(base, "/a?x=1", {})).status).toBe(200);
+      for (const [url, options] of [["https://example.org/", {}], ["//example.org/", {}], ["/a", { method: "POST" }], ["/a", { headers: { authorization: "x" } }], ["/a", { headers: { cookie: "session=1" } }]] as const) {
+        expect(() => ask(base, url, options)).toThrow();
+      }
+    } finally { server.close(); }
+    expect(seen).toEqual(["GET /a?x=1 tr accept-language,connection,host"]);
+    for (const row of rows) expect([undefined, "HEAD"], row.id).toContain(row.method);
+  });
+
+  it("a redirect to another host is read and never followed", async () => {
+    const asked: string[] = [];
+    const [row] = await run(BASE, { rows: [{ ...find("links /links"), final: 200 }], now: NOW, profile: "preview", get: async (_b: string, url: string, r: Row) => { asked.push(url); return good(r); } });
+    expect(asked).toEqual(["/links"]);
+    expect(row.answer.target).toBe("https://links.yulalab.com/");
+  });
+});

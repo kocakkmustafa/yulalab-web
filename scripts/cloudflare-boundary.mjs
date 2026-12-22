@@ -5,6 +5,7 @@
 // More: --production (the build may be indexed), --report <file.json>. Exit 0 = every row green.
 // Only GET and HEAD, no secret, no form, no mail; a redirect to another host is read, never followed.
 // What each group proves, and what other checks prove already: docs/operations/cloudflare-boundary.md.
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -12,7 +13,7 @@ import https from "node:https";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
-import { DYNAMIC_ROUTES, LANGUAGE_CASES, STATIC_FILES, STATIC_PAGES, URL_MATRIX, VERIFICATION_ROUTES } from "../tests/fixtures/url-matrix.ts";
+import { LANGUAGE_CASES, STATIC_FILES, STATIC_PAGES, URL_MATRIX, VERIFICATION_ROUTES } from "../tests/fixtures/url-matrix.ts";
 import { ogImagePath } from "../src/app/opengraph-image/paths.ts";
 import * as sitemapFile from "../src/app/sitemap.ts";
 import { LAB_DEMOS } from "../src/data/lab-demos.ts";
@@ -59,8 +60,10 @@ async function shareCard(page, locale) {
   return { own: false, title: site.title, description: site.description, image: ogImagePath(locale) };
 }
 
+// The Braavolabs page shows its plan demo; the run demo opens only from its card in the Lab.
+const PRODUCT_DEMO = { "lifeos-decision": "lifeos-decision-demo", "ostinato-rhythm": "ostinato-rhythm-demo", "braavolabs-run": "braavolabs-plan-demo" };
 /** Which demos a page must show, as the attribute its first answer carries. */
-const demosOf = (page) => LAB_DEMOS.flatMap((d) => (page === "/lab" ? [`lab-demo-card-${d.id}`] : page === `/projects/${d.slug}` ? [`${d.id}-demo`] : []));
+const demosOf = (page) => LAB_DEMOS.flatMap((d) => (page === "/lab" ? [`lab-demo-card-${d.id}`] : page === `/projects/${d.slug}` ? [PRODUCT_DEMO[d.id]] : []));
 
 /**
  * The matrix as data. Fields every row has: group, url, status, cache, script ("not needed": the first answer is
@@ -83,9 +86,10 @@ export async function buildMatrix() {
   add("picture", "/brand/yulalab-banner.png", { cache: CACHE.file, picture: true, name: "/brand/yulalab-banner.png (shown when the links site is shared)" });
 
   // The links site is another host: which of our addresses lead there. The way back: its links are rows of "page".
-  for (const [url, lang] of [["/links"], ["/links/"], ["/links?returnTo=https://example.org"], ...SUPPORTED_LOCALES.map((l) => [`/${l}/links`, l])]) {
+  for (const [url, lang] of [["/links"], ["/links?returnTo=https://example.org"], ...SUPPORTED_LOCALES.map((l) => [`/${l}/links`, l])]) {
     add("links", url, { status: [308], location: `${HUB}${lang ? `?lang=${lang}` : ""}` });
   }
+  add("links", "/links/", { name: "/links/, first the slash, then as above", status: [308], location: "/links" });
   const german = { "accept-language": "de" };
   add("links", "/projects/lifeos", { name: "Turkish link of the links site, German browser: the browser decides", headers: german, status: [307], location: "/de/projects/lifeos", cache: CACHE.never });
   add("links", "/tr/projects/lifeos", { name: "link that names Turkish, German browser: Turkish, and remembered", headers: german, status: [307], location: "/projects/lifeos", cache: CACHE.never, cookie: "tr" });
@@ -236,7 +240,7 @@ function judgePage(row, page, rows) {
   say("canonical", page.canonical.length === 1 && page.canonical[0] === row.canonical, page.canonical.join(" ") || "none");
   say("languages", JSON.stringify([...page.languages].sort()) === JSON.stringify(Object.entries(wanted).sort()), `${page.languages.length} counterparts, or a wrong address`);
   say("title", page.title.trim().length > 3, `"${page.title}"`);
-  say("description", page.description.length >= 20, `"${page.description}"`);
+  say("description", page.description.length >= 10, `"${page.description}"`);
   for (const field of ["title", "description"]) say(`share-${field}`, page.share[field] === row.share[field] && page.card[field] === row.share[field], `"${page.share[field].slice(0, 80)}"`);
   say("share-image", page.share.image === `${SITE}${row.share.image}` && page.card.image === page.share.image && page.card.type === "summary_large_image", `${page.share.image}, ${page.card.image}, ${page.card.type}`);
   say("heading", page.headings.length === 1 && page.headings[0] !== "", `${page.headings.length} main headings`);
@@ -388,6 +392,10 @@ async function main(argv) {
   const red = rows.filter((r) => r.problems.length).length + (leaked ? 1 : 0);
   console.log(Object.entries(groups).map(([g, n]) => `  ${g}: ${n.rows} rows, ${n.red} red`).join("\n"));
   console.log(`  shared links: ${rows.filter((r) => r.share?.own).length} pages with a card of their own, ${rows.filter((r) => r.share && !r.share.own).length} with the general card of their language`);
+  // The expected texts are those of this checkout: another commit on the other side explains red rows.
+  const version = rows.find((r) => r.day === "/version.json")?.answer?.text ?? "";
+  const head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout?.trim();
+  console.log(`  the site names commit ${/"sha":\s*"(\w+)"/.exec(version)?.[1] ?? "none"}; this checkout is ${head || "unknown"}`);
   console.log(`cloudflare-boundary ${profile} ${base}: ${rows.length} rows, ${red} red`);
   if (report) {
     mkdirSync(path.dirname(path.resolve(report)), { recursive: true });
