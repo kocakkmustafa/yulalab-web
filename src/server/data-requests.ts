@@ -457,7 +457,7 @@ export type DataRequestPurgeResult = { expired: number; deleted: number };
  * UPDATE` is refused (YL-061d). Nothing is locked ahead: every statement carries its whole condition, and PostgreSQL
  * checks it again on the newest version of the row it had to wait for (only that row, not the joined request; hence the
  * mail's own purge_at below). The order (mail rows, then requests) is the drain's own, so the two cannot deadlock. The
- * advisory lock lets one run of this step go at a time; the manual purge_expired() does not take it.
+ * advisory lock lets one run of this step go at a time; the manual purge_expired() takes it too (0017).
  */
 export async function purgeDataRequestResidue(
   pool: Connectable,
