@@ -4,6 +4,7 @@ const created: Array<{ opts: Record<string, unknown>; end: ReturnType<typeof vi.
 vi.mock("pg", () => ({
   Pool: class {
     end = vi.fn(async () => undefined);
+    on = vi.fn();
     constructor(public opts: Record<string, unknown>) {
       created.push(this as never);
     }

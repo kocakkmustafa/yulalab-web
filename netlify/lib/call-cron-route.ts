@@ -1,3 +1,5 @@
+import { errorName } from "../../src/server/error-report";
+
 /**
  * Calls one of the site's cron routes (`/api/mail`, `/api/purge`) from a
  * Netlify scheduled function. `vercel.json` crons do not run on Netlify, so
@@ -96,7 +98,7 @@ export async function callCronRoute(
     console.error(`cron ${path}: status ${res.status}`);
     return "alarm";
   } catch (error) {
-    console.error(`cron ${path}: request failed`, error instanceof Error ? error.name : "unknown");
+    console.error(`cron ${path}: request failed`, errorName(error));
     return "error";
   }
 }
