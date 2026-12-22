@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
-  "path": "src/lib/analytics/refusal.ts",
+  "path": "src/lib/measurement-choice.ts",
   "publishedSha256": null,
-  "candidateSha256": "03f5e2e29b1c2242c2b2182552c25f9478fdda5f34fbcda5eb0992178f4e4e87",
+  "candidateSha256": "4daf68e32d267904cfff2681a667e07e70deabaf6ad922354fe8596c6874acef",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report"
+  "reason": "YL-079b, YL-103: the choice about visit count and speed measurement"
 }

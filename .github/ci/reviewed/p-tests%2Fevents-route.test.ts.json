@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/events-route.test.ts",
   "publishedSha256": "b6d45f5467a0937816457ea376e578e9c6fa06db9d728c79ece16881032d25d8",
-  "candidateSha256": "5cb866b4294b12c36865511cfa51481d1a3660e2e7043db781ec2424661f3aaa",
+  "candidateSha256": "b7051d4c9124d0256754eee217deb102aadb81cfa877dc00ca3b6c98df7c021c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91) WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi YL-019: visibly made-up test value; notes reworded YL-079: visit count with closed lists, refusal, own-visit opt-out and report"
+  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91) WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi YL-019: visibly made-up test value; notes reworded YL-079: visit count with closed lists, refusal, own-visit opt-out and report YL-079b, YL-103: the choice about visit count and speed measurement"
 }
