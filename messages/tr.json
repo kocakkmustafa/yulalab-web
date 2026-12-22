@@ -567,7 +567,7 @@
     "reference": "Referans",
     "errors": {
       "closed": "Form şu anda kapalı. Bu sayfadaki e-posta adresinden bize ulaşabilirsin.",
-      "rateLimited": "Başvuru sınırına ulaşıldı. Daha sonra tekrar deneyin veya e-postayla iletişime geçin.",
+      "rateLimited": "Gönderim sınırına ulaşıldı. Daha sonra yeniden dene ya da e-postayla yaz:",
       "unavailable": "Mesajı şu anda kaydedemiyoruz. Lütfen e-posta ile ulaş.",
       "tooLarge": "Mesaj fazla uzun.",
       "offline": "Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.",
@@ -575,7 +575,7 @@
       "consent": "Devam etmek için gizlilik bildirimini onaylaman gerekiyor.",
       "message": "Mesaj boş olamaz; en fazla 4000 karakter.",
       "name": "Ad alanı gerekli.",
-      "generic": "Gönderilemedi. Bilgileri kontrol edip tekrar dener misin?",
+      "generic": "Gönderilemedi. Yeniden dene ya da e-postayla yaz:",
       "uncertain": "Gönderimin sonucunu doğrulayamadık; mesajın kaydedilmiş olabilir. Alanlarını koruduk. Aynı içerikle tekrar deneyebilir veya destek için e-posta gönderebilirsin."
     },
     "sentBodyMailed": "Mesajın kaydedildi. Aşağıdaki referans numarasıyla birlikte e-posta ile de bir kopyasını gönderdik."
@@ -727,7 +727,7 @@
       "email": "E-posta",
       "errors": {
         "budgetBand": "Bütçe aralığını seçin.",
-        "closed": "Başvurular şu an kapalı.",
+        "closed": "Başvurular şu an kapalı. Bize e-postayla yaz:",
         "company-long": "Şirket adı çok uzun.",
         "consent": "Devam etmek için onay gerekli.",
         "decisionRole": "Karar veren rolü seçin.",
@@ -738,8 +738,8 @@
         "name-long": "Ad çok uzun.",
         "problem": "Çözmek istediğiniz problemi yazın.",
         "problem-long": "Açıklama çok uzun; kısaltır mısınız?",
-        "rate": "Başvuru sınırına ulaşıldı. Daha sonra tekrar deneyin veya e-postayla iletişime geçin.",
-        "server": "Gönderilemedi; lütfen tekrar deneyin.",
+        "rate": "Gönderim sınırına ulaşıldı. Daha sonra yeniden dene ya da e-postayla yaz:",
+        "server": "Gönderilemedi. Yeniden dene ya da e-postayla yaz:",
         "timing": "Başlama zamanını seçin.",
         "uncertain": "Başvurunun sonucunu doğrulayamadık; kaydedilmiş olabilir. Alanlarını koruduk. Aynı içerikle tekrar deneyebilir veya destek için e-posta gönderebilirsin."
       },
