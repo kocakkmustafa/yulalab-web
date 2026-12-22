@@ -828,10 +828,9 @@ jobs:
     - name: Component and licence check of the installed packages (first Linux run, not a required check)
       # QA-MOBILE-3: scripts/verify-components.mjs --installed compares the licences of the installed packages with
       # docs/security/components.json. Passes on macOS (904 packages, 0 problems, 2026-12-22); NOT verified on Linux, where
-      # 157 platform variants of optional packages are guessed. So it cannot fail this job (continue-on-error) and this job
-      # is not a required check: the first Linux run must be read, then the step can become a gate.
-      continue-on-error: true
-      run: node scripts/verify-components.mjs --installed
+      # 157 platform variants of optional packages are guessed. So a failure here is only a warning that cannot stop this
+      # job, and this job is not a required check: the first Linux run must be read, then the step can become a gate.
+      run: node scripts/verify-components.mjs --installed || echo "::warning::verify-components --installed failed on Linux; read the output above (first Linux run, not required)"
     - name: Build Next artifacts (flag-off production build)
       run: pnpm build
     - name: Install Chromium
