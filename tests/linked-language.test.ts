@@ -2,6 +2,7 @@ import { registerHooks } from "node:module";
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { withEnglishAsLastChoice } from "@/i18n/linked-language";
+import { LANGUAGE_CASES } from "./fixtures/url-matrix";
 
 // The real next-intl middleware, not a mock (see tests/own-origin-redirect.test.ts for the hook).
 registerHooks({
@@ -30,6 +31,10 @@ describe("YL-027: a browser that asks only for languages we do not have", () => 
     for (const language of NOT_OURS) {
       expect(open(path, language), `${path} ${language}`).toMatchObject({ status: 307, to: `/en${path}` });
     }
+  });
+
+  it.each(LANGUAGE_CASES)("address matrix: $from for $acceptLanguage", ({ from, acceptLanguage, to }) => {
+    expect(open(from, acceptLanguage).to).toBe(to);
   });
 
   it("without a language header, or with `*` alone, the address stays the Turkish page", () => {
@@ -66,7 +71,6 @@ describe("YL-027: a browser that asks only for languages we do not have", () => 
   it("the parental-consent page: query kept; its token is after `#`, which a browser never sends and keeps on a redirect", () => {
     const { res, to } = open("/motion/consent?a=1", "nl-NL");
     expect(to).toBe("/en/motion/consent?a=1");
-    expect(open("/motion/consent#token=secret", "nl-NL").to).toBe("/en/motion/consent");
     // Same answer as for an English browser, header by header: caches and rules treat both alike.
     const english = open("/motion/consent?a=1", "en").res;
     expect([...res.headers]).toEqual([...english.headers]);

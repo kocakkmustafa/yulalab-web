@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { STATIC_FILES, URL_MATRIX, type MatrixEntry } from "../tests/fixtures/url-matrix";
+import { LANGUAGE_CASES, STATIC_FILES, URL_MATRIX, type MatrixEntry } from "../tests/fixtures/url-matrix";
 
 /**
  * WEB-181, layer 2 of the static contract: the SAME matrix as
@@ -22,6 +22,15 @@ const pathOf = (location: string, base: string) => {
 const codes = (e: MatrixEntry) => (Array.isArray(e.firstStatus) ? e.firstStatus : [e.firstStatus]);
 const notFoundTitle = (locale: string) =>
   JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")).notFound.title as string;
+
+for (const { from, acceptLanguage, to } of LANGUAGE_CASES) {
+  test(`language of ${from} for a browser with ${acceptLanguage} -> ${to ?? "Turkish"}`, async ({ request, baseURL }) => {
+    const res = await request.get(from, { maxRedirects: 0, headers: { "accept-language": acceptLanguage } });
+    expect(res.status()).toBe(to ? 307 : 200);
+    const location = res.headers()["location"];
+    expect(location ? pathOf(location, baseURL ?? "http://x") : null).toBe(to);
+  });
+}
 
 for (const entry of URL_MATRIX) {
   test(`${entry.id} -> ${codes(entry).join("|")} [worker: ${entry.worker}]`, async ({ request, page, baseURL }) => {
