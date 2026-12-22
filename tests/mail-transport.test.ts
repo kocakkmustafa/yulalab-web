@@ -27,6 +27,7 @@ const message: MailMessage = {
   eventType: "lead_internal_route",
   to: "ada@example.com",
   locale: "tr",
+  displayLocale: null,
   data: { receiptId: "YL-1", route: "studio", intent: "studio" },
 };
 

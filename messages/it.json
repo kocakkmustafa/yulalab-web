@@ -567,7 +567,7 @@
     "reference": "Riferimento",
     "errors": {
       "closed": "Il modulo è attualmente chiuso. L'indirizzo e-mail in questa pagina resta disponibile per contattarci.",
-      "rateLimited": "È stato raggiunto il limite di invii. Riprova più tardi o contattaci via e-mail.",
+      "rateLimited": "È stato raggiunto il limite di invii. Riprova più tardi o scrivici via e-mail:",
       "unavailable": "Al momento non possiamo registrare il messaggio. Usa l'e-mail.",
       "tooLarge": "Il messaggio è troppo lungo.",
       "offline": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
@@ -575,7 +575,7 @@
       "consent": "Per continuare devi accettare l'informativa sulla privacy.",
       "message": "Il messaggio non può essere vuoto e deve contenere al massimo 4000 caratteri.",
       "name": "Inserisci un nome.",
-      "generic": "L'invio non è riuscito. Controlla i dati e riprova.",
+      "generic": "Invio non riuscito. Riprova o scrivici via e-mail:",
       "uncertain": "Non abbiamo potuto confermare l'esito dell'invio; il messaggio potrebbe essere stato registrato. I dati inseriti restano nel modulo. Riprova con lo stesso contenuto o scrivi all'assistenza."
     },
     "sentBodyMailed": "Il messaggio è stato registrato. Ti abbiamo inviato via e-mail una copia con il riferimento qui sotto."
@@ -727,7 +727,7 @@
       "email": "E-mail",
       "errors": {
         "budgetBand": "Scegli una fascia di budget.",
-        "closed": "Le candidature sono attualmente chiuse.",
+        "closed": "Le candidature sono attualmente chiuse. Scrivici via e-mail:",
         "company-long": "Il nome dell'azienda è troppo lungo.",
         "consent": "Per continuare è necessario il consenso.",
         "decisionRole": "Indica chi prende le decisioni.",
@@ -738,8 +738,8 @@
         "name-long": "Il nome è troppo lungo.",
         "problem": "Descrivi il problema.",
         "problem-long": "La descrizione è troppo lunga: puoi accorciarla?",
-        "rate": "È stato raggiunto il limite di invii. Riprova più tardi o contattaci via e-mail.",
-        "server": "Invio non riuscito; riprova.",
+        "rate": "È stato raggiunto il limite di invii. Riprova più tardi o scrivici via e-mail:",
+        "server": "Invio non riuscito. Riprova o scrivici via e-mail:",
         "timing": "Scegli le tempistiche.",
         "uncertain": "Non abbiamo potuto confermare l'esito della candidatura; potrebbe essere stata registrata. I dati inseriti restano nel modulo. Riprova con lo stesso contenuto o scrivi all'assistenza."
       },
