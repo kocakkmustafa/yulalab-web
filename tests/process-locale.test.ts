@@ -16,6 +16,7 @@ import { deletionRequestPayload } from "@/lib/forms/deletion-request";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 import { validateStudioApplication, type StudioApplication } from "@/lib/studio";
 import { dataRequestVerificationUrl } from "@/server/data-request-token";
+import { personMailLocale } from "@/server/process-mails";
 
 /**
  * YL-065 a: the display language (14) and the process language, one contract.
@@ -79,9 +80,13 @@ describe("reading a stored record (answerLocaleFor)", () => {
     }
   });
 
-  it("a page language without its own texts leaves the stored one, whatever it is", () => {
-    expect(answerLocaleFor("de", "tr")).toBe("tr");
-    expect(answerLocaleFor("tr", "en")).toBe("tr");
+  it("never disagrees with the language of our own mail text, except where that has a text and we do not", () => {
+    for (const stored of PROCESS_LOCALES) {
+      for (const display of [...SUPPORTED_LOCALES, null, "", "xx"]) {
+        const mail = personMailLocale(stored, display);
+        expect(answerLocaleFor(display, stored), `${display}/${stored}`).toBe(isProcessLocale(mail) ? mail : "en");
+      }
+    }
   });
 
   it.each([null, undefined, "de", "", 7])("neither known (%j): null, held for a person", (stored) => {

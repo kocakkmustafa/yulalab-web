@@ -74,9 +74,10 @@ the settings `yulalab.mail_role` and `yulalab.purge_role`, and stops if mail cou
 - **Stored is only what the caller said.** The three forms send `displayLocale`. A caller that does not (another program,
   a page loaded before the release) gets `NULL`. This differs from the request of slice a, which stored the process
   language instead: a German page from before the release sends only `en`, and `en` would then be a false page language.
-- **Reader rule:** `answerLocaleFor`. The page language decides when it is a process language; otherwise the stored
-  process language, so every old row means what it meant. When that is gone, a known page language gets the fallback and
-  an empty or unknown one `null`: hold it for staff. Nothing calls it yet, the first reader is the completion mail.
+- **Reader rule:** `answerLocaleFor`. A known page language decides; empty or unknown leaves the stored process language,
+  so every old row means what it meant; when that is gone too the result is `null`: hold it for staff. Nothing calls it
+  yet, the first reader is the completion mail. The verification mail has the same rule in `personMailLocale`
+  (`process-mails.md`); handing it the stored page language is a separate step, not done here.
 - The same form sent again from a page in another language keeps the first page language, like `locale`.
 - **Order:** the migration first, then the code. The other way round works too: the code asks the catalog inside its
   transaction, stores the record without the page language and logs `display_locale_not_stored` (no content).
