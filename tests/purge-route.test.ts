@@ -35,6 +35,7 @@ beforeAll(async () => {
     ADD COLUMN verification_queue_expires_at timestamptz,
     ADD COLUMN purge_at timestamptz`);
   await applyMailDrainMigrations(pool); // the purge reads the send marker (0015)
+  await pool.query("CREATE TABLE request_gate_buckets (expires_at timestamptz); CREATE TABLE request_gate_salts (day date)"); // 0009, only what the purge reads
 });
 
 afterAll(async () => {
@@ -108,6 +109,7 @@ describe("GET /api/purge", () => {
       purgedOutbox: 0,
       expiredVerifications: 0,
       purgedDataRequests: 0,
+      gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 },
     });
 
     const { rows } = await pool.query("SELECT count(*)::int AS n FROM attributions");

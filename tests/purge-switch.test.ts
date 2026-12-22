@@ -10,11 +10,13 @@ const purgeAttr = vi.fn();
 const purgeLeads = vi.fn();
 const purgeOutbox = vi.fn();
 const purgeResidue = vi.fn();
+const purgeGate = vi.fn();
 
 vi.mock("@/server/db", () => ({ getPool, isDatabaseConfigured }));
 vi.mock("@/server/attribution", () => ({ purgeExpiredAttributions: purgeAttr }));
 vi.mock("@/server/leads", () => ({ purgeExpiredLeads: purgeLeads, purgeExpiredOutbox: purgeOutbox }));
 vi.mock("@/server/data-requests", () => ({ purgeDataRequestResidue: purgeResidue }));
+vi.mock("@/server/purge-request-gate", () => ({ purgeRequestGate: purgeGate }));
 
 const SECRET = "cron-secret-for-tests";
 
@@ -28,7 +30,7 @@ async function get(auth?: string) {
 function expectNothingTouched() {
   expect(getPool).not.toHaveBeenCalled();
   expect(isDatabaseConfigured).not.toHaveBeenCalled();
-  for (const f of [purgeAttr, purgeLeads, purgeOutbox, purgeResidue]) expect(f).not.toHaveBeenCalled();
+  for (const f of [purgeAttr, purgeLeads, purgeOutbox, purgeResidue, purgeGate]) expect(f).not.toHaveBeenCalled();
 }
 
 beforeEach(() => {
@@ -78,6 +80,7 @@ describe("purge kill switch on /api/purge (WEB-162)", () => {
     purgeLeads.mockResolvedValue(0);
     purgeOutbox.mockResolvedValue(0);
     purgeResidue.mockResolvedValue({ expired: 0, deleted: 0 });
+    purgeGate.mockResolvedValue({ deleted: 0, salts: 0, overdue: 0, remaining: 0 });
     const res = await get(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({
@@ -86,6 +89,7 @@ describe("purge kill switch on /api/purge (WEB-162)", () => {
       purgedOutbox: 0,
       expiredVerifications: 0,
       purgedDataRequests: 0,
+      gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 },
     });
     expect(getPool).toHaveBeenCalledWith("purge");
   });
