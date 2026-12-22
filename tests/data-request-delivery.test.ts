@@ -399,10 +399,10 @@ describe("deferred data-request verification mail", () => {
 
   it("a held verification keeps its place in the 24 h bucket: it may have been delivered", async () => {
     await fillDeliveredBucket(DATA_REQUEST_MAIL_LIMIT, 2);
-    await pool.query("UPDATE event_outbox SET send_started_at = delivered_at, delivered_at = NULL WHERE id = (SELECT id FROM event_outbox LIMIT 1)");
+    await pool.query("UPDATE event_outbox SET send_started_at = delivered_at, delivered_at = NULL, attempts = 5 WHERE id = (SELECT id FROM event_outbox LIMIT 1)");
     await createDataRequest(pool, { email: "waiting@example.com", requestType: "access", locale: "tr" }, { now: NOW });
     const sent: MailMessage[] = [];
-    expect(await drainOutbox(pool, configuredTransport(sent))).toMatchObject({ delivered: 0, held: 1, remaining: 1 });
+    expect(await drainOutbox(pool, configuredTransport(sent))).toMatchObject({ delivered: 0, held: 1, retrying: 0, remaining: 1 });
     expect(sent).toHaveLength(0);
   });
 
