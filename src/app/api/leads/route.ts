@@ -34,6 +34,7 @@ import {
 } from "@/server/leads";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { studioEnabled } from "@/server/studio-surface";
+import { reportError } from "@/server/error-report";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -308,6 +309,7 @@ export async function POST(request: Request): Promise<Response> {
     // Only the failure SHAPE. Everything in the payload is personal data,
     // and a stack trace or an echoed row is the easiest way to leak it.
     console.error("lead write failed", redactWriteFailure(error));
+    reportError(error, "/api/leads");
     return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
   }
 }

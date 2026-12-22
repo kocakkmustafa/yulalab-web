@@ -29,6 +29,7 @@ import {
   withinBudget,
   type Queryable,
 } from "@/server/mail-budget";
+import { errorName, reportError } from "@/server/error-report";
 import {
   mailIdentityDiagnosticCodes,
   resolveMailIdentity,
@@ -334,8 +335,9 @@ export async function drainWithLease(
   let lease: LeaseTake;
   try {
     lease = await takeDrainLease(pool);
-  } catch {
+  } catch (error) {
     console.error("mail drain aborted: the consumer lease could not be taken");
+    reportError(error, "/api/mail");
     return { ...emptyDrainResult(), aborted: true };
   }
   if (lease === "busy") {
@@ -622,7 +624,8 @@ export async function drainOutbox(
           poisoned = true;
         }
       }
-      console.error("outbox drain aborted", error instanceof Error ? error.name : "unknown");
+      console.error("outbox drain aborted", errorName(error));
+      reportError(error, "/api/mail");
       result.aborted = true;
     } finally {
       db.release(poisoned ? true : undefined);
@@ -899,7 +902,8 @@ async function sendLeadDigest(
         poisoned = true;
       }
     }
-    console.error("lead summary aborted", error instanceof Error ? error.name : "unknown");
+    console.error("lead summary aborted", errorName(error));
+    reportError(error, "/api/mail");
     result.aborted = true;
   } finally {
     db.release(poisoned ? true : undefined);
