@@ -1,10 +1,15 @@
+import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { contentSecurityPolicy } from "../../next.config.mjs";
 import { expectSiteRule, scrollThrough, tryForbidden, watchPolicy } from "./content-security";
 
 // YL-102: every kind of page, used like a visitor does, without one thing stopped by the content security
 // rule; and the things the rule exists for are stopped. Same suite on both builds (3D opening off and on).
-const POLICY = contentSecurityPolicy(false);
+// Read in a Node process of its own: Playwright loads .mjs files as CommonJS, where `import.meta` fails.
+const POLICY = execFileSync(
+  process.execPath,
+  ["--input-type=module", "-e", `import { contentSecurityPolicy } from "./next.config.mjs"; process.stdout.write(contentSecurityPolicy(false))`],
+  { encoding: "utf8" },
+);
 
 const PAGES = [
   "/", "/en", "/ar", // home
