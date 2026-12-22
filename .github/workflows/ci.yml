@@ -483,14 +483,18 @@ jobs:
         else:
             raise SystemExit('FULL_AUDIT_OUTSIDE_ACCEPTED_RISK_OR_UNVERIFIED')
         PY_GATE
-  unit:
-    name: Unit tests with disposable PostgreSQL 17 and coverage floor (flag off)
-    # YL-081: split out of production-mode, whose slowest measured run took 11.7 min (limit 10): this step took 4.1 to 6.1 min.
-    # The command, the PostgreSQL version, the four flag-on exclusions, the coverage floor, the report checks and the
-    # zero-skip check are unchanged. No `needs`; the required check build-and-test needs this job, so a red, cancelled or
-    # missing `unit` ends the required check red.
+  unit-shard:
+    name: Unit tests with disposable PostgreSQL 17, shard ${{ matrix.shard }}/2 (flag off)
+    # YL-081e: the test files run one after the other (they share the catalogs of one PostgreSQL), so a slow runner took 10.9 min
+    # on 2026-12-23. Two shards, each with a PostgreSQL of its own; the same command, version and four flag-on exclusions, only
+    # `--shard` is added. Half of the tests cannot reach the coverage floor, so the floor is judged on both halves together in the
+    # job `unit`, together with the counts and the list of files. No `needs`.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       LINKS_COMMIT: 46d3852c0e0df6d735b7439cdfd68ed32ded29de
@@ -539,7 +543,7 @@ jobs:
     - name: Install frozen product dependencies
       shell: bash
       run: pnpm install --frozen-lockfile
-    - name: All existing unit tests with disposable PostgreSQL 17
+    - name: Unit tests of this shard with disposable PostgreSQL 17
       run: |
         {
           node - <<'JS_PG'
@@ -557,11 +561,83 @@ jobs:
         JS_PG
           # Production mode (flag off): these four files assert the flag-on homepage (27 of their tests fail on a flag-off
           # build, measured); they run in the w8-regression job instead. Everything else runs here.
-          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --coverage --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"
+          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --shard=${{ matrix.shard }}/2 --coverage --coverage.thresholds.lines=0 --coverage.thresholds.branches=0 --reporter=default --reporter=blob --outputFile.blob="$RUNNER_TEMP/verification-evidence/unit-blob-${{ matrix.shard }}.json"
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"
       env:
         USER: postgres
         ATTRIBUTION_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/yula_attribution_test
+      id: unit
+      shell: bash
+    - name: Verify candidate source bytes after the unit tests (the same check production-mode ran after them before YL-081)
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        python3 -I .github/ci/verify-published-source.py
+        python3 -I ../links/.github/ci/verify-published-source.py
+        git diff --exit-code
+        git diff --cached --exit-code
+        git -C ../links diff --exit-code
+        git -C ../links diff --cached --exit-code
+    - name: Upload the report of this shard
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: unit-shard-${{ matrix.shard }}
+        path: ${{ runner.temp }}/verification-evidence/unit-blob-${{ matrix.shard }}.json
+        if-no-files-found: error
+        retention-days: 3
+        overwrite: true
+  unit:
+    name: Unit tests gate (both shard reports, coverage floor, no test skipped)
+    # YL-081e: judges the two unit shards together: both ended `success`, exactly two reports, the coverage floor of
+    # vitest.config.mts, zero skipped, todo or failed, and every test file of the tree ran in exactly one shard. The required
+    # check build-and-test needs this job. `always()`: a failed, cancelled or skipped shard still ends this job red.
+    needs: [unit-shard]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      SHARDS_RESULT: ${{ needs.unit-shard.result }}
+    steps:
+    - name: Both unit shards ended success
+      shell: bash
+      run: |
+        echo "unit-shard result=$SHARDS_RESULT"
+        test "$SHARDS_RESULT" = "success"
+    - name: Checkout exact web revision
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+    - name: Assert checkout is the exact expected commit
+      shell: bash
+      run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen product dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+    - name: Download shard reports
+      uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+      with:
+        pattern: unit-shard-*
+        path: ${{ runner.temp }}/unit-shards
+        merge-multiple: true
+    - name: Both halves together, with the coverage floor
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/verification-evidence"
+        test "$(ls "$RUNNER_TEMP/unit-shards" | tr '\n' ' ')" = "unit-blob-1.json unit-blob-2.json "
+        pnpm test --merge-reports="$RUNNER_TEMP/unit-shards" --coverage --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json" 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"
       id: unit
       shell: bash
     - name: Unit and coverage reports exist and are not empty; skipped test files by name (YL-081a)
@@ -581,16 +657,6 @@ jobs:
       id: unit_reports
       shell: bash
       if: ${{ !cancelled() }}
-    - name: Verify candidate source bytes after the unit tests (the same check production-mode ran after them before YL-081)
-      if: ${{ !cancelled() }}
-      shell: bash
-      run: |
-        python3 -I .github/ci/verify-published-source.py
-        python3 -I ../links/.github/ci/verify-published-source.py
-        git diff --exit-code
-        git diff --cached --exit-code
-        git -C ../links diff --exit-code
-        git -C ../links diff --cached --exit-code
     - name: Zero skipped, todo or failed unit tests
       if: ${{ !cancelled() }}
       shell: bash
@@ -603,6 +669,27 @@ jobs:
         if counts['numTotalTests'] <= 0 or counts['numPassedTests'] != counts['numTotalTests'] or any(counts[k] for k in ['numFailedTests', 'numPendingTests', 'numTodoTests']):
             raise SystemExit('unit: unit tests failed, skipped or none ran')
         PY_UNIT
+    - name: Every test file of the tree ran in exactly one shard
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        python3 -I - <<'PY_UNIT_FILES'
+        import json, os
+        from collections import Counter
+        from pathlib import Path
+        elsewhere = {'tests/home-page-claim-gate.test.tsx', 'tests/content-locale-wiring.test.tsx', 'tests/experience-locale-content.test.tsx', 'tests/page-revalidate.test.tsx'}
+        root = Path.cwd()
+        tree = {p.relative_to(root).as_posix() for p in root.glob('tests/**/*') if p.name.endswith(('.test.ts', '.test.tsx'))}
+        if not elsewhere <= tree:
+            raise SystemExit('unit: a file of the job w8-unit is not in the tree: ' + str(sorted(elsewhere - tree)))
+        report = json.loads(Path(os.environ['RUNNER_TEMP'], 'verification-evidence', 'unit-results.json').read_text())
+        ran = Counter(os.path.relpath(r['name'], root) for r in report['testResults'])
+        wanted = tree - elsewhere
+        print(json.dumps({'files in the tree': len(wanted), 'files that ran': len(ran)}))
+        missing, extra, twice = sorted(wanted - set(ran)), sorted(set(ran) - wanted), sorted(f for f, n in ran.items() if n != 1)
+        if missing or extra or twice:
+            raise SystemExit('unit: files that did not run: ' + str(missing) + ', unknown: ' + str(extra) + ', more than once: ' + str(twice))
+        PY_UNIT_FILES
   production-e2e:
     name: Production-mode localhost e2e shard ${{ matrix.shard }}/4
     # Split out of production-mode so every job stays under 10 minutes. Same command, same project, same flags; only
