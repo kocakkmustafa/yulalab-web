@@ -1,7 +1,8 @@
 {
   "about": "Texts of the mails to people outside, for the translator (YL-067 slice b: es-419, pt-BR, de, fr, it, pl; YL-068: ar, ja, ko, id, hi, zh-Hans).",
   "rules": [
-    "Plain sentences: no HTML, no line break, no address. maxLength counts characters; {name} counts as written.",
+    "Plain sentences: no HTML, no line break, no address, no invisible direction mark (the template sets the direction).",
+    "maxLength counts Unicode code points, so vowel signs in Hindi and marks in Arabic count too; {name} counts as written.",
     "Keep every placeholder listed for a text exactly as it is; its place in the sentence may change.",
     "All texts of one mail are in one language. Keep the brand Yula Lab in Latin letters.",
     "The verification page has the same sentences published in all 14 languages (src/data/verification-copy.ts: title, heading, intro, button). Start from those and check that they also read well in a mail.",
@@ -27,7 +28,7 @@
     },
     {
       "key": "data_request_verification.paragraphs.0",
-      "purpose": "What the button does. It confirms only the address; it does not carry out the request.",
+      "purpose": "What confirming does. The button only opens the page; the person confirms there with a second button. Confirming proves only that the address is theirs; it does not carry out the request.",
       "maxLength": 300,
       "placeholders": [],
       "tr": "Bu işlem, talebin e-posta adresinin size ait olduğunu doğrular.",

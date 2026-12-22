@@ -3,7 +3,7 @@ import { resolveMailIdentity, type MailIdentity } from "@/server/mail-identity";
 import type { RenderedMail } from "@/server/mail-render";
 import { templateFor } from "@/server/mail-templates";
 import type { MailMessage, MailTransport } from "@/server/mail-types";
-import { renderDataRequestVerification, siteMailTextEnabled } from "@/server/process-mails";
+import { RENDER_PERSON_MAIL, siteMailTextEnabled } from "@/server/process-mails";
 
 /**
  * The SendGrid transport (WEB-069 slice 2: moved out of mail.ts unchanged).
@@ -157,7 +157,7 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
  */
 function siteText(message: MailMessage, data: Record<string, string>): RenderedMail | undefined {
   if (message.eventType === "lead_internal_route") return undefined; // Our own inbox, not a person outside.
-  const mail = renderDataRequestVerification(message.locale, data.verificationUrl);
+  const mail = RENDER_PERSON_MAIL[message.eventType](message.locale, data);
   return siteMailTextEnabled() ? mail : undefined;
 }
 

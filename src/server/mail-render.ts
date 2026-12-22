@@ -72,7 +72,7 @@ function cleanText(name: string, value: unknown, max: number, locale: Locale): s
     .replace(/\p{Bidi_Control}/gu, "")
     .replace(/[\p{Cc}\p{Z}]+/gu, " ")
     .trim();
-  if (!line.replace(/[\p{Default_Ignorable_Code_Point}\s]/gu, "")) throw new MailTemplateError(name);
+  if (!line.replace(/[\p{Default_Ignorable_Code_Point}\s\u2800]/gu, "")) throw new MailTemplateError(name);
   // Bounded before the split: one visible character can carry thousands of marks.
   const bounded = line.slice(0, max * 16).toWellFormed();
   const characters = Array.from(new Intl.Segmenter(locale, { granularity: "grapheme" }).segment(bounded), (s) => s.segment);
@@ -84,8 +84,8 @@ function checkLink(name: string, value: unknown, rule: { page: `/${string}`; fra
   const prefix = `${mailPageUrl(locale, rule.page)}#`;
   if (typeof value !== "string" || !value.startsWith(prefix)) throw new MailTemplateError(name);
   const fragment = value.slice(prefix.length);
-  // `match` must cover the whole rest: an unanchored rule cannot let a tail through.
-  if (/[^\w=.~-]/.test(fragment) || fragment.match(rule.fragment)?.[0] !== fragment) throw new MailTemplateError(name);
+  // The rule must cover the whole rest, whatever its own anchors and flags are.
+  if (/[^\w=.~-]/.test(fragment) || !new RegExp(`^(?:${rule.fragment.source})$`).test(fragment)) throw new MailTemplateError(name);
   return value;
 }
 
@@ -130,22 +130,24 @@ export function renderMail<V extends MailVariables, L extends Locale>(
   // One pass with a function: a value that looks like `{name}` or `$&` stays a value.
   const plain = (sentence: string) => sentence.replace(PLACEHOLDER, (_match, name: string) => {
     const value = given.get(name)!;
-    return rtl || RTL_LETTER.test(value) ? `⁨${value}⁩` : value;
+    return rtl || RTL_LETTER.test(value) ? `\u2068${value}\u2069` : value;
   });
   const html = (sentence: string) => escapeHtml(sentence)
     .replace(PLACEHOLDER, (_match, name: string) => `<bdi>${escapeHtml(given.get(name)!)}</bdi>`);
 
   const subject = plain(texts.subject);
+  const language = `lang="${locale}" dir="${rtl ? "rtl" : "ltr"}"`;
   const href = escapeHtml(url);
   return Object.freeze({
     locale,
     subject,
     text: [plain(texts.heading), ...texts.paragraphs.map(plain), `${plain(texts.action)}\n${url}`, BRAND].join("\n\n") + "\n",
     html: [
-      `<!doctype html><html lang="${locale}" dir="${rtl ? "rtl" : "ltr"}"><head><meta charset="utf-8">`,
+      `<!doctype html><html ${language}><head><meta charset="utf-8">`,
       `<meta name="viewport" content="width=device-width"><title>${escapeHtml(subject)}</title></head>`,
-      '<body style="margin:0;padding:24px;background:#ffffff;color:#17141e;font-family:system-ui,sans-serif;line-height:1.6;overflow-wrap:anywhere;word-break:break-word">',
-      '<div style="max-width:560px;margin:0 auto">',
+      '<body style="margin:0;padding:24px;background:#ffffff">',
+      // Language, direction and wrapping again here: some mail clients drop <html> and <body>.
+      `<div ${language} style="max-width:560px;margin:0 auto;color:#17141e;font-family:system-ui,sans-serif;line-height:1.6;overflow-wrap:anywhere;word-break:${locale === "ko" ? "keep-all" : "break-word"}">`,
       `<h1 style="font-size:24px;line-height:1.4">${html(texts.heading)}</h1>`,
       ...texts.paragraphs.map((paragraph) => `<p>${html(paragraph)}</p>`),
       `<p><a href="${href}" style="display:inline-block;padding:12px 24px;border-radius:24px;background:#17141e;color:#ffffff">${html(texts.action)}</a></p>`,

@@ -43,6 +43,11 @@ export function renderDataRequestVerification(locale: ProcessLocale, verificatio
   return renderMail(PROCESS_MAILS.data_request_verification, locale, { verificationUrl });
 }
 
+/** Each mail to a person with its own values: a new one does not compile until it is here. */
+export const RENDER_PERSON_MAIL: Readonly<Record<PersonMail, (locale: ProcessLocale, data: Record<string, string>) => RenderedMail>> = {
+  data_request_verification: (locale, data) => renderDataRequestVerification(locale, data.verificationUrl),
+};
+
 /** Off unless exactly "1": then our own text is sent instead of the provider's stored template. */
 export function siteMailTextEnabled(): boolean {
   return process.env.MAIL_SITE_TEXT_ENABLED === "1";

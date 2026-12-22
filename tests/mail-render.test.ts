@@ -44,7 +44,7 @@ describe("a hostile value stays a value", () => {
     expect(mail.html).not.toMatch(/<script|<img|<b>/);
   });
 
-  it.each(["\r\n", "\n", "\r", "\u0085", " ", " ", "\u000b", "\u0000"])("a line break %j enters neither a header nor a line", (br) => {
+  it.each(["\r\n", "\n", "\r", "\u0085", "\u2028", "\u2029", "\u000b", "\u0000"])("a line break %j enters neither a header nor a line", (br) => {
     const mail = render({ name: `Ada${br}Bcc: x@y.z`, message: `one${br}${br}two` });
     expect(mail.subject).toBe("Note from Ada Bcc: x@y.z");
     expect(mail.text).toContain("wrote: one two\n");
@@ -52,8 +52,8 @@ describe("a hostile value stays a value", () => {
   });
 
   it("direction marks are removed, right-to-left text is isolated", () => {
-    expect(render({ name: "a‮gpj.exe⁦‏" }).subject).toBe("Note from agpj.exe");
-    expect(render({ name: "ليلى" }).subject).toBe("Note from ⁨ليلى⁩");
+    expect(render({ name: "a\u202egpj.exe\u2066\u200f" }).subject).toBe("Note from agpj.exe");
+    expect(render({ name: "ليلى" }).subject).toBe("Note from \u2068ليلى\u2069");
     expect(render({ name: "ليلى" }).html).toContain("Hello <bdi>ليلى</bdi>");
   });
 
@@ -62,9 +62,22 @@ describe("a hostile value stays a value", () => {
     expect(render({ name: family.repeat(20) }).subject).toBe(`Note from ${family.repeat(20)}`);
     expect(render({ name: family.repeat(21) }).subject).toBe(`Note from ${family.repeat(19)}…`);
     expect(render({ message: "x".repeat(100_000) }).text).toContain(`wrote: ${"x".repeat(59)}…\n`);
-    const marks = render({ name: `a${"́".repeat(50_000)}` });
+    const marks = render({ name: `a${"\u0301".repeat(50_000)}` });
     expect(marks.subject.length).toBeLessThan(400);
     expect(render({ name: `x\ud83d` }).subject.isWellFormed()).toBe(true);
+  });
+
+  it("the sentence of a translator is text too", () => {
+    const mail = renderMail(sample({ heading: "A < B & <i>{name}</i>" }), "en", { name: "Ada", message: "Hi", url: page("en") });
+    expect(mail.html).toContain("A &lt; B &amp; &lt;i&gt;<bdi>Ada</bdi>&lt;/i&gt;</h1>");
+  });
+
+  it("a careless link rule lets no quote through and keeps no state", () => {
+    const rule = (fragment: RegExp) => ({ ...sample(), variables: { ...variables, url: { ...variables.url, fragment } } });
+    const go = (fragment: RegExp, url: string) => renderMail(rule(fragment), "en", { name: "Ada", message: "Hi", url });
+    expect(() => go(/.*/, `${page("en")}"onclick=x`)).toThrow("url");
+    const sticky = /id=\d+/y;
+    for (let i = 0; i < 3; i += 1) expect(go(sticky, page("en")).text).toContain(page("en"));
   });
 
   it("a value that looks like a variable or a replacement pattern is not expanded", () => {
@@ -74,7 +87,7 @@ describe("a hostile value stays a value", () => {
 });
 
 describe("refused, never an empty place or a foreign link", () => {
-  it.each(["", "  ", "​⁠", "\r\n", "‮"])("an empty looking value %j", (name) => {
+  it.each(["", "  ", "\u200b\u2060", "\r\n", "\u202e", "\u2800"])("an empty looking value %j", (name) => {
     expect(() => render({ name })).toThrow(MailTemplateError);
   });
 
@@ -85,7 +98,7 @@ describe("refused, never an empty place or a foreign link", () => {
 
   it.each([
     page("ar"), "https://yulalab.com/contact#id=7", "http://yulalab.com/en/contact#id=7", "https://yulalab.com.evil.example/en/contact#id=7",
-    "https://yulalab.com/en/contact", `${page("en")}"onclick=x`, `${page("en")}\r\nX: y`, `${page("en")}&next=//evil`, "javascript:alert(1)//",
+    "https://yulalab.com/en/contact", `${page("en")}x`, `${mailPageUrl("en", "/contact")}#token=7`, `${page("en")}"onclick=x`, `${page("en")}\r\nX: y`, `${page("en")}&next=//evil`, "javascript:alert(1)//",
     " https://yulalab.com/en/contact#id=7", "https://yulalab.com/en/contact/../../evil#id=7",
   ])("the link %j", (url) => {
     expect(() => render({ url })).toThrow("mail template refused: url");
@@ -122,8 +135,9 @@ describe("ready for the languages of slice b and YL-068", () => {
   it("Arabic comes out right to left, with the address left to right", () => {
     const mail = render({ name: "Ada" }, "ar");
     expect(mail.html).toContain('<html lang="ar" dir="rtl">');
+    expect(mail.html).toContain('<div lang="ar" dir="rtl" style='); // For clients that drop <html>.
     expect(mail.html).toContain(`<p dir="ltr" style="font-size:13px"><a href="${page("ar")}"`);
-    expect(mail.subject).toBe("Note from ⁨Ada⁩");
+    expect(mail.subject).toBe("Note from \u2068Ada\u2069");
     expect(mail.html).toContain("overflow-wrap:anywhere");
   });
 });

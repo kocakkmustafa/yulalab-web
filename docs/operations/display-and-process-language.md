@@ -35,10 +35,10 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 | Data-request route, no language | same | `tr` | `tr` | **yes** | a caller that is not our form gets a Turkish mail |
 | Queue row | `event_outbox.payload_json.locale`, no CHECK | as sent | `en` (from the form) | **yes** | the page language is lost here |
 | Same request again in another language | `createDataRequest` | duplicate | duplicate | **yes** | the mail stays in the language of the first request |
-| Verification mail | `mail-render.ts`, `templateFor` | own text | English | no | announced by `langNotice`; every mail: `process-mails.md` |
+| Verification mail | `mail-render.ts`, `templateFor` | in its own language | English | no | announced by `langNotice`; every mail: `process-mails.md` |
 | Stored value unknown | `resolveRecipient` in `mail.ts` | - | - | **yes** | no mail; for staff the mail monitor stays red (503 while `blocked` > 0) without the cause, until the purge removes the row |
 | Link in the mail | `dataRequestVerificationUrl` | `/tr/...` or `/en/...` | `/en/...` | **yes** | an English page, although the page exists in 14 languages |
-| Turkish link opened | `/tr/...`, then a redirect that sets the language | Turkish page | - | no | fixed in YL-067 a; before, a browser set to German showed the German page |
+| Turkish link opened | `/tr/...`, then a redirect that sets the language | Turkish page | - | no | YL-067 a; before, a browser set to German showed the German page. It still does when the browser refuses cookies: the redirect keeps the language in one |
 | Confirmation page | `data-request/verify/route.ts` | 14 languages | 14 languages | - | not narrowed; a wrong prefix is a 404 |
 | Completion of a request | `POST /api/data-request/complete` | no mail, no language | - | - | nothing is sent to the person today |
 | Staff notice of a data request | `data_request_staff_notice` | parked, never sent | - | - | - |

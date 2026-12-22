@@ -43,7 +43,7 @@ address showed the German page in a German browser (`e2e/data-request-verificati
 | All text values | direction marks removed, cut at the length of the variable between visible characters, empty is refused |
 
 A missing variable, language or text does not compile, and is refused at run time. A translation that loses a variable,
-names an unknown one, is too long or has a line break is refused too. Arabic is laid out right to left; long words wrap.
+names an unknown one, is too long or has a line break is refused too. Arabic is marked right to left; long words wrap (tested in the HTML, not in a mail client).
 
 No mail of today has a value typed by a person. A mail client turns a typed `www...` into a link, and escaping cannot
 prevent that. Do not put typed text into a mail to an address that is not verified yet.
@@ -53,9 +53,11 @@ prevent that. Do not put typed text into a mail to an address that is not verifi
 1. Someone with provider access copies the stored templates (subject, plain text, HTML, `tr` and `en`) next to the texts in
    `process-mails.ts`. Where they differ, the founder or the text owner picks one. Ours are the published sentences of the
    verification page, not approved mail copy.
-2. Decide whether the mail also needs these; none of them has a text yet: how long the link works (24 hours), "ignore
+2. Decide the sentence and the button. They come from the page, where the button confirms. In the mail the button only
+   opens that page, and the person must press a second one there: "This action confirms..." can make them stop too early.
+3. Decide whether the mail also needs these; none of them has a text yet: how long the link works (24 hours), "ignore
    this mail if you did not ask", and which kind of request it is.
-3. One test mail in each language to our own inbox (rendering in real mail clients was not checked).
+4. One test mail in each language to our own inbox (rendering in real mail clients was not checked).
 
 ## Slice b and YL-068
 
