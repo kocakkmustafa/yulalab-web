@@ -616,7 +616,7 @@
   "Apps for macOS and Windows and a command-line tool, working with your own API keys.": "macOSとWindows向けのアプリとコマンドラインツール。ご自身のAPIキーで動作します。",
   "Automations from building blocks.": "構成要素から組み立てる自動化。",
   "Building blocks that each do one job instead of canned templates; the flow comes from how you arrange them and stays readable.": "出来合いのテンプレートではなく、それぞれが一つの仕事をこなす構成要素。フローはその並べ方から生まれ、読みやすさを保ちます。",
-  "Visible costs, managed from your phone.": "見える費用、スマートフォンから管理。",
+  "Visible costs, managed from the web and the iOS app.": "見える費用、WebとiOSアプリから管理。",
   "The ledger shows what each run cost and with which provider. Follow and manage it from the iOS app.": "各実行がどのプロバイダーでいくらかかったかを台帳に表示します。iOSアプリから確認・管理できます。",
   "Which AI models does it use?": "どのAIモデルを使いますか？",
   "The providers you connect with your own keys; the provider can be chosen for each step.": "ご自身のキーで接続したプロバイダーを使います。プロバイダーはステップごとに選べます。",

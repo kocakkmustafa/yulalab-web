@@ -1,6 +1,7 @@
 -- Applies 0010 (retention purge for the request-gate tables + seven-row counting view) in one
 -- transaction. APPLY ORDER: 0004 -> 0007 -> 0008 -> 0009 -> 0010. After this file do NOT re-run 0007,
--- 0008 or 0009 (see the header of db/migrations/0010_purge_request_gate.sql); re-running this one is safe.
+-- 0008 or 0009 (see the header of db/migrations/0010_purge_request_gate.sql); re-running this one is safe
+-- only until 0012 is applied (after 0012 or 0013 it would delete open data requests on day 30 instead of day 90).
 -- Local candidate; nothing here touches a production database. Run it as the role that owns the tables.
 --
 --   psql "$MIGRATION_DATABASE_URL" --no-psqlrc \
