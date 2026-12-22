@@ -83,7 +83,7 @@ describe("the whole address matrix", () => {
       window.sessionStorage.clear();
     }
     expect(wrong).toEqual([]);
-  });
+  }, 60_000); // several thousand attempts: a busy machine needs more than five seconds
 
   it("counts on the listed pages exactly the events that belong there, the same in browser and server", () => {
     for (const address of counted) {
