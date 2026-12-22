@@ -264,6 +264,8 @@ export async function drainWithLease(
   pool: ClientSource,
   transport: MailTransport,
 ): Promise<DrainResult> {
+  // One budget for taking the lease and draining; the release adds 2 s at most. The callers wait 25 s.
+  const deadline = performance.now() + DRAIN_TIME_BUDGET_MS;
   let lease: LeaseTake;
   try {
     lease = await takeDrainLease(pool);
@@ -280,7 +282,7 @@ export async function drainWithLease(
   }
   let result: DrainResult;
   try {
-    result = await drainOutbox(pool, transport, lease.owner);
+    result = await drainOutbox(pool, transport, lease.owner, deadline);
   } catch (error) {
     await releaseDrainLease(pool, lease.owner).catch(() => {}); // Otherwise it expires by itself.
     throw error;
@@ -306,8 +308,8 @@ export async function drainOutbox(
   transport: MailTransport,
   /** The lease this run holds; checked and renewed before every send. Only tests drain without one. */
   leaseOwner?: string,
+  deadline = performance.now() + DRAIN_TIME_BUDGET_MS,
 ): Promise<DrainResult> {
-  const deadline = performance.now() + DRAIN_TIME_BUDGET_MS;
   const workDeadline = deadline - DRAIN_TAIL_RESERVE_MS;
   const result = emptyDrainResult();
   const deliverable = deliverableEventTypes();

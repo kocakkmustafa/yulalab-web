@@ -38,20 +38,23 @@ BEGIN
             expires_at timestamptz NULL,
             CONSTRAINT mail_drain_lease_one_row CHECK (name = 'mail-drain'),
             CONSTRAINT mail_drain_lease_held_or_free CHECK (num_nulls(owner, acquired_at, expires_at) IN (0, 3)),
-            -- Not even a wrong writer can block mail for longer than this.
+            -- No single take or renewal can ask for more than this.
             CONSTRAINT mail_drain_lease_is_short CHECK (
                 expires_at > acquired_at AND expires_at <= acquired_at + interval '5 minutes'
             )
         );
-        -- Before row security is forced: afterwards not even the owner can add a row.
-        INSERT INTO mail_drain_lease (name) VALUES ('mail-drain');
         COMMENT ON TABLE mail_drain_lease IS 'yulalab:migration=0014:mail-drain-lease';
     END IF;
 
+    -- The one row, also put back by a rerun when it is missing (a schema-only restore). With forced row security
+    -- not even the owner can add it, so it is off for this statement only, inside this transaction.
+    ALTER TABLE mail_drain_lease NO FORCE ROW LEVEL SECURITY;
+    INSERT INTO mail_drain_lease (name) VALUES ('mail-drain') ON CONFLICT (name) DO NOTHING;
     ALTER TABLE mail_drain_lease ENABLE ROW LEVEL SECURITY;
     ALTER TABLE mail_drain_lease FORCE ROW LEVEL SECURITY;
     REVOKE ALL ON TABLE mail_drain_lease FROM PUBLIC;
-    FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role', mail_role] LOOP
+    FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role', mail_role,
+        current_setting('yulalab.intake_role', true), current_setting('yulalab.purge_role', true)] LOOP
         IF to_regrole(quote_ident(api_role)) IS NOT NULL THEN
             EXECUTE format('REVOKE ALL ON TABLE mail_drain_lease FROM %I', api_role);
         END IF;

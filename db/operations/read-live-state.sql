@@ -20,7 +20,7 @@
 --   uygulanmış    every trace the file leaves is present
 --   uygulanmamış  no trace of the file is present
 --   belirsiz      only some traces are present, or the file leaves no trace of its own
--- dayanak says how many traces were found and which are missing. Rows with sira 0 and 15 or more
+-- dayanak says how many traces were found and which are missing. Rows with a name in brackets
 -- are context, not migrations. The answer is evidence from the catalog, not a proof: 0004_studio
 -- leaves nothing the later files do not also leave, so it is always belirsiz when the table exists.
 --

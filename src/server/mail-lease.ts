@@ -22,8 +22,9 @@ export class MailLeaseLostError extends Error {
 }
 
 /** Runs `work` on one bounded connection; a timed-out connection is destroyed, never reused. */
-async function onConnection<T>(pool: ClientSource, work: (db: Queryable) => Promise<T>): Promise<T> {
-  const deadline = performance.now() + 4 * DRAIN_DB_TIMEOUT_MS;
+async function onConnection<T>(
+  pool: ClientSource, work: (db: Queryable) => Promise<T>, deadline = performance.now() + 4 * DRAIN_DB_TIMEOUT_MS,
+): Promise<T> {
   const client = await acquireClient(pool, deadline);
   let failed = true;
   try {
@@ -37,32 +38,51 @@ async function onConnection<T>(pool: ClientSource, work: (db: Queryable) => Prom
 
 export type LeaseTake = { owner: string; takenOver: boolean } | "busy";
 
-/** Take the lease if it is free or expired. `busy`: a live drain holds it. Throws when the answer is unknown. */
+/**
+ * Take the lease if it is free or expired. `busy`: a live drain holds it. Throws when the answer is unknown, and when
+ * something that is not a live drain keeps the row or the table locked: that must never look like a healthy `busy`.
+ */
 export async function takeDrainLease(pool: ClientSource): Promise<LeaseTake> {
-  const owner = randomUUID();
-  try {
-    return await onConnection(pool, async (db) => {
-      await db.query(BEGIN_BOUNDED);
-      const { rows } = await db.query<{ held: boolean; live: boolean }>(
-        `SELECT owner IS NOT NULL AS held, coalesce(expires_at > clock_timestamp(), false) AS live
-           FROM mail_drain_lease WHERE name = 'mail-drain' FOR UPDATE NOWAIT`,
-      );
-      if (!rows[0]) throw new Error("mail drain lease row is missing");
-      if (!rows[0].live) {
-        await db.query(
-          `UPDATE mail_drain_lease SET owner = $1, acquired_at = clock_timestamp(),
-                  expires_at = clock_timestamp() + interval '1 millisecond' * $2 WHERE name = 'mail-drain'`,
-          [owner, DRAIN_LEASE_MS],
+  const deadline = performance.now() + 4 * DRAIN_DB_TIMEOUT_MS;
+  for (;;) {
+    try {
+      return await tryTake(pool, deadline);
+    } catch (error) {
+      if ((error as { code?: unknown } | null)?.code !== "55P03") throw error; // 55P03: locked by someone else
+      const live = await onConnection(pool, async (db) => {
+        await db.query(BEGIN_BOUNDED);
+        const { rows } = await db.query<{ live: boolean }>(
+          "SELECT coalesce(expires_at > clock_timestamp(), false) AS live FROM mail_drain_lease WHERE name = 'mail-drain'",
         );
-      }
-      await db.query("COMMIT");
-      return rows[0].live ? "busy" : { owner, takenOver: rows[0].held };
-    });
-  } catch (error) {
-    // 55P03: the row is locked, so another drain is taking, renewing or using it right now.
-    if ((error as { code?: unknown } | null)?.code === "55P03") return "busy";
-    throw error;
+        await db.query("COMMIT");
+        return rows[0]?.live;
+      }, deadline);
+      if (live) return "busy";
+      // Free or expired, yet locked: most likely another drain is taking it right now. Look again until the deadline.
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
   }
+}
+
+async function tryTake(pool: ClientSource, deadline: number): Promise<LeaseTake> {
+  const owner = randomUUID();
+  return onConnection(pool, async (db) => {
+    await db.query(BEGIN_BOUNDED);
+    const { rows } = await db.query<{ held: boolean; live: boolean }>(
+      `SELECT owner IS NOT NULL AS held, coalesce(expires_at > clock_timestamp(), false) AS live
+         FROM mail_drain_lease WHERE name = 'mail-drain' FOR UPDATE NOWAIT`,
+    );
+    if (!rows[0]) throw new Error("mail drain lease row is missing");
+    if (!rows[0].live) {
+      await db.query(
+        `UPDATE mail_drain_lease SET owner = $1, acquired_at = clock_timestamp(),
+                expires_at = clock_timestamp() + interval '1 millisecond' * $2 WHERE name = 'mail-drain'`,
+        [owner, DRAIN_LEASE_MS],
+      );
+    }
+    await db.query("COMMIT");
+    return rows[0].live ? "busy" : { owner, takenOver: rows[0].held };
+  }, deadline);
 }
 
 /**
@@ -87,5 +107,5 @@ export async function releaseDrainLease(pool: ClientSource, owner: string): Prom
       [owner],
     );
     if (rowCount !== 1) throw new MailLeaseLostError("mail drain lease lost");
-  });
+  }, performance.now() + 2 * DRAIN_DB_TIMEOUT_MS);
 }
