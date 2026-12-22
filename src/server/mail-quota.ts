@@ -100,13 +100,27 @@ export function readMailQuota(env: Env = process.env): MailQuota {
 const LOG_EVERY_MS = 60_000;
 let loggedAt = -Infinity;
 
+/** Fixed text only, so that nothing typed into a setting, not even a wrong name, can reach the log. */
+function logFaults(faults: Set<string>): void {
+  const known: string[] = Object.values(MAIL_QUOTA_ENV);
+  console.error(`mail quota fault, no quota is applied, the fixed mail budgets stay. Check:${
+    faults.has(MAIL_QUOTA_ENV.enabled) ? " MAIL_QUOTA_ENABLED" : ""}${
+    faults.has(MAIL_QUOTA_ENV.hour) ? " MAIL_QUOTA_HOUR" : ""}${
+    faults.has(MAIL_QUOTA_ENV.day) ? " MAIL_QUOTA_DAY" : ""}${
+    faults.has(MAIL_QUOTA_ENV.month) ? " MAIL_QUOTA_MONTH" : ""}${
+    faults.has(MAIL_QUOTA_ENV.otherProductsPercent) ? " MAIL_QUOTA_OTHER_PRODUCTS_PERCENT" : ""}${
+    faults.has(MAIL_QUOTA_ENV.recipientDay) ? " MAIL_QUOTA_RECIPIENT_DAY" : ""}${
+    faults.has(MAIL_QUOTA_ENV.timeZone) ? " MAIL_QUOTA_TIME_ZONE" : ""}${
+    [...faults].some((name) => !known.includes(name)) ? " a misspelt MAIL_QUOTA_ name" : ""}`);
+}
+
 /** The quota to enforce, or null for "as without a quota". Broken, or on without a limit: logged, by name only, once a minute. */
 export function activeMailQuota(env: Env = process.env): ActiveMailQuota | null {
   const quota = readMailQuota(env);
-  const fault = quota.state === "broken" ? quota.faults.join(", ") : quota.state === "unknown" ? "on, but no limit is known" : null;
-  if (fault && Date.now() - loggedAt >= LOG_EVERY_MS) {
+  if ((quota.state === "broken" || quota.state === "unknown") && Date.now() - loggedAt >= LOG_EVERY_MS) {
     loggedAt = Date.now();
-    console.error(`mail quota fault: ${fault}; no quota is applied, the fixed mail budgets stay`);
+    if (quota.state === "broken") logFaults(new Set(quota.faults));
+    else console.error("mail quota is on, but no limit is known; the fixed mail budgets stay");
   }
   return quota.state === "active" ? quota : null;
 }

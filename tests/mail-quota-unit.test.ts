@@ -51,10 +51,14 @@ describe("readMailQuota", () => {
     const env = { ...ON, [E.day]: "pasted-secret" };
     expect([activeMailQuota(env), activeMailQuota(env)]).toEqual([null, null]);
     expect(log).toHaveBeenCalledExactlyOnceWith(
-      "mail quota fault: MAIL_QUOTA_DAY; no quota is applied, the fixed mail budgets stay");
+      "mail quota fault, no quota is applied, the fixed mail budgets stay. Check: MAIL_QUOTA_DAY");
+    resetMailQuotaLog();
+    activeMailQuota(Object.fromEntries([...Object.values(E), "MAIL_QUOTA_PASTED-SECRET"].map((name) => [name, "x"])));
+    expect(log).toHaveBeenLastCalledWith("mail quota fault, no quota is applied, the fixed mail budgets stay. Check: "
+      + `${Object.values(E).join(" ")} a misspelt MAIL_QUOTA_ name`);
     resetMailQuotaLog();
     expect(activeMailQuota({ [E.enabled]: "1" })).toBeNull();
     expect(log).toHaveBeenLastCalledWith(
-      "mail quota fault: on, but no limit is known; no quota is applied, the fixed mail budgets stay");
+      "mail quota is on, but no limit is known; the fixed mail budgets stay");
   });
 });
