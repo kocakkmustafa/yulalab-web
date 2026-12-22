@@ -29,6 +29,20 @@ export async function countMail(db: Queryable, kind: CountedMail): Promise<boole
 }
 
 /**
+ * One empty row for the running hour, in every run: it says "counted, and nothing left". Without it a site that sends no
+ * mail for a while would look as if nobody had counted, and a month limit would be refused (acceptedMailQuota).
+ */
+export async function keepCounting(db: Queryable): Promise<void> {
+  try {
+    await db.query(`SAVEPOINT mail_count; ${limits(COUNT_LIMIT_MS, COUNT_LIMIT_MS)};
+      INSERT INTO mail_quota_hours (hour) VALUES (${hourOf("now()")}) ON CONFLICT DO NOTHING;
+      RELEASE SAVEPOINT mail_count; ${limits(DRAIN_DB_TIMEOUT_MS, DRAIN_DB_TIMEOUT_MS - 100)}`);
+  } catch {
+    await db.query("ROLLBACK TO SAVEPOINT mail_count"); // The next run writes it. A mail that cannot be counted has its own log line.
+  }
+}
+
+/**
  * A mail that certainly never left takes no place. After the transaction that recorded that, as a statement of its own:
  * if it fails, the count stays one too high, which is the safe side.
  */

@@ -33,14 +33,13 @@ import {
   withinBudget,
   type Queryable,
 } from "@/server/mail-budget";
-import { type CountedMail, countMail, uncountMail } from "@/server/mail-count";
+import { type CountedMail, countMail, keepCounting, uncountMail } from "@/server/mail-count";
 import { errorName, reportError } from "@/server/error-report";
 import {
   mailIdentityDiagnosticCodes,
   resolveMailIdentity,
 } from "@/server/mail-identity";
 import { BEGIN_BOUNDED, type LeaseTake, releaseDrainLease, renewDrainLease, takeDrainLease } from "@/server/mail-lease";
-import { readMailQuota } from "@/server/mail-quota";
 import { MailProviderRejectionError } from "@/server/mail-sendgrid";
 import {
   deliverableEventTypes,
@@ -344,8 +343,9 @@ async function clearUnusedMarker(pool: ClientSource, marker: Marker, deadline: n
   try {
     const db = await acquireClient(pool, deadline);
     let failed = true;
+    let running = false; // A statement that ran out of time may still be running: such a connection is not given back.
     try {
-      const queries = boundedQueries(db, deadline, () => {});
+      const queries = boundedQueries(db, deadline, () => { running = true; });
       await queries.query(BEGIN_BOUNDED);
       const cleared = await queries.query(
         `UPDATE event_outbox SET send_started_at = $2::timestamptz, attempts = attempts - $3::int
@@ -355,7 +355,7 @@ async function clearUnusedMarker(pool: ClientSource, marker: Marker, deadline: n
       if (cleared.rowCount) await freeQuotaPlace(queries, marker);
       failed = false;
     } finally {
-      db.release(failed ? true : undefined);
+      db.release(failed || running ? true : undefined);
     }
   } catch { /* Counted as held by this run and every later one. */ }
 }
@@ -391,7 +391,7 @@ function emptyDrainResult(): DrainResult {
     busy: false, leaseTakenOver: false, reconciled: 0,
     delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
     skipped: 0, held: null, retrying: null, digests: 0, deferred: null, deferredRequests: null, transient: 0, transientStuck: false, dropped: 0, blocked: 0, remaining: null, dead: null,
-    aborted: false, missingConfig: [], quotaState: readMailQuota().state, quotaWaiting: null, quotaStuck: false,
+    aborted: false, missingConfig: [], quotaState: null, quotaWaiting: null, quotaStuck: false,
   };
 }
 
@@ -458,6 +458,8 @@ export async function drainOutbox(
   const deliverable = deliverableEventTypes();
   /** What the quota held back when this run last looked: event types without room, and rows whose address has had its mails. */
   let quotaHolds: { types: OutboxEventType[]; ids: string[] } = { types: [], ids: [] };
+  /** The summary was due and found no room. */
+  let summaryHeld = false;
   const pending = async () => {
     // Own the connection so a timed-out query can be destroyed rather than
     // silently returning an occupied connection to a serverless pool.
@@ -497,16 +499,16 @@ export async function drainOutbox(
         [MAX_ATTEMPTS, deliverable],
       );
       if (!rows[0]) throw new Error("outbox counts are unavailable");
-      if (quotaHolds.types.length || quotaHolds.ids.length) {
+      if (quotaHolds.types.length || quotaHolds.ids.length || summaryHeld) {
         // Not a failure: no attempt is spent and nothing is lost. But one that waits longer than any day's quota is seen.
         const held = await boundedQueries(db, deadline, () => { poisoned = true; }).query<{ waiting: number; stuck: boolean }>(
           `SELECT count(*)::int AS waiting,
                   coalesce(bool_or(created_at < now() - interval '1 hour' * $5), false) AS stuck
              FROM event_outbox
-            WHERE delivered_at IS NULL AND attempts < $1 AND event_type = ANY($2::text[]) AND ${NOT_DEFERRED}
+            WHERE delivered_at IS NULL AND attempts < $1 AND event_type = ANY($2::text[])
               AND (send_started_at IS NULL OR ${RETRY_IS_DUE})
-              AND (event_type = ANY($3::text[]) OR id = ANY($4::uuid[]))`,
-          [MAX_ATTEMPTS, deliverable, quotaHolds.types, quotaHolds.ids, DATA_REQUEST_STALE_HOURS],
+              AND CASE WHEN ${NOT_DEFERRED} THEN event_type = ANY($3::text[]) OR id = ANY($4::uuid[]) ELSE $6::boolean END`,
+          [MAX_ATTEMPTS, deliverable, quotaHolds.types, quotaHolds.ids, DATA_REQUEST_STALE_HOURS, summaryHeld],
         );
         result.quotaWaiting = held.rows[0]?.waiting ?? null;
         result.quotaStuck = held.rows[0]?.stuck ?? false;
@@ -569,6 +571,7 @@ export async function drainOutbox(
       // The quota's lock is held until the marker commits, so the last free place goes to one sender only (YL-062).
       const { state, room } = await openMailRoom(queries);
       result.quotaState = state;
+      if (counting && i === 0) await keepCounting(queries);
       const hasRoom = (type: OutboxEventType) => !room || room.freeAt(KIND_OF[type]) === null;
       quotaHolds = { types: deliverable.filter((type) => !hasRoom(type)), ids: room?.recipientFull ?? [] };
       const claimed = await queries.query<OutboxRow>(
@@ -722,12 +725,13 @@ export async function drainOutbox(
         );
         if (!refreshed.rowCount) throw new Error("verification delivery state changed after provider acceptance");
       }
-      // Keep the database's clock and delivery/expiry writes in one commit.
+      // Keep the database's clock and delivery/expiry writes in one commit. `created_at` is the web server's clock: if that
+      // runs ahead, a plain now() would break delivered_after_creation, and the link in the mail would never work.
       // Every earlier attempt was clearly refused: one mail left, so it takes one place in the daily budget.
       const oneMail = marker?.counted && marker.previous === null;
       await queries.query(
         `UPDATE event_outbox
-            SET delivered_at = now(),
+            SET delivered_at = greatest(now(), created_at),
                 purge_at = GREATEST(purge_at, now() + interval '24 hours')${oneMail ? ", attempts = 1" : ""}
           WHERE id = $1`,
         [row.id],
@@ -770,7 +774,7 @@ export async function drainOutbox(
     !result.aborted && deliverable.includes("lead_internal_route") &&
     ((before.deferred ?? 0) > 0 || (before.alerts ?? 0) > 0)
   ) {
-    await sendLeadDigest(pool, transport, result, deadline, workDeadline, counting, leaseOwner);
+    summaryHeld = await sendLeadDigest(pool, transport, result, deadline, workDeadline, counting, leaseOwner);
   }
 
   try {
@@ -826,6 +830,8 @@ export async function drainOutbox(
  * ceiling or the data-request bucket is at its limit (computed from the
  * stored rows, so the warning is true even if the moment passed), and the
  * run logs a fixed line.
+ *
+ * True: the summary is due and has something to say, but the mail quota has no room for it.
  */
 async function sendLeadDigest(
   pool: ClientSource,
@@ -835,17 +841,17 @@ async function sendLeadDigest(
   workDeadline: number,
   counting: boolean,
   leaseOwner?: string,
-): Promise<void> {
+): Promise<boolean> {
   if (workDeadline - performance.now() < MIN_ROW_BUDGET_MS) {
     result.budgetExhausted = true;
-    return;
+    return false;
   }
   let db: PoolClient;
   try {
     db = await acquireClient(pool, workDeadline);
   } catch {
     result.aborted = true;
-    return;
+    return false;
   }
   let poisoned = false;
   let providerAccepted = false;
@@ -860,7 +866,7 @@ async function sendLeadDigest(
     );
     if (!lock.rows[0]?.locked) {
       await queries.query("COMMIT");
-      return;
+      return false;
     }
 
     const { room } = await openMailRoom(queries);
@@ -880,9 +886,9 @@ async function sendLeadDigest(
         WHERE event_type = 'lead_internal_route' AND ${IS_DEFERRED}`,
       [LEAD_DIGEST_INTERVAL_HOURS],
     );
-    if (!interval.rows[0]?.due || (room && room.freeAt("summary") !== null)) {
+    if (!interval.rows[0]?.due) {
       await queries.query("COMMIT");
-      return;
+      return false;
     }
 
     const waiting = await queries.query<{ id: string; is_alert: boolean }>(
@@ -895,7 +901,11 @@ async function sendLeadDigest(
     );
     if (!waiting.rowCount) {
       await queries.query("COMMIT");
-      return;
+      return false;
+    }
+    if (room && room.freeAt("summary") !== null) {
+      await queries.query("COMMIT");
+      return true;
     }
     const ids = waiting.rows.map((r) => r.id);
 
@@ -960,21 +970,21 @@ async function sendLeadDigest(
     const internalRoute = resolveMailIdentity().internalRoute;
     if (!internalRoute.ready) {
       await queries.query("COMMIT");
-      return; // Address configuration is checked per run; nothing to attempt.
+      return false; // Address configuration is checked per run; nothing to attempt.
     }
 
     const deliveryWriteBudgetMs = 2 * DRAIN_DB_TIMEOUT_MS;
     if (!roomToSend(workDeadline, deliveryWriteBudgetMs)) {
       await queries.query("COMMIT");
       result.budgetExhausted = true;
-      return;
+      return false;
     }
     if (leaseOwner) await renewDrainLease(queries, leaseOwner);
     marker = await setMarker(queries, ids, counting ? COUNTED_AS.summary : null);
     if (!(await commitMarkerAndLock(queries, ids))) {
       await queries.query("COMMIT");
       await freeQuotaPlace(queries, marker);
-      return;
+      return false;
     }
     const controller = new AbortController();
     try {
@@ -1009,12 +1019,12 @@ async function sendLeadDigest(
       if (transient) result.transient += 1;
       result.failed += 1;
       if (uncertain) result.aborted = true;
-      return;
+      return false;
     }
 
     await queries.query(
       `UPDATE event_outbox
-          SET delivered_at = now(),
+          SET delivered_at = greatest(now(), created_at),
               purge_at = GREATEST(purge_at, now() + interval '24 hours')
         WHERE id = ANY($1::uuid[])`,
       [ids],
@@ -1045,4 +1055,5 @@ async function sendLeadDigest(
     db.release(poisoned ? true : undefined);
   }
   if (result.aborted && marker && !sendStarted) await clearUnusedMarker(pool, marker, deadline);
+  return false;
 }

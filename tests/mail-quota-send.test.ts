@@ -5,11 +5,12 @@ import { Pool } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/mail/route";
 import { resetPool } from "@/server/db";
-import { createDataRequest } from "@/server/data-requests";
+import { createDataRequest, verifyDataRequest } from "@/server/data-requests";
 import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
 import { MailProviderRejectionError, drainOutbox, drainWithLease } from "@/server/mail";
 import type { ClientSource } from "@/server/mail-budget";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { uncountMail } from "@/server/mail-count";
 import { MAIL_QUOTA_ENV as E, resetMailQuotaLog } from "@/server/mail-quota";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
@@ -230,8 +231,10 @@ describe("a full limit at the moment of sending", () => {
     await admin.query("TRUNCATE event_outbox, mail_quota_hours");
     await left(6);
     await lead({ deferred: true });
-    expect(await drain()).toMatchObject({ to: [], result: { digests: 0, deferred: 1, aborted: false } });
+    expect(await drain()).toMatchObject({ to: [], result: { digests: 0, deferred: 1, quotaWaiting: 1, quotaStuck: false, aborted: false } });
     expect(await rowsLeft()).toEqual([{ attempts: 0, send_started_at: null }]);
+    await admin.query("UPDATE event_outbox SET created_at = now() - interval '49 hours' WHERE delivered_at IS NULL");
+    expect((await drain()).result).toMatchObject({ digests: 0, quotaWaiting: 1, quotaStuck: true });
   });
 });
 
@@ -245,7 +248,16 @@ describe("a month limit needs a whole counted month", () => {
     quota({ [E.month]: "10", [E.day]: "6" }); // the full day is not applied either
     expect(await drain()).toMatchObject({ to: ["ada@example.com"], result: { quotaState: "refused", quotaWaiting: null } });
     expect(log().filter((line) => line.startsWith("mail quota refused"))).toEqual([
-      "mail quota refused, the fixed mail budgets stay: this month was not counted from its first day; enter MAIL_QUOTA_MONTH_START or set MAIL_QUOTA_MONTH next month"]);
+      "mail quota refused, the fixed mail budgets stay: month not counted from its first day, see MAIL_QUOTA_MONTH_START"]);
+  });
+
+  it("a month without any mail is still a counted one: every run writes its hour", async () => {
+    await admin.query("TRUNCATE event_outbox");
+    await drain();
+    expect((await admin.query("SELECT verification, staff FROM mail_quota_hours")).rows).toEqual([{ verification: 0, staff: 0 }]);
+    await pass("31 days");
+    quota({ [E.month]: "10" });
+    expect((await drain()).result.quotaState).toBe("active");
   });
 
   it.each([
@@ -301,6 +313,17 @@ describe("the hourly count", () => {
     await admin.query("UPDATE event_outbox SET send_started_at = send_started_at - interval '1 day'");
     expect((await drain()).result).toMatchObject({ delivered: 1 });
     expect(await counts()).toEqual({ verification: 2, staff: 0 });
+  });
+
+  it("a place is given back to the hour of the marker, not to the running one", async () => {
+    await admin.query("INSERT INTO mail_quota_hours VALUES (date_trunc('hour', now(), 'UTC'), 3, 3), (date_trunc('hour', now(), 'UTC') - interval '5 hours', 2, 2)");
+    const { rows: [{ at }] } = await admin.query<{ at: string }>("SELECT (date_trunc('hour', now(), 'UTC') - interval '4 hours 1 second')::text AS at");
+    for (const kind of ["verification", "staff", "staff", "staff"] as const) await uncountMail(mail, kind, at); // never below zero
+    expect((await admin.query("SELECT verification, staff FROM mail_quota_hours ORDER BY hour")).rows).toEqual([{ verification: 1, staff: 0 }, { verification: 3, staff: 3 }]);
+  });
+
+  it("the mail role cannot write an hour that has not begun", async () => {
+    await expect(mail.query("INSERT INTO mail_quota_hours VALUES (date_trunc('hour', now(), 'UTC') + interval '1 hour', 1, 1)")).rejects.toMatchObject({ code: "42501" });
   });
 
   it("a refused summary takes nothing", async () => {
@@ -378,6 +401,20 @@ describe("the hourly count", () => {
     expect(await drainWithLease(pool, refusing(400))).toMatchObject({ failed: 2, aborted: false });
     expect(await counts()).toEqual({ verification: 2, staff: 0 });
     expect(log()).toContain("a mail that was not sent could not be taken off the quota count: the count of that hour is too high");
+  });
+});
+
+describe("the clock of the web server and the one of the database", () => {
+  it.each([["ahead", 60_000], ["behind", -60_000]])("one minute %s: what leaves is recorded once, and the link works", async (_name, shift) => {
+    const { token } = await createDataRequest(admin, { email: "ada@example.com", requestType: "access", locale: "tr" }, { now: new Date(Date.now() + shift) });
+    await lead();
+    await admin.query("UPDATE event_outbox SET created_at = now() + $1 * interval '1 millisecond' WHERE event_type = 'lead_internal_route'", [shift]);
+    await lead({ deferred: true });
+    await admin.query("UPDATE event_outbox SET created_at = now() + $1 * interval '1 millisecond' WHERE payload_json ? 'deferred'", [shift]);
+    expect((await drain()).result).toMatchObject({ delivered: 3, digests: 1, uncertain: 0, held: 0, aborted: false });
+    expect((await drain()).to).toEqual([]);
+    expect((await admin.query("SELECT 1 FROM event_outbox WHERE delivered_at IS NULL OR delivered_at < created_at")).rowCount).toBe(0);
+    expect(await verifyDataRequest(admin, token, { now: new Date(Date.now() + shift) })).toEqual({ verified: true });
   });
 });
 
