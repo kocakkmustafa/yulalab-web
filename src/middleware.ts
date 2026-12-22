@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "@/i18n/routing";
 import { filterUnsupportedChineseLanguages, normalizeLocale, type Locale } from "@/i18n/locales";
+import { hasUnsafeCharacters, ownOriginTarget } from "@/lib/own-origin-redirect";
 
 const intl = createMiddleware(routing);
 
@@ -29,12 +30,31 @@ function isMetadataRoute(pathname: string): boolean {
 }
 
 function canonicalRedirect(req: NextRequest, pathname: string, locale: Locale) {
-  const destination = new URL(req.url);
-  destination.pathname = pathname;
+  const destination = ownOriginTarget(req.url, pathname);
+  if (!destination) return new NextResponse(null, { status: 400 });
   const response = NextResponse.redirect(destination);
   // Explicit locale paths take precedence over a previous cookie or the
   // browser language, including after TR's as-needed prefix is removed.
   response.cookies.set("NEXT_LOCALE", locale, { path: "/", sameSite: "lax" });
+  return response;
+}
+
+/**
+ * next-intl takes host and scheme of its own redirects from `x-forwarded-*`. They are kept only for the `Host`
+ * of this request, with its scheme or https; otherwise the same path, query, status and cookie go to its origin.
+ */
+function routeLocale(req: NextRequest, decoded: string) {
+  const response = intl(req);
+  const location = response.headers.get("location");
+  if (location === null) return response;
+  const routed = new URL(location, req.url);
+  const ownScheme = routed.protocol === "https:" || routed.protocol === new URL(req.url).protocol;
+  const base = ownScheme && routed.host === req.headers.get("host") ? routed.href : req.url;
+  const destination = hasUnsafeCharacters(decoded)
+    ? null
+    : ownOriginTarget(base, routed.pathname, routed.search);
+  if (!destination) return new NextResponse(null, { status: 400 });
+  response.headers.set("location", destination.href);
   return response;
 }
 
@@ -116,9 +136,9 @@ export default function middleware(req: NextRequest) {
     else headers.delete("accept-language");
     // Keep ordinary language negotiation and the locale cookie. A Traditional
     // Chinese preference must not be best-fit matched to Simplified Chinese.
-    return intl(new NextRequest(req, { headers }));
+    return routeLocale(new NextRequest(req, { headers }), decoded);
   }
-  return intl(req);
+  return routeLocale(req, decoded);
 }
 
 export const config = {

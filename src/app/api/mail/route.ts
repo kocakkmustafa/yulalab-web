@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { authorisedForMail } from "@/server/cron-auth";
 import { drainWithLease, mailTransport } from "@/server/mail";
+import { errorName, reportError } from "@/server/error-report";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +58,8 @@ export async function GET(request: Request): Promise<Response> {
   } catch (error) {
     // Name only: a driver error can quote the row it was working on, and
     // that row points at a person.
-    console.error("outbox drain failed", error instanceof Error ? error.name : "unknown");
+    console.error("outbox drain failed", errorName(error));
+    reportError(error, "/api/mail");
     return NextResponse.json({ drained: null, reason: "drain_failed" }, { status: 503 });
   }
 }

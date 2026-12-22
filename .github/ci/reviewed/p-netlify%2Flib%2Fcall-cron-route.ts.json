@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "netlify/lib/call-cron-route.ts",
   "publishedSha256": null,
-  "candidateSha256": "2a26f21ea29aba6bd3d42a3993c2ff74969b88c7ae3e65fe352874c3d01daa9a",
+  "candidateSha256": "aff2a203ea91da1fa018f3e50bdae0a55536062d17308881927095f5a3668c04",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-104 A: zamanlı işlevler 5xx döner (purge her hatada, mail yalnız 401); runbook §6 WEB-178: db role validation per called role, separate MAIL_CRON_SECRET for /api/mail (purge refuses it), reviewed by Yulalab Yonetim 2026-12-13 WEB-104 B: scheduled cron answers 500 misconfigured when an enabled job lacks its secret or URL"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-104 A: zamanlı işlevler 5xx döner (purge her hatada, mail yalnız 401); runbook §6 WEB-178: db role validation per called role, separate MAIL_CRON_SECRET for /api/mail (purge refuses it), reviewed by Yulalab Yonetim 2026-12-13 WEB-104 B: scheduled cron answers 500 misconfigured when an enabled job lacks its secret or URL YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default"
 }

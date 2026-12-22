@@ -16,6 +16,8 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Inv
 // Spec files are not edited; the split lives here and in ci.yml. To exclude one more test from production, add it
 // HERE only (file = spec base name, tests = title fragments, regex source).
 const EXPERIENCE_SPEC_FILES = /[\\/]experience[^\\/]*\.spec\.ts$/;
+// Specs written for the phone profile only (touch, phone viewport): the desktop projects must not run them.
+const MOBILE_ONLY_SPEC_FILES = /[\\/]mobile-drawer\.spec\.ts$/;
 const FLAG_ON_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[] }> = [
   { file: "a11y-keyboard-320", tests: ["the 3D scene is replaced by the static experience"] },
   {
@@ -68,6 +70,7 @@ const MOBILE_SPEC_FILES = [
   "footer-trust-links",
   "form-no-js",
   "header-footer",
+  "mobile-drawer",
   "mobile-navigation",
   "not-found-locales",
   "products-index",
@@ -81,14 +84,6 @@ const MOBILE_SPEC_FILES = [
 // (307 HTTP-level contract tests, nothing phone-specific; runs in `production`) and accessibility-statement (a static
 // per-locale text page; same). Both still run in `production`.
 const MOBILE_DESKTOP_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[]; reason: string }> = [
-  {
-    file: "a11y-keyboard-320",
-    tests: ["theme control is operable with the keyboard"],
-    // NOT a desktop assumption, a timing race of the spec: the theme <select> is `disabled` until the theme store is
-    // ready (ThemeControl.tsx) and the spec focuses it without waiting. On the phone profile it passed alone and failed
-    // in the full run (2026-12-22, toBeFocused: "inactive"), so it is listed until the spec waits for `enabled`.
-    reason: "spec race on the disabled-until-ready theme select (flaky on the phone profile)",
-  },
   {
     file: "core-routes",
     tests: ["language switcher moves between TR and EN on the same page"],
@@ -133,7 +128,7 @@ export default defineConfig({
     {
       name: "production",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: EXPERIENCE_SPEC_FILES,
+      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES],
       grepInvert: flagOnOnlyGrep(),
     },
     {
@@ -153,7 +148,7 @@ export default defineConfig({
       // Open form mode (CI job leads-open-e2e): flag-off build with LEADS_ENABLED=1; same as production, plus consulting 1440 px.
       name: "leads-open",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: EXPERIENCE_SPEC_FILES,
+      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES],
       grepInvert: flagOnOnlyGrep("consulting"),
     },
     {
