@@ -105,7 +105,8 @@ describe("requests the generated Worker never sees", () => {
     }
   });
 
-  it.each(["https://foreign.example/a.png", "//foreign.example/a.png", "/\\foreign.example/a.png", "https://braavolabs.com/a.png", "data:image/png,x", ""])(
+  it.each(["https://foreign.example/a.png", "//foreign.example/a.png", "/\\foreign.example/a.png", "https://braavolabs.com/a.png", "data:image/png,x", "", "/\t/foreign.example/a.png", "//",
+    "/cdn-cgi/image/w=1/https://foreign.example/a.png", "/x/../cdn-cgi/image/w=1/a.png", "/CDN-CGI%2Fimage/w=1/a.png"])(
     "refuses a picture from %j, also from a host the site names", async (address) => {
       for (const url of [`/_next/image?w=640&q=75&url=${encodeURIComponent(address)}`, `/_next/image/?url=%2Fa.png&url=${encodeURIComponent(address)}`]) {
         const { site, r } = await ask(url);
@@ -114,7 +115,7 @@ describe("requests the generated Worker never sees", () => {
       }
     });
 
-  it.each(["/", "/_next/image?url=%2Fbrand%2Fa.png&w=640&q=75", "/en/cdn-cgi/image", "/cdn-cgi-x", "/_next/image?url=%2Fcdn-cgi%2Fimage", "/%ff"])("%s goes on to the site", async (url) => {
+  it.each(["/", "/_next/image?url=%2Fbrand%2Fa.png&w=640&q=75", "/en/cdn-cgi/image", "/cdn-cgi-x", "/_next/image?url=%2Fcdn-cgi-x%2Fa.png", "/%ff"])("%s goes on to the site", async (url) => {
     expect((await ask(url)).site.fetch).toHaveBeenCalledOnce();
   });
 });

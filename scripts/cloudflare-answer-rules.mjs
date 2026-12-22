@@ -69,11 +69,17 @@ export function applyAnswerRules(request, answer, security) {
 // here, so no picture is fetched from outside, directly or through a redirect.
 const RESERVED = /^\/+cdn-cgi(?:\/|$)/i;
 const IMAGE = /^\/+_next\/+image\/*$/i;
-const OWN_PICTURE = /^\/(?![/\\])/;
+/** A path on this host and not under /cdn-cgi/, read as a URL is read ("//", "/\\" and "/<tab>/" lead to another host). */
+function ownPicture(address) {
+  const own = "https://own.invalid";
+  if (!address.startsWith("/") || !URL.canParse(address, own)) return false;
+  const { origin, pathname } = new URL(address, own);
+  return origin === own && !RESERVED.test(decoded(pathname));
+}
 function refusal(request) {
   const { pathname, searchParams } = new URL(request.url);
   const at = decoded(pathname);
-  const status = RESERVED.test(at) ? 404 : IMAGE.test(at) && searchParams.getAll("url").some((u) => !OWN_PICTURE.test(u)) ? 400 : 0;
+  const status = RESERVED.test(at) ? 404 : IMAGE.test(at) && searchParams.getAll("url").some((u) => !ownPicture(u)) ? 400 : 0;
   return status ? new Response("Refused", { status, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" } }) : null;
 }
 

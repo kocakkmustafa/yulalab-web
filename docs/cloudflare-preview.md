@@ -127,7 +127,7 @@ Two paths answer a visitor: the asset layer (`_headers`, `_redirects`) and the W
 | Redirect by address alone (308: slash, `/links`) | Worker | all | never | none (same for everybody) | none | none |
 | API, every method and status | Worker | all | never | `no-store` | RSC | none; `robots.txt` closes `/api/` |
 | Optimised image `/_next/image` (the site uses it only in the 3D build; the address answers in every build) | Worker | all but CORP (1); own CSP with `sandbox` | never | none; ten years `immutable` for files under `/_next/static/media/` (read in the generated code, not run) | `Accept` | none |
-| Refused before the site (5): `/cdn-cgi/…`, and `/_next/image` with a picture of another host | Worker | all | never | `no-store` | none | none |
+| Refused before the site (5): `/cdn-cgi/…`, and `/_next/image` with a picture of another host or under `/cdn-cgi/` | Worker | all | never | `no-store` | none | none |
 | 404 page, bare 404, 400 | Worker | all; under `/_next/`, `/_img/` no CORP (1) | language (3) or never | `no-store`; 400 and 404 outside the language addresses: own or none | RSC or none | none |
 | Wrong method on a copied page (405) | assets | all | never | none | none | none |
 | Other method than GET or HEAD on a Worker page | Worker | all | language (3) | `no-store` | RSC or none | none |
