@@ -104,10 +104,11 @@ describe("client messages per page", () => {
     while (queue.length) {
       const [file, below] = queue.pop()!;
       const text = readFileSync(file, "utf8").replace(typeOnly, "");
-      const client = below || /^\s*["']use client["']/.test(text);
+      const client = below || /^(?:\s|\/\/.*|\/\*[\s\S]*?\*\/)*["']use client["']/.test(text); // comments may stand above it
       if (seen.has(`${client} ${file}`)) continue;
       seen.add(`${client} ${file}`);
       if (client) for (const m of text.matchAll(/useTranslations\(\s*(?:["']([^"']+)["'])?/g)) found.add(m[1] ?? "(no namespace)");
+      if (client && /\buseMessages\(/.test(text)) found.add("(all messages)");
       for (const m of text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
         const target = resolveImport(file, m[1]);
         if (target && /\.tsx?$/.test(target)) queue.push([target, client]);
@@ -134,9 +135,10 @@ describe("client messages per page", () => {
   });
 
   it("the opening's loader is the only client file on `experience`, and reads only its skip button's text", () => {
-    const readers = [...clientReachable()].filter((f) => readFileSync(f, "utf8").includes('useTranslations("experience"'));
-    expect(readers.map((f) => path.relative(SRC, f))).toEqual([path.join("components", "experience", "ExperienceLoader.tsx")]);
-    const text = readFileSync(readers[0], "utf8");
+    const readersOf = (ns: string) => walk(SRC).filter((f) => readFileSync(f, "utf8").includes(`useTranslations("${ns}")`)).map((f) => path.relative(SRC, f));
+    expect(readersOf("home")).toEqual([path.join("components", "layout", "Header.tsx")]); // the other broad handle
+    expect(readersOf("experience")).toEqual([path.join("components", "experience", "ExperienceLoader.tsx")]);
+    const text = readFileSync(path.join(SRC, readersOf("experience")[0]), "utf8");
     expect([...text.matchAll(/\bt(?:\.\w+)?\(([^)]*)\)/g)].map((m) => m[1])).toEqual(['"loaderSkip"']);
   });
 

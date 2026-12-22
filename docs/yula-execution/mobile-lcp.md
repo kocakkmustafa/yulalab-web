@@ -103,4 +103,4 @@ Estimate for the home page with the 3D opening on, made by cutting these texts o
 | `/en` | 44.0 | 37.9 | 29.4 | 25.0 |
 | largest of the other twelve (hi) | 52.2 | 44.2 | 32.9 | 27.5 |
 
-With gzip nine languages stay above 40 KB (40.1 to 44.2); with Brotli all fourteen are below 28 KB.
+With gzip tr, en and id are below 40 KB and eleven languages stay above it (40.1 to 44.2); with Brotli all fourteen are below 28 KB.
