@@ -18,7 +18,9 @@ name: Scheduled job heartbeat
 # then are the three secrets below handed over; a missing one is red. The private repository's name is a secret so that
 # this public log masks it. Steps: docs/operations/job-alarms.md. At the switch-on the cron line below is replaced by
 #   - cron: '7,22,37,52 * * * *'
-# otherwise a late mail is noticed only every 3 hours.
+# otherwise a late mail is noticed only every 3 hours, and the job gets, below `runs-on:`, the line
+#   environment: job-alarm
+# which holds the three secrets and which only `main` may use, so that no other branch can read them.
 # The second watcher reads this name: a run without the alarm is not a watched one.
 run-name: ${{ vars.YULA_JOB_ALARM_ENABLED == '1' && 'alarm on' || 'alarm off' }}
 'on':
@@ -40,8 +42,6 @@ jobs:
   heartbeat:
     name: expected scheduled runs happened
     runs-on: ubuntu-24.04
-    # The three secrets belong to this environment, which only `main` may use: no other branch can read them. Off: none.
-    environment: ${{ vars.YULA_JOB_ALARM_ENABLED == '1' && 'job-alarm' || '' }}
     timeout-minutes: 5
     steps:
     - name: Check out the workflow files and the script

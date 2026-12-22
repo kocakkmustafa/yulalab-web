@@ -65,8 +65,9 @@ a day). Every step is the founder's own; no value goes into a chat, a note or a 
    (a reviewer would stop every timed run). Its **environment secrets**, not repository secrets, so that no other branch can
    read them: `YULA_ALARM_TOKEN`, `YULA_ALARM_REPOSITORY` (`owner/name`; a secret so that the public log
    masks it) and `YULA_HEALTH_SECRET` (same value as at the host). Repository variables: `YULA_JOBS_BASE_URL` (`https://` and
-   the host, nothing after it) and, last, `YULA_JOB_ALARM_ENABLED` = `1`. In the same release the cron line of
-   `job-heartbeat.yml` becomes `'7,22,37,52 * * * *'`; without it a late mail is noticed only every 3 hours.
+   the host, nothing after it) and, last, `YULA_JOB_ALARM_ENABLED` = `1`. In the same release `job-heartbeat.yml` gets
+   two lines, both written in its header: the cron line `'7,22,37,52 * * * *'` (without it a late mail is noticed only every
+   3 hours) and `environment: job-alarm` (without it the secrets are not handed over and the run is red).
    (GitHub may list every run as a deployment to `job-alarm`; nothing is deployed.)
 7. **Test alarm:** Actions > "Scheduled job heartbeat" > Run workflow, tick `drill`. The person gets the mail "Alarm: Timed
    jobs: Test alarm", and within about an hour "Well again". Both arrived: the chain works. Nothing arrived: look at

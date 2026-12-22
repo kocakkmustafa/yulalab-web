@@ -572,8 +572,9 @@ describe("the files", () => {
     expect([run.status, run.stdout, run.stderr]).toEqual([1, "", "::error::job-alarm: stopped by an unexpected error\n"]);
   });
 
-  it("the secrets come from an environment of their own, only while the switch is on", () => {
-    expect(active(".github/workflows/job-heartbeat.yml")).toContain("\n    environment: ${{ vars.YULA_JOB_ALARM_ENABLED == '1' && 'job-alarm' || '' }}\n");
+  it("the 15-minute schedule and the environment that keeps the secrets for main come together or not at all", () => {
+    const text = active(".github/workflows/job-heartbeat.yml");
+    expect(/\n {4}environment: job-alarm\n/.test(text)).toBe(text.includes("cron: '7,22,37,52 * * * *'"));
   });
 
   it("two runs of one watcher never overlap: overlapping they could open one alarm twice", () => {
