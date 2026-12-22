@@ -1,7 +1,7 @@
 import { registerHooks } from "node:module";
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { withEnglishAsLastChoice } from "@/i18n/linked-language";
+import { endsInEnglish } from "@/i18n/linked-language";
 import { LANGUAGE_CASES } from "./fixtures/url-matrix";
 
 // The real next-intl middleware, not a mock (see tests/own-origin-redirect.test.ts for the hook).
@@ -11,9 +11,10 @@ registerHooks({
 const { default: middleware } = await import("@/middleware");
 
 const ORIGIN = "https://yulalab.com";
-function open(path: string, language?: string, cookie?: string) {
+function open(path: string, language?: string, cookie?: string, site?: string) {
   const headers: Record<string, string> = {};
   if (language !== undefined) headers["accept-language"] = language;
+  if (site) headers["sec-fetch-site"] = site;
   if (cookie) headers.cookie = `NEXT_LOCALE=${cookie}`;
   const res = middleware(new NextRequest(`${ORIGIN}${path}`, { headers }));
   const location = res.headers.get("location");
@@ -49,6 +50,23 @@ describe("YL-027: a browser that asks only for languages we do not have", () => 
       ["es-ES", "/es-419/terms"], ["pt-PT", "/pt-BR/terms"], ["zh-CN", "/zh-Hans/terms"], ["zh-TW,zh-CN;q=0.5", "/zh-Hans/terms"],
     ];
     for (const [language, to] of cases) expect(open("/terms", language).to, language).toBe(to);
+  });
+
+  it("a language close to one of ours keeps it, as on every other page", () => {
+    const cases = { "ca-ES": "es-419", gl: "es-419", "ms-MY": "id", "in-ID": "id", br: "fr", "cmn-Hans-CN": "zh-Hans" };
+    for (const [language, locale] of Object.entries(cases)) {
+      expect(open("/terms", language).to, language).toBe(`/${locale}/terms`);
+      expect(open("/about", language).to, language).toBe(`/${locale}/about`);
+    }
+  });
+
+  it("links and prefetches inside our own pages do not switch a reader of the Turkish page to English", () => {
+    for (const path of LINKED) {
+      const inside = open(path, "nl-NL", undefined, "same-origin");
+      expect(inside, path).toMatchObject({ status: 200, to: null });
+      expect(inside.res.headers.get("set-cookie") ?? "", path).not.toContain("NEXT_LOCALE=en");
+      for (const site of ["none", "cross-site", "same-site"]) expect(open(path, "nl-NL", undefined, site).to, `${path} ${site}`).toBe(`/en${path}`);
+    }
   });
 
   it("the saved language wins: Turkish stays, German goes to German", () => {
@@ -90,12 +108,14 @@ describe("YL-027: a browser that asks only for languages we do not have", () => 
 });
 
 describe("the header rule itself", () => {
-  it("changes nothing outside the one case", () => {
-    expect(withEnglishAsLastChoice("/terms", null, null)).toBeNull();
-    expect(withEnglishAsLastChoice("/terms", "tr", "tr")).toBe("tr");
-    expect(withEnglishAsLastChoice("/about", "nl", "nl")).toBe("nl");
-    expect(withEnglishAsLastChoice("/terms", "zh-TW", "")).toBe("en");
-    expect(withEnglishAsLastChoice("/terms", "nl", "nl")).toBe("en");
-    expect(withEnglishAsLastChoice("/terms", "%%%", "%%%")).toBe("%%%");
+  it("is true only for the one case", () => {
+    const rule = (path: string, sent: string | null, usable = sent, site: string | null = null) => endsInEnglish(path, sent, usable, site);
+    expect(rule("/terms", "nl")).toBe(true);
+    expect(rule("/terms", "zh-TW", "")).toBe(true);
+    expect(rule("/terms", null)).toBe(false);
+    expect(rule("/terms", "nl,tr;q=0.1")).toBe(false);
+    expect(rule("/about", "nl")).toBe(false);
+    expect(rule("/terms", "%%%")).toBe(false);
+    expect(rule("/terms", "nl", "nl", "same-origin")).toBe(false);
   });
 });

@@ -28,7 +28,8 @@ for (const { from, acceptLanguage, to } of LANGUAGE_CASES) {
     const res = await request.get(from, { maxRedirects: 0, headers: { "accept-language": acceptLanguage } });
     expect(res.status()).toBe(to ? 307 : 200);
     const location = res.headers()["location"];
-    expect(location ? pathOf(location, baseURL ?? "http://x") : null).toBe(to);
+    // The language redirect answers with a full address of the server; only its path is compared.
+    expect(location ? new URL(location, baseURL ?? "http://x").pathname : null).toBe(to);
   });
 }
 

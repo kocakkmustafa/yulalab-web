@@ -2,8 +2,8 @@ import { SUPPORTED_LOCALES } from "./locales";
 
 /**
  * YL-027: apps, stores and mails open these pages, often without a language in the address. The language then
- * follows the saved choice or the browser. A browser that asks only for languages we do not have would end on the
- * Turkish page; here English is its last choice.
+ * follows the saved choice or the browser. When a browser names only languages we do not have, and none of ours is
+ * close to them either (Catalan still opens Spanish), English is the last choice instead of the site's default.
  *
  * `/data-request/verify` is left out on purpose: its mails always name the language.
  */
@@ -12,8 +12,8 @@ const LINKED_PAGE = /^\/(?:(?:privacy|delete-account|projects)(?:\/[^/]+)?|terms
 const OUR_LANGUAGES = new Set(SUPPORTED_LOCALES.map((locale) => locale.split("-")[0]));
 
 /** A header entry the visitor accepts: `q=0` means "not this one", `*` names no language. */
-function namedLanguages(header: string): string[] {
-  return header.split(",").flatMap((entry) => {
+function namedLanguages(header: string | null): string[] {
+  return (header ?? "").split(",").flatMap((entry) => {
     const [tag, ...parameters] = entry.split(";").map((part) => part.trim().toLowerCase());
     const refused = parameters.some((parameter) => /^q\s*=\s*0(?:\.0*)?$/.test(parameter));
     return !refused && /^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/.test(tag) ? [tag.split("-")[0]] : [];
@@ -21,12 +21,12 @@ function namedLanguages(header: string): string[] {
 }
 
 /**
- * The language header to route with. `sent` is what the browser sent, `usable` the same without the Chinese
- * variants we do not have (`filterUnsupportedChineseLanguages`). Everything but the case above comes back
- * unchanged: no header, `*` alone, or any of our languages at any rank.
+ * Asked only after the ordinary negotiation has ended on the default language. `sent` is what the browser sent,
+ * `usable` the same without the Chinese variants we do not have (`filterUnsupportedChineseLanguages`).
+ * `fetchSite` is `Sec-Fetch-Site`: links and prefetches inside our own pages stay in the language of the page
+ * they stand on; otherwise a prefetch would save English for a visitor who is reading Turkish.
  */
-export function withEnglishAsLastChoice(pathname: string, sent: string | null, usable: string | null): string | null {
-  if (!sent || !LINKED_PAGE.test(pathname) || namedLanguages(sent).length === 0) return usable;
-  if (namedLanguages(usable ?? "").some((language) => OUR_LANGUAGES.has(language))) return usable;
-  return "en";
+export function endsInEnglish(pathname: string, sent: string | null, usable: string | null, fetchSite: string | null): boolean {
+  return fetchSite !== "same-origin" && LINKED_PAGE.test(pathname) && namedLanguages(sent).length > 0
+    && !namedLanguages(usable).some((language) => OUR_LANGUAGES.has(language));
 }
