@@ -343,7 +343,7 @@ Veri talebi (`/api/data-request`) aynı kaba sahiptir: 429 sayısı için `/api/
 
 ### 7.2 Formları açma sırası (sıra dışına çıkılmaz)
 
-0. Önkoşul: migration sırası kanonik, `0009` ve `0010` uygulanmış; posta sağlayıcısı, `CRON_SECRET` ve veri talebi anahtarları kurucu tarafından girilmiş; **ALTCHA istemcisi yayında**; `/privacy` 14 dilde veri talebi kaydının süresini söylüyor (30 gün; doğrulanmış ve tamamlanmamış talep en çok 90 gün; bugün bu metin YOK, bkz. `tests/data-request-retention-ceiling.test.ts`). İstemci yoksa `ALTCHA_ENABLED` açılmaz: kanıt gönderemeyen form 403 ile kilitlenir.
+0. Önkoşul: migration sırası kanonik, `0009`, `0010`, `0011`, `0012` ve `0013` uygulanmış; posta sağlayıcısı, `CRON_SECRET` ve veri talebi anahtarları kurucu tarafından girilmiş; **ALTCHA istemcisi yayında**; `/privacy` 14 dilde veri talebi kaydının süresini söylüyor (30 gün; doğrulanmış ve tamamlanmamış talep en çok 90 gün; bugün bu metin YOK, bkz. `tests/data-request-retention-ceiling.test.ts`). İstemci yoksa `ALTCHA_ENABLED` açılmaz: kanıt gönderemeyen form 403 ile kilitlenir.
 1. `ALTCHA_HMAC_KEY` (en az 32 bayt, yalnız kurucu girer), ardından `ALTCHA_ENABLED=1`. Doğrulama: `GET /api/challenge` 200 (503 değil); çözülmüş kanıtla gönderim 2xx, kanıtsız 403.
 2. Güvenilir IP doğrulaması, **önizlemede üç bayrak açıkken** (`ALTCHA_ENABLED`, `REQUEST_GATE_ENABLED` ve `LEADS_ENABLED`; kapı kapalıyken sayaç satırı yazılmaz, gönderim de `LEADS_ENABLED` ister), canlı açılıştan önce ve sonra: kapı IP'yi yalnız platformun `context.ip` değerinden alır; istek başlığı güvenilmez. Adresi günlüğe YAZMADAN doğrula:
    - a. Tek ağdan tek test gönderimi yap.

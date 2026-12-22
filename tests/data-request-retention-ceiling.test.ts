@@ -16,8 +16,11 @@ import {
  * the behaviour one day either side of it, on a real database, is in tests/data-request-lifecycle.test.ts.
  *
  * Named exceptions (they are NOT 90, on purpose):
- *   30 days   a request never verified, or already completed: nothing is left to do with it.
- *   30 days   its rows in the mail queue (verification mail, staff notice): they carry ids, no address.
+ *   30 days   a request never verified (up to 24 hours more after a late verification mail), or completed by then;
+ *             one completed later goes at the next purge run: nothing is left to do with it.
+ *   30 days   its rows in the mail queue, each from its own creation (verification mail; staff notice, written when
+ *             the address is verified): they carry ids, no address. So an open request outlives its queue rows.
+ *   180 days  a message sent with the CONTACT form, topic "Privacy / data request": it is a contact record (leads).
  *   24 hours  the verification link, and the least time a delivered mail's row stays (the daily mail limit counts it).
  *   7 days    an encrypted backup file, on top of the above; the backup job is off.
  */
@@ -34,7 +37,7 @@ const numbers = (s: string) => (s.match(/\d+/g) ?? []).map(Number);
 const dayNumbers = (s: string) => [...s.matchAll(/(\d+)[ -](?:days?\b|gün)/g)].map((m) => Number(m[1]));
 
 const MIGRATION = "db/migrations/0013_open_request_ceiling.sql";
-const PURGE_OBJECT = /CREATE OR REPLACE (?:FUNCTION|VIEW) \S*(?:purge_expired|purge_due_schedule)\b/;
+const PURGE_OBJECT = /CREATE (?:OR REPLACE )?(?:FUNCTION|VIEW) \S*(?:purge_expired|purge_due_schedule)\b/i;
 
 describe("the 90 days in the application", () => {
   const source = read("src/server/data-requests.ts");
@@ -43,7 +46,7 @@ describe("the 90 days in the application", () => {
     expect(VERIFIED_OPEN_REQUEST_MAX_DAYS).toBe(DAYS);
   });
 
-  it("every delete of a request goes through the one guard, fed by the constant", () => {
+  it("the one guard is fed by the constant wherever it is used", () => {
     const calls = source.split("${protectedOpenRequest(").length - 1;
     expect(calls).toBeGreaterThanOrEqual(3);
     // Each guarded query passes the constant as its last parameter.
@@ -78,6 +81,9 @@ describe("the 90 days in the database", () => {
     const entry = (file: string) => order.find((l) => l.includes(`"file": "${file}`)) ?? "";
     expect(entry("0010_")).toContain("never after 0012");
     expect(entry("0012_")).toContain("never after 0013");
+    expect(read("db/operations/apply-0010-purge-request-gate.sql")).toMatch(
+      new RegExp(`safe\\n-- only until 0012 is applied .* instead of day ${DAYS}\\)`),
+    );
   });
 });
 
@@ -94,7 +100,7 @@ describe("the 90 days in the runbooks", () => {
     const runbook = "docs/operations/runbook.md";
     expect(line(runbook, "Canlı veritabanına migration'lar tek seferde")).toContain("0010 → 0011 → 0012 → 0013");
     const advice = read(runbook).split("\n").filter((l) => /0010('u)? yeniden (uygula|koşmak)/.test(l));
-    expect(advice).toHaveLength(3);
+    expect(advice.length).toBeGreaterThanOrEqual(3);
     for (const l of advice) {
       expect(l).toMatch(/yalnız `?0013/);
       expect(dayNumbers(l)).toContain(DAYS);
@@ -105,10 +111,21 @@ describe("the 90 days in the runbooks", () => {
 describe("the named exceptions", () => {
   it("30 days: a request that is not open, and its rows in the mail queue", () => {
     expect([DATA_REQUEST_RETENTION_DAYS, VERIFICATION_QUEUE_RETENTION_DAYS]).toEqual([30, 30]);
+    // What intake stores: a longer purge_at would also keep an open request past the ceiling.
+    const source = read("src/server/data-requests.ts");
+    expect(source).toMatch(/const purgeAt = new Date\(\s*now\.getTime\(\) \+ DATA_REQUEST_RETENTION_DAYS \* 24 \* 60 \* 60 \* 1000,/);
+    expect(source).toMatch(/const queueExpiresAt = new Date\(\s*now\.getTime\(\) \+ VERIFICATION_QUEUE_RETENTION_DAYS \* 24 \* 60 \* 60 \* 1000,/);
     expect(read("db/migrations/0002_leads_consents_outbox.sql")).toContain(
       "NEW.purge_at := NEW.created_at + interval '30 days';",
     );
     expect(read("docs/operations/mail-recovery.md")).toMatch(/or its purge\s+after 30 days/);
+  });
+
+  it("180 days: a contact-form message about privacy is a contact record", () => {
+    expect(read("db/migrations/0002_leads_consents_outbox.sql")).toContain(
+      "NEW.retention_until := NEW.created_at + interval '180 days';",
+    );
+    expect(read("src/components/contact/LeadForm.tsx")).toContain('"privacy"');
   });
 
   it("24 hours: the link, and the least time a delivered row stays", () => {
@@ -148,6 +165,11 @@ describe("/privacy in 14 languages", () => {
    */
   const REQUEST_TEXT_PUBLISHED: boolean = false;
   const requestText = pair("If you send a data request through a form on this site");
+
+  it("no other sentence on the page gives a number of days for a data request", () => {
+    const others = pairs.filter(([, en]) => /data request/i.test(en) && dayNumbers(en).length > 0);
+    expect(others).toEqual(requestText);
+  });
 
   it("the data-request paragraph is on the page exactly when this file says so, with 30 and 90 days in every language", () => {
     expect(requestText).toHaveLength(REQUEST_TEXT_PUBLISHED ? 1 : 0);
