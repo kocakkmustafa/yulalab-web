@@ -581,6 +581,16 @@ jobs:
       id: unit_reports
       shell: bash
       if: ${{ !cancelled() }}
+    - name: Verify candidate source bytes after the unit tests (the same check production-mode ran after them before YL-081)
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        python3 -I .github/ci/verify-published-source.py
+        python3 -I ../links/.github/ci/verify-published-source.py
+        git diff --exit-code
+        git diff --cached --exit-code
+        git -C ../links diff --exit-code
+        git -C ../links diff --cached --exit-code
     - name: Zero skipped, todo or failed unit tests
       if: ${{ !cancelled() }}
       shell: bash

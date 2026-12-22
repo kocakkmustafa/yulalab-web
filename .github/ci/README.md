@@ -35,12 +35,12 @@ longer lives in `production-mode`. Job `production-e2e` runs the identical comma
 shards (`--shard=N/4`, own build, flag off, no Links sibling and no PostgreSQL needed) and uploads one JSON report per
 shard; job `production-e2e-gate` downloads the four, and is red unless the shard jobs were `success`, exactly four
 reports exist with shard identities 1, 2, 3, 4 of 4, the summed stats have `expected > 0` and zero unexpected/flaky/skipped, and the three
-`tailwind-migration` CSS specs all passed. The W8 side is split the same way: job `w8-regression` is a matrix of three
-shards (flag-on build, identical command plus `--shard=N/3`, one JSON report per shard), job `w8-regression-gate` is red
-unless the shards were `success`, exactly three reports exist with shard identities 1, 2, 3 of 3, and the summed stats
+`tailwind-migration` CSS specs all passed. The W8 side is split the same way: job `w8-regression` is a matrix of four
+shards (flag-on build, identical command plus `--shard=N/4`, one JSON report per shard), job `w8-regression-gate` is red
+unless the shards were `success`, exactly four reports exist with shard identities 1, 2, 3, 4 of 4, and the summed stats
 have `expected > 0` and zero unexpected/flaky/skipped (no CSS check: W8 had none; `e2e/experience.spec.ts` is configured `parallel`, not one serial group, so `--shard` can split its tests while `--workers=1` still runs them one at a time), and the four W8 unit files with their
-zero-skip check run once in their own job `w8-unit`. The required `build-and-test` check needs `production-mode`, the job `unit` (YL-081),
-`unit`, `production-e2e-gate`, `w8-unit`, `w8-regression-gate` and the two security scans `osv-scanner` and `gitleaks`. Local E2E uses port 4189;
+zero-skip check run once in their own job `w8-unit`. The required `build-and-test` check needs `production-mode`,
+`unit` (YL-081: the unit tests with PostgreSQL, split out of `production-mode`), `production-e2e-gate`, `w8-unit`, `w8-regression-gate` and the two security scans `osv-scanner` and `gitleaks`. Local E2E uses port 4189;
 `YULA_E2E_PORT` may select another isolated local port. Public URL reachability
 is intentionally not requested. Every assertion remains in the baseline
 test suites; local/browser results do not establish canonical hostname or

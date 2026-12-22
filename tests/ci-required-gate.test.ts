@@ -446,7 +446,7 @@ describe("production e2e: dört paralel shard + kapı (production-mode içinde d
   });
 });
 
-// W8 regression e2e: the same three-shard pattern (own jobs), a gate job judging the reports, and the four W8 unit files in
+// W8 regression e2e: the same four-shard pattern (own jobs), a gate job judging the reports, and the four W8 unit files in
 // their own job so they run exactly once.
 const w8Shard = jobs["w8-regression"];
 const w8Gate = jobs["w8-regression-gate"];
@@ -482,7 +482,7 @@ const W8_UNIT_COMMAND =
   'pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/w8-unit-results.json"';
 
 describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => {
-  it("shard işi: matrix 1..3, fail-fast false, needs yok, timeout 30, bayrak açık, port 4193", () => {
+  it("shard işi: matrix 1..4, fail-fast false, needs yok, timeout 30, bayrak açık, port 4193", () => {
     expect(w8Shard.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4] } });
     expect(Object.keys(w8Shard)).not.toContain("needs");
     expect(Object.keys(w8Shard)).not.toContain("continue-on-error");
@@ -689,8 +689,8 @@ describe("verify-components --installed is blocking (YL-081b)", () => {
     };
     const red = run("failure");
     expect(red.technical_checks).toBe("FAIL_OR_UNRUN");
+    expect(run("success").technical_checks).toBe("PASS");
     expect(red.blocking_issues).toContain("components:failure");
-    // `unit:missing_report` is always present here (no unit report in the stub), so only the components entry is compared.
     expect(run("success").blocking_issues.filter((i) => i.startsWith("components"))).toEqual([]);
   });
 });
@@ -718,11 +718,16 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(unitRuns.join("\n")).toContain("assert.match(result.rows[0].server_version_num, /^17[0-9]{4}$/)");
   });
 
-  it("same command as before, with the four flag-on exclusions and the report checks", () => {
+  it("same command as before, with the four flag-on exclusions, the report checks and the database settings", () => {
     const test = unitRuns.flatMap((r) => testCommandsOf(r));
     expect(test).toHaveLength(1);
     for (const f of ["home-page-claim-gate", "content-locale-wiring", "experience-locale-content", "page-revalidate"]) expect(test[0]).toContain(`--exclude tests/${f}.test`);
     expect(coverageFlags(test[0])).toEqual(["--coverage"]);
+    expect(test[0]).toContain('--reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"');
+    const unitStep = stepsOf(unitJob).find((st) => st.id === "unit");
+    expect(unitStep?.env).toEqual({ USER: "postgres", ATTRIBUTION_TEST_DATABASE_URL: "postgres://postgres:postgres@127.0.0.1:5432/yula_attribution_test" });
+    expect(unitRuns.join("\n")).toContain('verify-published-source.py');
+    expect(unitRuns.join("\n")).toContain("git -C ../links diff --exit-code");
     expect(unitRuns.join("\n")).toContain('check-reports.py unit --label "production-mode unit"');
     expect(unitRuns.join("\n")).toContain("coverage/coverage-summary.json");
     expect(unitRuns.join("\n")).toContain("git -C ../links checkout --detach FETCH_HEAD");
