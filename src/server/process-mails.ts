@@ -1,5 +1,5 @@
-import { isLocale, type Locale } from "@/i18n/locales";
-import { isProcessLocale, PROCESS_LOCALES, type ProcessLocale, processLocaleFor } from "@/i18n/process-locale";
+import { isLocale, type Locale, SUPPORTED_LOCALES } from "@/i18n/locales";
+import { isProcessLocale, type ProcessLocale } from "@/i18n/process-locale";
 import {
   type MailDefinition, mailPageUrl, MailTemplateError, type MailVariables, renderMail, type RenderedMail,
 } from "@/server/mail-render";
@@ -8,26 +8,18 @@ import type { OutboxEventType } from "@/server/mail-types";
 /** Mail to a person outside. Everything else in the queue goes to our own inbox. */
 export type PersonMail = Exclude<OutboxEventType, "lead_internal_route">;
 
-/** Languages with our own mail text: every process language and those of YL-067 b. YL-068 adds the other six. */
-export const PERSON_MAIL_LOCALES = [
-  ...PROCESS_LOCALES, "es-419", "pt-BR", "de", "fr", "it", "pl",
-] as const satisfies readonly Locale[];
-export type PersonMailLocale = (typeof PERSON_MAIL_LOCALES)[number];
-
-function hasOwnText(locale: Locale): locale is PersonMailLocale {
-  return (PERSON_MAIL_LOCALES as readonly Locale[]).includes(locale);
-}
+/** Languages with our own mail text: every page language (YL-068). A new page language does not compile until its texts are here. */
+export const PERSON_MAIL_LOCALES = SUPPORTED_LOCALES;
+export type PersonMailLocale = Locale;
 
 /**
  * The language of our own text. `display` is the stored page language
  * (`data_requests.display_locale`, YL-065 b); until that column exists nobody
- * passes it and the mail stays in the process language. The rule is the one of
- * docs/operations/display-and-process-language.md: a page language without a
- * text goes through `processLocaleFor`; an absent or unknown one is ignored.
+ * passes it and the mail stays in the process language. Every page language has
+ * its own text, so none is narrowed; an absent or unknown one is ignored.
  */
 export function personMailLocale(stored: ProcessLocale, display?: string | null): PersonMailLocale {
-  if (typeof display !== "string" || !isLocale(display)) return stored;
-  return hasOwnText(display) ? display : processLocaleFor(display);
+  return isLocale(display) ? display : stored;
 }
 
 const define = <const V extends MailVariables>(definition: MailDefinition<V, PersonMailLocale>) => definition;
@@ -95,6 +87,42 @@ export const PROCESS_MAILS = Object.freeze({
         heading: "Potwierdź wniosek dotyczący danych",
         paragraphs: ["Ta czynność potwierdza, że adres e-mail podany we wniosku należy do Ciebie."],
         action: "Potwierdź wniosek",
+      },
+      ar: {
+        subject: "تأكيد طلب البيانات · Yula Lab",
+        heading: "أكّد طلب بياناتك",
+        paragraphs: ["يؤكد هذا الإجراء أن عنوان البريد الإلكتروني الوارد في الطلب يخصك."],
+        action: "تأكيد الطلب",
+      },
+      ja: {
+        subject: "データのご依頼の確認 · Yula Lab",
+        heading: "データのご依頼を確認",
+        paragraphs: ["この操作で、ご依頼に使われたメールアドレスがご本人のものであることを確認します。"],
+        action: "依頼を確認",
+      },
+      ko: {
+        subject: "데이터 요청 확인 · Yula Lab",
+        heading: "데이터 요청 확인",
+        paragraphs: ["이 작업은 요청에 사용한 이메일 주소가 본인 소유임을 확인합니다."],
+        action: "요청 확인",
+      },
+      id: {
+        subject: "Verifikasi permintaan data · Yula Lab",
+        heading: "Verifikasi permintaan data Anda",
+        paragraphs: ["Tindakan ini mengonfirmasi bahwa alamat email pada permintaan adalah milik Anda."],
+        action: "Verifikasi permintaan",
+      },
+      hi: {
+        subject: "डेटा संबंधी अनुरोध का सत्यापन · Yula Lab",
+        heading: "अपने डेटा संबंधी अनुरोध का सत्यापन करें",
+        paragraphs: ["यह कार्रवाई पुष्टि करती है कि अनुरोध का ईमेल पता आपका है।"],
+        action: "अनुरोध का सत्यापन करें",
+      },
+      "zh-Hans": {
+        subject: "确认数据请求 · Yula Lab",
+        heading: "确认您的数据请求",
+        paragraphs: ["此操作用于确认请求中的邮箱地址属于您。"],
+        action: "确认请求",
       },
     },
   }),

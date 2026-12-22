@@ -74,11 +74,12 @@ describe("request payload", () => {
       expect(processLocaleFor(locale)).toBe("en");
     }
     expect(deletionRequestPayload({ email: "  ada@example.com ", product: "lifeos", locale: "tr" })).toEqual({
-      email: "ada@example.com", requestType: "delete", product: "lifeos", locale: "tr",
+      email: "ada@example.com", requestType: "delete", product: "lifeos", locale: "tr", displayLocale: "tr",
     });
     expect(deletionRequestPayload({ email: "ada@example.com", product: "motion", locale: "ja" })).toEqual({
-      email: "ada@example.com", requestType: "delete", product: "motion", locale: "en",
+      email: "ada@example.com", requestType: "delete", product: "motion", locale: "en", displayLocale: "ja",
     });
+    expect(deletionRequestPayload({ email: "ada@example.com", product: "motion", locale: "xx" })).not.toHaveProperty("displayLocale");
   });
 });
 
@@ -91,7 +92,7 @@ describe.each([["lifeos", "LifeOS"], ["motion", "Motion"]] as const)("%s form", 
     fireEvent.change(view.email, { target: { value: "ada@example.com" } });
     await act(async () => { fireEvent.click(view.button()); });
     expect(fetched).toHaveBeenCalledTimes(1);
-    expect(posted(fetched)).toEqual({ email: "ada@example.com", requestType: "delete", product, locale: "en" });
+    expect(posted(fetched)).toEqual({ email: "ada@example.com", requestType: "delete", product, locale: "en", displayLocale: "en" });
     const sent = view.container.querySelector<HTMLElement>("[data-account-deletion-sent]")!;
     expect(sent.textContent).toContain("Your request was received");
     // What the route really does (data-requests.ts, route.ts): the answer is the same whether the account exists,
@@ -436,7 +437,7 @@ describe("page language", () => {
       fireEvent.change(view.email, { target: { value: "ada@example.com" } });
       await act(async () => { fireEvent.click(view.button()); });
       expect(posted(fetched), locale).toEqual({
-        email: "ada@example.com", requestType: "delete", product: "motion", locale: locale === "tr" ? "tr" : "en",
+        email: "ada@example.com", requestType: "delete", product: "motion", locale: locale === "tr" ? "tr" : "en", displayLocale: locale,
       });
       cleanup();
     }

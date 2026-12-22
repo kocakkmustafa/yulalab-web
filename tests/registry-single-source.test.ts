@@ -34,7 +34,7 @@ describe("README product table follows the registry", () => {
 
   it.each(publicRegistry.map((r) => [r.slug, r] as const))("%s: README status matches the lifecycle and store surface", (slug, record) => {
     const row = rows.find((r) => r.slug === slug)!;
-    const word = { live: /^Live\b/, beta: /^Beta\b/, research: /^Coming soon\b/ }[record.lifecycle as "live" | "beta" | "research"];
+    const word = { live: /^Live\b/, beta: /^Beta\b/, research: /^In research\b/ }[record.lifecycle as "live" | "beta" | "research"];
     expect(word, `${slug}: no README wording known for lifecycle ${record.lifecycle}`).toBeTruthy();
     expect(row.status, `${slug}: README says "${row.status}", registry says ${record.lifecycle}`).toMatch(word);
     const hasLiveIos = record.surfaces.some((s) => s.kind === "ios" && s.status === "live");

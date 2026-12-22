@@ -29,7 +29,6 @@ export type UniverseItem = {
   access: {
     primary?: { href: string; label: string };
     stores: { kind: "appstore" | "playstore"; href: string; label: string }[];
-    notify?: { href: string; label: string };
     contact: { href: string; label: string };
   };
   /**
@@ -250,7 +249,7 @@ export function ProductUniverse({
         {/* A heading-level fact, not a control: counts are derived from the
             same catalogue the list renders. */}
         <p data-testid="status-summary" className="font-mono text-[11px] tracking-[0.16em] uppercase text-ink-400">
-          {t("summary", { live: summary.live, beta: summary.beta, soon: summary.soon })}
+          {t("summary", { live: summary.live, beta: summary.beta, research: summary.research })}
         </p>
       </div>
       <p role="status" className="sr-only" data-testid="universe-count">
@@ -314,11 +313,6 @@ export function ProductUniverse({
                       <ArrowUpRight size={13} strokeWidth={2} />
                     </TrackedLink>
                   ))}
-                  {current.access.notify ? (
-                    <a href={current.access.notify.href} className="inline-flex items-center px-5 py-3 text-sm rounded-[10px] border border-white/15 focusable">
-                      {current.access.notify.label}
-                    </a>
-                  ) : null}
                   <a href={current.access.contact.href} className="inline-flex items-center px-5 py-3 text-sm rounded-[10px] border border-white/10 text-ink-300 focusable">
                     {current.access.contact.label}
                   </a>

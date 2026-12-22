@@ -35,6 +35,7 @@ vi.mock("@/components/common/JsonLd", () => ({ JsonLd: () => null }));
 
 import LocaleLayout, { generateMetadata, generateStaticParams } from "@/app/[locale]/layout";
 import { routing } from "@/i18n/routing";
+import { THEME_BOOTSTRAP } from "@/lib/theme";
 
 const render = async (locale: string, studio = false) => {
   flags.studio = studio;
@@ -69,6 +70,18 @@ describe("locale layout", () => {
   it("passes the studio flag to the footer", async () => {
     expect(await render("en", true)).toContain('data-studio="true"');
     expect(await render("en", false)).toContain('data-studio="false"');
+  });
+
+  it("adds nothing to the page while the speed measurement is off, and one inline script when it is on (YL-103)", async () => {
+    vi.stubEnv("YULA_BUILD_SHA", "a1".repeat(20));
+    const headScript = async () => /<script>([\s\S]*?)<\/script>/.exec(await render("en"))?.[1];
+    for (const value of [undefined, "", "0", "true"]) {
+      vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", value);
+      expect(await headScript()).toBe(THEME_BOOTSTRAP);
+    }
+    vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", "1");
+    expect(await headScript()).toContain("/api/field-speed");
+    vi.unstubAllEnvs();
   });
 
   it("generates one static param per locale", () => {

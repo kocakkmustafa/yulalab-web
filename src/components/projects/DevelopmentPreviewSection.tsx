@@ -1,6 +1,7 @@
 import { localized, text } from "@/lib/localized";
 /* eslint-disable @next/next/no-img-element -- preserve the complete, dated development capture. */
 import { developmentPreviews } from "@/data/product-presentations";
+import { getProjectBySlug } from "@/data/projects";
 import { DEV_PREVIEW_SIZES, DEV_PREVIEW_WIDTHS, previewWebpSrcSet } from "@/lib/preview-webp";
 import type { Locale } from "@/lib/types";
 
@@ -19,6 +20,11 @@ export function DevelopmentPreviewSection({ slug, locale }: { slug: string; loca
       <p className="max-w-2xl text-ink-300 mb-8">
         {text(locale, "16 Ekim 2026 tarihli geliştirme sürümü. Bu görüntüler güncel mağaza sürümü, satışa hazır olma veya sonuç doğruluğu kanıtı değildir.", "Development build captured on 16 October 2026. These images do not establish the current store version, sales readiness or result accuracy.")}
       </p>
+      {getProjectBySlug(slug)?.status === "research" ? (
+        <p className="max-w-2xl text-ink-300 mb-8">
+          {text(locale, "Bu ürün araştırma aşamasındadır; görüntü erken bir geliştirme durumudur.", "This product is in research; the image shows an early development state.")}
+        </p>
+      ) : null}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
         {previews.map((preview) => (
           <figure key={preview.path} className="rounded-xl border border-white/10 bg-black/20 p-4">

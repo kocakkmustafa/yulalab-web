@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0019_display_locale.sql",
+  "publishedSha256": null,
+  "candidateSha256": "c1617cb222335c37fb05b66298a54f85171568c5e3b9a2c2468acfd22ea4b035",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-065b page language stored"
+}

@@ -7,6 +7,7 @@ type Translate = Awaited<ReturnType<typeof getTranslations>>;
 const STATUS_KEY = {
   live: "live",
   beta: "beta",
+  research: "research",
   "coming-soon": "comingSoon",
   "in-development": "inDevelopment",
 } as const;

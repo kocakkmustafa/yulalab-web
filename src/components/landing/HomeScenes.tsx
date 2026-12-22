@@ -22,8 +22,11 @@ import { Scene5Lab } from "./Scene5Lab";
  * seven headings exist with no JavaScript, no WebGL and reduced motion.
  *
  * Each scene states one message; the bodies are filled by WEB-P0-03b..03h.
+ *
+ * `firstView` (YL-041d, flag-off page only): scene 1 follows the page title at once, so on a phone (360-479 px)
+ * its spacing and text are tighter and the first link ends inside a 390x844 screen.
  */
-export async function HomeScenes({ locale, now = new Date() }: { locale: Locale; now?: Date }) {
+export async function HomeScenes({ locale, now = new Date(), firstView = false }: { locale: Locale; now?: Date; firstView?: boolean }) {
   const t = await getTranslations({ locale, namespace: "home" });
 
   // All fourteen catalogues are translated, so the block inherits the page's
@@ -39,7 +42,7 @@ export async function HomeScenes({ locale, now = new Date() }: { locale: Locale;
     >
       <nav
         aria-label={t("navLabel")}
-        className="max-w-7xl mx-auto px-6 lg:px-10 pt-10"
+        className={`max-w-7xl mx-auto px-6 lg:px-10 pt-10 ${firstView ? "min-[360px]:max-[480px]:pt-4" : ""}`}
       >
         <ol className="flex flex-wrap gap-x-2 gap-y-1 font-mono text-[11px] tracking-widest uppercase text-ink-300">
           {HOME_SCENES.map((scene) => (
@@ -59,13 +62,14 @@ export async function HomeScenes({ locale, now = new Date() }: { locale: Locale;
 
       {HOME_SCENES.map((scene) => {
         const headingId = `${scene.id}-title`;
+        const tight = firstView && scene.n === 1;
         return (
           <section
             key={scene.id}
             id={scene.id}
             data-home-scene={scene.n}
             aria-labelledby={headingId}
-            className="max-w-7xl mx-auto px-6 lg:px-10 py-20 md:py-28 border-b border-white/[0.06] last:border-b-0"
+            className={`max-w-7xl mx-auto px-6 lg:px-10 py-20 md:py-28 border-b border-white/[0.06] last:border-b-0 ${tight ? "min-[360px]:max-[480px]:pt-8" : ""}`}
           >
             <p
               aria-hidden="true"
@@ -75,11 +79,11 @@ export async function HomeScenes({ locale, now = new Date() }: { locale: Locale;
             </p>
             <h2
               id={headingId}
-              className="mt-4 max-w-[26ch] font-display text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight"
+              className={`mt-4 max-w-[26ch] font-display text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight ${tight ? "min-[360px]:max-[480px]:mt-3 min-[360px]:max-[480px]:text-[26px] min-[360px]:max-[480px]:leading-[1.1]" : ""}`}
             >
               {t(`${scene.key}.title`)}
             </h2>
-            <p className="mt-6 max-w-[62ch] text-base md:text-lg leading-relaxed text-ink-200">
+            <p className={`mt-6 max-w-[62ch] text-base md:text-lg leading-relaxed text-ink-200 ${tight ? "min-[360px]:max-[480px]:mt-3.5 min-[360px]:max-[480px]:text-[15px] min-[360px]:max-[480px]:leading-normal" : ""}`}>
               {t(`${scene.key}.message`)}
             </p>
             {scene.n === 1 ? <Scene1Identity t={t} ts={ts} /> : null}

@@ -22,6 +22,11 @@ type StoreKind = "appstore" | "playstore";
 
 const isStoreKind = (kind: string): kind is StoreKind => kind === "appstore" || kind === "playstore";
 
+/** A research product: no store, no trial, no date, nothing to notify about. */
+export function isResearch(project: ProjectConfig): boolean {
+  return project.status === "research";
+}
+
 /** Coming-soon / in-development products carry no store-availability claim. */
 export function isComingSoon(project: ProjectConfig): boolean {
   return project.status === "coming-soon" || project.status === "in-development";
@@ -37,7 +42,7 @@ export function isPublicHref(href: string | null | undefined): href is string {
  * yields nothing while the product is coming soon.
  */
 export function firstPublicLink(project: ProjectConfig, kind: string): string | undefined {
-  if (isStoreKind(kind) && isComingSoon(project)) return undefined;
+  if (isStoreKind(kind) && (isComingSoon(project) || isResearch(project))) return undefined;
   return project.links.find((l) => l.kind === kind && isPublicHref(l.href))?.href ?? undefined;
 }
 
@@ -62,6 +67,7 @@ export function storeLinksOf(
  */
 export function storeSlotsOf(project: ProjectConfig): UniverseItem["storeSlots"] {
   if (!project.kind.includes("mobile")) return undefined;
+  if (isResearch(project)) return undefined;
   const comingSoon = isComingSoon(project);
   const links = storeLinksOf(project);
   if (!comingSoon && links.length === 0) return undefined;
