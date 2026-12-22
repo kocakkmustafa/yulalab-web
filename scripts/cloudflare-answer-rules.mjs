@@ -64,6 +64,19 @@ export function applyAnswerRules(request, answer, security) {
   return new Response(answer.body, { status: answer.status, statusText: answer.statusText, headers });
 }
 
+// YL-031b: requests the generated Worker never sees. Nothing of ours lives under /cdn-cgi/ there (the page cache
+// is read through the ASSETS binding), and every picture of the site is its own: an address on another host is refused
+// here, so no picture is fetched from outside, directly or through a redirect.
+const RESERVED = /^\/+cdn-cgi(?:\/|$)/i;
+const IMAGE = /^\/+_next\/+image\/*$/i;
+const OWN_PICTURE = /^\/(?![/\\])/;
+function refusal(request) {
+  const { pathname, searchParams } = new URL(request.url);
+  const at = decoded(pathname);
+  const status = RESERVED.test(at) ? 404 : IMAGE.test(at) && searchParams.getAll("url").some((u) => !OWN_PICTURE.test(u)) ? 400 : 0;
+  return status ? new Response("Refused", { status, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" } }) : null;
+}
+
 export const withAnswerRules = (app, security) => ({
-  fetch: async (request, env, ctx) => applyAnswerRules(request, await app.fetch(request, env, ctx), security),
+  fetch: async (request, env, ctx) => applyAnswerRules(request, refusal(request) ?? await app.fetch(request, env, ctx), security),
 });

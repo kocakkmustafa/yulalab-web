@@ -8,17 +8,18 @@ import { fileURLToPath } from "node:url";
 import { readProfile } from "./cloudflare-profile.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 3352;
+export const PORT = 3352;
 
 /** Copies the finished build to `dir`, with the page cache a deploy would fill; returns the copy's `.open-next`. */
-export function copyBuild(dir, { entry = ".open-next/worker.js", cache = true } = {}) {
+export function copyBuild(dir, { entry = ".open-next/worker.js", cache = true, profile = "preview" } = {}) {
   const out = path.join(dir, ".open-next");
   mkdirSync(dir, { recursive: true });
   const cp = spawnSync("cp", [process.platform === "darwin" ? "-Rc" : "-R", path.join(root, ".open-next"), out], { encoding: "utf8" });
   if (cp.status !== 0) throw new Error(`copy failed: ${cp.stderr}`);
   if (cache) cpSync(path.join(out, "cache"), path.join(out, "assets/cdn-cgi/_next_cache"), { recursive: true });
   // The committed profile without its guard (which refuses exactly this) and with the entry under test.
-  writeFileSync(path.join(dir, "wrangler.json"), JSON.stringify({ ...readProfile(root, "preview"), $schema: undefined, build: undefined, main: entry }));
+  // Its name is no Worker of ours, so a copy left behind could never replace one.
+  writeFileSync(path.join(dir, "wrangler.json"), JSON.stringify({ ...readProfile(root, profile), name: "local-check-only", $schema: undefined, build: undefined, main: entry }));
   return out;
 }
 
@@ -36,7 +37,7 @@ export const get = (url, headers = {}, method = "GET", body = undefined) => new 
 export async function serve(dir, run) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLOUDFLARE|CF|WRANGLER)_/.test(k)));
   const child = spawn(path.join(root, "node_modules/.bin/wrangler"), ["dev", "--local", "--port", String(PORT), "--config", "wrangler.json"], {
-    cwd: dir, detached: true, env: { ...env, WRANGLER_SEND_METRICS: "false", CLOUDFLARE_CF_FETCH_ENABLED: "false", CI: "1" },
+    cwd: dir, detached: true, env: { ...env, WRANGLER_SEND_METRICS: "false", WRANGLER_HIDE_BANNER: "true", CLOUDFLARE_CF_FETCH_ENABLED: "false", CI: "1" },
   });
   const stop = () => { process.kill(-child.pid, "SIGTERM"); process.exit(130); };
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, stop);

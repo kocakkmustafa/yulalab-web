@@ -89,6 +89,36 @@ it("passes status, body, every cookie, the arguments and a failure through", asy
   await expect(withAnswerRules(broken, SITE).fetch(request, env, ctx)).rejects.toThrow("broken");
 });
 
+// YL-031b. On a real build: cloudflare-proof.mjs.
+describe("requests the generated Worker never sees", () => {
+  const ask = async (url: string, init?: RequestInit) => {
+    const site = { fetch: vi.fn(async () => new Response("site")) };
+    return { site, r: await withAnswerRules(site, SITE).fetch(new Request(`https://yulalab.com${url}`, init), {}, {}) };
+  };
+
+  it.each(["/cdn-cgi/image/width=64/https://foreign.example/a.png", "/x/../cdn-cgi/image/w=1/a.png", "/cdn-cgi\\image/w=1/a.png", "//cdn-cgi/image/w=1/a.png",
+    "/CDN-CGI/image/w=1/a.png", "/cdn-cgi%2Fimage/w=1/a.png", "/cdn-cgi", "/cdn-cgi/other"])("%s never reaches the generated Worker", async (url) => {
+    for (const init of [{}, { method: "POST" }, { headers: { "x-prerender-revalidate": "x" } }]) {
+      const { site, r } = await ask(url, init);
+      expect(site.fetch).not.toHaveBeenCalled();
+      expect([r.status, r.headers.get("cache-control"), r.headers.get("content-security-policy")]).toEqual([404, "no-store", "site"]);
+    }
+  });
+
+  it.each(["https://foreign.example/a.png", "//foreign.example/a.png", "/\\foreign.example/a.png", "https://braavolabs.com/a.png", "data:image/png,x", ""])(
+    "refuses a picture from %j, also from a host the site names", async (address) => {
+      for (const url of [`/_next/image?w=640&q=75&url=${encodeURIComponent(address)}`, `/_next/image/?url=%2Fa.png&url=${encodeURIComponent(address)}`]) {
+        const { site, r } = await ask(url);
+        expect(site.fetch).not.toHaveBeenCalled();
+        expect([r.status, r.headers.get("cache-control")]).toEqual([400, "no-store"]);
+      }
+    });
+
+  it.each(["/", "/_next/image?url=%2Fbrand%2Fa.png&w=640&q=75", "/en/cdn-cgi/image", "/cdn-cgi-x", "/_next/image?url=%2Fcdn-cgi%2Fimage", "/%ff"])("%s goes on to the site", async (url) => {
+    expect((await ask(url)).site.fetch).toHaveBeenCalledOnce();
+  });
+});
+
 describe("wrapWorker", () => {
   let dir = "";
   afterEach(() => rmSync(dir, { recursive: true, force: true }));

@@ -15,7 +15,7 @@ Status 2026-12-22: defined, never deployed. The live site stays on Netlify. No s
 | Token variable | not needed (Workers Builds) | `CLOUDFLARE_PRODUCTION_API_TOKEN` |
 
 `robots.txt` stays open on the preview on purpose: a crawler that may not fetch a page never sees its noindex.
-The robots tag is written at build time; a page the preview Worker renders at run time carries the header only.
+The robots tag is written at build time; a page the preview Worker renders at run time carries the header for sure; the error pages have a tag of their own.
 
 ## The guards (`scripts/cloudflare-profile.mjs`)
 
@@ -64,6 +64,7 @@ In a clean checkout of main, after the Git manager's fetch:
 ```bash
 pnpm install --frozen-lockfile
 node scripts/cloudflare-profile.mjs build-production
+node scripts/cloudflare-proof.mjs production   # must end with 0 failed
 export CLOUDFLARE_ACCOUNT_ID=...   # Workers & Pages > overview; not a secret, kept out of the repository
 CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-cloudflare deploy --config wrangler.production.jsonc
 ```
@@ -72,6 +73,35 @@ Run all of it from the root of that same checkout, with the bare file name: with
 runs the guard here and uploads the other one. Add no other option or script name: `--name`, `--route`, `--domain`,
 `--var` and `--env` override the file and the guard cannot see them. `wrangler versions deploy`, `rollback`, `triggers
 deploy`, `secret` and `delete` build nothing, so they run no guard; the one-Worker token is what limits them.
+
+## The proof (`scripts/cloudflare-proof.mjs`)
+
+One command on a finished build, in a clean checkout. It does not contact Cloudflare: wrangler runs locally and its
+deploy command only as a dry run, with an empty home folder and a made-up token.
+
+```bash
+YULA_BUILD_SHA=$(git rev-parse HEAD) pnpm cf:build && node scripts/cloudflare-proof.mjs preview      # before a preview
+node scripts/cloudflare-profile.mjs build-production && node scripts/cloudflare-proof.mjs production  # before "geç"; HEAD must be on main
+```
+
+It prints one line per row and `N rows, 0 failed` (exit 0). Any `FAIL`: do not publish; the reason stands below the row.
+
+| Row | Preview | Production |
+|---|---|---|
+| Source | clean checkout, packages of the lockfile, no local `.env`; the build names the checked-out commit | the same, and the commit is on main |
+| Search | every address of the build answers, with the noindex header, every page also with the tag | every address answers and none is closed, except the two private pages and error pages; every sitemap page answers 200 and is open |
+| Names | the Worker gets `ASSETS` and the three demo flags, nothing else; no file of the upload names the production Worker, token variable or profile, or holds a value for a secret | the same against the preview |
+| Refused | copies broken on purpose: production Worker name, a binding to it, a production variable, a live route, noindex missing on files or on Worker answers | 3D opening off, 3D opening not stated, closed for search, a route, a timer, the preview name |
+| Publishing | no workflow, script or setting in the repository holds a command that publishes or changes a Worker (known spellings, `publishers` in the script) | the same |
+| Foreign pictures | the Worker fetches no picture of another site; a control past our wrapper shows that the row can fail | the same |
+
+
+Not seen by the proof: secrets, variables, routes and keys set in the Cloudflare panel. Read them there before first use.
+
+"Refused" means that wrangler's own deploy command stopped at the guard and bundled nothing.
+Names of both definitions: binding `ASSETS`, variables `BRAAVOLABS_DEMO_ENABLED`, `LIFEOS_DEMO_ENABLED`,
+`OSTINATO_DEMO_ENABLED`, no secret. The server code is the same in both builds, so it looks secrets up by name in both; the
+list is `SECRET_NAMES` in the script, and a test compares it with the code.
 
 ## Closed until "geç"
 
