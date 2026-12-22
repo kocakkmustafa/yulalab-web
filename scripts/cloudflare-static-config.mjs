@@ -24,6 +24,7 @@
 // all "1" in production, not secrets) are NOT handled here; see
 // docs/cloudflare-static-headers.md (they move to wrangler `vars` in YENI-17).
 
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -380,6 +381,22 @@ export function copyStaticPages(appDir, out, pages) {
   return pages.length;
 }
 
+/**
+ * YL-102: throws when a ready page holds a <style> element the content security rule would stop, for example
+ * when the 3D opening was on for the build but not for this step, or when an update of Next changed one.
+ */
+export function assertStylesAllowed(appDir, pages, policy) {
+  const allowed = policy.split("; ").find((d) => d.startsWith("style-src-elem ")) ?? "";
+  if (allowed.includes("'unsafe-inline'")) return;
+  for (const { file, url } of pages) {
+    for (const [, css] of readFileSync(path.join(appDir, file), "utf8").matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+      if (!allowed.includes(`'sha256-${createHash("sha256").update(css).digest("base64")}'`)) {
+        throw new Error(`${url} holds a <style> element that next.config.mjs contentSecurityPolicy() stops: ${css.trim().slice(0, 60)}`);
+      }
+    }
+  }
+}
+
 // After the copy, the asset folder (outside OpenNext's own `cdn-cgi/` cache) may hold no other
 // `.html` file (html_handling would give it an alias) and nothing at a path that must reach the
 // Worker: run_worker_first is gone, so an asset there would answer instead of the Worker.
@@ -470,6 +487,7 @@ async function main() {
     const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
     const turkish = listTurkishPages(appDir, { redirectsFile, preview: argv.includes("--preview") });
     const copyTurkish = argv.includes("--turkish-pages");
+    assertStylesAllowed(appDir, pages, siteWideHeaders(generated.headers)["Content-Security-Policy"]);
     copyStaticPages(appDir, out, pages);
     if (copyTurkish) writeReadyFiles(appDir, out, turkish.pages, pages, LOCALE_LABELS);
     assertAssetFolder(out, pages);

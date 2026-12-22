@@ -564,6 +564,7 @@
     "sending": "Mengirim…",
     "sentEyebrow": "Diterima",
     "sentBody": "Pesan Anda telah dicatat. Simpan referensi di bawah jika ingin menanyakan statusnya. Layar ini tidak mengonfirmasi pengiriman email ke kotak masuk.",
+    "replyLanguageNote": "Bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan.",
     "reference": "Referensi",
     "errors": {
       "closed": "Formulir sedang ditutup. Alamat email di halaman ini tetap dapat digunakan untuk menghubungi kami.",
@@ -745,6 +746,7 @@
       },
       "name": "Nama",
       "problem": "Masalah yang ingin diselesaikan",
+      "replyLanguageNote": "Bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan.",
       "reference": "Referensi",
       "sending": "Mengirim",
       "sentTitle": "Pengajuan Anda telah diterima.",

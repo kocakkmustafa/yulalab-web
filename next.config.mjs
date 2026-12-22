@@ -42,6 +42,48 @@ function imageVariantManifest() {
   }
 }
 
+// YL-102: the built-in error and not-found page of Next, the only <style> elements while the 3D opening is
+// off. tests/content-security.test.ts recomputes both from the installed Next.
+export const STYLE_ELEMENT_HASHES = [
+  "'sha256-Wwucq8eX2r0YFymkQhDXm5hN0+FfSvI3s4JSSaqa4iw='",
+  "'sha256-Z5XTK23DFuEMs0PwnyZDO9SWxemQ5HxcpVaBNuUJyWY='",
+];
+
+/**
+ * YL-102: what a page may load; first party only. Reason per line: docs/operations/content-security.md.
+ * scripts/cloudflare-static-config.mjs derives the Cloudflare `_headers` from this same text.
+ */
+export function contentSecurityPolicy({ dev = isDev, opening3d = process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1" } = {}) {
+  return [
+    "default-src 'self'",
+    // Next writes its start-up data as inline scripts that differ per page, hence 'unsafe-inline'.
+    // 'unsafe-eval' only in dev: Fast Refresh patches modules with eval(). Production never gets it.
+    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+    // No event-handler attribute (onerror=…) exists in our pages.
+    "script-src-attr 'none'",
+    // style-src only counts in browsers that do not know the two lines after it.
+    "style-src 'self' 'unsafe-inline'",
+    // Dev adds <style> elements for hot reload. With the 3D opening on, YulaExperience.tsx writes one whose
+    // class names come from the build (FIRST_VIEW_CSS), so its fingerprint cannot be named here; it can also
+    // appear after a move from any other page, so this holds for all of them.
+    `style-src-elem 'self' ${dev || opening3d ? "'unsafe-inline'" : STYLE_ELEMENT_HASHES.join(" ")}`,
+    "style-src-attr 'unsafe-inline'",
+    "font-src 'self'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "media-src 'none'",
+    "worker-src 'none'",
+    // No project embeds a live page (ProjectAsset kind "live" is unused;
+    // captures only). Re-enabling an embed needs its origin listed here.
+    "frame-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "object-src 'none'",
+    "upgrade-insecure-requests",
+  ].join("; ");
+}
+
 const securityHeaders = [
   // HSTS — force HTTPS for 2 years, include subdomains, preload-eligible
   {
@@ -65,33 +107,7 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
-  // Tight CSP — first party only. Inline styles are used by Next.js for
-  // CSS-in-JS. next/font self-hosts the Google fonts at build time, and
-  // next/image is served from /_img (build-time variants, WEB-180-E), so no
-  // third-party origin is listed.
-  // `unsafe-eval` is added only in dev: Next.js's Fast Refresh runtime calls
-  // eval() to patch modules in place, and without it HMR silently breaks
-  // (React Refresh throws, falls back to full reloads / stale chunks).
-  // Production never gets this relaxation.
-  {
-    key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-      "style-src 'self' 'unsafe-inline'",
-      "font-src 'self' data:",
-      "img-src 'self' data: blob:",
-      "connect-src 'self'",
-      // No project embeds a live page (ProjectAsset kind "live" is unused;
-      // captures only). Re-enabling an embed needs its origin listed here.
-      "frame-src 'none'",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "object-src 'none'",
-      "upgrade-insecure-requests",
-    ].join("; "),
-  },
+  { key: "Content-Security-Policy", value: contentSecurityPolicy() },
 ];
 
 // WEB-182: commit SHA of this build, inlined so the dynamic /api/health can report it at run time.
