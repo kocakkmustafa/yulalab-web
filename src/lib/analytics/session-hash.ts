@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { formatDate } from "../locale-format";
 
 /**
  * Raw attribution rows live 30 days (roadmap §7.2/§7.3); anything longer is
@@ -8,20 +9,16 @@ export const RAW_RETENTION_DAYS = 30;
 
 /** The day of a count: the calendar day in Istanbul, the same one the report counts by (YL-079). */
 export const COUNT_TIME_ZONE = "Europe/Istanbul";
-const COUNT_DAY = new Intl.DateTimeFormat("en-CA", {
-  timeZone: COUNT_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
-});
+const COUNT_DAY = { timeZone: COUNT_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" } as const;
 
-const COUNT_CLOCK = new Intl.DateTimeFormat("en-GB", {
-  timeZone: COUNT_TIME_ZONE, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit",
-});
+const COUNT_CLOCK = { timeZone: COUNT_TIME_ZONE, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
 
 /**
  * The only time that is stored: the start of the day in Istanbul. With the exact time, somebody who may read the
  * whole database could put a sent form next to the contact message of the same second, and so a name next to a visit.
  */
 export function startOfCountDay(now: Date): Date {
-  const [hours, minutes, seconds] = COUNT_CLOCK.format(now).split(":").map(Number);
+  const [hours, minutes, seconds] = formatDate(now, "en-GB", COUNT_CLOCK).split(":").map(Number);
   return new Date(Math.floor(now.getTime() / 1000) * 1000 - ((hours * 60 + minutes) * 60 + seconds) * 1000);
 }
 
@@ -58,7 +55,7 @@ export function rotatingSessionHash(sessionToken: string, now: Date, secret: str
   if (!secret) {
     throw new Error("ATTRIBUTION_SECRET is required; refusing to hash with a constant fallback");
   }
-  const day = COUNT_DAY.format(now); // YYYY-MM-DD
+  const day = formatDate(now, "en-CA", COUNT_DAY); // YYYY-MM-DD
   const dailyKey = createHmac("sha256", secret).update(`salt:${day}`).digest();
   return createHmac("sha256", dailyKey).update(sessionToken).digest("hex");
 }
