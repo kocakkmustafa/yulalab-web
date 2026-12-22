@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/cloudflare-ready-files.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "82780121b85ef9afe895fa0cf5f290019aff9641621e57d6a7f9a7bb7d7babdf",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-032b: ready Turkish files behind the site's own answer, switch off"
+}
