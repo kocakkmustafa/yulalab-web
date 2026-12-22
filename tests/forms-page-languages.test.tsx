@@ -52,7 +52,7 @@ function mount(kind: Kind, locale: Locale, messages: Tree) {
 type View = ReturnType<typeof mount>;
 
 async function submit(view: View, answer: () => Promise<Response>) {
-  const fetched = vi.fn((_url: string, _init: RequestInit) => answer());
+  const fetched = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(answer);
   vi.stubGlobal("fetch", fetched);
   view.button.focus();
   await act(async () => { fireEvent.submit(view.form); });
@@ -95,7 +95,8 @@ describe.each(SUPPORTED_LOCALES)("forms on a %s page", (locale) => {
       for (const name of ["name", "email", "company", view.text]) {
         expect(view.form.querySelector(`label[for="${view.field(name).id}"]`)?.textContent).toBe(texts[kind === "studio" && name === "problem" ? "problem" : name]);
       }
-      const consent = texts.consent.replace("{version}", CURRENT_NOTICE_VERSION);
+      const version = kind === "contact" && locale === "ar" ? `\u2066${CURRENT_NOTICE_VERSION}\u2069` : CURRENT_NOTICE_VERSION;
+      const consent = texts.consent.replace("{version}", version);
       expect(view.field("consent").closest("label")!.textContent).toContain(consent);
       expect(view.button.textContent).toBe(texts.submit);
       const note = view.form.querySelector("[data-reply-language]");
@@ -131,7 +132,10 @@ describe.each(SUPPORTED_LOCALES)("forms on a %s page", (locale) => {
       expect(document.activeElement).toBe(wrong);
       expect(wrong.getAttribute("aria-invalid")).toBe("true");
       expect(document.getElementById(wrong.getAttribute("aria-describedby")!)?.textContent)
-        .toContain(texts.errors[kind === "contact" ? leadKey : studioKey]);
+        .toBe(texts.errors[kind === "contact" ? leadKey : studioKey]);
+      // The sentence stands at the field, where the focus is, and in the live region.
+      expect(wrong.parentElement!.querySelector("[data-field-error]")).not.toBeNull();
+      expect(view.form.querySelector(kind === "contact" ? '[role="status"]' : '[role="alert"]')!.textContent).toContain(texts.errors[kind === "contact" ? leadKey : studioKey]);
       expect(view.form.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
       expect(view.missing).toEqual([]);
     });
@@ -142,6 +146,14 @@ describe.each(SUPPORTED_LOCALES)("forms on a %s page", (locale) => {
       const fetched = await submit(view, json(201, { receiptId: "x" }));
       expect(fetched).not.toHaveBeenCalled();
       expect(view.form.textContent).toContain(texts.errors.consent);
+      expect(document.activeElement).toBe(view.field("consent"));
+    });
+
+    it("Enter in a field leads to the wrong one too", async () => {
+      const view = mount(kind, locale, messages);
+      fireEvent.click(view.field("consent"));
+      view.field("name").focus();
+      await act(async () => { fireEvent.submit(view.form); });
       expect(document.activeElement).toBe(view.field("consent"));
     });
 
@@ -159,6 +171,7 @@ describe.each(SUPPORTED_LOCALES)("forms on a %s page", (locale) => {
       // `left` would push an Arabic page 9999px wide; the start side never scrolls.
       expect(trap.style.insetInlineStart).toBe("-9999px");
       expect(trap.style.left).toBe("");
+      expect(trap.getAttribute("aria-hidden")).toBe("true");
       // Below 16px iOS zooms into the field on focus.
       for (const el of view.form.querySelectorAll('input:not([type="checkbox"]):not([name="website"]), select, textarea')) {
         expect(el.className).toContain("text-base");
@@ -176,4 +189,6 @@ it("several wrong answers at once: the focus goes to the first one in the form",
   await submit(view, json(201, { receiptId: "x" }));
   expect(document.activeElement).toBe(view.field("email"));
   expect([...view.form.querySelectorAll('[aria-invalid="true"]')].map((el) => el.getAttribute("name"))).toEqual(["email", "problem"]);
+  // Each field is described by its own sentence, not by the whole list.
+  expect(document.getElementById(view.field("problem").getAttribute("aria-describedby")!)?.textContent).toBe(en.studio.form.errors.problem);
 });

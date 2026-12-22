@@ -52,6 +52,8 @@ const MAX_PREFIX_HEX = 4;
 const MAX_HEX = 64;
 /** Total time we give a solution, including the challenge request. */
 export const SOLVE_TIMEOUT_MS = 45_000;
+/** The challenge itself is a small, quick answer: a server that is away must not hold the form on "sending". */
+export const CHALLENGE_TIMEOUT_MS = 10_000;
 export const CHALLENGE_PATH = "/api/challenge";
 const HEX = /^[0-9a-f]+$/i;
 
@@ -168,20 +170,39 @@ export async function requestProof(
     batch,
   }: { signal?: AbortSignal; fetchImpl?: typeof fetch; timeoutMs?: number; batch?: number } = {},
 ): Promise<ProofOutcome> {
+  const deadline = Date.now() + timeoutMs;
+  const request = new AbortController();
+  const stop = () => request.abort();
+  if (signal?.aborted) stop();
+  signal?.addEventListener("abort", stop, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const response = await fetchImpl(`${CHALLENGE_PATH}?purpose=${encodeURIComponent(purpose)}`, {
-      method: "GET",
-      cache: "no-store",
-      credentials: "omit",
-      signal,
+    // Raced as well as aborted: covers the body, and a fetch that does not settle on abort.
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        stop();
+        reject(new Error("timeout"));
+      }, Math.min(CHALLENGE_TIMEOUT_MS, timeoutMs));
     });
-    if (response.status === 503) return { kind: "off" };
-    if (!response.ok) return { kind: "failed" };
-    const challenge = readChallenge(await response.json());
+    const answer = await Promise.race([late, (async () => {
+      const response = await fetchImpl(`${CHALLENGE_PATH}?purpose=${encodeURIComponent(purpose)}`, {
+        method: "GET",
+        cache: "no-store",
+        credentials: "omit",
+        signal: request.signal,
+      });
+      return { status: response.status, body: response.ok ? ((await response.json()) as unknown) : null };
+    })()]);
+    clearTimeout(timer);
+    if (answer.status === 503) return { kind: "off" };
+    const challenge = readChallenge(answer.body);
     if (!challenge) return { kind: "failed" };
-    const solution = await solveChallenge(challenge, { signal, timeoutMs, batch });
+    const solution = await solveChallenge(challenge, { signal, timeoutMs: deadline - Date.now(), batch });
     return { kind: "proof", payload: encodePayload(challenge, solution), solvedAt: Date.now() };
   } catch {
     return { kind: "failed" };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
   }
 }

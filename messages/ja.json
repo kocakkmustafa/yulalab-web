@@ -546,7 +546,7 @@
     "name": "お名前",
     "email": "メールアドレス",
     "company": "会社名（任意）",
-    "intent": "件名",
+    "intent": "お問い合わせの種類",
     "intents": {
       "product": "製品について",
       "studio": "スタジオの仕事",

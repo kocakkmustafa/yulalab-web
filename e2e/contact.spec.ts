@@ -72,9 +72,10 @@ if (leadsOpen) {
           await expect(page.locator(`a[href="mailto:${MAIL}"]`).first()).toBeVisible();
           const wide = () => page.evaluate(() => {
             const root = document.documentElement;
-            window.scrollTo(-10_000, 0);
+            // `instant`: the page scrolls smoothly, and a value read during the movement is always 0.
+            window.scrollTo({ left: -10_000, behavior: "instant" });
             const back = Math.abs(window.scrollX);
-            window.scrollTo(10_000, 0);
+            window.scrollTo({ left: 10_000, behavior: "instant" });
             const forth = Math.abs(window.scrollX);
             return { over: root.scrollWidth - root.clientWidth, moved: Math.max(back, forth) };
           });
@@ -87,8 +88,10 @@ if (leadsOpen) {
           await page.getByLabel(copy.message, { exact: true }).fill("Test");
           await page.getByRole("checkbox").check();
           await page.getByRole("button", { name: copy.submit, exact: true }).click();
-          await expect(page.getByText(copy.errors.email)).toBeVisible();
           await expect(email).toBeFocused();
+          // On the screen, not only on the page: the focus moved up to the field.
+          await expect(page.locator("form [data-field-error]")).toHaveText(copy.errors.email);
+          await expect(page.locator("form [data-field-error]")).toBeInViewport();
           expect(await wide()).toEqual({ over: 0, moved: 0 });
           const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
           expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
@@ -101,6 +104,18 @@ if (leadsOpen) {
         });
       }
     }
+
+    test("light theme: the error at the field is readable (axe)", async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+      await page.route("**/api/leads", (route) => route.fulfill({ status: 400, json: { error: "email" } }));
+      await page.goto("/contact");
+      await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+      await fillValid(page);
+      await page.getByRole("button", { name: "Gönder", exact: true }).click();
+      await expect(page.locator("form [data-field-error]")).toBeVisible();
+      const axe = await new AxeBuilder({ page }).include("form").withRules(["color-contrast"]).analyze();
+      expect(axe.violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);
+    });
 
     test("exposes labelled fields by role", async ({ page }) => {
       await page.goto("/contact");
@@ -127,7 +142,7 @@ if (leadsOpen) {
       await page.getByLabel("E-posta", { exact: true }).fill("ada@example.com");
       await page.getByLabel("Mesaj", { exact: true }).fill("Merhaba");
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
-      await expect(page.getByText("Devam etmek için gizlilik bildirimini onaylaman gerekiyor.")).toBeVisible();
+      await expect(page.locator("form [data-field-error]")).toHaveText("Devam etmek için gizlilik bildirimini onaylaman gerekiyor.");
       expect(calls).toBe(0);
     });
 
@@ -141,7 +156,7 @@ if (leadsOpen) {
       await fillValid(page);
       await page.getByLabel("E-posta", { exact: true }).fill("not-an-email");
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
-      await expect(page.getByText("E-posta adresi geçerli görünmüyor.")).toBeVisible();
+      await expect(page.locator("form [data-field-error]")).toHaveText("E-posta adresi geçerli görünmüyor.");
       expect(body).toMatchObject({ email: "not-an-email", consent: true, locale: "tr" });
     });
 
@@ -151,7 +166,7 @@ if (leadsOpen) {
       await fillValid(page);
       await page.getByLabel("Mesaj", { exact: true }).fill("");
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
-      await expect(page.getByText("Mesaj boş olamaz; en fazla 4000 karakter.")).toBeVisible();
+      await expect(page.locator("form [data-field-error]")).toHaveText("Mesaj boş olamaz; en fazla 4000 karakter.");
     });
 
     test("201 shows the receipt and replaces the form", async ({ page }) => {

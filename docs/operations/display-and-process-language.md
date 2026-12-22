@@ -68,11 +68,12 @@ Contact, consulting and studio use two forms, `LeadForm` and `StudioApplicationF
 |---|---|---|
 | intake closed (503, named) | closed, address | closed, address |
 | 429 | limit reached, address | the same |
-| 403 origin, unknown 4xx | could not send, address | could not send, address |
+| 403 origin, unknown 4xx, a 400 for something no field shows | could not send, address | could not send, address |
+| 413 | message too long; focus goes to the message | could not send, address |
 | 403 challenge | check refused, address | the same |
 | spam check down (503, named) | cannot record now, address | could not send, address |
 | other 5xx, lost connection, 15 s without an answer, 2xx without a receipt | not confirmed, may have been recorded; same content again is safe | the same |
-| 400 for a field, no consent | the sentence for that field; focus goes to the field | the same, to the first of several |
+| 400 for a field, no consent | the sentence at that field and at the button; focus goes to the field, unless the person has moved on | the same, to the first of several |
 
 - **Narrow screen:** fields have 16 px text (below that iOS zooms in on focus). **Right to left:** the hidden trap field sits
   on the start side (with `left` the Arabic page became 9999 px wide), the mail field stays left to right, receipt numbers
@@ -80,7 +81,9 @@ Contact, consulting and studio use two forms, `LeadForm` and `StudioApplicationF
 - **Before `LEADS_ENABLED` is switched on:** migration `0019`, the approved privacy text (last section), the form texts read
   by a native reader. Way back: switch off and build again; stored rows stay readable.
 - Tests: `tests/forms-page-languages.test.tsx` (each form, language and answer), `tests/locale-pages.test.tsx` (switch on and
-  off), `e2e/contact.spec.ts` (de, ar, ja at 320 and 390 px, in the CI job with the switch on).
+  off), `e2e/contact.spec.ts` (de, ar, ja at 320 and 390 px) and
+  `e2e/consulting.spec.ts`, in the CI job with the switch on. That job reports and does not block, and it does not switch the
+  studio on: the open studio form has no browser test.
 
 ## Adding a process language (YL-067)
 
@@ -124,12 +127,10 @@ the settings `yulalab.mail_role` and `yulalab.purge_role`, and stops if mail cou
   or accept this for the open pages.
 - Tests: `tests/display-locale-column.test.ts` (roll-out and way back with the real roles), `tests/db-role-matrix.test.ts`.
 
-### Request: the staff note names the page language
+### The staff note and the page language
 
-Not done, it needs new text. The note to our inbox is a template stored at the mail provider; it knows `receiptId`,
-`route` and `intent` and has no place for a language. Until the template gets one line for it (for example "Sayfa dili:
-{{pageLanguage}}"), staff read `leads.display_locale`. The code change is then one value in `resolveRecipient` (`mail.ts`,
-the mail role can already read the column).
+Not done yet. The note to our inbox does not name a language: staff read `leads.display_locale`. No new template is needed:
+the note prints `intent` as text, so `resolveRecipient` (`mail.ts`) can put the checked page language behind the topic.
 
 ### Before `LEADS_ENABLED` is switched on
 

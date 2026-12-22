@@ -117,6 +117,14 @@ if (leadsOpen) {
       await expect(page.locator("[data-consulting-email]")).toBeVisible();
     });
 
+    test("ar at 320px: the form in Arabic, nothing scrolls sideways", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto("/ar/consulting");
+      await expect(page.locator("[data-consulting-lead-form] form")).toBeVisible();
+      await expect(page.locator("[data-consulting-email]")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    });
+
     test("201 posts intent partnership and shows the receipt", async ({ page }) => {
       let body: Record<string, unknown> | null = null;
       await page.route("**/api/leads", async (route) => {

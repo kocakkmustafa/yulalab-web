@@ -51,6 +51,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
   const [contact, setContact] = useState<string | undefined>(undefined);
   const [consent, setConsent] = useState(false);
   const started = useRef(false);
+  /** Where the focus was when the form was sent: only from there (or from nowhere) may an error move it. */
+  const sentFrom = useRef<Element | null>(null);
   const inFlight = useRef<AbortController | null>(null);
   const sentRef = useRef<HTMLDivElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -72,11 +74,11 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
   // Disabling the focused button (sending) and removing the form (sent) both drop
   // keyboard focus to <body>: bring it back, but never pull it from elsewhere.
-  // An error about a field leads to the first such field, also from the button itself.
+  // An error about a field leads to the first such field, also after Enter in another one.
   useEffect(() => {
     const active = document.activeElement;
     const wrong = state === "error" ? FIELDS.find((field) => errorCodes.some((code) => isAbout(code, field))) : undefined;
-    if (wrong && (active === document.body || active === submitRef.current)) {
+    if (wrong && (active === document.body || active === sentFrom.current)) {
       submitRef.current?.form?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus();
       return;
     }
@@ -115,6 +117,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current) return;
+    sentFrom.current = document.activeElement;
     setAttempt((n) => n + 1);
     // A page language the site does not have: say closed, send nothing.
     if (!supportsLeadIntake(locale)) {
@@ -215,11 +218,16 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
     );
   }
 
-  /** Marks the fields the last answer was about and ties the sentences to them. */
-  const check = (name: string) =>
-    state === "error" && errorCodes.some((code) => isAbout(code, name)) ? { "aria-invalid": true, "aria-describedby": `${id}-errors` } as const : {};
+  const codeAt = (name: string) => (state === "error" ? errorCodes.find((code) => isAbout(code, name)) : undefined);
+  /** Marks the fields the last answer was about and ties the sentence below each to it. */
+  const check = (name: string) => (codeAt(name) ? { "aria-invalid": true, "aria-describedby": `${id}-${name}-error` } as const : {});
+  /** The same sentence at the field: the focus goes there, and on a phone the list at the button is then off screen. */
+  const sentenceAt = (name: string) => {
+    const code = codeAt(name);
+    return code ? <p id={`${id}-${name}-error`} data-field-error className="mt-2 text-[13.5px] leading-relaxed text-[color:var(--yula-danger)]">{t(`errors.${code}`)}</p> : null;
+  };
   // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
-  const field = "w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-base text-ink-100 disabled:opacity-60";
+  const field = "w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-base text-ink-100 disabled:opacity-60 aria-[invalid=true]:border-[color:var(--yula-danger)]";
   const label = "block font-mono text-[10px] uppercase tracking-widest text-ink-400";
   // Deduped: a long problem tripped both length branches, so the reader saw
   // the same sentence twice and React saw duplicate keys.
@@ -233,6 +241,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
             {t("name")}
           </label>
           <input id={`${id}-name`} name="name" {...check("name")} className={`mt-2 ${field}`} autoComplete="name" disabled={state === "sending"} />
+          {sentenceAt("name")}
         </div>
         <div>
           <label className={label} htmlFor={`${id}-email`}>
@@ -247,6 +256,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
             className={`mt-2 ${field}`}
             autoComplete="email" disabled={state === "sending"}
           />
+          {sentenceAt("email")}
         </div>
       </div>
 
@@ -261,6 +271,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           className={`mt-2 ${field}`}
           autoComplete="organization" disabled={state === "sending"}
         />
+        {sentenceAt("company")}
       </div>
 
       {/* Closed choices: a band cannot hold an exact figure, a role cannot
@@ -280,6 +291,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
               </option>
             ))}
           </select>
+          {sentenceAt(q.id)}
         </div>
       ))}
 
@@ -288,6 +300,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           {t("problem")}
         </label>
         <textarea id={`${id}-problem`} name="problem" {...check("problem")} rows={5} className={`mt-2 ${field}`} disabled={state === "sending"} />
+        {sentenceAt("problem")}
       </div>
 
       {/* Honeypot. Positioned off-screen rather than hidden by a class an
@@ -295,6 +308,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           become a visible "Website" input silently discarding real messages.
           On the START side, so that a right-to-left page does not grow 9999px. */}
       <div
+        aria-hidden="true"
         style={{
           position: "absolute",
           insetInlineStart: "-9999px",
@@ -305,7 +319,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
         }}
       >
         <label htmlFor={`${id}-website`}>{t("website")}</label>
-        <input id={`${id}-website`} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+        <input id={`${id}-website`} name="website" tabIndex={-1} autoComplete="off" />
       </div>
 
       <label className="flex items-start gap-3 text-[13.5px] leading-relaxed text-ink-300">
@@ -325,6 +339,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           </Link>
         </span>
       </label>
+      {sentenceAt("consent")}
 
       {isProcessLocale(locale) ? null : <p data-reply-language className="text-[13px] leading-relaxed text-ink-300">{t("replyLanguageNote")}</p>}
 

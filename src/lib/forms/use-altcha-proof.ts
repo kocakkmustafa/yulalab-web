@@ -47,6 +47,8 @@ export function useAltchaProof(purpose: AltchaPurpose) {
       .catch((): ProofOutcome => ({ kind: "failed" }))
       .then((outcome) => {
         if (outcome.kind === "off") off.current = true;
+        // Not kept: the next focus or submit asks again, the server may be back by then.
+        if (outcome.kind === "failed" && pending.current === entry) pending.current = null;
         return outcome;
       });
     const entry = { promise, controller };

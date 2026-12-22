@@ -198,6 +198,23 @@ describe("requestProof outcomes", () => {
     expect(outcome).toEqual({ kind: "failed" });
   });
 
+  it.each([
+    ["the request", () => new Promise<Response>(() => undefined)],
+    ["the body", async () => new Response(new ReadableStream({ start() {} }), { status: 200 })],
+  ])("a server that never finishes %s is a failure after ten seconds, not an endless wait (YL-072)", async (_label, answer) => {
+    vi.useFakeTimers();
+    try {
+      let outcome: unknown = "waiting";
+      void requestProof("lead", { fetchImpl: vi.fn<typeof fetch>(answer) }).then((value) => { outcome = value; });
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(outcome).toBe("waiting");
+      await vi.advanceTimersByTimeAsync(2);
+      expect(outcome).toEqual({ kind: "failed" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("an aborted request is a failure and stops the work", async () => {
     const controller = new AbortController();
     const fetchImpl = vi.fn<typeof fetch>(async () => {

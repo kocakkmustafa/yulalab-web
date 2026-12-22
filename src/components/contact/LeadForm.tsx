@@ -24,6 +24,8 @@ type State =
 const FALLBACK_CONTACT = "support@yulalab.com";
 /** Errors a person cures by editing the form; every other one names the address. */
 const FIELD_ERRORS = new Set(["name", "email", "message", "consent", "tooLarge"]);
+/** Keeps a date in its written order inside right-to-left text (2026-10-20 was shown as 20-10-2026). */
+const LTR = (value: string) => `\u2066${value}\u2069`;
 /** The field an error is about, by its `name`; undefined when no field cures it. */
 function fieldOf(state: State): string | undefined {
   if (state.kind !== "error") return undefined;
@@ -82,6 +84,8 @@ export function LeadForm({
   const [attempt, setAttempt] = useState(0);
   const inFlight = useRef<AbortController | null>(null);
   const started = useRef(false);
+  /** Where the focus was when the form was sent: only from there (or from nowhere) may an error move it. */
+  const sentFrom = useRef<Element | null>(null);
   const sentRef = useRef<HTMLDivElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const hydrated = useHydrated();
@@ -102,11 +106,11 @@ export function LeadForm({
   }, []);
   // Disabling the focused button (sending) and removing the form (sent) both drop
   // keyboard focus to <body>: bring it back, but never pull it from elsewhere.
-  // An error about one field leads to that field, also from the button itself.
+  // An error about one field leads to that field, also after Enter in another one.
   useEffect(() => {
     const active = document.activeElement;
     const wrong = fieldOf(state);
-    if (wrong && (active === document.body || active === submitRef.current)) {
+    if (wrong && (active === document.body || active === sentFrom.current)) {
       submitRef.current?.form?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus();
       return;
     }
@@ -124,6 +128,7 @@ export function LeadForm({
     event.preventDefault();
     // A synchronous latch also covers re-entry before React commits state.
     if (inFlight.current) return;
+    sentFrom.current = document.activeElement;
     setAttempt((n) => n + 1);
     const data = new FormData(event.currentTarget);
 
@@ -207,11 +212,18 @@ export function LeadForm({
   }
 
   const wrong = fieldOf(state);
-  /** Marks the field the last answer was about and ties the sentence to it. */
-  const check = (name: string) => (wrong === name ? { "aria-invalid": true, "aria-describedby": `${id}-outcome` } as const : {});
+  /** Marks the field the last answer was about and ties the sentence below it to it. */
+  const check = (name: string) => (wrong === name ? { "aria-invalid": true, "aria-describedby": `${id}-${name}-error` } as const : {});
+  /** The same sentence at the field: the focus goes there, and on a phone the one at the button is then off screen. */
+  const sentenceAt = (name: string) =>
+    wrong === name && state.kind === "error" ? (
+      <p id={`${id}-${name}-error`} data-field-error className="mt-2 text-[14px] leading-[1.6] text-[color:var(--yula-danger)]">
+        {t(`errors.${errorKey(state.code)}`)}
+      </p>
+    ) : null;
   // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
   const field =
-    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-base text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable";
+    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-base text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable aria-[invalid=true]:border-[color:var(--yula-danger)]";
   const label = "font-mono text-[11px] tracking-widest uppercase text-ink-300";
 
   return (
@@ -221,6 +233,7 @@ export function LeadForm({
           {t("name")}
         </label>
         <input id={`${id}-name`} name="name" {...check("name")} required maxLength={120} className={field} autoComplete="name" disabled={state.kind === "sending"} />
+        {sentenceAt("name")}
       </div>
 
       <div>
@@ -228,6 +241,7 @@ export function LeadForm({
           {t("email")}
         </label>
         <input id={`${id}-email`} name="email" type="email" dir="ltr" {...check("email")} required maxLength={254} className={field} autoComplete="email" disabled={state.kind === "sending"} />
+        {sentenceAt("email")}
       </div>
 
       <div>
@@ -281,6 +295,7 @@ export function LeadForm({
           {t("message")}
         </label>
         <textarea id={`${id}-message`} name="message" {...check("message")} required maxLength={4000} rows={6} className={field} disabled={state.kind === "sending"} />
+        {sentenceAt("message")}
       </div>
 
       {/* Honeypot. Off-screen rather than display:none, which a bot that
@@ -296,18 +311,19 @@ export function LeadForm({
       <label className="flex items-start gap-3 text-[14px] leading-[1.6] text-ink-300">
         <input type="checkbox" name="consent" {...check("consent")} required className="mt-1 focusable" disabled={state.kind === "sending"} />
         <span>
-          {t("consent", { version: CURRENT_NOTICE_VERSION })}{" "}
+          {t("consent", { version: locale === "ar" ? LTR(CURRENT_NOTICE_VERSION) : CURRENT_NOTICE_VERSION })}{" "}
           <a className="underline focusable" href={locale === "tr" ? "/privacy" : `/${locale}/privacy`}>
             {t("consentLink")}
           </a>
         </span>
       </label>
+      {sentenceAt("consent")}
 
       {isProcessLocale(locale) ? null : <p data-reply-language className="text-[13px] leading-[1.6] text-ink-300">{t("replyLanguageNote")}</p>}
 
       <div id={`${id}-outcome`} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
         {state.kind === "error" ? (
-          <span key={attempt} className="text-[#FF8A8A]">
+          <span key={attempt} className="text-[color:var(--yula-danger)]">
             {state.code === "challenge" ? ta("refused") : t(`errors.${errorKey(state.code)}`)}
             {!FIELD_ERRORS.has(errorKey(state.code)) ? <> <a className="underline focusable" href={`mailto:${state.contact ?? FALLBACK_CONTACT}`}>{state.contact ?? FALLBACK_CONTACT}</a></> : null}
           </span>
