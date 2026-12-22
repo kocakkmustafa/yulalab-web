@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/notes.ts",
   "publishedSha256": "8a129cf296ba76aeb3d4aa323909057cfd90b131504e04826703108b486332f7",
-  "candidateSha256": "d5f96ac2a579434c0ba8f50c1d2bd9fa9bf5ff136b3e68e6b2528e89c1181b10",
+  "candidateSha256": "016974ee6fef12071e7af0fe04fea363354d7546672bcad7bb42ac80f8227a10",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-P0-09 lab notes claims-renew-1114: 4 claim yenileme, bulut senkronu ifadesi duzeltmesi WEB-REG-STORE: magaza yuzey kayitlari 2026-11-18 yenileme"
+  "reason": "WEB-P0-09 lab notes claims-renew-1114: 4 claim yenileme, bulut senkronu ifadesi duzeltmesi WEB-REG-STORE: magaza yuzey kayitlari 2026-11-18 yenileme YL-022a repair: note lifeos-on-device-encryption names the 2026-12-22 Apple read in 13 languages; links-block test dates follow the record"
 }

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/store-slots.ts",
   "publishedSha256": null,
-  "candidateSha256": "3af12816b72766a2aa67ed31afcaf830ec9a64a2345f39680a112b5c5c600f7e",
+  "candidateSha256": "70dc553dfa2b90ea2cbe98b42625af51323965a489de9e489feaf4cdebf78dc5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-024b6 research wording"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-024b6 research wording YL-022b: name, state and store links of each product come from the one record (from-record.ts); README rows written by script from the registry; Google Play slot only where the record names it YL-022: review fixes: registry source texts, schema note, README sentence"
 }
