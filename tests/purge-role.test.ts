@@ -27,6 +27,9 @@ const SCHEMA = "t_pr";
 const [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT] = ["owner", "viewowner", "intake", "mail", "purge", "count"].map((r) => `t_pr_${r}`);
 const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT];
 const DAY = 24 * 60 * 60 * 1000;
+/** It adds a target to the purge function and its views, so a test that goes back to an older text applies them again. */
+const COUNT_TABLES = ["0021_mail_quota_hours.sql"];
+const migration = (file: string) => readFileSync(path.resolve(import.meta.dirname, "../db/migrations", file), "utf8");
 const SECRET = "test-cron-secret-not-real";
 
 let root: Pool;
@@ -391,7 +394,7 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
       mails: ["dueSoon", "lead_internal_route 1 second", "leaving", "mailKept", "windowClosed", "young"],
       leads: 0,
     });
-    for (const again of [await manual(true), await manual(false)]) expect(Object.values(again)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    for (const again of [await manual(true), await manual(false)]) expect(Object.values(again)).toEqual(Array(8).fill(0));
   });
 
   it.each([["the route", byRoute, byHand], ["the manual run", byHand, byRoute]])(
@@ -439,7 +442,7 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
       `SELECT p.proacl::text AS f, c.relacl::text AS v, obj_description(p.oid, 'pg_proc') AS fm, obj_description(c.oid, 'pg_class') AS vm,
               (SELECT json_agg(m ORDER BY m.member) FROM pg_auth_members m WHERE m.roleid = $1::regrole)::text AS members
          FROM pg_proc p, pg_class c WHERE p.proname = 'purge_expired' AND c.oid = 'purge_due_schedule'::regclass`, [VIEW_OWNER])).rows[0];
-    const later = readFileSync(path.resolve(import.meta.dirname, "../db/migrations/0018_purge_ended_gate_rows.sql"), "utf8");
+    const later = ["0018_purge_ended_gate_rows.sql", ...COUNT_TABLES].map(migration);
     const latest = await catalog();
     const applied = { ...latest, fm: "yulalab:migration=0017:purge-expired-send-marker", vm: "yulalab:migration=0017:purge-due-schedule" };
     expect(applied).toMatchObject({ fm: expect.stringContaining("=0017:"), vm: expect.stringContaining("=0017:") });
@@ -477,7 +480,7 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
     } finally {
       await owner.query("ROLLBACK");
       await owner.query(file);
-      await owner.query(later);
+      for (const text of later) await owner.query(text);
       owner.release();
       await ownerPool.end();
     }
@@ -676,8 +679,8 @@ describe("the request counter and the spent proofs (0018)", () => {
               (SELECT json_agg(m ORDER BY m.member) FROM pg_auth_members m WHERE m.roleid = $1::regrole)::text AS members,
               (SELECT count(*)::int FROM pg_policy WHERE polname = 'yulalab_purge_ended_only') AS policies
          FROM pg_proc p, pg_class c WHERE p.proname = 'purge_expired' AND c.oid = 'purge_due_schedule'::regclass`, [VIEW_OWNER])).rows[0];
-    const applied = await state();
-    expect(applied).toMatchObject({ fm: expect.stringContaining("=0018:"), policies: 2 });
+    const latest = await state();
+    let applied: Awaited<ReturnType<typeof state>>;
     const drops = f18.match(/DROP POLICY yulalab_purge_ended_only ON request_gate_\w+;/g)!;
     expect(drops).toHaveLength(2);
     const ownerPool = open(url(OWNER, SCHEMA), 1);
@@ -686,6 +689,12 @@ describe("the request counter and the spent proofs (0018)", () => {
       await owner.query(
         `SELECT set_config('yulalab.intake_role', $1, false), set_config('yulalab.mail_role', $2, false), set_config('yulalab.purge_role', $3, false),
                 set_config('yulalab.count_role', $4, false), set_config('yulalab.view_owner_role', $5, false)`, [INTAKE, MAIL, PURGE, COUNT, VIEW_OWNER]);
+      await expect(owner.query(f18)).rejects.toThrow("apply 0017 before 0018"); // after 0021 only right behind 0017
+      await owner.query("ROLLBACK");
+      await owner.query(f17);
+      await owner.query(f18);
+      applied = await state();
+      expect(applied).toMatchObject({ fm: expect.stringContaining("=0018:"), policies: 2 });
       await owner.query(f18);
       expect(await state()).toEqual(applied);
       await owner.query(f17);
@@ -708,10 +717,13 @@ describe("the request counter and the spent proofs (0018)", () => {
     } finally {
       await owner.query("ROLLBACK");
       await owner.query(f18);
+      const again = await state();
+      for (const file of COUNT_TABLES) await owner.query(migration(file));
       owner.release();
       await ownerPool.end();
+      expect(again).toEqual(applied);
     }
-    expect(await state()).toEqual(applied);
+    expect(await state()).toEqual(latest);
   });
 });
 
@@ -739,6 +751,8 @@ describe("the purge role can do nothing else", () => {
       "event_outbox SELECT aggregate_id,delivered_at,event_type,purge_at,send_started_at",
       "leads DELETE",
       "leads SELECT retention_until",
+      "mail_quota_hours DELETE",
+      "mail_quota_hours SELECT hour",
       "purge_due_schedule SELECT",
       "purge_expired()",
       "request_gate_buckets DELETE",

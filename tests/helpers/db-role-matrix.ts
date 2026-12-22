@@ -5,7 +5,7 @@
  *
  * A right without brackets covers the whole table; `UPDATE(a b)` covers only those columns; "" is nothing; "ALL" is
  * an owner's full set (the table owner can also lift row security, so its login reaches every row). Row rules narrow some
- * of these rights further (ROW_RULES below, 0018 and 0020). Decide a new entry by what the code of that role needs, never
+ * of these rights further (ROW_RULES below, 0018, 0020 and 0021). Decide a new entry by what the code of that role needs, never
  * by copying what the test printed.
  *
  * YL-061g (migration 0020): the 17 rights YL-071a had found wider than the code needs are gone; the columns below are the
@@ -78,6 +78,12 @@ export const RELATIONS: Record<string, Answer> = {
     rowSecurity: "forced",
     owner: "ALL", viewowner: "", intake: "", mail: "SELECT UPDATE(acquired_at expires_at owner)", purge: "", count: "",
   },
+  // 0021: numbers only. Nobody but the purge deletes, and it reaches only what is past its period (ROW_RULES).
+  mail_quota_hours: {
+    columns: "hour staff verification",
+    rowSecurity: "forced",
+    owner: "ALL", viewowner: "SELECT(hour)", intake: "SELECT", mail: "SELECT INSERT UPDATE(staff verification)", purge: "SELECT(hour) DELETE", count: "",
+  },
   yulalab_migration_ledger: {
     columns: "applied_at applied_by migration_id prestate",
     rowSecurity: "none",
@@ -123,7 +129,7 @@ const NEW_REQUEST = "INSERT INTO data_requests (email, request_type, verificatio
 
 /**
  * What a role holds the table or column right for and is refused all the same, by a row rule or a guard of 0020. `code`
- * 42501 is a refusal; "no row" is a DELETE that finds nothing it may delete. Each one worked before 0020.
+ * 42501 is a refusal; "no row" is a DELETE that finds nothing it may delete. The first five tables' worked before 0020.
  */
 export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   // The mail role: no own token on a waiting request, no early end, no longer or shorter life of the link or the row.
@@ -159,7 +165,7 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   { role: "intake", code: "42501", probe: "UPDATE request_gate_buckets SET hits = 1" },
   { role: "intake", code: "42501", probe: "UPDATE request_gate_buckets SET hits = hits + 1, expires_at = now()" },
   // The purge role: only what is due.
-  ...["attributions", "leads", "event_outbox", "data_requests"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
+  ...["attributions", "leads", "event_outbox", "data_requests", "mail_quota_hours"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
   { role: "purge", code: "42501", probe: "UPDATE data_requests SET verification_state = 'expired', verification_token_hash = NULL" },
 ];
 
