@@ -1,0 +1,408 @@
+{
+ "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks.",
+ "projects": {
+  "mobile": {
+   "mean_seconds_per_test": 1.51,
+   "files": {
+    "a11y-all-routes.spec.ts": {
+     "tests": 3,
+     "seconds": 164.9
+    },
+    "a11y-keyboard-320.spec.ts": {
+     "tests": 14,
+     "seconds": 15.8
+    },
+    "accessibility.spec.ts": {
+     "tests": 15,
+     "seconds": 27.3
+    },
+    "contact-paths.spec.ts": {
+     "tests": 4,
+     "seconds": 1.4
+    },
+    "contact.spec.ts": {
+     "tests": 2,
+     "seconds": 0.8
+    },
+    "core-routes.spec.ts": {
+     "tests": 63,
+     "seconds": 50.1
+    },
+    "footer-trust-links.spec.ts": {
+     "tests": 4,
+     "seconds": 1.2
+    },
+    "form-no-js.spec.ts": {
+     "tests": 1,
+     "seconds": 0.2
+    },
+    "header-footer.spec.ts": {
+     "tests": 12,
+     "seconds": 10.0
+    },
+    "mobile-drawer.spec.ts": {
+     "tests": 12,
+     "seconds": 27.5
+    },
+    "mobile-navigation.spec.ts": {
+     "tests": 11,
+     "seconds": 20.8
+    },
+    "not-found-locales.spec.ts": {
+     "tests": 29,
+     "seconds": 6.7
+    },
+    "products-index.spec.ts": {
+     "tests": 14,
+     "seconds": 6.6
+    },
+    "quiet-surfaces.spec.ts": {
+     "tests": 22,
+     "seconds": 25.3
+    },
+    "responsive.spec.ts": {
+     "tests": 28,
+     "seconds": 9.4
+    },
+    "skip-link.spec.ts": {
+     "tests": 7,
+     "seconds": 13.3
+    },
+    "start.spec.ts": {
+     "tests": 8,
+     "seconds": 6.7
+    },
+    "support.spec.ts": {
+     "tests": 14,
+     "seconds": 9.2
+    }
+   }
+  },
+  "production": {
+   "mean_seconds_per_test": 0.721,
+   "files": {
+    "a11y-all-routes.spec.ts": {
+     "tests": 3,
+     "seconds": 177.1
+    },
+    "a11y-keyboard-320.spec.ts": {
+     "tests": 14,
+     "seconds": 16.9
+    },
+    "accessibility-statement.spec.ts": {
+     "tests": 29,
+     "seconds": 25.6
+    },
+    "accessibility.spec.ts": {
+     "tests": 15,
+     "seconds": 28.6
+    },
+    "braavolabs-deletion-redirect.spec.ts": {
+     "tests": 15,
+     "seconds": 0.1
+    },
+    "braavolabs-plan-demo.spec.ts": {
+     "tests": 20,
+     "seconds": 28.0
+    },
+    "burunfarki-removed.spec.ts": {
+     "tests": 10,
+     "seconds": 5.1
+    },
+    "case-studies-redirect.spec.ts": {
+     "tests": 30,
+     "seconds": 0.7
+    },
+    "claims-section.spec.ts": {
+     "tests": 9,
+     "seconds": 4.5
+    },
+    "consulting.spec.ts": {
+     "tests": 6,
+     "seconds": 7.5
+    },
+    "contact-paths.spec.ts": {
+     "tests": 4,
+     "seconds": 1.7
+    },
+    "contact.spec.ts": {
+     "tests": 2,
+     "seconds": 0.9
+    },
+    "content-security.spec.ts": {
+     "tests": 1,
+     "seconds": 0.4
+    },
+    "core-routes.spec.ts": {
+     "tests": 64,
+     "seconds": 51.3
+    },
+    "data-request-verification.spec.ts": {
+     "tests": 12,
+     "seconds": 3.4
+    },
+    "deletion-form.spec.ts": {
+     "tests": 2,
+     "seconds": 0.8
+    },
+    "design-previews.spec.ts": {
+     "tests": 6,
+     "seconds": 8.9
+    },
+    "first-screen-entrance.spec.ts": {
+     "tests": 6,
+     "seconds": 9.9
+    },
+    "first-view.spec.ts": {
+     "tests": 3,
+     "seconds": 0.9
+    },
+    "footer-trust-links.spec.ts": {
+     "tests": 4,
+     "seconds": 1.2
+    },
+    "form-no-js.spec.ts": {
+     "tests": 1,
+     "seconds": 0.3
+    },
+    "glass-budget.spec.ts": {
+     "tests": 14,
+     "seconds": 43.4
+    },
+    "header-footer.spec.ts": {
+     "tests": 12,
+     "seconds": 8.9
+    },
+    "helpers/content-security-suite.ts": {
+     "tests": 23,
+     "seconds": 34.6
+    },
+    "helpers/first-view-requests.ts": {
+     "tests": 2,
+     "seconds": 12.8
+    },
+    "helpers/first-view-suite.ts": {
+     "tests": 20,
+     "seconds": 5.4
+    },
+    "helpers/home-link-locale-suite.ts": {
+     "tests": 4,
+     "seconds": 2.5
+    },
+    "home-doors.spec.ts": {
+     "tests": 4,
+     "seconds": 4.0
+    },
+    "home-flag-off.spec.ts": {
+     "tests": 6,
+     "seconds": 10.1
+    },
+    "home-scene-1.spec.ts": {
+     "tests": 13,
+     "seconds": 7.8
+    },
+    "home-scene-2.spec.ts": {
+     "tests": 11,
+     "seconds": 6.1
+    },
+    "home-scene-4.spec.ts": {
+     "tests": 13,
+     "seconds": 8.1
+    },
+    "home-scene-5.spec.ts": {
+     "tests": 15,
+     "seconds": 9.5
+    },
+    "home-scene-6.spec.ts": {
+     "tests": 17,
+     "seconds": 9.1
+    },
+    "home-scene-7.spec.ts": {
+     "tests": 13,
+     "seconds": 7.0
+    },
+    "home-scenes.spec.ts": {
+     "tests": 6,
+     "seconds": 4.6
+    },
+    "lab-a11y.spec.ts": {
+     "tests": 1,
+     "seconds": 0.3
+    },
+    "lab-braavolabs-demo.spec.ts": {
+     "tests": 1,
+     "seconds": 0.9
+    },
+    "lab-demos.spec.ts": {
+     "tests": 1,
+     "seconds": 1.0
+    },
+    "lab-transparency.spec.ts": {
+     "tests": 8,
+     "seconds": 4.7
+    },
+    "lifeos-decision-demo.spec.ts": {
+     "tests": 1,
+     "seconds": 1.1
+    },
+    "mobile-navigation.spec.ts": {
+     "tests": 11,
+     "seconds": 20.3
+    },
+    "mobile-static-default.spec.ts": {
+     "tests": 1,
+     "seconds": 0.0
+    },
+    "mono-font-fallback.spec.ts": {
+     "tests": 1,
+     "seconds": 0.8
+    },
+    "motion-consent.spec.ts": {
+     "tests": 18,
+     "seconds": 2.7
+    },
+    "not-found-locales.spec.ts": {
+     "tests": 29,
+     "seconds": 7.0
+    },
+    "ostinato-rhythm-demo.spec.ts": {
+     "tests": 1,
+     "seconds": 1.1
+    },
+    "products-index.spec.ts": {
+     "tests": 14,
+     "seconds": 6.1
+    },
+    "prototype.spec.ts": {
+     "tests": 1,
+     "seconds": 0.4
+    },
+    "quiet-surfaces.spec.ts": {
+     "tests": 22,
+     "seconds": 23.6
+    },
+    "responsive.spec.ts": {
+     "tests": 28,
+     "seconds": 8.3
+    },
+    "scene-persistence.spec.ts": {
+     "tests": 2,
+     "seconds": 8.8
+    },
+    "short-path-404.spec.ts": {
+     "tests": 33,
+     "seconds": 3.1
+    },
+    "skip-link.spec.ts": {
+     "tests": 7,
+     "seconds": 11.1
+    },
+    "start.spec.ts": {
+     "tests": 8,
+     "seconds": 6.2
+    },
+    "static-contract.spec.ts": {
+     "tests": 330,
+     "seconds": 19.1
+    },
+    "support.spec.ts": {
+     "tests": 14,
+     "seconds": 8.0
+    },
+    "tailwind-migration.spec.ts": {
+     "tests": 3,
+     "seconds": 0.8
+    },
+    "theme-appearance.spec.ts": {
+     "tests": 4,
+     "seconds": 2.0
+    },
+    "theme-interactions.spec.ts": {
+     "tests": 16,
+     "seconds": 20.6
+    },
+    "turkish-ready-pages.spec.ts": {
+     "tests": 23,
+     "seconds": 0.2
+    },
+    "yl-029b-direction.spec.ts": {
+     "tests": 6,
+     "seconds": 24.0
+    }
+   }
+  },
+  "w8-regression": {
+   "mean_seconds_per_test": 4.098,
+   "files": {
+    "a11y-keyboard-320.spec.ts": {
+     "tests": 15,
+     "seconds": 18.5
+    },
+    "accessibility.spec.ts": {
+     "tests": 21,
+     "seconds": 162.0
+    },
+    "consulting.spec.ts": {
+     "tests": 8,
+     "seconds": 13.8
+    },
+    "experience-content-security.spec.ts": {
+     "tests": 1,
+     "seconds": 0.4
+    },
+    "experience-continuity.spec.ts": {
+     "tests": 2,
+     "seconds": 2.5
+    },
+    "experience-first-view.spec.ts": {
+     "tests": 12,
+     "seconds": 181.1
+    },
+    "experience-menu-focus.spec.ts": {
+     "tests": 4,
+     "seconds": 2.4
+    },
+    "experience-section-focus.spec.ts": {
+     "tests": 2,
+     "seconds": 2.2
+    },
+    "experience.spec.ts": {
+     "tests": 68,
+     "seconds": 429.9
+    },
+    "helpers/content-security-suite.ts": {
+     "tests": 23,
+     "seconds": 56.5
+    },
+    "helpers/first-view-requests.ts": {
+     "tests": 2,
+     "seconds": 12.8
+    },
+    "helpers/first-view-suite.ts": {
+     "tests": 20,
+     "seconds": 5.1
+    },
+    "helpers/home-link-locale-suite.ts": {
+     "tests": 4,
+     "seconds": 2.7
+    },
+    "home-doors.spec.ts": {
+     "tests": 6,
+     "seconds": 5.9
+    },
+    "home-scene-7.spec.ts": {
+     "tests": 16,
+     "seconds": 12.0
+    },
+    "home-scenes.spec.ts": {
+     "tests": 14,
+     "seconds": 9.1
+    },
+    "mobile-static-default.spec.ts": {
+     "tests": 7,
+     "seconds": 5.1
+    }
+   }
+  }
+ }
+}

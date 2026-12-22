@@ -388,7 +388,7 @@ describe("production e2e: dört paralel shard + kapı (production-mode içinde d
       "pnpm exec playwright test --project=production --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/4",
     ]);
     const e2eStep = stepsOf(shard).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
-    expect(e2eStep?.env).toEqual({ PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/results-shard-${{ matrix.shard }}.json" });
+    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "3:242:199:589", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/results-shard-${{ matrix.shard }}.json" });
     expect(e2eStep).not.toHaveProperty("continue-on-error");
     expect(shardRuns.join("\n")).toMatch(/git diff --exit-code\ngit diff --cached --exit-code/);
     const up = stepsOf(shard).filter((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
@@ -511,7 +511,7 @@ describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => 
       "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/4",
     ]);
     const e2eStep = stepsOf(w8Shard).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
-    expect(e2eStep?.env).toEqual({ PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
+    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "50:65:36:74", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
     expect(e2eStep).not.toHaveProperty("continue-on-error");
     expect(w8ShardRuns.join("\n")).toMatch(/git diff --exit-code\ngit diff --cached --exit-code/);
     const up = stepsOf(w8Shard).filter((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
@@ -591,7 +591,7 @@ describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => 
 // YL-081b: job time limits come from measured times (table in .github/ci/README.md); verify-components is blocking.
 const readme = readFileSync(path.resolve(import.meta.dirname, "../.github/ci/README.md"), "utf8");
 const limitRows = readme
-  .slice(readme.indexOf("### Job time limits (YL-081b, YL-081)"))
+  .slice(readme.indexOf("### Job time limits (YL-081b, YL-081, YL-081d)"))
   .split("\n")
   .filter((l) => /^\|\s*`/.test(l))
   .map((l) => l.split("|").map((c) => c.trim()))
@@ -609,7 +609,7 @@ describe("job time limits (YL-081b)", () => {
 
   it("the README times are the numbers of the table (five main runs, web-checks-2026-12-22.md; estimates for the split jobs)", () => {
     const measured: Record<string, number> = {
-      "production-mode": 5.6, unit: 7.0, "production-e2e": 6.8, "w8-regression": 9.0, lighthouse: 6.1, "leads-open-e2e": 4.9, "mobile-e2e": 5.8,
+      "production-mode": 5.6, unit: 7.0, "production-e2e": 5.5, "w8-regression": 8.3, lighthouse: 6.1, "leads-open-e2e": 4.9, "mobile-e2e": 5.6,
       "w8-unit": 0.5, "osv-scanner": 0.5, gitleaks: 0.5, "production-e2e-gate": 0.5, "w8-regression-gate": 0.5, "build-and-test": 0.5, "deploy-gate": 0.5,
     };
     for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
@@ -767,6 +767,8 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(runs.filter((r) => r.startsWith("pnpm exec playwright test"))).toEqual([
       "pnpm exec playwright test --project=mobile --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/2",
     ]);
+    const weighted = stepsOf(mobile).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
+    expect(weighted?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "26:242", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/mobile-results-shard-${{ matrix.shard }}.json" });
     expect(runs.join("\n")).toContain('--label "mobile e2e shard ${{ matrix.shard }}/2" --expect 1 playwright-report mobile-results-shard-${{ matrix.shard }}.json');
   });
 });
