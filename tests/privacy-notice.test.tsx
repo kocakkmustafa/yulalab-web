@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
 import { PRIVACY_PERIODS, PRIVACY_RECIPIENTS, type PrivacyValues } from "@/data/privacy-facts";
-import { PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
+import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { livePrivacyNotice, noticeText, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
@@ -38,7 +38,7 @@ const problems = (change: (notice: PrivacyNotice) => void, version: string | nul
   change(notice);
   return privacyNoticeProblems(notice, version).filter((problem) => problem !== DATABASE_OPEN);
 };
-const state: NoticeState = { formOpen: false, formClosed: true, eventsOn: false, speedOn: false };
+const state: NoticeState = { formOpen: false, formClosed: true, gateOn: false, altchaOn: false, eventsOn: false, speedOn: false };
 
 describe("the check of a notice", () => {
   it("accepts a text that is the same in all languages and has the values of the code", () => {
@@ -104,6 +104,14 @@ describe("the switch", () => {
   it("an approved text in the repository passes the same check", () => {
     if (PRIVACY_NOTICE) expect(privacyNoticeProblems(PRIVACY_NOTICE, NEXT_NOTICE_VERSION)).toEqual([]);
     else expect(PRIVACY_NOTICE_LIVE).toBe(false);
+  });
+
+  it.each(NOTICE_CONDITIONS)("shows a paragraph for its own switch only: %s", (when) => {
+    const notice = sample();
+    notice.sections = [{ ...notice.sections[0], paragraphs: NOTICE_CONDITIONS.map((name) => ({ when: name, text: each(() => `[${name}]`) })) }];
+    const off: NoticeState = { formOpen: false, formClosed: false, gateOn: false, altchaOn: false, eventsOn: false, speedOn: false };
+    const html = renderToStaticMarkup(<PrivacyNoticeSections notice={notice} locale="tr" state={{ ...off, [when]: true }} />);
+    expect(html.match(/\[\w+\](?=<\/p>)/g)).toEqual([`[${when}]`]);
   });
 
   it("shows the paragraphs that are true, with the values filled in", () => {

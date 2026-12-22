@@ -9,7 +9,7 @@ import type { PrivacyValues } from "@/data/privacy-facts";
  */
 
 /** Paragraphs that are only true with a feature on or off; the page picks them from the feature's own switch. */
-export const NOTICE_CONDITIONS = ["formOpen", "formClosed", "eventsOn", "speedOn"] as const;
+export const NOTICE_CONDITIONS = ["formOpen", "formClosed", "gateOn", "altchaOn", "eventsOn", "speedOn"] as const;
 export type NoticeCondition = (typeof NOTICE_CONDITIONS)[number];
 
 export interface NoticeParagraph {

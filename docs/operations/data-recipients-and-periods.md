@@ -13,13 +13,13 @@ One PostgreSQL database, separate from every product database (`.env.example`). 
 |---|---|---|---|---|
 | Contact message, `leads` | number, date, name, email, company (optional), topic, product, message, process language, page language, status, expiry date, matching value (SHA-256 of email, message, topic, product and day). Studio adds budget band, timing and decision role to the message text (`src/lib/forms/lead-submission.ts`) | to answer | `contactDays` after creation; `purgeExpiredLeads` | `LEADS_ENABLED`, off; Studio also `STUDIO_ENABLED`, off |
 | Consent, `lead_consents` | number, contact number, notice version, time, basis | to show what was accepted | with the contact message | same |
-| Data request, `data_requests` | number, email, type, product, state, SHA-256 of the link code, name of the key, page language, internal code of the person in charge, times of creation, sending, expiry, completion and deletion | to check the address and handle the request | `requestDays`; verified and still open: until completed, at most `openRequestDays`; never before the link in a mail has run out (`linkHours`); `purgeDataRequestResidue` | form and new requests: `LEADS_ENABLED`; a link already sent keeps working |
-| Sending queue, `event_outbox` | number, kind, number of the record it belongs to, attempts, times of creation, sending, delivery and deletion. Contact: record number, inbox, topic. Data request: mail language, name of the key. No name, address or message | to send mail once | `queueDays` after creation; after a delivery at least `deliveredHours` more; `purgeExpiredOutbox` | with the record |
+| Data request, `data_requests` | number, email, type, product, state, SHA-256 of the link code, name of the key, page language, internal code of the person in charge, times of creation, sending, expiry, completion and deletion | to check the address and handle the request. The form on the site asks for deletion only; the route also takes access and correction | `requestDays`; verified and still open: until completed, at most `openRequestDays`; never before the link in a mail has run out (`linkHours`); `purgeDataRequestResidue` | form and new requests: `LEADS_ENABLED`; a link already sent keeps working |
+| Sending queue, `event_outbox` | number, kind, number of the record it belongs to, attempts, times of creation, sending, delivery and deletion. Contact: record number, reference number, inbox, topic. Data request: mail language, name of the key; a second row without content once the request is verified, for the note to ourselves. No name, address or message | to send mail once | `queueDays` after creation; after a delivery at least `deliveredHours` more; `purgeExpiredOutbox` | with the record |
 | Event, `attributions` | number, version, session pseudonym (HMAC of a random tab token, new key input every day), event name, product, language, campaign tags, page path, link address without parameters, link class (store, web, internal), time, expiry date. Also from links.yulalab.com | to count what leads to a store or product | `eventDays`; `purgeExpiredAttributions` | `NEXT_PUBLIC_ATTRIBUTION_ENABLED`, off |
 | Request limit, `request_gate_buckets` | HMAC of the IP address (IPv6: of the /64, /56 and /48 network) with the key of the day, name of the limit, number of attempts, start and end | against abuse of the two forms | ends after at most `limitHours`; removed after that by a later form request, or by the purge run (15 minutes after the end at the earliest) | `REQUEST_GATE_ENABLED`, off |
-| Key of the day, `request_gate_salts` | day, random key | the digests of two days cannot be compared | by the purge run, when its UTC day is two days old | same |
+| Key of the day, `request_gate_salts` | day, random key | the digests of two days cannot be compared | from the second UTC day after its own, by the purge run or by a later form request | same |
 | Used proof, `request_gate_buckets` | SHA-256 of the solved task's signature, times | a proof counts once | ends after at most `proofMinutes`, then like the row above | `ALTCHA_ENABLED`, off |
-| Speed counters (table requested, not created; `field-speed.md`) | week, site version, device kind, page kind, measure, step, number | speed for real visitors | `speedWeeks` after the start of the week | `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, off |
+| Speed counters (table requested, not created; `field-speed.md`) | week, site version, device kind, page kind, measure, step, number | speed for real visitors | `speedWeeks` after the start of the week, by the purge function that comes with the table | `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, off |
 
 **The deletion itself** is a daily run (`netlify/functions/purge-daily.ts`, 01:00 UTC) behind `YULA_PURGE_ENABLED`, off
 by default; a person can also run it (`.github/workflows/purge-db.yml`). A record is therefore gone with the first run
@@ -36,7 +36,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | Request log of the host | not written by our code | setting and period of the host; not visible from the code |
 | Language cookie `NEXT_LOCALE` (`src/i18n/routing.ts`) | language code | browser, until the browser session ends |
 | Appearance `yula.appearance.v1` (`src/lib/theme.ts`) | light, dark or system | local storage, until changed or cleared; never sent |
-| `yula.session`, `yula.utm` (`src/lib/analytics/client.ts`) | random token; campaign tags | session storage of the tab; only with the event switch on |
+| `yula.session`, `yula.utm` (`src/lib/analytics/client.ts`) | random token; campaign tags | session storage of the tab; only with the event switch on. The event count does not read Global Privacy Control or Do Not Track; the speed measurement does |
 | 3D page (`src/components/experience/`) | that the sound question was answered; page address and scroll position for the way back | session storage of the tab; never sent |
 | Verification page | the link code, from the part of the address after `#`; removed from the address bar, sent to our own server after a click | nothing stored in the browser |
 | Motion parental consent page | code from the link; the page shows the teen's masked address and sends the decision | goes from the browser straight to the consent service of Motion; this site stores nothing |
@@ -80,6 +80,8 @@ contact message (`src/server/leads.ts`).
   consent follows the same switch (`src/lib/consent.ts`).
 - `src/data/privacy-notice.ts`: the place for the approved text. Drafts do not belong in this public repository. A draft
   is checked where it lies: `PRIVACY_NOTICE_DRAFT=<file> pnpm exec vitest run tests/privacy-notice.test.tsx`.
+- A paragraph can depend on a switch (`NOTICE_CONDITIONS`): forms, request limit, check against robots, events, speed.
+  The page is built ahead, so a changed switch needs a new build.
 - `src/lib/privacy-notice.ts`: the check. Same sections, values and numbers in all 14 languages; values equal to the
   code; every period and recipient mentioned. A notice that is on but wrong stops the build.
 - `tests/privacy-page-frozen.test.tsx`: the words of the published page, pinned per language.

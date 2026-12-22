@@ -11,6 +11,7 @@ import { ArrowUpRight } from "@/components/common/icons";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { projects } from "@/data/projects";
 import { GlassSheen } from "@/components/common/GlassSheen";
+import { checkSwitch } from "@/server/intake-switches";
 import { leadsEnabled } from "@/server/lead-surface";
 import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
@@ -135,7 +136,14 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
             <PrivacyNoticeSections
               notice={notice}
               locale={locale as Locale}
-              state={{ formOpen, formClosed: !formOpen, eventsOn: attributionEnabled(), speedOn: fieldSpeedEnabled() }}
+              state={{
+                formOpen,
+                formClosed: !formOpen,
+                gateOn: formOpen && checkSwitch("REQUEST_GATE_ENABLED") === "on",
+                altchaOn: formOpen && checkSwitch("ALTCHA_ENABLED") === "on",
+                eventsOn: attributionEnabled(),
+                speedOn: fieldSpeedEnabled(),
+              }}
             />
           ) : (
           <>
