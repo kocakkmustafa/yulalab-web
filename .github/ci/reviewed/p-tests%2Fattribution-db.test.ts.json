@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/attribution-db.test.ts",
   "publishedSha256": "4c478b2d0e047575903f11a7c8931045aa8f210ce1a87921d57d4eef6b0f3164",
-  "candidateSha256": "e360335d5cbbe34fa7cc0a3f43a4dd642f552f291a6199fbfbc91ca5c60fc5cc",
+  "candidateSha256": "8f09526790a12c88f63590860cbfcca49354ea2b17758eddd3ad2edd42137d05",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91) YL-019: visibly made-up test value; notes reworded"
+  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91) YL-019: visibly made-up test value; notes reworded YL-079: visit count with closed lists, refusal, own-visit opt-out and report"
 }

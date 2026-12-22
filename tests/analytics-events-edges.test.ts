@@ -42,7 +42,8 @@ describe("parseEventPayload edge rules", () => {
     expect(reason(base({ campaign: 5 }))).toMatch(/^campaign must be a short token/);
     expect(parseEventPayload(base({ medium: "email", content: "hero-1" }))).toMatchObject({
       ok: true,
-      value: { medium: "email", content: "hero-1" },
+      // YL-079: a tag that is not on our list is not stored, also when it looks like one.
+      value: { medium: "email", content: "other" },
     });
   });
 
@@ -79,11 +80,11 @@ describe("parseEventPayload edge rules", () => {
       "https://apps.apple.com/tr/app/id1",
     );
     const r = parseEventPayload(
-      base({ event: "store_outbound", target: "https://apps.apple.com/tr/app/id1?ref=a@b.c", targetCategory: "web" }),
+      base({ event: "store_outbound", page: "/projects/lifeos", target: "https://apps.apple.com/tr/app/id6771527233?ref=a@b.c", targetCategory: "web" }),
     );
     expect(r).toMatchObject({
       ok: true,
-      value: { target: "https://apps.apple.com/tr/app/id1", targetCategory: "store" },
+      value: { target: "https://apps.apple.com/app/id6771527233", targetCategory: "store" },
     });
   });
 });

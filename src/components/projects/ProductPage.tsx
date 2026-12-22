@@ -1,5 +1,6 @@
 import { fillOstinatoCountsFor } from "@/data/ostinato-counts";
 import { DesignPreviewSection } from "@/components/projects/DesignPreviewSection";
+import { ProductScreens } from "@/components/projects/ProductScreens";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -333,7 +334,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
           </div>
 
           {/* W3-6: the design previews are always visible (also on mobile); only the product shots and the demo fold. */}
-          <div className="pb-12 lg:pb-24"><DesignPreviewSection slug={project.slug} locale={locale} /></div>
+          <div className="pb-12 lg:pb-24"><DesignPreviewSection slug={project.slug} locale={locale} /><ProductScreens slug={project.slug} /></div>
 
           {/* (4) real screen / demo — the demo is only ever an example
               simulation; with neither, the empty state says so */}

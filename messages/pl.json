@@ -567,17 +567,17 @@
     "replyLanguageNote": "Język interfejsu nie stanowi obietnicy języka ani terminu odpowiedzi.",
     "reference": "Identyfikator",
     "errors": {
-      "closed": "Formularz jest obecnie zamknięty. Nadal możesz napisać na adres e-mail na tej stronie.",
+      "closed": "Formularz jest obecnie zamknięty. Napisz do nas e-mailem:",
+      "unavailable": "Nie możemy teraz zapisać Twojej wiadomości. Napisz do nas e-mailem:",
       "rateLimited": "Osiągnięto limit wysyłania formularzy. Spróbuj później lub napisz do nas e-mailem:",
-      "unavailable": "Nie możemy teraz zapisać wiadomości. Skorzystaj z e-maila.",
       "tooLarge": "Wiadomość jest za długa.",
-      "offline": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+      "offline": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie albo napisz do nas e-mailem:",
       "email": "Ten adres e-mail wygląda na nieprawidłowy.",
       "consent": "Aby kontynuować, zaakceptuj informację o prywatności.",
       "message": "Wiadomość nie może być pusta i może mieć najwyżej 4000 znaków.",
       "name": "Podaj imię i nazwisko.",
       "generic": "Nie udało się wysłać. Spróbuj ponownie lub napisz do nas e-mailem:",
-      "uncertain": "Nie udało się potwierdzić wyniku wysłania; wiadomość mogła zostać zapisana. Wpisane dane są zachowane. Ponów próbę z tą samą treścią lub napisz do pomocy."
+      "uncertain": "Nie udało się potwierdzić wyniku; wiadomość mogła zostać zapisana. Wpisane dane są zachowane, a ponowne wysłanie tej samej treści nie szkodzi. Albo napisz do nas e-mailem:"
     },
     "sentBodyMailed": "Wiadomość została zapisana. Wysłaliśmy e-mailem jej kopię wraz z poniższym identyfikatorem."
   },
@@ -742,7 +742,7 @@
         "rate": "Osiągnięto limit wysyłania formularzy. Spróbuj później lub napisz do nas e-mailem:",
         "server": "Nie udało się wysłać. Spróbuj ponownie lub napisz do nas e-mailem:",
         "timing": "Wybierz termin.",
-        "uncertain": "Nie udało się potwierdzić wyniku zgłoszenia; mogło zostać zapisane. Wpisane dane są zachowane. Ponów próbę z tą samą treścią lub napisz do pomocy."
+        "uncertain": "Nie udało się potwierdzić wyniku; zgłoszenie mogło zostać zapisane. Wpisane dane są zachowane, a ponowne wysłanie tej samej treści nie szkodzi. Albo napisz do nas e-mailem:"
       },
       "name": "Imię i nazwisko",
       "problem": "Problem do rozwiązania",
@@ -1306,5 +1306,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "Ekran Dzisiaj w LifeOS na iPhonie z wymyślonymi przykładowymi wpisami",
+    "lifeosFocus": "Ekran Skupienie w LifeOS na iPhonie z wymyśloną przykładową sesją",
+    "lifeosHealth": "Ekran wyniku zdrowia w LifeOS na iPhonie z wymyślonymi przykładowymi wartościami",
+    "braavolabsApprovals": "Kolejka zatwierdzeń Braavolabs w aplikacji na iOS z wymyślonymi przykładowymi wnioskami",
+    "braavolabsAudit": "Lista aktywności i audytu Braavolabs w aplikacji na iOS z wymyślonymi przykładowymi zdarzeniami",
+    "braavolabsBudget": "Ustawienia budżetu Braavolabs w aplikacji na iOS z wymyślonymi przykładowymi limitami",
+    "caption": "Ekrany aplikacji w symulatorze. Wszystkie nazwy i liczby są wymyślone."
   }
 }

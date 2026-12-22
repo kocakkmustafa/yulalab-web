@@ -62,14 +62,14 @@ describe("design previews are honest design images, not screenshots", () => {
     }
   });
 
-  it("keeps the two removed Y2 captures on disk but unreferenced anywhere on the site", () => {
-    // The publication-source gate (.github/ci/verify-published-source.py) cannot
-    // express a deleted baseline file, so the PNGs stay as orphans; a separate
-    // ticket teaches the gate about deletions. Nothing may reference them.
+  it("the two removed Y2 captures and the 16x16 LifeOS favicon are gone and nothing references them (YL-024)", () => {
+    // Their origin was never proven and nothing used them; removed as reviewed deletions of the
+    // publication baseline (refresh-pins.py --receipts --delete); the git history keeps them.
+    expect(existsSync("public/projects/lifeos/favicon.png")).toBe(false);
     const registryJson = readFileSync("public/portfolio-registry.json", "utf8");
     const braavolabs = JSON.stringify(projects.find((p) => p.slug === "braavolabs"));
     for (const name of ["screenshot-audit-trail.png", "screenshot-builder.png"]) {
-      expect(existsSync(`public/projects/braavolabs/${name}`), name).toBe(true);
+      expect(existsSync(`public/projects/braavolabs/${name}`), name).toBe(false);
       expect(IMAGE_DIMENSIONS[`/projects/braavolabs/${name}`], name).toBeUndefined();
       expect(registryJson).not.toContain(name);
       expect(braavolabs).not.toContain(name);

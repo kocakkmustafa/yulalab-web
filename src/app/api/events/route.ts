@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { attributionEnabled } from "@/lib/analytics/client";
 import { parseEventPayload, type EventPayload } from "@/lib/analytics/events";
+import { requestRefuses } from "@/lib/analytics/refusal";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { recordAttribution } from "@/server/attribution";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
@@ -16,11 +18,10 @@ const MAX_BODY_BYTES = 2_048;
 
 
 /**
- * WEB-P1-03 schema gate. Migration 0006 (three funnel events + 14 locales on
- * the `attributions` CHECK constraints) is NOT applied in production. Until
- * it is, a write of a "v2" event, or of any non-TR/EN locale, would fail the
- * old constraints. `EVENTS_V2_ENABLED` (default OFF) keeps those events from
- * touching the database at all; flip it to "1" only after 0006 is applied.
+ * WEB-P1-03 schema gate. The three funnel events and every language except
+ * Turkish and English need migration 0006; without it their write would fail
+ * the older CHECK constraints. `EVENTS_V2_ENABLED` (default OFF) keeps them
+ * from touching the database; set it to "1" only after 0006 is applied.
  */
 const V2_EVENTS: ReadonlySet<string> = new Set([
   "home_view",
@@ -155,7 +156,11 @@ function clientKey(request: Request, session: string): string {
  * - 413                  — body too large to be a legitimate event.
  * - 503 `{stored:false}` — storage unconfigured or unavailable.
  * - 204                  — v2 event (see V2_EVENTS) dropped: `EVENTS_V2_ENABLED`
- *                          off, or migration 0006 not applied yet.
+ *                          off, or migration 0006 not applied yet. Also: the
+ *                          browser asks not to be counted (refusal.ts); then the
+ *                          body is not even read.
+ * - 404                  — the count is switched off (YL-079). Before this, only
+ *                          the browser looked at the switch.
  *
  * The 503 matters more than it looks. Returning 202 when there is no
  * database would make every dropped event indistinguishable from a stored
@@ -166,9 +171,13 @@ function clientKey(request: Request, session: string): string {
  * keeps the metric truthful.
  */
 export async function POST(request: Request): Promise<Response> {
+  if (!attributionEnabled()) {
+    return NextResponse.json({ stored: false, reason: "off" }, { status: 404 });
+  }
   if (!allowedOrigin(request)) {
     return NextResponse.json({ stored: false, reason: "origin" }, { status: 403 });
   }
+  if (requestRefuses(request.headers)) return new Response(null, { status: 204 });
 
   const read = await readBounded(request, MAX_BODY_BYTES);
   if (!read.ok) {

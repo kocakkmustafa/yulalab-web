@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/projects/ProductScreens.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "430a40b6a30d2c7f757065fc9eb8a897f71d47524c17b7b2dc1b6ef42b790834",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-024: targets test, picture weight test, three unused images removed, screen places with records and 14-language alt texts, address-followed error texts end in a colon"
+}
