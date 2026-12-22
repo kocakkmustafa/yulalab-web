@@ -1,3 +1,4 @@
+import { isProcessLocale, type ProcessLocale } from "@/i18n/process-locale";
 import type { StudioApplication } from "@/lib/studio";
 
 /** A UX deadline, not proof that the server rejected or rolled back a write. */
@@ -19,9 +20,9 @@ export function readContact(body: Record<string, unknown> | null): string | unde
   return typeof value === "string" && value.length <= 254 && MAIL_SHAPE.test(value) ? value : undefined;
 }
 
-/** Eight UI languages do not activate unverified database/mail intake. */
-export function supportsLeadIntake(locale: unknown): locale is "tr" | "en" {
-  return locale === "tr" || locale === "en";
+/** A lead is stored in the language it was written in, so the form opens only in a process language. */
+export function supportsLeadIntake(locale: unknown): locale is ProcessLocale {
+  return isProcessLocale(locale);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { PROCESS_LOCALES, STAFF_PROCESS_LOCALE, type ProcessLocale } from "@/i18n/process-locale";
 import {
   dataRequestTokenKeyring,
   dataRequestTokenKeyringMissing,
@@ -90,7 +91,7 @@ export function dataRequestDeliveryMissingConfig(): string[] {
   return [...new Set(missing)];
 }
 
-export function templateFor(eventType: OutboxEventType, locale: "tr" | "en"): string {
+export function templateFor(eventType: OutboxEventType, locale: ProcessLocale): string {
   const definition = templateDefinition(eventType, locale);
   if (process.env[definition.envKey] !== definition.templateId) {
     throw new Error("mail template configuration is invalid");
@@ -100,9 +101,11 @@ export function templateFor(eventType: OutboxEventType, locale: "tr" | "en"): st
 
 type TemplateDefinition = Readonly<{ envKey: string; templateId: string }>;
 
-const TEMPLATE_CATALOG: Readonly<
-  Record<OutboxEventType, Partial<Record<"tr" | "en", TemplateDefinition>>>
-> = Object.freeze({
+/** A mail to a person needs a template in EVERY process language; the type says so. */
+const TEMPLATE_CATALOG: Readonly<{
+  lead_internal_route: Readonly<Record<typeof STAFF_PROCESS_LOCALE, TemplateDefinition>>;
+  data_request_verification: Readonly<Record<ProcessLocale, TemplateDefinition>>;
+}> = Object.freeze({
   lead_internal_route: Object.freeze({
     tr: Object.freeze({
       envKey: "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR",
@@ -139,9 +142,10 @@ export function setTemplateIdOverrides(
 
 function templateDefinition(
   eventType: OutboxEventType,
-  locale: "tr" | "en",
+  locale: ProcessLocale,
 ): TemplateDefinition {
-  const pinned = TEMPLATE_CATALOG[eventType][locale];
+  const byLocale: Partial<Record<ProcessLocale, TemplateDefinition>> = TEMPLATE_CATALOG[eventType];
+  const pinned = byLocale[locale];
   if (!pinned) throw new Error("mail template configuration is invalid");
   const override = templateIdOverrides?.[pinned.envKey];
   // An empty or whitespace-only override is not a template id: keep the pinned one.
@@ -151,10 +155,10 @@ function templateDefinition(
 }
 
 /** Which locales each deliverable event actually needs a template for. */
-const TEMPLATE_LOCALES: Record<OutboxEventType, readonly ("tr" | "en")[]> = {
+const TEMPLATE_LOCALES: Record<OutboxEventType, readonly ProcessLocale[]> = {
   // Written to our own inbox, which is Turkish.
-  lead_internal_route: ["tr"],
-  data_request_verification: ["tr", "en"],
+  lead_internal_route: [STAFF_PROCESS_LOCALE],
+  data_request_verification: PROCESS_LOCALES,
 };
 
 /**

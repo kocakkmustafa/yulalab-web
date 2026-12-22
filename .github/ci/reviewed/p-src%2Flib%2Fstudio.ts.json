@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/studio.ts",
+  "publishedSha256": "cee688c6afca94ce6952288f870aca93bb247ec7988a19924008960e7a3d882a",
+  "candidateSha256": "4c88e2a63e0991cc76a31fcd64dd589d12ff7d20399930bc42befe73154b4e1c",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-065a: display and process language in one typed contract (src/i18n/process-locale.ts); same behaviour"
+}
