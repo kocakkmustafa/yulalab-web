@@ -9,6 +9,7 @@ type Steps = {
   leads?: () => Promise<number>;
   residue?: () => Promise<{ expired: number; deleted: number }>;
   outbox?: () => Promise<number>;
+  gate?: () => Promise<object>;
 };
 
 async function call(steps: Steps) {
@@ -23,6 +24,9 @@ async function call(steps: Steps) {
   }));
   vi.doMock("@/server/data-requests", () => ({
     purgeDataRequestResidue: steps.residue ?? (async () => ({ expired: 3, deleted: 5 })),
+  }));
+  vi.doMock("@/server/purge-request-gate", () => ({
+    purgeRequestGate: steps.gate ?? (async () => ({ deleted: 6, salts: 7, overdue: 0, remaining: 8 })),
   }));
   const { GET } = await import("@/app/api/purge/route");
   return GET(
@@ -42,7 +46,7 @@ describe("GET /api/purge steps", () => {
   afterEach(() => {
     delete process.env.CRON_SECRET;
     delete process.env.YULA_PURGE_ENABLED;
-    for (const m of ["@/server/db", "@/server/attribution", "@/server/leads", "@/server/data-requests"]) {
+    for (const m of ["@/server/db", "@/server/attribution", "@/server/leads", "@/server/data-requests", "@/server/purge-request-gate"]) {
       vi.doUnmock(m);
     }
     vi.restoreAllMocks();
@@ -57,6 +61,7 @@ describe("GET /api/purge steps", () => {
       purgedOutbox: 4,
       expiredVerifications: 3,
       purgedDataRequests: 5,
+      gate: { deleted: 6, salts: 7, overdue: 0, remaining: 8 },
     });
   });
 
@@ -69,15 +74,17 @@ describe("GET /api/purge steps", () => {
       leads: boom,
       residue: boom,
       outbox: boom,
+      gate: boom,
     });
     expect(res.status).toBe(503);
     const body = await res.json();
-    expect(body.failed).toEqual(["attributions", "leads", "verifications", "outbox"]);
+    expect(body.failed).toEqual(["attributions", "leads", "verifications", "outbox", "gate"]);
     expect(body.purged).toBeNull();
     expect(body.purgedLeads).toBeNull();
     expect(body.expiredVerifications).toBeNull();
     expect(body.purgedOutbox).toBeNull();
-    expect(console.error).toHaveBeenCalledTimes(4);
+    expect(body.gate).toBeNull();
+    expect(console.error).toHaveBeenCalledTimes(5);
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("secret detail");
   });
 
@@ -94,6 +101,7 @@ describe("GET /api/purge steps", () => {
       purgedOutbox: 4,
       expiredVerifications: 3,
       purgedDataRequests: 5,
+      gate: { deleted: 6, salts: 7, overdue: 0, remaining: 8 },
       failed: ["leads"],
     });
   });

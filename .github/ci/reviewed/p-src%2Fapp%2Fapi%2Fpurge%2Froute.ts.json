@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/purge/route.ts",
   "publishedSha256": "f0f7ab363fd610ea63b9c1af400cb3f541acd9845f3a4f9a5e4c9179ee32e2f7",
-  "candidateSha256": "c80da9d6a0d1ca48a632abace09a75cfadeb9f0d6b959069b99703acfe4d3c5f",
+  "candidateSha256": "2c829bb918bb3e5d6f013b1835843702eba679641ce5e4146a6f30f3ec9e9652",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-119: /api/purge en dis catch gunlugu error.message yerine hata sinifi ve SQLSTATE yazar; yeni test tests/purge-route-error-log.test.ts WEB-153: Vercel kalintilari temizligi, LICENSE adresi, ci.yml metni WEB-163: purge kill switch YULA_PURGE_ENABLED, default off; purge route answers 503 purge_disabled and purge-daily does not call the route unless the value is exactly 1"
+  "reason": "WEB-119: /api/purge en dis catch gunlugu error.message yerine hata sinifi ve SQLSTATE yazar; yeni test tests/purge-route-error-log.test.ts WEB-153: Vercel kalintilari temizligi, LICENSE adresi, ci.yml metni WEB-163: purge kill switch YULA_PURGE_ENABLED, default off; purge route answers 503 purge_disabled and purge-daily does not call the route unless the value is exactly 1 YL-061f: the daily purge deletes ended request counts, spent proofs and old salts (migration 0018) YL-061f: the daily purge deletes ended request counts, spent proofs and old salts (migration 0018); review fixes: a renewed row no longer ends the run, missed runs show in answer and log YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default YL-061f with YL-078a merged in: the gate purge logs four numbers and a fixed error name"
 }

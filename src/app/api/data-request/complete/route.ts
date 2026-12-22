@@ -3,6 +3,7 @@ import { getPool, isDatabaseConfigured } from "@/server/db";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { completeDataRequest, DataRequestUnauthorizedError, isDataRequestProduct } from "@/server/data-requests";
+import { errorName, reportError } from "@/server/error-report";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -72,7 +73,8 @@ export async function POST(request: Request): Promise<Response> {
       return NextResponse.json({ error: "invalid_input" }, { status: 400 });
     }
     // Name only: a driver error can quote the row it was working on.
-    console.error("data request completion failed", error instanceof Error ? error.name : "unknown");
+    console.error("data request completion failed", errorName(error));
+    reportError(error, "/api/data-request/complete");
     return NextResponse.json({ error: "temporarily_unavailable" }, { status: 503 });
   }
 }

@@ -123,7 +123,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(jobKey(work, "needs")).toBeUndefined();
     expect(jobKey(work, "if")).toBeUndefined();
     expect(jobKey(work, "name")).not.toBe(REQUIRED_NAME);
-    expect(jobKey(work, "timeout-minutes")).toBe("45");
+    expect(jobKey(work, "timeout-minutes")).toBe("25");
     expect(work).not.toMatch(/needs\./);
     // Ayrıştırılmış YAML: aynı anahtarın başka yazımı da yakalanır.
     expect(Object.keys(workJob)).not.toContain("needs");
@@ -347,11 +347,11 @@ describe("production e2e: dört paralel shard + kapı (production-mode içinde d
     expect(work).not.toMatch(/tailwind-migration/);
   });
 
-  it("shard işi: matrix 1..4, fail-fast false, needs yok, timeout 30, aynı env, bayrak kapalı", () => {
+  it("shard işi: matrix 1..4, fail-fast false, needs yok, timeout 15, aynı env, bayrak kapalı", () => {
     expect(shard.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4] } });
     expect(Object.keys(shard)).not.toContain("needs");
     expect(Object.keys(shard)).not.toContain("continue-on-error");
-    expect(shard["timeout-minutes"]).toBe(30);
+    expect(shard["timeout-minutes"]).toBe(15);
     expect(shard.env).toMatchObject({ NEXT_TELEMETRY_DISABLED: "1", YULA_E2E_PORT: "4189" });
     expect(Object.keys(shard.env as object)).not.toContain("NEXT_PUBLIC_W8_EXPERIENCE");
     expect(jobBlock("production-e2e")).not.toMatch(/continue-on-error/);
@@ -568,5 +568,112 @@ describe("W8 regression: üç paralel shard + kapı + ayrı birim işi", () => {
     expect(run("success", [rep(1), rep(1), rep(3)]).status).not.toBe(0);
     expect(run("success", [rep(1, { expected: 0 }), rep(2, { expected: 0 }), rep(3, { expected: 0 })]).status).not.toBe(0);
     for (const k of ["unexpected", "flaky", "skipped"]) expect(run("success", [rep(1), rep(2), rep(3, { [k]: 1 })]).status).not.toBe(0);
+  });
+});
+
+// YL-081b: job time limits come from measured times (table in .github/ci/README.md); verify-components is blocking.
+const readme = readFileSync(path.resolve(import.meta.dirname, "../.github/ci/README.md"), "utf8");
+const limitRows = readme
+  .slice(readme.indexOf("### Job time limits (YL-081b)"))
+  .split("\n")
+  .filter((l) => /^\|\s*`/.test(l))
+  .map((l) => l.split("|").map((c) => c.trim()))
+  .map((c) => ({ ids: [...c[1].matchAll(/`([a-z0-9-]+)`/g)].map((m) => m[1]), time: Number(c[2]), limit: Number(c[3]) }));
+const tableOf = new Map(limitRows.flatMap((r) => r.ids.map((id) => [id, r] as const)));
+
+describe("job time limits (YL-081b)", () => {
+  it("every job has a numeric timeout-minutes and a row in the README table", () => {
+    for (const [id, job] of Object.entries(jobs)) {
+      expect(typeof job["timeout-minutes"], id).toBe("number");
+      expect(tableOf.has(id), `${id} is in the README table`).toBe(true);
+    }
+    for (const id of tableOf.keys()) expect(Object.keys(jobs), `table row ${id} is a job`).toContain(id);
+  });
+
+  it("the README times are the measured ones (directions.md, 2026-12-22 10:23, last three green main runs)", () => {
+    const measured: Record<string, number> = {
+      "production-mode": 10.4, "production-e2e": 6.8, "w8-regression": 12.9, lighthouse: 5.3, "leads-open-e2e": 4.9, "mobile-e2e": 7.8,
+      "w8-unit": 0.5, "osv-scanner": 0.2, gitleaks: 0.2, "production-e2e-gate": 0.1, "w8-regression-gate": 0.1, "build-and-test": 0.1, "deploy-gate": 0.1,
+    };
+    for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
+    expect(Object.keys(measured).sort()).toEqual(Object.keys(jobs).sort());
+  });
+
+  it("each limit equals the table, is at least twice the highest time, a multiple of 5 and never below 5", () => {
+    for (const [id, job] of Object.entries(jobs)) {
+      const row = tableOf.get(id)!;
+      const limit = job["timeout-minutes"] as number;
+      expect(Number.isFinite(row.time) && row.time > 0, `${id} time`).toBe(true);
+      expect(limit, `${id} matches the table`).toBe(row.limit);
+      expect(limit, `${id} is at least twice ${row.time}`).toBeGreaterThanOrEqual(2 * row.time);
+      expect(limit % 5, `${id} is a multiple of 5`).toBe(0);
+      expect(limit, `${id} is at least 5`).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it("no step has its own timeout-minutes at or above its job's limit", () => {
+    for (const [id, job] of Object.entries(jobs)) {
+      for (const st of job.steps ?? []) {
+        const own = st["timeout-minutes"];
+        if (own !== undefined) expect(Number(own), `${id}: ${String(st.name)}`).toBeLessThan(job["timeout-minutes"] as number);
+      }
+    }
+  });
+});
+
+describe("verify-components --installed is blocking (YL-081b)", () => {
+  const componentsStep = stepsOf(workJob).find((st) => st.id === "components");
+  const collectStep = stepsOf(workJob).find((st) => st.id === "collect");
+  const requiredOf = (run: string): string[] =>
+    JSON.parse((run.match(/required = (\[.*?\])\n/)?.[1] ?? "[]").replace(/'/g, '"'));
+
+  it("the step is in production-mode's `required` list and mobile-e2e no longer calls it", () => {
+    expect(componentsStep).toBeDefined();
+    expect(String(componentsStep?.run)).toContain("node scripts/verify-components.mjs --installed");
+    expect(requiredOf(String(collectStep?.run))).toContain("components");
+    expect(String(componentsStep?.run)).not.toMatch(/\|\|\s*(true|echo)/);
+    const mobile = stepsOf(jobs["mobile-e2e"]).map((st) => String(st.run ?? "")).join("\n");
+    expect(mobile).not.toContain("verify-components");
+    const calls = Object.values(jobs).flatMap((j) => stepsOf(j)).filter((st) => String(st.run ?? "").includes("verify-components"));
+    expect(calls.length).toBe(1);
+  });
+
+  it("a failing check ends the step with its exit code", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "components-"));
+    mkdirSync(path.join(dir, "temp", "verification-evidence"), { recursive: true });
+    mkdirSync(path.join(dir, "scripts"), { recursive: true });
+    const run = (exit: number) => {
+      writeFileSync(path.join(dir, "scripts", "verify-components.mjs"), `console.log("stub"); process.exit(${exit});\n`);
+      return spawnSync("bash", ["-c", String(componentsStep?.run)], {
+        cwd: dir, encoding: "utf8", env: { ...process.env, RUNNER_TEMP: path.join(dir, "temp"), GITHUB_STEP_SUMMARY: path.join(dir, "summary.md") },
+      });
+    };
+    expect(run(0).status).toBe(0);
+    expect(run(1).status).toBe(1);
+    expect(readFileSync(path.join(dir, "summary.md"), "utf8")).toContain("FAILED");
+    rmSync(dir, { recursive: true, force: true });
+  }, 30000);
+
+  it("the collect step turns the job red when `components` fails, and only then", () => {
+    const script = String(collectStep?.run).match(/^python3 -I - <<'PY_RESULTS'\n([\s\S]*)\nPY_RESULTS\n?$/)?.[1] ?? "";
+    expect(script).not.toBe("");
+    const names = requiredOf(String(collectStep?.run));
+    const run = (components: string) => {
+      const dir = mkdtempSync(path.join(tmpdir(), "collect-"));
+      const steps = Object.fromEntries(names.map((n) => [n, { outcome: n === "components" ? components : "success", conclusion: "success" }]));
+      const r = spawnSync("python3", ["-I", "-"], {
+        input: script, encoding: "utf8", cwd: path.resolve(import.meta.dirname, ".."),
+        env: { ...process.env, RUNNER_TEMP: dir, GITHUB_STEP_SUMMARY: path.join(dir, "summary.md"), STEP_RESULTS: JSON.stringify(steps) },
+      });
+      const report = JSON.parse(readFileSync(path.join(dir, "verification-evidence", "verification-results.json"), "utf8")) as { technical_checks: string; blocking_issues: string[] };
+      rmSync(dir, { recursive: true, force: true });
+      expect(r.status).toBe(0);
+      return report;
+    };
+    const red = run("failure");
+    expect(red.technical_checks).toBe("FAIL_OR_UNRUN");
+    expect(red.blocking_issues).toContain("components:failure");
+    // `unit:missing_report` is always present here (no unit report in the stub), so only the components entry is compared.
+    expect(run("success").blocking_issues.filter((i) => i.startsWith("components"))).toEqual([]);
   });
 });
