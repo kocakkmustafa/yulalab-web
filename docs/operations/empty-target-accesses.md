@@ -27,8 +27,9 @@ If step 2 stops: the file that failed left nothing, the ones before it stay. Rea
 table, step 2 can simply be run again. `scripts/db/migrate.mjs` gives the same schema, plus its own ledger table; that table is absent here,
 so its `plan` calls every file `pending`: after this way `read-live-state.sql` is the answer.
 
-**After a new migration** in `migration-order.json`: `node scripts/db/empty-target.mjs write`, then `pnpm exec vitest run
-tests/db-effective-rights.test.ts -u`, and read the diff of `db/operations/expected-definitions.json` and `empty-target-state.txt`. A row rule
+**After a new migration** in `migration-order.json`: decide its rights in `tests/helpers/db-role-matrix.ts` and add its trace to
+`db/operations/read-live-state.sql`; then `node scripts/db/empty-target.mjs write` and `pnpm exec vitest run tests/db-effective-rights.test.ts -u`,
+the same once more without `-u` (the first run writes the records at its end and may still be red), and read the diff of `db/operations/expected-definitions.json` and `empty-target-state.txt`. A row rule
 that became wider shows there. The rights themselves are decided by hand in `tests/helpers/db-role-matrix.ts`.
 
 ## 2. The rights table
@@ -42,14 +43,17 @@ change of a role or a migration, with the name of each access that exists (`back
 can do; only then put the text of its `actual` column, word for word, into `--set=known='<a>;<b>'`. It then stays visible as `info`, and is red again
 as soon as it can do more.
 
+The bodies of the two count views are recorded per major version of PostgreSQL. On a version without a record they are `info`: run the same table on a
+throwaway database of that version, fresh from section 1, and give its two values with `--set=view_bodies='{"<major> <view>": "<actual>", ...}'`; a difference is then red.
+
 ## 3. The narrow accesses
 
 | | Backup | Plan | Count |
 | --- | --- | --- | --- |
-| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read one view: seven names, seven numbers |
+| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read one view: eight names, eight numbers |
 | May not | change a table | read a row of a person, change a table | read a table, change a table |
 | Connections | 2 | 2 | 2, 10 s per statement |
-| If it leaks | every name, address and message is readable | table and role names | seven numbers |
+| If it leaks | every name, address and message is readable | table and role names | eight numbers |
 | Made by | `access-backup.sql` with `--set=backup_role=<r>` | `access-plan.sql` with `--set=plan_role=<r>` | `prepare-empty-target.sql` |
 
 Both files: `psql "$A" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=... --file db/operations/access-....sql`. Run them again after a
@@ -64,7 +68,7 @@ DELETE FROM <s>.leads WHERE false;            -- refused for all three
 CREATE TABLE <s>.probe (x int);               -- refused for all three
 SELECT count(*) FROM <s>.leads;               -- backup: a number. plan and count: refused
 SELECT count(*) FROM <s>.yulalab_migration_ledger;  -- backup and plan: 1. count: refused
-SELECT * FROM <s>.purge_pending_counts;       -- count: seven rows. backup and plan: refused
+SELECT * FROM <s>.purge_pending_counts;       -- count: eight rows. backup and plan: refused
 ```
 
 Then the rights table with all names. Something works that should be refused: take the access back.

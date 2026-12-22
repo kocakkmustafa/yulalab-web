@@ -353,7 +353,7 @@ describe("what the right alone would allow and a row rule or guard refuses (0020
 
 describe("migration 0020 itself", () => {
   const sql = readFileSync(path.resolve(import.meta.dirname, "../db/migrations/0020_narrow_database_rights.sql"), "utf8");
-  const rollback = [...sql.matchAll(/^-- {3}((?:DROP|GRANT) .*)$/gm)].map((m) => m[1]).join("\n")
+  const rollback = [...sql.matchAll(/^-- {3}((?:SET LOCAL|LOCK TABLE|DROP|GRANT) .*)$/gm)].map((m) => m[1]).join("\n")
     .replaceAll("<intake role>", ROLE.intake).replaceAll("<mail role>", ROLE.mail).replaceAll("<view owner role>", ROLE.viewowner);
   const settings = (roles: Partial<Record<RoleName, string>> = {}) => (["intake", "mail", "purge", "viewowner"] as const).map((name) =>
     `SELECT set_config('yulalab.${name === "viewowner" ? "view_owner" : name}_role', '${roles[name] ?? ROLE[name]}', true);`).join("\n");
@@ -374,7 +374,7 @@ describe("migration 0020 itself", () => {
     const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}`;
     await run(again);
     expect(await rights()).toBe(applied);
-    expect(rollback.split("\n")).toHaveLength(10);
+    expect(rollback.split("\n")).toHaveLength(14);
     await run(rollback);
     const wide = await rights();
     expect(wide).not.toMatch(/guard|new_only|due_only/);
@@ -405,6 +405,7 @@ describe("migration 0020 itself", () => {
       await reader.query("BEGIN; SELECT 1 FROM data_requests"); // a backup, or a form that is being stored
       const started = Date.now();
       await expect(run(sql)).rejects.toMatchObject({ code: "55P03" });
+      await expect(run(rollback)).rejects.toMatchObject({ code: "55P03" });
       expect(Date.now() - started).toBeLessThan(3_000);
     } finally {
       await reader.query("ROLLBACK");

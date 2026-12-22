@@ -1,6 +1,6 @@
 /**
- * The mail provider's quota as configuration (YL-062a). OFF by default, and no number here is the provider's: the real
- * plan is not known yet (YL-014). Meaning, order of the mails and what is still missing: docs/operations/mail-quotas.md.
+ * The mail provider's quota as configuration (YL-062a). OFF by default, and no number here is the
+ * provider's. Meaning, order of the mails and how to switch it on: docs/operations/mail-quotas.md.
  *
  * A quota only ever tightens the fixed budgets of mail-admission.ts. Off, unknown or broken: exactly those budgets.
  */
@@ -146,8 +146,7 @@ export function logRefusedMonth(reason: "no table" | "not a whole month"): void 
   if (reason === "no table") {
     console.error("mail quota refused, the fixed mail budgets stay: MAIL_QUOTA_MONTH needs the hourly count (migration 0021)");
   } else {
-    console.error("mail quota refused, the fixed mail budgets stay: this month was not counted from its first day; "
-      + "enter MAIL_QUOTA_MONTH_START or set MAIL_QUOTA_MONTH next month");
+    console.error("mail quota refused, the fixed mail budgets stay: month not counted from its first day, see MAIL_QUOTA_MONTH_START");
   }
 }
 

@@ -34,8 +34,8 @@ Read by `src/server/mail-quota.ts`. A quota only tightens the fixed budgets; a l
 - **Broken** (a wrong value, a misspelt `MAIL_QUOTA_…` name, half a statement, more in an hour than in a day or in a day
   than in a month, or fewer than 5 mails left for the website): nothing of the configuration is applied, the fixed
   budgets stay, and the log names the variables, never their values.
-- **A month limit** is accepted only when the running month is counted from its first day: the count is older than the
-  month, or `MAIL_QUOTA_MONTH_START` names the running or an earlier month. Its figure is added in the month it names;
+- **A month limit** is accepted only when the running month is counted from its first day: the count has an hour from
+  before the month (every run writes one, also without a mail), or `MAIL_QUOTA_MONTH_START` names the running or an earlier month. Its figure is added in the month it names;
   mails that are in the figure and in our count are counted twice, which is the safe side. Otherwise, or without the
   table, the whole configuration is refused (`quotaState: "refused"`), the fixed budgets stay, and the log says why.
 - Periods are calendar periods. Istanbul is UTC+3: the hours change together, day and month three hours earlier than in
@@ -59,14 +59,14 @@ Longer than the mail's life:
   warning mail. A 202 is only for a mail that leaves in
   about a day. The answer is the same for every address.
 - An **accepted request** can wait up to its 30-day queue life. If it is purged without ever having got its mail, the
-  purge writes one log line, without personal data.
+  purge (`/api/purge`, not `purge_expired()` by hand) writes one log line, without personal data.
 - A **new lead** is stored as today (180 days). If its note would wait more than 24 hours at that moment, it goes into
   the next summary. A note already queued stays a single note; older than 30 days it is purged unsent, the lead stays.
 
 ## What an operator sees
 
-`GET /api/mail` answers with `quotaState` (`off`, `unknown`, `broken`, `refused`, `active`), `quotaWaiting` (mails the quota
-holds back now, part of `remaining`) and `quotaStuck`. Waiting is not a fault: the answer stays 200. When one of them has
+`GET /api/mail` answers with `quotaState` (`off`, `unknown`, `broken`, `refused`, `active`), `quotaWaiting` (queue rows the
+quota holds back now, the rows of a due summary included) and `quotaStuck`. Waiting is not a fault: the answer stays 200. When one of them has
 waited longer than two days, `quotaStuck` is true, the answer is 503 and a log line says so. While a limit is full, the
 summary mail carries a warning line.
 
@@ -98,6 +98,7 @@ margin.
 1. Migrations `0015` and `0021`, then the code. The count starts with the first mail.
 2. The provider's numbers, and how it counts: calendar or rolling periods, which time zone, what the other products send.
 3. The limits. For the month either wait for a month counted from its first day, or enter `MAIL_QUOTA_MONTH_START`.
-4. `MAIL_QUOTA_ENABLED=1`; the next answer of `/api/mail` must say `quotaState: "active"`.
+4. `MAIL_QUOTA_ENABLED=1`; the next answer of `/api/mail` must say `quotaState: "active"` (`null`: that
+   run did not get to it, look at the next).
 
 Way back: `MAIL_QUOTA_ENABLED=0`. Waiting mails then follow the fixed budgets again.

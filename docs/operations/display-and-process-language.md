@@ -55,7 +55,7 @@ Which rows exist: only the CHECK and the code were read, not the live database. 
 ## The forms in 14 languages (YL-066)
 
 Contact, consulting and studio use two forms, `LeadForm` and `StudioApplicationForm`. Whether they are there is decided by
-`LEADS_ENABLED` alone (studio also `STUDIO_ENABLED`), read at build time. **The switch stays off.**
+`LEADS_ENABLED` alone (studio also `STUDIO_ENABLED`), read at build time.
 
 | Page language | Switch off: contact | Switch off: studio | Switch off: consulting | Switch on, all three | Texts missing |
 |---|---|---|---|---|---|
@@ -136,5 +136,5 @@ printed; an empty or unknown value sends the note without it. The mail role may 
 
 ### Before `LEADS_ENABLED` is switched on
 
-The privacy page describes both columns, the page language and the language of the record, in 14 languages (YL-073, text
-owner). `tests/privacy-lead-anchor.test.ts` lists `display_locale` as waiting for its wording: empty that list with the text.
+The privacy page has to describe both columns, the page language and the language of the record, in 14 languages (YL-073,
+text owner). `tests/privacy-lead-anchor.test.ts` lists `display_locale` as waiting for its wording: empty that list with the text.

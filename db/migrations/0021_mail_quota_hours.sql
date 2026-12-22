@@ -3,7 +3,7 @@
 -- What it is for and who counts: docs/operations/mail-quotas.md, src/server/mail-count.ts.
 --
 -- Rights: the mail role reads, adds an hour and changes the two numbers, not the hour. The form role reads. The purge role
--- sees and deletes only hours that ended more than 62 days ago, and reads the hour alone. 62 days are written as 1488 hours,
+-- sees and deletes only hours that began more than 62 days ago, and reads the hour alone. 62 days are written as 1488 hours,
 -- because a day of the session's time zone can be 23 or 25 hours long.
 -- One right besides the table: the mail role reads the page language of a lead (leads.display_locale), so that the note to
 -- our own inbox can say in which language to answer. The code that reads it looks for the right first. Running 0020 again
@@ -16,8 +16,9 @@
 -- The daily route /api/purge has its own step for the table.
 --
 -- APPLY ORDER: ... 0020 -> 0021, as the table owner, with the five settings yulalab.*_role and the view-owner membership
--- exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). The site may be running: no table it uses is locked,
--- and code without this table behaves as before. Running it again is safe. After it never run 0017 or 0018, except as the rollback.
+-- exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). The site may be running: no table it uses is locked
+-- (when it runs again, this one is, for a moment: a mail that leaves then may go uncounted, with a log line), and code
+-- without this table behaves as before. Running it again is safe. After it never run 0017 or 0018, except as the rollback.
 -- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here: the runner
 -- owns the transaction, psql needs --single-transaction, and the file stops at once without it.
 -- Rollback (manual, a founder/ops step; discards the counts and nothing else): no month limit may be configured
@@ -103,7 +104,7 @@ BEGIN
         EXECUTE format('DROP POLICY %I ON mail_quota_hours', policy_name);
     END LOOP;
     EXECUTE format('GRANT SELECT, INSERT, UPDATE (verification, staff) ON TABLE mail_quota_hours TO %I', mail_role);
-    EXECUTE format('CREATE POLICY yulalab_mail_access ON mail_quota_hours FOR ALL TO %I USING (true) WITH CHECK (true)', mail_role);
+    EXECUTE format('CREATE POLICY yulalab_mail_access ON mail_quota_hours FOR ALL TO %I USING (true) WITH CHECK (hour <= now())', mail_role);
     EXECUTE format('GRANT SELECT ON TABLE mail_quota_hours TO %I', intake_role);
     EXECUTE format('CREATE POLICY yulalab_intake_select ON mail_quota_hours FOR SELECT TO %I USING (true)', intake_role);
     EXECUTE format('GRANT SELECT (hour), DELETE ON TABLE mail_quota_hours TO %I', purge_role);

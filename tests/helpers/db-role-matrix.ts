@@ -117,6 +117,7 @@ export const FUNCTIONS: Record<string, readonly RoleName[]> = {
   "enforce_studio_qualified_route()": ["owner"],
   "guard_data_request_change()": ["owner"],
   "guard_request_gate_count()": ["owner"],
+  "guard_mail_queue_change()": ["owner"],
   "purge_expired(boolean,timestamp with time zone)": ["owner", "purge"],
   "set_lead_retention()": ["owner"],
   "set_outbox_purge()": ["owner"],
@@ -147,6 +148,10 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   },
   { role: "mail", code: "42501", probe: "UPDATE data_requests SET purge_at = 'infinity' WHERE verification_state = 'pending'" },
   { role: "mail", code: "42501", probe: "UPDATE data_requests SET purge_at = now() + interval '1 minute' WHERE verification_state = 'pending'" },
+  // The mail role: a queue row is kept a day after sending, not longer, and a mail leaves now, not in the future.
+  { role: "mail", code: "42501", probe: "UPDATE event_outbox SET purge_at = 'infinity'" },
+  { role: "mail", code: "42501", probe: "UPDATE event_outbox SET purge_at = now()" },
+  { role: "mail", code: "42501", probe: "UPDATE event_outbox SET delivered_at = NULL, send_started_at = 'infinity'" },
   // The form role: a request starts unproven, is proven only after its mail left, and nothing goes back.
   { role: "intake", code: "42501", probe: "INSERT INTO data_requests (email, request_type, verification_state, purge_at) VALUES ('x@example.test', 'delete', 'verified', now() + interval '1 day')" },
   { role: "intake", code: "42501", probe: `${NEW_REQUEST}now() + interval '1 day', 'infinity', now())` },
@@ -169,6 +174,10 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   // The form role: a running count cannot be set back or stretched.
   { role: "intake", code: "42501", probe: "UPDATE request_gate_buckets SET hits = 1" },
   { role: "intake", code: "42501", probe: "UPDATE request_gate_buckets SET hits = hits + 1, expires_at = now()" },
+  // The form role: no full counter and no day salt for a day to come.
+  ...["'2999-01-01', 1, '2999-01-02'", "now(), 2147483647, now() + interval '1 day'"].map((values) =>
+    ({ role: "intake", code: "42501", probe: `INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('b', 64), 'probe', ${values})` }) as const),
+  { role: "intake", code: "42501", probe: "INSERT INTO request_gate_salts (day, salt) VALUES ('2999-01-01', decode(repeat('ab', 32), 'hex'))" },
   // The purge role: only what is due.
   ...["attributions", "leads", "event_outbox", "data_requests", "mail_quota_hours", "field_speed_counts"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
   { role: "purge", code: "42501", probe: "UPDATE data_requests SET verification_state = 'expired', verification_token_hash = NULL" },
