@@ -7,6 +7,7 @@ flag was opened and no real request was closed.
 `assigned_to`, nothing else. The purge may then delete the record at its normal date instead of holding it open.
 An open record is not held for ever: 90 days after it was made the purge deletes it even if nobody closed it.
 Closing a record does not delete or export anything in a product: do that work first, then close the record.
+If the person filed again while you were working on the open request, look for new data in the product just before you close it (YL-064b).
 
 ## The call
 
