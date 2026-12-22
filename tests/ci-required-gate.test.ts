@@ -47,12 +47,14 @@ const stepsOf = (job: Job): Step[] => job.steps ?? [];
 const EXPECTED_SCRIPT = [
   "import os",
   "production = os.environ['PRODUCTION_RESULT']",
+  "unit = os.environ['UNIT_RESULT']",
   "e2e = os.environ['E2E_RESULT']",
   "w8_unit = os.environ['W8_UNIT_RESULT']",
   "w8 = os.environ['W8_RESULT']",
   "osv = os.environ['OSV_RESULT']",
   "gitleaks = os.environ['GITLEAKS_RESULT']",
   "print('production-mode result=' + production)",
+  "print('unit result=' + unit)",
   "print('production-e2e-gate result=' + e2e)",
   "print('w8-unit result=' + w8_unit)",
   "print('w8-regression-gate result=' + w8)",
@@ -64,13 +66,15 @@ const EXPECTED_SCRIPT = [
   "    raise SystemExit('W8_UNIT_NOT_GREEN: job w8-unit result=' + w8_unit)",
   "if production != 'success':",
   "    raise SystemExit('PRODUCTION_MODE_NOT_GREEN: job production-mode result=' + production)",
+  "if unit != 'success':",
+  "    raise SystemExit('UNIT_NOT_GREEN: job unit result=' + unit)",
   "if e2e != 'success':",
   "    raise SystemExit('PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=' + e2e)",
   "if osv != 'success':",
   "    raise SystemExit('OSV_SCANNER_NOT_GREEN: job osv-scanner result=' + osv)",
   "if gitleaks != 'success':",
   "    raise SystemExit('GITLEAKS_NOT_GREEN: job gitleaks result=' + gitleaks)",
-  "print('All six jobs are success.')",
+  "print('All seven jobs are success.')",
   "",
 ].join("\n");
 
@@ -99,9 +103,9 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(jobKey(gate, "name")).toBe(REQUIRED_NAME);
   });
 
-  it("if always(), needs altı işi tutar, continue-on-error yok, atlanamaz", () => {
+  it("if always(), needs yedi işi tutar, continue-on-error yok, atlanamaz", () => {
     expect(jobKey(gate, "if")).toBe("${{ always() }}");
-    expect(jobKey(gate, "needs")).toBe("[production-mode, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks]");
+    expect(jobKey(gate, "needs")).toBe("[production-mode, unit, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks]");
     expect(gate).not.toMatch(/continue-on-error/);
     expect(jobKey(gate, "timeout-minutes")).toBe("5");
     expect(gate).not.toMatch(/actions\/checkout|pnpm install/);
@@ -115,7 +119,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
       expect(Object.keys(step)).not.toContain("uses");
       expect(Object.keys(step)).not.toContain("if");
     }
-    expect(gateJob.needs).toEqual(["production-mode", "production-e2e-gate", "w8-unit", "w8-regression-gate", "osv-scanner", "gitleaks"]);
+    expect(gateJob.needs).toEqual(["production-mode", "unit", "production-e2e-gate", "w8-unit", "w8-regression-gate", "osv-scanner", "gitleaks"]);
     expect(gateJob.if).toBe("${{ always() }}");
   });
 
@@ -123,7 +127,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(jobKey(work, "needs")).toBeUndefined();
     expect(jobKey(work, "if")).toBeUndefined();
     expect(jobKey(work, "name")).not.toBe(REQUIRED_NAME);
-    expect(jobKey(work, "timeout-minutes")).toBe("25");
+    expect(jobKey(work, "timeout-minutes")).toBe("15");
     expect(work).not.toMatch(/needs\./);
     // Ayrıştırılmış YAML: aynı anahtarın başka yazımı da yakalanır.
     expect(Object.keys(workJob)).not.toContain("needs");
@@ -132,8 +136,8 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(workJob.name).not.toBe(REQUIRED_NAME);
   });
 
-  it("iş işinin unit adımı vitest'i --coverage ile koşar ve vitest.config.mts sayısal lines/branches eşiği bildirir", () => {
-    const unitSteps = stepsOf(workJob).filter((s) => s.id === "unit");
+  it("unit işinin unit adımı vitest'i --coverage ile koşar ve vitest.config.mts sayısal lines/branches eşiği bildirir", () => {
+    const unitSteps = stepsOf(jobs.unit).filter((s) => s.id === "unit");
     expect(unitSteps).toHaveLength(1);
     const run = String(unitSteps[0].run ?? "");
     const testCommands = testCommandsOf(run);
@@ -187,6 +191,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
 
   it("kapı adımı: env sonuçları doğru işten okur, her ad env'de tam bir kez geçer", () => {
     expect(gate).toMatch(/^ {8}PRODUCTION_RESULT: \$\{\{ needs\.production-mode\.result \}\}$/m);
+    expect(gate).toMatch(/^ {8}UNIT_RESULT: \$\{\{ needs\.unit\.result \}\}$/m);
     expect(gate).toMatch(/^ {8}W8_RESULT: \$\{\{ needs\.w8-regression-gate\.result \}\}$/m);
     expect(gate).toMatch(/^ {8}W8_UNIT_RESULT: \$\{\{ needs\.w8-unit\.result \}\}$/m);
     expect(gate).toMatch(/^ {8}E2E_RESULT: \$\{\{ needs\.production-e2e-gate\.result \}\}$/m);
@@ -195,21 +200,24 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     const envBlock = gate.match(/^ {6}env:\n((?: {8}.*\n)+)/m)?.[1] ?? "";
     expect(envBlock.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
+    expect(envBlock.match(/^ {8}UNIT_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}W8_UNIT_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}E2E_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}OSV_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}GITLEAKS_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
+    expect(gate.match(/^ {8}UNIT_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}W8_UNIT_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}E2E_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}OSV_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}GITLEAKS_RESULT:/gm)).toHaveLength(1);
-    // env bloğunda (yorum satırları hariç) tam altı anahtar vardır.
-    expect(envBlock.trimEnd().split("\n").filter((l) => !/^\s*#/.test(l))).toHaveLength(6);
-    // Ayrıştırılmış YAML: env tam bu altı anahtardır (başka anahtar ya da değer yok); iş düzeyinde env de yok.
+    // env bloğunda (yorum satırları hariç) tam yedi anahtar vardır.
+    expect(envBlock.trimEnd().split("\n").filter((l) => !/^\s*#/.test(l))).toHaveLength(7);
+    // Ayrıştırılmış YAML: env tam bu yedi anahtardır (başka anahtar ya da değer yok); iş düzeyinde env de yok.
     expect(stepsOf(gateJob)[0].env).toEqual({
       PRODUCTION_RESULT: "${{ needs.production-mode.result }}",
+      UNIT_RESULT: "${{ needs.unit.result }}",
       E2E_RESULT: "${{ needs.production-e2e-gate.result }}",
       W8_UNIT_RESULT: "${{ needs.w8-unit.result }}",
       W8_RESULT: "${{ needs.w8-regression-gate.result }}",
@@ -258,12 +266,18 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
   const four = results.flatMap((production) => results.flatMap((w8) => results.flatMap((e2e) => results.map((w8Unit) => ({ production, w8, e2e, w8Unit })))));
   const ok = { production: "success", w8: "success", e2e: "success", w8Unit: "success" };
   const cases = [
-    ...four.map((c) => ({ ...c, osv: "success", gitleaks: "success" })),
-    ...results.flatMap((osv) => results.map((gitleaks) => ({ ...ok, osv, gitleaks }))).filter((c) => c.osv !== "success" || c.gitleaks !== "success"),
+    ...four.map((c) => ({ ...c, unit: "success", osv: "success", gitleaks: "success" })),
+    // YL-081: the job `unit` is waited for: red, cancelled or skipped (missing) turns the required check red, alone and with others.
+    ...results.map((unit) => ({ ...ok, unit, osv: "success", gitleaks: "success" })).filter((c) => c.unit !== "success"),
     ...results.filter((r) => r !== "success").flatMap((r) => [
-      { ...ok, e2e: r, osv: "failure", gitleaks: "success" },
-      { ...ok, production: r, osv: "success", gitleaks: "failure" },
-      { ...ok, w8: r, osv: "cancelled", gitleaks: "skipped" },
+      { ...ok, unit: r, e2e: "failure", osv: "success", gitleaks: "success" },
+      { ...ok, unit: r, osv: "failure", gitleaks: "cancelled" },
+    ]),
+    ...results.flatMap((osv) => results.map((gitleaks) => ({ ...ok, unit: "success", osv, gitleaks }))).filter((c) => c.osv !== "success" || c.gitleaks !== "success"),
+    ...results.filter((r) => r !== "success").flatMap((r) => [
+      { ...ok, unit: "success", e2e: r, osv: "failure", gitleaks: "success" },
+      { ...ok, unit: "success", production: r, osv: "success", gitleaks: "failure" },
+      { ...ok, unit: "success", w8: r, osv: "cancelled", gitleaks: "skipped" },
     ]),
   ];
 
@@ -272,17 +286,18 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(`${parsedScript}\n`).toBe(EXPECTED_SCRIPT);
   });
 
-  it.each(cases)("production=$production w8=$w8 e2e=$e2e w8Unit=$w8Unit osv=$osv gitleaks=$gitleaks", ({ production, w8, e2e, w8Unit, osv, gitleaks }) => {
+  it.each(cases)("production=$production unit=$unit w8=$w8 e2e=$e2e w8Unit=$w8Unit osv=$osv gitleaks=$gitleaks", ({ production, unit, w8, e2e, w8Unit, osv, gitleaks }) => {
     // Every state runs exactly the pinned script text (a changed script turns every state red).
     expect(script).toBe(EXPECTED_SCRIPT);
     const r = spawnSync("python3", ["-I", "-"], {
       input: script,
       encoding: "utf8",
-      env: { ...process.env, PRODUCTION_RESULT: production, W8_RESULT: w8, E2E_RESULT: e2e, W8_UNIT_RESULT: w8Unit, OSV_RESULT: osv, GITLEAKS_RESULT: gitleaks },
+      env: { ...process.env, PRODUCTION_RESULT: production, UNIT_RESULT: unit, W8_RESULT: w8, E2E_RESULT: e2e, W8_UNIT_RESULT: w8Unit, OSV_RESULT: osv, GITLEAKS_RESULT: gitleaks },
     });
-    const green = [production, w8, e2e, w8Unit, osv, gitleaks].every((r) => r === "success");
+    const green = [production, unit, w8, e2e, w8Unit, osv, gitleaks].every((r) => r === "success");
     expect(r.status === 0).toBe(green);
     expect(r.stdout).toContain(`production-mode result=${production}`);
+    expect(r.stdout).toContain(`unit result=${unit}`);
     expect(r.stdout).toContain(`w8-unit result=${w8Unit}`);
     expect(r.stdout).toContain(`w8-regression-gate result=${w8}`);
     expect(r.stdout).toContain(`production-e2e-gate result=${e2e}`);
@@ -291,10 +306,11 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     if (w8 !== "success") expect(r.stderr).toContain(`W8_REGRESSION_MODE_NOT_GREEN: job w8-regression-gate result=${w8}`);
     else if (w8Unit !== "success") expect(r.stderr).toContain(`W8_UNIT_NOT_GREEN: job w8-unit result=${w8Unit}`);
     else if (production !== "success") expect(r.stderr).toContain(`PRODUCTION_MODE_NOT_GREEN: job production-mode result=${production}`);
+    else if (unit !== "success") expect(r.stderr).toContain(`UNIT_NOT_GREEN: job unit result=${unit}`);
     else if (e2e !== "success") expect(r.stderr).toContain(`PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=${e2e}`);
     else if (osv !== "success") expect(r.stderr).toContain(`OSV_SCANNER_NOT_GREEN: job osv-scanner result=${osv}`);
     else if (gitleaks !== "success") expect(r.stderr).toContain(`GITLEAKS_NOT_GREEN: job gitleaks result=${gitleaks}`);
-    else expect(r.stdout).toContain("All six jobs are success.");
+    else expect(r.stdout).toContain("All seven jobs are success.");
   });
 });
 
@@ -444,8 +460,8 @@ const EXPECTED_W8_GATE_SCRIPT = [
   "if result != 'success':",
   "    raise SystemExit('W8_REGRESSION_NOT_GREEN: job w8-regression result=' + result)",
   "reports = sorted(Path(os.environ['RUNNER_TEMP'], 'shards').rglob('w8-results-shard-*.json'))",
-  "if len(reports) != 3:",
-  "    raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 3 shard reports, found ' + str(len(reports)))",
+  "if len(reports) != 4:",
+  "    raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 4 shard reports, found ' + str(len(reports)))",
   "totals = {'expected': 0, 'unexpected': 0, 'flaky': 0, 'skipped': 0}",
   "shards = []",
   "for report in reports:",
@@ -454,8 +470,8 @@ const EXPECTED_W8_GATE_SCRIPT = [
   "    shards.append((shard.get('current'), shard.get('total')))",
   "    for key in totals:",
   "        totals[key] += browser['stats'].get(key, 0)",
-  "if sorted(shards, key=str) != [(1, 3), (2, 3), (3, 3)]:",
-  "    raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3 of 3: ' + str(shards))",
+  "if sorted(shards, key=str) != [(1, 4), (2, 4), (3, 4), (4, 4)]:",
+  "    raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3, 4 of 4: ' + str(shards))",
   "print(json.dumps({'reports': [r.name for r in reports], 'stats': totals}))",
   "if totals['expected'] <= 0 or any(totals[k] for k in ['unexpected', 'flaky', 'skipped']):",
   "    raise SystemExit('W8_REGRESSION_FAILED_SKIPPED_OR_FLAKY')",
@@ -465,9 +481,9 @@ const EXPECTED_W8_GATE_SCRIPT = [
 const W8_UNIT_COMMAND =
   'pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/w8-unit-results.json"';
 
-describe("W8 regression: üç paralel shard + kapı + ayrı birim işi", () => {
+describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => {
   it("shard işi: matrix 1..3, fail-fast false, needs yok, timeout 30, bayrak açık, port 4193", () => {
-    expect(w8Shard.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3] } });
+    expect(w8Shard.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4] } });
     expect(Object.keys(w8Shard)).not.toContain("needs");
     expect(Object.keys(w8Shard)).not.toContain("continue-on-error");
     expect(w8Shard["timeout-minutes"]).toBe(30);
@@ -492,7 +508,7 @@ describe("W8 regression: üç paralel shard + kapı + ayrı birim işi", () => {
 
   it("shard işi: eski komut birebir + --shard, shard başına JSON, ağaç değişmedi, yalnız JSON yüklenir, 400 MiB bütçe", () => {
     expect(w8ShardRuns.filter((r) => r.startsWith("pnpm exec playwright test"))).toEqual([
-      "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/3",
+      "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/4",
     ]);
     const e2eStep = stepsOf(w8Shard).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
     expect(e2eStep?.env).toEqual({ PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
@@ -548,7 +564,7 @@ describe("W8 regression: üç paralel shard + kapı + ayrı birim işi", () => {
       .filter((x) => x !== undefined);
     expect(scripts).toHaveLength(1);
     expect(`${scripts[0]}\n`).toBe(EXPECTED_W8_GATE_SCRIPT);
-    expect(EXPECTED_W8_GATE_SCRIPT).toContain("[(1, 3), (2, 3), (3, 3)]");
+    expect(EXPECTED_W8_GATE_SCRIPT).toContain("[(1, 4), (2, 4), (3, 4), (4, 4)]");
   });
 
   it("kapı betiği gerçek rapor üzerinde: temiz geçer; kimlik, sayı, unexpected/flaky/skipped hatası kırmızı yapar", () => {
@@ -560,21 +576,22 @@ describe("W8 regression: üç paralel shard + kapı + ayrı birim işi", () => {
       rmSync(dir, { recursive: true, force: true });
       return r;
     };
-    const rep = (current: number, stats: Record<string, number> = {}) => ({ config: { shard: { current, total: 3 } }, stats: { expected: 5, unexpected: 0, flaky: 0, skipped: 0, ...stats } });
-    const clean = [rep(1), rep(2), rep(3)];
+    const rep = (current: number, stats: Record<string, number> = {}) => ({ config: { shard: { current, total: 4 } }, stats: { expected: 5, unexpected: 0, flaky: 0, skipped: 0, ...stats } });
+    const clean = [rep(1), rep(2), rep(3), rep(4)];
     expect(run("success", clean).status).toBe(0);
     expect(run("failure", clean).status).not.toBe(0);
+    expect(run("success", clean.slice(0, 3)).status).not.toBe(0);
     expect(run("success", clean.slice(0, 2)).status).not.toBe(0);
-    expect(run("success", [rep(1), rep(1), rep(3)]).status).not.toBe(0);
-    expect(run("success", [rep(1, { expected: 0 }), rep(2, { expected: 0 }), rep(3, { expected: 0 })]).status).not.toBe(0);
-    for (const k of ["unexpected", "flaky", "skipped"]) expect(run("success", [rep(1), rep(2), rep(3, { [k]: 1 })]).status).not.toBe(0);
+    expect(run("success", [rep(1), rep(1), rep(3), rep(4)]).status).not.toBe(0);
+    expect(run("success", [1, 2, 3, 4].map((n) => rep(n, { expected: 0 }))).status).not.toBe(0);
+    for (const k of ["unexpected", "flaky", "skipped"]) expect(run("success", [rep(1), rep(2), rep(3), rep(4, { [k]: 1 })]).status).not.toBe(0);
   });
 });
 
 // YL-081b: job time limits come from measured times (table in .github/ci/README.md); verify-components is blocking.
 const readme = readFileSync(path.resolve(import.meta.dirname, "../.github/ci/README.md"), "utf8");
 const limitRows = readme
-  .slice(readme.indexOf("### Job time limits (YL-081b)"))
+  .slice(readme.indexOf("### Job time limits (YL-081b, YL-081)"))
   .split("\n")
   .filter((l) => /^\|\s*`/.test(l))
   .map((l) => l.split("|").map((c) => c.trim()))
@@ -590,10 +607,10 @@ describe("job time limits (YL-081b)", () => {
     for (const id of tableOf.keys()) expect(Object.keys(jobs), `table row ${id} is a job`).toContain(id);
   });
 
-  it("the README times are the measured ones (directions.md, 2026-12-22 10:23, last three green main runs)", () => {
+  it("the README times are the numbers of the table (five main runs, web-checks-2026-12-22.md; estimates for the split jobs)", () => {
     const measured: Record<string, number> = {
-      "production-mode": 10.4, "production-e2e": 6.8, "w8-regression": 12.9, lighthouse: 5.3, "leads-open-e2e": 4.9, "mobile-e2e": 7.8,
-      "w8-unit": 0.5, "osv-scanner": 0.2, gitleaks: 0.2, "production-e2e-gate": 0.1, "w8-regression-gate": 0.1, "build-and-test": 0.1, "deploy-gate": 0.1,
+      "production-mode": 5.6, unit: 7.0, "production-e2e": 6.8, "w8-regression": 9.0, lighthouse: 6.1, "leads-open-e2e": 4.9, "mobile-e2e": 5.8,
+      "w8-unit": 0.5, "osv-scanner": 0.5, gitleaks: 0.5, "production-e2e-gate": 0.5, "w8-regression-gate": 0.5, "build-and-test": 0.5, "deploy-gate": 0.5,
     };
     for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
     expect(Object.keys(measured).sort()).toEqual(Object.keys(jobs).sort());
@@ -675,5 +692,70 @@ describe("verify-components --installed is blocking (YL-081b)", () => {
     expect(red.blocking_issues).toContain("components:failure");
     // `unit:missing_report` is always present here (no unit report in the stub), so only the components entry is compared.
     expect(run("success").blocking_issues.filter((i) => i.startsWith("components"))).toEqual([]);
+  });
+});
+
+describe("the unit tests have their own job (YL-081)", () => {
+  const unitJob = jobs.unit;
+  const unitRuns = stepsOf(unitJob).map((st) => String(st.run ?? ""));
+  const collectRun = String(stepsOf(workJob).find((st) => st.id === "collect")?.run ?? "");
+
+  it("production-mode no longer runs the unit tests, has no database service and does not list them as required", () => {
+    expect(stepsOf(workJob).filter((st) => st.id === "unit" || st.id === "unit_reports")).toEqual([]);
+    expect(stepsOf(workJob).map((st) => String(st.run ?? "")).filter((r) => /\bpnpm test\b/.test(r))).toEqual([]);
+    expect(Object.keys(workJob)).not.toContain("services");
+    expect(collectRun).not.toMatch(/'unit'|unit-results|unit_reports/);
+  });
+
+  it("the job `unit` is a plain job: no needs, no job-level if, no continue-on-error anywhere, PostgreSQL 17 service", () => {
+    expect(Object.keys(unitJob)).not.toContain("needs");
+    expect(Object.keys(unitJob)).not.toContain("if");
+    expect(Object.keys(unitJob)).not.toContain("continue-on-error");
+    expect(unitJob.name).not.toBe(REQUIRED_NAME);
+    for (const st of stepsOf(unitJob)) expect(Object.keys(st), String(st.name)).not.toContain("continue-on-error");
+    const pg = (unitJob.services as Record<string, { image: string }>).postgres;
+    expect(pg.image).toMatch(/postgres:17$/);
+    expect(unitRuns.join("\n")).toContain("assert.match(result.rows[0].server_version_num, /^17[0-9]{4}$/)");
+  });
+
+  it("same command as before, with the four flag-on exclusions and the report checks", () => {
+    const test = unitRuns.flatMap((r) => testCommandsOf(r));
+    expect(test).toHaveLength(1);
+    for (const f of ["home-page-claim-gate", "content-locale-wiring", "experience-locale-content", "page-revalidate"]) expect(test[0]).toContain(`--exclude tests/${f}.test`);
+    expect(coverageFlags(test[0])).toEqual(["--coverage"]);
+    expect(unitRuns.join("\n")).toContain('check-reports.py unit --label "production-mode unit"');
+    expect(unitRuns.join("\n")).toContain("coverage/coverage-summary.json");
+    expect(unitRuns.join("\n")).toContain("git -C ../links checkout --detach FETCH_HEAD");
+  });
+
+  it("the zero-skip step turns the job red for a failed, skipped or empty report", () => {
+    const step = stepsOf(unitJob).find((st) => String(st.run ?? "").includes("PY_UNIT"));
+    const script = String(step?.run).match(/^python3 -I - <<'PY_UNIT'\n([\s\S]*)\nPY_UNIT\n?$/)?.[1] ?? "";
+    expect(script).not.toBe("");
+    const run = (counts: Record<string, number> | null) => {
+      const dir = mkdtempSync(path.join(tmpdir(), "unit-"));
+      mkdirSync(path.join(dir, "verification-evidence"));
+      if (counts) writeFileSync(path.join(dir, "verification-evidence", "unit-results.json"), JSON.stringify(counts));
+      const r = spawnSync("python3", ["-I", "-"], { input: script, encoding: "utf8", env: { ...process.env, RUNNER_TEMP: dir } });
+      rmSync(dir, { recursive: true, force: true });
+      return r.status;
+    };
+    const ok = { numTotalTests: 5, numPassedTests: 5, numFailedTests: 0, numPendingTests: 0, numTodoTests: 0 };
+    expect(run(ok)).toBe(0);
+    expect(run(null)).not.toBe(0);
+    expect(run({ ...ok, numTotalTests: 0, numPassedTests: 0 })).not.toBe(0);
+    expect(run({ ...ok, numPassedTests: 4, numFailedTests: 1 })).not.toBe(0);
+    expect(run({ ...ok, numPassedTests: 4, numPendingTests: 1 })).not.toBe(0);
+    expect(run({ ...ok, numPassedTests: 4, numTodoTests: 1 })).not.toBe(0);
+  });
+
+  it("mobile-e2e runs as two shards, each with its own report that is checked", () => {
+    const mobile = jobs["mobile-e2e"];
+    expect(mobile.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2] } });
+    const runs = stepsOf(mobile).map((st) => String(st.run ?? ""));
+    expect(runs.filter((r) => r.startsWith("pnpm exec playwright test"))).toEqual([
+      "pnpm exec playwright test --project=mobile --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/2",
+    ]);
+    expect(runs.join("\n")).toContain('--label "mobile e2e shard ${{ matrix.shard }}/2" --expect 1 playwright-report mobile-results-shard-${{ matrix.shard }}.json');
   });
 });

@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   production-mode:
-    name: 'Production mode work: lint, typecheck, unit, Next build, raw audit (e2e runs in production-e2e shards)'
+    name: 'Production mode work: lint, typecheck, Next build, raw audit (unit tests run in the job `unit`, e2e in production-e2e shards)'
     # WEB-242: the production-mode work. It has no `needs`, so it starts at once and runs in parallel with
     # w8-regression. The required check is NOT this job: it is the thin gate job `build-and-test` below, which keeps
     # the name bound to branch protection and is red unless this job, the W8 jobs and the security scans all ended `success`.
@@ -16,27 +16,16 @@ jobs:
     # in the production-e2e shards (4 parallel jobs), judged by production-e2e-gate; the required check needs all four.
     # The flag-on mode is a separate job (w8-regression); nothing in this job uses anything it produces.
     runs-on: ubuntu-24.04
-    # YL-081b: 45 -> 25, twice the slowest of the last three main runs (10.4 min), rounded up to 5. The table is in
-    # .github/ci/README.md. A timeout cancels the job and leaves partial test output behind, which then also trips the
+    # YL-081b: 45 -> 25. YL-081: the unit tests (with PostgreSQL) moved to the job `unit`, so the slowest measured run
+    # (11.7 min) loses its 6.1 min unit step: 5.6 min left, limit 15. The table is in .github/ci/README.md. A timeout cancels the job and leaves partial test output behind, which then also trips the
     # artifact budget below as a SECONDARY failure. The gates themselves are unchanged.
-    timeout-minutes: 25
+    timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4189'
       # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset: production mode (flag off, 2D homepage).
       LINKS_COMMIT: 46d3852c0e0df6d735b7439cdfd68ed32ded29de
       EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-    services:
-      postgres:
-        # Docker Hub refused pulls from GitHub runners on 2026-12-16 (toomanyrequests); same official image, AWS public mirror.
-        image: public.ecr.aws/docker/library/postgres:17
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: yula_attribution_test
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-        - 5432:5432
-        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
     - name: Checkout exact web revision
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -238,50 +227,6 @@ jobs:
       id: typecheck
       continue-on-error: true
       shell: bash
-    - name: All existing unit tests with disposable PostgreSQL 17
-      run: |
-        {
-          node - <<'JS_PG'
-          const assert = require("node:assert/strict");
-          const { Client } = require("pg");
-          (async () => {
-            const client = new Client({ connectionString: process.env.ATTRIBUTION_TEST_DATABASE_URL, connectionTimeoutMillis: 10000, query_timeout: 10000 });
-            await client.connect();
-            try {
-              const result = await client.query("SHOW server_version_num");
-              assert.match(result.rows[0].server_version_num, /^17[0-9]{4}$/);
-              console.log(JSON.stringify({ postgres_server_version_num: result.rows[0].server_version_num }));
-            } finally { await client.end(); }
-          })().catch(error => { console.error(error); process.exitCode = 1; });
-        JS_PG
-          # Production mode (flag off): these four files assert the flag-on homepage (27 of their tests fail on a flag-off
-          # build, measured); they run in the w8-regression job instead. Everything else runs here.
-          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --coverage --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"
-        } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"
-      env:
-        USER: postgres
-        ATTRIBUTION_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/yula_attribution_test
-      id: unit
-      continue-on-error: true
-      shell: bash
-    - name: Unit and coverage reports exist and are not empty; skipped test files by name (YL-081a)
-      run: |
-        # vitest writes no coverage report when a test failed (reportOnFailure is false), so the coverage file is only
-        # demanded when the unit step itself succeeded; a failed unit step is already its own red.
-        {
-          rc=0
-          python3 -I -B .github/ci/check-reports.py unit --label "production-mode unit" "$RUNNER_TEMP/verification-evidence/unit-results.json" || rc=1
-          if [ "${{ steps.unit.outcome }}" = "success" ]; then
-            python3 -I -B .github/ci/check-reports.py files --label "production-mode coverage" coverage/coverage-summary.json || rc=1
-          else
-            echo "coverage report not demanded: unit step outcome is ${{ steps.unit.outcome }}"
-          fi
-          exit "$rc"
-        } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit_reports.log"
-      id: unit_reports
-      continue-on-error: true
-      shell: bash
-      if: ${{ !cancelled() }}
     - name: Public content and TR EN parity
       run: |
         {
@@ -415,7 +360,7 @@ jobs:
         root = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence'
         root.mkdir(exist_ok=True)
         steps = json.loads(os.environ['STEP_RESULTS'])
-        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'components', 'lint', 'typecheck', 'unit', 'unit_reports', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'absence_post', 'source_post', 'sbom', 'sbom_upload']
+        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'components', 'lint', 'typecheck', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'absence_post', 'source_post', 'sbom', 'sbom_upload']
         results = {name: {'outcome': steps.get(name, {}).get('outcome', 'UNRUN'), 'conclusion': steps.get(name, {}).get('conclusion', 'UNRUN')} for name in required + ['audit_prod', 'audit_full']}
         issues = [name + ':' + results[name]['outcome'] for name in required if results[name]['outcome'] != 'success']
         audit_issues = []
@@ -435,15 +380,7 @@ jobs:
                 audits[scope] = {'result': 'UNVERIFIED_AUDIT_ERROR', 'error': str(error)}
             if audits[scope]['result'] not in ACCEPTED_STATES:
                 audit_issues.append(scope + ':' + audits[scope]['result'])
-        try:
-            unit = json.loads((root / 'unit-results.json').read_text())
-            unit_counts = {k: unit[k] for k in ['numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests', 'numTodoTests']}
-            if unit_counts['numTotalTests'] <= 0 or unit_counts['numPassedTests'] != unit_counts['numTotalTests'] or any(unit_counts[k] for k in ['numFailedTests', 'numPendingTests', 'numTodoTests']):
-                issues.append('unit:failed_or_skipped_cases')
-        except Exception as error:
-            unit_counts = {'error': str(error)}
-            issues.append('unit:missing_report')
-        report = {'step_results': results, 'technical_checks': 'PASS' if not issues else 'FAIL_OR_UNRUN', 'blocking_issues': issues + audit_issues, 'audit_blocking_issues': audit_issues, 'audits': audits, 'unit': unit_counts, 'provider_packaging_runtime': 'UNVERIFIED_SEPARATE_MANDATORY_GATE', 'production_authorized_by_this_run': False, 'known_risk_acceptance': 'conditional per parent transcript; raw audit failure retained'}
+        report = {'step_results': results, 'technical_checks': 'PASS' if not issues else 'FAIL_OR_UNRUN', 'blocking_issues': issues + audit_issues, 'audit_blocking_issues': audit_issues, 'audits': audits, 'provider_packaging_runtime': 'UNVERIFIED_SEPARATE_MANDATORY_GATE', 'production_authorized_by_this_run': False, 'known_risk_acceptance': 'conditional per parent transcript; raw audit failure retained'}
         (root / 'verification-results.json').write_text(json.dumps(report, indent=2) + '\n')
         print(json.dumps(report, indent=2))
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
@@ -458,7 +395,7 @@ jobs:
       if: ${{ cancelled() }}
       shell: bash
       run: |
-        echo "::error title=Job cancelled or timed out::The job was cancelled (timeout-minutes: 25 or a manual/automatic cancel). This is the PRIMARY failure; the artifact budget and final gate results that follow come from partial output and are secondary."
+        echo "::error title=Job cancelled or timed out::The job was cancelled (timeout-minutes: 15 or a manual/automatic cancel). This is the PRIMARY failure; the artifact budget and final gate results that follow come from partial output and are secondary."
     - name: Enforce artifact storage budget
       id: artifact_budget
       if: always()
@@ -546,6 +483,116 @@ jobs:
         else:
             raise SystemExit('FULL_AUDIT_OUTSIDE_ACCEPTED_RISK_OR_UNVERIFIED')
         PY_GATE
+  unit:
+    name: Unit tests with disposable PostgreSQL 17 and coverage floor (flag off)
+    # YL-081: split out of production-mode, whose slowest measured run took 11.7 min (limit 10): this step took 4.1 to 6.1 min.
+    # The command, the PostgreSQL version, the four flag-on exclusions, the coverage floor, the report checks and the
+    # zero-skip check are unchanged. No `needs`; the required check build-and-test needs this job, so a red, cancelled or
+    # missing `unit` ends the required check red.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      LINKS_COMMIT: 46d3852c0e0df6d735b7439cdfd68ed32ded29de
+      EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset: production mode (flag off).
+    services:
+      postgres:
+        # Docker Hub refused pulls from GitHub runners on 2026-12-16 (toomanyrequests); same official image, AWS public mirror.
+        image: public.ecr.aws/docker/library/postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: yula_attribution_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+        - 5432:5432
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+    - name: Checkout exact web revision
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+    - name: Assert checkout is the exact expected commit
+      shell: bash
+      run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+    - name: Checkout immutable Links sibling (the privacy claim anchor test reads ../links)
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/verification-evidence"
+        [[ "$LINKS_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+        git init ../links
+        git -C ../links remote add origin https://github.com/kocakkmustafa/yulalab-links.git
+        git -C ../links fetch --no-tags --depth 1 origin "$LINKS_COMMIT"
+        git -C ../links checkout --detach FETCH_HEAD
+        test "$(git -C ../links rev-parse HEAD)" = "$LINKS_COMMIT"
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen product dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+    - name: All existing unit tests with disposable PostgreSQL 17
+      run: |
+        {
+          node - <<'JS_PG'
+          const assert = require("node:assert/strict");
+          const { Client } = require("pg");
+          (async () => {
+            const client = new Client({ connectionString: process.env.ATTRIBUTION_TEST_DATABASE_URL, connectionTimeoutMillis: 10000, query_timeout: 10000 });
+            await client.connect();
+            try {
+              const result = await client.query("SHOW server_version_num");
+              assert.match(result.rows[0].server_version_num, /^17[0-9]{4}$/);
+              console.log(JSON.stringify({ postgres_server_version_num: result.rows[0].server_version_num }));
+            } finally { await client.end(); }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+        JS_PG
+          # Production mode (flag off): these four files assert the flag-on homepage (27 of their tests fail on a flag-off
+          # build, measured); they run in the w8-regression job instead. Everything else runs here.
+          pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx --coverage --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json"
+        } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"
+      env:
+        USER: postgres
+        ATTRIBUTION_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/yula_attribution_test
+      id: unit
+      shell: bash
+    - name: Unit and coverage reports exist and are not empty; skipped test files by name (YL-081a)
+      run: |
+        # vitest writes no coverage report when a test failed (reportOnFailure is false), so the coverage file is only
+        # demanded when the unit step itself succeeded; a failed unit step is already its own red.
+        {
+          rc=0
+          python3 -I -B .github/ci/check-reports.py unit --label "production-mode unit" "$RUNNER_TEMP/verification-evidence/unit-results.json" || rc=1
+          if [ "${{ steps.unit.outcome }}" = "success" ]; then
+            python3 -I -B .github/ci/check-reports.py files --label "production-mode coverage" coverage/coverage-summary.json || rc=1
+          else
+            echo "coverage report not demanded: unit step outcome is ${{ steps.unit.outcome }}"
+          fi
+          exit "$rc"
+        } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit_reports.log"
+      id: unit_reports
+      shell: bash
+      if: ${{ !cancelled() }}
+    - name: Zero skipped, todo or failed unit tests
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        python3 -I - <<'PY_UNIT'
+        import json, os
+        r = json.load(open(os.path.join(os.environ['RUNNER_TEMP'], 'verification-evidence', 'unit-results.json')))
+        counts = {k: r[k] for k in ['numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests', 'numTodoTests']}
+        print(json.dumps(counts))
+        if counts['numTotalTests'] <= 0 or counts['numPassedTests'] != counts['numTotalTests'] or any(counts[k] for k in ['numFailedTests', 'numPendingTests', 'numTodoTests']):
+            raise SystemExit('unit: unit tests failed, skipped or none ran')
+        PY_UNIT
   production-e2e:
     name: Production-mode localhost e2e shard ${{ matrix.shard }}/4
     # Split out of production-mode so every job stays under 10 minutes. Same command, same project, same flags; only
@@ -734,18 +781,19 @@ jobs:
   build-and-test:
     name: lint, typecheck, unit, Next build, localhost e2e, raw audit
     # WEB-242: the REQUIRED check (this name is bound to branch protection and does not change). A thin gate: no
-    # checkout, no install. It needs production-mode (the work), production-e2e-gate, w8-unit, w8-regression-gate and
+    # checkout, no install. It needs production-mode (the work), unit (YL-081), production-e2e-gate, w8-unit, w8-regression-gate and
     # (WEB-246) the two security scans osv-scanner and gitleaks, all running in parallel, and is red unless ALL ended exactly `success`. `always()`: whatever the result of any (failure,
     # cancelled, skipped), this job still runs and ends red; it is never skipped, and a skipped required check would count as passed.
-    needs: [production-mode, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks]
+    needs: [production-mode, unit, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-    - name: Gate — production-mode, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner and gitleaks must all be success
+    - name: Gate — production-mode, unit, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner and gitleaks must all be success
       shell: bash
       env:
         PRODUCTION_RESULT: ${{ needs.production-mode.result }}
+        UNIT_RESULT: ${{ needs.unit.result }}
         E2E_RESULT: ${{ needs.production-e2e-gate.result }}
         W8_UNIT_RESULT: ${{ needs.w8-unit.result }}
         W8_RESULT: ${{ needs.w8-regression-gate.result }}
@@ -755,12 +803,14 @@ jobs:
         python3 -I - <<'PY_REQUIRED_GATE'
         import os
         production = os.environ['PRODUCTION_RESULT']
+        unit = os.environ['UNIT_RESULT']
         e2e = os.environ['E2E_RESULT']
         w8_unit = os.environ['W8_UNIT_RESULT']
         w8 = os.environ['W8_RESULT']
         osv = os.environ['OSV_RESULT']
         gitleaks = os.environ['GITLEAKS_RESULT']
         print('production-mode result=' + production)
+        print('unit result=' + unit)
         print('production-e2e-gate result=' + e2e)
         print('w8-unit result=' + w8_unit)
         print('w8-regression-gate result=' + w8)
@@ -772,13 +822,15 @@ jobs:
             raise SystemExit('W8_UNIT_NOT_GREEN: job w8-unit result=' + w8_unit)
         if production != 'success':
             raise SystemExit('PRODUCTION_MODE_NOT_GREEN: job production-mode result=' + production)
+        if unit != 'success':
+            raise SystemExit('UNIT_NOT_GREEN: job unit result=' + unit)
         if e2e != 'success':
             raise SystemExit('PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=' + e2e)
         if osv != 'success':
             raise SystemExit('OSV_SCANNER_NOT_GREEN: job osv-scanner result=' + osv)
         if gitleaks != 'success':
             raise SystemExit('GITLEAKS_NOT_GREEN: job gitleaks result=' + gitleaks)
-        print('All six jobs are success.')
+        print('All seven jobs are success.')
         PY_REQUIRED_GATE
   deploy-gate:
     # WEB-057 / K-H1 / WEB-165: main ve release/2026-12'ye giden PR başlığında `[skip netlify]` ya da `release:` yoksa kırmızı.
@@ -847,10 +899,14 @@ jobs:
     # QA-MOBILE: phone run (Playwright project `mobile`, Pixel 7 profile) of the same flag-off production build. Not a
     # required check yet (rulesets are the founder's/manager's); it is not in build-and-test's needs, so it gates nothing.
     # Specs and the desktop-only exclusion list live in playwright.config.ts (MOBILE_SPEC_FILES). Same flags as production.
-    name: Mobile (Pixel 7) localhost e2e, flag-off production build
+    name: Mobile (Pixel 7) localhost e2e shard ${{ matrix.shard }}/2, flag-off production build
     runs-on: ubuntu-24.04
-    # YL-081b: 15 -> 20. Slowest of the last three main runs: 7.8 min; twice that is 15.6, rounded up to 5 (15 was below twice the time).
+    # YL-081b: 15 -> 20. YL-081: two shards (the whole job took up to 9.0 min); the limit is not raised.
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4193'
@@ -881,19 +937,19 @@ jobs:
       run: pnpm exec playwright install --with-deps chromium
     - name: Mobile e2e (project mobile, same flags as production; JSON report added in YL-081a)
       env:
-        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/mobile-results.json
-      run: pnpm exec playwright test --project=mobile --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
+        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/mobile-results-shard-${{ matrix.shard }}.json
+      run: pnpm exec playwright test --project=mobile --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/2
     - name: Mobile report exists and is not empty; skipped test files by name (YL-081a)
       if: ${{ !cancelled() }}
-      run: python3 -I -B .github/ci/check-reports.py playwright --label "mobile e2e" --expect 1 playwright-report mobile-results.json
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "mobile e2e shard ${{ matrix.shard }}/2" --expect 1 playwright-report mobile-results-shard-${{ matrix.shard }}.json
     - name: Upload results
       if: ${{ always() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
-        name: mobile-e2e-results
+        name: mobile-e2e-results-shard-${{ matrix.shard }}
         path: |
           test-results/
-          playwright-report/mobile-results.json
+          playwright-report/mobile-results-shard-${{ matrix.shard }}.json
         if-no-files-found: ignore
         retention-days: 7
   leads-open-e2e:
@@ -994,19 +1050,19 @@ jobs:
             raise SystemExit('w8-unit: unit tests failed, skipped or none ran')
         PY_W8_UNIT
   w8-regression:
-    # 3D experience regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build), e2e only, in a matrix of three parallel shards so
-    # every job stays under 10 minutes. Same command and project, only `--shard` is added; w8-regression-gate judges the
-    # three shard reports together and the thin required job build-and-test needs that gate. No `needs`: it starts at once.
+    # 3D experience regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build), e2e only, in a matrix of four parallel shards (YL-081: was three,
+    # the slowest shard took 9.0 min) so every job stays under 10 minutes. Same command and project, only `--shard` is added; w8-regression-gate judges the
+    # four shard reports together and the thin required job build-and-test needs that gate. No `needs`: it starts at once.
     # The flag-off network/axe contract (@flag-off) runs in production-mode, which builds flag-off.
     # @hardware-webgl (the H1 graphics gate) does not run in CI; it is named in this mode's definition as a local gate
     # (.github/ci/README.md). Zero skipped tests.
-    name: W8 regression e2e shard ${{ matrix.shard }}/3 (NEXT_PUBLIC_W8_EXPERIENCE=1 build)
+    name: W8 regression e2e shard ${{ matrix.shard }}/4 (NEXT_PUBLIC_W8_EXPERIENCE=1 build)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4193'
@@ -1043,11 +1099,11 @@ jobs:
       shell: bash
       env:
         PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/w8-results-shard-${{ matrix.shard }}.json
-      run: pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/3
+      run: pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/4
     - name: Shard report exists and is not empty; skipped test files by name (YL-081a)
       if: ${{ !cancelled() }}
       shell: bash
-      run: python3 -I -B .github/ci/check-reports.py playwright --label "w8-regression shard ${{ matrix.shard }}/3" --expect 1 playwright-report w8-results-shard-${{ matrix.shard }}.json
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "w8-regression shard ${{ matrix.shard }}/4" --expect 1 playwright-report w8-results-shard-${{ matrix.shard }}.json
     - name: Verify tree unchanged after build and tests
       if: ${{ !cancelled() }}
       shell: bash
@@ -1082,8 +1138,8 @@ jobs:
             raise SystemExit("Evidence exceeds 400 MiB (job status: " + os.environ.get("JOB_STATUS", "unknown") + ")")
         PY_BUDGET
   w8-regression-gate:
-    name: W8 regression e2e gate (three shard reports)
-    # Judges the three W8 shard reports together: exactly 3 reports, expected > 0, zero unexpected/flaky/skipped.
+    name: W8 regression e2e gate (four shard reports)
+    # Judges the four W8 shard reports together: exactly 4 reports, expected > 0, zero unexpected/flaky/skipped.
     # `always()`: a failed, cancelled or skipped shard still ends this job red; it is never skipped.
     needs: [w8-regression]
     if: ${{ always() }}
@@ -1109,8 +1165,8 @@ jobs:
         if result != 'success':
             raise SystemExit('W8_REGRESSION_NOT_GREEN: job w8-regression result=' + result)
         reports = sorted(Path(os.environ['RUNNER_TEMP'], 'shards').rglob('w8-results-shard-*.json'))
-        if len(reports) != 3:
-            raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 3 shard reports, found ' + str(len(reports)))
+        if len(reports) != 4:
+            raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 4 shard reports, found ' + str(len(reports)))
         totals = {'expected': 0, 'unexpected': 0, 'flaky': 0, 'skipped': 0}
         shards = []
         for report in reports:
@@ -1119,8 +1175,8 @@ jobs:
             shards.append((shard.get('current'), shard.get('total')))
             for key in totals:
                 totals[key] += browser['stats'].get(key, 0)
-        if sorted(shards, key=str) != [(1, 3), (2, 3), (3, 3)]:
-            raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3 of 3: ' + str(shards))
+        if sorted(shards, key=str) != [(1, 4), (2, 4), (3, 4), (4, 4)]:
+            raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3, 4 of 4: ' + str(shards))
         print(json.dumps({'reports': [r.name for r in reports], 'stats': totals}))
         if totals['expected'] <= 0 or any(totals[k] for k in ['unexpected', 'flaky', 'skipped']):
             raise SystemExit('W8_REGRESSION_FAILED_SKIPPED_OR_FLAKY')
