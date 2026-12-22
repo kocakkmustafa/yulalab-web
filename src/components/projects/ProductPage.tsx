@@ -276,7 +276,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
           {/* (2) real use — what it does, then the spec table. The
               catalogue holds no step-by-step flow (02 §2 C2); this is what
               exists, not an invented walkthrough. */}
-          <div className="lg:col-start-1" data-testid="product-usage" data-item="2">
+          <div className="lg:col-start-1" data-testid="product-usage" data-item="2" hidden={research}>
             {/* 01 — what it does (research products have nothing to show here) */}
             {research ? null : <section className="pb-24">
               <Reveal>
