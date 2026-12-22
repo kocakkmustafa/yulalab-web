@@ -42,6 +42,8 @@ describe("security.txt (RFC 9116)", () => {
     const [expires] = values("Expires");
     const doc = readFileSync(join(process.cwd(), "docs/operations/maintenance.md"), "utf8");
     expect(doc).toContain(expires.slice(0, 10));
+    const alarm = new Date(new Date(expires).getTime() - 42 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    expect(doc).toContain(alarm);
   });
 
   it("declares Preferred-Languages tr and en and the canonical https URL", () => {
