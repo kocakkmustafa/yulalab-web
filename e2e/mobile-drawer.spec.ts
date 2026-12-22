@@ -63,6 +63,8 @@ async function expectPanelSettled(page: Page, panel: Locator) {
     .poll(() => panel.evaluate((node) => Math.round(node.getBoundingClientRect().right)))
     .toBeLessThanOrEqual(viewportWidth);
   await expect.poll(() => panel.evaluate((node) => Math.round(node.getBoundingClientRect().left))).toBeGreaterThanOrEqual(0);
+  // The menu items fade and slide in one after another (a few hundred ms); measure only when every animation is done.
+  await panel.evaluate((node) => Promise.allSettled(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));
 }
 
 for (const lang of ["tr", "en"] as const) {
@@ -101,8 +103,8 @@ for (const lang of ["tr", "en"] as const) {
 
       // Shift+Tab from the first control wraps to the last one, Tab from there wraps back: focus never leaves.
       await page.keyboard.press("Shift+Tab");
-      await expect.poll(() => dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
-      await expect(closeButton).not.toBeFocused();
+      // The last control is the call-to-action link at the bottom (the wrap in Header.tsx); not merely "somewhere inside".
+      await expect(dialog.locator("a").last()).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(closeButton).toBeFocused();
 
@@ -153,7 +155,8 @@ for (const lang of ["tr", "en"] as const) {
       await menu.tap();
       await expect(dialog).toBeVisible();
       await languageSelect.selectOption(target);
-      await expect(page).toHaveURL(new RegExp(`${COPY[target].prefix}/privacy/motion$`));
+      // Exact path: a loose pattern would also match the starting address and pass before anything moved.
+      await expect.poll(() => new URL(page.url()).pathname).toBe(`${COPY[target].prefix}/privacy/motion`);
       await expect(page.locator("html")).toHaveAttribute("lang", target);
       await expect(page.locator("dialog")).not.toBeVisible();
       await expect(page.getByRole("button", { name: COPY[target].menu, exact: true })).toBeVisible();
@@ -219,10 +222,11 @@ test.describe("phone menu drawer (ar, right to left)", () => {
     expect(layout.pageScrollWidth).toBeLessThanOrEqual(layout.viewport);
     expect(layout.bodyScrollWidth).toBeLessThanOrEqual(layout.viewport);
     expect(layout.panelScrollWidth).toBeLessThanOrEqual(layout.panelClientWidth);
-    // The panel is flush to one screen edge, fully visible.
+    // Side: the panel is fully visible and flush to the RIGHT screen edge, as in left-to-right (Header.tsx `right-0`, a
+    // physical side, not mirrored). A deliberate mirror of the drawer for Arabic must change this line.
     expect(layout.panelLeft).toBeGreaterThanOrEqual(0);
-    expect(layout.panelRight).toBeLessThanOrEqual(layout.viewport);
-    expect(Math.min(layout.panelLeft, layout.viewport - layout.panelRight)).toBeLessThanOrEqual(1);
+    expect(layout.viewport - layout.panelRight).toBeLessThanOrEqual(1);
+    expect(layout.viewport - layout.panelRight).toBeGreaterThanOrEqual(-1);
     // Nothing is cut off: every visible control and text lies inside the panel and the screen, none overflows its box.
     expect(layout.outside).toEqual([]);
     expect(layout.clipped).toEqual([]);
