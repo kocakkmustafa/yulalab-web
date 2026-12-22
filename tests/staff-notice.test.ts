@@ -14,6 +14,7 @@ vi.mock("next/server", async (original) => ({
   },
 }));
 
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { POST as verifyRoute } from "@/app/api/data-request/route";
 import { POST as eventsRoute } from "@/app/api/mail/events/route";
 import { GET as mailRoute } from "@/app/api/mail/route";
@@ -199,6 +200,22 @@ describe("who gets it", () => {
     // The number and the product in the note close exactly this request.
     expect(await completeDataRequest(admin, { requestId: id, assignedTo: "staff-1", product: "motion", credential: "made-up" },
       { now: new Date(), env: { DATA_REQUEST_COMPLETION_SECRET: "made-up", DATA_REQUEST_COMPLETION_EXPIRES_AT: "2099-01-01T00:00:00Z" } })).toBe(true);
+  });
+
+  it("leaves for every language of the site, and without the line for one the site does not have", async () => {
+    on();
+    for (const displayLocale of [...SUPPORTED_LOCALES, "xx"]) {
+      provider.mails = [];
+      resetRateLimit();
+      await admin.query("TRUNCATE event_outbox, data_requests CASCADE");
+      const { id } = await verified({ product: "motion" });
+      await admin.query("UPDATE data_requests SET display_locale = $2 WHERE id = $1", [id, displayLocale]);
+      await afterTheAnswer();
+      expect(provider.mails, displayLocale).toHaveLength(1);
+      const text = provider.mails[0].content![0].value;
+      if (displayLocale === "xx") expect(text).not.toContain("Sayfa dili");
+      else expect(text).toContain(`Sayfa dili: ${displayLocale}\n`);
+    }
   });
 
   it.each([
