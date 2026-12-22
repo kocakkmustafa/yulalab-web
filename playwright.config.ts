@@ -62,7 +62,6 @@ const MOBILE_SPEC_FILES = [
   "a11y-all-routes",
   "a11y-keyboard-320",
   "accessibility",
-  "accessibility-statement",
   "contact",
   "contact-paths",
   "core-routes",
@@ -76,10 +75,27 @@ const MOBILE_SPEC_FILES = [
   "responsive",
   "skip-link",
   "start",
-  "static-contract",
   "support",
 ];
-const MOBILE_DESKTOP_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[]; reason: string }> = [];
+// Left out on purpose to keep the CI job near 10 minutes (measured 2026-12-22, first run 6.7 min of tests): static-contract
+// (307 HTTP-level contract tests, nothing phone-specific; runs in `production`) and accessibility-statement (a static
+// per-locale text page; same). Both still run in `production`.
+const MOBILE_DESKTOP_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[]; reason: string }> = [
+  {
+    file: "a11y-keyboard-320",
+    tests: ["theme control is operable with the keyboard"],
+    // Describe "(desktop)" pins 1440 px, but the phone profile still shows the "Menü" drawer button, so the header
+    // <select> is not in the page to focus. The phone theme control is covered by mobile-navigation / mobile menu (320).
+    reason: "desktop header control, lives in the drawer on a phone",
+  },
+  {
+    file: "core-routes",
+    tests: ["language switcher moves between TR and EN on the same page"],
+    // Looks for the header combobox "Dil"; on a phone the header only has the "Menü" button and the language switcher
+    // sits in the drawer (mobile-navigation.spec.ts exercises it there).
+    reason: "desktop header combobox, lives in the drawer on a phone",
+  },
+];
 
 // The production grep as a function of the excluded files: `leads-open` (LEADS_ENABLED=1 build, flag off) reuses it but
 // lets the `consulting` 1440 px tests run (their home check is mode-neutral, see consulting.spec.ts); w8-regression keeps
