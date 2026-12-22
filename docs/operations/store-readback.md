@@ -10,7 +10,7 @@ It only reads public pages: no account, no secret, nothing written. **The daily 
 | Targets | Compared |
 |---|---|
 | App Store, 3 products in 3 countries (9) | name, version, price with currency, country; the lookup and the store page |
-| Google Play, 3 products (3) | none is public yet, so a public page is the wrong answer |
+| Google Play, 3 products (3) | none is public yet, so a public page in one of the 3 countries is the wrong answer |
 | Every page address a store holds (30), and the Braavolabs web row (1) | final address, language, and that it is the right page |
 
 The list comes from two files that must agree: `scripts/release/store-manifest.json` (what a listing must show) and
@@ -22,7 +22,7 @@ red, so none can drop out quietly. Research products have no store row until the
 - **right**: read, and as recorded.
 - **wrong**: read, and different (version, name, price, country, app gone, another page, suddenly public).
 - **could not be read** (`unread`): nobody knows. No answer, refused, too many requests, cut off, time used up, a page in a
-  form we do not know, an ended record, or a target missing in one file. **It is never counted as right.**
+  form we do not know (also a consent, waiting or sign-in page), an ended record, or a target missing in one file. **It is never counted as right.**
 
 Only "everything right and nothing to renew" is green. The report has, per target, what was expected, what was found and when.
 
@@ -87,4 +87,5 @@ Then the first watcher (`job-heartbeat.yml`) stops as well.
 - Countries other than Türkiye, the United States and Germany; ratings, pictures, descriptions and in-app prices.
 - The fields of a store listing itself: which address a store holds is known from the last read of the record, not from this run.
 - A wrong app id in a Google Play row would also answer "no public page". The ids are fixed by a test.
+- That Google Play answers per country by the address alone is an assumption; the reading machine stands in one country.
 - For a public Google Play listing only the name is compared, its page states no version we could rely on.

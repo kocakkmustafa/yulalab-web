@@ -36,7 +36,7 @@ os.environ.pop("GITHUB_STEP_SUMMARY", None)
 MANIFEST = json.loads((ROOT / "scripts/release/store-manifest.json").read_text(encoding="utf-8"))
 REGISTRY = json.loads((ROOT / "public/portfolio-registry.json").read_text(encoding="utf-8"))
 CURRENCY = {"us": "USD", "tr": "TRY", "de": "EUR"}
-EXAMPLE = {"finalHost": "example.com", "identity": "canonical"}
+EXAMPLE = {"finalHost": "example.com", "lang": None, "title": ""}
 
 
 def ios(region="us", version="1.2.0", expires="2027-01-17"):
@@ -498,9 +498,10 @@ class World:
 LOOKUP = "https://itunes.apple.com/lookup?id=6771527233&country=tr"
 LIFEOS = {"region": "tr", "app": "6771527233", "name": "LifeOS: Personal Life Tracker"}
 PAGE = "https://apps.apple.com/tr/app/id6771527233"
-PLAY = "https://play.google.com/store/apps/details?id=com.mustafakaankocak.lifeos"
+PLAY_ROW = "https://play.google.com/store/apps/details?id=com.mustafakaankocak.lifeos"
+PLAY, PLAY_TR = f"{PLAY_ROW}&hl=en&gl=US", f"{PLAY_ROW}&hl=en&gl=TR"
 OWN = "https://yulalab.com/en/privacy/lifeos"
-OUTSIDE = "https://braavolabs.com/support"
+OUTSIDE, OUTSIDE_END = "https://braavolabs.com/support", "https://www.braavolabs.com/support"
 WHOLE_LOOKUP = lookup("1.6.1", **LIFEOS)[1]
 
 # (what goes wrong, address, answer, target that must say so, code, verdict)
@@ -512,6 +513,8 @@ FAULTS = [
     ("it has another name", LOOKUP, lookup("1.6.1", **{**LIFEOS, "name": "LifeOS"}), "lifeos ios tr", "wrong_name", "wrong"),
     ("the page has another name", PAGE, store_page("tr", "6771527233", "Other"), "lifeos ios tr", "wrong_name", "wrong"),
     ("the lookup answers for another country", LOOKUP, lookup("1.6.1", **{**LIFEOS, "region": "us"}), "lifeos ios tr", "wrong_country", "wrong"),
+    ("only the address is of another country", LOOKUP, lookup("1.6.1", **LIFEOS, trackViewUrl="https://apps.apple.com/us/app/x/id6771527233"), "lifeos ios tr", "wrong_country", "wrong"),
+    ("only the currency is of another country", LOOKUP, lookup("1.6.1", **LIFEOS, currency="USD"), "lifeos ios tr", "wrong_country", "wrong"),
     ("the page is of another country", PAGE, store_page("us", "6771527233", LIFEOS["name"]), "lifeos ios tr", "wrong_country", "wrong"),
     ("the page is of another app", PAGE, store_page("tr", "999", LIFEOS["name"]), "lifeos ios tr", "wrong_page", "wrong"),
     ("the lookup is cut off", LOOKUP, (200, WHOLE_LOOKUP[:80], LOOKUP), "lifeos ios tr", "cut_off", "unread"),
@@ -524,17 +527,24 @@ FAULTS = [
     ("the time of the run is over", LOOKUP, sr.BudgetExhausted("over"), "lifeos ios tr", "budget_exhausted", "unread"),
     ("too many requests", PAGE, http_error(429), "lifeos ios tr", "too_many_requests", "unread"),
     ("the store refuses us", PAGE, http_error(403), "lifeos ios tr", "network_error", "unread"),
-    ("a public Google Play page", PLAY, (200, b"<html></html>", PLAY), "lifeos android -", "now_public", "wrong"),
+    ("a public Google Play page in one country only", PLAY_TR, (200, html_page("x", "en", og="LifeOS - Apps on Google Play"), PLAY_TR), "lifeos android -", "now_public", "wrong"),
+    ("Google asks for consent first", PLAY, (200, html_page("x", "en", og="Before you continue"), "https://consent.google.com/m?continue=x"), "lifeos android -", "other_host", "unread"),
+    ("Google shows a waiting page", PLAY, (200, b"<html><title>Sorry</title></html>", PLAY), "lifeos android -", "unknown_layout", "unread"),
+    ("Google Play sends an empty page", PLAY, (200, b"", PLAY), "lifeos android -", "cut_off", "unread"),
     ("Google Play does not answer", PLAY, http_error(503), "lifeos android -", "network_error", "unread"),
     ("Google Play has had enough", PLAY, http_error(429), "lifeos android -", "too_many_requests", "unread"),
     ("a page we gave the store is gone", OWN, http_error(404), f"page {OWN}", "not_found", "wrong"),
     ("it ends at another page", OWN, (200, html_page("https://yulalab.com/en", "en"), "https://yulalab.com/en"), f"page {OWN}", "wrong_page", "wrong"),
+    ("only the final address is another one", OWN, (200, html_page(OWN, "en"), "https://yulalab.com/privacy/lifeos"), f"page {OWN}", "wrong_page", "wrong"),
     ("it has another language", OWN, (200, html_page(OWN, "tr"), OWN), f"page {OWN}", "wrong_page", "wrong"),
     ("another page under its address", OWN, (200, html_page("https://yulalab.com/en", "en"), OWN), f"page {OWN}", "wrong_page", "wrong"),
     ("the page is cut off", OWN, (200, html_page(OWN, "en")[:-10], OWN), f"page {OWN}", "cut_off", "unread"),
     ("the page does not say which one it is", OWN, (200, b'<html lang="en"></html>', OWN), f"page {OWN}", "unknown_layout", "unread"),
     ("our server is down", OWN, http_error(500), f"page {OWN}", "network_error", "unread"),
-    ("an outside page became somebody else's", OUTSIDE, (200, html_page("x", "en", "For sale"), "https://www.braavolabs.com/support"), f"page {OUTSIDE}", "wrong_page", "wrong"),
+    ("an outside page became somebody else's", OUTSIDE, (200, html_page(OUTSIDE_END, "en", "For sale"), OUTSIDE_END), f"page {OUTSIDE}", "wrong_page", "wrong"),
+    ("an outside page shows another page of that site", OUTSIDE, (200, html_page("https://www.braavolabs.com", "en", "Home | Braavolabs"), OUTSIDE_END), f"page {OUTSIDE}", "wrong_page", "wrong"),
+    ("a check for robots stands before it", OUTSIDE, (200, b'<html lang="en"><title>Just a moment...</title></html>', OUTSIDE_END), f"page {OUTSIDE}", "unknown_layout", "unread"),
+    ("our page ends at a sign-in elsewhere", OWN, (200, html_page("x", "en"), "https://app.example.com/authorize"), f"page {OWN}", "other_host", "unread"),
 ]
 
 
@@ -570,9 +580,9 @@ class WholeRun(unittest.TestCase):
         self.assertEqual(code, 0, report)
         self.assertIn("43 targets: 43 right, 0 wrong, 0 could not be read.", report)
         # Counted here by hand from the record, not from the script: 3 products x 3 countries, twice (lookup and page);
-        # 3 Google Play addresses; 26 pages of ours and 4 of Braavolabs. The web row is one of the 4 and is not asked twice.
+        # 3 Google Play addresses in 3 countries; 26 pages of ours and 4 of Braavolabs. The web row is one of the 4 and is not asked twice.
         hosts = [urllib.parse.urlsplit(u).hostname for u in world.seen]
-        self.assertEqual({h: hosts.count(h) for h in set(hosts)}, {"itunes.apple.com": 9, "apps.apple.com": 9, "play.google.com": 3,
+        self.assertEqual({h: hosts.count(h) for h in set(hosts)}, {"itunes.apple.com": 9, "apps.apple.com": 9, "play.google.com": 9,
                                                                     "yulalab.com": 26, "braavolabs.com": 4})
         held = {v["url"] for r in REGISTRY["storeAddresses"] for f in r["languages"].values() for v in f.values() if v["state"] == "set"}
         for address in held:
@@ -610,9 +620,9 @@ class WholeRun(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("43 targets: 0 right, 0 wrong, 43 could not be read.", report)
 
-    def test_an_empty_200_is_never_right_except_as_a_public_play_page_which_is_wrong(self):
-        _, _, report = whole_run(lambda url: (200, b"", url))
-        self.assertIn("43 targets: 0 right,", report)
+    def test_an_empty_200_is_never_right_and_never_wrong_where_it_belongs(self):
+        report = whole_run(lambda url: (200, b"", url.replace("//braavolabs", "//www.braavolabs").replace("/tr/", "/")))[2]
+        self.assertIn("43 targets: 0 right, 0 wrong, 43 could not be read.", report)
 
     def test_a_fault_of_the_reader_itself_stops_no_other_target(self):
         code, _, report = whole_run(World(change={OWN: (200, None, OWN)}))
@@ -654,6 +664,19 @@ class MissingTargets(unittest.TestCase):
         next(p for p in registry["products"] if p["slug"] == "gravita")["surfaces"] = [{"kind": "ios", "status": "live", "expiresAt": "2027-02-20"}]
         self.assert_missing(MANIFEST, registry, "gravita apple")
 
+    def test_a_half_described_site_is_refused(self):
+        manifest = copy.deepcopy(MANIFEST)
+        del manifest["sites"]["braavolabs.com"]["lang"]
+        code, out, _ = whole_run(World(), manifest=manifest)
+        self.assertEqual(code, 2)
+        self.assertIn("sites braavolabs.com", out)
+
+    def test_an_anchor_or_a_query_in_a_stored_address_is_no_difference(self):
+        page = {"site": MANIFEST["sites"]["yulalab.com"]}
+        for tail, final in (("#data", ""), ("#data", "#data"), ("?from=store", "?from=store")):
+            answer = (200, html_page(OWN, "en"), OWN + final)
+            self.assertEqual(sr._check_page({**page, "url": OWN + tail}, lambda url: answer)[0], "ok")
+
     def test_a_page_on_a_site_nobody_described_is_red(self):
         manifest = copy.deepcopy(MANIFEST)
         del manifest["sites"]["braavolabs.com"]
@@ -673,9 +696,9 @@ class MissingTargets(unittest.TestCase):
         manifest, registry = copy.deepcopy(MANIFEST), copy.deepcopy(REGISTRY)
         manifest["notPublic"] = [r for r in manifest["notPublic"] if r["product"] != "lifeos"]
         row = next(e for e in manifest["entries"] if e["product"] == "lifeos" and e["region"] == "tr")
-        manifest["entries"].append({**row, "surface": "android", "url": PLAY, "version": None, "price": None, "currency": None})
+        manifest["entries"].append({**row, "surface": "android", "url": PLAY_ROW, "version": None, "price": None, "currency": None})
         next(s for p in registry["products"] if p["slug"] == "lifeos" for s in p["surfaces"] if s["kind"] == "android")["status"] = "live"
-        address = f"{PLAY}&hl=en&gl=TR"
+        address = PLAY_TR
         for name, body, expected in (("right", html_page("x", "en", og=f"{row['name']} - Apps on Google Play"), "ok"),
                                      ("wrong", html_page("x", "en", og="Other - Apps on Google Play"), "wrong_name"),
                                      ("unread", b"<html></html>", "unknown_layout")):
@@ -782,6 +805,34 @@ class PoliteReading(unittest.TestCase):
             least = 4 if host == "itunes.apple.com" else 2
             self.assertTrue(all(b - a >= least for a, b in zip(times, times[1:])), host)
         self.assertLess(clock[0], sr.BUDGET_SECONDS / 2)
+
+    def test_a_dead_network_ends_the_run_at_its_time_limit_pauses_included(self):
+        clock = [0.0]
+
+        def wait(seconds):
+            clock[0] += seconds
+
+        def fake_urlopen(request, timeout=0):
+            clock[0] += min(timeout, sr._deadline - clock[0])
+            raise TimeoutError("timed out")
+        original = sr.urllib.request.urlopen
+        sr.urllib.request.urlopen, sr._deadline = fake_urlopen, float(sr.BUDGET_SECONDS)
+        try:
+            reader = sr.PoliteReader(lambda url: sr.http_get(url, sleep=wait, clock=lambda: clock[0]), sleep=wait, clock=lambda: clock[0])
+            rows = sr.run(sr.with_sites(sr.build_targets(MANIFEST, REGISTRY), MANIFEST), reader, DAY.date())
+        finally:
+            sr.urllib.request.urlopen, sr._deadline = original, None
+        self.assertLessEqual(clock[0], sr.BUDGET_SECONDS)
+        self.assertEqual({sr.VERDICTS[r.code] for r in rows}, {"unread"})
+
+    def test_a_server_error_with_a_long_wait_closes_the_host_too(self):
+        refusal = urllib.error.HTTPError("u", 503, "x", {"Retry-After": "3600"}, None)
+        reader, asked, _ = self.reader(World(change={LOOKUP: refusal}))
+        with self.assertRaises(urllib.error.HTTPError):
+            reader(LOOKUP)
+        with self.assertRaises(sr.TooManyRequests):
+            reader(LOOKUP.replace("=tr", "=us"))
+        self.assertEqual(len(asked), 1)
 
     def test_a_host_that_says_stop_is_not_asked_again(self):
         reader, asked, _ = self.reader(World(change={LOOKUP: http_error(429)}))

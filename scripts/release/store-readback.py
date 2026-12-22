@@ -15,7 +15,8 @@ never right. The code says why:
   right   ok
   wrong   not_found, no_listing, wrong_version, wrong_name, wrong_price, wrong_country, wrong_page, now_public
   unread  network_error, cut_off, too_many_requests, budget_exhausted (the time of the whole run, not a store fault),
-          unknown_layout (the page came, but not in the form we know), stale_record (nothing is read),
+          unknown_layout (something came, but not a page in the form we know: redesigned, a consent or a waiting page),
+          other_host (it ends at another site: a sign-in, a block page or a sold name), stale_record (nothing is read),
           missing (named by one file only), reader_fault
 
 Apart from the verdicts: a record that ends within `renewal.warnDays` days makes the run red, with the role that renews it.
@@ -53,13 +54,14 @@ VERDICTS = {
     **dict.fromkeys(("not_found", "no_listing", "wrong_version", "wrong_name", "wrong_price", "wrong_country",
                      "wrong_page", "now_public"), "wrong"),
     **dict.fromkeys(("network_error", "cut_off", "too_many_requests", "budget_exhausted", "unknown_layout",
-                     "stale_record", "missing", "reader_fault"), "unread"),
+                     "other_host", "stale_record", "missing", "reader_fault"), "unread"),
 }
 RESULTS = tuple(VERDICTS)
 SURFACES = ("ios", "android", "web")
 REGIONS = ("us", "tr", "de")
 KEYS = ("product", "surface", "region", "url", "name", "version", "price", "currency", "source", "verifiedAt", "expiresAt")
 NOT_PUBLIC_KEYS = ("product", "surface", "url", "source", "verifiedAt", "expiresAt")
+SITE_KEYS = ("finalHost", "lang", "title")
 MAX_WINDOW_DAYS = 60  # the same limit as tests/registry-single-source.test.ts
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -116,6 +118,10 @@ def validate_manifest(manifest, today=None):
     for name in ("sites", "pageCounts"):
         if not isinstance(manifest.get(name), dict):
             problems.append(f"{name} must be an object")
+    for host, site in (manifest.get("sites") or {}).items():
+        if not isinstance(site, dict) or tuple(site) != SITE_KEYS or not site["finalHost"] or not isinstance(site["title"], str) \
+                or site["lang"] == "":
+            problems.append(f"sites {host}: keys must be exactly {list(SITE_KEYS)}; lang null means that the path says it")
     if not isinstance(manifest.get("notPublic"), list):
         problems.append("notPublic must be a list")
     entries = manifest.get("entries")
@@ -308,14 +314,15 @@ def http_get(url, timeout=20, sleep=time.sleep, clock=time.monotonic):
             asked = _retry_after(error)
             if attempt == len(RETRY_PAUSES) or not _transient(error) or asked > LONGEST_WAIT:
                 raise
-            pause = max(RETRY_PAUSES[attempt], asked)
+            pause = max(RETRY_PAUSES[attempt], asked, HOST_GAPS.get(urllib.parse.urlsplit(url).hostname, 0))
             if _deadline is not None and _deadline - clock() <= pause:
                 raise
             sleep(pause)
 
 
 class PoliteReader:
-    """One request per address and run, a pause between two requests to a host, and none to a host that said 429."""
+    """One request per address and run, a pause between two requests to a host, and none to a host that said 429
+    or asked for a longer wait than ours."""
 
     def __init__(self, fetch, sleep=time.sleep, clock=time.monotonic):
         self.fetch, self.sleep, self.clock = fetch, sleep, clock
@@ -338,12 +345,14 @@ class PoliteReader:
             raise TooManyRequests("the server had asked us to stop")
         if host in self.last:
             wait = self.last[host] + HOST_GAPS.get(host, HOST_GAP) - self.clock()
+            if _deadline is not None and _deadline - self.clock() <= wait:
+                raise BudgetExhausted("run time budget used up")  # no pause for a request that can no longer be sent
             if wait > 0:
                 self.sleep(wait)
         try:
             return self.fetch(url)
         except urllib.error.HTTPError as error:
-            if error.code == 429:
+            if error.code == 429 or _retry_after(error) > LONGEST_WAIT:
                 self.closed.add(host)
             raise
         finally:
@@ -464,20 +473,33 @@ def _check_play(entry, fetch):
 
 
 def _check_not_public(record, fetch):
-    code, payload = _get(fetch, record["url"])
-    if code == "not_found":
-        return "ok", f"no public page ({payload})"
-    return ("now_public", "a public page answers") if code == "ok" else (code, payload)
+    """Asked for each country: a listing can be public in one of them only. The first other answer decides."""
+    app = urllib.parse.urlsplit(record["url"])
+    for region in REGIONS:
+        code, payload = _get(fetch, f"{record['url']}&hl=en&gl={region.upper()}")
+        if code == "not_found":
+            continue
+        if code != "ok":
+            return code, f"{region}: {payload}"
+        final, facts = urllib.parse.urlsplit(payload[1]), page_facts(payload[0])
+        if final.hostname != app.hostname:
+            return "other_host", f"{region}: ends at {final.hostname}"
+        if not facts["complete"]:
+            return "cut_off", f"{region}: page without an end"
+        if final.path != app.path or app.query not in final.query.split("&") or not facts["og_title"]:
+            return "unknown_layout", f"{region}: an answer that is no store page in the known form"
+        return "now_public", f"{region}: {facts['og_title']}"
+    return "ok", f"no public page in {', '.join(REGIONS)}"
 
 
 def _same_address(a, b):
-    return a is not None and a.rstrip("/") == b.rstrip("/")
+    return a is not None and urllib.parse.urldefrag(a).url.rstrip("/") == urllib.parse.urldefrag(b).url.rstrip("/")
 
 
 def _expected_page(url, site):
     """(final address, language) for a page a store holds. Turkish has no prefix on our own site."""
     path = urllib.parse.urlsplit(url).path
-    if site["identity"] == "title":
+    if site["lang"]:
         return f"https://{site['finalHost']}{path}", site["lang"]
     lang = re.match(r"/(tr|en|ar|de|es-419|fr|hi|id|it|ja|ko|pl|pt-BR|zh-Hans)(?=/|$)", path)
     path = path[3:] if lang and lang.group(1) == "tr" else path
@@ -494,16 +516,18 @@ def _check_page(page, fetch):
     text, final = payload
     address, lang = _expected_page(page["url"], site)
     facts = page_facts(text)
-    if not _same_address(final, address):
+    if urllib.parse.urlsplit(final).hostname != site["finalHost"]:
+        return "other_host", f"ends at {final}"
+    if not _same_address(final.split("?")[0], address):
         return "wrong_page", f"ends at {final}"
     if not facts["complete"]:
         return "cut_off", "page without an end"
-    if not facts["lang"] or not facts["canonical" if site["identity"] == "canonical" else "title"]:
-        return "unknown_layout", "page without its language or its own name in the known form"
+    if not facts["lang"] or not facts["canonical"] or not facts["title"]:
+        return "unknown_layout", f"page without its language, address or title in the known form (title {facts['title']})"
     found = f"{final}, language {facts['lang']}, title {facts['title']}"
-    if site["identity"] == "canonical" and not _same_address(facts["canonical"], address):
+    if not _same_address(facts["canonical"], address):
         return "wrong_page", f"{found}, calls itself {facts['canonical']}"
-    if site["identity"] == "title" and site["title"] not in facts["title"]:
+    if site["title"] not in facts["title"]:
         return "wrong_page", found
     return ("ok" if facts["lang"] == lang else "wrong_page"), found
 
@@ -522,7 +546,7 @@ def expected_text(target):
     if not site:
         return "a described site"
     address, lang = _expected_page(data["url"], site)
-    return f"{address}, language {lang}" + (f", title with {site['title']}" if site["identity"] == "title" else "")
+    return f"{address}, language {lang}" + (f", title with {site['title']}" if site["title"] else "")
 
 
 def check_target(target, fetch, today):

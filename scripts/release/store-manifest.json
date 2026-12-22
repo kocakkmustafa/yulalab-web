@@ -8,13 +8,13 @@
   "sites": {
     "yulalab.com": {
       "finalHost": "yulalab.com",
-      "identity": "canonical"
+      "lang": null,
+      "title": ""
     },
     "braavolabs.com": {
       "finalHost": "www.braavolabs.com",
-      "identity": "title",
-      "title": "Braavolabs",
-      "lang": "en"
+      "lang": "en",
+      "title": "Braavolabs"
     }
   },
   "pageCounts": {
