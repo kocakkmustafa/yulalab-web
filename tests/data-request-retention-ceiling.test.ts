@@ -76,7 +76,7 @@ describe("the 90 days in the database", () => {
     );
   });
 
-  it.each(["0018_purge_ended_gate_rows", "0021_mail_quota_hours"])("%s changes the definitions in place and writes no period of days for a request", (file) => {
+  it.each(["0018_purge_ended_gate_rows", "0021_mail_quota_hours", "0022_field_speed_counts"])("%s changes the definitions in place and writes no period of days for a request", (file) => {
     const sql = read(`db/migrations/${file}.sql`);
     expect(sql).toContain("definition := pg_get_viewdef(schedule);");
     expect(sql).toContain("definition := pg_get_functiondef(purge_fn);");

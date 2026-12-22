@@ -50,7 +50,7 @@ throwaway database of that version, fresh from section 1, and give its two value
 
 | | Backup | Plan | Count |
 | --- | --- | --- | --- |
-| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read one view: eight names, eight numbers |
+| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read two views: nine names with nine numbers, and the page speeds (no table) |
 | May not | change a table | read a row of a person, change a table | read a table, change a table |
 | Connections | 2 | 2 | 2, 10 s per statement |
 | If it leaks | every name, address and message is readable | table and role names | eight numbers |

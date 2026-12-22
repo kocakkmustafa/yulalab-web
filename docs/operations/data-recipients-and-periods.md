@@ -19,11 +19,15 @@ One PostgreSQL database, separate from every product database (`.env.example`). 
 | Request limit, `request_gate_buckets` | HMAC of the IP address (IPv6: of the /64, /56 and /48 network) with the key of the day, name of the limit, number of attempts, start and end | against abuse of the two forms | ends after at most `limitHours`; removed after that by a later form request, or by the purge run (15 minutes after the end at the earliest) | `REQUEST_GATE_ENABLED`, off |
 | Key of the day, `request_gate_salts` | day, random key | the digests of two days cannot be compared | from the second UTC day after its own, by the purge run or by a later form request | same |
 | Used proof, `request_gate_buckets` | SHA-256 of the solved task's signature, times | a proof counts once | ends after at most `proofMinutes`, then like the row above | `ALTCHA_ENABLED`, off |
-| Speed counters (table requested, not created; `field-speed.md`) | week, site version, device kind, page kind, measure, step, number | speed for real visitors | `speedWeeks` after the start of the week, by the purge function that comes with the table | `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, off |
 
 Without personal data, so in no row above: `mail_quota_hours` (migration `0021`) holds an hour and two numbers, how many
 verification mails and how many mails to ourselves left in it. No address, no request, no contact message. It is kept 62
 days (`mail-quotas.md`).
+
+Also without personal data: `field_speed_counts` (migration `0022`) holds the week, the kind of device, the kind of page,
+the measure, the step the value falls into, and how often that was seen. No address, no identifier, no exact page, no site
+version, no time of day; of one page load at most one value is counted. A row is deleted `speedWeeks` after the start of its
+week by the daily run below. The measurement is behind `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, off (`field-speed.md`).
 
 **The deletion itself** is a daily run (`netlify/functions/purge-daily.ts`, 01:00 UTC) behind `YULA_PURGE_ENABLED`, off
 by default; a person can also run it (`.github/workflows/purge-db.yml`). A record is therefore gone with the first run
@@ -75,7 +79,7 @@ contact message (`src/server/leads.ts`).
 | `limitHours` | 24 hours | longest window in `GATE_RULES` |
 | `proofMinutes` | 20 minutes | `ALTCHA_TTL_SECONDS` and `REPLAY_GRACE_SECONDS` |
 | `memorySeconds` | 60 seconds | `WINDOW_MS` in `rate-limit.ts` |
-| `speedWeeks` | 13 weeks | SQL in `field-speed.md` |
+| `speedWeeks` | 13 weeks | `FIELD_SPEED_RETENTION_DAYS` (91 days); migration 0022 |
 | `backupDays` | 7 days | `retention-days` in `db-backup.yml` |
 
 ## The next privacy notice
