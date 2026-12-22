@@ -32,7 +32,7 @@ load tests), a text that begins with `LOAD TEST`.
 | Scenario | Roadmap row | What happens | Red when |
 |---|---|---|---|
 | `showcase` | Vitrin | 50, 250, 1,000, then 1,100 visitors, 14 languages; 15 minutes constant, 5 minutes quiet | unwanted errors 0.5 % or more; one wrong legal or support page; the memory does not return |
-| `mixed` | Karma | 1,100 people: 990 on ready pages, 88 on dynamic reads, 22 writers with 110 submissions; 5 minutes constant | read p95 over 500 ms, write p95 over 1 s; not exactly one record per submission |
+| `mixed` | Karma | 1,100 people: 990 on ready pages, 88 on dynamic reads, 22 writers; 5 minutes constant. Five times 22 submissions leave at the same moment | p95 of pages or dynamic reads over 500 ms, of submissions over 1 s; not exactly one record per submission |
 | `capacity` | İşlem kapasitesi | 1,000 reads at the same moment, three times; then one person with several products, many people with one, repeated clicks, more messages than the site takes in a day | another number than 122 accepted and 30 refused; a refused one stored; a click stored twice |
 | `db-slow` | Arıza | every packet to the database waits 60 ms | see below |
 | `db-away` | Arıza | the database refuses and cuts every connection | see below |
@@ -44,7 +44,9 @@ load tests), a text that begins with `LOAD TEST`.
 
 In the `Arıza` rows 60 visitors read while 30 people submit during the fault. The fault ends, every person without a
 receipt sends the same text again. Red: a receipt without a record or for another one, a submission stored twice, a person
-without an answer at the end, a mail sent twice or still waiting, one wrong legal or support page.
+without an answer at the end, a mail lost, sent twice or still waiting, one wrong legal or support page. Red as well when the
+fault did not show: no receipt may be given while the database or the counter is away, `submit-timeout` must have lost
+answers of both forms, a mail fault must not close the forms.
 
 Every scenario stops when the free memory falls below 45 %, when the site's process ends, or when more than 5 % of the
 answers in 30 seconds were unwanted errors (not while a fault is on).
@@ -55,8 +57,14 @@ answers in 30 seconds were unwanted errors (not while a fault is on).
   after the warm-up, both after a clean-up by the runtime.
 - **Shares** of pages, languages and devices are assumptions; there is no measurement of real visitors behind them.
 - **Below 100 successful answers** a 95th percentile is not accepted.
-- A 429 is a refusal, not a success and not an error: it is counted by itself.
-- Reads and writes of one class are judged alone, so that many good pages do not hide a broken form.
+- **"Successful reads"** are pages and dynamic reads, each judged by itself.
+- **The 22 writers** press "send" together once a minute, not without pause: the site takes 120 messages a day.
+- A 429 is never a success. It is an unwanted error everywhere but in the submissions of `capacity` and `one-address`.
+- **"Right legal page"** means: in its language, naming itself as this very page, and word for word the same before and
+  under load. Which words are right is held by the tests of the legal texts.
+- **Dynamic calls apart:** a page that was not built beforehand is red; dynamic reads are a class of their own.
+- Every class is judged alone, so that many good pages do not hide a broken form.
+- Memory is JavaScript memory and buffers; what the system gives the whole process is reported beside it, not judged.
 
 ### What other tests prove
 
@@ -97,7 +105,7 @@ change.
 Site, tool and database share one computer. It shows what our code does: right records, right receipts, no lost or double
 mail, what happens in a failure. It does not show the limits of the later host: processor time and memory per request,
 parallel requests, connections to a database in another place, the network, the cache in front of the pages, the plan's
-quotas. **These stay open for YL-039.**
+quotas. The visitors fetch pages, scripts and styles, not pictures, fonts or the pages a browser fetches ahead. **These stay open for YL-039.**
 
 Before the same scenarios may run against a test environment on the host:
 

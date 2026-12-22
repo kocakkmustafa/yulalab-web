@@ -38,8 +38,11 @@ export type Fault = "db-slow" | "db-away" | "submit-timeout" | "counter-away" | 
  */
 export type WritePlan = {
   kind: "contact" | "request"; shape: "people" | "products" | "clicks" | "one-address";
-  count: number; each?: number; perSecond: number;
+  /** `atOnce` submissions leave together, `perSecond` such groups a second. */
+  count: number; each?: number; atOnce?: number; perSecond: number;
 };
+/** What must be seen while the fault lasts; otherwise the run shows a healthy site, not a failure. */
+export type DuringFault = { accepted?: number; answersLost?: true; queryMs?: number; mailsAsked?: true };
 export type Scenario = {
   id: string;
   row: "Vitrin" | "Karma" | "İşlem kapasitesi" | "Arıza";
@@ -57,6 +60,7 @@ export type Scenario = {
   /** The writers wait until everybody is there. */
   writesAfterSeconds?: number;
   fault?: Fault;
+  during?: DuringFault;
   /** After the fault every unanswered or failed submission is sent again, unchanged, as a person would do. */
   sendAgain?: true;
   expected?: Expected;
@@ -73,8 +77,8 @@ const FAILURE_WRITES = [
   { kind: "request", shape: "people", count: 10, perSecond: 0.5 },
 ] as const satisfies readonly WritePlan[];
 const FAILURE_LIMITS = { legalAlwaysRight: true, records: true, mailsOnce: true } as const satisfies Limits;
-const failure = (id: string, fault: Fault, start: string, steps: string): Scenario => ({
-  id, row: "Arıza", fault, start, steps, visitors: FAILURE_VISITORS, writes: FAILURE_WRITES, sendAgain: true,
+const failure = (id: string, fault: Fault, during: DuringFault, start: string, steps: string): Scenario => ({
+  id, row: "Arıza", fault, during, start, steps, visitors: FAILURE_VISITORS, writes: FAILURE_WRITES, sendAgain: true,
   expected: { accepted: 30, refused: 0 }, countedAfter: COUNTED, stop: STOP, limits: FAILURE_LIMITS,
 });
 
@@ -97,14 +101,14 @@ export const SCENARIOS: readonly Scenario[] = [
   {
     id: "mixed", row: "Karma",
     start: "as showcase; mail queue empty; a mail run every 10 seconds",
-    steps: "1,100 people: 990 on ready pages, 88 on dynamic reads, 22 writers; 5 minutes constant. The writers send 110 submissions of 110 people, below the site's daily ceilings",
+    steps: "1,100 people: 990 on ready pages, 88 on dynamic reads, 22 writers; 5 minutes constant. Five times, a minute apart, 22 submissions leave at the same moment (14 messages, 8 data requests), 110 of 110 people: more would pass the site's daily ceilings",
     visitors: {
       stages: [{ sessions: 1_100, rampSeconds: 60, holdSeconds: 300 }], quietSeconds: 0,
       shares: { page: 990, read: 88, write: 22 },
     },
     writes: [
-      { kind: "contact", shape: "people", count: 70, perSecond: 0.24 },
-      { kind: "request", shape: "people", count: 40, perSecond: 0.14 },
+      { kind: "contact", shape: "people", count: 70, atOnce: 14, perSecond: 1 / 60 },
+      { kind: "request", shape: "people", count: 40, atOnce: 8, perSecond: 1 / 60 },
     ],
     writesAfterSeconds: 60, expected: { accepted: 110, refused: 0 }, countedAfter: COUNTED, stop: STOP,
     limits: {
@@ -128,12 +132,12 @@ export const SCENARIOS: readonly Scenario[] = [
     expected: { accepted: 122, refused: 30 }, countedAfter: COUNTED, stop: STOP,
     limits: { serverErrorShareBelow: 0.005, legalAlwaysRight: true, records: true, separateTimes: true },
   },
-  failure("db-slow", "db-slow", "every packet to the database waits 60 ms", "writes and readers together; fault off; failed submissions again; mail runs until the queue is empty"),
-  failure("db-away", "db-away", "the database refuses and cuts every connection", "as db-slow"),
-  failure("submit-timeout", "submit-timeout", "the database takes the final COMMIT, its answer never arrives", "as db-slow: the row can exist although the person saw no receipt"),
-  failure("counter-away", "counter-away", "the table of the request counter cannot be read", "as db-slow: the forms must close, not let everybody through"),
-  failure("mail-slow", "mail-slow", "the provider answers after 3 seconds", "as db-slow, with mail runs during the fault"),
-  failure("mail-503", "mail-503", "the provider answers 503", "as mail-slow"),
+  failure("db-slow", "db-slow", { queryMs: 60 }, "every packet to the database waits 60 ms", "writes and readers together; fault off; failed submissions again; mail runs until the queue is empty"),
+  failure("db-away", "db-away", { accepted: 0 }, "the database refuses and cuts every connection", "as db-slow"),
+  failure("submit-timeout", "submit-timeout", { accepted: 0, answersLost: true }, "the database takes the final COMMIT, its answer never arrives", "as db-slow: the row can exist although the person saw no receipt"),
+  failure("counter-away", "counter-away", { accepted: 0 }, "the daily value of the request counter cannot be read", "as db-slow: the forms must close, not let everybody through"),
+  failure("mail-slow", "mail-slow", { accepted: 30, mailsAsked: true }, "the provider answers after 3 seconds", "as db-slow, with mail runs during the fault"),
+  failure("mail-503", "mail-503", { accepted: 30, mailsAsked: true }, "the provider answers 503", "as mail-slow"),
   {
     id: "quota-used-up", row: "Arıza", quotaUsedUp: true,
     start: "the month's share of mails is used up; not on the last day of a month, when the wait is short enough to queue",

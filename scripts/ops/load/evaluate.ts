@@ -22,8 +22,13 @@ export type Records = {
   wrongReceipts: number; duplicates: number; incomplete: number;
   storedAlthoughRefused: number; unanswered: number; foreign: number;
 };
-/** `summary`: notes that by design wait for the daily summary; they are named, not counted as waiting. */
-export type Mails = { accepted: number; twice: number; waiting: number; unknown: number; summary: number };
+/**
+ * `summary`: notes that by design wait for the daily summary; they are named, not counted as waiting. `lost`: the queue
+ * says delivered, the provider never accepted it.
+ */
+export type Mails = { accepted: number; twice: number; waiting: number; unknown: number; summary: number; lost: number };
+/** What was true at the end of the fault, before anybody tried again: it shows that the fault worked and what the forms said. */
+export type During = { accepted: number; lostContact: number; lostRequest: number; queryP50Ms: number | null; mailsAsked: number };
 export type Machine = { load: number; freePercent: number };
 
 export type RawReport = {
@@ -34,7 +39,11 @@ export type RawReport = {
   sessions?: { peak: number; heldSeconds: number; quietSeconds: number; perSecond: number; locales: number };
   figures?: Figures;
   legal?: { answers: number; wrong: number };
-  memory?: { warmMb: number; peakMb: number; afterMb: number };
+  /** Pages the visitors opened, and how many of them were not built beforehand. */
+  pages?: { answers: number; rendered: number };
+  /** JavaScript memory and buffers; `rssMb` is what the system gives the whole process, reported only. */
+  memory?: { warmMb: number; peakMb: number; afterMb: number; rssWarmMb: number; rssAfterMb: number };
+  during?: During;
   records?: Records;
   mails?: Mails;
   separate?: { queryMs: ClassFigures; waitMs: ClassFigures; queue: { longest: number; oldestSeconds: number } };
@@ -123,6 +132,8 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
     add("requests per second", "> 0", raw.sessions?.perSecond, (v) => v > 0);
     if (last.sessions >= 1_000) add("languages", "14", raw.sessions?.locales, (v) => v === 14);
     add("page views", "> 0", figures?.page?.requests, (v) => v > 0);
+    add("ready pages answered", "> 0", raw.pages?.answers, (v) => v > 0);
+    add("ready pages rendered on demand", "0", raw.pages?.rendered, (v) => v === 0);
   }
   const classes: RequestClass[] = [];
   if (scenario.visitors?.shares.read || scenario.readsAtOnce) classes.push("read");
@@ -132,18 +143,19 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
   if (limits.serverErrorShareBelow !== undefined) {
     const limit = limits.serverErrorShareBelow;
     const requests = all.reduce((sum, c) => sum + c.requests, 0);
-    const unwanted = all.reduce((sum, c) => sum + Object.entries(c.errors)
-      .filter(([name]) => !name.startsWith("refused")).reduce((n, [, count]) => n + count, 0), 0);
+    // A 429 is wanted only where the scenario goes over a ceiling, and only for what is submitted there.
+    const unwantedOf = (name: string, c: ClassFigures) => Object.entries(c.errors)
+      .filter(([error]) => !(error.startsWith("refused") && name === "write" && scenario.expected?.refused)).reduce((n, [, count]) => n + count, 0);
+    const unwanted = Object.entries(figures ?? {}).filter(([name]) => name !== "mail-run").reduce((sum, [name, c]) => sum + unwantedOf(name, c), 0);
     add("unwanted errors, share", `< ${limit}`, requests ? unwanted / requests : null, (v) => v < limit);
     // One busy class must not hide another: a thousand good pages do not excuse a broken form.
     for (const name of ["page", "read", "write"] as const) {
       const c = figures?.[name];
       if (!c) continue;
-      const bad = Object.entries(c.errors).filter(([error]) => !error.startsWith("refused")).reduce((n, [, count]) => n + count, 0);
-      add(`unwanted errors, share of ${name}`, `< ${limit}`, c.requests ? bad / c.requests : null, (v) => v < limit);
+      add(`unwanted errors, share of ${name}`, `< ${limit}`, c.requests ? unwantedOf(name, c) / c.requests : null, (v) => v < limit);
     }
   }
-  for (const [name, limit] of [["read", limits.readP95Ms], ["write", limits.writeP95Ms]] as const) {
+  for (const [name, limit] of [["page", limits.readP95Ms], ["read", limits.readP95Ms], ["write", limits.writeP95Ms]] as const) {
     if (limit === undefined) continue;
     const c = figures?.[name];
     add(`${name} p95 (ms)`, `<= ${limit}`, c?.p95Ms, (v) => v <= limit);
@@ -162,6 +174,7 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
     add("mails accepted by the provider", "> 0", raw.mails?.accepted, (v) => v > 0);
     add("mails sent twice", "0", raw.mails?.twice, (v) => v === 0);
     add("mails still waiting", "0", raw.mails?.waiting, (v) => v === 0);
+    add("mails marked delivered that never arrived", "0", raw.mails?.lost, (v) => v === 0);
     add("mails with an unknown outcome", "0", raw.mails?.unknown, (v) => v === 0);
   }
   if (limits.noMail) add("mails accepted by the provider", "0", raw.mails?.accepted, (v) => v === 0);
@@ -170,6 +183,15 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
     add("waits for a connection timed", "> 0", raw.separate?.waitMs.ok, (v) => v > 0);
     add("longest mail queue", "reported", raw.separate?.queue.longest, () => true);
   }
+
+  const { during } = scenario;
+  if (during?.accepted !== undefined) add("receipts given during the fault", String(during.accepted), raw.during?.accepted, (v) => v === during.accepted);
+  if (during?.answersLost) {
+    add("messages stored whose answer was lost", "> 0", raw.during?.lostContact, (v) => v > 0);
+    add("data requests stored whose answer was lost", "> 0", raw.during?.lostRequest, (v) => v > 0);
+  }
+  if (during?.queryMs !== undefined) add("median statement during the fault (ms)", `>= ${during.queryMs}`, raw.during?.queryP50Ms, (v) => v >= during.queryMs!);
+  if (during?.mailsAsked) add("mails tried during the fault", "> 0", raw.during?.mailsAsked, (v) => v > 0);
 
   const why: string[] = [];
   let weak = false; // The computer, not the site, may have made the times.

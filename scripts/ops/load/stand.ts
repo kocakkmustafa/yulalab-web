@@ -56,9 +56,10 @@ export async function startPostgres(): Promise<{ url: string; stop: () => Promis
 /** Accepts what the site would hand to the real provider, and remembers which queue id it accepted. */
 export async function startProvider() {
   const accepted = new Map<string, number>();
-  const state = { status: 202, delayMs: 0 };
+  const state = { status: 202, delayMs: 0, asked: 0 };
   const server = http.createServer((request, response) => {
     const chunks: Buffer[] = [];
+    state.asked += 1;
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
     request.on("end", () => {
       setTimeout(() => {
@@ -133,18 +134,17 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
     cwd: ROOT, stdio: ["ignore", "pipe", "pipe", "ipc"],
     env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", ...settings } as unknown as NodeJS.ProcessEnv,
   });
-  const seen = { heapMb: 0, peakMb: 0, queryMs: [] as number[], waitMs: [] as number[], blocked: 0, log: new Map<string, number>() };
+  const seen = { peakMb: 0, queryMs: [] as number[], waitMs: [] as number[], blocked: 0, log: new Map<string, number>() };
   let ended = false;
   let holdsPort = false;
-  let collected: ((mb: number) => void) | undefined;
+  let collected: ((memory: { mb: number; rssMb: number }) => void) | undefined;
   child.on("exit", () => { ended = true; });
-  child.on("message", (message: { kind: string; port?: number; heapUsed: number; samples: ["query" | "wait", number][] }) => {
+  child.on("message", (message: { kind: string; port?: number; used: number; rss: number; samples: ["query" | "wait", number][] }) => {
     if (message.kind === "blocked") seen.blocked += 1;
     if (message.kind === "listening" && message.port === port) holdsPort = true;
-    if (message.kind === "collected") collected?.(message.heapUsed / 1_048_576);
+    if (message.kind === "collected") collected?.({ mb: message.used / 1_048_576, rssMb: message.rss / 1_048_576 });
     if (message.kind !== "sample") return;
-    seen.heapMb = message.heapUsed / 1_048_576;
-    seen.peakMb = Math.max(seen.peakMb, seen.heapMb);
+    seen.peakMb = Math.max(seen.peakMb, message.used / 1_048_576);
     for (const [kind, ms] of message.samples) (kind === "query" ? seen.queryMs : seen.waitMs).push(ms);
   });
   // The site writes only fixed sentences; counted, so that a run of thousands stays readable.
@@ -172,9 +172,9 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
   }
   return {
     address, seen, stop, ended: () => ended,
-    collect: () => new Promise<number>((resolve, reject) => {
+    collect: () => new Promise<{ mb: number; rssMb: number }>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("load tool: no memory figure from the site")), 10_000);
-      collected = (mb) => { clearTimeout(timer); resolve(mb); };
+      collected = (memory) => { clearTimeout(timer); resolve(memory); };
       child.send("collect");
     }),
   };
@@ -229,7 +229,9 @@ export async function readQueue(admin: Pick<Pool, "query">): Promise<{ waiting: 
 }
 export async function readMails(admin: Pick<Pool, "query">, accepted: ReadonlyMap<string, number>): Promise<Mails> {
   const { waiting, unknown, summary } = await readQueue(admin);
-  return { accepted: accepted.size, twice: [...accepted.values()].filter((times) => times > 1).length, waiting, unknown, summary };
+  // What was folded into a summary never leaves by itself.
+  const { rows } = await admin.query<{ id: string }>("SELECT id::text FROM event_outbox WHERE delivered_at IS NOT NULL AND payload_json->>'deferred' IS DISTINCT FROM 'true'");
+  return { lost: rows.filter(({ id }) => !accepted.has(id)).length, accepted: accepted.size, twice: [...accepted.values()].filter((times) => times > 1).length, waiting, unknown, summary };
 }
 
 type Controls = { wire: Awaited<ReturnType<typeof startWire>>; provider: Awaited<ReturnType<typeof startProvider>>; admin: Pick<Pool, "query"> };
@@ -240,7 +242,9 @@ export async function setFault(fault: Fault, on: boolean, { wire, provider, admi
     case "submit-timeout": return wire.set(on ? "lost-commit" : "clear");
     case "mail-slow": return void (provider.state.delayMs = on ? 3_000 : 0);
     case "mail-503": return void (provider.state.status = on ? 503 : 202);
+    // Not the table of the counts: the proof of work keeps its used ones there and would close the form first. The site
+    // keeps the day's value once it has read it, so this fault must come before the first submission.
     case "counter-away":
-      await admin.query(on ? "ALTER TABLE request_gate_buckets RENAME TO request_gate_buckets_away" : "ALTER TABLE request_gate_buckets_away RENAME TO request_gate_buckets");
+      await admin.query(on ? "ALTER TABLE request_gate_salts RENAME TO request_gate_salts_away" : "ALTER TABLE request_gate_salts_away RENAME TO request_gate_salts");
   }
 }

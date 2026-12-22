@@ -19,7 +19,7 @@ const AGENTS = {
   desktop: "yulalab-load-test/1 (desktop)",
 } as const;
 type Visitor = { from: string; device: keyof typeof AGENTS };
-export type Answer = { status: number; body: string; error?: "timeout" | "connection" };
+export type Answer = { status: number; body: string; error?: "timeout" | "connection"; ready?: boolean };
 
 export const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, Math.max(0, ms)); });
 /** 198.18.0.0/15 is set aside for load tests (RFC 2544): no real person has such an address. */
@@ -35,6 +35,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
   const samples: Sample[] = [];
   const attempts: Attempt[] = [];
   const legal = { answers: 0, wrong: 0 };
+  const pages = { answers: 0, rendered: 0 };
   const right = new Map<string, string>();
   const localesSeen = new Set<string>();
   let stopping = false;
@@ -61,7 +62,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
         response.on("end", () => {
           const raw = Buffer.concat(chunks);
           try {
-            finish({ status: response.statusCode ?? 0, body: (response.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw).toString("utf8") });
+            finish({ status: response.statusCode ?? 0, ready: response.headers["x-nextjs-prerender"] === "1", body: (response.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw).toString("utf8") });
           } catch {
             finish({ status: 0, body: "", error: "connection" });
           }
@@ -81,11 +82,15 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
   }
 
   const digest = (body: string) => createHash("sha256").update(body).digest("hex");
-  /** Before the load, one by one: every page once, and what the legal and support pages say. */
+  /**
+   * Before the load, one by one: every page once, and what the legal and support pages say. A page is taken as right when
+   * it is in its language and names itself as this very page; its words are held by the tests of the legal texts.
+   */
   async function warmUp(pages: readonly Page[] = ALL_PAGES): Promise<void> {
     for (const page of pages) {
       const answer = await send("page", page.path);
       if (answer.status !== 200 || !new RegExp(`<html[^>]* lang="${page.locale}"`).test(answer.body)) throw new Error(`not ready: ${page.path} answered ${answer.status}`);
+      if (page.legal && !answer.body.includes(`<link rel="canonical" href="https://yulalab.com${page.path}"`)) throw new Error(`not ready: ${page.path} is another page`);
       if (page.legal) right.set(page.path, digest(answer.body));
     }
     samples.length = 0;
@@ -94,6 +99,10 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
   async function view(page: Page, visitor: Visitor & { files: Set<string> }): Promise<void> {
     localesSeen.add(page.locale);
     const answer = await send("page", page.path, visitor);
+    if (answer.status === 200) {
+      pages.answers += 1;
+      if (!answer.ready) pages.rendered += 1;
+    }
     if (page.legal) {
       legal.answers += 1;
       if (answer.status !== 200 || right.get(page.path) !== digest(answer.body)) legal.wrong += 1;
@@ -124,8 +133,13 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
 
   type Submission = { key: string; kind: WritePlan["kind"]; from: string; body: Record<string, unknown> };
   const open = new Map<string, Submission>();
-  async function submit(one: Submission): Promise<void> {
-    const altcha = await proof(one.kind === "contact" ? "lead" : "data_request", one.from);
+  /** Everybody has solved the proof before the first of them presses "send": so a group really leaves together. */
+  async function submitTogether(group: readonly Submission[]): Promise<void> {
+    // Each proof from an address of its own: the page's own limit on proofs is not what these scenarios measure.
+    const proofs = await Promise.all(group.map((one) => proof(one.kind === "contact" ? "lead" : "data_request", madeUpAddress(20_000 + (proofsAsked += 1)))));
+    await Promise.all(group.map((one, i) => submit(one, proofs[i])));
+  }
+  async function submit(one: Submission, altcha: string | undefined): Promise<void> {
     const done = one.kind === "contact" ? 201 : 202;
     const answer = await send("write", one.kind === "contact" ? "/api/leads" : "/api/data-request", {
       from: one.from, method: "POST", body: JSON.stringify({ ...one.body, ...(altcha ? { altcha } : {}) }), good: (a) => a.status === done,
@@ -137,13 +151,14 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
     else open.delete(one.key);
   }
 
+  let proofsAsked = 0;
   let people = 0;
   let shared = 0;
   function submissionsOf(plan: WritePlan): Submission[][] {
     const products = plan.kind === "contact" ? ["lifeos", "ostinato", "braavolabs"] : ["lifeos", "motion"];
     const first = people + 1;
     shared += 1;
-    return Array.from({ length: plan.count }, (_, i) => {
+    const all = Array.from({ length: plan.count }, (_, i) => {
       const person = plan.shape === "products" ? first : first + i;
       people = Math.max(people, person);
       const email = `load-${run}-${person}@example.invalid`;
@@ -155,21 +170,23 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
       const submission = { key: `${plan.kind}:${email}:${product ?? "-"}`, kind: plan.kind, from, body };
       return Array.from({ length: plan.each ?? 1 }, () => submission);
     });
+    const size = plan.atOnce ?? 1;
+    return Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size).flat());
   }
   /** Starts them at the planned pace, whether or not earlier ones were answered. */
   async function write(plan: WritePlan): Promise<void> {
     const running: Promise<unknown>[] = [];
     const from = performance.now();
-    for (const [i, clicks] of submissionsOf(plan).entries()) {
+    for (const [i, group] of submissionsOf(plan).entries()) {
       await wait(from + (i * 1_000) / plan.perSecond - performance.now());
       if (stopping) break;
-      running.push(...clicks.map(submit));
+      running.push(submitTogether(group));
     }
     await Promise.all(running);
   }
   /** What a person does who saw no receipt: the same text once more. */
   async function sendAgain(): Promise<void> {
-    for (const one of [...open.values()]) await submit(one);
+    for (const one of [...open.values()]) await submitTogether([one]);
   }
 
   type VisitOptions = { scale?: number; thinkMs?: () => number };
@@ -223,7 +240,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
     Promise.all(Array.from({ length: count }, (_, i) => read(i, { from: madeUpAddress(10_000 + i), device: "phone" })));
 
   return {
-    samples, attempts, legal, send, warmUp, visit, write, sendAgain, readsAtOnce,
+    samples, attempts, legal, pages, send, warmUp, visit, write, sendAgain, readsAtOnce,
     openSubmissions: () => open.size,
     stop: () => { stopping = true; },
     close: () => agent.destroy(),

@@ -36,8 +36,8 @@ const ROLE_ENV: Record<DatabaseRole, string> = {
 const DATABASE_ROLES = Object.keys(ROLE_ENV) as DatabaseRole[];
 const pools = new Map<string, Pool>();
 /**
- * How long a form waits for one answer of the database. After it the statement fails, the ROLLBACK behind it fails the
- * same way, and the connection is thrown away instead of reused: at most twice this, inside the 15 seconds a form waits.
+ * How long a form waits for ONE answer of the database. A silent connection ends after at most twice this: the statement
+ * fails, the ROLLBACK behind it fails the same way, and the connection is thrown away instead of reused.
  * Only `intake`: the mail run has its own limits, and the purge may take long.
  */
 export const INTAKE_ANSWER_TIMEOUT_MS = 3_000;

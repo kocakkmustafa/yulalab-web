@@ -14,16 +14,16 @@ const records = (over: Partial<Records> = {}): Records => ({
 const mixed = (): RawReport => ({
   scenario: "mixed", scale: 1, stopped: null,
   sessions: { peak: 1_100, heldSeconds: 300, quietSeconds: 0, perSecond: 100, locales: 14 },
-  figures: { page: figures(), file: figures(), read: figures({ p95Ms: 500 }), write: figures({ requests: 110, ok: 110, p95Ms: 1_000 }) },
-  legal: { answers: 200, wrong: 0 },
+  figures: { page: figures({ p95Ms: 500 }), file: figures(), read: figures({ p95Ms: 500 }), write: figures({ requests: 110, ok: 110, p95Ms: 1_000 }) },
+  legal: { answers: 200, wrong: 0 }, pages: { answers: 900, rendered: 0 },
   records: records({ offered: 110, expected: 110, accepted: 110, found: 110 }),
-  mails: { accepted: 80, twice: 0, waiting: 0, unknown: 0, summary: 30 },
+  mails: { accepted: 80, twice: 0, waiting: 0, unknown: 0, summary: 30, lost: 0 },
   separate: { queryMs: figures(), waitMs: figures(), queue: { longest: 9, oldestSeconds: 12 } },
   machine: { before: { load: 3, freePercent: 70 }, after: { load: 9, freePercent: 60 }, lowestFreePercent: 58, clientLagP99Ms: 12 },
 });
 const showcase = (): RawReport => ({
   ...mixed(), scenario: "showcase", sessions: { peak: 1_100, heldSeconds: 900, quietSeconds: 300, perSecond: 100, locales: 14 },
-  figures: { page: figures(), file: figures() }, memory: { warmMb: 100, peakMb: 400, afterMb: 120 }, records: records(),
+  figures: { page: figures(), file: figures() }, memory: { warmMb: 100, peakMb: 400, afterMb: 120, rssWarmMb: 200, rssAfterMb: 500 }, records: records(),
 });
 const red = (id: string, raw: RawReport) => evaluate(scenario(id), raw).checks.filter((check) => !check.ok).map((check) => check.name);
 
@@ -44,6 +44,9 @@ describe("limits of roadmap 6.2", () => {
   });
 
   it.each<[string, string, (raw: RawReport) => void]>([
+    ["mixed", "page p95 (ms)", (r) => { r.figures!.page!.p95Ms = 500.1; }],
+    ["mixed", "ready pages rendered on demand", (r) => { r.pages!.rendered = 1; }],
+    ["mixed", "mails marked delivered that never arrived", (r) => { r.mails!.lost = 1; }],
     ["mixed", "read p95 (ms)", (r) => { r.figures!.read!.p95Ms = 500.1; }],
     ["mixed", "write p95 (ms)", (r) => { r.figures!.write!.p95Ms = 1_000.1; }],
     ["mixed", "write successes measured", (r) => { r.figures!.write!.ok = 99; }],
@@ -69,16 +72,41 @@ describe("limits of roadmap 6.2", () => {
     expect(evaluate(scenario(id), raw).verdict).toBe("failed");
   });
 
-  it("counts unwanted errors in every class: 0.5 % is already too much, a 429 and a mail run are not among them", () => {
+  it("counts unwanted errors in every class: 0.5 % is already too much, a mail run is not among them", () => {
     const raw = mixed();
     raw.figures!.page = figures({ requests: 1_000, errors: { "server 500": 3, timeout: 1, "wrong 404": 1 } });
     expect(red("mixed", raw)).toEqual(["unwanted errors, share of page"]);
-    raw.figures!.page = figures({ requests: 1_000, errors: { "server 500": 4, "refused 429": 500 } });
+    raw.figures!.page = figures({ requests: 1_000, errors: { "server 500": 4 } });
     raw.figures!["mail-run"] = figures({ requests: 10, errors: { "server 503": 10 } });
     expect(red("mixed", raw)).toEqual([]);
   });
 
-  it.each(["sessions", "figures", "legal", "records", "mails", "separate"] as const)("a missing part is red: %s", (part) => {
+  it("a 429 is wanted only for submissions of a scenario that goes over a ceiling", () => {
+    for (const kind of ["page", "read", "write"] as const) {
+      const raw = mixed();
+      raw.figures![kind]!.errors = { "refused 429": 500 };
+      expect(red("mixed", raw)).toEqual(["unwanted errors, share", `unwanted errors, share of ${kind}`]);
+    }
+    const over = { ...mixed(), scenario: "one-address", records: records({ offered: 40, accepted: 3, refused: 37, found: 3 }) };
+    over.figures!.write!.errors = { "refused 429": 37 };
+    expect(red("one-address", over)).toEqual([]);
+    over.figures!.read!.errors = { "refused 429": 37 };
+    expect(red("one-address", over)).toEqual(["unwanted errors, share", "unwanted errors, share of read"]);
+  });
+
+  it("a fault that was not there, or that the forms did not respect, is red", () => {
+    const report = (id: string, during: RawReport["during"]) => red(id, { ...mixed(), scenario: id, records: records({ offered: 30, accepted: 30, found: 30 }), during });
+    const seen = { accepted: 0, lostContact: 1, lostRequest: 1, queryP50Ms: 60, mailsAsked: 1 };
+    for (const id of ["db-slow", "db-away", "submit-timeout", "counter-away"]) expect([id, report(id, seen)]).toEqual([id, []]);
+    for (const id of ["mail-slow", "mail-503"]) expect([id, report(id, { ...seen, accepted: 30 })]).toEqual([id, []]);
+    expect(report("db-slow", { ...seen, queryP50Ms: 59 })).toEqual(["median statement during the fault (ms)"]);
+    for (const id of ["db-away", "submit-timeout", "counter-away"]) expect(report(id, { ...seen, accepted: 1 })).toEqual(["receipts given during the fault"]);
+    expect(report("submit-timeout", { ...seen, lostContact: 0, lostRequest: 0 })).toHaveLength(2);
+    expect(report("mail-503", { ...seen, accepted: 29, mailsAsked: 0 })).toEqual(["receipts given during the fault", "mails tried during the fault"]);
+    for (const one of SCENARIOS.filter((s) => s.fault)) expect([one.id, report(one.id, undefined).length > 0]).toEqual([one.id, true]);
+  });
+
+  it.each(["sessions", "pages", "figures", "legal", "records", "mails", "separate"] as const)("a missing part is red: %s", (part) => {
     const raw = mixed();
     delete raw[part];
     const verdict = evaluate(scenario("mixed"), raw);

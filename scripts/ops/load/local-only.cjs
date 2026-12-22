@@ -69,15 +69,18 @@ if (process.send) {
   } catch {
     process.send({ kind: "untimed" }); // The report then has no such part, which is red.
   }
+  const memory = () => {
+    const { heapUsed, external, rss } = process.memoryUsage();
+    return { used: heapUsed + external, rss }; // `external` holds the buffers.
+  };
   setInterval(() => {
-    const { heapUsed, rss } = process.memoryUsage();
-    process.send({ kind: "sample", heapUsed, rss, samples });
+    process.send({ kind: "sample", ...memory(), samples });
     samples = [];
   }, 1_000).unref();
   process.on("message", (message) => {
     if (message !== "collect") return;
     globalThis.gc?.();
-    process.send({ kind: "collected", heapUsed: process.memoryUsage().heapUsed });
+    process.send({ kind: "collected", ...memory() });
   });
   process.channel?.unref();
 }

@@ -63,7 +63,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     closers.push(async () => driver.close());
 
     await driver.warmUp();
-    const warmMb = await site.collect();
+    const warm = await site.collect();
     site.seen.queryMs.length = site.seen.waitMs.length = site.seen.peakMb = 0;
     const controls = { wire, provider, admin: database.admin };
     const lag = monitorEventLoopDelay({ resolution: 10 });
@@ -109,6 +109,14 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     const visited = scenario.visitors ? await driver.visit(scenario.visitors, { scale }) : undefined;
     await work;
     if (scenario.fault) {
+      await wait(1_200); // The site's last times of the database arrive once a second.
+      const rows = await readRows(database.admin);
+      const receipts = new Set(driver.attempts.filter((one) => one.outcome === "accepted").map((one) => one.key));
+      const lost = (kind: string) => rows.filter(({ key }) => key.startsWith(`${kind}:`) && !receipts.has(key)).length;
+      raw.during = {
+        accepted: receipts.size, lostContact: lost("contact"), lostRequest: lost("request"),
+        queryP50Ms: timed(site.seen.queryMs).p50Ms, mailsAsked: provider.state.asked,
+      };
       await setFault(scenario.fault, false, controls);
       faultOn = false;
       judged = driver.samples.length;
@@ -127,7 +135,11 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     const classes = new Set(driver.samples.map((s) => s.class));
     raw.figures = Object.fromEntries([...classes].map((name: RequestClass) => [name, figuresOf(driver.samples.filter((s) => s.class === name))]));
     raw.legal = driver.legal;
-    if (!site.ended()) raw.memory = { warmMb, afterMb: await site.collect(), peakMb: site.seen.peakMb };
+    raw.pages = driver.pages;
+    if (!site.ended()) {
+      const after = await site.collect();
+      raw.memory = { warmMb: warm.mb, afterMb: after.mb, peakMb: site.seen.peakMb, rssWarmMb: warm.rssMb, rssAfterMb: after.rssMb };
+    }
     raw.records = reconcile(driver.attempts, await readRows(database.admin));
     raw.mails = await readMails(database.admin, provider.accepted);
     raw.separate = { queryMs: timed(site.seen.queryMs), waitMs: timed(site.seen.waitMs), queue };

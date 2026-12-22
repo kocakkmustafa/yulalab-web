@@ -5,6 +5,7 @@ import { createDriver, madeUpAddress } from "../scripts/ops/load/driver";
 import { evaluate, figuresOf, reconcile } from "../scripts/ops/load/evaluate";
 import { SCENARIOS, type WritePlan } from "../scripts/ops/load/scenarios";
 import { readMails, readRows, setFault, siteSettings, startProvider, startWire } from "../scripts/ops/load/stand";
+import { resetRequestGateCache } from "@/server/request-gate";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
 
@@ -22,7 +23,8 @@ let server: http.Server;
 let address: string;
 let settings: Record<string, string>;
 /** What the made-up pages do. */
-const pages = { status: 200, extra: "", hang: false };
+const made = { status: 200, extra: "", hang: false, rendered: false, other: undefined as string | undefined };
+const pages = { ...made };
 const drivers: ReturnType<typeof createDriver>[] = [];
 const newDriver = (run: string, timeoutMs?: number, random = () => 0.5) => {
   const driver = createDriver(address, { run, timeoutMs, random });
@@ -40,7 +42,8 @@ async function answer(request: Request): Promise<Response> {
   if (pathname.endsWith(".js")) return new Response("");
   if (pages.hang) return new Promise(() => {});
   const locale = /^\/(en|es-419|pt-BR|de|fr|ja|ar|it|ko|id|pl|hi|zh-Hans)(?=\/|$)/.exec(pathname)?.[1] ?? "tr";
-  return new Response(`<!doctype html><html lang="${locale}"><script src="/_next/static/a.js"></script>${pathname}${pages.extra}</html>`, { status: pages.status });
+  const head = `<link rel="canonical" href="https://yulalab.com${pages.other ?? pathname}"/><script src="/_next/static/a.js"></script>`;
+  return new Response(`<!doctype html><html lang="${locale}">${head}${pages.extra}</html>`, { status: pages.status, headers: pages.rendered ? {} : { "x-nextjs-prerender": "1" } });
 }
 
 beforeAll(async () => {
@@ -85,7 +88,8 @@ beforeEach(async () => {
   await database.admin.query("TRUNCATE leads, lead_consents, event_outbox, data_requests, request_gate_buckets CASCADE");
   provider.accepted.clear();
   wire.state.begun = 0;
-  Object.assign(pages, { status: 200, extra: "", hang: false });
+  Object.assign(pages, made);
+  resetRequestGateCache(); // As a freshly started site.
 });
 afterEach(() => {
   drivers.splice(0).forEach((driver) => driver.close());
@@ -115,7 +119,7 @@ describe("dry run", () => {
       expect(figures.ok).toBeGreaterThan(0);
     }
     expect(await count()).toMatchObject({ offered: 5, accepted: 5, found: 5, wrongReceipts: 0, incomplete: 0, foreign: 0 });
-    expect(await readMails(database.admin, provider.accepted)).toEqual({ accepted: 5, twice: 0, waiting: 0, unknown: 0, summary: 0 });
+    expect(await readMails(database.admin, provider.accepted)).toEqual({ accepted: 5, twice: 0, waiting: 0, unknown: 0, summary: 0, lost: 0 });
     const { rows } = await database.admin.query("SELECT email FROM leads UNION SELECT email FROM data_requests");
     expect(rows.every(({ email }) => /^load-dry1-\d+@example\.invalid$/.test(email))).toBe(true);
     // A handful of requests is never a pass, however clean.
@@ -131,6 +135,29 @@ describe("dry run", () => {
     expect(await count()).toMatchObject({ offered: 6, accepted: 6, found: 6, duplicates: 0, wrongReceipts: 0, unanswered: 0 });
     await driver.write({ kind: "contact", shape: "one-address", count: 5, perSecond: 50 });
     expect(await count()).toMatchObject({ offered: 11, accepted: 9, refused: 2, found: 9, storedAlthoughRefused: 0 });
+  }, 60_000);
+
+  it("40 messages of one address: 3 are kept, 37 get 429, nobody is refused for a missing proof", async () => {
+    const driver = newDriver("dry10");
+    await driver.write({ kind: "contact", shape: "one-address", count: 40, perSecond: 40 });
+    expect(await count()).toMatchObject({ offered: 40, accepted: 3, refused: 37, unanswered: 0, found: 3 });
+    expect(figuresOf(driver.samples.filter((s) => s.class === "write")).errors).toEqual({ "refused 429": 37 });
+  }, 60_000);
+
+  it("a group leaves together: 14 messages and 8 data requests at once, each stored once", async () => {
+    const driver = newDriver("dry11");
+    await Promise.all([
+      driver.write({ kind: "contact", shape: "people", count: 14, atOnce: 14, perSecond: 1 }),
+      driver.write({ kind: "request", shape: "people", count: 8, atOnce: 8, perSecond: 1 }),
+    ]);
+    expect(await count()).toMatchObject({ offered: 22, accepted: 22, found: 22, duplicates: 0, wrongReceipts: 0 });
+  }, 60_000);
+
+  it("a mail marked delivered that the provider never saw is lost", async () => {
+    const driver = newDriver("dry12");
+    await driver.write(people("contact", 1));
+    await database.admin.query("UPDATE event_outbox SET delivered_at = now()");
+    expect(await readMails(database.admin, provider.accepted)).toMatchObject({ accepted: 0, lost: 1 });
   }, 60_000);
 
   it.each(["db-away", "counter-away"] as const)("%s: no receipt is given, and the second try is stored once", async (fault) => {
@@ -191,7 +218,7 @@ describe("dry run", () => {
       await setFault("mail-503", false, { wire, provider, admin: database.admin });
     }
     expect((await mailRun(driver)).status).toBe(200);
-    expect(await readMails(database.admin, provider.accepted)).toEqual({ accepted: 1, twice: 0, waiting: 0, unknown: 0, summary: 0 });
+    expect(await readMails(database.admin, provider.accepted)).toEqual({ accepted: 1, twice: 0, waiting: 0, unknown: 0, summary: 0, lost: 0 });
   }, 60_000);
 
   it("the month's mails are used up: a message is kept for the summary, a data request is refused and not stored", async () => {
@@ -212,6 +239,10 @@ describe("dry run", () => {
     await visit();
     expect(driver.legal.answers).toBeGreaterThan(0);
     expect(driver.legal.wrong).toBe(0);
+    expect(driver.pages).toEqual({ answers: driver.legal.answers, rendered: 0 });
+    pages.rendered = true;
+    await visit();
+    expect(driver.pages.rendered).toBeGreaterThan(0);
     pages.extra = "changed";
     await visit();
     expect(driver.legal.wrong).toBeGreaterThan(0);
@@ -227,6 +258,8 @@ describe("dry run", () => {
   it("warms up only on pages that are right", async () => {
     pages.status = 404;
     await expect(newDriver("dry9").warmUp()).rejects.toThrow("not ready");
+    Object.assign(pages, made, { other: "/privacy" });
+    await expect(newDriver("dry9").warmUp([{ path: "/privacy/motion", locale: "tr", legal: true }])).rejects.toThrow("another page");
   });
 
   it("uses only addresses set aside for load tests, a different one per person", () => {
