@@ -558,7 +558,7 @@
     }
   ],
   "unknownCeiling": 0,
-  "unknownAssetCeiling": 5,
+  "unknownAssetCeiling": 4,
   "components": {
     "@alloc/quick-lru": {"license":"MIT","scope":"dev","basis":"installed","status":"allowed"},
     "@asamuzakjp/css-color": {"license":"MIT","scope":"dev","basis":"installed","status":"allowed"},

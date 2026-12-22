@@ -14,6 +14,7 @@ const messages = (locale: string) =>
   JSON.parse(read(`messages/${locale}.json`)) as {
     leadForm: { errors: Record<string, string> };
     studio: { form: { errors: Record<string, string> } };
+    altcha: { refused: string };
   };
 
 const lead = read("src/components/contact/LeadForm.tsx");
