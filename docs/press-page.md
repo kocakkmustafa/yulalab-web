@@ -15,7 +15,9 @@ Address: `/press` (and `/<language>/press`). **Switch: `NEXT_PUBLIC_PRESS_PAGE_E
 3. Downloads: the Yula Lab mark (the site's own vector), the app icons of LifeOS, Braavolabs and Ostinato, and the Braavolabs logo. Each shows its format and size.
 4. The sentence of use (approved), a line that pictures without a recorded origin are not shown, and the contact address from `src/data/company.ts`.
 
-There is no screen picture on the page. Screen pictures wait for new, checked captures; when they come, each needs a recorded origin like the files above.
+There is no screen picture on the page. Screen pictures wait for new, checked captures; when they come, each needs a recorded origin like the files above. The sentence about dated screen pictures was removed from the rules in all 14 languages for that reason; add it back together with the first screen picture.
+
+The "One sentence" line shows only the first sentence of the site's short description (it is two sentences in some languages); Short and Long carry the full text. The Long text introduces the mission with a short lead (`missionLead`). Every picture box has a fixed height (`h-44`), so the page does not jump when a picture loads.
 
 ## Adding a picture
 A file may be added only when its origin and right are recorded: an app icon or logo that is byte-identical to the product's own file, or a capture with a recorded build and date (`docs/product-visual-provenance.md`). Copy it to `public/brand/press/`, add a row to `PRESS_FILES` and, for an icon or logo, to the recorded-origin list in `tests/press-page.test.ts`. The test compares bytes, size and pixel size with the original. A picture with alt text needs the text in all 14 languages.

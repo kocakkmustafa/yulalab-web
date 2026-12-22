@@ -268,3 +268,51 @@ describe("description and rules in 14 languages", () => {
     expect(pressPageEnabled()).toBe(false);
   });
 });
+
+describe("YL-108b: second browser look", () => {
+  const html = (locale: string) =>
+    renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: true })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  const firstOf = (s: string) => s.match(/^.*?(?:[.।](?=\s|$)|。)/u)?.[0] ?? s;
+  const dd = (out: string, label: string) => out.match(new RegExp(`<dt[^>]*>${label}</dt><dd[^>]*>([^<]*)</dd>`))?.[1];
+
+  it("the One sentence line shows exactly the first sentence of the site's short description, in every language", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const full = text(locale, company.shortDescription.tr, company.shortDescription.en);
+      const shown = dd(html(locale), PRESS_TEXTS[locale].lShort);
+      expect(shown, locale).toBe(firstOf(full));
+      expect(full.startsWith(shown!), locale).toBe(true);
+    }
+    expect(dd(html("tr"), "Tek cümle")).toBe("Yula Lab, yapay zeka ve veri odaklı, insanın hayatını sadeleştiren ürünler tasarlayan bağımsız bir ürün laboratuvarıdır.");
+  });
+
+  it("the Short and Long lines still carry the full short description", () => {
+    for (const locale of SUPPORTED_LOCALES) expect(html(locale), locale).toContain(text(locale, company.shortDescription.tr, company.shortDescription.en) + (locale === "ja" || locale === "zh-Hans" ? "" : " ") + PRESS_TEXTS[locale].founder);
+  });
+
+  it("the long description introduces the mission with a short lead in every language, his mission words unchanged", () => {
+    expect(PRESS_TEXT_KEYS).toContain("missionLead");
+    for (const locale of SUPPORTED_LOCALES) {
+      const lead = (PRESS_TEXTS[locale] as unknown as Record<string, string>).missionLead;
+      expect(lead, locale).toBeTruthy();
+      const j = locale === "ja" || locale === "zh-Hans" ? "" : " ";
+      const mission = text(locale, company.mission.tr, company.mission.en);
+      expect(html(locale), locale).toContain(`${PRESS_TEXTS[locale].founder}${j}${lead}${j}${mission}`);
+    }
+  });
+
+  it("the picture box has a fixed height, so nothing jumps when a picture loads", () => {
+    const out = html("en");
+    const boxes = [...out.matchAll(/<div class="([^"]*)"><img /g)].map((m) => m[1]);
+    expect(boxes).toHaveLength(PRESS_FILES.length);
+    for (const cls of boxes) expect(cls).toMatch(/(^| )h-44( |$)/);
+    expect(out).not.toContain("max-h-44");
+  });
+
+  it("the dated screen pictures sentence is gone from the rules in every language, which now end after the address", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const rules = PRESS_TEXTS[locale].rules;
+      expect(rules, locale).toMatch(/\{email\}[.。।]$/);
+      expect(html(locale), locale).toContain(rules.replace("{email}", company.contact.email));
+    }
+  });
+});
