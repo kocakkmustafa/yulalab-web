@@ -24,6 +24,7 @@ export function DesignPreviewSection({ slug, locale }: { slug: string; locale: L
           "Bu görseller uygulama arayüzünün İngilizce tasarım önizlemeleridir. Yayınlanmış bir sürümün ekran görüntüsü, satışa hazır olma ya da sonuç kanıtı değildir.",
           "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.",
         )}
+        {slug === "braavolabs" ? ` ${text(locale, "İçlerindeki bütün adlar, tutarlar, sayılar ve saatler uydurmadır.", "All names, amounts, numbers and times in them are made up.")}` : null}
       </p>
       <ul role="list" className={`-mx-6 m-0 grid list-none gap-4 p-0 sm:mx-0 ${portrait ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
         {previews.map((preview) => {

@@ -164,7 +164,7 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
     "/_next/static/chunks/a.js",
     "/_next/image",
     "/_img/projects/lifeos/icon-256w.webp",
-    "/experience/stella-bg.webp",
+    "/experience/stella-dawn.webp",
     "/manifest.webmanifest",
     "/portfolio-registry.json",
   ])("%s (embeddable asset) gets no CORP header", (p) => expect(corpFor(p)).toEqual([]));
@@ -280,7 +280,7 @@ describe("WEB-218: COOP / CORP over the two serving paths", () => {
     "/_next/static/chunks/a.js",
     "/_next/image",
     "/_img/projects/lifeos/icon-256w.webp",
-    "/experience/stella-bg.webp",
+    "/experience/stella-dawn.webp",
     "/manifest.webmanifest",
     "/portfolio-registry.json",
   ];

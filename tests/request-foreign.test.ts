@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
-import { changed, json, linkToken, raceDatabase } from "./helpers/request-races";
+import { addressOf, changed, json, linkToken, raceDatabase } from "./helpers/request-races";
 
 /**
  * YL-071: somebody else's request. Every refusal goes through the real routes and leaves every table, log line and
@@ -42,7 +42,7 @@ describe("a link that is not valid", () => {
 
     const wellFormed = {
       wrong: "f".repeat(64), "the stored hash": hashDataRequestToken(linkToken(mine)), "a request that does not exist": linkToken(randomUUID()),
-      "a real request, signed with another key": deriveDataRequestToken(mine, "another-secret-with-at-least-32-bytes!"),
+      "a real request, signed with another key": deriveDataRequestToken(mine, addressOf(mine), "another-secret-with-at-least-32-bytes!"),
       closed: linkToken(await request("completed")), "run out before": linkToken(await request("expired")),
       used: linkToken(used), expired: linkToken(late), "never mailed": linkToken(queued),
     };

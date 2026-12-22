@@ -4,7 +4,8 @@
 # password) never appears in a process argument list. Fails closed: anything not understood is refused.
 # PGURL_MODE=local : target must be literally localhost / 127.0.0.1 / [::1]; no query string at all;
 #                    database name must be yula_restore_drill_[A-Za-z0-9_]+.
-# PGURL_MODE=any   : query allowed only for sslmode=<known value> and connect_timeout=<digits>.
+# PGURL_MODE=any   : query allowed only for sslmode=<known value>, connect_timeout=<digits> and
+#                    sslrootcert=system or =</absolute/path>, the last one only next to a sslmode that checks.
 # Error text never contains the URL. Exit 2 on refusal.
 use strict;
 use warnings;
@@ -51,19 +52,27 @@ push @out, "PGPASSWORD=" . shq(dec($pass)) if defined $pass && $pass ne "";
 push @out, "PGDATABASE=" . shq($db);
 
 if (defined $query && $query ne "") {
-  my %seen;
+  my (%seen, $sslmode, $rootcert);
   for my $pair (split /&/, $query) {
     my ($k, $v) = split /=/, $pair, 2;
     refuse("malformed query parameter") unless defined $k && defined $v;
-    refuse("percent-coded or unknown query parameter name") unless $k =~ /^(sslmode|connect_timeout)$/;
+    refuse("percent-coded or unknown query parameter name") unless $k =~ /^(sslmode|connect_timeout|sslrootcert)$/;
     refuse("repeated query parameter") if $seen{$k}++;
     if ($k eq "sslmode") {
       refuse("unknown sslmode") unless $v =~ /^(disable|allow|prefer|require|verify-ca|verify-full)$/;
+      $sslmode = $v;
       push @out, "PGSSLMODE=" . shq($v);
+    } elsif ($k eq "sslrootcert") {
+      refuse("sslrootcert must be system or a plain absolute path") unless $v =~ m{^(system|/[A-Za-z0-9._/-]+)$};
+      $rootcert = $v;
+      push @out, "PGSSLROOTCERT=" . shq($v);
     } else {
       refuse("connect_timeout must be digits") unless $v =~ /^[0-9]{1,3}$/;
       push @out, "PGCONNECT_TIMEOUT=" . shq($v);
     }
   }
+  # A list of certificates that nobody checks against would look safe and not be it.
+  my $checks = defined $sslmode && ($sslmode eq "verify-full" || ($sslmode eq "verify-ca" && ($rootcert // "") ne "system"));
+  refuse("sslrootcert needs sslmode=verify-full in the URL (or verify-ca with a path)") if defined $rootcert && !$checks;
 }
 print map { "export $_\n" } @out;

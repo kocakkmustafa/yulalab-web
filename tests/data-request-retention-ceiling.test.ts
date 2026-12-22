@@ -76,7 +76,7 @@ describe("the 90 days in the database", () => {
     );
   });
 
-  it.each(["0018_purge_ended_gate_rows", "0021_mail_quota_hours", "0022_field_speed_counts"])("%s changes the definitions in place and writes no period of days for a request", (file) => {
+  it.each(["0018_purge_ended_gate_rows", "0021_mail_quota_hours", "0022_field_speed_counts", "0025_data_request_proofs"])("%s changes the definitions in place and writes no period of days for a request", (file) => {
     const sql = read(`db/migrations/${file}.sql`);
     expect(sql).toContain("definition := pg_get_viewdef(schedule);");
     expect(sql).toContain("definition := pg_get_functiondef(purge_fn);");
@@ -152,8 +152,10 @@ describe("the named exceptions", () => {
 
   it("7 days: an encrypted backup file; the job has no schedule", () => {
     const job = read(".github/workflows/db-backup.yml");
-    expect(job).toMatch(/retention-days: 7\b/);
-    expect(job).not.toMatch(/^\s+schedule:/m);
+    // A rule at the provider removes the copies; the watch is red when one stays longer.
+    const watch = read(".github/workflows/backup-age.yml");
+    expect(watch).toMatch(/--keep-days 7\b/);
+    for (const text of [job, watch]) expect(text).not.toMatch(/^\s+schedule:/m);
     expect(read("docs/operations/backup-restore.md")).toContain("(retention 7 days)");
   });
 });

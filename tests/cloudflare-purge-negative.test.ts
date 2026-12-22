@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { withReadyFiles } from "../scripts/cloudflare-ready-files.mjs";
 
 /**
  * YENI-26: in the Cloudflare build nothing may delete live data on its own.
@@ -84,8 +85,13 @@ describe("wrangler.jsonc schedules nothing and carries no purge path (YENI-26)",
     expect(strings.filter((s) => bad.test(s))).toEqual([]);
   });
 
-  it("the Worker entry is the generated OpenNext worker (fetch only), not a hand-written one with a scheduled handler", () => {
-    expect(wrangler.main).toBe(".open-next/worker.js");
+  it("the Worker entry is the ready-files wrapper around the generated worker: fetch only, no scheduled handler", () => {
+    expect(wrangler.main).toBe("scripts/cloudflare-worker.mjs");
+    const scheduled = vi.fn();
+    expect(Object.keys(withReadyFiles({ fetch: vi.fn(), scheduled }))).toEqual(["fetch"]);
+    const entry = readFileSync(path.join(root, "scripts/cloudflare-worker.mjs"), "utf8");
+    expect(entry).toMatch(/^const worker = withReadyFiles\(app\);\nexport default worker;$/m);
+    expect(entry).not.toMatch(/scheduled/);
   });
 });
 

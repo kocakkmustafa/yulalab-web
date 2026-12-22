@@ -40,6 +40,7 @@ beforeEach(() => {
     },
   });
   process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED = "1";
+  document.cookie = "yula_count_visits=yes; path=/";
   window.history.replaceState({}, "", "/tr/projects/lifeos");
 });
 

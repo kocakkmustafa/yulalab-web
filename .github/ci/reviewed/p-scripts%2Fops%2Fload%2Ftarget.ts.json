@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/load/target.ts",
+  "publishedSha256": null,
+  "candidateSha256": "d6d3409ae813f8e07a91c8365ea458b6af855d94f68d65d8b11f50f673d8b56d",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit"
+}

@@ -17,18 +17,18 @@ import { errorName, sqlState } from "@/server/error-report";
  * Unlike `attributions`, this handles personal data on purpose — a lead is a
  * name, an address and a message, and the point is to reply to a person. The
  * protections are therefore different in kind from 0001's "no PII by
- * construction": consent recorded beside the record, a retention date
+ * construction": the notice that was read recorded beside the record, a retention date
  * written at insert time, and redaction at every log site.
  */
 
 /**
- * The version of the notice THIS SERVER shows, recorded as the thing
- * consented to.
+ * The version of the notice THIS SERVER shows, recorded as the one that
+ * was read.
  *
- * Taking it from the request defeated the whole design argument: a consent
- * row exists to answer "to what did they agree", and a version the caller
+ * Taking it from the request defeated the whole design argument: the
+ * row exists to answer "which notice did they read", and a version the caller
  * names proves nothing — any client could post "1970-01-01" and the database
- * would record consent to a notice that never existed. It is pinned here and
+ * would record the reading of a notice that never existed. It is pinned here and
  * tied to the /privacy copy; whatever the client sends is ignored.
  */
 export { CURRENT_NOTICE_VERSION } from "@/lib/consent";
@@ -49,7 +49,7 @@ export type LeadInput = {
   /**
    * Optional override for tests. Production always records
    * CURRENT_NOTICE_VERSION; a version chosen by the submitter would make the
-   * consent record unable to answer "to what".
+   * record unable to answer "which one".
    */
   noticeVersion?: string;
 };
@@ -212,7 +212,7 @@ async function acquireLeadClient(pool: Connectable, deadline: number): Promise<P
 }
 
 /**
- * Writes the lead, its consent and its one outbox row atomically.
+ * Writes the lead, the notice that was read and its one outbox row atomically.
  *
  * One transaction because the failure modes are asymmetric in a way that
  * matters: a mail provider outage must not lose the lead, and a rejected
@@ -345,7 +345,7 @@ export async function createLead(
 
     await db.query(
       `INSERT INTO lead_consents (lead_id, notice_version, accepted_at, lawful_basis)
-       VALUES ($1,$2,$3,'consent')`,
+       VALUES ($1,$2,$3,'legitimate_interest')`,
       [leadId, input.noticeVersion ?? CURRENT_NOTICE_VERSION, now],
     );
 

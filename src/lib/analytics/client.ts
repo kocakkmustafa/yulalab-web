@@ -1,8 +1,8 @@
 import { isLocale } from "@/i18n/locales";
+import { browserAllows } from "@/lib/measurement-choice";
 import { storedTag } from "./campaign-tags";
 import { categoryForHost } from "./host-category";
 import { isCounted } from "./pages";
-import { browserRefuses } from "./refusal";
 import type { EventName, EventLocale, TargetCategory } from "./events";
 
 /**
@@ -127,11 +127,15 @@ export function rememberUtm(): Utm {
   }
 }
 
-/** A browser that starts to refuse in the middle of a visit keeps nothing of it. */
-function forgetVisit(): void {
+/** Without a yes, or after it was taken back, the tab keeps nothing of the visit. */
+export function forgetVisit(): void {
   unstoredToken = undefined;
-  window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
-  window.sessionStorage.removeItem(UTM_STORAGE_KEY);
+  try {
+    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    window.sessionStorage.removeItem(UTM_STORAGE_KEY);
+  } catch {
+    /* storage blocked: there is nothing to remove */
+  }
 }
 
 export type TrackInput = Omit<BuildEventInput, "session" | "utm" | "page" | "locale"> & {
@@ -140,8 +144,10 @@ export type TrackInput = Omit<BuildEventInput, "session" | "utm" | "page" | "loc
 };
 
 /**
- * Fire-and-forget. Returns void, never throws, never awaits: the caller is
- * usually mid-navigation.
+ * Fire-and-forget. Never throws, never awaits: the caller is usually
+ * mid-navigation. Returns false when nothing was sent, so that a view can be
+ * counted after a yes on the same page. Without the visitor's yes it reads
+ * nothing but that choice.
  *
  * sendBeacon is preferred because the browser guarantees delivery attempts
  * after the document is gone. Every browser we support has it, so where it is
@@ -152,22 +158,25 @@ export function attributionEnabled(): boolean {
   return process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED === "1";
 }
 
-export function track(input: TrackInput): void {
-  if (typeof window === "undefined") return;
+export function track(input: TrackInput): boolean {
+  if (typeof window === "undefined") return false;
   // Off by default: one environment variable turns the whole chain on, after
   // the steps in docs/operations/visit-count.md.
-  if (!attributionEnabled()) return;
+  if (!attributionEnabled()) return false;
   try {
     // A page the browser opened in advance is no visit yet, and may never become one.
     if ((document as Document & { prerendering?: boolean }).prerendering) {
       document.addEventListener("prerenderingchange", () => track(input), { once: true });
-      return;
+      return true;
     }
     // A test or a robot that says so itself. Others cannot be told apart (visit-count.md, "Limits").
-    if (navigator.webdriver) return;
-    if (browserRefuses()) return forgetVisit();
+    if (navigator.webdriver) return false;
+    if (!browserAllows("visits")) {
+      forgetVisit();
+      return false;
+    }
     const page = input.page ?? window.location.pathname;
-    if (!isCounted(input.event, page)) return;
+    if (!isCounted(input.event, page)) return false;
     const segment = window.location.pathname.split("/")[1];
     const pageLocale = isLocale(segment) ? segment : "tr";
     const locale: EventLocale = input.locale ?? pageLocale;
@@ -179,9 +188,10 @@ export function track(input: TrackInput): void {
       utm: rememberUtm(),
     });
     const json = JSON.stringify(body);
-    navigator.sendBeacon?.("/api/events", new Blob([json], { type: "application/json" }));
+    return navigator.sendBeacon?.("/api/events", new Blob([json], { type: "application/json" })) ?? false;
   } catch {
     /* Same reasoning: a broken funnel must not break the page. */
+    return false;
   }
 }
 

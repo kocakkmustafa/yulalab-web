@@ -146,7 +146,7 @@ async function callEverything(file: string, bodies: unknown[], guarded = false) 
         method,
         headers: {
           "content-type": "application/json", origin: "https://yulalab.com", "sec-fetch-site": "same-origin", authorization: `Bearer ${SECRET}`,
-          "x-forwarded-for": PERSON.ip, "cf-connecting-ip": PERSON.ip, "user-agent": PERSON.agent, cookie: `s=${PERSON.token}`,
+          "x-forwarded-for": PERSON.ip, "cf-connecting-ip": PERSON.ip, "user-agent": PERSON.agent, cookie: `s=${PERSON.token}; yula_count_visits=yes; yula_count_speed=yes`,
           ...(patternOf(file) === "/api/mail/events" && text !== undefined ? signedByProvider(text) : {}),
         },
         ...(text === undefined ? {} : { body: text }),

@@ -5,7 +5,9 @@
   // No route, custom domain, account id, resource id or secret value here (tests pin this).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "yulalab-web",
-  "main": ".open-next/worker.js",
+  // YL-032: the generated Worker behind a wrapper that answers 11 Turkish legal and support pages from
+  // ready files only when the site's own answer failed. docs/cloudflare-preview.md, "Turkish pages".
+  "main": "scripts/cloudflare-worker.mjs",
   // Wrangler runs this before it bundles, for deploy, versions upload and --dry-run alike; a
   // non-zero exit stops the command. This is the production guard.
   "build": { "command": "node scripts/cloudflare-profile.mjs guard-production" },

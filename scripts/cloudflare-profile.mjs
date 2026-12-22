@@ -65,7 +65,7 @@ const sameKeys = (value, keys) => JSON.stringify(Object.keys(value ?? {}).sort()
 export function checkConfig(profile, config) {
   const { name, workersDev, file } = PROFILES[profile];
   const out = [];
-  const expected = { name, main: ".open-next/worker.js", workers_dev: workersDev, preview_urls: false };
+  const expected = { name, main: "scripts/cloudflare-worker.mjs", workers_dev: workersDev, preview_urls: false };
   for (const [key, value] of Object.entries(expected)) {
     if (config[key] !== value) out.push(`${file}: "${key}" must be ${JSON.stringify(value)}`);
   }
@@ -193,9 +193,17 @@ export function checkArtifact(profile, root, head) {
   if (Object.keys(TURKISH_STATIC_PAGES).some((url) => existsSync(path.join(dir, `assets${url}.html`)))) {
     out.push("build: a Turkish page lies at its own address and would answer before the language choice");
   }
-  // The switch of slice b (this folder plus the entry scripts/cloudflare-worker.mjs, which checkConfig
-  // refuses) opens only on the founder's "geç".
-  if (existsSync(path.join(dir, "assets", READY_DIR))) out.push("build: Turkish ready files are in the build; closed until the founder decides (YL-032)");
+  // The entry scripts/cloudflare-worker.mjs (required by checkConfig) needs one file per listed page: without it a
+  // failing page has nothing to fall back on. Nothing else may lie in that folder.
+  const ready = path.join(dir, "assets", READY_DIR);
+  const wanted = Object.keys(TURKISH_STATIC_PAGES).map((url) => `${url.slice(1)}.html`);
+  const found = existsSync(ready)
+    ? readdirSync(ready, { recursive: true, withFileTypes: true }).filter((e) => !e.isDirectory()).map((e) => path.relative(ready, path.join(e.parentPath, e.name)))
+    : [];
+  const lacking = wanted.filter((f) => !found.includes(f));
+  if (lacking.length) out.push(`build: Turkish ready files are missing: ${lacking.join(", ")} (YL-032)`);
+  const unlisted = found.filter((f) => !wanted.includes(f));
+  if (unlisted.length) out.push(`build: the Turkish ready folder holds files that are not on the list: ${unlisted.join(", ")} (YL-032)`);
   if (profile === "preview") {
     if (!/"X-Robots-Tag": "noindex/.test(worker) || !configHeaders.some((h) => h.source === "/:path*" && /noindex/.test(h.value))) out.push("build: Worker pages carry no noindex header");
     if (!/^\/\*\n {2}X-Robots-Tag: noindex, nofollow$/m.test(headersFile)) out.push("build: static files carry no noindex header");
@@ -272,7 +280,7 @@ function buildProduction(root) {
   clearBuildOutput(root);
   for (const command of [
     ["pnpm", "exec", "opennextjs-cloudflare", "build", "--config", PROFILES.production.file],
-    [process.execPath, "scripts/cloudflare-static-config.mjs", "--out", ".open-next/assets", "--static-pages", ".next/server/app"],
+    [process.execPath, "scripts/cloudflare-static-config.mjs", "--out", ".open-next/assets", "--static-pages", ".next/server/app", "--turkish-pages"],
   ]) {
     const r = spawnSync(command[0], command.slice(1), { cwd: root, env, stdio: "inherit" });
     if (r.status !== 0) return [`build: ${command.slice(0, 4).join(" ")} failed`];

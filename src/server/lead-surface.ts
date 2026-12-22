@@ -10,7 +10,7 @@
  * Default closed. Not publishing the form does not unpublish the sink —
  * middleware excludes /api, so the route answers on the public internet the
  * moment main deploys — and this switch is what keeps the answer "we are not
- * collecting" until the legal review and mail DNS land.
+ * collecting" until the release that opens the form.
  *
  * The module refuses to load in a browser. LEADS_ENABLED is not NEXT_PUBLIC,
  * so a client component importing this would read `undefined` and quietly

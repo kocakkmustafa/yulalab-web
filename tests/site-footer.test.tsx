@@ -41,6 +41,25 @@ describe("Footer (WEB-075)", () => {
     expect(all).toContain(`mailto:${company.contact.email}`);
   });
 
+  it("has the way back to the choice in the legal list only while something is counted or measured (YL-079)", () => {
+    const html = (env: Record<string, string>) => {
+      for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+      const { container, unmount } = render(<Footer studioEnabled={false} />);
+      const links = Array.from(container.querySelectorAll<HTMLAnchorElement>("[data-measurement-choice]"));
+      const found = { markup: container.innerHTML, links: links.map((a) => [a.getAttribute("href"), a.textContent, a.closest("ul")?.innerHTML.includes("/privacy")]) };
+      unmount();
+      vi.unstubAllEnvs();
+      return found;
+    };
+    const off = html({});
+    expect(off.links).toEqual([]);
+    expect(off.markup).not.toContain("opt-out");
+    expect(html({ NEXT_PUBLIC_ATTRIBUTION_ENABLED: "0", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "true" }).markup).toBe(off.markup);
+    for (const name of ["NEXT_PUBLIC_ATTRIBUTION_ENABLED", "NEXT_PUBLIC_FIELD_SPEED_ENABLED"]) {
+      expect(html({ [name]: "1" }).links).toEqual([["/api/events/opt-out?lang=en", "Visit count and speed measurement", true]]);
+    }
+  });
+
   it("shows the studio link only when the studio is enabled", () => {
     const off = render(<Footer studioEnabled={false} />);
     expect(hrefs(off.container)).not.toContain("/studio");

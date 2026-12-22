@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0024_visit_totals.sql",
+  "publishedSha256": null,
+  "candidateSha256": "9247c09ac94f2c87c3218b61509ba018b15df3e927cb525b785bdf396d9d7ae5",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "0024: one function gives the visit report its totals, no right on the table"
+}

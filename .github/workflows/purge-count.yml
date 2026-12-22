@@ -1,16 +1,19 @@
-name: Count expired data (manual, read-only)
-# WEB-108. How many rows would the retention purge remove today? Counting only: this
-# workflow reads the view purge_pending_counts (db/migrations/0008) with a role that has
-# SELECT on that view and on the page speeds (0022, field_speed_report), nothing else: no DELETE, UPDATE, INSERT, TRUNCATE, no EXECUTE on
-# purge_expired(), no read of any table. It cannot delete, whatever this file says. The
+name: Check that expired data can be counted (manual, read-only)
+# WEB-108, YL-074. Can the count see every row that is past its period? This job answers per table with one word:
+# readable, not readable or missing. It is red for the last two, and whenever the count itself fails or does not add up.
+# It prints NO NUMBER, not in the log, not in the summary, and keeps no file: the runs of a public repository are public.
+# (GitHub itself shows the settings of a step: the name of the schema, never the secret.)
+# The numbers come from scripts/ops/purge-count-report.ts, run on an own machine (docs/operations/purge-count.md).
+#
+# The role (db/migrations/0008, 0022, 0024, 0026) reads numbers from views and one function, nothing else: no DELETE, UPDATE, INSERT,
+# TRUNCATE, no EXECUTE on purge_expired(), no read of any table. It cannot delete, whatever this file says. The
 # deleting workflow is purge-db.yml; it uses a different secret and stays separate.
 #
 # Founder gates (BLOCKED_FOUNDER, none are done by this file):
-#   1) apply migration 0008 (db/operations/apply-0008-purge-count-view.sql) to the database;
-#   2) create the dedicated counting role (NOSUPERUSER NOBYPASSRLS, member of no role) and add
-#      the Actions secret YULA_COUNT_DATABASE_URL (its connection string) and, if the view is
-#      not in the role's default schema, the Actions variable YULA_DATABASE_SCHEMA.
-# Until the secret exists this workflow counts nothing and ends RED (YENI-31: no table, no receipt).
+#   1) all migrations up to 0026 applied to the database;
+#   2) the dedicated counting role (NOSUPERUSER NOBYPASSRLS, member of no role), the Actions secret
+#      YULA_COUNT_DATABASE_URL (its connection string) and the Actions variable YULA_DATABASE_SCHEMA.
+# Until the secret exists this workflow counts nothing and ends RED (YENI-31: no answer, no receipt).
 #
 # Manual trigger only: no schedule, no pull_request, no push. No input: there is nothing to
 # switch, a count has no "real run".
@@ -22,9 +25,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   count:
-    name: purge_pending_counts on the database
+    name: every table with a period can be counted
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
     env:
       DB_SCHEMA: ${{ vars.YULA_DATABASE_SCHEMA }}
     steps:
@@ -37,7 +42,7 @@ jobs:
       run: |
         set -euo pipefail
         if [ "${HAS_SECRET:-false}" != "true" ]; then
-          # RED, not green: a run without the table is not a count (YENI-31).
+          # RED, not green: a run without an answer is not a count (YENI-31).
           echo "::error::purge-count cannot count: the Actions secret YULA_COUNT_DATABASE_URL is not set (founder step)."
           exit 1
         fi
@@ -48,17 +53,47 @@ jobs:
         fi
         echo "run=true" >> "$GITHUB_OUTPUT"
         echo "schema=$schema" >> "$GITHUB_OUTPUT"
-    - name: Count rows due for the retention purge
+    - name: Checkout
+      if: ${{ steps.gate.outputs.run == 'true' }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Look at every table with a period, without a number
       if: ${{ steps.gate.outputs.run == 'true' }}
       shell: bash
       env:
         # Referenced by NAME only; the value never appears in this repository.
         DATABASE_URL: ${{ secrets.YULA_COUNT_DATABASE_URL }}
+        # Never in plain text, unless the address itself says otherwise.
+        PGSSLMODE: require
         SCHEMA: ${{ steps.gate.outputs.schema }}
       run: |
         set -euo pipefail
-        # The identifier goes in as a psql variable (quoted with :"schema", validated above); no string splicing into SQL.
-        psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -v schema="$SCHEMA" <<'SQL' | tee "$GITHUB_STEP_SUMMARY"
-        \pset format markdown
-        SELECT target, affected FROM :"schema".purge_pending_counts ORDER BY target;
-        SQL
+        # The messages of psql stay hidden: they can name the server and the login. The schema name was validated above.
+        ask() { psql "$DATABASE_URL" -w -X -q -A -t -F ' | ' -v ON_ERROR_STOP=1 -c 'BEGIN READ ONLY' -c "SET LOCAL search_path TO \"$SCHEMA\"" "$@" 2>/dev/null; }
+        if ! states="$(ask -f db/operations/read-count-visibility.sql)" || [ -z "$states" ]; then
+          echo "::error::purge-count got no answer from the database. This is not a zero."
+          exit 1
+        fi
+        # Only the three known words reach the log.
+        bad=0
+        while IFS= read -r line; do
+          case "$line" in
+            *' | readable') ;;
+            *' | not readable'|*' | missing') bad=1 ;;
+            *) echo "::error::purge-count got an answer it does not know."; exit 1 ;;
+          esac
+          echo "- $line" | tee -a "$GITHUB_STEP_SUMMARY"
+        done <<< "$states"
+        if [ "$bad" != 0 ]; then
+          echo "::error::A table with a period cannot be counted. This is not a zero."
+          exit 1
+        fi
+        # The count itself runs once; it says only whether it adds up.
+        whole="$(ask -c 'SELECT count(*) > 0 AND bool_and(affected IS NOT NULL AND affected = today + days_1_6 + days_7_29 + days_30_89 + days_90_364 + days_365_up) FROM purge_due_ages')" || whole=error
+        if [ "$whole" != t ]; then
+          echo "::error::Every table is readable, but the count failed or does not add up. This is not a zero."
+          exit 1
+        fi
+        echo "Every table with a period can be counted. The numbers are not shown here." | tee -a "$GITHUB_STEP_SUMMARY"

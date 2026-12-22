@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { copyBuild, get, serve } from "./cloudflare-local.mjs";
+import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 import { generate, listStaticPages, siteWideHeaders } from "./cloudflare-static-config.mjs";
 
 process.env.NODE_ENV = "production"; // next.config.mjs relaxes the CSP in development
@@ -47,7 +48,7 @@ function wanted(kind, url, method, visitor, rsc) {
   if (kind.startsWith("redirect")) return /^30[78]$/;
   if (kind.startsWith("wrong method")) return /^405$/;
   if (kind.startsWith("404")) return turkish ? /^40[04]$/ : /^(40[04]|307)$/;
-  if (kind === "API") return url === "/api/none" ? /^404$/ : /^(20\d|40[0135]|503)$/;
+  if (kind === "API") return url === "/api/none" ? /^404$/ : url === "/api/events" ? /^(204|40[0345])$/ : /* 404: the count is switched off (YL-079) */ /^(20\d|40[0135]|503)$/;
   if (method === "POST") return /^(200|307|405)$/;
   if (kind === "page (Worker)") return turkish ? /^200$/ : /^307$/;
   if (kind === "private page" && rsc) return /^(200|307)$/; // Next first adds `?_rsc` to the address
@@ -133,10 +134,12 @@ check(!log.includes(TOKEN), "the token is in the log");
 // The uploaded folder: every file has a known reason, and none belongs to a private address.
 const pages = new Set(listStaticPages(path.join(root, ".next/server/app"), { locales: [...SUPPORTED_LOCALES], redirectsFile }).map((p) => p.file));
 const tracked = new Set(execFileSync("git", ["ls-files", "-z", "public"], { cwd: root, encoding: "utf8" }).split("\0").map((f) => f.slice("public/".length)));
+// The ready files of YL-032: these names and no other in that folder.
+const ready = new Set(Object.keys(TURKISH_STATIC_PAGES).map((url) => `${READY_DIR}${url}.html`));
 const assets = path.join(out, "assets");
 const files = readdirSync(assets, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(assets, path.join(e.parentPath, e.name)));
 for (const f of files) {
-  check(tracked.has(f) || pages.has(f) || /^(_next\/static|_img|og|opengraph-image|cdn-cgi\/_next_cache)\/|^(BUILD_ID|_headers|_redirects)$/.test(f), `unexpected file in the upload: ${f}`);
+  check(tracked.has(f) || pages.has(f) || ready.has(f) || /^(_next\/static|_img|og|opengraph-image|cdn-cgi\/_next_cache)\/|^(BUILD_ID|_headers|_redirects)$/.test(f), `unexpected file in the upload: ${f}`);
   check(!/\.map$|(^|\/)\.(env|dev)|data-request\/verify|motion\/consent|\/api\//.test(f), `private file in the upload: ${f}`);
   if (/\.(html|js|css|json|cache|txt|svg|webmanifest)$|^[^.]+$/.test(f)) {
     const text = readFileSync(path.join(assets, f), "utf8");
