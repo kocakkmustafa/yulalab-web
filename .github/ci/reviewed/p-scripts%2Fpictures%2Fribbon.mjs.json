@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/pictures/ribbon.mjs",
   "publishedSha256": null,
-  "candidateSha256": "e16b42f9b91ca8a00d2dd8a207658876fc287a21329f6e2a87d4a3d725263efa",
+  "candidateSha256": "9b40707c67fd5cfeb0d4b2b34df84dcf6946db2c26a8bd7466dd5ef36834911e",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md"
+  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md YL-082 (2026-12-22): loop variables renamed, because the Python isolation check reads the old name as a call; the drawn picture is byte-identical"
 }
