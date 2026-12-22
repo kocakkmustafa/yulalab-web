@@ -17,6 +17,11 @@ export const STATUSES = ["allowed", "needs-notice", "needs-decision", "unknown"]
 // A component can never be listed weaker than the policy of its licence: allowed < needs-notice < needs-decision < unknown.
 const STRENGTH = new Map(STATUSES.map((s, i) => [s, i]));
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// Ratchet (YL-082b): the most "unknown" entries the check ever accepts. Lower these numbers when entries are settled;
+// raising one is a visible change of this file. The list repeats the live count (`unknownCeiling`, `unknownAssetCeiling`)
+// and must match it exactly, so the number written down can only fall together with the real one.
+export const MAX_UNKNOWN_COMPONENTS = 0;
+export const MAX_UNKNOWN_ASSETS = 5;
 
 function unquote(s) {
   return s.length > 1 && (s[0] === "'" || s[0] === '"') && s.endsWith(s[0]) ? s.slice(1, -1) : s;
@@ -174,10 +179,29 @@ export function checkComponents(list, lock) {
       const l = c.perVersion?.[v] ?? c.license;
       if (policy[l]?.devOnly) problems.push(`${name}@${v}: ${l} is allowed for development tools only but the lockfile reaches this version from production`);
     }
-    if (c.status === "allowed" && c.basis !== "installed") problems.push(`${name}: "allowed" needs a licence read from the installed package (basis "installed"), not "${c.basis}"`);
+    if (c.status === "allowed" && c.basis !== "installed" && c.basis !== "registry") problems.push(`${name}: "allowed" needs a licence read from the installed package (basis "installed") or from the registry entry of the locked version (basis "registry"), not "${c.basis}"`);
+    if (c.basis === "registry" && (typeof c.source !== "string" || c.source.trim() === "")) problems.push(`${name}: basis "registry" needs a written "source" (registry entry, integrity compared with the lockfile)`);
   }
+  problems.push(...checkUnknownCeilings(list));
   const stale = Object.keys(comps).filter((n) => !lock.names.has(n)).sort();
   return { problems, stale };
+}
+
+/** The number of "unknown" entries may only fall: every one over the ceiling is red, the ceiling must equal the live count and stay at or below the script's maximum. */
+export function checkUnknownCeilings(list) {
+  const problems = [];
+  const count = (items, max, field, what) => {
+    const n = items.filter((c) => c.status === "unknown").length;
+    const ceiling = list[field];
+    if (!Number.isInteger(ceiling)) problems.push(`${field} is missing (write how many ${what} entries are still unknown: ${n})`);
+    else if (ceiling > max) problems.push(`${field} ${ceiling} is above the maximum ${max} in scripts/verify-components.mjs (the number of unknown entries may only fall)`);
+    else if (n > ceiling) problems.push(`${n} ${what} entries are "unknown", ceiling ${ceiling}: a new unknown entry is not accepted (settle it with evidence)`);
+    else if (n < ceiling) problems.push(`${field} is ${ceiling} but only ${n} ${what} entries are unknown: lower it to ${n}`);
+    if (n > max) problems.push(`${n} ${what} entries are "unknown", more than the maximum ${max}`);
+  };
+  count(Object.values(list.components ?? {}), MAX_UNKNOWN_COMPONENTS, "unknownCeiling", "component");
+  count(list.assets ?? [], MAX_UNKNOWN_ASSETS, "unknownAssetCeiling", "asset");
+  return problems;
 }
 
 /** Installed licences (`pnpm licenses list --json` output) against the list. */
