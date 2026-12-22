@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { Pool, type PoolClient } from "pg";
@@ -298,6 +299,25 @@ describe("the purge role can do nothing else", () => {
       "request_gate_salts SELECT day",
     ]);
     expect((await admin.query("SELECT 1 FROM pg_auth_members WHERE member = $1::regrole", [PURGE])).rowCount).toBe(0);
+  });
+
+  it("0016 refuses another role's name, and its written rollback and a rerun both work", async () => {
+    const file = readFileSync(path.resolve(import.meta.dirname, "../db/migrations/0016_purge_role_columns.sql"), "utf8");
+    const rollback = /`(GRANT SELECT ON[^`]+)`/.exec(file)![1].replaceAll("\n--", "").replaceAll("<purge role>", PURGE);
+    const owner = open(url(OWNER, SCHEMA), 1);
+    const reads = async () => (await admin.query("SELECT has_table_privilege($1, 'data_requests', 'SELECT') AS ok", [PURGE])).rows[0].ok;
+    try {
+      await owner.query("SELECT set_config('yulalab.purge_role', $1, false)", [INTAKE]);
+      await expect(owner.query(file)).rejects.toThrow("does not name the purge role");
+      await owner.query("SELECT set_config('yulalab.purge_role', $1, false)", [PURGE]);
+      await owner.query(rollback);
+      expect(await reads()).toBe(true);
+      await owner.query(file);
+      await owner.query(file);
+      expect(await reads()).toBe(false);
+    } finally {
+      await owner.end();
+    }
   });
 
   it("is refused when it reads a person's data or changes anything but the expiry of a request", async () => {
