@@ -2,6 +2,7 @@ import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type NoticeCondition, type PrivacyNo
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { PRIVACY_PERIODS, PRIVACY_RECIPIENTS } from "@/data/privacy-facts";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
+import { hasOpenMark } from "@/lib/open-marks";
 
 const TOKEN = /\{([A-Za-z]+)\}/g;
 const tokens = (value: string) => [...value.matchAll(TOKEN)].map((match) => match[1]).sort();
@@ -47,6 +48,7 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
       if (!value?.trim()) problems.push(`${where} ${locale}: missing`);
       else if (String(tokens(value)) !== String(tokens(source))) problems.push(`${where} ${locale}: other values than tr`);
       else if (String(numbers(value)) !== String(numbers(source))) problems.push(`${where} ${locale}: other numbers than tr`);
+      else if (hasOpenMark(value)) problems.push(`${where} ${locale}: an open mark`);
       else if (locale !== "en" && value.length > 40 && value === text.en) problems.push(`${where} ${locale}: English text`);
     }
   };

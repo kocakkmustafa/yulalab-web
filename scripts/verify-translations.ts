@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { hasOpenMark } from "../src/lib/open-marks";
 
 const root = process.cwd();
 const secondary = SUPPORTED_LOCALES.filter((locale) => locale !== "tr" && locale !== "en");
@@ -84,6 +85,26 @@ for (const locale of secondary) {
     const translated = actual[key];
     if (typeof translated !== "string" || !translated.trim() || JSON.stringify(placeholders(key)) !== JSON.stringify(placeholders(translated))) issues.push(`${locale}: missing content/placeholder ${JSON.stringify(key)} in ${path.relative(root, file)}`);
   }
+}
+// YL-073: no legal page, consent text or change note carries an open mark ("[to be written]"), in the source or in a translation.
+const translations = new Map(secondary.map((locale) => [locale, read(`content-${locale}.json`)]));
+const legalFile = /^src\/(?:app\/\[locale\]\/(?:privacy|terms|delete-account)\/|components\/legal\/|data\/(?:motion-consent-copy|legal-versions|privacy-copy)\.ts$)/;
+for (const file of walk(path.join(root, "src"))) {
+  const name = path.relative(root, file).split(path.sep).join("/");
+  if (!legalFile.test(name)) continue;
+  const check = (node: ts.Node) => {
+    if (ts.isJsxAttribute(node) && node.name.getText() === "className") return;
+    if (ts.isImportDeclaration(node)) return;
+    const value = ts.isJsxText(node) ? node.text : literal(node);
+    // Left out: values put into a template, and the brackets of a style class ("text-[15px]", "bg-white/[0.04]").
+    if (value && hasOpenMark(value.replace(/\{[^{}]*\}|[-/:]\[[^\]\s]*\]/g, ""))) issues.push(`${name}: open mark in ${JSON.stringify(value.trim().slice(0, 60))}`);
+    for (const locale of value && required.has(value) ? secondary : []) {
+      const translated = translations.get(locale)?.[value as string];
+      if (typeof translated === "string" && hasOpenMark(translated)) issues.push(`${locale}: open mark in the translation of ${JSON.stringify((value as string).slice(0, 60))}`);
+    }
+    ts.forEachChild(node, check);
+  };
+  check(ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true));
 }
 // EN-fallback gate (WEB-10c-AI): a secondary-locale value identical to its English source is an untranslated fallback
 // unless it is technical (no letters, URL, path, locale tag) or listed in scripts/translation-same-as-en.json

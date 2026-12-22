@@ -70,6 +70,8 @@ describe("the check of a notice", () => {
     ["a language without one value", (n: PrivacyNotice) => { const t = n.sections[0].paragraphs[0].text; t.pl = t.pl.replace("{contactDays}", "180"); }],
     ["a language with another number", (n: PrivacyNotice) => { const t = n.sections[0].paragraphs[0].text; t.de = t.de.replace("11", "12"); }],
     ["English left in another language", (n: PrivacyNotice) => { for (const l of ["en", "fr"] as const) n.sections[0].paragraphs[1].text[l] = "This sentence was never translated into French."; }],
+    ["an open bracket", (n: PrivacyNotice) => { n.sections[0].paragraphs[1].text.tr += " [Made-up open point.]"; }],
+    ["an open bracket of another script", (n: PrivacyNotice) => { n.sections[0].paragraphs[1].text.ja += "【未定】"; }],
     ["a version that is not a date", (n: PrivacyNotice) => { n.version = "soon"; }],
   ])("refuses %s", (_name, change) => {
     expect(problems(change).length).toBeGreaterThan(0);
@@ -97,6 +99,9 @@ describe("the switch", () => {
   it("on without a text or with a wrong one stops the build", () => {
     expect(() => livePrivacyNotice(true, null, null)).toThrow("there is no text");
     expect(() => livePrivacyNotice(true, sample(), VERSION)).toThrow(DATABASE_OPEN);
+    const open = sample();
+    open.sections[0].paragraphs[1].text.en += " [Made-up open point.]";
+    expect(() => livePrivacyNotice(true, open, VERSION)).toThrow("test 1 en: an open mark");
   });
 
   it("an approved text in the repository passes the same check", () => {
@@ -106,10 +111,10 @@ describe("the switch", () => {
 
   it.each(NOTICE_CONDITIONS)("shows a paragraph for its own switch only: %s", (when) => {
     const notice = sample();
-    notice.sections = [{ ...notice.sections[0], paragraphs: NOTICE_CONDITIONS.map((name) => ({ when: name, text: each(() => `[${name}]`) })) }];
+    notice.sections = [{ ...notice.sections[0], paragraphs: NOTICE_CONDITIONS.map((name) => ({ when: name, text: each(() => `<<${name}>>`) })) }];
     const off: NoticeState = { formOpen: false, formClosed: false, gateOn: false, altchaOn: false, eventsOn: false, speedOn: false };
     const html = renderToStaticMarkup(<PrivacyNoticeSections notice={notice} locale="tr" state={{ ...off, [when]: true }} />);
-    expect(html.match(/\[\w+\](?=<\/p>)/g)).toEqual([`[${when}]`]);
+    expect(html.match(/&lt;&lt;\w+&gt;&gt;/g)).toEqual([`&lt;&lt;${when}&gt;&gt;`]);
   });
 
   it("shows the paragraphs that are true, with the values filled in", () => {

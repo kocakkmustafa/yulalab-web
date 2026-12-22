@@ -28,6 +28,38 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(sandbox, { recursive: true, force: true }));
 
+describe("open marks in legal text (YL-073)", () => {
+  // Made-up sentences: the build must stop while anything in a legal text is still to be written.
+  it.each([
+    ["privacy/motion", "src/app/[locale]/privacy/motion/page.tsx"],
+    ["account deletion", "src/app/[locale]/delete-account/motion/page.tsx"],
+    ["terms", "src/app/[locale]/terms/page.tsx"],
+    ["consent page", "src/data/motion-consent-copy.ts"],
+  ])("stops for one in the source: %s", (_name, relative) => {
+    const file = path.join(sandbox, relative);
+    const original = fs.readFileSync(file, "utf8");
+    fs.writeFileSync(file, `${original}\nexport const madeUp = "A made-up sentence. [Open point.]";\n`);
+    const result = run(sandbox);
+    fs.writeFileSync(file, original);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(`${relative}: open mark in`);
+  });
+
+  it("stops for one in a translation only", () => {
+    const file = path.join(sandbox, "messages/content-ja.json");
+    const original = fs.readFileSync(file, "utf8");
+    const content = JSON.parse(original);
+    const key = "Request deletion without the app";
+    expect(content[key]).toBeTypeOf("string");
+    content[key] += "【未定】";
+    writeJson(file, content);
+    const result = run(sandbox);
+    fs.writeFileSync(file, original);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("ja: open mark in the translation of");
+  });
+});
+
 describe("EN-fallback gate in verify-translations", () => {
   it("passes on the committed catalogues and allowlist", () => {
     const result = run(sandbox);
