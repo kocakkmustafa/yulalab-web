@@ -585,7 +585,9 @@ describe("migration 0021 itself", () => {
       await owner.query("SELECT set_config('yulalab.one_transaction_0021', 'on', true)");
       await expect(owner.query(HOURS.slice(HOURS.indexOf("DO $mig$")))).rejects.toThrow("in one transaction");
     } finally { await owner.end(); }
-    await run(HOURS);
+    // With 0025 behind it, it stops by itself; the way of the header of 0025 ends where it began.
+    await expect(run(HOURS)).rejects.toThrow("apply 0020 before 0021");
+    for (const name of ["0017_manual_purge_send_marker.sql", "0018_purge_ended_gate_rows.sql", "0021_mail_quota_hours.sql", "0022_field_speed_counts.sql", "0025_data_request_proofs.sql"]) await run(file(name));
     expect(await catalog()).toEqual(before);
     expect(await counts()).toEqual({ verification: 1, staff: 0 });
   });
