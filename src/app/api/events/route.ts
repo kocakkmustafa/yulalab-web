@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { parseEventPayload, type EventPayload } from "@/lib/analytics/events";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { recordAttribution } from "@/server/attribution";
-import { allowRequest, clientIp } from "@/server/rate-limit";
+import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 
 // pg needs the Node.js runtime; the edge runtime has no TCP sockets.
@@ -140,7 +140,7 @@ function vercelOrigin(): string | undefined {
  */
 function clientKey(request: Request, session: string): string {
   const ip = clientIp(request.headers);
-  return ip ? `ip:${ip}` : `session:${session}`;
+  return ip ? `ip:${ipCounterSubject(ip)}` : `session:${session}`;
 }
 
 /**

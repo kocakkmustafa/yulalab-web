@@ -55,8 +55,8 @@ export const DATA_REQUEST_RETENTION_DAYS = 30;
 /**
  * WEB-205 / WEB-206: the ceiling for a request that is verified but never completed. Measured from
  * created_at; after this many days the purge deletes it like any other request past purge_at. The founder
- * confirms the number before migration 0012 goes live: change it HERE and in db/migrations/0013 (the
- * `open_request_max_days` line; tests/data-request-retention-ceiling.test.ts fails if they differ).
+ * decided 90 days on 2026-12-21. Every place that states or uses it, and every exception, is listed in
+ * tests/data-request-retention-ceiling.test.ts, which fails when one of them drifts.
  */
 export const VERIFIED_OPEN_REQUEST_MAX_DAYS = 90;
 
@@ -68,7 +68,7 @@ function protectedOpenRequest(alias: string, asOf: string, days: string): string
   const a = alias ? `${alias}.` : "";
   return `(${a}verification_state = 'verified' AND ${a}completed_at IS NULL AND ${a}created_at + interval '1 day' * ${days} > ${asOf})`;
 }
-/** One address/request-type pair can enqueue one message in this window. */
+/** One open request per address, type and product can enqueue one message in this window. */
 export const DATA_REQUEST_RECIPIENT_COOLDOWN_HOURS = 24;
 /** A deployment-wide rolling window, enforced under one transaction lock. */
 export const DATA_REQUEST_GLOBAL_WINDOW_MINUTES = 60;
@@ -163,20 +163,14 @@ export async function createDataRequest(
       throw new DataRequestCapacityError();
     }
 
-    // The duplicate key is address + type, and address + type + product when the request names a
-    // product (WEB-061 d1): a delete request for lifeos must not swallow a later one for motion.
-    // Without a product the query is exactly the original (it matches a row of any product).
-    const duplicateValues: unknown[] = [
-      normalizedEmail,
-      input.requestType,
-      now,
-      DATA_REQUEST_RECIPIENT_COOLDOWN_HOURS,
-    ];
-    let duplicateProduct = "";
-    if (input.product !== undefined) {
-      duplicateValues.push(input.product);
-      duplicateProduct = "\n          AND product = $5";
-    }
+    // A duplicate is an OPEN request of the same address, type and product (YL-064b); "no product" is a
+    // scope of its own, so a general deletion is never answered by a LifeOS or Motion one. A completed or
+    // expired request, or one whose link has run out, answers nobody any more: filing again is stored. An
+    // address still gets at most 5 requests (one mail each) stored per 24 h (deletion: general + 2 products,
+    // access, correction); one more needs a request its owner verified and staff completed. A request
+    // whose mail is stuck stays open: its row is kept, the drain reports it and an operator releases the
+    // mail (docs/operations/mail-recovery.md). The product is read through to_jsonb because the column
+    // exists only from migration 0011 on.
     const existing = await db.query<{
       id: string;
       verification_token_key_id: string | null;
@@ -185,10 +179,15 @@ export async function createDataRequest(
          FROM data_requests
         WHERE lower(btrim(email)) = $1
           AND request_type = $2
-          AND created_at >= $3::timestamptz - interval '1 hour' * $4${duplicateProduct}
+          AND created_at >= $3::timestamptz - interval '1 hour' * $4
+          AND to_jsonb(data_requests)->>'product' IS NOT DISTINCT FROM $5::text
+          AND completed_at IS NULL
+          AND (verification_state = 'verified'
+            OR (verification_state = 'pending'
+              AND (verification_expires_at IS NULL OR verification_expires_at > $3)))
         ORDER BY created_at DESC
         LIMIT 1`,
-      duplicateValues,
+      [normalizedEmail, input.requestType, now, DATA_REQUEST_RECIPIENT_COOLDOWN_HOURS, input.product ?? null],
     );
     if (existing.rows[0]) {
       // The HTTP route never exposes this token. Returning the deterministic

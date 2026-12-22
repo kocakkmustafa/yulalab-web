@@ -6,7 +6,7 @@ import {
   isAltchaPurpose,
   logAltchaMisconfiguration,
 } from "@/server/altcha";
-import { allowRequest, clientIp } from "@/server/rate-limit";
+import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import { rateLimitedResponse } from "@/server/rate-limited-response";
 
 export const runtime = "nodejs";
@@ -32,7 +32,7 @@ export async function GET(request: Request): Promise<Response> {
     return NextResponse.json({ error: "challenge_unavailable" }, { status: 503, headers: NO_STORE });
   }
   const ip = clientIp(request.headers);
-  if (!allowRequest(ip ? `challenge:${ip}` : "challenge:unknown")) return rateLimitedResponse();
+  if (!allowRequest(ip ? `challenge:${ipCounterSubject(ip)}` : "challenge:unknown")) return rateLimitedResponse();
 
   const purpose = new URL(request.url).searchParams.get("purpose");
   if (!isAltchaPurpose(purpose)) {

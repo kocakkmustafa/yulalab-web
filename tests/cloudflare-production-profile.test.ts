@@ -220,11 +220,17 @@ describe("production guard", () => {
   });
 });
 
-// YL-032: until slice b decides the language order, no profile may ship a ready Turkish page.
-it.each(["production", "preview"] as const)("%s guard refuses copied Turkish pages", (profile) => {
+// YL-032: a Turkish file at its own address is never allowed; the ready files and their entry wait for the founder.
+it.each(["production", "preview"] as const)("%s guard refuses Turkish files and the entry that serves them", (profile) => {
+  const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
   writeBuild(profile);
   write(".open-next/assets/privacy/lifeos.html", "x");
-  expect(guard(profile, dir, profile === "production" ? goodEnv : {})).toEqual([expect.stringMatching(/Turkish ready pages/)]);
+  expect(run()).toEqual([expect.stringMatching(/at its own address/)]);
+  rmSync(path.join(dir, ".open-next/assets/privacy"), { recursive: true });
+  write(".open-next/assets/cdn-cgi/_yula_ready/terms.html", "x");
+  expect(run()).toEqual([expect.stringMatching(/Turkish ready files.*founder/)]);
+  const config = { ...readProfile(root, profile), main: "scripts/cloudflare-worker.mjs" };
+  expect(checkConfig(profile, config)).toEqual([expect.stringMatching(/"main" must be ".open-next\/worker.js"/)]);
 });
 
 describe("preview guard", () => {

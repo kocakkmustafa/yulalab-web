@@ -7,8 +7,16 @@ import { tolerateServerTermination } from "./helpers/pool-termination";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import {
+  DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV,
+  DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,
+} from "@/server/data-request-token";
+import {
   VERIFIED_OPEN_REQUEST_MAX_DAYS,
   completeDataRequest,
+  createDataRequest,
+  DATA_REQUEST_GLOBAL_WINDOW_LIMIT,
+  DataRequestCapacityError,
+  type DataRequestInput,
   DataRequestUnauthorizedError,
   hashToken,
   purgeDataRequestResidue,
@@ -349,8 +357,8 @@ async function pendingWithLiveToken() {
 
 describe("WEB-206: the retention ceiling of an open verified request (0013 and the TypeScript helpers)", () => {
   const ceiling = VERIFIED_OPEN_REQUEST_MAX_DAYS;
-  const inside = ceiling - 5;
-  const past = ceiling + 10;
+  const inside = ceiling - 1;
+  const past = ceiling + 1;
   beforeEach(async () => {
     await pool.query("TRUNCATE data_requests, event_outbox CASCADE");
   });
@@ -671,5 +679,145 @@ describe("YL-064: POST /api/data-request/complete against the real tables, as th
     expect(await snapshot()).toEqual(before);
     expect(logged).toEqual([["data request completion failed", "error"]]);
     expect(await post({ requestId: id })).toEqual({ status: 200, json: { completed: true } });
+  });
+});
+
+describe("YL-064b: only an open request with the same person, kind and scope is a duplicate (intake role)", () => {
+  type Scope = DataRequestInput["product"];
+  const EMAIL = "same@example.test";
+  const HOUR = 60 * 60 * 1000;
+  let one: Pool;
+  let two: Pool;
+  beforeAll(() => {
+    one = tolerant(new Pool({ connectionString: dbUrl(SCHEMA, INTAKE), max: 1 }));
+    two = tolerant(new Pool({ connectionString: dbUrl(SCHEMA, INTAKE), max: 1 }));
+  });
+  afterAll(async () => {
+    await one?.end();
+    await two?.end();
+  });
+  beforeEach(async () => {
+    await pool.query("TRUNCATE data_requests, event_outbox CASCADE");
+    vi.stubEnv(DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, "k1");
+    vi.stubEnv(DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV, "test-only-current-data-request-secret-32-bytes");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const file = (product?: Scope, over: Partial<DataRequestInput> = {}, now = new Date(), db = one) =>
+    createDataRequest(db, { email: EMAIL, requestType: "delete", ...(product ? { product } : {}), ...over }, { now });
+  /** Stored requests and queued verification mails; they must always be equal. */
+  const stored = async () => {
+    const { rows } = await pool.query(`SELECT (SELECT count(*) FROM data_requests)::int AS requests,
+      (SELECT count(*) FROM event_outbox WHERE event_type = 'data_request_verification')::int AS mails`);
+    expect(rows[0].mails).toBe(rows[0].requests);
+    return rows[0].requests as number;
+  };
+  const markSent = (token: string) => pool.query(
+    `UPDATE data_requests SET verification_sent_at = created_at, verification_expires_at = created_at + interval '24 hours'
+      WHERE verification_token_hash = $1 RETURNING id`, [hashToken(token)]);
+  /** The real path: mail sent, link used, staff closes it. */
+  async function close(token: string, product: Scope) {
+    const id = (await markSent(token)).rows[0].id as string;
+    expect(await verifyDataRequest(one, token, { now: new Date() })).toEqual({ verified: true });
+    expect(await completeDataRequest(one, { requestId: id, assignedTo: "staff-1", product: product ?? null, credential: CREDENTIAL },
+      { now: new Date(), env: COMPLETION_ENV })).toBe(true);
+  }
+
+  it.each([undefined, "lifeos", "motion"] as const)("a request filed again after the first was closed is stored (%s)", async (product) => {
+    const first = await file(product);
+    await close(first.token, product);
+    const again = await file(product);
+    expect(await stored()).toBe(2);
+    expect(again.token).not.toBe(first.token);
+    // The new one is open, so a third is its duplicate, not the closed one's.
+    expect((await file(product)).token).toBe(again.token);
+    expect(await stored()).toBe(2);
+  });
+
+  it.each([
+    [[undefined, "lifeos", "motion"]], [["lifeos", undefined, "motion"]], [["lifeos", "motion", undefined]],
+  ] as const)("general, LifeOS and Motion are three requests in any order (%j); each again is a duplicate of itself", async (order) => {
+    const tokens: string[] = [];
+    for (const product of order) tokens.push((await file(product)).token);
+    expect(await stored()).toBe(3);
+    for (const [i, product] of order.entries()) expect((await file(product)).token).toBe(tokens[i]);
+    expect(await stored()).toBe(3);
+  });
+
+  it("an open general request is found behind a newer product one", async () => {
+    const start = new Date(Date.now() - 2 * HOUR);
+    const general = await file(undefined, {}, start);
+    await file("lifeos", {}, new Date(start.getTime() + HOUR));
+    expect((await file()).token).toBe(general.token);
+    expect(await stored()).toBe(2);
+  });
+
+  it.each([
+    ["mail still queued", "verification_state = verification_state", 1],
+    ["link sent and usable", "verification_sent_at = now(), verification_expires_at = now() + interval '1 hour'", 1],
+    ["link used, not completed", "verification_state = 'verified', verification_token_hash = NULL, verification_sent_at = now() - interval '2 hours', verification_expires_at = now() - interval '1 hour'", 1],
+    ["link run out, not swept yet", "verification_sent_at = now() - interval '2 hours', verification_expires_at = now() - interval '1 hour'", 2],
+    ["expired", "verification_state = 'expired', verification_token_hash = NULL", 2],
+  ])("earlier request in state: %s", async (_name, change, expected) => {
+    await file();
+    await pool.query(`UPDATE data_requests SET ${change}`);
+    await file();
+    expect(await stored()).toBe(expected);
+  });
+
+  it("one address gets at most 5 requests with one mail each stored in 24 h; only a closure by staff frees one more", async () => {
+    const all: Array<[Scope, Partial<DataRequestInput>]> = [
+      [undefined, {}], ["lifeos", {}], ["motion", {}], [undefined, { requestType: "access" }], [undefined, { requestType: "correct" }],
+    ];
+    const tokens: string[] = [];
+    for (const [product, over] of all) tokens.push((await file(product, over)).token);
+    const again = async () => {
+      for (const email of [EMAIL, "  SAME@Example.TEST "]) {
+        for (const locale of ["tr", "en"] as const) {
+          for (const [product, over] of all) await file(product, { ...over, email, locale });
+        }
+      }
+    };
+    await again();
+    expect(await stored()).toBe(5);
+    await close(tokens[0], undefined);
+    await again();
+    expect(await stored()).toBe(6);
+  });
+
+  it("closed requests still count toward the hourly limit", async () => {
+    await pool.query(
+      `INSERT INTO data_requests (id, email, request_type, verification_state, created_at, completed_at)
+       SELECT gen_random_uuid(), $1, 'delete', 'verified', now(), now() FROM generate_series(1, $2)`,
+      [EMAIL, DATA_REQUEST_GLOBAL_WINDOW_LIMIT]);
+    await expect(file(undefined, {}, new Date(Date.now() + 1000))).rejects.toBeInstanceOf(DataRequestCapacityError);
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(DATA_REQUEST_GLOBAL_WINDOW_LIMIT);
+  });
+
+  it("two at the same moment on two instances: one row after a closure, two rows for two scopes", async () => {
+    await close((await file()).token, undefined);
+    const holder = await pool.connect();
+    const together = async (...calls: Array<() => Promise<{ token: string }>>) => {
+      await holder.query("BEGIN");
+      await holder.query("SELECT pg_advisory_xact_lock(hashtextextended('yulalab:mail-admission:global', 0))");
+      const running = Promise.all(calls.map((call) => call()));
+      try {
+        await vi.waitFor(async () => expect((await admin.query(
+          "SELECT 1 FROM pg_stat_activity WHERE usename = $1 AND wait_event = 'advisory'", [INTAKE])).rowCount).toBe(calls.length),
+        { timeout: 5000, interval: 20 });
+      } finally {
+        await holder.query("COMMIT");
+      }
+      return running;
+    };
+    try {
+      const [a, b] = await together(() => file(), () => file(undefined, {}, new Date(), two));
+      expect(a.token).toBe(b.token);
+      expect(await stored()).toBe(2);
+      await together(() => file("lifeos"), () => file("motion", {}, new Date(), two));
+      expect(await stored()).toBe(4);
+    } finally {
+      holder.release();
+    }
   });
 });
