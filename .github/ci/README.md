@@ -418,15 +418,24 @@ Ignore lists: an optional `osv-scanner.toml` in the repo root (not present today
 
 ## Report checks and job time limits (YL-081a)
 
-`check-reports.py` (tests and mutations: `test-check-reports.py`, run in the fixtures step) turns a job red when the report it should have written is missing, empty, not JSON or holds no test, and lists skipped test files by name and count in the job summary (a skip alone never fails it; the existing gates own that rule). Used by: `production-mode` (unit JSON and `coverage/coverage-summary.json`, step `unit_reports`, part of the collect step's `required` list), both Playwright shard jobs, `w8-unit`, `lighthouse` (`summary.md`, `results.json`) and `mobile-e2e` (now `--reporter=list,json`). `leads-open-e2e` writes no JSON report and stays as it was. `scripts/verify-components.mjs --installed` runs in `production-mode` as a reporting step (never run on Linux yet): a failure is an error annotation and a summary line, and it blocks nothing until the manager has read the first Linux run.
+`check-reports.py` (tests and mutations: `test-check-reports.py`, run in the fixtures step) turns a job red when the report it should have written is missing, empty, not JSON or holds no test, and lists skipped test files by name and count in the job summary (a skip alone never fails it; the existing gates own that rule). Used by: `production-mode` (unit JSON and `coverage/coverage-summary.json`, step `unit_reports`, part of the collect step's `required` list), both Playwright shard jobs, `w8-unit`, `lighthouse` (`summary.md`, `results.json`) and `mobile-e2e` (now `--reporter=list,json`). `leads-open-e2e` writes no JSON report and stays as it was. `scripts/verify-components.mjs --installed` runs once, in `production-mode`, and is blocking since YL-081b: step `components` is in the `required` list of the collect step, so a failure turns the job red (the first Linux run passed in both jobs: 904 packages, 0 problems; source: `projects/yulalab/directions.md`, 2026-12-22 10:56). `mobile-e2e` no longer repeats it.
 
-| Job | Limit (min) | Source of the number |
-|---|---|---|
-| mobile-e2e | 15 (was 20) | 7 min 13 s, first green run (QA-MOBILE brief, 2026-12-22); about twice that |
-| production-mode | 45 | kept; time to be read by the manager (the old 29 min note predates the shard split) |
-| production-e2e shards (4), w8-regression shards (3) | 30 | kept; time to be read by the manager |
-| lighthouse | 30 | kept; time to be read by the manager |
-| leads-open-e2e | 30 | kept; time to be read by the manager |
-| w8-unit | 15 | kept; time to be read by the manager |
-| osv-scanner, gitleaks | 10 | kept; time to be read by the manager |
-| gate jobs (production-e2e-gate, w8-regression-gate, build-and-test, deploy-gate) | 5 | kept; time to be read by the manager |
+### Job time limits (YL-081b)
+
+Rule: `timeout-minutes` is at least twice the highest time, rounded up to 5 minutes, never below 5. A matrix job has one limit, from its slowest shard. No step has its own limit. The test `tests/ci-required-gate.test.ts` ("job time limits") reads this table and fails when a job has no limit, is missing here, differs from `ci.yml`, or is below twice its time.
+
+Numbers: minutes on the last three green main runs, measured by the Git manager (`projects/yulalab/directions.md`, 2026-12-22 10:23; the production-mode times were 7.7 / 7.8 / 10.4). Date of this table: 2026-12-22.
+
+| Jobs | Highest time (min) | Limit (min) | Was |
+|---|---|---|---|
+| `production-mode` | 10.4 | 25 | 45 |
+| `production-e2e` (4 shards, slowest) | 6.8 | 15 | 30 |
+| `w8-regression` (3 shards, slowest) | 12.9 | 30 | 30 |
+| `lighthouse` | 5.3 | 15 | 30 |
+| `leads-open-e2e` | 4.9 | 10 | 30 |
+| `mobile-e2e` | 7.8 | 20 | 15 |
+| `w8-unit` | 0.5 | 5 | 15 |
+| `osv-scanner`, `gitleaks` | 0.2 | 5 | 10 |
+| `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.1 | 5 | 5 |
+
+Open point (not built): the `w8-regression` shards are uneven (12.9 against 5.9 and 5.2 minutes). A split by measured spec time could bring all three near 8 minutes and the limit down to 20; it needs a change in the shard layout and is left to a later item.
