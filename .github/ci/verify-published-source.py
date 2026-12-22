@@ -122,7 +122,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-061c2 (2026-12-22): the marker statement returns its exact time (60101904… → e9aaba26…, `shasum -a 256`); not a founder approval.
     # YL-061c3 (2026-12-22, founder decision 6 of 10:31, automatic resend): the scripted drain tests expect the claim to read the marker and a verification mail to count its attempt with the marker (e9aaba26… → 02d2bf90…, `shasum -a 256`); the bytes themselves are not a founder approval.
     # YL-071 (2026-12-22, Orchestration brief YL-071): the scripted drain tests expect the lock on the data request before the time check (02d2bf90… → 89ab4423…, `shasum -a 256`); not a founder approval.
-    "tests/mail-budget.test.ts": "89ab44235850d19b728a1fc49907a3ff937d844b325eee07a720edd7fed54847",
+    # YL-062 (2026-12-22, Orchestration request on the two clocks): the scripted drain tests expect the delivery stamp never before the row's creation (89ab4423… → c2868936…, `shasum -a 256`); not a founder approval.
+    "tests/mail-budget.test.ts": "c286893664cd108348660631998704c2e89f2ef4de3272279160d7717baf164e",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
@@ -454,7 +455,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # kurucu ya da hukuk onayi DEGILDIR (13bc9afd… → d78361c9…, `shasum -a 256`).
     # WEB-123 (2026-12-18, Orchestration bileti WEB-123): Next 16. Tek kod degisikligi: `skipMiddlewareUrlNormalize` -> `skipProxyUrlNormalize`
     # (Next 16 yeniden adlandirmasi, ayni deger true) ve onun yorumu; baska satir degismedi (d78361c9… → bac77de3…, `shasum -a 256`).
-    "next.config.mjs": "bac77de31db9e8012c91936642ea5e58a5833cad18a44e69083e5fce1c536fff",
+    # YL-102 (2026-12-22, item brief YL-102): the content security rule moved into contentSecurityPolicy() and got narrower (no data: fonts,
+    # blob: pictures, <base>, script attributes, media or workers; <style> elements by fingerprint while the 3D opening is off). No other
+    # header, redirect or option changed; not a founder or legal approval (bac77de3… → 35e4b448…, `shasum -a 256`).
+    "next.config.mjs": "35e4b448ba5c03776ba4ed1c2438d555dbc6c9a4209a2c8f64da81ff2f3d931d",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     "scripts/verify-translations.ts": "11fd909225f29db9a3225a8fec62bd2dec84cb0e903b20ee403d2dfd20dbb695",

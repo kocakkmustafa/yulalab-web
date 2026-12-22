@@ -429,6 +429,16 @@ describe("the clock of the web server and the one of the database", () => {
     expect((await admin.query("SELECT 1 FROM event_outbox WHERE delivered_at IS NULL OR delivered_at < created_at")).rowCount).toBe(0);
     expect(await verifyDataRequest(admin, token, { now: new Date(Date.now() + shift) })).toEqual({ verified: true });
   });
+
+  it("a summary over leads of different times, all ahead, is one mail with one time", async () => {
+    for (let i = 0; i < 3; i += 1) await lead({ deferred: true });
+    await admin.query(`UPDATE event_outbox AS o SET created_at = now() + n.i * interval '20 seconds'
+      FROM (SELECT id, row_number() OVER (ORDER BY id) AS i FROM event_outbox) AS n WHERE n.id = o.id`);
+    expect((await drain()).result).toMatchObject({ delivered: 1, digests: 1 });
+    expect((await admin.query(`SELECT count(*)::int AS leads, count(DISTINCT delivered_at)::int AS times,
+      bool_and(delivered_at >= created_at) AS after FROM event_outbox WHERE payload_json ? 'deferred'`)).rows)
+      .toEqual([{ leads: 3, times: 1, after: true }]);
+  });
 });
 
 describe("a quota that does not apply changes nothing", () => {

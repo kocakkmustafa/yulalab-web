@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/script-fingerprints.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "8e2ebac7865a1225a78e49e3a14396a61965e9256f698e0369b502c1190d35d3",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-102: narrower content security rule, its tests, and the fingerprint tool that is off YL-102: the switched-off fingerprint tool reads look-alike attributes, comments and NUL like a browser"
+}

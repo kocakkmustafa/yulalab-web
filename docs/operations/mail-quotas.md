@@ -35,7 +35,7 @@ Read by `src/server/mail-quota.ts`. A quota only tightens the fixed budgets; a l
   than in a month, or fewer than 5 mails left for the website): nothing of the configuration is applied, the fixed
   budgets stay, and the log names the variables, never their values.
 - **A month limit** is accepted only when the running month is counted from its first day: the count has an hour from
-  before the month (every run writes one, also without a mail), or `MAIL_QUOTA_MONTH_START` names the running or an earlier month. Its figure is added in the month it names;
+  before the month (every run that reaches the queue with a configured provider writes one, also without a mail), or `MAIL_QUOTA_MONTH_START` names the running or an earlier month. Its figure is added in the month it names;
   mails that are in the figure and in our count are counted twice, which is the safe side. Otherwise, or without the
   table, the whole configuration is refused (`quotaState: "refused"`), the fixed budgets stay, and the log says why.
 - Periods are calendar periods. Istanbul is UTC+3: the hours change together, day and month three hours earlier than in
@@ -95,7 +95,7 @@ margin.
 
 ## Switching on
 
-1. Migrations `0015` and `0021`, then the code. The count starts with the first mail.
+1. Migrations `0015` and `0021`, then the code. The count starts with the first run that reaches the queue.
 2. The provider's numbers, and how it counts: calendar or rolling periods, which time zone, what the other products send.
 3. The limits. For the month either wait for a month counted from its first day, or enter `MAIL_QUOTA_MONTH_START`.
 4. `MAIL_QUOTA_ENABLED=1`; the next answer of `/api/mail` must say `quotaState: "active"` (`null`: that
