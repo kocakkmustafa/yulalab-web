@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -66,6 +66,8 @@ describe("the files on the press page", () => {
       "public/projects/lifeos/favicon.png",
     ];
     for (const p of unrecorded) {
+      // YL-024 removes three of these files; a missing file cannot be on the page.
+      if (!existsSync(join(root, p))) continue;
       const hash = sha(join(root, p));
       for (const f of PRESS_FILES) expect(sha(join(root, "public/press", f.file)), `${f.file} equals ${p}`).not.toBe(hash);
     }
