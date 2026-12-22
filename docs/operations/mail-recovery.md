@@ -59,11 +59,11 @@ run them **as the mail role**: row security is forced, so the table owner can se
    ```sql
    SELECT id, event_type, attempts, created_at, purge_at FROM yulalab_private.event_outbox
     WHERE delivered_at IS NULL AND send_started_at IS NULL AND attempts >= 5 AND purge_at > now()
-      AND event_type IN ('lead_internal_route', 'data_request_verification');
+      AND event_type IN ('lead_internal_route', 'data_request_verification', 'data_request_staff_notice');
    UPDATE yulalab_private.event_outbox SET attempts = 0
     WHERE id = ANY ('{<checked ids>}'::uuid[]) AND delivered_at IS NULL AND send_started_at IS NULL
       AND attempts >= 5 AND purge_at > now()
-      AND event_type IN ('lead_internal_route', 'data_request_verification');
+      AND event_type IN ('lead_internal_route', 'data_request_verification', 'data_request_staff_notice');
    ```
 
    Then run step 1. The 5 is `OUTBOX_MAX_ATTEMPTS`. Other event types are never mailed; leave them to purge.
@@ -95,9 +95,13 @@ run them **as the mail role**: row security is forced, so the table owner can se
    **`lead_internal_route`** goes to our own inbox: look there for the time of `send_started_at`. Several rows with
    exactly the same time are one summary mail (`YL-OZET`): decide them together. It is there: mark it sent.
 
+   **`data_request_staff_notice`** (staff-notice.md) goes to the desk that handles data requests: look there, and at the
+   provider for a bounce. If the address is wrong, correct the variable first. It is there: mark it sent; otherwise release it.
+   Do not wait: behind it is a legal request with a deadline.
+
    ```sql
    UPDATE yulalab_private.event_outbox SET delivered_at = now(), purge_at = GREATEST(purge_at, now() + interval '24 hours')
-    WHERE id = ANY ('{<checked ids>}'::uuid[]) AND event_type = 'lead_internal_route'
+    WHERE id = ANY ('{<checked ids>}'::uuid[]) AND event_type IN ('lead_internal_route', 'data_request_staff_notice')
       AND delivered_at IS NULL AND send_started_at < now() - interval '2 minutes';
    ```
 

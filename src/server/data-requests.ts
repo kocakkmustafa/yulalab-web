@@ -293,7 +293,8 @@ export async function verifyDataRequest(
   const hash = hashToken(token);
   // WEB-064: a verified request queues ONE staff notice in the same statement (all or nothing; the
   // partial unique index of migration 0012 makes "once" a property of the table). The queue row
-  // names the request only, no address. Before 0012 the event type is refused by the CHECK
+  // names the request and its product (who gets the note depends on it, and the mail role cannot read the column),
+  // no address. The product is read through to_jsonb: before 0011 there is no such column. Before 0012 the event type is refused by the CHECK
   // (23514): verification must keep working then, so it falls back to the plain update.
   try {
     const spent = await db.query(
@@ -304,10 +305,10 @@ export async function verifyDataRequest(
             AND verification_state = 'pending'
             AND verification_sent_at IS NOT NULL
             AND verification_expires_at > $2
-          RETURNING id
+          RETURNING id, to_jsonb(data_requests)->>'product' AS product
        ), notice AS (
          INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
-         SELECT '${STAFF_NOTICE_EVENT}', id, '{}'::jsonb, $2 FROM spent
+         SELECT '${STAFF_NOTICE_EVENT}', id, jsonb_strip_nulls(jsonb_build_object('product', product)), $2 FROM spent
          ON CONFLICT DO NOTHING
          RETURNING 1
        )
@@ -341,7 +342,7 @@ export async function verifyDataRequest(
   return { verified: spent.rowCount === 1 };
 }
 
-/** Outbox event type of the staff notice (migration 0012). The mail drain has no template for it, so it waits in the queue. */
+/** Outbox event type of the staff notice (migration 0012). It waits in the queue until STAFF_NOTICE_ENABLED (staff-notice.ts). */
 export const STAFF_NOTICE_EVENT = "data_request_staff_notice";
 
 export class DataRequestUnauthorizedError extends Error {

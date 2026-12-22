@@ -78,7 +78,7 @@ describe("a link that is not valid", () => {
     expect(after.data_requests.find((row) => row.includes(b))).toBe(before.data_requests.find((row) => row.includes(b)));
     expect(after.event_outbox).toEqual(expect.arrayContaining(before.event_outbox)); // both mail jobs, untouched
     expect(rows(after.event_outbox.filter((row) => !before.event_outbox.includes(row))))
-      .toEqual([expect.objectContaining({ event_type: "data_request_staff_notice", aggregate_id: a, payload_json: {} })]);
+      .toEqual([expect.objectContaining({ event_type: "data_request_staff_notice", aggregate_id: a, payload_json: { product: "lifeos" } })]);
   });
 });
 

@@ -17,10 +17,12 @@ import type { MailQuotaState } from "@/server/mail-admission";
  * `purge_at` removes them.
  */
 export type OutboxEventType = "lead_internal_route" | "data_request_verification";
+/** The above, and the note about a verified data request (YL-063): our own text, no template at the provider. */
+export type QueuedMailType = OutboxEventType | "data_request_staff_notice";
 
 export interface MailMessage {
   outboxId: string;
-  eventType: OutboxEventType;
+  eventType: QueuedMailType;
   to: string;
   locale: ProcessLocale;
   /**
@@ -149,4 +151,6 @@ export interface DrainResult {
   quotaWaiting: number | null;
   /** One of them has waited longer than two days: no day's quota explains that. */
   quotaStuck: boolean;
+  /** YL-063: a note about a verified data request has waited longer than a day (docs/operations/staff-notice.md). */
+  staffNoticeOverdue: boolean;
 }

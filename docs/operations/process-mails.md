@@ -7,7 +7,7 @@ Read from the code on 2026-12-22. All forms and mail are off; no mail has been s
 | `data_request_verification` | the person, address from `data_requests` | a data request was made | provider template, one per language; or our own text, see below | provider template: `tr`, `en`; our own text: all 14, see "Which language" | the verification page in that language, token in the fragment | link; the provider template also gets the request type (`access`, `delete`, `correct`) |
 | `lead_internal_route`, one lead | our inbox | a lead was stored | provider template | `tr` | none | receipt id, route, intent. No name, address or message |
 | `lead_internal_route`, summary (`digest`) | our inbox | notes waited or a limit was reached | same template; `intent` carries sentences from `sendLeadDigest` | `tr` | none | counts and fixed warnings |
-| `data_request_staff_notice` | nobody | request verified | none, parked until the purge | - | - | YL-063 |
+| `data_request_staff_notice` | our side, one address per product, off by default | request verified | our own plain text (`staff-notice.ts`) | `tr` | none | kind of request, product, request number, date, page language. No address, nothing typed. See staff-notice.md |
 | `lead_receipt` | nobody | old rows only | none, never claimed | - | - | - |
 
 Every mail: from `yula@yulalab.com` with the name `YULALAB`, replies to the same address (`APPROVED_MAIL_IDENTITY`; the
