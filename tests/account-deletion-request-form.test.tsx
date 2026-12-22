@@ -257,6 +257,42 @@ describe("failures", () => {
     expect(document.activeElement).toBe(view.email);
   });
 
+  it("the same mistake twice is announced twice: Enter in the field moves no focus, so only new content is heard (YL-072)", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>());
+    const view = mount("lifeos", "en");
+    const region = view.container.querySelector<HTMLElement>(`[id="${view.email.getAttribute("aria-describedby")}"]`)!;
+    fireEvent.change(view.email, { target: { value: "nope" } });
+    await act(async () => { fireEvent.submit(view.form); });
+    const first = region.firstElementChild!;
+    expect(document.activeElement).toBe(view.email);
+    await act(async () => { fireEvent.submit(view.form); });
+    expect(region.isConnected).toBe(true); // the region stays, its content is new
+    expect(region.textContent).toBe("Enter a valid email address.");
+    expect(region.firstElementChild).not.toBe(first);
+    expect(first.isConnected).toBe(false);
+    expect(document.activeElement).toBe(view.email);
+  });
+
+  it.each([[429, { error: "rate_limited", ...CONTACT }], [202, { status: "submitted" }]])(
+    "%i: does not pull focus away from where the person has moved meanwhile (YL-072)",
+    async (status, body) => {
+      let answer!: (response: Response) => void;
+      vi.stubGlobal("fetch", vi.fn<typeof fetch>(() => new Promise<Response>((resolve) => { answer = resolve; })));
+      const view = mount("lifeos", "en");
+      const elsewhere = document.body.appendChild(document.createElement("button"));
+      try {
+        fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+        await act(async () => { fireEvent.click(view.button()); });
+        elsewhere.focus();
+        await act(async () => { answer(json(status, body)); });
+        expect(view.container.textContent).toContain(status === 202 ? "Your request was received" : "Too many attempts");
+        expect(document.activeElement).toBe(elsewhere);
+      } finally {
+        elsewhere.remove();
+      }
+    },
+  );
+
   it("keeps a double click to one pending request and bounds a request that never answers", async () => {
     vi.useFakeTimers();
     const fetched = vi.fn<typeof fetch>(() => new Promise<Response>(() => {}));

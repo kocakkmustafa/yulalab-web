@@ -85,7 +85,10 @@ export function AccountDeletionRequestForm({
   const id = useId();
   const hydrated = useHydrated();
   const [state, setState] = useState<State>({ kind: "idle" });
+  /** Keys the error text: a repeated error is a new node, an unchanged one would not be announced again. */
+  const [attempt, setAttempt] = useState(0);
   const inFlight = useRef<AbortController | null>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const sentRef = useRef<HTMLHeadingElement>(null);
 
@@ -97,7 +100,10 @@ export function AccountDeletionRequestForm({
   // Focus follows the outcome. The submit button (where focus sat) leaves the page on
   // success, so focus would fall to <body>: move it to the confirmation heading. After an
   // error the field is enabled again: return to it so the person can fix and retry.
+  // Never pull it from somewhere else on the page: the answer can take a while.
   useEffect(() => {
+    const active = document.activeElement;
+    if (active !== document.body && !wrapperRef.current?.contains(active)) return;
     if (state.kind === "sent") sentRef.current?.focus();
     else if (state.kind === "error") emailRef.current?.focus();
   }, [state]);
@@ -106,6 +112,7 @@ export function AccountDeletionRequestForm({
     event.preventDefault();
     // A synchronous latch also covers re-entry before React commits state.
     if (inFlight.current) return;
+    setAttempt((n) => n + 1);
     const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
     if (!EMAIL.test(email) || email.length > 254) {
       setState({ kind: "error", code: "email" });
@@ -138,8 +145,9 @@ export function AccountDeletionRequestForm({
 
   const intro = t("intro", { product: PRODUCT_NAME[product] });
 
+  // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
   const field =
-    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-[15px] text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable";
+    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-base text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable";
   const sending = state.kind === "sending";
   const sent = state.kind === "sent";
   const contact = state.kind === "error" ? state.contact ?? FALLBACK_CONTACT : FALLBACK_CONTACT;
@@ -150,7 +158,7 @@ export function AccountDeletionRequestForm({
     // The wrapper outlives every state, so its live region is already in the page when the
     // confirmation arrives (a live region inserted together with its text is often not
     // announced). The text is in the page language, so the wrapper sets no lang or dir.
-    <div className="mt-8" data-account-deletion-request data-product={product}>
+    <div ref={wrapperRef} className="mt-8" data-account-deletion-request data-product={product}>
       {sent ? null : (
         <>
           <h3 className="font-display font-bold text-ink-50 text-[18px]">{t("heading")}</h3>
@@ -186,7 +194,7 @@ export function AccountDeletionRequestForm({
 
             <div id={statusId} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
               {state.kind === "error" ? (
-                <span className="text-[#FF8A8A]">
+                <span key={attempt} className="text-[#FF8A8A]">
                   {t(`errors.${state.code}`)}
                   {state.code !== "email" ? (
                     <>{" "}<a className="underline focusable" href={`mailto:${contact}?subject=${SUBJECT[product]}`}>{contact}</a></>
