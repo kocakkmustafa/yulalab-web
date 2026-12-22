@@ -110,6 +110,8 @@ describe("GET /api/purge", () => {
       expiredVerifications: 0,
       purgedDataRequests: 0,
       gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 },
+      mailCounts: null, // migration 0021 is not applied here
+      speedCounts: null, // nor 0022
     });
 
     const { rows } = await pool.query("SELECT count(*)::int AS n FROM attributions");

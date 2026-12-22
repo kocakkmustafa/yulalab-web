@@ -10,7 +10,7 @@
 -- What it reads: the system catalogs (pg_class, pg_namespace, pg_trigger, pg_attribute,
 -- pg_constraint, pg_proc, pg_policy) and the migration ledger yulalab_migration_ledger (migration
 -- id and UTC time of each row only). It never reads a row of attributions, leads, lead_consents,
--- event_outbox, data_requests or the request-gate tables, so no personal data can appear in the
+-- event_outbox, data_requests, the request-gate tables or the two count tables, so no personal data can appear in the
 -- output. It prints no connection string, host, project reference or key.
 --
 -- What it writes: nothing. One READ ONLY transaction, SELECT statements only, then ROLLBACK;
@@ -117,7 +117,7 @@ aflag AS (
          coalesce((SELECT allow.names @> ARRAY['home_view', 'lead_form_started', 'lead_form_submitted'] FROM allow), false) AS funnel,
          (SELECT allow.cmt FROM allow) AS cmt
 ),
--- The twenty-one files, in the order of db/operations/migration-order.json.
+-- The twenty-three files, in the order of db/operations/migration-order.json.
 mig(sira, dosya) AS (
   VALUES (1, '0001_attribution.sql'),
          (2, '0002_leads_consents_outbox.sql'),
@@ -139,7 +139,9 @@ mig(sira, dosya) AS (
          (18, '0017_manual_purge_send_marker.sql'),
          (19, '0018_purge_ended_gate_rows.sql'),
          (20, '0019_display_locale.sql'),
-         (21, '0020_narrow_database_rights.sql')
+         (21, '0020_narrow_database_rights.sql'),
+         (22, '0021_mail_quota_hours.sql'),
+         (23, '0022_field_speed_counts.sql')
 ),
 -- The traces each file leaves. kind: table, index, view, rls (RLS enabled and forced), trigger and
 -- column and constraint and policy (a = table, b = name), function (a = name), ledger_row (a = id),
@@ -201,7 +203,7 @@ items(sira, kind, a, b, c) AS (
   (7, 'locale_14', 'locale check lists 14 locales', NULL, NULL),
 
   (8, 'function', 'purge_expired', NULL, NULL),
-  (8, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0007|0010|0012|0013|0017|0018):'),
+  (8, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0007|0010|0012|0013|0017|0018|0021|0022):'),
 
   (9, 'view', 'purge_pending_counts', NULL, NULL),
   (9, 'rel_marker', 'purge_pending_counts', NULL, '^yulalab:migration=(0008|0010):'),
@@ -217,7 +219,7 @@ items(sira, kind, a, b, c) AS (
   (11, 'view', 'purge_due_schedule', NULL, NULL),
   (11, 'rel_marker', 'purge_due_schedule', NULL, '^yulalab:migration=(0010|0012|0013|0017):'),
   (11, 'rel_marker', 'purge_pending_counts', NULL, '^yulalab:migration=0010:'),
-  (11, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0010|0012|0013|0017|0018):'),
+  (11, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0010|0012|0013|0017|0018|0021|0022):'),
 
   (12, 'column', 'data_requests', 'product', NULL),
 
@@ -225,10 +227,10 @@ items(sira, kind, a, b, c) AS (
   (13, 'constraint', 'data_requests', 'data_requests_assigned_to_internal_id', NULL),
   (13, 'index', 'event_outbox_staff_notice_once', NULL, NULL),
   (13, 'rel_marker', 'purge_due_schedule', NULL, '^yulalab:migration=(0012|0013|0017):'),
-  (13, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0012|0013|0017|0018):'),
+  (13, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0012|0013|0017|0018|0021|0022):'),
 
   (14, 'rel_marker', 'purge_due_schedule', NULL, '^yulalab:migration=(0013|0017):'),
-  (14, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0013|0017|0018):'),
+  (14, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0013|0017|0018|0021|0022):'),
 
   (15, 'table', 'mail_drain_lease', NULL, NULL),
   (15, 'rls', 'mail_drain_lease', NULL, NULL),
@@ -240,12 +242,12 @@ items(sira, kind, a, b, c) AS (
   (17, 'rel_marker', 'data_requests', NULL, '^yulalab:migration=0016:'),
 
   (18, 'rel_marker', 'purge_due_schedule', NULL, '^yulalab:migration=0017:'),
-  (18, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0017|0018):'),
+  (18, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0017|0018|0021|0022):'),
 
   (19, 'policy', 'request_gate_buckets', 'yulalab_purge_ended_only', NULL),
   (19, 'policy', 'request_gate_salts', 'yulalab_purge_ended_only', NULL),
   (19, 'rel_marker', 'purge_due_schedule', NULL, '[+]0018'),
-  (19, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0018:'),
+  (19, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0018|0021|0022):'),
 
   (20, 'column', 'leads', 'display_locale', NULL),
   (20, 'column', 'data_requests', 'display_locale', NULL),
@@ -267,7 +269,20 @@ items(sira, kind, a, b, c) AS (
   (21, 'policy', 'attributions', 'yulalab_purge_due_only', NULL),
   (21, 'policy', 'leads', 'yulalab_purge_due_only', NULL),
   (21, 'policy', 'event_outbox', 'yulalab_purge_due_only', NULL),
-  (21, 'policy', 'data_requests', 'yulalab_purge_due_only', NULL)
+  (21, 'policy', 'data_requests', 'yulalab_purge_due_only', NULL),
+
+  (22, 'table', 'mail_quota_hours', NULL, NULL),
+  (22, 'rls', 'mail_quota_hours', NULL, NULL),
+  (22, 'rel_marker', 'mail_quota_hours', NULL, '^yulalab:migration=0021:'),
+  (22, 'rel_marker', 'purge_due_schedule', NULL, '[+]0021'),
+  (22, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=(0021|0022):'),
+
+  (23, 'table', 'field_speed_counts', NULL, NULL),
+  (23, 'rls', 'field_speed_counts', NULL, NULL),
+  (23, 'rel_marker', 'field_speed_counts', NULL, '^yulalab:migration=0022:'),
+  (23, 'rel_marker', 'purge_due_schedule', NULL, '[+]0022'),
+  (23, 'view', 'field_speed_report', NULL, NULL),
+  (23, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0022:')
 ),
 checked AS (
   SELECT i.sira,
@@ -327,14 +342,14 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
       FROM mig m
       LEFT JOIN res x ON x.sira = m.sira
     UNION ALL
-    SELECT 22, '(izin listesi)', '-',
+    SELECT 24, '(izin listesi)', '-',
            CASE WHEN NOT a.present THEN 'attributions_event_name_check yok'
                 ELSE a.n || ' ad: ' || (SELECT array_to_string(allow.names, ',') FROM allow)
                      || '; kısıt yorumu=' || coalesce(a.cmt, 'yok')
            END
       FROM aflag a
     UNION ALL
-    SELECT 23, '(defter)', '-',
+    SELECT 25, '(defter)', '-',
            CASE WHEN NOT EXISTS (SELECT 1 FROM rel WHERE rel.relname = 'yulalab_migration_ledger' AND rel.relkind IN ('r', 'p'))
                   THEN 'yulalab_migration_ledger tablosu yok'
                 WHEN NOT :'has_ledger'::boolean THEN 'tablo var ama okunamadı (SELECT yetkisi ya da sütun biçimi)'
@@ -342,7 +357,7 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
                 ELSE 'satırlar (kimlik@UTC zamanı): ' || trim(both ',' from :'ledger_ids')
            END
     UNION ALL
-    SELECT 24, '(uyarı)', 'dikkat',
+    SELECT 26, '(uyarı)', 'dikkat',
            'izin listesi 0006 adlarını içermiyor ama 0006 sonrası izler var: eski bir 0004 ya da 0005 sonradan koşmuş olabilir; anonim olay izin listesi daralmış olur (db/operations/migration-order.json constraintNote)'
       FROM aflag a
      WHERE a.present AND NOT a.funnel

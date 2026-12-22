@@ -42,5 +42,5 @@ Header `Authorization: Bearer <DATA_REQUEST_COMPLETION_SECRET>`, JSON body, all 
 - The secret is shared by the staff. It proves "someone authorised", not who: `assignedTo` is what the caller says.
 - It is not tied to one record or one product: until it expires it can close any open record whose id the caller
   knows. The product guards against a mistake, not against misuse: there are only three values to try.
-  A permission per record, usable once, needs a safe way to hand it to the employee. That way is the
-  staff notice (YL-063), which has no template and no recipient yet.
+  A permission per record, usable once, needs a safe way to hand it to the employee. The staff notice (YL-063,
+  staff-notice.md) brings the number and the product of the request, not a permission.

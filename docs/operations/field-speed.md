@@ -2,7 +2,8 @@
 
 How fast the site is for real visitors: loading (LCP), reaction (INP) and layout stability (CLS), as a 75th
 percentile per device kind, always next to the sample size. **Built and switched off.** Proven by
-`tests/field-speed.test.ts` (browser script, server, report) and `tests/field-speed-db.test.ts` (real PostgreSQL).
+`tests/field-speed.test.ts` (browser script, server), `tests/field-speed-db.test.ts` (table, report and purge on a real
+PostgreSQL) and `tests/count-tables-db.test.ts` (roll-out and way back of the migration).
 
 ## Switch
 
@@ -13,9 +14,10 @@ the inline script in the page head is byte for byte the old one, no request is m
 answers 404. A build that does not know its commit sends nothing even when on.
 
 Before switching on, in this order:
-1. the table below exists (migration);
-2. the purge covers it (below), is itself switched on (`YULA_PURGE_ENABLED`, off by default) and one real run was seen;
-3. the privacy text is published in all languages (YL-073), and it is decided whether consent is needed;
+1. the table exists (migration `0022`);
+2. the daily clean-up is itself switched on (`YULA_PURGE_ENABLED`, off by default) and one real run was seen that answers
+   `speedCounts` with a number (`null` means: no table);
+3. the privacy requirements are met: the text is published in all languages (YL-073), with a consent choice if one is needed;
 4. the variable is added to `env` in `next.config.mjs` (`=== "1" ? "1" : "0"`, like the W8 flag, so that it is fixed at
    build) and to `productionBuildEnv` in `scripts/cloudflare-profile.mjs`, which drops every name it does not list;
 5. only then the switch, with a new build; check once in the browser's tools that Back is still instant (the message is
@@ -28,7 +30,7 @@ One message per page load, when the page is first hidden or left. Every value is
 | Field | Values |
 |---|---|
 | `v` | 1 |
-| `release` | commit of the build; the server takes only the version it runs itself |
+| `release` | commit of the build; the server takes only the version it runs itself, and does not store it |
 | `device` | `phone`, `tablet`, `desktop`; from touch or mouse and one screen limit (600), the size itself is not sent |
 | `page` | `home`, `products`, `product`, `lab`, `notes`, `note`, `about` |
 | `lcp` | milliseconds, rounded up to 100, at most 10000 |
@@ -52,25 +54,47 @@ The server refuses every unknown field and every value outside the lists, also a
 
 ## What is stored
 
-Counters, not visits: week, version, device, page kind, metric, value step, number. With very few visitors a counter
-can stand for one page load, and its three values can be recognised as belonging together; they still name nobody.
+Counters, not visits: week, device, page kind, metric, value step, number.
 
-Answers: 202 counted, 204 browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
-503 no storage. Until the table exists the answer is 503 and no value is kept; the log gets the fixed error line.
+**Of one page load one value is counted.** The server draws one of the three measures by chance, before it looks at what
+was sent, and drops the other two. So no two counters come from the same page load: even with a single visitor in a week the
+table does not show that a slow loading and a slow reaction met on the same page. Drawing before looking keeps the
+numbers right: a measure that is often missing (INP needs a click) does not make another one count more often. The price
+is a sample of about a third of the page loads.
+
+**The version is not stored.** It would split a week into small groups. To compare two versions, compare weeks.
+
+A counter of 1 can exist inside the table. It says "one page load of this kind on this kind of device, this week, had this
+speed". Who can see it: the table owner and a backup; the form role sees the running week, because it counts there. The
+report never shows it. Not claimed: that nobody could ever link one. Whoever reads the raw table again and again AND holds
+the host's request log (address and time of each message) could tie one value to one address while there is little traffic.
+So the host's log stays short, and the database logs no statement parameters.
+
+Answers: 202 taken (also when the drawn measure was not sent and nothing is counted), 204 browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
+503 no storage. Until the table exists no value is kept: the answer is 503 with the fixed error line in the log, or 202 when nothing was to
+be counted.
 
 ## Report
 
-`pnpm exec tsx scripts/ops/field-speed-report.ts [--page product] [--release <40-hex>]`, reads only. It covers the four
-full weeks before this one and the running week. Below 100 page loads for a device kind and metric it prints
-`too few` with the sample size and no value.
+    pnpm exec tsx scripts/ops/field-speed-report.ts [--page product]
 
-    LCP phone    p75 <= 2300 ms  (n = 412)
-    LCP tablet   too few  (n = 9, needs 100)
+Reads only, with the count role of migration `0008` (`YULA_COUNT_DATABASE_URL`, `YULA_DATABASE_SCHEMA`). That role
+reaches no table: it reads the view `field_speed_report`, which gives the 75th percentile and the sample size in full
+tens, for the four full weeks before this one. The running week is left out, so that reading it every day does not
+show what one day added. Where fewer than 100 values were counted for a device kind and metric the view has no row,
+and the report says `too few` without saying how many. No other account or service is needed. Run it on your own
+machine: the repository and its workflow logs are public, and the numbers do not belong there (a test keeps the
+workflow that uses the same role away from the view).
+
+    LCP phone    p75 <= 2300 ms  good  (n = 410 or a few more)
+    LCP tablet   too few  (n < 100)
 
 Usual limits for "good": LCP 2500 ms, INP 200 ms, CLS 0.10.
 
 ## Limits of the numbers
 
+- 100 values are not 100 people: one visitor can open many pages.
+- `all` minus the shown page kinds tells roughly (in tens) how many values the kinds without a line have, not their speed.
 - Anyone can send made-up values that fit the lists; the limit per address only slows that down. The numbers are a
   hint for our own work, not proof for a public claim.
 - Browsers without these interfaces are missing; one that supports only some sends only those.
@@ -81,74 +105,15 @@ Usual limits for "good": LCP 2500 ms, INP 200 ms, CLS 0.10.
 - An unknown address below `/projects/` or `/notes/` shows the not-found page and counts as `product` or `note`.
 - A visitor who changes the page and comes back without any measurable event in between is counted on.
 
-## Request to the migration writer
+## Table
 
-Next free number after YL-065b and YL-061g. The block needs the settings `yulalab.intake_role`, `yulalab.mail_role`
-and `yulalab.purge_role` of 0009, and the usual preflight and ledger of the runner around it.
-`tests/field-speed-db.test.ts` runs exactly this text; when the migration exists, let the test read the file and
-remove the block here.
+Migration `0022_field_speed_counts.sql`: table, checks, rights, row rules, purge and report view. The form role counts in the
+running week: it cannot read, add or change any other week and cannot delete. The mail role has no right.
 
-```sql
-CREATE TABLE field_speed_counts (
-    week date NOT NULL,
-    release text NOT NULL,
-    device text NOT NULL,
-    page text NOT NULL,
-    metric text NOT NULL,
-    value integer NOT NULL,
-    hits bigint NOT NULL,
-    PRIMARY KEY (week, release, device, page, metric, value),
-    CONSTRAINT field_speed_week_is_monday CHECK (extract(isodow FROM week) = 1),
-    CONSTRAINT field_speed_release_is_a_commit CHECK (release ~ '^[0-9a-f]{40}$'),
-    CONSTRAINT field_speed_device_is_coarse CHECK (device IN ('phone', 'tablet', 'desktop')),
-    CONSTRAINT field_speed_page_is_a_kind CHECK (page IN ('home', 'products', 'product', 'lab', 'notes', 'note', 'about')),
-    CONSTRAINT field_speed_value_is_a_step CHECK (
-        (metric = 'cls' AND value BETWEEN 0 AND 100)
-        OR (metric = 'inp' AND value BETWEEN 0 AND 2000 AND value % 10 = 0)
-        OR (metric = 'lcp' AND value BETWEEN 0 AND 10000 AND value % 100 = 0)
-    ),
-    CONSTRAINT field_speed_hits_positive CHECK (hits > 0)
-);
-REVOKE ALL ON TABLE field_speed_counts FROM PUBLIC;
-ALTER TABLE field_speed_counts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE field_speed_counts FORCE ROW LEVEL SECURITY;
+**Lifetime: 13 weeks from the start of the week, then deleted by the next run of the daily clean-up (92nd day at the
+earliest).** `/api/purge` has its own step (`purgeFieldSpeed`, answer `speedCounts`, failure name `speed-counts`); the manual
+`purge_expired()` does the same (target `field_speed_counts`). The clock is never ahead of the database's, and a row rule keeps
+the purge role from anything younger. A backup keeps its copy as long as the backup itself lives.
 
-DO $$
-DECLARE
-    intake_role text := current_setting('yulalab.intake_role');
-    mail_role text := current_setting('yulalab.mail_role');
-    purge_role text := current_setting('yulalab.purge_role');
-    api_role text;
-BEGIN
-    FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
-        IF to_regrole(api_role) IS NOT NULL THEN
-            EXECUTE format('REVOKE ALL ON TABLE field_speed_counts FROM %I', api_role);
-        END IF;
-    END LOOP;
-    EXECUTE format('REVOKE ALL ON TABLE field_speed_counts FROM %I, %I, %I', intake_role, mail_role, purge_role);
-    -- The site counts up and the report reads: no DELETE, and only the number can change.
-    EXECUTE format('GRANT SELECT, INSERT, UPDATE (hits) ON TABLE field_speed_counts TO %I', intake_role);
-    EXECUTE format('CREATE POLICY yulalab_intake_select ON field_speed_counts FOR SELECT TO %I USING (true)', intake_role);
-    EXECUTE format('CREATE POLICY yulalab_intake_insert ON field_speed_counts FOR INSERT TO %I WITH CHECK (true)', intake_role);
-    EXECUTE format('CREATE POLICY yulalab_intake_update ON field_speed_counts FOR UPDATE TO %I USING (true) WITH CHECK (true)', intake_role);
-    -- The purge sees and deletes only weeks that began more than 91 days ago. The mail role gets nothing.
-    EXECUTE format('GRANT SELECT (week), DELETE ON TABLE field_speed_counts TO %I', purge_role);
-    EXECUTE format($policy$CREATE POLICY yulalab_purge_access ON field_speed_counts FOR ALL TO %I
-                    USING (week < (now() AT TIME ZONE 'UTC')::date - 91)$policy$, purge_role);
-END
-$$;
-```
-
-**Lifetime: 13 weeks from the start of the week, then deleted by the next purge run (92nd day at the earliest).** In the same migration `purge_expired()` gets one more target, `field_speed_counts`, with the
-statement below, and `purge_due_schedule` and `purge_pending_counts` get the matching row (due from
-`((week + 92)::timestamp AT TIME ZONE 'UTC')`; the view owner needs `SELECT (week)` and a policy). The clock is never ahead of the database's, in the dry run too, as 0018 does for the
-request counts. The present texts are in 0010, 0017 and 0018 and belong to their writer. Only the statement was run here.
-
-```sql
-DELETE FROM field_speed_counts WHERE week < (least(as_of, now()) AT TIME ZONE 'UTC')::date - 91;
-```
-
-Also in that change: the new row in `tests/helpers/db-role-matrix.ts` (intake `SELECT INSERT UPDATE(hits)`, mail
-nothing, purge `SELECT(week) DELETE`, view owner `SELECT(week)`). Way back: switch off and new build; then restore the two
-views and `purge_expired()` without this target; only then `DROP TABLE field_speed_counts`, never with `CASCADE`: that
-would take the purge views along and stop the deletion of personal data.
+Way back: switch off and new build, then the rollback in the header of the migration, never with `CASCADE`: that would take the
+purge views along and stop the deletion of personal data.

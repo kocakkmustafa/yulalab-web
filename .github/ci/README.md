@@ -409,7 +409,7 @@ Overrides added for six of the eight OSV advisories (the two `semver` entries, G
 | Override | Advisory | Remove when |
 |---|---|---|
 | `minimatch@10.2.5` to `11.0.13` | GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 (no fix on the 10 line) | `@typescript-eslint/typescript-estree` declares a range that includes 11 (8.76.0 declares `^11.0.1`) |
-| `postcss-selector-parser@6.0.10` to `6.1.5` | GHSA-rj75-hqrm-r3gf | `@tailwindcss/typography` declares a range that includes 6.1.5 |
+| `postcss-selector-parser@6.0.10` to `6.1.6` | GHSA-rj75-hqrm-r3gf, GHSA-67xj-gfww-g738 | `@tailwindcss/typography` declares a range that includes 6.1.6 |
 | `terser@5.46.0` to `5.51.3` | GHSA-6jpm-p5cq-9q44 | `@node-minify/terser` declares a range that includes 5.51.3 |
 
 The older entry `minimatch@10.1.1` matched no dependent and was removed.

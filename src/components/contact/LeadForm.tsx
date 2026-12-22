@@ -185,7 +185,8 @@ export function LeadForm({
     if (result.kind === "accepted") {
       setState({ kind: "sent", receiptId: result.receiptId });
       // Closed-vocabulary event: no name, email, message or intent travels.
-      track({ event: "lead_form_submitted" });
+      // A privacy message may be a data request, and those are never counted (YL-079).
+      if (effectiveIntent !== "privacy") track({ event: "lead_form_submitted" });
     } else {
       // A refusal (403/503) may mean the "no challenges" answer was stale or
       // transient: forget it so the next attempt asks the server again.

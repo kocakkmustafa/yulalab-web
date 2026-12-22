@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Pool, type PoolClient } from "pg";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { testDatabaseUrl } from "./helpers/attribution-db";
@@ -641,6 +641,13 @@ describe("purge-count.yml is manual, read-only and holds no deleting secret — 
       expect(count).not.toMatch(forbidden);
     }
     expect(count).toMatch(/^permissions: \{\}$/m);
+  });
+
+  it("never reads the page speeds, which the same role may read since 0022: the logs of this repository are public", () => {
+    for (const file of readdirSync(path.resolve(import.meta.dirname, "../.github/workflows"))) {
+      const steps = read(`../.github/workflows/${file}`).split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
+      expect(steps, file).not.toMatch(/field.speed.(report|counts)/);
+    }
   });
 
   it("reads only YULA_COUNT_DATABASE_URL, ends RED when it is not set (YENI-31), and the URL reaches the psql step only", () => {

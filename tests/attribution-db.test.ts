@@ -86,8 +86,8 @@ describe("recording an event", () => {
   });
 
   it("separates the same visitor across days", async () => {
-    await recordAttribution(pool, payload(), { now: new Date("2026-08-19T23:00:00Z"), secret: SECRET });
-    await recordAttribution(pool, payload(), { now: new Date("2026-08-20T01:00:00Z"), secret: SECRET });
+    await recordAttribution(pool, payload(), { now: new Date("2026-08-19T20:00:00Z"), secret: SECRET });
+    await recordAttribution(pool, payload(), { now: new Date("2026-08-19T22:00:00Z"), secret: SECRET });
     const { rows } = await pool.query(
       "SELECT count(DISTINCT session_id_hash)::int AS sessions FROM attributions",
     );
