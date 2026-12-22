@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createDriver, madeUpAddress } from "../scripts/ops/load/driver";
+import { cacheAnswer, createDriver, madeUpAddress } from "../scripts/ops/load/driver";
 import { evaluate, figuresOf, reconcile } from "../scripts/ops/load/evaluate";
 import { SCENARIOS, type WritePlan } from "../scripts/ops/load/scenarios";
 import { readMails, readRows, setFault, siteSettings, startProvider, startWire } from "../scripts/ops/load/stand";
@@ -23,7 +23,7 @@ let server: http.Server;
 let address: string;
 let settings: Record<string, string>;
 /** What the made-up pages do. */
-const made = { status: 200, extra: "", hang: false, rendered: false, other: undefined as string | undefined };
+const made = { status: 200, extra: "", hang: false, cache: "HIT", other: undefined as string | undefined };
 const pages = { ...made };
 const drivers: ReturnType<typeof createDriver>[] = [];
 const newDriver = (run: string, timeoutMs?: number, random = () => 0.5) => {
@@ -31,6 +31,9 @@ const newDriver = (run: string, timeoutMs?: number, random = () => 0.5) => {
   drivers.push(driver);
   return driver;
 };
+
+/** As a built site of Next 16.5.2 answered on 2026-12-23: the first header stays on a page that was just rendered. */
+const nextSays = (cache: string): Record<string, string> => cache === "none" ? {} : { "x-nextjs-prerender": cache === "HIT" ? "1, 1" : "1", "x-nextjs-cache": cache };
 
 async function answer(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url);
@@ -43,7 +46,7 @@ async function answer(request: Request): Promise<Response> {
   if (pages.hang) return new Promise(() => {});
   const locale = /^\/(en|es-419|pt-BR|de|fr|ja|ar|it|ko|id|pl|hi|zh-Hans)(?=\/|$)/.exec(pathname)?.[1] ?? "tr";
   const head = `<link rel="canonical" href="https://yulalab.com${pages.other ?? pathname}"/><script src="/_next/static/a.js"></script>`;
-  return new Response(`<!doctype html><html lang="${locale}">${head}${pages.extra}</html>`, { status: pages.status, headers: pages.rendered ? {} : { "x-nextjs-prerender": "1" } });
+  return new Response(`<!doctype html><html lang="${locale}">${head}${pages.extra}</html>`, { status: pages.status, headers: nextSays(pages.cache) });
 }
 
 beforeAll(async () => {
@@ -245,10 +248,7 @@ describe("dry run", () => {
     await visit();
     expect(driver.legal.answers).toBeGreaterThan(0);
     expect(driver.legal.wrong).toBe(0);
-    expect(driver.pages).toEqual({ answers: driver.legal.answers, rendered: 0 });
-    pages.rendered = true;
-    await visit();
-    expect(driver.pages.rendered).toBeGreaterThan(0);
+    expect(driver.pages).toEqual({ answers: driver.legal.answers, rendered: 0, firstVisit: 0, which: {} });
     pages.extra = "changed";
     await visit();
     expect(driver.legal.wrong).toBeGreaterThan(0);
@@ -260,6 +260,34 @@ describe("dry run", () => {
     expect(errors["server 500"]).toBeGreaterThan(0);
     expect(errors.timeout).toBeGreaterThan(0);
   }, 60_000);
+
+  it.each(["MISS", "STALE", "REVALIDATED", "none"])("a page that is not ready is counted and named: %s", async (cache) => {
+    const driver = newDriver("dry13", 5_000, () => 0.85);
+    const page = { path: "/en/support", locale: "en", legal: true } as const;
+    await driver.warmUp([page]);
+    expect(driver.pages).toMatchObject({ firstVisit: 0, which: {} });
+    const visit = () => driver.visit({ stages: [{ sessions: 3, rampSeconds: 0.1, holdSeconds: 0.2 }], quietSeconds: 0, shares: { page: 3, read: 0, write: 0 } }, { thinkMs: () => 50 });
+    await visit();
+    const ready = driver.pages.answers;
+    expect(ready).toBeGreaterThan(0);
+    pages.cache = cache;
+    await visit();
+    const { answers, rendered, which } = driver.pages;
+    expect(rendered).toBeGreaterThan(0);
+    expect(rendered).toBe(answers - ready); // Every one of the second visit, none of the first.
+    expect(Object.keys(which).every((name) => name.endsWith(` ${cache}`))).toBe(true);
+    expect(Object.values(which).reduce((sum, n) => sum + n, 0)).toBe(rendered);
+    // Next keeps a page after its first visit: only the warm-up can see that it was not built.
+    const first = newDriver("dry14");
+    await first.warmUp([page]);
+    pages.cache = "HIT";
+    await first.warmUp([page]);
+    expect(first.pages).toEqual({ answers: 0, rendered: 0, firstVisit: 1, which: { [`/en/support ${cache}`]: 1 } });
+  }, 60_000);
+
+  it("reads Next's word on the cache, also when it is sent twice", () => {
+    expect(["HIT", "HIT, HIT", "HIT, MISS", ["HIT", "STALE"], "", undefined].map(cacheAnswer)).toEqual(["HIT", "HIT", "MISS", "STALE", "none", "none"]);
+  });
 
   it("warms up only on pages that are right", async () => {
     pages.status = 404;
