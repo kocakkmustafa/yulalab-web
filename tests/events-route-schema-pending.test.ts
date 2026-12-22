@@ -38,6 +38,7 @@ const pgError = (code: string, extra: Record<string, unknown> = {}) =>
 beforeEach(() => {
   recordAttribution.mockReset();
   process.env.ATTRIBUTION_SECRET = "test-secret-not-a-real-one";
+  process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED = "1";
   process.env.NEXT_PUBLIC_SITE_URL = ORIGIN;
   delete process.env.EVENTS_V2_ENABLED;
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -47,6 +48,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete process.env.ATTRIBUTION_SECRET;
+  delete process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED;
   delete process.env.EVENTS_V2_ENABLED;
 });
 

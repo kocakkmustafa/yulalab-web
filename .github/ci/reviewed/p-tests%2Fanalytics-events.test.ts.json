@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/analytics-events.test.ts",
   "publishedSha256": "7d3576f2ba162899bd37c5963155b280f58b430841636899b3b44bfff7921c75",
-  "candidateSha256": "4565a096ceaae0c2735627ca55f7b26225b699d616627c7e0aa016b2363debbc",
+  "candidateSha256": "c533bd318dad8f0e513aed3c15c2d177f1bfd77a67a5e73b28a8ac2cfbbd8505",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91) WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi"
+  "reason": "main birlestirme sonrasi CI pin yenileme (PR 91) WEB-136 (DNT-GUV-11): bilinmeyen alan adı 400 yanıtında yankılanmaz; sabit unknown_field / unknown field iletisi, durum kodu aynı; yorumlar güncellendi YL-079: visit count with closed lists, refusal, own-visit opt-out and report"
 }

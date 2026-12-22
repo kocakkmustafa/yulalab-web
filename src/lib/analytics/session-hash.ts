@@ -6,6 +6,25 @@ import { createHmac } from "node:crypto";
  */
 export const RAW_RETENTION_DAYS = 30;
 
+/** The day of a count: the calendar day in Istanbul, the same one the report counts by (YL-079). */
+export const COUNT_TIME_ZONE = "Europe/Istanbul";
+const COUNT_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: COUNT_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+const COUNT_CLOCK = new Intl.DateTimeFormat("en-GB", {
+  timeZone: COUNT_TIME_ZONE, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
+
+/**
+ * The only time that is stored: the start of the day in Istanbul. With the exact time, somebody who may read the
+ * whole database could put a sent form next to the contact message of the same second, and so a name next to a visit.
+ */
+export function startOfCountDay(now: Date): Date {
+  const [hours, minutes, seconds] = COUNT_CLOCK.format(now).split(":").map(Number);
+  return new Date(Math.floor(now.getTime() / 1000) * 1000 - ((hours * 60 + minutes) * 60 + seconds) * 1000);
+}
+
 export function purgeAtFor(createdAt: Date): Date {
   return new Date(createdAt.getTime() + RAW_RETENTION_DAYS * 24 * 60 * 60 * 1000);
 }
@@ -16,7 +35,8 @@ export function purgeAtFor(createdAt: Date): Date {
  *
  * Two properties do the privacy work:
  *
- * 1. **It rotates daily.** The UTC date is mixed into the key, so the same
+ * 1. **It rotates daily.** The date in Istanbul is mixed into the key (with the
+ *    UTC date a visit around 03:00 in Istanbul was two visits of one day), so the same
  *    visitor returning tomorrow is a different pseudonym. Within a day the
  *    hash is stable, which is all a funnel needs ("did this session that
  *    viewed the product also click through?"). Across days it is useless
@@ -38,7 +58,7 @@ export function rotatingSessionHash(sessionToken: string, now: Date, secret: str
   if (!secret) {
     throw new Error("ATTRIBUTION_SECRET is required; refusing to hash with a constant fallback");
   }
-  const day = now.toISOString().slice(0, 10); // UTC YYYY-MM-DD
+  const day = COUNT_DAY.format(now); // YYYY-MM-DD
   const dailyKey = createHmac("sha256", secret).update(`salt:${day}`).digest();
   return createHmac("sha256", dailyKey).update(sessionToken).digest("hex");
 }
