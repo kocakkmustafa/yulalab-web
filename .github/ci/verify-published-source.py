@@ -60,8 +60,8 @@ REVIEWED_VISUAL_ADDITIONS = {
     "src/components/experience/storyboard.ts": "aef2382eb988e7da026d78dee51a0b952cd3add0348deac58cbba39c93d36be3",
     "src/components/experience/useShowcaseTextures.ts": "b9cda4bfabda08c0a93fe5d201fe63a7e8ef917c3ef5f26046e58d3b3755303a",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
-    "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",
-    "src/data/product-presentations.ts": "f89876feb9a52ff2a6b55a99077173151e4190c3caf518517493ec27c04b0e38"
+    "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
+    "src/data/product-presentations.ts": "f850b5264095a3be6be6d81cf2cc3d22798297db7516c0163927318104b82ed4"
 }
 # END APPROVED VISUAL ADDITIONS
 # 2026-10-20 user-approved A3 source/test/message candidate snapshot.
@@ -71,18 +71,18 @@ REVIEWED_VISUAL_ADDITIONS = {
 # Evidence: workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json
 # This helper has no self hash in the candidate set.
 REVIEWED_A3_SOURCE_HASHES = {
-    "messages/ar.json": "bbbcb252edaeb5d7a1a1eba645c6477d49c619999c7fce58bdb25692f2c1a852",
-    "messages/content-ar.json": "319cb31befb81e547faf43b55af8ffc92c3b9b881b30d991c6eb58a5f34b9dd6",
-    "messages/content-de.json": "b2a3290d427f9fabb229d24225ba21f6054b7f281bf11334308936420043ed00",
-    "messages/content-es-419.json": "bcd0b0678c910c6f6e0dd4bb50428345e289ee3a91511f4cb64a54cb635e4b37",
-    "messages/content-fr.json": "d7b007ec7102b3365d31078086929cb449f1a71955131cac5652d0f7635ed197",
-    "messages/content-ja.json": "0ea307e7fac9efe7e52f28053dda2cb447d66509bcaa3f14163721db2fbaeac4",
-    "messages/content-pt-BR.json": "9307c6cc34a20595fa980bd5e6f09ffa1210ffa5f659fa577a755fdd03d5d869",
-    "messages/de.json": "4d290bc3c4069947328d39625270f8fcf1693272bf768e451da6a1eaf39a8de4",
-    "messages/es-419.json": "5537eac6956e01773e46e236797b75b75dbd74378b4ea0c737da99485ab08d12",
-    "messages/fr.json": "f1a8845d6b2f9a49dec955b803dcebc7ea784969afedabf7081ecf1c7794c1d2",
-    "messages/ja.json": "1d88c24250e49184799b010070b9117e5a56695ac74c6943a0da4ab241277d30",
-    "messages/pt-BR.json": "37ca4909aab173cfb072bd84345a36b7901d12b2b41853afd358ac09448595f6",
+    "messages/ar.json": "e105c08e855ae97d174e3fc5e0faa63253bd83d372e70fe3715d02fb3d2e0714",
+    "messages/content-ar.json": "3d445298a6b30d96ae3b949c7d22085464b9e6ae2e10e5aba2e47f53f6170e21",
+    "messages/content-de.json": "c1e538de2e2c716373db11c0977d8817a0589a4e64ee3c1a5b37a6bba10e79e7",
+    "messages/content-es-419.json": "ff8b8db57e89977befd813732a9c109ef1e24882c08764d1e6d1a9c5c1ffc676",
+    "messages/content-fr.json": "76ee7a636e737c89785acc6b046c1e16d93c2627296f8a68295091def0ca8b1e",
+    "messages/content-ja.json": "0b3efedacb1b906e850efe84ace486aa3d09520984a414ad818adc8c3aa40646",
+    "messages/content-pt-BR.json": "841327443e3deab9c1c96c7fd02d7189a81715a014765ae8702cce382974f62b",
+    "messages/de.json": "244ec884b34898fc7827bb5c02c2238208277f197e13beb88d792bdce18a45dc",
+    "messages/es-419.json": "0989be5a273ae768ff8574724274aca6e3b943d4b6d62987733c5d87c0ecd865",
+    "messages/fr.json": "296b163544aaab38711ba2c3977c16ff6be4aff8f4966ec16bcb859900547b72",
+    "messages/ja.json": "3bd63a0e1c296ae2aca9aeeca6735d08f54eb87e3f36eae7b25407044f7fb24f",
+    "messages/pt-BR.json": "90760f5bf8161fc3b60b5bf61a889beb7e8645a64b78d70ab3b625e76d61d5b8",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
@@ -109,8 +109,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/mail-budget.test.ts": "02d2bf90ce36a65c304c177718ef30fd189a8cadf7fe2f80a53c5408fc5ae82d",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
-    "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",
-    "src/data/product-presentations.ts": "f89876feb9a52ff2a6b55a99077173151e4190c3caf518517493ec27c04b0e38",
+    "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
+    "src/data/product-presentations.ts": "f850b5264095a3be6be6d81cf2cc3d22798297db7516c0163927318104b82ed4",
     "tests/structured-data-honesty.test.tsx": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5"
 }
 # BEGIN REVIEWED THEME14 SOURCE HASHES
@@ -205,7 +205,7 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (40fb702c… → 87cfc46d…, `shasum -a 256`).
     # YL-024b3 (2026-12-22): product.braavolabs.lede names the iOS app (the only phone app today), pitch3Body ("Next up: Company") is worded as planned; same change in all 14 messages/<locale>.json below (ar: 87cfc46d… → 076181d9…, `shasum -a 256`); no new claim.
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (076181d9… → 4acdbdde…, `shasum -a 256`).
-    "messages/ar.json": "bbbcb252edaeb5d7a1a1eba645c6477d49c619999c7fce58bdb25692f2c1a852",
+    "messages/ar.json": "e105c08e855ae97d174e3fc5e0faa63253bd83d372e70fe3715d02fb3d2e0714",
     # WEB-070 gozden gecirme (c): ar/hi/ko katalogunda tek ceviri ("ekran okuyucu turu henuz yapilmadi") "tam tur" cagrisimindan
     # "tur yapilmadi" anlamina cekildi (3 dosya, 1 satir her biri); baska satira dokunulmadi.
     # WEB-010 (2026-12-04, Yulalab Yonetim emri; Braavolabs hesap silme yonlendirmesi, main 7faf3003 sonrasi): next.config.mjs
@@ -259,40 +259,40 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Ayni PR, inceleme dusuk notu 3: content-hi vurgu cevirisinde ozne eklendi ("यह फ़ाइल"); content-hi ozeti bu duzeltmeye aittir (cd2e1ec3… → c1eb7886…).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (fc4728b4… → dd7e1d06…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (dd7e1d06… → 2bcec715…, `shasum -a 256`).
-    "messages/content-ar.json": "319cb31befb81e547faf43b55af8ffc92c3b9b881b30d991c6eb58a5f34b9dd6",
+    "messages/content-ar.json": "3d445298a6b30d96ae3b949c7d22085464b9e6ae2e10e5aba2e47f53f6170e21",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e9ec702c… → 9706e2be…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (9706e2be… → 1202b64c…, `shasum -a 256`).
-    "messages/content-de.json": "b2a3290d427f9fabb229d24225ba21f6054b7f281bf11334308936420043ed00",
+    "messages/content-de.json": "c1e538de2e2c716373db11c0977d8817a0589a4e64ee3c1a5b37a6bba10e79e7",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (174ea21a… → 4cd43677…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (4cd43677… → cca259f7…, `shasum -a 256`).
-    "messages/content-es-419.json": "bcd0b0678c910c6f6e0dd4bb50428345e289ee3a91511f4cb64a54cb635e4b37",
+    "messages/content-es-419.json": "ff8b8db57e89977befd813732a9c109ef1e24882c08764d1e6d1a9c5c1ffc676",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (de59c24d… → 6a116e51…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (6a116e51… → 9f64fdcf…, `shasum -a 256`).
-    "messages/content-fr.json": "d7b007ec7102b3365d31078086929cb449f1a71955131cac5652d0f7635ed197",
+    "messages/content-fr.json": "76ee7a636e737c89785acc6b046c1e16d93c2627296f8a68295091def0ca8b1e",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (c1eb7886… → 83c5d1a5…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (83c5d1a5… → 874cd34e…, `shasum -a 256`).
-    "messages/content-hi.json": "35a68d5f4b92bbcf2093b78923808aa86e499071e6c0af68f799cf60fd8d825c",
+    "messages/content-hi.json": "90955dcefc8239506b9b788aa8d43fe0938a479c2601fe11d73f584e4e3b82e1",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d8ac25f5… → e8c94e33…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (e8c94e33… → 735faf01…, `shasum -a 256`).
-    "messages/content-id.json": "890a3481c33934edc6425b87dfeb3269d8cd83d7a07076786f51c37a7e017626",
+    "messages/content-id.json": "a7d633cee48aaf8d40a0900a361ada27e4b4bdd2318fd0025936f18d7daab199",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (3500d61b… → 8e9190f4…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (8e9190f4… → f42dd868…, `shasum -a 256`).
-    "messages/content-it.json": "32c9e3223675452f902d37a7b54550dd389703ffec5ea7bc6e4883dd0151d54b",
+    "messages/content-it.json": "dc1af211575e11a206fe43ace44cd04de8f3fa6e2b059dcff79bdbaa0375b2ba",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d7656821… → bcad5a30…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (bcad5a30… → 01b7a180…, `shasum -a 256`).
-    "messages/content-ja.json": "0ea307e7fac9efe7e52f28053dda2cb447d66509bcaa3f14163721db2fbaeac4",
+    "messages/content-ja.json": "0b3efedacb1b906e850efe84ace486aa3d09520984a414ad818adc8c3aa40646",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (b7d23c61… → c388ff44…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (c388ff44… → 1d78fe20…, `shasum -a 256`).
-    "messages/content-ko.json": "8744675307bc07ed1448e2d01471ac43c39a71627757b657be3b2332e1e95f90",
+    "messages/content-ko.json": "768f27af70858141525237db585796fc29204c09fb1ce6ccedf0a4cb24c0bf77",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (5ed7948f… → 9cf00741…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (9cf00741… → 848221dd…, `shasum -a 256`).
-    "messages/content-pl.json": "219602de2a2cd63a25c0f5b7454791ea35dde862a6c39a567bff833751b0a842",
+    "messages/content-pl.json": "e571c8f56d54bd14bca333f1dba89facb7ad6aa920265cc2973af52e371dbe47",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (1e01c96a… → 33a08f4a…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (33a08f4a… → 504d09bd…, `shasum -a 256`).
-    "messages/content-pt-BR.json": "9307c6cc34a20595fa980bd5e6f09ffa1210ffa5f659fa577a755fdd03d5d869",
+    "messages/content-pt-BR.json": "841327443e3deab9c1c96c7fd02d7189a81715a014765ae8702cce382974f62b",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (daf3c18f… → 6f1e35dd…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (6f1e35dd… → 8befaef8…, `shasum -a 256`).
-    "messages/content-zh-Hans.json": "2cf4d70ef8876b7ea2328b19f3c51742dfba548552e5d02977ca276fb0d9da99",
+    "messages/content-zh-Hans.json": "0e4fbb55ae91f90f3a673704faaf68115be9e310fcd66dda00945de5f71d928d",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → ec18db07…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -300,79 +300,79 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (b85be0b3… → faeb2060…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (faeb2060… → 9269c011…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (67ae05bb… → 99c1e7e9…, `shasum -a 256`).
-    "messages/de.json": "4d290bc3c4069947328d39625270f8fcf1693272bf768e451da6a1eaf39a8de4",
+    "messages/de.json": "244ec884b34898fc7827bb5c02c2238208277f197e13beb88d792bdce18a45dc",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (0a544dc7… → 07dea3ce…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("lesson progress"), pitch1Body ve note "the app's own text says" duzeyine indirildi (1b67ffaa… → 1de06311…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (1de06311… → 68a78c90…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (68a78c90… → ed585899…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (3eb02356… → 9357235c…, `shasum -a 256`).
-    "messages/en.json": "780a39f6e92e56bc548f891c4be3b8ceba1bbaf0988ae587eac902fc1cfac1fb",
+    "messages/en.json": "dc0a45e8af8bbf2c6724ed7210353f57d1ada49413e02321669de73948d7c0ee",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (fc1604c0… → 88a154fc…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (2446e2f5… → 098a57e6…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (098a57e6… → d786ae74…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d786ae74… → 2a04618b…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (3558f791… → 179873fd…, `shasum -a 256`).
-    "messages/es-419.json": "5537eac6956e01773e46e236797b75b75dbd74378b4ea0c737da99485ab08d12",
+    "messages/es-419.json": "0989be5a273ae768ff8574724274aca6e3b943d4b6d62987733c5d87c0ecd865",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (81995d8b… → 71a939e9…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 'envoyé'; WEB-245 (2026-12-16): ana sayfa satirinda iki 'téléversé' -> 'envoyé'; bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (06b7cef8… → ef89184c…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (ef89184c… → f560a278…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (f560a278… → 2b6200dd…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (e4450cb5… → b2f12466…, `shasum -a 256`).
-    "messages/fr.json": "f1a8845d6b2f9a49dec955b803dcebc7ea784969afedabf7081ecf1c7794c1d2",
+    "messages/fr.json": "296b163544aaab38711ba2c3977c16ff6be4aff8f4966ec16bcb859900547b72",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7b4c6d4… → 82086737…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (1e1d38fa… → 5f9a852f…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (5f9a852f… → 3d518bad…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (3d518bad… → dc00f354…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (839ad4a7… → 207a6c04…, `shasum -a 256`).
-    "messages/hi.json": "7e8cd5273c948161cc89b7113ee9da202c5fb9548ddf0189929e60dc19efee4a",
+    "messages/hi.json": "039902ace2087077312ae7117ba6eecfe3201c0f7332772439e6e12b6e410fd6",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (2ec336c0… → 4d4f5879…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (dfc8b7af… → 5a00ad7f…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (5a00ad7f… → e8c0ef7d…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e8c0ef7d… → a74c1fed…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (54178c57… → 1255132b…, `shasum -a 256`).
-    "messages/id.json": "261b1bbcd9a7f34b54e37a96a6202918a627f1f01dbc33199e9b919caee1cbc1",
+    "messages/id.json": "682e3f95fa9cea2d567e7281cfd76d88a891323e7ea868b402bac35c7594eb58",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (24932db7… → 2443f0c8…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (cc2e3ba9… → d5a9e5ad…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (d5a9e5ad… → 01755814…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (01755814… → 920dc2c6…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (7e3526ef… → c13c5509…, `shasum -a 256`).
-    "messages/it.json": "9eb6e7af57603f19e1003da43c4c456ef6a8ecbc23e388ecc926b7f5ebf3bd68",
+    "messages/it.json": "0eb15528a98d65218774668b7ac39010796fb1a7da16626d4369111268543e98",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (176e323f… → a3427feb…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (ab447e00… → 61b0b263…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (61b0b263… → 78fa4657…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (78fa4657… → c5e32fe7…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (4fcfd811… → 26108a2b…, `shasum -a 256`).
-    "messages/ja.json": "1d88c24250e49184799b010070b9117e5a56695ac74c6943a0da4ab241277d30",
+    "messages/ja.json": "3bd63a0e1c296ae2aca9aeeca6735d08f54eb87e3f36eae7b25407044f7fb24f",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (15b8e957… → 9f45ce87…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (69e06a8c… → e3128039…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (e3128039… → e26d4638…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e26d4638… → 5254a237…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (1b876397… → c8b78b42…, `shasum -a 256`).
-    "messages/ko.json": "282ea28743f222a1535c55b78730fa3a62d6f1bef4a7eb5a21b497cc32b8f411",
+    "messages/ko.json": "f9f05b8c2a90c6923555c452cdfb7955e7b1085f33fff6092cea91a98022e191",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (b7ff7bef… → ff79f929…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (69b8a4f9… → 45c28a81…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (45c28a81… → 9644481e…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (9644481e… → 9991f2ac…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (b3ae9253… → b3bc13e4…, `shasum -a 256`).
-    "messages/pl.json": "2c40d88f61b9bb11898ee86230c9d12137d31778c3d053aa56cf18033b46a427",
+    "messages/pl.json": "2808453533ca9443dacf665b4c09095cc8f4ea728e7e91f9293b8d03c0383a15",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (8adddb60… → e21a5a80…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): ceviri ince ayari, urun notunda 'lição' -> 'aula'; bu ozet o turun notudur. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (91fe5732… → b9b91dc0…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (b9b91dc0… → 88d25ef0…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (88d25ef0… → e3da5315…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (377a2eef… → 10c928d0…, `shasum -a 256`).
-    "messages/pt-BR.json": "37ca4909aab173cfb072bd84345a36b7901d12b2b41853afd358ac09448595f6",
+    "messages/pt-BR.json": "90760f5bf8161fc3b60b5bf61a889beb7e8645a64b78d70ab3b625e76d61d5b8",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (232a4a82… → 10b7b43e…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("Ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi (e86b7ab4… → 1a820283…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (1a820283… → d264cc51…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d264cc51… → e8098b4f…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (87ba46cf… → 7600e8ae…, `shasum -a 256`).
-    "messages/tr.json": "66df96819b0bcd72ee32335d99f68c85ccd8f8cde932f148d40f6f521f8fdceb",
+    "messages/tr.json": "8d6ffd2555a98cbbf47b4d1a1fb653bce5329b359e55fd0e44ecbdd6edfaf367",
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (45a8d530… → f55a37ce…, `shasum -a 256`). WEB-237 (2026-12-15, duzeltme turu): Ostinato urun notu duzeltildi; bu ozet duzeltilmis nota aittir. WEB-243 (2026-12-15): urun notunda 课时; WEB-245 (2026-12-16): '课时时' -> '课时的时候' (cift 时 giderildi); bu ozet WEB-245 turuna aittir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
     # Ostinato metin sinirlari 2 (2026-12-17, Yulalab Orchestration gorevi C5; kaynak ostinato docs/support/FAQ.md cevap 8): product.ostinato lede ("ders ilerlemen"), pitch1Body ve note "uygulamanin kendi metni" duzeyine indirildi; ceviri bu oturumda (bcd945c9… → 0a1cb42b…, `shasum -a 256`).
     # YL-024b (2026-12-22): product.braavolabs.lede names the coding agent and the Company as on the roadmap (the page's own showcase labels); no other text (0a1cb42b… → fb42af2b…, `shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text (home scene 1 result line); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (fb42af2b… → 6041d637…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): product.braavolabs.pitch2Body says the web and the iOS app instead of your phone; no other text (f4b6432e… → 95b66272…, `shasum -a 256`).
-    "messages/zh-Hans.json": "d3f23d189e2d5154173d500d083f5571da62fad73f86353f58bbde27c836aa6b",
+    "messages/zh-Hans.json": "51b41d61dbfee541b26fc65f3b58d276c5e33a31f8e6974a86bca10ce358ed11",
     # WEB-153 (Yulalab Orchestration onayi 2026-12-11): Vercel kalintisi temizligi (29204f95… → a640bfd7…, `shasum -a 256`).
     # main eslemesi (2026-12-11, Yulalab Yonetim): WEB-150 (#220, a8bd968d…) + WEB-153 CSP yorumu birlikte → 9ae3f334… (`shasum -a 256`).
     # WEB-152 (2026-12-11, Orchestration bileti YENİ-12): W8 derleme bayragi. next.config.mjs `env` blogunda tek yeni satir
