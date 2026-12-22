@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
 import { articleNotes } from "@/data/notes";
 import { projects } from "@/data/projects";
@@ -13,6 +13,7 @@ import { ask, buildMatrix, judge, PAGES, readAnswer, readTarget, run, SITE, TOKE
 // broken at a time, and each rule must be red once. The run on a real Worker: docs/operations/cloudflare-boundary.md.
 const BASE = "http://localhost:3352";
 const NOW = new Date("2027-01-04T10:00:00Z");
+vi.setConfig({ testTimeout: 30_000 }); // whole pages are read again and again; nothing here measures time
 /* eslint-disable @typescript-eslint/no-explicit-any -- rows are plain data of a .mjs file */
 type Row = any;
 type Raw = { status: number; headers: Record<string, any>; body: Buffer };

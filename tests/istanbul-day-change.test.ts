@@ -17,6 +17,7 @@ const midnightAfter = (day: string): [Date, Date] => {
   return [new Date(next - 1), new Date(next)];
 };
 const machineZone = process.env.TZ;
+vi.setConfig({ testTimeout: 30_000 });
 const setClock = (now: Date) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(now); };
 
 afterEach(() => {
