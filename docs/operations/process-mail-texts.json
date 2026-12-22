@@ -1,0 +1,46 @@
+{
+  "about": "Texts of the mails to people outside, for the translator (YL-067 slice b: es-419, pt-BR, de, fr, it, pl; YL-068: ar, ja, ko, id, hi, zh-Hans).",
+  "rules": [
+    "Plain sentences: no HTML, no line break, no address, no invisible direction mark (the template sets the direction).",
+    "maxLength counts Unicode code points, so vowel signs in Hindi and marks in Arabic count too; {name} counts as written.",
+    "Keep every placeholder listed for a text exactly as it is; its place in the sentence may change.",
+    "All texts of one mail are in one language. Keep the brand Yula Lab in Latin letters.",
+    "The verification page has the same sentences published in all 14 languages (src/data/verification-copy.ts: title, heading, intro, button). Start from those and check that they also read well in a mail.",
+    "This file must equal src/server/process-mails.ts for tr and en; tests/mail-render.test.ts compares them."
+  ],
+  "status": "tr and en are the published sentences of the page, not yet approved as mail text. The stored provider templates were never recorded in this repository.",
+  "texts": [
+    {
+      "key": "data_request_verification.subject",
+      "purpose": "Subject line. A person asked for access, correction or deletion of their data; the mail checks that the address is theirs.",
+      "maxLength": 70,
+      "placeholders": [],
+      "tr": "Veri talebini doğrula · Yula Lab",
+      "en": "Verify data request · Yula Lab"
+    },
+    {
+      "key": "data_request_verification.heading",
+      "purpose": "First line of the mail, large.",
+      "maxLength": 70,
+      "placeholders": [],
+      "tr": "Veri talebini doğrula",
+      "en": "Verify your data request"
+    },
+    {
+      "key": "data_request_verification.paragraphs.0",
+      "purpose": "What confirming does. The button only opens the page; the person confirms there with a second button. Confirming proves only that the address is theirs; it does not carry out the request.",
+      "maxLength": 300,
+      "placeholders": [],
+      "tr": "Bu işlem, talebin e-posta adresinin size ait olduğunu doğrular.",
+      "en": "This action confirms that the request email address belongs to you."
+    },
+    {
+      "key": "data_request_verification.action",
+      "purpose": "Button, and the line above the address in the plain-text part. It opens the verification page.",
+      "maxLength": 40,
+      "placeholders": [],
+      "tr": "Talebi doğrula",
+      "en": "Verify request"
+    }
+  ]
+}
