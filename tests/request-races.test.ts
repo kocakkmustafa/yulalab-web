@@ -15,7 +15,7 @@ const one = async (id: string) => (await sql(
 const notices = (id: string) => sql("SELECT 1 FROM event_outbox WHERE event_type = 'data_request_staff_notice' AND aggregate_id = $1", [id]);
 
 /** Starts `first`, then `second`, both wait, for the lock or for each other; the first one in the queue goes first. */
-async function inOrder(lock: string, first: [() => Promise<Answer>, "intake" | "purge"], second: [() => Promise<Answer>, "intake" | "purge" | "mail"], between = () => {}) {
+async function inOrder(lock: string, first: [() => Promise<Answer>, "intake" | "purge" | "mail"], second: [() => Promise<Answer>, "intake" | "purge" | "mail"], between = () => {}) {
   let answers: Array<Promise<Answer>> = [];
   await holding(lock, async () => {
     answers = [first[0]()];

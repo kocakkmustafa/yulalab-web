@@ -497,7 +497,7 @@ export async function purgeDataRequestResidue(
           FOR UPDATE`,
       [now, mailed],
     );
-    const closed = await db.query(
+    const closed = await db.query<{ unsent: boolean }>(
       `UPDATE data_requests AS request
           SET verification_state = 'expired', verification_token_hash = NULL
         WHERE request.id = ANY($1::uuid[]) AND request.verification_state = 'pending'
@@ -505,7 +505,8 @@ export async function purgeDataRequestResidue(
             SELECT 1 FROM event_outbox AS outbox
              WHERE outbox.event_type = 'data_request_verification' AND outbox.aggregate_id = request.id
                AND NOT ${MAIL_LEAVING}
-          ))`,
+          ))
+        RETURNING request.verification_sent_at IS NULL AS unsent`,
       [over.rows.map((row) => row.id), mailed],
     );
     // Only requests without a mail row: those cleared above, and those whose row went at its own 30 days.
@@ -522,6 +523,10 @@ export async function purgeDataRequestResidue(
     const expired = closed.rowCount ?? 0;
     const deleted = removed.rowCount ?? 0;
     await db.query("COMMIT");
+    // Behind a full mail quota the drain never claims the row, so nothing else would say it. Fixed text, no personal data.
+    if (closed.rows.some((row) => row.unsent)) {
+      console.error("data requests expired without a recorded verification mail: legal requests nobody could confirm");
+    }
     return { expired, deleted };
   } catch (error) {
     let rollbackFailed = false;

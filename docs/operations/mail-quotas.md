@@ -1,18 +1,20 @@
-# Mail quotas (YL-062a)
+# Mail quotas (YL-062)
 
 **Off by default.** The limits are configuration without a default; no number in this document, the code or the tests is a
-provider's. Before the switch may be set: the limits, REQUESTs 1 and 3 below, and for a month limit REQUEST 2. An active
-quota needs migration 0015. Without a quota every mail follows the fixed budgets of `src/server/mail-admission.ts` only.
+provider's. Without a quota every mail follows the fixed budgets of `src/server/mail-admission.ts` only, and the hourly
+count below runs beside them. An active quota needs migration `0015`, a month limit also `0021`.
 
 ## What exists
 
-| Limit | Exists | Where | Tested | Missing |
-|---|---|---|---|---|
-| Hour | not for mails; only requests per network, and 100 data requests per hour | `request-gate.ts` `GATE_RULES`, `data-requests.ts` | yes (those) | built here, needs REQUEST 1 |
-| Day | yes, fixed: 100 = 40 staff + 60 verification, rolling 24 h | `mail-admission.ts`; the 60 also at sending, `mail.ts` `DATA_REQUEST_HAS_ROOM` | yes | the provider's own day: built here, needs REQUEST 1 |
-| Month | no | | | built here as a lower bound; exact only with REQUEST 2 |
-| Other products | no | | | built here: a fixed part is left free; what they really send is not visible to us |
-| Recipient | at intake: at most 5 stored requests per address in 24 h, each up to 5 mails if answers get lost (25) | `data-requests.ts`, `mail.ts` | yes | a limit on mails per address: built here, needs REQUEST 1 |
+| Limit | Fixed, always | With a quota | Where it is checked |
+|---|---|---|---|
+| Hour | not for mails; 100 data requests per hour | the account's hour | intake and sending |
+| Day | 100 mails in 24 hours: 40 staff, 60 verification | the provider's own day | intake and sending |
+| Month | none | the account's month, counted in `mail_quota_hours` | intake and sending |
+| Other products | none | a fixed part of every account limit is left free; what they really send is not visible to us | with each limit |
+| Recipient | at most 5 stored requests per address in 24 hours, each up to 5 mails if answers get lost (25) | mails per address and day | sending |
+
+"Intake" is `admitLead` and `admitDataRequest`; "sending" is the drain (`mail.ts`), before every claim and before the summary.
 
 ## Configuration
 
@@ -22,6 +24,7 @@ Read by `src/server/mail-quota.ts`. A quota only tightens the fixed budgets; a l
 |---|---|---|
 | `MAIL_QUOTA_ENABLED` | the switch | `1`; `0` or empty is off |
 | `MAIL_QUOTA_HOUR`, `_DAY`, `_MONTH` | limit of the whole provider account | whole number from 1; empty or `unknown` |
+| `MAIL_QUOTA_MONTH_START` | `2027-01:120`: our own count runs since January 2027, and the provider had counted 120 mails in that month before | month and whole number; only with a month limit |
 | `MAIL_QUOTA_OTHER_PRODUCTS_PERCENT` | part of each limit kept for the other products | 0 to 95; required with an account limit |
 | `MAIL_QUOTA_RECIPIENT_DAY` | verification mails to one address per day | whole number from 5, because the intake stores up to 5 requests a day; empty or `unknown` |
 | `MAIL_QUOTA_TIME_ZONE` | whose hour, day and month | `UTC` or `Europe/Istanbul`; required with any limit |
@@ -31,6 +34,10 @@ Read by `src/server/mail-quota.ts`. A quota only tightens the fixed budgets; a l
 - **Broken** (a wrong value, a misspelt `MAIL_QUOTA_…` name, half a statement, more in an hour than in a day or in a day
   than in a month, or fewer than 5 mails left for the website): nothing of the configuration is applied, the fixed
   budgets stay, and the log names the variables, never their values.
+- **A month limit** is accepted only when the running month is counted from its first day: the count is older than the
+  month, or `MAIL_QUOTA_MONTH_START` names the running or an earlier month. Its figure is added in the month it names;
+  mails that are in the figure and in our count are counted twice, which is the safe side. Otherwise, or without the
+  table, the whole configuration is refused (`quotaState: "refused"`), the fixed budgets stay, and the log says why.
 - Periods are calendar periods. Istanbul is UTC+3: the hours change together, day and month three hours earlier than in
   UTC. If the provider counts otherwise (a rolling window, a billing date), this must be changed first.
 
@@ -48,77 +55,49 @@ If verification mails use all the rest, single notes stop completely until there
 Longer than the mail's life:
 
 - A **new data request** that would wait more than 24 hours, counting those already waiting, is refused with 429 and
-  the contact address, writes its own log line and raises the warning mail. A 202 is only for a mail that leaves in
+  the contact address but without `Retry-After` (nobody can promise a time), writes its own log line and raises the
+  warning mail. A 202 is only for a mail that leaves in
   about a day. The answer is the same for every address.
-- An **accepted request** can wait up to its 30-day queue life. If it expires behind a full quota, today's code would
-  delete it with nothing but the purge's `expired` number: the drain never claims it. That is REQUEST 3.
+- An **accepted request** can wait up to its 30-day queue life. If it is purged without ever having got its mail, the
+  purge writes one log line, without personal data.
 - A **new lead** is stored as today (180 days). If its note would wait more than 24 hours at that moment, it goes into
   the next summary. A note already queued stays a single note; older than 30 days it is purged unsent, the lead stays.
 
+## What an operator sees
+
+`GET /api/mail` answers with `quotaState` (`off`, `unknown`, `broken`, `refused`, `active`), `quotaWaiting` (mails the quota
+holds back now, part of `remaining`) and `quotaStuck`. Waiting is not a fault: the answer stays 200. When one of them has
+waited longer than two days, `quotaStuck` is true, the answer is 503 and a log line says so. While a limit is full, the
+summary mail carries a warning line.
+
 ## What counts
 
-A mail counts from the moment its send marker is committed. A clear refusal clears the marker, so it takes no place. An
-uncertain verification mail counts every attempt, like in the fixed budget. A summary is one mail. The lock
-`yulalab:mail-quota:global` gives the last free place to one sender only.
+A mail counts from the moment its send marker is committed, in the hour of that marker. The lock
+`yulalab:mail-quota:global` is held from the check to that commit, so the last free place goes to one sender only.
 
-Limits of the count: outbox rows are purged 30 days after they were created, and a row can go earlier with an erased
-lead. The month's count can therefore be **too low**: a mail that waited ten days and left on the 1st is no longer counted
-after about the 20th. So no month limit without REQUEST 2. Two smaller gaps for every period: an operator's release
-(`mail-recovery.md`) clears the marker and the attempts, so up to 5 mails that may have left are no longer counted; and
-a mail marked in the last seconds of a period may reach the provider in the next one. Set the limits with some margin.
+| What happens | Count |
+|---|---|
+| accepted, or outcome unknown | stays |
+| clearly refused, or never handed over although it was marked | taken off again, in the hour of the marker |
+| sent again after an unknown outcome | counts again |
+| released by an operator (`mail-recovery.md`) | nothing is taken off: the mail may have left |
+| summary over many leads | one mail |
 
-## REQUEST 1: owner of `mail.ts` and `mail-types.ts`
+There are two counts and the larger one is used: the queue rows, which are deleted after 30 days, and the table
+`mail_quota_hours` (migration `0021`): the hour and two numbers, `verification` and `staff`, no address, no request. It is
+written always, also with the switch off, in the commit of the marker (`src/server/mail-count.ts`). It never decides
+about a mail: if it fails or takes longer than 0.3 seconds, the mail goes and one log line says that it was not counted.
+Without the table everything works as before. Rows older than 62 days are deleted by `/api/purge` (`mailCounts` in its
+answer) and by `purge_expired()`.
 
-Without it the switch changes only the intake. Import `lockMailQuota`, `readMailRoom` (`mail-admission`) and
-`activeMailQuota`, `type ActiveMailQuota` (`mail-quota`). In `drainOutbox`, right after `BEGIN_BOUNDED` and before the claim:
+Known gap: a mail marked in the last seconds of a period may reach the provider in the next one. Set the limits with some
+margin.
 
-```ts
-const quota = activeMailQuota(); // once per run, before the loop
-// per row:
-let open: string[] = deliverable;
-let waiting: string[] = [];
-if (quota) {
-  await lockMailQuota(queries);
-  const room = await readMailRoom(queries, quota);
-  open = deliverable.filter((type) => room.freeAt(type === "lead_internal_route" ? "note" : "verification") === null);
-  waiting = room.recipientFull;
-}
-// claim parameters: $2 = [...handled, ...waiting], $3 = open; the SQL stays as it is
-```
+## Switching on
 
-In `sendLeadDigest`, which must be given `quota` as a new argument, after the interval check and before the rows are selected:
+1. Migrations `0015` and `0021`, then the code. The count starts with the first mail.
+2. The provider's numbers, and how it counts: calendar or rolling periods, which time zone, what the other products send.
+3. The limits. For the month either wait for a month counted from its first day, or enter `MAIL_QUOTA_MONTH_START`.
+4. `MAIL_QUOTA_ENABLED=1`; the next answer of `/api/mail` must say `quotaState: "active"`.
 
-```ts
-if (quota) {
-  await lockMailQuota(queries);
-  if ((await readMailRoom(queries, quota)).freeAt("summary") !== null) { await queries.query("COMMIT"); return; }
-}
-```
-
-The lock is held until `commitMarkerAndLock` commits. Without a quota no statement is added, so
-`tests/mail-budget.test.ts` stays as it is. Also wanted: `quotaState` (`off`, `unknown`, `broken`, `active`) and
-`quotaWaiting` in `DrainResult`, and a warning line in the summary when a limit is full (today it would name no cause). `tests/mail-quota.test.ts` runs the real
-drain with the claim part of this change; the summary part is not tested there.
-
-## REQUEST 2: migration writer (after YL-065b and YL-061g)
-
-An exact month needs a count that outlives the outbox rows. No personal data:
-
-- Table `mail_quota_hours`: `hour timestamptz PRIMARY KEY` (start of the hour; whole hours fit both time zones),
-  `verification int NOT NULL DEFAULT 0 CHECK (verification >= 0)`, `staff int NOT NULL DEFAULT 0 CHECK (staff >= 0)`.
-- Rights: mail role SELECT, INSERT, UPDATE; intake role SELECT; purge role SELECT, DELETE. Row level security with one
-  policy per role, as for the other tables. No other index.
-- Purge: rows older than 62 days.
-- Code after it: add 1 in the commit that sets the marker; take it off in the hour of that marker when the send was
-  clearly refused or never started. An operator's release takes nothing off. `readMailRoom` then sums this table instead
-  of the outbox; the recipient limit keeps reading the outbox.
-- Counting runs always, also with the switch off. A month limit may be set only after one full counted month, or after
-  the provider's own figure for the running month was entered; otherwise the month looks free although it is not.
-
-## REQUEST 3: owners of the other files
-
-- `data-requests.ts`, purge: a fixed log line, without personal data, when a purged request never got its verification
-  mail (`verification_sent_at IS NULL` and still `pending`).
-- `src/app/api/data-request/route.ts`: a refusal for the quota is logged as "storage ceiling reached" and answered with
-  `Retry-After: 3600`. It needs its own reason, and no promise of one hour.
-- `.env.example`: the seven variables above, all empty.
+Way back: `MAIL_QUOTA_ENABLED=0`. Waiting mails then follow the fixed budgets again.

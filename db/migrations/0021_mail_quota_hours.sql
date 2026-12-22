@@ -1,27 +1,32 @@
 -- YL-061 for YL-062a: how many mails left in each hour, in two numbers (`verification`, `staff`). A month limit of the mail
 -- provider needs a count that outlives the queue rows (30 days). No address, no request, no lead: an hour and two numbers.
--- Request: docs/operations/mail-quotas.md, REQUEST 2. The code that counts is not part of this file (YL-062).
+-- What it is for and who counts: docs/operations/mail-quotas.md, src/server/mail-count.ts.
 --
 -- Rights: the mail role reads, adds an hour and changes the two numbers, not the hour. The form role reads. The purge role
 -- sees and deletes only hours that ended more than 62 days ago, and reads the hour alone. 62 days are written as 1488 hours,
 -- because a day of the session's time zone can be 23 or 25 hours long.
+-- One right besides the table: the mail role reads the page language of a lead (leads.display_locale), so that the note to
+-- our own inbox can say in which language to answer. The code that reads it looks for this file's table first. Running 0020
+-- again takes that right back while the table stays: run 0021 again right after it, or no lead note leaves.
 --
 -- The deletion is part of the same file, so that the table is never without one: purge_expired(), purge_due_schedule and
 -- purge_pending_counts get one more target, `mail_quota_hours`. Their definitions are changed in place, each text exactly once or
 -- the file stops (as 0018 does), so that the retention periods of the other tables stay written in 0017 alone. The clock
 -- of the caller is never ahead of the database's, in the dry run too (a forecast more than five minutes ahead excepted).
--- The daily route /api/purge does not know this table yet: until its step exists, only purge_expired() empties it.
+-- The daily route /api/purge has its own step for the table.
 --
 -- APPLY ORDER: ... 0020 -> 0021, as the table owner, with the five settings yulalab.*_role and the view-owner membership
 -- exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). The site may be running: no table it uses is locked,
--- and no code needs this table. Running it again is safe. After it never run 0017 or 0018, except as the rollback.
+-- and code without this table behaves as before. Running it again is safe. After it never run 0017 or 0018, except as the rollback.
 -- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here: the runner
 -- owns the transaction, psql needs --single-transaction, and the file stops at once without it.
--- Rollback (manual, a founder/ops step; discards the counts and nothing else): deploy code that does not use the table, then run
+-- Rollback (manual, a founder/ops step; discards the counts and nothing else): no month limit may be configured
+-- (MAIL_QUOTA_MONTH); the code notices the missing table by itself. Run
 -- 0017 and 0018 again, then
 --   DROP TABLE mail_quota_hours;
 -- in this order and never with CASCADE: that would take the purge views along and stop the deletion of personal data.
--- purge_pending_counts keeps a row for this target; it then counts 0.
+-- purge_pending_counts keeps a row for this target; it then counts 0. The mail role keeps the right on leads.display_locale;
+-- 0020 again takes it back.
 
 SELECT set_config('yulalab.one_transaction_0021', 'on', true);
 
@@ -104,6 +109,7 @@ BEGIN
     EXECUTE format('GRANT SELECT (hour), DELETE ON TABLE mail_quota_hours TO %I', purge_role);
     EXECUTE format($policy$CREATE POLICY yulalab_purge_access ON mail_quota_hours FOR ALL TO %I
                     USING (hour <= now() - interval '1488 hours')$policy$, purge_role);
+    EXECUTE format('GRANT SELECT (display_locale) ON TABLE leads TO %I', mail_role);
     -- The owner of the two purge views reads the date and nothing else.
     EXECUTE format('GRANT SELECT (hour) ON TABLE mail_quota_hours TO %I', view_owner);
     EXECUTE format('CREATE POLICY yulalab_count_view_read ON mail_quota_hours FOR SELECT TO %I USING (true)', view_owner);
@@ -180,8 +186,9 @@ BEGIN
        OR has_table_privilege(purge_role, 'mail_quota_hours', 'SELECT, TRUNCATE')
        OR has_table_privilege(count_role, 'mail_quota_hours', 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
        OR has_any_column_privilege(count_role, 'mail_quota_hours', 'SELECT')
-       OR has_table_privilege(view_owner, 'mail_quota_hours', 'INSERT, UPDATE, DELETE, TRUNCATE') THEN
-        RAISE EXCEPTION 'a role holds a wider right on mail_quota_hours (granted by another role, or through PUBLIC)';
+       OR has_table_privilege(view_owner, 'mail_quota_hours', 'INSERT, UPDATE, DELETE, TRUNCATE')
+       OR has_table_privilege(mail_role, 'leads', 'SELECT') THEN
+        RAISE EXCEPTION 'a role holds a wider right on mail_quota_hours or leads (granted by another role, or through PUBLIC)';
     END IF;
     IF (SELECT count(*) FROM pg_policy WHERE polrelid = 'mail_quota_hours'::regclass AND NOT 0 = ANY(polroles)) <> 4
        OR NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = 'mail_quota_hours'::regclass) THEN

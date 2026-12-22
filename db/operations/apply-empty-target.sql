@@ -192,6 +192,14 @@ COMMIT;
 \o
 \set step 0020_narrow_database_rights
 \ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
+\ir ../migrations/0021_mail_quota_hours.sql
+COMMIT;
+\o
+\set step 0021_mail_quota_hours
+\ir empty-target-state.sql
 -- <<< migrations
 
 RESET ROLE;

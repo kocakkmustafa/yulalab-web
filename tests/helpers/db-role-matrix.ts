@@ -40,7 +40,7 @@ export const RELATIONS: Record<string, Answer> = {
     rowSecurity: "forced",
     owner: "ALL", viewowner: `SELECT(${PURGE_READS.leads})`,
     intake: "SELECT(created_at dedupe_key email id intent message product_slug) INSERT(company created_at dedupe_key display_locale email intent locale message name product_slug)",
-    mail: "SELECT(created_at id)",
+    mail: "SELECT(created_at display_locale id)",
     purge: `SELECT(${PURGE_READS.leads}) DELETE`, count: "",
   },
   lead_consents: {

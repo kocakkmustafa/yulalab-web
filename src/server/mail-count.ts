@@ -41,3 +41,15 @@ export async function uncountMail(db: Queryable, kind: CountedMail, markedAt: st
     console.error("a mail that was not sent could not be taken off the quota count: the count of that hour is too high");
   }
 }
+
+/** Longer than any month, so the running one and the one before it are whole. The database refuses to delete younger rows. */
+export const MAIL_COUNT_RETENTION_HOURS = 62 * 24;
+
+/** For the purge role. Null: the table does not exist (migration 0021), so there is nothing to delete. */
+export async function purgeMailCounts(db: Queryable, now: Date): Promise<number | null> {
+  const { rows } = await db.query<{ found: boolean }>("SELECT to_regclass('mail_quota_hours') IS NOT NULL AS found");
+  if (!rows[0]?.found) return null;
+  const deleted = await db.query("DELETE FROM mail_quota_hours WHERE hour <= $1::timestamptz - interval '1 hour' * $2",
+    [now, MAIL_COUNT_RETENTION_HOURS]);
+  return deleted.rowCount ?? 0;
+}
