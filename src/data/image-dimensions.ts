@@ -6,11 +6,11 @@
  * without updating this map.
  */
 export const IMAGE_DIMENSIONS: Readonly<Record<string, { width: number; height: number }>> = {
-  "/projects/braavolabs/design-preview-01-approval-queue.png": { width: 1500, height: 900 },
-  "/projects/braavolabs/design-preview-02-activity-audit.png": { width: 1500, height: 900 },
-  "/projects/braavolabs/design-preview-03-notifications-error.png": { width: 1500, height: 900 },
-  "/projects/braavolabs/design-preview-04-settings-budget.png": { width: 1500, height: 900 },
-  "/projects/braavolabs/design-preview-05-settings-approval-rules.png": { width: 1500, height: 900 },
+  "/projects/braavolabs/design-board-01-approvals.png": { width: 1500, height: 900 },
+  "/projects/braavolabs/design-board-02-runs.png": { width: 1500, height: 900 },
+  "/projects/braavolabs/design-board-03-run-audit.png": { width: 1500, height: 900 },
+  "/projects/braavolabs/design-board-04-risk-monitor.png": { width: 1500, height: 900 },
+  "/projects/braavolabs/design-board-05-agent-autonomy.png": { width: 1500, height: 900 },
   "/projects/lifeos/design-preview-01-onboarding.png": { width: 1170, height: 2532 },
   "/projects/lifeos/design-preview-02-today.png": { width: 1170, height: 2532 },
   "/projects/lifeos/design-preview-03-finance.png": { width: 1170, height: 2532 },
