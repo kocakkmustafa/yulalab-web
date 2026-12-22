@@ -441,6 +441,19 @@ export async function purgeExpiredVerifications(db: Queryable, now: Date): Promi
 
 export type DataRequestPurgeResult = { expired: number; deleted: number };
 
+/**
+ * The mail drain commits `send_started_at` before it calls the provider (migration 0015) and is done well within a
+ * minute. A marker younger than two minutes is a mail that may be leaving right now: its request waits for the next
+ * run. An older one is a held mail: it lives no longer than any other and goes with its request when that is due.
+ */
+const MAIL_LEAVING = "coalesce(outbox.delivered_at IS NULL AND outbox.send_started_at > now() - interval '2 minutes', false)";
+
+/**
+ * Runs as the purge role, which may DELETE from event_outbox but holds no UPDATE right there, so `SELECT ... FOR
+ * UPDATE` is refused (YL-061d). Nothing is locked ahead: every statement carries its whole condition, and PostgreSQL
+ * checks it again on the newest version of a row it had to wait for. The order (mail rows, then requests) is the
+ * drain's own, so the two cannot deadlock; the advisory lock lets one purge run at a time.
+ */
 export async function purgeDataRequestResidue(
   pool: Connectable,
   now: Date,
@@ -449,75 +462,45 @@ export async function purgeDataRequestResidue(
   let poisoned = false;
   try {
     await db.query("BEGIN");
-    const locked = await db.query<{ request_id: string; outbox_id: string }>(
-      `SELECT request.id AS request_id, outbox.id AS outbox_id
-         FROM event_outbox AS outbox
-         JOIN data_requests AS request ON request.id = outbox.aggregate_id
-        WHERE outbox.event_type = 'data_request_verification'
-          AND (
-            request.purge_at <= $1
-            OR (request.verification_state = 'pending' AND request.verification_sent_at IS NULL
-                AND request.verification_queue_expires_at <= $1)
-            OR (request.verification_state = 'pending' AND request.verification_sent_at IS NOT NULL
-                AND request.verification_expires_at <= $1)
-          )
-        FOR UPDATE OF outbox SKIP LOCKED`,
+    await db.query("SELECT set_config('lock_timeout', '5s', true)");
+    await db.query("SELECT pg_advisory_xact_lock(hashtextextended('yulalab:purge-data-requests', 0))");
+    const mails = await db.query<{ id: string; state: string }>(
+      `DELETE FROM event_outbox AS outbox USING data_requests AS request
+        WHERE outbox.event_type = 'data_request_verification' AND request.id = outbox.aggregate_id
+          AND request.purge_at <= $1
+          AND NOT ${protectedOpenRequest("request", "$1", "$2")}
+          AND NOT ${MAIL_LEAVING}
+        RETURNING request.id, request.verification_state AS state`,
+      [now, VERIFIED_OPEN_REQUEST_MAX_DAYS],
+    );
+    // A request that was still pending counts as expired too, although its row goes in the same run.
+    const pending = new Set(mails.rows.filter((row) => row.state === "pending").map((row) => row.id));
+    const closed = await db.query(
+      `UPDATE data_requests AS request
+          SET verification_state = 'expired', verification_token_hash = NULL
+        WHERE request.verification_state = 'pending'
+          AND CASE WHEN request.verification_sent_at IS NULL THEN request.verification_queue_expires_at
+                   ELSE request.verification_expires_at END <= $1
+          AND EXISTS (
+            SELECT 1 FROM event_outbox AS outbox
+             WHERE outbox.event_type = 'data_request_verification' AND outbox.aggregate_id = request.id
+               AND NOT ${MAIL_LEAVING}
+          )`,
       [now],
     );
-    const requestIds = locked.rows.map((row) => row.request_id);
-    const outboxIds = locked.rows.map((row) => row.outbox_id);
-
-    let expired = 0;
-    let deleted = 0;
-    if (requestIds.length > 0) {
-      const expiredRows = await db.query(
-        `UPDATE data_requests
-            SET verification_state = 'expired', verification_token_hash = NULL
-          WHERE id = ANY($1::uuid[])
-            AND verification_state = 'pending'
-          RETURNING id`,
-        [requestIds],
-      );
-      expired += expiredRows.rowCount ?? 0;
-      const deletable = await db.query<{ id: string }>(
-        `SELECT id FROM data_requests WHERE id = ANY($1::uuid[]) AND purge_at <= $2 AND NOT ${protectedOpenRequest("", "$2", "$3")} FOR UPDATE`,
-        [requestIds, now, VERIFIED_OPEN_REQUEST_MAX_DAYS],
-      );
-      const deletableIds = deletable.rows.map((row) => row.id);
-      if (deletableIds.length > 0) {
-        // Only the outbox rows of the requests deleted here (an open verified request keeps its row).
-        await db.query(
-          "DELETE FROM event_outbox WHERE id = ANY($1::uuid[]) AND aggregate_id = ANY($2::uuid[])",
-          [outboxIds, deletableIds],
-        );
-        const removed = await db.query(
-          "DELETE FROM data_requests WHERE id = ANY($1::uuid[]) RETURNING id",
-          [deletableIds],
-        );
-        deleted += removed.rowCount ?? 0;
-      }
-    }
-
-    const orphaned = await db.query<{ id: string }>(
-      `SELECT request.id
-         FROM data_requests AS request
+    // Only requests without a mail row: those cleared above, and those whose row went at its own 30 days.
+    const removed = await db.query(
+      `DELETE FROM data_requests AS request
         WHERE request.purge_at <= $1
           AND NOT ${protectedOpenRequest("request", "$1", "$2")}
           AND NOT EXISTS (
             SELECT 1 FROM event_outbox AS outbox
-             WHERE outbox.event_type = 'data_request_verification'
-               AND outbox.aggregate_id = request.id
-          )
-        FOR UPDATE SKIP LOCKED`,
+             WHERE outbox.event_type = 'data_request_verification' AND outbox.aggregate_id = request.id
+          )`,
       [now, VERIFIED_OPEN_REQUEST_MAX_DAYS],
     );
-    if (orphaned.rows.length > 0) {
-      const removed = await db.query(
-        "DELETE FROM data_requests WHERE id = ANY($1::uuid[]) RETURNING id",
-        [orphaned.rows.map((row) => row.id)],
-      );
-      deleted += removed.rowCount ?? 0;
-    }
+    const expired = pending.size + (closed.rowCount ?? 0);
+    const deleted = removed.rowCount ?? 0;
     await db.query("COMMIT");
     return { expired, deleted };
   } catch (error) {

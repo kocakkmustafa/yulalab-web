@@ -5,6 +5,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { tolerateServerTermination } from "./helpers/pool-termination";
 import { testDatabaseUrl } from "./helpers/attribution-db";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import {
   VERIFIED_OPEN_REQUEST_MAX_DAYS,
   completeDataRequest,
@@ -115,6 +116,7 @@ beforeAll(async () => {
   await run("0010_purge_request_gate.sql");
   await ownerLogin.query(`SELECT set_config('search_path', '${SCHEMA}', false)`);
   await ownerLogin.query(read("../db/migrations/0011_data_request_product.sql"));
+  await applyMailDrainMigrations(ownerLogin, MAIL); // the purge helpers read the send marker (0015)
 });
 
 afterAll(async () => {

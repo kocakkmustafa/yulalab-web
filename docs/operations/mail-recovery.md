@@ -20,6 +20,9 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
   it and `held` counts it. Every run that is not `busy` answers `503` and (with a provider) logs `queued mail is
   held: a send was started and its outcome is unknown, operator check needed`, until step 5 below or its purge
   after 30 days.
+- **The purge and a marked mail (YL-061d).** `/api/purge` leaves a verification whose marker is younger than two
+  minutes (it may be leaving) and its request for the next run. A held one gets no extra time: at 30 days the mail and
+  the unverified request go together, so release held verifications (step 5) well before that.
 
 **The trade-off.** In the uncertain case a mail goes out at most once, and one that never left (a connection
 that broke before SendGrid read it looks the same) waits for a person instead of being retried. It is never lost silently.
