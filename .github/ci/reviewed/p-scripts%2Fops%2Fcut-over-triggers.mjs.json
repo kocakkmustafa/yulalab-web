@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/cut-over-triggers.mjs",
   "publishedSha256": null,
-  "candidateSha256": "8bec629f4c842f0696931f800e58d8fa2413d10d5a5ea93e6f12a9f6c2c19bc7",
+  "candidateSha256": "9ad7970d7c280ed0393b9b75db2d2e99cfb6a5c4ff4a55f57622d760a02fba03",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 52: joined on main b526988f"
 }
