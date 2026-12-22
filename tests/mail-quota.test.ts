@@ -92,7 +92,7 @@ describe("hour, day and month", () => {
     const q = quota({ [period]: 5 }, { timeZone });
     expect(await freeAt(q, lastMoment)).toBe(end);
     expect(await freeAt(q, end)).toBeNull();
-    expect(await freeAt(quota({ [period]: 6 }, { timeZone }), lastMoment)).toBeNull();
+    expect(await freeAt(quota({ [period]: 7 }, { timeZone }), lastMoment)).toBeNull();
   });
 
   it("the session's own time zone changes nothing", async () => {
@@ -114,7 +114,7 @@ describe("hour, day and month", () => {
     expect(await freeAt(quota({}), at)).toBeNull();
   });
 
-  it("staff mail stops first, the single note before the summary; verification may use everything", async () => {
+  it("staff mail stops first, the single note before the summary; verification leaves only the summary's place", async () => {
     const at = "2026-11-10T10:30:00Z";
     const q = quota({ day: 20 }); // staff part 8: 7 notes and 1 summary
     const free = async () => Promise.all((["verification", "summary", "note"] as const)
@@ -125,10 +125,20 @@ describe("hour, day and month", () => {
     expect(await free()).toEqual([true, true, false]);
     await sent("summary", "2026-11-10T09:30:00Z"); // three rows, one mail
     expect(await free()).toEqual([true, false, false]);
-    await sent("verification", "2026-11-10T09:40:00Z", 11);
+    await sent("verification", "2026-11-10T09:40:00Z", 10);
     expect(await free()).toEqual([true, false, false]);
     await sent("verification", "2026-11-10T09:50:00Z");
     expect(await free()).toEqual([false, false, false]);
+    await admin.query("TRUNCATE event_outbox");
+    await sent("verification", "2026-11-10T09:00:00Z", 19); // no staff mail yet: the summary's place is still there
+    expect(await free()).toEqual([false, true, false]);
+  });
+
+  it("what does not fit into the next period waits for the one after it", async () => {
+    await sent("verification", "2026-11-10T10:00:00Z", 5);
+    const room = await readMailRoom(mail, quota({ day: 6 }), new Date("2026-11-10T10:30:00Z")); // 5 a day
+    expect([0, 4, 5, 10].map((ahead) => room.freeAt("verification", ahead)?.toISOString().slice(0, 10)))
+      .toEqual(["2026-11-11", "2026-11-11", "2026-11-12", "2026-11-13"]);
   });
 });
 
@@ -144,7 +154,7 @@ describe("the last free place", () => {
     return free;
   }
   it.each([
-    ["account", ["ada@example.com", "bob@example.com"], quota({ day: 5 }), 4],
+    ["account", ["ada@example.com", "bob@example.com"], quota({ day: 6 }), 4],
     ["recipient", ["ada@example.com", " ADA@example.com"], quota({}, { recipientDay: 1 }), 0],
   ] as const)("goes to one of two senders at once (%s)", async (_limit, [first, second], q, before) => {
     for (let round = 0; round < 10; round += 1) {
@@ -187,13 +197,13 @@ describe("the real drain with the change asked for in mail-quotas.md", () => {
 
   it("a full limit defers and loses nothing; the mails leave in order once there is room, with a full 24-hour link", async () => {
     for (const n of [1, 2, 3, 4, 5, 6, 7]) await request(`p${n}@example.com`);
-    expect((await drain(quota({ day: 5 }))).to).toHaveLength(5);
-    expect(await drain(quota({ day: 5 }))).toMatchObject({ to: [], result: { delivered: 0, remaining: 2, dead: 0, aborted: false } });
+    expect((await drain(quota({ day: 6 }))).to).toHaveLength(5);
+    expect(await drain(quota({ day: 6 }))).toMatchObject({ to: [], result: { delivered: 0, remaining: 2, dead: 0, aborted: false } });
     const { rows: waiting } = await admin.query("SELECT attempts, send_started_at FROM event_outbox WHERE delivered_at IS NULL");
     expect(waiting).toEqual(Array(2).fill({ attempts: 0, send_started_at: null }));
     await admin.query(`UPDATE event_outbox SET created_at = created_at - interval '2 days', send_started_at = send_started_at - interval '1 day',
       delivered_at = delivered_at - interval '1 day' WHERE delivered_at IS NOT NULL`);
-    expect(await drain(quota({ day: 5 }))).toMatchObject({ to: ["p6@example.com", "p7@example.com"], result: { remaining: 0 } });
+    expect(await drain(quota({ day: 6 }))).toMatchObject({ to: ["p6@example.com", "p7@example.com"], result: { remaining: 0 } });
     const { rows } = await admin.query(`SELECT count(*)::int AS n FROM data_requests
       WHERE verification_expires_at - verification_sent_at = interval '24 hours'`);
     expect(rows[0].n).toBe(7);
@@ -212,7 +222,7 @@ describe("the real drain with the change asked for in mail-quotas.md", () => {
   it("a clearly refused mail takes no place, an uncertain one does", async () => {
     await request("ada@example.com");
     const used = async () => {
-      const room = await readMailRoom(mail, quota({ day: 5 }));
+      const room = await readMailRoom(mail, quota({ day: 6 }));
       return [0, 1, 2, 3, 4].filter((ahead) => room.freeAt("verification", ahead) !== null).length;
     };
     const refusing = { configured: true, send: async () => { throw new MailProviderRejectionError(400); } };
@@ -241,6 +251,10 @@ describe("intake", () => {
     expect(await admitLead(intake, NOW)).toBe("deferred");
     expect(await admitDataRequest(intake, new Date("2026-11-30T12:00:00Z"))).toBe("instant"); // free within a day
     expect(await admitDataRequest(intake, new Date("2026-12-01T00:00:00Z"))).toBe("instant");
+    // Eight fit into December and eight already wait: a ninth would get a 202 and no mail until January.
+    await admin.query(`INSERT INTO event_outbox (event_type, aggregate_id, payload_json, created_at)
+      SELECT 'data_request_verification', gen_random_uuid(), '{}', '2026-11-30T11:00:00Z' FROM generate_series(1, 8)`);
+    expect(await admitDataRequest(intake, new Date("2026-11-30T12:00:00Z"))).toBe("refused");
   });
 
   it("a used-up day still takes the request: it leaves tomorrow", async () => {

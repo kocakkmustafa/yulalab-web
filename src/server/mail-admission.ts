@@ -111,11 +111,11 @@ export async function lockMailAdmission(db: Queryable): Promise<void> {
 
 /**
  * What may leave now under a configured quota (YL-062a, docs/operations/mail-quotas.md). Verification mails may use the
- * whole own share; staff mail only LEAD_MAIL_LIMIT / MAIL_RUN_LIMIT of it, and single notes stop before the summary does.
+ * own share except the summary's places (it carries the warnings); staff mail only LEAD_MAIL_LIMIT / MAIL_RUN_LIMIT of it.
  */
 export type MailKind = "verification" | "note" | "summary";
 export type MailRoom = {
-  /** When a mail of this kind may leave, with `ahead` others of its kind before it: null is now. */
+  /** When a mail of this kind may leave, with `ahead` others of its kind before it: null is now, a date is the earliest. */
   freeAt(kind: MailKind, ahead?: number): Date | null;
   /** Queued verification mails (outbox ids) whose address has had its mails of the day. */
   recipientFull: string[];
@@ -132,13 +132,22 @@ export async function lockMailQuota(db: Queryable): Promise<void> {
 /** When the provider got it, or may have got it. A clear refusal clears the marker, so it takes no place. */
 const LEFT_AT = "coalesce(o.delivered_at, o.send_started_at)";
 
-function quotaLimit(kind: MailKind, period: QuotaPeriod, own: number): number {
-  if (kind === "verification") return own;
+/** Mails that may leave in a whole period: of any kind together (`all`), and of staff mail (`staff`). */
+function quotaLimits(kind: MailKind, period: QuotaPeriod, own: number): { all: number; staff: number } {
   const staff = Math.floor((own * LEAD_MAIL_LIMIT) / MAIL_RUN_LIMIT);
-  if (kind === "summary") return staff;
+  if (kind === "summary") return { all: own, staff };
   // At most one summary a day, so a month keeps 31 places for them; never more than half of the staff part.
-  return staff - Math.min(period === "month" ? 31 : LEAD_DIGEST_RESERVE, Math.floor(staff / 2));
+  const reserve = Math.min(period === "month" ? 31 : LEAD_DIGEST_RESERVE, Math.floor(staff / 2));
+  // An hour passes soon enough: verification mails may fill it.
+  if (kind === "verification") return { all: period === "hour" ? own : own - reserve, staff: Infinity };
+  return { all: own - reserve, staff: staff - reserve };
 }
+const perPeriod = (kind: MailKind, period: QuotaPeriod, own: number) => {
+  const { all, staff } = quotaLimits(kind, period, own);
+  return Math.min(all, staff);
+};
+/** The shortest a period can be: a wait over several months is given as the earliest date. */
+const PERIOD_MS = { hour: 3_600_000, day: 86_400_000, month: 28 * 86_400_000 };
 
 /** `at`: the database's now() unless given. Needs migration 0015. The month is a lower bound: rows live 30 days. */
 export async function readMailRoom(db: Queryable, quota: ActiveMailQuota, at: Date | null = null): Promise<MailRoom> {
@@ -184,13 +193,15 @@ export async function readMailRoom(db: Queryable, quota: ActiveMailQuota, at: Da
   return {
     recipientFull: recipients.map((row) => row.id),
     freeAt(kind, ahead = 0) {
-      const waits = rows.filter(({ period, used, staff }) => {
+      const waits = rows.flatMap(({ period, ends, used, staff }) => {
         const own = quota.own[period];
-        if (own === "unknown") return false;
-        const next = ahead + 1;
-        return used + next > own || (kind !== "verification" && staff + next > quotaLimit(kind, period, own));
+        if (own === "unknown") return [];
+        const limit = quotaLimits(kind, period, own);
+        const over = ahead + 1 - Math.max(0, Math.min(limit.all - used, limit.staff - staff));
+        // What does not fit into the next period either waits for the one after it.
+        return over > 0 ? [ends.getTime() + (Math.ceil(over / perPeriod(kind, period, own)) - 1) * PERIOD_MS[period]] : [];
       });
-      return waits.length ? new Date(Math.max(...waits.map((row) => row.ends.getTime()))) : null;
+      return waits.length ? new Date(Math.max(...waits)) : null;
     },
   };
 }
@@ -198,7 +209,7 @@ export async function readMailRoom(db: Queryable, quota: ActiveMailQuota, at: Da
 /** The fixed daily budget, or the quota's own if that is smaller. */
 function dayBudget(quota: ActiveMailQuota | null, kind: MailKind, fixed: number): number {
   const own = quota?.own.day ?? "unknown";
-  return own === "unknown" ? fixed : Math.min(fixed, quotaLimit(kind, "day", own));
+  return own === "unknown" ? fixed : Math.min(fixed, perPeriod(kind, "day", own));
 }
 
 /** Longer than a new mail may wait for the quota, e.g. a month that is used up. */
@@ -344,8 +355,9 @@ export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRe
   }
   const cost = MAIL_JOBS_PER_DATA_REQUEST;
   const quota = activeMailQuota();
-  // A 202 needs a mail within about a day: refused (429 + contact) while the month's quota is used up (YL-062a).
+  // A 202 needs a mail within about a day: refused (429 + contact) while the quota cannot give one (YL-062a).
   if (await quotaWaitTooLong(db, quota, "verification", usage.pending_request, now)) {
+    console.error("mail quota used up: new data requests are refused until it has room again");
     await raiseAlert(db, now);
     return "refused";
   }

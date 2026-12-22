@@ -23,6 +23,8 @@ export type QuotaPeriod = (typeof QUOTA_PERIODS)[number];
 const TIME_ZONES = ["UTC", "Europe/Istanbul"] as const;
 /** Below this, the staff part cannot hold one note and one summary. */
 export const MIN_OWN_SHARE = 5;
+/** The intake stores up to 5 requests per address a day: a smaller limit would build a queue that never empties. */
+export const MIN_RECIPIENT_DAY = 5;
 
 /** A limit nobody has told us. Not zero (nothing may go) and not endless (everything may go). */
 export type Limit = number | "unknown";
@@ -63,13 +65,21 @@ export function readMailQuota(env: Env = process.env): MailQuota {
     day: number(MAIL_QUOTA_ENV.day, 1, 999_999_999),
     month: number(MAIL_QUOTA_ENV.month, 1, 999_999_999),
   };
-  const recipientDay = number(MAIL_QUOTA_ENV.recipientDay, 1, 999_999_999);
+  const recipientDay = number(MAIL_QUOTA_ENV.recipientDay, MIN_RECIPIENT_DAY, 999_999_999);
   const others = number(MAIL_QUOTA_ENV.otherProductsPercent, 0, 95);
   const zoneText = env[MAIL_QUOTA_ENV.timeZone] ?? "";
   const timeZone = TIME_ZONES.find((zone) => zone === zoneText);
   if (zoneText !== "" && !timeZone) faults.add(MAIL_QUOTA_ENV.timeZone);
 
+  // A misspelt name would otherwise be a limit that silently does not exist.
+  const names: string[] = Object.values(MAIL_QUOTA_ENV);
+  for (const name of Object.keys(env)) if (name.startsWith("MAIL_QUOTA_") && !names.includes(name)) faults.add(name);
+
   const known = QUOTA_PERIODS.filter((period) => account[period] !== "unknown");
+  known.forEach((period, i) => {
+    // More in an hour than in a day, or in a day than in a month: two values are swapped.
+    if (i && account[period] < account[known[i - 1]]) faults.add(MAIL_QUOTA_ENV[period]).add(MAIL_QUOTA_ENV[known[i - 1]]);
+  });
   // A limit without its time zone, or an account limit without the others' part, is half a statement.
   if ((known.length || recipientDay !== "unknown") && !timeZone) faults.add(MAIL_QUOTA_ENV.timeZone);
   if (known.length && others === "unknown") faults.add(MAIL_QUOTA_ENV.otherProductsPercent);
@@ -90,12 +100,13 @@ export function readMailQuota(env: Env = process.env): MailQuota {
 const LOG_EVERY_MS = 60_000;
 let loggedAt = -Infinity;
 
-/** The quota to enforce, or null for "as without a quota". A broken configuration is logged, by name only, once a minute. */
+/** The quota to enforce, or null for "as without a quota". Broken, or on without a limit: logged, by name only, once a minute. */
 export function activeMailQuota(env: Env = process.env): ActiveMailQuota | null {
   const quota = readMailQuota(env);
-  if (quota.state === "broken" && Date.now() - loggedAt >= LOG_EVERY_MS) {
+  const fault = quota.state === "broken" ? quota.faults.join(", ") : quota.state === "unknown" ? "on, but no limit is known" : null;
+  if (fault && Date.now() - loggedAt >= LOG_EVERY_MS) {
     loggedAt = Date.now();
-    console.error(`mail quota fault: ${quota.faults.join(", ")}; no quota is applied, the fixed mail budgets stay`);
+    console.error(`mail quota fault: ${fault}; no quota is applied, the fixed mail budgets stay`);
   }
   return quota.state === "active" ? quota : null;
 }

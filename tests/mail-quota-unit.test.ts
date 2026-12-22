@@ -21,8 +21,8 @@ describe("readMailQuota", () => {
   });
 
   it("takes the other products' part off every account limit, rounded down", () => {
-    expect(readMailQuota({ ...ON, [E.hour]: "11", [E.day]: "101", [E.month]: "1000", [E.recipientDay]: "3" })).toMatchObject({
-      own: { hour: 8, day: 75, month: 750 }, recipientDay: 3,
+    expect(readMailQuota({ ...ON, [E.hour]: "11", [E.day]: "101", [E.month]: "1000", [E.recipientDay]: "6" })).toMatchObject({
+      own: { hour: 8, day: 75, month: 750 }, recipientDay: 6,
     });
   });
 
@@ -34,7 +34,9 @@ describe("readMailQuota", () => {
     ["a fraction", { [E.day]: "10.5" }, [E.day]],
     ["Infinity", { [E.day]: "Infinity" }, [E.day]],
     ["a space", { [E.day]: " 100" }, [E.day]],
-    ["zero for a recipient", { [E.recipientDay]: "0" }, [E.recipientDay]],
+    ["fewer mails per address than requests are stored", { [E.recipientDay]: "4" }, [E.recipientDay]],
+    ["more in a day than in a month", { [E.day]: "1001" }, [E.month, E.day]],
+    ["a misspelt name", { MAIL_QUOTA_MONTHLY: "100" }, ["MAIL_QUOTA_MONTHLY"]],
     ["nothing left for the website", { [E.day]: "100", [E.otherProductsPercent]: "96" }, [E.otherProductsPercent]],
     ["an own part that is too small", { [E.day]: "6" }, [E.day]],
     ["another time zone", { [E.timeZone]: "Mars/Olympus" }, [E.timeZone]],
@@ -50,5 +52,9 @@ describe("readMailQuota", () => {
     expect([activeMailQuota(env), activeMailQuota(env)]).toEqual([null, null]);
     expect(log).toHaveBeenCalledExactlyOnceWith(
       "mail quota fault: MAIL_QUOTA_DAY; no quota is applied, the fixed mail budgets stay");
+    resetMailQuotaLog();
+    expect(activeMailQuota({ [E.enabled]: "1" })).toBeNull();
+    expect(log).toHaveBeenLastCalledWith(
+      "mail quota fault: on, but no limit is known; no quota is applied, the fixed mail budgets stay");
   });
 });
