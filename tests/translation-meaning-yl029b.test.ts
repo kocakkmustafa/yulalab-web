@@ -110,7 +110,7 @@ describe.each(OTHER)("%s against the English source", (locale) => {
 });
 
 describe("limits that must read the same in all 14 languages", () => {
-  const products = ["gravita", "lissom", "jablab", "ostinato", "choreia"];
+  const products = ["ostinato"]; // the four research products carry no trial text since YL-024b6
   it.each(SUPPORTED_LOCALES)("%s: the 14-day trial is stated for every store product", (locale) => {
     for (const p of products) {
       const m = (ui[locale] as Record<string, string>);

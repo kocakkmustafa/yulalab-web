@@ -306,18 +306,16 @@ export function MouseFluid({ active }: { active: boolean }) {
   }, [active, supported, invalidate]);
 
   useEffect(() => {
-    if (active && supported) return undefined;
     fluidShared.mix = 0;
-    return undefined;
+    // Switched off (a lower tier, a phone width) or gone: the solver's render targets go with it.
+    return () => {
+      sim.current?.dispose();
+      sim.current = null;
+      fluidShared.texture = null;
+      fluidShared.trace = null;
+      fluidShared.mix = 0;
+    };
   }, [active, supported]);
-
-  useEffect(() => () => {
-    sim.current?.dispose();
-    sim.current = null;
-    fluidShared.texture = null;
-    fluidShared.trace = null;
-    fluidShared.mix = 0;
-  }, []);
 
   useFrame((state, delta) => {
     if (!active || !supported) return;

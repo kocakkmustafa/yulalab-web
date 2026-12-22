@@ -6,43 +6,16 @@ import { describe, expect, it } from "vitest";
  * WEB-241: the site must not say in the present tense what is not true today (only Ostinato is published, in the App Store
  * only; no other Motion app is published; no Motion+ membership is sold). Three kinds, each guarded in all 14 languages:
  *  (i)   Google Play for a Motion app ("where an app is offered there, Google Play");
- *  (ii)  Motion+ and the app membership of an unpublished app ("This applies once the app is published"; Motion+ itself is
- *        not qualified a second time: "applies only in the Motion apps that offer it" says it already);
- *  (iii) free lessons / no account of an unpublished app (the same sentence; the support FAQ says "in a published app").
- * Surfaces: the four product pages (messages/<lang>.json), src/data/projects/*.ts, src/data/product-showcase.ts and the
- * support FAQ answer. `en` and `tr` are read from the page source; the other twelve from messages/content-<lang>.json,
+ * Since YL-024b6 (2026-12-22) the four unpublished apps are "in research" and carry none of these claims at all
+ * (tests/research-products.test.ts); this file keeps guarding the shared store price note and the support FAQ answer.
+ * Surfaces: `en` and `tr` are read from the page source; the other twelve from messages/content-<lang>.json,
  * keyed by the English sentence of the source. Legal pages (terms, privacy, deletion) are not changed here; see roadmap
  * row WEB-241 (founder decision on legal pages).
  */
 const root = process.cwd();
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const LOCALES = ["en", "tr", "de", "fr", "es-419", "pt-BR", "it", "pl", "id", "ja", "ko", "zh-Hans", "ar", "hi"] as const;
-const OTHERS = LOCALES.filter((l) => l !== "en" && l !== "tr");
-const APPS = ["gravita", "lissom", "jablab", "choreia"] as const;
 
-/** The appended qualifier sentence, and the short suffix of the "Free" and "Subscription" rows. */
-const PUBLISHED_SENTENCE: Record<string, string> = {
-  "en": "This applies once the app is published.",
-  "tr": "Bunlar uygulama yayımlandığında geçerlidir.",
-  "de": "Das gilt, sobald die App veröffentlicht ist.",
-  "fr": "Cela s’applique une fois l’application publiée.",
-  "es-419": "Esto aplica una vez que la aplicación se publique.",
-  "pt-BR": "Isso vale quando o aplicativo for publicado.",
-  "it": "Questo vale una volta pubblicata l'app.",
-  "pl": "Dotyczy to momentu, gdy aplikacja zostanie opublikowana.",
-  "id": "Ini berlaku setelah aplikasi dipublikasikan.",
-  "ja": "これはアプリの公開後に当てはまります。",
-  "ko": "이는 앱이 공개된 뒤에 적용됩니다.",
-  "zh-Hans": "以上在应用发布后适用。",
-  "ar": "ينطبق ذلك عند نشر التطبيق.",
-  "hi": "यह ऐप के प्रकाशित होने पर लागू होता है।",
-};
-const PUBLISHED_ROW: Record<string, string> = {
-  "en": "once published", "tr": "yayımlandığında", "de": "nach Veröffentlichung", "fr": "une fois publiée",
-  "es-419": "una vez publicada", "pt-BR": "quando publicado", "it": "dopo la pubblicazione",
-  "pl": "po publikacji", "id": "setelah dipublikasikan", "ja": "公開後", "ko": "공개 후", "zh-Hans": "发布后",
-  "ar": "عند النشر", "hi": "प्रकाशन के बाद",
-};
 /** The redundant "where it is offered" clause that was removed from the Motion+ sentence and must not come back. */
 const RETIRED_WHERE_OFFERED: Record<string, string> = {
   "en": "where it is offered",
@@ -60,40 +33,6 @@ const RETIRED_WHERE_OFFERED: Record<string, string> = {
   "ar": "حيثما يُقدَّم",
   "hi": "जहाँ उपलब्ध हो",
 };
-/** Google Play in the description / short texts (projects/*.ts) and in the price sentence (projects/*.ts subscription text). */
-const GOOGLE_PLAY_LISTING: Record<string, readonly [string, string]> = {
-  "en": ["through the App Store and Google Play", "through the App Store and, where an app is offered there, Google Play"],
-  "tr": ["App Store ve Google Play üzerinden", "App Store üzerinden ve uygulama orada sunuluyorsa Google Play üzerinden"],
-  "de": ["über den App Store und Google Play", "über den App Store und, wo die App dort angeboten wird, Google Play"],
-  "fr": ["via l’App Store et Google Play", "via l’App Store et, si l’application y est proposée, Google Play"],
-  "es-419": ["a través de App Store y Google Play", "a través de App Store y, si la aplicación se ofrece allí, Google Play"],
-  "pt-BR": ["pela App Store e pelo Google Play", "pela App Store e, se o aplicativo for oferecido lá, pelo Google Play"],
-  "it": ["tramite App Store e Google Play", "tramite App Store e, se l’app vi è offerta, Google Play"],
-  "pl": ["przez App Store i Google Play", "przez App Store i, jeśli aplikacja jest tam dostępna, Google Play"],
-  "id": ["melalui App Store dan Google Play", "melalui App Store dan, jika aplikasinya ditawarkan di sana, Google Play"],
-  "ja": ["App StoreとGoogle Play", "App Storeと、アプリが提供されている場合はGoogle Play"],
-  "ko": ["App Store와 Google Play", "App Store와, 앱이 제공되는 경우 Google Play"],
-  "zh-Hans": ["通过 App Store 和 Google Play", "通过 App Store 以及（如应用在 Google Play 上架）Google Play"],
-  "ar": ["عبر App Store وGoogle Play", "عبر App Store، وعبر Google Play إن كان التطبيق متاحًا فيه"],
-  "hi": ["App Store और Google Play के ज़रिए", "App Store के ज़रिए और, यदि ऐप वहाँ उपलब्ध है तो, Google Play के ज़रिए"],
-};
-const GOOGLE_PLAY_PRICE: Record<string, readonly [string, string]> = {
-  "en": ["shown in the App Store or Google Play", "shown in the App Store or, where an app is offered there, Google Play"],
-  "tr": ["App Store ya da Google Play'de gösterilir", "App Store ya da, uygulama orada sunuluyorsa, Google Play'de gösterilir"],
-  "de": ["im App Store oder bei Google Play angezeigt", "im App Store oder, wo die App dort angeboten wird, bei Google Play angezeigt"],
-  "fr": ["l'App Store ou sur Google Play", "l'App Store ou, si l’application y est proposée, sur Google Play"],
-  "es-419": ["en la App Store o en Google Play", "en la App Store o, si la aplicación se ofrece allí, en Google Play"],
-  "pt-BR": ["na App Store ou no Google Play", "na App Store ou, se o aplicativo for oferecido lá, no Google Play"],
-  "it": ["nell'App Store o in Google Play", "nell'App Store o, se l’app vi è offerta, in Google Play"],
-  "pl": ["w App Store lub Google Play", "w App Store lub, jeśli aplikacja jest tam dostępna, Google Play"],
-  "id": ["di App Store atau Google Play", "di App Store atau, jika aplikasinya ditawarkan di sana, Google Play"],
-  "ja": ["App Store または Google Play に", "App Store、またはアプリが提供されている場合は Google Play に"],
-  "ko": ["App Store 또는 Google Play에", "App Store 또는, 앱이 제공되는 경우 Google Play에"],
-  "zh-Hans": ["显示于 App Store 或 Google Play", "显示于 App Store 或（如应用在 Google Play 上架）Google Play"],
-  "ar": ["في App Store أو Google Play", "في App Store أو في Google Play إن كان التطبيق متاحًا فيه"],
-  "hi": ["App Store या Google Play में दिखती है", "App Store में, और यदि ऐप वहाँ उपलब्ध है तो Google Play में भी, दिखती है"],
-};
-/** Google Play in the support FAQ answer (the conditional forms: zh-Hans and hi are "if", not "when"). */
 const GOOGLE_PLAY_QUALIFIER: Record<string, string> = {
   "en": "where an app is offered there, Google Play",
   "tr": "uygulama orada sunuluyorsa Google Play",
@@ -176,16 +115,8 @@ const FIRST_LESSONS_QUALIFIED: Record<string, string> = {
   "hi": "प्रकाशित ऐप में हर पाठ्यक्रम के पहले पाठ मुफ़्त हैं;",
 };
 
-const SHOWCASE_BASE: ReadonlyArray<readonly [string, string]> = [
-  ["Her kursun ilk dersleri ücretsizdir ve hesap gerektirmez.", "The first lessons of every course are free and need no account."],
-  ["Her kursun açılış bölümleri ücretsizdir; kalistenik kursunu hesapsız keşfedebilirsin.", "The opening modules of every course are free, and you can explore the calisthenics course without an account."],
-  ["Her kursun ilk bölümü ücretsizdir; hesap ya da kamera gerektirmez.", "The first part of every course is free and needs no account or camera."],
-  ["Her kursun ilk dersleri ücretsizdir; hesap ya da kamera gerektirmez.", "The first lessons of every course are free and need no account or camera."],
-];
-
 type Catalogue = Record<string, string>;
 const catalogue = (locale: string): Catalogue => JSON.parse(read(`messages/content-${locale}.json`)) as Catalogue;
-const joined = (locale: string, sentence: string) => (locale === "ja" || locale === "zh-Hans" ? "" : " ") + sentence;
 
 /** Every `tr: "..."` / `en: "..."` literal of a source file that contains the fragment. */
 function literals(source: string, lang: "tr" | "en", fragment: string): string[] {
@@ -195,67 +126,6 @@ function literals(source: string, lang: "tr" | "en", fragment: string): string[]
 }
 
 describe("present tense only for what is published (WEB-241)", () => {
-  it.each(LOCALES)("%s: the four unpublished product pages say 'once published' and keep Motion+ unqualified", (locale) => {
-    const messages = JSON.parse(read(`messages/${locale}.json`)) as { product: Record<string, Record<string, string>> };
-    for (const app of APPS) {
-      const p = messages.product[app];
-      for (const field of ["pitch3Body", "a2Body", "note"]) expect(p[field], `${app}.${field}: published qualifier`).toContain(PUBLISHED_SENTENCE[locale]);
-      expect(p.r1v, `${app}.r1v: published row qualifier`).toMatch(new RegExp(` · ${PUBLISHED_ROW[locale]}$`));
-      // r2v names the membership and Motion+; "once published" is not put on it (it could read as "Motion+ arrives with
-      // publication"); the note carries Motion+ "only in Motion apps that offer it" and the closing qualifier.
-      expect(p.r2v, `${app}.r2v: no row qualifier`).not.toContain(PUBLISHED_ROW[locale]);
-      expect(p.r2v, `${app}.r2v: Motion+`).toContain("Motion+");
-      for (const field of ["pitch3Body", "note"]) expect(p[field], `${app}.${field}: redundant clause`).not.toContain(RETIRED_WHERE_OFFERED[locale]);
-    }
-  });
-
-  it.each(["en", "tr"] as const)("%s: src/data/projects/*.ts qualify Google Play, free lessons and the subscription text", (lang) => {
-    for (const app of APPS) {
-      const source = read(`src/data/projects/${app}.ts`);
-      const qualified = literals(source, lang, PUBLISHED_SENTENCE[lang]);
-      expect(qualified.length, `${app}: description, short, free part, subscription`).toBe(4);
-      expect(literals(source, lang, GOOGLE_PLAY_LISTING[lang][1]).length, `${app}: description and short say Google Play with a qualifier`).toBe(2);
-      expect(literals(source, lang, GOOGLE_PLAY_LISTING[lang][0]), `${app}: unqualified Google Play`).toEqual([]);
-      expect(literals(source, lang, GOOGLE_PLAY_PRICE[lang][1]).length, `${app}: price sentence`).toBe(1);
-      for (const sub of literals(source, lang, GOOGLE_PLAY_PRICE[lang][1])) expect(sub.endsWith(PUBLISHED_SENTENCE[lang]), `${app}: qualifier closes the subscription text`).toBe(true);
-      expect(literals(source, lang, GOOGLE_PLAY_PRICE[lang][0]), `${app}: unqualified price sentence`).toEqual([]);
-      expect(literals(source, lang, RETIRED_WHERE_OFFERED[lang]), `${app}: redundant clause`).toEqual([]);
-    }
-  });
-
-  it.each(OTHERS)("%s: src/data/projects/*.ts translations qualify Google Play, free lessons and the subscription text", (locale) => {
-    const cat = catalogue(locale);
-    for (const app of APPS) {
-      const english = literals(read(`src/data/projects/${app}.ts`), "en", PUBLISHED_SENTENCE.en);
-      expect(english.length, `${app}: four sentences`).toBe(4);
-      for (const en of english) {
-        const value = cat[en];
-        expect(value, `${app}: translation of "${en.slice(0, 40)}"`).toBeTruthy();
-        expect(value, `${app}: published qualifier`).toContain(PUBLISHED_SENTENCE[locale]);
-        if (en.includes(GOOGLE_PLAY_LISTING.en[1])) {
-          expect(value, `${app}: Google Play qualifier`).toContain(GOOGLE_PLAY_LISTING[locale][1]);
-          expect(value, `${app}: unqualified Google Play`).not.toContain(GOOGLE_PLAY_LISTING[locale][0]);
-        }
-        if (en.includes(GOOGLE_PLAY_PRICE.en[1])) {
-          expect(value, `${app}: price sentence qualifier`).toContain(GOOGLE_PLAY_PRICE[locale][1]);
-          expect(value, `${app}: unqualified price sentence`).not.toContain(GOOGLE_PLAY_PRICE[locale][0]);
-          expect(value, `${app}: redundant clause`).not.toContain(RETIRED_WHERE_OFFERED[locale]);
-          expect(value.endsWith(PUBLISHED_SENTENCE[locale]), `${app}: qualifier closes the subscription text`).toBe(true);
-        }
-      }
-    }
-  });
-
-  it.each(LOCALES)("%s: src/data/product-showcase.ts qualifies the four free-lesson sentences", (locale) => {
-    const source = read("src/data/product-showcase.ts");
-    const cat = locale === "en" || locale === "tr" ? {} : catalogue(locale);
-    for (const [tr, en] of SHOWCASE_BASE) {
-      if (locale === "tr") expect(source, tr).toContain(`tr: "${tr}${joined("tr", PUBLISHED_SENTENCE.tr)}",`);
-      else if (locale === "en") expect(source, en).toContain(`en: "${en}${joined("en", PUBLISHED_SENTENCE.en)}",`);
-      else expect(cat[en + joined("en", PUBLISHED_SENTENCE.en)], en).toMatch(new RegExp(`${PUBLISHED_SENTENCE[locale]}$`));
-    }
-  });
-
   /** SHOWCASE_LABELS.storePriceNote (shown on the four unpublished pages, shared with Ostinato): [old fragment, qualified fragment]. */
   const STORE_NOTE: Record<string, readonly [string, string]> = {
     "en": ["App Store or Google Play applies", "App Store or, where an app is offered there, Google Play applies"],

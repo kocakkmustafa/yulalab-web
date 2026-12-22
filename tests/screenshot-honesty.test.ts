@@ -112,7 +112,7 @@ describe("approved identity and development sources", () => {
 
 describe("normal Motion media provenance", () => {
   it("has a normal in-app view for each Motion product without changing its registry lifecycle", () => {
-    for (const slug of ["choreia", "jablab", "gravita", "lissom", "ostinato"]) {
+    for (const slug of ["choreia", "ostinato"]) {
       const first = developmentPreviews[slug]?.[0];
       expect(first?.path).toBe(`/projects/${slug}/preview-native-20261016.png`);
       expect(first?.captureKind).toBe("functional");
@@ -121,8 +121,11 @@ describe("normal Motion media provenance", () => {
       expect(publicRegistry.find((record) => record.slug === slug)?.screenshots).toHaveLength(0);
     }
   });
+  it("YL-024b6: no development picture for Gravita, Lissom or JabLab (their captures show lesson counts)", () => {
+    for (const slug of ["gravita", "lissom", "jablab"]) expect(developmentPreviews[slug]).toBeUndefined();
+  });
   it("keeps the separate LifeOS first-start view labelled as onboarding", () => {
     expect(developmentPreviews.lifeos?.[0].captureKind).toBe("onboarding");
-    expect(Object.values(developmentPreviews).flat()).toHaveLength(7);
+    expect(Object.values(developmentPreviews).flat()).toHaveLength(4);
   });
 });

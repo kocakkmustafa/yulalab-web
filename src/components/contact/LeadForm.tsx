@@ -128,6 +128,7 @@ export function LeadForm({
       intent: effectiveIntent,
       message: String(data.get("message") ?? "").trim(),
       locale,
+      displayLocale: locale,
       // Read from the field, never asserted. Hardcoding `true` here is
       // currently EQUIVALENT — the guard above returns before this line
       // whenever the box is unticked, so no test can tell the difference.

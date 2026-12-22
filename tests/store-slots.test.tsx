@@ -33,12 +33,9 @@ describe("storeSlotsOf", () => {
     }
   });
 
-  it("coming-soon products get two slots and no link", () => {
+  it("research products (YL-024b6) get no store slots at all: no coming-soon store promise", () => {
     for (const slug of ["gravita", "lissom", "jablab", "choreia"]) {
-      expect(storeSlotsOf(bySlug(slug))).toEqual([
-        { kind: "appstore", name: "App Store", href: undefined },
-        { kind: "playstore", name: "Google Play", href: undefined },
-      ]);
+      expect(storeSlotsOf(bySlug(slug))).toBeUndefined();
     }
   });
 
@@ -212,10 +209,10 @@ describe("ProductUniverse store row", () => {
     expect(ostinato.queryByRole("link", { name: /Google Play/ })).toBeNull();
 
     const gravita = row("gravita");
-    expect(gravita.getByText(`App Store · ${soon}`)).toBeTruthy();
-    expect(gravita.getByText(`Google Play · ${soon}`)).toBeTruthy();
+    expect(gravita.queryByText(`App Store · ${soon}`)).toBeNull();
+    expect(gravita.queryByText(`Google Play · ${soon}`)).toBeNull();
     expect(gravita.queryAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/projects/gravita"]);
 
-    expect(screen.getAllByTestId("universe-row-stores").length).toBe(7);
+    expect(screen.getAllByTestId("universe-row-stores").length).toBe(3);
   });
 });
