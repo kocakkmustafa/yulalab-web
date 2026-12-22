@@ -21,6 +21,8 @@ type State =
 
 /** Fallback when a refusal does not carry the address; same one the page prints. */
 const FALLBACK_CONTACT = "support@yulalab.com";
+/** Errors a person cures by editing the form; every other one names the address. */
+const FIELD_ERRORS = new Set(["name", "email", "message", "consent", "tooLarge"]);
 
 /**
  * The lead form.
@@ -71,6 +73,8 @@ export function LeadForm({
   const [state, setState] = useState<State>({ kind: "idle" });
   const inFlight = useRef<AbortController | null>(null);
   const started = useRef(false);
+  const sentRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const hydrated = useHydrated();
   /** Fired once, on first real interaction — not on render. Carries no field value. */
   function markStarted(event: React.FocusEvent<HTMLFormElement>) {
@@ -87,6 +91,14 @@ export function LeadForm({
     inFlight.current?.abort();
     inFlight.current = null;
   }, []);
+  // Disabling the focused button (sending) and removing the form (sent) both drop
+  // keyboard focus to <body>: bring it back, but never pull it from elsewhere.
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    if (state.kind === "sent") sentRef.current?.focus();
+    // No scroll: someone reading elsewhere on the page has <body> focused too.
+    else if (state.kind === "error") submitRef.current?.focus({ preventScroll: true });
+  }, [state]);
   // A server prop is stable for this rendered page, but keeping the selected
   // value fail-closed also protects hydration/re-render boundaries: a stale
   // client value cannot post Studio after the server disabled it.
@@ -163,7 +175,7 @@ export function LeadForm({
 
   if (state.kind === "sent") {
     return (
-      <div className="glass p-7" role="status">
+      <div ref={sentRef} tabIndex={-1} className="glass p-7 focusable" role="status">
         <div className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-2">
           {t("sentEyebrow")}
         </div>
@@ -268,18 +280,19 @@ export function LeadForm({
         </span>
       </label>
 
-      <div role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
+      <div id={`${id}-outcome`} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
         {state.kind === "error" ? (
           <span className="text-[#FF8A8A]">
             {state.code === "challenge" ? ta("refused") : t(`errors.${errorKey(state.code)}`)}
-            {state.code === "uncertain" ? <> <a className="underline focusable" href="mailto:support@yulalab.com">support@yulalab.com</a></> : null}
-            {state.code === "challenge" ? <> <a className="underline focusable" href={`mailto:${state.contact ?? FALLBACK_CONTACT}`}>{state.contact ?? FALLBACK_CONTACT}</a></> : null}
+            {!FIELD_ERRORS.has(errorKey(state.code)) ? <> <a className="underline focusable" href={`mailto:${state.contact ?? FALLBACK_CONTACT}`}>{state.contact ?? FALLBACK_CONTACT}</a></> : null}
           </span>
         ) : state.kind === "sending" ? t("sending") : null}
       </div>
 
       <button
+        ref={submitRef}
         type="submit"
+        aria-describedby={state.kind === "error" ? `${id}-outcome` : undefined}
         disabled={!hydrated || state.kind === "sending"}
         className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
       >
@@ -311,6 +324,7 @@ export function errorKey(code: string): string {
     not_accepting_submissions: "closed",
     rate_limited: "rateLimited",
     storage_unavailable: "unavailable",
+    challenge_unavailable: "unavailable",
     too_large: "tooLarge",
     offline: "offline",
     uncertain: "uncertain",

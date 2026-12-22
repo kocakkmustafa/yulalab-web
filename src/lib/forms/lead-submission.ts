@@ -43,6 +43,16 @@ export function studioLeadMessage(
 }
 
 /**
+ * The 503 bodies the route sends before it opens the database: nothing was
+ * stored. `storage_unavailable` is NOT here, it also covers a failed COMMIT.
+ */
+const DEFINITE_503 = new Set([
+  "not_accepting_submissions",
+  "studio_not_accepting_submissions",
+  "challenge_unavailable",
+]);
+
+/**
  * Bound both fetch and response-body reading, including adapters that do not
  * settle their promise on abort. A lost/invalid response remains uncertain:
  * retry uses the same business content and the server's deduplication rule.
@@ -87,11 +97,10 @@ export async function submitLead(
       if (response.ok) return { kind: "uncertain" };
       const error = typeof body?.error === "string" ? body.error : undefined;
       // A storage/COMMIT failure response cannot establish that no write
-      // happened. Only the explicit closed-surface contract is a definite
+      // happened. Only the explicit nothing-was-stored answers are a definite
       // rejection at 5xx; preserve the draft and reconcile other outcomes.
       if (response.status >= 500 && !(
-        response.status === 503 &&
-        (error === "not_accepting_submissions" || error === "studio_not_accepting_submissions")
+        response.status === 503 && error !== undefined && DEFINITE_503.has(error)
       )) return { kind: "uncertain" };
       return {
         kind: "rejected",

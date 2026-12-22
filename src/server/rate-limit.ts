@@ -71,13 +71,15 @@
  *      legitimate keyless callers.
  * 5. IPs are validated (IPv4/IPv6 literal, at most 64 chars, no zone id) and
  *    IPv6 is canonicalised, so equivalent spellings share a bucket and junk
- *    cannot inflate the bucket map.
+ *    cannot inflate the bucket map. The public routes key on ipCounterSubject():
+ *    one IPv6 /64 is one client, as in the durable gate.
  *
  * The durable, shared limiter belongs with the lead endpoint in Y-P1-002
  * (roadmap §7.2 `src/server/rate-limit.ts` — this file, extended). Until
  * then this is a floor, not the plan.
  */
 
+import { createHmac, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { validIp } from "@/server/platform";
 
@@ -89,8 +91,11 @@ const MAX_TRACKED_KEYS = 10_000;
 
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
+/** Per process, never stored: the map outlives a window, so it holds no readable address (YL-072). */
+const keySecret = randomBytes(32);
 
-export function allowRequest(key: string, now: number = Date.now()): boolean {
+export function allowRequest(client: string, now: number = Date.now()): boolean {
+  const key = createHmac("sha256", keySecret).update(client).digest("base64url");
   const existing = buckets.get(key);
 
   if (!existing || existing.resetAt <= now) {
