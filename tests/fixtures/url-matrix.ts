@@ -14,7 +14,7 @@
 import { SUPPORTED_LOCALES, localePath, type Locale } from "../../src/i18n/locales";
 
 export type WorkerDependency = "none" | "middleware" | "required";
-export type MatrixKind = "page" | "static-file" | "redirect" | "canonical-alias" | "not-found" | "not-found-bare" | "dynamic";
+export type MatrixKind = "page" | "static-file" | "redirect" | "canonical-alias" | "not-found" | "not-found-bare" | "dynamic" | "switched-off";
 
 export type MatrixEntry = {
   id: string;
@@ -156,6 +156,8 @@ export function buildMatrix(): MatrixEntry[] {
     }
     const missing = localePath(locale, NOT_FOUND_PATH);
     out.push({ id: `404 ${missing}`, kind: "not-found", path: missing, locale, firstStatus: 404, worker: "none" });
+    // YL-108: the press page answers a real 404 while its switch (NEXT_PUBLIC_PRESS_PAGE_ENABLED) is off, which is the default.
+    out.push({ id: `switched-off ${localePath(locale, "/press")}`, kind: "switched-off", path: localePath(locale, "/press"), locale, firstStatus: 404, worker: "none" });
   }
   for (const r of OG_REDIRECT_CASES) {
     out.push({ id: `og-redirect ${r.from}`, kind: "redirect", path: r.from, firstStatus: r.code, location: r.to, worker: "none" });
