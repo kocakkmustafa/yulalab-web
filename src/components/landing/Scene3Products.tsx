@@ -1,5 +1,4 @@
 import type { getTranslations } from "next-intl/server";
-import { recordLangAttrs } from "./record-lang";
 import { localePath } from "@/i18n/locales";
 import { projects } from "@/data/projects";
 import { localized } from "@/lib/localized";
@@ -24,7 +23,6 @@ export function Scene3Products({
   /** Accepted for caller compatibility; ignored (the output must not depend on the clock). */
   now?: Date;
 }) {
-  const lang = locale === "tr" ? "tr" : "en";
   return (
     <div data-scene3-body="true" className="mt-12">
       <ul role="list" aria-label={t("scene3.listLabel")} className="grid min-w-0 gap-3 md:grid-cols-3 md:gap-4">
@@ -39,8 +37,8 @@ export function Scene3Products({
               className="flex min-w-0 flex-col rounded-2xl border border-ink-50/15 p-4 md:p-6"
             >
               <h3 className="font-display text-xl font-semibold">{project.name}</h3>
-              <p className="mt-3 text-base text-ink-100" {...recordLangAttrs(lang, locale)}>
-                {localized(project.tagline, lang)}
+              <p className="mt-3 text-base text-ink-100">
+                {localized(project.tagline, locale)}
               </p>
               <div
                 data-scene3-demo={slot}

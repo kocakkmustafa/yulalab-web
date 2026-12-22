@@ -220,6 +220,13 @@ describe("production guard", () => {
   });
 });
 
+// YL-032: until slice b decides the language order, no profile may ship a ready Turkish page.
+it.each(["production", "preview"] as const)("%s guard refuses copied Turkish pages", (profile) => {
+  writeBuild(profile);
+  write(".open-next/assets/privacy/lifeos.html", "x");
+  expect(guard(profile, dir, profile === "production" ? goodEnv : {})).toEqual([expect.stringMatching(/Turkish ready pages/)]);
+});
+
 describe("preview guard", () => {
   const run = (env: Record<string, string> = {}) => guard("preview", dir, env);
   beforeEach(() => writeBuild("preview"));
@@ -297,7 +304,7 @@ describe("nothing deploys production by itself", () => {
 
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
-    copyFileSync(path.join(root, "scripts/cloudflare-profile.mjs"), path.join(dir, "scripts/cloudflare-profile.mjs"));
+    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-turkish-pages.mjs"]) copyFileSync(path.join(root, f), path.join(dir, f));
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");

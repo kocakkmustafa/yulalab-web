@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { allowRequest, clientIp } from "@/server/rate-limit";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
-import { completeDataRequest, DataRequestUnauthorizedError } from "@/server/data-requests";
+import { completeDataRequest, DataRequestUnauthorizedError, isDataRequestProduct } from "@/server/data-requests";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,14 +10,16 @@ export const dynamic = "force-dynamic";
 /**
  * WEB-206: the staff path of the data-request life cycle, the one caller of completeDataRequest.
  *
- * POST { requestId, assignedTo } with `Authorization: Bearer <DATA_REQUEST_COMPLETION_SECRET>`. Staff only:
- * the secret is compared in constant time inside completeDataRequest, and an unset or wrong secret gets the same
- * 401, so a deployment without the variable completes nothing. It writes completed_at and the internal owner id of
+ * POST { requestId, assignedTo, product } with `Authorization: Bearer <DATA_REQUEST_COMPLETION_SECRET>`. Staff
+ * only: the secret is compared in constant time inside completeDataRequest, and an unset, wrong or expired
+ * (DATA_REQUEST_COMPLETION_EXPIRES_AT) secret gets the same 401, so a deployment without the variables completes
+ * nothing. `product` is required, null for a request that names none: a record of another product is not closed
+ * (`completed: false`, as for an unknown or already closed one). It writes completed_at and the internal owner id of
  * a VERIFIED request, which is what lets the purge delete it before the retention ceiling. The credential is
  * never read from the body or the query string, and no body or log line carries an address or the secret.
  */
 const MAX_BODY_BYTES = 512;
-const ALLOWED_FIELDS = new Set(["requestId", "assignedTo"]);
+const ALLOWED_FIELDS = new Set(["requestId", "assignedTo", "product"]);
 
 function bearer(request: Request): string {
   const header = request.headers.get("authorization") ?? "";
@@ -42,8 +44,8 @@ export async function POST(request: Request): Promise<Response> {
   if (Object.keys(body).some((key) => !ALLOWED_FIELDS.has(key))) {
     return NextResponse.json({ error: "unknown_field" }, { status: 400 });
   }
-  const { requestId, assignedTo } = body;
-  if (typeof requestId !== "string" || typeof assignedTo !== "string") {
+  const { requestId, assignedTo, product } = body;
+  if (typeof requestId !== "string" || typeof assignedTo !== "string" || (product !== null && !isDataRequestProduct(product))) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
@@ -58,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const completed = await completeDataRequest(
       getPool("intake"),
-      { requestId, assignedTo, credential: bearer(request) },
+      { requestId, assignedTo, product, credential: bearer(request) },
       { now: new Date() },
     );
     return NextResponse.json({ completed }, { status: 200, headers: { "Cache-Control": "no-store" } });
