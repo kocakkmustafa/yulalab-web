@@ -1,3 +1,4 @@
+import type { StoreAddressField, StoreAddressRead, StoreAddressValue } from "@/lib/public-registry";
 import type { ProductPublicRecord } from "@/lib/types";
 
 // Single source of truth for sanitised public product status/claim data —
@@ -25,17 +26,17 @@ export const publicRegistry: ProductPublicRecord[] = [
         kind: "web",
         url: "https://braavolabs.com",
         status: "live",
-        source: "https://braavolabs.com (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/ with 200; title 'Cross-vendor AI, under your control. | Braavolabs'; https://braavolabs.com/legal/account-deletion redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code, final address and title only, page content (pricing, claims) not read; authenticated features not reverified)",
-        verifiedAt: "2026-12-04",
-        expiresAt: "2027-01-19",
+        source: "https://braavolabs.com (second public readback on 2026-12-22, YL-012 read 11:52-12:02: https://braavolabs.com, /support and /legal/account-deletion each answered 308 to the www.braavolabs.com address with the same path and 200, English, right page; status code, final address and language only, title and page content not read; this renews the window, the earlier readback follows) (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/ with 200; title 'Cross-vendor AI, under your control. | Braavolabs'; https://braavolabs.com/legal/account-deletion redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code, final address and title only, page content (pricing, claims) not read; authenticated features not reverified)",
+        verifiedAt: "2026-12-22",
+        expiresAt: "2027-02-20",
       },
       {
         kind: "ios",
         url: "https://apps.apple.com/us/app/braavolabs/id6771440905",
         status: "live",
-        source: "https://itunes.apple.com/lookup?id=6771440905&country=us (US and TR public Apple lookup on 2026-12-02: resultCount=1, Braavolabs 1.2.0 (current version released 2026-11-24), Free, minimum iOS 17.0; store page https://apps.apple.com/us/app/braavolabs/id6771440905 returned 200; listing availability only)",
-        verifiedAt: "2026-12-02",
-        expiresAt: "2027-01-17",
+        source: "https://itunes.apple.com/lookup?id=6771440905&country=us (YL-012 read 2026-12-22 11:52-12:02: public Apple lookup finds the app in TR, US and DE, live version 1.2.0; the full country list was not read; earlier US and TR public Apple lookup on 2026-12-02: resultCount=1, Braavolabs 1.2.0 (current version released 2026-11-24), Free, minimum iOS 17.0; store page https://apps.apple.com/us/app/braavolabs/id6771440905 returned 200; listing availability only)",
+        verifiedAt: "2026-12-22",
+        expiresAt: "2027-02-20",
       },
     ],
     primaryCta: { labelTr: "Braavolabs'ı incele", labelEn: "Explore Braavolabs", url: "/projects/braavolabs" },
@@ -96,11 +97,11 @@ export const publicRegistry: ProductPublicRecord[] = [
     privacyUrl: "/privacy/braavolabs",
     supportUrl: "/support",
     deleteAccountUrl: "https://www.braavolabs.com/legal/account-deletion",
-    deleteAccountSource: "https://braavolabs.com/legal/account-deletion (public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code and final address only, page content not read)",
-    // Same readback and the same 46-day window as the web surface above; after 2027-01-19 the link is not shown.
-    deleteAccountVerifiedAt: "2026-12-04",
-    deleteAccountExpiresAt: "2027-01-19",
-    updatedAt: "2026-12-04",
+    deleteAccountSource: "https://braavolabs.com/legal/account-deletion (readback 2026-12-22, YL-012 read 11:52-12:02: 308 to https://www.braavolabs.com/legal/account-deletion, 200, English, right page; status code, final address and language only; earlier public HTTP readback on 2026-12-04T00:03:37Z (Europe/Istanbul date 2026-12-04): redirected to https://www.braavolabs.com/legal/account-deletion with 200; status code and final address only, page content not read)",
+    // Same readback and the same 60-day window as the web surface above; after 2027-02-20 the link is not shown.
+    deleteAccountVerifiedAt: "2026-12-22",
+    deleteAccountExpiresAt: "2027-02-20",
+    updatedAt: "2026-12-22",
   },
   {
     slug: "lifeos",
@@ -111,9 +112,9 @@ export const publicRegistry: ProductPublicRecord[] = [
         kind: "ios",
         url: "https://apps.apple.com/app/id6771527233",
         status: "live",
-        source: "https://itunes.apple.com/lookup?id=6771527233&country=us (US and TR public Apple lookup on 2026-11-18: resultCount=1, LifeOS: Personal Life Tracker 1.6.1 (released 2026-11-15), Free, minimum iOS 16.0; store page https://apps.apple.com/app/id6771527233 returned 200; listing availability only)",
-        verifiedAt: "2026-11-18",
-        expiresAt: "2027-01-17",
+        source: "https://itunes.apple.com/lookup?id=6771527233&country=us (YL-012 read 2026-12-22 11:52-12:02: public Apple lookup finds the app in TR, US and DE, live version 1.6.1; the full country list was not read; earlier US and TR public Apple lookup on 2026-11-18: resultCount=1, LifeOS: Personal Life Tracker 1.6.1 (released 2026-11-15), Free, minimum iOS 16.0; store page https://apps.apple.com/app/id6771527233 returned 200; listing availability only)",
+        verifiedAt: "2026-12-22",
+        expiresAt: "2027-02-20",
       },
       {
         kind: "android",
@@ -149,7 +150,7 @@ export const publicRegistry: ProductPublicRecord[] = [
     supportUrl: "/support",
     deleteAccountUrl: "/delete-account/lifeos",
     deleteAccountSource: "src/app/[locale]/delete-account/lifeos/page.tsx (own-site route in this repository)",
-    updatedAt: "2026-12-04",
+    updatedAt: "2026-12-22",
   },
   {
     slug: "gravita",
@@ -196,9 +197,9 @@ export const publicRegistry: ProductPublicRecord[] = [
         kind: "ios",
         url: "https://apps.apple.com/app/id6794717868",
         status: "live",
-        source: "https://itunes.apple.com/lookup?id=6794717868&country=tr (public Apple lookup on 2026-12-01: resultCount=1, Ostinato: Music Practice 1.0.2 (current version released 2026-11-24), Free, minimum iOS 15.0; listing availability only; no Google Play listing exists)",
-        verifiedAt: "2026-12-01",
-        expiresAt: "2027-01-30",
+        source: "https://itunes.apple.com/lookup?id=6794717868&country=tr (YL-012 read 2026-12-22 11:52-12:02: public Apple lookup finds the app in TR, US and DE, live version 1.0.2; the full country list was not read; earlier public Apple lookup on 2026-12-01: resultCount=1, Ostinato: Music Practice 1.0.2 (current version released 2026-11-24), Free, minimum iOS 15.0; listing availability only; no Google Play listing exists)",
+        verifiedAt: "2026-12-22",
+        expiresAt: "2027-02-20",
       },
     ],
     primaryCta: { labelTr: "Ostinato'yu incele", labelEn: "Explore Ostinato", url: "/projects/ostinato" },
@@ -209,7 +210,7 @@ export const publicRegistry: ProductPublicRecord[] = [
     // The shared Motion deletion page names Ostinato in its own description (WEB-072).
     deleteAccountUrl: "/delete-account/motion",
     deleteAccountSource: "src/app/[locale]/delete-account/motion/page.tsx (own-site route; its description names Ostinato among the apps sharing the Motion account)",
-    updatedAt: "2026-12-04",
+    updatedAt: "2026-12-22",
   },
   {
     slug: "choreia",
@@ -222,5 +223,114 @@ export const publicRegistry: ProductPublicRecord[] = [
     privacyUrl: "/privacy/motion",
     supportUrl: "/support",
     updatedAt: "2026-08-19",
+  },
+];
+
+// YL-022a — Apple store address fields, per language, as read by the YL-012 live read on 2026-12-22
+// (11:52-12:02, one network). Only addresses a visitor can see anyway: public yulalab.com paths and the
+// public Braavolabs addresses. Paths without a host are on https://yulalab.com. The full country list was
+// not read; the lookup found each app in TR, US and DE. Fields are per language, not per country. The
+// language keys are the site's path names (ar, es-419, pt-BR, zh-Hans), except LifeOS, which uses the store's
+// own codes (tr, en-US). That Braavolabs and Ostinato list exactly the site's 14 languages is taken from the
+// read's "14" and its path names, not from a list of store codes.
+// Google Play was NOT read (contact website, contact mail, privacy address and data-deletion address need a
+// signed-in console): it is `notRead`, never guessed and never filled from Apple.
+// An empty field was read and is empty. Dates only move with a new read of the same fields. A store that was
+// not read carries no date at all.
+const APPLE_READ =
+  "Apple App Store Connect version fields read on 2026-12-22 (YL-012 live read, 11:52-12:02, read only, one network) and public Apple lookup in TR, US and DE; full country list not read";
+const APPLE_VERIFIED_AT = "2026-12-22";
+const APPLE_EXPIRES_AT = "2027-02-20";
+
+const set = (url: string): StoreAddressValue => ({ state: "set", url });
+const empty: StoreAddressValue = { state: "empty" };
+const fields = (
+  privacyPolicy: StoreAddressValue,
+  privacyChoices: StoreAddressValue,
+  support: StoreAddressValue,
+  marketing: StoreAddressValue,
+): Record<StoreAddressField, StoreAddressValue> => ({ privacyPolicy, privacyChoices, support, marketing });
+
+const SITE_LANGUAGES = ["tr", "en", "es-419", "pt-BR", "de", "fr", "ja", "ar", "it", "ko", "id", "pl", "hi", "zh-Hans"] as const;
+const perLanguage = (build: (lang: (typeof SITE_LANGUAGES)[number]) => Record<StoreAddressField, StoreAddressValue>) =>
+  Object.fromEntries(SITE_LANGUAGES.map((lang) => [lang, build(lang)]));
+
+export const storeAddressReads: StoreAddressRead[] = [
+  {
+    product: "lifeos",
+    store: "apple",
+    liveVersion: "1.6.1",
+    countriesRead: ["tr", "us", "de"],
+    languages: {
+      tr: fields(set("/privacy/lifeos"), set("/delete-account/lifeos"), set("/support"), set("/projects/lifeos")),
+      // The English marketing address is the Turkish page's path: it opens a Turkish page for English (YL-022a receipt).
+      "en-US": fields(set("/en/privacy/lifeos"), set("/en/delete-account/lifeos"), set("/en/support"), set("/projects/lifeos")),
+    },
+    source: APPLE_READ,
+    verifiedAt: APPLE_VERIFIED_AT,
+    expiresAt: APPLE_EXPIRES_AT,
+  },
+  {
+    product: "lifeos",
+    store: "google-play",
+    liveVersion: null,
+    countriesRead: [],
+    languages: {},
+    notRead: true,
+    source: "not read: contact website, contact mail, privacy address and data-deletion address need an opened Play edit or the signed-in console (YL-012 gap, 2026-12-22); no public page was found (404, read 2026-12-22 by the YL-012 note); no date: nothing was verified",
+    verifiedAt: null,
+    expiresAt: null,
+  },
+  {
+    product: "braavolabs",
+    store: "apple",
+    liveVersion: "1.2.0",
+    countriesRead: ["tr", "us", "de"],
+    languages: perLanguage((lang) =>
+      fields(
+        set(lang === "tr" ? "/privacy/braavolabs" : "/en/privacy/braavolabs"),
+        set("https://braavolabs.com/legal/account-deletion"),
+        set("https://braavolabs.com/support"),
+        set("https://braavolabs.com"),
+      ),
+    ),
+    source: `${APPLE_READ}; the read noted the Braavolabs addresses by host and path, https is the scheme of the readback`,
+    verifiedAt: APPLE_VERIFIED_AT,
+    expiresAt: APPLE_EXPIRES_AT,
+  },
+  {
+    product: "braavolabs",
+    store: "google-play",
+    liveVersion: null,
+    countriesRead: [],
+    languages: {},
+    notRead: true,
+    source: "not read: same gap as LifeOS (YL-012, 2026-12-22); no public page was found (404); no date: nothing was verified",
+    verifiedAt: null,
+    expiresAt: null,
+  },
+  {
+    product: "ostinato",
+    store: "apple",
+    liveVersion: "1.0.2",
+    countriesRead: ["tr", "us", "de"],
+    // Privacy choices and marketing are empty in all 14 languages. Support: tr /tr/support, the other 13 /en/support.
+    languages: perLanguage((lang) =>
+      fields(set(`/${lang}/privacy/motion`), empty, set(lang === "tr" ? "/tr/support" : "/en/support"), empty),
+    ),
+    source: APPLE_READ,
+    verifiedAt: APPLE_VERIFIED_AT,
+    expiresAt: APPLE_EXPIRES_AT,
+  },
+  {
+    product: "ostinato",
+    store: "google-play",
+    liveVersion: null,
+    countriesRead: [],
+    languages: {},
+    notRead: true,
+    source: "not read: same gap as LifeOS (YL-012, 2026-12-22); no public page was found (404); no date: nothing was verified",
+    verifiedAt: null,
+    expiresAt: null,
   },
 ];

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/release/store-manifest.json",
   "publishedSha256": null,
-  "candidateSha256": "9d705a481e77a0a5546a63cdf0d73c594825fc2f942a60e48337afc293625bfe",
+  "candidateSha256": "1b890020b6a31d12816f0727074d1abf98fb4a57ad2f57a0675c14508c761ebc",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-084: store-readback manifest comparison, discrete results, no schedule (the schedule was removed from #264 and is ticket WEB-195; this receipt does not claim one) WEB-084: braavolabs tr manifest url region WEB-194: tr manifest entry source note"
+  "reason": "WEB-084: store-readback manifest comparison, discrete results, no schedule (the schedule was removed from #264 and is ticket WEB-195; this receipt does not claim one) WEB-084: braavolabs tr manifest url region WEB-194: tr manifest entry source note YL-022a: store address records (src/data and lib public-registry), renewed store rows after the 2026-12-22 read, exported registry, expiry page, new test, one sample day in static-contract"
 }
