@@ -241,7 +241,7 @@ it("does not accept another 2xx status or a blank/non-string receipt as durable 
   }
 });
 
-it("does not silently enable intake for the six new UI locales", async () => {
+it("never sends a page language as the process language: nothing leaves the browser", async () => {
   const fetched = vi.fn();
   vi.stubGlobal("fetch", fetched);
   for (const locale of ["es-419", "pt-BR", "de", "fr", "ja", "ar"]) {
@@ -250,7 +250,7 @@ it("does not silently enable intake for the six new UI locales", async () => {
   expect(fetched).not.toHaveBeenCalled();
 });
 
-it("keeps the actual Studio form closed for all six new UI locales even when directly opened", async () => {
+it("checks the Studio form in the page language: missing answers are named, the draft stays, nothing is sent", async () => {
   const fetched = vi.fn();
   vi.stubGlobal("fetch", fetched);
   for (const [locale, messages] of Object.entries({ "es-419": es419, "pt-BR": ptBR, de, fr, ja, ar })) {
@@ -264,7 +264,8 @@ it("keeps the actual Studio form closed for all six new UI locales even when dir
     fireEvent.change(problem, { target: { value: DRAFT } });
     fireEvent.click(within(form).getByRole("checkbox"));
     await act(async () => { fireEvent.submit(form); });
-    expect(within(form).getByRole("alert").textContent).toBe(`${messages.studio.form.errors.closed} support@yulalab.com`);
+    const { errors } = messages.studio.form;
+    expect(within(form).getByRole("alert").textContent).toBe([errors.name, errors.email, errors.budgetBand, errors.timing, errors.decisionRole].join(""));
     expect(problem.value).toBe(DRAFT);
     expect(form.getAttribute("aria-busy")).toBe("false");
     expect(fetched).not.toHaveBeenCalled();

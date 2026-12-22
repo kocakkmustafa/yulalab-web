@@ -1,4 +1,5 @@
 import { localeAlternates } from "@/i18n/locales";
+import { isProcessLocale } from "@/i18n/process-locale";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -43,11 +44,13 @@ export default async function ContactPage({
   // Evaluated here, on the server, and baked in at build — see
   // `leadsEnabled`. The mail links below stay whether or not the form does:
   // they work today, they need no consent record, and they are the fallback
-  // the form's own "closed" message points at.
+  // the form's own "closed" message points at. While intake is closed the
+  // pages without a process language keep saying so (as before YL-066).
+  const open = leadsEnabled() && supportsLeadIntake(locale);
   return (
     <Contact
-      enabled={leadsEnabled() && supportsLeadIntake(locale)}
-      intakeLanguageUnavailable={!supportsLeadIntake(locale)}
+      enabled={open}
+      intakeLanguageUnavailable={!open && !isProcessLocale(locale)}
       mailConfigured={mailTransport().configured}
       studioEnabled={studioEnabled()}
     />

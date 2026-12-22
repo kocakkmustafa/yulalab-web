@@ -12,6 +12,9 @@ export const PROOF_MAX_AGE_MS = 240_000;
 
 type Pending = { promise: Promise<ProofOutcome>; controller: AbortController };
 
+/** After a failed round a mere focus waits this long before it asks again; a submit always asks. */
+const RETRY_PAUSE_MS = 5_000;
+
 /**
  * Warm-up and single use of an ALTCHA proof for one form.
  *
@@ -30,6 +33,7 @@ export function useAltchaProof(purpose: AltchaPurpose) {
   /** The server answered "no challenges" once: stop asking for this page's life. */
   const off = useRef(false);
   const mounted = useRef(true);
+  const failedAt = useRef(-Infinity);
 
   useEffect(() => {
     mounted.current = true;
@@ -47,6 +51,11 @@ export function useAltchaProof(purpose: AltchaPurpose) {
       .catch((): ProofOutcome => ({ kind: "failed" }))
       .then((outcome) => {
         if (outcome.kind === "off") off.current = true;
+        // Not kept: the next focus or submit asks again, the server may be back by then.
+        if (outcome.kind === "failed" && pending.current === entry) {
+          pending.current = null;
+          failedAt.current = Date.now();
+        }
         return outcome;
       });
     const entry = { promise, controller };
@@ -56,6 +65,8 @@ export function useAltchaProof(purpose: AltchaPurpose) {
 
   const warm = useCallback(() => {
     if (off.current || pending.current || !mounted.current) return;
+    // Moving through the fields must not use up the limit of a server that is refusing.
+    if (Date.now() - failedAt.current < RETRY_PAUSE_MS) return;
     start();
   }, [start]);
 
@@ -104,6 +115,7 @@ export function useAltchaProof(purpose: AltchaPurpose) {
    */
   const reset = useCallback(() => {
     off.current = false;
+    failedAt.current = -Infinity;
     pending.current?.controller.abort();
     pending.current = null;
   }, []);

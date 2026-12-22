@@ -564,6 +564,7 @@
     "sending": "Wird gesendet…",
     "sentEyebrow": "Eingegangen",
     "sentBody": "Ihre Nachricht wurde gespeichert. Bewahren Sie die folgende Referenz auf, falls Sie sich nach dem Status erkundigen möchten. Diese Anzeige bestätigt keine E-Mail-Zustellung.",
+    "replyLanguageNote": "Die Sprache der Oberfläche ist keine Zusage zur Antwortsprache oder Bearbeitungszeit.",
     "reference": "Referenz",
     "errors": {
       "closed": "Das Formular ist derzeit geschlossen. Über die E-Mail-Adresse auf dieser Seite erreichen Sie uns weiterhin.",
@@ -745,6 +746,7 @@
       },
       "name": "Name",
       "problem": "Das Problem, das Sie lösen möchten",
+      "replyLanguageNote": "Die Sprache der Oberfläche ist keine Zusage zur Antwortsprache oder Bearbeitungszeit.",
       "reference": "Referenz",
       "sending": "Wird gesendet",
       "sentTitle": "Ihre Anfrage ist eingegangen.",
