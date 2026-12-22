@@ -8,7 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type MouseEvent as ReactMouseEvent,
+  type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent,
 } from "react";
 import { homeSceneIdFromHash } from "@/components/landing/home-scenes";
 import { createAmbientAudio, type AmbientAudioController } from "./audio";
@@ -321,6 +321,22 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     if (window.location.hash !== PRIMARY_HASH) window.history.pushState(null, "", PRIMARY_HASH);
     skipLoader();
   }, [skipLoader]);
+  // The targets of the menu stand before the header in the document. From a chosen section the next Tab goes into the
+  // stage that is shown there; a stage without a control keeps the browser's own order.
+  const tabIntoStage = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Tab" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!(event.target instanceof HTMLElement) || !event.target.matches("[data-section-target]")) return;
+    const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(
+      '[data-experience-stage][data-active="true"] :is(a[href], button)',
+    )].filter((element) => element.tabIndex >= 0 && !element.closest("[inert]"));
+    // A control that is not drawn at this width takes no focus: then the next one, or the browser's own order.
+    for (const control of controls) {
+      control.focus({ preventScroll: true });
+      if (document.activeElement !== control) continue;
+      event.preventDefault();
+      return;
+    }
+  };
   // The element that has the keyboard focus. React is silent while it replaces a tree, so a removed element stays here.
   const focused = useRef<HTMLElement | null>(null);
   const timelineEnabled =
@@ -842,6 +858,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       tabIndex={-1}
       onFocus={(event) => { focused.current = event.target; }}
       onBlur={() => { focused.current = null; }}
+      onKeyDown={tabIntoStage}
       data-yula-experience="true"
       data-first-view={firstView}
       data-experience-mounted={mounted ? "true" : "false"}
@@ -894,9 +911,9 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
         <>
           <span id="experience-hero" className={styles.scrollAnchor} style={{ top: 0 }} />
           {/* The menu's targets take the keyboard focus; the scene has no content here, so each says its section's name. */}
-          <span id="experience-portfolio" tabIndex={-1} role="group" aria-label={copy.navigation.projects} className={styles.scrollAnchor} style={{ outline: "none", top: capture.enabled ? "8.5%" : scrollRange * scrollProgressForTimeline(firstProductCenter, mobile ? "mobile" : "desktop") }} />
-          <span id="experience-proof" tabIndex={-1} role="group" aria-label={copy.navigation.transparency} className={styles.scrollAnchor} style={{ outline: "none", top: scrollRange * scrollProgressForTimeline(firstProofCenter, mobile ? "mobile" : "desktop") }} />
-          <span id="experience-manifesto" tabIndex={-1} role="group" aria-label={copy.navigation.manifesto} className={styles.scrollAnchor} style={{ outline: "none", top: scrollRange * scrollProgressForTimeline(missionCenter, mobile ? "mobile" : "desktop") }} />
+          <span id="experience-portfolio" tabIndex={-1} data-section-target="" role="group" aria-label={copy.navigation.projects} className={styles.scrollAnchor} style={{ outline: "none", top: capture.enabled ? "8.5%" : scrollRange * scrollProgressForTimeline(firstProductCenter, mobile ? "mobile" : "desktop") }} />
+          <span id="experience-proof" tabIndex={-1} data-section-target="" role="group" aria-label={copy.navigation.transparency} className={styles.scrollAnchor} style={{ outline: "none", top: scrollRange * scrollProgressForTimeline(firstProofCenter, mobile ? "mobile" : "desktop") }} />
+          <span id="experience-manifesto" tabIndex={-1} data-section-target="" role="group" aria-label={copy.navigation.manifesto} className={styles.scrollAnchor} style={{ outline: "none", top: scrollRange * scrollProgressForTimeline(missionCenter, mobile ? "mobile" : "desktop") }} />
 
           <div
             className={styles.viewport}

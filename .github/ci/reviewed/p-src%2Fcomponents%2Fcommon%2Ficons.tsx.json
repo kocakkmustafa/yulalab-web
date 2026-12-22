@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/icons.tsx",
+  "publishedSha256": "e2ea1ee87295aa607395b2d79cc832520bc257e719400547bf5afb26c738d303",
+  "candidateSha256": "be8816a030397e9be72aa25ab922f0c4367d9160326ce9b6881577ee67f98180",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-043 (2026-12-23): icons as decoration, focus rings, one visit per scene moment"
+}

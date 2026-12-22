@@ -1,9 +1,9 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { isLocale, LOCALE_LABELS, SUPPORTED_LOCALES } from "@/i18n/locales";
+import { isLocale, LOCALE_LABELS, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 
 type Props = { onNavigate?: () => void; compact?: boolean };
 
@@ -13,20 +13,56 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
   const t = useTranslations("header");
   const pathname = usePathname();
   const router = useRouter();
+  // On Windows and Linux an arrow key on the closed list changes the value at once. That only looks through the
+  // languages: Enter opens the chosen one, leaving the control takes it back (WCAG 3.2.2).
+  const [looking, setLooking] = useState<Locale | null>(null);
+  const stepping = useRef(false);
+  const shown = looking ?? locale;
+
+  // The closed list changes together with the key press; a choice in the opened list comes later.
+  const step = () => {
+    stepping.current = true;
+    setTimeout(() => {
+      stepping.current = false;
+    }, 0);
+  };
+
+  const open = (nextLocale: Locale) => {
+    setLooking(null);
+    if (nextLocale === locale) return;
+    // Preserve page sections; private query values never cross locales.
+    router.replace(`${pathname}${window.location.hash}`, { locale: nextLocale });
+    onNavigate?.();
+  };
 
   return (
     <label htmlFor={id} className={`relative inline-flex min-w-0 items-center gap-2 text-xs ${compact ? "h-11 w-11 shrink-0 justify-center rounded-full border border-current text-inherit focus-within:outline focus-within:outline-2 focus-within:outline-offset-4" : "text-ink-200"}`}>
       <span className="sr-only">{t("language")}</span>
-      {compact ? <span aria-hidden="true" dir="ltr" className="font-mono uppercase">{locale.split("-")[0]}</span> : null}
+      {compact ? <span aria-hidden="true" dir="ltr" className="font-mono uppercase">{shown.split("-")[0]}</span> : null}
       <select
         id={id}
-        value={locale}
+        value={shown}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && looking) {
+            event.preventDefault();
+            open(looking);
+            return;
+          }
+          // These keys open the list: it starts at the language of the page, so that every other one is a change.
+          if (["Enter", " ", "F4"].includes(event.key) || event.altKey) setLooking(null);
+          else if (event.key !== "Tab") step();
+        }}
+        onKeyPress={(event) => {
+          // Typing the first letters of a language: the browser looks it up on this second event.
+          if (!["Enter", " "].includes(event.key)) step();
+        }}
+        onPointerDown={() => setLooking(null)}
+        onBlur={() => setLooking(null)}
         onChange={(event) => {
           const nextLocale = event.target.value;
-          if (!isLocale(nextLocale) || nextLocale === locale) return;
-          // Preserve page sections; private query values never cross locales.
-          router.replace(`${pathname}${window.location.hash}`, { locale: nextLocale });
-          onNavigate?.();
+          if (!isLocale(nextLocale)) return;
+          if (stepping.current) setLooking(nextLocale);
+          else open(nextLocale);
         }}
         className={compact ? "absolute inset-0 h-full w-full cursor-pointer opacity-0" : "focusable min-h-[44px] max-w-full rounded-full border border-white/15 bg-ink-900 px-3 py-2 text-[12px] text-ink-50"}
       >
