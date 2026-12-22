@@ -94,9 +94,9 @@ It prints one line per row and `N rows, 0 failed` (exit 0). Any `FAIL`: do not p
 | Refused | copies broken on purpose: production Worker name, a binding to it, a production variable, a live route, noindex missing on files or on Worker answers | 3D opening off, 3D opening not stated, closed for search, a route, a timer, the preview name |
 | Publishing | no workflow, script or setting in the repository holds a command that publishes or changes a Worker (known spellings, `publishers` in the script) | the same |
 | Foreign pictures | the Worker fetches no picture of another site; a control past our wrapper shows that the row can fail | the same |
-
 | Version and health | `/version.json` and `/api/health` name the commit of the build; the deep answer refuses every wrong key and opens for its own ([`health-and-version.md`](health-and-version.md)) | the same |
 
+The publishing row knows the usual spellings; it is a search in the text, not a lock. The lock is the guard and the token.
 Not seen by the proof: secrets, variables, routes and keys set in the Cloudflare panel. Read them there before first use.
 
 "Refused" means that wrangler's own deploy command stopped at the guard and bundled nothing.

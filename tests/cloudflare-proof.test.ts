@@ -39,6 +39,8 @@ describe("foreignNames", () => {
     ["a secret with a value", 'YULA_HEALTH_SECRET:"other-secret"', "a value for YULA_HEALTH_SECRET"],
     ["a secret in escaped JSON", '\\"SENDGRID_API_KEY\\":\\"other-secret\\"', "a value for SENDGRID_API_KEY"],
     ["a line of an environment file", "A=1\nCRON_SECRET=other-secret", "a value for CRON_SECRET"],
+    ["an exported variable", "  export CRON_SECRET=other-secret", "a value for CRON_SECRET"],
+    ["an environment file inside a text", '"A=1\\nCRON_SECRET=other-secret"', "a value for CRON_SECRET"],
     ["a database address", 'x="postgresql://user:other-secret@db.example.test/x"', "a database address"],
   ])("preview: finds %s and never prints a value", (_name, text, found) => {
     // Twice: a remembered regex position must not hide the second file.
@@ -75,14 +77,25 @@ describe("publishers", () => {
     "  run: wrangler --name=x deploy",
     "  run: npx wrangler \\\n    deploy",
     "  run: wrangler delete",
+    "  run: wrangler --config=$(pwd)/w.jsonc deploy",
+    "  run: >\n    npx wrangler\n    deploy",
+    'run(path.join(root, "node_modules/.bin/wrangler"), ["deploy"])',
+    'spawnSync(bin("wrangler"), [\n  "--config", file,\n  "deploy",\n])',
     '["deploy", "--dry-run"]; run("wrangler", ["deploy"])',
   ])("finds %j", (line) => {
-    expect(publishers({ "a.yml": `x: 1\n${line}\n` })).toEqual(["a.yml:2"]);
+    const at = 2 + line.split("\n").findIndex((l) => /wrangler|opennextjs|api\.cloudflare/.test(l));
+    expect(publishers({ "a.yml": `x: 1\n${line}\n` })).toEqual([`a.yml:${at}`]);
   });
 
   it("does not take a build, a local server or a comment for one", () => {
     const text = '"cf:build": "opennextjs-cloudflare build"\n"wrangler dev --local"\n// wrangler deploy\n"wrangler": "4.173.1"\n';
     expect(publishers({ "a.mjs": text })).toEqual([]);
+  });
+
+  it("reads a very long line quickly", () => {
+    const started = Date.now();
+    expect(publishers({ "a.js": "wrangler ".repeat(40_000) })).toEqual([]);
+    expect(Date.now() - started).toBeLessThan(5_000);
   });
 
   it("finds none in the workflows, package scripts, Netlify file and scripts", () => {

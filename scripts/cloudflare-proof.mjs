@@ -18,7 +18,7 @@ export const SECRET_NAMES = ["YULA_HEALTH_SECRET", "YULA_INTAKE_DATABASE_URL", "
   "DATA_REQUEST_TOKEN_PREVIOUS_SECRET", "DATA_REQUEST_COMPLETION_SECRET", "ATTRIBUTION_SECRET"];
 const ANY_SECRET = SECRET_NAMES.join("|");
 // As code or JSON (also escaped JSON), and as a line of an environment file.
-const SECRET_VALUE = new RegExp(`\\b(${ANY_SECRET})\\b\\\\*["']?\\s*[:=]\\s*\\\\*(["'\`])(?!\\\\*\\2)|^(${ANY_SECRET})=[^\\s"']`, "gm");
+const SECRET_VALUE = new RegExp(`\\b(${ANY_SECRET})\\b\\\\*["']?\\s*[:=]\\s*\\\\*(["'\`])(?!\\\\*\\2)|(?:^|\\s|\\\\n)(${ANY_SECRET})=[^\\s"']`, "gm");
 const CONNECTION = /\b(?:postgres(?:ql)?|mysql|rediss?):\/\/[^\s"'`/@$]+:[^\s"'`/@$]+@/g;
 const PRODUCTION_ONLY = [/\byulalab-web(?!-preview|[\w-])/g, /CLOUDFLARE_PRODUCTION\w*/g, /wrangler\.production/g];
 const PREVIEW_ONLY = [/yulalab-web-preview/g, /CLOUDFLARE_PREVIEW\w*/g, /YULA_PREVIEW_NOINDEX["']?\s*[:=]\s*["']1/g];
@@ -40,15 +40,21 @@ export function judgeSearch(profile, { status, headers, body = "" }, { closed = 
 }
 
 const COMMENT = /^\s*(?:\/\/|\*|\/\*|#)/;
-const PUBLISH = /(?:\bwrangler|opennextjs-cloudflare|@opennextjs\/cloudflare)(?:@[\w.^~-]+)?["'`,\s[\]\w./=@:${}-]*?["'`,\s[](?:deploy|versions|upload|rollback|triggers|publish|delete|secret)\b|cloudflare\/(?:wrangler|pages)-action|api\.cloudflare\.com/;
+const TOOL = "(?:\\bwrangler|opennextjs-cloudflare|@opennextjs\\/cloudflare)";
+const NAMES_TOOL = new RegExp(`${TOOL}|cloudflare\\/(?:wrangler|pages)-action|api\\.cloudflare\\.com`);
+const PUBLISH = new RegExp(`${TOOL}[^;]{0,200}?["'\`,\\s[](?:deploy|versions|upload|rollback|triggers|publish|delete|secret)(?![\\w-])|cloudflare\\/(?:wrangler|pages)-action|api\\.cloudflare\\.com`);
 // The only two lines of code that name such a command without publishing: this file's dry run and the guard's message.
 const KNOWN = { "scripts/cloudflare-proof.mjs": /, \["deploy", "--dry-run", /, "scripts/cloudflare-profile.mjs": /"build: page cache not filled; / };
-/** Lines of code that would publish or change a Worker (a line ending in `\` is read with the next one). */
+/** Lines of code that would publish or change a Worker. The command may go on in the next three lines. */
 export function publishers(files) {
   return Object.entries(files).flatMap(([file, text]) => {
-    const lines = text.split("\n");
-    const whole = (i) => (/\\\s*$/.test(lines[i]) && i + 1 < lines.length ? `${lines[i].replace(/\\\s*$/, " ")}${whole(i + 1)}` : lines[i]);
-    return lines.flatMap((line, i) => (PUBLISH.test(whole(i)) && !COMMENT.test(line) && !KNOWN[file]?.test(line) ? [`${file}:${i + 1}`] : []));
+    const lines = text.split("\n").map((line) => (COMMENT.test(line) ? "" : line));
+    return lines.flatMap((line, i) => {
+      if (!NAMES_TOOL.test(line) || KNOWN[file]?.test(line)) return [];
+      // Later lines count only for a command begun on this one.
+      const here = line.slice(line.search(NAMES_TOOL));
+      return PUBLISH.test([here, ...lines.slice(i + 1, i + 4)].join(" ")) ? [`${file}:${i + 1}`] : [];
+    });
   });
 }
 
@@ -130,7 +136,7 @@ async function searchRows(profile, out, row) {
     const r = await get(url, { "accept-language": "tr" });
     const kind = r.status >= 400 ? "error" : r.status >= 300 ? "redirect" : /html/.test(r.headers["content-type"] ?? "") ? "page" : "file";
     kinds[kind] = (kinds[kind] ?? 0) + 1;
-    if (r.status >= 400 && !RUN_TIME.includes(url)) problems.push(`${url}: answers ${r.status}`);
+    if (r.status >= (RUN_TIME.includes(url) ? 500 : 400) && !(r.status === 503 && url.startsWith("/api/"))) problems.push(`${url}: answers ${r.status}`);
     problems.push(...judgeSearch(profile, r, { closed: VERIFY.includes(url) }).map((p) => `${url} (${r.status}): ${p}`));
     if (/^\/api\/(leads|events|mail|purge|data-request|health\/deep)$/.test(url) && r.status < 400) problems.push(`${url}: open (${r.status})`);
   }
@@ -204,7 +210,7 @@ async function healthRows(profile, head, row) {
     const r = await deep({ authorization: `Bearer ${secret}` });
     if (r.status !== 503 || JSON.parse(r.body).status !== "disabled") refused.push(`no secret set: answers ${r.status}`);
   });
-  writeFileSync(path.join(dir, ".dev.vars"), `YULA_HEALTH_SECRET=${secret}\n`);
+  writeFileSync(path.join(dir, ".dev.vars"), `YULA_HEALTH_SECRET=${secret}\nCRON_SECRET=${secret}purge\nMAIL_CRON_SECRET=${secret}mail\n`);
   const seen = [];
   const log = await serve(dir, async () => {
     const wrong = [[{}], [{ authorization: "Bearer " }], [{ authorization: `Bearer ${"x".repeat(secret.length)}` }], [{ authorization: secret }], [{ authorization: `Basic ${secret}` }],
@@ -218,10 +224,13 @@ async function healthRows(profile, head, row) {
     const right = await deep({ authorization: `Bearer ${secret}` });
     seen.push(right);
     if (right.status !== 503 || right.body !== '{"ok":false,"status":"db_unavailable"}') refused.push(`control: the right key answers ${right.status}`);
-    for (const url of ["/api/purge", "/api/mail"]) {
-      const r = await get(url, { authorization: `Bearer ${secret}` });
-      seen.push(r);
-      if (r.status < 400) refused.push(`the health key opens ${url}`);
+    // Their own keys pass the door (503: no database), so a 401 for the health key means something.
+    for (const job of ["purge", "mail"]) {
+      for (const [key, status] of [[secret, 401], [`${secret}${job}`, 503]]) {
+        const r = await get(`/api/${job}`, { authorization: `Bearer ${key}` });
+        seen.push(r);
+        if (r.status !== status) refused.push(`/api/${job} answers ${r.status} to ${status === 401 ? "the health key" : "its own key (control)"}`);
+      }
     }
   });
   if ([log, JSON.stringify(seen)].some((t) => t.includes(secret))) refused.push("the key is in an answer or in the log");
