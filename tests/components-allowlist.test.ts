@@ -59,7 +59,7 @@ const entry = (license: string, scope: string, status = "allowed") => ({ license
 const goodList = () => ({
   unknownCeiling: 0,
   unknownAssetCeiling: 0,
-  assets: [] as { status: string }[],
+  assets: [] as { path?: string; license?: string; status: string }[],
   licensePolicy: structuredClone(policy) as Record<string, { status: string; devOnly?: boolean }>,
   components: { "app-lib": entry("MIT", "prod"), "@s/shared": entry("MIT", "prod"), "dev-tool": entry("MIT", "dev") },
 });
