@@ -7,7 +7,8 @@ import {
   mailIdentityDiagnosticCodes,
   resolveMailIdentity,
 } from "@/server/mail-identity";
-import type { OutboxEventType } from "@/server/mail-types";
+import type { OutboxEventType, QueuedMailType } from "@/server/mail-types";
+import { staffNotice } from "@/server/staff-notice";
 
 /**
  * Which event types can be delivered right now, and which template and
@@ -25,8 +26,9 @@ import type { OutboxEventType } from "@/server/mail-types";
  * and the drift is silent in the worst direction, because a type the query
  * claims but the resolver blocks is a row that costs a batch slot forever.
  */
-const HAS_ADDRESS: Record<OutboxEventType, () => boolean> = {
+const HAS_ADDRESS: Record<QueuedMailType, () => boolean> = {
   lead_internal_route: () => resolveMailIdentity().internalRoute.ready,
+  data_request_staff_notice: () => staffNotice().state === "ready",
   data_request_verification: () => {
     try {
       dataRequestTokenKeyring();
@@ -47,12 +49,12 @@ const HAS_ADDRESS: Record<OutboxEventType, () => boolean> = {
  * something is `blocked`: not sent, not stamped, and no attempt spent, so it
  * resumes the moment the variable is set.
  */
-export function isDeliverable(type: OutboxEventType): boolean {
+export function isDeliverable(type: QueuedMailType): boolean {
   return HAS_ADDRESS[type]() && missingTemplatesFor(type).length === 0;
 }
 
-export function deliverableEventTypes(): OutboxEventType[] {
-  return (Object.keys(HAS_ADDRESS) as OutboxEventType[]).filter(isDeliverable);
+export function deliverableEventTypes(): QueuedMailType[] {
+  return (Object.keys(HAS_ADDRESS) as QueuedMailType[]).filter(isDeliverable);
 }
 
 /**
@@ -64,9 +66,11 @@ export function deliverableEventTypes(): OutboxEventType[] {
  * `blocked: N` and no way to find out why.
  */
 export function missingTemplates(): string[] {
-  const missing = (Object.keys(HAS_ADDRESS) as OutboxEventType[])
+  const missing = (Object.keys(HAS_ADDRESS) as QueuedMailType[])
     .filter((type) => HAS_ADDRESS[type]())
     .flatMap(missingTemplatesFor);
+  const notice = staffNotice();
+  if (notice.state === "refused") missing.push(...notice.problems);
   const keyringMissing = dataRequestTokenKeyringMissing();
   missing.push(...keyringMissing);
   try {
@@ -155,7 +159,8 @@ function templateDefinition(
 }
 
 /** Which locales each deliverable event actually needs a template for. */
-const TEMPLATE_LOCALES: Record<OutboxEventType, readonly ProcessLocale[]> = {
+const TEMPLATE_LOCALES: Record<QueuedMailType, readonly ProcessLocale[]> = {
+  data_request_staff_notice: [], // Our own text: staff-notice.ts.
   // Written to our own inbox, which is Turkish.
   lead_internal_route: [STAFF_PROCESS_LOCALE],
   data_request_verification: PROCESS_LOCALES,
@@ -174,7 +179,8 @@ const TEMPLATE_LOCALES: Record<OutboxEventType, readonly ProcessLocale[]> = {
  * mail with a Turkish template and no English one would otherwise deliver to some
  * people and burn the retries of others.
  */
-function missingTemplatesFor(type: OutboxEventType): string[] {
+function missingTemplatesFor(type: QueuedMailType): string[] {
+  if (type === "data_request_staff_notice") return [];
   return TEMPLATE_LOCALES[type]
     .flatMap((locale) => {
       const definition = templateDefinition(type, locale);

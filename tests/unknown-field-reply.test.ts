@@ -37,6 +37,7 @@ function loggedText(): string {
 beforeEach(() => {
   // The test process only: the repository and CI defaults are untouched.
   process.env.LEADS_ENABLED = "1";
+  process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED = "1";
   process.env.NEXT_PUBLIC_SITE_URL = ORIGIN;
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -46,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete process.env.LEADS_ENABLED;
+  delete process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED;
   delete process.env.NEXT_PUBLIC_SITE_URL;
 });
 

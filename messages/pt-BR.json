@@ -567,17 +567,17 @@
     "replyLanguageNote": "O idioma da interface não garante o idioma nem o prazo da resposta.",
     "reference": "Referência",
     "errors": {
-      "closed": "O formulário está fechado no momento. O endereço de e-mail nesta página continua disponível para contato.",
+      "closed": "O formulário está fechado no momento. Escreva para nós por e-mail:",
       "rateLimited": "O limite de envios foi atingido. Tente novamente mais tarde ou escreva para nós por e-mail:",
-      "unavailable": "Não conseguimos registrar sua mensagem agora. Use o e-mail como alternativa.",
+      "unavailable": "Não podemos registrar sua mensagem agora. Escreva para nós por e-mail:",
       "tooLarge": "A mensagem é longa demais.",
-      "offline": "Não foi possível acessar o servidor. Verifique sua conexão e tente novamente.",
+      "offline": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente, ou escreva para nós por e-mail:",
       "email": "O endereço de e-mail não parece válido.",
       "consent": "É preciso aceitar o aviso de privacidade para continuar.",
       "message": "A mensagem não pode ficar vazia e deve ter no máximo 4000 caracteres.",
       "name": "Informe um nome.",
       "generic": "Não foi possível enviar. Tente novamente ou escreva para nós por e-mail:",
-      "uncertain": "Não foi possível confirmar o resultado do envio; sua mensagem pode ter sido registrada. O formulário manteve os campos preenchidos. Tente novamente com o mesmo conteúdo ou entre em contato com o suporte por e-mail."
+      "uncertain": "Não foi possível confirmar o resultado; sua mensagem pode ter sido registrada. Mantivemos o que você preencheu e não há problema em enviar o mesmo conteúdo de novo. Ou escreva para nós por e-mail:"
     },
     "sentBodyMailed": "Sua mensagem foi registrada. Enviamos uma cópia por e-mail com a referência abaixo."
   },
@@ -742,7 +742,7 @@
         "rate": "O limite de envios foi atingido. Tente novamente mais tarde ou escreva para nós por e-mail:",
         "server": "Não foi possível enviar. Tente novamente ou escreva para nós por e-mail:",
         "timing": "Escolha um prazo.",
-        "uncertain": "Não foi possível confirmar o resultado da solicitação; ela pode ter sido registrada. O formulário manteve os campos preenchidos. Tente novamente com o mesmo conteúdo ou entre em contato com o suporte por e-mail."
+        "uncertain": "Não foi possível confirmar o resultado; sua solicitação pode ter sido registrada. Mantivemos o que você preencheu e não há problema em enviar o mesmo conteúdo de novo. Ou escreva para nós por e-mail:"
       },
       "name": "Nome",
       "problem": "O problema que você quer resolver",
@@ -1306,5 +1306,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "Tela Hoje do LifeOS no iPhone, com registros de exemplo inventados",
+    "lifeosFocus": "Tela Foco do LifeOS no iPhone, com uma sessão de exemplo inventada",
+    "lifeosHealth": "Tela da pontuação de saúde do LifeOS no iPhone, com valores de exemplo inventados",
+    "braavolabsApprovals": "Fila de aprovações do Braavolabs no app para iOS, com solicitações de exemplo inventadas",
+    "braavolabsAudit": "Lista de atividades e auditoria do Braavolabs no app para iOS, com eventos de exemplo inventados",
+    "braavolabsBudget": "Configurações de orçamento do Braavolabs no app para iOS, com limites de exemplo inventados",
+    "caption": "Telas do app em um simulador. Todos os nomes e números são inventados."
   }
 }

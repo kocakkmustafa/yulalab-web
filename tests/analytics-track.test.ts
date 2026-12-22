@@ -50,9 +50,29 @@ describe("track()", () => {
     expect((await payloadOf(0)).locale).toBe(locale);
   });
 
+  it("counts a page opened in advance only when it is shown, and then once", () => {
+    Object.defineProperty(document, "prerendering", { configurable: true, value: true });
+    track({ event: "product_view", product: "lifeos" });
+    expect(beacons).toHaveLength(0);
+    expect(window.sessionStorage).toHaveLength(0);
+    Reflect.deleteProperty(document, "prerendering");
+    document.dispatchEvent(new Event("prerenderingchange"));
+    document.dispatchEvent(new Event("prerenderingchange"));
+    expect(beacons).toHaveLength(1);
+  });
+
+  it("does not count a browser that says it is driven by a program", () => {
+    Object.defineProperty(navigator, "webdriver", { configurable: true, value: true });
+    track({ event: "product_view", product: "lifeos" });
+    Reflect.deleteProperty(navigator, "webdriver");
+    expect(beacons).toHaveLength(0);
+  });
+
   it("fires the closed-vocabulary funnel events with no target and no free text", async () => {
-    window.history.replaceState({}, "", "/de");
-    for (const event of ["home_view", "lead_form_started", "lead_form_submitted"] as const) track({ event });
+    for (const [event, page] of [["home_view", "/de"], ["lead_form_started", "/de/contact"], ["lead_form_submitted", "/de/consulting"]] as const) {
+      window.history.replaceState({}, "", page);
+      track({ event });
+    }
     expect(beacons).toHaveLength(3);
     for (let i = 0; i < 3; i++) {
       const body = await payloadOf(i);
@@ -61,10 +81,13 @@ describe("track()", () => {
     }
   });
 
-  it.each([["/en/projects/lifeos", "en"], ["/enough", "tr"]])("infers only exact locale segments for %s", async (path, expectedLocale) => {
+  it.each([["/en/projects/lifeos", "en"], ["/projects/lifeos", "tr"]])("infers only exact locale segments for %s", async (path, expectedLocale) => {
     window.history.replaceState({}, "", path);
     track({ event: "product_view", product: "lifeos" });
     expect((await payloadOf(0)).locale).toBe(expectedLocale);
+    window.history.replaceState({}, "", "/enough/projects/lifeos");
+    track({ event: "product_view", product: "lifeos" });
+    expect(beacons).toHaveLength(1);
   });
   it("sends one beacon and returns synchronously", () => {
     const result = track({ event: "product_view", product: "lifeos" });
@@ -137,28 +160,27 @@ describe("track()", () => {
     track({ event: "product_view", product: "lifeos" });
     const payload = await payloadOf(0);
     expect(payload.source).toBe("links");
-    expect(payload.campaign).toBe("launch-2026");
+    expect(payload.campaign).toBe("other");
+    expect(JSON.stringify(window.sessionStorage)).not.toContain("launch-2026");
     expect(window.sessionStorage.getItem(UTM_STORAGE_KEY)).toContain("links");
   });
 
   it("sends the path only, never the query string", async () => {
     window.history.replaceState({}, "", "/tr/contact?email=someone@example.com");
-    track({ event: "product_view", product: "lifeos" });
+    track({ event: "lead_form_started" });
     const payload = await payloadOf(0);
     expect(payload.page).toBe("/tr/contact");
     expect(JSON.stringify(payload)).not.toContain("someone@example.com");
   });
 
-  it("falls back to keepalive fetch when sendBeacon is absent", () => {
-    Object.defineProperty(window.navigator, "sendBeacon", { configurable: true, value: undefined });
-    const fetchSpy = vi.fn((_url: string, _init?: RequestInit) =>
-      Promise.resolve(new Response(null, { status: 202 })),
-    );
+  // YL-079: this was a second way out by fetch. Every supported browser has sendBeacon, so a browser without it is one
+  // where somebody switched it off, and a refusal is not worked around.
+  it.each([["absent", undefined], ["refusing", () => false]])("tries no other way when sendBeacon is %s", (_name, sendBeacon) => {
+    Object.defineProperty(window.navigator, "sendBeacon", { configurable: true, value: sendBeacon });
+    const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    track({ event: "product_view", product: "lifeos" });
-    expect(fetchSpy).toHaveBeenCalledOnce();
-    expect(fetchSpy.mock.calls[0][0]).toBe("/api/events");
-    expect(fetchSpy.mock.calls[0][1]).toMatchObject({ method: "POST", keepalive: true });
+    expect(() => track({ event: "product_view", product: "lifeos" })).not.toThrow();
+    expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 });
