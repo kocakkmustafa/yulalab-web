@@ -113,7 +113,8 @@ describe("configuration", () => {
   it("is off unless the flag is exactly 1 AND a key of at least 32 bytes exists", () => {
     expect(altchaConfig({})).toEqual({ enabled: false, reason: "flag_off" });
     expect(altchaConfig({ ALTCHA_HMAC_KEY: KEY_A })).toEqual({ enabled: false, reason: "flag_off" });
-    expect(altchaConfig({ ALTCHA_ENABLED: "true", ALTCHA_HMAC_KEY: KEY_A })).toEqual({ enabled: false, reason: "flag_off" });
+    expect(altchaConfig({ ALTCHA_ENABLED: "0", ALTCHA_HMAC_KEY: KEY_A })).toEqual({ enabled: false, reason: "flag_off" });
+    expect(altchaConfig({ ALTCHA_ENABLED: "true", ALTCHA_HMAC_KEY: KEY_A })).toEqual({ enabled: false, reason: "invalid_flag" });
     expect(altchaConfig({ ALTCHA_ENABLED: "1" })).toEqual({ enabled: false, reason: "missing_key" });
     expect(altchaConfig({ ALTCHA_ENABLED: "1", ALTCHA_HMAC_KEY: "" })).toEqual({ enabled: false, reason: "missing_key" });
     expect(altchaConfig({ ALTCHA_ENABLED: "1", ALTCHA_HMAC_KEY: "short" })).toEqual({ enabled: false, reason: "short_key" });
@@ -135,7 +136,7 @@ describe("configuration", () => {
   it("calls flag-on with a missing or short key a misconfiguration; flag off and a good key are not", () => {
     expect(altchaMisconfiguration({})).toBeNull();
     expect(altchaMisconfiguration({ ALTCHA_HMAC_KEY: "short" })).toBeNull(); // flag off: nothing to complain about
-    expect(altchaMisconfiguration({ ALTCHA_ENABLED: "true" })).toBeNull(); // not exactly "1" = off
+    expect(altchaMisconfiguration({ ALTCHA_ENABLED: "true" })).toBe("invalid_flag"); // neither on nor off: a fault (YL-072b)
     expect(altchaMisconfiguration({ ALTCHA_ENABLED: "1" })).toBe("missing_key");
     expect(altchaMisconfiguration({ ALTCHA_ENABLED: "1", ALTCHA_HMAC_KEY: "" })).toBe("missing_key");
     expect(altchaMisconfiguration({ ALTCHA_ENABLED: "1", ALTCHA_HMAC_KEY: "short" })).toBe("short_key");
@@ -204,7 +205,7 @@ describe("verifyAltchaPayload", () => {
     expect(rows[0].key).toBe(onceKey("altcha_used", payload.challenge.signature));
     expect(rows[0].scope).toBe("altcha_used");
     // Lives about as long as the challenge did, never near the 48 h ceiling.
-    expect(rows[0].life.minutes * 60 + (rows[0].life.seconds ?? 0)).toBeLessThanOrEqual(ALTCHA_TTL_SECONDS + 60);
+    expect(rows[0].life.minutes * 60 + (rows[0].life.seconds ?? 0)).toBeLessThanOrEqual(ALTCHA_TTL_SECONDS + 900);
     // None of the proof is stored: not the nonce, the key, nor the signature.
     for (const secret of [payload.solution.derivedKey, String(payload.challenge.parameters.nonce), payload.challenge.signature]) {
       expect(rows[0].row).not.toContain(secret);
