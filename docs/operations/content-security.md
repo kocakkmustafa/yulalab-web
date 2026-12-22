@@ -12,7 +12,7 @@ One text, `contentSecurityPolicy()` in `next.config.mjs`. Next and Netlify send 
 | `style-src-elem 'self'` and two fingerprints | our style files. With the 3D opening off (Netlify and `pnpm build` today) the fingerprints are the only `<style>` elements there are: Next's built-in error page and its built-in not-found page |
 | with the 3D opening on (`scripts/cloudflare-profile.mjs` always builds production so): `style-src-elem 'self' 'unsafe-inline'` | no wider than the rule before YL-102. Needed by `src/components/experience/YulaExperience.tsx`: `<style>` with `FIRST_VIEW_CSS` and the one in `<noscript>`. The class names in `FIRST_VIEW_CSS` come from the build, so no fixed fingerprint fits. Replacement: move both texts into the component's style file, then the first form holds here too |
 | `style-src-attr 'unsafe-inline'` | `style={{…}}` in components: the server writes it as an attribute. Fingerprints do not work for these in all browsers; replacing it means moving every such value into a style file |
-| `font-src 'self'` | `next/font` copies the fonts into the build |
+| `font-src 'self'` | the site typeface in `public/brand/fonts`; `next/font` copies IBM Plex Mono into the build |
 | `img-src 'self' data:` | our pictures; `data:` for the small drawings in `src/app/globals.css` |
 | `connect-src 'self'` | forms, the invisible form check, page data, visit counting: all our own `/api/*` |
 | `media-src`, `worker-src`, `frame-src`, `object-src` `'none'` | nobody: no video or sound file (the 3D sound is computed), no worker, no embedded page. The form check computes in the page itself (`src/lib/forms/altcha-client.ts`) |

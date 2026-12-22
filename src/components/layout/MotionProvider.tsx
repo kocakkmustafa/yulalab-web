@@ -2,12 +2,17 @@
 
 import { LazyMotion, MotionConfig } from "framer-motion";
 import type { ReactNode } from "react";
+import { afterFirstView } from "@/lib/after-first-view";
 
-// WEB-008: the animation features (domAnimation, ~18 KB gzip) load as their own chunk after
-// hydration instead of with the first-load JS, so they no longer compete with the first paint
-// on a slow link. Until they arrive `m` components render their static state; nothing on the
+// WEB-008: the animation features (domAnimation, ~18 KB gzip) load as their own chunk instead of
+// with the first-load JS, so they no longer compete with the first paint on a slow link.
+// YL-041b: and not before the first view is done or the visitor acts (afterFirstView). Until they arrive `m` components render their static state; nothing on the
 // site animates on first load (PageTransition starts with initial={false}).
-const loadMotionFeatures = () => import("@/lib/motion-features").then((mod) => mod.default);
+const importMotionFeatures = () => import("@/lib/motion-features").then((mod) => mod.default);
+const loadMotionFeatures = () =>
+  new Promise<Awaited<ReturnType<typeof importMotionFeatures>>>((resolve, reject) => {
+    afterFirstView(() => importMotionFeatures().then(resolve, reject));
+  });
 
 /**
  * Site-wide Framer Motion provider.
@@ -25,8 +30,9 @@ const loadMotionFeatures = () => import("@/lib/motion-features").then((mod) => m
  * This is a client file because `domAnimation` holds functions, which cannot
  * cross the server → client boundary as a prop of the (server) locale layout.
  * The features load asynchronously (WEB-008, see loadMotionFeatures above);
- * the first animation that can run is a route exit after a click, by which
- * time the chunk has long arrived.
+ * the first animation that can run is a route exit after a click. The press
+ * itself asks for the chunk if nothing did before; a page change that is
+ * faster than the chunk shows the new page without the exit fade.
  */
 export function MotionProvider({ children }: { children: ReactNode }) {
   return (

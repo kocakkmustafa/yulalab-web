@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { expectPrimaryLink, expectTitle, FIRST_VIEW_LOCALES, PHONE_CONTEXT, PRIMARY_LINK, primaryLinkOf } from "./helpers/first-view";
 import { defineFirstViewRequests, THREE_MARKERS } from "./helpers/first-view-requests";
@@ -127,4 +128,23 @@ test("opening card, scripts never arrive: the main link opens the linear documen
     await expect(page.locator("[data-yula-loader]")).toBeHidden();
     await expect(page.locator("#experience-portfolio")).toBeInViewport();
   });
+});
+
+// YL-041: scripts named in the HTML of the home page, counted like scripts/quality/js-budget.mjs does for the build with
+// the opening off. Finished build 9bfd37c4: 214209 B. Only ever lowered; the 3D file itself is asked for later.
+const FIRST_LOAD_LIMIT = 220_000;
+test("first load of the home page with the 3D opening: scripts stay under their limit", async ({ request }) => {
+  const html = await (await request.get("/en")).text();
+  const files = new Set([...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0])
+    .filter((tag) => !/nomodule/i.test(tag))
+    .flatMap((tag) => /\ssrc="(\/_next\/static\/[^"]+\.js[^"]*)"/.exec(tag)?.[1] ?? []));
+  expect(files.size).toBeGreaterThan(3);
+  let bytes = 0;
+  for (const file of files) {
+    const response = await request.get(file.replaceAll("&amp;", "&"));
+    expect(response.status(), file).toBe(200);
+    bytes += gzipSync(await response.body(), { level: 9 }).length;
+  }
+  console.log(`first-load scripts with the 3D opening: ${bytes} / ${FIRST_LOAD_LIMIT} B in ${files.size} files`);
+  expect(bytes).toBeLessThanOrEqual(FIRST_LOAD_LIMIT);
 });
