@@ -233,7 +233,7 @@ describe.each(SUPPORTED_LOCALES)("%s: Ostinato is iOS only", (locale) => {
     expect(record.surfaces[0].url).toMatch(/^https:\/\/apps\.apple\.com\/app\/id\d+$/);
   });
 
-  it("card and page: App Store link, Google Play only as the coming-soon word, never a link", () => {
+  it("card and page: App Store link, Google Play never a link (absent or coming-soon word)", () => {
     const { container } = render(
       <NextIntlClientProvider locale={locale} messages={msgs} timeZone="Europe/Istanbul">
         <ProductUniverse items={items().filter((i) => i.slug === "ostinato")} strings={STRINGS} />
@@ -244,13 +244,14 @@ describe.each(SUPPORTED_LOCALES)("%s: Ostinato is iOS only", (locale) => {
     expect(all.some((h) => /apps\.apple\.com\/app\/id6794717868/.test(h ?? ""))).toBe(true);
     expect(all.some((h) => /play\.google\.com|appdistribution|testflight/i.test(h ?? ""))).toBe(false);
     const slots = [...container.querySelectorAll('[data-store-soon="true"]')];
-    expect(slots.length).toBeGreaterThan(0);
+    // Since YL-022 a store the record does not name draws no slot: Google Play is absent for Ostinato.
+    // If a slot for it ever returns it must be the coming-soon word and never a link.
     for (const slot of slots) {
       expect(slot.textContent).toContain("Google Play");
       expect(slot.textContent).toContain(soon);
       expect(slot.closest("a")).toBeNull();
     }
-    // The page says "coming soon", in the language's own word, and no sentence of the card calls Android available.
-    expect(within(container).queryAllByText(/Google Play ·/).length).toBeGreaterThan(0);
+    // Prose may name Google Play conditionally (price note); it must never sit inside a link.
+    for (const el of within(container).queryAllByText(/Google Play/)) expect(el.closest("a")).toBeNull();
   });
 });
