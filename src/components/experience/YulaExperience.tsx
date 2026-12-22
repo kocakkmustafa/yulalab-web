@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
 } from "react";
 import { homeSceneIdFromHash } from "@/components/landing/home-scenes";
 import { createAmbientAudio, type AmbientAudioController } from "./audio";
@@ -46,6 +47,57 @@ type YulaExperienceProps = {
 type WebGLState = "checking" | "available" | "unavailable";
 
 const LINEAR_SCROLL_KEY = "yula.linear-scroll.v1";
+
+const PRIMARY_HASH = "#experience-portfolio";
+
+// YL-041d: the hero (title, copy, main link) stands on the opening card from the first paint.
+// "server": the linear document's hero, laid out exactly where the journey's hero will be; the rest of it waits.
+//   Without scripts <noscript> has a real <style> child, so the whole document stays as it is (reduced motion and
+//   short phones likewise, by the media query). Sizes repeat .heroCopy and .scrollCue of Experience.module.css.
+// The card is black in every theme, so both use the dark theme's colours.
+// "card": the journey's own hero lifted above the card, so nothing moves when the scene arrives.
+const SERVER = `[data-first-view="server"]:not(:has(> noscript > style))`;
+const CARD = `[data-first-view="card"]`;
+const HERO = `${SERVER} #experience-hero`;
+const CUE = `${HERO} a[href="${PRIMARY_HASH}"]`;
+const FIRST_VIEW_CSS = `
+[data-first-view] .${styles.loaderLine}{visibility:hidden}
+[data-first-view] .${styles.loaderSkip}{--yula-focus:#d7ff00;top:calc(clamp(16px,2.4vh,32px) + var(--safe-top));bottom:auto}
+${CARD} .${styles.viewport}{--yula-focus:#d7ff00;--yula-exp-fg:#fff;--yula-exp-muted:#ded8e8;--yula-exp-line:#b9acc4;--yula-exp-rgb:9 6 14;z-index:101;color:#fff;background:none!important;visibility:hidden;pointer-events:none}
+${CARD} .${styles.viewport} .${styles.heroStage}{visibility:visible}
+${CARD} .${styles.heroCopy}{pointer-events:auto}
+${CARD} .${styles.heroCopy}>*,${CARD} .${styles.scrollCue}{opacity:1!important;transform:none!important}
+${CARD} .${styles.productLink}:not(:hover){border-color:rgba(255,255,255,.5)!important}
+@media (prefers-reduced-motion:no-preference) and (min-width:768px),(prefers-reduced-motion:no-preference) and (min-height:601px){
+${SERVER} [data-yula-static]{--yula-focus:#d7ff00;--yula-exp-fg:#fff;--yula-exp-muted:#ded8e8;--yula-exp-line:#b9acc4;--yula-exp-rgb:9 6 14;z-index:101;color:#fff;background:none!important;position:fixed;inset:0;height:100dvh;overflow:hidden;pointer-events:none}
+${SERVER} [data-experience-static]{min-height:0;background:none}
+${SERVER} [data-experience-static]>:not(#experience-hero),${HERO}>:not(.${styles.kicker},h1,.${styles.staticLede},.${styles.staticNotice},a){display:none}
+${HERO}{position:absolute;display:block;right:calc(clamp(28px,3.5vw,56px) + var(--safe-right));bottom:calc(44px + var(--safe-bottom));width:min(330px,25vw);min-height:0;margin:0;padding:0;pointer-events:auto}
+${HERO} .${styles.kicker}{margin-bottom:12px;letter-spacing:.1em}
+${HERO} h1{max-width:24ch;font-size:clamp(21px,1.7vw,28px);font-weight:400;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
+${HERO} .${styles.staticLede}{max-width:53ch;margin-top:12px;font-size:12px;line-height:1.55}
+${HERO} a{margin-top:10px}
+${HERO} a:not(:hover){border-color:rgba(255,255,255,.5)}
+${HERO} .${styles.staticNotice}{display:inline-flex;margin-top:10px;font-size:8px;line-height:1.6;letter-spacing:.06em}
+${CUE}{position:fixed;left:calc(clamp(28px,5vw,90px) + var(--safe-left));bottom:calc(52px + var(--safe-bottom));gap:13px;min-height:0;margin:0;padding:0;border:0;border-radius:0;color:var(--yula-exp-muted);font-size:9px;letter-spacing:.14em}
+${CUE}>span{display:none}
+${CUE}::after{position:static;display:block;width:58px;transform:none}
+}
+@media (prefers-reduced-motion:no-preference) and (min-width:768px) and (max-width:900px){
+${HERO}{right:48px;bottom:48px;width:340px}
+${HERO} .${styles.staticNotice}{display:table;max-width:100%}
+}
+@media (prefers-reduced-motion:no-preference) and (min-width:901px) and (max-height:640px){${HERO}{bottom:28px}}
+@media (prefers-reduced-motion:no-preference) and (max-width:767px) and (min-height:601px){
+${HERO}{right:calc(66px + var(--safe-right));bottom:calc(78px + var(--safe-bottom));left:calc(20px + var(--safe-left));width:auto}
+${HERO} .${styles.kicker}{margin-bottom:8px;font-size:8px}
+${HERO} h1{font-size:21px}
+${HERO} .${styles.staticLede}{max-width:46ch;margin-top:8px;font-size:10px;line-height:1.5}
+${HERO} a{margin-top:6px;font-size:9px}
+${HERO} .${styles.staticNotice}{font-size:7px;line-height:1.5}
+${CUE}{right:calc(8px + var(--safe-right));bottom:calc(24px + var(--safe-bottom));left:auto;width:44px;min-height:160px;margin:0;justify-content:center;writing-mode:vertical-rl;font-size:8px}
+${CUE}::after{display:none}
+}`;
 
 // A soft navigation fires popstate only on history traversal (Back/Forward); a fresh link or the site logo never does.
 // Remember that, so a saved linear position is restored for Back only and never on an ordinary visit.
@@ -255,6 +307,17 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   const skipLoader = useCallback(() => {
     loaderSkipRef.current = true;
   }, []);
+  // The main link works on the card too: the page is pinned until the card leaves, so keep the target in the
+  // address (as the plain anchor does before hydration), shorten the card and go there when it opens.
+  const followPrimaryLink = useCallback((event: ReactMouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!(event.target instanceof Element) || !event.target.closest(`a[href="${PRIMARY_HASH}"]`)) return;
+    event.preventDefault();
+    if (window.location.hash !== PRIMARY_HASH) window.history.pushState(null, "", PRIMARY_HASH);
+    skipLoader();
+  }, [skipLoader]);
+  // The element that has the keyboard focus. React is silent while it replaces a tree, so a removed element stays here.
+  const focused = useRef<HTMLElement | null>(null);
   const timelineEnabled =
     mounted &&
     !forceStatic &&
@@ -277,6 +340,24 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   const firstProofCenter = STAGES.proof[0] +
     (STAGES.proof[1] - STAGES.proof[0]) / (2 * proofCount);
   const missionCenter = (STAGES.mission[0] + STAGES.mission[1]) / 2;
+
+  // Focus survives each change of tree (server hero, journey, linear document, card): same link, else the journey root.
+  useLayoutEffect(() => {
+    const lost = focused.current;
+    if (!lost || lost.isConnected) return;
+    focused.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const href = lost.closest("a")?.getAttribute("href");
+    const heroLinks = rootRef.current?.querySelectorAll<HTMLElement>('[data-experience-stage="hero"] a, [data-yula-static] #experience-hero a');
+    const same = href ? Array.from(heroLinks ?? []).find((link) => link.getAttribute("href") === href) : undefined;
+    (same ?? rootRef.current)?.focus({ preventScroll: true });
+  });
+
+  useLayoutEffect(() => {
+    // A link focused before hydration never sent React a focus event.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== rootRef.current && rootRef.current?.contains(active)) focused.current = active;
+  }, []);
 
   useLayoutEffect(() => {
     journeyReturn.current = capture.enabled ? null : readJourneyReturn();
@@ -399,13 +480,18 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
         return;
       }
       // W1D K8: without WebGL the phone lands on the linear document once the card leaves; honour an
-      // `#experience-*` deep link into it, or the position the browser restored on Back.
+      // `#experience-*` deep link into it, or the position the browser restored on Back. YL-041d: in the 3D journey
+      // the same address lands on the section's anchor, which is where a tap on the card's main link leads.
       const linearMatch = /^#experience-[a-z0-9-]+$/.exec(window.location.hash);
       const linearTarget = linearMatch
-        ? document.querySelector<HTMLElement>(`[data-yula-static] ${linearMatch[0]}`)
+        ? document.querySelector<HTMLElement>(`[data-yula-experience] ${linearMatch[0]}`)
         : null;
       if (linearTarget) {
-        requestAnimationFrame(() => linearTarget.scrollIntoView({ block: "start", behavior: "instant" }));
+        requestAnimationFrame(() => {
+          linearTarget.scrollIntoView({ block: "start", behavior: "instant" });
+          // The followed link leaves with the hero; its focus goes to the section it names.
+          if (document.activeElement?.getAttribute("href") === linearMatch![0]) linearTarget.focus({ preventScroll: true });
+        });
       } else if (restoredScroll > 0 && document.querySelector("[data-yula-static]")) {
         // The linear document is only just shown: keep asking until it is tall enough to reach the spot.
         let tries = 0;
@@ -737,6 +823,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     useStatic, wallTitles, webgl,
   ]);
   useSceneJourney(sceneJourney);
+  const firstView = !mounted ? "server" : loaderVisible && !useStatic && !capture.enabled ? "card" : undefined;
   const experienceReady =
     mounted && (useStatic || canvasReady || (capture.enabled && capture.loader));
 
@@ -745,7 +832,10 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       className={`${styles.journey} ${useStatic ? styles.staticJourney : ""}`}
       ref={rootRef}
       tabIndex={-1}
+      onFocus={(event) => { focused.current = event.target; }}
+      onBlur={() => { focused.current = null; }}
       data-yula-experience="true"
+      data-first-view={firstView}
       data-experience-mounted={mounted ? "true" : "false"}
       data-experience-ready={experienceReady ? "true" : "false"}
       data-stage={frame.stage}
@@ -775,12 +865,13 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
           `[data-sound-control="true"]{display:none!important}`
         }</style>
       </noscript>
+      {firstView ? <style dangerouslySetInnerHTML={{ __html: FIRST_VIEW_CSS }} /> : null}
       {useStatic ? (
         <div
           data-yula-static="true"
           aria-hidden={mounted && loaderVisible && !mobileStatic ? "true" : undefined}
           inert={mounted && loaderVisible && !mobileStatic}
-          style={loaderVisible ? { display: "none" } : undefined}
+          style={mounted && loaderVisible ? { display: "none" } : undefined}
         >
           <StaticExperience
             copy={copy}
@@ -806,8 +897,9 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
 
           <div
             className={styles.viewport}
-            aria-hidden={loaderVisible || undefined}
-            inert={loaderVisible}
+            aria-hidden={(loaderVisible && firstView !== "card") || undefined}
+            inert={loaderVisible && firstView !== "card"}
+            onClickCapture={firstView === "card" ? followPrimaryLink : undefined}
           >
             <ExperienceOverlay
               copy={copy}
