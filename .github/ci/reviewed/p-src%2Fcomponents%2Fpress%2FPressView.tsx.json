@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/press/PressView.tsx",
   "publishedSha256": null,
-  "candidateSha256": "2d95fd3fa65767ed7e0f9574ef95bf6ed356454f1f6aa75f889312572025f89f",
+  "candidateSha256": "316f4e2446188320dd651f6ab5ce851a4d8be5fab205f810b32d590d4f0a5983",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-108: new press page behind an OFF switch (page, data and texts, byte copies of recorded site files under public/press)"
+  "reason": "YL-108: new press page behind an OFF switch (page, data and texts, byte copies of recorded site files under public/press) YL-108: review fixes of the press page"
 }
