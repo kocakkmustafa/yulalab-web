@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { previewRobots } from "@/lib/preview-robots";
+import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile } from "../scripts/cloudflare-profile.mjs";
 
@@ -38,6 +39,7 @@ const HOME = ".open-next/cache/b1/route-cache/APP_PAGE/h1/$/tr.cache";
 const ROBOTS = ".open-next/cache/b1/route-cache/APP_ROUTE/h2/$/robots.txt.cache";
 const WORKER = ".open-next/worker.js";
 const DOTENV = ".open-next/cloudflare/next-env.mjs";
+const READY = `.open-next/assets/${READY_DIR}`;
 
 /** The files of a finished build that the guards read, for one profile. */
 function writeBuild(profile: Profile) {
@@ -53,6 +55,7 @@ function writeBuild(profile: Profile) {
   }));
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
   write(".open-next/assets/en.html", html);
+  for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`${READY}${url}.html`, html);
   write(HOME, JSON.stringify({ type: "app", html }));
   write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n`);
   write(".open-next/site-worker.js", "export default {};\n");
@@ -205,7 +208,7 @@ describe("production guard", () => {
   });
 
   it("refuses a bare wrangler deploy (page cache not filled)", () => {
-    rmSync(path.join(dir, ".open-next/assets/cdn-cgi"), { recursive: true });
+    rmSync(path.join(dir, ".open-next/assets/cdn-cgi/_next_cache"), { recursive: true });
     expect(run()).toEqual([expect.stringMatching(/page cache not filled/)]);
   });
 
@@ -238,17 +241,23 @@ describe("production guard", () => {
   });
 });
 
-// YL-032: a Turkish file at its own address is never allowed; the ready files and their entry wait for the founder.
-it.each(["production", "preview"] as const)("%s guard refuses Turkish files and the entry that serves them", (profile) => {
+// YL-032: the ready files and their entry are required; a Turkish file at its own address stays refused.
+it.each(["production", "preview"] as const)("%s guard requires the ready Turkish files and the entry that serves them", (profile) => {
   const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
   writeBuild(profile);
+  expect(run()).toEqual([]);
   write(".open-next/assets/privacy/lifeos.html", "x");
   expect(run()).toEqual([expect.stringMatching(/at its own address/)]);
   rmSync(path.join(dir, ".open-next/assets/privacy"), { recursive: true });
-  write(".open-next/assets/cdn-cgi/_yula_ready/terms.html", "x");
-  expect(run()).toEqual([expect.stringMatching(/Turkish ready files.*founder/)]);
-  const config = { ...readProfile(root, profile), main: "scripts/cloudflare-worker.mjs" };
-  expect(checkConfig(profile, config)).toEqual([expect.stringMatching(/"main" must be ".open-next\/worker.js"/)]);
+  rmSync(path.join(dir, `${READY}/terms.html`));
+  expect(run()).toEqual([expect.stringMatching(/ready files are missing: terms\.html/)]);
+  rmSync(path.join(dir, READY), { recursive: true });
+  expect(run()).toEqual([expect.stringMatching(/ready files are missing: accessibility\.html, /)]);
+  writeBuild(profile);
+  write(`${READY}/contact.html`, "x");
+  expect(run()).toEqual([expect.stringMatching(/not on the list: contact\.html/)]);
+  const config = { ...readProfile(root, profile), main: ".open-next/worker.js" };
+  expect(checkConfig(profile, config)).toEqual([expect.stringMatching(/"main" must be "scripts\/cloudflare-worker\.mjs"/)]);
 });
 
 describe("preview guard", () => {

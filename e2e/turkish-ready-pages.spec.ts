@@ -13,7 +13,7 @@ for (const [url, contact] of Object.entries(TURKISH_STATIC_PAGES)) {
     expect(turkishPageProblems(await res.text(), url, { contact })).toEqual([]);
   });
 
-  // Why the list is not copied yet: a ready file would answer all of these in Turkish (slice b).
+  // Why no file lies at the page's own address: it would answer all of these in Turkish.
   test(`${url} still follows the visitor's language`, async ({ request }) => {
     const byBrowser = await request.get(url, { ...get, headers: { "accept-language": "en" } });
     expect([byBrowser.status(), new URL(byBrowser.headers().location, "https://x").pathname]).toEqual([307, `/en${url}`]);

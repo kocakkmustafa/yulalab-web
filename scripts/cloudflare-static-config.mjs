@@ -251,7 +251,7 @@ export function countHeaderRules(headersFile) {
 // Not copied, so they keep reaching the Worker:
 //   - Turkish (default locale, unprefixed): `/` and unprefixed paths need next-intl language
 //     negotiation and the NEXT_LOCALE cookie (YL-032: a checked allow list exists, see
-//     cloudflare-turkish-pages.mjs; `--turkish-pages`, which no build passes, writes it to READY_DIR);
+//     cloudflare-turkish-pages.mjs; `--turkish-pages`, passed by both builds, writes it to READY_DIR);
 //   - pages the middleware answers itself (links redirect) or that own a per-response nonce
 //     policy (capability pages): STATIC_PAGE_WORKER_ONLY;
 //   - any page a `_redirects` rule covers (that file is generated from next.config redirects()),
