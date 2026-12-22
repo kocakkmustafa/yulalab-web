@@ -1,11 +1,12 @@
 /**
- * YL-103: anonymous speed measurement, switched off. docs/operations/field-speed.md.
+ * YL-103: anonymous speed measurement, off by default. docs/operations/field-speed.md.
  *
  * What may be measured, and the small script that measures it in the browser. The script is a fixed text like
  * THEME_BOOTSTRAP and is added to that inline script by the locale layout, so with the switch off the page is byte
  * for byte the same, and no JavaScript file changes in either state. Server half: src/server/field-speed.ts.
  */
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { CHOICE_COOKIES } from "@/lib/measurement-choice";
 
 export const FIELD_DEVICES = ["phone", "tablet", "desktop"] as const;
 
@@ -42,21 +43,25 @@ export function fieldSpeedEnabled(value = process.env.NEXT_PUBLIC_FIELD_SPEED_EN
 }
 
 const CONFIG = {
+  choice: CHOICE_COOKIES.speed,
   metrics: FIELD_METRICS,
   prefix: `^/(?:${SUPPORTED_LOCALES.join("|")})(?=/|$)`,
   pages: Object.fromEntries(Object.entries(PAGES).map(([kind, path]) => [kind, `^${path}/?$`])),
 };
 
 /**
- * One message per page load, when the page is first hidden or left. Nothing is stored in the browser. Sent without
- * cookies and without the page address. A page opened in the background or prerendered is not measured. After a change
+ * Only with the visitor's yes: asked for before anything else is read, and again before sending. A yes given on a page
+ * starts with the next page load, so nothing from before it is read. The script itself stores nothing in the browser.
+ * One message per page load, when the page is first hidden or left. Sent without the page address; the cookies go along,
+ * because the server asks for the yes as well. A page opened in the background or prerendered is not measured. After a change
  * of page inside the site the values stay as they were, and nothing is sent from a page that is not on the list.
  * CLS counts only with an LCP: a page left before it showed anything has not been stable, it was empty.
  */
 const SCRIPT = `(function(c){try{
-var w=window,n=navigator,d=document,O=w.PerformanceObserver,can=O&&O.supportedEntryTypes||[],start=location.pathname,
+var w=window,n=navigator,d=document;if(off())return;
+var O=w.PerformanceObserver,can=O&&O.supportedEntryTypes||[],start=location.pathname,
 left,done,lcp,cls,sum,first,last,count=0,slow={},seen=[];
-function off(){return n.globalPrivacyControl||/^(1|yes)$/.test(n.doNotTrack||w.doNotTrack||"")}
+function off(){var a=d.cookie.split(/; */);return n.globalPrivacyControl||/^(1|yes)$/.test(n.doNotTrack||w.doNotTrack||"")||a.indexOf(c.choice+"=no")>=0||a.indexOf(c.choice+"=yes")===-1}
 function kind(p){p=p.replace(new RegExp(c.prefix),"");for(var k in c.pages)if(new RegExp(c.pages[k]).test(p))return k}
 function tap(e){var i=e.interactionId;if(i)slow[i]=Math.max(slow[i]||0,e.duration)}
 var read={"largest-contentful-paint":function(e){lcp=e.startTime},"layout-shift":function(e){var t=e.startTime;if(e.hadRecentInput)return;
@@ -68,8 +73,8 @@ var v=Object.keys(slow).map(function(i){return slow[i]}).sort(function(a,b){retu
 b={v:1,release:c.release,page:page,device:w.matchMedia("(pointer:coarse)").matches?Math.min(screen.width,screen.height)<600?"phone":"tablet":"desktop"},
 got={lcp:lcp,cls:lcp>=0?cls:void 0,inp:v[Math.min(v.length-1,Math.floor(count/50))]};
 for(var m in got)if(got[m]>=0){var g=c.metrics[m];any=1;b[m]=Math.min(g.max,Math.ceil(got[m]*g.scale/g.step-1e-6)*g.step)}
-if(any)fetch("/api/field-speed",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b),keepalive:true,credentials:"omit",referrerPolicy:"origin",cache:"no-store"}).catch(function(){})}
-var page=kind(start);if(!page||off()||d.prerendering||d.visibilityState!=="visible")return;
+if(any)fetch("/api/field-speed",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b),keepalive:true,credentials:"same-origin",referrerPolicy:"origin",cache:"no-store"}).catch(function(){})}
+var page=kind(start);if(!page||d.prerendering||d.visibilityState!=="visible")return;
 if(can.indexOf("layout-shift")>=0)cls=0;
 Object.keys(read).forEach(function(k){if(can.indexOf(k)<0)return;var o=new O(function(l){take(k,l.getEntries())});
 o.observe({type:k,buffered:true,durationThreshold:40});seen.push({k:k,o:o})});

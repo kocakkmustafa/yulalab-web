@@ -35,6 +35,7 @@ beforeEach(() => {
     },
   });
   process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED = "1";
+  document.cookie = "yula_count_visits=yes; path=/";
   window.history.replaceState({}, "", "/tr/projects/lifeos");
 });
 
@@ -91,7 +92,7 @@ describe("track()", () => {
   });
   it("sends one beacon and returns synchronously", () => {
     const result = track({ event: "product_view", product: "lifeos" });
-    expect(result).toBeUndefined();
+    expect(result).toBe(true); // a plain value, nothing to wait for
     expect(beacons).toHaveLength(1);
     expect(beacons[0].url).toBe("/api/events");
   });
@@ -101,7 +102,7 @@ describe("track()", () => {
     expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toMatch(/^[a-f0-9]{32}$/);
     expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
     expect(window.localStorage.length).toBe(0);
-    expect(document.cookie).toBe("");
+    expect(document.cookie).toBe("yula_count_visits=yes"); // the choice, and nothing else
   });
 
   it("reuses one token across events so a session is groupable", async () => {

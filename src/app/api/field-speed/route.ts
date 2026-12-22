@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { fieldSpeedEnabled } from "@/lib/field-speed";
+import { requestAllows } from "@/lib/measurement-choice";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { errorName, reportError, sqlState } from "@/server/error-report";
 import { parseFieldSpeed, recordFieldSpeed } from "@/server/field-speed";
@@ -21,14 +22,14 @@ const refuse = (reason: string, status: number) =>
  * YL-103: takes one anonymous speed message (docs/operations/field-speed.md). Not /api/events: that contract demands
  * a session value and a page address, and this one must have neither.
  *
- * 404 switch off · 403 not sent by a page of this site · 204 the browser asks not to be tracked, nothing read or kept
+ * 404 switch off · 403 not sent by a page of this site · 204 no yes from the visitor, or the browser asks not to be tracked: nothing read or kept
  * 429 too many · 400/408/413 not exactly the agreed message · 503 no storage (also: table not there yet) · 202 taken (one drawn value is counted)
  */
 export async function POST(request: Request): Promise<Response> {
   if (!fieldSpeedEnabled()) return refuse("off", 404);
   // Every browser that can measure sends this header. A script can forge it: a filter, not an authentication.
   if (request.headers.get("sec-fetch-site") !== "same-origin") return refuse("origin", 403);
-  if (request.headers.get("sec-gpc") === "1" || request.headers.get("dnt") === "1") {
+  if (!requestAllows(request.headers, "speed")) {
     return new Response(null, { status: 204, headers: NO_STORE });
   }
 

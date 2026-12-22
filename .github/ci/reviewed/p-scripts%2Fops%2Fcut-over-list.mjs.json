@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "6d585fac1b3609bf83e1ff3e76308f50f2ce6cdf86aa2d7d51e15ab763d7ae57",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 52: joined on main b526988f batch 54: joined on main b526988f"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 52: joined on main b526988f batch 54: joined on main b526988f | YL-079b: switch-on steps"
 }

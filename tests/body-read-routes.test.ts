@@ -33,7 +33,7 @@ const enc = new TextEncoder();
 function req(url: string, stream: ReadableStream<Uint8Array>, headers: Record<string, string> = {}) {
   return new Request(`${ORIGIN}${url}`, {
     method: "POST",
-    headers: { origin: ORIGIN, "content-type": "application/json", ...headers },
+    headers: { origin: ORIGIN, cookie: "yula_count_visits=yes", "content-type": "application/json", ...headers },
     body: stream,
     // @ts-expect-error duplex is required by undici for stream bodies
     duplex: "half",
