@@ -16,10 +16,10 @@ jobs:
     # in the production-e2e shards (4 parallel jobs), judged by production-e2e-gate; the required check needs all four.
     # The flag-on mode is a separate job (w8-regression); nothing in this job uses anything it produces.
     runs-on: ubuntu-24.04
-    # WEB-098: 30 -> 45. The run takes ~29 min on a loaded runner (#135 cancelled, #136 ~29 min, #144 cancelled at
-    # 511/518 e2e); a timeout cancels the job and leaves partial test output behind, which then also trips the
+    # YL-081b: 45 -> 25, twice the slowest of the last three main runs (10.4 min), rounded up to 5. The table is in
+    # .github/ci/README.md. A timeout cancels the job and leaves partial test output behind, which then also trips the
     # artifact budget below as a SECONDARY failure. The gates themselves are unchanged.
-    timeout-minutes: 45
+    timeout-minutes: 25
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4189'
@@ -199,10 +199,10 @@ jobs:
       id: native
       continue-on-error: true
       shell: bash
-    - name: Component licence list against installed packages (YL-081a; first Linux run, reports only, blocks nothing)
-      # scripts/verify-components.mjs --installed was never run on Linux (157 platform variants are guessed), so it must not
-      # block a merge yet. It is NOT in the `required` list of the collect step. The result is never silent: a failure is an
-      # error annotation plus a line in the job summary. The manager reads the first Linux run, then decides whether it blocks.
+    - name: Component licence list against installed packages (YL-081b; blocking)
+      # scripts/verify-components.mjs --installed passed on the first Linux run (904 packages, 0 problems). Since YL-081b it
+      # is in the `required` list of the collect step, so a failure turns this job red. The result is never silent: a failure
+      # is also an error annotation plus a line in the job summary. This is the only call; mobile-e2e no longer repeats it.
       run: |
         log="$RUNNER_TEMP/verification-evidence/components.log"
         set +e
@@ -211,10 +211,10 @@ jobs:
         set -e
         cat "$log"
         if [ "$status" -eq 0 ]; then
-          echo "- verify-components --installed: **PASS** (first Linux run; reports only, blocks nothing)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- verify-components --installed: **PASS** (blocking)" >> "$GITHUB_STEP_SUMMARY"
         else
-          echo "::error title=verify-components --installed failed (not blocking yet)::exit $status; see the step log. Linux platform variants are guessed; the manager reads the first Linux run."
-          printf -- '- verify-components --installed: **FAILED, exit %s** (not blocking yet; first Linux run, see the step log)\n' "$status" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=verify-components --installed failed (blocking)::exit $status; see the step log. The job ends red."
+          printf -- '- verify-components --installed: **FAILED, exit %s** (blocking; see the step log)\n' "$status" >> "$GITHUB_STEP_SUMMARY"
           tail -n 40 "$log" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
         fi
         exit "$status"
@@ -415,7 +415,7 @@ jobs:
         root = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence'
         root.mkdir(exist_ok=True)
         steps = json.loads(os.environ['STEP_RESULTS'])
-        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'lint', 'typecheck', 'unit', 'unit_reports', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'absence_post', 'source_post', 'sbom', 'sbom_upload']
+        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'components', 'lint', 'typecheck', 'unit', 'unit_reports', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'absence_post', 'source_post', 'sbom', 'sbom_upload']
         results = {name: {'outcome': steps.get(name, {}).get('outcome', 'UNRUN'), 'conclusion': steps.get(name, {}).get('conclusion', 'UNRUN')} for name in required + ['audit_prod', 'audit_full']}
         issues = [name + ':' + results[name]['outcome'] for name in required if results[name]['outcome'] != 'success']
         audit_issues = []
@@ -458,7 +458,7 @@ jobs:
       if: ${{ cancelled() }}
       shell: bash
       run: |
-        echo "::error title=Job cancelled or timed out::The job was cancelled (timeout-minutes: 45 or a manual/automatic cancel). This is the PRIMARY failure; the artifact budget and final gate results that follow come from partial output and are secondary."
+        echo "::error title=Job cancelled or timed out::The job was cancelled (timeout-minutes: 25 or a manual/automatic cancel). This is the PRIMARY failure; the artifact budget and final gate results that follow come from partial output and are secondary."
     - name: Enforce artifact storage budget
       id: artifact_budget
       if: always()
@@ -552,7 +552,7 @@ jobs:
     # `--shard` is added, and the four shard reports are judged together by production-e2e-gate. No `needs`: it starts
     # at once. e2e needs neither the Links sibling nor PostgreSQL (checked: playwright.config.ts webServer and e2e/*).
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -697,7 +697,7 @@ jobs:
     # the required gate build-and-test needs it. No secrets, no PR comments, no SARIF upload. Ignore list: an optional
     # osv-scanner.toml (none today; the scanner reads it by itself if present).
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
     - name: Checkout
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -717,7 +717,7 @@ jobs:
     # only (`--log-opts=HEAD`: on a pull request the merge commit, so main plus the PR's commits; on push the main tip),
     # not every fetched ref, so a finding on someone else's branch cannot turn this PR red. Ignore list: .gitleaksignore.
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
     - name: Checkout (full history)
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -804,7 +804,7 @@ jobs:
     # Final gate'e girmez, onu yavaşlatmaz.
     name: Lighthouse (mobil + masaüstü, 3 koşu medyanı; bloklayıcı kapı)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       # Production mode: NEXT_PUBLIC_W8_EXPERIENCE deliberately unset (flag off = the build that ships).
@@ -849,8 +849,8 @@ jobs:
     # Specs and the desktop-only exclusion list live in playwright.config.ts (MOBILE_SPEC_FILES). Same flags as production.
     name: Mobile (Pixel 7) localhost e2e, flag-off production build
     runs-on: ubuntu-24.04
-    # YL-081a: 20 -> 15. Last known time: 7 min 13 s in the first green run (QA-MOBILE, brief of 2026-12-22); about twice that.
-    timeout-minutes: 15
+    # YL-081b: 15 -> 20. Slowest of the last three main runs: 7.8 min; twice that is 15.6, rounded up to 5 (15 was below twice the time).
+    timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4193'
@@ -875,12 +875,6 @@ jobs:
         node-version: 26.9.0
     - name: Install frozen product dependencies
       run: pnpm install --frozen-lockfile
-    - name: Component and licence check of the installed packages (first Linux run, not a required check)
-      # QA-MOBILE-3: scripts/verify-components.mjs --installed compares the licences of the installed packages with
-      # docs/security/components.json. Passes on macOS (904 packages, 0 problems, 2026-12-22); NOT verified on Linux, where
-      # 157 platform variants of optional packages are guessed. So a failure here is only a warning that cannot stop this
-      # job, and this job is not a required check: the first Linux run must be read, then the step can become a gate.
-      run: node scripts/verify-components.mjs --installed || echo "::warning::verify-components --installed failed on Linux; read the output above (first Linux run, not required)"
     - name: Build Next artifacts (flag-off production build)
       run: pnpm build
     - name: Install Chromium
@@ -909,7 +903,7 @@ jobs:
     # Kapıya alma kararı: art arda 3+ yeşil koşu gözlendikten sonra (PR gövdesi).
     name: Açık kip e2e (LEADS_ENABLED=1 build; raporlar, bloklamaz)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     continue-on-error: true
     env:
       NEXT_TELEMETRY_DISABLED: '1'
@@ -964,7 +958,7 @@ jobs:
     # (not once per e2e shard). No `needs`; the required check build-and-test needs this job.
     name: W8 unit tests (NEXT_PUBLIC_W8_EXPERIENCE=1)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       NEXT_PUBLIC_W8_EXPERIENCE: '1'

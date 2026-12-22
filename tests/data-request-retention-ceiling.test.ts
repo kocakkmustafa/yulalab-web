@@ -76,12 +76,20 @@ describe("the 90 days in the database", () => {
     );
   });
 
+  it("0018 changes the definitions of 0017 in place and writes no period of days of its own", () => {
+    const sql = read("db/migrations/0018_purge_ended_gate_rows.sql");
+    expect(sql).toContain("definition := pg_get_viewdef(schedule);");
+    expect(sql).toContain("definition := pg_get_functiondef(purge_fn);");
+    expect(sql).not.toMatch(/interval '{1,2}\d+ days?|purge_at|open_request_max_days/);
+  });
+
   it("the canonical order forbids going back to a purge without the ceiling", () => {
     const order = read("db/operations/migration-order.json").split("\n");
     const entry = (file: string) => order.find((l) => l.includes(`"file": "${file}`)) ?? "";
     expect(entry("0010_")).toContain("never after 0012");
     expect(entry("0012_")).toContain("never after 0013");
     expect(entry("0013_")).toContain("never after 0017");
+    expect(entry("0017_")).toContain("never after 0018");
     expect(read("db/operations/apply-0010-purge-request-gate.sql")).toMatch(
       new RegExp(`safe\\n-- only until 0012 is applied .* instead of day ${DAYS}\\)`),
     );

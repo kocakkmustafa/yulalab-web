@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/helpers/first-view-suite.ts",
+  "publishedSha256": null,
+  "candidateSha256": "571ca09addba087d2bb43e0ef18725f50e38f1298681c4f16b10ff3dc68d2916",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint) YL-041a: first-view specs after the independent review (title and link tests split, ancestor opacity, phone context) YL-041a: flag-off link tests known-red for every language"
+}
