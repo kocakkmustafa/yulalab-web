@@ -21,7 +21,7 @@ const leadsOpen = process.env.LEADS_ENABLED === "1";
 
 const MAIL = "support@yulalab.com";
 
-type FormCopy = { name: string; email: string; message: string; submit: string; sentBody: string; errors: { email: string } };
+type FormCopy = { name: string; email: string; message: string; submit: string; sentBody: string; errors: { email: string; closed: string } };
 const messagesOf = (locale: string): { leadForm: FormCopy } =>
   JSON.parse(readFileSync(path.resolve(process.cwd(), `messages/${locale}.json`), "utf8"));
 
@@ -206,7 +206,9 @@ if (leadsOpen) {
       await page.goto("/contact");
       await fillValid(page);
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
-      await expect(page.getByText("Form şu anda kapalı. Bu sayfadaki e-posta adresinden bize ulaşabilirsin.")).toBeVisible();
+      // The closed sentence is read from the messages (it ends in a colon, the address follows it as a mailto link).
+      await expect(page.getByText(messagesOf("tr").leadForm.errors.closed, { exact: false })).toBeVisible();
+      await expect(page.getByRole("status").locator(`a[href="mailto:${MAIL}"]`)).toBeVisible();
       await expect(page.locator("form")).toBeVisible();
     });
 

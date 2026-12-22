@@ -1,7 +1,7 @@
 name: Count expired data (manual, read-only)
 # WEB-108. How many rows would the retention purge remove today? Counting only: this
 # workflow reads the view purge_pending_counts (db/migrations/0008) with a role that has
-# SELECT on that view and nothing else: no DELETE, UPDATE, INSERT, TRUNCATE, no EXECUTE on
+# SELECT on that view and on the page speeds (0022, field_speed_report), nothing else: no DELETE, UPDATE, INSERT, TRUNCATE, no EXECUTE on
 # purge_expired(), no read of any table. It cannot delete, whatever this file says. The
 # deleting workflow is purge-db.yml; it uses a different secret and stays separate.
 #

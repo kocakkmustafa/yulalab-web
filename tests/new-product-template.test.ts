@@ -19,6 +19,7 @@ import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { DEV_PREVIEW_WIDTHS, previewWebpPath } from "@/lib/preview-webp";
 import { PRODUCT_ORDER, SCENE_PRODUCT_ORDER } from "@/lib/product-index";
 import { validateRegistry } from "@/lib/public-registry";
+import { COUNTED_PRODUCTS } from "@/lib/analytics/pages";
 import { STATUS_PILL_KEY } from "@/lib/status-pill-key";
 import { CLOSED_TEST_HREF, isComingSoon, storeLinksOf } from "@/lib/store-slots";
 import { DELETION_PRODUCTS } from "@/lib/forms/deletion-request";
@@ -47,6 +48,8 @@ export type World = {
   registry: ProductPublicRecord[];
   productOrder: readonly string[];
   sceneOrder: readonly string[];
+  /** Products whose pages the visit count knows (COUNTED_PRODUCTS, src/lib/analytics/pages.ts). */
+  countedProducts: readonly string[];
   /** `product.<slug>` of messages/<locale>.json, per locale. */
   messages: Record<string, Messages | undefined>;
   /** messages/content-<locale>.json, per non-source locale. */
@@ -157,6 +160,7 @@ export function realWorld(slug: string): World {
     registry: [...publicRegistry],
     productOrder: PRODUCT_ORDER,
     sceneOrder: SCENE_PRODUCT_ORDER,
+    countedProducts: COUNTED_PRODUCTS,
     messages: Object.fromEntries(
       SUPPORTED_LOCALES.map((l) => [l, (JSON.parse(read(`messages/${l}.json`)) as { product: Record<string, Messages> }).product[slug]]),
     ),
@@ -189,6 +193,7 @@ export function fixtureWorld(): World {
     registry: [...real.registry, structuredClone(templateRecord)],
     productOrder: [...real.productOrder, TEMPLATE_SLUG],
     sceneOrder: [...real.sceneOrder, TEMPLATE_SLUG],
+    countedProducts: [...COUNTED_PRODUCTS, TEMPLATE_SLUG],
     messages: Object.fromEntries(SUPPORTED_LOCALES.map((l) => [l, templateCopy(l)])),
     content: Object.fromEntries(
       NON_SOURCE.map((l) => {
@@ -348,6 +353,13 @@ async function loadWith(w: World) {
     getProjectBySlug: (s: string) => w.projects.find((p) => p.slug === s),
   }));
   vi.doMock("@/data/public-registry", () => ({ publicRegistry: w.registry }));
+  // The list is fixed in the source. A product that this world adds to it gets the real rules of a product that is on it.
+  const added = w.countedProducts.includes(w.slug) && !(COUNTED_PRODUCTS as readonly string[]).includes(w.slug);
+  vi.doMock("@/lib/analytics/pages", async (original) => {
+    const real = await original<typeof import("@/lib/analytics/pages")>();
+    const page = (path: string) => (added && path === `/projects/${w.slug}` ? `/projects/${COUNTED_PRODUCTS[0]}` : path);
+    return { ...real, isCounted: (event: Parameters<typeof real.isCounted>[0], path: string) => real.isCounted(event, page(path)) };
+  });
   const sitemap = (await import("@/app/sitemap")).default;
   const events = await import("@/lib/analytics/events");
   return { sitemap, events };
@@ -416,6 +428,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.doUnmock("@/data/projects");
   vi.doUnmock("@/data/public-registry");
+  vi.doUnmock("@/lib/analytics/pages");
   vi.resetModules();
 });
 
@@ -508,6 +521,14 @@ describe("template: one part missing, exactly that part is named", () => {
     w.registry = w.registry.filter((r) => r.slug !== w.slug);
     expect((await addressMatrix(w)).length).toBeGreaterThan(0);
     expect((await events(w)).join()).toMatch(/product_view/);
+  });
+
+  it("without COUNTED_PRODUCTS (the visit count): the events part is named", async () => {
+    const w = fixtureWorld();
+    w.countedProducts = COUNTED_PRODUCTS;
+    const found = await checkWorld(w);
+    expect(parts(found), JSON.stringify(found)).toEqual(["events"]);
+    expect(found.map((f) => f.detail).join()).toMatch(/not counted on this page/);
   });
 
   it("without PRODUCT_ORDER (the other order list): the order part is named", async () => {

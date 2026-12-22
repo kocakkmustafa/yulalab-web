@@ -101,6 +101,7 @@ describe("TrackedLink", () => {
   });
 
   it("sends no target for an in-page anchor", async () => {
+    window.history.replaceState({}, "", "/");
     render(
       <TrackedLink href="#projeler" event="home_primary_cta">
         See products

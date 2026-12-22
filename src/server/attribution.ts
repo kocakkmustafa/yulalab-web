@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import type { EventPayload } from "@/lib/analytics/events";
-import { rotatingSessionHash, purgeAtFor } from "@/lib/analytics/session-hash";
+import { COUNT_TIME_ZONE, RAW_RETENTION_DAYS, rotatingSessionHash, purgeAtFor, startOfCountDay } from "@/lib/analytics/session-hash";
 
 export type RecordOptions = {
   /** Injected so tests can pin a day boundary instead of racing midnight. */
@@ -18,7 +18,7 @@ export type RecordOptions = {
  * yet.
  *
  * Note what is NOT written: no IP address, no user agent, no raw session
- * token. The roadmap forbids retaining the first two, and the third only
+ * token, no time of day. The roadmap forbids retaining the first two, and the third only
  * ever exists in memory long enough to be hashed.
  */
 export async function recordAttribution(
@@ -27,6 +27,7 @@ export async function recordAttribution(
   { now, secret }: RecordOptions,
 ): Promise<void> {
   const sessionHash = rotatingSessionHash(payload.session, now, secret);
+  const day = startOfCountDay(now);
 
   await pool.query(
     `INSERT INTO attributions (
@@ -48,10 +49,59 @@ export async function recordAttribution(
       payload.page,
       payload.target ?? null,
       payload.targetCategory ?? null,
-      now,
-      purgeAtFor(now),
+      day,
+      purgeAtFor(day),
     ],
   );
+}
+
+export type VisitLine = {
+  /** Calendar day in Istanbul, YYYY-MM-DD. */
+  day: string;
+  /** null: all events of the day together. */
+  event: string | null;
+  product: string | null;
+  /** Browser tabs that did this on this day, each counted once. Not persons. */
+  visits: number;
+  /** Stored messages. More than `visits` when a tab did it again or a message arrived twice. */
+  messages: number;
+};
+
+/**
+ * YL-079: the totals, one line per day and one per day, event and product. Reads only.
+ *
+ * - A visit is one session value on one day, so a message that arrives twice, a second click or a reload changes
+ *   nothing. The value is made for the same Istanbul day that is counted here (session-hash.ts).
+ * - The first day is the oldest one of which nothing can have been deleted yet; the running day is not over.
+ * - `row_security = off` does not lift a right. It makes PostgreSQL refuse with 42501 where the login would see only
+ *   a part of the rows, or none, and a wrong 0 would look like a quiet day.
+ */
+export async function readVisits(pool: Pool, now: Date): Promise<VisitLine[]> {
+  const client = await pool.connect();
+  let broken: Error | undefined;
+  try {
+    await client.query("BEGIN READ ONLY");
+    await client.query("SET LOCAL row_security = off");
+    const { rows } = await client.query<VisitLine>(
+      `SELECT day::text, event_name AS event, product_slug AS product,
+              count(DISTINCT session_id_hash)::int AS visits, count(*)::int AS messages
+         FROM (SELECT (created_at AT TIME ZONE $2)::date AS day, event_name, product_slug, session_id_hash
+                 FROM attributions
+                WHERE created_at >= (($1::timestamptz AT TIME ZONE $2)::date - $3::int)::timestamp AT TIME ZONE $2
+                  AND created_at <= $1) AS counted
+        GROUP BY GROUPING SETS ((day), (day, event_name, product_slug))
+        ORDER BY day, grouping(event_name) DESC, event_name, product_slug NULLS FIRST`,
+      [now, COUNT_TIME_ZONE, RAW_RETENTION_DAYS - 1],
+    );
+    await client.query("COMMIT");
+    return rows;
+  } catch (error) {
+    broken = error as Error;
+    throw error;
+  } finally {
+    // After an error the connection is closed, not handed back with an open transaction.
+    client.release(broken);
+  }
 }
 
 /**

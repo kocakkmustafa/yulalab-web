@@ -96,12 +96,20 @@ const TAKEOVER_LINE = "mail drain took over an expired lease: an earlier drain e
 describe.each(kinds)("one active consumer ($kind)", ({ instance }) => {
   it("two concurrent drains deliver a message once; the busy one logs it, and the next run can drain", async () => {
     const id = await queueLeadNote();
-    const provider = syntheticMailProvider({ whileSending: () => new Promise((resolve) => setTimeout(resolve, 150)) });
+    // The provider keeps its answer back until `answer` is called; `sending` resolves when a mail has reached it.
+    let answer!: () => void;
+    let reached!: () => void;
+    const answered = new Promise<void>((resolve) => { answer = resolve; });
+    const sending = new Promise<void>((resolve) => { reached = resolve; });
+    const provider = syntheticMailProvider({ whileSending: () => { reached(); return answered; } });
     const pools = [instance(), instance()];
-    const runs = await Promise.all(pools.map((pool) => drainWithLease(pool, provider.transport)));
+    // The first run is inside the provider call for as long as the second one asks.
+    const first = drainWithLease(pools[0], provider.transport);
+    await Promise.race([sending, first]);
+    const second = await drainWithLease(pools[1], provider.transport).finally(answer);
+    expect(await first).toMatchObject({ busy: false, delivered: 1, remaining: 0, aborted: false, leaseTakenOver: false });
+    expect(second).toMatchObject({ busy: true, delivered: 0, failed: 0, remaining: null, aborted: false });
     expect([provider.deliveredTo(id), provider.lookups]).toEqual([1, [id]]); // the busy run asked and sent nothing
-    expect(runs.find((r) => !r.busy)).toMatchObject({ delivered: 1, remaining: 0, aborted: false, leaseTakenOver: false });
-    expect(runs.find((r) => r.busy)).toMatchObject({ delivered: 0, failed: 0, remaining: null, aborted: false });
     expect(console.warn).toHaveBeenCalledExactlyOnceWith(BUSY_LINE);
     expect(await lease()).toEqual(FREE);
     await queueLeadNote();
