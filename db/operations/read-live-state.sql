@@ -117,7 +117,7 @@ aflag AS (
          coalesce((SELECT allow.names @> ARRAY['home_view', 'lead_form_started', 'lead_form_submitted'] FROM allow), false) AS funnel,
          (SELECT allow.cmt FROM allow) AS cmt
 ),
--- The twenty files, in the order of db/operations/migration-order.json.
+-- The twenty-one files, in the order of db/operations/migration-order.json.
 mig(sira, dosya) AS (
   VALUES (1, '0001_attribution.sql'),
          (2, '0002_leads_consents_outbox.sql'),
@@ -138,7 +138,8 @@ mig(sira, dosya) AS (
          (17, '0016_purge_role_columns.sql'),
          (18, '0017_manual_purge_send_marker.sql'),
          (19, '0018_purge_ended_gate_rows.sql'),
-         (20, '0019_display_locale.sql')
+         (20, '0019_display_locale.sql'),
+         (21, '0020_narrow_database_rights.sql')
 ),
 -- The traces each file leaves. kind: table, index, view, rls (RLS enabled and forced), trigger and
 -- column and constraint and policy (a = table, b = name), function (a = name), ledger_row (a = id),
@@ -243,13 +244,30 @@ items(sira, kind, a, b, c) AS (
 
   (19, 'policy', 'request_gate_buckets', 'yulalab_purge_ended_only', NULL),
   (19, 'policy', 'request_gate_salts', 'yulalab_purge_ended_only', NULL),
-  (19, 'rel_marker', 'purge_due_schedule', NULL, '[+]0018$'),
+  (19, 'rel_marker', 'purge_due_schedule', NULL, '[+]0018'),
   (19, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0018:'),
 
   (20, 'column', 'leads', 'display_locale', NULL),
   (20, 'column', 'data_requests', 'display_locale', NULL),
   (20, 'constraint', 'leads', 'leads_display_locale_shape', NULL),
-  (20, 'constraint', 'data_requests', 'data_requests_display_locale_shape', NULL)
+  (20, 'constraint', 'data_requests', 'data_requests_display_locale_shape', NULL),
+
+  (21, 'fn_marker', 'guard_data_request_change', NULL, '^yulalab:migration=0020:'),
+  (21, 'fn_marker', 'guard_request_gate_count', NULL, '^yulalab:migration=0020:'),
+  (21, 'fn_marker', 'guard_mail_queue_change', NULL, '^yulalab:migration=0020:'),
+  (21, 'trigger', 'data_requests', 'data_requests_guard', NULL),
+  (21, 'trigger', 'request_gate_buckets', 'request_gate_buckets_guard', NULL),
+  (21, 'trigger', 'event_outbox', 'event_outbox_guard', NULL),
+  (21, 'policy', 'attributions', 'yulalab_intake_new_only', NULL),
+  (21, 'policy', 'leads', 'yulalab_intake_new_only', NULL),
+  (21, 'policy', 'event_outbox', 'yulalab_intake_new_only', NULL),
+  (21, 'policy', 'data_requests', 'yulalab_intake_new_only', NULL),
+  (21, 'policy', 'request_gate_buckets', 'yulalab_intake_new_only', NULL),
+  (21, 'policy', 'request_gate_salts', 'yulalab_intake_new_only', NULL),
+  (21, 'policy', 'attributions', 'yulalab_purge_due_only', NULL),
+  (21, 'policy', 'leads', 'yulalab_purge_due_only', NULL),
+  (21, 'policy', 'event_outbox', 'yulalab_purge_due_only', NULL),
+  (21, 'policy', 'data_requests', 'yulalab_purge_due_only', NULL)
 ),
 checked AS (
   SELECT i.sira,
@@ -309,14 +327,14 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
       FROM mig m
       LEFT JOIN res x ON x.sira = m.sira
     UNION ALL
-    SELECT 21, '(izin listesi)', '-',
+    SELECT 22, '(izin listesi)', '-',
            CASE WHEN NOT a.present THEN 'attributions_event_name_check yok'
                 ELSE a.n || ' ad: ' || (SELECT array_to_string(allow.names, ',') FROM allow)
                      || '; kısıt yorumu=' || coalesce(a.cmt, 'yok')
            END
       FROM aflag a
     UNION ALL
-    SELECT 22, '(defter)', '-',
+    SELECT 23, '(defter)', '-',
            CASE WHEN NOT EXISTS (SELECT 1 FROM rel WHERE rel.relname = 'yulalab_migration_ledger' AND rel.relkind IN ('r', 'p'))
                   THEN 'yulalab_migration_ledger tablosu yok'
                 WHEN NOT :'has_ledger'::boolean THEN 'tablo var ama okunamadı (SELECT yetkisi ya da sütun biçimi)'
@@ -324,7 +342,7 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
                 ELSE 'satırlar (kimlik@UTC zamanı): ' || trim(both ',' from :'ledger_ids')
            END
     UNION ALL
-    SELECT 23, '(uyarı)', 'dikkat',
+    SELECT 24, '(uyarı)', 'dikkat',
            'izin listesi 0006 adlarını içermiyor ama 0006 sonrası izler var: eski bir 0004 ya da 0005 sonradan koşmuş olabilir; anonim olay izin listesi daralmış olur (db/operations/migration-order.json constraintNote)'
       FROM aflag a
      WHERE a.present AND NOT a.funnel

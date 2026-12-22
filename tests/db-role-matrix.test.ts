@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { Pool, type PoolClient } from "pg";
@@ -13,7 +14,7 @@ import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identit
 import { claimOnce } from "@/server/once-claim";
 import { consumeRequestGate, resetRequestGateCache } from "@/server/request-gate";
 import { testDatabaseUrl } from "./helpers/attribution-db";
-import { FUNCTIONS, OTHER_RIGHTS, RELATIONS, ROLE_NAMES, type RoleName, STILL_OPEN, WIDER_THAN_NEEDED } from "./helpers/db-role-matrix";
+import { FUNCTIONS, OTHER_RIGHTS, RELATIONS, ROLE_NAMES, type RoleName, ROW_RULES, STILL_OPEN } from "./helpers/db-role-matrix";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import { tolerateServerTermination } from "./helpers/pool-termination";
 import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
@@ -79,10 +80,12 @@ const seedSql = `
   INSERT INTO data_requests (email, request_type, product, verification_state, verification_token_hash, verification_token_key_id, verification_queue_expires_at, purge_at)
     VALUES ('eve@example.test', 'delete', 'lifeos', 'pending', repeat('b', 64), 'k1', now() + interval '30 days', now() + interval '30 days'),
            ('bob@example.test', 'access', 'motion', 'verified', NULL, 'k1', now() + interval '30 days', now() + interval '30 days');
+  INSERT INTO data_requests (email, request_type, product, verification_state, verification_token_hash, verification_token_key_id, verification_queue_expires_at, purge_at, verification_sent_at, verification_expires_at)
+    VALUES ('sent@example.test', 'access', 'lifeos', 'pending', repeat('e', 64), 'k1', now() + interval '30 days', now() + interval '30 days', now(), now() + interval '24 hours');
   INSERT INTO event_outbox (event_type, aggregate_id, payload_json) SELECT 'lead_internal_route', id, '{}'::jsonb FROM leads
     UNION ALL SELECT 'data_request_verification', id, '{}'::jsonb FROM data_requests WHERE verification_state = 'pending'
     UNION ALL SELECT 'data_request_staff_notice', id, '{}'::jsonb FROM data_requests WHERE verification_state = 'verified';
-  INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('c', 64), 'seed', now(), 1, now() + interval '1 hour');
+  INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('c', 64), 'seed', now(), 2, now() + interval '1 hour');
   INSERT INTO request_gate_salts (day, salt) VALUES (current_date - 1, decode(repeat('ab', 32), 'hex'));
   INSERT INTO yulalab_migration_ledger (migration_id, prestate) VALUES ('seed', '{}') ON CONFLICT DO NOTHING`;
 
@@ -229,6 +232,7 @@ describe("what is not in the matrix is refused, and leaves nothing behind", () =
       if (without("SELECT").length) list.push(`SELECT * FROM ${name}`, `COPY ${name} TO STDOUT`);
       list.push(...without("SELECT").map((c) => `SELECT "${c}" FROM ${name}`));
       if (!right.has("INSERT")) list.push(`INSERT INTO ${name} DEFAULT VALUES`);
+      list.push(...without("INSERT").map((c) => `INSERT INTO ${name} ("${c}") VALUES (DEFAULT)`));
       list.push(...without("UPDATE").map((c) => `UPDATE ${name} SET "${c}" = DEFAULT`));
       if (!right.has("UPDATE")) list.push(`SELECT 1 FROM ${name} FOR UPDATE`);
       if (!right.has("DELETE")) list.push(`DELETE FROM ${name}`);
@@ -315,39 +319,111 @@ describe("what is not in the matrix is refused, and leaves nothing behind", () =
   });
 });
 
-// Last in the file: it changes the rights of this throwaway database and does not put them back.
-describe("rights that are wider than the code needs", () => {
-  type Probes = ReadonlyArray<{ role: RoleName; probe: string }>;
-  const all = (list: Probes, result: string) => list.map(({ role, probe }) => `${role}: ${probe} -> ${result}`);
+describe("what the right alone would allow and a row rule or guard refuses (0020)", () => {
   /** One at a time, each rolled back. */
-  async function tryAll(list: Probes): Promise<string[]> {
+  async function tryAll(list: ReadonlyArray<{ role: RoleName; probe: string }>): Promise<string[]> {
     const results: string[] = [];
-    for (const entry of list) {
-      await as(entry.role, async (client) => {
+    for (const { role, probe } of list) {
+      await as(role, async (client) => {
         await client.query("BEGIN");
-        const result = await client.query(entry.probe).then((r) => (r.rowCount ? "works" : "no row"), (error) => error.code);
+        const result = await client.query(probe).then((r) => (r.rowCount ? "works" : "no row"),
+          (error) => (error.code === "42501" && error.message.startsWith("permission denied") ? "no right at all" : error.code));
         await client.query("ROLLBACK");
-        results.push(...all([entry], result));
+        results.push(`${role}: ${probe} -> ${result}`);
       });
     }
     return results;
   }
 
-  it("what a narrower grant cannot close is named, and still works today", async () => {
+  it("each is refused, by the rule and not for want of a right, and nothing changes", async () => {
     const before = await state();
-    expect(await tryAll(STILL_OPEN)).toEqual(all(STILL_OPEN, "works"));
+    expect(await tryAll(ROW_RULES)).toEqual(ROW_RULES.map(({ role, probe, code }) => `${role}: ${probe} -> ${code}`));
     expect(await state()).toEqual(before);
   });
 
-  it("each works today; with the narrower grant it is refused and the site's own functions still work", async () => {
+  it("what the database alone cannot close is named, and still works today", async () => {
     const before = await state();
-    expect(await tryAll(WIDER_THAN_NEEDED)).toEqual(all(WIDER_THAN_NEEDED, "works"));
+    expect(await tryAll(STILL_OPEN)).toEqual(STILL_OPEN.map(({ role, probe }) => `${role}: ${probe} -> works`));
     expect(await state()).toEqual(before);
-    await as("owner", async (client) => {
-      for (const { role, narrower } of WIDER_THAN_NEEDED) await client.query(narrower.replaceAll("<role>", ROLE[role]));
-    });
-    expect(await tryAll(WIDER_THAN_NEEDED)).toEqual(all(WIDER_THAN_NEEDED, "42501"));
+  });
+});
 
+describe("migration 0020 itself", () => {
+  const sql = readFileSync(path.resolve(import.meta.dirname, "../db/migrations/0020_narrow_database_rights.sql"), "utf8");
+  const rollback = [...sql.matchAll(/^-- {3}((?:SET LOCAL|LOCK TABLE|DROP|GRANT) .*)$/gm)].map((m) => m[1]).join("\n")
+    .replaceAll("<intake role>", ROLE.intake).replaceAll("<mail role>", ROLE.mail).replaceAll("<view owner role>", ROLE.viewowner);
+  const settings = (roles: Partial<Record<RoleName, string>> = {}) => (["intake", "mail", "purge", "viewowner"] as const).map((name) =>
+    `SELECT set_config('yulalab.${name === "viewowner" ? "view_owner" : name}_role', '${roles[name] ?? ROLE[name]}', true);`).join("\n");
+  /** As the table owner, in one transaction, like the runner. */
+  const run = (text: string, roles?: Partial<Record<RoleName, string>>) => as("owner", (client) => client.query(`BEGIN; ${settings(roles)} ${text}; COMMIT`));
+  /** Rights, rules, guards and functions by name, whatever their order or number inside PostgreSQL. */
+  const rights = async () => (await admin.query(
+    `SELECT string_agg(line, E'\\n' ORDER BY line COLLATE "C") AS all FROM (
+       SELECT concat_ws(' ', c.relname, '-', acl.grantee::regrole, acl.privilege_type) AS line FROM pg_class c, aclexplode(c.relacl) acl WHERE c.relnamespace = $1::regnamespace
+       UNION ALL SELECT concat_ws(' ', c.relname, a.attname, acl.grantee::regrole, acl.privilege_type) FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid, aclexplode(a.attacl) acl WHERE c.relnamespace = $1::regnamespace
+       UNION ALL SELECT concat_ws(' ', polrelid::regclass, polname, polcmd, polpermissive, polroles::regrole[], pg_get_expr(polqual, polrelid), pg_get_expr(polwithcheck, polrelid)) FROM pg_policy
+       UNION ALL SELECT pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal
+       UNION ALL SELECT concat_ws(' ', oid::regprocedure, proacl, prosrc) FROM pg_proc WHERE pronamespace = $1::regnamespace) x`, [SCHEMA])).rows[0].all as string;
+
+  it("runs again without a change, and its written rollback gives back exactly the wider rights; then it applies again", async () => {
+    const applied = await rights();
+    await run(sql);
+    expect(await rights()).toBe(applied);
+    expect(rollback.split("\n")).toHaveLength(14);
+    await run(rollback);
+    const wide = await rights();
+    expect(wide).not.toMatch(/guard|new_only|due_only/);
+    const has = async (role: RoleName, table: string, right: string) =>
+      (await admin.query("SELECT has_table_privilege($1, $2, $3) AS ok", [ROLE[role], table, right])).rows[0].ok as boolean;
+    expect([await has("intake", "leads", "UPDATE"), await has("mail", "leads", "SELECT"), await has("viewowner", "leads", "SELECT"), await has("mail", "leads", "UPDATE")])
+      .toEqual([true, true, true, false]);
+    await run(sql);
+    expect(await rights()).toBe(applied);
+  });
+
+  it("stops with nothing changed: a wrong role name, a missing 0018 or 0019, a right from elsewhere, a busy table, no transaction", async () => {
+    const applied = await rights();
+    await expect(run(sql, { mail: ROLE.purge })).rejects.toThrow("does not name the role");
+    await expect(run(sql, { intake: ROLE.mail })).rejects.toThrow("does not name the role");
+    await expect(run(sql, { viewowner: ROLE.count })).rejects.toThrow("does not name the role");
+    await expect(run(sql, { purge: "t_rm_nobody" })).rejects.toThrow("must name existing roles");
+    await expect(run(`DROP POLICY yulalab_purge_ended_only ON request_gate_buckets; ${sql}`)).rejects.toThrow("apply 0018 before 0020");
+    await expect(run(`ALTER TABLE data_requests RENAME display_locale TO x; ${sql}`)).rejects.toThrow("apply 0019 before 0020");
+    await expect(run(`GRANT SELECT (email) ON leads TO PUBLIC; ${sql}`)).rejects.toThrow("still holds a wider right");
+    await expect(as("owner", async (client) => {
+      await client.query(settings());
+      await client.query("SELECT set_config('yulalab.one_transaction_0020', 'on', true)");
+      await client.query(sql.slice(sql.indexOf("DO $mig$")));
+    })).rejects.toThrow("in one transaction"); // as psql does without --single-transaction
+    const reader = await admin.connect();
+    try {
+      await reader.query("BEGIN; SELECT 1 FROM data_requests"); // a backup, or a form that is being stored
+      const started = Date.now();
+      await expect(run(sql)).rejects.toMatchObject({ code: "55P03" });
+      await expect(run(rollback)).rejects.toMatchObject({ code: "55P03" });
+      expect(Date.now() - started).toBeLessThan(3_000);
+    } finally {
+      await reader.query("ROLLBACK");
+      reader.release();
+    }
+    expect(await rights()).toBe(applied);
+  });
+
+  it("a superuser can still repair a request by hand", async () => {
+    const client = await admin.connect();
+    try {
+      await client.query("BEGIN");
+      expect((await client.query("UPDATE data_requests SET verification_token_hash = repeat('9', 64), purge_at = now() + interval '60 days' WHERE verification_state = 'pending'")).rowCount).toBe(2);
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+  });
+});
+
+// Last in the file: it empties the tables.
+describe("the site's own functions, each as the role it logs in with", () => {
+  it("forms, gate, proof, mails, verification, completion and the two counts all work with these rights", async () => {
     for (const key of ["fromEmail", "fromName", "replyToEmail", "internalAddress"] as const) vi.stubEnv(MAIL_IDENTITY_ENV[key], APPROVED_MAIL_IDENTITY[key]);
     for (const [key, value] of Object.entries(FAKE_TEMPLATE_IDS)) vi.stubEnv(key, value);
     vi.stubEnv(DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, "k1");

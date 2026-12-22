@@ -1,11 +1,12 @@
 import type { ProjectConfig } from "@/lib/types";
+import { nameFromRecord, statusFromRecord } from "./from-record";
 
 export const choreia: ProjectConfig = {
   slug: "choreia",
-  name: "Choreia",
+  name: nameFromRecord("choreia"),
   monogram: "CH",
   kind: ["mobile"],
-  status: "research",
+  status: statusFromRecord("choreia"),
   category: {
     tr: "Solo Dans Pratiği",
     en: "Solo Dance Practice",
