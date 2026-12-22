@@ -73,13 +73,14 @@ describe("product-universe logic", () => {
   it("buckets statuses the way the pill words them", () => {
     expect(statusBucket("live")).toBe("live");
     expect(statusBucket("beta")).toBe("beta");
+    expect(statusBucket("research")).toBe("research");
     expect(statusBucket("coming-soon")).toBe("soon");
     expect(statusBucket("in-development")).toBe("soon");
     expect(matchesFilter("beta", "all")).toBe(true);
     expect(matchesFilter("beta", "live")).toBe(false);
   });
   it("derives the summary from the catalogue, not from typed numbers", () => {
-    expect(summariseStatus(projects)).toEqual({ live: 2, beta: 1, soon: 4 });
+    expect(summariseStatus(projects)).toEqual({ live: 2, beta: 1, research: 4, soon: 0 });
   });
   it("parses ?katman= only for known slugs and keeps other params", () => {
     const slugs = projects.map((p) => p.slug);
@@ -103,7 +104,7 @@ describe("ProductUniverse (desktop)", () => {
     const rows = screen.getAllByTestId("universe-row").map((r) => r.getAttribute("data-slug"));
     expect(rows).toEqual(ITEMS.map((i) => i.slug));
     expect(within(screen.getByTestId("universe-group-featured")).getAllByTestId("universe-row")).toHaveLength(3);
-    expect(screen.getByTestId("status-summary").textContent).toBe("2 live · 1 beta · 4 coming soon");
+    expect(screen.getByTestId("status-summary").textContent).toBe("2 live · 1 beta · 4 in research");
   });
 
   it("draws no .glass while the panel is closed", () => {
@@ -160,8 +161,8 @@ describe("ProductUniverse (desktop)", () => {
     expect(screen.queryByTestId("universe-panel-open")).toBeNull();
     expect(window.location.search).toBe("");
     // the summary stays the whole catalogue
-    expect(screen.getByTestId("status-summary").textContent).toBe("2 live · 1 beta · 4 coming soon");
-    fireEvent.click(within(group).getByRole("button", { name: "Coming soon" }));
+    expect(screen.getByTestId("status-summary").textContent).toBe("2 live · 1 beta · 4 in research");
+    fireEvent.click(within(group).getByRole("button", { name: "In research" }));
     expect(screen.getAllByTestId("universe-row")).toHaveLength(4);
   });
 });

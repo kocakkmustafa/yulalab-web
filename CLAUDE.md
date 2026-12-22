@@ -1,6 +1,6 @@
 # CLAUDE.md — yulalab.com (Next.js 15)
 
-Yula Lab şemsiye/vitrin sitesi — LifeOS, Braavolabs, Ostinato ve dört yakında ürününü (Gravita, Lissom, JabLab, Choreia) sergiler. 14 dilli (next-intl); sayfalar tam statik (SSG; ISR/`revalidate` yok, `scripts/verify-render-mode.mjs` bunu zorlar), API ve doğrulama sayfası dinamik Node rotalarıdır (statik üretim değil). Plan, kapsam ve durum bu depo dışında tutulur; `docs/arsiv/BITIRME-PROGRAMI.md` ve `docs/arsiv/DEFTER.md` (2026-07/10, Vercel dönemi) eskidir ve kanonik değildir; arşive alındı.
+Yula Lab şemsiye/vitrin sitesi — LifeOS, Braavolabs, Ostinato ve dört araştırma ürününü (Gravita, Lissom, JabLab, Choreia) sergiler. 14 dilli (next-intl); sayfalar tam statik (SSG; ISR/`revalidate` yok, `scripts/verify-render-mode.mjs` bunu zorlar), API ve doğrulama sayfası dinamik Node rotalarıdır (statik üretim değil). Plan, kapsam ve durum bu depo dışında tutulur; `docs/arsiv/BITIRME-PROGRAMI.md` ve `docs/arsiv/DEFTER.md` (2026-07/10, Vercel dönemi) eskidir ve kanonik değildir; arşive alındı.
 
 ## Komutlar
 ```bash
