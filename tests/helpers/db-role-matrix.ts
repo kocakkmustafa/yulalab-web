@@ -161,7 +161,7 @@ export const WIDER_THAN_NEEDED: ReadonlyArray<{ role: RoleName; probe: string; n
   { role: "mail", probe: "SELECT lead_id FROM lead_consents", narrower: "REVOKE SELECT ON lead_consents FROM <role>" },
   {
     role: "mail", probe: "SELECT product, assigned_to, completed_at FROM data_requests",
-    narrower: "REVOKE SELECT ON data_requests FROM <role>; GRANT SELECT (id, email, request_type, verification_state, verification_token_hash, verification_token_key_id, verification_sent_at, verification_expires_at, verification_queue_expires_at, purge_at, created_at) ON data_requests TO <role>",
+    narrower: "REVOKE SELECT ON data_requests FROM <role>; GRANT SELECT (id, email, request_type, verification_state, verification_token_hash, verification_token_key_id, verification_sent_at, verification_expires_at, verification_queue_expires_at, purge_at, created_at, display_locale) ON data_requests TO <role>",
   },
   {
     role: "viewowner", probe: "SELECT email FROM data_requests",
