@@ -106,7 +106,8 @@ Texts in 14 languages: `src/data/measurement-choice-texts.ts`. Code: `src/lib/me
 `src/components/layout/MeasurementChoice.tsx`, `src/app/api/events/opt-out/route.ts`. In a browser:
 `e2e/measurement-on.spec.ts` (CI job `measurement-e2e`, its own build) and `e2e/measurement-off.spec.ts`.
 
-**Our own visits:** say no once in each browser of each device. A browser inside another app has its own cookies.
+**Our own visits:** nothing is counted without a yes. Say no once in each browser of each device; that is
+possible only while a switch is on. A browser inside another app has its own cookies.
 
 ## Switch
 
@@ -118,8 +119,7 @@ Texts in 14 languages: `src/data/measurement-choice-texts.ts`. Code: `src/lib/me
 2. `ATTRIBUTION_SECRET` is set (without it 503, nothing stored), the purge is on and one real run was seen;
 3. the privacy text that describes this count is published in all languages;
 4. the variable and `EVENTS_V2_ENABLED` are set to `1` under `vars` in `wrangler.production.jsonc`; the build reads them there;
-5. each of our own browsers has said no;
-6. the site may go first. The hub stays off until its script follows the same rules as `client.ts`: ask for the browser's signal and for `yula_count_visits=yes` before anything is
+5. the site may go first. The hub stays off until its script follows the same rules as `client.ts`: ask for the browser's signal and for `yula_count_visits=yes` before anything is
    kept or sent, no second way beside `sendBeacon` (it would send no cookie), only listed tags, one value per page load
    when storage is blocked. Until then clicks on the hub are missing in the report, so it says nothing about the way
    from the hub to a store.
