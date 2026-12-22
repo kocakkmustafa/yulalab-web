@@ -22,11 +22,11 @@ function band(t) {
 
 export function draw() {
   const light = new Float32Array(width * height * 3);
-  for (let py = 0; py < height; py += 1) {
-    for (let px = 0; px < width; px += 1) {
-      const d = Math.hypot((px - width / 2) / width, ((py - height / 2) / height) * 0.8);
+  for (let row = 0; row < height; row += 1) {
+    for (let col = 0; col < width; col += 1) {
+      const d = Math.hypot((col - width / 2) / width, ((row - height / 2) / height) * 0.8);
       const c = mix(hex("#12101f"), hex("#050508"), smooth(0.05, 0.62, d));
-      light.set(c, (py * width + px) * 3);
+      light.set(c, (row * width + col) * 3);
     }
   }
   const add = (x, y, c, a) => {

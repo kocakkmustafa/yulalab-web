@@ -185,11 +185,11 @@ function drawRows(scale, lane, lanes) {
     let t = 0.05;
     let step = 0.1;
     for (let i = 0; i < 7 && t < far; i += 1) {
-      const px = x + (lx / far) * t;
-      const py = y + (ly / far) * t;
-      const pz = z + (lz / far) * t;
-      const s = body(px, py, pz);
-      if (s > -REACH) sum += density(px, py, pz, s, i < 3) * step;
+      const sx = x + (lx / far) * t;
+      const sy = y + (ly / far) * t;
+      const sz = z + (lz / far) * t;
+      const s = body(sx, sy, sz);
+      if (s > -REACH) sum += density(sx, sy, sz, s, i < 3) * step;
       t += step;
       step *= 1.55;
     }
@@ -199,10 +199,10 @@ function drawRows(scale, lane, lanes) {
   const light = new Float32Array(Math.ceil((h - lane) / lanes) * w * 3);
   const sunU = 0.5 + SUN[0] / SUN[2] / (2 * SPREAD);
   const sunV = HORIZON - ((SUN[1] - EYE[1]) / SUN[2] / (2 * SPREAD)) * aspect;
-  for (let py = lane; py < h; py += lanes) {
-    const v = (py + 0.5) / h;
-    for (let px = 0; px < w; px += 1) {
-      const u = (px + 0.5) / w;
+  for (let row = lane; row < h; row += lanes) {
+    const v = (row + 0.5) / h;
+    for (let col = 0; col < w; col += 1) {
+      const u = (col + 0.5) / w;
       const du = (u - sunU) * aspect;
       const dv = v - sunV;
       const off = Math.hypot(du * 0.72, dv * 1.15);
@@ -284,7 +284,7 @@ function drawRows(scale, lane, lanes) {
         open *= 1 - part;
         t += near;
       }
-      const at = (((py - lane) / lanes) * w + px) * 3;
+      const at = (((row - lane) / lanes) * w + col) * 3;
       for (let k = 0; k < 3; k += 1) c[k] += sky[k] * open;
       const top = Math.max(c[0], c[1], c[2]);
       const press = top <= 0.9 ? 1 : (0.9 + 0.1 * (1 - Math.exp(-(top - 0.9) / 0.1))) / top;
