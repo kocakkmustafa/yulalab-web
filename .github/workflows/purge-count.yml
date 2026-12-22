@@ -5,7 +5,7 @@ name: Check that expired data can be counted (manual, read-only)
 # (GitHub itself shows the settings of a step: the name of the schema, never the secret.)
 # The numbers come from scripts/ops/purge-count-report.ts, run on an own machine (docs/operations/purge-count.md).
 #
-# The role (db/migrations/0008, 0022, 0026) reads numbers from views, nothing else: no DELETE, UPDATE, INSERT,
+# The role (db/migrations/0008, 0022, 0024, 0026) reads numbers from views and one function, nothing else: no DELETE, UPDATE, INSERT,
 # TRUNCATE, no EXECUTE on purge_expired(), no read of any table. It cannot delete, whatever this file says. The
 # deleting workflow is purge-db.yml; it uses a different secret and stays separate.
 #

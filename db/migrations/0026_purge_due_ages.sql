@@ -18,7 +18,8 @@
 --
 -- APPLY ORDER: after 0017 (the due dates it reads), with yulalab.count_role and yulalab.view_owner_role and the view-owner
 -- membership exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). It uses nothing of 0018 to 0025 and works with
--- and without them. Running it again is safe, and every earlier file may still run again as its own header allows.
+-- and without them. Running it again is safe, and every earlier file may still run again as its own header allows: the view
+-- follows the two it reads, so 0026 does not have to run after them.
 -- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here: the runner owns the
 -- transaction, psql needs --single-transaction, and the file stops at once without it.
 -- Rollback (manual, a founder/ops step; no data changes): DROP VIEW purge_due_ages;

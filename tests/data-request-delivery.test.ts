@@ -8,6 +8,7 @@ import {
   createDataRequest,
   hashToken,
   purgeDataRequestResidue,
+  verifyDataRequest,
 } from "@/server/data-requests";
 import {
   DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV,
@@ -15,6 +16,7 @@ import {
   DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID_ENV,
   DATA_REQUEST_TOKEN_PREVIOUS_SECRET_ENV,
   deriveDataRequestToken,
+  deriveFirstDataRequestToken,
 } from "@/server/data-request-token";
 import { DATA_REQUEST_MAIL_LIMIT, raiseAlert } from "@/server/mail-admission";
 import { drainOutbox, MailProviderRejectionError, MAX_ATTEMPTS, type MailMessage, type MailTransport } from "@/server/mail";
@@ -156,7 +158,7 @@ describe("durable verification delivery", () => {
     );
     const outbox = await pool.query("SELECT aggregate_id, payload_json FROM event_outbox");
 
-    expect(token).toBe(deriveDataRequestToken(request.rows[0].id, CURRENT_SECRET));
+    expect(token).toBe(deriveDataRequestToken(request.rows[0].id, "ada@example.com", CURRENT_SECRET));
     expect(request.rows[0].verification_token_hash).toBe(hashToken(token));
     expect(JSON.stringify(request.rows[0])).not.toContain(token);
     expect(JSON.stringify(outbox.rows[0])).not.toContain(token);
@@ -272,6 +274,52 @@ describe("durable verification delivery", () => {
       ["retired@example.com"],
     );
     expect(row.rows[0]).toEqual({ attempts: 0, delivered_at: null });
+  });
+
+  const idOf = async () => (await pool.query("SELECT id FROM data_requests")).rows[0].id as string;
+  const putToken = (token: string) => pool.query("UPDATE data_requests SET verification_token_hash = $1", [hashToken(token)]);
+
+  it("a link belongs to one address: it is neither mailed nor accepted for a request of another address", async () => {
+    await createDataRequest(pool, { email: "eve@example.test", requestType: "access", locale: "en" }, { now: NOW });
+    const mine: MailMessage[] = [];
+    expect(await drainOutbox(pool, configuredTransport(mine))).toMatchObject({ delivered: 1 });
+    const link = String(mine[0].data.verificationUrl).split("token=")[1];
+    const number = await idOf();
+    await pool.query("TRUNCATE data_requests, event_outbox CASCADE");
+
+    // The same number again, for another address, with the hash of the link that is already known.
+    await createDataRequest(pool, { email: "ada@example.test", requestType: "delete", locale: "en" }, { now: NOW });
+    await pool.query("UPDATE data_requests SET id = $1", [number]);
+    await pool.query("UPDATE event_outbox SET aggregate_id = $1", [number]);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    for (const known of [link, deriveFirstDataRequestToken(number, CURRENT_SECRET)]) {
+      await putToken(known);
+      expect(await drainOutbox(pool, configuredTransport([]))).toMatchObject({ delivered: 0, blocked: 1 });
+      expect(await verifyDataRequest(pool, known, { now: new Date() })).toEqual({ verified: false });
+    }
+    const lines = errors.mock.calls.map((call) => call.join(" "));
+    expect(lines.filter((line) => line.includes("does not fit its request"))).toHaveLength(2);
+    expect(lines.join()).not.toMatch(/@|[0-9a-f]{8}-/);
+  });
+
+  it("the first form of the link: one already mailed stays valid, one still waiting is mailed only under the previous key", async () => {
+    await createDataRequest(pool, { email: "ada@example.test", requestType: "access", locale: "en" }, { now: NOW });
+    const first = deriveFirstDataRequestToken(await idOf(), CURRENT_SECRET);
+    await putToken(first);
+    expect(await drainOutbox(pool, configuredTransport([]))).toMatchObject({ delivered: 0, blocked: 1 });
+
+    process.env[DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID_ENV] = CURRENT_KEY_ID;
+    process.env[DATA_REQUEST_TOKEN_PREVIOUS_SECRET_ENV] = CURRENT_SECRET;
+    process.env[DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV] = PREVIOUS_KEY_ID;
+    process.env[DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV] = PREVIOUS_SECRET;
+    const sent: MailMessage[] = [];
+    expect(await drainOutbox(pool, configuredTransport(sent))).toMatchObject({ delivered: 1, blocked: 0 });
+    expect(sent[0].data.verificationUrl).toContain(first);
+
+    // Mailed: it opens whatever keys the site has now.
+    delete process.env[DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID_ENV];
+    delete process.env[DATA_REQUEST_TOKEN_PREVIOUS_SECRET_ENV];
+    expect(await verifyDataRequest(pool, first, { now: new Date() })).toEqual({ verified: true });
   });
 
   it("blocks without the token secret and spends no retry", async () => {

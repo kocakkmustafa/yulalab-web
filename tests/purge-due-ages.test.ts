@@ -18,7 +18,7 @@ const SCHEMA = "t_pda";
 vi.setConfig({ testTimeout: 60_000 }); // several start tsx or psql more than once
 const ROOT = path.resolve(import.meta.dirname, "..");
 const AGES = migrationText("0026_purge_due_ages.sql");
-const TABLES = ["attributions", "data_requests", "event_outbox", "field_speed_counts", "leads", "mail_quota_hours", "request_gate_buckets", "request_gate_salts"];
+const TABLES = ["attributions", "data_request_proofs", "data_requests", "event_outbox", "field_speed_counts", "leads", "mail_quota_hours", "request_gate_buckets", "request_gate_salts"];
 const STEPS = ["today", "days_1_6", "days_7_29", "days_30_89", "days_90_364", "days_365_up"] as const;
 type Row = { target: string; affected: number | null; oldest_days: number | null; without_date: number } & Record<(typeof STEPS)[number], number>;
 
@@ -90,6 +90,8 @@ const AROUND = Object.values(ROWS).flatMap((make) => ["now() - interval '1 micro
   `INSERT INTO request_gate_salts (day, salt) SELECT ${TODAY} - d, decode(repeat('ab', 32), 'hex') FROM unnest(ARRAY[0, 1, 2, 3]) d`,
   `INSERT INTO mail_quota_hours (hour, staff) SELECT ${HOUR} - h * interval '1 hour', 1 FROM unnest(ARRAY[0, 1487, 1488, 1489]) h`,
   `INSERT INTO field_speed_counts SELECT ${WEEK} - 7 * w, 'phone', 'home', 'lcp', 1300, 5 FROM unnest(ARRAY[0, 12, 13, 14, 15]) w`,
+  // Three years to the day: one closed a day later stays, one closed on the day or before goes.
+  `INSERT INTO data_request_proofs (request_number, closed_on, result) SELECT gen_random_uuid(), (${TODAY} - interval '3 years')::date + d, 'fulfilled' FROM unnest(ARRAY[-1, 0, 1]) d`,
 );
 const tableCounts = async (client: PoolClient) =>
   (await client.query(`SELECT ${TABLES.map((t) => `(SELECT count(*)::int FROM ${t}) AS ${t}`).join(", ")}`)).rows[0] as Record<string, number>;
@@ -101,7 +103,7 @@ describe("the count sees every row that is due", () => {
       const weeks = (await client.query(`SELECT count(*)::int AS n FROM field_speed_counts WHERE ${TODAY} - week > 91`)).rows[0].n as number;
       const due = {
         attributions: 2, leads: 2, data_requests_expired: 4, data_requests_deleted: 6, event_outbox: 2,
-        request_gate_buckets: 2, request_gate_salts: 2, mail_quota_hours: 2, field_speed_counts: weeks,
+        request_gate_buckets: 2, request_gate_salts: 2, mail_quota_hours: 2, field_speed_counts: weeks, data_request_proofs: 2,
       };
       expect(weeks).toBeGreaterThanOrEqual(2);
       const before = await tableCounts(client);
@@ -119,7 +121,7 @@ describe("the count sees every row that is due", () => {
       const after = await tableCounts(client);
       const gone = Object.fromEntries(TABLES.map((table) => [table, before[table] - after[table]]));
       expect(gone).toEqual({
-        attributions: 2, leads: 2, data_requests: 6, event_outbox: 2, request_gate_buckets: 2, request_gate_salts: 2, mail_quota_hours: 2, field_speed_counts: weeks,
+        attributions: 2, leads: 2, data_requests: 6, event_outbox: 2, request_gate_buckets: 2, request_gate_salts: 2, mail_quota_hours: 2, field_speed_counts: weeks, data_request_proofs: 2,
       }); // the closed links are no deleted rows
     });
   });
@@ -486,6 +488,25 @@ describe("migration 0026 itself", () => {
       client.release(true);
     }
     expect(await others(db, SCHEMA)).toBe(before);
+  });
+
+  it("an earlier file that runs again behind it: red while the target of 0025 is lost, right again with 0025, without 0026 running again", async () => {
+    await commit([`INSERT INTO data_request_proofs (request_number, closed_on, result) VALUES (gen_random_uuid(), (${TODAY} - interval '3 years')::date - 8, 'refused')`]);
+    const proofs = async () => (await readAges()).data_request_proofs;
+    const [before, was] = [await others(db, SCHEMA), await proofs()];
+    expect(was).toMatchObject({ affected: 1, days_7_29: 1 });
+    await db.apply(migrationText("0025_data_request_proofs.sql"));
+    expect([await others(db, SCHEMA), await proofs()]).toEqual([before, was]);
+
+    for (const file of ["0017_manual_purge_send_marker.sql", "0018_purge_ended_gate_rows.sql", "0021_mail_quota_hours.sql", "0022_field_speed_counts.sql"]) await db.apply(migrationText(file));
+    expect((await proofs()).affected).toBe(0); // the false zero
+    expect(await states()).toMatchObject({ data_request_proofs: "not readable", leads: "readable" });
+    expect([(await script()).code, (await job()).code]).toEqual([1, 1]);
+
+    await db.apply(migrationText("0025_data_request_proofs.sql"));
+    expect(new Set(Object.values(await states()))).toEqual(new Set(["readable"]));
+    expect(await proofs()).toEqual(was);
+    expect((await script()).stdout).toMatch(/^data_request_proofs +1 +8 d /m);
   });
 
   it("needs 0017 and nothing after it: it applies there, and every later file still applies behind it", async () => {

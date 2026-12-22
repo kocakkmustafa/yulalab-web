@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import type { PoolClient } from "pg";
 import type { Locale } from "@/i18n/locales";
 import { type ProcessLocale, UNSTATED_PROCESS_LOCALE } from "@/i18n/process-locale";
@@ -119,7 +119,7 @@ export async function createDataRequest(
   const requestId = randomUUID();
   const keyring = dataRequestTokenKeyring();
   const key = keyring.current;
-  const token = deriveDataRequestToken(requestId, key.secret);
+  const token = deriveDataRequestToken(requestId, normalizedEmail, key.secret);
   const queueExpiresAt = new Date(
     now.getTime() + VERIFICATION_QUEUE_RETENTION_DAYS * 24 * 60 * 60 * 1000,
   );
@@ -251,10 +251,10 @@ export async function createDataRequest(
     );
     await db.query(open ? "ROLLBACK TO SAVEPOINT new_request" : "RELEASE SAVEPOINT new_request");
     await db.query("COMMIT");
-    // The HTTP route never exposes a token. The open request's deterministic one keeps the contract for internal
-    // callers while the durable effect remains exactly-once.
+    // The HTTP route never exposes a token. The open request's own one keeps the contract for internal
+    // callers while the durable effect remains exactly-once (not for an open request that still has the first form of the token).
     const openKey = open?.verification_token_key_id ? keyring.byId.get(open.verification_token_key_id) : undefined;
-    const answer = deriveDataRequestToken(open?.id ?? requestId, openKey?.secret ?? key.secret);
+    const answer = deriveDataRequestToken(open?.id ?? requestId, normalizedEmail, openKey?.secret ?? key.secret);
     return !open && admission === "deferred" ? { token: answer, deferred: true } : { token: answer };
   } catch (error) {
     let rollbackFailed = false;
@@ -276,6 +276,19 @@ export async function createDataRequest(
 export type VerifyResult = { verified: boolean };
 
 /**
+ * One of the two functions of migration 0023, or null on a database that does not have them yet (42883): the caller then
+ * changes the row itself, as before. Any other error is a real one, a refused right too: it never falls back.
+ */
+async function requestFunction<T>(db: Queryable, call: string, values: unknown[]): Promise<{ answer: T } | null> {
+  try {
+    return (await db.query<{ answer: T }>(`SELECT ${call} AS answer`, values)).rows[0];
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "42883") return null;
+    throw error;
+  }
+}
+
+/**
  * Verifies a token.
  *
  * Returns the SAME shape for an unknown token, a malformed one and an
@@ -289,6 +302,10 @@ export async function verifyDataRequest(
   { now }: { now: Date },
 ): Promise<VerifyResult> {
   if (!isDataRequestToken(token)) return { verified: false };
+
+  // The token itself, not its hash: whoever holds this login can read the hash in the table (0023).
+  const byFunction = await requestFunction<boolean>(db, "verify_data_request($1::text)", [token]);
+  if (byFunction) return { verified: byFunction.answer };
 
   const hash = hashToken(token);
   // WEB-064: a verified request queues ONE staff notice in the same statement (all or nothing; the
@@ -352,6 +369,11 @@ export class DataRequestUnauthorizedError extends Error {
   }
 }
 
+/** What the database gets instead of the staff credential; it stores the sha256 of this (db/operations/completion-proof.mjs). */
+export function completionProof(credential: string): string {
+  return createHash("sha256").update(`yulalab:data-request-completion:${credential}`).digest("hex");
+}
+
 /**
  * Completes a verified data request (WEB-064): writes completed_at and the owner id.
  * Its one caller is POST /api/data-request/complete. The caller must present the staff
@@ -360,7 +382,9 @@ export class DataRequestUnauthorizedError extends Error {
  * refused the same way, so a deployment without both variables can complete nothing.
  * `product` is the product the caller believes the request is for (null: the request names none); a
  * different one completes nothing.
- * Returns true when a verified, not yet completed request was completed by this call.
+ * With migration 0023 the database checks a proof of the credential once more and does the change; while no key is
+ * stored there, or before 0023, the row is changed here. Returns true when a verified, not yet completed request was
+ * completed by this call.
  */
 export async function completeDataRequest(
   db: Queryable,
@@ -380,6 +404,13 @@ export async function completeDataRequest(
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.requestId) || !/^[A-Za-z0-9_.:-]{1,64}$/.test(input.assignedTo)) {
     throw new RangeError("invalid completion input");
   }
+  const byFunction = await requestFunction<"completed" | "not_completed" | "refused" | "no_key">(
+    db,
+    "complete_data_request($1::uuid, $2::text, $3::text, $4::text)",
+    [input.requestId, input.assignedTo, input.product, completionProof(input.credential)],
+  );
+  if (byFunction?.answer === "refused") throw new DataRequestUnauthorizedError();
+  if (byFunction && byFunction.answer !== "no_key") return byFunction.answer === "completed";
   const done = await db.query(
     `UPDATE data_requests
         SET completed_at = $3, assigned_to = $2

@@ -198,7 +198,7 @@ type Queued = { outbox: string; request: string; email: string; type: string; pr
 const queued = async () => (await admin.query<Queued>(
   `SELECT o.id AS outbox, r.id AS request, r.email, r.request_type AS type, o.payload_json->>'locale' AS process, to_jsonb(r)->>'display_locale' AS display
      FROM event_outbox o JOIN data_requests r ON r.id = o.aggregate_id WHERE o.event_type = 'data_request_verification' ORDER BY r.email`)).rows;
-const mailLink = (row: Queued, locale: string) => `${ORIGIN}/${locale}/data-request/verify#token=${deriveDataRequestToken(row.request, SECRET)}`;
+const mailLink = (row: Queued, locale: string) => `${ORIGIN}/${locale}/data-request/verify#token=${deriveDataRequestToken(row.request, row.email, SECRET)}`;
 /** Written out: what the provider got for this row before the page language was read. */
 const providerBody = (row: Queued) =>
   `{"personalizations":[{"to":[{"email":"${row.email}"}],"custom_args":{"yulalab_outbox_id":"${row.outbox}"},`

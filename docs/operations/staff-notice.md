@@ -14,7 +14,7 @@ Read by `src/server/staff-notice.ts`.
 | `STAFF_NOTICE_TO_LIFEOS`, `STAFF_NOTICE_TO_MOTION` | the desk of one product; Ostinato is `motion` | no |
 | `MAIL_EVENTS_PUBLIC_KEY` | the mail provider's **public** key for signed events, see "Did it arrive?" | no, but recommended |
 
-- **Off:** nothing is sent; the row, with the product in it, waits in the queue without a fault until the switch is on or the purge takes it (30 days).
+- **Off:** nothing is sent; the row, with the product in it, waits in the queue without a fault until the switch is on or the purge takes it (30 days). A note queued by a release before this one names no product and goes to `STAFF_NOTICE_TO`: look the product up in the request.
 - **On, but `STAFF_NOTICE_TO` is missing or any value is wrong:** the whole notice is refused. Nothing is sent, no attempt
   is spent, `GET /api/mail` answers 503 and names the variables in `missingConfig`, never their values. A wrong address of
   one product is not quietly replaced by the common one.

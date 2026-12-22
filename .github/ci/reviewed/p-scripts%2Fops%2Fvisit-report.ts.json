@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/visit-report.ts",
   "publishedSha256": null,
-  "candidateSha256": "df2058ade192475a0423958f4af464be2ae727632843d2768a993cfeacaef380",
+  "candidateSha256": "c210c4ab6d9ea8a3411555d1c58afa4112e1397d12eee8b7d485a0d018b5477a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report"
+  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report 0024: one function gives the visit report its totals, no right on the table"
 }

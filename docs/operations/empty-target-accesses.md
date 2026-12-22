@@ -37,7 +37,7 @@ that became wider shows there. The rights themselves are decided by hand in `tes
 `read-effective-rights.sql` reads only. One line per fact: role, connection limit, settings, search path, membership, each role on each
 table and column, row rules, triggers, functions, what the views read, schema, default rights, other roles with power, everything beside the schema
 that could carry rows past it. Next to it the expected value from the repository. One `RED` line: exit 3. Run it after every
-change of a role or a migration, with the name of each access that exists (`backup_role`, `plan_role`); one that is not named is red on purpose.
+change of a role or a migration (after the second step of `0023` also with `--set=second_step_0023=done`), with the name of each access that exists (`backup_role`, `plan_role`); one that is not named is red on purpose.
 
 `info` lines are for reading, not for passing over. A database at a provider usually has roles or extensions of the provider: they are red at first. Find out what each one
 can do; only then put the text of its `actual` column, word for word, into `--set=known='<a>;<b>'`. It then stays visible as `info`, and is red again
@@ -50,10 +50,10 @@ throwaway database of that version, fresh from section 1, and give its values wi
 
 | | Backup | Plan | Count |
 | --- | --- | --- | --- |
-| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read three views: nine names with nine numbers, the ages of those rows in steps of days, and the page speeds (no table) |
+| May | read every row of the site's tables (for `pg_dump`) | see which files are applied and which rights apply | read three views: ten names with ten numbers, the ages of those rows in steps of days, and the page speeds; call `visit_totals()`: visits per day, event and product (no table) |
 | May not | change a table | read a row of a person, change a table | read a table, change a table |
 | Connections | 2 | 2 | 2, 10 s per statement |
-| If it leaks | every name, address and message is readable | table and role names | numbers: how many rows are due, how old they are, the page speeds |
+| If it leaks | every name, address and message is readable | table and role names | the totals of the three views and of the visits |
 | Made by | `access-backup.sql` with `--set=backup_role=<r>` | `access-plan.sql` with `--set=plan_role=<r>` | `prepare-empty-target.sql` |
 
 Both files: `psql "$A" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=... --file db/operations/access-....sql`. Run them again after a
@@ -68,7 +68,9 @@ DELETE FROM <s>.leads WHERE false;            -- refused for all three
 CREATE TABLE <s>.probe (x int);               -- refused for all three
 SELECT count(*) FROM <s>.leads;               -- backup: a number. plan and count: refused
 SELECT count(*) FROM <s>.yulalab_migration_ledger;  -- backup and plan: 1. count: refused
-SELECT * FROM <s>.purge_pending_counts;       -- count: nine rows. backup and plan: refused
+SELECT * FROM <s>.purge_pending_counts;       -- count: ten rows. backup and plan: refused
+SELECT * FROM <s>.visit_totals(30);             -- count: totals or no row. backup and plan: refused
+SELECT 1 FROM <s>.attributions;                -- backup: allowed. plan and count: refused
 ```
 
 Then the rights table with all names. Something works that should be refused: take the access back.

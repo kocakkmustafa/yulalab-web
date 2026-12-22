@@ -4,7 +4,7 @@
 -- From the repository root (it asks `node` for the expected rights):
 --   psql "<address of the plan role>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> \
 --     --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> \
---     [--set=backup_role=<r>] [--set=plan_role=<r>] [--set=admin_role=<r>] [--set=known='<a>;<b>'] [--set=view_bodies='<json>'] --file db/operations/read-effective-rights.sql
+--     [--set=backup_role=<r>] [--set=plan_role=<r>] [--set=admin_role=<r>] [--set=known='<a>;<b>'] [--set=view_bodies='<json>'] [--set=second_step_0023=done] --file db/operations/read-effective-rights.sql
 --
 -- Leave backup_role and plan_role out while they do not exist; any role that is not named and holds a right is red.
 -- admin_role: only where the admin is no superuser. PostgreSQL makes it a member (ADMIN only) of each role it creates and does
@@ -22,7 +22,10 @@
 -- hand) and expected-definitions.json (row rules, triggers, foreign keys, function and view bodies, what the views read; refreshed from the
 -- migrations). PostgreSQL may print a view differently in another major version. Where none is recorded, the bodies are printed as info; compare them:
 -- view_bodies = {"<major> <view>": "<actual>", ...} from a throwaway database of the same major version, fresh from the migrations. It replaces the record.
+-- second_step_0023: only after second-step-0023-request-rights.sql ran. The form role's UPDATE on data_requests is then red, not expected.
+-- A function that the matrix gives to the view owner is expected to belong to it and to run with its rights (0023).
 \set ON_ERROR_STOP on
+\if :{?second_step_0023} \else \set second_step_0023 '' \endif
 \if :{?backup_role} \else \set backup_role '' \endif
 \if :{?plan_role} \else \set plan_role '' \endif
 \if :{?admin_role} \else \set admin_role '' \endif
@@ -79,13 +82,15 @@ rights AS ( -- for every relation of the schema and every role of ours
 ),
 want_rights AS (
   SELECT w.rel, k.kind, k.expected FROM want w CROSS JOIN LATERAL (
-    SELECT key AS kind, value AS expected FROM json_each_text(w.answer) WHERE key NOT IN ('columns', 'rowSecurity')
+    SELECT key AS kind, CASE WHEN :'second_step_0023' = 'done' AND w.rel = 'data_requests' AND key = 'intake' THEN regexp_replace(value, ' UPDATE\([^)]*\)', '') ELSE value END AS expected
+      FROM json_each_text(w.answer) WHERE key NOT IN ('columns', 'rowSecurity')
     UNION ALL SELECT 'backup', CASE WHEN w.shape LIKE 'view%' THEN '' ELSE 'SELECT' END WHERE :'backup_role' <> ''
     UNION ALL SELECT 'plan', CASE WHEN w.shape = 'none' THEN 'SELECT' ELSE '' END WHERE :'plan_role' <> '') k
 ),
 want_def AS (SELECT s.key AS section, d.key AS object, d.value AS expected FROM json_each(:'matrix'::json->'definitions') s,
               json_each_text(CASE WHEN s.key = 'view body' THEN coalesce(nullif(:'view_bodies', '')::json, s.value) ELSE s.value END) d
-              WHERE s.key <> 'view body' OR d.key LIKE current_setting('server_version_num')::int / 10000 || ' %'),
+              WHERE s.key <> 'view body' OR d.key LIKE current_setting('server_version_num')::int / 10000 || ' %'
+             UNION ALL SELECT 'row rule', 'event_outbox.yulalab_intake_no_staff_notice', $$intake a restrictive: - | (event_type <> 'data_request_staff_notice'::text)$$ WHERE :'second_step_0023' = 'done'),
 def(section, object, found) AS (
   -- Row rules: role, command (r read, a insert, w update, d delete, * all): USING | CHECK.
   SELECT 'row rule', rel.rel || '.' || p.polname,
@@ -180,7 +185,7 @@ fact(pos, section, object, role, expected, actual, ok) AS (
   UNION ALL SELECT 12, coalesce(w.section, def.section), coalesce(w.object, def.object), '', coalesce(w.expected, CASE WHEN def.section = 'view body' AND NOT EXISTS (SELECT 1 FROM want_def v WHERE v.section = 'view body') THEN NULL ELSE '(no such definition)' END), coalesce(def.found, '(missing)'), coalesce(w.expected = def.found, false)
     FROM want_def w FULL JOIN def ON def.section = w.section AND def.object = w.object
   UNION ALL SELECT 13, 'function', coalesce(w.name, fn.name), '', coalesce(w.expected, '(no such function)'), coalesce(fn.found, '(missing)'), coalesce(w.expected = fn.found, false)
-    FROM (SELECT name, kinds || '; owner ' || :'owner_role' || '; search_path=pg_catalog, pg_temp' AS expected FROM want_fn) w FULL JOIN fn ON fn.name = w.name
+    FROM (SELECT name, kinds || '; owner ' || CASE WHEN kinds ~ '\mviewowner\M' THEN :'view_owner_role' || '; SECURITY DEFINER' ELSE :'owner_role' END || '; search_path=pg_catalog, pg_temp' AS expected FROM want_fn) w FULL JOIN fn ON fn.name = w.name
   UNION ALL SELECT 14, 'beside the schema', k, '', 'none', coalesce(string_agg(side.name, ', ' ORDER BY side.name COLLATE "C"), 'none'), count(side.name) = 0
     FROM unnest(ARRAY['view or other rule that reads our tables', 'inheritance or partition of our tables', 'SECURITY DEFINER function',
                       'event trigger', 'extension', 'foreign server or wrapper', 'subscription', 'large object']) k

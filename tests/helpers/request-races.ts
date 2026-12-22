@@ -24,7 +24,9 @@ export type Answer = { status: number; headers: Record<string, string>; text: st
 export type State = Record<string, string[]>;
 export type Instance = Awaited<ReturnType<ReturnType<typeof raceDatabase>["instance"]>>;
 export const json = (answer: Answer) => JSON.parse(answer.text) as Record<string, unknown>;
-export const linkToken = (requestId: string) => deriveDataRequestToken(requestId, TOKEN_SECRET);
+/** The address `request()` gives a row when none is named. */
+export const addressOf = (requestId: string) => `${requestId.slice(0, 8)}@example.test`;
+export const linkToken = (requestId: string, email = addressOf(requestId)) => deriveDataRequestToken(requestId, email, TOKEN_SECRET);
 
 export function raceDatabase(prefix: string) {
   const db = `${prefix}_db`;

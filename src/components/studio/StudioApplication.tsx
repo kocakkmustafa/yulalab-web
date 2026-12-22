@@ -130,7 +130,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
     }
     const form = new FormData(event.currentTarget);
 
-    // Client-side consent enforcement: the form uses noValidate, so `required`
+    // The box "I have read the privacy notice", checked here: the form uses noValidate, so `required`
     // would enforce nothing.
     if (!consent) {
       setErrorCodes(["consent"]);
@@ -183,7 +183,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       timing: application.timing,
       decisionRole: application.decisionRole,
       // Read from the form, never hardcoded: both were literals, which
-      // made the honeypot inert and made the consent record say "agreed"
+      // made the honeypot inert and made the record say "read"
       // regardless of the box.
       consent,
       website: String(form.get("website") ?? ""),

@@ -69,6 +69,8 @@ export type VisitLine = {
 
 /**
  * YL-079: the totals, one line per day and one per day, event and product. Reads only.
+ * The report itself calls `visit_totals()` in the database (migration 0024). This is the same reading at any moment, for a login that
+ * sees the whole table: the tests use it, and tests/visit-totals-db.test.ts holds the two together.
  *
  * - A visit is one session value on one day, so a message that arrives twice, a second click or a reload changes
  *   nothing. The value is made for the same Istanbul day that is counted here (session-hash.ts).

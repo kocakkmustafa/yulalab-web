@@ -211,6 +211,30 @@ COMMIT;
 
 \o /dev/null
 BEGIN;
+\ir ../migrations/0023_data_request_functions.sql
+COMMIT;
+\o
+\set step 0023_data_request_functions
+\ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
+\ir ../migrations/0024_visit_totals.sql
+COMMIT;
+\o
+\set step 0024_visit_totals
+\ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
+\ir ../migrations/0025_data_request_proofs.sql
+COMMIT;
+\o
+\set step 0025_data_request_proofs
+\ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
 \ir ../migrations/0026_purge_due_ages.sql
 COMMIT;
 \o

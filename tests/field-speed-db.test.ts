@@ -175,6 +175,9 @@ it("the daily step deletes only weeks past 13 weeks, whatever clock it is given,
 
 it("a second run of 0022 keeps the counts", async () => {
   await add(1, "phone", "home", "lcp", 1300, 5);
-  await db.apply(migrationText("0022_field_speed_counts.sql"));
+  // With 0025 behind it, 0022 alone stops by itself; the way of the header of 0025.
+  await expect(db.apply(migrationText("0022_field_speed_counts.sql"))).rejects.toThrow("apply 0021 before 0022");
+  for (const file of ["0017_manual_purge_send_marker.sql", "0018_purge_ended_gate_rows.sql", "0021_mail_quota_hours.sql", "0022_field_speed_counts.sql",
+    "0025_data_request_proofs.sql"]) await db.apply(migrationText(file));
   expect((await admin.query("SELECT hits::int FROM field_speed_counts")).rows).toEqual([{ hits: 5 }]);
 });

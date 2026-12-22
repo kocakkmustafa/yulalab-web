@@ -27,7 +27,7 @@ WITH schedule AS (
   SELECT name FROM dated FULL JOIN counted USING (name) WHERE dated.name IS NULL OR counted.name IS NULL
 ), names AS (
   SELECT unnest(ARRAY['attributions', 'leads', 'event_outbox', 'data_requests', 'request_gate_buckets', 'request_gate_salts',
-                      'mail_quota_hours', 'field_speed_counts']) AS name
+                      'mail_quota_hours', 'field_speed_counts', 'data_request_proofs']) AS name
   UNION
   SELECT c.relname::text FROM used u JOIN pg_catalog.pg_class c ON c.oid = u.tab
   UNION

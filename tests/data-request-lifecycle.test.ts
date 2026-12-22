@@ -297,6 +297,7 @@ describe("verification queues one staff notice", () => {
     const calls: string[] = [];
     const fake = {
       query: async (sql: string) => {
+        if (sql.startsWith("SELECT verify_data_request(")) throw Object.assign(new Error("no such function"), { code: "42883" }); // before 0023
         calls.push(sql);
         if (calls.length === 1) throw Object.assign(new Error("check"), { code: "23514" });
         return { rowCount: 1, rows: [{ id: "x" }] };
@@ -472,6 +473,7 @@ describe("WEB-206: the staff notice and the completion under the intake role and
       const calls: string[] = [];
       const fake = {
         query: async (sql: string) => {
+          if (sql.startsWith("SELECT verify_data_request(")) throw Object.assign(new Error("no such function"), { code: "42883" }); // before 0023
           calls.push(sql);
           if (calls.length === 1) throw Object.assign(new Error("check"), { code: "23514" });
           return { rowCount: 1, rows: [{ id: "x" }] };
