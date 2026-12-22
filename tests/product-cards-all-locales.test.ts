@@ -271,3 +271,40 @@ describe("YL-024b3: 2D home product cards use the page language", () => {
     },
   );
 });
+
+// YL-024b4: the last two "from your phone" lines of Braavolabs (pitch 2 body and the
+// showcase feature title) say what is true today: the web and the iOS app.
+const PHONE_WORDS =
+  /phone|telefon|Smartphone|teléfono|téléphone|फ़ोन|फोन|ponsel|スマートフォン|휴대폰|celular|手机|هاتف/i;
+const OLD_SHOWCASE_TITLE_EN = "Visible costs, managed from your phone.";
+const NEW_SHOWCASE_TITLE_EN = "Visible costs, managed from the web and the iOS app.";
+
+describe("YL-024b4: no 'from your phone' line left on the Braavolabs page", () => {
+  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: pitch 2 body names the web and iOS app, not a phone", async (locale) => {
+    const b = (await load(locale)).product.braavolabs;
+    expect(b.pitch2Body, `${locale} pitch2Body`).toContain("iOS");
+    expect(b.pitch2Body, `${locale} pitch2Body phone wording`).not.toMatch(PHONE_WORDS);
+  });
+
+  it("showcase feature title (tr, en) names the web and iOS app", async () => {
+    const { productShowcase } = await import("@/data/product-showcase");
+    const titles = productShowcase.braavolabs.features.map((f) => f.title);
+    expect(titles.map((t) => t.en)).toContain(NEW_SHOWCASE_TITLE_EN);
+    for (const t of titles) {
+      expect(t.en).not.toMatch(PHONE_WORDS);
+      expect(t.tr).not.toMatch(PHONE_WORDS);
+    }
+  });
+
+  it.each(SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr").map((l) => [l]))(
+    "%s: content twin has the new showcase title, not the old key",
+    async (locale) => {
+      const c = (await import(`../messages/content-${locale}.json`)).default as Record<string, string>;
+      expect(c[OLD_SHOWCASE_TITLE_EN], `${locale} old key`).toBeUndefined();
+      const v = c[NEW_SHOWCASE_TITLE_EN];
+      expect(v?.trim(), `${locale} new title`).toBeTruthy();
+      expect(v, `${locale} still English`).not.toBe(NEW_SHOWCASE_TITLE_EN);
+      expect(v, `${locale} phone wording`).not.toMatch(PHONE_WORDS);
+    },
+  );
+});

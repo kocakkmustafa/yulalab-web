@@ -616,7 +616,7 @@
   "Apps for macOS and Windows and a command-line tool, working with your own API keys.": "适用于 macOS 和 Windows 的应用以及命令行工具，使用您自己的 API 密钥运行。",
   "Automations from building blocks.": "用基础构件搭建自动化。",
   "Building blocks that each do one job instead of canned templates; the flow comes from how you arrange them and stays readable.": "不是现成模板，而是各司其职的基础构件；流程由您的排列方式而来，并始终清晰易读。",
-  "Visible costs, managed from your phone.": "成本可见，手机即可管理。",
+  "Visible costs, managed from the web and the iOS app.": "成本可见，可通过网页和 iOS 应用管理。",
   "The ledger shows what each run cost and with which provider. Follow and manage it from the iOS app.": "台账显示每次运行的费用以及使用的提供商。可在 iOS 应用中查看和管理。",
   "Which AI models does it use?": "使用哪些 AI 模型？",
   "The providers you connect with your own keys; the provider can be chosen for each step.": "使用您以自己的密钥连接的提供商；每一步都可以单独选择提供商。",
