@@ -49,11 +49,13 @@ export function processLocaleFor(display: string): ProcessLocale {
 
 /**
  * The one way to read a stored record: in which language do we answer it?
- * The page language decides when it was recorded; an empty or unknown one
- * (every row from before migration 0019) leaves the stored process language,
- * as before. Null when that is gone too: hold it for a person, never guess.
+ * The page language, when we have approved texts in it; otherwise the stored
+ * process language, as before (every row from before migration 0019, and the
+ * language the first mail went out in). When that is gone, the fallback for a
+ * known page language, else null: hold it for a person, never guess.
  */
 export function answerLocaleFor(display: unknown, stored: unknown): ProcessLocale | null {
-  if (isLocale(display)) return processLocaleFor(display);
-  return isProcessLocale(stored) ? stored : null;
+  if (isProcessLocale(display)) return display;
+  if (isProcessLocale(stored)) return stored;
+  return isLocale(display) ? processLocaleFor(display) : null;
 }

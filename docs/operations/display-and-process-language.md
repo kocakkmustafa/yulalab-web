@@ -74,12 +74,14 @@ the settings `yulalab.mail_role` and `yulalab.purge_role`, and stops if mail cou
 - **Stored is only what the caller said.** The three forms send `displayLocale`. A caller that does not (another program,
   a page loaded before the release) gets `NULL`. This differs from the request of slice a, which stored the process
   language instead: a German page from before the release sends only `en`, and `en` would then be a false page language.
-- **Reader rule:** `answerLocaleFor`. A known page language decides; empty or unknown leaves the stored process language,
-  so every old row means what it meant; when that is gone too the result is `null`: hold it for staff. Nothing calls it
-  yet, the first reader is the completion mail.
+- **Reader rule:** `answerLocaleFor`. The page language decides when it is a process language; otherwise the stored
+  process language, so every old row means what it meant. When that is gone, a known page language gets the fallback and
+  an empty or unknown one `null`: hold it for staff. Nothing calls it yet, the first reader is the completion mail.
 - The same form sent again from a page in another language keeps the first page language, like `locale`.
 - **Order:** the migration first, then the code. The other way round works too: the code asks the catalog inside its
   transaction, stores the record without the page language and logs `display_locale_not_stored` (no content).
+- **Busy tables:** `0019` waits at most 400 ms for each table, then stops with nothing changed (`lock timeout`): a lead has
+  1 s for the database. Run it again when the backup or the long query is over.
 - **Way back:** the previous code names its columns and works with `0019` in place; its rows get `NULL`. Drop the columns
   only if they must go (command in the header of `0019`); that loses only the page languages.
 - **A page that is open during a rollback** still sends `displayLocale`, which the previous route refuses (400
@@ -98,8 +100,8 @@ the mail role can already read the column).
 
 - It calls `leads.locale` "the page language". The forms open only in Turkish and English today, so that is still true;
   it stops being true with YL-066. The page language and the language of the record need two separate wordings.
-- The data-request record needs the same; it has no field list there. For it the difference exists today: the deletion
-  form is open in all 14 languages.
+- The data-request record needs the same; it has no field list there. For it the difference exists as soon as
+  `LEADS_ENABLED` is on: the deletion form then opens in all 14 languages. No test checks that record against the page.
 - It says the queue record carries the language and is used to send a receipt. For leads the code does neither today.
 - Decide whether `CURRENT_NOTICE_VERSION` (`src/lib/consent.ts`) must be raised with it.
 - `tests/privacy-lead-anchor.test.ts` now sees columns of later migrations and lists `display_locale` as waiting for its

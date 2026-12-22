@@ -4,7 +4,7 @@ import type { Locale } from "@/i18n/locales";
 /**
  * The page language to store with a NEW record, or undefined for "leave the
  * column out of the statement" (YL-065 b): the caller did not say it, or the
- * database has no migration 0019 yet. A form must never fail for this column.
+ * database has no migration 0019 yet. A form never fails because the column is missing.
  * Runs in the caller's transaction, just before its INSERT.
  */
 export async function storableDisplayLocale(

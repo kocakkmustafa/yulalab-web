@@ -79,6 +79,11 @@ describe("reading a stored record (answerLocaleFor)", () => {
     }
   });
 
+  it("a page language without its own texts leaves the stored one, whatever it is", () => {
+    expect(answerLocaleFor("de", "tr")).toBe("tr");
+    expect(answerLocaleFor("tr", "en")).toBe("tr");
+  });
+
   it.each([null, undefined, "de", "", 7])("neither known (%j): null, held for a person", (stored) => {
     expect(answerLocaleFor(null, stored)).toBeNull();
   });

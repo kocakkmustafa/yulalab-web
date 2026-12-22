@@ -64,7 +64,7 @@ async function migrate(orderPath?: string) {
     } as NodeJS.ProcessEnv,
   });
 }
-/** The file as psql sends it, with its own BEGIN and COMMIT, on one connection of the table owner. */
+/** The file by hand, with its own BEGIN and COMMIT, on one connection of the table owner (one query, not psql itself). */
 async function applyFile(mailRole = ROLE.mail, purgeRole = ROLE.purge) {
   const client = await owner.connect();
   try {
@@ -154,7 +154,7 @@ const catalog = async () => (await admin.query(
      WHERE c.relnamespace = '${SCHEMA}'::regnamespace AND attnum > 0 AND NOT attisdropped AND attname <> 'display_locale'
    ORDER BY 1`)).rows;
 
-/** The two INSERTs of the site before this change, word for word (0c6c92a5), run as the intake role. */
+/** Only the two INSERTs of the site before this change, word for word (0c6c92a5), run as the intake role. */
 async function oldCodeStores(email: string) {
   const intake = open(url(ROLE.intake), 1);
   try {
@@ -208,6 +208,25 @@ describe("migration 0019", () => {
     await owner.query("ALTER TABLE leads ADD COLUMN display_locale text");
     await expect(applyFile()).rejects.toThrow("leads.display_locale exists but is not the column of 0019");
     await owner.query("ALTER TABLE leads DROP COLUMN display_locale");
+    // The right name with another rule would refuse every other language later.
+    await owner.query("ALTER TABLE leads ADD COLUMN display_locale text CONSTRAINT leads_display_locale_shape CHECK (display_locale = 'tr')");
+    await expect(applyFile()).rejects.toThrow("leads.display_locale exists but is not the column of 0019");
+    await owner.query("ALTER TABLE leads DROP COLUMN display_locale");
+    expect(await catalog()).toEqual(beforeCatalog);
+    expect((await admin.query("SELECT 1 FROM pg_attribute WHERE attname = 'display_locale' AND NOT attisdropped")).rowCount).toBe(0);
+  });
+
+  it("gives up within the time a lead has (1 s) while a long reader holds the second table, and changes nothing", async () => {
+    const reader = await admin.connect();
+    try {
+      await reader.query("BEGIN");
+      await reader.query("SELECT 1 FROM data_requests LIMIT 1");
+      await expect(applyFile()).rejects.toMatchObject({ code: "55P03" });
+    } finally {
+      await reader.query("ROLLBACK");
+      reader.release();
+    }
+    expect(SQL).toContain("SET LOCAL lock_timeout = '400ms';");
     expect(await catalog()).toEqual(beforeCatalog);
     expect((await admin.query("SELECT 1 FROM pg_attribute WHERE attname = 'display_locale' AND NOT attisdropped")).rowCount).toBe(0);
   });
@@ -296,7 +315,7 @@ describe("the new code on the new database", () => {
 });
 
 describe("the way back", () => {
-  it("the old code works with the column in place: its rows are empty", async () => {
+  it("the INSERTs of the old code work with the column in place: its rows are empty", async () => {
     await admin.query("TRUNCATE leads, data_requests, event_outbox CASCADE");
     await oldCodeStores("back@example.com");
     expect((await admin.query("SELECT display_locale FROM leads UNION ALL SELECT display_locale FROM data_requests")).rows)
@@ -306,7 +325,7 @@ describe("the way back", () => {
   it("the rollback of the header drops the page language only; both codes work, and 0019 can be applied again", async () => {
     await lead("kept@example.com", { locale: "en", displayLocale: "de" });
     const rows = await content();
-    const rollback = /`(ALTER TABLE leads DROP COLUMN display_locale; ALTER TABLE data_requests DROP COLUMN\n-- display_locale;)`/.exec(SQL)?.[1].replace("\n--", "");
+    const rollback = /^-- {3}(BEGIN; SET LOCAL lock_timeout[^]*?COMMIT;)$/m.exec(SQL)?.[1].replace("\n--", "\n");
     expect(rollback).toBeDefined();
     await owner.query(rollback!);
     expect(await content()).toEqual(rows);

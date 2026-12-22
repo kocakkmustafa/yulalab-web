@@ -7,19 +7,24 @@
 -- route checks the value against the site's languages, so a 15th language needs no migration.
 --
 -- Rights: no new one. Intake (INSERT) and mail (SELECT) hold table rights from 0004 and reach the new columns; mail
--- cannot write them, the purge role cannot read them (0016). The last block checks that and stops otherwise.
+-- cannot write them, the purge role cannot read them (0016). The last block checks these two limits (not the right of
+-- intake: tests/db-role-matrix.test.ts) and stops otherwise.
 --
 -- Apply as the table owner after 0016 with `yulalab.mail_role` and `yulalab.purge_role` set, BEFORE the site code that
 -- sends the page language (that code also works without the columns: it then stores the record without it). Own
 -- transaction, like 0011: a failed check leaves nothing behind. Running it again is safe.
 -- Local candidate only; production application stays a separate founder gate (YENI-30).
 -- Rollback (manual, a founder/ops step): deploy the previous code; it names its columns and works with these in place.
--- Only if the columns must go: `ALTER TABLE leads DROP COLUMN display_locale; ALTER TABLE data_requests DROP COLUMN
--- display_locale;`. That discards the stored page languages and nothing else.
+-- Only if the columns must go, as the table owner (discards the stored page languages and nothing else):
+--   BEGIN; SET LOCAL lock_timeout = '400ms';
+--   ALTER TABLE leads DROP COLUMN display_locale; ALTER TABLE data_requests DROP COLUMN display_locale; COMMIT;
+-- The runner's ledger still says "applied" after that: delete its row for this file before applying it again with the
+-- runner (docs/operations/migration-runner.md).
 BEGIN;
 
--- The ALTER needs a brief ACCESS EXCLUSIVE lock on both tables: give up after 5 s instead of making the forms wait.
-SET LOCAL lock_timeout = '5s';
+-- Each ALTER needs a brief ACCESS EXCLUSIVE lock, and the first is kept while the second waits. A lead has 1 s for the
+-- database, so give up early (nothing is changed) when a backup or another long reader holds a table: run it again later.
+SET LOCAL lock_timeout = '400ms';
 
 -- Same pg_temp pinning as 0011: a session-local shadow must not absorb the unqualified DDL.
 DO $$
@@ -64,6 +69,7 @@ BEGIN
               JOIN pg_constraint c ON c.conrelid = a.attrelid AND c.conname = tbl || '_display_locale_shape'
              WHERE a.attrelid = to_regclass(tbl) AND a.attname = 'display_locale' AND NOT a.attisdropped
                AND a.atttypid = 'text'::regtype AND NOT a.attnotnull AND NOT a.atthasdef AND c.convalidated
+               AND pg_get_constraintdef(c.oid) = $c$CHECK ((display_locale ~ '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$'::text))$c$
         ) THEN
             RAISE EXCEPTION '%.display_locale exists but is not the column of 0019', tbl;
         END IF;
