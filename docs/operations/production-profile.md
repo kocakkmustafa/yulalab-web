@@ -1,0 +1,92 @@
+# Cloudflare production profile (YL-031)
+
+Status 2026-12-22: defined, never deployed. The live site stays on Netlify. No secret value appears here; only names.
+
+## What is defined
+
+| | Preview | Production |
+|---|---|---|
+| File | `wrangler.jsonc` (default of every tool) | `wrangler.production.jsonc` (only with `--config`) |
+| Worker | `yulalab-web-preview` | `yulalab-web` |
+| Address | workers.dev, public, noindex | none: `workers_dev` off, no route, no domain |
+| Build | `pnpm cf:build` | `node scripts/cloudflare-profile.mjs build-production` |
+| Search | closed: header on Worker pages and static files, robots tag in the HTML | open |
+| 3D opening | as the build variable says | must be on |
+| Token variable | not needed (Workers Builds) | `CLOUDFLARE_PRODUCTION_API_TOKEN` |
+
+`robots.txt` stays open on the preview on purpose: a crawler that may not fetch a page never sees its noindex.
+The robots tag is written at build time; a page the preview Worker renders at run time carries the header only.
+
+## The guards (`scripts/cloudflare-profile.mjs`)
+
+Each profile file names its guard as wrangler's `build` command, so wrangler runs it before `deploy`, `versions upload`
+and `--dry-run`; a refusal stops the command. The guard reads the built files, not the shell's claims about them.
+
+Production is refused when:
+- the 3D opening is off in the build (`NEXT_PUBLIC_W8_EXPERIENCE`);
+- the build carries noindex in its site-wide headers or on the two sampled home pages (`/`, `/en`), or its `robots.txt` closes the site or names another host;
+- the checkout is not clean, its commit is not on main's own line (local `origin/main`), or the build is of another commit;
+- a `.env*` or `.dev.vars*` file lies next to the build, its values are already inside the Worker, or another
+  git-ignored file lies in `src`, `public` or `messages`;
+- the installed packages are not those of `pnpm-lock.yaml`;
+- a preview variable or Worker name is used, or the profile file differs from its fixed list (so no other binding);
+- the token was not taken from `CLOUDFLARE_PRODUCTION_API_TOKEN`, or an old or account-wide key is set;
+- it runs in an automatic job (`CI`, `WORKERS_CI`, `GITHUB_ACTIONS`, `NETLIFY`);
+- the page cache is not filled (`wrangler deploy` used instead of `opennextjs-cloudflare deploy`).
+
+`build-production` first deletes `.open-next` and the generated images in `public` (leftovers of another branch), and
+`.open-next` again when it refuses, so a refused build cannot be deployed later.
+
+The preview is refused when its build is not noindex in all three places, when a local `.env*` file is inside the Worker, when it uses the production name or a
+production variable, or when its profile file gained anything outside its fixed list.
+
+Adding a binding (Hyperdrive, Images) is a change of the list in `checkConfig`, with review.
+
+## What the founder does (only after his word "geç"; order matters)
+
+1. **Worker.** Cloudflare > Workers & Pages: create an empty Worker named `yulalab-web`. Switch its workers.dev
+   address off. Do not connect a repository to it. (A token for one Worker cannot create it.)
+2. **Token.** Manage Account > Account API Tokens: scope "Specified Workers" = `yulalab-web` only, role "Editor".
+   Keep it as `CLOUDFLARE_PRODUCTION_API_TOKEN` in the password manager, never in a file of the repository.
+3. **Preview token.** If the preview ever gets its own: same screen, `yulalab-web-preview` only, kept as
+   `CLOUDFLARE_PREVIEW_API_TOKEN`. An account-wide "Workers Scripts" token can write both Workers: do not use one.
+4. **Secrets** on `yulalab-web` (panel, type "Secret"). Now: `YULA_HEALTH_SECRET`. Only when forms open:
+   `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL` (or their Hyperdrive bindings), `MAIL_CRON_SECRET`,
+   `SENDGRID_API_KEY`, `ALTCHA_HMAC_KEY`, `DATA_REQUEST_TOKEN_CURRENT_SECRET`, `DATA_REQUEST_COMPLETION_SECRET`,
+   `ATTRIBUTION_SECRET`. Never here: `CRON_SECRET`, `YULA_PURGE_DATABASE_URL`, the count role.
+5. **DNS** last, with the switch step: record the present records first (`cloudflare-rollback.md` section 3), then add
+   `yulalab.com` and `www` under the Worker's Domains & Routes.
+
+## The deploy, for the operator, after "geç"
+
+In a clean checkout of main, after the Git manager's fetch:
+
+```bash
+pnpm install --frozen-lockfile
+node scripts/cloudflare-profile.mjs build-production
+export CLOUDFLARE_ACCOUNT_ID=...   # Workers & Pages > overview; not a secret, kept out of the repository
+CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-cloudflare deploy --config wrangler.production.jsonc
+```
+
+Run all of it from the root of that same checkout, with the bare file name: with a path to another checkout, wrangler
+runs the guard here and uploads the other one. Add no other option or script name: `--name`, `--route`, `--domain`,
+`--var` and `--env` override the file and the guard cannot see them. `wrangler versions deploy`, `rollback`, `triggers
+deploy`, `secret` and `delete` build nothing, so they run no guard; the one-Worker token is what limits them.
+
+## Closed until "geç"
+
+The Worker, its token, its secrets, DNS, and every deploy. No workflow, package script or Netlify file names this
+profile (`tests/cloudflare-production-profile.test.ts`).
+
+## Gaps that need an account or a live read
+
+- **Token separation is not proven.** Cloudflare documents tokens for one Worker (read 2026-12-22:
+  https://developers.cloudflare.com/workers/authorization/); forum posts report errors with them. To prove it once, with
+  the preview token: a deploy to `yulalab-web` must answer 403. If one-Worker tokens fail, use a separate account for the
+  preview. What Workers Builds' own token can reach is not documented there and was not read.
+- The account id is given by hand because a one-Worker token may not be allowed to look it up (not verified).
+- Whether the Editor role may set secrets is not documented; the founder enters them in the panel.
+- `origin/main` is the local copy; the guard does not ask GitHub, and it does not read the CI result of the commit.
+- With the 3D opening on, images use `/_next/image`; without an Images binding OpenNext returns the original file, so
+  they are not made smaller. Measure in YL-039 before "geç".
+- CPU time of the 3D build on Cloudflare: not measured (YL-039).
