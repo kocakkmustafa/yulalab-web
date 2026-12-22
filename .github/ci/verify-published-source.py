@@ -555,7 +555,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v3, inceleme H1/L1): yedek yuz unicode-range + size-adjust 99.98% ve Arial "Glyph Fallback" yuzu (67add465… → 1ebc8731…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # WEB-008 (2026-12-16, Yulalab Orchestration fix round lcp-v4, inceleme L-A): yedek yuzun unicode-range'i Plex Mono woff2 cmap'lerinin gercek 836 kod noktasina daraltildi (1ebc8731… → 4e5b190a…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # WEB-253 (2026-12-16, Yulalab Orchestration emri WEB-253 d): yalniz yorum, 43 kod noktasinin yigin sonundaki `monospace`a dusmesi bilincli fark diye yazildi; kural degismedi (4e5b190a… → 05c32ef0…, `shasum -a 256`); kurucu onayi DEGILDIR.
-    "src/app/globals.css": "05c32ef0c0000c6eafa4c060bad1411afd4922ff1a241d9d503b6b404d5a6405",
+    # YL-043 (2026-12-23, Yulalab item brief): focus rings only: filled buttons take the ink, controls without a ring of their own get one; founder approval it is NOT (05c32ef0… → 44af02a6…, `shasum -a 256`).
+    "src/app/globals.css": "44af02a6b9ab6ffb0adeb833a215532c10abdcc5bfd3ba1e0ba5a904eafc2893",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
@@ -570,8 +571,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): from a chosen section the next Tab goes into the stage that is shown; no visible change (a43b2c49… → e4363ee7…, `shasum -a 256`).
     "src/components/experience/YulaExperience.tsx": "e4363ee7994cb57b81848c79d368e1c4aa2316469f5fe56edfedacdea7c9dc48",
     "src/components/experience/theme.ts": "b705f898b5bffada6b08850b55ae0f5bbd539d4b31030bdaefc6730120e8b8bc",
-    # YL-043 (2026-12-22, Yulalab item brief): drawer and doors panel stand on their button's side in Arabic, the navigation has a name; founder approval it is NOT (9ff6f02f… → 90d452ff…, `shasum -a 256`).
-    "src/components/layout/Header.tsx": "90d452fff702f4b52fc6cf706551a24b16c6d9c66982b476fcb08e521217fd3c",
+    # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
+    "src/components/layout/Header.tsx": "888afafa07078e7e0a4f14d6ce8bf1c8a57d6cbe193653f2f074acb2a3d831d4",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
     "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",
