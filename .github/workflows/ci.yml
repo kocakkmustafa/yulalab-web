@@ -163,6 +163,7 @@ jobs:
           python3 -I -B -O .github/ci/test-pins.py
           python3 -I -B .github/ci/test-reviewed-deletions.py
           python3 -I -B .github/ci/test-store-readback.py
+          python3 -I -B .github/ci/test-check-reports.py
         } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/contract_fixtures.log"
       id: contract_fixtures
       continue-on-error: true
@@ -198,6 +199,29 @@ jobs:
       id: native
       continue-on-error: true
       shell: bash
+    - name: Component licence list against installed packages (YL-081a; first Linux run, reports only, blocks nothing)
+      # scripts/verify-components.mjs --installed was never run on Linux (157 platform variants are guessed), so it must not
+      # block a merge yet. It is NOT in the `required` list of the collect step. The result is never silent: a failure is an
+      # error annotation plus a line in the job summary. The manager reads the first Linux run, then decides whether it blocks.
+      run: |
+        log="$RUNNER_TEMP/verification-evidence/components.log"
+        set +e
+        node scripts/verify-components.mjs --installed > "$log" 2>&1
+        status=$?
+        set -e
+        cat "$log"
+        if [ "$status" -eq 0 ]; then
+          echo "- verify-components --installed: **PASS** (first Linux run; reports only, blocks nothing)" >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "::error title=verify-components --installed failed (not blocking yet)::exit $status; see the step log. Linux platform variants are guessed; the manager reads the first Linux run."
+          printf -- '- verify-components --installed: **FAILED, exit %s** (not blocking yet; first Linux run, see the step log)\n' "$status" >> "$GITHUB_STEP_SUMMARY"
+          tail -n 40 "$log" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$status"
+      id: components
+      continue-on-error: true
+      shell: bash
+      if: ${{ !cancelled() && steps.install.outcome == 'success' }}
     - name: Lint
       run: |
         {
@@ -240,6 +264,24 @@ jobs:
       id: unit
       continue-on-error: true
       shell: bash
+    - name: Unit and coverage reports exist and are not empty; skipped test files by name (YL-081a)
+      run: |
+        # vitest writes no coverage report when a test failed (reportOnFailure is false), so the coverage file is only
+        # demanded when the unit step itself succeeded; a failed unit step is already its own red.
+        {
+          rc=0
+          python3 -I -B .github/ci/check-reports.py unit --label "production-mode unit" "$RUNNER_TEMP/verification-evidence/unit-results.json" || rc=1
+          if [ "${{ steps.unit.outcome }}" = "success" ]; then
+            python3 -I -B .github/ci/check-reports.py files --label "production-mode coverage" coverage/coverage-summary.json || rc=1
+          else
+            echo "coverage report not demanded: unit step outcome is ${{ steps.unit.outcome }}"
+          fi
+          exit "$rc"
+        } 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit_reports.log"
+      id: unit_reports
+      continue-on-error: true
+      shell: bash
+      if: ${{ !cancelled() }}
     - name: Public content and TR EN parity
       run: |
         {
@@ -373,7 +415,7 @@ jobs:
         root = Path(os.environ['RUNNER_TEMP']) / 'verification-evidence'
         root.mkdir(exist_ok=True)
         steps = json.loads(os.environ['STEP_RESULTS'])
-        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'lint', 'typecheck', 'unit', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'absence_post', 'source_post', 'sbom', 'sbom_upload']
+        required = ['checkout', 'identity', 'links_checkout', 'pnpm', 'node', 'runner_identity', 'source_pre', 'links_contract', 'contract_fixtures', 'install', 'absence_pre', 'braces_patch', 'native', 'lint', 'typecheck', 'unit', 'unit_reports', 'claims_local', 'registry', 'links_shape', 'build', 'isr', 'js_budget', 'absence_post', 'source_post', 'sbom', 'sbom_upload']
         results = {name: {'outcome': steps.get(name, {}).get('outcome', 'UNRUN'), 'conclusion': steps.get(name, {}).get('conclusion', 'UNRUN')} for name in required + ['audit_prod', 'audit_full']}
         issues = [name + ':' + results[name]['outcome'] for name in required if results[name]['outcome'] != 'success']
         audit_issues = []
@@ -557,6 +599,10 @@ jobs:
       env:
         PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/results-shard-${{ matrix.shard }}.json
       run: pnpm exec playwright test --project=production --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/4
+    - name: Shard report exists and is not empty; skipped test files by name (YL-081a)
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "production-e2e shard ${{ matrix.shard }}/4" --expect 1 playwright-report results-shard-${{ matrix.shard }}.json
     - name: Verify tree unchanged after build and tests
       if: ${{ !cancelled() }}
       shell: bash
@@ -786,6 +832,9 @@ jobs:
       if: ${{ always() }}
       run: |
         if [ -f lighthouse-results/summary.md ]; then cat lighthouse-results/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+    - name: Lighthouse report files exist and are not empty (YL-081a)
+      if: ${{ !cancelled() }}
+      run: python3 -I -B .github/ci/check-reports.py files --label "lighthouse" lighthouse-results/summary.md lighthouse-results/results.json
     - name: Sonuç artefaktı (JSON + markdown özet)
       if: ${{ always() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -800,7 +849,8 @@ jobs:
     # Specs and the desktop-only exclusion list live in playwright.config.ts (MOBILE_SPEC_FILES). Same flags as production.
     name: Mobile (Pixel 7) localhost e2e, flag-off production build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # YL-081a: 20 -> 15. Last known time: 7 min 13 s in the first green run (QA-MOBILE, brief of 2026-12-22); about twice that.
+    timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4193'
@@ -835,14 +885,21 @@ jobs:
       run: pnpm build
     - name: Install Chromium
       run: pnpm exec playwright install --with-deps chromium
-    - name: Mobile e2e (project mobile, same flags as production)
-      run: pnpm exec playwright test --project=mobile --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
+    - name: Mobile e2e (project mobile, same flags as production; JSON report added in YL-081a)
+      env:
+        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/mobile-results.json
+      run: pnpm exec playwright test --project=mobile --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
+    - name: Mobile report exists and is not empty; skipped test files by name (YL-081a)
+      if: ${{ !cancelled() }}
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "mobile e2e" --expect 1 playwright-report mobile-results.json
     - name: Upload results
       if: ${{ always() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: mobile-e2e-results
-        path: test-results/
+        path: |
+          test-results/
+          playwright-report/mobile-results.json
         if-no-files-found: ignore
         retention-days: 7
   leads-open-e2e:
@@ -930,6 +987,8 @@ jobs:
       run: pnpm install --frozen-lockfile
     - name: W8 unit tests (home-page-claim-gate, content-locale-wiring, experience-locale-content, page-revalidate; flag on)
       run: pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/w8-unit-results.json"
+    - name: W8 unit report exists and is not empty; skipped test files by name (YL-081a)
+      run: python3 -I -B .github/ci/check-reports.py unit --label "w8-unit" "$RUNNER_TEMP/w8-unit-results.json"
     - name: Zero skipped, todo or failed unit tests
       run: |
         python3 -I - <<'PY_W8_UNIT'
@@ -991,6 +1050,10 @@ jobs:
       env:
         PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/w8-results-shard-${{ matrix.shard }}.json
       run: pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/3
+    - name: Shard report exists and is not empty; skipped test files by name (YL-081a)
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "w8-regression shard ${{ matrix.shard }}/3" --expect 1 playwright-report w8-results-shard-${{ matrix.shard }}.json
     - name: Verify tree unchanged after build and tests
       if: ${{ !cancelled() }}
       shell: bash
