@@ -39,6 +39,7 @@ export const LOCALES: readonly Locale[] = SUPPORTED_LOCALES;
 export const STATIC_PAGES = [
   "/",
   "/support",
+  "/terms",
   "/privacy",
   "/privacy/lifeos",
   "/privacy/motion",
@@ -106,6 +107,21 @@ export const ALIAS_CASES = [
   { from: "/EN/support", to: "/en/support" },
   { from: "/pt-br/support", to: "/pt-BR/support" },
   { from: "/zh-CN/support", to: "/zh-Hans/support" },
+] as const;
+
+/**
+ * YL-027: an address without a language follows the browser (no saved choice). A browser that asks only for languages
+ * we do not have gets English on the pages that apps, stores and mails link to (src/i18n/linked-language.ts).
+ */
+export const LANGUAGE_CASES = [
+  { from: "/terms", acceptLanguage: "de-DE", to: "/de/terms" },
+  { from: "/privacy/motion", acceptLanguage: "ja", to: "/ja/privacy/motion" },
+  { from: "/projects/lifeos", acceptLanguage: "en-US,en;q=0.9", to: "/en/projects/lifeos" },
+  { from: "/terms", acceptLanguage: "nl-NL,nl;q=0.9", to: "/en/terms" },
+  { from: "/privacy/lifeos", acceptLanguage: "zh-TW", to: "/en/privacy/lifeos" },
+  { from: "/delete-account/motion", acceptLanguage: "ru-RU", to: "/en/delete-account/motion" },
+  { from: "/support", acceptLanguage: "nl,tr;q=0.5", to: null },
+  { from: "/support", acceptLanguage: "*", to: null },
 ] as const;
 
 /** First segment is 4+ letters on purpose: 2-3 letter prefixes with a path under them are a bare 404 (middleware). */
