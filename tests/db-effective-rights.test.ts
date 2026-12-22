@@ -283,7 +283,7 @@ describe("the rights table", () => {
 
   it("the bodies of both views are compared: with the record where there is one, otherwise shown for reading, never left out", () => {
     const shown = (vars = allVars) => rights(vars).lines.filter((l) => l.section === "view body").map((l) => [l.object, l.result]);
-    const both = (result: string) => ["field_speed_report", "purge_due_schedule", "purge_pending_counts"].map((view) => [`${major} ${view}`, result]);
+    const both = (result: string) => ["field_speed_report", "purge_due_ages", "purge_due_schedule", "purge_pending_counts"].map((view) => [`${major} ${view}`, result]);
     expect(shown()).toEqual(both(isRecorded ? "ok" : "info"));
     expect(shown({ ...allVars, view_bodies: JSON.stringify(freshBodies) })).toEqual(both("ok"));
     expect(shown({ ...allVars, view_bodies: '{"1 none": "x"}' })).toEqual(both("info")); // what a version without a record sees
@@ -355,7 +355,7 @@ describe("queue and connection", () => {
 describe("the three narrow accesses: one thing each", () => {
   const tables = Object.keys(RELATIONS).filter((name) => name !== "yulalab_migration_runner_ledger");
   const views = tables.filter((name) => RELATIONS[name].owner === ""); // the table owner has no right on a view
-  const reads = { backup: tables.filter((t) => !views.includes(t)), plan: ["yulalab_migration_ledger"], count: ["field_speed_report", "purge_pending_counts"] };
+  const reads = { backup: tables.filter((t) => !views.includes(t)), plan: ["yulalab_migration_ledger"], count: ["field_speed_report", "purge_pending_counts", "purge_due_ages"] };
   const login = { ...NARROW, count: SITE.count };
 
   it.each(["backup", "plan", "count"] as const)("%s reads its own objects and can do nothing else", async (kind) => {

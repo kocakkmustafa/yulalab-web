@@ -117,7 +117,7 @@ aflag AS (
          coalesce((SELECT allow.names @> ARRAY['home_view', 'lead_form_started', 'lead_form_submitted'] FROM allow), false) AS funnel,
          (SELECT allow.cmt FROM allow) AS cmt
 ),
--- The twenty-three files, in the order of db/operations/migration-order.json.
+-- The twenty-four files, in the order of db/operations/migration-order.json.
 mig(sira, dosya) AS (
   VALUES (1, '0001_attribution.sql'),
          (2, '0002_leads_consents_outbox.sql'),
@@ -141,7 +141,8 @@ mig(sira, dosya) AS (
          (20, '0019_display_locale.sql'),
          (21, '0020_narrow_database_rights.sql'),
          (22, '0021_mail_quota_hours.sql'),
-         (23, '0022_field_speed_counts.sql')
+         (23, '0022_field_speed_counts.sql'),
+         (24, '0026_purge_due_ages.sql')
 ),
 -- The traces each file leaves. kind: table, index, view, rls (RLS enabled and forced), trigger and
 -- column and constraint and policy (a = table, b = name), function (a = name), ledger_row (a = id),
@@ -282,7 +283,10 @@ items(sira, kind, a, b, c) AS (
   (23, 'rel_marker', 'field_speed_counts', NULL, '^yulalab:migration=0022:'),
   (23, 'rel_marker', 'purge_due_schedule', NULL, '[+]0022'),
   (23, 'view', 'field_speed_report', NULL, NULL),
-  (23, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0022:')
+  (23, 'fn_marker', 'purge_expired', NULL, '^yulalab:migration=0022:'),
+
+  (24, 'view', 'purge_due_ages', NULL, NULL),
+  (24, 'rel_marker', 'purge_due_ages', NULL, '^yulalab:migration=0026:')
 ),
 checked AS (
   SELECT i.sira,
@@ -342,14 +346,14 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
       FROM mig m
       LEFT JOIN res x ON x.sira = m.sira
     UNION ALL
-    SELECT 24, '(izin listesi)', '-',
+    SELECT 25, '(izin listesi)', '-',
            CASE WHEN NOT a.present THEN 'attributions_event_name_check yok'
                 ELSE a.n || ' ad: ' || (SELECT array_to_string(allow.names, ',') FROM allow)
                      || '; kısıt yorumu=' || coalesce(a.cmt, 'yok')
            END
       FROM aflag a
     UNION ALL
-    SELECT 25, '(defter)', '-',
+    SELECT 26, '(defter)', '-',
            CASE WHEN NOT EXISTS (SELECT 1 FROM rel WHERE rel.relname = 'yulalab_migration_ledger' AND rel.relkind IN ('r', 'p'))
                   THEN 'yulalab_migration_ledger tablosu yok'
                 WHEN NOT :'has_ledger'::boolean THEN 'tablo var ama okunamadı (SELECT yetkisi ya da sütun biçimi)'
@@ -357,7 +361,7 @@ SELECT t.sira, t.migration, t.durum, t.dayanak
                 ELSE 'satırlar (kimlik@UTC zamanı): ' || trim(both ',' from :'ledger_ids')
            END
     UNION ALL
-    SELECT 26, '(uyarı)', 'dikkat',
+    SELECT 27, '(uyarı)', 'dikkat',
            'izin listesi 0006 adlarını içermiyor ama 0006 sonrası izler var: eski bir 0004 ya da 0005 sonradan koşmuş olabilir; anonim olay izin listesi daralmış olur (db/operations/migration-order.json constraintNote)'
       FROM aflag a
      WHERE a.present AND NOT a.funnel

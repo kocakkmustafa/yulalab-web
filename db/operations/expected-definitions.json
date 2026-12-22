@@ -80,10 +80,12 @@
   "view body": {
     "18 purge_due_schedule": "d600c93514e727483c1451902caddbad",
     "18 purge_pending_counts": "7efa4544074c0d1b3b875c02dd2d6e37",
-    "18 field_speed_report": "590f9bcd30656f8d92e834ab30bf8846"
+    "18 field_speed_report": "590f9bcd30656f8d92e834ab30bf8846",
+    "18 purge_due_ages": "4c1f134a90567d0ad171b9c83c584bf7"
   },
   "view reads": {
     "field_speed_report": "field_speed_counts.device field_speed_counts.hits field_speed_counts.metric field_speed_counts.page field_speed_counts.value field_speed_counts.week",
+    "purge_due_ages": "purge_due_schedule.due_from purge_due_schedule.due_until purge_due_schedule.target purge_pending_counts.affected purge_pending_counts.target",
     "purge_due_schedule": "attributions.purge_at data_requests.completed_at data_requests.created_at data_requests.id data_requests.purge_at data_requests.verification_expires_at data_requests.verification_queue_expires_at data_requests.verification_sent_at data_requests.verification_state event_outbox.aggregate_id event_outbox.delivered_at event_outbox.event_type event_outbox.purge_at event_outbox.send_started_at field_speed_counts.week leads.retention_until mail_quota_hours.hour request_gate_buckets.expires_at request_gate_salts.day",
     "purge_pending_counts": "purge_due_schedule.due_from purge_due_schedule.due_until purge_due_schedule.target"
   }

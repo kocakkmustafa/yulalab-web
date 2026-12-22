@@ -208,6 +208,14 @@ COMMIT;
 \o
 \set step 0022_field_speed_counts
 \ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
+\ir ../migrations/0026_purge_due_ages.sql
+COMMIT;
+\o
+\set step 0026_purge_due_ages
+\ir empty-target-state.sql
 -- <<< migrations
 
 RESET ROLE;

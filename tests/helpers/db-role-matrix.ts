@@ -116,6 +116,12 @@ export const RELATIONS: Record<string, Answer> = {
     rowSecurity: "none",
     owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT",
   },
+  // 0026: the same number per target, with the age of the due rows in whole days and fixed steps.
+  purge_due_ages: {
+    columns: "affected days_1_6 days_30_89 days_365_up days_7_29 days_90_364 oldest_days target today without_date",
+    rowSecurity: "none",
+    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT",
+  },
 };
 
 /** Who may EXECUTE each function (its owner always can). There is no sequence. */
