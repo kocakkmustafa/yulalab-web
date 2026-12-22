@@ -109,12 +109,15 @@ export function LeadForm({
   // An error about one field leads to that field, also after Enter in another one.
   useEffect(() => {
     const active = document.activeElement;
+    // An ancestor is not another control: Safari gives a clicked button no focus, <main tabindex="-1"> gets it.
+    const here = sentRef.current ?? submitRef.current;
+    const nowhere = !active || (active !== here && active.contains(here));
     const wrong = fieldOf(state);
-    if (wrong && (active === document.body || active === sentFrom.current)) {
+    if (wrong && (nowhere || active === sentFrom.current)) {
       submitRef.current?.form?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus();
       return;
     }
-    if (active !== document.body) return;
+    if (!nowhere) return;
     if (state.kind === "sent") sentRef.current?.focus();
     // No scroll: someone reading elsewhere on the page has <body> focused too.
     else if (state.kind === "error") submitRef.current?.focus({ preventScroll: true });
@@ -335,6 +338,8 @@ export function LeadForm({
         type="submit"
         aria-describedby={state.kind === "error" ? `${id}-outcome` : undefined}
         disabled={!hydrated || state.kind === "sending"}
+        // `focusable` takes the text colour, black on the dark page.
+        style={{ outlineColor: "var(--yula-focus)" }}
         className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
       >
         {state.kind === "sending" ? t("sending") : t("submit")}
