@@ -71,6 +71,8 @@ export function LeadForm({
   const intents = studioEnabled ? INTENTS : NON_STUDIO_INTENTS;
   const [intent, setIntent] = useState<Intent>(studioEnabled ? "studio" : "product");
   const [state, setState] = useState<State>({ kind: "idle" });
+  /** Keys the error text: a repeated error is a new node, an unchanged one would not be announced again. */
+  const [attempt, setAttempt] = useState(0);
   const inFlight = useRef<AbortController | null>(null);
   const started = useRef(false);
   const sentRef = useRef<HTMLDivElement>(null);
@@ -108,6 +110,7 @@ export function LeadForm({
     event.preventDefault();
     // A synchronous latch also covers re-entry before React commits state.
     if (inFlight.current) return;
+    setAttempt((n) => n + 1);
     const data = new FormData(event.currentTarget);
 
     // Checked here, not left to `required`. The form sets noValidate, so the
@@ -175,8 +178,8 @@ export function LeadForm({
 
   if (state.kind === "sent") {
     return (
-      <div ref={sentRef} tabIndex={-1} className="glass p-7 focusable" role="status">
-        <div className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-2">
+      <div ref={sentRef} tabIndex={-1} className="glass p-7 focusable" role="status" aria-labelledby={`${id}-sent`}>
+        <div id={`${id}-sent`} className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-2">
           {t("sentEyebrow")}
         </div>
         <p className="text-[15.5px] leading-[1.65] text-ink-200">
@@ -282,7 +285,7 @@ export function LeadForm({
 
       <div id={`${id}-outcome`} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
         {state.kind === "error" ? (
-          <span className="text-[#FF8A8A]">
+          <span key={attempt} className="text-[#FF8A8A]">
             {state.code === "challenge" ? ta("refused") : t(`errors.${errorKey(state.code)}`)}
             {!FIELD_ERRORS.has(errorKey(state.code)) ? <> <a className="underline focusable" href={`mailto:${state.contact ?? FALLBACK_CONTACT}`}>{state.contact ?? FALLBACK_CONTACT}</a></> : null}
           </span>

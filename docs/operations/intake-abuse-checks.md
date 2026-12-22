@@ -1,6 +1,6 @@
 # Abuse checks of the public intake
 
-YL-072, 2026-12-22. What stands between the internet and our database today, route by route, and what a person
+YL-072 and YL-072b, 2026-12-22. What stands between the internet and our database today, route by route, and what a person
 sees when a check refuses or is itself down. Read from the code, proven by the tests named below; nothing here was
 measured on the live site. Opening order of the switches: `runbook.md` 7.2.
 
@@ -17,15 +17,26 @@ measured on the live site. Opening order of the switches: `runbook.md` 7.2.
 | Fields | closed list, else 400; the value is never repeated | same | closed list of purposes | closed list | token stays in the address fragment and goes only to Motion Core |
 | Quota per address, memory | 30 a minute per server instance, 429 | same | same | same | none here |
 | Quota per address, database (`REQUEST_GATE_ENABLED=1`) | 3 an hour, 5 a day | 5 an hour, 4 a day | none | none | none here |
+| Quota per IPv6 /48, database (same switch) | 20 a day | 30 a day | none | none | none here |
 | Quota without a trusted address | one shared counter: 8 an hour, 15 a day | shared: 15 an hour, 30 a day | shared memory counter | falls back to the session value | none here |
 | Overall ceiling | 120 a day, 429; above the mail budget the lead is stored and its note waits | 300 a day, 429; above the mail budget the mail waits | none | none | none here |
 | Repeat | same person, subject, product and text within 24 hours: one record, same receipt | same address, type and product within 24 hours: one record, same answer | every challenge is new | not deduplicated | decided by Motion Core |
 | Bot trap | hidden field; a hit looks like success and stores nothing | none | none | none | none |
 
-`POST /api/data-request/complete` is for staff and belongs to YL-064. The mailed-link arm of `/api/data-request` has the
+`POST /api/data-request/complete` is for staff: secret, 512-byte body, and the same memory counter per address or /64. The mailed-link arm of `/api/data-request` has the
 origin, body and memory checks, but no proof and no database quota: the token itself is the secret.
 
 One address means one IPv4 address or one IPv6 /64, in the memory counter as well as in the database one.
+
+**The wider network (YL-072b).** A customer gets a /56 (256 networks) or a /48 (65,536), so the database also counts the
+/48 around an IPv6 address, once a day. /48, because a /56 count would leave a /48 customer 256 separate counts. A
+/48 can also be many homes or phones, so the limit is at least four times the one per address, and only requests the
+address rules let through are counted: one noisy network cannot shut its neighbours out. IPv4 has no wider count.
+
+**Switch values (YL-072b).** `ALTCHA_ENABLED` and `REQUEST_GATE_ENABLED` know `1` (on), `0` and empty (off). Any other
+value, `true` and `1` with a space included, closes the contact, consulting, studio and deletion forms: the pages show
+their closed text with the mail link, the routes answer 503 `not_accepting_submissions`. The log (build and requests)
+says `intake switch fault: <name> must be 1, 0 or empty`, never the value. The mailed link of a data request keeps working.
 
 **No minimum time.** There is no "too fast" rule, on purpose: autofill, password managers and assistive technology
 can fill a form in a second, and a script can simply wait. The price of speed is the proof (about 256 attempts of
@@ -41,6 +52,7 @@ Nothing is accepted in any of these cases.
 | Challenge cannot be fetched or solved in the browser | posts without a proof, 403 with the address; the next try asks for a new one | same |
 | Database, use-once ledger or quota counter | 503 `storage_unavailable`; the form says the outcome is unknown and keeps the text | 503 `temporarily_unavailable` with the address |
 | Clock unreadable | proof and quota refuse, 503 | same |
+| Switch holds an unknown value | closed, see "Switch values" | same |
 | Clock wrong by more than the proof allows (5 minutes ahead, 1 minute back) | 403 with the address | same |
 
 Every answer that editing a field cannot cure is shown in a live region in the page's language, with a mail link next
@@ -50,7 +62,7 @@ success.
 ## Privacy
 
 - Logs carry fixed text and an error class only: no address, mail, name, message, token or proof.
-- Database counter: `HMAC(daily random salt, rule + day + address)`; the salt is deleted after two days and a row lives at most 48 hours. Use-once ledger: a digest of the challenge signature, for minutes.
+- Database counter: `HMAC(daily random salt, rule + day + address)`; the salt is deleted after two days and a row lives at most 48 hours. The address is the IPv4 address, or the /64 and the /48 of an IPv6 one. Use-once ledger: a digest of the challenge signature, for up to 20 minutes, then deleted with the next request or purge.
 - Memory counter: `HMAC(random value of the process, address)`; never stored or logged.
 - The privacy page does not yet name the counter and the ledger. That sentence must be live **before**
   `REQUEST_GATE_ENABLED` or `ALTCHA_ENABLED` is switched on (request in the YL-072 receipt).
@@ -59,17 +71,17 @@ success.
 
 - With `REQUEST_GATE_ENABLED` off only the memory counter holds, per server instance.
 - `/api/events` without a valid address counts by a value the caller chooses.
-- A server whose clock runs more than a minute ahead of the others may clear a spent proof early; that proof could then be used
-  once more until it expires. Quota and the repeat rule still hold.
-- A caller who pays for the work and has many addresses gets through, up to the daily ceilings. One IPv6 customer (/56)
-  holds 256 counted networks and 24 of them fill the 120 leads of a day; real people then get the 429 with the mail link.
-- Only the exact value `1` switches `ALTCHA_ENABLED` and `REQUEST_GATE_ENABLED` on. `true` leaves them off without a word:
-  after switching, check that `/api/challenge` answers 200 and that a lead without a proof gets 403.
+- Spent proofs are deleted by the database clock and kept 15 minutes past their end. A web server more than 15 minutes
+  behind the database could accept one again; quota and the repeat rule still hold. A web server that is ahead cannot
+  delete one early (row rule of migration 0009). It can start a new quota window early.
+- A caller who pays for the work and has many addresses gets through, up to the daily ceilings: 24 IPv4 addresses, or
+  6 IPv6 /48 blocks, fill the 120 leads of a day; real people then get the 429 with the mail link.
+- Four networks inside one shared /48 can use up its 20 leads; their neighbours then get the 429 with the mail link.
 
 ## Tests
 
-`tests/intake-abuse.test.ts` (IPv6 rotation, limiter keys, hostile e-mail value, wrong body type, unreadable clock),
-`tests/intake-abuse-db.test.ts` (one proof in parallel, retry, altered proof, quota edge and reset, wrong clock; needs a
+`tests/intake-abuse.test.ts` (IPv6 rotation, limiter keys, switch values, hostile e-mail value, wrong body type, unreadable clock),
+`tests/intake-abuse-db.test.ts` (one proof in parallel, retry, altered proof, quota edge and reset, wider network, wrong clock; needs a
 disposable PostgreSQL), `tests/intake-abuse-forms.test.tsx` (what the person sees and where focus goes). Already there:
 `altcha*.test.*`, `request-gate*.test.ts`, `rate-limit*.test.ts`, `forms-negative*.test.ts`, `body-read-routes.test.ts`,
 `data-request-route.test.ts`, `account-deletion-request-form.test.tsx`, `motion-consent-page.test.ts`.

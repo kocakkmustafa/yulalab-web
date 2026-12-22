@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { claimOnce, OnceClaimUnavailableError } from "@/server/once-claim";
 import { consumeRequestGate, GATE_RULES, RequestGateUnavailableError } from "@/server/request-gate";
 import { allowRequest, resetRateLimit } from "@/server/rate-limit";
+import { leadsEnabled } from "@/server/lead-surface";
 import { ORIGIN, SECRET_EMAIL, dsrBody, leadBody, loggedText, send } from "./helpers/forms-requests";
 
 /**
@@ -11,7 +12,7 @@ import { ORIGIN, SECRET_EMAIL, dsrBody, leadBody, loggedText, send } from "./hel
  * database half is intake-abuse-db.test.ts, the forms are in
  * intake-abuse-forms.test.tsx, the full list in docs/operations/intake-abuse-checks.md.
  */
-const KEYS = ["LEADS_ENABLED", "NEXT_PUBLIC_SITE_URL", "ALTCHA_ENABLED", "ALTCHA_HMAC_KEY"] as const;
+const KEYS = ["LEADS_ENABLED", "NEXT_PUBLIC_SITE_URL", "ALTCHA_ENABLED", "ALTCHA_HMAC_KEY", "REQUEST_GATE_ENABLED"] as const;
 let spies: Array<ReturnType<typeof vi.spyOn>>;
 
 beforeEach(() => {
@@ -57,6 +58,73 @@ describe.each(Object.keys(ROUTES))("%s: the per-instance limiter", (name) => {
     expect(statuses[30]).toBe(429);
     // The neighbour in another /64 is not punished for it.
     expect((await ROUTES[name]({ "x-forwarded-for": "2001:db8:1:3::1" })).status).not.toBe(429);
+  });
+});
+
+it("the staff completion route counts one IPv6 /64 as one client too (YL-072b)", async () => {
+  const { POST } = await import("@/app/api/data-request/complete/route");
+  const burst = async (address: (i: number) => string) => {
+    const statuses: number[] = [];
+    for (let i = 1; i <= 31; i += 1) {
+      statuses.push((await POST(new Request(`${ORIGIN}/api/data-request/complete`, {
+        method: "POST",
+        headers: { "x-forwarded-for": address(i) },
+        body: JSON.stringify({ requestId: "123e4567-e89b-12d3-a456-426614174000", assignedTo: "staff-1", product: null }),
+      }))).status);
+    }
+    return statuses;
+  };
+  const same = await burst((i) => `2001:db8:1:2::${i.toString(16)}`);
+  expect(same.slice(0, 30)).not.toContain(429);
+  expect(same[30]).toBe(429);
+  expect(await burst((i) => `2001:db8:1:${(i + 16).toString(16)}::1`)).not.toContain(429);
+});
+
+describe("a check switch with a value that is not 1, 0 or empty (YL-072b)", () => {
+  const CHECKS = ["ALTCHA_ENABLED", "REQUEST_GATE_ENABLED"] as const;
+  const FAULTS = ["true", "TRUE", "on", "yes", " 1", "1 ", "01", "a-key-pasted-into-the-wrong-field"];
+  const logged = () => loggedText(...(spies as never[]));
+
+  it.each(CHECKS.flatMap((name) => FAULTS.map((value) => [name, value] as const)))(
+    "%s=%j closes both forms and logs the name, not the value",
+    async (name, value) => {
+      process.env[name] = value;
+      expect(leadsEnabled()).toBe(false); // the pages show their closed text and the mail link
+      const lead = await send("leads", leadBody());
+      expect([lead.status, await lead.json()]).toEqual([503, { error: "not_accepting_submissions" }]);
+      const dsr = await send("dsr", dsrBody());
+      expect([dsr.status, await dsr.json()]).toEqual([503, { error: "not_accepting_submissions", contact: "support@yulalab.com" }]);
+      expect(logged()).toContain(`${name} must be 1, 0 or empty`);
+      if (value.length > 2) expect(logged()).not.toContain(value);
+    },
+  );
+
+  it("is seen in the log before the forms are opened as well", () => {
+    delete process.env.LEADS_ENABLED;
+    process.env.REQUEST_GATE_ENABLED = "true";
+    expect(leadsEnabled()).toBe(false);
+    expect(logged()).toContain("REQUEST_GATE_ENABLED must be 1, 0 or empty");
+  });
+
+  it("the challenge route refuses and says why in the log", async () => {
+    process.env.ALTCHA_ENABLED = "true";
+    const { GET } = await import("@/app/api/challenge/route");
+    const res = await GET(new Request(`${ORIGIN}/api/challenge?purpose=lead`));
+    expect([res.status, await res.json()]).toEqual([503, { error: "challenge_unavailable" }]);
+    expect(logged()).toContain("ALTCHA_ENABLED must be 1, 0 or empty");
+  });
+
+  it.each([undefined, "", "0", "1"])("%j is a valid setting: the forms stay open and nothing is logged", (value) => {
+    for (const name of CHECKS) if (value !== undefined) process.env[name] = value;
+    expect(leadsEnabled()).toBe(true);
+    expect(logged()).toBe("");
+  });
+
+  it("the mailed confirmation link of a data request keeps working: it needs neither check", async () => {
+    process.env.REQUEST_GATE_ENABLED = "true";
+    const res = await send("dsr", { token: "x".repeat(43) });
+    // No database in this suite: it got past the switch, to the storage check.
+    expect(await res.json()).toEqual({ error: "temporarily_unavailable", contact: "support@yulalab.com" });
   });
 });
 

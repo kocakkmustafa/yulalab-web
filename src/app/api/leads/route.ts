@@ -279,10 +279,12 @@ export async function POST(request: Request): Promise<Response> {
   if (requestGateEnabled()) {
     try {
       const who = gateFor("lead", request.headers);
-      const gate = await consumeRequestGate(getPool("intake"), who.subject, who.rules, {
-        now: new Date(),
-      });
-      if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
+      const now = new Date();
+      // The wider network only counts what the first rules let through (YL-072b).
+      for (const count of who.wider ? [who, who.wider] : [who]) {
+        const gate = await consumeRequestGate(getPool("intake"), count.subject, count.rules, { now });
+        if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
+      }
     } catch (error) {
       if (!(error instanceof RequestGateUnavailableError)) throw error;
       console.error("lead gate unavailable");

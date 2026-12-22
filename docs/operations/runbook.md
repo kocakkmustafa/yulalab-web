@@ -343,11 +343,13 @@ Veri talebi (`/api/data-request`) aynı kaba sahiptir: 429 sayısı için `/api/
 
 ### 7.2 Formları açma sırası (sıra dışına çıkılmaz)
 
+`ALTCHA_ENABLED` ve `REQUEST_GATE_ENABLED` yalnız `1`, `0` ya da boş olabilir. Başka her değer (`true`, boşluklu `1`) yapılandırma hatasıdır: formlar kapalı kalır, derleme ve istek günlüğünde `intake switch fault: <ad> must be 1, 0 or empty` yazar (değer yazılmaz). Düzeltince yeniden dağıtım gerekir.
+
 0. Önkoşul: migration sırası kanonik, `0009` ve `0010` uygulanmış; posta sağlayıcısı, `CRON_SECRET` ve veri talebi anahtarları kurucu tarafından girilmiş; **ALTCHA istemcisi yayında**. Yoksa `ALTCHA_ENABLED` açılmaz: kanıt gönderemeyen form 403 ile kilitlenir.
 1. `ALTCHA_HMAC_KEY` (en az 32 bayt, yalnız kurucu girer), ardından `ALTCHA_ENABLED=1`. Doğrulama: `GET /api/challenge` 200 (503 değil); çözülmüş kanıtla gönderim 2xx, kanıtsız 403.
 2. Güvenilir IP doğrulaması, **önizlemede üç bayrak açıkken** (`ALTCHA_ENABLED`, `REQUEST_GATE_ENABLED` ve `LEADS_ENABLED`; kapı kapalıyken sayaç satırı yazılmaz, gönderim de `LEADS_ENABLED` ister), canlı açılıştan önce ve sonra: kapı IP'yi yalnız platformun `context.ip` değerinden alır; istek başlığı güvenilmez. Adresi günlüğe YAZMADAN doğrula:
    - a. Tek ağdan tek test gönderimi yap.
-   - b. Veritabanı yöneticisi olarak `SELECT scope, hits FROM request_gate_buckets WHERE window_start > now() - interval '15 minutes' ORDER BY scope;` → beklenen: `*_ip_hour` ve `*_ip_day` satırları hits=1. `*_anon_*` satırı görülürse `context.ip` ulaşmıyor: **DUR, kapıyı ve formu açma.**
+   - b. Veritabanı yöneticisi olarak `SELECT scope, hits FROM request_gate_buckets WHERE window_start > now() - interval '15 minutes' ORDER BY scope;` → beklenen: `*_ip_hour` ve `*_ip_day` satırları hits=1; ağ IPv6 ise ayrıca bir `*_net_day` satırı hits=1. `*_anon_*` satırı görülürse `context.ip` ulaşmıyor: **DUR, kapıyı ve formu açma.**
    - c. Aynı ağdan, sahte `x-forwarded-for` ve `x-nf-client-connection-ip` başlıklarıyla ikinci gönderim: aynı satırların hits değeri 2 olmalı, yeni satır doğmamalı (doğarsa sahte başlık kazanıyor: DUR).
    - d. Farklı bir ağdan (örn. mobil veri) üçüncü gönderim: `*_ip_*` satır sayısı +1.
    - e. Sonucu (satır sayıları, tarih; adres YOK) kayda yaz. Test gönderimi yalnız önizleme/branch dağıtımında ya da ayrı test veritabanında yapılır; canlıya test satırı yazıp silmek canlı veride silmedir (kurucu sözü).

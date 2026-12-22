@@ -157,3 +157,12 @@ export function ipCounterSubject(ip: string): string | null {
   }
   return `v6/64:${word.slice(0, 4).map((n) => n.toString(16)).join(":")}`;
 }
+
+/**
+ * The /48 around an IPv6 address, for the second, looser day count
+ * (request-gate.ts, YL-072b); null for IPv4 and for anything invalid.
+ */
+export function ipNetworkSubject(ip: string): string | null {
+  const v6 = /^v6\/64:([0-9a-f]+:[0-9a-f]+:[0-9a-f]+):/.exec(ipCounterSubject(ip) ?? "");
+  return v6 ? `v6/48:${v6[1]}` : null;
+}

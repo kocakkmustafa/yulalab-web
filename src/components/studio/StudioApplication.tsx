@@ -41,6 +41,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorCodes, setErrorCodes] = useState<string[]>([]);
+  /** Keys the error list: a repeated error is a new alert, an unchanged one would not be announced again. */
+  const [attempt, setAttempt] = useState(0);
   const [receipt, setReceipt] = useState<string | null>(null);
   const [contact, setContact] = useState<string | undefined>(undefined);
   const [consent, setConsent] = useState(false);
@@ -102,6 +104,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current) return;
+    setAttempt((n) => n + 1);
     // UI translation does not activate the unverified database/mail locales.
     // Check before reading a draft or constructing the TR/EN intake contract.
     if (!supportsLeadIntake(locale)) {
@@ -191,8 +194,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
   if (state === "sent") {
     return (
-      <div ref={sentRef} tabIndex={-1} role="status" className="focusable rounded-2xl border border-hairline bg-surface p-6">
-        <h3 className="font-display text-base font-semibold text-ink-50">{t("sentTitle")}</h3>
+      <div ref={sentRef} tabIndex={-1} role="status" aria-labelledby={`${id}-sent`} className="focusable rounded-2xl border border-hairline bg-surface p-6">
+        <h3 id={`${id}-sent`} className="font-display text-base font-semibold text-ink-50">{t("sentTitle")}</h3>
         {receipt ? (
           <p className="mt-3 font-mono text-[12px] text-ink-300">
             {t("reference")}: {receipt}
@@ -305,6 +308,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
       {shown.length > 0 ? (
         <ul
+          key={attempt}
           id={`${id}-errors`}
           role="alert"
           aria-live="polite"

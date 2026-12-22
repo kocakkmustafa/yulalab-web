@@ -14,6 +14,7 @@ import {
   resetRequestGateCache,
   type GateRule,
 } from "@/server/request-gate";
+import { DATA_REQUEST_DAILY_ROW_CAP, LEAD_DAILY_ROW_CAP } from "@/server/mail-admission";
 import { ipCounterSubject, trustedClientIp } from "@/server/rate-limit";
 
 /**
@@ -525,9 +526,9 @@ describe("gateKey and the flag", () => {
     expect(base).not.toBe(gateKey("lead_ip_hour", "203.0.113.7", T0, Buffer.alloc(32, 8)));
   });
 
-  it("is off unless the flag is exactly 1", () => {
-    expect(requestGateEnabled({})).toBe(false);
-    expect(requestGateEnabled({ REQUEST_GATE_ENABLED: "true" })).toBe(false);
+  it("is on for 1, off for 0 and empty, and never off for a value that is neither (YL-072b)", () => {
+    for (const off of [undefined, "", "0"]) expect(requestGateEnabled({ REQUEST_GATE_ENABLED: off })).toBe(false);
+    expect(requestGateEnabled({ REQUEST_GATE_ENABLED: "true" })).toBe(true);
     expect(requestGateEnabled({ REQUEST_GATE_ENABLED: "1" })).toBe(true);
   });
 });
@@ -568,6 +569,28 @@ describe("which address the gate trusts", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("adds one looser day count for the /48 around an IPv6 address, and only there (YL-072b)", () => {
+    const wider = (ip: string, kind: "lead" | "dataRequest" = "lead") => {
+      vi.stubGlobal("Netlify", { context: { ip } });
+      try {
+        return gateFor(kind, h({}), {}).wider;
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    expect(wider("2001:db8:1:2::1")).toEqual({ subject: "v6/48:2001:db8:1", rules: [GATE_RULES.leadNetDay] });
+    expect(wider("2001:db8:1:ffff::1")?.subject).toBe("v6/48:2001:db8:1");
+    expect(wider("2001:db8:2:2::1")?.subject).toBe("v6/48:2001:db8:2");
+    expect(wider("2001:db8::1", "dataRequest")).toEqual({ subject: "v6/48:2001:db8:0", rules: [GATE_RULES.dataRequestNetDay] });
+    for (const ip of ["203.0.113.9", "::ffff:203.0.113.9"]) expect(wider(ip), ip).toBeNull();
+    expect(gateFor("lead", h(forged), {}).wider).toBeNull(); // no trusted address: the shared bucket alone
+    // Looser than one address, and no single customer near the day's ceiling.
+    expect(GATE_RULES.leadNetDay.limit).toBeGreaterThanOrEqual(GATE_RULES.leadIpDay.limit * 4);
+    expect(GATE_RULES.leadNetDay.limit).toBeLessThanOrEqual(LEAD_DAILY_ROW_CAP / 4);
+    expect(GATE_RULES.dataRequestNetDay.limit).toBeGreaterThanOrEqual(GATE_RULES.dataRequestIpDay.limit * 4);
+    expect(GATE_RULES.dataRequestNetDay.limit).toBeLessThanOrEqual(DATA_REQUEST_DAILY_ROW_CAP / 4);
   });
 
   it("reduces IPv6 to its /64 so one subscriber cannot rotate addresses", () => {
