@@ -51,7 +51,7 @@ describe("MouseFluid", () => {
     await m.frames(1, 16);
     // splat + curl + vorticity + divergence + pressure iterations + gradient + advect + trace, then the frame's own render
     const solver = 1 + 1 + 1 + 1 + FLUID_PARAMS.iterations + 1 + 1 + 1;
-    expect(gl.render.mock.calls.length).toBeGreaterThanOrEqual(solver);
+    expect(gl.render.mock.calls.length).toBe(solver + 1);
     expect(fluidShared.texture).not.toBeNull();
     expect(fluidShared.trace).not.toBeNull();
     expect(fluidShared.mix).toBe(1);
@@ -61,12 +61,14 @@ describe("MouseFluid", () => {
   });
 
   it("stops listening and clears the shared state when the page leaves", async () => {
+    const add = vi.spyOn(window, "addEventListener");
     const remove = vi.spyOn(window, "removeEventListener");
     const m = await mountR3f(<MouseFluid active />);
     await m.frames(2);
     expect(fluidShared.texture).not.toBeNull();
     await m.unmount();
-    expect(remove.mock.calls.some(([type]) => type === "mousemove")).toBe(true);
+    const added = add.mock.calls.find(([type]) => type === "mousemove")![1];
+    expect(remove.mock.calls.some(([type, fn]) => type === "mousemove" && fn === added)).toBe(true);
     expect(fluidShared.texture).toBeNull();
     expect(fluidShared.trace).toBeNull();
     expect(fluidShared.mix).toBe(0);

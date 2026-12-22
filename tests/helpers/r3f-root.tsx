@@ -79,7 +79,7 @@ export async function mountR3f(
       await act(async () => {
         for (let i = 0; i < count; i += 1) {
           clock += stepMs;
-          advance(clock, true);
+          advance(clock / 1000, true); // fiber's clock is in seconds
         }
       });
     },

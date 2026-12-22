@@ -22,7 +22,7 @@ vi.mock("@react-three/fiber", () => ({
   Canvas: ({ children }: { children: ReactNode }) => <div data-testid="canvas">{children}</div>,
   events: () => ({}),
   unmountComponentAtNode: () => {},
-  useFrame: (cb: (state: unknown, delta: number) => void, priority = 0) => { h.frames.push({ cb, priority }); },
+  useFrame: (cb: (state: unknown, delta: number) => void, priority = 0) => { h.frames.length = 0; h.frames.push({ cb, priority }); },
   useThree: (select: (state: unknown) => unknown) => select({ gl: h.gl, invalidate: h.invalidate }),
 }));
 vi.mock("@react-three/drei", () => ({

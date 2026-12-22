@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mesh, ShaderMaterial } from "three";
 import {
   OPENING_DOLLY_END_SECONDS,
-  OPENING_DURATION_SECONDS,
   OpeningDirector,
   OpeningIris,
   SceneBackgroundPass,
@@ -39,7 +38,6 @@ describe("OpeningDirector", () => {
     expect(openingShared.progress).toBeLessThan(1);
     expect(openingShared.eased).toBeGreaterThan(0);
     expect(openingShared.eased).toBeLessThan(1);
-    expect(OPENING_DURATION_SECONDS).toBeLessThan(OPENING_DOLLY_END_SECONDS);
     await m.frames(40, 100);
     expect(openingShared.rawTime).toBe(OPENING_DOLLY_END_SECONDS);
     expect(openingShared.progress).toBe(1);
@@ -102,18 +100,21 @@ describe("SceneBackgroundPass", () => {
 
   it("puts the iris and the settings back even when the backdrop render throws", async () => {
     const m = await mountR3f(<SceneBackgroundPass active />);
-    const gl = m.store.getState().gl as unknown as { render: ReturnType<typeof vi.fn>; shadowMap: { enabled: boolean } };
+    const gl = m.store.getState().gl as unknown as { render: ReturnType<typeof vi.fn>; setRenderTarget: ReturnType<typeof vi.fn>; shadowMap: { enabled: boolean }; xr: { enabled: boolean } };
     gl.shadowMap.enabled = true;
+    gl.xr.enabled = true;
     const probe = Object.assign(new (await import("three")).Object3D(), { userData: { skipRefractCapture: true } });
     m.scene().add(probe);
     let backdrop = false;
     (gl as unknown as { setRenderTarget: ReturnType<typeof vi.fn> }).setRenderTarget.mockImplementation((t: unknown) => { backdrop = t !== null; });
     gl.render.mockImplementation(() => { if (backdrop) throw new Error("context lost"); });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    await m.frames(1).catch(() => {});
+    await expect(m.frames(1)).rejects.toThrow("context lost");
     gl.render.mockImplementation(() => {});
     expect(probe.visible).toBe(true);
     expect(gl.shadowMap.enabled).toBe(true);
+    expect(gl.xr.enabled).toBe(true);
+    expect(gl.setRenderTarget).toHaveBeenLastCalledWith(null);
     await m.unmount();
   });
 

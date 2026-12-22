@@ -16,7 +16,7 @@ let requests: Req[] = [];
 
 beforeEach(() => {
   requests = [];
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
   vi.spyOn(TextureLoader.prototype, "load").mockImplementation(((url: string, ok: (t: Texture) => void, _p: unknown, fail: () => void) => {
     requests.push({ url, ok, fail });
   }) as never);
@@ -93,6 +93,7 @@ describe("PortfolioField loading", () => {
     const settled = vi.fn();
     const m = await mountR3f(<PortfolioField products={[products[0]]} frame={frame} mode="desktop" tier="high" onAssetsSettled={settled} />);
     await advanceMs(1000);
+    expect(settled).not.toHaveBeenCalled();
     await act(async () => requests[0].fail());
     const maps = faceMaps(m.scene());
     expect(maps.length).toBeGreaterThan(0);
@@ -130,6 +131,7 @@ describe("PortfolioField loading", () => {
     gl.compileAsync.mockImplementation(() => { throw new Error("isReady of undefined"); });
     await advanceMs(1500);
     expect(gl.compileAsync).toHaveBeenCalledTimes(1);
+    expect(m.scene().children[0].visible).toBe(true); // visibility is restored after the failed compile
     await advanceMs(3000);
     expect(gl.compileAsync).toHaveBeenCalledTimes(1);
     await m.unmount();
@@ -166,8 +168,14 @@ describe("PortfolioField layout", () => {
     );
     const cards = m.scene().children[0].children;
     expect(cards.length).toBe(3);
-    expect(cards[0].children[0].children.length).toBeGreaterThan(1);
+    const count = (o: { traverse: (f: () => void) => void }) => { let n = 0; o.traverse(() => { n += 1; }); return n; };
+    const plain = await mountR3f(<PortfolioField products={[product("zz")]} frame={frame} mode="mobile" tier="low" />, { width: 390, height: 844, top: 0, left: 0 });
+    const plainCount = count(plain.scene().children[0].children[0]);
+    // LifeOS adds its core and research adds the wireframe next to the branded face.
+    expect(count(cards[0])).toBeGreaterThan(plainCount);
+    expect(count(cards[1])).toBeGreaterThan(plainCount);
     expect(requests).toHaveLength(0);
+    await plain.unmount();
     await m.unmount();
   });
 });

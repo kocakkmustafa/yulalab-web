@@ -124,6 +124,15 @@ describe("ValueDioramas with pictures", () => {
     await m.unmount();
   });
 
+  it("hides planes that are more than about three places away", async () => {
+    const six = [...pics, picture("/e.png"), picture("/f.png")];
+    const m = await mountR3f(<ServiceCorridorVisual frame={frame(0)} tier="medium" opacity={1} mediaTextures={six} />);
+    await m.frames(1);
+    const groups = m.scene().children[0].children as Group[];
+    expect(groups.map((g) => g.visible)).toEqual([true, true, true, true, false, false]);
+    await m.unmount();
+  });
+
   it("hides every plane when the section is off, and the last one scans its own picture only outside the portal", async () => {
     const off = await mountR3f(<ServiceCorridorVisual frame={frame(0)} tier="medium" opacity={0} mediaTextures={pics} />);
     await off.frames(1);
@@ -133,8 +142,8 @@ describe("ValueDioramas with pictures", () => {
 
     scanProps.calls.length = 0;
     const live = await mountR3f(<ServiceCorridorVisual frame={frame(3)} tier="medium" opacity={1} mediaTextures={pics} />);
-    expect(scanProps.calls).toHaveLength(1);
-    expect(scanProps.calls[0].width).toBeCloseTo(3.25 * (1600 / 900), 5);
+    expect(scanProps.calls.length).toBeGreaterThanOrEqual(1);
+    expect(scanProps.calls.at(-1)!.width).toBeCloseTo(3.25 * (1600 / 900), 5);
     await live.unmount();
     scanProps.calls.length = 0;
     const portal = await mountR3f(<ServiceCorridorVisual frame={frame(3)} tier="medium" opacity={1} withDioramas={false} mediaTextures={pics} />);

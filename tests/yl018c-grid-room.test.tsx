@@ -80,6 +80,7 @@ describe("GridRoom titles and wordmark", () => {
     const wordmark = meshes(m.scene()).map((mesh) => (mesh.material as { map?: Texture }).map).find((map) => map instanceof DataTexture) as DataTexture;
     expect((wordmark.image.data as Uint8Array).every((v) => v === 0)).toBe(true);
     await m.frames(2);
+    expect(room(m.scene()).visible).toBe(true);
     await m.unmount();
   });
 });
@@ -162,6 +163,7 @@ describe("GridRoom works ground picture", () => {
     await m.frames(1, 1000);
     const mid = u().uWorksAnim.value as number;
     expect(mid).toBeGreaterThan(early);
+    expect(mid).toBeLessThan(1);
     await m.frames(1, 1500);
     expect(u().uWorksAnim.value).toBeCloseTo(1, 5);
     await m.unmount();

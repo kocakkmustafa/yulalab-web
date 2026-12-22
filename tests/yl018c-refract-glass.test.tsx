@@ -85,6 +85,7 @@ describe("RefractGlass", () => {
 
   it("fades with the opening in the hero only, and takes the fluid only when there is one", async () => {
     openingShared.glyphOpacity = 0.5;
+    fluidShared.mix = 0.7; // no texture: the mix must still read 0
     const hero = await mount({ inHero: true, opacity: 0.8 });
     run(hero.mesh, drawer().renderer);
     expect(hero.mat.uniforms.uOpacity.value).toBeCloseTo(0.4, 5);

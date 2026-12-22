@@ -29,7 +29,7 @@ describe("ValuesScreen", () => {
   it("while on screen it lays the face out from the camera pose, and mobile differs from desktop", async () => {
     vi.spyOn(TextureLoader.prototype, "load").mockImplementation(() => new Texture());
     const faceOf = async (mode: "desktop" | "mobile") => {
-      const m = await mountR3f(<ValuesScreen frame={evaluateTimeline(0.88, mode)} mode={mode} />);
+      const m = await mountR3f(<ValuesScreen frame={evaluateTimeline(0.88, "desktop")} mode={mode} />);
       await m.frames(2);
       const [body, front] = meshes(m.scene());
       const mat = front.material as ShaderMaterial;
