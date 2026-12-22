@@ -1,3 +1,4 @@
+import { dateParts, formatDate } from "@/lib/locale-format";
 /**
  * WEB-P1-01: pure schedule maths for the synthetic reminder preview.
  * Nothing here touches the clock, storage or network: the caller passes the
@@ -13,9 +14,9 @@ type Wall = { y: number; m: number; d: number; h: number; mi: number };
 
 /** Wall-clock parts of an instant in a time zone. */
 function wallOf(at: number, timeZone: string): Wall {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = dateParts(new Date(at), {
     timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric",
-  }).formatToParts(new Date(at));
+  });
   const n = (t: string) => Number(parts.find((p) => p.type === t)!.value);
   return { y: n("year"), m: n("month"), d: n("day"), h: n("hour"), mi: n("minute") };
 }
@@ -59,5 +60,5 @@ export function planReminder(now: Date, offset: ReminderOffset, timeZone: string
 
 /** Human date and time for the plan, in the given locale and zone. */
 export function formatReminder(plan: ReminderPlan, locale: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(locale, { timeZone, dateStyle: "full", timeStyle: "short" }).format(plan.at);
+  return formatDate(plan.at, locale, { timeZone, dateStyle: "full", timeStyle: "short" });
 }

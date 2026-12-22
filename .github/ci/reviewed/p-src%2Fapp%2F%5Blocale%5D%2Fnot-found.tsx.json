@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/not-found.tsx",
+  "publishedSha256": "3e8380f7fd99eaac2e24f45288cba1857dc5cfefbf57f7200ed762da89fd3fc7",
+  "candidateSha256": "b2ef69f6a25d57b9925dee2ffb211218ac2a72d9b3c7eea9e1ff24d020863d8e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-029b: Arabic arrow mirroring (rtl scale on back and forward arrows), locale-format helper for numbers, dates and money"
+}
