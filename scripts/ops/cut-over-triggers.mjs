@@ -57,6 +57,8 @@ export const TRIGGERS = Object.freeze([
   t(".github/workflows/purge-count.yml · by workflow_dispatch", "keeps", "counts what is due, deletes nothing", BY_HAND),
   t(".github/workflows/purge-db.yml · by workflow_dispatch", "keeps", "deletion by hand, the reserve of the new deletion timer; the founder's word for each run", BY_HAND),
   t(".github/workflows/store-readback.yml · by workflow_dispatch", "keeps", "reads the store pages", BY_HAND),
+  t(".github/workflows/speed-compare.yml · by workflow_dispatch", "keeps", "measures the speed of two commits on the runner itself; calls no address of ours", BY_HAND),
+  t(".github/workflows/load-scenarios.yml · by workflow_dispatch", "keeps", "load test of a site started on the runner itself, cut off from the network", BY_HAND),
   t(".github/workflows/ci.yml · on pull_request", "keeps", "checks of a change", CHECKS_ONLY),
   t(".github/workflows/ci.yml · on push", "keeps", "checks of main", CHECKS_ONLY),
   // Templates for the separate private alarm repository; they start nothing from here.
