@@ -1,0 +1,117 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { applyAnswerRules, LANGUAGE_MATCHER, withAnswerRules, WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
+import { loadConfig, siteWideHeaders, wrapWorker } from "../scripts/cloudflare-static-config.mjs";
+
+// YL-033: the rules around everything the Worker answers. The same on a real build in wrangler dev:
+// scripts/cloudflare-headers-check.mjs.
+const SITE = { "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "site", "Referrer-Policy": "site", "Cross-Origin-Resource-Policy": "same-origin" };
+const YEAR = "s-maxage=31536000, stale-while-revalidate=2592000";
+const COOKIE = "NEXT_LOCALE=en; Path=/; Secure; SameSite=lax";
+type Init = { status?: number; method?: string; headers?: Record<string, string> };
+const answer = (url: string, { status = 200, method = "GET", headers = {} }: Init = {}) =>
+  applyAnswerRules(new Request(`https://yulalab.com${url}`, { method }), new Response(null, { status, headers }), SITE);
+const cache = (url: string, init?: Init) => answer(url, init).headers.get("cache-control");
+
+describe("cache", () => {
+  it("never lets a shared cache keep a page that was chosen by language", () => {
+    expect(cache("/privacy", { headers: { "Cache-Control": YEAR } })).toBe("private, max-age=0, must-revalidate");
+    expect(cache("/", { status: 307 })).toBe("no-store");
+    expect(cache("/studio", { status: 307, headers: { "Cache-Control": YEAR } })).toBe("no-store");
+    expect(cache("/", { method: "POST", headers: { "Cache-Control": YEAR } })).toBe("no-store");
+    expect(cache("/sv/privacy", { status: 404 })).toBe("no-store");
+  });
+
+  it.each([200, 307, 308, 404])("never lets a shared cache keep an answer %i with a cookie, whatever the address", (status) => {
+    for (const url of ["/tr", "/robots.txt", "/_next/x"]) {
+      for (const own of ["", YEAR, "public, max-age=300"]) {
+        expect(cache(url, { status, headers: { "Set-Cookie": COOKIE, ...(own ? { "Cache-Control": own } : {}) } }), `${url} ${own}`).toMatch(/^(no-store|private, .*)$/);
+      }
+    }
+  });
+
+  it("keeps what is the same for everybody, without the year in shared caches", () => {
+    expect(cache("/version.json", { headers: { "Cache-Control": YEAR } })).toBe("public, max-age=0, must-revalidate");
+    const feed = "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
+    expect(cache("/rss.xml", { headers: { "Cache-Control": feed } })).toBe(feed);
+    expect(cache("/privacy/", { status: 308 })).toBeNull();
+  });
+
+  it("stores no API answer and keeps a stricter header as it is", () => {
+    expect(cache("/api/leads", { status: 405 })).toBe("no-store");
+    expect(cache("/api/leads", { status: 503, method: "POST" })).toBe("no-store");
+    expect(cache("/data-request/verify", { headers: { "Cache-Control": "private, no-store, max-age=0" } })).toBe("private, no-store, max-age=0");
+  });
+
+  it("decides by language exactly where src/middleware.ts does", () => {
+    const source = readFileSync(path.resolve(__dirname, "../src/middleware.ts"), "utf8");
+    expect(source).toContain(`matcher: [${JSON.stringify(LANGUAGE_MATCHER)}]`);
+  });
+});
+
+describe("security headers", () => {
+  it("fills an answer given before OpenNext adds them, and changes no later one", () => {
+    expect(Object.fromEntries(answer("/tr", { status: 307 }).headers)).toMatchObject({ "x-content-type-options": "nosniff", "content-security-policy": "site", "cross-origin-resource-policy": "same-origin" });
+    const late = answer("/robots.txt", { headers: { "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "own" } });
+    expect(late.headers.get("content-security-policy")).toBe("own");
+    expect(late.headers.has("cross-origin-resource-policy")).toBe(false);
+    expect(answer("/_next/image?url=x").headers.has("cross-origin-resource-policy")).toBe(false);
+  });
+
+  it.each(["/data-request/verify", "/de/motion/consent", "/motion/consent/?token=x", "/data-request%2Fverify", "/EN/Data-Request/verify", "/data-request//verify?token=x", "/_next/data/b1/en/motion/consent.json"])(
+    "%s: a redirect or refusal is not stored, not indexed and sends no referrer", (url) => {
+      for (const init of [{ status: 308 }, { status: 307 }, { status: 405, method: "POST", headers: { "X-Content-Type-Options": "nosniff" } },
+        { headers: { "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "site", "Referrer-Policy": "site" } }] as Init[]) {
+        const { headers } = answer(url, init);
+        expect(headers.get("cache-control")).toBe("no-store");
+        expect(headers.get("referrer-policy")).toBe("no-referrer");
+        expect(headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
+        expect(headers.get("content-security-policy")).toMatch(/^default-src 'none'/);
+      }
+    });
+
+  it("leaves the policy of the private page itself alone", () => {
+    const own = { "Content-Security-Policy": "script-src 'nonce-a'", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
+    expect(answer("/motion/consent", { headers: own }).headers.get("content-security-policy")).toBe("script-src 'nonce-a'");
+  });
+});
+
+it("passes status, body, every cookie, the arguments and a failure through", async () => {
+  const headers = new Headers([["Set-Cookie", "a=1"], ["Set-Cookie", "b=2"]]);
+  const site = { fetch: vi.fn(async () => new Response("text", { status: 404, headers })) };
+  const [request, env, ctx] = [new Request("https://yulalab.com/x"), {}, {}];
+  const r = await withAnswerRules(site, SITE).fetch(request, env, ctx);
+  expect([r.status, await r.text(), r.headers.getSetCookie()]).toEqual([404, "text", ["a=1", "b=2"]]);
+  expect(site.fetch).toHaveBeenCalledWith(request, env, ctx);
+  const broken = { fetch: async () => { throw new Error("broken"); } };
+  await expect(withAnswerRules(broken, SITE).fetch(request, env, ctx)).rejects.toThrow("broken");
+});
+
+describe("wrapWorker", () => {
+  let dir = "";
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("puts the rules around the generated Worker, once, with the headers of next.config.mjs", async () => {
+    dir = mkdtempSync(path.join(tmpdir(), "yl033-"));
+    const read = (f: string) => readFileSync(path.join(dir, f), "utf8");
+    writeFileSync(path.join(dir, "worker.js"), "export class Queue {}\nexport default { fetch: () => new Response(null, { status: 307 }) };\n");
+    const security = siteWideHeaders((await loadConfig()).headers);
+    expect(Object.keys(security).sort()).toEqual(["Content-Security-Policy", "Cross-Origin-Opener-Policy", "Cross-Origin-Resource-Policy", "Permissions-Policy", "Referrer-Policy", "Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options"]);
+    wrapWorker(dir, security);
+    wrapWorker(dir, security);
+    expect(read("worker.js").startsWith(WRAPPED_WORKER)).toBe(true);
+    expect(read("worker.js")).not.toMatch(/X-Robots-Tag/i);
+    expect(read("site-worker.js")).toContain("class Queue");
+    writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
+    const built = await import(/* @vite-ignore */ path.join(dir, "worker.js"));
+    expect(built.Queue).toBeTypeOf("function");
+    const r = await built.default.fetch(new Request("https://yulalab.com/"), {}, {});
+    for (const [name, value] of Object.entries(security)) expect(r.headers.get(name), name).toBe(value);
+  });
+
+  it("a preview also marks these answers noindex", async () => {
+    expect(siteWideHeaders((await loadConfig()).headers, { preview: true })["X-Robots-Tag"]).toBe("noindex, nofollow");
+  });
+});
