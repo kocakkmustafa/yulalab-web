@@ -142,7 +142,12 @@ describe("the named exceptions", () => {
     const mail = read("src/server/mail.ts");
     expect(mail).toContain("COALESCE(verification_expires_at, now() + interval '24 hours')");
     const extensions = [...mail.matchAll(/purge_at = GREATEST\(purge_at, now\(\) \+ interval '([^']+)'\)/g)];
-    expect(extensions.map((m) => m[1])).toEqual(["24 hours", "24 hours", "24 hours"]);
+    // Two for a mail that left (the request behind a verification mail, and the mail's own row; a staff note's row too while
+    // the provider's word about it is awaited), one when the provider reports a staff note delivered (YL-063: from then on the
+    // row is a delivered one, and the daily limit counts it), one for the summary of lead notes.
+    expect(extensions.map((m) => m[1])).toEqual(["24 hours", "24 hours", "24 hours", "24 hours"]);
+    // And none is written in another way.
+    expect(mail.match(/purge_at\s*=(?! GREATEST\(purge_at, now\(\) \+ interval '24 hours'\))/gi)).toBeNull();
   });
 
   it("7 days: an encrypted backup file; the job has no schedule", () => {

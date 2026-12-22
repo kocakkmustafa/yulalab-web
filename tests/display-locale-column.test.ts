@@ -17,7 +17,7 @@ import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRE
 import { resetPool } from "@/server/db";
 import { drainWithLease, sendgridTransport } from "@/server/mail";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
-import { PERSON_MAIL_LOCALES } from "@/server/process-mails";
+import { PERSON_MAIL_LOCALES, PROCESS_MAILS } from "@/server/process-mails";
 import { resetRateLimit } from "@/server/rate-limit";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
@@ -203,7 +203,7 @@ const mailLink = (row: Queued, locale: string) => `${ORIGIN}/${locale}/data-requ
 const providerBody = (row: Queued) =>
   `{"personalizations":[{"to":[{"email":"${row.email}"}],"custom_args":{"yulalab_outbox_id":"${row.outbox}"},`
   + `"dynamic_template_data":{"requestType":"${row.type}","verificationUrl":"${mailLink(row, row.process)}"}}],`
-  + '"from":{"email":"yula@yulalab.com","name":"YULALAB"},"reply_to":{"email":"yula@yulalab.com"},'
+  + '"from":{"email":"yula@yulalab.com","name":"Yula Lab"},"reply_to":{"email":"yula@yulalab.com"},'
   + `"template_id":"${FAKE_TEMPLATE_IDS[`SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${row.process === "tr" ? "TR" : "EN"}`]}",`
   + '"tracking_settings":{"click_tracking":{"enable":false,"enable_text":false},"open_tracking":{"enable":false}}}';
 /** Sends the whole queue as the mail role, then puts it back as it was. Bodies by outbox id. */
@@ -227,7 +227,7 @@ async function expectOwnText(body: string | undefined, row: Queued, locale: Loca
   const copy = VERIFICATION_COPY[locale];
   expect(template_id).toBeUndefined();
   expect(subject).toBe(copy.title);
-  expect(text).toBe([copy.heading, copy.intro, `${copy.button}\n${mailLink(row, locale)}`, "Yula Lab"].join("\n\n") + "\n");
+  expect(text).toBe([copy.heading, ...PROCESS_MAILS.data_request_verification.texts[locale].paragraphs, `${copy.button}\n${mailLink(row, locale)}`, "Yula Lab"].join("\n\n") + "\n");
   expect([...html.matchAll(/ lang="([^"]*)"/g)].map(([, lang]) => lang)).toEqual([locale, locale]);
   expect([...html.matchAll(/href="([^"]*)"/g)].map(([, href]) => href)).toEqual(Array(2).fill(mailLink(row, locale)));
   const page = await verificationPage(new Request(mailLink(row, locale)), { params: Promise.resolve({ locale }) });

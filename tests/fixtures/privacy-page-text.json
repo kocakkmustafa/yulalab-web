@@ -1,0 +1,58 @@
+{
+  "tr": {
+    "closed": "033c2690df8e2a2f65f218be1695df08bbd3dcbf06edf9a7026eae0e16c370b1",
+    "open": "2c812979db1bdb2b881c7b3925de97d142a497c01a0a2d8dfe47c1a393e81a5c"
+  },
+  "en": {
+    "closed": "9055f841dea9e708c153813ab0feb089e5cab3992b1afb45b288a87388c8a8bd",
+    "open": "35352c1983364a4d0d16eacc57343231e906b114eb79632ad4cdf0b1de6bea4b"
+  },
+  "es-419": {
+    "closed": "b914a9a23a02675b25959f7ecc31533c17f690c2eedd671bfda39dcc3575bcc2",
+    "open": "212a55e6fa9291ed430feff7f758ceaa886c7669ad16c508cab67adc1cb1a792"
+  },
+  "pt-BR": {
+    "closed": "f0af704bc83af43aab56978464bf763924b24cf502141ccb6281dbd67d6a0195",
+    "open": "b506044f34beff0c0dd520e113cfa867681d22f739da943743d9b60e80dc0a4d"
+  },
+  "de": {
+    "closed": "d3fa688207e1b5dc36c43c52c59404109b81e0b38cbd042cd54b0a3d3765506a",
+    "open": "5ae8cf7354a140c89bf1aa8057b3707a24267e7da432b12fd8eac75ea6063f57"
+  },
+  "fr": {
+    "closed": "3abf900c5749236be9afa23758e1790b1001a0f1f25e2f08114d3cab7d4399b5",
+    "open": "4beb3691180b66b42113d87b73ac79e8a413d4dfb3dac1716f3cc4194ddfbd56"
+  },
+  "ja": {
+    "closed": "de93a91e6014c69ca4eabe3b1f8465110b7265b32d6881b39a106bb40e743d66",
+    "open": "ae8026053a958fb6514ed20e1b15d9ce9c7818d844dd33c310b51b2731c2b24e"
+  },
+  "ar": {
+    "closed": "de7c666fabb713e6f6f551fd343f7e1d8e693ec67c183d9825730831fdab7832",
+    "open": "27fa1469317d78cdbabc595075ba6b737094c06f0baa3fd39d2a45e3731a6788"
+  },
+  "it": {
+    "closed": "2778e34521bef89b3d5f9aa6fcc31b15f14cffb731cb1a2bb5ff628b12a6de9d",
+    "open": "ad752bd69bfe51ff3eb2fc3acddb1335730b11f89459aec8147ef435b0da7557"
+  },
+  "ko": {
+    "closed": "be1d5dfb4cffd4df22a67f12fd675e9379fa1e025c29d02693b6933ec94bb9a1",
+    "open": "095db4ab697baa7c3c55011eba8335ae79b0e130b777da3c68cba47fd4b8e598"
+  },
+  "id": {
+    "closed": "64e656b80952389c19939859f0c190158a32dc16a1e7d0733fd87aebdffeaac6",
+    "open": "544883c136f933dc79b27cb815fc008b1875ad1abf4db55503a9cd6cb0fc1890"
+  },
+  "pl": {
+    "closed": "6581888a99d50b65b682e8e6172695040fd67ca6d194019d041be29af2388f04",
+    "open": "dfa8344160d98d5b1802e54e5af0b7e841b06dce7e7b751a010cb2a4eda2967a"
+  },
+  "hi": {
+    "closed": "8f6a27fa0533dd505aee36b1227665432eccc69f1e4da03d20a7060802601213",
+    "open": "d9f2880ee76fd000bef02f3a3e6a48f812def00a9e3014f6fcdd103ce4261672"
+  },
+  "zh-Hans": {
+    "closed": "209ff6c4c8b11f4286e8ac1819defa45453fe5de6aca4847acd9592af774c984",
+    "open": "6cc62f91179fcdf2022ffe21440f13562000e7b3258fa59061171c58d3d32334"
+  }
+}

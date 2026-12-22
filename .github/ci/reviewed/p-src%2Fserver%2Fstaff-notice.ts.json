@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/staff-notice.ts",
   "publishedSha256": null,
-  "candidateSha256": "70f221bcffa89f67bab33c19e90008c1b81e60b4debd6ee37ddba4e7024453e7",
+  "candidateSha256": "c9a5318040f0e1652b5828a51736b918dabbf3cc3db2c83449061202e6e7b2c9",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-076 parent merge of YL-103 and YL-063, no change of its own"
+  "reason": "YL-063: note to our side about a verified data request, off by default; no address in the code, plain text with request number and product only; signed delivery events; independent review, findings repaired with tests YL-063: merge of YL-062, date format, the 24 hours of a delivered staff note"
 }

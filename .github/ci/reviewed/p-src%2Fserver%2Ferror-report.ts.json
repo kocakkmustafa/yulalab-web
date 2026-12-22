@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/error-report.ts",
   "publishedSha256": null,
-  "candidateSha256": "a3d5c95cd1706bae051a554b45c8e12872468684875d204c1386fff0d9704d11",
+  "candidateSha256": "9b2ac816bbe1ad3ef187eead7ffd2b135ba82fe19a9d7b15998e5ebb5d281201",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default YL-078a: error lines without personal data YL-078a: MailTemplateError (YL-067a) added to the fixed names YL-103a: anonymous speed measurement (LCP, INP, CLS) with its own route, switched off YL-063: note to our side about a verified data request, off by default; no address in the code, plain text with request number and product only; signed delivery events; independent review, findings repaired with tests YL-076: YL-103 and YL-063 together YL-076 parent merge of YL-103 and YL-063, no change of its own"
+  "reason": "YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default YL-078a: error lines without personal data YL-078a: MailTemplateError (YL-067a) added to the fixed names YL-103a: anonymous speed measurement (LCP, INP, CLS) with its own route, switched off YL-077/078: job ages, one alarm per event (off), control error at server start (off) YL-063: merge of YL-062, date format, the 24 hours of a delivered staff note"
 }

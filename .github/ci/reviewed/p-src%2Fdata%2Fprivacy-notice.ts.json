@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/privacy-notice.ts",
+  "publishedSha256": null,
+  "candidateSha256": "bf5120174f95da695ae709899601149b04c4213134494daabe3cf52b7abd015d",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch is off and the published text is unchanged. Founder approval it is NOT. YL-073 (2026-12-22, Yulalab item brief): an open mark in a legal text stops the build; comments no longer name a draft; no published text changed. Not a founder or legal approval."
+}

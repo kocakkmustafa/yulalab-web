@@ -5,6 +5,9 @@
 345097cf5ebde3f44320373fc46b2fa2425792a4:src/components/experience/SoundPrompt.tsx:generic-api-key:6
 5321575c8ae8c6b7a3f7e3030b6b8234ea35f959:src/components/experience/YulaExperience.tsx:generic-api-key:65
 
-# WEB-141: waits for the founder's answer; remove or keep after it
+# WEB-141 / YL-019, decided 2026-12-22; both fingerprints are of OLD commits and stay, because history is not rewritten.
+# motion-consent.spec.ts, TOKEN: made up and still in use. It has 44 characters where a real link token has 43 (the test cuts it),
+# and it decodes to readable text that names itself an e2e (browser test) token.
+# attribution-db.test.ts, RAW_TOKEN: the old value was replaced by a visibly made-up one, in its copies too.
 efb8d7b2af602bc70c66c7b0570ca0fd841f0591:e2e/motion-consent.spec.ts:generic-api-key:12
 79e46d7cb9651b53c3ab16503bb82e4d3f7dc8b1:tests/attribution-db.test.ts:generic-api-key:20

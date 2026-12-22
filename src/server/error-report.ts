@@ -35,7 +35,7 @@ const PAGES = [
 export const REPORT_ROUTES: ReadonlySet<string> = new Set([
   ...PAGES,
   "/api/challenge", "/api/data-request", "/api/data-request/complete", "/api/events", "/api/field-speed", "/api/health",
-  "/api/health/deep", "/api/leads", "/api/mail", "/api/mail/events", "/api/purge", "/rss.xml", "/rss/[locale]", "/version.json",
+  "/api/health/deep", "/api/health/jobs", "/api/leads", "/api/mail", "/api/mail/events", "/api/purge", "/rss.xml", "/rss/[locale]", "/version.json",
 ]);
 
 const CODE_ERRORS = ["TypeError", "RangeError", "ReferenceError", "SyntaxError", "URIError", "EvalError"];
@@ -54,7 +54,7 @@ const KNOWN_NAMES = new Set([
   "MailProviderRejectionError", "MailTemplateError", "OnceClaimUnavailableError", "RequestGateUnavailableError", "StorageCapExceededError",
 ]);
 
-/** Thrown only by `raiseControlError`. */
+/** Thrown only by `raiseControlError` and `reportControlErrorAtStart`. */
 class ControlError extends Error {}
 
 /** A property of an unknown value; a getter or proxy that throws counts as absent. */
@@ -160,5 +160,29 @@ export async function raiseControlError(
       { path: `/api/health?email=${person}`, method: "GET", headers: { "x-forwarded-for": "203.0.113.7" } },
       { routePath: "/api/health/route" },
     );
+  }
+}
+
+/** At most this far ahead may the end of the control window lie. */
+export const CONTROL_WINDOW_MS = 60 * 60 * 1000;
+
+/**
+ * The control error of a production server. There is no address that produces errors; instead every
+ * server process raises one at its start, and only while ERROR_REPORTS_CONTROL_UNTIL holds a full UTC
+ * time that lies ahead by at most an hour. Any other value does nothing, and nothing says so. The error
+ * is made and caught here, so it can never stop a server, and reportError still needs its own switch.
+ */
+export function reportControlErrorAtStart(now: number = Date.now()): void {
+  // The middleware runtime starts apart and would report a second time; `next build` starts servers of its own.
+  if (process.env.NEXT_RUNTIME === "edge" || process.env.NEXT_PHASE === "phase-production-build") return;
+  const until = process.env.ERROR_REPORTS_CONTROL_UNTIL ?? "";
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/.test(until)) return;
+  const left = Date.parse(until) - now;
+  if (!(left > 0 && left <= CONTROL_WINDOW_MS)) return;
+  const person = "control.person@example.com";
+  try {
+    throw new ControlError(`control error for ${person}`, { cause: new Error(`token of ${person}`) });
+  } catch (error) {
+    reportError(error, null);
   }
 }
