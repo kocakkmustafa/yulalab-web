@@ -1,3 +1,5 @@
+import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
+
 /**
  * The privacy notice a lead is agreeing to.
  *
@@ -14,6 +16,9 @@
  *
  * Bump this when the /privacy copy changes in a way that changes what a
  * person is agreeing to. `tests/privacy-claim-anchor.test.ts` and the lead
- * tests anchor the pairing.
+ * tests anchor the pairing. The next notice brings its own version with the same
+ * switch that shows it (YL-073).
  */
-export const CURRENT_NOTICE_VERSION = "2026-10-20";
+const PUBLISHED_NOTICE_VERSION = "2026-10-20";
+export const CURRENT_NOTICE_VERSION: string =
+  PRIVACY_NOTICE_LIVE && NEXT_NOTICE_VERSION ? NEXT_NOTICE_VERSION : PUBLISHED_NOTICE_VERSION;
