@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/helpers/first-view-requests.ts",
   "publishedSha256": null,
-  "candidateSha256": "b420650407407b6eeee25a8f376200b1e894c8d400ed6022c92ff82d6c954cd1",
+  "candidateSha256": "b3b9cb4d0114e70c6c6938a06c0a9660166e7c69ea0985f12aa2f18079c68285",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint) YL-041a: first-view specs after the independent review (title and link tests split, ancestor opacity, phone context) YL-041d (2026-12-22, founder decision of 12:34): title and main link visible from the first paint on a phone, 3D on and off; known-red marks removed, tests added; two independent reviews YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md | YL-041b: typeface files preloaded per language from public/brand/fonts, motion code after the first view"
+  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint) YL-041a: first-view specs after the independent review (title and link tests split, ancestor opacity, phone context) YL-041d (2026-12-22, founder decision of 12:34): title and main link visible from the first paint on a phone, 3D on and off; known-red marks removed, tests added; two independent reviews YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md | YL-041b: typeface files preloaded per language from public/brand/fonts, motion code after the first view batch 56: joined on main f2236fc0"
 }
