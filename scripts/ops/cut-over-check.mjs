@@ -353,6 +353,9 @@ export function contradictions(is) {
 
 /**
  * The whole verdict: `{ red: [...], rows: [...] }`. `sheetText` null: the panels are not judged, only file, code and build. `build: false` leaves the finished build out; the caller must say so.
+ * @param {string} root
+ * @param {string | null} sheetText
+ * @param {{ build?: boolean, commit?: string | null }} [options]
  */
 export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
   const red = [];

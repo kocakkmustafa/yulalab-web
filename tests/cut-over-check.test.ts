@@ -31,7 +31,7 @@ describe("the rehearsal", () => {
 
   it("without a sheet only the candidate itself is judged", () => {
     const { red, rows: shown } = checkCandidate(candidate, null, { commit: headOf(candidate) });
-    expect([red, new Set(shown.map((r: Row) => r.place))]).toEqual([[], new Set(["file"])]);
+    expect([red, new Set(shown.map((r) => r.place))]).toEqual([[], new Set(["file"])]);
     expect(checkCandidate(candidate, null, { commit: "f".repeat(40) }).red).toEqual([expect.stringMatching(/--expect-sha/)]);
   }, 60_000);
 
