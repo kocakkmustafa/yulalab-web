@@ -28,6 +28,7 @@ The claim date comes first, so the claim clock bites first (four days earlier). 
 2. Yulalab Orchestration (acc3) checks the evidence **the same day** and only then edits `verifiedAt` and `expiresAt`.
 3. No automatic date extension: no script, workflow or bot moves an `expiresAt` forward. A date with no new evidence is left to lapse, and the claim is withheld.
 4. A lapse only shows on the site after a new build and deploy.
+5. A date alone is never a renewal: `tests/registry-single-source.test.ts` fails when `verifiedAt` is not named in the entry's own `source` / `buildOrCommit`, or when `expiresAt` is more than 60 days after `verifiedAt`. Renewing therefore means editing the evidence text and the dates together.
 
 ## First check and owner
 
