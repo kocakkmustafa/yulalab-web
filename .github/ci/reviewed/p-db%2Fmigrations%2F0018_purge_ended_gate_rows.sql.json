@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/migrations/0018_purge_ended_gate_rows.sql",
   "publishedSha256": null,
-  "candidateSha256": "f188bc7ce36efd1efec474f075f7ae7e4a72d54bfa0c0d770b229fea2f6428cf",
+  "candidateSha256": "7669670ffdbb79b5765f3583eaf343314a4383f3259a7d72ddcabde6b0cef016",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-061f: the daily purge deletes ended request counts, spent proofs and old salts (migration 0018)"
+  "reason": "YL-061f: the daily purge deletes ended request counts, spent proofs and old salts (migration 0018) YL-061f: the daily purge deletes ended request counts, spent proofs and old salts (migration 0018); review fixes: a renewed row no longer ends the run, missed runs show in answer and log"
 }
