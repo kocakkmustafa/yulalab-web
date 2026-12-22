@@ -95,7 +95,7 @@ const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
     line: "attribution write failed",
   },
   "/api/field-speed": {
-    bodies: [{ v: 1, release: "a1".repeat(20), device: "phone", page: "home", lcp: 1300 }], line: "field speed write failed",
+    bodies: [{ v: 1, release: "a1".repeat(20), device: "phone", page: "home", lcp: 1300, inp: 190, cls: 8 }], line: "field speed write failed",
   },
   "/api/mail": { bodies: [], line: "mail drain" },
   "/api/purge": { bodies: [], line: "outbox purge failed" },

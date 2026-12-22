@@ -80,7 +80,7 @@
   "view body": {
     "18 purge_due_schedule": "d600c93514e727483c1451902caddbad",
     "18 purge_pending_counts": "7efa4544074c0d1b3b875c02dd2d6e37",
-    "18 field_speed_report": "86742fe651ba6f1bc9efe0da8c76d2a4"
+    "18 field_speed_report": "590f9bcd30656f8d92e834ab30bf8846"
   },
   "view reads": {
     "field_speed_report": "field_speed_counts.device field_speed_counts.hits field_speed_counts.metric field_speed_counts.page field_speed_counts.value field_speed_counts.week",

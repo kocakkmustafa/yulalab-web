@@ -644,8 +644,8 @@ describe("purge-count.yml is manual, read-only and holds no deleting secret — 
   });
 
   it("never reads the page speeds, which the same role may read since 0022: the logs of this repository are public", () => {
-    for (const file of readdirSync(path.join(ROOT, ".github/workflows"))) {
-      const steps = readFileSync(path.join(ROOT, ".github/workflows", file), "utf8").split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
+    for (const file of readdirSync(path.resolve(import.meta.dirname, "../.github/workflows"))) {
+      const steps = read(`../.github/workflows/${file}`).split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
       expect(steps, file).not.toMatch(/field.speed.(report|counts)/);
     }
   });

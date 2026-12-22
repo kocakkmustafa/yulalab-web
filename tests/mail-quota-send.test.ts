@@ -529,13 +529,16 @@ describe("migration 0021 itself", () => {
   });
 
   it("the written way back: the purge is the one of 0018 again, mails go on, and the file applies once more to the same end", async () => {
-    const [before, eight] = [await catalog(), await targets()];
-    expect(eight).toContain("mail_quota_hours");
-    await run(`${file("0017_manual_purge_send_marker.sql")}; ${file("0018_purge_ended_gate_rows.sql")}; DROP TABLE mail_quota_hours`);
-    expect((await admin.query("SELECT target FROM purge_expired(true) ORDER BY 1")).rows.map((row) => row.target)).toEqual(eight.filter((name) => name !== "mail_quota_hours"));
+    const [before, all] = [await catalog(), await targets()];
+    expect(all).toContain("mail_quota_hours");
+    // 0022 builds on 0021 and is taken back before it.
+    const LATER = file("0022_field_speed_counts.sql");
+    await run(`${file("0017_manual_purge_send_marker.sql")}; ${file("0018_purge_ended_gate_rows.sql")}; DROP VIEW field_speed_report; DROP TABLE field_speed_counts; DROP TABLE mail_quota_hours`);
+    expect((await admin.query("SELECT target FROM purge_expired(true) ORDER BY 1")).rows.map((row) => row.target)).toEqual(all.filter((name) => name !== "mail_quota_hours" && name !== "field_speed_counts"));
     await request("ada@example.com");
     expect((await drain()).result).toMatchObject({ delivered: 1, aborted: false });
     await run(HOURS);
-    expect([await catalog(), await targets()]).toEqual([before, eight]);
+    await run(LATER);
+    expect([await catalog(), await targets()]).toEqual([before, all]);
   });
 });
