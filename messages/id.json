@@ -567,17 +567,17 @@
     "replyLanguageNote": "Bahasa antarmuka tidak menjanjikan bahasa atau waktu balasan.",
     "reference": "Referensi",
     "errors": {
-      "closed": "Formulir sedang ditutup. Alamat email di halaman ini tetap dapat digunakan untuk menghubungi kami.",
+      "closed": "Formulir sedang ditutup. Kirim email kepada kami:",
       "rateLimited": "Batas pengiriman telah tercapai. Coba lagi nanti atau kirim email kepada kami:",
-      "unavailable": "Kami belum dapat mencatat pesan Anda saat ini. Silakan gunakan email.",
+      "unavailable": "Saat ini kami tidak dapat mencatat pesan Anda. Kirim email kepada kami:",
       "tooLarge": "Pesan terlalu panjang.",
-      "offline": "Kami tidak dapat menghubungi server. Periksa koneksi dan coba lagi.",
+      "offline": "Tidak dapat menjangkau server. Periksa koneksi Anda lalu coba lagi, atau kirim email kepada kami:",
       "email": "Alamat email tersebut tampaknya tidak valid.",
       "consent": "Anda perlu menyetujui pemberitahuan privasi untuk melanjutkan.",
       "message": "Pesan tidak boleh kosong dan maksimal 4000 karakter.",
       "name": "Masukkan nama.",
       "generic": "Tidak dapat mengirim. Coba lagi atau kirim email kepada kami:",
-      "uncertain": "Kami belum dapat mengonfirmasi hasil pengiriman; pesan Anda mungkin telah dicatat. Isian Anda tetap ada di formulir. Coba lagi dengan isi yang sama atau kirim email ke bantuan."
+      "uncertain": "Kami belum dapat mengonfirmasi hasilnya; pesan Anda mungkin telah dicatat. Isian Anda tetap ada dan mengirim ulang isi yang sama tidak masalah. Atau kirim email kepada kami:"
     },
     "sentBodyMailed": "Pesan Anda telah dicatat. Kami telah mengirimkan salinan beserta referensi di bawah melalui email."
   },
@@ -742,7 +742,7 @@
         "rate": "Batas pengiriman telah tercapai. Coba lagi nanti atau kirim email kepada kami:",
         "server": "Tidak dapat mengirim. Coba lagi atau kirim email kepada kami:",
         "timing": "Pilih waktu pelaksanaan.",
-        "uncertain": "Kami belum dapat mengonfirmasi hasil pengajuan; pengajuan Anda mungkin telah dicatat. Isian Anda tetap ada di formulir. Coba lagi dengan isi yang sama atau kirim email ke bantuan."
+        "uncertain": "Kami belum dapat mengonfirmasi hasilnya; pengajuan Anda mungkin telah dicatat. Isian Anda tetap ada dan mengirim ulang isi yang sama tidak masalah. Atau kirim email kepada kami:"
       },
       "name": "Nama",
       "problem": "Masalah yang ingin diselesaikan",
@@ -1306,5 +1306,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "Layar Hari Ini LifeOS di iPhone, dengan entri contoh fiktif",
+    "lifeosFocus": "Layar Fokus LifeOS di iPhone, dengan sesi contoh fiktif",
+    "lifeosHealth": "Layar skor kesehatan LifeOS di iPhone, dengan nilai contoh fiktif",
+    "braavolabsApprovals": "Antrean persetujuan Braavolabs di aplikasi iOS, dengan permintaan contoh fiktif",
+    "braavolabsAudit": "Daftar aktivitas dan audit Braavolabs di aplikasi iOS, dengan peristiwa contoh fiktif",
+    "braavolabsBudget": "Pengaturan anggaran Braavolabs di aplikasi iOS, dengan batas contoh fiktif",
+    "caption": "Layar aplikasi di simulator. Semua nama dan angka adalah fiktif."
   }
 }

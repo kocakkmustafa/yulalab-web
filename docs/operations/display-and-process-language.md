@@ -32,7 +32,7 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 | Lead route | `POST /api/leads` | accepted | 400 for `locale`, accepted as `displayLocale` | no | the site sends it only as `displayLocale` |
 | Lead row | `leads.locale`, CHECK `tr`, `en` | as sent | `en`; the page language in `leads.display_locale` | - | - |
 | Same lead again in another language | `createLead` | first receipt | - | **yes** | `leads.locale` keeps the language of the first one |
-| Lead note to us | `lead_internal_route`, always `tr` | the note has no language in it | the same | **yes, for staff** | staff must read `leads.display_locale` to know the language of the person |
+| Lead note to us | `lead_internal_route`, always `tr` | the note names the page language | the same | no | staff see in which language the person read the page (from migration `0021` on) |
 | Deletion form | `deletionRequestPayload` | as it is | `en` | no | the form in the page language plus `langNotice`: the mail comes in English (wrong once our own text is switched on, see `process-mails.md`) |
 | Data-request route | `POST /api/data-request` | accepted | 400 `locale` | no | the site never sends it |
 | Data-request route, no language | same | `tr` | `tr` | **yes** | a caller that is not our form gets a Turkish mail |
@@ -44,7 +44,7 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 | Turkish link opened | `/tr/...`, then a redirect that sets the language | Turkish page | - | no | YL-067 a; before, a browser set to German showed the German page. It still does when the browser refuses cookies: the redirect keeps the language in one |
 | Confirmation page | `data-request/verify/route.ts` | 14 languages | 14 languages | - | not narrowed; a wrong prefix is a 404 |
 | Completion of a request | `POST /api/data-request/complete` | no mail, no language | - | - | nothing is sent to the person today |
-| Staff notice of a data request | `data_request_staff_notice` | parked, never sent | - | - | - |
+| Staff notice of a data request | `data_request_staff_notice` | off by default; `tr`, names the page language (staff-notice.md) | - | - | - |
 | Anonymous events | `attributions.locale` | 14 values since 0006 | 14 values | - | display language, not part of this contract |
 
 Which rows exist: only the CHECK and the code were read, not the live database. `leads.locale` can hold only `tr` and
@@ -55,7 +55,7 @@ Which rows exist: only the CHECK and the code were read, not the live database. 
 ## The forms in 14 languages (YL-066)
 
 Contact, consulting and studio use two forms, `LeadForm` and `StudioApplicationForm`. Whether they are there is decided by
-`LEADS_ENABLED` alone (studio also `STUDIO_ENABLED`), read at build time. **The switch stays off.**
+`LEADS_ENABLED` alone (studio also `STUDIO_ENABLED`), read at build time.
 
 | Page language | Switch off: contact | Switch off: studio | Switch off: consulting | Switch on, all three | Texts missing |
 |---|---|---|---|---|---|
@@ -129,10 +129,12 @@ the settings `yulalab.mail_role` and `yulalab.purge_role`, and stops if mail cou
 
 ### The staff note and the page language
 
-Not done yet. The note to our inbox does not name a language: staff read `leads.display_locale`. No new template is needed:
-the note prints `intent` as text, so `resolveRecipient` (`mail.ts`) can put the checked page language behind the topic.
+The note to our inbox is Turkish and names the page language behind the topic: `… · Sayfa dili: de` (`resolveRecipient` in
+`mail.ts`). The provider's template prints the topic as text, so it did not change. Only a language code of ours is
+printed; an empty or unknown value sends the note without it. The mail role may read `leads.display_locale` since migration
+`0021`; before it the note stays as it was. The summary mail names no language.
 
 ### Before `LEADS_ENABLED` is switched on
 
-The privacy page describes both columns, the page language and the language of the record, in 14 languages (YL-073, text
-owner). `tests/privacy-lead-anchor.test.ts` lists `display_locale` as waiting for its wording: empty that list with the text.
+The privacy page has to describe both columns, the page language and the language of the record, in 14 languages (YL-073,
+text owner). `tests/privacy-lead-anchor.test.ts` lists `display_locale` as waiting for its wording: empty that list with the text.

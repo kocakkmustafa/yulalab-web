@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/press-texts.ts",
+  "publishedSha256": null,
+  "candidateSha256": "962bf437273b67bf807eeb422ca293a19d5ead464f3531b261e346f559c956a0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-108: new press page behind an OFF switch (page, data and texts, byte copies of recorded site files under public/press) YL-108: review fixes of the press page YL-108: press page repairs (Arabic, phone), captures removed, approved sentence of use YL-108: review fixes of press texts and joins"
+}

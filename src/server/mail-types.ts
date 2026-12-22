@@ -1,4 +1,5 @@
 import type { ProcessLocale } from "@/i18n/process-locale";
+import type { MailQuotaState } from "@/server/mail-admission";
 
 /**
  * Types of the outbox consumer (WEB-069 slice 2: moved out of mail.ts
@@ -16,10 +17,12 @@ import type { ProcessLocale } from "@/i18n/process-locale";
  * `purge_at` removes them.
  */
 export type OutboxEventType = "lead_internal_route" | "data_request_verification";
+/** The above, and the note about a verified data request (YL-063): our own text, no template at the provider. */
+export type QueuedMailType = OutboxEventType | "data_request_staff_notice";
 
 export interface MailMessage {
   outboxId: string;
-  eventType: OutboxEventType;
+  eventType: QueuedMailType;
   to: string;
   locale: ProcessLocale;
   /**
@@ -27,6 +30,8 @@ export interface MailMessage {
    * inbox. Required, so that no place can forget it silently. Never part of the data for the provider's template.
    */
   displayLocale: string | null;
+  /** Staff notice only: the row's send marker. The provider's events bring it back, so each one belongs to one send. */
+  sendMark?: string;
   /** The queued payload: a receipt id and a route. Never a message body. */
   data: Record<string, unknown>;
 }
@@ -139,4 +144,15 @@ export interface DrainResult {
    * `blocked: N` with no way to learn why.
    */
   missingConfig: string[];
+  /** YL-062, the provider's quota: only `active` holds mail back (docs/operations/mail-quotas.md). `null`: this run did not get to it. */
+  quotaState: MailQuotaState | null;
+  /**
+   * Queue rows the quota holds back now: single mails (part of `remaining`) and, if a due summary finds no room, its rows
+   * (`deferred` and the alert). Not a failure: no attempt is spent. `null`: nothing was held back, or not measured.
+   */
+  quotaWaiting: number | null;
+  /** The quota itself has held one of them for more than two days: no day's quota explains that. */
+  quotaStuck: boolean;
+  /** YL-063: a note about a verified data request has waited longer than a day (docs/operations/staff-notice.md). */
+  staffNoticeOverdue: boolean;
 }

@@ -14,7 +14,7 @@
 import { SUPPORTED_LOCALES, localePath, type Locale } from "../../src/i18n/locales";
 
 export type WorkerDependency = "none" | "middleware" | "required";
-export type MatrixKind = "page" | "static-file" | "redirect" | "canonical-alias" | "not-found" | "not-found-bare" | "dynamic";
+export type MatrixKind = "page" | "static-file" | "redirect" | "canonical-alias" | "not-found" | "not-found-bare" | "dynamic" | "switched-off";
 
 export type MatrixEntry = {
   id: string;
@@ -62,11 +62,14 @@ export const STATIC_FILES = [
 /** Dynamic routes; GET without credentials answers the same on every host. */
 export const DYNAMIC_ROUTES = [
   { path: "/api/events", firstStatus: 405 },
+  // YL-079: the page that takes a browser out of the visit count.
+  { path: "/api/events/opt-out", firstStatus: 200 },
   { path: "/api/field-speed", firstStatus: 405 },
   { path: "/api/leads", firstStatus: 405 },
   { path: "/api/data-request", firstStatus: 405 },
   { path: "/api/data-request/complete", firstStatus: 405 },
   { path: "/api/mail", firstStatus: 401 },
+  { path: "/api/mail/events", firstStatus: 405 },
   { path: "/api/purge", firstStatus: 401 },
   // 503 while the proof-of-work challenge is off, 400 (no purpose) while it is on.
   { path: "/api/challenge", firstStatus: [400, 503] },
@@ -157,6 +160,8 @@ export function buildMatrix(): MatrixEntry[] {
     }
     const missing = localePath(locale, NOT_FOUND_PATH);
     out.push({ id: `404 ${missing}`, kind: "not-found", path: missing, locale, firstStatus: 404, worker: "none" });
+    // YL-108: the press page answers a real 404 while its switch (NEXT_PUBLIC_PRESS_PAGE_ENABLED) is off, which is the default.
+    out.push({ id: `switched-off ${localePath(locale, "/press")}`, kind: "switched-off", path: localePath(locale, "/press"), locale, firstStatus: 404, worker: "none" });
   }
   for (const r of OG_REDIRECT_CASES) {
     out.push({ id: `og-redirect ${r.from}`, kind: "redirect", path: r.from, firstStatus: r.code, location: r.to, worker: "none" });

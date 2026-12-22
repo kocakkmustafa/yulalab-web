@@ -19,7 +19,7 @@ function valid(overrides: Record<string, unknown> = {}) {
     locale: "tr",
     page: "/projects/lifeos",
     product: "lifeos",
-    target: "https://apps.apple.com/tr/app/id123",
+    target: "https://apps.apple.com/tr/app/id6771527233",
     targetCategory: "store",
     session: "a".repeat(32),
     ...overrides,
@@ -53,11 +53,11 @@ describe("event allowlist", () => {
     ]);
   });
 
-  it.each(["home_view", "lead_form_started", "lead_form_submitted"])(
+  it.each([["home_view", "/"], ["lead_form_started", "/contact"], ["lead_form_submitted", "/consulting"]])(
     "accepts the WEB-P1-03 funnel event %s without a target",
-    (event) => {
+    (event, page) => {
       const result = parseEventPayload(
-        valid({ event, target: undefined, targetCategory: undefined, product: undefined, page: "/" }),
+        valid({ event, target: undefined, targetCategory: undefined, product: undefined, page }),
       );
       expect(result.ok, result.ok ? "" : result.reason).toBe(true);
     },

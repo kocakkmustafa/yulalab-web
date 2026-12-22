@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "docs/operations/empty-target-state.txt",
   "publishedSha256": null,
-  "candidateSha256": "05dba120552678d2c9092f5ef587f8a927dbfcd678cae2ffee2c950c6d29598b",
+  "candidateSha256": "07656ec05a1291b3de418f77b95da93d2c6b96b4512c638cac48aa098ce490e5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18"
+  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18 YL-062: quota at the moment of sending, month count with migration 0021 YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews"
 }

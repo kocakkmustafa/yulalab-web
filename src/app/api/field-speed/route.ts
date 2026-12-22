@@ -22,7 +22,7 @@ const refuse = (reason: string, status: number) =>
  * a session value and a page address, and this one must have neither.
  *
  * 404 switch off · 403 not sent by a page of this site · 204 the browser asks not to be tracked, nothing read or kept
- * 429 too many · 400/408/413 not exactly the agreed message · 503 no storage (also: table not there yet) · 202 counted
+ * 429 too many · 400/408/413 not exactly the agreed message · 503 no storage (also: table not there yet) · 202 taken (one drawn value is counted)
  */
 export async function POST(request: Request): Promise<Response> {
   if (!fieldSpeedEnabled()) return refuse("off", 404);
@@ -55,7 +55,7 @@ export async function POST(request: Request): Promise<Response> {
     reportError(error, "/api/field-speed");
     return refuse("storage_unavailable", 503);
   }
-  return NextResponse.json({ stored: true }, { status: 202, headers: NO_STORE });
+  return NextResponse.json({ accepted: true }, { status: 202, headers: NO_STORE });
 }
 
 export async function GET(): Promise<Response> {

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/field-speed-report.ts",
   "publishedSha256": null,
-  "candidateSha256": "408007efc170e3665d0f2ff597697d844ac714bb8159f8316be31ff7265f900a",
+  "candidateSha256": "ab3e4bb2efbcf4465ec1ea62cc576e8fd081ec09ba4c6369ee5f9154e1954b79",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-103a: anonymous speed measurement (LCP, INP, CLS) with its own route, switched off"
+  "reason": "YL-103a: anonymous speed measurement (LCP, INP, CLS) with its own route, switched off YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews"
 }

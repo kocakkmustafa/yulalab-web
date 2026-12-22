@@ -1,0 +1,157 @@
+# Counting visits without personal data (YL-079)
+
+How many visits lead to a product, a store or a form. **Built and switched off.** Whether a switch is on or a
+migration applied somewhere is not written here. The records and periods are also in `data-recipients-and-periods.md`.
+
+## Way of one event
+
+1. A page calls `track()` (`src/lib/analytics/client.ts`), which sends one small message to `POST /api/events`
+   with `sendBeacon`. links.yulalab.com has its own script and sends to the same address.
+2. The server checks it (`src/lib/analytics/events.ts`) and writes one row into the table `attributions`
+   (`src/server/attribution.ts`).
+3. The purge run deletes a row 30 days after it was written (up to a day later; `YULA_PURGE_ENABLED`, off by default).
+
+## What may be counted
+
+Closed lists, asked in the browser before sending and on the server before storing. Anything else is refused with a
+fixed reason, and neither the table nor the log keeps the value.
+
+| Event | On these pages | Sent by |
+|---|---|---|
+| `home_view` | home | `TrackView` |
+| `home_primary_cta` | home | `ExperienceOverlay` |
+| `product_view` | product page; product page of the links hub | `TrackView`; hub |
+| `product_primary_cta` | home, product list, product page, hub | `TrackedLink`, `ExperienceOverlay`; hub |
+| `store_outbound` | product list, product page, hub | `TrackedLink`; hub |
+| `studio_view`, `studio_application_started`, `studio_application_submitted` | studio | `TrackView`, `StudioApplication` |
+| `lead_form_started`, `lead_form_submitted` | contact, consulting | `LeadForm` |
+
+The database knows six more names (`EVENT_NAMES`). No page sends them, so the server refuses them.
+
+| Field | Allowed |
+|---|---|
+| `v`, `event`, `locale` | 1; the table above; one of the 14 languages |
+| `page` | one of the pages above (`src/lib/analytics/pages.ts`), without parameters or fragment |
+| `product` | one of the products of the public registry |
+| `target` | an address that we publish; stored as we publish it, not as it was sent |
+| `targetCategory` | `store`, `web` or `internal`; the server works it out itself |
+| `source`, `medium`, `campaign`, `content` | a tag from `src/lib/analytics/campaign-tags.ts`; any other becomes `other` |
+| `session` | 32 random hexadecimal characters; only its digest is stored |
+
+There is no field for a text, a name, an address or an account.
+
+**Never counted:** data request, verification, parental consent, account deletion, privacy, terms, support and every
+page not listed. A sent contact form is counted without its content or topic, and not at all when the topic is privacy.
+That a form was started is counted before the topic is known. `tests/visit-count-pages.test.ts` walks through every
+address of `tests/fixtures/url-matrix.ts`.
+
+A new page or product starts uncounted: add it in `pages.ts` (a test compares the products with the registry). A new
+campaign: add its tag in `campaign-tags.ts` before the link goes out, never one that differs per recipient.
+
+## What the session value can and cannot tell
+
+The browser makes a random value per tab and keeps it in the session storage of that tab. The server stores only a
+keyed digest (HMAC, `ATTRIBUTION_SECRET`) whose key also contains the day in Istanbul.
+
+- It can tell that several events came from the same tab on the same day.
+- It cannot connect two days, two browsers, the hub and the site, or two tabs opened separately. A duplicated tab
+  carries the same value.
+- It does not say who that was. The row keeps the day only, not the time, so a sent form cannot be put next to a contact
+  message by the second. On a day with a single sent form, whoever may read both tables can still guess that the two
+  belong together; give the login of the report this table only.
+- Whoever has the secret **and** the value out of the tab could compute the digests of that tab. The value is sent
+  with each event but never stored or logged by our code.
+- It lasts as long as the row, 30 days. With very few visitors one digest can stand for one visit whose steps and
+  pages are visible together; it still carries no name, address or device.
+
+The browser also sends the usual headers, among them the address of the page (`Referer`, with its parameters). Our
+code neither stores nor logs them. The IP address is used in memory for the limit of 30 messages a minute, and is not stored with the event. What the
+host's own request log keeps is a hosting setting.
+
+## Who is not counted
+
+On the site:
+
+| | In the browser | On the server |
+|---|---|---|
+| Global Privacy Control or Do Not Track | nothing is sent, the tab's value is removed | 204, the body is not read, nothing stored |
+| this browser was taken out (below) | same | same |
+| the message is blocked, or there is no `sendBeacon` | lost; no second way is tried | nothing arrives |
+
+The page works the same in every case: an event is never waited for.
+
+The hub has a script of its own. For its messages the right-hand column is the rule: the server drops a refused one
+whatever the script did. Before the hub is switched on, its script has to follow the left-hand column too (step 6).
+
+### Taking your own visits out
+
+Open `/api/events/opt-out` on yulalab.com and press the button; the page then says what the browser really kept. The
+same page takes it back. It works without JavaScript and for visitors too.
+
+- Once in **each browser of each device**. A browser inside another app (Instagram, mail) has its own cookies.
+- It is the cookie `yula_uncounted=1`, the same for everybody. On yulalab.com it also holds for links.yulalab.com.
+- It lasts 400 days and starts again each time the page is opened. Deleting cookies, a private window or another
+  browser setting ends it.
+- Visits counted before cannot be taken out: nothing connects them to a person.
+
+## Switch
+
+`NEXT_PUBLIC_ATTRIBUTION_ENABLED`, on only with exactly `1`, fixed at build. Off: no page sends and the route answers
+404. The hub has its own (`var ENABLED`). In this order:
+
+1. migration 0006 is there, then `EVENTS_V2_ENABLED=1`. Without it home, forms and every language except Turkish and
+   English are left out (204);
+2. `ATTRIBUTION_SECRET` is set (without it 503, nothing stored), the purge is on and one real run was seen;
+3. the privacy text that describes this count is published in all languages;
+4. `productionBuildEnv` in `scripts/cloudflare-profile.mjs` drops every name it does not list: add the variable there,
+   with its test;
+5. each of our own browsers is taken out;
+6. the script of the hub follows the same rules as `client.ts`: ask for the refusal and the cookie before anything is
+   kept or sent, no second way beside `sendBeacon` (it would send no cookie), only listed tags, one value per page load
+   when storage is blocked;
+7. the site and the hub are switched on in the same release. With one of them on, the numbers of the way from the hub
+   to a store are wrong.
+
+Way back: switch off, new build. The rows go by themselves after 30 days.
+
+Answers: 202 stored, 204 not counted by choice (or schema not there yet), 400/408/413 not the agreed message, 403
+other site, 404 off, 429 too many, 503 no storage.
+
+## Report
+
+`pnpm exec tsx scripts/ops/visit-report.ts`, reads only, with `YULA_DATABASE_SCHEMA` and `YULA_REPORT_DATABASE_URL`. The
+last 30 days in Istanbul with the running one, so no day is partly deleted.
+
+    2026-01-05  any event                                           12 visits     31 messages
+    2026-01-05    product_view · ostinato                            7 visits      9 messages
+
+**Who can read:** the login of the site may only write. A login that would see only a part of the rows is refused
+(42501) instead of showing a number that is too small. Row security is
+forced on this table, so a right to read or a policy is not enough: it takes a login with `BYPASSRLS` (or a superuser).
+The report prints totals only.
+
+- `visits`: different tabs that did this on that day. A repeated click, a reload or a message that arrives twice
+  changes nothing. **Not persons**: one person with two tabs, or on two days, is two visits; a duplicated tab is the same visit.
+- `messages`: stored rows; higher than `visits` when something was repeated.
+- `any event` is not the sum of the lines below it, because one visit does several things. It is not all visits of the
+  site either: opening the product list, contact, consulting or the start page of the hub is no event, so somebody who
+  does only that is in no line.
+- A visit that goes on past midnight in Istanbul is one visit on each of the two days.
+- Lines of different days must not be added up to "visitors of the month".
+
+Checked with a known number of visits on a real PostgreSQL, also with double sending, a cut connection and the change
+of day: `tests/visit-count-db.test.ts`.
+
+## Limits of the numbers
+
+- Too low: visitors who refuse or block, lost messages, and more than 30 messages a minute from one connection (a
+  large office or mobile network can share one).
+- Too high: robots, link previews and monitoring that run the page like a browser; only those that say so
+  (`navigator.webdriver`) are left out, and a page the browser opened in advance counts only when it is shown. Speed
+  tests of our own against the live site count too. Anyone can also send made-up events that fit the lists; the limit
+  only slows that down. The numbers are for our
+  own work, not proof for a public claim.
+- With storage blocked in the browser, each page load is a visit of its own.
+- A day without a line, or with a small number, can be a quiet day, a day with the switch off, or a failure. The report
+  cannot tell which.
+- Someone who comes from the hub to the site is two visits.
