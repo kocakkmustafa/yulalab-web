@@ -28,6 +28,57 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(sandbox, { recursive: true, force: true }));
 
+describe("open marks in legal text (YL-073)", () => {
+  // Made-up sentences: the build must stop while anything in a legal text is still to be written.
+  it.each([
+    ["privacy/motion", "src/app/[locale]/privacy/motion/page.tsx"],
+    ["account deletion", "src/app/[locale]/delete-account/motion/page.tsx"],
+    ["terms", "src/app/[locale]/terms/page.tsx"],
+    ["consent page", "src/data/motion-consent-copy.ts"],
+  ])("stops for one in the source: %s", (_name, relative) => {
+    const file = path.join(sandbox, relative);
+    const original = fs.readFileSync(file, "utf8");
+    fs.writeFileSync(file, `${original}\nexport const madeUp = "A made-up sentence. [Open point.]";\n`);
+    const result = run(sandbox);
+    fs.writeFileSync(file, original);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(`${relative}: open mark in`);
+  });
+
+  // A bracket glued to a word looks like a style class; in shown text it still counts. One run for all of them.
+  it("stops for one glued to other text, in every kind of shown text", () => {
+    const terms = "src/app/[locale]/terms/page.tsx";
+    const madeUp = [
+      [terms, 'export const a = (locale: string) => text(locale, "Dayanak:[avukat]", "Basis:[one]");', "Basis:[one]"],
+      [terms, "export const B = () => <p>Basis:[two]</p>;", "Basis:[two]"],
+      [terms, "export const c = (name: string) => `${name} [point three]`;", "[point three]"],
+      ["src/data/company.ts", 'export const d = "Basis:[four]";', "Basis:[four]"],
+      ["src/data/motion-store-names.ts", 'export const e = "{[point five]}";', "{[point five]}"],
+    ];
+    const originals = new Map(madeUp.map(([relative]) => [relative, fs.readFileSync(path.join(sandbox, relative), "utf8")]));
+    for (const [relative, line] of madeUp) fs.appendFileSync(path.join(sandbox, relative), `\n${line}\n`);
+    const result = run(sandbox);
+    for (const [relative, original] of originals) fs.writeFileSync(path.join(sandbox, relative), original);
+    expect(result.status).toBe(1);
+    const { issues } = JSON.parse(result.stdout) as { issues: string[] };
+    for (const [relative, , words] of madeUp) expect(issues).toContain(`${relative}: open mark in ${JSON.stringify(words)}`);
+  });
+
+  it("stops for one in a translation only", () => {
+    const file = path.join(sandbox, "messages/content-ja.json");
+    const original = fs.readFileSync(file, "utf8");
+    const content = JSON.parse(original);
+    const key = "Request deletion without the app";
+    expect(content[key]).toBeTypeOf("string");
+    content[key] += "【未定】";
+    writeJson(file, content);
+    const result = run(sandbox);
+    fs.writeFileSync(file, original);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("ja: open mark in the translation of");
+  });
+});
+
 describe("EN-fallback gate in verify-translations", () => {
   it("passes on the committed catalogues and allowlist", () => {
     const result = run(sandbox);

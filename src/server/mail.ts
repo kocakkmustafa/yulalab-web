@@ -17,6 +17,7 @@ import {
   MAIL_ADMISSION_WINDOW_HOURS,
   type MailKind,
   openMailRoom,
+  quotaHeldLongerThan,
   OUTBOX_MAX_ATTEMPTS,
 } from "@/server/mail-admission";
 import {
@@ -500,10 +501,14 @@ export async function drainOutbox(
       );
       if (!rows[0]) throw new Error("outbox counts are unavailable");
       if (quotaHolds.types.length || quotaHolds.ids.length || summaryHeld) {
-        // Not a failure: no attempt is spent and nothing is lost. But one that waits longer than any day's quota is seen.
-        const held = await boundedQueries(db, deadline, () => { poisoned = true; }).query<{ waiting: number; stuck: boolean }>(
+        // Not a failure: no attempt is spent and nothing is lost. But one the quota holds longer than any day's quota is seen.
+        const queries = boundedQueries(db, deadline, () => { poisoned = true; });
+        const held = await queries.query<{
+          waiting: number; old: Array<{ id: string; event_type: OutboxEventType; single: boolean; created_at: string }>;
+        }>(
           `SELECT count(*)::int AS waiting,
-                  coalesce(bool_or(created_at < now() - interval '1 hour' * $5), false) AS stuck
+                  coalesce(json_agg(json_build_object('id', id, 'event_type', event_type, 'single', ${NOT_DEFERRED}, 'created_at', created_at))
+                    FILTER (WHERE created_at < now() - interval '1 hour' * $5), '[]') AS old
              FROM event_outbox
             WHERE delivered_at IS NULL AND attempts < $1 AND event_type = ANY($2::text[])
               AND (send_started_at IS NULL OR ${RETRY_IS_DUE})
@@ -511,7 +516,13 @@ export async function drainOutbox(
           [MAX_ATTEMPTS, deliverable, quotaHolds.types, quotaHolds.ids, DATA_REQUEST_STALE_HOURS, summaryHeld],
         );
         result.quotaWaiting = held.rows[0]?.waiting ?? null;
-        result.quotaStuck = held.rows[0]?.stuck ?? false;
+        try {
+          result.quotaStuck = await quotaHeldLongerThan(queries, (held.rows[0]?.old ?? []).map((row) => ({
+            id: row.id, kind: row.single ? KIND_OF[row.event_type] : "summary", createdAt: new Date(row.created_at),
+          })), DATA_REQUEST_STALE_HOURS);
+        } catch (error) { // The counts above are known: keep them.
+          console.error("how long the mail quota has held queued mail could not be read", errorName(error));
+        }
       }
       return rows[0];
     } finally {

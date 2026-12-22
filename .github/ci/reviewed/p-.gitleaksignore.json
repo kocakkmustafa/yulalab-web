@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": ".gitleaksignore",
   "publishedSha256": null,
-  "candidateSha256": "1b1d4e6fea34b9847d5532269805aa677aa311d320721eb108c933c0413d7422",
+  "candidateSha256": "62899f32801b75d61082feb00deaa60e673e9a3f0d8641f70c4407fcd550459c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-246: OSV-Scanner ve gitleaks is akisi, yok sayma listeleri, koruma testi WEB-246: inceleme dusuk notlari"
+  "reason": "WEB-246: OSV-Scanner ve gitleaks is akisi, yok sayma listeleri, koruma testi WEB-246: inceleme dusuk notlari YL-019: visibly made-up test value; notes reworded"
 }
