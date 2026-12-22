@@ -564,6 +564,7 @@
     "sending": "发送中…",
     "sentEyebrow": "已收到",
     "sentBody": "您的消息已记录。如需查询处理状态，请保存下方参考编号。本页面不确认邮件已送达。",
+    "replyLanguageNote": "界面语言不代表对回复语言或回复时间的承诺。",
     "reference": "参考编号",
     "errors": {
       "closed": "表单目前已关闭。您仍可通过本页邮箱联系我们。",
@@ -745,6 +746,7 @@
       },
       "name": "姓名",
       "problem": "您希望解决的问题",
+      "replyLanguageNote": "界面语言不代表对回复语言或回复时间的承诺。",
       "reference": "参考编号",
       "sending": "发送中",
       "sentTitle": "您的申请已收到。",

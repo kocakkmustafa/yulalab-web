@@ -41,7 +41,7 @@ export function MailCard({ label, address, hint, accent = "#F4F4F5" }: Props) {
         </span>
       </div>
       <div
-        className="absolute left-0 top-6 bottom-6 w-px transition-opacity duration-300 opacity-0 group-hover:opacity-100"
+        className="absolute start-0 top-6 bottom-6 w-px transition-opacity duration-300 opacity-0 group-hover:opacity-100"
         style={{ background: accent, boxShadow: `0 0 14px ${accent}99` }}
       />
     </a>

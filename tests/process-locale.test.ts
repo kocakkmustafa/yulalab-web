@@ -13,7 +13,7 @@ import {
   UNSTATED_PROCESS_LOCALE,
 } from "@/i18n/process-locale";
 import { deletionRequestPayload } from "@/lib/forms/deletion-request";
-import { supportsLeadIntake } from "@/lib/forms/lead-submission";
+import { leadLanguages, supportsLeadIntake } from "@/lib/forms/lead-submission";
 import { validateStudioApplication, type StudioApplication } from "@/lib/studio";
 import { dataRequestVerificationUrl } from "@/server/data-request-token";
 import { personMailLocale } from "@/server/process-mails";
@@ -58,8 +58,9 @@ describe.each(SUPPORTED_LOCALES)("page language %s", (locale) => {
     expect(deletionRequestPayload({ email: "a@b.co", product: "lifeos", locale }).locale).toBe(EXPECTED[locale]);
   });
 
-  it("opens the lead and studio forms only with its own process language", () => {
-    expect(supportsLeadIntake(locale)).toBe(own);
+  it("opens the lead and studio forms, and sends the process language beside the page language", () => {
+    expect(supportsLeadIntake(locale)).toBe(true);
+    expect(leadLanguages(locale)).toEqual({ locale: EXPECTED[locale], displayLocale: locale });
     const application: StudioApplication = {
       name: "Ada", email: "a@b.co", problem: "A problem", budgetBand: "unsure", timing: "now",
       decisionRole: "founder", locale: locale as ProcessLocale,

@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 /**
  * /consulting optional lead form (intent `partnership`). Rendered only when
- * LEADS_ENABLED=1 (default closed) and the locale is tr/en. The flag is read
+ * LEADS_ENABLED=1 (default closed), in every page language. The flag is read
  * while /consulting is prerendered, i.e. at `next build`, not `next start`:
  * for open-mode tests run `LEADS_ENABLED=1 pnpm build` first, then
  * `LEADS_ENABLED=1 playwright test e2e/consulting.spec.ts`. The main CI job
@@ -111,10 +111,18 @@ if (leadsOpen) {
       await expect(page.locator("[data-consulting-email]")).toHaveAttribute("href", /^mailto:yula@yulalab\.com\?subject=/);
     });
 
-    test("de: no form, mailto remains", async ({ page }) => {
+    test("de: the form in German, mailto remains", async ({ page }) => {
       await page.goto("/de/consulting");
-      await expect(page.locator("form")).toHaveCount(0);
+      await expect(page.locator("[data-consulting-lead-form]").getByRole("button", { name: "Senden", exact: true })).toBeVisible();
       await expect(page.locator("[data-consulting-email]")).toBeVisible();
+    });
+
+    test("ar at 320px: the form in Arabic, nothing scrolls sideways", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto("/ar/consulting");
+      await expect(page.locator("[data-consulting-lead-form] form")).toBeVisible();
+      await expect(page.locator("[data-consulting-email]")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     });
 
     test("201 posts intent partnership and shows the receipt", async ({ page }) => {

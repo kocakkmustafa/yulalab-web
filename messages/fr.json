@@ -564,6 +564,7 @@
     "sending": "Envoi en cours…",
     "sentEyebrow": "Reçu",
     "sentBody": "Votre message a été enregistré. Conservez la référence ci-dessous pour demander des informations sur son statut. Cet écran ne confirme pas la remise de l’e-mail.",
+    "replyLanguageNote": "La langue de l’interface ne garantit ni la langue ni le délai de la réponse.",
     "reference": "Référence",
     "errors": {
       "closed": "Le formulaire est actuellement fermé. L’adresse e-mail de cette page permet toujours de nous joindre.",
@@ -745,6 +746,7 @@
       },
       "name": "Nom",
       "problem": "Le problème que vous souhaitez résoudre",
+      "replyLanguageNote": "La langue de l’interface ne garantit ni la langue ni le délai de la réponse.",
       "reference": "Référence",
       "sending": "Envoi en cours",
       "sentTitle": "Votre candidature a été reçue.",

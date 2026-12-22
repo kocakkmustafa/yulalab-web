@@ -564,6 +564,7 @@
     "sending": "Enviando…",
     "sentEyebrow": "Recibido",
     "sentBody": "Tu mensaje quedó registrado. Guarda la referencia de abajo por si necesitas consultar su estado. Esta pantalla no confirma la entrega del correo.",
+    "replyLanguageNote": "El idioma de la interfaz no garantiza el idioma ni el plazo de la respuesta.",
     "reference": "Referencia",
     "errors": {
       "closed": "El formulario está cerrado por ahora. Puedes seguir contactándonos mediante la dirección de correo de esta página.",
@@ -745,6 +746,7 @@
       },
       "name": "Nombre",
       "problem": "El problema que quieres resolver",
+      "replyLanguageNote": "El idioma de la interfaz no garantiza el idioma ni el plazo de la respuesta.",
       "reference": "Referencia",
       "sending": "Enviando",
       "sentTitle": "Recibimos tu solicitud.",

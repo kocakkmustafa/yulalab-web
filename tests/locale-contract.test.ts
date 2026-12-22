@@ -12,13 +12,13 @@ describe("fourteen-language public interface contract", () => {
     expect(OG_LOCALES["zh-Hans"]).toBe("zh_CN");
   });
 
-  it.each(SUPPORTED_LOCALES)("keeps %s Intl-valid without widening form intake", (locale) => {
+  it.each(SUPPORTED_LOCALES)("keeps %s Intl-valid and opens the forms in it", (locale) => {
     expect(Intl.getCanonicalLocales(locale)).toEqual([locale]);
     expect(Intl.DateTimeFormat.supportedLocalesOf([locale])).toHaveLength(1);
     expect(Intl.NumberFormat.supportedLocalesOf([locale])).toHaveLength(1);
     expect(normalizeLocale(locale)).toBe(locale);
     expect(isLocale(locale)).toBe(true);
-    expect(supportsLeadIntake(locale)).toBe(locale === "tr" || locale === "en");
+    expect(supportsLeadIntake(locale)).toBe(true);
     expect(localeAlternates("/privacy")[locale]).toBe(localePath(locale, "/privacy"));
   });
 
