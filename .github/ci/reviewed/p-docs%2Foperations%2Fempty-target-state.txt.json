@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "docs/operations/empty-target-state.txt",
   "publishedSha256": null,
-  "candidateSha256": "995d1be6701f7c6c410fe078804b55acf8e06072fbe71dedc552a962a1f06d21",
+  "candidateSha256": "6fbd0702d3165d2c249d526ffeac0419ac0677889493d503f7d38d6213906c70",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18 YL-062: quota at the moment of sending, month count with migration 0021 YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews YL-052f: a data request is proven and completed by two database functions (migration 0023); the form role's right goes in a separate second step"
+  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18 YL-062: quota at the moment of sending, month count with migration 0021 YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews YL-052f: a data request is proven and completed by two database functions (migration 0023); the form role's right goes in a separate second step 0024: one function gives the visit report its totals, no right on the table"
 }
