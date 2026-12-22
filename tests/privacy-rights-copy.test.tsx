@@ -90,9 +90,10 @@ describe("NEXT_LOCALE cookie duration notice", () => {
     const root = join(__dirname, "..");
     const middleware = readFileSync(join(root, "src/middleware.ts"), "utf8");
     const routing = readFileSync(join(root, "src/i18n/routing.ts"), "utf8");
-    expect(middleware).toMatch(/cookies\.set\("NEXT_LOCALE", locale, \{ path: "\/", sameSite: "lax" \}\)/);
+    expect(middleware).toMatch(/cookies\.set\("NEXT_LOCALE", locale, \{ path: "\/", sameSite: "lax", \.\.\.LOCALE_COOKIE_SECURE \}\)/);
     expect(middleware).not.toMatch(/maxAge|max-age|expires/i);
-    expect(routing).not.toMatch(/localeCookie|maxAge|max-age|expires/i);
+    expect(routing).toMatch(/LOCALE_COOKIE_SECURE = process\.env\.NODE_ENV === "production" \? \{ secure: true \} : \{\};/);
+    expect(routing).not.toMatch(/maxAge|max-age|expires/i);
   });
 
   it.each(SUPPORTED_LOCALES)("states the session lifetime in %s", (locale) => {

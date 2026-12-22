@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "nod
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 
 const ORIGIN = "https://yulalab.com";
@@ -131,10 +132,11 @@ export function checkArtifact(profile, root, head) {
   const next = path.join(dir, "server-functions/default/.next");
   const need = [path.join(next, "required-server-files.json"), path.join(next, "routes-manifest.json"),
     path.join(next, "BUILD_ID"), path.join(dir, "assets/_headers"), path.join(dir, "assets/en.html"),
-    path.join(dir, "cloudflare/next-env.mjs")];
+    path.join(dir, "cloudflare/next-env.mjs"), path.join(dir, "worker.js"), path.join(dir, "site-worker.js"),
+    path.join(dir, "answer-rules.mjs")];
   const missing = need.filter((f) => !existsSync(f)).map((f) => path.relative(root, f));
   if (missing.length) return [`build: missing ${missing.join(", ")}`];
-  const [server, routes, buildId, headersFile, english, dotEnv] = need.map((f) => readFileSync(f, "utf8"));
+  const [server, routes, buildId, headersFile, english, dotEnv, worker] = need.map((f) => readFileSync(f, "utf8"));
   const pages = [english];
   for (const f of ["tr.cache", "robots.txt.cache"]) {
     const files = cacheEntries(path.join(dir, "cache", buildId.trim()), f);
@@ -148,6 +150,13 @@ export function checkArtifact(profile, root, head) {
     .filter((h) => h.key.toLowerCase() === "x-robots-tag");
   // OpenNext bundles every value of the `.env*` files it finds and gives them to the Worker at run time.
   const out = /^(\s*export const \w+ = \{\};)+\s*$/.test(dotEnv) ? [] : ["build: values of a local .env file are inside the Worker"];
+  const rules = readFileSync(new URL("./cloudflare-answer-rules.mjs", import.meta.url), "utf8");
+  const siteWide = (JSON.parse(routes).headers ?? []).filter((r) => r.source.startsWith("/:path")).flatMap((r) => r.headers)
+    .filter((h) => h.key.toLowerCase() !== "x-robots-tag"); // checked per profile below
+  if (!worker.startsWith(WRAPPED_WORKER) || readFileSync(path.join(dir, "answer-rules.mjs"), "utf8") !== rules
+    || !siteWide.every((h) => worker.includes(`${JSON.stringify(h.key)}: ${JSON.stringify(h.value)}`))) {
+    out.push("build: the Worker answers without the header, cookie and cache rules (YL-033)");
+  }
   // YL-032: at its own address a Turkish file would answer before the language choice. This rule stays.
   if (Object.keys(TURKISH_STATIC_PAGES).some((url) => existsSync(path.join(dir, `assets${url}.html`)))) {
     out.push("build: a Turkish page lies at its own address and would answer before the language choice");
@@ -156,14 +165,14 @@ export function checkArtifact(profile, root, head) {
   // refuses) opens only on the founder's "geç".
   if (existsSync(path.join(dir, "assets", READY_DIR))) out.push("build: Turkish ready files are in the build; closed until the founder decides (YL-032)");
   if (profile === "preview") {
-    if (!configHeaders.some((h) => h.source === "/:path*" && /noindex/.test(h.value))) out.push("build: Worker pages carry no noindex header");
+    if (!/"X-Robots-Tag": "noindex/.test(worker) || !configHeaders.some((h) => h.source === "/:path*" && /noindex/.test(h.value))) out.push("build: Worker pages carry no noindex header");
     if (!/^\/\*\n {2}X-Robots-Tag: noindex, nofollow$/m.test(headersFile)) out.push("build: static files carry no noindex header");
     if (!pages.every((html) => NOINDEX_META.test(html))) out.push("build: pages carry no noindex robots tag");
     return out;
   }
   if (env.NEXT_PUBLIC_W8_EXPERIENCE !== "1") out.push("build: the 3D opening is off (NEXT_PUBLIC_W8_EXPERIENCE)");
   if (!head || env.YULA_BUILD_SHA !== head) out.push("build: not made from the checked-out commit by build-production");
-  if (configHeaders.length || /X-Robots-Tag/i.test(headersFile) || pages.some((html) => NOINDEX_META.test(html))) {
+  if (configHeaders.length || /X-Robots-Tag/i.test(headersFile + worker) || pages.some((html) => NOINDEX_META.test(html))) {
     out.push("build: marked noindex");
   }
   if (/^Disallow:\s*\/\s*$/im.test(robotsTxt) || !robotsTxt.includes(`Sitemap: ${ORIGIN}/sitemap.xml`)) {
