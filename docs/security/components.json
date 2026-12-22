@@ -200,8 +200,8 @@
       "id": "EX-HIST-003",
       "kind": "history-scan",
       "subject": "efb8d7b2af602bc70c66c7b0570ca0fd841f0591:e2e/motion-consent.spec.ts:generic-api-key:12",
-      "reason": "WEB-141 test constant (redacted); YL-019 found no real secret, the founder has not yet confirmed that it is a test value",
-      "owner": "founder (WEB-141 answer)",
+      "reason": "WEB-141 test constant (redacted), made up: 44 characters where a real link token has 43, and it decodes to text that names itself an e2e (browser test) token (YL-019)",
+      "owner": "Orchestration (yulalab web)",
       "date": "2026-12-16",
       "reviewBy": "2027-01-31",
       "source": ".gitleaksignore"
@@ -210,8 +210,8 @@
       "id": "EX-HIST-004",
       "kind": "history-scan",
       "subject": "79e46d7cb9651b53c3ab16503bb82e4d3f7dc8b1:tests/attribution-db.test.ts:generic-api-key:20",
-      "reason": "WEB-141 test constant (redacted); same open question",
-      "owner": "founder (WEB-141 answer)",
+      "reason": "WEB-141 test constant (redacted) in an old commit; replaced by a visibly made-up value (YL-019); history is not rewritten, so the fingerprint stays",
+      "owner": "Orchestration (yulalab web)",
       "date": "2026-12-16",
       "reviewBy": "2027-01-31",
       "source": ".gitleaksignore"

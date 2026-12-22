@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "docs/security/components.json",
   "publishedSha256": null,
-  "candidateSha256": "3fc92717d237f831e16e126c682ec0796361a42bf57f131198adb4a5fd02c5e0",
+  "candidateSha256": "d1340fe190bd36861b0c592989d0d32701daf4124922fec1979938309852c7b5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped) YL-082: review fixes to the new list, check script and test YL-082b: verify-components.mjs ratchet for unknown entries (status words, evidence, maxima); reviewed by two Opus reviews YL-024: merged main again (components.json) YL-024: components ceiling 4"
+  "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped) YL-082: review fixes to the new list, check script and test YL-082b: verify-components.mjs ratchet for unknown entries (status words, evidence, maxima); reviewed by two Opus reviews YL-024: merged main again (components.json) YL-024: components ceiling 4 YL-019: visibly made-up test value; notes reworded"
 }

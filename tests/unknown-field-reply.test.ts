@@ -15,7 +15,8 @@ vi.mock("@/server/db", async (importOriginal) => ({
 
 const ORIGIN = "https://yulalab.com";
 const HOSTILE_FIELD = "evil<script>alert(1)</script>_FIELDNAME";
-const SESSION = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6";
+// Visibly made up, in the shape of a browser session token (32 hex characters).
+const SESSION = "deadbeef".repeat(4);
 
 function request(path: string, payload: unknown): Request {
   return new Request(`${ORIGIN}${path}`, {
