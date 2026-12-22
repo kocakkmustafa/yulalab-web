@@ -11,4 +11,4 @@
 - Env name: `YULA_HEALTH_SECRET`. It is its own secret: neither endpoint reads the cron or purge-role values, and `/api/purge` refuses the health secret.
 - Bodies are fixed words only: no error text, no addresses, no secret values.
 - Middleware is unchanged: its matcher already skips `/api/*` and dotted paths such as `/version.json`.
-- Founder step: entering `YULA_HEALTH_SECRET` in the host is part of YENİ-21. Until it is set, the deep and the jobs endpoint answer 503 `disabled`.
+- While `YULA_HEALTH_SECRET` is unset, the deep and the jobs endpoint answer 503 `disabled`.

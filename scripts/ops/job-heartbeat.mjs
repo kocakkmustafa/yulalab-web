@@ -39,7 +39,7 @@ export const WATCHED = [
   // timer. One dropped slot (12 h) plus a late next start (gaps of 218 and 283 min were seen on the
   // hourly cron) is not an incident; two dropped slots in a row (18 h or more) are.
   { workflow: "mail-drain.yml", maxGapMinutes: 1000 },
-  // YL-077: started by hand until their founder steps are done, so `manual` (green) for now. Whoever adds the `cron:`
+  // YL-077: without a schedule they are `manual` (green). Whoever adds the `cron:`
   // line also takes `manualUntilScheduled` out (a test forces it): from then on a lost cron line is red.
   // `maxSuccessAgeMinutes` is read by the alarm (job-alarm.mjs): a job may start on time and still never succeed.
   // Backup: the roadmap warns at 20 h, which needs two runs a day. The other two run daily: a day plus a late start.
@@ -184,7 +184,11 @@ async function main() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
   if (process.env.YULA_JOB_ALARM_ENABLED === "1") {
     const { runAlarm } = await import("./job-alarm.mjs");
-    process.exitCode = await runAlarm({ root, repo, token });
+    // This log is public: an unexpected error is one fixed sentence, never its text.
+    process.exitCode = await runAlarm({ root, repo, token }).catch(() => {
+      console.error("::error::job-alarm: stopped by an unexpected error");
+      return 1;
+    });
     return;
   }
   const verdicts = await check({ root, repo, token });

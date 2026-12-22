@@ -34,8 +34,7 @@ The public log says only fixed sentences, never which job. The person's name sta
 | `purge-db.yml`, `store-readback.yml` | no run or no good run for 30 h |
 | `db-backup.yml` | no run or no good run for 20 h |
 
-The last three are started by hand today and raise nothing. Whoever adds a `cron:` line takes `manualUntilScheduled`
-out of `WATCHED` in the same change; a test forces it. The 20 hours of the backup need **two** runs a day
+A workflow without a `cron:` line raises nothing. Whoever adds one takes `manualUntilScheduled` out of `WATCHED` in the same change; a test forces it. The 20 hours of the backup need **two** runs a day
 (for example `17 2,14 * * *`); with one run a day it would raise an alarm every day.
 
 A red run of `job-heartbeat.yml` means that the alarm itself is broken, never that a job is late. A known fault is red
@@ -62,10 +61,13 @@ a day). Every step is the founder's own; no value goes into a chat, a note or a 
    the second one never succeeded.
 5. Create a fine-grained token for the alarm repository **only**: Issues read and write, Actions read, Metadata read,
    with an end date. Write the date into the calendar: an expired token turns the first watcher red.
-6. In this repository, secrets `YULA_ALARM_TOKEN`, `YULA_ALARM_REPOSITORY` (`owner/name`; a secret so that the public log
-   masks it) and `YULA_HEALTH_SECRET` (same value as at the host); variables `YULA_JOBS_BASE_URL` (`https://` and
+6. In this repository, Settings > Environments: create `job-alarm`, "Deployment branches and tags": only `main`, no reviewer
+   (a reviewer would stop every timed run). Its **environment secrets**, not repository secrets, so that no other branch can
+   read them: `YULA_ALARM_TOKEN`, `YULA_ALARM_REPOSITORY` (`owner/name`; a secret so that the public log
+   masks it) and `YULA_HEALTH_SECRET` (same value as at the host). Repository variables: `YULA_JOBS_BASE_URL` (`https://` and
    the host, nothing after it) and, last, `YULA_JOB_ALARM_ENABLED` = `1`. In the same release the cron line of
    `job-heartbeat.yml` becomes `'7,22,37,52 * * * *'`; without it a late mail is noticed only every 3 hours.
+   (GitHub may list every run as a deployment to `job-alarm`; nothing is deployed.)
 7. **Test alarm:** Actions > "Scheduled job heartbeat" > Run workflow, tick `drill`. The person gets the mail "Alarm: Timed
    jobs: Test alarm", and within about an hour "Well again". Both arrived: the chain works. Nothing arrived: look at
    the run of "Tell the responsible person" and at step 1.

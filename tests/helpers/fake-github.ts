@@ -77,6 +77,7 @@ export class FakeGithub {
   fetch = async (input: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
     const url = new URL(String(input));
     if (url.hostname !== "api.github.com") throw new Error(`unexpected address ${url.hostname}`);
+    if (init.redirect !== "error") throw new Error("a redirect could carry a token to another host");
     const token = new Headers(init.headers).get("authorization")?.replace("Bearer ", "") ?? "";
     const call: Call = { url, method: init.method ?? "GET", token, body: init.body ? JSON.parse(String(init.body)) : null };
     this.requests.push(`${call.method} ${url.pathname}`);
@@ -92,7 +93,7 @@ export class FakeGithub {
     const repo = `${owner}/${name}`;
     const json = (value: unknown, status = 200) => Response.json(structuredClone(value), { status });
     // The site repository is public: every token reads it. The alarm token and the relay token open the private one only.
-    if (repo !== SITE_REPO && (repo !== ALARM_REPO || token === TOKENS.site)) return json({}, 404);
+    if (repo !== SITE_REPO && (repo !== ALARM_REPO || ![TOKENS.alarm, TOKENS.relay].includes(token))) return json({}, 404);
     if (method !== "GET" && repo === SITE_REPO) return json({}, 403);
     const runs = repo === SITE_REPO ? this.siteRuns : this.alarmRuns;
 

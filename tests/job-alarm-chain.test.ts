@@ -203,6 +203,7 @@ class World {
 
   fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     if (!String(input).startsWith(SITE)) return this.github.fetch(input, init);
+    if (init?.redirect !== "error") throw new Error("a redirect could carry the secret to another host");
     if (this.siteDown) throw new Error("site away");
     return GET(new Request(String(input), init));
   };
@@ -399,7 +400,7 @@ describe("the chain from a stopped job to the person", () => {
     const world = await started();
     world.waiting = world.minute - 60;
     await world.pass(15);
-    await world.github.fetch(`https://api.github.com/repos/${ALARM_REPO}/issues/1`, { method: "PATCH", headers: { authorization: `Bearer ${TOKENS.alarm}` }, body: '{"state":"closed"}' });
+    await world.github.fetch(`https://api.github.com/repos/${ALARM_REPO}/issues/1`, { method: "PATCH", redirect: "error", headers: { authorization: `Bearer ${TOKENS.alarm}` }, body: '{"state":"closed"}' });
     await world.github.runRelay();
     await world.pass(15);
     expect(world.mailbox).toEqual(["Alarm: Timed jobs: Mail", "Closed by hand: Timed jobs: Mail", "Alarm: Timed jobs: Mail"]);
@@ -561,6 +562,18 @@ describe("the files", () => {
       expect(off.stdout + off.stderr, value).not.toContain("job-alarm");
       expect(off.stdout, value).toContain("mail-drain.yml");
     }
+  });
+
+  it("an unexpected error is one fixed sentence in the public log", () => {
+    const shim = "globalThis.fetch=async()=>({status:200,headers:new Headers(),json:async()=>new Proxy({},{get(t,k){if(k==='then')return;throw new Error('quiet-place')}})})";
+    const run = spawnSync(process.execPath, ["--import", `data:text/javascript,${encodeURIComponent(shim)}`, "scripts/ops/job-heartbeat.mjs"], {
+      cwd: ROOT, encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: "test", GITHUB_REPOSITORY: SITE_REPO, GITHUB_TOKEN: "x", YULA_JOB_ALARM_ENABLED: "1", ...new World().env },
+    });
+    expect([run.status, run.stdout, run.stderr]).toEqual([1, "", "::error::job-alarm: stopped by an unexpected error\n"]);
+  });
+
+  it("the secrets come from an environment of their own, only while the switch is on", () => {
+    expect(active(".github/workflows/job-heartbeat.yml")).toContain("\n    environment: ${{ vars.YULA_JOB_ALARM_ENABLED == '1' && 'job-alarm' || '' }}\n");
   });
 
   it("two runs of one watcher never overlap: overlapping they could open one alarm twice", () => {
