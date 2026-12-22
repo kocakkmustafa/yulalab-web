@@ -44,7 +44,9 @@ export async function GET(request: Request): Promise<Response> {
          deliberately: reaching it takes five failed attempts (which can
          include an uncertain network outcome). The remedy is to reconcile
          those outcomes, not to infer five definite provider refusals.
-         `held` (a send with an unknown outcome) waits for the same person. */
+         `held` (a send with an unknown outcome) waits for the same person.
+         `retrying` (a verification mail that is sent again by itself, YL-061c3)
+         does not: it is part of `remaining`, and turns into `held` if it fails. */
       // 503 so a monitor sees it, WITH the counts that did happen. The
       // sibling purge route makes the same argument: a job that half-worked
       // must not report success — and must not report zero either, which is

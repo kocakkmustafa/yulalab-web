@@ -171,7 +171,7 @@ export async function POST(request: Request): Promise<Response> {
   // Optional. Absent = today's behaviour. Present but not on the allowlist = 400 with the
   // fixed code only, never the submitted value (WEB-136 pattern). Only a deletion request may
   // name a product; with any other type the field is refused the same way. That keeps the
-  // verification mails one address can receive in 24 h at 5 (deletion: no product + lifeos +
+  // verification requests one address can have in 24 h at 5 (deletion: no product + lifeos +
   // motion = 3, the other two types 1 each) instead of 9.
   if (
     body.product !== undefined &&

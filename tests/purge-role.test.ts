@@ -10,6 +10,9 @@ import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRE
 import { hashToken, purgeDataRequestResidue, VERIFIED_OPEN_REQUEST_MAX_DAYS } from "@/server/data-requests";
 import { resetPool } from "@/server/db";
 import { drainWithLease } from "@/server/mail";
+import { claimOnce } from "@/server/once-claim";
+import { GATE_PURGE_MARGIN_MINUTES, purgeRequestGate } from "@/server/purge-request-gate";
+import { consumeRequestGate, GATE_RULES, resetRequestGateCache } from "@/server/request-gate";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 import { tolerateServerTermination } from "./helpers/pool-termination";
@@ -88,7 +91,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await admin.query("TRUNCATE attributions, leads, data_requests, event_outbox CASCADE");
+  await admin.query("TRUNCATE attributions, leads, data_requests, event_outbox, request_gate_buckets, request_gate_salts CASCADE");
 });
 
 type Seed = { state?: "pending" | "verified" | "expired"; created: Date; completed?: boolean; outbox?: "sent" | "waiting" | "none"; marker?: string };
@@ -164,7 +167,7 @@ describe("the purge role does its work", () => {
     await admin.query("INSERT INTO lead_consents (lead_id, notice_version, lawful_basis) SELECT id, '2026-01-01', 'consent' FROM leads");
 
     expect(await callRoute()).toEqual({
-      status: 200, body: { purged: 0, purgedLeads: 1, purgedOutbox: 1, expiredVerifications: 2, purgedDataRequests: 5 },
+      status: 200, body: { purged: 0, purgedLeads: 1, purgedOutbox: 1, expiredVerifications: 2, purgedDataRequests: 5, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 } },
     });
     expect(await requests()).toEqual([...kept, windowClosed, openRequest].sort());
     // The open request's own mail row went at ITS 30 days (purgedOutbox: 1); the request itself stays.
@@ -175,7 +178,7 @@ describe("the purge role does its work", () => {
     expect((await admin.query("SELECT 1 FROM lead_consents")).rowCount).toBe(1); // by cascade: the role has no right there
 
     expect(await callRoute()).toEqual({
-      status: 200, body: { purged: 0, purgedLeads: 0, purgedOutbox: 0, expiredVerifications: 0, purgedDataRequests: 0 },
+      status: 200, body: { purged: 0, purgedLeads: 0, purgedOutbox: 0, expiredVerifications: 0, purgedDataRequests: 0, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 } },
     });
     expect(await requests()).toHaveLength(5);
   });
@@ -436,7 +439,9 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
       `SELECT p.proacl::text AS f, c.relacl::text AS v, obj_description(p.oid, 'pg_proc') AS fm, obj_description(c.oid, 'pg_class') AS vm,
               (SELECT json_agg(m ORDER BY m.member) FROM pg_auth_members m WHERE m.roleid = $1::regrole)::text AS members
          FROM pg_proc p, pg_class c WHERE p.proname = 'purge_expired' AND c.oid = 'purge_due_schedule'::regclass`, [VIEW_OWNER])).rows[0];
-    const applied = await catalog();
+    const later = readFileSync(path.resolve(import.meta.dirname, "../db/migrations/0018_purge_ended_gate_rows.sql"), "utf8");
+    const latest = await catalog();
+    const applied = { ...latest, fm: "yulalab:migration=0017:purge-expired-send-marker", vm: "yulalab:migration=0017:purge-due-schedule" };
     expect(applied).toMatchObject({ fm: expect.stringContaining("=0017:"), vm: expect.stringContaining("=0017:") });
     const ownerPool = open(url(OWNER, SCHEMA), 1);
     const owner = await ownerPool.connect(); // one session: a pool drops the connection, and its settings, after an error
@@ -472,11 +477,241 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
     } finally {
       await owner.query("ROLLBACK");
       await owner.query(file);
+      await owner.query(later);
       owner.release();
       await ownerPool.end();
     }
-    expect(await catalog()).toEqual(applied);
+    expect(await catalog()).toEqual(latest);
     expect((await manual(true)).data_requests_deleted).toBe(0);
+  });
+});
+
+/** YL-061f: request counts, spent proofs and day salts. Real roles; the rows of a form are written by the site's own code. */
+describe("the request counter and the spent proofs (0018)", () => {
+  const MARGIN = GATE_PURGE_MARGIN_MINUTES * 60_000;
+  const HOUR = 60 * 60 * 1000;
+  let forms: Pool;
+  let n = 0;
+  beforeAll(() => { forms = open(url(INTAKE), 12); });
+  afterAll(async () => { await forms.end(); });
+  beforeEach(resetRequestGateCache);
+
+  /** A row that ended (or will end) at `end`; returns its key. */
+  async function row(end: Date, scope = "t_hour"): Promise<string> {
+    const key = (n += 1).toString(16).padStart(64, "0");
+    await admin.query("INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES ($1, $2, $3, 3, $4)",
+      [key, scope, new Date(end.getTime() - HOUR), end]);
+    return key;
+  }
+  const salt = (daysAgo: number) =>
+    admin.query("INSERT INTO request_gate_salts (day, salt) VALUES ((now() AT TIME ZONE 'UTC')::date - $1::int, decode(repeat('ab', 32), 'hex'))", [daysAgo]);
+  const keys = async () => (await admin.query<{ key: string }>("SELECT key FROM request_gate_buckets ORDER BY key")).rows.map((r) => r.key);
+  const saltAges = async () =>
+    (await admin.query<{ age: number }>("SELECT (now() AT TIME ZONE 'UTC')::date - day AS age FROM request_gate_salts ORDER BY 1")).rows.map((r) => r.age);
+  const databaseNow = async (): Promise<Date> => (await admin.query("SELECT now() AS t")).rows[0].t;
+  const byFunction = async (dry: boolean, asOf: Date) => {
+    const { rows } = await purge.query("SELECT affected::int AS n FROM purge_expired($1, $2) WHERE target LIKE 'request_gate%' ORDER BY target", [dry, asOf]);
+    return rows.map((r) => r.n);
+  };
+  const bySite = async (_dry: boolean, asOf: Date) => {
+    const { deleted, salts } = await purgeRequestGate(purge, asOf);
+    return [deleted, salts];
+  };
+  const ways = [["the site", bySite], ["purge_expired(false)", byFunction]] as const;
+
+  it("the daily route deletes what has ended, keeps the rest, says how many, and finds nothing the second time", async () => {
+    const now = Date.now();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const info = vi.spyOn(console, "log").mockImplementation(() => {});
+    await row(new Date(now - MARGIN - 1000));
+    await row(new Date(now - MARGIN - 1000), "altcha_used");
+    const kept = [await row(new Date(now - MARGIN + 60_000)), await row(new Date(now + HOUR), "altcha_used")];
+    for (const days of [0, 1, 2]) await salt(days);
+    expect((await callRoute()).body.gate).toEqual({ deleted: 2, salts: 1, overdue: 0, remaining: 2 });
+    expect(info.mock.calls).toEqual([["request gate purge:", '{"deleted":2,"salts":1,"overdue":0,"remaining":2}']]);
+    expect([await keys(), await saltAges()]).toEqual([kept, [0, 1]]);
+    expect(await callRoute()).toMatchObject({ status: 200, body: { gate: { deleted: 0, salts: 0, overdue: 0, remaining: 2 } } });
+    expect(log).not.toHaveBeenCalled();
+
+    // A run was missed: a daily count falls due at 00:30, so it is only 24.5 hours late at the next 01:00. The salt is a day late too.
+    await row(new Date(now - MARGIN - 24.5 * HOUR));
+    await row(new Date(now - MARGIN - 24 * HOUR)); // yesterday's run was a moment too early for this one: no alarm
+    await salt(4);
+    expect((await callRoute()).body.gate).toEqual({ deleted: 2, salts: 1, overdue: 2, remaining: 2 });
+    expect(log.mock.calls).toEqual([["request gate purge: rows an earlier run should have deleted:", 2]]);
+    log.mockRestore();
+    info.mockRestore();
+  });
+
+  it.each(ways)("%s: a row goes exactly 15 minutes after its end, not a millisecond earlier; the dry run says the same number", async (_name, run) => {
+    const asOf = new Date(Date.now() - 5000);
+    await row(new Date(asOf.getTime() - MARGIN));
+    const kept = await row(new Date(asOf.getTime() - MARGIN + 1));
+    expect(await byFunction(true, asOf)).toEqual([1, 0]);
+    expect(await run(false, asOf)).toEqual([1, 0]);
+    expect(await keys()).toEqual([kept]);
+    expect(await byFunction(true, asOf)).toEqual([0, 0]);
+  });
+
+  it.each(ways)("%s: a caller's clock that runs ahead deletes nothing early, one that runs behind only deletes later", async (name, run) => {
+    const now = (await databaseNow()).getTime();
+    const kept = await row(new Date(now - MARGIN + 60_000));
+    const due = await row(new Date(now - MARGIN - 60_000));
+    for (const days of [1, 2]) await salt(days);
+    const behind = new Date(now - 15 * 60_000);
+    expect((await run(false, behind))[0]).toBe(0);
+    expect(await keys()).toEqual([kept, due]);
+    // The manual function refuses a clock more than five minutes ahead; the site's clock is set back however far it is.
+    const ahead = new Date(now + (name === "the site" ? 15 : 4) * 60_000);
+    const expected = await byFunction(true, new Date(now + 4 * 60_000));
+    expect(await run(false, ahead)).toEqual(expected);
+    expect(expected[0]).toBe(1);
+    expect([await keys(), (await saltAges()).includes(1)]).toEqual([[kept], true]);
+  });
+
+  it.each(ways)("%s, with a database 15 minutes ahead of the web server: a count still limits and a used proof stays used", async (_name, run) => {
+    const web = new Date((await databaseNow()).getTime() - 15 * 60_000);
+    const rule = { scope: "t_short", limit: 1, windowSeconds: 60 };
+    const opened = new Date(Math.max(web.getTime() - 10_000, new Date(web).setUTCHours(0, 0, 0, 0))); // one UTC day, one key
+    const hit = (at: Date) => consumeRequestGate(forms, "198.51.100.7", [rule], { now: at, timeoutMs: 10_000 });
+    expect((await hit(opened)).allowed).toBe(true); // ends in 50 s or more by the web clock
+    // A proof used when it was issued: good for 300 s, its row for 900 s more (altcha.ts). Its last usable moment is now.
+    const spend = (at: Date, seconds: number) => claimOnce(forms, "altcha_used", "signature", seconds + 900, { now: at, timeoutMs: 10_000 });
+    expect(await spend(new Date(web.getTime() - 300_000), 300)).toBe(true);
+    expect(await run(false, new Date())).toEqual([0, 0]);
+    expect((await hit(web)).allowed).toBe(false);
+    expect(await spend(web, 1)).toBe(false);
+  });
+
+  it("the database holds the purge role to the rule, whatever the statement says", async () => {
+    await row(new Date(Date.now() - MARGIN - 1000));
+    const kept = [await row(new Date(Date.now() - MARGIN + 60_000)), await row(new Date(Date.now() + HOUR))];
+    for (const days of [0, 1, 2]) await salt(days);
+    expect((await purge.query("DELETE FROM request_gate_buckets")).rowCount).toBe(1);
+    expect((await purge.query("DELETE FROM request_gate_salts")).rowCount).toBe(1);
+    expect([await keys(), await saltAges()]).toEqual([kept, [0, 1]]);
+  });
+
+  it.each(ways)("%s waits for a form that renews an ended count, then sees the new end and leaves it", async (_name, run) => {
+    const key = await row(new Date(Date.now() - 2 * HOUR));
+    const form = await forms.connect();
+    try {
+      await form.query("BEGIN");
+      await form.query("UPDATE request_gate_buckets SET hits = 1, window_start = now(), expires_at = now() + interval '1 hour' WHERE key = $1", [key]);
+      const running = run(false, new Date());
+      running.catch(() => {});
+      await lockWaiters(1);
+      await form.query("COMMIT");
+      expect(await running).toEqual([0, 0]);
+    } finally {
+      await form.query("ROLLBACK");
+      form.release();
+    }
+    expect(await keys()).toEqual([key]);
+  });
+
+  it("a row renewed in the middle of a step does not end the run: every other due row still goes", async () => {
+    const key = await row(new Date(Date.now() - 3 * HOUR));
+    for (let i = 0; i < 9; i += 1) await row(new Date(Date.now() - 2 * HOUR + i));
+    const form = await forms.connect();
+    try {
+      await form.query("BEGIN");
+      await form.query("UPDATE request_gate_buckets SET window_start = now(), expires_at = now() + interval '1 hour' WHERE key = $1", [key]);
+      const running = purgeRequestGate(purge, new Date(), { stepRows: 3 });
+      running.catch(() => {});
+      await lockWaiters(1);
+      await form.query("COMMIT");
+      expect(await running).toMatchObject({ deleted: 9, remaining: 1 });
+    } finally {
+      await form.query("ROLLBACK");
+      form.release();
+    }
+    expect(await keys()).toEqual([key]);
+  });
+
+  it("purges of both kinds next to forms that are being sent: no deadlock, no refusal by fault, no lost count", async () => {
+    const rules = [GATE_RULES.leadIpHour, GATE_RULES.leadIpDay];
+    const at = new Date();
+    const clients = Array.from({ length: 40 }, (_, i) => `198.51.100.${i + 1}`);
+    const send = () => Promise.all(clients.map((ip) => consumeRequestGate(forms, ip, rules, { now: at, timeoutMs: 20_000 })));
+    for (let round = 0; round < 4; round += 1) {
+      await admin.query("TRUNCATE request_gate_buckets");
+      await send();
+      // The hour is over for everyone and due; the day is still counting.
+      await admin.query("UPDATE request_gate_buckets SET window_start = now() - interval '3 hours', expires_at = now() - interval '2 hours' WHERE scope = 'lead_ip_hour'");
+      await Promise.all([send(), purgeRequestGate(purge, new Date(), { stepRows: 3 }), send(), manual(false), purgeRequestGate(purge, new Date(), { stepRows: 5 })]);
+      const { rows } = await admin.query("SELECT scope, hits, count(*)::int AS n FROM request_gate_buckets GROUP BY 1, 2 ORDER BY 1");
+      expect(rows).toEqual([{ scope: "lead_ip_day", hits: 3, n: 40 }, { scope: "lead_ip_hour", hits: 2, n: 40 }]);
+    }
+  });
+
+  it("small steps: an error in the middle keeps what is done, is reported, and the next run finishes; the manual run undoes all", async () => {
+    const end = Date.now() - 2 * HOUR;
+    const all: string[] = [];
+    for (let i = 0; i < 7; i += 1) all.push(await row(new Date(end + i)));
+    await admin.query(`CREATE FUNCTION t_gate() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF OLD.key = '${all[4]}' THEN RAISE EXCEPTION 'boom'; END IF; RETURN OLD; END $$;
+      CREATE TRIGGER t_gate BEFORE DELETE ON request_gate_buckets FOR EACH ROW EXECUTE FUNCTION t_gate()`);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(manual(false)).rejects.toThrow("boom");
+      expect(await keys()).toEqual(all);
+      expect(await callRoute()).toMatchObject({ status: 503, body: { gate: null, failed: ["gate"], purged: 0, purgedOutbox: 0 } });
+      expect(await keys()).toEqual(all); // one step of 1,000 holds them all
+      await expect(purgeRequestGate(purge, new Date(), { stepRows: 2 })).rejects.toThrow("boom");
+      expect(await keys()).toEqual(all.slice(4));
+      expect(JSON.stringify(log.mock.calls)).not.toContain("boom");
+    } finally {
+      log.mockRestore();
+      await admin.query("DROP TRIGGER t_gate ON request_gate_buckets; DROP FUNCTION t_gate()");
+    }
+    expect(await purgeRequestGate(purge, new Date(), { stepRows: 2, maxSteps: 1 })).toMatchObject({ deleted: 2, remaining: 1 }); // the limit of a run
+    expect(await purgeRequestGate(purge, new Date(), { stepRows: 2 })).toMatchObject({ deleted: 1, remaining: 0 });
+  });
+
+  it("0018 gives nobody a new right, runs again safely, stops at an unknown definition, and rolls back by its own text", async () => {
+    const [f17, f18] = ["0017_manual_purge_send_marker.sql", "0018_purge_ended_gate_rows.sql"].map((name) =>
+      readFileSync(path.resolve(import.meta.dirname, "../db/migrations", name), "utf8"));
+    const state = async () => (await admin.query(
+      `SELECT p.proacl::text AS f, p.prosrc, c.relacl::text AS v, pg_get_viewdef(c.oid) AS def, obj_description(p.oid, 'pg_proc') AS fm, obj_description(c.oid, 'pg_class') AS vm,
+              (SELECT json_agg(m ORDER BY m.member) FROM pg_auth_members m WHERE m.roleid = $1::regrole)::text AS members,
+              (SELECT count(*)::int FROM pg_policy WHERE polname = 'yulalab_purge_ended_only') AS policies
+         FROM pg_proc p, pg_class c WHERE p.proname = 'purge_expired' AND c.oid = 'purge_due_schedule'::regclass`, [VIEW_OWNER])).rows[0];
+    const applied = await state();
+    expect(applied).toMatchObject({ fm: expect.stringContaining("=0018:"), policies: 2 });
+    const drops = f18.match(/DROP POLICY yulalab_purge_ended_only ON request_gate_\w+;/g)!;
+    expect(drops).toHaveLength(2);
+    const ownerPool = open(url(OWNER, SCHEMA), 1);
+    const owner = await ownerPool.connect();
+    try {
+      await owner.query(
+        `SELECT set_config('yulalab.intake_role', $1, false), set_config('yulalab.mail_role', $2, false), set_config('yulalab.purge_role', $3, false),
+                set_config('yulalab.count_role', $4, false), set_config('yulalab.view_owner_role', $5, false)`, [INTAKE, MAIL, PURGE, COUNT, VIEW_OWNER]);
+      await owner.query(f18);
+      expect(await state()).toEqual(applied);
+      await owner.query(f17);
+      for (const drop of drops) await owner.query(drop);
+      const before = await state();
+      expect(before).toMatchObject({ f: applied.f, v: applied.v, members: applied.members, fm: expect.stringContaining("=0017:"), policies: 0 });
+      await owner.query(`REVOKE DELETE ON request_gate_buckets FROM ${PURGE}; GRANT DELETE, SELECT ON request_gate_buckets TO ${PURGE}`);
+      await expect(owner.query(f18)).rejects.toThrow("apply 0016 before 0018");
+      await owner.query("ROLLBACK");
+      await owner.query(`REVOKE SELECT ON request_gate_buckets FROM ${PURGE}; GRANT SELECT (expires_at) ON request_gate_buckets TO ${PURGE}`);
+      await expect(owner.query(f18.replace("AND d.due_from <= as_of'", "AND d.due_from < as_of'"))).rejects.toThrow("is not the function of 0017");
+      await owner.query("ROLLBACK");
+      // Statement by statement, as psql does without --single-transaction: it stops before it changes anything.
+      await owner.query("SELECT set_config('yulalab.one_transaction_0018', 'on', true)");
+      await expect(owner.query(f18.slice(f18.indexOf("DO $mig$")))).rejects.toThrow("in one transaction");
+      expect(await state()).toEqual(before); // nothing half applied
+      await owner.query("COMMENT ON FUNCTION purge_expired(boolean, timestamptz) IS 'yulalab:migration=0018:x'"); // the stamp without the rule
+      await expect(owner.query(f18)).rejects.toThrow("does not carry the rule");
+      await owner.query("COMMENT ON FUNCTION purge_expired(boolean, timestamptz) IS 'yulalab:migration=0017:x'");
+    } finally {
+      await owner.query("ROLLBACK");
+      await owner.query(f18);
+      owner.release();
+      await ownerPool.end();
+    }
+    expect(await state()).toEqual(applied);
   });
 });
 

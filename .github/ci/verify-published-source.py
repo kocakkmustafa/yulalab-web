@@ -105,7 +105,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-061c1 (2026-12-22, Orchestration brief YL-061 slice c): the drain takes and releases a lease row instead of a session advisory lock, so the scripted route tests expect those statements and every transaction carries its limits (b03e3b2d… → 17029224…, `shasum -a 256`); not a founder approval.
     # YL-061c2 (2026-12-22, Orchestration brief YL-061 slice c): the scripted drain tests expect the send marker commit before the send and the row lock after it; a held row answers 503; no send that a slow database would cut short (17029224… → 60101904…, `shasum -a 256`); not a founder approval.
     # YL-061c2 (2026-12-22): the marker statement returns its exact time (60101904… → e9aaba26…, `shasum -a 256`); not a founder approval.
-    "tests/mail-budget.test.ts": "e9aaba268a85a513ae9092d0fd5ef762d2b0953d2fd04f9781dd3ea39af26351",
+    # YL-061c3 (2026-12-22, founder decision 6 of 10:31, automatic resend): the scripted drain tests expect the claim to read the marker and a verification mail to count its attempt with the marker (e9aaba26… → 02d2bf90…, `shasum -a 256`); the bytes themselves are not a founder approval.
+    "tests/mail-budget.test.ts": "02d2bf90ce36a65c304c177718ef30fd189a8cadf7fe2f80a53c5408fc5ae82d",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",

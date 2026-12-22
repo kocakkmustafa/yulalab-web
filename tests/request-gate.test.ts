@@ -324,6 +324,23 @@ describe("consumeRequestGate", () => {
     expect(rows[0].key).not.toBe(rows[1].key);
   });
 
+  it.each([
+    // [scope, opened, ends]: at the end of the window, or 15 minutes after the UTC day of the key, whichever is first.
+    ["lead_ip_day", "2026-12-01T00:00:00.000Z", "2026-12-02T00:00:00.000Z"],
+    ["lead_ip_day", "2026-12-01T00:15:00.001Z", "2026-12-02T00:15:00.000Z"],
+    ["lead_ip_day", "2026-12-01T01:00:01.000Z", "2026-12-02T00:15:00.000Z"],
+    ["lead_ip_day", "2026-12-01T23:59:59.999Z", "2026-12-02T00:15:00.000Z"],
+    ["lead_ip_hour", "2026-12-01T22:00:00.000Z", "2026-12-01T23:00:00.000Z"],
+    ["lead_ip_hour", "2026-12-01T23:30:00.000Z", "2026-12-02T00:15:00.000Z"],
+  ])("%s opened %s ends %s, so the 01:00 UTC purge of the next day takes it (YL-061f)", async (scope, opened, ends) => {
+    const now = new Date(opened);
+    for (let i = 0; i < 2; i += 1) await consumeRequestGate(intake, "198.51.100.77", [GATE_RULES.leadIpHour, GATE_RULES.leadIpDay], { now });
+    const { rows } = await admin.query("SELECT hits, expires_at AS end FROM request_gate_buckets WHERE scope = $1", [scope]);
+    expect(rows).toEqual([{ hits: 2, end: new Date(ends) }]);
+    // Due 15 minutes later (purge-request-gate.ts); by 01:00 of the next UTC day in every case.
+    expect(new Date(ends).getTime() + 15 * 60_000).toBeLessThanOrEqual(Date.parse("2026-12-02T01:00:00.000Z"));
+  });
+
   it("tells a refused caller to come back at midnight when that is sooner than the window", async () => {
     const day: GateRule = { scope: "t_ra_day", limit: 1, windowSeconds: 86_400 };
     const at23 = new Date("2026-12-01T23:00:00.000Z");
