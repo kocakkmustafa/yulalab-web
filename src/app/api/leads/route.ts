@@ -34,6 +34,8 @@ import {
 } from "@/server/leads";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { studioEnabled } from "@/server/studio-surface";
+import { reportError } from "@/server/error-report";
+import { OnceClaimUnavailableError } from "@/server/once-claim";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -267,6 +269,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!proof.ok) {
       if (proof.reason === "unavailable") {
         console.error("lead proof unavailable");
+        reportError(new OnceClaimUnavailableError(), "/api/leads");
         return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
       }
       return challengeRefusedResponse();
@@ -288,6 +291,7 @@ export async function POST(request: Request): Promise<Response> {
     } catch (error) {
       if (!(error instanceof RequestGateUnavailableError)) throw error;
       console.error("lead gate unavailable");
+      reportError(error, "/api/leads");
       return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
     }
   }
@@ -308,6 +312,7 @@ export async function POST(request: Request): Promise<Response> {
     // Only the failure SHAPE. Everything in the payload is personal data,
     // and a stack trace or an echoed row is the easiest way to leak it.
     console.error("lead write failed", redactWriteFailure(error));
+    reportError(error, "/api/leads");
     return NextResponse.json({ error: "storage_unavailable" }, { status: 503 });
   }
 }

@@ -30,6 +30,7 @@ import {
   withinBudget,
   type Queryable,
 } from "@/server/mail-budget";
+import { errorName, reportError } from "@/server/error-report";
 import {
   mailIdentityDiagnosticCodes,
   resolveMailIdentity,
@@ -368,8 +369,9 @@ export async function drainWithLease(
   let lease: LeaseTake;
   try {
     lease = await takeDrainLease(pool);
-  } catch {
+  } catch (error) {
     console.error("mail drain aborted: the consumer lease could not be taken");
+    reportError(error, "/api/mail");
     return { ...emptyDrainResult(), aborted: true };
   }
   if (lease === "busy") {
@@ -389,9 +391,10 @@ export async function drainWithLease(
   result.leaseTakenOver = lease.takenOver;
   try {
     await releaseDrainLease(pool, lease.owner);
-  } catch {
+  } catch (error) {
     result.aborted = true;
     console.error("mail drain aborted: the consumer lease was lost or not released cleanly");
+    reportError(error, "/api/mail");
   }
   return result;
 }
@@ -593,6 +596,7 @@ export async function drainOutbox(
         // Only an explicit HTTP rejection establishes a known failed send. A
         // network error, timeout or gateway answer may follow provider acceptance.
         const uncertain = !(error instanceof MailProviderRejectionError) || error.ambiguous;
+        reportError(error, "/api/mail");
         if (uncertain) result.uncertain += 1;
         // A provider 429/5xx is a known failure that says nothing about THIS
         // message: no attempt is spent. A timeout or network error may follow
@@ -661,7 +665,8 @@ export async function drainOutbox(
           poisoned = true;
         }
       }
-      console.error("outbox drain aborted", error instanceof Error ? error.name : "unknown");
+      console.error("outbox drain aborted", errorName(error));
+      reportError(error, "/api/mail");
       result.aborted = true;
     } finally {
       db.release(poisoned ? true : undefined);
@@ -902,6 +907,7 @@ async function sendLeadDigest(
         throw error;
       }
       const uncertain = !(error instanceof MailProviderRejectionError) || error.ambiguous;
+      reportError(error, "/api/mail");
       if (uncertain) result.uncertain += 1;
       // Same rule as the one-by-one path: a provider 429/5xx spends no attempt,
       // so an outage cannot retire every deferred lead and the alert row.
@@ -939,7 +945,8 @@ async function sendLeadDigest(
         poisoned = true;
       }
     }
-    console.error("lead summary aborted", error instanceof Error ? error.name : "unknown");
+    console.error("lead summary aborted", errorName(error));
+    reportError(error, "/api/mail");
     result.aborted = true;
   } finally {
     db.release(poisoned ? true : undefined);

@@ -5,6 +5,7 @@ import { purgeExpiredLeads, purgeExpiredOutbox } from "@/server/leads";
 import { purgeDataRequestResidue } from "@/server/data-requests";
 import { authorisedByCronSecret } from "@/server/cron-auth";
 import { purgeEnabled } from "@/server/purge-switch";
+import { errorName, reportError, sqlState } from "@/server/error-report";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -71,7 +72,8 @@ export async function GET(request: Request): Promise<Response> {
       purged = await purgeExpiredAttributions(pool, now);
     } catch (error) {
       failures.push("attributions");
-      console.error("attribution purge failed", error instanceof Error ? error.name : "unknown");
+      console.error("attribution purge failed", errorName(error));
+      reportError(error, "/api/purge");
     }
 
     let purgedLeads: number | null = null;
@@ -79,7 +81,8 @@ export async function GET(request: Request): Promise<Response> {
       purgedLeads = await purgeExpiredLeads(pool, now);
     } catch (error) {
       failures.push("leads");
-      console.error("lead purge failed", error instanceof Error ? error.name : "unknown");
+      console.error("lead purge failed", errorName(error));
+      reportError(error, "/api/purge");
     }
 
     let expiredVerifications: number | null = null;
@@ -90,7 +93,8 @@ export async function GET(request: Request): Promise<Response> {
       purgedDataRequests = residue.deleted;
     } catch (error) {
       failures.push("verifications");
-      console.error("verification residue purge failed", error instanceof Error ? error.name : "unknown");
+      console.error("verification residue purge failed", errorName(error));
+      reportError(error, "/api/purge");
     }
 
     let purgedOutbox: number | null = null;
@@ -98,7 +102,8 @@ export async function GET(request: Request): Promise<Response> {
       purgedOutbox = await purgeExpiredOutbox(pool, now);
     } catch (error) {
       failures.push("outbox");
-      console.error("outbox purge failed", error instanceof Error ? error.name : "unknown");
+      console.error("outbox purge failed", errorName(error));
+      reportError(error, "/api/purge");
     }
 
     if (failures.length > 0) {
@@ -111,12 +116,12 @@ export async function GET(request: Request): Promise<Response> {
     // Class and SQLSTATE only (WEB-119): `error.message` from the driver can
     // carry connection details or row values, and this log is the only place
     // the failure is recorded. The sibling steps above already log `name` only.
-    const code = (error as { code?: unknown } | null)?.code;
     console.error(
       "purge failed",
-      error instanceof Error ? error.name : "unknown",
-      typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : "no-code",
+      errorName(error),
+      sqlState(error) ?? "no-code",
     );
+    reportError(error, "/api/purge");
     return NextResponse.json({ purged: null, reason: "purge_failed" }, { status: 503 });
   }
 }
