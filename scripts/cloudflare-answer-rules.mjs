@@ -74,7 +74,11 @@ function ownPicture(address) {
   const own = "https://own.invalid";
   if (!address.startsWith("/") || !URL.canParse(address, own)) return false;
   const { origin, pathname } = new URL(address, own);
-  return origin === own && !RESERVED.test(decoded(pathname));
+  try {
+    return origin === own && !RESERVED.test(decodeURIComponent(pathname));
+  } catch {
+    return false; // "/%ff": the generated code would throw on it
+  }
 }
 function refusal(request) {
   const { pathname, searchParams } = new URL(request.url);
