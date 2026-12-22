@@ -22,6 +22,7 @@ import { validateRegistry } from "@/lib/public-registry";
 import { STATUS_PILL_KEY } from "@/lib/status-pill-key";
 import { CLOSED_TEST_HREF, isComingSoon, storeLinksOf } from "@/lib/store-slots";
 import { DELETION_PRODUCTS } from "@/lib/forms/deletion-request";
+import { DATA_REQUEST_PRODUCTS } from "@/server/data-requests";
 import type { ProductPublicRecord, ProjectConfig } from "@/lib/types";
 import {
   TEMPLATE_PREVIEW_PATH,
@@ -40,7 +41,7 @@ type Messages = Record<string, unknown>;
 type Size = { width: number; height: number };
 
 /** Everything the checks look at, for one product slug. */
-type World = {
+export type World = {
   slug: string;
   projects: ProjectConfig[];
   registry: ProductPublicRecord[];
@@ -69,11 +70,36 @@ type World = {
   handLists: Record<string, string>;
 };
 
-export const HAND_LISTS: Record<string, string> = {
-  "scripts/verify-switch.mjs": "PRODUCT_SLUGS (line 15): live readback of every product page",
-  "e2e/core-routes.spec.ts": "PRODUCT_SLUGS (line 49): browser run over every product page",
-  "tests/fixtures/url-matrix.ts": "OG_PROJECT_SLUGS (line 95): /projects/<slug>/opengraph-image redirect rows",
+/** Slug lists kept by hand. `anchor` is the text just before the list's `[`; the slug must stand inside that list. */
+export const HAND_LISTS: Record<string, { anchor: string; what: string }> = {
+  "scripts/verify-switch.mjs": { anchor: "PRODUCT_SLUGS =", what: "live readback of every product page" },
+  "e2e/core-routes.spec.ts": { anchor: "const PRODUCT_SLUGS =", what: "browser run over every product page" },
+  "tests/fixtures/url-matrix.ts": { anchor: "OG_PROJECT_SLUGS =", what: "/projects/<slug>/opengraph-image redirect rows" },
+  "next.config.mjs": { anchor: "One static rule per project", what: "the social-card redirect per project (real rule behind the matrix row)" },
+  "scripts/release/live-readback.py": { anchor: "SLUGS =", what: "live page-by-page readback" },
+  "e2e/experience-continuity.spec.ts": { anchor: "const PRODUCTS =", what: "browser run of the experience" },
+  "e2e/lab-transparency.spec.ts": { anchor: "const SLUGS =", what: "browser run of the transparency pages" },
 };
+
+/** The text between the `[` and `]` that follow `anchor`, or undefined. */
+function listAfter(text: string, anchor: string): { from: number; to: number } | undefined {
+  const at = text.indexOf(anchor);
+  if (at < 0) return undefined;
+  const from = text.indexOf("[", at);
+  const to = from < 0 ? -1 : text.indexOf("]", from);
+  return to < 0 ? undefined : { from: from + 1, to };
+}
+
+function slugInList(text: string, anchor: string, slug: string): boolean {
+  const span = listAfter(text, anchor);
+  return Boolean(span && new RegExp(`["']${slug}["']`).test(text.slice(span.from, span.to)));
+}
+
+/** What the file would look like once the slug is added to its list. */
+function withSlug(text: string, anchor: string, slug: string): string {
+  const span = listAfter(text, anchor);
+  return span ? `${text.slice(0, span.to)}, "${slug}"${text.slice(span.to)}` : text;
+}
 
 const NON_SOURCE = SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr") as Exclude<Locale, "tr" | "en">[];
 
@@ -123,7 +149,7 @@ function realFiles(slug: string): Set<string> {
 }
 
 /** The repository as it stands, looked at for one existing product. */
-function realWorld(slug: string): World {
+export function realWorld(slug: string): World {
   const previews = developmentPreviews[slug] ?? [];
   return {
     slug,
@@ -151,7 +177,7 @@ function realWorld(slug: string): World {
 }
 
 /** The real repository plus the made-up, complete product. Nothing is written anywhere. */
-function fixtureWorld(): World {
+export function fixtureWorld(): World {
   const real = realWorld("ostinato");
   const icon = templateConfig.visuals.icon as string;
   const twins = DEV_PREVIEW_WIDTHS.map((w) => previewWebpPath(TEMPLATE_PREVIEW_PATH, w));
@@ -176,7 +202,7 @@ function fixtureWorld(): World {
     pngSizes: { [TEMPLATE_PREVIEW_PATH]: { ...TEMPLATE_PREVIEW_SIZE } },
     files: new Set(files),
     receipts: new Set(files),
-    handLists: Object.fromEntries(Object.entries(real.handLists).map(([f, t]) => [f, `${t}\n"${TEMPLATE_SLUG}"`])),
+    handLists: Object.fromEntries(Object.entries(real.handLists).map(([f, t]) => [f, withSlug(t, HAND_LISTS[f].anchor, TEMPLATE_SLUG)])),
   };
 }
 
@@ -296,12 +322,13 @@ const SYNC_PARTS: Record<string, (w: World, config?: ProjectConfig, record?: Pro
     return [
       ...ownRoute(w, "deleteAccountUrl", url),
       ...((DELETION_PRODUCTS as readonly string[]).includes(seg) ? [] : [`/delete-account/${seg} offers no online request (DELETION_PRODUCTS, src/lib/forms/deletion-request.ts)`]),
+      ...((DATA_REQUEST_PRODUCTS as readonly string[]).includes(seg) ? [] : [`${seg} is not in DATA_REQUEST_PRODUCTS (src/server/data-requests.ts; the database constraint is migration 0011)`]),
     ];
   },
   "hand-lists": (w) =>
     Object.keys(HAND_LISTS)
-      .filter((f) => !new RegExp(`["']${w.slug}["']`).test(w.handLists[f] ?? ""))
-      .map((f) => `${f}: ${HAND_LISTS[f]}`),
+      .filter((f) => !slugInList(w.handLists[f] ?? "", HAND_LISTS[f].anchor, w.slug))
+      .map((f) => `${f}: list after "${HAND_LISTS[f].anchor}" (${HAND_LISTS[f].what})`),
 };
 
 const collapsePlurals = (v: string) => v.replace(/\{(\w+),\s*plural,(?:[^{}]|\{[^{}]*\})*\}/g, "{$1}");
@@ -362,7 +389,7 @@ async function events(w: World): Promise<string[]> {
 }
 
 /** Names every missing part. A part whose base (record or config) is missing is not named twice. */
-async function checkWorld(w: World): Promise<Finding[]> {
+export async function checkWorld(w: World): Promise<Finding[]> {
   const config = w.projects.find((p) => p.slug === w.slug);
   const record = w.registry.find((r) => r.slug === w.slug);
   const needsBoth = new Set(["status", "store-links", "content"]);
@@ -451,7 +478,7 @@ const REMOVALS: Record<string, (w: World) => void> = {
     delete rec.deleteAccountSource;
   },
   "hand-lists": (w) => {
-    w.handLists["tests/fixtures/url-matrix.ts"] = read("tests/fixtures/url-matrix.ts");
+    w.handLists["next.config.mjs"] = read("next.config.mjs");
   },
 };
 
@@ -481,6 +508,21 @@ describe("template: one part missing, exactly that part is named", () => {
     w.registry = w.registry.filter((r) => r.slug !== w.slug);
     expect((await addressMatrix(w)).length).toBeGreaterThan(0);
     expect((await events(w)).join()).toMatch(/product_view/);
+  });
+
+  it("without PRODUCT_ORDER (the other order list): the order part is named", async () => {
+    const w = fixtureWorld();
+    w.productOrder = w.productOrder.filter((s) => s !== w.slug);
+    expect(parts(await checkWorld(w))).toEqual(["order"]);
+  });
+
+  it("an own delete page without an online request form is named (deletion), once", async () => {
+    const w = fixtureWorld();
+    w.routes = new Set([...w.routes, "/delete-account/zz-template"]);
+    w.registry.find((r) => r.slug === w.slug)!.deleteAccountUrl = "/delete-account/zz-template";
+    const found = await checkWorld(w);
+    expect(parts(found), JSON.stringify(found)).toEqual(["deletion"]);
+    expect(found.map((f) => f.detail).join("\n")).toMatch(/DELETION_PRODUCTS[\s\S]*DATA_REQUEST_PRODUCTS/);
   });
 
   it("names the language when one of the 14 is missing", async () => {
