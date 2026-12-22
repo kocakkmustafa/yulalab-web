@@ -57,11 +57,13 @@ describe("security headers", () => {
     const late = answer("/robots.txt", { headers: { "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "own" } });
     expect(late.headers.get("content-security-policy")).toBe("own");
     expect(late.headers.has("cross-origin-resource-policy")).toBe(false);
+    expect(answer("/_next/image?url=x").headers.has("cross-origin-resource-policy")).toBe(false);
   });
 
-  it.each(["/data-request/verify", "/de/motion/consent", "/motion/consent/?token=x", "/data-request%2Fverify", "/EN/Data-Request/verify"])(
+  it.each(["/data-request/verify", "/de/motion/consent", "/motion/consent/?token=x", "/data-request%2Fverify", "/EN/Data-Request/verify", "/data-request//verify?token=x", "/_next/data/b1/en/motion/consent.json"])(
     "%s: a redirect or refusal is not stored, not indexed and sends no referrer", (url) => {
-      for (const init of [{ status: 308 }, { status: 307 }, { status: 405, method: "POST", headers: { "X-Content-Type-Options": "nosniff" } }]) {
+      for (const init of [{ status: 308 }, { status: 307 }, { status: 405, method: "POST", headers: { "X-Content-Type-Options": "nosniff" } },
+        { headers: { "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "site", "Referrer-Policy": "site" } }] as Init[]) {
         const { headers } = answer(url, init);
         expect(headers.get("cache-control")).toBe("no-store");
         expect(headers.get("referrer-policy")).toBe("no-referrer");

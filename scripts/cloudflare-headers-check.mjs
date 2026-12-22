@@ -17,6 +17,7 @@ const work = path.join(root, ".wrangler/headers-check");
 const { headers: config, redirectsFile } = await generate();
 const SITE = Object.entries(siteWideHeaders(config, { preview: true }));
 const TOKEN = "c0ffee42".repeat(8); // made up
+const DATA = `/_next/data/${readFileSync(path.join(root, ".next/BUILD_ID"), "utf8").trim()}`;
 const JSON_POST = [{ "content-type": "application/json", origin: "https://yulalab.com" }, "POST"];
 const VISITORS = [{}, { cookie: "NEXT_LOCALE=de" }, { "accept-language": "en-US,en;q=0.9" }, { "accept-language": "tr" }];
 
@@ -29,14 +30,30 @@ const CLASSES = {
   "page (Worker)": ["/", "/privacy", "/contact", "/lab", ["/privacy", { rsc: "1" }], ["/", {}, "HEAD"], ["/", {}, "POST", "x"]],
   "file (Worker)": ["/robots.txt", "/sitemap.xml", "/version.json", "/rss.xml", "/rss/en.xml"],
   "redirect (Worker)": ["/tr", "/tr/privacy", "/EN/privacy", "/links", "/en/links", "/privacy/", "/studio", "/en/studio", "/en/projects/burunfarki/", "//evil.example/x"],
+  "image (Worker)": ["/_next/image?url=%2Fbrand%2Fyulalab-banner.png&w=640&q=75"],
   API: ["/api/health", "/api/health/deep", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/purge",
     ["/api/leads", ...JSON_POST, "{}"], ["/api/events", ...JSON_POST, "{}"], ["/api/data-request", ...JSON_POST, JSON.stringify({ token: TOKEN })], ["/api/leads", {}, "OPTIONS"]],
   "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
   // Build output and settings that must never have an address.
   "not reachable": ["/_headers", "/_redirects", "/.env", "/worker.js", "/site-worker.js", "/answer-rules.mjs", "/wrangler.json", "/.next/BUILD_ID", "/server-functions/default/handler.mjs", "/_next/static/chunks/main.js.map", "/.open-next/worker.js"],
   "private page": ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`, `/tr${p}`, `/EN${p}`, `${p}/`, `/${p.slice(1).replace("/", "%2F")}`, `${p}?token=${TOKEN}`, `${p}/?token=${TOKEN}`,
+    `${p.replace(/.(?=[^/]+$)/, "//")}?token=${TOKEN}`, `${DATA}${p}.json`, `${DATA}/en${p}.json?token=${TOKEN}`,
     `/tr${p}?token=${TOKEN}`, [p, {}, "HEAD"], [p, {}, "POST", `token=${TOKEN}`], [p, { rsc: "1" }]]),
 };
+
+// The status each class must have, so that an error page with the right headers does not pass.
+function wanted(kind, url, method, visitor, rsc) {
+  const turkish = !visitor.cookie && !/^en/.test(visitor["accept-language"] ?? "");
+  if (kind.startsWith("redirect")) return /^30[78]$/;
+  if (kind.startsWith("wrong method")) return /^405$/;
+  if (kind.startsWith("404")) return turkish ? /^40[04]$/ : /^(40[04]|307)$/;
+  if (kind === "API") return url === "/api/none" ? /^404$/ : /^(20\d|40[0135]|503)$/;
+  if (method === "POST") return /^(200|307|405)$/;
+  if (kind === "page (Worker)") return turkish ? /^200$/ : /^307$/;
+  if (kind === "private page" && rsc) return /^(200|307)$/; // Next first adds `?_rsc` to the address
+  if (kind === "private page") return /^\/en\/[^?]*$/.test(url) || (turkish && /^\/[a-z-]+\/[a-z]+(\?|$)/.test(url)) ? /^200$/ : /^(200|30[78])$/;
+  return kind === "not reachable" ? /^(404|307)$/ : /^200$/;
+}
 
 const problems = [];
 let checks = 0;
@@ -46,13 +63,23 @@ const shareable = (r, method) => /^(GET|HEAD)$/.test(method) && !/no-store|priva
   && (/public|s-maxage/.test(r.headers["cache-control"] ?? "") || [200, 203, 204, 300, 301, 308, 404, 405, 410, 414, 501].includes(r.status));
 const table = [];
 
-function judge(kind, key, method, r) {
+function judge(kind, key, method, r, status) {
   const h = r.headers;
+  check(status.test(r.status), `${kind}: ${key}: answers ${r.status}`);
+  // Only the asset layer names its cache; `_headers` would hide a page that moved to the other path.
+  if (r.status === 200) check(("cf-cache-status" in h) === kind.endsWith("(assets)"), `${kind}: ${key}: answered by the other path`);
   const isPrivate = kind === "private page";
   for (const [name, value] of SITE) {
     const got = h[name.toLowerCase()];
     // Embeddable files (and answers at their addresses) carry no CORP: the rule of next.config.mjs.
-    if (name === "Cross-Origin-Resource-Policy" && got === undefined && (kind.startsWith("file") || /^\S+ \/_next\/static\//.test(key))) continue;
+    if (name === "Cross-Origin-Resource-Policy" && !isPrivate && (kind.startsWith("file") || /^\S+ \/_next\//.test(key))) {
+      check(got === undefined, `${kind}: ${key}: ${name} is ${got}`);
+      continue;
+    }
+    if (name === "Content-Security-Policy" && kind.startsWith("image")) {
+      check(/sandbox/.test(got), `${kind}: ${key}: ${name} is ${got}`);
+      continue;
+    }
     const own = isPrivate && /^(Content-Security-Policy|Referrer-Policy|X-Robots-Tag)$/.test(name);
     check(own ? Boolean(got) : got === value, `${kind}: ${key}: ${name} is ${got}`);
   }
@@ -86,9 +113,9 @@ const log = await serve(work, async () => {
       const answers = [];
       for (const visitor of VISITORS) {
         const r = await get(url, { ...visitor, ...headers }, method, body);
-        judge(kind, `${method} ${url}${headers.rsc ? " (rsc)" : ""} ${JSON.stringify(visitor)}`, method, r);
+        judge(kind, `${method} ${url}${headers.rsc ? " (rsc)" : ""} ${JSON.stringify(visitor)}`, method, r, wanted(kind, url, method, visitor, headers.rsc));
         answers.push(r);
-        seen.add(`${r.status} · ${r.headers["cache-control"] ?? "-"} · Vary ${r.headers.vary ? "RSC" : "-"} · cookie ${r.headers["set-cookie"] ? "yes" : "no"}`);
+        seen.add(`${r.status} · ${r.headers["cache-control"] ?? "-"} · Vary ${r.headers.vary?.split(",")[0] ?? "-"} · cookie ${r.headers["set-cookie"] ? "yes" : "no"}`);
       }
       // What a shared cache may keep must be the same for every visitor.
       if (answers.some((r) => shareable(r, method))) {

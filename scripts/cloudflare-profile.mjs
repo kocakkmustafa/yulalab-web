@@ -150,7 +150,13 @@ export function checkArtifact(profile, root, head) {
     .filter((h) => h.key.toLowerCase() === "x-robots-tag");
   // OpenNext bundles every value of the `.env*` files it finds and gives them to the Worker at run time.
   const out = /^(\s*export const \w+ = \{\};)+\s*$/.test(dotEnv) ? [] : ["build: values of a local .env file are inside the Worker"];
-  if (!worker.startsWith(WRAPPED_WORKER)) out.push("build: the Worker answers without the header, cookie and cache rules (YL-033)");
+  const rules = readFileSync(new URL("./cloudflare-answer-rules.mjs", import.meta.url), "utf8");
+  const siteWide = (JSON.parse(routes).headers ?? []).filter((r) => r.source === "/:path*").flatMap((r) => r.headers)
+    .filter((h) => h.key.toLowerCase() !== "x-robots-tag"); // checked per profile below
+  if (!worker.startsWith(WRAPPED_WORKER) || readFileSync(path.join(dir, "answer-rules.mjs"), "utf8") !== rules
+    || !siteWide.every((h) => worker.includes(`${JSON.stringify(h.key)}: ${JSON.stringify(h.value)}`))) {
+    out.push("build: the Worker answers without the header, cookie and cache rules (YL-033)");
+  }
   // YL-032: at its own address a Turkish file would answer before the language choice. This rule stays.
   if (Object.keys(TURKISH_STATIC_PAGES).some((url) => existsSync(path.join(dir, `assets${url}.html`)))) {
     out.push("build: a Turkish page lies at its own address and would answer before the language choice");
@@ -159,7 +165,7 @@ export function checkArtifact(profile, root, head) {
   // refuses) opens only on the founder's "geç".
   if (existsSync(path.join(dir, "assets", READY_DIR))) out.push("build: Turkish ready files are in the build; closed until the founder decides (YL-032)");
   if (profile === "preview") {
-    if (!configHeaders.some((h) => h.source === "/:path*" && /noindex/.test(h.value))) out.push("build: Worker pages carry no noindex header");
+    if (!/"X-Robots-Tag": "noindex/.test(worker) || !configHeaders.some((h) => h.source === "/:path*" && /noindex/.test(h.value))) out.push("build: Worker pages carry no noindex header");
     if (!/^\/\*\n {2}X-Robots-Tag: noindex, nofollow$/m.test(headersFile)) out.push("build: static files carry no noindex header");
     if (!pages.every((html) => NOINDEX_META.test(html))) out.push("build: pages carry no noindex robots tag");
     return out;

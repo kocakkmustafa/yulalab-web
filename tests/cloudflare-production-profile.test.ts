@@ -54,9 +54,9 @@ function writeBuild(profile: Profile) {
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
   write(".open-next/assets/en.html", html);
   write(HOME, JSON.stringify({ type: "app", html }));
-  write(WORKER, `${WRAPPED_WORKER}\n`);
+  write(WORKER, `${WRAPPED_WORKER}\n{ "X-A": "1"${noindex ? ', "X-Robots-Tag": "noindex, nofollow"' : ""} }\n`);
   write(".open-next/site-worker.js", "export default {};\n");
-  write(".open-next/answer-rules.mjs", "");
+  write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   write(ROBOTS, JSON.stringify({
     type: "route", body: "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n",
@@ -122,8 +122,14 @@ describe("production guard", () => {
   it("refuses a Worker without the answer rules (YL-033), and one that adds noindex", () => {
     edit(WORKER, (s) => `${s}// X-Robots-Tag\n`);
     expect(run()).toEqual(["build: marked noindex"]);
+    const refused = [expect.stringMatching(/without the header, cookie and cache rules/)];
     write(WORKER, "export default {};\n");
-    expect(run()).toEqual([expect.stringMatching(/without the header, cookie and cache rules/)]);
+    expect(run()).toEqual(refused);
+    write(WORKER, `${WRAPPED_WORKER}\n{}\n`); // rules without the header values
+    expect(run()).toEqual(refused);
+    writeBuild("production");
+    write(".open-next/answer-rules.mjs", "// of an older build\n");
+    expect(run()).toEqual(refused);
   });
 
   it("refuses an edited or an untracked file", () => {
