@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/helpers/everyone.ts",
+  "publishedSha256": null,
+  "candidateSha256": "b91a0f1eea7e1571534ca7df329299b90531372cfd30f3e3cc19fa5c1963d08d",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-043: checks of the 3D build for everyone; focus, names and Arabic side in header and opening page"
+}
