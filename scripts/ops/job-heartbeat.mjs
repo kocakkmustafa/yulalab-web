@@ -23,6 +23,10 @@
  * Output: one line per watched workflow (result word, workflow file, age, detail); no token, no
  * run log, no request body. The token goes only into the Authorization header.
  *
+ * YL-077: with YULA_JOB_ALARM_ENABLED exactly "1" this command runs scripts/ops/job-alarm.mjs instead: one alarm per
+ * event in a private repository, the ages of the site's own queue, and "well again". Off by default; off, everything
+ * above is unchanged. docs/operations/job-alarms.md.
+ *
  * Usage (repository root): GITHUB_REPOSITORY=owner/repo GITHUB_TOKEN=… node scripts/ops/job-heartbeat.mjs
  */
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -35,6 +39,13 @@ export const WATCHED = [
   // timer. One dropped slot (12 h) plus a late next start (gaps of 218 and 283 min were seen on the
   // hourly cron) is not an incident; two dropped slots in a row (18 h or more) are.
   { workflow: "mail-drain.yml", maxGapMinutes: 1000 },
+  // YL-077: started by hand until their founder steps are done, so `manual` (green) for now. Whoever adds the `cron:`
+  // line also takes `manualUntilScheduled` out (a test forces it): from then on a lost cron line is red.
+  // `maxSuccessAgeMinutes` is read by the alarm (job-alarm.mjs): a job may start on time and still never succeed.
+  // Backup: the roadmap warns at 20 h, which needs two runs a day. The other two run daily: a day plus a late start.
+  { workflow: "purge-db.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800, manualUntilScheduled: true },
+  { workflow: "db-backup.yml", maxGapMinutes: 1200, maxSuccessAgeMinutes: 1200, manualUntilScheduled: true },
+  { workflow: "store-readback.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800, manualUntilScheduled: true },
 ];
 
 /** This watcher's own file: it is scheduled, but it cannot watch itself. */
@@ -59,7 +70,7 @@ function minutesBetween(later, earlier) {
 
 /**
  * Pure verdict for one watched workflow.
- * @param {{ workflow: string, maxGapMinutes: number }} entry
+ * @param {{ workflow: string, maxGapMinutes: number, manualUntilScheduled?: boolean }} entry
  * @param {{ scheduled: boolean, present?: boolean,
  *           info?: { state?: string, created_at?: string, updated_at?: string } | null,
  *           latestRun?: { created_at?: string, conclusion?: string | null, status?: string } | null,
@@ -69,6 +80,7 @@ function minutesBetween(later, earlier) {
 export function evaluate(entry, { scheduled, present = true, info = null, latestRun = null, now }) {
   const base = { workflow: entry.workflow, ageMinutes: null };
   if (!scheduled && present === false) return { ...base, result: "not_scheduled", detail: "workflow file not in the tree yet: nothing to expect" };
+  if (!scheduled && entry.manualUntilScheduled) return { ...base, result: "manual", detail: "started by hand only, no schedule yet: nothing to expect" };
   if (!scheduled) return { ...base, result: "unscheduled", detail: "watched workflow has no active cron: remove it from WATCHED on purpose or restore the schedule" };
   if (!info) return { ...base, result: "api_error", detail: "workflow not readable through the API" };
   if (info.state !== "active") return { ...base, result: "disabled", detail: `workflow state is ${info.state ?? "unknown"}` };
@@ -100,7 +112,7 @@ function rateLimited(res) {
 }
 
 /** GET a GitHub API path with one retry on 429, a rate-limit 403, 5xx or a network error. Returns parsed JSON or null. */
-async function apiGet(apiPath, { token, fetchImpl, sleep }) {
+export async function apiGet(apiPath, { token, fetchImpl, sleep }) {
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const res = await fetchImpl(`https://api.github.com${apiPath}`, {
@@ -170,6 +182,11 @@ async function main() {
     process.exit(2);
   }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+  if (process.env.YULA_JOB_ALARM_ENABLED === "1") {
+    const { runAlarm } = await import("./job-alarm.mjs");
+    process.exitCode = await runAlarm({ root, repo, token });
+    return;
+  }
   const verdicts = await check({ root, repo, token });
   const table = formatVerdicts(verdicts);
   console.log(table);

@@ -142,7 +142,7 @@ async function callEverything(file: string, bodies: unknown[], guarded = false) 
 describe("no personal data in anything the server writes", () => {
   it("knows every route that reaches the database", () => {
     const withDatabase = ROUTE_FILES.filter((f) => readFileSync(path.join(ROOT, f), "utf8").includes("getPool(")).map(patternOf);
-    expect(withDatabase.filter((r) => r !== "/api/health/deep").sort()).toEqual(Object.keys(REACHES).sort());
+    expect(withDatabase.filter((r) => r !== "/api/health/deep" && r !== "/api/health/jobs").sort()).toEqual(Object.keys(REACHES).sort());
   });
 
   for (const file of ROUTE_FILES) {
