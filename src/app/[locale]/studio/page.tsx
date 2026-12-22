@@ -1,6 +1,7 @@
 import { localeAlternates } from "@/i18n/locales";
 import { company } from "@/data/company";
 import { MailCard } from "@/components/contact/MailCard";
+import { isProcessLocale } from "@/i18n/process-locale";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
@@ -56,11 +57,13 @@ export default async function StudioPage({
     redirect(locale === "tr" ? "/contact" : `/${locale}/contact`);
   }
   setRequestLocale(locale);
-  return <Studio open={leadsEnabled() && supportsLeadIntake(locale)} intakeLanguageUnavailable={!supportsLeadIntake(locale)} />;
+  const open = leadsEnabled() && supportsLeadIntake(locale);
+  return <Studio open={open} intakeLanguageUnavailable={!open && !isProcessLocale(locale)} />;
 }
 
 function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLanguageUnavailable: boolean }) {
   const t = useTranslations("studio");
+  const contactT = useTranslations("contact");
   const forList = t.raw("for") as string[];
   const notForList = t.raw("notFor") as string[];
   const stages = t.raw("stages") as { title: string; body: string; deliverable: string }[];
@@ -164,6 +167,8 @@ function Studio({ open, intakeLanguageUnavailable }: { open: boolean; intakeLang
         <div className="mt-6">
           {intakeLanguageUnavailable ? <MailCard label={t("title")} address={company.contact.email} hint={t("form.intakeLanguageNotice")} accent="#C3F400" /> : <StudioApplicationForm open={open} />}
         </div>
+        {/* The other way stays beside the open form, as on /contact; the closed states above name it themselves. */}
+        {open ? <div className="mt-8" data-studio-mail><MailCard label={contactT("generalLabel")} address={company.contact.email} hint={contactT("generalHint")} accent="#C3F400" /></div> : null}
       </section>
     </div>
   );

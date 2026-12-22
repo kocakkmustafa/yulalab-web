@@ -5,7 +5,8 @@ import { useTranslations, useLocale } from "next-intl";
 import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
 import { useHydrated } from "@/lib/forms/use-hydrated";
 import { track } from "@/lib/analytics/client";
-import { submitLead } from "@/lib/forms/lead-submission";
+import { isProcessLocale } from "@/i18n/process-locale";
+import { leadLanguages, submitLead } from "@/lib/forms/lead-submission";
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
 import type { Locale } from "@/i18n/routing";
 
@@ -23,6 +24,12 @@ type State =
 const FALLBACK_CONTACT = "support@yulalab.com";
 /** Errors a person cures by editing the form; every other one names the address. */
 const FIELD_ERRORS = new Set(["name", "email", "message", "consent", "tooLarge"]);
+/** The field an error is about, by its `name`; undefined when no field cures it. */
+function fieldOf(state: State): string | undefined {
+  if (state.kind !== "error") return undefined;
+  const key = errorKey(state.code);
+  return key === "tooLarge" ? "message" : FIELD_ERRORS.has(key) ? key : undefined;
+}
 
 /**
  * The lead form.
@@ -95,8 +102,15 @@ export function LeadForm({
   }, []);
   // Disabling the focused button (sending) and removing the form (sent) both drop
   // keyboard focus to <body>: bring it back, but never pull it from elsewhere.
+  // An error about one field leads to that field, also from the button itself.
   useEffect(() => {
-    if (document.activeElement !== document.body) return;
+    const active = document.activeElement;
+    const wrong = fieldOf(state);
+    if (wrong && (active === document.body || active === submitRef.current)) {
+      submitRef.current?.form?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus();
+      return;
+    }
+    if (active !== document.body) return;
     if (state.kind === "sent") sentRef.current?.focus();
     // No scroll: someone reading elsewhere on the page has <body> focused too.
     else if (state.kind === "error") submitRef.current?.focus({ preventScroll: true });
@@ -127,8 +141,7 @@ export function LeadForm({
       email: String(data.get("email") ?? "").trim(),
       intent: effectiveIntent,
       message: String(data.get("message") ?? "").trim(),
-      locale,
-      displayLocale: locale,
+      ...leadLanguages(locale),
       // Read from the field, never asserted. Hardcoding `true` here is
       // currently EQUIVALENT — the guard above returns before this line
       // whenever the box is unticked, so no test can tell the difference.
@@ -187,14 +200,18 @@ export function LeadForm({
           {t("sentBody")}
         </p>
         <p id={`${id}-receipt`} className="mt-4 font-mono text-[13px] text-ink-100 [overflow-wrap:anywhere]">
-          {t("reference")}: {state.receiptId}
+          {t("reference")}: <bdi>{state.receiptId}</bdi>
         </p>
       </div>
     );
   }
 
+  const wrong = fieldOf(state);
+  /** Marks the field the last answer was about and ties the sentence to it. */
+  const check = (name: string) => (wrong === name ? { "aria-invalid": true, "aria-describedby": `${id}-outcome` } as const : {});
+  // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
   const field =
-    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-[15px] text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable";
+    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-base text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable";
   const label = "font-mono text-[11px] tracking-widest uppercase text-ink-300";
 
   return (
@@ -203,14 +220,14 @@ export function LeadForm({
         <label className={label} htmlFor={`${id}-name`}>
           {t("name")}
         </label>
-        <input id={`${id}-name`} name="name" required maxLength={120} className={field} autoComplete="name" disabled={state.kind === "sending"} />
+        <input id={`${id}-name`} name="name" {...check("name")} required maxLength={120} className={field} autoComplete="name" disabled={state.kind === "sending"} />
       </div>
 
       <div>
         <label className={label} htmlFor={`${id}-email`}>
           {t("email")}
         </label>
-        <input id={`${id}-email`} name="email" type="email" required maxLength={254} className={field} autoComplete="email" disabled={state.kind === "sending"} />
+        <input id={`${id}-email`} name="email" type="email" dir="ltr" {...check("email")} required maxLength={254} className={field} autoComplete="email" disabled={state.kind === "sending"} />
       </div>
 
       <div>
@@ -263,19 +280,21 @@ export function LeadForm({
         <label className={label} htmlFor={`${id}-message`}>
           {t("message")}
         </label>
-        <textarea id={`${id}-message`} name="message" required maxLength={4000} rows={6} className={field} disabled={state.kind === "sending"} />
+        <textarea id={`${id}-message`} name="message" {...check("message")} required maxLength={4000} rows={6} className={field} disabled={state.kind === "sending"} />
       </div>
 
       {/* Honeypot. Off-screen rather than display:none, which a bot that
           reads computed styles skips; aria-hidden and tabIndex keep it away
-          from anyone using a keyboard or a screen reader. */}
-      <div aria-hidden="true" style={{ position: "absolute", left: "-9999px" }}>
+          from anyone using a keyboard or a screen reader. Moved out on the START
+          side: a page scrolls towards its end, so `left` made the Arabic page
+          9999px wide. */}
+      <div aria-hidden="true" style={{ position: "absolute", insetInlineStart: "-9999px" }}>
         <label htmlFor={`${id}-website`}>{t("website")}</label>
         <input id={`${id}-website`} name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
 
       <label className="flex items-start gap-3 text-[14px] leading-[1.6] text-ink-300">
-        <input type="checkbox" name="consent" required className="mt-1 focusable" disabled={state.kind === "sending"} />
+        <input type="checkbox" name="consent" {...check("consent")} required className="mt-1 focusable" disabled={state.kind === "sending"} />
         <span>
           {t("consent", { version: CURRENT_NOTICE_VERSION })}{" "}
           <a className="underline focusable" href={locale === "tr" ? "/privacy" : `/${locale}/privacy`}>
@@ -283,6 +302,8 @@ export function LeadForm({
           </a>
         </span>
       </label>
+
+      {isProcessLocale(locale) ? null : <p data-reply-language className="text-[13px] leading-[1.6] text-ink-300">{t("replyLanguageNote")}</p>}
 
       <div id={`${id}-outcome`} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
         {state.kind === "error" ? (

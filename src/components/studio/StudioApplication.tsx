@@ -11,12 +11,16 @@ import {
   type StudioApplication,
   type StudioErrorCode,
 } from "@/lib/studio";
-import { studioLeadMessage, submitLead, supportsLeadIntake } from "@/lib/forms/lead-submission";
+import { isProcessLocale } from "@/i18n/process-locale";
+import { leadLanguages, studioLeadMessage, submitLead, supportsLeadIntake } from "@/lib/forms/lead-submission";
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
 import type { Locale } from "@/i18n/routing";
 
 /** Outcomes that editing a field cannot cure: these name the address to write to. */
 const NEEDS_ADDRESS = new Set(["rate", "closed", "server", "challenge", "uncertain"]);
+/** The fields by `name`, in the order of the form; an error code is the name, or the name with `-long`. */
+const FIELDS = ["name", "email", "company", ...STUDIO_QUALIFIERS.map((q) => q.id), "problem", "consent"] as const;
+const isAbout = (code: string, field: string) => code === field || code === `${field}-long`;
 
 /**
  * The studio application.
@@ -68,12 +72,19 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
   // Disabling the focused button (sending) and removing the form (sent) both drop
   // keyboard focus to <body>: bring it back, but never pull it from elsewhere.
+  // An error about a field leads to the first such field, also from the button itself.
   useEffect(() => {
-    if (document.activeElement !== document.body) return;
+    const active = document.activeElement;
+    const wrong = state === "error" ? FIELDS.find((field) => errorCodes.some((code) => isAbout(code, field))) : undefined;
+    if (wrong && (active === document.body || active === submitRef.current)) {
+      submitRef.current?.form?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus();
+      return;
+    }
+    if (active !== document.body) return;
     if (state === "sent") sentRef.current?.focus();
     // No scroll: someone reading elsewhere on the page has <body> focused too.
     else if (state === "error") submitRef.current?.focus({ preventScroll: true });
-  }, [state]);
+  }, [state, errorCodes]);
 
   /** Fired once, on first real interaction — not on render. */
   function markStarted() {
@@ -105,8 +116,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
     event.preventDefault();
     if (inFlight.current) return;
     setAttempt((n) => n + 1);
-    // UI translation does not activate the unverified database/mail locales.
-    // Check before reading a draft or constructing the TR/EN intake contract.
+    // A page language the site does not have: say closed, send nothing.
     if (!supportsLeadIntake(locale)) {
       setErrorCodes([studioErrorKey("studio_not_accepting_submissions", 503)]);
       setState("error");
@@ -130,7 +140,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       budgetBand: String(form.get("budgetBand") ?? "") as StudioApplication["budgetBand"],
       timing: String(form.get("timing") ?? "") as StudioApplication["timing"],
       decisionRole: String(form.get("decisionRole") ?? "") as StudioApplication["decisionRole"],
-      locale,
+      locale: leadLanguages(locale).locale,
     };
 
     // Compose FIRST, then check what actually goes on the wire: the route
@@ -160,8 +170,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       company: application.company,
       intent: "studio",
       message,
-      locale,
-      displayLocale: locale,
+      ...leadLanguages(locale),
       // The server validates these closed enums and derives the routing
       // verdict. A browser can describe answers, never mint a verdict.
       budgetBand: application.budgetBand,
@@ -199,14 +208,18 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
         <h3 id={`${id}-sent`} className="font-display text-base font-semibold text-ink-50">{t("sentTitle")}</h3>
         {receipt ? (
           <p id={`${id}-receipt`} className="mt-3 font-mono text-[12px] text-ink-300">
-            {t("reference")}: {receipt}
+            {t("reference")}: <bdi>{receipt}</bdi>
           </p>
         ) : null}
       </div>
     );
   }
 
-  const field = "w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-[15px] text-ink-100 disabled:opacity-60";
+  /** Marks the fields the last answer was about and ties the sentences to them. */
+  const check = (name: string) =>
+    state === "error" && errorCodes.some((code) => isAbout(code, name)) ? { "aria-invalid": true, "aria-describedby": `${id}-errors` } as const : {};
+  // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
+  const field = "w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-base text-ink-100 disabled:opacity-60";
   const label = "block font-mono text-[10px] uppercase tracking-widest text-ink-400";
   // Deduped: a long problem tripped both length branches, so the reader saw
   // the same sentence twice and React saw duplicate keys.
@@ -219,7 +232,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           <label className={label} htmlFor={`${id}-name`}>
             {t("name")}
           </label>
-          <input id={`${id}-name`} name="name" className={`mt-2 ${field}`} autoComplete="name" disabled={state === "sending"} />
+          <input id={`${id}-name`} name="name" {...check("name")} className={`mt-2 ${field}`} autoComplete="name" disabled={state === "sending"} />
         </div>
         <div>
           <label className={label} htmlFor={`${id}-email`}>
@@ -229,6 +242,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
             id={`${id}-email`}
             name="email"
             type="email"
+            dir="ltr"
+            {...check("email")}
             className={`mt-2 ${field}`}
             autoComplete="email" disabled={state === "sending"}
           />
@@ -242,6 +257,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
         <input
           id={`${id}-company`}
           name="company"
+          {...check("company")}
           className={`mt-2 ${field}`}
           autoComplete="organization" disabled={state === "sending"}
         />
@@ -254,7 +270,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           <label className={label} htmlFor={`${id}-${q.id}`}>
             {t(`qualifiers.${q.id}.label`)}
           </label>
-          <select id={`${id}-${q.id}`} name={q.id} className={`mt-2 ${field}`} defaultValue="" disabled={state === "sending"}>
+          <select id={`${id}-${q.id}`} name={q.id} {...check(q.id)} className={`mt-2 ${field}`} defaultValue="" disabled={state === "sending"}>
             <option value="" disabled>
               {t("choose")}
             </option>
@@ -271,16 +287,17 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
         <label className={label} htmlFor={`${id}-problem`}>
           {t("problem")}
         </label>
-        <textarea id={`${id}-problem`} name="problem" rows={5} className={`mt-2 ${field}`} disabled={state === "sending"} />
+        <textarea id={`${id}-problem`} name="problem" {...check("problem")} rows={5} className={`mt-2 ${field}`} disabled={state === "sending"} />
       </div>
 
       {/* Honeypot. Positioned off-screen rather than hidden by a class an
           edit could drop — a review of the sibling form found one that had
-          become a visible "Website" input silently discarding real messages. */}
+          become a visible "Website" input silently discarding real messages.
+          On the START side, so that a right-to-left page does not grow 9999px. */}
       <div
         style={{
           position: "absolute",
-          left: "-9999px",
+          insetInlineStart: "-9999px",
           top: "auto",
           width: 1,
           height: 1,
@@ -294,6 +311,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
       <label className="flex items-start gap-3 text-[13.5px] leading-relaxed text-ink-300">
         <input
           type="checkbox"
+          name="consent"
+          {...check("consent")}
           disabled={state === "sending"}
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
@@ -306,6 +325,8 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
           </Link>
         </span>
       </label>
+
+      {isProcessLocale(locale) ? null : <p data-reply-language className="text-[13px] leading-relaxed text-ink-300">{t("replyLanguageNote")}</p>}
 
       {shown.length > 0 ? (
         <ul
