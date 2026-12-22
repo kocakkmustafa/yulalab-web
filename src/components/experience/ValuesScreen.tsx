@@ -141,6 +141,8 @@ function pointAt(out: Vector3, x: number, y: number, depth: number, tanHalf: num
 export function ValuesScreen({ frame, mode }: { frame: TimelineFrame; mode: ExperienceMode }) {
   const size = useThree((state) => state.size);
   const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const pictureFailed = useRef(false);
   const front = useRef<BufferGeometry>(null);
   const body = useRef<BufferGeometry>(null);
   const material = useMemo(
@@ -177,12 +179,17 @@ export function ValuesScreen({ frame, mode }: { frame: TimelineFrame; mode: Expe
       texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
       material.uniforms.uMap.value = texture;
       material.needsUpdate = true;
+    }, undefined, () => {
+      // No picture: the screen keeps its own colour bands instead of an empty, dark one.
+      if (!alive) return;
+      pictureFailed.current = true;
+      invalidate();
     });
     return () => {
       alive = false;
       (material.uniforms.uMap.value as Texture | null)?.dispose();
     };
-  }, [gl, material]);
+  }, [gl, invalidate, material]);
   useEffect(
     () => () => {
       material.dispose();
@@ -242,7 +249,7 @@ export function ValuesScreen({ frame, mode }: { frame: TimelineFrame; mode: Expe
     (body.current.getAttribute("position") as BufferAttribute).needsUpdate = true;
     body.current.computeBoundingSphere();
 
-    material.uniforms.uMix.value = p;
+    material.uniforms.uMix.value = pictureFailed.current ? 0 : p;
     material.uniforms.uShift.value = frame.progress * 1.6;
     material.uniforms.uOpacity.value = opacity;
     bodyMaterial.opacity = opacity;

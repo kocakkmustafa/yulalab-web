@@ -866,6 +866,7 @@ export function PortfolioField({
   );
   const assetKey = assetPaths.join("\u0000");
   const settledAssets = useRef(new Set<string>());
+  const knownAssets = useRef<readonly string[]>([]);
   const notified = useRef(false);
   const onAssetsSettledRef = useRef(onAssetsSettled);
 
@@ -874,13 +875,17 @@ export function PortfolioField({
   }, [onAssetsSettled]);
 
   useEffect(() => {
-    settledAssets.current.clear();
+    // A picture that is already in does not report again when another card joins; a new path always has to.
+    const known = knownAssets.current;
+    const paths = assetKey ? assetKey.split("\u0000") : [];
+    settledAssets.current = new Set(paths.filter((path) => known.includes(path) && settledAssets.current.has(path)));
+    knownAssets.current = paths;
     notified.current = false;
-    if (assetPaths.length === 0) {
+    if (settledAssets.current.size >= paths.length) {
       notified.current = true;
       onAssetsSettledRef.current?.();
     }
-  }, [assetKey, assetPaths.length]);
+  }, [assetKey]);
 
   const handleAssetSettled = useCallback((path: string) => {
     if (!assetPaths.includes(path)) return;
