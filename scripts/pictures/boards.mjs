@@ -1,8 +1,8 @@
 /**
- * Five design boards of Braavolabs. Colours, sizes and words come from the product's own web interface
+ * Five design boards of Braavolabs. Colours, sizes and interface labels come from the product's own web interface
  * (repository `braavolabs`, commit a34ca62a, `packages/ui`): `app/globals.css` (dark theme) and the English texts of
  * `messages/en.json`. Every name, amount, number and time in them is made up. Each board carries the words "Design
- * board, made-up data", because it is a drawing and not a capture of the running app. Type: Hanken Grotesk.
+ * board" and "Made-up data", because it is a drawing and not a capture of the running app. Type: Hanken Grotesk.
  */
 export const width = 1500;
 export const height = 900;
@@ -151,7 +151,7 @@ function risks(assets) {
 <div class="ss">${stat(4, "Total risk events", "bad")}${stat(1, "Loop stops", "run")}${stat(1, "Cost anomalies", "run")}${stat(1, "Failed runs", "wait")}</div>
 <div class="tabs num"><span class="on">Risk Events (4)</span><span>Activity Log (18)</span></div>
 <div class="fs num"><span class="fp on">All <b>4</b></span><span class="fp"><i class="dot bad"></i>hard-stop <b>1</b></span><span class="fp"><i class="dot run"></i>loop-stop <b>1</b></span><span class="fp"><i class="dot run"></i>cost-stop <b>1</b></span><span class="fp"><i class="dot done"></i>spam-check <b>1</b></span></div>
-${event("amber", "run", "Loop Detected", "Photo captions", "12:41", `<div class="more"><span>The same tool call came back three times. The run was stopped.</span><span class="btn">${icon("check", 15)}Acknowledge</span></div>`)}
+${event("amber", "run", "Loop Detected", "Photo captions", "12:41", `<div class="more"><span>The same tool call came back five times. The run was stopped.</span><span class="btn">${icon("check", 15)}Acknowledge</span></div>`)}
 ${event("amber", "run", "Cost Anomaly", "Trail notes to page", "11:27")}${event("blue", "done", "Spam Protection", "Newsletter draft", "10:05")}${event("red", "bad", "Run Failed", "Photo captions", "09:58")}</main>`,
   });
 }

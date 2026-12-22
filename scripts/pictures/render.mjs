@@ -32,7 +32,11 @@ async function shoot(browser, html, { width, height, scale = 1 }) {
   return png;
 }
 
+const NAMES = ["banner", "sky", "ribbon", "boards"];
+
 export async function render({ out, only }) {
+  const unknown = only.filter((name) => !NAMES.includes(name));
+  if (unknown.length > 0) throw new Error(`unknown picture: ${unknown.join(", ")} (known: ${NAMES.join(", ")})`);
   const wanted = (name) => only.length === 0 || only.includes(name);
   const target = (file) => {
     const full = path.join(out, file);
