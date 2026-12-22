@@ -109,3 +109,101 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
     expect(m.product.ostinato.ctaPrimary).toContain("App Store");
   });
 });
+
+// YL-024b part 2: the Braavolabs card text and home scene 1 must not say again, in
+// the present tense, that the coding agent or the company of ready-made agents runs
+// today (both are roadmap items; the hero line already says so).
+const OLD_CARD_EN = {
+  tagline: "Chat, code, scheduled tasks and an AI company.",
+  short:
+    "A chat and coding agent, scheduled tasks and an AI company of ready-made agents running on your computer, with the cost of every run in view.",
+};
+const NEW_CARD_EN = {
+  tagline: "Chat, scheduled tasks and the cost of every run.",
+  short:
+    "A chat agent, scheduled tasks and the cost of every run in view. A coding agent and an AI company of ready-made agents are on the roadmap.",
+};
+// the 14 old translations of the home scene 1 result line, for the "never again" check
+const OLD_SCENE1_RESULT = [
+  "A chat and coding agent takes it on; you see the cost of every run.",
+  "Sohbet ve kodlama ajanı işi üstlenir; her çalıştırmanın maliyetini görürsün.",
+  "يتولاها وكيل للمحادثة والبرمجة؛ وترى تكلفة كل تشغيل.",
+  "Ein Chat- und Coding-Agent übernimmt sie; die Kosten jedes Laufs sehen Sie.",
+  "Un agente de chat y programación la asume; ves el costo de cada ejecución.",
+  "Un agent de conversation et de programmation la prend en charge ; vous voyez le coût de chaque exécution.",
+  "एक चैट और कोडिंग एजेंट उसे संभालता है; आप हर रन की लागत देखते हैं।",
+  "Agen obrolan dan pemrograman mengerjakannya; Anda melihat biaya setiap proses.",
+  "Un agente di chat e di programmazione se ne occupa; vedi il costo di ogni esecuzione.",
+  "チャット兼コーディングのエージェントが引き受け、実行ごとのコストが見えます。",
+  "채팅 및 코딩 에이전트가 맡아 처리하고, 실행마다 드는 비용을 볼 수 있어요.",
+  "Zajmuje się nim agent czatu i programowania; widzisz koszt każdego uruchomienia.",
+  "Um agente de chat e programação assume a tarefa; você vê o custo de cada execução.",
+  "由聊天与编程智能体接手，每次运行的费用一目了然。",
+];
+
+// "coding" in each language (a coding agent must not appear as present in the card
+// tagline or the scene 1 line) and the roadmap word each language's hero line uses
+const CODING_WORDS =
+  /coding|Coding|kodlama|programación|programmation|programmazione|programação|programowania|pemrograman|कोडिंग|コーディング|코딩|编程|البرمجة/;
+const ROADMAP_WORD: Record<string, string> = {
+  ar: "خارطة الطريق",
+  de: "Roadmap",
+  "es-419": "hoja de ruta",
+  fr: "feuille de route",
+  hi: "रोडमैप",
+  id: "rencana pengembangan",
+  it: "roadmap",
+  ja: "ロードマップ",
+  ko: "로드맵",
+  pl: "w planach",
+  "pt-BR": "roadmap",
+  "zh-Hans": "路线图",
+};
+
+describe("Braavolabs card and home scene 1 do not claim the coding agent or the Company run today", () => {
+  const braavolabs = projects.find((p) => p.slug === "braavolabs")!;
+
+  it("registry card text (tr, en): chat, tasks and run cost; the rest on the roadmap", () => {
+    expect(braavolabs.tagline.en).toBe(NEW_CARD_EN.tagline);
+    expect(braavolabs.short.en).toBe(NEW_CARD_EN.short);
+    expect(braavolabs.tagline.tr).not.toMatch(/kod|AI şirketi/i);
+    expect(braavolabs.short.tr).toMatch(/yol haritasında/);
+    expect(braavolabs.short.tr).not.toMatch(/Sohbet ve kodlama/);
+    expect(braavolabs.short.en).not.toMatch(/chat and coding agent|running on your computer/i);
+  });
+
+  it.each(SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr").map((l) => [l]))(
+    "%s: content twin carries the corrected card text, not the old claim",
+    async (locale) => {
+      const c = (await import(`../messages/content-${locale}.json`)).default as Record<string, string>;
+      expect(c[OLD_CARD_EN.tagline], `${locale} old tagline key`).toBeUndefined();
+      expect(c[OLD_CARD_EN.short], `${locale} old short key`).toBeUndefined();
+      for (const key of [NEW_CARD_EN.tagline, NEW_CARD_EN.short]) {
+        const v = c[key];
+        expect(v?.trim(), `${locale} ${key}`).toBeTruthy();
+        expect(v, `${locale} still English`).not.toBe(key);
+      }
+      // the short text keeps both parts: present part, then the roadmap part, worded
+      // like this language's own hero line (product.braavolabs.lede)
+      expect(c[NEW_CARD_EN.short].length, `${locale} short has both parts`).toBeGreaterThan(
+        c[NEW_CARD_EN.tagline].length,
+      );
+      expect(c[NEW_CARD_EN.short], `${locale} short names the roadmap`).toContain(ROADMAP_WORD[locale]);
+      expect((await load(locale)).product.braavolabs.lede, `${locale} lede names the roadmap`).toContain(
+        ROADMAP_WORD[locale],
+      );
+      // the coding agent is not offered as present: the tagline never names coding
+      expect(c[NEW_CARD_EN.tagline], `${locale} tagline`).not.toMatch(CODING_WORDS);
+    },
+  );
+
+  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: home scene 1 result no longer says coding agent", async (locale) => {
+    const m = (await load(locale)) as unknown as { home: { scene1: { signals: { s1: { result: string } } } } };
+    const result = m.home.scene1.signals.s1.result;
+    expect(result?.trim()).toBeTruthy();
+    expect(OLD_SCENE1_RESULT).not.toContain(result);
+    expect(result, `${locale} scene 1 result`).not.toMatch(CODING_WORDS);
+    if (locale === "en") expect(result).toBe("A chat agent takes it on; you see the cost of every run.");
+    if (locale === "tr") expect(result).not.toMatch(/kodlama/);
+  });
+});

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0015_mail_send_marker.sql",
+  "publishedSha256": null,
+  "candidateSha256": "e9112ddf28e266be7e1e4244d5a5f5b0398408b65bf0c17e2bdd0d1ed3f05c0e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-061c2: the mail drain commits a send marker before the provider call and holds an uncertain mail (migration 0015)"
+}

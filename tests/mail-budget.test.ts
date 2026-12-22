@@ -11,6 +11,7 @@ import {
   LEAD_MAIL_LIMIT,
   MAIL_RUN_LIMIT,
 } from "@/server/mail-admission";
+import { BEGIN_BOUNDED } from "@/server/mail-lease";
 import { GET } from "@/app/api/mail/route";
 import { deriveDataRequestToken, hashDataRequestToken } from "@/server/data-request-token";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
@@ -35,7 +36,11 @@ const CLAIM = /^SELECT id, event_type, aggregate_id, payload_json FROM event_out
 // Lead jobs carry no person's address (WEB-059 P4): the only lookup is "does the lead still exist".
 const RECIPIENT = "SELECT 1 FROM leads WHERE id = $1";
 const STAMP = /^UPDATE event_outbox SET delivered_at = now\(\), /;
-const ATTEMPT = "UPDATE event_outbox SET attempts = attempts + 1 WHERE id = $1";
+// YL-061c2: the marker is committed before the send; only a clear refusal clears it.
+const MARK: Step[] = [{ sql: /^UPDATE event_outbox SET send_started_at = now\(\) WHERE id = ANY\(\$1::uuid\[\]\) RETURNING /, rows: [{ at: "2026-10-19 12:00:00+00" }] }, { sql: "COMMIT" },
+  { sql: "BEGIN" }, { sql: /^SELECT id FROM event_outbox WHERE id = ANY\(\$1::uuid\[\]\) AND delivered_at IS NULL .* FOR UPDATE$/, rowCount: 1 }];
+const REJECTED = /^UPDATE event_outbox SET attempts = attempts \+ 1, send_started_at = NULL WHERE id = ANY/;
+const UNCERTAIN = /^UPDATE event_outbox SET attempts = attempts \+ 1 WHERE id = ANY/;
 function counts(n: number, blocked = 0, dead = 0): Step[] {
   return [{ sql: COUNT, rows: [{ deliverable: n, unaddressable: blocked, dead }] }];
 }
@@ -48,17 +53,20 @@ function row(id: number) {
 }
 function transaction(id: number, tail: Step[] = [{ sql: STAMP, rowCount: 1 }, { sql: "COMMIT" }]): Step[] {
   return [{ sql: "BEGIN" }, { sql: CLAIM, rows: [row(id)] },
-    { sql: RECIPIENT, rows: [{ "?column?": 1 }] }, ...tail];
+    { sql: RECIPIENT, rows: [{ "?column?": 1 }] }, ...MARK, ...tail];
 }
-// YL-061b: the route drains through the lease, one connection for the whole run.
-const LEASE: Step = { sql: /^SELECT pg_try_advisory_lock\(hashtextextended\(\$1 \|\| current_schema\(\), 0\)\) AS locked, set_config\('statement_timeout'/, rows: [{ locked: true }] };
-const UNLEASE: Step = { sql: /^SELECT pg_advisory_unlock\(/, rows: [{ unlocked: true }] };
-const leased = (...groups: Step[][]): Step[][] => [[LEASE, ...groups.flat(), UNLEASE]];
+// YL-061c1: the route takes the lease row first and releases it last.
+const TAKE = /^SELECT owner IS NOT NULL AS held, .* FROM mail_drain_lease WHERE name = 'mail-drain' FOR UPDATE NOWAIT$/;
+const LEASE: Step[] = [{ sql: "BEGIN" }, { sql: TAKE, rows: [{ held: false, live: false }] },
+  { sql: /^UPDATE mail_drain_lease SET owner = \$1, /, rowCount: 1 }, { sql: "COMMIT" }];
+const UNLEASE: Step[] = [{ sql: /^UPDATE mail_drain_lease SET owner = NULL, /, rowCount: 1 }];
+const leased = (...groups: Step[][]): Step[][] => [LEASE, ...groups, UNLEASE];
 function empty(): Step[] { return [{ sql: "BEGIN" }, { sql: CLAIM }, { sql: "COMMIT" }]; }
 function client(steps: Step[]) {
   let cursor = 0;
   const query = vi.fn(async (input: string) => {
-    const sql = input.replace(/\s+/g, " ").trim();
+    expect(input).not.toBe("BEGIN"); // every transaction carries its server-side limits
+    const sql = input.replace(BEGIN_BOUNDED, "BEGIN").replace(/\s+/g, " ").trim();
     const step = steps[cursor++];
     if (!step) throw new Error(`unexpected SQL: ${sql}`);
     if (typeof step.sql === "string") expect(sql).toBe(step.sql);
@@ -156,14 +164,14 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
   });
 
   it("commits a known HTTP rejection attempt and allows an independent next job", async () => {
-    const s = script([counts(2), transaction(1, [{ sql: ATTEMPT, rowCount: 1 }, { sql: "COMMIT" }]), transaction(2), empty(), counts(1)]);
+    const s = script([counts(2), transaction(1, [{ sql: REJECTED, rowCount: 1 }, { sql: "COMMIT" }]), transaction(2), empty(), counts(1)]);
     let calls = 0;
     const result = await drainOutbox(s.pool, transport(async () => { if (calls++ === 0) throw new MailProviderRejectionError(400); }));
     expect(result).toMatchObject({ failed: 1, delivered: 1, remaining: 1, uncertain: 0, aborted: false }); s.consumed();
   });
 
   it("does not count a failure until its attempt transaction commits", async () => {
-    const s = script([counts(2), transaction(1, [{ sql: ATTEMPT, rowCount: 1 }, { sql: "COMMIT", error: new Error("lost commit reply") }, { sql: "ROLLBACK" }]), counts(2)]);
+    const s = script([counts(2), transaction(1, [{ sql: REJECTED, rowCount: 1 }, { sql: "COMMIT", error: new Error("lost commit reply") }, { sql: "ROLLBACK" }]), counts(2)]);
     const t = transport(async () => { throw new MailProviderRejectionError(400); });
     expect(await drainOutbox(s.pool, t)).toMatchObject({ failed: 0, delivered: 0, uncertain: 0, aborted: true, remaining: 2 });
     expect(t.send).toHaveBeenCalledTimes(1); s.consumed();
@@ -171,7 +179,7 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
 
   it.each(["resolve", "reject"] as const)("abandons a send that ignores abort and safely consumes its late%s", async (settlement) => {
     const late = deferred<void>(); let signal: AbortSignal | undefined;
-    const s = script([counts(2), transaction(1, [{ sql: ATTEMPT, rowCount: 1 }, { sql: "COMMIT" }]), counts(2)]);
+    const s = script([counts(2), transaction(1, [{ sql: UNCERTAIN, rowCount: 1 }, { sql: "COMMIT" }]), counts(2)]);
     const t = transport(async (_message, options) => { signal = options?.signal; return late.promise; });
     const run = drainOutbox(s.pool, t); await vi.advanceTimersByTimeAsync(SEND_TIMEOUT_MS);
     const result = await run;
@@ -184,7 +192,7 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
   });
 
   it("treats a network rejection as uncertain and starts no subsequent send", async () => {
-    const s = script([counts(2), transaction(1, [{ sql: ATTEMPT, rowCount: 1 }, { sql: "COMMIT" }]), counts(2)]);
+    const s = script([counts(2), transaction(1, [{ sql: UNCERTAIN, rowCount: 1 }, { sql: "COMMIT" }]), counts(2)]);
     const t = transport(async () => { throw new TypeError("connection reset after request"); });
     expect(await drainOutbox(s.pool, t)).toMatchObject({ failed: 1, uncertain: 1, aborted: true });
     expect(t.send).toHaveBeenCalledTimes(1); s.consumed();
@@ -211,7 +219,7 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
       counts(1).map(slow), [
         { sql: "BEGIN" }, { sql: CLAIM, rows: [queued] },
         { sql: /^SELECT email, request_type, verification_state, verification_token_hash,/, rows: [request] },
-        { sql: ATTEMPT, rowCount: 1 }, { sql: "COMMIT" },
+        ...MARK, { sql: UNCERTAIN, rowCount: 1 }, { sql: "COMMIT" },
       ].map(slow), counts(1).map(slow),
     ], 900);
     let signal: AbortSignal | undefined;
@@ -238,7 +246,7 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
         email: "person@example.invalid", request_type: "access", verification_state: "pending",
         verification_token_hash: hashDataRequestToken(token), verification_token_key_id: "fixture-key",
         verification_queue_expires_at: new Date("2027-01-01T00:00:00Z"),
-      }] }, { sql: /^UPDATE data_requests SET verification_sent_at = /, rowCount: 0 }, { sql: "ROLLBACK" },
+      }] }, ...MARK, { sql: /^UPDATE data_requests SET verification_sent_at = /, rowCount: 0 }, { sql: "ROLLBACK" },
     ], counts(1)]);
     const t = transport(async () => {});
     expect(await drainOutbox(s.pool, t)).toMatchObject({ delivered: 0, failed: 0, uncertain: 1, aborted: true, remaining: 1 });
@@ -314,8 +322,27 @@ describe("actual mail GET counter meaning with fixed local boundaries", () => {
     const response = await GET(new Request("https://example.invalid/api/mail"));
     expect(response.status).toBe(503); expect(await response.json()).toMatchObject({ skipped: 3, delivered: 0, remaining: 3 }); s.consumed();
   });
+  it("returns503 when the only trouble is a held row (YL-061c2)", async () => {
+    const held = (): Step[] => [{ sql: COUNT, rows: [{ deliverable: 0, unaddressable: 0, dead: 0, held: 1 }] }];
+    const s = script(leased(held(), empty(), held())); boundary.pool = s.pool;
+    const response = await GET(new Request("https://example.invalid/api/mail"));
+    expect(response.status).toBe(503); expect(await response.json()).toMatchObject({ held: 1, aborted: false }); s.consumed();
+  });
+  it("starts no send that a slow database would cut short: the row is left as it was", async () => {
+    const slow = (step: Step): Step => ({ ...step, wait: async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 990));
+      return { rows: step.rows ?? [], rowCount: step.rowCount ?? step.rows?.length ?? 0 };
+    } });
+    const s = script([counts(1).map(slow), [{ sql: "BEGIN" }, { sql: CLAIM, rows: [row(1)] },
+      { sql: RECIPIENT, rows: [{ "?column?": 1 }] }, { sql: "COMMIT" }].map(slow), counts(1)], 990);
+    const t = transport(async () => {});
+    const run = drainOutbox(s.pool, t, undefined, performance.now() + DRAIN_TIME_BUDGET_MS - 2_500);
+    await vi.advanceTimersByTimeAsync(DRAIN_TIME_BUDGET_MS);
+    expect(await run).toMatchObject({ budgetExhausted: true, aborted: false, delivered: 0, uncertain: 0, remaining: 1 });
+    expect(t.send).not.toHaveBeenCalled(); s.consumed();
+  });
   it("answers200 busy, with no claim, when another drain holds the lease (YL-061b)", async () => {
-    const s = script([[{ ...LEASE, rows: [{ locked: false }] }]]); boundary.pool = s.pool;
+    const s = script([[LEASE[0], { sql: TAKE, rows: [{ held: true, live: true }] }, LEASE[3]]]); boundary.pool = s.pool;
     const response = await GET(new Request("https://example.invalid/api/mail"));
     expect(response.status).toBe(200); expect(await response.json()).toMatchObject({ busy: true, delivered: 0, remaining: null }); s.consumed();
   });
