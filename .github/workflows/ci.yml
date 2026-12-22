@@ -1108,6 +1108,9 @@ jobs:
     - name: Headers, cookies and cache on the local Worker
       if: ${{ !cancelled() }}
       run: node scripts/cloudflare-headers-check.mjs
+    - name: Ready Turkish pages, site working and failing (YL-032)
+      if: ${{ !cancelled() }}
+      run: node scripts/cloudflare-ready-check.mjs
     - name: Boundary report exists and is not empty
       if: ${{ !cancelled() }}
       run: python3 -I -B .github/ci/check-reports.py files --label "boundary matrix" boundary-report/boundary.json
