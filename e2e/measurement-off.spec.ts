@@ -14,6 +14,7 @@ for (const path of ["/", "/en", "/ar/projects", "/en/projects/lifeos", "/en/cont
     await expect(page.locator("[data-measurement-panel], [data-measurement-choice]")).toHaveCount(0);
     expect(await page.content()).not.toMatch(/yula_count_|events\/opt-out/);
     expect((await page.context().cookies()).filter((cookie) => cookie.name.startsWith("yula_"))).toEqual([]);
+    expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => /^yula\.(session|utm)$/.test(key)))).toEqual([]);
     expect(asked).toEqual([]);
   });
 }

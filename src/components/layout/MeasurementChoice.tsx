@@ -7,7 +7,7 @@ import {
   CHOICE_EVENT, CHOICE_PATH, browserAllows, browserSignalsNo, choiceCookie, storedAnswer, type Answer, type Purpose,
 } from "@/lib/measurement-choice";
 
-const BUTTON = "focusable inline-flex min-h-[44px] flex-1 basis-[8rem] items-center justify-center rounded-full border border-ink-300 px-5 py-2 text-[15px] font-semibold text-ink-50 disabled:opacity-60";
+const BUTTON = "focusable inline-flex min-h-[44px] flex-1 basis-[8rem] items-center justify-center rounded-full border border-ink-300 px-5 py-2 text-[15px] font-semibold text-ink-50 aria-disabled:opacity-60";
 
 type Answers = Partial<Record<Purpose, Answer>>;
 
@@ -15,7 +15,8 @@ type Answers = Partial<Record<Purpose, Answer>>;
  * YL-079, YL-103: one question for both purposes, each of which can be answered alone. Rendered by the layout only while
  * one of them is switched on, and shown in the browser only after it is known that an answer is missing, so a visitor
  * who has answered never sees it flash. It covers no more than the lower part of the page and never takes the focus by
- * itself. The footer link (data-measurement-choice) opens it again.
+ * itself. In a very low window (400 % zoom) it stands above the page instead, so that it hides nothing. The footer link
+ * (data-measurement-choice) opens it again.
  */
 export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly Purpose[]; texts: MeasurementTexts }) {
   /** asking: an answer is missing. settings: opened from the footer. */
@@ -42,7 +43,7 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
   }, [active]);
 
   useEffect(() => {
-    // Also after a choice in another tab, and when the browser brings back a page it had put aside.
+    // Also after a choice in another tab, and when the visitor comes back to this one or to a page that was put aside.
     const update = () => {
       const missing = read();
       setMode((now) => (now === "settings" ? now : missing ? "asking" : "closed"));
@@ -53,6 +54,7 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
       window.dispatchEvent(new Event(CHOICE_EVENT));
     };
     const back = (event: PageTransitionEvent) => { if (event.persisted) other(); };
+    const shown = () => { if (document.visibilityState === "visible") other(); };
     if (typeof BroadcastChannel !== "undefined") {
       channel.current = new BroadcastChannel(CHOICE_EVENT);
       channel.current.onmessage = other;
@@ -61,16 +63,19 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
       const link = (event.target as Element | null)?.closest?.<HTMLElement>("[data-measurement-choice]");
       if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      event.stopPropagation(); // or the page would fade out as for a link that leads away (PageTransition)
       opener.current = link;
       read();
       setMessage("");
       setMode("settings");
       heading.current?.focus();
     };
-    document.addEventListener("click", open);
+    document.addEventListener("click", open, true);
+    document.addEventListener("visibilitychange", shown);
     window.addEventListener("pageshow", back);
     return () => {
-      document.removeEventListener("click", open);
+      document.removeEventListener("click", open, true);
+      document.removeEventListener("visibilitychange", shown);
       window.removeEventListener("pageshow", back);
       channel.current?.close();
       channel.current = null;
@@ -82,28 +87,45 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
     if (mode === "closed") return;
     if (mode === "settings") heading.current?.focus();
     const root = document.documentElement;
-    root.style.scrollPaddingBottom = `${(panel.current?.offsetHeight ?? 0) + 16}px`;
-    return () => { root.style.scrollPaddingBottom = ""; };
+    const box = panel.current;
+    const measure = () => {
+      const covers = box && getComputedStyle(box).position === "fixed";
+      root.style.scrollPaddingBottom = covers ? `${box.offsetHeight + 16}px` : "";
+    };
+    measure();
+    // It grows with the separate choices, a message or a larger font.
+    const watch = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    if (box) watch?.observe(box);
+    return () => {
+      watch?.disconnect();
+      root.style.scrollPaddingBottom = "";
+    };
   }, [mode]);
 
   function close() {
-    const back = mode === "settings" ? opener.current : document.getElementById("main-content");
+    const focused = document.activeElement;
+    const free = !focused || focused === document.body || panel.current?.contains(focused);
     setMode("closed");
-    back?.focus({ preventScroll: true });
+    if (mode === "settings") opener.current?.focus();
+    // Somebody who went on in the page while the answer was on its way stays there.
+    else if (free) document.getElementById("main-content")?.focus({ preventScroll: true });
   }
 
   async function answer(given: Answers) {
+    // Not `disabled`: that would take the focus away from the button that was just pressed.
+    if (busy) return;
     setBusy(true);
     setMessage("");
     const entries = Object.entries(given) as [Purpose, Answer][];
-    // A no counts at once, also when the message below gets lost.
+    // A no holds at once, also when the message below gets lost. The server stores it again, because some browsers
+    // keep a cookie that a script set for a few days only.
     for (const [purpose, value] of entries) {
-      if (value === "no") document.cookie = choiceCookie(purpose, undefined, window.location.hostname);
+      if (value === "no") document.cookie = choiceCookie(purpose, value, window.location.hostname);
     }
     read();
     try {
       // The answer is a redirect to a page nobody needs here; the cookies come with it.
-      await fetch(CHOICE_PATH, { method: "POST", body: new URLSearchParams(entries), redirect: "manual", cache: "no-store" });
+      await fetch(CHOICE_PATH, { method: "POST", body: new URLSearchParams(entries), redirect: "manual", cache: "no-store", keepalive: true, signal: AbortSignal.timeout?.(10_000) });
     } catch {
       /* the cookies tell */
     }
@@ -126,7 +148,7 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
           key={value}
           type="button"
           className={BUTTON}
-          disabled={busy}
+          aria-disabled={busy}
           aria-label={`${t[purpose]}: ${t[value]}`}
           aria-pressed={answers[purpose] === value}
           onClick={() => answer({ [purpose]: value })}
@@ -145,8 +167,9 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
         <section
           ref={panel}
           data-measurement-panel={mode}
+          data-lenis-prevent
           aria-labelledby="measurement-choice-title"
-          className="fixed inset-x-0 bottom-0 z-[90] max-h-[60dvh] overflow-y-auto border-t border-ink-300 bg-ink-900 px-[clamp(24px,3.5vw,50px)] py-5 text-[15px] leading-relaxed text-ink-100"
+          className="fixed inset-x-0 bottom-0 z-[90] max-h-[60dvh] overflow-y-auto border-t border-ink-300 bg-ink-900 px-[clamp(24px,3.5vw,50px)] py-5 text-[15px] leading-relaxed text-ink-100 [@media(max-height:480px)]:static [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:pt-[88px]"
           onKeyDown={(event) => { if (event.key === "Escape" && mode === "settings") close(); }}
         >
           <div className="mx-auto max-w-[60rem]">
@@ -159,8 +182,8 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
                 {both ? (
                   <>
                     <div className="mt-3 flex flex-wrap gap-3">
-                      <button type="button" className={BUTTON} disabled={busy} onClick={() => all("no")}>{t.noBoth}</button>
-                      <button type="button" className={BUTTON} disabled={busy} onClick={() => all("yes")}>{t.yesBoth}</button>
+                      <button type="button" className={BUTTON} aria-disabled={busy} onClick={() => all("no")}>{t.noBoth}</button>
+                      <button type="button" className={BUTTON} aria-disabled={busy} onClick={() => all("yes")}>{t.yesBoth}</button>
                     </div>
                     <details key={mode} className="mt-3" open={mode === "settings"}>
                       <summary className="focusable min-h-[44px] cursor-pointer py-2 text-ink-50">{t.separate}</summary>

@@ -1,7 +1,7 @@
 # Anonymous speed measurement (YL-103)
 
 How fast the site is for real visitors: loading (LCP), reaction (INP) and layout stability (CLS), as a 75th
-percentile per device kind, always next to the sample size. **Built and switched off.** Proven by
+percentile per device kind, always next to the sample size. **Built, off by default.** Proven by
 `tests/field-speed.test.ts` (browser script, server), `tests/field-speed-db.test.ts` (table, report and purge on a real
 PostgreSQL) and `tests/count-tables-db.test.ts` (roll-out and way back of the migration).
 

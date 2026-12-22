@@ -763,6 +763,7 @@ describe("the unit tests have their own job (YL-081)", () => {
   it("measurement-e2e builds with both switches on and runs the choice in a browser; every other job leaves them off (YL-079)", () => {
     const { "measurement-e2e": on, ...others } = jobs;
     expect(on.env).toMatchObject({ NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
+    expect(String((on.env as Record<string, string>).YULA_BUILD_SHA)).toContain("github.sha"); // without it the build measures nothing
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=measurement-on ");
     expect(JSON.stringify(others)).not.toMatch(/NEXT_PUBLIC_(?:ATTRIBUTION|FIELD_SPEED)_ENABLED/);
   });

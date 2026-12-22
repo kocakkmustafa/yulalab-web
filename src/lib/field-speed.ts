@@ -1,5 +1,5 @@
 /**
- * YL-103: anonymous speed measurement, switched off. docs/operations/field-speed.md.
+ * YL-103: anonymous speed measurement, off by default. docs/operations/field-speed.md.
  *
  * What may be measured, and the small script that measures it in the browser. The script is a fixed text like
  * THEME_BOOTSTRAP and is added to that inline script by the locale layout, so with the switch off the page is byte

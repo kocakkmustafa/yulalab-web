@@ -17,8 +17,15 @@ const kept = (page: Page) => page.evaluate(() => Object.keys(sessionStorage).fil
 let sent: string[];
 test.beforeEach(async ({ page }) => {
   sent = [];
-  // The count leaves out a browser that says it is driven by a program.
-  await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+  await page.addInitScript(() => {
+    // The count leaves out a browser that says it is driven by a program.
+    Object.defineProperty(navigator, "webdriver", { get: () => false });
+    // As an ordinary request, so that the route below surely sees it.
+    navigator.sendBeacon = (url, body) => {
+      void fetch(url, { method: "POST", body, keepalive: true }).catch(() => {});
+      return true;
+    };
+  });
   for (const path of ["/api/events", "/api/field-speed"]) {
     await page.route((url) => url.pathname === path, (route) => {
       sent.push(path);
@@ -47,6 +54,10 @@ test("before the answer: nothing stored, nothing sent, and the page can be used"
   expect(await choices(page)).toEqual([]);
   expect(await kept(page)).toEqual([]);
   expect(await stopped()).toEqual([]);
+});
+
+test("this build can measure at all, or the checks for silence below would say nothing", async ({ request }) => {
+  expect(await (await request.get("/en")).text()).toContain("/api/field-speed");
 });
 
 test("yes: 12 months, the open page is counted, the speed from the next page on", async ({ page }) => {
@@ -92,7 +103,8 @@ test("no: as easy as yes, nothing sent or kept, and no page asks again", async (
 test("taking it back from the footer, with the keyboard only", async ({ page }) => {
   await page.goto("/en");
   await panel(page).getByRole("button", { name: en.yesBoth }).click();
-  await expect.poll(() => kept(page)).toContain("yula.session");
+  await expect.poll(() => sent).toEqual(["/api/events"]);
+  expect(await kept(page)).toContain("yula.session");
   const before = sent.length;
   await footerLink(page).focus();
   await page.keyboard.press("Enter");
@@ -106,6 +118,8 @@ test("taking it back from the footer, with the keyboard only", async ({ page }) 
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
   await expect(footerLink(page)).toBeFocused();
+  await page.waitForTimeout(1_200); // longer than a page takes to fade out when a link leads away
+  expect(await page.locator("#main-content > div").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   await page.goto("/en");
   await page.waitForTimeout(400);
   await hide(page);
@@ -144,6 +158,28 @@ for (const locale of SUPPORTED_LOCALES) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.settings);
   });
 }
+
+test("light, on a narrow phone and at 400 % zoom: no accessibility fault, and the focus is never behind the question", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("yula.appearance.v1", "light"));
+  for (const size of [{ width: 320, height: 640 }, { width: 320, height: 256 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/en/contact");
+    await expect(panel(page)).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await panel(page).locator("summary").click();
+    const scan = await new AxeBuilder({ page }).include("[data-measurement-panel]")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(scan.violations.map((fault) => fault.id)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    const link = page.locator('footer a[href="/en/privacy"]').first();
+    await link.focus();
+    // What lies on top at the middle of the focused link is the link.
+    await expect.poll(() => link.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+  }
+});
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });

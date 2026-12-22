@@ -1,6 +1,6 @@
 # Counting visits without personal data (YL-079)
 
-How many visits lead to a product, a store or a form. **Built and switched off.** Whether a switch is on or a
+How many visits lead to a product, a store or a form. **Built, off by default.** Whether a switch is on or a
 migration applied somewhere is not written here. The records and periods are also in `data-recipients-and-periods.md`.
 
 ## Way of one event
@@ -92,10 +92,11 @@ Two answers, because they are two purposes: "both" is one press, and each can be
 - Until the answer nothing is counted or measured. The question lies over the lower part of the page; the page stays usable.
   No and yes are two equal buttons next to each other, nothing is ticked in advance.
 - The answer is one cookie per purpose, `yula_count_visits` and `yula_count_speed`, `yes` or `no`. The server sets it, for 12
-  months from the answer; looking at it does not prolong it. After that, or when cookies are deleted, the question comes
+  months from the answer (the page writes a no itself first, so that it holds at once); looking at it does not prolong it. After that, or when cookies are deleted, the question comes
   again. After a no it does not. On yulalab.com the cookies also hold for links.yulalab.com.
-- Changing it: the last link of the legal list in the footer of every page. After a no the tab's value is removed at once, in every
-  open tab, and nothing more is sent. Without JavaScript the link leads to `/api/events/opt-out`, the same choice as a page.
+- Changing it: the last link of the legal list in the footer of every page (the few pages without a footer
+  neither count nor measure). After a no the tab's value is removed at once, in the other open tabs too, or at the latest
+  when such a tab is seen again; nothing more is sent from any of them. Without JavaScript the link leads to `/api/events/opt-out`, the same choice as a page.
 - A browser with Global Privacy Control or Do Not Track is not asked; the signal is the no.
 - A yes counts the page that is open; the speed measurement starts with the next page load.
 - Switching a second purpose on later asks for that one only.

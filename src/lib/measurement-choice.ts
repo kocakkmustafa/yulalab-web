@@ -57,8 +57,8 @@ export function requestAllows(headers: Headers, purpose: Purpose): boolean {
   return !requestSignalsNo(headers) && storedAnswer(headers.get("cookie"), purpose) === "yes";
 }
 
-/** Undefined takes the answer back. On our own domain the cookie also reaches links.yulalab.com, elsewhere only that host. */
-export function choiceCookie(purpose: Purpose, answer: Answer | undefined, host: string): string {
+/** On our own domain the cookie also reaches links.yulalab.com, elsewhere only that host. */
+export function choiceCookie(purpose: Purpose, answer: Answer, host: string): string {
   const ours = /^(?:www\.)?yulalab\.com$/i.test(host) ? "; Domain=yulalab.com; Secure" : "";
-  return `${CHOICE_COOKIES[purpose]}=${answer ?? ""}; Path=/; Max-Age=${answer ? CHOICE_SECONDS : 0}; SameSite=Lax${ours}`;
+  return `${CHOICE_COOKIES[purpose]}=${answer}; Path=/; Max-Age=${CHOICE_SECONDS}; SameSite=Lax${ours}`;
 }

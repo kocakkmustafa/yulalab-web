@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { track } from "@/lib/analytics/client";
+import { attributionEnabled, track } from "@/lib/analytics/client";
 import type { EventName } from "@/lib/analytics/events";
 import { CHOICE_EVENT } from "@/lib/measurement-choice";
 
@@ -19,12 +19,19 @@ import { CHOICE_EVENT } from "@/lib/measurement-choice";
 export function TrackView({ event, product }: { event: EventName; product?: string }) {
   const fired = useRef(false);
   useEffect(() => {
+    if (!attributionEnabled()) return;
     const view = () => {
+      // A page opened in advance is asked about when it is shown.
+      if ((document as Document & { prerendering?: boolean }).prerendering) return;
       if (!fired.current) fired.current = track({ event, product });
     };
     view();
+    document.addEventListener("prerenderingchange", view);
     window.addEventListener(CHOICE_EVENT, view);
-    return () => window.removeEventListener(CHOICE_EVENT, view);
+    return () => {
+      document.removeEventListener("prerenderingchange", view);
+      window.removeEventListener(CHOICE_EVENT, view);
+    };
   }, [event, product]);
   return null;
 }

@@ -1033,6 +1033,8 @@ jobs:
       YULA_E2E_PORT: '4194'
       NEXT_PUBLIC_ATTRIBUTION_ENABLED: '1'
       NEXT_PUBLIC_FIELD_SPEED_ENABLED: '1'
+      # A build that does not know its commit measures nothing.
+      YULA_BUILD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
     - name: Checkout
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

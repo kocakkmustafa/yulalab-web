@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TrackView } from "@/components/common/TrackView";
 import { MeasurementChoice } from "@/components/layout/MeasurementChoice";
@@ -109,6 +109,18 @@ describe("the answer", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("leaves the focus with somebody who went on in the page before the answer was stored", async () => {
+    page();
+    const link = screen.getByText("footer");
+    let free = () => {};
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<void>((resolve) => { free = resolve; })));
+    await press(en.noBoth);
+    link.focus();
+    await act(async () => free());
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(link);
+  });
+
   it("no to both: nothing sent or kept, and the next page does not ask again", async () => {
     const { unmount } = page();
     await press(en.noBoth);
@@ -151,14 +163,30 @@ describe("the answer", () => {
   });
 });
 
+describe("a page opened in advance", () => {
+  it("is counted after a yes that came once it was shown", async () => {
+    set(document, "prerendering", true);
+    page();
+    Reflect.deleteProperty(document, "prerendering");
+    act(() => void document.dispatchEvent(new Event("prerenderingchange")));
+    expect(sent).toEqual([]);
+    await press(en.yesBoth);
+    expect(sent).toEqual(["/api/events"]);
+  });
+});
+
 describe("changing it later", () => {
   it("opens from the footer with the focus on it, shows the answers, and Escape leads back", async () => {
+    const others = vi.fn();
+    document.addEventListener("click", others); // like PageTransition, which fades the page out for a link
     document.cookie = "yula_count_visits=yes; path=/";
     document.cookie = "yula_count_speed=no; path=/";
     page();
     expect(panel()).toBeNull();
     const link = screen.getByText("footer");
     expect(fireEvent.click(link)).toBe(false); // the page is not left
+    document.removeEventListener("click", others);
+    expect(others).not.toHaveBeenCalled();
     expect(document.activeElement?.textContent).toBe(en.settings);
     expect(Array.from(document.querySelectorAll("[aria-pressed=true]"), (b) => b.getAttribute("aria-label")))
       .toEqual([`${en.visits}: ${en.yes}`, `${en.speed}: ${en.no}`]);
@@ -167,12 +195,30 @@ describe("changing it later", () => {
     expect(document.activeElement).toBe(link);
   });
 
+  it("keeps the focus on the pressed button, so Escape still works after an answer", async () => {
+    page();
+    fireEvent.click(screen.getByText("footer"));
+    const button = screen.getByRole("button", { name: en.noBoth });
+    button.focus();
+    let free = () => {};
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<void>((resolve) => { free = resolve; })));
+    await press(en.noBoth);
+    expect([button.hasAttribute("disabled"), button.getAttribute("aria-disabled")]).toEqual([false, "true"]);
+    await press(en.yesBoth); // a second press while the first is on its way does nothing
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await act(async () => free());
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute("aria-disabled")).toBe("false");
+    fireEvent.keyDown(button, { key: "Escape" });
+    expect(panel()).toBeNull();
+  });
+
   it("leaves a click that asks for a new tab to the browser", () => {
     page();
     expect(fireEvent.click(screen.getByText("footer"), { metaKey: true })).toBe(true);
   });
 
-  it("taken back: the tab's value goes before the server has answered, and nothing more is sent", async () => {
+  it("taken back: the no holds and the tab's value goes before the server has answered, and nothing more is sent", async () => {
     document.cookie = "yula_count_visits=yes; path=/";
     document.cookie = "yula_count_speed=yes; path=/";
     page();
@@ -185,15 +231,29 @@ describe("changing it later", () => {
       throw new Error("no connection");
     }));
     await press(en.noBoth);
-    expect(meanwhile).toEqual([0, ""]);
-    expect(panel()?.textContent).toContain(en.failed);
+    expect(meanwhile).toEqual([0, "yula_count_visits=no; yula_count_speed=no"]); // so the no holds without the server too
+    expect(panel()?.textContent).toContain(en.saved);
     window.dispatchEvent(new Event("yula:choice"));
     expect(sent).toHaveLength(1);
   });
 
+  it("holds after an answer on the page without JavaScript, as soon as this tab is seen again", () => {
+    document.cookie = "yula_count_visits=yes; path=/";
+    document.cookie = "yula_count_speed=yes; path=/";
+    page();
+    expect(window.sessionStorage).toHaveLength(2);
+    document.cookie = "yula_count_visits=no; path=/";
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(window.sessionStorage).toHaveLength(0);
+    window.sessionStorage.setItem("yula.session", "a1".repeat(16)); // a page that Back brings to life again
+    act(() => void window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })));
+    expect(window.sessionStorage).toHaveLength(0);
+  });
+
   it("holds in every open tab", async () => {
     const tabs: { onmessage?: () => void }[] = [];
-    vi.stubGlobal("BroadcastChannel", class { onmessage?: () => void; constructor() { tabs.push(this); } close() {} postMessage() {} });
+    const told = vi.fn();
+    vi.stubGlobal("BroadcastChannel", class { onmessage?: () => void; constructor() { tabs.push(this); } close() {} postMessage() { told(); } });
     document.cookie = "yula_count_visits=yes; path=/";
     document.cookie = "yula_count_speed=yes; path=/";
     page();
@@ -201,7 +261,10 @@ describe("changing it later", () => {
     document.cookie = "yula_count_visits=no; path=/"; // answered in another tab
     act(() => tabs[0].onmessage?.());
     expect(window.sessionStorage).toHaveLength(0);
-    await waitFor(() => expect(panel()).toBeNull());
+    expect(told).not.toHaveBeenCalled(); // passing it on again would never end
+    fireEvent.click(screen.getByText("footer"));
+    await press(en.yesBoth);
+    expect(told).toHaveBeenCalledTimes(1);
   });
 });
 
