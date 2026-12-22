@@ -567,7 +567,7 @@
     "reference": "Referencia",
     "errors": {
       "closed": "El formulario está cerrado por ahora. Puedes seguir contactándonos mediante la dirección de correo de esta página.",
-      "rateLimited": "Se alcanzó el límite de envíos. Inténtalo más tarde o contáctanos por correo electrónico.",
+      "rateLimited": "Se alcanzó el límite de envíos. Inténtalo más tarde o escríbenos por correo electrónico:",
       "unavailable": "No podemos registrar tu mensaje ahora. Usa el correo electrónico como alternativa.",
       "tooLarge": "El mensaje es demasiado largo.",
       "offline": "No pudimos conectarnos con el servidor. Revisa tu conexión e inténtalo de nuevo.",
@@ -575,7 +575,7 @@
       "consent": "Debes aceptar el aviso de privacidad para continuar.",
       "message": "El mensaje no puede estar vacío y debe tener como máximo 4000 caracteres.",
       "name": "Indica un nombre.",
-      "generic": "El envío no se completó. Revisa los datos e inténtalo de nuevo.",
+      "generic": "No se pudo enviar. Inténtalo de nuevo o escríbenos por correo electrónico:",
       "uncertain": "No pudimos confirmar el resultado del envío; es posible que tu mensaje haya quedado registrado. El formulario conserva lo que escribiste. Vuelve a intentarlo con el mismo contenido o escribe a soporte por correo electrónico."
     },
     "sentBodyMailed": "Tu mensaje quedó registrado. Te enviamos una copia por correo con la referencia que aparece abajo."
@@ -727,7 +727,7 @@
       "email": "Correo electrónico",
       "errors": {
         "budgetBand": "Elige un rango de presupuesto.",
-        "closed": "Las solicitudes están cerradas por ahora.",
+        "closed": "Las solicitudes están cerradas por ahora. Escríbenos por correo electrónico:",
         "company-long": "El nombre de la empresa es demasiado largo.",
         "consent": "Se requiere consentimiento para continuar.",
         "decisionRole": "Elige quién toma la decisión.",
@@ -738,8 +738,8 @@
         "name-long": "El nombre es demasiado largo.",
         "problem": "Describe el problema.",
         "problem-long": "La descripción es demasiado larga. ¿Puedes resumirla?",
-        "rate": "Se alcanzó el límite de envíos. Inténtalo más tarde o contáctanos por correo electrónico.",
-        "server": "No se pudo enviar; inténtalo de nuevo.",
+        "rate": "Se alcanzó el límite de envíos. Inténtalo más tarde o escríbenos por correo electrónico:",
+        "server": "No se pudo enviar. Inténtalo de nuevo o escríbenos por correo electrónico:",
         "timing": "Elige un plazo.",
         "uncertain": "No pudimos confirmar el resultado de la solicitud; es posible que haya quedado registrada. El formulario conserva lo que escribiste. Vuelve a intentarlo con el mismo contenido o escribe a soporte por correo electrónico."
       },
