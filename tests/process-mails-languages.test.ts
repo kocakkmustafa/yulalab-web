@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as verificationPage } from "@/app/[locale]/data-request/verify/route";
 import { VERIFICATION_COPY } from "@/data/verification-copy";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { PROCESS_LOCALES, type ProcessLocale } from "@/i18n/process-locale";
+import { formatNumber } from "@/lib/locale-format";
 import { dataRequestVerificationUrl } from "@/server/data-request-token";
+import { VERIFICATION_WINDOW_HOURS } from "@/server/data-requests";
 import { sendgridTransport } from "@/server/mail";
 import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 import {
@@ -46,6 +50,84 @@ const READ_SUBJECT = {
   ar: "تأكيد طلب البيانات · Yula Lab", ja: "データのご依頼の確認 · Yula Lab", ko: "데이터 요청 확인 · Yula Lab",
   id: "Verifikasi permintaan data · Yula Lab", hi: "डेटा संबंधी अनुरोध का सत्यापन · Yula Lab", "zh-Hans": "确认数据请求 · Yula Lab",
 } as const;
+/** The three sentences only the mail has, written out: press the button on the page, how long the link works, not asked for. */
+const READ_MAIL_ONLY: Record<Locale, readonly [press: string, hours: string, ignore: string]> = {
+  tr: [
+    "Bu e-postadaki düğme yalnızca bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın.",
+    "Bağlantı 24 saat geçerlidir.",
+    "Bu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz.",
+  ],
+  en: [
+    "The button in this email only opens a page. To finish, press “Verify request” on that page.",
+    "The link is valid for 24 hours.",
+    "If you did not make this request, you can ignore this email.",
+  ],
+  "es-419": [
+    "El botón de este correo solo abre una página. Para terminar, presiona “Verificar solicitud” en esa página.",
+    "El enlace es válido por 24 horas.",
+    "Si no hiciste esta solicitud, puedes ignorar este correo.",
+  ],
+  "pt-BR": [
+    "O botão deste e-mail apenas abre uma página. Para concluir, pressione “Verificar solicitação” nessa página.",
+    "O link é válido por 24 horas.",
+    "Se você não fez esta solicitação, pode ignorar este e-mail.",
+  ],
+  de: [
+    "Die Schaltfläche in dieser E-Mail öffnet nur eine Seite. Klicken Sie zum Abschluss auf der geöffneten Seite auf die Schaltfläche „Anfrage bestätigen“.",
+    "Der Link ist 24 Stunden gültig.",
+    "Wenn Sie diese Anfrage nicht gestellt haben, können Sie diese E-Mail ignorieren.",
+  ],
+  fr: [
+    "Le bouton de cet e-mail ouvre seulement une page. Pour terminer, appuyez sur le bouton «\u00a0Vérifier la demande\u00a0» de la page ouverte.",
+    "Le lien est valable pendant 24 heures.",
+    "Si vous n’avez pas fait cette demande, vous pouvez ignorer cet e-mail.",
+  ],
+  it: [
+    "Il pulsante in questa e-mail apre solo una pagina. Per completare la verifica, premi “Verifica la richiesta” in quella pagina.",
+    "Il link è valido per 24 ore.",
+    "Se non hai fatto questa richiesta, puoi ignorare questa e-mail.",
+  ],
+  pl: [
+    "Przycisk w tym e-mailu tylko otwiera stronę. Aby dokończyć weryfikację, naciśnij na otwartej stronie przycisk „Potwierdź wniosek”.",
+    "Link jest ważny przez 24 godziny.",
+    "Jeśli ten wniosek nie pochodzi od Ciebie, możesz zignorować ten e-mail.",
+  ],
+  ar: [
+    "الزر في هذه الرسالة يفتح صفحة فقط. لإكمال التأكيد، اضغط على «تأكيد الطلب» في تلك الصفحة.",
+    "الرابط صالح لمدة 24 ساعة.",
+    "إذا لم تقدّم هذا الطلب، فيمكنك تجاهل هذه الرسالة.",
+  ],
+  ja: [
+    "このメールのボタンは、ページを開くだけです。確認を完了するには、開いたページで「依頼を確認」を押してください。",
+    "リンクの有効期間は24時間です。",
+    "このご依頼に心当たりがない場合は、このメールを無視してください。",
+  ],
+  ko: [
+    "이 이메일의 버튼은 페이지를 열기만 합니다. 확인을 완료하려면 열린 페이지에서 “요청 확인” 버튼을 눌러 주세요.",
+    "링크는 24시간 동안 유효합니다.",
+    "이 요청을 하지 않으셨다면 이 이메일을 무시하셔도 됩니다.",
+  ],
+  id: [
+    "Tombol di email ini hanya membuka sebuah halaman. Untuk menyelesaikan verifikasi, tekan “Verifikasi permintaan” di halaman tersebut.",
+    "Tautan berlaku selama 24 jam.",
+    "Jika Anda tidak membuat permintaan ini, Anda dapat mengabaikan email ini.",
+  ],
+  hi: [
+    "इस ईमेल का बटन केवल एक पेज खोलता है। सत्यापन पूरा करने के लिए उस पेज पर “अनुरोध का सत्यापन करें” बटन दबाएँ।",
+    "लिंक 24 घंटे तक मान्य है।",
+    "यदि आपने यह अनुरोध नहीं किया है, तो आप इस ईमेल को अनदेखा कर सकते हैं।",
+  ],
+  "zh-Hans": [
+    "此邮件中的按钮只会打开一个页面。要完成确认，请在该页面上点击“确认请求”。",
+    "链接在 24 小时内有效。",
+    "如果您没有提出此请求，可以忽略此邮件。",
+  ],
+};
+/** The four paragraphs in their order: "This action" must follow the sentence about the button on the page. */
+const paragraphsOf = (locale: Locale, intro: string) => {
+  const [press, hours, ignore] = READ_MAIL_ONLY[locale];
+  return [press, intro, hours, ignore];
+};
 const link = (locale: string) => `https://yulalab.com/${locale}/data-request/verify#token=${TOKEN}`;
 const mailIn = (display: string) => renderDataRequestVerification("en", link("en"), display);
 const unescape = (html: string) => html.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"')
@@ -69,7 +151,7 @@ describe.each(ALL)("the mail in %s", (locale) => {
   it("is the published text of that page, with the link to that page", () => {
     expect(mail.locale).toBe(locale);
     expect(mail.subject).toBe(copy.title);
-    expect(mail.text).toBe([copy.heading, copy.intro, `${copy.button}\n${link(locale)}`, "Yula Lab"].join("\n\n") + "\n");
+    expect(mail.text).toBe([copy.heading, ...paragraphsOf(locale, copy.intro), `${copy.button}\n${link(locale)}`, "Yula Lab"].join("\n\n") + "\n");
     expect([...mail.html.matchAll(/href="([^"]*)"/g)].map(([, url]) => url)).toEqual([link(locale), link(locale)]);
   });
 
@@ -86,8 +168,18 @@ describe.each(ALL)("the mail in %s", (locale) => {
     const words = `${mail.subject}\n${mail.text.replace(link(locale), "")}`;
     expect(words).not.toMatch(/[{}<>_]|undefined|null|verificationUrl|requestType/);
     expect(words).not.toMatch(/\b(?:access|delete|correct)\b/i);
-    // A number or date must come through src/lib/locale-format.ts; there is none today.
-    expect(words).not.toMatch(/\p{N}/u);
+    // The hours of the link are the only number.
+    expect(words.match(/\p{N}+/gu)).toEqual([String(VERIFICATION_WINDOW_HOURS)]);
+  });
+
+  it("names the button of the page, the real lifetime of the link, and what to do if nobody asked", () => {
+    const [press, hours, ignore] = READ_MAIL_ONLY[locale];
+    const compact = (value: string) => value.replace(/\s/gu, "");
+    expect(compact(press)).toMatch(new RegExp(`[“„«「]${compact(copy.button)}[”“»」]`, "u"));
+    expect(compact(hours)).toContain(compact(formatNumber(VERIFICATION_WINDOW_HOURS, locale, { style: "unit", unit: "hour", unitDisplay: "long" })));
+    const html = [...mail.html.matchAll(/<p>([^<]*)<\/p>/g)].map(([, sentence]) => unescape(sentence));
+    expect(html).toEqual([press, copy.intro, hours, ignore, "Yula Lab"]);
+    for (const sentence of [press, hours, ignore]) expect(mail.text.split("\n").filter((line) => line === sentence)).toHaveLength(1);
   });
 
   it("opens a page in the same language with the same words", async () => {
@@ -98,15 +190,15 @@ describe.each(ALL)("the mail in %s", (locale) => {
     const page = await response.text();
     expect(page).toContain(`<html lang="${locale}" dir="${direction(locale)}">`);
     expect(between(page, "title")).toBe(mail.subject);
-    const [heading, paragraph, action] = mail.text.split(/\n+/);
+    const [heading, , paragraph, , , action] = mail.text.split(/\n+/);
     expect(between(page, "h1")).toBe(heading);
     expect(between(page.slice(page.indexOf("</h1>")), "p")).toBe(paragraph);
     expect(between(page, "button")).toBe(action);
   });
 });
 
-it.each(Object.entries(READ))("the words in %s are the ones that were read", (locale, [heading, paragraph, button]) => {
-  expect(mailIn(locale).text).toBe(`${heading}\n\n${paragraph}\n\n${button}\n${link(locale)}\n\nYula Lab\n`);
+it.each(Object.entries(READ) as [Locale, (typeof READ)[keyof typeof READ]][])("the words in %s are the ones that were read", (locale, [heading, paragraph, button]) => {
+  expect(mailIn(locale).text).toBe(`${heading}\n\n${paragraphsOf(locale, paragraph).join("\n\n")}\n\n${button}\n${link(locale)}\n\nYula Lab\n`);
 });
 
 /** The letters each language is written in; the only other letters allowed are those of the brand. */
@@ -120,7 +212,7 @@ describe.each(Object.keys(SCRIPT) as (keyof typeof SCRIPT)[])("the script of %s"
 
   it("every sentence is in its own script", () => {
     const sentences = [mail.subject, ...mail.text.replace(link(locale), "").split("\n").filter((line) => line && line !== "Yula Lab")];
-    expect(sentences).toHaveLength(4);
+    expect(sentences).toHaveLength(7);
     for (const sentence of sentences) {
       expect(sentence.replace("Yula Lab", "").replace(/[^\p{L}\p{M}]/gu, "")).toMatch(SCRIPT[locale]);
     }
@@ -149,6 +241,12 @@ it("Arabic: the address is a left-to-right line of its own, in HTML and plain te
 
 it.each(Object.entries(READ_SUBJECT))("the subject in %s is the one that was read", (locale, subject) => {
   expect(mailIn(locale).subject).toBe(subject);
+});
+
+it("the time in the mail is the time the queue writes for the link", () => {
+  const drain = readFileSync(path.resolve(import.meta.dirname, "../src/server/mail.ts"), "utf8");
+  expect([...drain.matchAll(/verification_expires_at = COALESCE\(verification_expires_at, now\(\) \+ interval '([^']+)'\)/g)].map(([, time]) => time))
+    .toEqual([`${VERIFICATION_WINDOW_HOURS} hours`]);
 });
 
 describe("which language: with and without the stored page language", () => {
@@ -209,7 +307,7 @@ describe.each(PROCESS_LOCALES)("what leaves for a row stored in %s", (locale) =>
     expect(await send("delete", display)).toBe(
       '{"personalizations":[{"to":[{"email":"ada@example.com"}],"custom_args":{"yulalab_outbox_id":"11111111-1111-4111-8111-111111111111"},'
       + `"dynamic_template_data":{"requestType":"delete","verificationUrl":"${link(locale)}"}}],`
-      + '"from":{"email":"yula@yulalab.com","name":"YULALAB"},"reply_to":{"email":"yula@yulalab.com"},'
+      + '"from":{"email":"yula@yulalab.com","name":"Yula Lab"},"reply_to":{"email":"yula@yulalab.com"},'
       + `"template_id":"${template}",`
       + '"tracking_settings":{"click_tracking":{"enable":false,"enable_text":false},"open_tracking":{"enable":false}}}',
     );

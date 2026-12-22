@@ -90,5 +90,5 @@ Run these from the repository root on the founder's machine. Nothing here was ru
   The lease only stops two drains at once (`mail-recovery.md`).
 - `200` can also mean `busy`. A dead run or a stuck lock cannot cause that for longer than 60 s; the run after a dead one
   answers `leaseTakenOver` and logs it (`mail-recovery.md`, step 4).
-- No external watcher covers the Cloudflare timer. If it stops, the GitHub backup still drains every
+- Until the alarm of `docs/operations/job-alarms.md` is switched on, no watcher covers the Cloudflare timer. If it stops, the GitHub backup still drains every
   6 hours, and the heartbeat watches that backup. The external uptime alarm (WEB-007) does not see mail.

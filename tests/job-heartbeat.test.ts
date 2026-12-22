@@ -167,10 +167,21 @@ describe("watch list covers every scheduled workflow", () => {
   });
 
   it("every allowed gap is at least two hours (GitHub starts schedules late) and at most a day", () => {
+    // The two jobs that run once a day need the day and a late start (gaps up to 283 min were seen): 30 hours, no more.
+    const daily = ["purge-db.yml", "store-readback.yml"];
     for (const w of WATCHED) {
       expect(w.maxGapMinutes).toBeGreaterThanOrEqual(120);
-      expect(w.maxGapMinutes).toBeLessThanOrEqual(1440);
+      expect(w.maxGapMinutes, w.workflow).toBeLessThanOrEqual(daily.includes(w.workflow) ? 1800 : 1440);
     }
+  });
+
+  it("a job with a cron line is expected to run: `manualUntilScheduled` stands only on a job without one", () => {
+    for (const w of WATCHED as { workflow: string; manualUntilScheduled?: boolean }[]) {
+      const crons = activeCrons(readFileSync(path.join(WF_DIR, w.workflow), "utf8")).length;
+      expect(Boolean(w.manualUntilScheduled), w.workflow).toBe(crons === 0);
+    }
+    const manual = evaluate({ ...HOURLY, manualUntilScheduled: true }, { scheduled: false, present: true, now: NOW });
+    expect([manual.result, isRed(manual)]).toEqual(["manual", false]);
   });
 });
 
@@ -192,8 +203,10 @@ describe("job-heartbeat.yml guard", () => {
     expect(code.filter((l) => /^\s*permissions:/.test(l))).toHaveLength(1);
   });
 
-  it("reads no secret, calls no site, pins its action by SHA and keeps no credentials", () => {
-    expect(text).not.toMatch(/secrets\./);
+  it("hands over three named secrets only while the alarm is on, calls no site, pins its action by SHA and keeps no credentials", () => {
+    const secrets = code.filter((l) => /secrets\b/.test(l)).map((l) => l.trim());
+    expect(secrets).toEqual(["YULA_HEALTH_SECRET", "YULA_ALARM_REPOSITORY", "YULA_ALARM_TOKEN"].map(
+      (name) => `${name}: \${{ vars.YULA_JOB_ALARM_ENABLED == '1' && secrets.${name} || '' }}`));
     expect(text).not.toMatch(/curl|wget|\/api\//);
     for (const uses of text.match(/uses:\s*\S+/g) ?? []) expect(uses).toMatch(/@[0-9a-f]{40}$/);
     expect(text).toMatch(/persist-credentials: false/);

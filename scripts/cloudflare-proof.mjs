@@ -64,7 +64,7 @@ const bench = path.join(work, "checkout");
 const VERIFY = ["/data-request/verify", "/motion/consent"].flatMap((p) => [p, `/en${p}`]);
 // Answers made at run time: every kind that is neither a file nor a prerendered page.
 const RUN_TIME = [...VERIFY, "/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/_next/static/none.js", "/_next/data/x/index.json", "/tr/privacy", "/EN/privacy", "/links", "/studio", "/en/studio",
-  "/privacy/", "/projects/burunfarki", "/%ff", "/api/health", "/api/health/deep", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/mail", "/api/purge", "/api/data-request", "/api/field-speed", "/api/none"];
+  "/privacy/", "/projects/burunfarki", "/%ff", "/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/mail", "/api/purge", "/api/data-request", "/api/field-speed", "/api/none"];
 
 function run(command, args, options = {}) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GIT|CLOUDFLARE|CF|WRANGLER|YULA)_|^(CI|WORKERS_CI|GITHUB_ACTIONS|NETLIFY)$/.test(k)));
@@ -138,7 +138,7 @@ async function searchRows(profile, out, row) {
     kinds[kind] = (kinds[kind] ?? 0) + 1;
     if (r.status >= (RUN_TIME.includes(url) ? 500 : 400) && !(r.status === 503 && url.startsWith("/api/"))) problems.push(`${url}: answers ${r.status}`);
     problems.push(...judgeSearch(profile, r, { closed: VERIFY.includes(url) }).map((p) => `${url} (${r.status}): ${p}`));
-    if (/^\/api\/(leads|events|mail|purge|data-request|health\/deep)$/.test(url) && r.status < 400) problems.push(`${url}: open (${r.status})`);
+    if (/^\/api\/(leads|events|mail|purge|data-request|health\/(deep|jobs))$/.test(url) && r.status < 400) problems.push(`${url}: open (${r.status})`);
   }
   row(profile === "preview" ? "not indexed" : "open for search, only where it should be", `${all.length} addresses ${JSON.stringify(kinds)}`, problems);
   if (profile === "preview") return;
