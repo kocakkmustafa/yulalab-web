@@ -37,7 +37,21 @@ export class MailProviderRejectionError extends Error {
   get accountLevel(): boolean {
     return this.status === 401 || this.status === 402 || this.status === 403;
   }
+
+  /**
+   * 408 and 5xx other than 500/503 (502, 504, 52x) can come from a gateway in front of the provider, after the
+   * provider took the mail: not a refusal, the outcome is unknown (YL-061c2).
+   */
+  get ambiguous(): boolean {
+    return this.status === 408 || (this.status > 500 && this.status !== 503);
+  }
 }
+
+/** The request never left this process: as certain as a refusal, and handled like the given status. */
+export class MailNotSentError extends MailProviderRejectionError {}
+
+/** Name lookup or connection failed, so no byte of the request was sent. Anything else stays uncertain. */
+const NEVER_CONNECTED = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "UND_ERR_CONNECT_TIMEOUT"]);
 
 export function unconfiguredTransport(): MailTransport {
   return {
@@ -67,6 +81,7 @@ export function sendgridTransport(
   return {
     configured: true,
     async send(message, options) {
+      const request = prepared(apiKey, identity, message);
       const response = await fetchImpl("https://api.sendgrid.com/v3/mail/send", {
         method: "POST",
         // A fetch that HANGS rather than rejecting would hold this row's
@@ -78,26 +93,10 @@ export function sendgridTransport(
         signal: options?.signal
           ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)])
           : AbortSignal.timeout(timeoutMs),
-        headers: {
-          authorization: `Bearer ${apiKey}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          personalizations: [{
-            to: [{ email: message.to }],
-            custom_args: { yulalab_outbox_id: message.outboxId },
-            dynamic_template_data: dynamicTemplateData(message),
-          }],
-          from: { email: identity.fromEmail, name: identity.fromName },
-          reply_to: { email: identity.replyToEmail },
-          // The template is chosen by event and rendered by the provider, so
-          // no copy — and no message body — passes through here.
-          template_id: templateFor(message.eventType, message.locale),
-          tracking_settings: {
-            click_tracking: { enable: false, enable_text: false },
-            open_tracking: { enable: false },
-          },
-        }),
+        ...request,
+      }).catch((error: unknown) => {
+        const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
+        throw typeof code === "string" && NEVER_CONNECTED.has(code) ? new MailNotSentError(503) : error;
       });
       if (!response.ok) {
         // Status only. The provider echoes the recipient address back in its
@@ -105,6 +104,41 @@ export function sendgridTransport(
         throw new MailProviderRejectionError(response.status);
       }
     },
+  };
+}
+
+/** Headers and body, checked before anything is sent: a bad key counts as 401, bad template data as 400. */
+function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) {
+  const headers = { authorization: `Bearer ${apiKey}`, "content-type": "application/json" };
+  try {
+    new Headers(headers);
+  } catch {
+    throw new MailNotSentError(401);
+  }
+  let data: Record<string, string>;
+  try {
+    data = dynamicTemplateData(message);
+  } catch {
+    throw new MailNotSentError(400);
+  }
+  return {
+    headers,
+    body: JSON.stringify({
+      personalizations: [{
+        to: [{ email: message.to }],
+        custom_args: { yulalab_outbox_id: message.outboxId },
+        dynamic_template_data: data,
+      }],
+      from: { email: identity.fromEmail, name: identity.fromName },
+      reply_to: { email: identity.replyToEmail },
+      // The template is chosen by event and rendered by the provider, so
+      // no copy — and no message body — passes through here.
+      template_id: templateFor(message.eventType, message.locale),
+      tracking_settings: {
+        click_tracking: { enable: false, enable_text: false },
+        open_tracking: { enable: false },
+      },
+    }),
   };
 }
 
