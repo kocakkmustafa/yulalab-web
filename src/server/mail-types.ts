@@ -151,7 +151,7 @@ export interface DrainResult {
    * (`deferred` and the alert). Not a failure: no attempt is spent. `null`: nothing was held back, or not measured.
    */
   quotaWaiting: number | null;
-  /** One of them has waited longer than two days: no day's quota explains that. */
+  /** The quota itself has held one of them for more than two days: no day's quota explains that. */
   quotaStuck: boolean;
   /** YL-063: a note about a verified data request has waited longer than a day (docs/operations/staff-notice.md). */
   staffNoticeOverdue: boolean;

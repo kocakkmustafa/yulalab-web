@@ -21,7 +21,8 @@
 -- without this table behaves as before. Running it again is safe. After it never run 0017 or 0018, except as the rollback.
 -- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here: the runner
 -- owns the transaction, psql needs --single-transaction, and the file stops at once without it.
--- Rollback (manual, a founder/ops step; discards the counts and nothing else): no month limit may be configured
+-- Rollback (manual, a founder/ops step; discards the counts and nothing else): where 0022 has been applied, take it back
+-- first (its own header says how), or purge_expired() forgets its table. No month limit may be configured
 -- (MAIL_QUOTA_MONTH); the code notices the missing table by itself. Run
 -- 0017 and 0018 again, then
 --   DROP TABLE mail_quota_hours;

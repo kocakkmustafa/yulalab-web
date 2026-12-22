@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/data/privacy-facts.ts",
+  "publishedSha256": null,
+  "candidateSha256": "660c1f391e5e7a2dfa4f75cf97c07b37a1ec4c17d4c72b43ab260bb3dc46d997",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch is off and the published text is unchanged. Founder approval it is NOT."
+}

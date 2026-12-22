@@ -1,5 +1,5 @@
 /**
- * Canonical, server-only identity for YULALAB transactional mail.
+ * Canonical, server-only identity for Yula Lab transactional mail.
  *
  * Runtime values are configuration so they can be read back from a deployment,
  * but V1 intentionally accepts only the founder-approved identity below. A
@@ -19,7 +19,7 @@ export const MAIL_IDENTITY_ENV = Object.freeze({
 
 export const APPROVED_MAIL_IDENTITY = Object.freeze({
   fromEmail: "yula@yulalab.com",
-  fromName: "YULALAB",
+  fromName: "Yula Lab",
   replyToEmail: "yula@yulalab.com",
   internalAddress: "yula@yulalab.com",
 } as const);

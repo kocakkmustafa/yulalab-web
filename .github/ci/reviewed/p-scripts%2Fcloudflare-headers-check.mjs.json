@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-headers-check.mjs",
   "publishedSha256": null,
-  "candidateSha256": "f9b0bacffaa575de99b098c6e9b00558440562ad4ba1897d08c47078673baea0",
+  "candidateSha256": "16c4b9633f6c0ddb2af89e695ab9e16a9b8b49ff28ae3a0ecc8b7ece55495f68",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard YL-033 second review: guard and check YL-063: note to our side about a verified data request, off by default; no address in the code, plain text with request number and product only; signed delivery events; independent review, findings repaired with tests"
+  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard YL-033 second review: guard and check YL-077/078: job ages, one alarm per event (off), control error at server start (off) YL-063: merge of YL-062, date format, the 24 hours of a delivered staff note"
 }

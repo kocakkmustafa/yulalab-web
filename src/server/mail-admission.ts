@@ -134,6 +134,18 @@ export async function lockMailQuota(db: QuotaQueries): Promise<void> {
 
 /** When the provider got it, or may have got it. A clear refusal clears the marker, so it takes no place. */
 const LEFT_AT = "coalesce(o.delivered_at, o.send_started_at)";
+/** Every mail the queue still knows to have left. One summary covers many rows, all stamped in one statement: rows with the same time are one mail. */
+const LEFT_MAILS = `
+       SELECT ${LEFT_AT} AS left_at, greatest(o.attempts, 1) AS n, false AS staff, false AS summary FROM event_outbox AS o
+        WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} IS NOT NULL
+       UNION ALL
+       SELECT ${LEFT_AT}, 1, true, false FROM event_outbox AS o
+        WHERE o.event_type IN ('lead_internal_route', 'data_request_staff_notice') AND ${LEFT_AT} IS NOT NULL
+          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
+       UNION ALL
+       SELECT DISTINCT ${LEFT_AT}, 1, true, true FROM event_outbox AS o
+        WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
+          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'`;
 
 /**
  * Only while the notes about data requests (YL-063) are switched on. They share the staff part of the day with the single
@@ -215,7 +227,6 @@ export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at:
     ? `SELECT period, sum(verification + staff) AS used, sum(staff) AS staff
          FROM periods JOIN mail_quota_hours ON hour >= starts GROUP BY period`
     : "SELECT NULL::text AS period, 0 AS used, 0 AS staff WHERE false";
-  // One summary covers many rows, all stamped in one statement: rows with the same time are one mail.
   const { rows } = await db.query<{
     period: QuotaPeriod; month: string; starts: Date; ends: Date; used: number; staff: number; summaries: number;
   }>(
@@ -224,17 +235,7 @@ export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at:
               (date_trunc(period, wall) + ('1 ' || period)::interval) AT TIME ZONE $2 AS ends
          FROM (SELECT coalesce($1::timestamptz, now()) AT TIME ZONE $2 AS wall) AS clock,
               unnest(ARRAY['hour', 'day', 'month']) AS period
-     ), mails AS (
-       SELECT ${LEFT_AT} AS left_at, greatest(o.attempts, 1) AS n, false AS staff, false AS summary FROM event_outbox AS o
-        WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} IS NOT NULL
-       UNION ALL
-       SELECT ${LEFT_AT}, 1, true, false FROM event_outbox AS o
-        WHERE o.event_type IN ('lead_internal_route', 'data_request_staff_notice') AND ${LEFT_AT} IS NOT NULL
-          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
-       UNION ALL
-       SELECT DISTINCT ${LEFT_AT}, 1, true, true FROM event_outbox AS o
-        WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
-          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'
+     ), mails AS (${LEFT_MAILS}
      ), queued AS (
        SELECT period, coalesce(sum(n), 0) AS used, coalesce(sum(n) FILTER (WHERE staff), 0) AS staff,
               count(*) FILTER (WHERE summary) AS summaries
@@ -276,6 +277,94 @@ export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at:
       return waits.length ? new Date(Math.max(...waits)) : null;
     },
   };
+}
+
+/** A queue row lives 30 days: no hold is older. */
+const LONGEST_HOLD = "interval '30 days'";
+
+/** A mail the quota holds back now. */
+export type HeldMail = { id: string; kind: MailKind; createdAt: Date };
+
+/**
+ * Has the quota itself held one of these mails for more than `hours`? The age of a mail does not say so: it may have waited
+ * for the provider, or for a run. So the hours since it was queued are looked at one by one, and one counts only if by its
+ * end a limit that applies to the mail was used up. Read from what left, as readMailRoom does, with today's limits.
+ */
+export async function quotaHeldLongerThan(db: QuotaQueries, held: readonly HeldMail[], hours: number): Promise<boolean> {
+  const quota = held.length ? await acceptedMailQuota(db) : null;
+  if (!quota) return false;
+  const counted = (await hasHourlyCount(db))
+    ? "SELECT hour, (verification + staff)::int AS used, staff::int AS staff FROM mail_quota_hours"
+    : "SELECT NULL::timestamptz AS hour, 0 AS used, 0 AS staff WHERE false";
+  const since = new Date(Math.min(...held.map((mail) => mail.createdAt.getTime())));
+  // From the first of the month in which the oldest was queued: a month is used up by all mails since then.
+  const { rows } = await db.query<{
+    hour: Date; in_reach: boolean; hour_key: string; day_key: string; month_key: string;
+    used: number; staff: number; summaries: number; counted: number; counted_staff: number;
+  }>(
+    `WITH hours AS (
+       SELECT generate_series(
+         date_trunc('hour', date_trunc('month', greatest($1::timestamptz, now() - ${LONGEST_HOLD}) AT TIME ZONE $2) AT TIME ZONE $2, 'UTC'),
+         now(), interval '1 hour') AS hour
+     ), mails AS (${LEFT_MAILS}
+     ), queued AS (
+       SELECT date_trunc('hour', left_at, 'UTC') AS hour, sum(n)::int AS used, coalesce(sum(n) FILTER (WHERE staff), 0)::int AS staff,
+              count(*) FILTER (WHERE summary)::int AS summaries
+         FROM mails GROUP BY 1
+     ), counted AS (${counted})
+     SELECT hour, hour > now() - ${LONGEST_HOLD} AS in_reach, to_char(hour AT TIME ZONE $2, 'YYYY-MM-DD HH24') AS hour_key,
+            to_char(hour AT TIME ZONE $2, 'YYYY-MM-DD') AS day_key, to_char(hour AT TIME ZONE $2, 'YYYY-MM') AS month_key,
+            coalesce(queued.used, 0) AS used, coalesce(queued.staff, 0) AS staff, coalesce(queued.summaries, 0) AS summaries,
+            coalesce(counted.used, 0) AS counted, coalesce(counted.staff, 0) AS counted_staff
+       FROM hours LEFT JOIN queued USING (hour) LEFT JOIN counted USING (hour) ORDER BY hour`,
+    [since, quota.timeZone],
+  );
+  const running = { hour: { key: "", q: [0, 0, 0], c: [0, 0] }, day: { key: "", q: [0, 0, 0], c: [0, 0] }, month: { key: "", q: [0, 0, 0], c: [0, 0] } };
+  const full = rows.map((row) => {
+    const kinds = new Set<MailKind>();
+    for (const period of ["hour", "day", "month"] as const) {
+      const key = row[`${period}_key`];
+      if (running[period].key !== key) running[period] = { key, q: [0, 0, 0], c: [0, 0] };
+      const { q, c } = running[period];
+      q[0] += row.used; q[1] += row.staff; q[2] += row.summaries;
+      c[0] += row.counted; c[1] += row.counted_staff;
+      const own = quota.own[period];
+      if (own === "unknown") continue;
+      const before = period === "month" && quota.monthStart?.month === key ? quota.monthStart.used : 0;
+      for (const kind of ["verification", "note", "summary"] as const) {
+        const limit = quotaLimits(kind, period, own, q[2]);
+        if (Math.max(q[0], c[0]) + before >= limit.all || Math.max(q[1], c[1]) >= limit.staff) kinds.add(kind);
+      }
+    }
+    return { at: row.hour.getTime(), day: row.day_key, inReach: row.in_reach, kinds };
+  });
+
+  // The same for each address: when it had its mails of a day.
+  const single = held.filter((mail) => mail.kind === "verification").map((mail) => mail.id);
+  const addressFull = new Map<string, Map<string, number>>();
+  if (single.length && quota.recipientDay !== "unknown") {
+    const reached = await db.query<{ id: string; day: string; since: Date }>(
+      `WITH mails AS (
+         SELECT lower(btrim(r.email)) AS address, ${LEFT_AT} AS left_at, greatest(o.attempts, 1) AS n
+           FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id
+          WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} IS NOT NULL
+       ), used AS (
+         SELECT address, left_at, to_char(left_at AT TIME ZONE $2, 'YYYY-MM-DD') AS day,
+                sum(n) OVER (PARTITION BY address, date_trunc('day', left_at AT TIME ZONE $2) ORDER BY left_at) AS so_far
+           FROM mails
+       )
+       SELECT o.id, used.day, date_trunc('hour', min(used.left_at), 'UTC') AS since
+         FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id JOIN used ON used.address = lower(btrim(r.email))
+        WHERE o.id = ANY($1::uuid[]) AND used.so_far >= $3 GROUP BY o.id, used.day`,
+      [single, quota.timeZone, quota.recipientDay],
+    );
+    for (const { id, day, since: at } of reached.rows) {
+      addressFull.set(id, (addressFull.get(id) ?? new Map<string, number>()).set(day, at.getTime()));
+    }
+  }
+  return held.some((mail) => full.filter(({ at, day, inReach, kinds }) =>
+    inReach && at + 3_600_000 > mail.createdAt.getTime()
+      && (kinds.has(mail.kind) || at >= (addressFull.get(mail.id)?.get(day) ?? Infinity))).length > hours);
 }
 
 /** The fixed daily budget, or the quota's own if that is smaller. */

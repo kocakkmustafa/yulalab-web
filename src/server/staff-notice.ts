@@ -1,4 +1,5 @@
 import { createPublicKey, type KeyObject, verify } from "node:crypto";
+import { formatDate } from "@/lib/locale-format";
 import { DATA_REQUEST_PRODUCTS, type DataRequestProduct, type DataRequestType, isDataRequestProduct } from "@/server/data-requests";
 
 /**
@@ -86,7 +87,7 @@ export function renderStaffNotice(data: Readonly<Record<string, unknown>>): { su
         `Talep: ${words}`,
         `Ürün: ${where}`,
         `Talep numarası: ${requestId}`,
-        `Geliş: ${received.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "long", timeStyle: "short" })} (İstanbul)`,
+        `Geliş: ${formatDate(received, "tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "long", timeStyle: "short" })} (İstanbul)`,
         ...(pageLanguage ? [`Sayfa dili: ${pageLanguage}`] : []),
       ].join("\n"),
       "Kişinin adresi bu postada bilerek yok; kayıtta talep numarasının yanındadır.",
