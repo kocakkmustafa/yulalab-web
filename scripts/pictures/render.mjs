@@ -41,7 +41,7 @@ export async function render({ out, only }) {
   };
   if (wanted("sky")) {
     const { width, height } = sky;
-    await sharp(toBytes(sky.draw(), width, height), { raw: { width, height, channels: 3 } }).webp({ quality: 84, effort: 6 }).toFile(target("experience/stella-dawn.webp"));
+    await sharp(toBytes(await sky.draw(), width, height), { raw: { width, height, channels: 3 } }).webp({ quality: 84, effort: 6 }).toFile(target("experience/stella-dawn.webp"));
   }
   if (!["banner", "ribbon", "boards"].some(wanted)) return;
   const { chromium } = requireRoot("@playwright/test");
