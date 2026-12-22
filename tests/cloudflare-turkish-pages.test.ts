@@ -138,11 +138,14 @@ describe("the pages of a build", () => {
     expect(() => listTurkishPages(app, { redirectsFile })).toThrow(/^Turkish ready pages refused:\n {2}\/delete-account\/motion: holds a form$/);
   });
 
-  it("no build and no profile turns the ready files on (founder's word)", () => {
-    for (const f of ["package.json", "wrangler.jsonc", "wrangler.production.jsonc"]) {
-      expect(readFileSync(path.join(root, f), "utf8")).not.toMatch(/--turkish-pages|cloudflare-worker/);
+  it("both builds and both profiles have the ready files switched on", () => {
+    for (const f of ["package.json", "scripts/cloudflare-profile.mjs"]) {
+      expect(readFileSync(path.join(root, f), "utf8")).toContain("--turkish-pages");
     }
-    expect(readFileSync(path.join(root, "scripts/cloudflare-profile.mjs"), "utf8")).not.toContain("--turkish-pages");
+    for (const f of ["wrangler.jsonc", "wrangler.production.jsonc"]) {
+      expect(readFileSync(path.join(root, f), "utf8")).toContain('"main": "scripts/cloudflare-worker.mjs"');
+    }
+    // Still no file at a page's own address.
     expect(existsSync(path.join(root, "public/privacy.html"))).toBe(false);
   });
 });

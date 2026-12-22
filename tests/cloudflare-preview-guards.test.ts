@@ -156,6 +156,7 @@ describe("cf:* scripts", () => {
     expect(steps[1]).toMatch(/--out \.open-next\/assets/);
     expect(steps[1]).toMatch(/--preview/);
     expect(steps[1]).toMatch(/--static-pages \.next\/server\/app(\s|$)/);
+    expect(steps[1]).toMatch(/--turkish-pages(\s|$)/);
     expect(s).not.toMatch(/;|\|\||\|/);
   });
 

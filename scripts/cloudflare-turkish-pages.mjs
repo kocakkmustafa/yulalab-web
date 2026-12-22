@@ -1,9 +1,9 @@
 // YL-032 slice a: the Turkish (unprefixed) pages that may be served as ready files, without the Worker.
 // An explicit allow list: a page that is not named here is never copied, whatever the build produces.
-// `cf:build` checks the list against every build and copies nothing: a ready file at /privacy would
-// answer before the Worker, so a visitor with an English browser or a saved language would get Turkish
-// instead of today's redirect to /en/privacy. With `--turkish-pages` (slice b, passed by no build) the
-// files go to READY_DIR instead: the Worker still answers first and uses one when its own answer failed.
+// Both builds check the list and, with `--turkish-pages`, write the files to READY_DIR, never to the
+// page's own address: a ready file at /privacy would answer before the Worker, so a visitor with an
+// English browser or a saved language would get Turkish instead of the redirect to /en/privacy. The
+// Worker still answers first and uses a file only when its own answer failed.
 // docs/cloudflare-preview.md, "Turkish pages". Bundled into the Worker by slice b: no Node imports here.
 
 /**
