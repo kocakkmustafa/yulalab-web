@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
-import { SUPPORT_PRODUCT_FAQ, SUPPORT_PRODUCT_FAQ_MAX } from "../src/data/support-faq";
+import { SUPPORT_PRODUCT_FAQ } from "../src/data/support-faq";
 
 // WEB-038: /support first-reply target line, per-product FAQ and a single support address,
 // in all 14 locales. Turkish is the unprefixed root locale; the others sit under /<locale>.
@@ -21,13 +21,12 @@ for (const locale of SUPPORTED_LOCALES) {
       pathFor(locale, "/privacy"),
     );
 
-    // Product FAQ: one section per allowlisted product, at most five questions each.
+    // Product FAQ: one section per product with every question of src/data/support-faq.ts.
     const sections = page.getByTestId("support-product-faq").locator("section[data-product]");
     await expect(sections).toHaveCount(SUPPORT_PRODUCT_FAQ.length);
-    for (const { slug, questions } of SUPPORT_PRODUCT_FAQ) {
+    for (const { slug, items: wanted } of SUPPORT_PRODUCT_FAQ) {
       const items = page.locator(`[data-testid="support-product-faq"] section[data-product="${slug}"] details`);
-      await expect(items).toHaveCount(questions.length);
-      expect(questions.length).toBeLessThanOrEqual(SUPPORT_PRODUCT_FAQ_MAX);
+      await expect(items).toHaveCount(wanted.length);
       // The first question opens and shows its answer.
       await items.first().locator("summary").click();
       await expect(items.first()).toHaveAttribute("open", "");
@@ -41,3 +40,57 @@ for (const locale of SUPPORTED_LOCALES) {
     expect(new Set(hrefs)).toEqual(new Set(["support@yulalab.com"]));
   });
 }
+
+// YL-028: a link to one question, the copyable address, the keyboard, a narrow screen and right to left.
+for (const locale of ["en", "ar"]) {
+  test(`${pathFor(locale, "/support")} opens a linked question on a narrow screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${pathFor(locale, "/support")}#ostinato-audio`);
+    const question = page.locator('[id="ostinato-audio"]');
+    await expect(question).toHaveAttribute("open", "");
+    await expect(question.locator("summary")).toBeInViewport();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expect(page.getByTestId("support-copy").locator("span[dir=ltr]")).toHaveText("support@yulalab.com");
+  });
+}
+
+test("the address is copied with the keyboard and the page says so", async ({ page }) => {
+  // Clipboard permission differs per browser engine; the call the page makes and the words it shows are the subject.
+  await page.addInitScript(() => {
+    const written: string[] = [];
+    Object.assign(window, { written });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (value: string) => void written.push(value) },
+    });
+  });
+  await page.goto("/en/support");
+  const block = page.getByTestId("support-copy");
+  await block.getByRole("button").focus();
+  await page.keyboard.press("Enter");
+  await expect(block.getByRole("status")).toHaveText("Address copied.");
+  expect(await page.evaluate(() => (window as unknown as { written: string[] }).written)).toEqual(["support@yulalab.com"]);
+});
+
+test("a product page leads to that product's questions", async ({ page }) => {
+  await page.goto("/en/projects/ostinato");
+  await expect(page.getByTestId("access-support")).toHaveAttribute("href", "/en/support#ostinato");
+  await page.getByTestId("access-support").click();
+  await expect(page).toHaveURL(/\/en\/support#ostinato$/);
+  const section = page.locator('[id="ostinato"]');
+  await expect(section.getByRole("heading", { level: 2 })).toBeInViewport();
+  await expect(section).toBeFocused();
+});
+
+test("Back works after a link on the page itself", async ({ page }) => {
+  await page.goto("/en/support");
+  await page.getByTestId("support-product-nav").getByRole("link", { name: "Ostinato" }).click();
+  await expect(page).toHaveURL(/#ostinato$/);
+  await expect(page.locator('[id="ostinato"]')).toBeFocused();
+  await page.getByTestId("support-response-privacy").click();
+  await expect(page).toHaveURL(/\/en\/privacy$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/support#ostinato$/);
+  await expect(page.getByTestId("support-product-nav")).toBeAttached();
+});

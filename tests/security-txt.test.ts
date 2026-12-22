@@ -29,6 +29,23 @@ describe("security.txt (RFC 9116)", () => {
     expect(time).toBeLessThanOrEqual(Date.now() + 365 * 24 * 60 * 60 * 1000);
   });
 
+  // Renewal alarm (YL-110): goes red 42 days before the file expires, on purpose.
+  // Renew the Expires line (at most 365 days ahead) and docs/operations/maintenance.md together.
+  // Do not loosen this limit or move it later to silence the alarm.
+  it("expires at least 42 days from now, so renewal turns CI red in time", () => {
+    const [expires] = values("Expires");
+    const daysLeft = (new Date(expires).getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+    expect(daysLeft, `security.txt expires in ${Math.floor(daysLeft)} days: renew it`).toBeGreaterThanOrEqual(42);
+  });
+
+  it("states the same Expires date in the maintenance table", () => {
+    const [expires] = values("Expires");
+    const doc = readFileSync(join(process.cwd(), "docs/operations/maintenance.md"), "utf8");
+    expect(doc).toContain(expires.slice(0, 10));
+    const alarm = new Date(new Date(expires).getTime() - 42 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    expect(doc).toContain(alarm);
+  });
+
   it("declares Preferred-Languages tr and en and the canonical https URL", () => {
     expect(values("Preferred-Languages")).toEqual(["tr, en"]);
     expect(values("Canonical")).toEqual(["https://yulalab.com/.well-known/security.txt"]);

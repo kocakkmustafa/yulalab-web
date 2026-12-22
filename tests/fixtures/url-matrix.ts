@@ -73,6 +73,7 @@ export const DYNAMIC_ROUTES = [
   // Liveness probe (WEB-182): always 200. The deep probe is 503 while its secret is unset, 401 without the bearer.
   { path: "/api/health", firstStatus: 200 },
   { path: "/api/health/deep", firstStatus: [401, 503] },
+  { path: "/api/health/jobs", firstStatus: [401, 503] },
 ] as const;
 
 /** The two verification routes (per locale): own nonce policy, rendered per request. */

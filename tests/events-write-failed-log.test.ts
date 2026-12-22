@@ -14,7 +14,8 @@ vi.mock("@/server/db", () => ({
 }));
 
 const ORIGIN = "https://yulalab.com";
-const SESSION = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6";
+// Visibly made up, in the shape of a browser session token (32 hex characters).
+const SESSION = "deadbeef".repeat(4);
 const legacy = { v: 1, event: "product_view", locale: "tr", page: "/projects/lifeos", product: "lifeos", session: SESSION };
 
 async function post(payload: unknown) {

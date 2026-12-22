@@ -22,7 +22,7 @@ all 14 languages; the build on this branch is green. Two deliberate exceptions: 
 | `privacy` | site (yulalab.com, links.yulalab.com) | notice version 2026-10-20 (`src/lib/consent.ts`) | 14/14 | none by name (funnel record and contact data described field by field; "calls no external service") |
 | `privacy/lifeos` | LifeOS | 2026-12-02 | 14/14 | Supabase, Anthropic, Sentry (the page also names optional external sources that the device calls directly, e.g. CoinGecko, Hugging Face, Apple/Google speech recognition, that are not processors on our behalf) |
 | `privacy/braavolabs` | Braavolabs | 2026-12-04 | 14/14 | Anthropic, Groq, Sentry, Expo / EAS Push |
-| `privacy/motion` | Motion apps (Choreia, Lissom, Gravita, JabLab, Ostinato) | 2026-12-11 | 14/14 | Supabase, Resend (account mail), Netlify (hosts the site and the parental-consent page), Google Workspace (parental-consent mail; shown while `MOTION_PARENTAL_CONSENT_LIVE` is true, today true) |
+| `privacy/motion` | Motion apps (Choreia, Lissom, Gravita, JabLab, Ostinato) | 2026-12-17 | 14/14 | Supabase, Resend (account mail), Netlify (hosts the site and the parental-consent page), Google Workspace (parental-consent mail; shown while `MOTION_PARENTAL_CONSENT_LIVE` is true, today true) |
 | `privacy/burunfarki` | Burun Farkı | no entry in `legal-versions.ts` | 14/14 | Supabase, Sentry |
 | `terms` | all | 2026-12-15 | 14/14 | App Store, Google Play (stores, not processors) |
 | `delete-account/lifeos` | LifeOS | 2026-09-23 | 14/14 | - |

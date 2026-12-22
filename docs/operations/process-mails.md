@@ -10,9 +10,14 @@ Read from the code on 2026-12-22. All forms and mail are off; no mail has been s
 | `data_request_staff_notice` | nobody | request verified | none, parked until the purge | - | - | YL-063 |
 | `lead_receipt` | nobody | old rows only | none, never claimed | - | - | - |
 
-Every mail: from `yula@yulalab.com` with the name `YULALAB`, replies to the same address (`APPROVED_MAIL_IDENTITY`; the
-brand is written "Yula Lab" elsewhere, a founder decision), no click or open tracking, one recipient. The completion of a
-request sends nothing. The mail trigger Worker only calls the site.
+Every mail: from `yula@yulalab.com` with the name `Yula Lab`, replies to the same address (`APPROVED_MAIL_IDENTITY`),
+no click or open tracking, one recipient. The completion of a request sends nothing. The mail trigger Worker only calls
+the site.
+
+**The sender name has no switch.** `YULA_FROM_NAME` at the host must be exactly `Yula Lab`, the value in the code. With the
+former name `YULALAB` the configuration counts as invalid: no mail leaves, neither to a person nor to our inbox, the rows
+wait in the queue (a verification at most 30 days), and a new data request is refused with 503 and not stored. So the value changes together with the build that holds this code, and changes back with a way back
+to an older build. It applies to the provider's templates and to our own text.
 
 ## The words of today are not in this repository
 
@@ -53,11 +58,9 @@ prevent that. Do not put typed text into a mail to an address that is not verifi
 
 1. Someone with provider access copies the stored templates (subject, plain text, HTML, `tr` and `en`) next to the texts in
    `process-mails.ts`. Where they differ, the founder or the text owner picks one. Ours are the published sentences of the
-   verification page, not approved mail copy.
-2. Decide the sentence and the button. They come from the page, where the button confirms. In the mail the button only
-   opens that page, and the person must press a second one there: "This action confirms..." can make them stop too early.
-3. Decide the proposed sentences below: the second button, the 24-hour limit, "ignore this mail", the request type.
-4. One test mail in each language to our own inbox (rendering in real mail clients was not checked).
+   verification page and the three sentences below.
+2. A person reads the three sentences of the mail, Turkish and English first ("The three sentences of the mail").
+3. One test mail in each language to our own inbox (rendering in real mail clients was not checked).
 
 ## Which language (YL-067 b, YL-068)
 
@@ -92,8 +95,8 @@ Tests from the stored row to the request body, switch on and off, with and witho
 14 languages when the switch is on: then no language needs
 such a notice. Remove it then, not before.
 
-There is no number or date in the text. One that is added is written with `src/lib/locale-format.ts`; a test refuses every digit until then,
-and must then compare with the formatted value.
+The only number in the text is the lifetime of the link; a test compares it with `src/lib/locale-format.ts` (spaces aside)
+and refuses every other digit.
 
 ## The request type (`access`, `delete`, `correct`)
 
@@ -104,36 +107,34 @@ and must then compare with the formatted value.
   `{{#equals requestType "delete"}}silme{{/equals}}`, and the same for `access` and `correct` (not tried here). English needs
   it too: "delete" is a code word there as well. Our code does not change for this; sending a translated word instead would change today's request.
 
-## PROPOSAL, not approved, not in the code (founder question 11)
+## The three sentences of the mail (YL-067 e)
 
-Turkish and English only; the other 12 languages follow after his yes.
+In all 14 languages in `process-mails.ts`, behind the switch; the meaning is approved (founder, 2026-12-22).
 
-| Sentence | tr | en |
+| Paragraph | English | What keeps it true |
 |---|---|---|
-| Second button on the page | Bağlantı bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın. | The link opens a page. To finish, press “Verify request” on that page. |
-| Time limit | Bağlantının süresi, bu e-posta gönderildikten {duration} sonra dolar. | The link expires {duration} after this email is sent. |
-| Not asked for | Bu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz. O sayfada onay verilmezse talep doğrulanmış sayılmaz. | If you did not make this request, you can ignore this email. Without confirmation on that page, the request does not count as verified. |
-| Request type | Talep türü: {type} | Type of request: {type} |
+| 1, new | The button in this email only opens a page. To finish, press “Verify request” on that page. | the name is `VERIFICATION_COPY[locale].button`; a test compares them |
+| 2, from the page | This action confirms that the request email address belongs to you. | the same as on the page. It stands after 1, so "This action" is the button on the page, not the one in the mail |
+| 3, new | The link is valid for 24 hours. | `VERIFICATION_WINDOW_HOURS`; a test compares the text and the SQL of `mail.ts` with it |
+| 4, new | If you did not make this request, you can ignore this email. | only an address confirmed on the page counts as verified |
 
-- `{duration}` is "24 saat" / "24 hours", from `formatNumber(24, locale, { style: "unit", unit: "hour", unitDisplay: "long" })`.
-  The limit stands in the SQL of `mail.ts` (`interval '24 hours'`); `VERIFICATION_WINDOW_HOURS` in `data-requests.ts` says the
-  same but nothing uses it. Let the SQL and the text both use that constant, so that the text cannot name another time.
-- The sentence names an end, not a guarantee: the link works once, and not at all while a mail with an unknown outcome is
-  held for the operator (`mail-recovery.md`).
-- The name of the button must stay the one of the page (`VERIFICATION_COPY[locale].button`).
-- Order: the second-button sentence stands before the published paragraph, so that "This action" means the button on the page.
-- Recommended with it: "not asked for" and the request type, because confirming lets a request, also a deletion, go ahead.
-- `{type}` (erişim, düzeltme, silme / access, correction, deletion) comes from a list per language, never from the stored code word; an unknown value is refused.
+- They belong to this mail, not to the layout: a new mail without a link or without a second button does not get them.
+- The 24 hours start when the provider has taken the mail. The sentence names the end, it does not promise more: the link
+  works once, and not at all while the outcome of the mail is unknown: during the automatic retries (`retrying`) and while it
+  is held for the operator (`mail-recovery.md`). A person whose first mail did arrive can meet the failure text in that time.
+- The button of the mail has the same name as the one on the page, as before. Paragraph 1 says what each of them does.
+- The request type is not in our own text; it was not part of the approval.
 
 ## YL-068
 
-`process-mail-texts.json` lists every text in all 14 languages for the person who checks a language. `ar`, `ja`, `ko`, `id`,
-`hi` and `zh-Hans` are the published page sentences; **no native speaker has read them as mail text**. Languages follow
+`process-mail-texts.json` lists every text in all 14 languages for the person who checks a language. In `ar`, `ja`, `ko`, `id`,
+`hi` and `zh-Hans` **no native speaker has read them as mail text**; paragraphs 1, 3 and 4 are new there, the rest are the
+published page sentences. Languages follow
 `SUPPORTED_LOCALES`: a new page language needs its texts in `process-mails.ts` and its column in that list.
 
-Questions for a native reader (the sentences are the same on the page, so an answer changes both):
+Questions for a native reader (subject, heading, paragraph 2 and button are the same on the page, so an answer there changes both):
 
-- All: "This action confirms..." above a button that only opens a page (step 2 before the switch).
+- All: is it clear from paragraphs 1 and 2 that only the button on the page confirms, although both buttons have one name?
 - `ar`: does the subject ask the person to act, or say that the request is confirmed? Is the form of address `أكّد` right for everyone?
 - `ja`: can `データのご依頼` be read as ordering data, and `依頼を確認` as "view the request"? The button lacks the polite `ご` of the heading.
 - `ko`: is `인증` clearer than `확인`, which can also mean "view"? Does the paragraph sound translated?

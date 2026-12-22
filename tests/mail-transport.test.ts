@@ -35,7 +35,7 @@ installFakeTemplateIds();
 
 const IDENTITY: MailIdentity = {
   fromEmail: "yula@yulalab.com",
-  fromName: "YULALAB",
+  fromName: "Yula Lab",
   replyToEmail: "yula@yulalab.com",
 };
 
@@ -119,7 +119,7 @@ describe("the provider call", () => {
     const body = JSON.parse((init as RequestInit).body as string);
 
     expect(body.personalizations[0].to[0].email).toBe("ada@example.com");
-    expect(body.from).toEqual({ email: "yula@yulalab.com", name: "YULALAB" });
+    expect(body.from).toEqual({ email: "yula@yulalab.com", name: "Yula Lab" });
     expect(body.reply_to).toEqual({ email: "yula@yulalab.com" });
     expect(body).not.toHaveProperty("reply_to_list");
     expect(body.personalizations[0].dynamic_template_data).toEqual({

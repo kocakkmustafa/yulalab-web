@@ -3,6 +3,9 @@ import { randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
 
+// Visibly made up, in the shape of a browser session token (32 hex characters).
+const SESSION = "deadbeef".repeat(4);
+
 const SCHEMA = "t_events_route";
 const ORIGIN = "https://yulalab.com";
 
@@ -53,7 +56,7 @@ function body(overrides: Record<string, unknown> = {}) {
     product: "lifeos",
     target: "https://apps.apple.com/tr/app/id123",
     targetCategory: "store",
-    session: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+    session: SESSION,
     ...overrides,
   };
 }
