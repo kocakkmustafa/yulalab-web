@@ -104,3 +104,12 @@ Estimate for the home page with the 3D opening on, made by cutting these texts o
 | largest of the other twelve (hi) | 52.2 | 44.2 | 32.9 | 27.5 |
 
 With gzip tr, en and id are below 40 KB and eleven languages stay above it (40.1 to 44.2); with Brotli all fourteen are below 28 KB.
+
+## 2026-12-23: script sizes and their limits (YL-041)
+
+**`eca3c6bd` against `6430330b`: 176.6 to 205.0 KB of scripts on `/en` with the 3D opening off, 214.0 to 244.4 KB with it on.** Compared file by file with finished builds that have the same file names:
+- The React core inside Next grew from 54.1 to 71.7 KB (19.2 canary to 19.3 canary, with Next 15.5 to 16.5.2); most of the rest is the new build runtime. WEB-123 measured the update alone on one and the same code: 144734 to 175513 B on `/`, about 30 KB, which is about the size of the whole growth.
+- The visit count, the speed measurement and the consent choice are in no first-load file while they are off.
+- 19 KB of animation code are fetched after hydration; the section above moves them behind the load event.
+
+The framework part cannot be taken out, only made up for. Largest parts of our own in the first load: next-intl 13 KB (most of it the parser for plural rules), and with the 3D opening on the wheel scrolling of `useSmoothScroll.ts` (about 8 KB). The limits in `scripts/quality/js-budget.mjs` are lowered to today's size plus about 5 %, and the page with the 3D opening has a limit for the first time.

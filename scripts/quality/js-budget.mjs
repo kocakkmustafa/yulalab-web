@@ -13,8 +13,12 @@
  * Aynı HTML yöntemiyle ölçüm (2026-12-18, main 6436195d): Next 15 / 144734 B, /projects 156634 B;
  * Next 16.5.2 / 175513 B, /projects 185210 B (Next 16 çerçeve istemcisi ~+30 KB getirir; main'in
  * sonradan küçülmesi payı karşıladı, limitler gevşetilmedi).
- * Bütçe = taban x 1.15 (güvenlik payı), 1000 B'a yukarı yuvarlanır: / 200000, /projects 198000.
- * Amaç: mevcut main'i kırmızıya çekmeden yalnız büyük regresyonu yakalamak.
+ * YL-041 (2026-12-23): the two first-load limits were lowered from 200000 and 198000. Their 15 % margin was measured on
+ * Next 15 and left room for about 24 KB of new code unseen. Finished build add1b7db: / 175523 B, /projects 185238 B;
+ * the limits are these plus about 5 %. They are only ever lowered: what does not fit loads after the first view
+ * (src/lib/after-first-view.ts) or makes room elsewhere. The home page with the 3D opening on has its own limit in
+ * e2e/experience-first-view.spec.ts, because this script runs on the build with the opening off.
+ * The total of all files keeps its old rule: base x 1.15.
  *
  * Kullanım: node scripts/quality/js-budget.mjs [--root .next]
  *   test/negatif deneme için: --max-home N --max-projects N --max-total N (bayt)
@@ -26,11 +30,11 @@ import { gzipSync } from "node:zlib";
 
 const MARGIN = 1.15;
 const roundUp = (n) => Math.ceil(n / 1000) * 1000;
-const BASELINE = { home: 173519, projects: 171314, total: 695758 };
+const BASELINE_TOTAL = 695758;
 const DEFAULTS = {
-  home: roundUp(BASELINE.home * MARGIN),
-  projects: roundUp(BASELINE.projects * MARGIN),
-  total: roundUp(BASELINE.total * MARGIN),
+  home: 184000,
+  projects: 194000,
+  total: roundUp(BASELINE_TOTAL * MARGIN),
 };
 
 function arg(name) {
