@@ -39,7 +39,11 @@ type FocusSample = {
 async function sampleFocus(page: Page): Promise<FocusSample> {
   return page.evaluate(() => {
     const el = document.activeElement as HTMLElement;
-    const style = getComputedStyle(el);
+    // The compact language control (LocaleSwitcher) is a transparent native <select> (opacity 0) inside a label that
+    // carries the visible ring (focus-within). The select's own outline is the platform's auto ring, invisible and
+    // different per OS (Mac blue passes, Linux CI measured 2.22:1), so judge the label that draws the ring.
+    const ring = getComputedStyle(el).opacity === "0" ? (el.closest("label") ?? el) : el;
+    const style = getComputedStyle(ring);
     const parse = (value: string) => {
       const m = /rgba?\(([^)]+)\)/.exec(value);
       if (!m) return null;
@@ -54,7 +58,7 @@ async function sampleFocus(page: Page): Promise<FocusSample> {
       return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
     };
     let bg = { r: 0, g: 0, b: 0 };
-    for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+    for (let node: HTMLElement | null = ring; node; node = node.parentElement) {
       const c = parse(getComputedStyle(node).backgroundColor);
       if (c && c.a > 0.9) {
         bg = c;

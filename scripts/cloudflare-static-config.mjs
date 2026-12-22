@@ -27,6 +27,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { READY_DIR, TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems, withLanguageLinks } from "./cloudflare-turkish-pages.mjs";
 
 export const LIMITS = Object.freeze({
   headerRules: 100,
@@ -247,7 +248,8 @@ export function countHeaderRules(headersFile) {
 // (wrangler.jsonc: html_handling "auto-trailing-slash", no run_worker_first).
 // Not copied, so they keep reaching the Worker:
 //   - Turkish (default locale, unprefixed): `/` and unprefixed paths need next-intl language
-//     negotiation and the NEXT_LOCALE cookie;
+//     negotiation and the NEXT_LOCALE cookie (YL-032: a checked allow list exists, see
+//     cloudflare-turkish-pages.mjs; `--turkish-pages`, which no build passes, writes it to READY_DIR);
 //   - pages the middleware answers itself (links redirect) or that own a per-response nonce
 //     policy (capability pages): STATIC_PAGE_WORKER_ONLY;
 //   - any page a `_redirects` rule covers (that file is generated from next.config redirects()),
@@ -318,6 +320,51 @@ export function listStaticPages(appDir, { locales, defaultLocale = "tr", redirec
   return pages;
 }
 
+/**
+ * YL-032: the allowed Turkish pages of this build, [{ file: "cdn-cgi/_yula_ready/privacy.html",
+ * source: "tr/privacy.html", url: "/privacy" }], and the other Turkish pages it holds (`unlisted`, never copied). Throws when the
+ * list breaks a rule or a listed page is missing, not a plain 200 or not complete without script.
+ * @param {string} appDir
+ * @param {{ redirectsFile?: string, preview?: boolean, allow?: Readonly<Record<string, string>> }} [options]
+ */
+export function listTurkishPages(appDir, { redirectsFile = "", preview = false, allow = TURKISH_STATIC_PAGES } = {}) {
+  const patterns = redirectPatterns(redirectsFile);
+  const urls = Object.keys(allow);
+  const problems = turkishListProblems(urls, (url) => coveredByRedirect(url, patterns));
+  const pages = urls.map((url) => ({ file: `${READY_DIR}${url}.html`, source: `tr${url}.html`, url }));
+  if (!problems.length) {
+    for (const { source, url } of pages) {
+      const html = path.join(appDir, source);
+      if (!existsSync(html)) problems.push(`${url}: the build has no such page`);
+      else if (!plainPrerender(html.replace(/\.html$/, ".meta"))) problems.push(`${url}: not a plain 200 page`);
+      else problems.push(...turkishPageProblems(readFileSync(html, "utf8"), url, { contact: allow[url], preview }));
+    }
+  }
+  if (problems.length) throw new Error(`Turkish ready pages refused:\n  ${problems.join("\n  ")}`);
+  const built = readdirSync(path.join(appDir, "tr"), { recursive: true }).filter((f) => f.endsWith(".html"));
+  return { pages, unlisted: built.map((f) => `/${f.slice(0, -".html".length)}`).filter((u) => !urls.includes(u)).sort() };
+}
+
+/**
+ * YL-032 slice b: write the ready Turkish files into READY_DIR. Every language link in them must lead
+ * to one of `pages` (the copied pages of the other languages), so that it works without the Worker.
+ * @param {string} appDir
+ * @param {string} out
+ * @param {{ file: string, source: string, url: string }[]} turkish
+ * @param {{ url: string }[]} pages
+ * @param {Record<string, string>} names
+ */
+export function writeReadyFiles(appDir, out, turkish, pages, names) {
+  const have = new Set(pages.map((p) => p.url));
+  const dead = turkish.flatMap(({ url }) => Object.keys(names).filter((l) => l !== "tr").map((l) => `/${l}${url}`)).filter((u) => !have.has(u));
+  if (dead.length) throw new Error(`no ready page behind the language links: ${dead.slice(0, 5).join(", ")}`);
+  for (const { file, source, url } of turkish) {
+    const dest = path.join(out, file);
+    mkdirSync(path.dirname(dest), { recursive: true });
+    writeFileSync(dest, withLanguageLinks(readFileSync(path.join(appDir, source), "utf8"), url, names), { flag: "wx" });
+  }
+}
+
 /** Copy the pages into the asset folder; never overwrites an existing asset. */
 export function copyStaticPages(appDir, out, pages) {
   for (const { file } of pages) {
@@ -369,7 +416,7 @@ async function main() {
   // "development". A production artifact must never get it.
   process.env.NODE_ENV = "production";
   const argv = process.argv.slice(2);
-  const usage = "usage: node scripts/cloudflare-static-config.mjs [--out <dir>] [--preview] [--static-pages <next-app-dir>]";
+  const usage = "usage: node scripts/cloudflare-static-config.mjs [--out <dir>] [--preview] [--static-pages <next-app-dir> [--turkish-pages]]";
   const i = argv.indexOf("--out");
   if (i >= 0 && (argv[i + 1] === undefined || argv[i + 1].startsWith("--"))) {
     console.error(`${usage}\n--out needs a directory value`);
@@ -378,6 +425,10 @@ async function main() {
   const j = argv.indexOf("--static-pages");
   if (j >= 0 && (argv[j + 1] === undefined || argv[j + 1].startsWith("--"))) {
     console.error(`${usage}\n--static-pages needs a directory value`);
+    process.exit(2);
+  }
+  if (argv.includes("--turkish-pages") && j < 0) {
+    console.error(`${usage}\n--turkish-pages needs --static-pages`);
     process.exit(2);
   }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -391,11 +442,15 @@ async function main() {
   console.log(`wrote ${path.join(out, "_headers")} and ${path.join(out, "_redirects")}`);
   if (j >= 0) {
     const appDir = path.resolve(argv[j + 1]);
-    const { SUPPORTED_LOCALES } = await import("../src/i18n/locales.ts");
+    const { LOCALE_LABELS, SUPPORTED_LOCALES } = await import("../src/i18n/locales.ts");
     const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
-    const n = copyStaticPages(appDir, out, pages);
+    const turkish = listTurkishPages(appDir, { redirectsFile, preview: argv.includes("--preview") });
+    const copyTurkish = argv.includes("--turkish-pages");
+    copyStaticPages(appDir, out, pages);
+    if (copyTurkish) writeReadyFiles(appDir, out, turkish.pages, pages, LOCALE_LABELS);
     assertAssetFolder(out, pages);
-    console.log(`copied ${n} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
+    console.log(`copied ${pages.length} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
+    console.log(`Turkish pages: ${turkish.pages.length} on the list are complete, ${copyTurkish ? `ready in ${READY_DIR}` : "NOT copied (switch off)"}; not on the list: ${turkish.unlisted.join(" ")}`);
   }
 }
 

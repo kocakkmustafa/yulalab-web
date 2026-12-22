@@ -220,6 +220,19 @@ describe("production guard", () => {
   });
 });
 
+// YL-032: a Turkish file at its own address is never allowed; the ready files and their entry wait for the founder.
+it.each(["production", "preview"] as const)("%s guard refuses Turkish files and the entry that serves them", (profile) => {
+  const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
+  writeBuild(profile);
+  write(".open-next/assets/privacy/lifeos.html", "x");
+  expect(run()).toEqual([expect.stringMatching(/at its own address/)]);
+  rmSync(path.join(dir, ".open-next/assets/privacy"), { recursive: true });
+  write(".open-next/assets/cdn-cgi/_yula_ready/terms.html", "x");
+  expect(run()).toEqual([expect.stringMatching(/Turkish ready files.*founder/)]);
+  const config = { ...readProfile(root, profile), main: "scripts/cloudflare-worker.mjs" };
+  expect(checkConfig(profile, config)).toEqual([expect.stringMatching(/"main" must be ".open-next\/worker.js"/)]);
+});
+
 describe("preview guard", () => {
   const run = (env: Record<string, string> = {}) => guard("preview", dir, env);
   beforeEach(() => writeBuild("preview"));
@@ -297,7 +310,7 @@ describe("nothing deploys production by itself", () => {
 
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
-    copyFileSync(path.join(root, "scripts/cloudflare-profile.mjs"), path.join(dir, "scripts/cloudflare-profile.mjs"));
+    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-turkish-pages.mjs"]) copyFileSync(path.join(root, f), path.join(dir, f));
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");

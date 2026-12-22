@@ -374,14 +374,14 @@
     },
     "braavolabs": {
       "eyebrow": "Produkt 03 · Twoja własna firma AI",
-      "lede": "Czat, zaplanowane zadania i widoczny koszt każdego uruchomienia, a całością zarządzasz z przeglądarki i z telefonu. Agent do kodowania i firma AI złożona z gotowych agentów działających na Twoim komputerze są w planach.",
+      "lede": "Czat, zaplanowane zadania i widoczny koszt każdego uruchomienia, a całością zarządzasz z przeglądarki i z aplikacji na iOS. Agent do kodowania i firma AI złożona z gotowych agentów działających na Twoim komputerze są w planach.",
       "pitchTitle": "Zmień AI z pojedynczego modelu w zespół.",
       "pitch1Title": "Pytaj modele równolegle.",
       "pitch1Body": "Zadaj to samo pytanie modelom Anthropic, OpenAI, Google, Mistral i innych dostawców, a potem porównaj odpowiedzi. Pracujesz z własnymi kluczami, w interfejsie dostępnym w 14 językach.",
       "pitch2Title": "Przekaż pracę, wybierz godzinę.",
-      "pitch2Body": "Buduj z jednozadaniowych elementów przepływy do zadań takich jak „każdego ranka sprawdzaj ceny konkurencji” i ustaw im harmonogram. Kroki, tokeny i koszt każdego uruchomienia zostają w rejestrze, a zatwierdzeniami i uruchomieniami zarządzasz z telefonu.",
+      "pitch2Body": "Buduj z jednozadaniowych elementów przepływy do zadań takich jak „każdego ranka sprawdzaj ceny konkurencji” i ustaw im harmonogram. Kroki, tokeny i koszt każdego uruchomienia zostają w rejestrze, a zatwierdzeniami i uruchomieniami zarządzasz z przeglądarki i z aplikacji na iOS.",
       "pitch3Title": "Następna w kolejce: Firma.",
-      "pitch3Body": "Firma AI złożona z gotowych agentów do pracy nad rynkiem, treściami, głosem klienta, finansami i techniką, podlegających dyrektorowi generalnemu. Działa na Twoim komputerze, a schemat organizacyjny oraz model i status każdego agenta są w jednym panelu.",
+      "pitch3Body": "Firma AI złożona z gotowych agentów do pracy nad rynkiem, treściami, głosem klienta, finansami i techniką, podlegających dyrektorowi generalnemu. Ma działać na Twoim komputerze, a schemat organizacyjny oraz model i status każdego agenta mają być w jednym panelu.",
       "s1Kicker": "01 — Co robi",
       "a1Title": "Automatyzacje, które pozostają czytelne.",
       "a1Body": "Automatyzacje powstają z elementów, z których każdy wykonuje jedno zadanie, zamiast z gotowych szablonów; przepływ wynika ze sposobu, w jaki je ułożysz.",
@@ -998,7 +998,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Opisz zadanie.",
-          "result": "Zajmuje się nim agent czatu i programowania; widzisz koszt każdego uruchomienia."
+          "result": "Zajmuje się nim agent czatu; widzisz koszt każdego uruchomienia."
         },
         "s2": {
           "product": "LifeOS",

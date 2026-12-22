@@ -39,7 +39,12 @@ export default defineConfig({
       // YL-018a (loading and low-power tests of the experience area): without a
       // database 70.82 / 68.12 -> 75.47 / 73.18 (+4.65 / +5.06); the floor is
       // that measured value rounded down (CI, with a database, measures higher).
-      thresholds: { lines: 75, branches: 73 },
+      // YL-018b (scene transitions, navigation and focus tests), on main d1b217cd
+      // without a database: 75.31 / 72.82 -> 77.91 / 76.71; floor = measured, rounded down.
+      // YL-018c (recovery and behaviour tests of the experience area, tests only, nothing excluded), on branch
+      // claude/yl-018b without a database, same measuring: 77.91 / 76.71 -> 91.50 / 84.19 (the experience directory
+      // 53.5 % -> 88.3 % lines); floor = measured, rounded down.
+      thresholds: { lines: 91, branches: 84 },
     },
   },
   resolve: {

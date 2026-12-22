@@ -374,14 +374,14 @@
     },
     "braavolabs": {
       "eyebrow": "Produkt 03 · Ihr eigenes KI-Unternehmen",
-      "lede": "Chat, geplante Aufgaben und die Kosten jeder Ausführung im Blick, gesteuert über das Web und Ihr Smartphone. Ein Coding-Agent und ein KI-Unternehmen aus fertigen Agenten, die auf Ihrem Computer laufen, stehen auf der Roadmap.",
+      "lede": "Chat, geplante Aufgaben und die Kosten jeder Ausführung im Blick, gesteuert über das Web und die iOS-App. Ein Coding-Agent und ein KI-Unternehmen aus fertigen Agenten, die auf Ihrem Computer laufen, stehen auf der Roadmap.",
       "pitchTitle": "Machen Sie KI vom einzelnen Modell zum Team.",
       "pitch1Title": "Fragen Sie die Modelle parallel.",
       "pitch1Body": "Stellen Sie dieselbe Frage Modellen von Anthropic, OpenAI, Google, Mistral und weiteren Anbietern und vergleichen Sie die Antworten. Sie arbeiten mit Ihren eigenen Schlüsseln, in einer Oberfläche, die in 14 Sprachen verfügbar ist.",
       "pitch2Title": "Arbeit abgeben, Uhrzeit wählen.",
-      "pitch2Body": "Bauen Sie aus Bausteinen, die jeweils eine Aufgabe erledigen, Abläufe für Jobs wie „Jeden Morgen die Preise der Konkurrenz prüfen“, und planen Sie sie zeitlich ein. Schritte, Tokens und Kosten jeder Ausführung stehen im Kostenverzeichnis, und Freigaben und Ausführungen verwalten Sie vom Smartphone aus.",
+      "pitch2Body": "Bauen Sie aus Bausteinen, die jeweils eine Aufgabe erledigen, Abläufe für Jobs wie „Jeden Morgen die Preise der Konkurrenz prüfen“, und planen Sie sie zeitlich ein. Schritte, Tokens und Kosten jeder Ausführung stehen im Kostenverzeichnis, und Freigaben und Ausführungen verwalten Sie über das Web und die iOS-App.",
       "pitch3Title": "Als Nächstes: Unternehmen.",
-      "pitch3Body": "Ein KI-Unternehmen aus fertigen Agenten für Markt, Content, Kundenstimme, Finanzen und Technik, unter einem Geschäftsführer. Es läuft auf Ihrem Computer; das Organigramm sowie Modell und Status jedes Agenten sehen Sie in einem Panel.",
+      "pitch3Body": "Ein KI-Unternehmen aus fertigen Agenten für Markt, Content, Kundenstimme, Finanzen und Technik, unter einem Geschäftsführer. Geplant ist, dass es auf Ihrem Computer läuft und Organigramm sowie Modell und Status jedes Agenten in einem Panel zeigt.",
       "s1Kicker": "01 — Was es kann",
       "a1Title": "Automatisierungen, die lesbar bleiben.",
       "a1Body": "Automatisierungen entstehen aus Bausteinen, die jeweils eine Aufgabe übernehmen, statt aus starren Vorlagen; der Ablauf ergibt sich aus ihrer Anordnung.",
@@ -998,7 +998,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Beschreiben Sie eine Aufgabe.",
-          "result": "Ein Chat- und Coding-Agent übernimmt sie; die Kosten jedes Laufs sehen Sie."
+          "result": "Ein Chat-Agent übernimmt sie; die Kosten jedes Laufs sehen Sie."
         },
         "s2": {
           "product": "LifeOS",

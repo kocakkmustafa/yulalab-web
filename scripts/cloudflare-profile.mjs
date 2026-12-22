@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "nod
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 
 const ORIGIN = "https://yulalab.com";
 // Written by `pnpm build` into public/, git-ignored, and never cleaned there.
@@ -147,6 +148,13 @@ export function checkArtifact(profile, root, head) {
     .filter((h) => h.key.toLowerCase() === "x-robots-tag");
   // OpenNext bundles every value of the `.env*` files it finds and gives them to the Worker at run time.
   const out = /^(\s*export const \w+ = \{\};)+\s*$/.test(dotEnv) ? [] : ["build: values of a local .env file are inside the Worker"];
+  // YL-032: at its own address a Turkish file would answer before the language choice. This rule stays.
+  if (Object.keys(TURKISH_STATIC_PAGES).some((url) => existsSync(path.join(dir, `assets${url}.html`)))) {
+    out.push("build: a Turkish page lies at its own address and would answer before the language choice");
+  }
+  // The switch of slice b (this folder plus the entry scripts/cloudflare-worker.mjs, which checkConfig
+  // refuses) opens only on the founder's "geç".
+  if (existsSync(path.join(dir, "assets", READY_DIR))) out.push("build: Turkish ready files are in the build; closed until the founder decides (YL-032)");
   if (profile === "preview") {
     if (!configHeaders.some((h) => h.source === "/:path*" && /noindex/.test(h.value))) out.push("build: Worker pages carry no noindex header");
     if (!/^\/\*\n {2}X-Robots-Tag: noindex, nofollow$/m.test(headersFile)) out.push("build: static files carry no noindex header");
