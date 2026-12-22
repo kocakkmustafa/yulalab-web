@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, configure, fireEvent, render, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { createChallenge, verifySolution } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
@@ -25,6 +25,10 @@ import tr from "../messages/tr.json";
  */
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
+
+// Real key derivation runs here: a busy machine must not decide the result.
+vi.setConfig({ testTimeout: 60_000 });
+configure({ asyncUtilTimeout: 20_000 });
 
 const MESSAGES = { tr, en };
 type Lang = keyof typeof MESSAGES;
@@ -110,6 +114,7 @@ function mount(kind: Kind, lang: Lang = "en") {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -173,11 +178,12 @@ describe.each(KINDS)("%s form", (kind) => {
 
   it("expired while the form sat open: solved again by itself, the person sees only 'sending'", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
+    const encoded = vi.spyOn(globalThis, "btoa"); // the last step of a solved round
     const net = network(kind, () => challenge(kind), accepted);
     const view = mount(kind);
     fireEvent.focus(view.field("email"));
-    await waitFor(() => expect(net.asked).toHaveLength(1));
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); }); // let it be solved
+    await waitFor(() => expect(encoded).toHaveBeenCalledTimes(1));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     vi.setSystemTime(Date.now() + PROOF_MAX_AGE_MS + 1);
     await view.send();
     await waitFor(() => expect(net.posts).toHaveLength(1));
