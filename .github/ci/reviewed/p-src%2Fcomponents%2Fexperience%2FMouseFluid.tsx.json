@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/experience/MouseFluid.tsx",
   "publishedSha256": null,
-  "candidateSha256": "040241bf4827cfbc7d7c3a3740b592a192b6a13a678836b5e9af9f5c58cd5e7c",
+  "candidateSha256": "50f87360bd4be40759fe3751febffe8a753a2491abec68704dd8a030b3d29921",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-018d (2026-12-22, founder decisions 1 and 7 of 10:31): menu focus on the chosen section and five small faults of the 3D opening (ready signal, failed picture, freed graphics memory, language change, empty image), each with a test; no change of look, motion, timing or text."
 }
