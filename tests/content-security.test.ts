@@ -118,6 +118,10 @@ describe("fingerprints of the inline scripts (switched off)", () => {
     expect(inlineScriptHashes(page)).toEqual([sha("one()"), sha('two("ğ")')]);
   });
 
+  it("is not misled by look-alike attributes", () => {
+    expect(inlineScriptHashes('<script data-type="application/json">a()</script><script data-x="a src=b">b()</script>')).toEqual([sha("a()"), sha("b()")]);
+  });
+
   it("writes the rule after the charset and before the first script; a second run changes nothing", () => {
     const once = withScriptFingerprints(page);
     expect(once).toContain(`<meta charSet="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' ${sha("one()")} ${sha('two("ğ")')}"/><script src`);
@@ -129,6 +133,8 @@ describe("fingerprints of the inline scripts (switched off)", () => {
   it("refuses what it cannot read like a browser", () => {
     expect(() => withScriptFingerprints("<html><body></body></html>")).toThrow(/no <head>/);
     expect(() => withScriptFingerprints("<html><script>a()</script><head></head></html>")).toThrow(/before the head/);
+    expect(() => withScriptFingerprints("<!--<head>--><head></head>")).toThrow(/before the head/);
+    expect(() => withScriptFingerprints("<head><script>a('\0')</script></head>")).toThrow(/NUL/);
     expect(() => withScriptFingerprints("<head><script>a('<!--')</script></head>")).toThrow(/<!--/);
   });
 
@@ -156,7 +162,7 @@ describe("fingerprints of the inline scripts (switched off)", () => {
   });
 
   it("is off: no build, workflow or package script names it", () => {
-    const files = ["package.json", "netlify.toml", "next.config.mjs", "wrangler.jsonc", "scripts/cloudflare-static-config.mjs"];
+    const files = ["package.json", "netlify.toml", "next.config.mjs", "wrangler.jsonc", "scripts/cloudflare-static-config.mjs", "scripts/cloudflare-profile.mjs"];
     const flows = readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`);
     for (const f of [...files, ...flows]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("script-fingerprints");
   });

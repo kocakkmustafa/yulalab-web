@@ -17,15 +17,15 @@ const SCRIPT = /<script\b((?:"[^"]*"|'[^']*'|[^"'>])*)>([\s\S]*?)<\/script\s*>/g
 const MARK = /<meta http-equiv="Content-Security-Policy" content="script-src [^"]*"\/>/g;
 const HEAD = /<head>(?:<meta charset="utf-8"\/>)?/i;
 // Data blocks never run, so the browser does not check them.
-const DATA_BLOCK = /\btype="application\/(?:ld\+)?json"/i;
+const DATA_BLOCK = /(?:^|\s)type="application\/(?:ld\+)?json"/i;
 
 /** The CSP source of every different inline script in the page, in page order. */
 export function inlineScriptHashes(html) {
   const found = new Set();
   for (const [, attributes, text] of html.matchAll(SCRIPT)) {
-    if (/(?:^|\s)src=/i.test(attributes) || DATA_BLOCK.test(attributes)) continue;
+    if (/(?:^|\s)src=/i.test(attributes.replace(/"[^"]*"|'[^']*'/g, "''")) || DATA_BLOCK.test(attributes)) continue;
     // The browser reads both differently from this expression; Next never writes them.
-    if (/<!--|\r/.test(text)) throw new Error("an inline script holds `<!--` or a carriage return");
+    if (/<!--|[\r\0]/.test(text)) throw new Error("an inline script holds `<!--`, a carriage return or a NUL");
     found.add(`'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`);
   }
   return [...found];
@@ -37,7 +37,7 @@ export function withScriptFingerprints(html) {
   const head = HEAD.exec(plain);
   if (!head) throw new Error("the page has no <head>");
   const at = head.index + head[0].length;
-  if (/<script\b/i.test(plain.slice(0, at))) throw new Error("a script stands before the head");
+  if (/<script\b|<!--/i.test(plain.slice(0, at))) throw new Error("a script or a comment stands before the head");
   const rule = ["script-src 'self'", ...inlineScriptHashes(plain)].join(" ");
   return `${plain.slice(0, at)}<meta http-equiv="Content-Security-Policy" content="${rule}"/>${plain.slice(at)}`;
 }
