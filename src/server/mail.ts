@@ -1022,9 +1022,10 @@ async function sendLeadDigest(
       return false;
     }
 
+    // One time for all rows: the quota counts a summary by its distinct times.
     await queries.query(
       `UPDATE event_outbox
-          SET delivered_at = greatest(now(), created_at),
+          SET delivered_at = greatest(now(), (SELECT max(created_at) FROM event_outbox WHERE id = ANY($1::uuid[]))),
               purge_at = GREATEST(purge_at, now() + interval '24 hours')
         WHERE id = ANY($1::uuid[])`,
       [ids],
