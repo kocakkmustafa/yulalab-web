@@ -1,5 +1,8 @@
 import { isLocale } from "@/i18n/locales";
+import { storedTag } from "./campaign-tags";
 import { categoryForHost } from "./host-category";
+import { isCounted } from "./pages";
+import { browserRefuses } from "./refusal";
 import type { EventName, EventLocale, TargetCategory } from "./events";
 
 /**
@@ -12,7 +15,7 @@ import type { EventName, EventLocale, TargetCategory } from "./events";
  * costs the visitor a click is worse than no funnel.
  */
 
-/** Tab-scoped, so the client-side identifier dies when the tab does. */
+/** Tab-scoped. A browser may copy it into a duplicated tab or bring it back with a restored one. */
 export const SESSION_STORAGE_KEY = "yula.session";
 export const UTM_STORAGE_KEY = "yula.utm";
 
@@ -45,7 +48,8 @@ export function extractUtm(params: URLSearchParams): Utm {
     // A value the server would reject is dropped here rather than sent.
     // Otherwise one malformed inbound link would 400 every event on the
     // landing page, and the funnel would look broken instead of the link.
-    if (value && UTM_PATTERN.test(value)) utm[key] = value;
+    // A value we do not know becomes "other" here, so the event never carries it.
+    if (value && UTM_PATTERN.test(value)) utm[key] = storedTag(key, value);
   }
   return utm;
 }
@@ -87,6 +91,9 @@ export function buildEventBody(input: BuildEventInput): Record<string, unknown> 
   return body;
 }
 
+/** One value per page load when the tab keeps nothing: its events still belong to one visit. */
+let unstoredToken: string | undefined;
+
 function readSession(): string {
   try {
     const existing = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
@@ -95,8 +102,8 @@ function readSession(): string {
     window.sessionStorage.setItem(SESSION_STORAGE_KEY, token);
     return token;
   } catch {
-    // Private mode / storage blocked: still emit events, just ungrouped.
-    return newSessionToken();
+    // Private mode / storage blocked: grouped until the next page load only.
+    return (unstoredToken ??= newSessionToken());
   }
 }
 
@@ -120,6 +127,13 @@ export function rememberUtm(): Utm {
   }
 }
 
+/** A browser that starts to refuse in the middle of a visit keeps nothing of it. */
+function forgetVisit(): void {
+  unstoredToken = undefined;
+  window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  window.sessionStorage.removeItem(UTM_STORAGE_KEY);
+}
+
 export type TrackInput = Omit<BuildEventInput, "session" | "utm" | "page" | "locale"> & {
   locale?: EventLocale;
   page?: string;
@@ -130,9 +144,9 @@ export type TrackInput = Omit<BuildEventInput, "session" | "utm" | "page" | "loc
  * usually mid-navigation.
  *
  * sendBeacon is preferred because the browser guarantees delivery attempts
- * after the document is gone. fetch+keepalive is the fallback for browsers
- * without it. If both are missing the event is simply lost — which is the
- * correct trade against blocking a visitor's click.
+ * after the document is gone. Every browser we support has it, so where it is
+ * missing or says no, somebody switched it off: the event is lost and no other
+ * way is tried (YL-079).
  */
 export function attributionEnabled(): boolean {
   return process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED === "1";
@@ -140,39 +154,32 @@ export function attributionEnabled(): boolean {
 
 export function track(input: TrackInput): void {
   if (typeof window === "undefined") return;
-  // Off by default, and deliberately so. Until an attribution database is
-  // provisioned, /api/events answers 503 for every post — firing beacons at
-  // it would mean a guaranteed-failing request on every click, and any
-  // privacy text describing "events we record" would be describing
-  // something that never happens. One environment variable turns the whole
-  // chain on once storage exists.
+  // Off by default: one environment variable turns the whole chain on, after
+  // the steps in docs/operations/visit-count.md.
   if (!attributionEnabled()) return;
   try {
+    // A page the browser opened in advance is no visit yet, and may never become one.
+    if ((document as Document & { prerendering?: boolean }).prerendering) {
+      document.addEventListener("prerenderingchange", () => track(input), { once: true });
+      return;
+    }
+    // A test or a robot that says so itself. Others cannot be told apart (visit-count.md, "Limits").
+    if (navigator.webdriver) return;
+    if (browserRefuses()) return forgetVisit();
+    const page = input.page ?? window.location.pathname;
+    if (!isCounted(input.event, page)) return;
     const segment = window.location.pathname.split("/")[1];
     const pageLocale = isLocale(segment) ? segment : "tr";
     const locale: EventLocale = input.locale ?? pageLocale;
     const body = buildEventBody({
       ...input,
       locale,
-      page: input.page ?? window.location.pathname,
+      page,
       session: readSession(),
       utm: rememberUtm(),
     });
     const json = JSON.stringify(body);
-    const url = "/api/events";
-
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      navigator.sendBeacon(url, new Blob([json], { type: "application/json" }));
-      return;
-    }
-    void fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: json,
-      keepalive: true,
-    }).catch(() => {
-      /* Analytics must never surface an error to the visitor. */
-    });
+    navigator.sendBeacon?.("/api/events", new Blob([json], { type: "application/json" }));
   } catch {
     /* Same reasoning: a broken funnel must not break the page. */
   }

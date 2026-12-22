@@ -34,6 +34,7 @@ beforeEach(async () => {
   process.env.NEXT_PUBLIC_SITE_URL = ORIGIN;
   // This suite runs against a schema with 0006 applied (`funnel: true`).
   process.env.EVENTS_V2_ENABLED = "1";
+  process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED = "1";
 });
 
 afterEach(async () => {
@@ -45,6 +46,7 @@ afterEach(async () => {
   delete process.env.YULA_DATABASE_SCHEMA;
   delete process.env.ATTRIBUTION_SECRET;
   delete process.env.EVENTS_V2_ENABLED;
+  delete process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED;
 });
 
 function body(overrides: Record<string, unknown> = {}) {
@@ -54,7 +56,7 @@ function body(overrides: Record<string, unknown> = {}) {
     locale: "tr",
     page: "/projects/lifeos",
     product: "lifeos",
-    target: "https://apps.apple.com/tr/app/id123",
+    target: "https://apps.apple.com/tr/app/id6771527233",
     targetCategory: "store",
     session: SESSION,
     ...overrides,
@@ -94,11 +96,11 @@ describe("POST /api/events", () => {
     expect(rows[0].event_name).toBe("store_outbound");
   });
 
-  it.each(["home_view", "lead_form_started", "lead_form_submitted"])(
+  it.each([["home_view", "/pt-BR"], ["lead_form_started", "/pt-BR/contact"], ["lead_form_submitted", "/pt-BR/consulting"]])(
     "accepts the funnel event %s in a non-TR/EN locale with 202",
-    async (event) => {
+    async (event, page) => {
       const res = await post(
-        body({ event, locale: "pt-BR", page: "/pt-BR", target: undefined, targetCategory: undefined, product: undefined }),
+        body({ event, locale: "pt-BR", page, target: undefined, targetCategory: undefined, product: undefined }),
       );
       expect(res.status).toBe(202);
       const { rows } = await pool.query("SELECT event_name, locale FROM attributions");
@@ -361,11 +363,11 @@ describe("value-level PII rejection (not just unknown fields)", () => {
     const { resetRateLimit } = await import("@/server/rate-limit");
     resetRateLimit();
     const res = await post(
-      body({ target: "https://apps.apple.com/tr/app/id123?ref=kaan@example.com#a@b.co" }),
+      body({ target: "https://apps.apple.com/tr/app/id6771527233?ref=kaan@example.com#a@b.co" }),
     );
     expect(res.status).toBe(202);
     const { rows } = await pool.query("SELECT target_url FROM attributions");
-    expect(rows[0].target_url).toBe("https://apps.apple.com/tr/app/id123");
+    expect(rows[0].target_url).toBe("https://apps.apple.com/app/id6771527233");
   });
 
   it("decides the target category itself instead of trusting the sender", async () => {

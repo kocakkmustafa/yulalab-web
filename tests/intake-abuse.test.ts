@@ -13,12 +13,13 @@ import { ORIGIN, SECRET_EMAIL, dsrBody, leadBody, loggedText, send } from "./hel
  * database half is intake-abuse-db.test.ts, the forms are in
  * intake-abuse-forms.test.tsx, the full list in docs/operations/intake-abuse-checks.md.
  */
-const KEYS = ["LEADS_ENABLED", "NEXT_PUBLIC_SITE_URL", "ALTCHA_ENABLED", "ALTCHA_HMAC_KEY", "REQUEST_GATE_ENABLED"] as const;
+const KEYS = ["LEADS_ENABLED", "NEXT_PUBLIC_SITE_URL", "ALTCHA_ENABLED", "ALTCHA_HMAC_KEY", "REQUEST_GATE_ENABLED", "NEXT_PUBLIC_ATTRIBUTION_ENABLED"] as const;
 let spies: Array<ReturnType<typeof vi.spyOn>>;
 
 beforeEach(() => {
   for (const key of KEYS) delete process.env[key];
   process.env.LEADS_ENABLED = "1";
+  process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED = "1";
   spies = (["error", "warn", "log", "info"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
   resetRateLimit();
   resetSwitchLog();

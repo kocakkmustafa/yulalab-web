@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/mail-templates.ts",
   "publishedSha256": null,
-  "candidateSha256": "a2e25379ac42b351dd03d1801355d49b33c4f595dd8b50429ec4d26b9a4a6701",
+  "candidateSha256": "9c333060dbdb309a17ad5f0572f87570ff92f0dec09dce70961a53fd53e8cc13",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-069 p2: mail.ts bölündü (mail-types, mail-budget, mail-templates, mail-sendgrid); saf taşıma, cephe aynı 16 adı dışa aktarır WEB-212: mail-templates.ts accepts an in-process template id override (default pinned ids unchanged); mail-transport test uses fake ids WEB-235: test fixtures use fake template ids / assertions tightened; mail-templates refuses blank template id override YL-065a: display and process language in one typed contract (src/i18n/process-locale.ts); same behaviour"
+  "reason": "WEB-069 p2: mail.ts bölündü (mail-types, mail-budget, mail-templates, mail-sendgrid); saf taşıma, cephe aynı 16 adı dışa aktarır WEB-212: mail-templates.ts accepts an in-process template id override (default pinned ids unchanged); mail-transport test uses fake ids WEB-235: test fixtures use fake template ids / assertions tightened; mail-templates refuses blank template id override YL-065a: display and process language in one typed contract (src/i18n/process-locale.ts); same behaviour YL-063: note to our side about a verified data request, off by default; no address in the code, plain text with request number and product only; signed delivery events; independent review, findings repaired with tests"
 }
