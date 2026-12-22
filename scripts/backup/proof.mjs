@@ -79,6 +79,8 @@ try {
     INSERT INTO event_outbox (event_type, aggregate_id, payload_json, purge_at) VALUES ('lead_receipt', gen_random_uuid(), '{"line": "a\\nb\\\\."}', now() + interval '1 day');
     INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('b', 64), 'proof', now(), 1, now() + interval '1 hour');
     INSERT INTO request_gate_salts (day, salt) VALUES (current_date, decode(repeat('0f', 32), 'hex'));
+    INSERT INTO mail_quota_hours (hour, verification, staff) VALUES (date_trunc('hour', now(), 'UTC'), 1, 1);
+    INSERT INTO field_speed_counts (week, device, page, metric, value, hits) VALUES (date_trunc('week', current_date)::date, 'phone', 'home', 'lcp', 1200, 1);
     INSERT INTO mail_drain_lease (name) VALUES ('mail-drain') ON CONFLICT DO NOTHING;`);
   const empty = cluster.contents("proof_src", SCHEMA).filter((line) => line.split("|")[1] === "0");
   want(!empty.length, `a table without a row proves nothing: ${empty.join(", ")}`);
