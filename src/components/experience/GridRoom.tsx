@@ -763,14 +763,15 @@ export function GridRoom({ frame, tier, mediaTextures, worksTextures, wallTitles
   useEffect(
     () => () => {
       gridMaterial.dispose();
-      bladeMaterial.dispose();
       backdropMaterial.dispose();
-      yulaWordmark.dispose();
-      worksWordmark.dispose();
-      serviceWordmark.dispose();
     },
-    [backdropMaterial, bladeMaterial, gridMaterial, serviceWordmark, worksWordmark, yulaWordmark],
+    [backdropMaterial, gridMaterial],
   );
+  // One effect each: a new wall title (language change) must not free what is still drawn.
+  useEffect(() => () => bladeMaterial.dispose(), [bladeMaterial]);
+  useEffect(() => () => yulaWordmark.dispose(), [yulaWordmark]);
+  useEffect(() => () => worksWordmark.dispose(), [worksWordmark]);
+  useEffect(() => () => serviceWordmark.dispose(), [serviceWordmark]);
 
   const blade = frame.world.bladeProgress;
   const wordmarkZ = frame.progress < STAGES.portfolio[0]

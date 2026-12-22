@@ -466,6 +466,12 @@ export type ServiceCorridorVisualProps = ValueDioramasProps & {
   withDioramas?: boolean;
 };
 
+/** A texture without a sized image has no aspect ratio, so there is no panel to draw. */
+function hasPicture(texture: Texture): boolean {
+  const image = texture.image as { width?: number; height?: number } | null | undefined;
+  return Boolean(image?.width && image.height);
+}
+
 function ServiceSourcePlane({ texture, index, count, frame, opacity, portal, tier }: {
   texture: Texture; index: number; count: number; frame: TimelineFrame; opacity: number; portal: boolean; tier: QualityTier;
 }) {
@@ -531,7 +537,7 @@ export function ServiceCorridorVisual({
 
   return (
     <group visible={journeyOpacity > 0.001} position={camera.position} quaternion={[orientation.x, orientation.y, orientation.z, orientation.w]}>
-      {mediaTextures?.length ? mediaTextures.map((texture, index) => <ServiceSourcePlane key={texture.uuid} texture={texture} index={index} count={mediaTextures.length} frame={frame} opacity={journeyOpacity} portal={!withDioramas} tier={tier} />) : null}
+      {mediaTextures?.length ? mediaTextures.map((texture, index) => hasPicture(texture) && <ServiceSourcePlane key={texture.uuid} texture={texture} index={index} count={mediaTextures.length} frame={frame} opacity={journeyOpacity} portal={!withDioramas} tier={tier} />) : null}
       {!mediaTextures?.length ? components.map((Diorama, index) => {
         const difference = index - frame.valueFloat;
         const distance = Math.abs(difference);
