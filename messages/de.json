@@ -566,17 +566,17 @@
     "sentBody": "Ihre Nachricht wurde gespeichert. Bewahren Sie die folgende Referenz auf, falls Sie sich nach dem Status erkundigen möchten. Diese Anzeige bestätigt keine E-Mail-Zustellung.",
     "reference": "Referenz",
     "errors": {
-      "closed": "Das Formular ist derzeit geschlossen. Über die E-Mail-Adresse auf dieser Seite erreichen Sie uns weiterhin.",
+      "closed": "Das Formular ist derzeit geschlossen. Schreiben Sie uns per E-Mail:",
       "rateLimited": "Die Höchstzahl an Einsendungen ist erreicht. Versuchen Sie es später erneut oder schreiben Sie uns per E-Mail:",
-      "unavailable": "Wir können Ihre Nachricht derzeit nicht speichern. Bitte nutzen Sie stattdessen E-Mail.",
+      "unavailable": "Wir können Ihre Nachricht derzeit nicht speichern. Schreiben Sie uns stattdessen per E-Mail:",
       "tooLarge": "Diese Nachricht ist zu lang.",
-      "offline": "Der Server war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      "offline": "Der Server war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut oder schreiben Sie uns per E-Mail:",
       "email": "Diese E-Mail-Adresse scheint ungültig zu sein.",
       "consent": "Sie müssen dem Datenschutzhinweis zustimmen, um fortzufahren.",
       "message": "Die Nachricht darf nicht leer sein und höchstens 4000 Zeichen enthalten.",
       "name": "Bitte geben Sie einen Namen an.",
       "generic": "Senden fehlgeschlagen. Versuchen Sie es erneut oder schreiben Sie uns per E-Mail:",
-      "uncertain": "Das Ergebnis der Übermittlung konnte nicht bestätigt werden. Ihre Nachricht wurde möglicherweise gespeichert. Ihre Eingaben bleiben erhalten. Versuchen Sie es mit demselben Inhalt erneut oder schreiben Sie dem Support eine E-Mail."
+      "uncertain": "Wir konnten das Ergebnis nicht bestätigen; Ihre Nachricht wurde möglicherweise gespeichert. Ihre Eingaben bleiben erhalten, ein erneutes Senden mit demselben Inhalt ist unbedenklich. Oder schreiben Sie uns per E-Mail:"
     },
     "sentBodyMailed": "Ihre Nachricht wurde gespeichert. Eine Kopie mit der folgenden Referenz haben wir Ihnen per E-Mail geschickt."
   },
@@ -741,7 +741,7 @@
         "rate": "Die Höchstzahl an Einsendungen ist erreicht. Versuchen Sie es später erneut oder schreiben Sie uns per E-Mail:",
         "server": "Senden fehlgeschlagen. Versuchen Sie es erneut oder schreiben Sie uns per E-Mail:",
         "timing": "Bitte wählen Sie einen Zeitpunkt.",
-        "uncertain": "Das Ergebnis der Anfrage konnte nicht bestätigt werden. Sie wurde möglicherweise gespeichert. Ihre Eingaben bleiben erhalten. Versuchen Sie es mit demselben Inhalt erneut oder schreiben Sie dem Support eine E-Mail."
+        "uncertain": "Wir konnten das Ergebnis nicht bestätigen; Ihre Anfrage wurde möglicherweise gespeichert. Ihre Eingaben bleiben erhalten, ein erneutes Senden mit demselben Inhalt ist unbedenklich. Oder schreiben Sie uns per E-Mail:"
       },
       "name": "Name",
       "problem": "Das Problem, das Sie lösen möchten",

@@ -566,17 +566,17 @@
     "sentBody": "Wiadomość została zapisana. Zachowaj poniższy identyfikator, aby móc zapytać o jej status. Ten ekran nie potwierdza dostarczenia e-maila.",
     "reference": "Identyfikator",
     "errors": {
-      "closed": "Formularz jest obecnie zamknięty. Nadal możesz napisać na adres e-mail na tej stronie.",
+      "closed": "Formularz jest obecnie zamknięty. Napisz do nas e-mailem:",
       "rateLimited": "Osiągnięto limit zgłoszeń. Spróbuj później lub napisz do nas e-mailem:",
-      "unavailable": "Nie możemy teraz zapisać wiadomości. Skorzystaj z e-maila.",
+      "unavailable": "Nie możemy teraz zapisać Twojej wiadomości. Napisz do nas e-mailem:",
       "tooLarge": "Wiadomość jest za długa.",
-      "offline": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+      "offline": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie albo napisz do nas e-mailem:",
       "email": "Ten adres e-mail wygląda na nieprawidłowy.",
       "consent": "Aby kontynuować, zaakceptuj informację o prywatności.",
       "message": "Wiadomość nie może być pusta i może mieć najwyżej 4000 znaków.",
       "name": "Podaj imię i nazwisko.",
       "generic": "Nie udało się wysłać. Spróbuj ponownie lub napisz do nas e-mailem:",
-      "uncertain": "Nie udało się potwierdzić wyniku wysłania; wiadomość mogła zostać zapisana. Wpisane dane są zachowane. Ponów próbę z tą samą treścią lub napisz do pomocy."
+      "uncertain": "Nie udało się potwierdzić wyniku; wiadomość mogła zostać zapisana. Wpisane dane są zachowane, a ponowne wysłanie tej samej treści nie szkodzi. Albo napisz do nas e-mailem:"
     },
     "sentBodyMailed": "Wiadomość została zapisana. Wysłaliśmy e-mailem jej kopię wraz z poniższym identyfikatorem."
   },
@@ -741,7 +741,7 @@
         "rate": "Osiągnięto limit zgłoszeń. Spróbuj później lub napisz do nas e-mailem:",
         "server": "Nie udało się wysłać. Spróbuj ponownie lub napisz do nas e-mailem:",
         "timing": "Wybierz termin.",
-        "uncertain": "Nie udało się potwierdzić wyniku zgłoszenia; mogło zostać zapisane. Wpisane dane są zachowane. Ponów próbę z tą samą treścią lub napisz do pomocy."
+        "uncertain": "Nie udało się potwierdzić wyniku; zgłoszenie mogło zostać zapisane. Wpisane dane są zachowane, a ponowne wysłanie tej samej treści nie szkodzi. Albo napisz do nas e-mailem:"
       },
       "name": "Imię i nazwisko",
       "problem": "Problem do rozwiązania",

@@ -566,17 +566,17 @@
     "sentBody": "Votre message a été enregistré. Conservez la référence ci-dessous pour demander des informations sur son statut. Cet écran ne confirme pas la remise de l’e-mail.",
     "reference": "Référence",
     "errors": {
-      "closed": "Le formulaire est actuellement fermé. L’adresse e-mail de cette page permet toujours de nous joindre.",
+      "closed": "Le formulaire est actuellement fermé. Écrivez-nous par e-mail :",
       "rateLimited": "La limite d’envoi est atteinte. Réessayez plus tard ou écrivez-nous par e-mail :",
-      "unavailable": "Nous ne pouvons pas enregistrer votre message actuellement. Utilisez plutôt l’e-mail.",
+      "unavailable": "Nous ne pouvons pas enregistrer votre message pour le moment. Écrivez-nous plutôt par e-mail :",
       "tooLarge": "Ce message est trop long.",
-      "offline": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+      "offline": "Le serveur est injoignable. Vérifiez votre connexion et réessayez, ou écrivez-nous par e-mail :",
       "email": "Cette adresse e-mail ne semble pas valide.",
       "consent": "Vous devez accepter l’avis de confidentialité pour continuer.",
       "message": "Le message ne peut pas être vide et doit contenir au maximum 4000 caractères.",
       "name": "Veuillez indiquer un nom.",
       "generic": "L’envoi a échoué. Réessayez ou écrivez-nous par e-mail :",
-      "uncertain": "Nous n’avons pas pu confirmer le résultat de l’envoi ; votre message a peut-être été enregistré. Le formulaire conserve vos saisies. Réessayez avec le même contenu ou contactez l’assistance par e-mail."
+      "uncertain": "Nous n’avons pas pu confirmer le résultat ; votre message a peut-être été enregistré. Vos saisies sont conservées et renvoyer le même contenu ne pose pas de problème. Ou écrivez-nous par e-mail :"
     },
     "sentBodyMailed": "Votre message a été enregistré. Nous vous avons envoyé une copie par e-mail avec la référence ci-dessous."
   },
@@ -741,7 +741,7 @@
         "rate": "La limite d’envoi est atteinte. Réessayez plus tard ou écrivez-nous par e-mail :",
         "server": "L’envoi a échoué. Réessayez ou écrivez-nous par e-mail :",
         "timing": "Veuillez choisir un calendrier.",
-        "uncertain": "Nous n’avons pas pu confirmer le résultat de la candidature ; elle a peut-être été enregistrée. Le formulaire conserve vos saisies. Réessayez avec le même contenu ou contactez l’assistance par e-mail."
+        "uncertain": "Nous n’avons pas pu confirmer le résultat ; votre candidature a peut-être été enregistrée. Vos saisies sont conservées et renvoyer le même contenu ne pose pas de problème. Ou écrivez-nous par e-mail :"
       },
       "name": "Nom",
       "problem": "Le problème que vous souhaitez résoudre",

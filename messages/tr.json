@@ -566,17 +566,17 @@
     "sentBody": "Mesajın kaydedildi. Durumunu sormak için aşağıdaki referans numarasını sakla. Bu ekran e-posta teslimini doğrulamaz.",
     "reference": "Referans",
     "errors": {
-      "closed": "Form şu anda kapalı. Bu sayfadaki e-posta adresinden bize ulaşabilirsin.",
+      "closed": "Form şu an kapalı. Bize e-postayla yaz:",
       "rateLimited": "Gönderim sınırına ulaşıldı. Daha sonra yeniden dene ya da e-postayla yaz:",
-      "unavailable": "Mesajı şu anda kaydedemiyoruz. Lütfen e-posta ile ulaş.",
+      "unavailable": "Mesajını şu an kaydedemiyoruz. Bunun yerine e-postayla yaz:",
       "tooLarge": "Mesaj fazla uzun.",
-      "offline": "Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.",
+      "offline": "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene ya da e-postayla yaz:",
       "email": "E-posta adresi geçerli görünmüyor.",
       "consent": "Devam etmek için gizlilik bildirimini onaylaman gerekiyor.",
       "message": "Mesaj boş olamaz; en fazla 4000 karakter.",
       "name": "Ad alanı gerekli.",
       "generic": "Gönderilemedi. Yeniden dene ya da e-postayla yaz:",
-      "uncertain": "Gönderimin sonucunu doğrulayamadık; mesajın kaydedilmiş olabilir. Alanlarını koruduk. Aynı içerikle tekrar deneyebilir veya destek için e-posta gönderebilirsin."
+      "uncertain": "Gönderimin sonucunu doğrulayamadık; mesajın kaydedilmiş olabilir. Alanların korundu, aynı içeriği yeniden göndermen sorun olmaz. Ya da e-postayla yaz:"
     },
     "sentBodyMailed": "Mesajın kaydedildi. Aşağıdaki referans numarasıyla birlikte e-posta ile de bir kopyasını gönderdik."
   },
@@ -741,7 +741,7 @@
         "rate": "Gönderim sınırına ulaşıldı. Daha sonra yeniden dene ya da e-postayla yaz:",
         "server": "Gönderilemedi. Yeniden dene ya da e-postayla yaz:",
         "timing": "Başlama zamanını seçin.",
-        "uncertain": "Başvurunun sonucunu doğrulayamadık; kaydedilmiş olabilir. Alanlarını koruduk. Aynı içerikle tekrar deneyebilir veya destek için e-posta gönderebilirsin."
+        "uncertain": "Başvurunun sonucunu doğrulayamadık; kaydedilmiş olabilir. Alanların korundu, aynı içeriği yeniden göndermen sorun olmaz. Ya da e-postayla yaz:"
       },
       "name": "Ad",
       "problem": "Çözmek istediğiniz problem",

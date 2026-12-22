@@ -566,17 +566,17 @@
     "sentBody": "Tu mensaje quedó registrado. Guarda la referencia de abajo por si necesitas consultar su estado. Esta pantalla no confirma la entrega del correo.",
     "reference": "Referencia",
     "errors": {
-      "closed": "El formulario está cerrado por ahora. Puedes seguir contactándonos mediante la dirección de correo de esta página.",
+      "closed": "El formulario está cerrado por ahora. Escríbenos por correo electrónico:",
       "rateLimited": "Se alcanzó el límite de envíos. Inténtalo más tarde o escríbenos por correo electrónico:",
-      "unavailable": "No podemos registrar tu mensaje ahora. Usa el correo electrónico como alternativa.",
+      "unavailable": "No podemos registrar tu mensaje por ahora. Escríbenos por correo electrónico:",
       "tooLarge": "El mensaje es demasiado largo.",
-      "offline": "No pudimos conectarnos con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+      "offline": "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo, o escríbenos por correo electrónico:",
       "email": "La dirección de correo no parece válida.",
       "consent": "Debes aceptar el aviso de privacidad para continuar.",
       "message": "El mensaje no puede estar vacío y debe tener como máximo 4000 caracteres.",
       "name": "Indica un nombre.",
       "generic": "No se pudo enviar. Inténtalo de nuevo o escríbenos por correo electrónico:",
-      "uncertain": "No pudimos confirmar el resultado del envío; es posible que tu mensaje haya quedado registrado. El formulario conserva lo que escribiste. Vuelve a intentarlo con el mismo contenido o escribe a soporte por correo electrónico."
+      "uncertain": "No pudimos confirmar el resultado; es posible que tu mensaje haya quedado registrado. Conservamos lo que escribiste y puedes enviar el mismo contenido otra vez. O escríbenos por correo electrónico:"
     },
     "sentBodyMailed": "Tu mensaje quedó registrado. Te enviamos una copia por correo con la referencia que aparece abajo."
   },
@@ -741,7 +741,7 @@
         "rate": "Se alcanzó el límite de envíos. Inténtalo más tarde o escríbenos por correo electrónico:",
         "server": "No se pudo enviar. Inténtalo de nuevo o escríbenos por correo electrónico:",
         "timing": "Elige un plazo.",
-        "uncertain": "No pudimos confirmar el resultado de la solicitud; es posible que haya quedado registrada. El formulario conserva lo que escribiste. Vuelve a intentarlo con el mismo contenido o escribe a soporte por correo electrónico."
+        "uncertain": "No pudimos confirmar el resultado; es posible que tu solicitud haya quedado registrada. Conservamos lo que escribiste y puedes enviar el mismo contenido otra vez. O escríbenos por correo electrónico:"
       },
       "name": "Nombre",
       "problem": "El problema que quieres resolver",
