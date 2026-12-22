@@ -2,8 +2,15 @@
 // An explicit allow list: a page that is not named here is never copied, whatever the build produces.
 // `cf:build` checks the list against every build and copies nothing: a ready file at /privacy would
 // answer before the Worker, so a visitor with an English browser or a saved language would get Turkish
-// instead of today's redirect to /en/privacy. That order is slice b; it turns on `--turkish-pages`.
-// docs/cloudflare-preview.md, "Turkish pages".
+// instead of today's redirect to /en/privacy. With `--turkish-pages` (slice b, passed by no build) the
+// files go to READY_DIR instead: the Worker still answers first and uses one when its own answer failed.
+// docs/cloudflare-preview.md, "Turkish pages". Bundled into the Worker by slice b: no Node imports here.
+
+/**
+ * Cloudflare keeps /cdn-cgi/ for itself: only the Worker can read a file there, a visitor cannot
+ * (OpenNext keeps its page cache there for the same reason).
+ */
+export const READY_DIR = "cdn-cgi/_yula_ready";
 
 /**
  * Address -> where the contact address must be readable: "main" (legal and support pages carry it in
@@ -79,4 +86,22 @@ export function turkishPageProblems(html, url, { contact = "main", preview = fal
   need(!/data-testid="lab-demo/i.test(html), "holds a Lab experiment");
   need(preview || !/<meta\b[^>]*\bcontent=["'][^"']*(?:noindex|none)\b/i.test(visible), "is marked noindex");
   return out;
+}
+
+/**
+ * The ready file of a page: the built HTML plus plain links to the other languages, because the
+ * language menu needs script. The links come first in the body, where React skips an element it does
+ * not know, and clear the fixed 4rem header.
+ * @param {string} html
+ * @param {string} url
+ * @param {Record<string, string>} names LOCALE_LABELS
+ */
+export function withLanguageLinks(html, url, names) {
+  const links = Object.entries(names).filter(([locale]) => locale !== "tr").map(([locale, name]) =>
+    `<a href="/${locale}${url}" hreflang="${locale}" lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}" style="text-decoration:underline;padding:.25rem 0">${name}</a>`);
+  const nav = '<nav aria-label="Diğer diller" data-ready-languages="" style="display:flex;flex-wrap:wrap;align-items:center;'
+    + `gap:.25rem 1rem;padding:5rem 1.5rem 0;font-size:.875rem;line-height:1.5"><span>Diğer diller:</span>${links.join("")}</nav>`;
+  const parts = html.split(/(<body\b[^>]*>)/i);
+  if (parts.length !== 3) throw new Error(`${url}: the page must have exactly one body tag`);
+  return parts[0] + parts[1] + nav + parts[2];
 }
