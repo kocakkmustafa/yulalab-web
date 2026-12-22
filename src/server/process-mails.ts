@@ -28,10 +28,12 @@ const define = <const V extends MailVariables>(definition: MailDefinition<V, Per
  * Every mail to a person, in every language of PERSON_MAIL_LOCALES. A new
  * event type or a new language does not compile until its texts are here.
  *
- * The sentences are the published ones of the page the link opens
- * (src/data/verification-copy.ts), not new copy. The wording that
- * leaves today is stored at the provider and was never recorded here, so this
- * text is sent only with MAIL_SITE_TEXT_ENABLED=1 (docs/operations/process-mails.md).
+ * Subject, heading, second paragraph and button are the published sentences of the
+ * page the link opens (src/data/verification-copy.ts). The other three exist only in
+ * the mail: they are true for a mail whose link opens a page with a button of its own
+ * and works VERIFICATION_WINDOW_HOURS long (tests/process-mails-languages.test.ts).
+ * The wording that leaves today is stored at the provider and was never recorded here,
+ * so this text is sent only with MAIL_SITE_TEXT_ENABLED=1 (docs/operations/process-mails.md).
  */
 export const PROCESS_MAILS = Object.freeze({
   data_request_verification: define({
@@ -43,85 +45,155 @@ export const PROCESS_MAILS = Object.freeze({
       tr: {
         subject: "Veri talebini doğrula · Yula Lab",
         heading: "Veri talebini doğrula",
-        paragraphs: ["Bu işlem, talebin e-posta adresinin size ait olduğunu doğrular."],
+        paragraphs: [
+          "Bu e-postadaki düğme yalnızca bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın.",
+          "Bu işlem, talebin e-posta adresinin size ait olduğunu doğrular.",
+          "Bağlantı 24 saat geçerlidir.",
+          "Bu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz.",
+        ],
         action: "Talebi doğrula",
       },
       en: {
         subject: "Verify data request · Yula Lab",
         heading: "Verify your data request",
-        paragraphs: ["This action confirms that the request email address belongs to you."],
+        paragraphs: [
+          "The button in this email only opens a page. To finish, press “Verify request” on that page.",
+          "This action confirms that the request email address belongs to you.",
+          "The link is valid for 24 hours.",
+          "If you did not make this request, you can ignore this email.",
+        ],
         action: "Verify request",
       },
       "es-419": {
         subject: "Verifica tu solicitud de datos · Yula Lab",
         heading: "Verifica tu solicitud de datos",
-        paragraphs: ["Esta acción confirma que la dirección de correo de la solicitud te pertenece."],
+        paragraphs: [
+          "El botón de este correo solo abre una página. Para terminar, presiona «Verificar solicitud» en esa página.",
+          "Esta acción confirma que la dirección de correo de la solicitud te pertenece.",
+          "El enlace es válido por 24 horas.",
+          "Si no hiciste esta solicitud, puedes ignorar este correo.",
+        ],
         action: "Verificar solicitud",
       },
       "pt-BR": {
         subject: "Verifique sua solicitação de dados · Yula Lab",
         heading: "Verifique sua solicitação de dados",
-        paragraphs: ["Esta ação confirma que o endereço de e-mail da solicitação pertence a você."],
+        paragraphs: [
+          "O botão deste e-mail apenas abre uma página. Para concluir, pressione “Verificar solicitação” nessa página.",
+          "Esta ação confirma que o endereço de e-mail da solicitação pertence a você.",
+          "O link é válido por 24 horas.",
+          "Se você não fez esta solicitação, pode ignorar este e-mail.",
+        ],
         action: "Verificar solicitação",
       },
       de: {
         subject: "Datenanfrage bestätigen · Yula Lab",
         heading: "Bestätigen Sie Ihre Datenanfrage",
-        paragraphs: ["Diese Aktion bestätigt, dass die E-Mail-Adresse der Anfrage Ihnen gehört."],
+        paragraphs: [
+          "Die Schaltfläche in dieser E-Mail öffnet nur eine Seite. Klicken Sie zum Abschluss auf dieser Seite auf „Anfrage bestätigen“.",
+          "Diese Aktion bestätigt, dass die E-Mail-Adresse der Anfrage Ihnen gehört.",
+          "Der Link ist 24 Stunden gültig.",
+          "Wenn Sie diese Anfrage nicht gestellt haben, können Sie diese E-Mail ignorieren.",
+        ],
         action: "Anfrage bestätigen",
       },
       fr: {
         subject: "Vérifiez votre demande relative aux données · Yula Lab",
         heading: "Vérifiez votre demande relative aux données",
-        paragraphs: ["Cette action confirme que l’adresse e-mail associée à la demande vous appartient."],
+        paragraphs: [
+          "Le bouton de cet e-mail ouvre seulement une page. Pour terminer, appuyez sur «\u00a0Vérifier la demande\u00a0» sur cette page.",
+          "Cette action confirme que l’adresse e-mail associée à la demande vous appartient.",
+          "Le lien est valable pendant 24 heures.",
+          "Si vous n’avez pas fait cette demande, vous pouvez ignorer cet e-mail.",
+        ],
         action: "Vérifier la demande",
       },
       it: {
         subject: "Verifica la richiesta sui dati · Yula Lab",
         heading: "Verifica la tua richiesta sui dati",
-        paragraphs: ["Questa azione conferma che l'indirizzo e-mail della richiesta appartiene a te."],
+        paragraphs: [
+          "Il pulsante in questa e-mail apre solo una pagina. Per completare, premi “Verifica la richiesta” in quella pagina.",
+          "Questa azione conferma che l'indirizzo e-mail della richiesta appartiene a te.",
+          "Il link è valido per 24 ore.",
+          "Se non hai fatto questa richiesta, puoi ignorare questa e-mail.",
+        ],
         action: "Verifica la richiesta",
       },
       pl: {
         subject: "Potwierdź wniosek dotyczący danych · Yula Lab",
         heading: "Potwierdź wniosek dotyczący danych",
-        paragraphs: ["Ta czynność potwierdza, że adres e-mail podany we wniosku należy do Ciebie."],
+        paragraphs: [
+          "Przycisk w tym e-mailu tylko otwiera stronę. Aby dokończyć, naciśnij na tej stronie „Potwierdź wniosek”.",
+          "Ta czynność potwierdza, że adres e-mail podany we wniosku należy do Ciebie.",
+          "Link jest ważny przez 24 godziny.",
+          "Jeśli ten wniosek nie pochodzi od Ciebie, możesz zignorować ten e-mail.",
+        ],
         action: "Potwierdź wniosek",
       },
       ar: {
         subject: "تأكيد طلب البيانات · Yula Lab",
         heading: "أكّد طلب بياناتك",
-        paragraphs: ["يؤكد هذا الإجراء أن عنوان البريد الإلكتروني الوارد في الطلب يخصك."],
+        paragraphs: [
+          "الزر في هذه الرسالة يفتح صفحة فقط. لإكمال التأكيد، اضغط على «تأكيد الطلب» في تلك الصفحة.",
+          "يؤكد هذا الإجراء أن عنوان البريد الإلكتروني الوارد في الطلب يخصك.",
+          "الرابط صالح لمدة 24 ساعة.",
+          "إذا لم تقدّم هذا الطلب، يمكنك تجاهل هذه الرسالة.",
+        ],
         action: "تأكيد الطلب",
       },
       ja: {
         subject: "データのご依頼の確認 · Yula Lab",
         heading: "データのご依頼を確認",
-        paragraphs: ["この操作で、ご依頼に使われたメールアドレスがご本人のものであることを確認します。"],
+        paragraphs: [
+          "このメールのボタンは、ページを開くだけです。確認を完了するには、開いたページで「依頼を確認」を押してください。",
+          "この操作で、ご依頼に使われたメールアドレスがご本人のものであることを確認します。",
+          "リンクの有効期間は24時間です。",
+          "このご依頼に心当たりがない場合は、このメールを無視してください。",
+        ],
         action: "依頼を確認",
       },
       ko: {
         subject: "데이터 요청 확인 · Yula Lab",
         heading: "데이터 요청 확인",
-        paragraphs: ["이 작업은 요청에 사용한 이메일 주소가 본인 소유임을 확인합니다."],
+        paragraphs: [
+          "이 이메일의 버튼은 페이지를 열기만 합니다. 확인을 완료하려면 열린 페이지에서 “요청 확인” 버튼을 눌러 주세요.",
+          "이 작업은 요청에 사용한 이메일 주소가 본인 소유임을 확인합니다.",
+          "링크는 24시간 동안 유효합니다.",
+          "이 요청을 하지 않으셨다면 이 이메일을 무시하셔도 됩니다.",
+        ],
         action: "요청 확인",
       },
       id: {
         subject: "Verifikasi permintaan data · Yula Lab",
         heading: "Verifikasi permintaan data Anda",
-        paragraphs: ["Tindakan ini mengonfirmasi bahwa alamat email pada permintaan adalah milik Anda."],
+        paragraphs: [
+          "Tombol di email ini hanya membuka sebuah halaman. Untuk menyelesaikannya, tekan “Verifikasi permintaan” di halaman tersebut.",
+          "Tindakan ini mengonfirmasi bahwa alamat email pada permintaan adalah milik Anda.",
+          "Tautan berlaku selama 24 jam.",
+          "Jika Anda tidak membuat permintaan ini, Anda dapat mengabaikan email ini.",
+        ],
         action: "Verifikasi permintaan",
       },
       hi: {
         subject: "डेटा संबंधी अनुरोध का सत्यापन · Yula Lab",
         heading: "अपने डेटा संबंधी अनुरोध का सत्यापन करें",
-        paragraphs: ["यह कार्रवाई पुष्टि करती है कि अनुरोध का ईमेल पता आपका है।"],
+        paragraphs: [
+          "इस ईमेल का बटन केवल एक पेज खोलता है। पूरा करने के लिए उस पेज पर “अनुरोध का सत्यापन करें” बटन दबाएँ।",
+          "यह कार्रवाई पुष्टि करती है कि अनुरोध का ईमेल पता आपका है।",
+          "लिंक 24 घंटे तक मान्य है।",
+          "यदि आपने यह अनुरोध नहीं किया है, तो आप इस ईमेल को अनदेखा कर सकते हैं।",
+        ],
         action: "अनुरोध का सत्यापन करें",
       },
       "zh-Hans": {
         subject: "确认数据请求 · Yula Lab",
         heading: "确认您的数据请求",
-        paragraphs: ["此操作用于确认请求中的邮箱地址属于您。"],
+        paragraphs: [
+          "此邮件中的按钮只会打开一个页面。要完成确认，请在该页面上点击“确认请求”。",
+          "此操作用于确认请求中的邮箱地址属于您。",
+          "链接在 24 小时内有效。",
+          "如果您没有提出此请求，可以忽略此邮件。",
+        ],
         action: "确认请求",
       },
     },
