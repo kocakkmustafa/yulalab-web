@@ -11,7 +11,7 @@ import {
 } from "@/lib/studio";
 import { leadsEnabled } from "@/server/lead-surface";
 import { getPool, isDatabaseConfigured } from "@/server/db";
-import { allowRequest, clientIp } from "@/server/rate-limit";
+import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import {
   consumeRequestGate,
   gateFor,
@@ -108,7 +108,7 @@ function allowedOrigin(request: Request): boolean {
 
 function clientKey(request: Request): string {
   const ip = clientIp(request.headers);
-  return ip ? `lead:${ip}` : "lead:unknown";
+  return ip ? `lead:${ipCounterSubject(ip)}` : "lead:unknown";
 }
 
 type Parsed =
@@ -146,7 +146,9 @@ function parse(input: unknown): Parsed {
   const message = str(body.message);
 
   if (name.length < 1 || name.length > LIMITS.name) return { ok: false, reason: "name" };
-  if (!EMAIL.test(email) || email.length > LIMITS.email) return { ok: false, reason: "email" };
+  // Length first: the pattern is quadratic on a long hostile value, and this
+  // runs before the limiter (YL-072).
+  if (email.length > LIMITS.email || !EMAIL.test(email)) return { ok: false, reason: "email" };
   if (message.length < 1 || message.length > LIMITS.message) return { ok: false, reason: "message" };
   if (!INTENTS.includes(body.intent as LeadIntent)) return { ok: false, reason: "intent" };
   if (body.locale !== "tr" && body.locale !== "en") return { ok: false, reason: "locale" };

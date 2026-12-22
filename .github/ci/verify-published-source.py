@@ -86,10 +86,12 @@ REVIEWED_A3_SOURCE_HASHES = {
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
-    "src/lib/forms/lead-submission.ts": "16502f632aeec42b4576db05da2130d5ecb7ca24e76715a94bef4bec5617a4dd",
+    # YL-072 (two independent reviews 2026-12-22): `challenge_unavailable` joins the 503 answers that mean "nothing was stored".
+    "src/lib/forms/lead-submission.ts": "7ff9ea28909abc6da6a65253c74ef69b3717a6ff206d18adf4753ae83596d909",
     "src/lib/localized.ts": "27521cc101a44755c43c8400f76718c86e07627978bf523bb2dae53bba2ac432",
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
-    "tests/client-forms.test.tsx": "8078e0a89e37a1b75308568575570c847a205a4fd2bd57c134067ab539d6a5ba",
+    # YL-072: the closed text is now followed by the mail link; jsdom's 0 ms selectionchange (focus) runs before the timer count.
+    "tests/client-forms.test.tsx": "f190a43bf97fe3f2b1ac01b2fa2f5e231241804890e8b47096bdc1404237322f",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
     "tests/experience-locale-content.test.tsx": "0cb9ecc86f55cf121a7179a79616529c682d6db433721733ab0de146c6c6f603",
     "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",

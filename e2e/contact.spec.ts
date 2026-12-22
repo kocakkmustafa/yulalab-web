@@ -299,6 +299,8 @@ if (leadsOpen) {
       await expect(status).toBeVisible();
       const mail = status.locator(`a[href="mailto:${MAIL}"]`);
       await expect(mail).toBeVisible();
+      // Focus is back on the send button, not lost on <body> (YL-072).
+      await expect(page.getByRole("button", { name: "Gönder", exact: true })).toBeFocused();
       await mail.focus();
       await expect(mail).toBeFocused();
       expect(await blockingViolations(page)).toEqual([]);
@@ -307,6 +309,7 @@ if (leadsOpen) {
       await page.getByLabel("Mesaj", { exact: true }).focus();
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
       await expect(page.getByText("Referans: retry-1")).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "Referans: retry-1" })).toBeFocused();
       expect(proofs).toHaveLength(2);
       expect(await accepted(proofs[0])).toBe(true);
       expect(await accepted(proofs[1])).toBe(true);
