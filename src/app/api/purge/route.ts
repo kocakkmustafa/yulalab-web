@@ -3,6 +3,7 @@ import { getPool, isDatabaseConfigured } from "@/server/db";
 import { purgeExpiredAttributions } from "@/server/attribution";
 import { purgeExpiredLeads, purgeExpiredOutbox } from "@/server/leads";
 import { purgeDataRequestResidue } from "@/server/data-requests";
+import { purgeMailCounts } from "@/server/mail-count";
 import { purgeRequestGate, type GatePurgeResult } from "@/server/purge-request-gate";
 import { authorisedByCronSecret } from "@/server/cron-auth";
 import { purgeEnabled } from "@/server/purge-switch";
@@ -120,12 +121,22 @@ export async function GET(request: Request): Promise<Response> {
       reportError(error, "/api/purge");
     }
 
+    // The hourly mail counts (YL-062): numbers only, kept 62 days. Null: the table does not exist.
+    let mailCounts: number | null = null;
+    try {
+      mailCounts = await purgeMailCounts(pool, now);
+    } catch (error) {
+      failures.push("mail-counts");
+      console.error("mail count purge failed", errorName(error));
+      reportError(error, "/api/purge");
+    }
+
     if (failures.length > 0) {
       // 503 so a monitor sees it, with the counts that DID run — a retention
       // job that half-worked must not report success.
-      return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate, failed: failures }, { status: 503 });
+      return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate, mailCounts, failed: failures }, { status: 503 });
     }
-    return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate }, { status: 200 });
+    return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate, mailCounts }, { status: 200 });
   } catch (error) {
     // Class and SQLSTATE only (WEB-119): `error.message` from the driver can
     // carry connection details or row values, and this log is the only place

@@ -1,6 +1,6 @@
 /**
- * The mail provider's quota as configuration (YL-062a). OFF by default, and no number here is the provider's: the real
- * plan is not known yet (YL-014). Meaning, order of the mails and what is still missing: docs/operations/mail-quotas.md.
+ * The mail provider's quota as configuration (YL-062a). OFF by default, and no number here is the
+ * provider's. Meaning, order of the mails and how to switch it on: docs/operations/mail-quotas.md.
  *
  * A quota only ever tightens the fixed budgets of mail-admission.ts. Off, unknown or broken: exactly those budgets.
  */
@@ -10,6 +10,8 @@ export const MAIL_QUOTA_ENV = {
   hour: "MAIL_QUOTA_HOUR",
   day: "MAIL_QUOTA_DAY",
   month: "MAIL_QUOTA_MONTH",
+  /** `2027-01:120`: counting runs since that month, and 120 mails had left in it before. See mail-quotas.md. */
+  monthStart: "MAIL_QUOTA_MONTH_START",
   /** Part of every account limit kept for the other products on the account, 0 to 95. */
   otherProductsPercent: "MAIL_QUOTA_OTHER_PRODUCTS_PERCENT",
   /** Verification mails to one address per day. */
@@ -35,6 +37,8 @@ export type ActiveMailQuota = {
   /** The website's own part, the other products' part already taken off. */
   own: Record<QuotaPeriod, Limit>;
   recipientDay: Limit;
+  /** What the provider had counted in `month` (YYYY-MM) before our own count began; null: nobody told us. */
+  monthStart: { month: string; used: number } | null;
 };
 export type MailQuota =
   | ActiveMailQuota
@@ -71,6 +75,11 @@ export function readMailQuota(env: Env = process.env): MailQuota {
   const timeZone = TIME_ZONES.find((zone) => zone === zoneText);
   if (zoneText !== "" && !timeZone) faults.add(MAIL_QUOTA_ENV.timeZone);
 
+  const startText = env[MAIL_QUOTA_ENV.monthStart] ?? "";
+  const start = /^(20\d\d-(?:0[1-9]|1[0-2])):(\d{1,9})$/.exec(startText);
+  // A starting figure belongs to a month limit; alone it is a limit somebody forgot.
+  if (startText !== "" && (!start || account.month === "unknown")) faults.add(MAIL_QUOTA_ENV.monthStart);
+
   // A misspelt name would otherwise be a limit that silently does not exist.
   const names: string[] = Object.values(MAIL_QUOTA_ENV);
   for (const name of Object.keys(env)) if (name.startsWith("MAIL_QUOTA_") && !names.includes(name)) faults.add(name);
@@ -93,12 +102,18 @@ export function readMailQuota(env: Env = process.env): MailQuota {
   if (faults.size) return { state: "broken", faults: [...faults] };
   if (!timeZone) return { state: "unknown" };
   return known.length || recipientDay !== "unknown"
-    ? { state: "active", timeZone, own, recipientDay }
+    ? { state: "active", timeZone, own, recipientDay, monthStart: start && { month: start[1], used: Number(start[2]) } }
     : { state: "unknown" };
 }
 
 const LOG_EVERY_MS = 60_000;
 let loggedAt = -Infinity;
+/** At most one line a minute about a quota that is switched on and not applied. */
+function logDue(): boolean {
+  if (Date.now() - loggedAt < LOG_EVERY_MS) return false;
+  loggedAt = Date.now();
+  return true;
+}
 
 /** Fixed text only, so that nothing typed into a setting, not even a wrong name, can reach the log. */
 function logFaults(faults: Set<string>): void {
@@ -108,6 +123,7 @@ function logFaults(faults: Set<string>): void {
     faults.has(MAIL_QUOTA_ENV.hour) ? " MAIL_QUOTA_HOUR" : ""}${
     faults.has(MAIL_QUOTA_ENV.day) ? " MAIL_QUOTA_DAY" : ""}${
     faults.has(MAIL_QUOTA_ENV.month) ? " MAIL_QUOTA_MONTH" : ""}${
+    faults.has(MAIL_QUOTA_ENV.monthStart) ? " MAIL_QUOTA_MONTH_START" : ""}${
     faults.has(MAIL_QUOTA_ENV.otherProductsPercent) ? " MAIL_QUOTA_OTHER_PRODUCTS_PERCENT" : ""}${
     faults.has(MAIL_QUOTA_ENV.recipientDay) ? " MAIL_QUOTA_RECIPIENT_DAY" : ""}${
     faults.has(MAIL_QUOTA_ENV.timeZone) ? " MAIL_QUOTA_TIME_ZONE" : ""}${
@@ -117,12 +133,21 @@ function logFaults(faults: Set<string>): void {
 /** The quota to enforce, or null for "as without a quota". Broken, or on without a limit: logged, by name only, once a minute. */
 export function activeMailQuota(env: Env = process.env): ActiveMailQuota | null {
   const quota = readMailQuota(env);
-  if ((quota.state === "broken" || quota.state === "unknown") && Date.now() - loggedAt >= LOG_EVERY_MS) {
-    loggedAt = Date.now();
+  if ((quota.state === "broken" || quota.state === "unknown") && logDue()) {
     if (quota.state === "broken") logFaults(new Set(quota.faults));
     else console.error("mail quota is on, but no limit is known; the fixed mail budgets stay");
   }
   return quota.state === "active" ? quota : null;
+}
+
+/** The month limit was refused for what the database says (acceptedMailQuota). */
+export function logRefusedMonth(reason: "no table" | "not a whole month"): void {
+  if (!logDue()) return;
+  if (reason === "no table") {
+    console.error("mail quota refused, the fixed mail budgets stay: MAIL_QUOTA_MONTH needs the hourly count (migration 0021)");
+  } else {
+    console.error("mail quota refused, the fixed mail budgets stay: month not counted from its first day, see MAIL_QUOTA_MONTH_START");
+  }
 }
 
 /** Test-only. */

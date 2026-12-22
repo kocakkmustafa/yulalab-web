@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/mail-quota.ts",
   "publishedSha256": null,
-  "candidateSha256": "76ac92acc3906d670d23ed74e283f7a0d28dafca9de692b59c8f0578809d001f",
+  "candidateSha256": "f8a802cd6db2475c8abb4da63b445338580f193cbc8f07fe23fe2cfbf69094d8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-062a: mail provider quotas (hour, day, month, other products, recipient) as configuration, switch off; without it the admission is unchanged YL-062a: the quota fault line names settings through fixed text"
+  "reason": "YL-062a: mail provider quotas (hour, day, month, other products, recipient) as configuration, switch off; without it the admission is unchanged YL-062a: the quota fault line names settings through fixed text YL-062: quota at the moment of sending, month count with migration 0021"
 }

@@ -33,7 +33,8 @@ export async function GET(request: Request): Promise<Response> {
     const result = await drainWithLease(getPool("mail"), mailTransport());
     if (
       result.aborted || result.uncertain > 0 || result.failed > 0 ||
-      result.blocked > 0 || result.skipped > 0 || (result.dead ?? 0) > 0 || (result.held ?? 0) > 0
+      result.blocked > 0 || result.skipped > 0 || (result.dead ?? 0) > 0 || (result.held ?? 0) > 0 ||
+      result.quotaStuck
     ) {
       /* A non-zero `dead` count means rows exhausted every retry: people who
          will never receive a receipt, and nothing will ever try again. That
@@ -46,7 +47,8 @@ export async function GET(request: Request): Promise<Response> {
          those outcomes, not to infer five definite provider refusals.
          `held` (a send with an unknown outcome) waits for the same person.
          `retrying` (a verification mail that is sent again by itself, YL-061c3)
-         does not: it is part of `remaining`, and turns into `held` if it fails. */
+         does not: it is part of `remaining`, and turns into `held` if it fails.
+         `quotaWaiting` is not a fault either; `quotaStuck` (two days without room in the quota) is. */
       // 503 so a monitor sees it, WITH the counts that did happen. The
       // sibling purge route makes the same argument: a job that half-worked
       // must not report success — and must not report zero either, which is
