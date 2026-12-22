@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 // WEB-216. The privacy notice (YENİ-32) says NEXT_LOCALE lasts for the browser
 // session. That holds only while the cookie settings next-intl actually applies
 // carry no maxAge/expires. This resolves the repo's routing object through
@@ -19,6 +19,15 @@ const resolved = receiveRoutingConfig(routing) as { localeCookie: false | Record
 describe("NEXT_LOCALE cookie is a session cookie (resolved config, WEB-216)", () => {
   it("the resolved localeCookie is enabled, named NEXT_LOCALE, SameSite=lax", () => {
     expect(resolved.localeCookie).toMatchObject({ name: "NEXT_LOCALE", sameSite: "lax" });
+  });
+
+  it("is Secure in a production build and never a false `secure` (YL-033)", async () => {
+    expect(resolved.localeCookie).not.toHaveProperty("secure");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.resetModules();
+    const { routing: production } = await import("@/i18n/routing");
+    vi.unstubAllEnvs();
+    expect(receiveRoutingConfig(production).localeCookie).toEqual({ name: "NEXT_LOCALE", sameSite: "lax", secure: true });
   });
 
   it("the resolved localeCookie has no maxAge or expires", () => {
