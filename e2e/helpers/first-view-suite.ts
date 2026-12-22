@@ -6,10 +6,10 @@ const SLOW_SCRIPT_MS = 6_000;
 // Known red, flag off (YL-041a finding, a layout matter and so a design decision, not changed here): the title block
 // (a lone h1 with 128 px of top padding) is followed by scene 1's own heading and paragraphs, so the first call to
 // action of scene 1 starts at y = 1028 px (tr), 1028 (en) and 969 (de) on a 390x844 phone, below the first screen.
-// Arabic is shorter and fits. `test.fail` is only on the LINK tests, so the title checks stay real. A fixed link turns
+// Arabic is shorter: its link starts inside the screen but ends at y = 863 px, 19 px past the bottom. `test.fail` is only on the LINK tests, so the title checks stay real. A fixed link turns
 // the test red, which is the signal to delete the line.
-const BELOW_THE_FOLD = "flag-off primary link (scene 1 CTA) starts below the first phone screen";
-const belowTheFold = (mode: string, locale: string) => mode === "3D off" && locale !== "ar";
+const BELOW_THE_FOLD = "flag-off primary link (scene 1 CTA) is not fully inside the first phone screen";
+const belowTheFold = (mode: string) => mode === "3D off";
 
 // Known red, flag on (YL-041a finding, outside the allowed edit scope): the server HTML renders the linear document
 // with `display:none` while `loaderVisible` starts true (src/components/experience/YulaExperience.tsx:241 and :783)
@@ -63,7 +63,7 @@ export function defineFirstViewSuite(mode: "3D off" | "3D on") {
         });
 
         test("without JavaScript: the primary link is in the first screen, usable, and a tap follows it", async ({ browser }) => {
-          test.fail(belowTheFold(mode, locale), BELOW_THE_FOLD);
+          test.fail(belowTheFold(mode), BELOW_THE_FOLD);
           await withoutJavaScript(browser, lang, async (page) => {
             await page.goto(path, { waitUntil: "domcontentloaded" });
             await expectPrimaryLink(page);
@@ -83,7 +83,7 @@ export function defineFirstViewSuite(mode: "3D off" | "3D on") {
         });
 
         test(`every external script held back ${SLOW_SCRIPT_MS / 1000} s: the primary link is already in the first screen and usable`, async ({ browser }) => {
-          test.fail(mode === "3D on" || belowTheFold(mode, locale), mode === "3D on" ? HIDDEN_UNTIL_HYDRATION : BELOW_THE_FOLD);
+          test.fail(mode === "3D on" || belowTheFold(mode), mode === "3D on" ? HIDDEN_UNTIL_HYDRATION : BELOW_THE_FOLD);
           await withSlowScripts(browser, lang, async (page, scriptsDone) => {
             await page.goto(path, { waitUntil: "domcontentloaded" });
             await expectPrimaryLink(page);
