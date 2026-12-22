@@ -434,11 +434,11 @@
       "pitch1Body": "Włącz mikrofon i graj; Ostinato oznacza każdą nutę jako poprawną, inną nutę albo niesłyszaną. Gdy nie ma pewności, nie zgaduje. Według tekstu samej aplikacji dźwięk jest przetwarzany na Twoim urządzeniu i nie jest wysyłany.",
       "pitch2Title": "Ćwiczenie z planem, nie przypadkowe powtórki.",
       "pitch2Body": "Śledź przewijaną tabulaturę z metronomem. Ustaw tempo w zakresie od 40% do 120%, zapętl trudne takty albo pozwól aplikacji na Ciebie poczekać. Każda zaliczona lekcja odblokowuje następną.",
-      "pitch3Title": "Gitara i trening słuchu: {totalLessons} lekcje.",
-      "pitch3Body": "Kurs gitary obejmuje {gtrLessons} lekcji na czterech poziomach, a trening słuchu {earLessons} lekcji na dwóch. Kreator konfiguracji mierzy pomieszczenie i opóźnienie, wbudowany stroik przygotowuje struny, a tygodniowy cel i seria dni pomagają Ci ćwiczyć.",
+      "pitch3Title": "Gitara i trening słuchu: {totalLessons, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}.",
+      "pitch3Body": "Kurs gitary obejmuje {gtrLessons, plural, one {# lekcję} few {# lekcje} many {# lekcji} other {# lekcji}} na czterech poziomach, a trening słuchu {earLessons, plural, one {# lekcję} few {# lekcje} many {# lekcji} other {# lekcji}} na dwóch. Kreator konfiguracji mierzy pomieszczenie i opóźnienie, wbudowany stroik przygotowuje struny, a tygodniowy cel i seria dni pomagają Ci ćwiczyć.",
       "s1Kicker": "01 — W aplikacji",
       "a1Title": "Gitara i trening słuchu w jednej aplikacji.",
-      "a1Body": "Gitara prowadzi od pierwszego dźwięku do poziomu zaawansowanego: {gtrLessons} lekcji na czterech poziomach. Trening słuchu ma {earLessons} lekcji: ćwiczenia na ekranie, klaskanie w rytm metronomu i testy część po części.",
+      "a1Body": "Gitara prowadzi od pierwszego dźwięku do poziomu zaawansowanego: {gtrLessons, plural, one {# lekcję} few {# lekcje} many {# lekcji} other {# lekcji}} na czterech poziomach. Trening słuchu ma {earLessons, plural, one {# lekcję} few {# lekcje} many {# lekcji} other {# lekcji}}: ćwiczenia na ekranie, klaskanie w rytm metronomu i testy część po części.",
       "a2Title": "Poziom 1 każdego kursu jest bezpłatny.",
       "a2Body": "Poziom 1 gitary (39 lekcji) i poziom 1 kształcenia słuchu (24 lekcje) są bezpłatne i działają bez konta. Kolejne poziomy odblokowuje członkostwo Ostinato.",
       "s2Kicker": "02 — Dostęp",
@@ -567,7 +567,7 @@
     "reference": "Identyfikator",
     "errors": {
       "closed": "Formularz jest obecnie zamknięty. Nadal możesz napisać na adres e-mail na tej stronie.",
-      "rateLimited": "Osiągnięto limit zgłoszeń. Spróbuj później lub skontaktuj się e-mailem.",
+      "rateLimited": "Osiągnięto limit zgłoszeń. Spróbuj później lub napisz do nas e-mailem:",
       "unavailable": "Nie możemy teraz zapisać wiadomości. Skorzystaj z e-maila.",
       "tooLarge": "Wiadomość jest za długa.",
       "offline": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
@@ -575,7 +575,7 @@
       "consent": "Aby kontynuować, zaakceptuj informację o prywatności.",
       "message": "Wiadomość nie może być pusta i może mieć najwyżej 4000 znaków.",
       "name": "Podaj imię i nazwisko.",
-      "generic": "Nie udało się wysłać. Sprawdź dane i spróbuj ponownie.",
+      "generic": "Nie udało się wysłać. Spróbuj ponownie lub napisz do nas e-mailem:",
       "uncertain": "Nie udało się potwierdzić wyniku wysłania; wiadomość mogła zostać zapisana. Wpisane dane są zachowane. Ponów próbę z tą samą treścią lub napisz do pomocy."
     },
     "sentBodyMailed": "Wiadomość została zapisana. Wysłaliśmy e-mailem jej kopię wraz z poniższym identyfikatorem."
@@ -727,7 +727,7 @@
       "email": "E-mail",
       "errors": {
         "budgetBand": "Wybierz przedział budżetu.",
-        "closed": "Zgłoszenia są obecnie zamknięte.",
+        "closed": "Zgłoszenia są obecnie zamknięte. Napisz do nas e-mailem:",
         "company-long": "Nazwa firmy jest za długa.",
         "consent": "Aby kontynuować, potrzebna jest zgoda.",
         "decisionRole": "Wybierz, kto podejmuje decyzję.",
@@ -738,8 +738,8 @@
         "name-long": "Imię i nazwisko są za długie.",
         "problem": "Opisz problem.",
         "problem-long": "Opis jest za długi — skróć go.",
-        "rate": "Osiągnięto limit zgłoszeń. Spróbuj później lub skontaktuj się e-mailem.",
-        "server": "Nie udało się wysłać; spróbuj ponownie.",
+        "rate": "Osiągnięto limit zgłoszeń. Spróbuj później lub napisz do nas e-mailem:",
+        "server": "Nie udało się wysłać. Spróbuj ponownie lub napisz do nas e-mailem:",
         "timing": "Wybierz termin.",
         "uncertain": "Nie udało się potwierdzić wyniku zgłoszenia; mogło zostać zapisane. Wpisane dane są zachowane. Ponów próbę z tą samą treścią lub napisz do pomocy."
       },

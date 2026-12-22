@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { OSTINATO_COUNTS, fillOstinatoCounts } from "@/data/ostinato-counts";
+import { OSTINATO_COUNTS, fillOstinatoCounts, fillOstinatoCountsFor } from "@/data/ostinato-counts";
 import { ostinato } from "@/data/projects/ostinato";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { text } from "@/lib/localized";
@@ -95,7 +95,7 @@ describe("Ostinato lesson counts: visible numbers follow the copy (a)", () => {
   });
 
   it.each(SOURCES)("%s: the rendered text states the copy's numbers in all 14 locales", (_id, tr, en) => {
-    const tokens = (value: string) => [...value.matchAll(/\{(\w+Lessons)\}/g)].map((m) => m[1]).sort();
+    const tokens = (value: string) => [...value.matchAll(/\{(\w+Lessons)[},]/g)].map((m) => m[1]).sort();
     for (const locale of SUPPORTED_LOCALES) {
       const rendered = text(locale, tr, en);
       expect(rendered, locale).not.toMatch(/\{\w+\}/);
@@ -125,7 +125,7 @@ describe("Ostinato lesson counts: visible numbers follow the copy (a)", () => {
   it("the interface strings render the copy's numbers in all 14 locales", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const o = uiOstinato(locale);
-      const rendered = fillOstinatoCounts(`${o.pitch3Title} ${o.pitch3Body} ${o.a1Body}`);
+      const rendered = fillOstinatoCountsFor(`${o.pitch3Title} ${o.pitch3Body} ${o.a1Body}`, locale);
       expect(rendered, locale).not.toMatch(/\{\w+\}/);
       for (const n of [C.gtrLessons, C.earLessons, C.totalLessons]) expect(numbersIn(rendered), locale).toContain(n);
     }
@@ -137,13 +137,13 @@ describe("Ostinato lesson counts: no hand-typed counts in the 14 catalogues (b)"
 
   it.each(LOCALES)("%s: interface strings use placeholders", (locale) => {
     const o = uiOstinato(locale);
-    expect(o.pitch3Title, locale).toContain("{totalLessons}");
-    expect(o.pitch3Body, locale).toContain("{gtrLessons}");
-    expect(o.pitch3Body, locale).toContain("{earLessons}");
-    expect(o.a1Body, locale).toContain("{gtrLessons}");
-    expect(o.a1Body, locale).toContain("{earLessons}");
+    expect(o.pitch3Title, locale).toMatch(/\{totalLessons[},]/);
+    expect(o.pitch3Body, locale).toMatch(/\{gtrLessons[},]/);
+    expect(o.pitch3Body, locale).toMatch(/\{earLessons[},]/);
+    expect(o.a1Body, locale).toMatch(/\{gtrLessons[},]/);
+    expect(o.a1Body, locale).toMatch(/\{earLessons[},]/);
     for (const [key, value] of Object.entries(o)) {
-      if (!/guitar|gitar|lesson|ders|Lesson/i.test(key + value) && !/\{\w+Lessons\}/.test(value)) continue;
+      if (!/guitar|gitar|lesson|ders|Lesson/i.test(key + value) && !/\{\w+Lessons[},]/.test(value)) continue;
       for (const n of numbersIn(value)) {
         expect(isHandTypedCount(n), `${locale}.product.ostinato.${key}: hand-typed ${n}`).toBe(false);
       }
