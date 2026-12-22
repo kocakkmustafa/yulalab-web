@@ -99,7 +99,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # WEB-178 (independent review 2026-12-13): authorisedForMail added to the budget test's mocked module.
     # WEB-235 (2026-12-16): template ids in the fixture are obviously fake (tests/helpers/fake-template-ids.ts); (1b79d384… → b63bbe13…, `shasum -a 256`).
     # YL-061b (2026-12-21, Orchestration brief YENİ-25 single trigger): the route drains through the consumer lease, so the three scripted route tests expect the lock/unlock step and one busy test is added (b63bbe13… → b03e3b2d…, `shasum -a 256`); not a founder approval.
-    "tests/mail-budget.test.ts": "b03e3b2d4db2c0a6afe7628b03e293d3b1a530760542490c6509827c2120171e",
+    # YL-061c1 (2026-12-22, Orchestration brief YL-061 slice c): the drain takes and releases a lease row instead of a session advisory lock, so the scripted route tests expect those statements and every transaction carries its limits (b03e3b2d… → 17029224…, `shasum -a 256`); not a founder approval.
+    "tests/mail-budget.test.ts": "170292241bc54438e0f0d5eb493709c8414c865ed49ab84b7dc5d5267c036bd4",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "c96db554703c8de2ad7670a533f349002aae2efe1da24006822317e4711f5b1a",
@@ -381,7 +382,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v2): IBM Plex Mono preload kapali + olcu-eslesen yerel yedek yuzu (63d57f5e… → 6a93fc92…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v3, inceleme H1): ikinci Arial yedek yuzu (Arapca) yigina eklendi (6a93fc92… → f5dd48fc…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v4): Hanken Grotesk Vietnamca alt kumesi artik onyuklenmiyor (yuz hala uretiliyor) (f5dd48fc… → a53e7561…, `shasum -a 256`); kurucu onayi DEGILDIR.
-    "src/app/[locale]/layout.tsx": "a53e756148c941ec23e475e6a0d6c35eca5d8ac35fd47bf33448918d979cda88",
+    # YL-031 (2026-12-22, Yulalab Orchestration emri): metadata.robots = previewRobots(); yalniz YULA_PREVIEW_NOINDEX=1 olan Cloudflare onizleme
+    # derlemesinde noindex etiketi, baska her derlemede undefined (cikti degismez) (a53e7561… → 8babf16e…, `shasum -a 256`); kurucu onayi DEGILDIR.
+    "src/app/[locale]/layout.tsx": "8babf16e3ba17044819656f11cc679db9b53da8c147f2983a65a4c016720a6d8",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     "src/app/[locale]/operating-system/page.tsx": "c720713e63e71b8ed9e554f217baa374ef3d03097cb80bc28c443cc22589e7b5",
     "src/app/[locale]/privacy/page.tsx": "356476b455f8076dbd09cf586ce6be82bc969298058b12e0046c6d06bd00d1d6",

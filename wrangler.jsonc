@@ -4,6 +4,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "yulalab-web-preview",
   "main": ".open-next/worker.js",
+  // YL-031: wrangler runs this before it bundles (deploy, dev, --dry-run). It stops a preview that is
+  // not noindex or that uses a production name, binding or token variable.
+  "build": { "command": "node scripts/cloudflare-profile.mjs guard-preview" },
   // YENI-17: Workers Builds preview. Explicit, no route / custom domain / zone:
   // the Worker is reachable only on its workers.dev address (noindex via next.config.mjs
   // for pages and API, and via _headers for static assets).

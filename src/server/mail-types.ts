@@ -45,6 +45,8 @@ export interface MailTransport {
 export interface DrainResult {
   /** YL-061b: another drain holds the consumer lease; this run did nothing. */
   busy: boolean;
+  /** YL-061c1: an earlier run ended without releasing its lease; this one took it over after it expired. */
+  leaseTakenOver: boolean;
   /** Rows the provider had already accepted (see `reconcile`): stamped, not sent again. */
   reconciled: number;
   /** Handed to the provider and stamped. */
