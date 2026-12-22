@@ -284,7 +284,7 @@ describe("zero, not readable and missing are three answers", () => {
     expect((await script()).stdout).toContain("A deletion now would take 0 rows. ZERO: every table was read.");
     const wrong = new URL(url());
     wrong.username = "t_pda_nobody";
-    for (const env of [{ YULA_COUNT_DATABASE_URL: wrong.toString() }, { YULA_COUNT_DATABASE_URL: "" }, { YULA_DATABASE_SCHEMA: "x y" }]) {
+    for (const env of [{ YULA_COUNT_DATABASE_URL: wrong.toString() }, { YULA_COUNT_DATABASE_URL: "" }, { YULA_DATABASE_SCHEMA: "x y" }] as Record<string, string>[]) {
       const { code, stdout, stderr } = await script(env);
       expect([code, stdout]).toEqual([1, ""]);
       expect(stderr).toMatch(/^NO RESULT, this is not a zero: \w+ [\w-]+\n$/);
@@ -307,7 +307,7 @@ describe("the public job", () => {
   it("is red without an answer, and hides server, login and message", async () => {
     const wrong = new URL(url());
     wrong.username = "t_pda_nobody";
-    for (const env of [{ DATABASE_URL: wrong.toString() }, { SCHEMA: "t_pda_none" }]) {
+    for (const env of [{ DATABASE_URL: wrong.toString() }, { SCHEMA: "t_pda_none" }] as Record<string, string>[]) {
       const { code, shown, summary } = await job(env);
       expect([code, summary]).toEqual([1, ""]);
       expect(shown).toMatch(/^::error::purge-count got (no answer from the database|an answer it does not know)[^\n]*\n$/);
