@@ -1,9 +1,9 @@
 import { SEND_TIMEOUT_MS } from "@/server/mail-budget";
 import { resolveMailIdentity, type MailIdentity } from "@/server/mail-identity";
-import type { RenderedMail } from "@/server/mail-render";
 import { templateFor } from "@/server/mail-templates";
 import type { MailMessage, MailTransport } from "@/server/mail-types";
 import { RENDER_PERSON_MAIL, siteMailTextEnabled } from "@/server/process-mails";
+import { renderStaffNotice } from "@/server/staff-notice";
 
 /**
  * The SendGrid transport (WEB-069 slice 2: moved out of mail.ts unchanged).
@@ -118,7 +118,7 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
     throw new MailNotSentError(401);
   }
   let data: Record<string, string>;
-  let own: RenderedMail | undefined;
+  let own: OwnText | undefined;
   try {
     data = dynamicTemplateData(message);
     own = siteText(message, data);
@@ -130,7 +130,7 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
     body: JSON.stringify({
       personalizations: [{
         to: [{ email: message.to }],
-        custom_args: { yulalab_outbox_id: message.outboxId },
+        custom_args: { yulalab_outbox_id: message.outboxId, ...(message.sendMark ? { yulalab_send: message.sendMark } : {}) },
         ...(own ? {} : { dynamic_template_data: data }),
       }],
       from: { email: identity.fromEmail, name: identity.fromName },
@@ -139,9 +139,9 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
       ...(own
         ? {
             subject: own.subject,
-            content: [{ type: "text/plain", value: own.text }, { type: "text/html", value: own.html }],
+            content: [{ type: "text/plain", value: own.text }, ...(own.html ? [{ type: "text/html", value: own.html }] : [])],
           }
-        : { template_id: templateFor(message.eventType, message.locale) }),
+        : { template_id: providerTemplate(message) }),
       tracking_settings: {
         click_tracking: { enable: false, enable_text: false },
         open_tracking: { enable: false },
@@ -150,12 +150,20 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
   };
 }
 
+type OwnText = Readonly<{ subject: string; text: string; html?: string }>;
+
+function providerTemplate({ eventType, locale }: MailMessage): string {
+  if (eventType === "data_request_staff_notice") throw new Error("this mail has no template at the provider");
+  return templateFor(eventType, locale);
+}
+
 /**
  * A mail to a person always passes the shared template first, so an unknown
  * language, a foreign link or a missing text is refused in both modes. Until
  * the switch is on it is not sent: the words are the provider's stored template.
  */
-function siteText(message: MailMessage, data: Record<string, string>): RenderedMail | undefined {
+function siteText(message: MailMessage, data: Record<string, string>): OwnText | undefined {
+  if (message.eventType === "data_request_staff_notice") return renderStaffNotice(message.data);
   if (message.eventType === "lead_internal_route") return undefined; // Our own inbox, not a person outside.
   const mail = RENDER_PERSON_MAIL[message.eventType](message.locale, data, message.displayLocale);
   return siteMailTextEnabled() ? mail : undefined;
@@ -171,6 +179,8 @@ function requiredTemplateValue(message: MailMessage, key: string): string {
 
 function dynamicTemplateData(message: MailMessage): Record<string, string> {
   switch (message.eventType) {
+    case "data_request_staff_notice":
+      return {}; // siteText reads the values itself.
     case "lead_internal_route": {
       const base = {
         receiptId: requiredTemplateValue(message, "receiptId"),

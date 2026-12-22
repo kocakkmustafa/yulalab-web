@@ -53,7 +53,7 @@ Limits: a plain text passed to the console is printed as it is.
 
 | Place | Writes today | Personal data possible |
 |---|---|---|
-| `src/app/api/purge`, `mail`, `events` | fixed text, error name, SQLSTATE; the report | before: only if an error's `name` or `code` were set to free text; now no |
+| `src/app/api/purge`, `mail`, `mail/events`, `events` | fixed text, error name, SQLSTATE; the report | before: only if an error's `name` or `code` were set to free text; now no |
 | `src/server/mail.ts` | fixed texts; error name in two lines; the report | same as above |
 | `src/server/leads.ts` `redactWriteFailure`, used by `/api/leads` | error name and SQLSTATE | before: `code` was printed unchecked; now no |
 | `src/server/data-requests.ts` | one fixed JSON line | no |

@@ -44,7 +44,7 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 | Turkish link opened | `/tr/...`, then a redirect that sets the language | Turkish page | - | no | YL-067 a; before, a browser set to German showed the German page. It still does when the browser refuses cookies: the redirect keeps the language in one |
 | Confirmation page | `data-request/verify/route.ts` | 14 languages | 14 languages | - | not narrowed; a wrong prefix is a 404 |
 | Completion of a request | `POST /api/data-request/complete` | no mail, no language | - | - | nothing is sent to the person today |
-| Staff notice of a data request | `data_request_staff_notice` | parked, never sent | - | - | - |
+| Staff notice of a data request | `data_request_staff_notice` | off by default; `tr`, names the page language (staff-notice.md) | - | - | - |
 | Anonymous events | `attributions.locale` | 14 values since 0006 | 14 values | - | display language, not part of this contract |
 
 Which rows exist: only the CHECK and the code were read, not the live database. `leads.locale` can hold only `tr` and
