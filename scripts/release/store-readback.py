@@ -34,7 +34,7 @@ DEFAULT_MANIFEST = os.path.join(HERE, "store-manifest.json")
 ISTANBUL = timezone(timedelta(hours=3))
 RESULTS = ("ok", "not_found", "no_listing", "network_error", "budget_exhausted", "wrong_version", "stale_record")
 SURFACES = ("ios", "android", "web")
-REGIONS = ("us", "tr")
+REGIONS = ("us", "tr", "de")
 KEYS = ("product", "surface", "region", "url", "version", "source", "verifiedAt", "expiresAt")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -68,7 +68,7 @@ def validate_manifest(manifest):
         label = f"entries[{index}] {entry['product']}/{entry['surface']}/{entry['region']}"
         if entry["surface"] not in SURFACES:
             problems.append(f"{label}: surface must be one of {SURFACES}")
-        # Web pages are region-independent (null); store surfaces name us or tr.
+        # Web pages are region-independent (null); store surfaces name us, tr or de.
         if entry["surface"] == "web":
             if entry["region"] is not None:
                 problems.append(f"{label}: web region must be null")

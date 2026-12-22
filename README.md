@@ -22,17 +22,19 @@ Project pages are fully static (no revalidation; `scripts/verify-render-mode.mjs
 
 ## The ventures we showcase
 
-Seven products are listed on the site: LifeOS (live), Braavolabs (beta), four coming soon, and Ostinato (live, on sale in the App Store, 1.0.2). The Burun Farkı product card was removed on 2026-11-18 (`/projects/burunfarki` redirects to `/projects`); only its privacy page stays reachable.
+Seven products are listed on the site; the table below is written from the registry (`pnpm exec tsx scripts/write-readme-rows.ts`, check mode `--check`; a Google Play link or version appears only when the record has a live Android surface). The Burun Farkı product card was removed on 2026-11-18 (`/projects/burunfarki` redirects to `/projects`); only its privacy page stays reachable.
 
-| Slug          | Project                    | Status      | Highlight                                              |
-| ------------- | -------------------------- | ----------- | ------------------------------------------------------- |
-| `braavolabs`  | Autonomous AI Company OS   | Beta        | 9 primitives, 14 LLM providers, transparent cost         |
-| `lifeos`      | Personal life OS (mobile)  | Live        | Offline‑first, AES‑256 on‑device, 5 life domains         |
-| `gravita`     | Skills & strength coach    | In research | Handstand & bodyweight skills, on-device pose tracking   |
-| `lissom`      | Mobility & flexibility coach | In research | On-device pose tracking, zero cloud                    |
-| `jablab`      | Solo boxing coach          | In research | Shadow training, on-device pose tracking                 |
-| `ostinato`    | Music practice coach       | Live (App Store) | Camera/audio practice feedback |
-| `choreia`     | Global dance coach         | In research | On-device pose tracking, zero cloud                      |
+<!-- registry-rows:start (written by scripts/write-readme-rows.ts; do not edit by hand) -->
+| Slug | Product | Category | Status | Version | Store |
+| --- | --- | --- | --- | --- | --- |
+| `lifeos` | LifeOS | Personal Life Operating System | Live | 1.6.1 | [App Store](https://apps.apple.com/app/id6771527233) |
+| `braavolabs` | Braavolabs | Your Own AI Company | Beta | 1.2.0 | [App Store](https://apps.apple.com/us/app/braavolabs/id6771440905) |
+| `ostinato` | Ostinato | Instrument & Music Practice Coach | Live | 1.0.2 | [App Store](https://apps.apple.com/app/id6794717868) |
+| `gravita` | Gravita | Calisthenics & Strength Practice | In research |  |  |
+| `lissom` | Lissom | Yoga & Mobility | In research |  |  |
+| `jablab` | JabLab | Solo Martial Arts Practice | In research |  |  |
+| `choreia` | Choreia | Solo Dance Practice | In research |  |  |
+<!-- registry-rows:end -->
 
 Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/projects/) and rendered through [`ProductPage`](./src/components/projects/ProductPage.tsx). The homepage is a 2D showcase by default. The 3D experience scene ([`YulaExperience`](./src/components/experience/YulaExperience.tsx)) is compiled in only when the build sets `NEXT_PUBLIC_W8_EXPERIENCE=1` (only the value `1` enables it; unset means off), so the production build does not load any of its code. Public claim dates and publication evidence live in [`public-registry.ts`](./src/data/public-registry.ts); a registry entry is not proof of another product's authenticated runtime or legal rights.
 

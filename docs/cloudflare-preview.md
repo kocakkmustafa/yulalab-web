@@ -126,7 +126,8 @@ Two paths answer a visitor: the asset layer (`_headers`, `_redirects`) and the W
 | Redirect by language or spelling (307) | Worker | all | language (3) | `no-store` | none, RSC on `/studio` | none |
 | Redirect by address alone (308: slash, `/links`) | Worker | all | never | none (same for everybody) | none | none |
 | API, every method and status | Worker | all | never | `no-store` | RSC | none; `robots.txt` closes `/api/` |
-| Optimised image `/_next/image` (3D build only) | Worker | all but CORP (1); own CSP with `sandbox` | never | none; ten years `immutable` for files under `/_next/static/media/` (read in the generated code, not run) | `Accept` | none |
+| Optimised image `/_next/image` (the site uses it only in the 3D build; the address answers in every build) | Worker | all but CORP (1); own CSP with `sandbox` | never | none; ten years `immutable` for files under `/_next/static/media/` (read in the generated code, not run) | `Accept` | none |
+| Refused before the site (5): `/cdn-cgi/…`, and `/_next/image` with a picture of another host or under `/cdn-cgi/` | Worker | all | never | `no-store` | none | none |
 | 404 page, bare 404, 400 | Worker | all; under `/_next/`, `/_img/` no CORP (1) | language (3) or never | `no-store`; 400 and 404 outside the language addresses: own or none | RSC or none | none |
 | Wrong method on a copied page (405) | assets | all | never | none | none | none |
 | Other method than GET or HEAD on a Worker page | Worker | all | language (3) | `no-store` | RSC or none | none |
@@ -137,10 +138,13 @@ Two paths answer a visitor: the asset layer (`_headers`, `_redirects`) and the W
 2. A page-data (RSC) request gets the same HTML there, so nothing varies.
 3. `NEXT_LOCALE`: `Path=/`, `SameSite=lax`, `Secure` in a production build, ends with the browser session. No `HttpOnly`: the language menu is script and writes the same cookie. The value is a language code only.
 4. Before YL-033: one year for shared caches (`s-maxage=31536000`), without a word about cookie or language and partly with `Set-Cookie`, so a shared cache could give one visitor's language to all. `private` and not `Vary`, because Cloudflare's zone cache does not consider `Vary` by default [V]. Cloudflare's own cache in front of a Worker is off unless the profile sets `cache.enabled` [W]; the guards refuse that key.
+5. YL-031b: 404 and 400 from our own wrapper, before the generated code. The site shows only its own pictures, so the Worker fetches none from outside: not through `/cdn-cgi/image/`, not from the hosts in `remotePatterns`, and not through a redirect.
 
 Private pages: the link token sits behind `#`, so a browser never sends it to any server; the page removes it from the address bar and sends it in a POST body. With a made-up token in the query and in POST bodies it was in no page, header or local log line; only a redirect repeats the visitor's own address to that visitor (`no-store`, `no-referrer`). On an account, Cloudflare's request log would hold a query string, but our links have none.
 
 Stored records: no R2, KV or D1 is bound. The page cache is static files under `cdn-cgi/_next_cache`, public pages only. No source map, `.env`, Worker code or private address is in the upload. `/BUILD_ID` is readable: a random build name, also in every page. `_headers` and `_redirects` are not served. Request logs and Cloudflare's own error pages (1101, 1102, 1027) need an account: not checked.
+
+Before the first preview, on a clean checkout: `YULA_BUILD_SHA=$(git rev-parse HEAD) pnpm cf:build` (Workers Builds names the commit itself), then `node scripts/cloudflare-proof.mjs preview` (search, names, publishing, foreign pictures; [`operations/production-profile.md`](operations/production-profile.md), "The proof"), then the check below. Both must end with 0 failed.
 
 Check: after `pnpm cf:build`, `node scripts/cloudflare-headers-check.mjs` (local `wrangler dev`, four visitors per address; also status and which path answered). Read 2026-12-22: [H] https://developers.cloudflare.com/workers/static-assets/headers/, [V] https://developers.cloudflare.com/cache/concepts/cache-control/ (2026-06-30), [W] https://developers.cloudflare.com/workers/cache/ (2026-11-28).
 
