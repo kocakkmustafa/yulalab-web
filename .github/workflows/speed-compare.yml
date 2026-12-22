@@ -1,16 +1,17 @@
 name: Speed comparison of two commits (manual, read-only)
 # YL-041. Measures two states of the site one after the other on ONE machine and keeps every raw result.
 # scripts/lighthouse.mjs runs unchanged, three times per state, in turns (old, new, old, new ...), so that a slow
-# moment of the machine does not fall on one state only. Then phone runs with the slow line really applied
-# (scripts/speed-compare.mjs applied). The comparison itself: scripts/speed-compare.mjs compare.
+# moment of the machine does not fall on one state only. Each turn also takes one phone run per page with the slow line
+# really applied (scripts/speed-compare.mjs applied). The comparison itself: scripts/speed-compare.mjs compare.
 #
 # Both tools come from the NEW commit and measure both states; the old state's own lighthouse.mjs is only
 # compared with it (tool.txt). The two modes (3D opening on, as 2.0 ships, and off) are two jobs: only old and new of the
-# same job are compared with each other. The machine has no graphics card: with the opening on, the page is built and
-# loaded as it ships, but the site does not start the 3D scene on a software renderer. That part needs a real device.
+# same job are compared with each other. The machine has no graphics card. The site does not start the 3D scene on a
+# software renderer, it shows the plain page and never asks for the 3D file: the job "on" measures that page, NOT the
+# scene. The scene needs a machine with a graphics card.
 #
 # A limit that is not met does not turn the run red, it is written into the table; a missing run does.
-# Manual trigger only, no secret, read-only. It builds and measures; it publishes nothing.
+# Manual trigger only, no secret, read-only. It builds and measures; it deploys nothing.
 #
 # old_commit default: the last main before #375 (2026-12-17), the first change that counts for YL-041.
 'on':
@@ -83,6 +84,7 @@ jobs:
         for state in old new; do
           (cd "$state" && pnpm install --frozen-lockfile && pnpm build)
           # The build must really be the mode this job is named after.
+          test -s "$state/.next/server/app/en.html"
           if grep -q 'data-yula-experience="true"' "$state/.next/server/app/en.html"; then built=on; else built=off; fi
           [ "$built" = "$OPENING" ] || { echo "::error::$state was built with the opening $built, expected $OPENING"; exit 1; }
         done
@@ -106,24 +108,22 @@ jobs:
             (cd "$state" && node "$tools/lighthouse.mjs" --out "$out/$state/modelled-$run") || code=$?
             # 1 = one of the script's own limits was not met or a run is missing; the comparison tells which.
             echo "$(date -u +%FT%TZ) $state modelled-$run exit $code load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
+            (cd "$state" && node "$tools/speed-compare.mjs" applied --out "$out/$state/applied-$run")
+            echo "$(date -u +%FT%TZ) $state applied-$run load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
           done
-        done
-        for state in old new; do
-          (cd "$state" && node "$tools/speed-compare.mjs" applied --out "$out/$state/applied")
-          echo "$(date -u +%FT%TZ) $state applied load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
         done
     - name: Compare
       if: ${{ !cancelled() }}
       run: |
         set -euo pipefail
         code=0
-        node new/scripts/speed-compare.mjs compare --root "$RUNNER_TEMP/speed" || code=$?
+        node new/scripts/speed-compare.mjs compare --root "$RUNNER_TEMP/speed" --opening "$OPENING" || code=$?
         if [ -f "$RUNNER_TEMP/speed/comparison.md" ]; then
-          { echo "# 3D opening $OPENING"; cat "$RUNNER_TEMP/speed/comparison.md"; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/speed/comparison.md" >> "$GITHUB_STEP_SUMMARY"
         fi
         exit "$code"
-    - name: Keep every raw result
-      if: ${{ !cancelled() }}
+    - name: Keep every raw result (also after a time-out)
+      if: ${{ always() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: speed-3d-${{ matrix.opening }}

@@ -4,10 +4,10 @@
  * Used by .github/workflows/speed-compare.yml (started by hand). The measuring itself is scripts/lighthouse.mjs, unchanged.
  *
  *   machine --out <file>                 writes what this machine is (processor, cores, memory, image)
- *   applied --out <dir> [--runs 3]       run inside a built state: phone runs with the slow line and processor really
+ *   applied --out <dir> [--runs 1]       run inside a built state: phone runs with the slow line and processor really
  *                                        applied (lighthouse.mjs only models them); "/" is asked for in Turkish
- *   compare --root <dir> [--runs 9] [--applied-runs 3] [--out <dir>]
- *       <root>/<old|new>/machine.json, <root>/<old|new>/modelled-<n>/raw/*.json, <root>/<old|new>/applied/raw/*.json
+ *   compare --root <dir> [--runs 9] [--applied-runs 3] [--opening on|off] [--out <dir>]
+ *       <root>/<old|new>/machine.json, <root>/<old|new>/<modelled|applied>-<n>/raw/*.json
  *
  * The limits are the ones of the roadmap; a difference between the states gets no limit of its own: median, smallest and
  * largest value are shown, and whether the two ranges touch. Exit 1 only when a run is missing or the machines differ;
@@ -21,6 +21,12 @@ import { fileURLToPath } from "node:url";
 import { classifyRun, extractRun, LIGHTHOUSE_VERSION, measureCell, median, THRESHOLDS } from "./lighthouse.mjs";
 
 export const STATES = ["old", "new"];
+/** What has to be measured: a page that failed in BOTH states leaves no report and must still be missed. */
+const pages = (preset, routes) => routes.map((asked) => ({ preset, asked }));
+export const PAGES = {
+  modelled: [...pages("mobile", ["/tr", "/en", "/en/lab"]), ...pages("desktop", ["/tr", "/en", "/en/lab"])],
+  applied: pages("mobile", ["/", "/tr", "/en", "/en/lab"]),
+};
 const MACHINE_KEYS = ["processor", "cores", "memoryMiB", "system", "image", "imageVersion"];
 
 /** key, title, digits, limit: {max} or {min}; no limit = shown only. */
@@ -56,17 +62,17 @@ export function machineDifferences(old, fresh) {
 
 /** One Lighthouse report -> the numbers of NUMBERS, the page asked for and the page shown. */
 export function readReport(lhr) {
-  const items = lhr.audits?.["network-requests"]?.details?.items ?? [];
-  const kb = (list) => (list.length ? list.reduce((sum, i) => sum + (i.transferSize ?? 0), 0) / 1024 : null);
+  const items = lhr.audits?.["network-requests"]?.details?.items;
+  const kb = (wanted) => (items ? items.filter(wanted).reduce((sum, i) => sum + (i.transferSize ?? 0), 0) / 1024 : null);
   const asked = new URL(lhr.requestedUrl).pathname;
   const shown = new URL(lhr.finalDisplayedUrl ?? lhr.requestedUrl).pathname;
   return {
     asked, shown,
     preset: lhr.configSettings?.formFactor === "desktop" ? "desktop" : "mobile",
     ...extractRun(lhr),
-    htmlKb: kb(items.filter((i) => i.resourceType === "Document" && i.statusCode === 200 && new URL(i.url).pathname === shown)),
-    fontKb: kb(items.filter((i) => i.resourceType === "Font")),
-    scriptKb: kb(items.filter((i) => i.resourceType === "Script")),
+    htmlKb: kb((i) => i.resourceType === "Document" && i.statusCode === 200 && new URL(i.url).pathname === shown),
+    fontKb: kb((i) => i.resourceType === "Font"),
+    scriptKb: kb((i) => i.resourceType === "Script"),
   };
 }
 
@@ -84,21 +90,21 @@ export function limitMet(number, preset, value) {
 }
 
 /**
- * reports: [{state, kind, ...readReport()}]. expected: {modelled, applied} valid runs per page.
- * Every page measured in one state must be complete in both; anything else is listed in `missing`.
+ * reports: [{state, kind, ...readReport()}]. expected: {modelled, applied} valid runs per page and state.
+ * Every page of `wanted` must be complete in both states; anything else is listed in `missing`.
  */
-export function compare(reports, machines, expected) {
+export function compare(reports, machines, expected, wanted = PAGES) {
   const cells = new Map();
+  for (const kind of Object.keys(expected)) {
+    for (const page of wanted[kind]) cells.set(`${kind}|${page.preset}|${page.asked}`, { kind, ...page, shown: new Set(), old: [], new: [] });
+  }
   for (const r of reports) {
     const id = `${r.kind}|${r.preset}|${r.asked}`;
-    if (!cells.has(id)) cells.set(id, { kind: r.kind, preset: r.preset, asked: r.asked, shown: new Set(), old: [], new: [] });
+    if (!cells.has(id)) throw new Error(`page not on the list: ${id}`);
     cells.get(id).shown.add(r.shown);
     if (Number.isFinite(r.performance) && Number.isFinite(r.accessibility)) cells.get(id)[r.state].push(r);
   }
   const missing = [];
-  for (const kind of Object.keys(expected)) {
-    if (![...cells.values()].some((c) => c.kind === kind)) missing.push(`${kind}: no run at all`);
-  }
   const rows = [...cells.values()].map((cell) => {
     for (const state of STATES) {
       if (cell[state].length !== expected[cell.kind]) missing.push(`${cell.kind} ${cell.preset} ${cell.asked} ${state}: ${cell[state].length} of ${expected[cell.kind]} runs`);
@@ -118,8 +124,12 @@ export function compare(reports, machines, expected) {
   return { comparable: differences.length === 0, differences, missing, machines, rows };
 }
 
-export function toMarkdown(result) {
-  const lines = ["## Speed, old and new state", ""];
+export function toMarkdown(result, opening = "") {
+  const lines = [`## Speed, old and new state${opening ? `, 3D opening ${opening}` : ""}`, ""];
+  if (opening === "on") {
+    lines.push("This machine has no graphics card. The site then shows its plain page: the 3D file is not fetched and no scene runs.",
+      "These numbers say nothing about the speed of the 3D scene. That needs a machine with a graphics card.", "");
+  }
   const m = result.machines.new;
   if (m) lines.push(`Machine: ${m.processor}, ${m.cores} cores, ${m.memoryMiB} MiB, ${m.system}, image ${m.image} ${m.imageVersion}`, "");
   if (!result.comparable) lines.push(`**NOT COMPARABLE**: ${result.differences.join("; ")}`, "");
@@ -127,7 +137,7 @@ export function toMarkdown(result) {
   lines.push("Median (smallest to largest). The limit is judged on the median of the new state.", "",
     "| Runs | Device | Page | Number | Old | New | Ranges touch | Limit | New state |", "|---|---|---|---|---|---|---|---|---|");
   for (const row of result.rows) {
-    const page = row.shown.length === 1 && row.shown[0] === row.asked ? row.asked : `${row.asked} (shown: ${row.shown.join(", ")})`;
+    const page = row.shown.every((s) => s === row.asked) ? row.asked : `${row.asked} (shown: ${row.shown.join(", ")})`;
     row.numbers.forEach((n, i) => {
       const { title, digits } = NUMBERS[i];
       const show = (s) => (s ? `${s.median.toFixed(digits)} (${s.low.toFixed(digits)} to ${s.high.toFixed(digits)})` : "-");
@@ -144,7 +154,7 @@ export function loadReports(root) {
     const dir = path.join(root, state);
     if (!existsSync(dir)) continue;
     for (const set of readdirSync(dir).sort()) {
-      const kind = /^modelled-\d+$/.test(set) ? "modelled" : set === "applied" ? "applied" : null;
+      const kind = /^(modelled|applied)-\d+$/.exec(set)?.[1];
       const raw = path.join(dir, set, "raw");
       if (!kind || !existsSync(raw)) continue;
       for (const file of readdirSync(raw).sort()) {
@@ -196,7 +206,7 @@ async function applied() {
         }
         return status === 0 && !report ? { ok: false, retry: false, status, reason: "no report" } : classifyRun({ status, report });
       };
-      measureCell({ runsPer: Number(arg("runs", "3")), runOnce, log: console.error, label: `${route} applied` });
+      measureCell({ runsPer: Number(arg("runs", "1")), runOnce, log: console.error, label: `${route} applied` });
     }
   } finally {
     server.kill("SIGTERM");
@@ -212,8 +222,9 @@ function runCompare() {
   };
   const result = compare(loadReports(root), { old: machine("old"), new: machine("new") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")) });
   writeFileSync(path.join(out, "comparison.json"), JSON.stringify(result, null, 2) + "\n");
-  writeFileSync(path.join(out, "comparison.md"), toMarkdown(result));
-  console.log(toMarkdown(result));
+  const text = toMarkdown(result, arg("opening", ""));
+  writeFileSync(path.join(out, "comparison.md"), text);
+  console.log(text);
   process.exitCode = result.comparable && result.missing.length === 0 ? 0 : 1;
 }
 

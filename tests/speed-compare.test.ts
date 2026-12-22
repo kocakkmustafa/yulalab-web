@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { compare, limitMet, loadReports, machineDifferences, machineOf, NUMBERS, readReport, summary, toMarkdown } from "../scripts/speed-compare.mjs";
+import { compare, limitMet, loadReports, machineDifferences, machineOf, NUMBERS, PAGES, readReport, summary, toMarkdown } from "../scripts/speed-compare.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOOL = path.join(ROOT, "scripts/speed-compare.mjs");
@@ -29,6 +29,7 @@ const report = ({ page = "/en", shown = page, device = "mobile", performance = 0
   },
 });
 const runs = (state: string, values: number[], kind = "modelled") => values.map((lcp) => ({ state, kind, ...readReport(report({ lcp })) }));
+const EN = { modelled: [{ preset: "mobile", asked: "/en" }], applied: [{ preset: "mobile", asked: "/en" }] };
 const lcpOf = (result: ReturnType<typeof compare>) => result.rows[0].numbers.find((n) => n.key === "lcp")!;
 
 describe("speed comparison", () => {
@@ -54,10 +55,10 @@ describe("speed comparison", () => {
   });
 
   it("judges the median of the new state and says whether the ranges touch, without a threshold of its own", () => {
-    const apart = compare([...runs("old", [3000, 3100, 3200]), ...runs("new", [2400, 2500, 2900])], { old: machine, new: machine }, { modelled: 3 });
+    const apart = compare([...runs("old", [3000, 3100, 3200]), ...runs("new", [2400, 2500, 2900])], { old: machine, new: machine }, { modelled: 3 }, EN);
     expect(apart).toMatchObject({ comparable: true, missing: [] });
     expect(lcpOf(apart)).toMatchObject({ rangesTouch: false, met: true, limit: "<= 2500", old: { median: 3100 }, new: { median: 2500 } });
-    const touching = compare([...runs("old", [2900, 3100, 3200]), ...runs("new", [2600, 2700, 2900])], { old: machine, new: machine }, { modelled: 3 });
+    const touching = compare([...runs("old", [2900, 3100, 3200]), ...runs("new", [2600, 2700, 2900])], { old: machine, new: machine }, { modelled: 3 }, EN);
     expect(lcpOf(touching)).toMatchObject({ rangesTouch: true, met: false });
     expect(toMarkdown(touching)).toContain("| modelled | mobile | /en | LCP ms | 3100 (2900 to 3200) | 2700 (2600 to 2900) | yes | <= 2500 | NOT MET |");
   });
@@ -69,18 +70,33 @@ describe("speed comparison", () => {
     }
     expect(machineDifferences(machine, null)).toEqual(["machine record missing"]);
     expect(machineDifferences({ ...machine, processor: null }, { ...machine, processor: null })).toEqual(["processor unknown"]);
-    const result = compare([...runs("old", [3000]), ...runs("new", [2000])], { old: machine, new: { ...machine, cores: 2 } }, { modelled: 1 });
+    const result = compare([...runs("old", [3000]), ...runs("new", [2000])], { old: machine, new: { ...machine, cores: 2 } }, { modelled: 1 }, EN);
     expect(result.comparable).toBe(false);
     const text = toMarkdown(result);
     expect(text).toContain("**NOT COMPARABLE**: cores: 4 / 2");
     expect(text).toContain("| LCP ms | 3000 (3000 to 3000) | 2000 (2000 to 2000) | - | <= 2500 | met |");
   });
 
-  it("names every missing run: too few, only in one state, a kind never measured, a run without a score", () => {
-    const result = compare(runs("new", [1, 2]), { old: machine, new: machine }, { modelled: 3, applied: 3 });
-    expect(result.missing).toEqual(["applied: no run at all", "modelled mobile /en old: 0 of 3 runs", "modelled mobile /en new: 2 of 3 runs"]);
+  it("names every missing run: too few, only in one state, never measured in either, a run without a score", () => {
+    const result = compare(runs("new", [1, 2]), { old: machine, new: machine }, { modelled: 3, applied: 3 }, EN);
+    expect(result.missing).toEqual(["modelled mobile /en old: 0 of 3 runs", "modelled mobile /en new: 2 of 3 runs", "applied mobile /en old: 0 of 3 runs", "applied mobile /en new: 0 of 3 runs"]);
     const noScore = { state: "new", kind: "modelled", ...readReport(report()), performance: null };
-    expect(compare([...runs("old", [1]), noScore], { old: machine, new: machine }, { modelled: 1 }).missing).toEqual(["modelled mobile /en new: 0 of 1 runs"]);
+    expect(compare([...runs("old", [1]), noScore], { old: machine, new: machine }, { modelled: 1 }, EN).missing).toEqual(["modelled mobile /en new: 0 of 1 runs"]);
+  });
+
+  it("expects exactly the pages the two tools measure, and refuses any other", () => {
+    const own = readFileSync(path.join(ROOT, "scripts/lighthouse.mjs"), "utf8");
+    const list = (name: string) => new RegExp(`arg\\("${name}", "([^"]+)"\\)`).exec(own)![1].split(",");
+    expect(PAGES.modelled).toEqual(["mobile", "desktop"].flatMap((preset) => list("routes").map((asked) => ({ preset, asked }))));
+    expect(list("presets")).toEqual(["mobile", "desktop"]);
+    expect(PAGES.applied.map((p) => p.asked)).toEqual(["/", "/tr", "/en", "/en/lab"]);
+    expect(() => compare(runs("new", [1]).map((r) => ({ ...r, asked: "/de" })), { old: machine, new: machine }, { modelled: 1 })).toThrow("page not on the list");
+  });
+
+  it("says on the table of the opening that the scene was not measured", () => {
+    const result = compare([], { old: machine, new: machine }, { modelled: 1 }, EN);
+    expect(toMarkdown(result, "on")).toContain("nothing about the speed of the 3D scene");
+    expect(toMarkdown(result, "off")).not.toContain("3D scene");
   });
 
   it("records the machine with the name of the image", () => {
@@ -101,20 +117,21 @@ describe("speed comparison", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
       for (const state of ["old", "new"]) {
         write(`${state}/machine.json`, machine);
-        write(`${state}/modelled-1/raw/en-mobile-1.json`, report());
-        write(`${state}/modelled-2/raw/en-mobile-1.json`, report());
+        for (const { preset, asked } of PAGES.modelled) {
+          for (const set of ["modelled-1", "modelled-2"]) write(`${state}/${set}/raw/${asked.replaceAll("/", "")}-${preset}-1.json`, report({ page: asked, device: preset }));
+        }
+        for (const { asked } of PAGES.applied) write(`${state}/applied-1/raw/${asked.replaceAll("/", "") || "root"}-mobile-1.json`, report({ page: asked }));
         write(`${state}/modelled-2/raw/en-mobile-2-failed.json`, { runtimeError: { code: "NO_NAVSTART" } });
         write(`${state}/modelled-2/results.json`, {});
-        write(`${state}/applied/raw/root-mobile-1.json`, report({ page: "/" }));
       }
-      expect(loadReports(dir)).toHaveLength(6);
+      expect(loadReports(dir)).toHaveLength(32);
       expect(run().status).toBe(0);
       expect(readFileSync(path.join(dir, "comparison.md"), "utf8")).toContain("| applied | mobile | / | LCP ms |");
-      rmSync(path.join(dir, "new/modelled-2"), { recursive: true });
+      for (const state of ["old", "new"]) rmSync(path.join(dir, state, "applied-1/raw/enlab-mobile-1.json"));
       const short = run();
       expect(short.status).toBe(1);
-      expect(short.stdout).toContain("**INCOMPLETE**: modelled mobile /en new: 1 of 2 runs");
-      expect(JSON.parse(readFileSync(path.join(dir, "comparison.json"), "utf8")).missing).toHaveLength(1);
+      expect(short.stdout).toContain("**INCOMPLETE**: applied mobile /en/lab old: 0 of 1 runs; applied mobile /en/lab new: 0 of 1 runs");
+      expect(JSON.parse(readFileSync(path.join(dir, "comparison.json"), "utf8")).missing).toHaveLength(2);
     });
   });
 });
@@ -156,5 +173,6 @@ describe("speed-compare.yml", () => {
     expect(measure).toMatch(/for run in 1 2 3; do\s+for state in old new; do/);
     expect(measure).toContain('tools="$GITHUB_WORKSPACE/new/scripts"');
     expect(measure).toContain('(cd "$state" && node "$tools/lighthouse.mjs" --out "$out/$state/modelled-$run")');
+    expect(measure).toContain('(cd "$state" && node "$tools/speed-compare.mjs" applied --out "$out/$state/applied-$run")');
   });
 });
