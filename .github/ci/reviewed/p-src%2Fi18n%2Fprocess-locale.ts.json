@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/i18n/process-locale.ts",
   "publishedSha256": null,
-  "candidateSha256": "a468dbbd17b3b7e10d2f8585e227845e36bf3d0bcf426ab00fba7dee04db5ca4",
+  "candidateSha256": "568a4d7129ef166cdc7e302ee37b7f66630869d01add8d68b1c6f4e867cf9355",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-065a: display and process language in one typed contract (src/i18n/process-locale.ts); same behaviour YL-065b page language stored"
+  "reason": "YL-065a: display and process language in one typed contract (src/i18n/process-locale.ts); same behaviour YL-065b page language stored YL-065b reader rule names personMailLocale"
 }
