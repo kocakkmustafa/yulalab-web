@@ -3,6 +3,8 @@
 YL-078, local part, 2026-12-22. What the server writes when something fails, what it may never write, and the
 switch for the one-line report. Read from the code and proven by `tests/error-report.test.ts` and
 `tests/error-report-leak.test.ts`; nothing here was measured on the live site.
+Two deliberately failing routes (a throwaway build, never committed) were called on a local `next start` and a local
+Worker: neither log held the made-up mail or token, with the switch on or off, and the report named the right pattern.
 
 ## The report
 
