@@ -34,47 +34,58 @@ describe("POST /api/data-request/complete", () => {
     queries = [];
     configured = true;
     process.env.DATA_REQUEST_COMPLETION_SECRET = SECRET;
+    process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT = new Date(Date.now() + 60_000).toISOString();
   });
   afterEach(() => {
     delete process.env.DATA_REQUEST_COMPLETION_SECRET;
+    delete process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT;
     vi.doUnmock("@/server/db");
   });
 
   it("completes with the right bearer secret and writes through the intake pool", async () => {
-    const res = await post({ requestId: ID, assignedTo: "staff-1" }, `Bearer ${SECRET}`);
+    const res = await post({ requestId: ID, assignedTo: "staff-1", product: null }, `Bearer ${SECRET}`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ completed: true });
     expect(queries).toHaveLength(1);
-    expect(queries[0][1]).toEqual([ID, "staff-1", expect.any(Date)]);
+    expect(queries[0][1]).toEqual([ID, "staff-1", expect.any(Date), null]);
   });
 
   it("answers 401 and writes nothing for a missing, wrong or unconfigured secret", async () => {
     for (const auth of [undefined, "Bearer wrong", `Basic ${SECRET}`, "Bearer "]) {
-      const res = await post({ requestId: ID, assignedTo: "staff-1" }, auth);
+      const res = await post({ requestId: ID, assignedTo: "staff-1", product: null }, auth);
       expect(res.status).toBe(401);
       expect(await res.json()).toEqual({ error: "unauthorized" });
     }
     delete process.env.DATA_REQUEST_COMPLETION_SECRET;
-    expect((await post({ requestId: ID, assignedTo: "staff-1" }, "Bearer ")).status).toBe(401);
+    expect((await post({ requestId: ID, assignedTo: "staff-1", product: null }, "Bearer ")).status).toBe(401);
     expect(queries).toHaveLength(0);
   });
 
   it("never reads the secret from the body", async () => {
-    const res = await post({ requestId: ID, assignedTo: "staff-1", credential: SECRET });
+    const res = await post({ requestId: ID, assignedTo: "staff-1", product: null, credential: SECRET });
     expect(res.status).toBe(400);
     expect(queries).toHaveLength(0);
   });
 
   it("refuses malformed input with 400 and an owner id that looks like an address", async () => {
     expect((await post("{nope", `Bearer ${SECRET}`)).status).toBe(400);
-    expect((await post({ requestId: 5, assignedTo: "staff-1" }, `Bearer ${SECRET}`)).status).toBe(400);
-    expect((await post({ requestId: "not-an-id", assignedTo: "staff-1" }, `Bearer ${SECRET}`)).status).toBe(400);
-    expect((await post({ requestId: ID, assignedTo: "a@b.co" }, `Bearer ${SECRET}`)).status).toBe(400);
+    expect((await post({ requestId: 5, assignedTo: "staff-1", product: null }, `Bearer ${SECRET}`)).status).toBe(400);
+    expect((await post({ requestId: "not-an-id", assignedTo: "staff-1", product: null }, `Bearer ${SECRET}`)).status).toBe(400);
+    expect((await post({ requestId: ID, assignedTo: "a@b.co", product: null }, `Bearer ${SECRET}`)).status).toBe(400);
+    expect(queries).toHaveLength(0);
+  });
+
+  it("requires the product: a missing, unknown or non-text one is 400 and nothing is written", async () => {
+    for (const product of [undefined, "", "LifeOS", "ostinato", 1, ["lifeos"]]) {
+      const res = await post({ requestId: ID, assignedTo: "staff-1", product }, `Bearer ${SECRET}`);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_input" });
+    }
     expect(queries).toHaveLength(0);
   });
 
   it("answers 503 when storage is not configured", async () => {
     configured = false;
-    expect((await post({ requestId: ID, assignedTo: "staff-1" }, `Bearer ${SECRET}`)).status).toBe(503);
+    expect((await post({ requestId: ID, assignedTo: "staff-1", product: null }, `Bearer ${SECRET}`)).status).toBe(503);
   });
 });
