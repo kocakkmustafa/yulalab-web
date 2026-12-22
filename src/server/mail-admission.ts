@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import type { Queryable as QuotaQueries } from "@/server/mail-budget";
 import { type ActiveMailQuota, activeMailQuota, type QuotaPeriod } from "@/server/mail-quota";
 
 // Daily mail budgets and storage ceilings (WEB-059 P4 / P4b). Admission
@@ -125,19 +126,20 @@ export type MailRoom = {
  * Take before readMailRoom in the transaction that commits the send marker, and hold it to that COMMIT: the marker is
  * what the next reader counts, so the last free place goes to one sender only.
  */
-export async function lockMailQuota(db: Queryable): Promise<void> {
+export async function lockMailQuota(db: QuotaQueries): Promise<void> {
   await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["yulalab:mail-quota:global"]);
 }
 
 /** When the provider got it, or may have got it. A clear refusal clears the marker, so it takes no place. */
 const LEFT_AT = "coalesce(o.delivered_at, o.send_started_at)";
 
-/** Mails that may leave in a whole period: of any kind together (`all`), and of staff mail (`staff`). */
-function quotaLimits(kind: MailKind, period: QuotaPeriod, own: number): { all: number; staff: number } {
+/** Mails that may leave in a period: of any kind together (`all`), and of staff mail (`staff`). A sent summary frees its place. */
+function quotaLimits(kind: MailKind, period: QuotaPeriod, own: number, summaries = 0): { all: number; staff: number } {
   const staff = Math.floor((own * LEAD_MAIL_LIMIT) / MAIL_RUN_LIMIT);
   if (kind === "summary") return { all: own, staff };
   // At most one summary a day, so a month keeps 31 places for them; never more than half of the staff part.
-  const reserve = Math.min(period === "month" ? 31 : LEAD_DIGEST_RESERVE, Math.floor(staff / 2));
+  const places = Math.min(period === "month" ? 31 : LEAD_DIGEST_RESERVE, Math.floor(staff / 2));
+  const reserve = Math.max(0, places - summaries);
   // An hour passes soon enough: verification mails may fill it.
   if (kind === "verification") return { all: period === "hour" ? own : own - reserve, staff: Infinity };
   return { all: own - reserve, staff: staff - reserve };
@@ -150,28 +152,28 @@ const perPeriod = (kind: MailKind, period: QuotaPeriod, own: number) => {
 const PERIOD_MS = { hour: 3_600_000, day: 86_400_000, month: 28 * 86_400_000 };
 
 /** `at`: the database's now() unless given. Needs migration 0015. The month is a lower bound: rows live 30 days. */
-export async function readMailRoom(db: Queryable, quota: ActiveMailQuota, at: Date | null = null): Promise<MailRoom> {
+export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at: Date | null = null): Promise<MailRoom> {
   // One summary covers many rows, all stamped in one statement: rows with the same time are one mail.
-  const { rows } = await db.query<{ period: QuotaPeriod; starts: Date; ends: Date; used: number; staff: number }>(
+  const { rows } = await db.query<{ period: QuotaPeriod; starts: Date; ends: Date; used: number; staff: number; summaries: number }>(
     `WITH periods AS (
        SELECT period, date_trunc(period, wall) AT TIME ZONE $2 AS starts,
               (date_trunc(period, wall) + ('1 ' || period)::interval) AT TIME ZONE $2 AS ends
          FROM (SELECT coalesce($1::timestamptz, now()) AT TIME ZONE $2 AS wall) AS clock,
               unnest(ARRAY['hour', 'day', 'month']) AS period
      ), mails AS (
-       SELECT ${LEFT_AT} AS left_at, greatest(o.attempts, 1) AS n, false AS staff FROM event_outbox AS o
+       SELECT ${LEFT_AT} AS left_at, greatest(o.attempts, 1) AS n, false AS staff, false AS summary FROM event_outbox AS o
         WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} IS NOT NULL
        UNION ALL
-       SELECT ${LEFT_AT}, 1, true FROM event_outbox AS o
+       SELECT ${LEFT_AT}, 1, true, false FROM event_outbox AS o
         WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
           AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
        UNION ALL
-       SELECT DISTINCT ${LEFT_AT}, 1, true FROM event_outbox AS o
+       SELECT DISTINCT ${LEFT_AT}, 1, true, true FROM event_outbox AS o
         WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
           AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'
      )
      SELECT period, starts, ends, coalesce(sum(n), 0)::int AS used,
-            coalesce(sum(n) FILTER (WHERE staff), 0)::int AS staff
+            coalesce(sum(n) FILTER (WHERE staff), 0)::int AS staff, count(*) FILTER (WHERE summary)::int AS summaries
        FROM periods LEFT JOIN mails ON left_at >= starts
       GROUP BY period, starts, ends`,
     [at, quota.timeZone],
@@ -193,10 +195,10 @@ export async function readMailRoom(db: Queryable, quota: ActiveMailQuota, at: Da
   return {
     recipientFull: recipients.map((row) => row.id),
     freeAt(kind, ahead = 0) {
-      const waits = rows.flatMap(({ period, ends, used, staff }) => {
+      const waits = rows.flatMap(({ period, ends, used, staff, summaries }) => {
         const own = quota.own[period];
         if (own === "unknown") return [];
-        const limit = quotaLimits(kind, period, own);
+        const limit = quotaLimits(kind, period, own, summaries);
         const over = ahead + 1 - Math.max(0, Math.min(limit.all - used, limit.staff - staff));
         // What does not fit into the next period either waits for the one after it.
         return over > 0 ? [ends.getTime() + (Math.ceil(over / perPeriod(kind, period, own)) - 1) * PERIOD_MS[period]] : [];

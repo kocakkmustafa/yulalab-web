@@ -125,7 +125,7 @@ describe("hour, day and month", () => {
     expect(await free()).toEqual([true, true, false]);
     await sent("summary", "2026-11-10T09:30:00Z"); // three rows, one mail
     expect(await free()).toEqual([true, false, false]);
-    await sent("verification", "2026-11-10T09:40:00Z", 10);
+    await sent("verification", "2026-11-10T09:40:00Z", 11); // the summary has left: its place is not kept a second time
     expect(await free()).toEqual([true, false, false]);
     await sent("verification", "2026-11-10T09:50:00Z");
     expect(await free()).toEqual([false, false, false]);

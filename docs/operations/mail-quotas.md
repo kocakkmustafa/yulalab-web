@@ -64,11 +64,14 @@ uncertain verification mail counts every attempt, like in the fixed budget. A su
 
 Limits of the count: outbox rows are purged 30 days after they were created, and a row can go earlier with an erased
 lead. The month's count can therefore be **too low**: a mail that waited ten days and left on the 1st is no longer counted
-after about the 20th. So no month limit without REQUEST 2. Hour and day are affected only by an erasure.
+after about the 20th. So no month limit without REQUEST 2. Two smaller gaps for every period: an operator's release
+(`mail-recovery.md`) clears the marker and the attempts, so up to 5 mails that may have left are no longer counted; and
+a mail marked in the last seconds of a period may reach the provider in the next one. Set the limits with some margin.
 
 ## REQUEST 1: owner of `mail.ts` and `mail-types.ts`
 
-Without it the switch changes only the intake. In `drainOutbox`, right after `BEGIN_BOUNDED` and before the claim:
+Without it the switch changes only the intake. Import `lockMailQuota`, `readMailRoom` (`mail-admission`) and
+`activeMailQuota`, `type ActiveMailQuota` (`mail-quota`). In `drainOutbox`, right after `BEGIN_BOUNDED` and before the claim:
 
 ```ts
 const quota = activeMailQuota(); // once per run, before the loop
@@ -108,7 +111,10 @@ An exact month needs a count that outlives the outbox rows. No personal data:
   policy per role, as for the other tables. No other index.
 - Purge: rows older than 62 days.
 - Code after it: add 1 in the commit that sets the marker; take it off in the hour of that marker when the send was
-  clearly refused or never started. `readMailRoom` then sums this table instead of the outbox.
+  clearly refused or never started. An operator's release takes nothing off. `readMailRoom` then sums this table instead
+  of the outbox; the recipient limit keeps reading the outbox.
+- Counting runs always, also with the switch off. A month limit may be set only after one full counted month, or after
+  the provider's own figure for the running month was entered; otherwise the month looks free although it is not.
 
 ## REQUEST 3: owners of the other files
 
