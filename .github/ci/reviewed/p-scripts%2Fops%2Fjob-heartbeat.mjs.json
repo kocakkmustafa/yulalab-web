@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/job-heartbeat.mjs",
   "publishedSha256": null,
-  "candidateSha256": "2d3ecb5373ce027de3a71cecda2d1fee73b4fd9b38cea14f9662b8c36b177a3c",
+  "candidateSha256": "dff45b3c9803c973ed2501cdb4e419ba2836eee32270585c768e29b921830dfa",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-104 C: yeni salt-okur nabiz betigi (zamanlanmis Actions kosusu olmadi alarmi) WEB-104 C: inceleme duzeltmesi (cron'suz izlenen dosya kirmizi, hiz siniri 403 yeniden denenir) YL-061a: Cloudflare mail trigger Worker (5 min) with mail-drain.yml as 6-hourly backup; heartbeat gap 720 YL-061a: Cloudflare mail trigger Worker (5 min, keep_vars, no values in file) with mail-drain.yml as 6-hourly backup; heartbeat gap 1000"
+  "reason": "WEB-104 C: yeni salt-okur nabiz betigi (zamanlanmis Actions kosusu olmadi alarmi) WEB-104 C: inceleme duzeltmesi (cron'suz izlenen dosya kirmizi, hiz siniri 403 yeniden denenir) YL-061a: Cloudflare mail trigger Worker (5 min) with mail-drain.yml as 6-hourly backup; heartbeat gap 720 YL-061a: Cloudflare mail trigger Worker (5 min, keep_vars, no values in file) with mail-drain.yml as 6-hourly backup; heartbeat gap 1000 YL-077/078: job ages, one alarm per event (off), control error at server start (off)"
 }

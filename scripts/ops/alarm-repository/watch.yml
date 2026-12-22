@@ -1,0 +1,28 @@
+name: Watch the watcher
+# YL-077. Belongs into .github/workflows/ of the PRIVATE alarm repository, not of the site. Every 3 hours: does the
+# job-heartbeat workflow of the site repository still run, and without a fault? That workflow checks this one in turn.
+# About 8 runs a day of one started minute each (roughly 250 of a private repository's free minutes a month).
+'on':
+  schedule:
+  - cron: '10 */3 * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    name: the first watcher runs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - run: node alarm.mjs watch
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        YULA_ALARM_PERSON: ${{ vars.YULA_ALARM_PERSON }}
+        YULA_SITE_REPOSITORY: ${{ vars.YULA_SITE_REPOSITORY }}
