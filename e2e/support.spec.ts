@@ -76,4 +76,21 @@ test("the address is copied with the keyboard and the page says so", async ({ pa
 test("a product page leads to that product's questions", async ({ page }) => {
   await page.goto("/en/projects/ostinato");
   await expect(page.getByTestId("access-support")).toHaveAttribute("href", "/en/support#ostinato");
+  await page.getByTestId("access-support").click();
+  await expect(page).toHaveURL(/\/en\/support#ostinato$/);
+  const section = page.locator('[id="ostinato"]');
+  await expect(section.getByRole("heading", { level: 2 })).toBeInViewport();
+  await expect(section).toBeFocused();
+});
+
+test("Back works after a link on the page itself", async ({ page }) => {
+  await page.goto("/en/support");
+  await page.getByTestId("support-product-nav").getByRole("link", { name: "Ostinato" }).click();
+  await expect(page).toHaveURL(/#ostinato$/);
+  await expect(page.locator('[id="ostinato"]')).toBeFocused();
+  await page.getByTestId("support-response-privacy").click();
+  await expect(page).toHaveURL(/\/en\/privacy$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/support#ostinato$/);
+  await expect(page.getByTestId("support-product-nav")).toBeAttached();
 });

@@ -4,7 +4,9 @@ import { localized, text } from "@/lib/localized";
 import { helpAnchor, supportProductFaq } from "@/data/support-faq";
 import { CopyAddress } from "@/components/support/CopyAddress";
 import { OpenLinkedQuestion } from "@/components/support/OpenLinkedQuestion";
+import { ProductSectionLink } from "@/components/support/ProductSectionLink";
 import type { Metadata } from "next";
+import NextLink from "next/link";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -123,7 +125,7 @@ function Support() {
             <ul className="flex flex-wrap gap-x-6 gap-y-1 text-[16px] text-ink-100">
               {products.map((product) => (
                 <li key={product.slug}>
-                  <a href={`#${product.slug}`} className="inline-flex min-h-11 items-center underline underline-offset-4 focusable">{product.name}</a>
+                  <ProductSectionLink slug={product.slug}>{product.name}</ProductSectionLink>
                 </li>
               ))}
             </ul>
@@ -209,7 +211,7 @@ function Support() {
             </div>
             <div className="space-y-12">
               {products.map((product) => (
-                <section key={product.slug} id={product.slug} data-product={product.slug} aria-label={product.name}>
+                <section key={product.slug} id={product.slug} tabIndex={-1} data-product={product.slug} aria-label={product.name} className="outline-none">
                   <h2 className="font-display font-semibold text-[22px] text-ink-50 mb-4">{product.name}</h2>
                   <div className="space-y-8">
                     {product.items.map((item) => (
@@ -271,9 +273,10 @@ function FAQ({ id, q, a, links = [], linkLabel, product }: { id: string; q: stri
           ))}
         </ul>
       )}
-      <a href={`#${id}`} aria-label={linkName} className="mt-2 inline-flex min-h-11 items-center text-[13px] text-ink-400 underline underline-offset-4 hover:text-ink-100 focusable">
+      {/* next/link, not a plain anchor: the router ignores Back to a history entry it did not write. */}
+      <NextLink href={`#${id}`} prefetch={false} aria-label={linkName} className="mt-2 inline-flex min-h-11 items-center text-[13px] text-ink-400 underline underline-offset-4 hover:text-ink-100 focusable">
         {linkLabel}
-      </a>
+      </NextLink>
     </details>
   );
 }

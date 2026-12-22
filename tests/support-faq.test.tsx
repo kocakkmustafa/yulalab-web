@@ -14,6 +14,9 @@ import en from "../messages/en.json";
 
 vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
 vi.mock("@/components/common/GlassSheen", () => ({ GlassSheen: () => null }));
+vi.mock("next/link", () => ({
+  default: ({ prefetch, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { prefetch?: boolean }) => <a data-prefetch={String(prefetch)} {...props} />,
+}));
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} />,
 }));
@@ -103,6 +106,7 @@ describe.each(SUPPORTED_LOCALES)("%s /support (WEB-038)", (locale) => {
     const { container } = await show(locale);
     const addresses = new Set(container.innerHTML.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g) ?? []);
     expect([...addresses]).toEqual([company.contact.email]);
+    expect(container.querySelectorAll('a[href^="mailto:"]').length, "the address opens a draft in two places").toBe(2);
   });
 });
 
@@ -186,6 +190,27 @@ describe("linked question and copyable address (YL-028)", () => {
     expect(isOpen("lifeos-account")).toBe(true);
   });
 
+  it.each([["#ostinato", "ostinato"], ["#ostinato-audio", "ostinato-audio"]])("moves the focus to the target of %s on arrival", async (hash, id) => {
+    window.location.hash = hash;
+    const { container } = await show("en");
+    const target = container.querySelector(`[id="${id}"]`)!;
+    expect(document.activeElement).toBe(target.querySelector(":scope > summary") ?? target);
+  });
+
+  it("without a linked question the focus stays where it was", async () => {
+    await show("en");
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("a product link moves the focus to that product, a click for a new tab does not", async () => {
+    const { container } = await show("en");
+    const link = within(screen.getByTestId("support-product-nav")).getByText("Ostinato");
+    fireEvent.click(link, { metaKey: true });
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(link);
+    expect(document.activeElement).toBe(container.querySelector('[id="ostinato"]'));
+  });
+
   it("copies the address and says so in words", async () => {
     const written: string[] = [];
     clipboard(async (value) => void written.push(value));
@@ -202,6 +227,22 @@ describe("linked question and copyable address (YL-028)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy address" }));
     await waitFor(() => expect(status().textContent).toMatch(/could not be copied/));
     expect(window.getSelection()!.toString()).toBe(company.contact.email);
+  });
+
+  it("announces a second press again when the browser has no clipboard", async () => {
+    await show("en");
+    const said: string[] = [];
+    const watch = new MutationObserver(() => said.push(status().textContent!));
+    watch.observe(status(), { childList: true, characterData: true, subtree: true });
+    const button = screen.getByRole("button", { name: "Copy address" });
+    fireEvent.click(button);
+    await waitFor(() => expect(said.length).toBe(1));
+    fireEvent.click(button);
+    await waitFor(() => expect(said.length).toBe(3));
+    watch.disconnect();
+    expect(said[0]).toMatch(/could not be copied/);
+    expect(said[1]).toBe("");
+    expect(said[2]).toBe(said[0]);
   });
 
   it("without a script the address stands as text and there is no dead button", async () => {

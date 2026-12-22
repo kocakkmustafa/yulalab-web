@@ -16,15 +16,17 @@ export function CopyAddress({ address, labels }: { address: string; labels: Copy
   useEffect(() => setReady(true), []);
 
   async function copy() {
-    // Emptied first, so that a second press is announced again.
-    setResult("");
+    let outcome: "copied" | "failed" = "copied";
     try {
       await navigator.clipboard.writeText(address);
-      setResult("copied");
     } catch {
       if (text.current) window.getSelection()?.selectAllChildren(text.current);
-      setResult("failed");
+      outcome = "failed";
     }
+    // The region stands empty for a moment, so that the same words are announced again after a second press.
+    setResult("");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    setResult(outcome);
   }
 
   return (

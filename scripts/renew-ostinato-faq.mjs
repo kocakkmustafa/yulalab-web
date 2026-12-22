@@ -37,12 +37,14 @@ for (const part of git("show", `${sha}:docs/support/FAQ.md`).split(/^## /m).slic
 if (source.size === 0) throw new Error("no numbered sections found: did the source file change its form?");
 
 const old = readFileSync(file, "utf8");
+const stamp = /at `[0-9a-f]{40}`/;
+if (!stamp.test(old)) throw new Error("the head of the extract names no commit: write it as at `<40 characters>`");
 const lost = [];
 const changed = [];
 const seen = new Set();
 const next = old
-  .replace(/at `[0-9a-f]{40}`/, `at \`${sha}\``)
-  .replace(/^## (\d+)\nsha256: ([0-9a-f]{64})\n((?:- (?:EN|TR): .*\n)*)/gm, (block, number, hash, kept) => {
+  .replace(stamp, `at \`${sha}\``)
+  .replace(/(?<=^|\n)## (\d+)\nsha256: ([0-9a-f]{64})\n((?:- (?:EN|TR): .*(?:\n|$))*)/g, (block, number, hash, kept) => {
     seen.add(number);
     const now = source.get(number);
     if (!now) {

@@ -110,6 +110,9 @@ const PUBLISHED_ONLY: PerLang<string[]> = {
   "delete-account": { en: ['Settings, account, "'], tr: ['Ayarlar, hesap, "'] },
 };
 
+/** Whole words only: a short statement such as "no" must not be found inside "not". */
+const holds = (source: string, statement: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${statement.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(source);
 const statements = (answer: string) => plain(answer).split(/[.;:](?:\s|$)/).map((s) => s.trim()).filter(Boolean);
 const ostinato = supportProductFaq().find((product) => product.slug === "ostinato")!;
 
@@ -127,7 +130,7 @@ describe("Ostinato answers against its own FAQ source", () => {
       const published = PUBLISHED_ONLY[item.id]?.[lang] ?? [];
       const listed = [...own.map(([start]) => start), ...published].map(plain);
       const said = statements(item.answer[lang]);
-      expect(said.filter((s) => !source[lang].includes(s) && !listed.some((start) => s.startsWith(start)))).toEqual([]);
+      expect(said.filter((s) => !holds(source[lang], s) && !listed.some((start) => s.startsWith(start)))).toEqual([]);
       for (const start of listed) expect(said.some((s) => s.startsWith(start)), `unused entry: ${start}`).toBe(true);
       for (const [start, basis] of own) expect(source[lang], `basis of: ${start}`).toContain(plain(basis));
     });
