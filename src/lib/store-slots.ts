@@ -1,5 +1,6 @@
 import type { UniverseItem } from "@/components/universe/ProductUniverse";
 import type { ProjectConfig } from "@/lib/types";
+import { recordNamesStore } from "@/data/projects/from-record";
 
 const STORE_NAME = { appstore: "App Store", playstore: "Google Play" } as const;
 
@@ -61,8 +62,8 @@ export function storeLinksOf(
 
 /**
  * Store slots for the row card (WEB-P0-07d): products that ship through the
- * stores get both slots. A slot links to the real public listing; without one
- * it is drawn as "coming soon". A product with no store listing that is not
+ * stores get a slot for each store the record names. A slot links to the real public listing; without one
+ * it is drawn as "coming soon" (only where the record names that store). A product with no store listing that is not
  * itself coming soon (a web product) gets no slots.
  */
 export function storeSlotsOf(project: ProjectConfig): UniverseItem["storeSlots"] {
@@ -71,9 +72,12 @@ export function storeSlotsOf(project: ProjectConfig): UniverseItem["storeSlots"]
   const comingSoon = isComingSoon(project);
   const links = storeLinksOf(project);
   if (!comingSoon && links.length === 0) return undefined;
-  return (["appstore", "playstore"] as const).map((kind) => ({
-    kind,
-    name: STORE_NAME[kind],
-    href: links.find((l) => l.kind === kind)?.href,
-  }));
+  // YL-022b: a store the record does not name (not read, no surface) draws no slot, never a guess.
+  return (["appstore", "playstore"] as const)
+    .map((kind) => ({
+      kind,
+      name: STORE_NAME[kind],
+      href: links.find((l) => l.kind === kind)?.href,
+    }))
+    .filter((slot) => slot.href !== undefined || recordNamesStore(project.slug, slot.kind));
 }

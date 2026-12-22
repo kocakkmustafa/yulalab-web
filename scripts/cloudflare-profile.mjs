@@ -15,7 +15,7 @@ import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs"
 const ORIGIN = "https://yulalab.com";
 // Written by `pnpm build` into public/, git-ignored, and never cleaned there.
 const GENERATED = ["public/_img", "public/og", "public/opengraph-image"];
-const DEMO_FLAGS = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
+export const DEMO_FLAGS = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
 export const PROFILES = Object.freeze({
   production: { file: "wrangler.production.jsonc", name: "yulalab-web", workersDev: false, foreign: /PREVIEW/i },
   preview: { file: "wrangler.jsonc", name: "yulalab-web-preview", workersDev: true, foreign: /PRODUCTION/i },
@@ -124,7 +124,7 @@ export function checkSource(root) {
 const cacheEntries = (folder, name) => (existsSync(folder) ? readdirSync(folder, { recursive: true }) : [])
   .filter((f) => f.endsWith(`/$/${name}`)).map((f) => path.join(folder, f));
 
-const NOINDEX_META = /<meta\s+name="(?:robots|googlebot)"\s+content="[^"]*(?:noindex|none)/i;
+export const NOINDEX_META = /<meta\s+name="(?:robots|googlebot)"\s+content="[^"]*(?:noindex|none)/i;
 
 /** What was really built, read from the folder wrangler uploads (never from the current environment). */
 export function checkArtifact(profile, root, head) {
