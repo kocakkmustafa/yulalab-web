@@ -22,6 +22,7 @@ const Anchor = (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...
 
 let ready: DocumentReadyState;
 let idle: Array<() => void>;
+let limits: Array<number | undefined>;
 
 const load = () => {
   ready = "complete";
@@ -38,7 +39,11 @@ beforeEach(() => {
   ready = "interactive";
   idle = [];
   vi.spyOn(document, "readyState", "get").mockImplementation(() => ready);
-  vi.stubGlobal("requestIdleCallback", (task: () => void) => idle.push(task));
+  limits = [];
+  vi.stubGlobal("requestIdleCallback", (task: () => void, options?: IdleRequestOptions) => {
+    limits.push(options?.timeout);
+    return idle.push(task);
+  });
   vi.stubGlobal("cancelIdleCallback", (id: number) => { idle[id - 1] = () => {}; });
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: !query.includes("reduced-motion"), media: query,
@@ -46,6 +51,7 @@ beforeEach(() => {
   }));
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -53,13 +59,15 @@ afterEach(() => {
 
 describe("afterFirstView", () => {
   it("waits for the load event and then for a quiet moment, and runs once", async () => {
-    const { afterFirstView } = await import("@/lib/after-first-view");
+    const { afterFirstView, IDLE_TIMEOUT_MS } = await import("@/lib/after-first-view");
     const task = vi.fn();
     afterFirstView(task);
     runIdle();
     expect(task).not.toHaveBeenCalled();
+    expect(limits).toEqual([]);
     load();
     expect(task).not.toHaveBeenCalled();
+    expect(limits).toEqual([IDLE_TIMEOUT_MS]); // a page that is never idle still gets there
     runIdle();
     expect(task).toHaveBeenCalledTimes(1);
     window.dispatchEvent(new Event("pointerdown"));
@@ -94,7 +102,17 @@ describe("afterFirstView", () => {
     expect(later).not.toHaveBeenCalled();
     vi.runAllTimers();
     expect(later).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
+
+    const once = vi.fn();
+    afterFirstView(once);
+    window.dispatchEvent(new Event("touchstart"));
+    vi.runAllTimers();
+    expect(once).toHaveBeenCalledTimes(1);
+
+    const never = vi.fn();
+    afterFirstView(never)();
+    vi.runAllTimers();
+    expect(never).not.toHaveBeenCalled();
   });
 
   it("never runs after it was cancelled, before the load or while waiting for the quiet moment", async () => {

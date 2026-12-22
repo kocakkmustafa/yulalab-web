@@ -89,4 +89,4 @@ A letter outside the preloaded file still loads its file when it is on the page.
 
 The animation features of framer-motion (about 19 KB) and the site's smooth wheel scrolling came straight after hydration. They now wait for the load event and a quiet moment, or for the visitor's first action (`src/lib/after-first-view.ts`).
 
-Tests: `tests/font-preload-decision.test.ts`, `tests/after-first-view.test.tsx`, `e2e/mono-font-fallback.spec.ts`, `e2e/helpers/first-view-requests.ts`. The effect on the numbers is measured by `docs/operations/speed-comparison.md`; no number is claimed here before that run.
+Tests that are red with the old loading: `tests/font-preload-decision.test.ts`, `tests/after-first-view.test.tsx`. In the built site: `e2e/mono-font-fallback.spec.ts`, `e2e/helpers/first-view-requests.ts`. The effect on the numbers is measured by `docs/operations/speed-comparison.md`; no number is claimed here before that run.
