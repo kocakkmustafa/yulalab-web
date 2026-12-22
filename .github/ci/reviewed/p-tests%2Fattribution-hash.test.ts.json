@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "tests/attribution-hash.test.ts",
+  "publishedSha256": "2f440fbfb05b54a091d0a91e468a6fc22c9c9ea5d96a9c7f65519f562025ceb0",
+  "candidateSha256": "1d1fd504d0418e42fbcf33494c814b27c739db4835402ee32817750dc8a36f65",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report"
+}

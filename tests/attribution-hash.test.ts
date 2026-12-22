@@ -5,9 +5,9 @@ const SECRET = "test-secret-not-a-real-one";
 const TOKEN = "a".repeat(32);
 
 describe("rotating session hash", () => {
-  it("groups the same visitor's events within one day", () => {
-    const a = rotatingSessionHash(TOKEN, new Date("2026-08-19T01:00:00Z"), SECRET);
-    const b = rotatingSessionHash(TOKEN, new Date("2026-08-19T23:00:00Z"), SECRET);
+  it("groups the same visitor's events within one day, from midnight to midnight in Istanbul", () => {
+    const a = rotatingSessionHash(TOKEN, new Date("2026-08-18T21:00:00Z"), SECRET);
+    const b = rotatingSessionHash(TOKEN, new Date("2026-08-19T20:59:59Z"), SECRET);
     expect(a).toBe(b);
   });
 
@@ -15,8 +15,8 @@ describe("rotating session hash", () => {
     // This is the whole point of "rotating": if it did not change, one
     // pseudonym would follow a visitor forever and the table would be a
     // long-lived identifier store, not an attribution log.
-    const day1 = rotatingSessionHash(TOKEN, new Date("2026-08-19T23:59:59Z"), SECRET);
-    const day2 = rotatingSessionHash(TOKEN, new Date("2026-08-20T00:00:01Z"), SECRET);
+    const day1 = rotatingSessionHash(TOKEN, new Date("2026-08-19T20:59:59Z"), SECRET);
+    const day2 = rotatingSessionHash(TOKEN, new Date("2026-08-19T21:00:01Z"), SECRET);
     expect(day1).not.toBe(day2);
   });
 

@@ -1,3 +1,4 @@
+import { generateKeyPairSync, sign } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { format } from "node:util";
@@ -55,7 +56,7 @@ beforeEach(async () => {
   const env = {
     ...FAKE_TEMPLATE_IDS,
     NODE_ENV: "production", ERROR_REPORTS_ENABLED: "1", NEXT_PUBLIC_SITE_URL: "https://yulalab.com",
-    LEADS_ENABLED: "1", ATTRIBUTION_SECRET: SECRET, YULA_PURGE_ENABLED: "1", SENDGRID_API_KEY: SECRET,
+    LEADS_ENABLED: "1", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", ATTRIBUTION_SECRET: SECRET, YULA_PURGE_ENABLED: "1", SENDGRID_API_KEY: SECRET,
     NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1", YULA_BUILD_SHA: "a1".repeat(20),
     CRON_SECRET: SECRET, MAIL_CRON_SECRET: "", YULA_HEALTH_SECRET: SECRET, DATA_REQUEST_COMPLETION_SECRET: SECRET,
     DATA_REQUEST_COMPLETION_EXPIRES_AT: "2099-01-01T00:00:00Z",
@@ -88,6 +89,10 @@ const patternOf = (file: string) => file.replace(/^src\/app/, "").replace(/\/(ro
 const lead = { name: PERSON.name, email: PERSON.mail, message: PERSON.message, intent: "product", locale: "en", consent: true };
 /** Accepted bodies, so that the request really reaches the database, and the fixed line each failure must write. */
 const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
+  "/api/mail/events": {
+    bodies: [[{ email: PERSON.mail, reason: PERSON.message, event: "delivered", yulalab_outbox_id: "7b1f8a52-0c1d-4e57-9a43-0f3c1f6f2a11", yulalab_send: "2026-12-22 10:00:00.5+00" }]],
+    line: "mail events could not be recorded",
+  },
   "/api/leads": { bodies: [lead], line: "lead write failed" },
   "/api/data-request": { bodies: [{ email: PERSON.mail, requestType: "delete", locale: "en" }, { token: PERSON.token }], line: "data request write failed" },
   "/api/data-request/complete": {
@@ -98,11 +103,23 @@ const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
     line: "attribution write failed",
   },
   "/api/field-speed": {
-    bodies: [{ v: 1, release: "a1".repeat(20), device: "phone", page: "home", lcp: 1300 }], line: "field speed write failed",
+    bodies: [{ v: 1, release: "a1".repeat(20), device: "phone", page: "home", lcp: 1300, inp: 190, cls: 8 }], line: "field speed write failed",
   },
   "/api/mail": { bodies: [], line: "mail drain" },
   "/api/purge": { bodies: [], line: "outbox purge failed" },
 };
+
+/** The mail provider signs its events; every body sent here carries a valid signature of this made-up key. */
+const providerKey = generateKeyPairSync("ec", { namedCurve: "P-256" });
+function signedByProvider(body: string): Record<string, string> {
+  vi.stubEnv("STAFF_NOTICE_ENABLED", "1");
+  vi.stubEnv("STAFF_NOTICE_TO", PERSON.mail);
+  vi.stubEnv("MAIL_EVENTS_PUBLIC_KEY", providerKey.publicKey.export({ format: "der", type: "spki" }).toString("base64"));
+  return {
+    "x-twilio-email-event-webhook-timestamp": "1800000000",
+    "x-twilio-email-event-webhook-signature": sign("sha256", Buffer.from(`1800000000${body}`), providerKey.privateKey).toString("base64"),
+  };
+}
 
 /** Next.js for an uncaught error: its own logger prints it, then the hook is called with the real address. */
 async function uncaught(error: unknown, url: string, routePath: string) {
@@ -124,13 +141,15 @@ async function callEverything(file: string, bodies: unknown[], guarded = false) 
     if (typeof handler !== "function") continue;
     for (const body of method === "POST" ? [...bodies, PERSON, PERSON.message] : [undefined]) {
       resetRateLimit();
+      const text = body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body);
       const request = new Request(url, {
         method,
         headers: {
           "content-type": "application/json", origin: "https://yulalab.com", "sec-fetch-site": "same-origin", authorization: `Bearer ${SECRET}`,
           "x-forwarded-for": PERSON.ip, "cf-connecting-ip": PERSON.ip, "user-agent": PERSON.agent, cookie: `s=${PERSON.token}`,
+          ...(patternOf(file) === "/api/mail/events" && text !== undefined ? signedByProvider(text) : {}),
         },
-        ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }),
+        ...(text === undefined ? {} : { body: text }),
       });
       try {
         await handler(request, { params: Promise.resolve({ locale: "en" }) });

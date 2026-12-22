@@ -3,7 +3,13 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "docs/security/components.json",
   "publishedSha256": null,
+<<<<<<< HEAD
   "candidateSha256": "ccd16847313a9b223171d53207ec5a40abc9a75c66c9210baa91bc54d79fddcc",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
   "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped) YL-082: review fixes to the new list, check script and test YL-082b: verify-components.mjs ratchet for unknown entries (status words, evidence, maxima); reviewed by two Opus reviews YL-019: visibly made-up test value; notes reworded YL-041b: typeface files preloaded per language from public/brand/fonts, motion code after the first view"
+=======
+  "candidateSha256": "5918579ac6113a54fc828fbe926ad973fb578e3a6dccdda4dc11a53a0475d6bd",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped) YL-082: review fixes to the new list, check script and test YL-082b: verify-components.mjs ratchet for unknown entries (status words, evidence, maxima); reviewed by two Opus reviews YL-019: visibly made-up test value; notes reworded YL-024: merged main with batches 48 and 50; closed-form e2e follows the new sentence batch 51: joined on main 47e8d11d"
+>>>>>>> origin/main
 }

@@ -5,7 +5,7 @@
  *
  * A right without brackets covers the whole table; `UPDATE(a b)` covers only those columns; "" is nothing; "ALL" is
  * an owner's full set (the table owner can also lift row security, so its login reaches every row). Row rules narrow some
- * of these rights further (ROW_RULES below, 0018 and 0020). Decide a new entry by what the code of that role needs, never
+ * of these rights further (ROW_RULES below, 0018 and 0020 to 0022). Decide a new entry by what the code of that role needs, never
  * by copying what the test printed.
  *
  * YL-061g (migration 0020): the 17 rights YL-071a had found wider than the code needs are gone; the columns below are the
@@ -40,7 +40,7 @@ export const RELATIONS: Record<string, Answer> = {
     rowSecurity: "forced",
     owner: "ALL", viewowner: `SELECT(${PURGE_READS.leads})`,
     intake: "SELECT(created_at dedupe_key email id intent message product_slug) INSERT(company created_at dedupe_key display_locale email intent locale message name product_slug)",
-    mail: "SELECT(created_at id)",
+    mail: "SELECT(created_at display_locale id)",
     purge: `SELECT(${PURGE_READS.leads}) DELETE`, count: "",
   },
   lead_consents: {
@@ -77,6 +77,23 @@ export const RELATIONS: Record<string, Answer> = {
     columns: "acquired_at expires_at name owner",
     rowSecurity: "forced",
     owner: "ALL", viewowner: "", intake: "", mail: "SELECT UPDATE(acquired_at expires_at owner)", purge: "", count: "",
+  },
+  // 0021 and 0022: numbers only. Nobody but the purge deletes, and it reaches only what is past its period (ROW_RULES).
+  mail_quota_hours: {
+    columns: "hour staff verification",
+    rowSecurity: "forced",
+    owner: "ALL", viewowner: "SELECT(hour)", intake: "SELECT", mail: "SELECT INSERT UPDATE(staff verification)", purge: "SELECT(hour) DELETE", count: "",
+  },
+  field_speed_counts: {
+    columns: "device hits metric page value week",
+    rowSecurity: "forced",
+    owner: "ALL", viewowner: "SELECT", intake: "SELECT INSERT UPDATE(hits)", mail: "", purge: "SELECT(week) DELETE", count: "",
+  },
+  // The only way the speed numbers leave the table: percentiles of at least 100 values (0022).
+  field_speed_report: {
+    columns: "device metric p75 page sample",
+    rowSecurity: "none",
+    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT",
   },
   yulalab_migration_ledger: {
     columns: "applied_at applied_by migration_id prestate",
@@ -124,7 +141,7 @@ const NEW_REQUEST = "INSERT INTO data_requests (email, request_type, verificatio
 
 /**
  * What a role holds the table or column right for and is refused all the same, by a row rule or a guard of 0020. `code`
- * 42501 is a refusal; "no row" is a DELETE that finds nothing it may delete. Each one worked before 0020.
+ * 42501 is a refusal; "no row" is a DELETE that finds nothing it may delete. The first five tables' worked before 0020.
  */
 export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   // The mail role: no own token on a waiting request, no early end, no longer or shorter life of the link or the row.
@@ -167,8 +184,10 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   ...["'2999-01-01', 1, '2999-01-02'", "now(), 2147483647, now() + interval '1 day'"].map((values) =>
     ({ role: "intake", code: "42501", probe: `INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('b', 64), 'probe', ${values})` }) as const),
   { role: "intake", code: "42501", probe: "INSERT INTO request_gate_salts (day, salt) VALUES ('2999-01-01', decode(repeat('ab', 32), 'hex'))" },
+  // The form role: speed counts of the running week only, and no other week can be written.
+  { role: "intake", code: "42501", probe: "INSERT INTO field_speed_counts (week, device, page, metric, value, hits) VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date - 7, 'phone', 'home', 'lcp', 1300, 1)" },
   // The purge role: only what is due.
-  ...["attributions", "leads", "event_outbox", "data_requests"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
+  ...["attributions", "leads", "event_outbox", "data_requests", "mail_quota_hours", "field_speed_counts"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
   { role: "purge", code: "42501", probe: "UPDATE data_requests SET verification_state = 'expired', verification_token_hash = NULL" },
 ];
 

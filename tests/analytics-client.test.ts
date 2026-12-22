@@ -26,15 +26,15 @@ describe("session token", () => {
 });
 
 describe("UTM capture", () => {
-  it("reads the four standard parameters", () => {
+  it("reads the four standard parameters and lets only listed values out of the browser", () => {
     const utm = extractUtm(
-      new URLSearchParams("utm_source=links&utm_medium=referral&utm_campaign=launch-2026&utm_content=card_a"),
+      new URLSearchParams("utm_source=links&utm_medium=referral&utm_campaign=kaan.yilmaz&utm_content=u-05551112233"),
     );
     expect(utm).toEqual({
       source: "links",
       medium: "referral",
-      campaign: "launch-2026",
-      content: "card_a",
+      campaign: "other",
+      content: "other",
     });
   });
 
@@ -59,7 +59,7 @@ describe("event body assembly", () => {
       locale: "tr",
       page: "/projects/lifeos",
       product: "lifeos",
-      target: "https://apps.apple.com/tr/app/id123",
+      target: "https://apps.apple.com/tr/app/id6771527233",
       targetCategory: "store",
       session: newSessionToken(),
       utm: { source: "links", medium: "referral" },

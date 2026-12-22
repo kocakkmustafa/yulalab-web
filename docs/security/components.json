@@ -113,12 +113,6 @@
       "note": "labelled as design boards on the site; the author or tool is not recorded in the repo"
     },
     {
-      "path": "public/projects/braavolabs/screenshot-audit-trail.png, screenshot-builder.png",
-      "license": "unknown",
-      "status": "unknown",
-      "note": "origin not proven (docs/product-visual-provenance.md)"
-    },
-    {
       "path": "public/brand/yulalab-banner.png",
       "license": "unknown",
       "status": "unknown",
@@ -455,8 +449,8 @@
     {
       "id": "EX-OVR-postcss-selector-parser-at-6.0.10",
       "kind": "override",
-      "subject": "pnpm override postcss-selector-parser@6.0.10 -> 6.1.5",
-      "reason": "GHSA-rj75-hqrm-r3gf (.github/ci/README.md override table)",
+      "subject": "pnpm override postcss-selector-parser@6.0.10 -> 6.1.6",
+      "reason": "GHSA-rj75-hqrm-r3gf, GHSA-67xj-gfww-g738 (.github/ci/README.md override table)",
       "owner": "Orchestration (yulalab web)",
       "date": "2026-12-16",
       "reviewBy": "2027-01-31",
@@ -564,7 +558,7 @@
     }
   ],
   "unknownCeiling": 0,
-  "unknownAssetCeiling": 5,
+  "unknownAssetCeiling": 4,
   "components": {
     "@alloc/quick-lru": {"license":"MIT","scope":"dev","basis":"installed","status":"allowed"},
     "@asamuzakjp/css-color": {"license":"MIT","scope":"dev","basis":"installed","status":"allowed"},

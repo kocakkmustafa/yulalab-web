@@ -16,7 +16,13 @@ describe("readMailQuota", () => {
     expect(readMailQuota({ [E.enabled]: "1" })).toEqual({ state: "unknown" });
     expect(readMailQuota({ ...ON, [E.day]: "unknown", [E.month]: "" })).toEqual({ state: "unknown" });
     expect(readMailQuota({ ...ON, [E.day]: "200" })).toEqual({
-      state: "active", timeZone: "UTC", own: { hour: "unknown", day: 150, month: "unknown" }, recipientDay: "unknown",
+      state: "active", timeZone: "UTC", own: { hour: "unknown", day: 150, month: "unknown" }, recipientDay: "unknown", monthStart: null,
+    });
+  });
+
+  it("reads the starting figure of a month", () => {
+    expect(readMailQuota({ ...ON, [E.month]: "1000", [E.monthStart]: "2027-01:120" })).toMatchObject({
+      state: "active", monthStart: { month: "2027-01", used: 120 },
     });
   });
 
@@ -36,6 +42,8 @@ describe("readMailQuota", () => {
     ["a space", { [E.day]: " 100" }, [E.day]],
     ["fewer mails per address than requests are stored", { [E.recipientDay]: "4" }, [E.recipientDay]],
     ["more in a day than in a month", { [E.day]: "1001" }, [E.month, E.day]],
+    ["a starting figure that is not one", { [E.monthStart]: "2027-13:5" }, [E.monthStart]],
+    ["a starting figure without a month limit", { [E.month]: "", [E.monthStart]: "2027-01:5" }, [E.monthStart]],
     ["a misspelt name", { MAIL_QUOTA_MONTHLY: "100" }, ["MAIL_QUOTA_MONTHLY"]],
     ["nothing left for the website", { [E.day]: "100", [E.otherProductsPercent]: "96" }, [E.otherProductsPercent]],
     ["an own part that is too small", { [E.day]: "6" }, [E.day]],
