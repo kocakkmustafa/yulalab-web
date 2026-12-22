@@ -49,7 +49,7 @@ export function raceDatabase(prefix: string) {
   const sql = async <T = Record<string, unknown>>(text: string, values: unknown[] = []) => (await admin.query(text, values)).rows as T[];
 
   beforeAll(async () => {
-    // This drops a database and roles by name. The host pg itself resolves: `?host=` in the address would win over the name in it.
+    // This drops a database and roles by name. The host pg itself resolves: a `host` parameter would win over the name in the address.
     expect(["localhost", "127.0.0.1", "::1", "[::1]"]).toContain(new Client({ connectionString: testDatabaseUrl(prefix) }).host);
     root = open(testDatabaseUrl("public"), 1);
     await root.query(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
