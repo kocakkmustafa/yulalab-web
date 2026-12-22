@@ -6,8 +6,8 @@
 -- sees and deletes only hours that ended more than 62 days ago, and reads the hour alone. 62 days are written as 1488 hours,
 -- because a day of the session's time zone can be 23 or 25 hours long.
 -- One right besides the table: the mail role reads the page language of a lead (leads.display_locale), so that the note to
--- our own inbox can say in which language to answer. The code that reads it looks for this file's table first. Running 0020
--- again takes that right back while the table stays: run 0021 again right after it, or no lead note leaves.
+-- our own inbox can say in which language to answer. The code that reads it looks for the right first. Running 0020 again
+-- takes that right back: the note then leaves without the language, until 0021 has run again.
 --
 -- The deletion is part of the same file, so that the table is never without one: purge_expired(), purge_due_schedule and
 -- purge_pending_counts get one more target, `mail_quota_hours`. Their definitions are changed in place, each text exactly once or

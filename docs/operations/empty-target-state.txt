@@ -20,3 +20,4 @@ before                             tables 0 columns 0 forced 0 views 0 functions
 0018_purge_ended_gate_rows         tables 9 columns 71 forced 8 views 2 functions 4 row-rules 37 constraints 63
 0019_display_locale                tables 9 columns 73 forced 8 views 2 functions 4 row-rules 37 constraints 65
 0020_narrow_database_rights        tables 9 columns 73 forced 8 views 2 functions 6 row-rules 45 constraints 65
+0021_mail_quota_hours              tables 10 columns 76 forced 9 views 2 functions 6 row-rules 49 constraints 69

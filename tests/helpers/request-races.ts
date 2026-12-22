@@ -71,6 +71,10 @@ export function raceDatabase(prefix: string) {
         YULA_MIGRATE_COUNT_ROLE: role.count, YULA_MIGRATE_VIEW_OWNER_ROLE: role.viewowner,
       } as NodeJS.ProcessEnv });
     await admin.query(`REVOKE ${role.viewowner} FROM ${role.owner}`);
+    // These tests move the site's clock (clockAt), not the database's. The guard of 0020 compares with the database's and
+    // would rightly refuse what is not due there; it has its own tests (db-role-matrix.test.ts).
+    await admin.query("ALTER TABLE data_requests DISABLE TRIGGER data_requests_guard");
+    await admin.query("DROP POLICY yulalab_purge_due_only ON data_requests; DROP POLICY yulalab_purge_due_only ON event_outbox");
   }, 180_000);
 
   afterAll(async () => {

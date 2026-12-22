@@ -214,11 +214,8 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
     // told about a person whose record we promised to erase. The address here
     // is ours, not theirs, which can make it look like the check does not
     // apply — but the NOTIFICATION is about that record.
-    // The page language is read in the form explained at the verification mail below.
     const { rowCount, rows } = await db.query<{ display_locale?: string | null }>(leadLanguage
-      ? `SELECT (SELECT display_locale FROM leads AS page WHERE page.id = lead.id) AS display_locale
-           FROM leads AS lead, (SELECT NULL::text AS display_locale) AS absent
-          WHERE lead.id = $1`
+      ? "SELECT display_locale FROM leads WHERE id = $1"
       : "SELECT 1 FROM leads WHERE id = $1", [row.aggregate_id]);
     if (!rowCount) return { kind: "dropped" };
 
@@ -469,7 +466,7 @@ export async function drainOutbox(
     try {
       const { rows } = await boundedQueries(db, deadline, () => { poisoned = true; }).query<{
         deliverable: number; unaddressable: number; dead: number; deferred: number; held: number;
-        alerts: number; deferred_requests: number; dead_requests: number; retrying: number; counting?: boolean;
+        alerts: number; deferred_requests: number; dead_requests: number; retrying: number; counting?: boolean; page_language?: boolean;
       }>(
         // A held row waits for a person and is counted apart. A verification that will be sent again
         // by itself is still waiting to be sent: it stays in every count below, and in `retrying`.
@@ -492,6 +489,8 @@ export async function drainOutbox(
              WHERE attempts >= $1 AND event_type = 'data_request_verification')::int AS dead_requests,
            count(*) FILTER (WHERE ${IS_RETRYING})::int AS retrying,
            (to_regclass('mail_quota_hours') IS NOT NULL) AS counting,
+           EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('leads') AND attname = 'display_locale'
+                      AND NOT attisdropped AND has_column_privilege(attrelid, attnum, 'SELECT')) AS page_language,
            (SELECT count(*) FROM event_outbox
              WHERE delivered_at IS NULL AND send_started_at IS NOT NULL AND NOT ${IS_RETRYING})::int AS held
          FROM event_outbox WHERE delivered_at IS NULL AND (send_started_at IS NULL OR ${IS_RETRYING})`,
@@ -544,8 +543,9 @@ export async function drainOutbox(
     return result;
   }
 
-  /** Migration 0021 is applied: the hourly count exists, and this role may read the page language of a lead. */
+  /** Migration 0021 is applied. Its right on the leads is looked at apart: running 0020 again takes that back alone. */
   const counting = before.counting === true;
+  const leadLanguage = before.page_language === true;
   const handled: string[] = [];
   for (let i = 0; i < DRAIN_BATCH_LIMIT; i += 1) {
     if (workDeadline - performance.now() < MIN_ROW_BUDGET_MS) {
@@ -593,7 +593,7 @@ export async function drainOutbox(
       }
       const row = claimed.rows[0];
       handled.push(row.id);
-      const resolution = await resolveRecipient(queries, row, counting);
+      const resolution = await resolveRecipient(queries, row, leadLanguage);
       if (resolution.kind === "blocked") {
         await queries.query("COMMIT");
         result.blocked += 1;

@@ -368,7 +368,9 @@ describe("migration 0020 itself", () => {
 
   it("runs again without a change, and its written rollback gives back exactly the wider rights; then it applies again", async () => {
     const applied = await rights();
-    await run(sql);
+    // 0021 gives the mail role one more right on the leads; 0020 takes it back, so 0021 runs after it (as its header says).
+    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}`;
+    await run(again);
     expect(await rights()).toBe(applied);
     expect(rollback.split("\n")).toHaveLength(10);
     await run(rollback);
@@ -378,7 +380,7 @@ describe("migration 0020 itself", () => {
       (await admin.query("SELECT has_table_privilege($1, $2, $3) AS ok", [ROLE[role], table, right])).rows[0].ok as boolean;
     expect([await has("intake", "leads", "UPDATE"), await has("mail", "leads", "SELECT"), await has("viewowner", "leads", "SELECT"), await has("mail", "leads", "UPDATE")])
       .toEqual([true, true, true, false]);
-    await run(sql);
+    await run(again);
     expect(await rights()).toBe(applied);
   });
 

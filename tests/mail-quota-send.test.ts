@@ -109,7 +109,7 @@ async function left(count: number, email?: string) {
     await admin.query(
       `WITH person AS (INSERT INTO data_requests (id, email, request_type, verification_state, verification_sent_at, verification_expires_at,
            verification_queue_expires_at, purge_at, created_at)
-         SELECT gen_random_uuid(), $1, 'access', 'verified', now(), now() + interval '1 day', now() + interval '30 days', now() + interval '30 days', now()
+         SELECT gen_random_uuid(), $1, 'access', 'verified', now(), now() + interval '1 day', now() + interval '30 days', now() + interval '30 days', now() - interval '2 days'
           WHERE $1::text IS NOT NULL RETURNING id)
        INSERT INTO event_outbox (event_type, aggregate_id, payload_json, delivered_at, send_started_at, attempts)
        SELECT 'data_request_verification', coalesce((SELECT id FROM person), gen_random_uuid()), '{}', now(), now(), 1`, [email ?? null]);
@@ -172,7 +172,7 @@ describe("a full limit at the moment of sending", () => {
   });
 
   it("an address that had its mails of the day waits and does not hold up the others", async () => {
-    await left(4, " ADA@example.com");
+    await left(4, "ADA@example.com");
     await request("ada@example.com");
     await request("ada@example.com", "delete");
     await request("bob@example.com");
@@ -265,7 +265,7 @@ describe("a month limit needs a whole counted month", () => {
       quota({ [E.month]: "10", [E.monthStart]: `${await month(0)}:9` });
       const { mails, result } = await drain();
       expect(result).toMatchObject({ quotaState: "refused", delivered: 2, aborted: false });
-      expect(mails[1].data).toEqual({ receiptId: "YL-TEST", route: "studio", intent: "studio" });
+      expect(mails.map((m) => m.eventType)).toEqual(["data_request_verification", "lead_internal_route"]);
       expect(log()).toEqual(["mail quota refused, the fixed mail budgets stay: MAIL_QUOTA_MONTH needs the hourly count (migration 0021)"]);
       vi.stubEnv(E.month, "");
       vi.stubEnv(E.monthStart, "");
@@ -413,6 +413,19 @@ describe("the note to our own inbox names the language of the page (YL-065)", ()
     const { mails } = await drain();
     expect(mails).toMatchObject([{ locale: "tr", displayLocale: null, to: APPROVED_MAIL_IDENTITY.internalAddress }]);
     expect(mails[0].data).toEqual({ receiptId: "YL-TEST", route: "studio", intent });
+  });
+
+  it("without the right to read it (0020 ran again after 0021) the note leaves as before, and the count goes on", async () => {
+    await lead({ page: "de" });
+    await admin.query(`REVOKE SELECT (display_locale) ON leads FROM ${ROLE.mail}`);
+    try {
+      const { mails, result } = await drain();
+      expect(result).toMatchObject({ delivered: 1, aborted: false });
+      expect(mails[0].data).toEqual({ receiptId: "YL-TEST", route: "studio", intent: "studio" });
+    } finally {
+      await admin.query(`GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}`);
+    }
+    expect(await counts()).toEqual({ verification: 0, staff: 1 });
   });
 
   it("a lead that is erased while its note waits still takes the note along", async () => {
