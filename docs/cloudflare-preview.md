@@ -111,6 +111,37 @@ Documentation read on 2026-12-16:
 - https://developers.cloudflare.com/workers/configuration/previews/ (Version URLs, `preview_urls`, `workers_dev`, Access)
 - https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/ (`NEXT_PUBLIC_*` must be build variables; the guide's deploy script is `opennextjs-cloudflare build && opennextjs-cloudflare deploy`, the deploy step alone does not build; this repo uses the default `npx wrangler deploy` after `cf:build`, not verified in a panel)
 
+## Response classes (YL-033, 2026-12-22)
+Two paths answer a visitor: the asset layer (`_headers`, `_redirects`) and the Worker. `_headers` does not reach the Worker's answers [H], so `cf:build` and `build-production` put `scripts/cloudflare-answer-rules.mjs` around the generated Worker (`worker.js` keeps its name, the generated one becomes `site-worker.js`). The header values come from `next.config.mjs`; both deploy guards refuse a Worker without the rules. Netlify is not touched by them.
+
+"All" = HSTS, CSP, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP, CORP, with the same values on both paths. Preview: `X-Robots-Tag: noindex, nofollow` on every class; production: only where the table says so.
+
+| Class | Path | Security headers | `Set-Cookie` | `Cache-Control` | `Vary` | Robots (production) |
+|---|---|---|---|---|---|---|
+| Static file | assets | all but CORP (1) | never | `public, max-age=0, must-revalidate`; registry `max-age=300` | none | none |
+| Prerendered page, 13 languages | assets | all | never | `public, max-age=0, must-revalidate` | none (2) | none |
+| Turkish page | Worker, page cache | all | language (3) | `private, max-age=0, must-revalidate` (4) | RSC | none |
+| `robots.txt`, sitemap, `version.json`, feeds | Worker, page cache | all but CORP (1) | never | `public, max-age=0, must-revalidate`; feeds also `s-maxage=3600` | RSC | none |
+| Redirect of `_redirects`, slash redirect of a copied page | assets | all (1) | never | none | none | none |
+| Redirect by language or spelling (307) | Worker | all | language (3) | `no-store` | none, RSC on `/studio` | none |
+| Redirect by address alone (308: slash, `/links`) | Worker | all | never | none (same for everybody) | none | none |
+| API, every method and status | Worker | all | never | `no-store` | RSC | none; `robots.txt` closes `/api/` |
+| 404 page, bare 404, 400 | Worker | all; under `/_next/`, `/_img/` no CORP (1) | language (3) or never | `no-store`; 400 and 404 outside the language addresses: own or none | RSC or none | none |
+| Wrong method on a copied page (405) | assets | all | never | none | none | none |
+| Ready Turkish file (switched off) | Worker, from a file | all, from `_headers` | never | `no-store` | none | none |
+| Private pages `/data-request/verify`, `/motion/consent`, every spelling, redirect and refusal | Worker | all, with their own CSP and `no-referrer` | language (3) | `no-store` | RSC or none | `noindex, nofollow, noarchive`; the pages also as a tag |
+
+1. Named reason: files made to be embedded elsewhere, and answers at their addresses (`next.config.mjs`, `corpSource`).
+2. A page-data (RSC) request gets the same HTML there, so nothing varies.
+3. `NEXT_LOCALE`: `Path=/`, `SameSite=lax`, `Secure` in a production build, ends with the browser session. No `HttpOnly`: the language menu is script and writes the same cookie. The value is a language code only.
+4. Before YL-033: one year for shared caches (`s-maxage=31536000`), without a word about cookie or language and partly with `Set-Cookie`, so a shared cache could give one visitor's language to all. `private` and not `Vary`, because Cloudflare's zone cache does not consider `Vary` by default [V]. Cloudflare's own cache in front of a Worker is off unless the profile sets `cache.enabled` [W]; the guards refuse that key.
+
+Private pages: the link token sits behind `#`, so a browser never sends it to any server; the page removes it from the address bar and sends it in a POST body. With a made-up token in the query and in POST bodies it was in no page, header or local log line; only a redirect repeats the visitor's own address to that visitor (`no-store`, `no-referrer`). On an account, Cloudflare's request log would hold a query string, but our links have none.
+
+Stored records: no R2, KV or D1 is bound. The page cache is static files under `cdn-cgi/_next_cache`, public pages only. No source map, `.env`, Worker code or private address is in the upload. `/BUILD_ID` is readable: a random build name, also in every page. `_headers` and `_redirects` are not served. Request logs and Cloudflare's own error pages (1101, 1102, 1027) need an account: not checked.
+
+Check: after `pnpm cf:build`, `node scripts/cloudflare-headers-check.mjs` (local `wrangler dev`, four visitors per address). Read 2026-12-22: [H] https://developers.cloudflare.com/workers/static-assets/headers/, [V] https://developers.cloudflare.com/cache/concepts/cache-control/ (2026-06-30), [W] https://developers.cloudflare.com/workers/cache/ (2026-11-28).
+
 ## Kalan hesaplı adımlar (YENİ-17)
 Ready (repo side, 2026-12-16): `cf:build` / `cf:preview` scripts, noindex switch, explicit `workers_dev` / `preview_urls`, guard tests, Worker built and served locally (see "Ölçüm notları"), panel values above.
 Needs the panel (founder with Master): create the Worker `yulalab-web-preview` from the repository, enter the values above, create the `cloudflare-preview` branch, first build; then read the first preview by hand. Not verified until then: Node version on the builder, build time there, Worker upload size acceptance.
