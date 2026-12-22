@@ -740,11 +740,20 @@ class ClosedByDefault(SandboxCase):
 
     def test_next_convention_paths_are_red(self):
         for rel in ("app/page.tsx", "app/layout.tsx", "pages/index.tsx", "src/pages/x.tsx", "src/pages/api/x.ts",
-                    "src/instrumentation.ts", "src/instrumentation-client.ts", "instrumentation.ts",
+                    "src/mdx-components.tsx", "src/instrumentation-client.ts", "instrumentation.ts",
                     "instrumentation-client.ts", "middleware.ts", "src/proxy.ts", "src/foo.js", "src/zz-new/x.tsx"):
             self.sb.reset()
             self.add_file(rel)
             self.assertRed(self.sb.verifier(), rel, self.UNRECEIPTED)
+
+    def test_changing_the_receipted_instrumentation_file_is_red(self):
+        """YL-078a: `src/instrumentation.ts` runs at server start by convention; it is tracked with a receipt part."""
+        rel = "src/instrumentation.ts"
+        self.assertTrue(self.sb.path(PARTS_DIR + "/" + part_file_name(rel)).exists(), rel)
+        target = self.sb.path(rel)
+        target.write_text(target.read_text() + "\n// changed after review\n")
+        self.sb.commit()
+        self.assertRed(self.sb.verifier(), rel, "added source hash mismatch")
 
     def test_build_input_and_dotfiles_are_red(self):
         for rel in (".npmrc", ".nvmrc", ".babelrc", ".swcrc", "tsconfig.app.json", "tsconfig.build.json",

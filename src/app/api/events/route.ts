@@ -4,6 +4,7 @@ import { getPool, isDatabaseConfigured } from "@/server/db";
 import { recordAttribution } from "@/server/attribution";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
+import { errorName, reportError, sqlState } from "@/server/error-report";
 
 // pg needs the Node.js runtime; the edge runtime has no TCP sockets.
 export const runtime = "nodejs";
@@ -221,19 +222,18 @@ export async function POST(request: Request): Promise<Response> {
     // Gate open but 0006 missing after all: degrade quietly for v2 events
     // only. Legacy events keep the honest 503 below.
     if (v2 && isSchemaPending(error)) {
-      const code = (error as { code?: unknown }).code;
-      console.warn("attribution schema pending", typeof code === "string" ? code : "unknown");
+      console.warn("attribution schema pending", sqlState(error) ?? "unknown");
       return new Response(null, { status: 204 });
     }
     // Class and SQLSTATE only, same shape as the purge route (WEB-119):
     // `error.message` from the driver can carry object or constraint names, and
     // the payload is never logged.
-    const failureCode = (error as { code?: unknown } | null)?.code;
     console.error(
       "attribution write failed",
-      error instanceof Error ? error.name : "unknown",
-      typeof failureCode === "string" && /^[0-9A-Z]{5}$/.test(failureCode) ? failureCode : "no-code",
+      errorName(error),
+      sqlState(error) ?? "no-code",
     );
+    reportError(error, "/api/events");
     return NextResponse.json({ stored: false, reason: "write_failed" }, { status: 503 });
   }
 

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/data-request/complete/route.ts",
   "publishedSha256": null,
-  "candidateSha256": "1e632d71294d6972c2c30e0ad907e6ef0122c725606613f40879534e1796b407",
+  "candidateSha256": "f1957b4f3660c6df5964cb87e3247739a23891aae18771f8bdb719f2f310fe0f",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-206: migration 0013 (open verified request ceiling), read-live-state 14 files, data-requests.ts ceiling and warning, mail.ts parked staff notice, staff completion route, .env.example secret name YL-064: staff completion requires the product and an unexpired credential (DATA_REQUEST_COMPLETION_EXPIRES_AT) YL-072b: wider IPv6 counts, strict check switches, longer proof ledger, repeated errors announced"
+  "reason": "WEB-206: migration 0013 (open verified request ceiling), read-live-state 14 files, data-requests.ts ceiling and warning, mail.ts parked staff notice, staff completion route, .env.example secret name YL-064: staff completion requires the product and an unexpired credential (DATA_REQUEST_COMPLETION_EXPIRES_AT) YL-072b: wider IPv6 counts, strict check switches, longer proof ledger, repeated errors announced YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default"
 }

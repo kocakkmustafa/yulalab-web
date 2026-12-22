@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { errorName, reportError } from "@/server/error-report";
 
 /**
  * Attribution/lead database access.
@@ -144,6 +145,13 @@ export function getPool(role: DatabaseRole): Pool {
       // and sent those very credentials in the clear.
       ssl: isLocalHost(url) ? undefined : { rejectUnauthorized: true },
       options: `-c search_path=${schema}`,
+    });
+    // YL-078: a connection that breaks while idle is reported on the pool. Without a listener it
+    // becomes an uncaught exception that is printed whole, the connection object included. pg has
+    // already dropped the connection; the next query opens a new one.
+    pool.on("error", (error) => {
+      console.error("idle database connection lost", errorName(error));
+      reportError(error, null);
     });
     pools.set(cacheKey, pool);
     return pool;
