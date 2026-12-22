@@ -145,6 +145,8 @@ describe.each(KINDS)("%s real React submission recovery", (kind) => {
     expect(view.getByText(/YL-0000ABCD/)).toBeTruthy();
     await act(async () => { first.resolve(response(201, { receiptId: "YL-LATE" })); });
     expect(view.queryByText(/YL-LATE/)).toBeNull();
+    // jsdom queues a 0 ms selectionchange for focus(); a leaked deadline (15 s) would still be counted.
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -253,7 +255,7 @@ it("keeps the actual Studio form closed for all six new UI locales even when dir
     fireEvent.change(problem, { target: { value: DRAFT } });
     fireEvent.click(within(form).getByRole("checkbox"));
     await act(async () => { fireEvent.submit(form); });
-    expect(within(form).getByRole("alert").textContent).toBe(messages.studio.form.errors.closed);
+    expect(within(form).getByRole("alert").textContent).toBe(`${messages.studio.form.errors.closed} support@yulalab.com`);
     expect(problem.value).toBe(DRAFT);
     expect(form.getAttribute("aria-busy")).toBe("false");
     expect(fetched).not.toHaveBeenCalled();
