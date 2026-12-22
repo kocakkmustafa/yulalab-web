@@ -575,10 +575,8 @@ export function ExperienceOverlay({
         </div>
         <NextLink
           href="#experience-portfolio"
-          onClick={(event) => {
-            track({ event: "home_primary_cta" });
-            focusChosenSection(event);
-          }}
+          onClickCapture={focusChosenSection}
+          onClick={() => track({ event: "home_primary_cta" })}
           onAuxClick={(event) => {
             if (event.button === 1) track({ event: "home_primary_cta" });
           }}
