@@ -88,12 +88,13 @@ function pageRoutes(): { pages: Page[]; errors: string[]; catchAll: string[] } {
 }
 
 const expectedUrl = (locale: string, route: string) =>
-  locale === DEFAULT_LOCALE ? `${ORIGIN}${route}` : `${ORIGIN}/${locale}${route === "/" ? "" : route}`;
+  `${ORIGIN}${locale === DEFAULT_LOCALE ? "" : `/${locale}`}${route === "/" ? "" : route}`;
 
-/** Resolve a metadata URL value the way Next does with metadataBase. */
+/** Resolve a metadata URL value the way Next 16 does with metadataBase: the bare root is written without a slash. */
 function resolve(value: unknown, base: string): string {
   if (typeof value !== "string" && !(value instanceof URL)) throw new Error(`not a plain address: ${JSON.stringify(value)}`);
-  return new URL(String(value), base).toString();
+  const url = new URL(String(value), base);
+  return url.pathname === "/" && url.search === "" ? url.origin : url.href;
 }
 // Addresses are compared exactly: a trailing slash is a different address (and a redirect).
 const strip = (url: string) => url;
@@ -176,7 +177,7 @@ describe("one canonical address per page", () => {
         url.origin === ORIGIN &&
         url.search === "" &&
         url.hash === "" &&
-        (r.canonical === expectedUrl(r.locale, r.page.route) || r.canonical === `${expectedUrl(r.locale, r.page.route)}/`) &&
+        r.canonical === expectedUrl(r.locale, r.page.route) &&
         (r.locale !== "tr" || !/^\/tr(\/|$)/.test(url.pathname)) &&
         (url.pathname === "/" || !url.pathname.endsWith("/"));
       if (!ok) wrong.push(`${r.locale}${r.page.route}: ${r.canonical}`);
@@ -238,6 +239,7 @@ describe("language alternates", () => {
         .replace(/[.+?^${}|[\]\\()-]/g, "\\$&")
         .replace(/\u0001/g, `(?:${locales})`)
         .replace(/\u0002/g, "(?:/.*)?");
+      if (/:\w/.test(source.replace(/:locale\([^)]+\)/g, "").replace(/\/:path\*/g, ""))) throw new Error(`redirect source ${source} uses a parameter this test cannot read; extend the conversion`);
       return new RegExp(`^${pattern}/?$`);
     });
     const known = new Set(routes().flatMap((route) => SUPPORTED_LOCALES.map((l) => strip(expectedUrl(l, route)))));
@@ -254,7 +256,11 @@ describe("language alternates", () => {
 });
 
 describe("sitemap lists exactly the indexable pages", () => {
-  const entries = () => sitemap();
+  // The rows were computed with a clean environment; so is every sitemap read here.
+  const entries = () => {
+    setEnv({});
+    return sitemap();
+  };
 
   it("each indexable page is listed once per locale unless named in NOT_LISTED; NOT_LISTED is not stale", () => {
     const listed = new Set(entries().map((e) => strip(e.url)));
@@ -359,7 +365,7 @@ describe("robots.txt, sitemap and noindex agree", () => {
     for (const e of sitemap()) for (const v of Object.values(e.alternates?.languages ?? {})) expect(new URL(v as string).origin).toBe("https://staging.example.test");
   });
 
-  it("the sitemap does not list /studio while the flag is off", () => {
+  it("the sitemap never lists /studio (the page is closed behind its flag)", () => {
     setEnv({});
     const closed = sitemap().map((e) => e.url);
     expect(closed.some((u) => u.endsWith("/studio"))).toBe(false);
