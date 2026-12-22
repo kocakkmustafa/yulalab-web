@@ -130,7 +130,7 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
     body: JSON.stringify({
       personalizations: [{
         to: [{ email: message.to }],
-        custom_args: { yulalab_outbox_id: message.outboxId },
+        custom_args: { yulalab_outbox_id: message.outboxId, ...(message.sendMark ? { yulalab_send: message.sendMark } : {}) },
         ...(own ? {} : { dynamic_template_data: data }),
       }],
       from: { email: identity.fromEmail, name: identity.fromName },

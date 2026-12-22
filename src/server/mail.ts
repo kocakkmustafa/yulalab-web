@@ -706,6 +706,7 @@ export async function drainOutbox(
           return transport.send({
             outboxId: row.id, eventType: row.event_type, to: resolution.to,
             locale: resolution.locale, displayLocale: resolution.displayLocale, data: resolution.data ?? row.payload_json,
+            ...(row.event_type === PARKED_STAFF_NOTICE_EVENT ? { sendMark: marker!.at } : {}),
           }, { signal: controller.signal });
         }, workDeadline - deliveryWriteBudgetMs,
         SEND_TIMEOUT_MS, "send", () => { controller.abort(); });
@@ -765,7 +766,8 @@ export async function drainOutbox(
       }
       if (row.event_type === PARKED_STAFF_NOTICE_EVENT && confirms && sendStarted) {
         // Accepted is not delivered: the marker stays until the provider says so (settleMailEvents).
-        await queries.query("UPDATE event_outbox SET attempts = 0 WHERE id = $1", [row.id]);
+        await queries.query(
+          "UPDATE event_outbox SET attempts = 0, purge_at = GREATEST(purge_at, now() + interval '24 hours') WHERE id = $1", [row.id]);
         await queries.query("COMMIT");
         result.delivered += 1;
         continue;
@@ -864,8 +866,9 @@ export async function drainOutbox(
 /**
  * YL-063: the provider's own word about the staff notices, already checked for its signature. "Delivered" ends the row.
  * "Refused" (bounced or dropped after it was accepted) makes it a held row, also when it was thought delivered: every
- * run reports it until an operator releases it. Word about an earlier send than the row's marker changes nothing, and
- * so does the same word twice. A refusal wins over a "delivered" that comes late.
+ * run reports it until an operator releases it. Word about another send than the row's last one changes nothing, and
+ * neither does the same word twice. A refusal wins over a "delivered" that comes late: it has a count of its own, as a
+ * fifth attempt with a lost answer stands at MAX_ATTEMPTS and may still turn out to be delivered.
  */
 export async function settleMailEvents(pool: ClientSource, events: readonly MailEvent[]): Promise<{ delivered: number; refused: number }> {
   const deadline = performance.now() + 5 * DRAIN_DB_TIMEOUT_MS;
@@ -876,21 +879,20 @@ export async function settleMailEvents(pool: ClientSource, events: readonly Mail
     const settle = async (kind: MailEvent["kind"], set: string, open: string) => {
       const some = events.filter((event) => event.kind === kind);
       if (!some.length) return 0;
-      // Whole seconds of another clock: a minute of tolerance.
       const { rowCount } = await queries.query(
         `UPDATE event_outbox AS o SET ${set}
-           FROM (SELECT id, max(at) AS at FROM unnest($1::uuid[], $2::float8[]) AS said (id, at) GROUP BY id) AS said
+           FROM unnest($1::uuid[], $2::timestamptz[]) AS said (id, mark)
           WHERE o.id = said.id AND o.event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND ${open}
-            AND o.send_started_at <= to_timestamp(said.at) + interval '1 minute'`,
-        [some.map((event) => event.outboxId), some.map((event) => event.at)]);
+            AND o.send_started_at = said.mark`,
+        [some.map((event) => event.outboxId), some.map((event) => event.mark)]);
       return rowCount ?? 0;
     };
     await queries.query(BEGIN_BOUNDED);
     const delivered = await settle("delivered",
       "delivered_at = greatest(now(), o.created_at), purge_at = greatest(o.purge_at, now() + interval '24 hours')",
-      `o.delivered_at IS NULL AND o.attempts < ${MAX_ATTEMPTS}`);
-    const refused = await settle("refused", `delivered_at = NULL, attempts = ${MAX_ATTEMPTS}`,
-      `(o.delivered_at IS NOT NULL OR o.attempts < ${MAX_ATTEMPTS})`);
+      `o.delivered_at IS NULL AND o.attempts <= ${MAX_ATTEMPTS}`);
+    const refused = await settle("refused", `delivered_at = NULL, attempts = ${MAX_ATTEMPTS + 1}`,
+      `(o.delivered_at IS NOT NULL OR o.attempts <= ${MAX_ATTEMPTS})`);
     await queries.query("COMMIT");
     done = true;
     return { delivered, refused };

@@ -22,6 +22,7 @@ import { completeDataRequest, createDataRequest, type DataRequestInput } from "@
 import { resetPool } from "@/server/db";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { MAIL_QUOTA_ENV } from "@/server/mail-quota";
+import { resetRateLimit } from "@/server/rate-limit";
 import { STAFF_NOTICE_ENV as E } from "@/server/staff-notice";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
@@ -87,7 +88,7 @@ afterAll(async () => {
 });
 
 type Mail = {
-  personalizations: Array<{ to: Array<{ email: string }>; custom_args: { yulalab_outbox_id: string }; dynamic_template_data?: unknown }>;
+  personalizations: Array<{ to: Array<{ email: string }>; custom_args: { yulalab_outbox_id: string; yulalab_send?: string }; dynamic_template_data?: unknown }>;
   subject?: string; content?: Array<{ type: string; value: string }>; template_id?: string;
 };
 const provider = { mails: [] as Mail[], answer: (): Response => new Response(null, { status: 202 }) };
@@ -101,6 +102,7 @@ beforeEach(async () => {
   Object.assign(provider, { mails: [], answer: () => new Response(null, { status: 202 }) });
   Object.assign(later, { tasks: [], refuses: false });
   logged.length = 0;
+  resetRateLimit();
   for (const key of ["fromEmail", "fromName", "replyToEmail", "internalAddress"] as const) vi.stubEnv(MAIL_IDENTITY_ENV[key], APPROVED_MAIL_IDENTITY[key]);
   env({
     ...FAKE_TEMPLATE_IDS, ...Object.fromEntries(Object.values(E).map((name) => [name, ""])),
@@ -187,7 +189,7 @@ describe("who gets it", () => {
     const { id } = await verified({ product: "motion", displayLocale: "de" });
     await afterTheAnswer();
     const [mail] = provider.mails;
-    expect(mail.subject).toBe("Veri talebi bekliyor: verilerinin silinmesi (Ostinato)");
+    expect(mail.subject).toBe("Doğrulanmış veri talebi: verilerinin silinmesi (Ostinato)");
     expect(mail.content).toHaveLength(1);
     expect(mail.content![0].type).toBe("text/plain");
     for (const part of [`Talep numarası: ${id}`, "Ürün: Ostinato", "Sayfa dili: de", 'product: "motion"']) expect(mail.content![0].value).toContain(part);
@@ -315,8 +317,11 @@ function said(events: unknown, options: { key?: typeof keys.privateKey; body?: s
     },
   }));
 }
-const event = (id: string, kind: string, at = Date.now() / 1000) =>
-  ({ email: TO.fallback, event: kind, timestamp: Math.floor(at), yulalab_outbox_id: id, reason: `no such user ${TO.fallback}` });
+/** About the mail sent last, unless another one is named by its place. */
+const event = (id: string, kind: string, mail = provider.mails.length - 1) => ({
+  email: TO.fallback, event: kind, timestamp: Math.floor(Date.now() / 1000), reason: `no such user ${TO.fallback}`,
+  ...provider.mails[mail].personalizations[0].custom_args, yulalab_outbox_id: id,
+});
 
 describe("proof that it arrived", () => {
   const sent = async () => {
@@ -343,7 +348,8 @@ describe("proof that it arrived", () => {
     await admin.query("UPDATE event_outbox SET created_at = created_at - interval '3 hours', send_started_at = send_started_at - interval '3 hours'");
     expect(await drain()).toMatchObject({ status: 503, body: { held: 1 } });
     expect(provider.mails).toHaveLength(1);
-    await said([event(id, "delivered")]);
+    const { rows } = await admin.query<{ mark: string }>("SELECT send_started_at::text AS mark FROM event_outbox WHERE id = $1", [id]);
+    await said([{ ...event(id, "delivered"), yulalab_send: rows[0].mark }]);
     expect(await drain()).toMatchObject({ status: 200, body: { held: 0 } });
   });
 
@@ -358,9 +364,29 @@ describe("proof that it arrived", () => {
     await admin.query("UPDATE event_outbox SET send_started_at = NULL, attempts = 0 WHERE id = $1", [id]);
     await drain();
     expect(provider.mails).toHaveLength(2);
-    // An old word, sent again by the provider, does not touch the new send.
-    expect(await (await said([event(id, kind, Date.now() / 1000 - 600)])).json()).toEqual({ delivered: 0, refused: 0 });
+    // A late word about the first mail does not touch the second one.
+    expect(await (await said([event(id, kind, 0), event(id, "delivered", 0)])).json()).toEqual({ delivered: 0, refused: 0 });
+    expect(await notices()).toMatchObject([{ attempts: 0, started: true, delivered: false }]);
     expect(await drain()).toMatchObject({ status: 200, body: { held: 0 } });
+  });
+
+  it("a note that waited almost until its purge stays a day longer for the provider's word", async () => {
+    await verified();
+    await admin.query("UPDATE event_outbox SET created_at = now() - interval '29 days', purge_at = now() + interval '5 minutes' WHERE event_type = 'data_request_staff_notice'");
+    on({ [E.eventsKey]: PUBLIC_KEY });
+    expect(await drain()).toMatchObject({ body: { delivered: 1 } });
+    expect((await admin.query("SELECT 1 FROM event_outbox WHERE event_type = 'data_request_staff_notice' AND purge_at > now() + interval '23 hours'")).rowCount).toBe(1);
+  });
+
+  it("the last attempt too: a lost answer after four refusals ends with the provider's word", async () => {
+    on({ [E.eventsKey]: PUBLIC_KEY });
+    await verified();
+    await admin.query("UPDATE event_outbox SET attempts = 4 WHERE event_type = 'data_request_staff_notice'");
+    provider.answer = () => { throw new TypeError("connection lost"); };
+    await afterTheAnswer();
+    const [{ id }] = await notices();
+    expect(await notices()).toMatchObject([{ attempts: 5, started: true, delivered: false }]);
+    expect(await (await said([event(id, "delivered")])).json()).toEqual({ delivered: 1, refused: 0 });
   });
 
   it("a lost answer is held, and the provider's word settles it without a second mail", async () => {

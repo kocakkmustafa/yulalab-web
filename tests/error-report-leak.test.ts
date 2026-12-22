@@ -87,7 +87,7 @@ const lead = { name: PERSON.name, email: PERSON.mail, message: PERSON.message, i
 /** Accepted bodies, so that the request really reaches the database, and the fixed line each failure must write. */
 const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
   "/api/mail/events": {
-    bodies: [[{ email: PERSON.mail, reason: PERSON.message, event: "delivered", timestamp: 1_800_000_000, yulalab_outbox_id: "7b1f8a52-0c1d-4e57-9a43-0f3c1f6f2a11" }]],
+    bodies: [[{ email: PERSON.mail, reason: PERSON.message, event: "delivered", yulalab_outbox_id: "7b1f8a52-0c1d-4e57-9a43-0f3c1f6f2a11", yulalab_send: "2026-12-22 10:00:00.5+00" }]],
     line: "mail events could not be recorded",
   },
   "/api/leads": { bodies: [lead], line: "lead write failed" },

@@ -79,9 +79,9 @@ export function renderStaffNotice(data: Readonly<Record<string, unknown>>): { su
   }
   const where = product ? PRODUCT_WORDS[product] : "ürün belirtilmemiş";
   return {
-    subject: `Veri talebi bekliyor: ${words} (${where})`,
+    subject: `Doğrulanmış veri talebi: ${words} (${where})`,
     text: [
-      "Bir kişi veri talebini e-postasındaki bağlantıyla doğruladı. Talep şimdi bizde bekliyor.",
+      "Bir kişi veri talebini e-postasındaki bağlantıyla doğruladı. Kayıt henüz kapatılmadıysa talep bizde bekliyor.",
       [
         `Talep: ${words}`,
         `Ürün: ${where}`,
@@ -96,7 +96,10 @@ export function renderStaffNotice(data: Readonly<Record<string, unknown>>): { su
   };
 }
 
-export type MailEvent = Readonly<{ outboxId: string; kind: "delivered" | "refused"; at: number }>;
+export type MailEvent = Readonly<{ outboxId: string; kind: "delivered" | "refused"; mark: string }>;
+
+/** A time stamp as the database writes it: the marker we gave the provider with the mail (MailMessage.sendMark). */
+const SEND_MARK = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?[+-]\d{2}(?::\d{2})?$/;
 
 /** Signed by the provider over the time stamp and the exact body. Anything odd is "no". */
 export function mailEventsSigned(key: KeyObject, timestamp: string | null, signature: string | null, body: string): boolean {
@@ -119,10 +122,10 @@ export function readMailEvents(body: string): MailEvent[] | null {
   if (!Array.isArray(parsed)) return null;
   return parsed.flatMap((entry: unknown): MailEvent[] => {
     if (typeof entry !== "object" || entry === null) return [];
-    const { yulalab_outbox_id: outboxId, event, timestamp: at } = entry as Record<string, unknown>;
+    const { yulalab_outbox_id: outboxId, yulalab_send: mark, event } = entry as Record<string, unknown>;
     const kind = event === "delivered" ? "delivered" : event === "bounce" || event === "dropped" ? "refused" : null;
     if (!kind || typeof outboxId !== "string" || !REQUEST_ID.test(outboxId)
-      || typeof at !== "number" || !(at > 0 && at < 1e11)) return [];
-    return [{ outboxId, kind, at }];
+      || typeof mark !== "string" || !SEND_MARK.test(mark)) return [];
+    return [{ outboxId, kind, mark }];
   });
 }

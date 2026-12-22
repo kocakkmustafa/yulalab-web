@@ -30,6 +30,8 @@ export interface MailMessage {
    * inbox. Required, so that no place can forget it silently. Never part of the data for the provider's template.
    */
   displayLocale: string | null;
+  /** Staff notice only: the row's send marker. The provider's events bring it back, so each one belongs to one send. */
+  sendMark?: string;
   /** The queued payload: a receipt id and a route. Never a message body. */
   data: Record<string, unknown>;
 }

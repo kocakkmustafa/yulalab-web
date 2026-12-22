@@ -14,7 +14,7 @@ Read by `src/server/staff-notice.ts`.
 | `STAFF_NOTICE_TO_LIFEOS`, `STAFF_NOTICE_TO_MOTION` | the desk of one product; Ostinato is `motion` | no |
 | `MAIL_EVENTS_PUBLIC_KEY` | the mail provider's **public** key for signed events, see "Did it arrive?" | no, but recommended |
 
-- **Off:** the row waits in the queue without a fault until the switch is on or the purge takes it (30 days).
+- **Off:** nothing is sent; the row, with the product in it, waits in the queue without a fault until the switch is on or the purge takes it (30 days).
 - **On, but `STAFF_NOTICE_TO` is missing or any value is wrong:** the whole notice is refused. Nothing is sent, no attempt
   is spent, `GET /api/mail` answers 503 and names the variables in `missingConfig`, never their values. A wrong address of
   one product is not quietly replaced by the common one.
@@ -32,12 +32,15 @@ recipient, nor the number, nor the address.
 - Right after the answer to the opened link, in the background of the same request (`after` in
   `src/app/api/data-request/route.ts`): one ordinary, bounded mail run. The person never waits for it and never sees it fail.
 - If that run is cut off, or another one is working, the timer of `/api/mail` sends it. One consumer at a time, so it is sent once.
+  The timers call only while `LEADS_ENABLED=1`. With closed forms a link can still be opened; if its own run fails then,
+  nothing repeats it and nothing reports it: after closing the forms, call `/api/mail` by hand until `remaining` is 0.
 - After the verification mails and before the lead notes. It shares the 39 single staff mails of a day with them, so the
   day still ends at 100 mails; while the switch is on, a lead note may therefore wait a day. A quota (mail-quotas.md)
   treats it like a lead note.
 - A clear refusal is tried again, at most 5 times in total. After an unknown outcome it is **held**, not repeated.
 - A note that has not left after 24 hours: `staffNoticeOverdue`, 503 and a log line in every run.
-- Is the request gone or no longer open to us, its note is passed over; the purge deletes it.
+- If the request is gone, its note is passed over and the purge deletes it. A request that was completed before its note
+  left still gets one: this role may not read the completion, so the note says "if the record is not closed yet".
 
 ## Did it arrive?
 
@@ -50,7 +53,7 @@ The provider's "accepted" is not "delivered": a full or misspelt mailbox answers
 
 The route takes only bundles signed with the provider's key (ECDSA over the time stamp and the exact body). It reads the
 queue id, the kind and the time of an event; the addresses in the bundle are not logged, stored or answered. It changes only
-rows of this one type. If it answers 503, the provider sends the bundle again.
+rows of this one type, and only for the send the event belongs to (`yulalab_send`). If it answers 503, the provider sends the bundle again.
 
 ## Switching on
 
@@ -59,7 +62,9 @@ rows of this one type. If it answers 503, the provider sends the bundle again.
 3. At the provider: signed events for `delivered`, `bounce` and `dropped` to `/api/mail/events`, and its public key into
    `MAIL_EVENTS_PUBLIC_KEY`. If the account already reports to another address, leave this step out rather than replace it.
 4. `STAFF_NOTICE_ENABLED=1`. The next `GET /api/mail` must not name one of these variables in `missingConfig`.
-5. One made-up request of our own, link opened: the note is there within a minute, and with the key the next run shows `held: 0`.
+5. One made-up request of our own, link opened: the note is there within a minute. With the key, look at
+   the row as the mail role: `delivered_at` must be set within a few minutes. `held: 0` alone proves nothing, a note without
+   the provider's word counts as held only after two hours.
 
 Back: `STAFF_NOTICE_ENABLED=0`. Notes that have not left wait; nothing is lost. Notes that still wait for the provider's
 word then count as held (step 5 of mail-recovery.md).

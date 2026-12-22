@@ -78,12 +78,15 @@ run them **as the mail role**: row security is forced, so the table owner can se
     WHERE l.relation = 'yulalab_private.mail_drain_lease'::regclass AND a.pid <> pg_backend_pid();
    ```
 5. **Held rows.** List them (the two minutes keep a mail that is being sent right now out of it, the second line a
-   verification that will be sent again by itself; leave those alone):
+   verification that will be sent again by itself, the third a staff notice whose delivery the provider has two hours
+   to confirm; leave those alone):
 
    ```sql
    SELECT id, event_type, aggregate_id, attempts, send_started_at, purge_at FROM yulalab_private.event_outbox
     WHERE delivered_at IS NULL AND send_started_at < now() - interval '2 minutes'
-      AND (event_type <> 'data_request_verification' OR attempts >= 5) ORDER BY send_started_at;
+      AND (event_type <> 'data_request_verification' OR attempts >= 5)
+      AND (event_type <> 'data_request_staff_notice' OR attempts > 0 OR send_started_at < now() - interval '2 hours')
+    ORDER BY send_started_at;
    ```
 
    **`data_request_verification`:** five attempts had no clear success, so look for the cause first (provider status,
@@ -111,7 +114,8 @@ run them **as the mail role**: row security is forced, so the table owner can se
    ```sql
    UPDATE yulalab_private.event_outbox SET send_started_at = NULL, attempts = 0
     WHERE id = ANY ('{<checked ids>}'::uuid[]) AND delivered_at IS NULL AND send_started_at < now() - interval '2 minutes'
-      AND (event_type <> 'data_request_verification' OR attempts >= 5);
+      AND (event_type <> 'data_request_verification' OR attempts >= 5)
+      AND (event_type <> 'data_request_staff_notice' OR attempts > 0 OR send_started_at < now() - interval '2 hours');
    ```
 
    The next run sends it; a summary row waits for the next summary (at most 24 hours), a verification for a free
