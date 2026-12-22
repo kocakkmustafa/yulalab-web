@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0026_purge_due_ages.sql",
+  "publishedSha256": null,
+  "candidateSha256": "f1fda356972cec1142ecd57124f8b29e8ce68d1b55d884b3616986dc59671e12",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-074: read-only count of expired rows with ages (0026), a job without numbers, a local report"
+}
