@@ -21,7 +21,7 @@ export type ShowcaseCompany = { title: Copy; body: Copy; roadmap?: true; head: C
 /**
  * Founder decision K6 (2026-10-31). Store apps share one price: TRY in the
  * Turkish locale, USD in every other. Amounts are in major units and are
- * formatted per locale with Intl.NumberFormat.
+ * formatted per locale by src/lib/locale-format.ts.
  */
 export type ShowcasePrice = {
   plan?: string;
