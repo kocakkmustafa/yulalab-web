@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/helpers/first-view-requests.ts",
   "publishedSha256": null,
-  "candidateSha256": "1268677e5c24b5641c7354295b11328c5ebf02e72120e455b421bb8d499d4a52",
+  "candidateSha256": "6da901c1b12119d6e5b4d594afddccb04c00c529b1b351e5782151568a7a38fb",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint) YL-041a: first-view specs after the independent review (title and link tests split, ancestor opacity, phone context) YL-041d (2026-12-22, founder decision of 12:34): title and main link visible from the first paint on a phone, 3D on and off; known-red marks removed, tests added; two independent reviews"
+  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint) YL-041a: first-view specs after the independent review (title and link tests split, ancestor opacity, phone context) YL-041d (2026-12-22, founder decision of 12:34): title and main link visible from the first paint on a phone, 3D on and off; known-red marks removed, tests added; two independent reviews YL-041b: typeface files preloaded per language from public/brand/fonts, motion code after the first view"
 }

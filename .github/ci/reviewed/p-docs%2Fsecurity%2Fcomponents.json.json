@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "docs/security/components.json",
   "publishedSha256": null,
-  "candidateSha256": "f17e78ebda9225a8a5766efee1de76b8603bce88ae28187842a96fbec3568324",
+  "candidateSha256": "ccd16847313a9b223171d53207ec5a40abc9a75c66c9210baa91bc54d79fddcc",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped) YL-082: review fixes to the new list, check script and test YL-082b: verify-components.mjs ratchet for unknown entries (status words, evidence, maxima); reviewed by two Opus reviews YL-019: visibly made-up test value; notes reworded"
+  "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped) YL-082: review fixes to the new list, check script and test YL-082b: verify-components.mjs ratchet for unknown entries (status words, evidence, maxima); reviewed by two Opus reviews YL-019: visibly made-up test value; notes reworded YL-041b: typeface files preloaded per language from public/brand/fonts, motion code after the first view"
 }
