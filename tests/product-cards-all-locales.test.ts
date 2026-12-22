@@ -1,4 +1,8 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { Scene3Products } from "@/components/landing/Scene3Products";
+import { FLAGSHIP_SLUGS } from "@/components/landing/scene3-products";
+import { localized } from "@/lib/localized";
 import { projects } from "@/data/projects";
 import { publicRegistry } from "@/data/public-registry";
 import { CLOSED_TEST_HREF, firstPublicLink, isComingSoon, storeLinksOf } from "@/lib/store-slots";
@@ -206,4 +210,64 @@ describe("Braavolabs card and home scene 1 do not claim the coding agent or the 
     if (locale === "en") expect(result).toBe("A chat agent takes it on; you see the cost of every run.");
     if (locale === "tr") expect(result).not.toMatch(/kodlama/);
   });
+});
+
+// YL-024b3: the "Next up" body speaks of the Company as planned, the hero line names
+// the iOS app (the only phone app today), and the 2D home cards use the page language.
+const PLAN_WORD: Record<string, RegExp> = {
+  tr: /planlan/, en: /planned/, ar: /المخطط/, de: /Geplant/, "es-419": /previsto/, fr: /prévue/,
+  hi: /योजना/, id: /Direncanakan/, it: /pensata/, ja: /予定/, ko: /계획/, pl: /Ma działać/,
+  "pt-BR": /A ideia é/, "zh-Hans": /计划/,
+};
+const OLD_PRESENT: RegExp[] = [
+  /It runs on your computer/, /Bilgisayarında çalışır/, /Es läuft auf/, /Se ejecuta en/, /Elle fonctionne/,
+  /यह आपके कंप्यूटर पर चलती है/, /Berjalan di komputer/, /Gira sul tuo/, /確認できます。/,
+  /실행되며/, /Działa na/, /Ela roda/, /在您的电脑上运行，组织/, /\. تعمل على حاسوبك/,
+];
+const OLD_PHONE = [
+  "your phone", "telefonundan", "Smartphone", "tu teléfono", "votre téléphone", "आपके फ़ोन", "ponsel Anda",
+  "dal telefono", "スマートフォン", "휴대폰", "z telefonu", "seu celular", "手机", "هاتفك",
+];
+
+describe("YL-024b3: Braavolabs wording, all 14 languages", () => {
+  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: Company body is planned; hero line names the iOS app", async (locale) => {
+    const b = (await load(locale)).product.braavolabs;
+    expect(b.pitch3Body, `${locale} pitch3Body plan wording`).toMatch(PLAN_WORD[locale]);
+    for (const re of OLD_PRESENT) expect(b.pitch3Body, `${locale} old present tense`).not.toMatch(re);
+    expect(b.lede, `${locale} lede names iOS`).toContain("iOS");
+    for (const w of OLD_PHONE) expect(b.lede, `${locale} old phone wording`).not.toContain(w);
+  });
+
+  it("brand category line stays unchanged", () => {
+    const b = projects.find((p) => p.slug === "braavolabs")!;
+    expect(b.category).toEqual({ tr: "Kendi AI Şirketin", en: "Your Own AI Company" });
+  });
+});
+
+describe("YL-024b3: 2D home product cards use the page language", () => {
+  it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: scene 3 tagline of every card is the page-language text", async (locale) => {
+    const m = (await load(locale)) as unknown as { home: unknown };
+    const t = ((key: string, values?: Record<string, string | number>) => {
+      const found = key.split(".").reduce<unknown>((n, p) => (n as Record<string, unknown> | undefined)?.[p], m.home);
+      if (typeof found !== "string") throw new Error(`missing ${key}`);
+      return found.replace(/\{(\w+)\}/g, (_, k) => String(values?.[k]));
+    }) as never;
+    const html = renderToStaticMarkup(Scene3Products({ t, locale }));
+    const text = html.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    for (const slug of FLAGSHIP_SLUGS) {
+      const project = projects.find((p) => p.slug === slug)!;
+      const expected = localized(project.tagline, locale);
+      expect(text, `${locale} ${slug} tagline`).toContain(expected);
+      // a language without its own text is recorded, never a silent fallback
+      if (locale !== "en") expect(expected, `${locale} ${slug} has no own text`).not.toBe(project.tagline.en);
+    }
+  });
+
+  it.each(SUPPORTED_LOCALES.filter((l) => l !== "en" && l !== "tr").map((l) => [l]))(
+    "%s: every product's tagline exists in this language",
+    async (locale) => {
+      const c = (await import(`../messages/content-${locale}.json`)).default as Record<string, string>;
+      for (const p of projects) expect(c[p.tagline.en]?.trim(), `${locale} ${p.slug}`).toBeTruthy();
+    },
+  );
 });
