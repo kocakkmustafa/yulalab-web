@@ -567,7 +567,7 @@
     "reference": "Referenz",
     "errors": {
       "closed": "Das Formular ist derzeit geschlossen. Über die E-Mail-Adresse auf dieser Seite erreichen Sie uns weiterhin.",
-      "rateLimited": "Die Höchstzahl an Einsendungen ist erreicht. Versuchen Sie es später erneut oder kontaktieren Sie uns per E-Mail.",
+      "rateLimited": "Die Höchstzahl an Einsendungen ist erreicht. Versuchen Sie es später erneut oder schreiben Sie uns per E-Mail:",
       "unavailable": "Wir können Ihre Nachricht derzeit nicht speichern. Bitte nutzen Sie stattdessen E-Mail.",
       "tooLarge": "Diese Nachricht ist zu lang.",
       "offline": "Der Server war nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
@@ -575,7 +575,7 @@
       "consent": "Sie müssen dem Datenschutzhinweis zustimmen, um fortzufahren.",
       "message": "Die Nachricht darf nicht leer sein und höchstens 4000 Zeichen enthalten.",
       "name": "Bitte geben Sie einen Namen an.",
-      "generic": "Das wurde nicht gesendet. Bitte prüfen Sie die Angaben und versuchen Sie es erneut.",
+      "generic": "Senden fehlgeschlagen. Versuchen Sie es erneut oder schreiben Sie uns per E-Mail:",
       "uncertain": "Das Ergebnis der Übermittlung konnte nicht bestätigt werden. Ihre Nachricht wurde möglicherweise gespeichert. Ihre Eingaben bleiben erhalten. Versuchen Sie es mit demselben Inhalt erneut oder schreiben Sie dem Support eine E-Mail."
     },
     "sentBodyMailed": "Ihre Nachricht wurde gespeichert. Eine Kopie mit der folgenden Referenz haben wir Ihnen per E-Mail geschickt."
@@ -727,7 +727,7 @@
       "email": "E-Mail",
       "errors": {
         "budgetBand": "Bitte wählen Sie einen Budgetrahmen.",
-        "closed": "Anfragen sind derzeit geschlossen.",
+        "closed": "Anfragen sind derzeit geschlossen. Schreiben Sie uns per E-Mail:",
         "company-long": "Dieser Unternehmensname ist zu lang.",
         "consent": "Zum Fortfahren ist eine Einwilligung erforderlich.",
         "decisionRole": "Bitte wählen Sie aus, wer entscheidet.",
@@ -738,8 +738,8 @@
         "name-long": "Dieser Name ist zu lang.",
         "problem": "Bitte beschreiben Sie das Problem.",
         "problem-long": "Die Beschreibung ist zu lang. Bitte kürzen Sie sie.",
-        "rate": "Die Höchstzahl an Einsendungen ist erreicht. Versuchen Sie es später erneut oder kontaktieren Sie uns per E-Mail.",
-        "server": "Senden fehlgeschlagen. Bitte erneut versuchen.",
+        "rate": "Die Höchstzahl an Einsendungen ist erreicht. Versuchen Sie es später erneut oder schreiben Sie uns per E-Mail:",
+        "server": "Senden fehlgeschlagen. Versuchen Sie es erneut oder schreiben Sie uns per E-Mail:",
         "timing": "Bitte wählen Sie einen Zeitpunkt.",
         "uncertain": "Das Ergebnis der Anfrage konnte nicht bestätigt werden. Sie wurde möglicherweise gespeichert. Ihre Eingaben bleiben erhalten. Versuchen Sie es mit demselben Inhalt erneut oder schreiben Sie dem Support eine E-Mail."
       },
