@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/backup/restore-drill.sh",
   "publishedSha256": null,
-  "candidateSha256": "8dddc3731f6d10da664c7c9f3717009f334dc3f3f6ca4455c994ac310602e67e",
+  "candidateSha256": "19631e8ec905cd3dee1146cd65cfb788ed3cbe91ab50f7b01f57ae1e2d62ccd1",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-189: new backup and restore-drill scripts, ops doc and guard test (not shipped content) WEB-189 review fix: fail-closed local target gate, connection URLs passed as libpq env not argv (not shipped content) WEB-189 restore-drill pg_restore --dbname fix WEB-199: backup scripts scrub child environment, keep PGSSLMODE, suppress pg_restore stderr, escape table names in JSON"
+  "reason": "WEB-189: new backup and restore-drill scripts, ops doc and guard test (not shipped content) WEB-189 review fix: fail-closed local target gate, connection URLs passed as libpq env not argv (not shipped content) WEB-189 restore-drill pg_restore --dbname fix WEB-199: backup scripts scrub child environment, keep PGSSLMODE, suppress pg_restore stderr, escape table names in JSON YL-055: encrypted copies go to a private target, never to a public artifact; restore proven"
 }

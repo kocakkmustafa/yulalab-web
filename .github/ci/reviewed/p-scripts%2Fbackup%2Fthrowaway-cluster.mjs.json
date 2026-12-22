@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/backup/throwaway-cluster.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "65a677859f6c3900ccbaae1c3adac957ccdb6ef29ac4512c7d043006f5a405c7",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-055: encrypted copies go to a private target, never to a public artifact; restore proven"
+}

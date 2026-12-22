@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/backup/proof.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "266a28908cd20b8dbe0c4957319c3120586c732e1fc80427d25f5bd6ed2eabdf",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-055: encrypted copies go to a private target, never to a public artifact; restore proven"
+}

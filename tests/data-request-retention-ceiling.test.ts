@@ -152,8 +152,10 @@ describe("the named exceptions", () => {
 
   it("7 days: an encrypted backup file; the job has no schedule", () => {
     const job = read(".github/workflows/db-backup.yml");
-    expect(job).toMatch(/retention-days: 7\b/);
-    expect(job).not.toMatch(/^\s+schedule:/m);
+    // A rule at the provider removes the copies; the watch is red when one stays longer.
+    const watch = read(".github/workflows/backup-age.yml");
+    expect(watch).toMatch(/--keep-days 7\b/);
+    for (const text of [job, watch]) expect(text).not.toMatch(/^\s+schedule:/m);
     expect(read("docs/operations/backup-restore.md")).toContain("(retention 7 days)");
   });
 });
