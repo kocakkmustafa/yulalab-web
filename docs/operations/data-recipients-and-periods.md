@@ -79,7 +79,7 @@ contact message (`src/server/leads.ts`).
 - `src/data/privacy-notice-switch.ts`: the switch (off) and the date of the next notice. The version stored with a
   consent follows the same switch (`src/lib/consent.ts`).
 - `src/data/privacy-notice.ts`: the place for the approved text. Drafts do not belong in this public repository. A draft
-  is checked where it lies: `PRIVACY_NOTICE_DRAFT=<file> pnpm exec vitest run tests/privacy-notice.test.tsx`.
+  is checked where it lies, with `privacyNoticeProblems` of `src/lib/privacy-notice.ts`.
 - A paragraph can depend on a switch (`NOTICE_CONDITIONS`): forms, request limit, check against robots, events, speed.
   The page is built ahead, so a changed switch needs a new build.
 - `src/lib/privacy-notice.ts`: the check. Same sections, values and numbers in all 14 languages; values equal to the

@@ -3,9 +3,7 @@ import type { PrivacyValues } from "@/data/privacy-facts";
 
 /**
  * YL-073: the place for the next site privacy notice. It holds APPROVED text only. This repository is public: a draft
- * does not belong here, not even switched off. A draft is checked where it lies:
- *
- *   PRIVACY_NOTICE_DRAFT=/path/to/draft.json pnpm exec vitest run tests/privacy-notice.test.tsx
+ * does not belong here, not even switched off. It is checked where it lies, with `privacyNoticeProblems`.
  */
 
 /** Paragraphs that are only true with a feature on or off; the page picks them from the feature's own switch. */

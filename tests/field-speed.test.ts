@@ -182,9 +182,16 @@ describe("the switch", () => {
     const layout = readFileSync(path.join(ROOT, "src/app/[locale]/layout.tsx"), "utf8");
     expect(layout.match(/fieldSpeedScript\(/g)).toHaveLength(1);
     expect(layout).toContain("__html: THEME_BOOTSTRAP + fieldSpeedScript() }}");
-    const users = readdirSync(path.join(ROOT, "src"), { recursive: true, encoding: "utf8" })
-      .filter((file) => /\.tsx?$/.test(file) && readFileSync(path.join(ROOT, "src", file), "utf8").includes("@/lib/field-speed"));
-    expect(users.sort()).toEqual(["app/[locale]/layout.tsx", "app/api/field-speed/route.ts", "server/field-speed.ts"]);
+    const sources = new Map(readdirSync(path.join(ROOT, "src"), { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.tsx?$/.test(file)).map((file) => [file, readFileSync(path.join(ROOT, "src", file), "utf8")]));
+    const users = [...sources.keys()].filter((file) => sources.get(file)?.includes("@/lib/field-speed"));
+    // YL-073: the privacy page asks for the switch while it is built, so that its text follows the switch.
+    const privacyPage = "app/[locale]/privacy/page.tsx";
+    expect(users.sort()).toEqual(["app/[locale]/layout.tsx", privacyPage, "app/api/field-speed/route.ts", "server/field-speed.ts"]);
+    // None of them is a browser file, and nothing imports the page, so no browser file can bring it along.
+    for (const file of users) expect(sources.get(file), file).not.toMatch(/^\s*["']use client["']/m);
+    for (const [file, source] of sources) expect(source, file).not.toMatch(/["'][^"']*privacy\/page["']/);
+    expect(sources.get(privacyPage)?.match(/fieldSpeed\w*\(/g)).toEqual(["fieldSpeedEnabled("]);
   });
 });
 

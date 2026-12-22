@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
@@ -7,11 +5,11 @@ import { PRIVACY_PERIODS, PRIVACY_RECIPIENTS, type PrivacyValues } from "@/data/
 import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
-import { livePrivacyNotice, noticeText, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
+import { livePrivacyNotice, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
 
 /**
  * YL-073: the check a next privacy notice has to pass before it can be shown. The text here is a test text, not a draft.
- * A draft is checked with PRIVACY_NOTICE_DRAFT=/path/to/draft.json; it stays outside this public repository.
+ * A draft and its check stay outside this public repository.
  */
 const VERSION = "2099-01-01";
 const DATABASE_OPEN = "database: the code names no recipient yet";
@@ -120,22 +118,5 @@ describe("the switch", () => {
     expect(html).not.toContain("ko open");
     expect(html).toContain(String(PRIVACY_PERIODS.contactDays));
     expect(html).not.toMatch(/[{}]/);
-  });
-});
-
-const DRAFT = process.env.PRIVACY_NOTICE_DRAFT;
-describe.runIf(DRAFT)("the draft outside the repository", () => {
-  const draft = DRAFT ? JSON.parse(readFileSync(path.resolve(DRAFT), "utf8")) as PrivacyNotice : sample();
-
-  it("differs from the code only in what the code cannot know yet", () => {
-    expect(privacyNoticeProblems(draft, draft.version)).toEqual([DATABASE_OPEN]);
-  });
-
-  it.each(SUPPORTED_LOCALES)("%s: every value is filled in", (locale) => {
-    for (const section of draft.sections) {
-      for (const text of [section.title, ...section.paragraphs.map((paragraph) => paragraph.text)]) {
-        expect(noticeText(draft, text, locale)).not.toMatch(/[{}]|undefined/);
-      }
-    }
   });
 });
