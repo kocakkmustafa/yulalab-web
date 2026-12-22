@@ -5,6 +5,7 @@
  *
  *   node scripts/ops/cut-over-check.mjs sheet                          empty sheet for what only the panels know
  *   node scripts/ops/cut-over-check.mjs check <sheet> --expect-sha <the commit of the go> | --settings-only
+ *   node scripts/ops/cut-over-check.mjs candidate --expect-sha <commit>   the same without the panels, before anything is entered there
  *   node scripts/ops/cut-over-check.mjs lines                          the settings for the reviewed production file
  *   node scripts/ops/cut-over-check.mjs env                            the same as NAME=value, with the 3D opening (test build)
  *   node scripts/ops/cut-over-check.mjs triggers                       every timer and trigger, with file and line
@@ -351,12 +352,13 @@ export function contradictions(is) {
 }
 
 /**
- * The whole verdict: `{ red: [...], rows: [...] }`. `build: false` leaves the finished build out; the caller must say so.
+ * The whole verdict: `{ red: [...], rows: [...] }`. `sheetText` null: the panels are not judged, only file, code and build. `build: false` leaves the finished build out; the caller must say so.
  */
 export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
   const red = [];
   const names = namesRead(root);
-  const rows = rowsFor(names);
+  const all = rowsFor(names);
+  const rows = sheetText === null ? all.filter((r) => r.place === "file") : all;
   const known = (place) => new Set([...SETTINGS.filter((r) => (place === "site" ? ["site", "file"] : [place]).includes(r.place)).map((r) => r.name), ...NOT_A_SETTING]);
   for (const place of ["site", "trigger", "purge", "github"]) {
     for (const name of [...names[place]].filter((n) => !known(place).has(n)).sort()) red.push(`list: the ${place} code reads ${name}, which is not on the list`);
@@ -377,7 +379,9 @@ export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
       red.push(`${PROFILES.production.file}: a name that is not on the list${near ? `; close to ${near}` : ""}`);
     }
   }
-  const sheet = readSheet(sheetText, rows);
+  // Without a sheet the panels count as filled in rightly, so that only the candidate itself can be red.
+  const sheet = sheetText !== null ? readSheet(sheetText, rows)
+    : { moment: "before", problems: [], states: new Map(all.filter((r) => r.place !== "file").map((r) => [`${r.place} ${r.name}`, wanted(r, "before")])) };
   red.push(...sheet.problems);
 
   const shown = [];
@@ -449,19 +453,22 @@ function main(args) {
     for (const p of problems) console.error(`  x ${p}`);
     return problems.length ? 1 : 0;
   }
+  const noPanels = mode === "candidate" && rest.length === 2;
+  if (noPanels) rest.unshift("");
   const settingsOnly = rest.length === 2 && rest[1] === "--settings-only";
   const commit = rest.length === 3 && rest[1] === "--expect-sha" && /^[0-9a-f]{40}$/.test(rest[2]) ? rest[2] : null;
-  if (mode !== "check" || !(settingsOnly || commit) || !existsSync(rest[0])) {
-    console.error("usage: node scripts/ops/cut-over-check.mjs sheet | check <sheet> (--expect-sha <40 characters> | --settings-only) | lines | env | triggers");
+  if (!(noPanels && commit) && (mode !== "check" || !(settingsOnly || commit) || !existsSync(rest[0]))) {
+    console.error("usage: node scripts/ops/cut-over-check.mjs sheet | check <sheet> (--expect-sha <40 characters> | --settings-only) | candidate --expect-sha <40 characters> | lines | env | triggers");
     return 2;
   }
-  const { red, rows, moment } = checkCandidate(root, readFileSync(rest[0], "utf8"), { build: !settingsOnly, commit });
+  const { red, rows, moment } = checkCandidate(root, noPanels ? null : readFileSync(rest[0], "utf8"), { build: !settingsOnly, commit });
   for (const r of rows) console.log(`${r.ok ? "ok " : "RED"}  ${r.place.padEnd(7)} ${r.name.padEnd(46)} ${r.word.padEnd(10)} ${r.why}`);
   for (const p of red) console.error(`  x ${p}`);
   console.log("\nNot covered, a person answers for it:");
   for (const p of FOR_A_PERSON) console.log(`  - ${p}`);
   const scope = `${rows.length} settings, ${moment ?? "unknown moment"} the move`;
   if (red.length) console.log(`\nRED (${red.length}) · ${scope}`);
+  else if (noPanels) console.log(`\nCANDIDATE GREEN · ${scope} · commit ${commit} · the panels were NOT read: no go for the domain`);
   else if (settingsOnly) console.log(`\nSETTINGS GREEN · ${scope} · the finished build was NOT read: this is no go`);
   else console.log(`\nGREEN · ${scope} · finished build read · commit ${commit}`);
   return red.length ? 1 : 0;

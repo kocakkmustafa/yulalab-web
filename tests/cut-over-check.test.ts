@@ -29,14 +29,21 @@ describe("the rehearsal", () => {
     expect(checkCandidate(candidate, JSON.stringify(goodSheet(candidate, moment)), { commit: headOf(candidate) }).red).toEqual([]);
   }, 60_000);
 
+  it("without a sheet only the candidate itself is judged", () => {
+    const { red, rows: shown } = checkCandidate(candidate, null, { commit: headOf(candidate) });
+    expect([red, new Set(shown.map((r: Row) => r.place))]).toEqual([[], new Set(["file"])]);
+    expect(checkCandidate(candidate, null, { commit: "f".repeat(40) }).red).toEqual([expect.stringMatching(/--expect-sha/)]);
+  }, 60_000);
+
   it.each(Object.keys(FAULTS))("red, for its own reason only: %s", (name) => {
     const fault = (FAULTS as unknown as Record<string, never>)[name];
     expect(judgeFault(fault, withFault(candidate, fault))).toEqual([]);
   }, 60_000);
 
   it("every setting that is missing from the sheet or the file is red by name", () => {
+    const nothing = JSON.stringify({ moment: "before", ...Object.fromEntries(SHEET_PLACES.map((place) => [place, {}])) });
+    const { red } = checkCandidate(candidate, nothing, { build: false });
     for (const row of rows.filter((r) => r.place !== "file" && !("soon" in r))) {
-      const red = withFault(candidate, { place: row.place, name: row.name, value: undefined, only: [] } as never) as string[];
       expect(red, `${row.place} ${row.name}`).toContain(`${row.place} ${row.name}: NOT STATED, must be ${row.day === "either" ? "stated" : typeof row.day === "string" ? row.day : row.day.before}`);
     }
   }, 120_000);
@@ -150,13 +157,13 @@ describe("the command", () => {
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   it("wrong use ends with 2, an empty sheet with 1", () => {
-    for (const args of [[], ["check"], ["check", "/nowhere"], ["other"], ["check", "a", "b"], ["check", "package.json"], ["check", "package.json", "--expect-sha", "abc"]]) expect(run(...args).status, args.join()).toBe(2);
+    for (const args of [[], ["check"], ["check", "/nowhere"], ["other"], ["check", "a", "b"], ["check", "package.json"], ["candidate"], ["candidate", "--settings-only"], ["candidate", "--expect-sha", "abc"], ["check", "package.json", "--expect-sha", "abc"]]) expect(run(...args).status, args.join()).toBe(2);
     const file = path.join(dir, "sheet.json");
     writeFileSync(file, run("sheet").stdout);
     const answer = run("check", file, "--settings-only");
     expect([answer.status, answer.stdout]).toEqual([1, expect.stringMatching(/\nRED \(\d+\)/)]);
     expect(answer.stdout).not.toMatch(/GREEN/);
-  }, 30_000);
+  }, 120_000);
 
   it("env gives the test build the settings of the day and the 3D opening, and no commit", () => {
     const lines = run("env").stdout.trim().split("\n");

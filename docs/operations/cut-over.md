@@ -19,7 +19,8 @@ reads names and states only and changes nothing:
 
 ```bash
 node scripts/ops/cut-over-check.mjs sheet > ../sheet.json    # empty sheet, kept outside the repository
-node scripts/ops/cut-over-check.mjs check ../sheet.json --expect-sha <commit>   # GREEN or RED, with every reason
+node scripts/ops/cut-over-check.mjs candidate --expect-sha <commit>             # file, code and build only
+node scripts/ops/cut-over-check.mjs check ../sheet.json --expect-sha <commit>   # all, with the panels: GREEN or RED
 node scripts/ops/cut-over-check.mjs lines                    # the settings for wrangler.production.jsonc
 node scripts/ops/cut-over-check.mjs triggers                 # every timer and trigger, with file and line
 node scripts/ops/cut-over-rehearse.mjs                       # dry run with made-up settings, needs nothing
@@ -56,19 +57,24 @@ replaces it by measured times.
 
 | # | Step | Who | Limit | Read back | Stop when |
 |---|---|---|---|---|---|
-| 1 | **Candidate.** One change request puts the lines of `lines` into `wrangler.production.jsonc`. On its merged commit: `build-production`, then `check` for "before", then the proof ([`production-profile.md`](production-profile.md)). The founder's go names the commit and DNS. | operator, founder | none; the day has not begun | `GREEN`, proof `0 failed`, browser run of both sets green for this commit | anything red |
+| 1 | **Candidate, two commits on main.** First the lines of `lines` with `LEADS_ENABLED`=`0` and `STUDIO_ENABLED`=`false`: the **resting version**, the same site with its forms closed. Then a commit that only turns these two on: the **candidate**. For the candidate: `build-production`, `candidate --expect-sha <commit>`, the proof ([`production-profile.md`](production-profile.md)). The founder's go names the commit and DNS, and says in writing whether the old target may be a way back at all (line 3 below). | operator, founder | none; the day has not begun | `CANDIDATE GREEN`, proof `0 failed`, browser run of both sets green for this commit | anything red |
 | 2 | **Read before changing.** 48 to 24 h ahead: old and new DNS records, certificates, mail records (MX, SPF, DKIM, DMARC), domain proofs and certificate permissions are equal except for the targets; the record time (TTL) may be lowered with the founder's word. The preview's token is refused by the site Worker. The site Worker has no repository connected. The mail provider sends its delivery messages nowhere, or not to the old host. The way back is tried once each way. | operator reads, founder signs in | one day | written record with time, names only | one record differs without a reason; the way back was not tried |
-| 3 | **Quiet the old host.** Its forms are off and stay off; its deletion switch is not on; its builds are stopped. Its published version stays reachable. A **new** `MAIL_CRON_SECRET` is made for the new site: the old host never gets it. | founder | 15 min | the old site still answers; its function log says `skipped` for both timers | the old site changes in any visible way |
-| 4 | **Site Worker without an address.** Secrets first, then the deploy. No domain yet, so no visitor. | founder (secrets), operator (deploy) | 30 min | `check` again with today's sheet; the deployment list shows the version of step 1 | the guard refuses; a secret is missing |
-| 5 | **Timers, closed.** Deploy `workers/mail-trigger` and `workers/purge`; both have no address and do nothing yet. | operator | the mail timer 10 min, the deletion timer its next 01:00 UTC | logs `mail-trigger skipped: leads_closed` and `purge skipped: purge disabled` | either calls or deletes anything |
-| 6 | **Links first.** Its own row and read-back. | founder (DNS), operator | the old record time plus 15 min | two networks: first redirect, headers, app link files, removed paths 404, every short link | any difference: Links goes back, the day ends |
+| 3 | **Quiet the old host.** Its forms are off and stay off; its deletion switch is not on; its builds are stopped. Its published version stays reachable. A **new** `MAIL_CRON_SECRET` is made for the new site: the old host never gets it. | founder | 15 min for the settings; the logs are read after its next 01:00 UTC | the old site still answers; the last line of both timers in its function log says `skipped` | the old site changes in any visible way; a timer that did anything |
+| 4 | **Site Worker without an address.** All secrets first. Then deploy the resting version, then the candidate, each from a clean checkout of its own commit with its own `build-production`. Write down both version ids. Then once back to the resting version and forward again, by id. No domain yet, so no visitor. | founder (secrets), operator (deploy) | 30 min per deploy | the deployment list shows both ids and serves the candidate; the time of one change is written down | the guard refuses; a secret is missing; the change back did not work |
+| 5 | **Timers, closed, then the full check.** Deploy `workers/mail-trigger` and `workers/purge`; both have no address and do nothing yet. The founder enters the new `MAIL_CRON_SECRET` on the mail timer and in GitHub Actions, and `YULA_DATABASE_SCHEMA` on the deletion timer; no switch. Then today's sheet and `check` for "before". | operator, founder (secrets) | the mail timer 10 min, the deletion timer its next 01:00 UTC | logs `mail-trigger skipped: leads_closed` and `purge skipped: purge disabled`; `GREEN` with the commit of the go | either timer calls or deletes anything; anything red |
+| 6a | **Name servers, only if they change.** A step of its own, at least one record time before 6b: the new zone first holds the **same old targets** for every name, mail and proof records included. DNSSEC: the old DS record is taken out at the registrar and has run out before the change; the new one comes after it. | founder | two days, until the old delegation has run out | two networks: every name, MX, SPF, DKIM and DMARC as recorded in step 2; a mail in each direction; the old site answers unchanged | one name does not resolve, or a mail is lost: the old name servers go back in |
+| 6b | **Links first.** Its own row and read-back. | founder (DNS), operator | the old record time plus 15 min | two networks: first redirect, headers, app link files, removed paths 404, every short link | any difference: Links goes back, the day ends |
 | 7 | **Root and `www`.** The founder points both at the site Worker. | founder | the old record time plus 15 min | two networks: `node scripts/verify-switch.mjs https://yulalab.com --expect-sha <commit>` all rows; certificate; the 3D scene really draws; one form page per kind shows its form; privacy page names the new host; a mail to the support address arrives | certificate, wrong commit, a legal or support page missing, a closed robots file, no mail |
-| 8 | **Open the mail timer.** On `yulalab-mail-trigger`: first `MAIL_DRAIN_BASE_URL`, then `LEADS_ENABLED`=`1`. Then in GitHub Actions: `YULA_MAIL_DRAIN_BASE_URL`, then `YULA_LEADS_ENABLED`=`1`. Sheet to "after", `check` again (`--settings-only` is enough on a machine without the build). | founder | 10 min | Worker log `GET /api/mail: 200`; one run of the backup by hand is green; the old host's log still says `skipped` | 401 (values differ), two callers at once |
+| 8 | **Open the mail timer.** On `yulalab-mail-trigger`: first `MAIL_DRAIN_BASE_URL`, then `LEADS_ENABLED`=`1`. Then in GitHub Actions: `YULA_MAIL_DRAIN_BASE_URL`, then `YULA_LEADS_ENABLED`=`1`. Sheet to "after", `check` again (`--settings-only` is enough on a machine without the build). | founder | 10 min | Worker log `GET /api/mail: 200`, which only says that the call was let in; one run of the backup by hand is green; the old host's log still says `skipped` | 401 (values differ), two callers at once, or not green in 10 min: then line 1 below at once |
 | 9 | **One request of our own.** Through each form, to a mailbox of ours: right product, one note, one answer, no double. Then the first real request is followed to its answer. | operator, observer | 15 min per request | receipt number, note, answer | wrong receiver, a lost or doubled message |
-| 10 | **Read again** after 15 min, 1, 6, 24 and 72 h: the table of step 7, mail age, Worker errors, quota, both networks. | operator and observer | 72 h | the same table, green, five times | see below; a repair starts the 72 h again |
+| 10 | **Read again** after 15 min, 1, 6, 24 and 72 h: the table of step 7, `/api/health/jobs`, Worker errors, quota, both networks. | operator and observer | 72 h | the same table, green, five times | see below; a repair starts the 72 h again |
 | 11 | **The old target stays** until the founder says otherwise in writing, not before the 72-hour reading. Its addresses, records and last deploy are kept until then. | founder | none | - | - |
 
-Between step 7 and step 8 a request is stored but its mail waits. That is why step 8 follows at once.
+Between step 7 and step 8 a request is stored but its mail waits, and the link in a confirmation mail ends after 24 hours. That is
+why the day never pauses there: step 8 is green within its limit, or the forms are closed.
+
+If the day stops after any step from 1 to 6a, visitors notice nothing: the old site still serves them, and the new Workers have no visitor
+and no open timer. After step 6b only Links has moved, with its own way back.
 
 What stays true without a second host for the legal texts: while the site Worker fails, the addresses that exist as ready files (all languages but Turkish today) still answer, and whether the Turkish legal, support and old addresses do is read on the candidate before step 6 (YL-032).
 
@@ -76,18 +82,24 @@ What stays true without a second host for the legal texts: while the site Worker
 
 First the smallest measure. Each line is complete before the next one is tried.
 
-1. **Close the intake, keep the records.** Panel of the site Worker: `LEADS_ENABLED` and `STUDIO_ENABLED` off
-   (`0`, `false`). It works without a build: the form routes answer "closed" with the mail address. Leave the mail
-   timer running until its log shows an empty queue, then set its `LEADS_ENABLED` to `0` and delete the variable in GitHub.
+1. **Close the intake, keep the records.** Panel of the site Worker: `LEADS_ENABLED`=`0` and `STUDIO_ENABLED`=`false`. It works
+   without a build: the form routes answer "closed" with the mail address, and confirmation links already sent still work. The
+   mail timer stays open until nothing waits: `/api/health/jobs`, asked with the health secret, must answer `waiting` and
+   `summary` with `null` (the timer's own log does not show it); a number under `held` is a mail nothing sends any more, a
+   person looks at it (`mail-recovery.md`). Only then its `LEADS_ENABLED`=`0` and the variable `YULA_LEADS_ENABLED` in GitHub deleted.
    The next deploy brings the file's values back, so the file is changed in the same hour. Nothing stored is deleted.
-2. **The Worker version before** (`cloudflare-rollback.md` section 1, for the site Worker). A version brings its own plain variables with
-   it: check afterwards that the forms are in the state you want. On the first day there may be no earlier version that ever
-   served visitors; then line 1 and a repair are the way, or line 3.
-3. **The old target**, only with the founder's word (`cloudflare-rollback.md` section 3), and only if its permanent address answers, its certificate is valid
-   and it carries the **current legal texts**. A target without them is no full way back: stay on Cloudflare with the intake closed.
-   Links goes back with it. Before the records change: line 1, and both mail timers closed. The old host's forms stay
-   closed, so no mail timer is needed there. While DNS spreads, both targets must show the right text.
-   Records written on Cloudflare stay in the database; nobody copies or deletes them.
+2. **The resting version**, by the id written down in step 4:
+   `pnpm exec wrangler rollback <id of the resting version> --name yulalab-web`. Never without an id and never "the previous one": each
+   change in the panel makes a version of its own, so the previous one may be the candidate with its forms open. The resting version is
+   the same site with its forms closed and the same mail settings, so waiting mail still leaves. It helps against a fault of the
+   forms or of a later repair; a fault that both versions share needs a repair or line 3.
+3. **The old target**, only with the founder's word (`cloudflare-rollback.md` section 3), and only if its permanent address answers, its
+   certificate is valid and it carries the **current legal texts**. The texts of the candidate name the new host, so an old target
+   that was not published again does not carry them: then there is no full way back over DNS, and the site stays on Cloudflare
+   with its forms closed until the repair. The founder decides this in step 1, not in the hour of the fault.
+   If the way is open: Links goes back with it; before the records change, line 1 and both mail timers closed. The old host's
+   forms stay closed, so no mail timer is needed there. While DNS spreads, both targets must show the right text. Records written on
+   Cloudflare stay in the database; nobody copies or deletes them.
 4. After a way back the day starts again at step 1, and the 72 hours start again.
 
 Start with line 1 at once, without asking, when: a message reached the wrong person, a record was lost, a secret or a
