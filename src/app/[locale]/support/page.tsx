@@ -13,6 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { ArrowUpRight } from "@/components/common/icons";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { GlassSheen } from "@/components/common/GlassSheen";
+import { withShareCard } from "@/lib/share-card";
 
 export async function generateMetadata({
   params,
@@ -21,14 +22,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Destek", "Support"),
     description: text(locale, "Braavolabs, Burun Farkı, LifeOS ve Motion uygulamaları için destek ve sıkça sorulan sorular.", "Support and FAQ for Braavolabs, Burun Farkı, LifeOS, and the Motion apps."),
     alternates: {
       canonical: isTR ? "/support" : `/${locale}/support`,
       languages: localeAlternates("/support"),
     },
-  };
+  });
 }
 
 export default async function SupportPage({

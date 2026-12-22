@@ -8,6 +8,7 @@ import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = "2026-10-30";
 
@@ -18,14 +19,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Gizlilik · Burun Farkı", "Privacy · Burun Farkı"),
     description: text(locale, "Burun Farkı uygulaması için gizlilik politikası.", "Privacy policy for the Burun Farkı application."),
     alternates: {
       canonical: isTR ? "/privacy/burunfarki" : `/${locale}/privacy/burunfarki`,
       languages: localeAlternates("/privacy/burunfarki"),
     },
-  };
+  });
 }
 
 export default async function BurunfarkiPrivacyPage({

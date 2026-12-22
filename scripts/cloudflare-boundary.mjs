@@ -21,7 +21,7 @@ import { MOTION_CONSENT_ENDPOINT } from "../src/data/motion-consent-config.ts";
 import { MOTION_CONSENT_COPY } from "../src/data/motion-consent-copy.ts";
 import { getProjectBySlug } from "../src/data/projects/index.ts";
 import { VERIFICATION_COPY } from "../src/data/verification-copy.ts";
-import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
+import { localePath, OG_LOCALES, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { localized } from "../src/lib/localized.ts";
 import { siteDate } from "../src/lib/public-registry.ts";
 import { publicRegistry } from "../src/data/public-registry.ts";
@@ -35,6 +35,8 @@ export const SITE = "https://yulalab.com";
 export const HUB = "https://links.yulalab.com/";
 export const TOKEN = "b0a7da7e".repeat(8); // made up; the shape of a real one
 const MOBILE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
+const SITE_NAME = "Yula Lab";
+const TITLE_END = ` · ${SITE_NAME}`; // the title template of the layout
 const THREE = ["tr", "en", "ar"];
 const FEEDS = ["/rss.xml", "/rss/en.xml"];
 const dirOf = (locale) => (locale === "ar" ? "rtl" : "ltr");
@@ -54,12 +56,16 @@ const pageCache = (locale) => (locale === "tr" ? CACHE.turkish : CACHE.file);
 /** Every public page without its language: what the sitemap lists, and the pages registered elsewhere. */
 export const PAGES = [...new Set([...sitemap().map((e) => new URL(e.url).pathname).filter((p) => !SUPPORTED_LOCALES.some((l) => p === `/${l}` || p.startsWith(`/${l}/`))), ...STATIC_PAGES])];
 
-/** Name and picture on a shared link. A page without a card of its own shows the general one of its language. */
+/**
+ * Name, text and picture on a shared link. `own`: the page's own title and description, read from the same answer; only
+ * the home page shows the `general` ones of the site. A product says more there than in its title.
+ */
 async function shareCard(page, locale) {
   const project = page.startsWith("/projects/") ? getProjectBySlug(page.slice("/projects/".length)) : undefined;
-  if (project) return { own: true, title: `${project.name} — ${localized(project.tagline, locale)}`, description: localized(project.description, locale), image: `/og/projects/${project.slug}.png` };
   const { site } = (await import(`../messages/${locale}.json`, { with: { type: "json" } })).default;
-  return { own: false, title: site.title, description: site.description, image: ogImagePath(locale) };
+  const all = { own: page !== "/", general: { title: site.title, description: site.description }, image: ogImagePath(locale), type: "website", language: OG_LOCALES[locale], site: SITE_NAME };
+  if (project) return { ...all, title: `${project.name} — ${localized(project.tagline, locale)}`, description: localized(project.description, locale), image: `/og/projects/${project.slug}.png` };
+  return all.own ? all : { ...all, ...all.general };
 }
 
 // The Braavolabs page shows its plan demo; the run demo opens only from its card in the Lab.
@@ -172,7 +178,7 @@ export function readPage(html) {
     title: document.title, description: meta("description"), foreign, noScript,
     canonical: link("canonical").map((e) => e.getAttribute("href")),
     languages: link("alternate").filter((e) => e.hasAttribute("hreflang")).map((e) => [e.getAttribute("hreflang"), e.getAttribute("href")]),
-    share: { title: meta("og:title"), description: meta("og:description"), image: meta("og:image") },
+    share: { title: meta("og:title"), description: meta("og:description"), image: meta("og:image"), type: meta("og:type"), language: meta("og:locale"), site: meta("og:site_name") },
     card: { type: meta("twitter:card"), title: meta("twitter:title"), description: meta("twitter:description"), image: meta("twitter:image") },
     nonces: [...document.querySelectorAll("script, style")].map((e) => e.getAttribute("nonce")),
     readsToken: [...document.querySelectorAll("script")].some((e) => e.textContent.includes("location.hash")),
@@ -260,7 +266,13 @@ function judgePage(row, page, rows) {
   say("languages", JSON.stringify([...page.languages].sort()) === JSON.stringify(Object.entries(wanted).sort()), `${page.languages.length} counterparts, or a wrong address`);
   say("title", page.title.trim().length > 3, `"${page.title}"`);
   say("description", page.description.length >= 10, `"${page.description}"`);
-  for (const field of ["title", "description"]) say(`share-${field}`, page.share[field] === row.share[field] && page.card[field] === row.share[field], `"${page.share[field].slice(0, 80)}"`);
+  // A page without a title of its own has the one of the site, which does not end in its name like this.
+  const own = { title: page.title.endsWith(TITLE_END) ? page.title.slice(0, -TITLE_END.length) : undefined, description: page.description };
+  for (const field of ["title", "description"]) {
+    const expected = row.share[field] ?? own[field];
+    say(`share-${field}`, page.share[field] === expected && page.card[field] === expected && !(row.share.own && expected === row.share.general[field]), `"${page.share[field].slice(0, 80)}", "${page.card[field].slice(0, 80)}"`);
+  }
+  for (const field of ["type", "language", "site"]) say("share-site", page.share[field] === row.share[field], `${field} "${page.share[field]}", expected "${row.share[field]}"`);
   say("share-image", page.share.image === `${SITE}${row.share.image}` && page.card.image === page.share.image && page.card.type === "summary_large_image", `${page.share.image}, ${page.card.image}, ${page.card.type}`);
   say("heading", page.headings.length === 1 && (row.product ? page.headings[0] === row.product : page.headings[0] !== ""), `${page.headings.length} main headings, "${page.headings[0] ?? ""}"`);
   if (row.product) say("title", page.title.startsWith(row.product), `"${page.title}"`);
@@ -449,7 +461,7 @@ async function main(argv) {
   if (leaked) console.log("RED    the token is in the log of the local Worker");
   const red = rows.filter((r) => r.problems.length).length + (leaked ? 1 : 0);
   console.log(Object.entries(groups).map(([g, n]) => `  ${g}: ${n.rows} rows, ${n.red} red`).join("\n"));
-  console.log(`  shared links: ${rows.filter((r) => r.share?.own).length} pages with a card of their own, ${rows.filter((r) => r.share && !r.share.own).length} with the general card of their language`);
+  console.log(`  shared links: ${rows.filter((r) => r.share?.own).length} pages with a card of their own, ${rows.filter((r) => r.share && !r.share.own).length} with the general card of their language (the home page)`);
   console.log(`cloudflare-boundary ${profile} ${base}: ${rows.length} rows, ${red} red`);
   if (report) {
     mkdirSync(path.dirname(path.resolve(report)), { recursive: true });

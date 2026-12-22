@@ -8,15 +8,16 @@ import { LeadForm } from "@/components/contact/LeadForm";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 import { leadsEnabled } from "@/server/lead-surface";
 import { SlotLabel } from "@/components/common/SlotLabel";
+import { withShareCard } from "@/lib/share-card";
 
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "consulting" });
-  return { title: t("nav"), description: t("intro"), alternates: {
+  return withShareCard(locale, { title: t("nav"), description: t("intro"), alternates: {
     canonical: locale === "tr" ? "/consulting" : `/${locale}/consulting`,
     languages: localeAlternates("/consulting"),
-  } };
+  } });
 }
 export default async function ConsultingPage({ params }: Props) {
   const { locale } = await params;

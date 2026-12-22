@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
 import { lastUpdated } from "@/data/legal-versions";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("privacy-braavolabs");
 
@@ -20,14 +21,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Gizlilik · Braavolabs", "Privacy · Braavolabs"),
     description: text(locale, "Braavolabs uygulaması için gizlilik politikası.", "Privacy policy for the Braavolabs application."),
     alternates: {
       canonical: isTR ? "/privacy/braavolabs" : `/${locale}/privacy/braavolabs`,
       languages: localeAlternates("/privacy/braavolabs"),
     },
-  };
+  });
 }
 
 export default async function BraavolabsPrivacyPage({
