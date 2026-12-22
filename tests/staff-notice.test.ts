@@ -255,6 +255,18 @@ describe("without waiting, and once", () => {
     expect(later.tasks).toHaveLength(0);
   });
 
+  it("a note about a request that nobody verified stays where it is", async () => {
+    on();
+    await createDataRequest(admin, { email: PERSON, requestType: "delete", locale: "tr" }, { now: new Date() });
+    await admin.query("DELETE FROM event_outbox");
+    await admin.query(`INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
+      SELECT 'data_request_staff_notice', id, '{"product":null}' FROM data_requests WHERE verification_state = 'pending'`);
+    expect(await notices()).toHaveLength(1);
+    expect(await drain()).toMatchObject({ status: 200, body: { delivered: 0 } });
+    expect(provider.mails).toEqual([]);
+    expect(await notices()).toMatchObject([{ attempts: 0, started: false, delivered: false }]);
+  });
+
   it("two runs at once send it once", async () => {
     on();
     await verified();
@@ -338,6 +350,14 @@ function said(events: unknown, options: { key?: typeof keys.privateKey; body?: s
 const event = (id: string, kind: string, mail = provider.mails.length - 1) => ({
   email: TO.fallback, event: kind, timestamp: Math.floor(Date.now() / 1000), reason: `no such user ${TO.fallback}`,
   ...provider.mails[mail].personalizations[0].custom_args, yulalab_outbox_id: id,
+});
+
+describe("the door for the provider's word", () => {
+  it("a signed bundle over the size limit is refused, one below it is read", async () => {
+    on({ [E.eventsKey]: PUBLIC_KEY });
+    expect((await said([{ event: "delivered", pad: "x".repeat(1_000_000) }])).status).toBe(413);
+    expect((await said([{ event: "delivered", pad: "x".repeat(900_000) }])).status).toBe(200);
+  });
 });
 
 describe("proof that it arrived", () => {
