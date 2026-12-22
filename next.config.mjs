@@ -252,6 +252,12 @@ const nextConfig = {
       // YENI-32-B: pages and API answers are never embeddable by another origin (static files are).
       { source: corpSource, headers: [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }] },
       {
+        // YL-041b: the font files carry their content hash in the name, so a browser may keep them for good
+        // (as it did while next/font served them from /_next/static).
+        source: "/brand/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         // links.yulalab.com (a separate origin) fetches this at runtime
         // (Y-P0-003) — CORS must be explicit and public-GET-only, scoped to
         // just this one static artifact rather than opened site-wide.

@@ -4,7 +4,7 @@
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 
 export const PRESS_TEXT_KEYS = [
-  "title", "lede", "aboutTitle", "lShort", "lMedium", "lLong", "founder", "researchNote",
+  "title", "lede", "aboutTitle", "lShort", "lMedium", "lLong", "founder", "missionLead", "researchNote",
   "productsTitle", "stLive", "stBeta", "stResearch", "noStore", "version", "readOn", "appStore",
   "filesLede", "download", "format", "size",
   "orIcon", "orMark", "orLogo",
@@ -32,7 +32,8 @@ const tr: PressTexts = {
   missingBody: "Kaynağı henüz kayda geçmemiş görseller burada gösterilmez.",
   rightsTitle: "Kullanım",
   rightsBody: "Bu dosyaların kullanım kuralları onaylanıyor. Yayımlanana kadar bir dosyayı kullanmadan önce lütfen bize sorun.",
-  rules: "Bu dosyalar Yula Lab'ı ve uygulamalarını haber yapmak, yazmak ya da anlatmak için serbesttir. Değiştirmeyin, kırpmayın, renklerini bozmayın; Yula Lab'ın bir ürünü, kuruluşu ya da kişiyi onayladığı izlenimini vermeyin. Bunun dışındaki her kullanım (reklam, ürün üzerine basma, satış) için önce yazın: {email}. Ekran görüntüleri tarihli geliştirme sürümüdür ve mağazadaki güncel sürümü göstermeyebilir.",
+  missionLead: "Laboratuvarın misyonu:",
+  rules: "Bu dosyalar Yula Lab'ı ve uygulamalarını haber yapmak, yazmak ya da anlatmak için serbesttir. Değiştirmeyin, kırpmayın, renklerini bozmayın; Yula Lab'ın bir ürünü, kuruluşu ya da kişiyi onayladığı izlenimini vermeyin. Bunun dışındaki her kullanım (reklam, ürün üzerine basma, satış) için önce yazın: {email}.",
   contactTitle: "İletişim",
   contactLead: "Kullanım soruları ve ihtiyaç duyduğunuz dosyalar için:",
 };
@@ -56,7 +57,8 @@ const en: PressTexts = {
   missingBody: "Pictures whose origin is not recorded yet are not shown here.",
   rightsTitle: "Use",
   rightsBody: "The rules for using these files are being confirmed. Until they are published, please ask us before you use a file.",
-  rules: "These files are free to use for reporting, writing or talking about Yula Lab and its apps. Do not change or crop them or distort their colours, and do not give the impression that Yula Lab endorses a product, an organisation or a person. For any other use (advertising, printing on products, selling), write to us first: {email}. Screen pictures are dated development versions and may not show the current store version.",
+  missionLead: "The lab's mission:",
+  rules: "These files are free to use for reporting, writing or talking about Yula Lab and its apps. Do not change or crop them or distort their colours, and do not give the impression that Yula Lab endorses a product, an organisation or a person. For any other use (advertising, printing on products, selling), write to us first: {email}.",
   contactTitle: "Contact",
   contactLead: "For questions about use and for any file you need:",
 };
@@ -80,7 +82,8 @@ const es: PressTexts = {
   missingBody: "Las imágenes cuyo origen aún no está registrado no se muestran aquí.",
   rightsTitle: "Uso",
   rightsBody: "Se están confirmando las reglas de uso de estos archivos. Hasta que se publiquen, pregúntenos antes de usar un archivo.",
-  rules: "Estos archivos se pueden usar libremente para informar, escribir o hablar sobre Yula Lab y sus apps. No los modifique, recorte ni altere sus colores, y no dé la impresión de que Yula Lab respalda un producto, una organización o una persona. Para cualquier otro uso (publicidad, impresión en productos, venta), escríbanos primero: {email}. Las capturas de pantalla son versiones de desarrollo con fecha y pueden no mostrar la versión actual de la tienda.",
+  missionLead: "La misión del laboratorio:",
+  rules: "Estos archivos se pueden usar libremente para informar, escribir o hablar sobre Yula Lab y sus apps. No los modifique, recorte ni altere sus colores, y no dé la impresión de que Yula Lab respalda un producto, una organización o una persona. Para cualquier otro uso (publicidad, impresión en productos, venta), escríbanos primero: {email}.",
   contactTitle: "Contacto",
   contactLead: "Para preguntas sobre el uso y para cualquier archivo que necesite:",
 };
@@ -104,7 +107,8 @@ const ptBR: PressTexts = {
   missingBody: "Imagens cuja origem ainda não está registrada não são mostradas aqui.",
   rightsTitle: "Uso",
   rightsBody: "As regras de uso destes arquivos estão sendo confirmadas. Até serem publicadas, pergunte-nos antes de usar um arquivo.",
-  rules: "Estes arquivos podem ser usados livremente para noticiar, escrever ou falar sobre a Yula Lab e seus apps. Não os altere, não os corte nem distorça suas cores, e não dê a impressão de que a Yula Lab apoia um produto, uma organização ou uma pessoa. Para qualquer outro uso (publicidade, impressão em produtos, venda), escreva-nos antes: {email}. As capturas de tela são versões de desenvolvimento datadas e podem não mostrar a versão atual da loja.",
+  missionLead: "A missão do laboratório:",
+  rules: "Estes arquivos podem ser usados livremente para noticiar, escrever ou falar sobre a Yula Lab e seus apps. Não os altere, não os corte nem distorça suas cores, e não dê a impressão de que a Yula Lab apoia um produto, uma organização ou uma pessoa. Para qualquer outro uso (publicidade, impressão em produtos, venda), escreva-nos antes: {email}.",
   contactTitle: "Contato",
   contactLead: "Para dúvidas sobre o uso e para qualquer arquivo de que precise:",
 };
@@ -128,7 +132,8 @@ const de: PressTexts = {
   missingBody: "Bilder, deren Herkunft noch nicht festgehalten ist, werden hier nicht gezeigt.",
   rightsTitle: "Nutzung",
   rightsBody: "Die Regeln zur Nutzung dieser Dateien werden noch bestätigt. Bis sie veröffentlicht sind, fragen Sie uns bitte, bevor Sie eine Datei verwenden.",
-  rules: "Diese Dateien dürfen frei verwendet werden, um über Yula Lab und seine Apps zu berichten, zu schreiben oder zu sprechen. Verändern oder beschneiden Sie sie nicht, verfälschen Sie ihre Farben nicht und erwecken Sie nicht den Eindruck, Yula Lab unterstütze ein Produkt, eine Organisation oder eine Person. Für jede andere Nutzung (Werbung, Aufdruck auf Produkten, Verkauf) schreiben Sie uns bitte zuerst: {email}. Bildschirmaufnahmen sind datierte Entwicklungsversionen und zeigen möglicherweise nicht die aktuelle Store-Version.",
+  missionLead: "Die Mission des Labors:",
+  rules: "Diese Dateien dürfen frei verwendet werden, um über Yula Lab und seine Apps zu berichten, zu schreiben oder zu sprechen. Verändern oder beschneiden Sie sie nicht, verfälschen Sie ihre Farben nicht und erwecken Sie nicht den Eindruck, Yula Lab unterstütze ein Produkt, eine Organisation oder eine Person. Für jede andere Nutzung (Werbung, Aufdruck auf Produkten, Verkauf) schreiben Sie uns bitte zuerst: {email}.",
   contactTitle: "Kontakt",
   contactLead: "Für Fragen zur Nutzung und für jede Datei, die Sie brauchen:",
 };
@@ -152,7 +157,8 @@ const fr: PressTexts = {
   missingBody: "Les images dont l'origine n'est pas encore enregistrée ne sont pas montrées ici.",
   rightsTitle: "Utilisation",
   rightsBody: "Les règles d'utilisation de ces fichiers sont en cours de confirmation. Tant qu'elles ne sont pas publiées, merci de nous demander avant d'utiliser un fichier.",
-  rules: "Ces fichiers peuvent être utilisés librement pour informer, écrire ou parler de Yula Lab et de ses applications. Ne les modifiez pas, ne les recadrez pas, ne déformez pas leurs couleurs, et ne donnez pas l'impression que Yula Lab soutient un produit, une organisation ou une personne. Pour tout autre usage (publicité, impression sur des produits, vente), écrivez-nous d'abord : {email}. Les captures d'écran sont des versions de développement datées et peuvent ne pas montrer la version actuelle de la boutique.",
+  missionLead: "La mission du laboratoire :",
+  rules: "Ces fichiers peuvent être utilisés librement pour informer, écrire ou parler de Yula Lab et de ses applications. Ne les modifiez pas, ne les recadrez pas, ne déformez pas leurs couleurs, et ne donnez pas l'impression que Yula Lab soutient un produit, une organisation ou une personne. Pour tout autre usage (publicité, impression sur des produits, vente), écrivez-nous d'abord : {email}.",
   contactTitle: "Contact",
   contactLead: "Pour les questions sur l'utilisation et pour tout fichier dont vous avez besoin :",
 };
@@ -176,7 +182,8 @@ const ja: PressTexts = {
   missingBody: "出所がまだ記録されていない画像は、ここには表示しません。",
   rightsTitle: "利用について",
   rightsBody: "これらのファイルの利用ルールは確認中です。公開されるまでは、ファイルを使う前にご連絡ください。",
-  rules: "これらのファイルは、Yula Labとそのアプリについて報道・執筆・紹介する目的であれば自由に使えます。変更、トリミング、色の改変はしないでください。また、Yula Labが特定の製品・団体・個人を支持しているような印象を与えないでください。それ以外の用途（広告、製品への印刷、販売）は、事前にご連絡ください：{email}。画面のキャプチャは日付付きの開発版で、ストアの最新版とは異なる場合があります。",
+  missionLead: "ラボのミッション：",
+  rules: "これらのファイルは、Yula Labとそのアプリについて報道・執筆・紹介する目的であれば自由に使えます。変更、トリミング、色の改変はしないでください。また、Yula Labが特定の製品・団体・個人を支持しているような印象を与えないでください。それ以外の用途（広告、製品への印刷、販売）は、事前にご連絡ください：{email}。",
   contactTitle: "連絡先",
   contactLead: "利用についてのご質問や、必要なファイルについては：",
 };
@@ -200,7 +207,8 @@ const ar: PressTexts = {
   missingBody: "الصور التي لم يُسجَّل مصدرها بعد لا تُعرض هنا.",
   rightsTitle: "الاستخدام",
   rightsBody: "قواعد استخدام هذه الملفات قيد التأكيد. إلى أن تُنشر، يُرجى سؤالنا قبل استخدام أي ملف.",
-  rules: "يمكن استخدام هذه الملفات بحرية للكتابة عن Yula Lab وتطبيقاته أو الحديث عنه أو نشر أخباره. لا تعدّلوها ولا تقصّوها ولا تشوّهوا ألوانها، ولا توحوا بأن Yula Lab يؤيد منتجًا أو جهة أو شخصًا. لأي استخدام آخر (إعلان، طباعة على منتجات، بيع) راسلونا أولًا: {email}. لقطات الشاشة هي نسخ تطوير مؤرخة وقد لا تُظهر النسخة الحالية في المتجر.",
+  missionLead: "مهمة المختبر:",
+  rules: "يمكن استخدام هذه الملفات بحرية للكتابة عن Yula Lab وتطبيقاته أو الحديث عنه أو نشر أخباره. لا تعدّلوها ولا تقصّوها ولا تشوّهوا ألوانها، ولا توحوا بأن Yula Lab يؤيد منتجًا أو جهة أو شخصًا. لأي استخدام آخر (إعلان، طباعة على منتجات، بيع) راسلونا أولًا: {email}.",
   contactTitle: "التواصل",
   contactLead: "للأسئلة عن الاستخدام ولأي ملف تحتاجه:",
 };
@@ -224,7 +232,8 @@ const it: PressTexts = {
   missingBody: "Le immagini la cui origine non è ancora registrata non sono mostrate qui.",
   rightsTitle: "Uso",
   rightsBody: "Le regole d'uso di questi file sono in fase di conferma. Finché non sono pubblicate, chiedeteci prima di usare un file.",
-  rules: "Questi file possono essere usati liberamente per riportare notizie, scrivere o parlare di Yula Lab e delle sue app. Non modificateli, non ritagliateli, non alterate i colori e non date l'impressione che Yula Lab sostenga un prodotto, un'organizzazione o una persona. Per qualsiasi altro uso (pubblicità, stampa su prodotti, vendita) scriveteci prima: {email}. Le schermate sono versioni di sviluppo datate e possono non mostrare la versione attuale dello store.",
+  missionLead: "La missione del laboratorio:",
+  rules: "Questi file possono essere usati liberamente per riportare notizie, scrivere o parlare di Yula Lab e delle sue app. Non modificateli, non ritagliateli, non alterate i colori e non date l'impressione che Yula Lab sostenga un prodotto, un'organizzazione o una persona. Per qualsiasi altro uso (pubblicità, stampa su prodotti, vendita) scriveteci prima: {email}.",
   contactTitle: "Contatto",
   contactLead: "Per domande sull'uso e per qualsiasi file di cui avete bisogno:",
 };
@@ -248,7 +257,8 @@ const ko: PressTexts = {
   missingBody: "출처가 아직 기록되지 않은 이미지는 여기에 표시하지 않습니다.",
   rightsTitle: "사용",
   rightsBody: "이 파일들의 사용 규칙을 확인하고 있습니다. 공개될 때까지는 파일을 사용하기 전에 먼저 문의해 주세요.",
-  rules: "이 파일들은 Yula Lab과 그 앱에 대해 보도하거나, 글을 쓰거나, 이야기하는 데 자유롭게 사용할 수 있습니다. 변경하거나 잘라내거나 색을 왜곡하지 마시고, Yula Lab이 어떤 제품, 단체, 사람을 보증한다는 인상을 주지 마세요. 그 밖의 모든 사용(광고, 제품 인쇄, 판매)은 먼저 문의해 주세요: {email}. 화면 캡처는 날짜가 있는 개발 버전이며 스토어의 현재 버전과 다를 수 있습니다.",
+  missionLead: "연구소의 미션:",
+  rules: "이 파일들은 Yula Lab과 그 앱에 대해 보도하거나, 글을 쓰거나, 이야기하는 데 자유롭게 사용할 수 있습니다. 변경하거나 잘라내거나 색을 왜곡하지 마시고, Yula Lab이 어떤 제품, 단체, 사람을 보증한다는 인상을 주지 마세요. 그 밖의 모든 사용(광고, 제품 인쇄, 판매)은 먼저 문의해 주세요: {email}.",
   contactTitle: "연락처",
   contactLead: "사용 문의와 필요한 파일은 여기로:",
 };
@@ -272,7 +282,8 @@ const id: PressTexts = {
   missingBody: "Gambar yang asal-usulnya belum dicatat tidak ditampilkan di sini.",
   rightsTitle: "Penggunaan",
   rightsBody: "Aturan penggunaan berkas ini sedang dikonfirmasi. Sampai diterbitkan, mohon tanyakan kepada kami sebelum memakai sebuah berkas.",
-  rules: "Berkas ini boleh dipakai dengan bebas untuk memberitakan, menulis, atau membicarakan Yula Lab dan aplikasinya. Jangan mengubah, memotong, atau merusak warnanya, dan jangan memberi kesan bahwa Yula Lab mendukung suatu produk, organisasi, atau orang. Untuk penggunaan lain (iklan, dicetak pada produk, dijual), tulis kepada kami dahulu: {email}. Tangkapan layar adalah versi pengembangan bertanggal dan mungkin tidak menunjukkan versi toko yang terkini.",
+  missionLead: "Misi laboratorium:",
+  rules: "Berkas ini boleh dipakai dengan bebas untuk memberitakan, menulis, atau membicarakan Yula Lab dan aplikasinya. Jangan mengubah, memotong, atau merusak warnanya, dan jangan memberi kesan bahwa Yula Lab mendukung suatu produk, organisasi, atau orang. Untuk penggunaan lain (iklan, dicetak pada produk, dijual), tulis kepada kami dahulu: {email}.",
   contactTitle: "Kontak",
   contactLead: "Untuk pertanyaan tentang penggunaan dan berkas apa pun yang Anda butuhkan:",
 };
@@ -296,7 +307,8 @@ const pl: PressTexts = {
   missingBody: "Obrazy, których pochodzenie nie jest jeszcze zapisane, nie są tu pokazywane.",
   rightsTitle: "Użycie",
   rightsBody: "Zasady używania tych plików są w trakcie potwierdzania. Do czasu ich opublikowania prosimy o kontakt przed użyciem pliku.",
-  rules: "Te pliki można swobodnie wykorzystywać do informowania, pisania lub opowiadania o Yula Lab i jego aplikacjach. Nie zmieniaj ich, nie przycinaj i nie zniekształcaj ich kolorów oraz nie sprawiaj wrażenia, że Yula Lab popiera produkt, organizację lub osobę. W przypadku każdego innego użycia (reklama, nadruk na produktach, sprzedaż) najpierw napisz do nas: {email}. Zrzuty ekranu to datowane wersje deweloperskie i mogą nie pokazywać aktualnej wersji ze sklepu.",
+  missionLead: "Misja laboratorium:",
+  rules: "Te pliki można swobodnie wykorzystywać do informowania, pisania lub opowiadania o Yula Lab i jego aplikacjach. Nie zmieniaj ich, nie przycinaj i nie zniekształcaj ich kolorów oraz nie sprawiaj wrażenia, że Yula Lab popiera produkt, organizację lub osobę. W przypadku każdego innego użycia (reklama, nadruk na produktach, sprzedaż) najpierw napisz do nas: {email}.",
   contactTitle: "Kontakt",
   contactLead: "W sprawie zasad użycia i każdego potrzebnego pliku:",
 };
@@ -320,7 +332,8 @@ const hi: PressTexts = {
   missingBody: "जिन चित्रों का स्रोत अभी दर्ज नहीं है, उन्हें यहाँ नहीं दिखाया जाता।",
   rightsTitle: "उपयोग",
   rightsBody: "इन फ़ाइलों के उपयोग के नियम अभी पक्के किए जा रहे हैं। उनके प्रकाशित होने तक, कोई फ़ाइल इस्तेमाल करने से पहले कृपया हमसे पूछें।",
-  rules: "इन फ़ाइलों का उपयोग Yula Lab और उसके ऐप के बारे में खबर देने, लिखने या बताने के लिए मुक्त रूप से किया जा सकता है। इन्हें बदलें नहीं, काटें नहीं और इनके रंग न बिगाड़ें; और ऐसा आभास न दें कि Yula Lab किसी उत्पाद, संगठन या व्यक्ति का समर्थन करती है। इसके अलावा किसी भी उपयोग (विज्ञापन, उत्पादों पर छपाई, बिक्री) के लिए पहले हमें लिखें: {email}। स्क्रीन कैप्चर तारीख वाले डेवलपमेंट संस्करण हैं और ज़रूरी नहीं कि स्टोर का मौजूदा संस्करण दिखाएँ।",
+  missionLead: "प्रयोगशाला का मिशन:",
+  rules: "इन फ़ाइलों का उपयोग Yula Lab और उसके ऐप के बारे में खबर देने, लिखने या बताने के लिए मुक्त रूप से किया जा सकता है। इन्हें बदलें नहीं, काटें नहीं और इनके रंग न बिगाड़ें; और ऐसा आभास न दें कि Yula Lab किसी उत्पाद, संगठन या व्यक्ति का समर्थन करती है। इसके अलावा किसी भी उपयोग (विज्ञापन, उत्पादों पर छपाई, बिक्री) के लिए पहले हमें लिखें: {email}।",
   contactTitle: "संपर्क",
   contactLead: "उपयोग से जुड़े सवालों और ज़रूरी फ़ाइलों के लिए:",
 };
@@ -344,7 +357,8 @@ const zh: PressTexts = {
   missingBody: "来源尚未记录的图片不会显示在这里。",
   rightsTitle: "使用",
   rightsBody: "这些文件的使用规则正在确认中。在规则发布之前，使用文件前请先与我们联系。",
-  rules: "这些文件可以自由用于报道 Yula Lab 及其应用，或撰写、谈论与之相关的内容。请勿修改或裁剪这些文件，也请勿扭曲其颜色，并请勿让人觉得 Yula Lab 为某个产品、组织或个人背书。其他任何用途（广告、印在产品上、销售）请先联系我们：{email}。屏幕截图是带日期的开发版本，可能不能反映商店中的当前版本。",
+  missionLead: "实验室的使命：",
+  rules: "这些文件可以自由用于报道 Yula Lab 及其应用，或撰写、谈论与之相关的内容。请勿修改或裁剪这些文件，也请勿扭曲其颜色，并请勿让人觉得 Yula Lab 为某个产品、组织或个人背书。其他任何用途（广告、印在产品上、销售）请先联系我们：{email}。",
   contactTitle: "联系",
   contactLead: "关于使用的问题，以及需要的任何文件：",
 };

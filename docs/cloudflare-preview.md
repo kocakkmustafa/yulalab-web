@@ -118,7 +118,7 @@ Two paths answer a visitor: the asset layer (`_headers`, `_redirects`) and the W
 
 | Class | Path | Security headers | `Set-Cookie` | `Cache-Control` | `Vary` | Robots (production) |
 |---|---|---|---|---|---|---|
-| Static file | assets | all but CORP (1) | never | `public, max-age=0, must-revalidate`; registry `max-age=300` | none | none |
+| Static file | assets | all but CORP (1) | never | `public, max-age=0, must-revalidate`; registry `max-age=300`; typeface files (`/brand/fonts/*`) one year, `immutable` | none | none |
 | Prerendered page, 13 languages | assets | all | never | `public, max-age=0, must-revalidate` | none (2) | none |
 | Turkish page | Worker, page cache | all | language (3) | `private, max-age=0, must-revalidate` (4) | RSC | none |
 | `robots.txt`, sitemap, `version.json`, feeds | Worker, page cache | all but CORP (1) | never | `public, max-age=0, must-revalidate`; feeds also `s-maxage=3600` | RSC | none |

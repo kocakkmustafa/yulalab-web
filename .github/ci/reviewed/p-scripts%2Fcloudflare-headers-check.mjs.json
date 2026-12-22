@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-headers-check.mjs",
   "publishedSha256": null,
-  "candidateSha256": "bf1e938df4e93a4c08b9a822dc15d7d3bb647b8a7bb514d2d53a58688397c078",
+  "candidateSha256": "349f49a16479a9e3f137b39b8d20c74a4a98f423a178ed8903a8c3c1ec296d8c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard YL-033 second review: guard and check YL-077/078: job ages, one alarm per event (off), control error at server start (off) YL-063: merge of YL-062, date format, the 24 hours of a delivered staff note batch 55: joined on main 6430330b"
+  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard YL-033 second review: guard and check YL-077/078: job ages, one alarm per event (off), control error at server start (off) YL-063: merge of YL-062, date format, the 24 hours of a delivered staff note batch 55: joined on main 6430330b | YL-041b: typeface files per language, motion code after the first view batch 56: joined on main f2236fc0"
 }

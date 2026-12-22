@@ -74,3 +74,42 @@ Gerçek istek engelleme koşuları da aynı yönde: yazı tipi engeli gözlenen 
 **Denenen ve geri alınan:** Hanken Grotesk önyüklemesi kapatıldı: `/en` 2809 → 2665, `/en/lab` 2804 → 2670 ama `/tr` 2974 → 3041 ve simüle FCP 1207 → 1515 (yazı tipleri CSS'ten sonra VeryHigh öncelikle keşfedilip FCP grafiğine girer). Net kazanç yok, geri alındı; önyükleme kararı (`tests/font-preload-decision.test.ts`) değişmedi.
 
 **Sonuç.** `/tr` için 2,5 s'nin altına inmek, tüm yazı tiplerini ve çerçeve dışındaki tüm uygulama JS'ini boyamadan önceki pencereden çıkarmayı gerektirir; bu bile 2361 ms verir. Kalan yollar ya tasarımı değiştirir (yazı tipini ilk boyamadan sonra devreye almak: her ilk açılışta görünür yazı tipi değişimi) ya da ölçüyü. Uygulanan kısıtla ölçülen LCP üç rotada da hedefin altında (en kötü `/tr` 2218 ms). Karar kurucuya/Üst'e: (a) LCP ölçütünün kanıtı uygulanan kısıtla (ya da canlıda gerçek kullanıcı ölçümüyle, WEB-042) mi okunacak, (b) Türkçe ana sayfa `/tr` yerine kanonik `/` ile mi ölçülecek. Perf ≥ 80 ve a11y ≥ 95 kapısı ve eşikleri DEĞİŞMEDİ.
+
+## 2026-12-22: only the needed typeface files and motion code early (YL-041b)
+
+The table above names the typeface files as one of the two things in the window before the paint. They are now asked for per language (`src/lib/font-preload.ts`), with the same faces, files and fallback numbers:
+
+| Language | Preloaded before | Preloaded now |
+|---|---|---|
+| tr, pl | latin 34.7 KB + latin-ext 19.6 KB | the same two: both alphabets need the extended file |
+| en, es-419, pt-BR, de, fr, it, id | the same two | latin only |
+| ar, hi, ja, ko, zh-Hans | the same two | none: `globals.css` sets these languages in system fonts |
+
+A letter outside the preloaded file still loads its file when it is on the page. This is not the attempt that was taken back above: the file a language is set in keeps its preload.
+
+The animation features of framer-motion (about 19 KB) and the site's smooth wheel scrolling came straight after hydration. They now wait for the load event and a quiet moment, or for the visitor's first action (`src/lib/after-first-view.ts`).
+
+Tests that are red with the old loading: `tests/font-preload-decision.test.ts`, `tests/after-first-view.test.tsx`. In the built site: `e2e/mono-font-fallback.spec.ts`, `e2e/helpers/first-view-requests.ts`. The effect on the numbers is measured by `docs/operations/speed-comparison.md`; no number is claimed here before that run.
+
+## 2026-12-22: page texts per section (YL-041)
+
+Every page carried the texts of every form and demo in its HTML (about 17.8 KB of JSON on `/en`). The root layout now hands out only what every page needs, and the sections with forms or demos add their own in a small layout (`src/i18n/client-namespaces.ts`, `src/components/layout/SegmentMessages.tsx`; tests: `tests/client-namespaces.test.ts`, `tests/segment-messages.test.tsx`).
+
+Estimate for the home page with the 3D opening on, made by cutting these texts out of the finished HTML of an earlier build, not by a new build (KB = 1024 bytes):
+
+| Page | gzip before | gzip after | Brotli before | Brotli after |
+|---|---|---|---|---|
+| `/` (tr) | 45.9 | 39.5 | 31.2 | 26.4 |
+| `/en` | 44.0 | 37.9 | 29.4 | 25.0 |
+| largest of the other twelve (hi) | 52.2 | 44.2 | 32.9 | 27.5 |
+
+With gzip tr, en and id are below 40 KB and eleven languages stay above it (40.1 to 44.2); with Brotli all fourteen are below 28 KB.
+
+## 2026-12-23: script sizes and their limits (YL-041)
+
+**`eca3c6bd` against `6430330b`: 176.6 to 205.0 KB of scripts on `/en` with the 3D opening off, 214.0 to 244.4 KB with it on.** Compared file by file with finished builds that have the same file names:
+- The React core inside Next grew from 54.1 to 71.7 KB (19.2 canary to 19.3 canary, with Next 15.5 to 16.5.2); most of the rest is the new build runtime. WEB-123 measured the update alone on one and the same code: 144734 to 175513 B on `/`, about 30 KB, which is about the size of the whole growth.
+- The visit count, the speed measurement and the consent choice are in no first-load file while they are off.
+- 19 KB of animation code are fetched after hydration; the section above moves them behind the load event.
+
+The framework part cannot be taken out, only made up for. Largest parts of our own in the first load: next-intl 13 KB (most of it the parser for plural rules), and with the 3D opening on the wheel scrolling of `useSmoothScroll.ts` (about 8 KB). The limits in `scripts/quality/js-budget.mjs` are lowered to today's size plus about 5 %, and the page with the 3D opening has a limit for the first time.

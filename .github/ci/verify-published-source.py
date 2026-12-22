@@ -550,7 +550,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # header, redirect or option changed; not a founder or legal approval (bac77de3… → 35e4b448…, `shasum -a 256`).
     # YL-079 (2026-12-22, Yulalab item brief): two keys in `env`, the switches of the visit count and the speed measurement, "1" or "0" fixed at build
     # so that the code of the question about them is left out; no header, redirect or other option changed (35e4b448… → bddedbcd…, `shasum -a 256`).
-    "next.config.mjs": "bddedbcdc13ccc5ba0bb41284aa188c0533e99e8f55d32765b13c868da0889d1",
+    # YL-041b (2026-12-22, item brief YL-041): one new headers() entry, a year of immutable caching for /brand/fonts/* (the site
+    # typeface files, content hash in the name). Nothing else changed; not a founder or legal approval
+    # (35e4b448… → 8e093678…, `shasum -a 256`).
+    # Batch 57 (2026-12-23): both changes above joined, nothing else (a954944d…, `shasum -a 256`); not a founder approval.
+    "next.config.mjs": "a954944d22c5e430f6e6bcb3cbf31c2bb3957b16785214f91359889187bb7870",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -570,7 +574,12 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # an empty string unless NEXT_PUBLIC_FIELD_SPEED_ENABLED is "1", so the output is unchanged (8babf16e… → 72d74935…, `shasum -a 256`); founder approval it is NOT.
     # YL-079 (2026-12-22, Yulalab item brief): MeasurementChoice after the skip link, imported and rendered only while one of the two switches is on;
     # with both off the page is the same (72d74935… → 8b9ed3ad…, `shasum -a 256`).
-    "src/app/[locale]/layout.tsx": "8b9ed3ad181577af912ad2fdae1cc9b30e1dab779aece3a131d0c26926ed66b0",
+    # YL-041b (2026-12-22, item brief YL-041): Hanken_Grotesk of next/font gives way to the class font-hanken and <FontPreload>, which preloads the files of the page's language
+    # (72d74935… → 5a2f0d8b…, `shasum -a 256`); founder approval it is NOT.
+    # YL-041 (2026-12-22, item brief YL-041): the root layout hands the browser only SHELL_MESSAGE_PATHS; sections add their own texts
+    # (5a2f0d8b… → 0e070aac…, `shasum -a 256`); founder approval it is NOT.
+    # Batch 57 (2026-12-23): both changes above joined, nothing else (e7f8ada3…, `shasum -a 256`); not a founder approval.
+    "src/app/[locale]/layout.tsx": "e7f8ada36890a5a85ce31f48d5ffaa1fed02fc4acd8c55092e19c8eb727e46e8",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     "src/app/[locale]/operating-system/page.tsx": "49cb197e642e44f8ff59ac67428be620270a3c5fc1a8a3e56387e2d4f35613ca",
@@ -586,7 +595,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v3, inceleme H1/L1): yedek yuz unicode-range + size-adjust 99.98% ve Arial "Glyph Fallback" yuzu (67add465… → 1ebc8731…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # WEB-008 (2026-12-16, Yulalab Orchestration fix round lcp-v4, inceleme L-A): yedek yuzun unicode-range'i Plex Mono woff2 cmap'lerinin gercek 836 kod noktasina daraltildi (1ebc8731… → 4e5b190a…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # WEB-253 (2026-12-16, Yulalab Orchestration emri WEB-253 d): yalniz yorum, 43 kod noktasinin yigin sonundaki `monospace`a dusmesi bilincli fark diye yazildi; kural degismedi (4e5b190a… → 05c32ef0…, `shasum -a 256`); kurucu onayi DEGILDIR.
-    "src/app/globals.css": "05c32ef0c0000c6eafa4c060bad1411afd4922ff1a241d9d503b6b404d5a6405",
+    # YL-041b (2026-12-22, item brief YL-041): the same Hanken Grotesk faces next/font emitted, now with files from public/brand/fonts, and the class font-hanken; no other rule changed
+    # (05c32ef0… → c43a8350…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "c43a8350a6543117f16751850873b05f8e18cdde4aaf39983157e4a50764069b",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
