@@ -32,7 +32,7 @@ export function pressProducts(): PressProduct[] {
 }
 
 export function pressDownloadPath(file: PressFile): string {
-  return `/press/${file.file}`;
+  return `/brand/press/${file.file}`;
 }
 
 /** A small picture for the page; the download is always the file itself. */

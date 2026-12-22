@@ -5,7 +5,7 @@
 export type PressOrigin = "mark" | "icon" | "logo";
 
 export type PressFile = {
-  /** File name under public/press. */
+  /** File name under public/brand/press. */
   file: string;
   /** Registry slug, or null for the Yula Lab mark. */
   product: string | null;

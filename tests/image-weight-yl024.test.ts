@@ -57,6 +57,7 @@ describe("originals", () => {
     const known = new Set([
       "brand/yulalab-banner.png",
       ...["choreia", "gravita", "jablab", "lissom", "lifeos", "braavolabs", "ostinato", "burunfarki"].map((s) => `projects/${s}/icon.png`),
+      "brand/press/ostinato-icon.png", // byte copy of projects/ostinato/icon.png, a download of the press page (YL-108)
       "projects/choreia/preview-native-20261016.png",
       "projects/ostinato/preview-native-20261016.png",
       "projects/ostinato/preview-written-lesson-20261016.png",
