@@ -318,6 +318,7 @@ perl -e '$|=1; binmode STDIN; binmode STDOUT; my $n=0; while (sysread(STDIN, my 
 
   await check("a new, migrated database without a visitor is red; one row makes it green", async () => {
     const url = cluster.url("proof_new", BACKUP_ROLE);
+    cluster.sql("proof_new", `INSERT INTO ${SCHEMA}.data_request_completion_key (proof_sha256, expires_at) VALUES (repeat('c', 64), now() + interval '1 day')`); // set-up, no visitor
     const none = await copy(newOut(), { YULA_BACKUP_DATABASE_URL: url });
     want(none.status === 1 && none.err.includes("not one row") && readdirSync(at("copier", `out${outs}`)).length === 0, `empty: ${none.status} ${none.err}`);
     cluster.sql("proof_new", `INSERT INTO ${SCHEMA}.attributions (event_version, session_id_hash, event_name, locale, page_path) VALUES (1, repeat('a', 64), 'home_view', 'tr', '/tr')`);

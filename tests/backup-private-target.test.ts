@@ -186,7 +186,9 @@ describe("a copy that was not read back whole does not count", () => {
     expect(r.out).toContain(`newest copy: ${good.name}\n`);
     expect(r.out).toContain("not counted, never read back whole: 1");
     const to = fetched();
-    expect((await run(["get", "newest", to])).status).toBe(0);
+    const got = await run(["get", "newest", to]);
+    expect(got.status).toBe(0);
+    expect(got.out).toContain(`never read back whole: ${bad.name}\n`);
     expect(readdirSync(to)).toEqual([good.name]);
   });
 

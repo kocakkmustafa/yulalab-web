@@ -484,10 +484,16 @@ describe("pg-backup.sh: certificate, schema, nothing to copy, error text", () =>
   it("tables without a single row are a fault: a perfect copy of an empty database is not green", () => {
     const before = readdirSync(out).length;
     usual();
-    stub("psql", 'case "$*" in *"count(*)"*) echo 9;; esac');
+    const asked = path.join(out, "..", "asked.sql");
+    stub("psql", `case "$*" in *"count(*)"*) echo 9;; *) cat > "${asked}";; esac`);
     const r = backupWith(baseBackupEnv.YULA_BACKUP_DATABASE_URL);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("not one row");
+    const sql = readFileSync(asked, "utf8");
+    rmSync(asked);
+    expect(sql).toContain("set row_security = off;");
+    expect(sql).toContain("not in ('yulalab_migration_ledger', 'yulalab_migration_runner_ledger', 'mail_drain_lease', 'data_request_completion_key')");
+    expect(sql).toMatch(/ \\gexec\n$/);
     expect(calls()).not.toContain("pg_dump");
     expect(readdirSync(out).length).toBe(before);
   });

@@ -275,7 +275,12 @@ async function get(target, wanted, dir, expected) {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new Stop("the directory does not exist", 2);
   const out = realpathSync(dir);
   if (`${out}/`.startsWith(`${root}/`)) throw new Stop("the directory is inside the repository; refused", 2);
-  const name = wanted === "newest" ? newestGood((await list(target)).copies).name : wanted;
+  let name = wanted;
+  if (wanted === "newest") {
+    const { copies } = await list(target);
+    name = newestGood(copies).name;
+    if (copies.at(-1).name !== name) console.log(`a newer copy is there that was never read back whole: ${copies.at(-1).name}`);
+  }
   if (!NAME.test(name)) throw new Stop("not the name of a copy", 2);
   const file = path.join(out, name);
   if (existsSync(file)) throw new Stop("the file is already there; nothing is overwritten", 2);
