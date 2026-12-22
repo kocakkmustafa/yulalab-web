@@ -10,7 +10,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
-import { checkSource, DEMO_FLAGS, NOINDEX_META, PROFILES, readProfile } from "./cloudflare-profile.mjs";
+import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PROFILES, readProfile } from "./cloudflare-profile.mjs";
 
 /** Secrets of the live site, by name. None may have a value in any build. */
 export const SECRET_NAMES = ["YULA_HEALTH_SECRET", "YULA_INTAKE_DATABASE_URL", "YULA_MAIL_DATABASE_URL", "YULA_PURGE_DATABASE_URL", "YULA_COUNT_DATABASE_URL",
@@ -27,6 +27,24 @@ const PREVIEW_ONLY = [/yulalab-web-preview/g, /CLOUDFLARE_PREVIEW\w*/g, /YULA_PR
 export function foreignNames(profile, text) {
   const names = (profile === "preview" ? PRODUCTION_ONLY : PREVIEW_ONLY).flatMap((r) => text.match(r) ?? []);
   return [...new Set([...names, ...[...text.matchAll(SECRET_VALUE)].map((m) => `a value for ${m[1] ?? m[3]}`), ...(text.match(CONNECTION) ? ["a database address"] : [])])];
+}
+
+const LOOKS_SECRET = /SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE_KEY|(^|_)KEY($|_)|HMAC|DATABASE_URL|DSN|CONNECTION/;
+/**
+ * YL-045: the settings of the upload against the profile file. `given` and `file` are names. Only names of the fixed list may be there
+ * at all (CANDIDATE_VARS and the demo flags; the preview gets the flags alone), and the file may not widen that list by itself.
+ */
+export function judgeNames(profile, given, file) {
+  const open = [...DEMO_FLAGS, ...(profile === "production" ? Object.keys(CANDIDATE_VARS) : [])];
+  return [...new Set([...given, ...file])].sort().flatMap((name) => {
+    if (name === "ASSETS") return given.includes(name) ? [] : ["ASSETS is missing in the Worker"];
+    return [
+      ...(SECRET_NAMES.includes(name) || LOOKS_SECRET.test(name) ? [`${name} looks like a secret or a database address`] : []),
+      ...(open.includes(name) ? [] : [`${name} is not on the list of open settings`]),
+      ...(file.includes(name) ? [] : [`${name} is in the Worker but not in the profile file`]),
+      ...(given.includes(name) ? [] : [`${name} is in the profile file but not in the Worker`]),
+    ];
+  });
 }
 
 /** What is wrong with one answer. `closed`: it must stay out of search in every build. */
@@ -260,10 +278,9 @@ async function main(profile) {
   makeBench();
   const good = dryRun(profile);
   const names = [...good.text.matchAll(/^\s*env\.(\w+)/gm)].map((m) => m[1]).sort();
-  const wanted = ["ASSETS", ...DEMO_FLAGS].sort();
   row("guard lets this build through", "real guard, local dry run", good.ok && good.bundled ? [] : [good.text.slice(-1500)]);
   if (failed) return end(); // the rows below read what this one makes
-  row("the Worker gets only these names", names.join(" "), JSON.stringify(names) === JSON.stringify(wanted) ? [] : [`expected ${wanted.join(" ")}`]);
+  row("the Worker gets only these names", names.join(" "), [...judgeNames(profile, names, ["ASSETS", ...Object.keys(readProfile(root, profile).vars ?? {})]), ...(good.text.match(CONNECTION) ? ["a database address is among the values"] : [])]);
 
   const other = profile === "preview" ? "production" : "preview";
   const parts = [[path.join(bench, ".open-next/assets"), "assets"], ...(good.bundled ? [[good.out, "Worker"]] : [])];

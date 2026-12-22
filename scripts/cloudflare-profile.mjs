@@ -5,7 +5,7 @@
 // Each guard lists every broken rule and exits 1; a missing file or an unreadable answer is a broken
 // rule or a crash, never a pass. It prints variable names, never values. It never deploys.
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
@@ -19,6 +19,32 @@ export const DEMO_FLAGS = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OS
 export const PROFILES = Object.freeze({
   production: { file: "wrangler.production.jsonc", name: "yulalab-web", workersDev: false, foreign: /PREVIEW/i },
   preview: { file: "wrangler.jsonc", name: "yulalab-web-preview", workersDev: true, foreign: /PRODUCTION/i },
+});
+
+/**
+ * YL-045: the settings of the full candidate that are no secrets, with every value the production file may hold.
+ * They live in the reviewed file, not in the panel: a deploy replaces the panel's variables by the file's, so a form
+ * switched on in the panel would close with the next deploy. `build`: also read while the pages are made; the build gets
+ * it from the same file, so pages and Worker cannot disagree. Absent = off. Which state belongs to the day of the move:
+ * scripts/ops/cut-over-list.mjs. Automatic deletion has no "on" here; that takes a reviewed change of this list.
+ */
+export const CANDIDATE_VARS = Object.freeze({
+  LEADS_ENABLED: { values: ["0", "1"], build: true },
+  STUDIO_ENABLED: { values: ["false", "true"], build: true },
+  ALTCHA_ENABLED: { values: ["0", "1"], build: true },
+  REQUEST_GATE_ENABLED: { values: ["0", "1"], build: true },
+  NEXT_PUBLIC_ATTRIBUTION_ENABLED: { values: ["0", "1"], build: true },
+  NEXT_PUBLIC_FIELD_SPEED_ENABLED: { values: ["0", "1"], build: true },
+  EVENTS_V2_ENABLED: { values: ["0", "1"] },
+  ERROR_REPORTS_ENABLED: { values: ["0", "1"] },
+  MAIL_SITE_TEXT_ENABLED: { values: ["0", "1"] },
+  MAIL_QUOTA_ENABLED: { values: ["0", "1"] },
+  YULA_PURGE_ENABLED: { values: ["0"] },
+  YULA_DATABASE_SCHEMA: { values: ["yulalab_private"] },
+  YULA_MAIL_FROM: { values: ["yula@yulalab.com"] },
+  YULA_FROM_NAME: { values: ["Yula Lab"] },
+  YULA_REPLY_TO: { values: ["yula@yulalab.com"] },
+  YULA_LEADS_INTERNAL_ADDRESS: { values: ["yula@yulalab.com"] },
 });
 
 /** Parsed profile file. Throws on a syntax error. */
@@ -53,8 +79,13 @@ export function checkConfig(profile, config) {
     || config.assets.binding !== "ASSETS" || config.assets.directory !== ".open-next/assets") {
     out.push(`${file}: "assets" must be the ASSETS binding on .open-next/assets only`);
   }
-  if (!sameKeys(config.vars, DEMO_FLAGS) || Object.values(config.vars).some((v) => v !== "1")) {
-    out.push(`${file}: "vars" must be the three demo flags only`);
+  const extra = profile === "production" ? CANDIDATE_VARS : {};
+  const names = Object.keys(config.vars ?? {});
+  if (DEMO_FLAGS.some((k) => config.vars?.[k] !== "1") || names.some((k) => !DEMO_FLAGS.includes(k) && !Object.hasOwn(extra, k))) {
+    out.push(`${file}: "vars" must be the three demo flags${profile === "production" ? " and names of CANDIDATE_VARS" : ""} only`);
+  }
+  for (const k of names.filter((n) => Object.hasOwn(extra, n) && !extra[n].values.includes(config.vars[n]))) {
+    out.push(`${file}: ${k} holds a value this profile does not allow`);
   }
   return out;
 }
@@ -181,6 +212,21 @@ export function checkArtifact(profile, root, head) {
   return out;
 }
 
+/** Written by build-production only. A build made by hand could hold other switches, and nothing in it would show that. */
+export const RECORD = ".open-next/build-record.json";
+export const buildRecord = (root, head) => {
+  const id = readFileSync(path.join(root, ".open-next/server-functions/default/.next/BUILD_ID"), "utf8").trim();
+  const { YULA_BUILD_SHA, ...settings } = productionBuildEnv({}, head, readProfile(root, "production").vars);
+  return `${JSON.stringify({ commit: YULA_BUILD_SHA, build: id, settings }, null, 1)}\n`;
+};
+
+/** Were the pages made with the settings that stand in the profile file now? */
+export function checkBuildRecord(root, head) {
+  const file = path.join(root, RECORD);
+  if (!existsSync(file)) return ["build: no record of its settings; only build-production writes one"];
+  return readFileSync(file, "utf8") === buildRecord(root, head) ? [] : ["build: made with other settings than the profile file holds"];
+}
+
 /** Copied by `opennextjs-cloudflare deploy` just before it calls wrangler; a bare `wrangler deploy` skips it, and the Worker would render every page. */
 export function checkCacheFilled(root) {
   const id = path.join(root, ".open-next/server-functions/default/.next/BUILD_ID");
@@ -197,12 +243,16 @@ export function guard(profile, root, env) {
   return [...out, ...checkToken(env), ...source.problems, ...checkArtifact("production", root, source.head), ...checkCacheFilled(root)];
 }
 
-/** Build environment: a fixed list, so no flag, secret or preview switch of the shell reaches the build. */
-export function productionBuildEnv(env, head) {
+/**
+ * Build environment: a fixed list, so no flag, secret or preview switch of the shell reaches the build. Switches the
+ * pages are made with come from `vars` of the production file, the same place the Worker gets them from.
+ */
+export function productionBuildEnv(env, head, vars = {}) {
   const keep = ["PATH", "HOME", "USER", "SHELL", "TMPDIR", "LANG", "NODE_EXTRA_CA_CERTS"];
   return {
     ...Object.fromEntries(keep.filter((k) => env[k]).map((k) => [k, env[k]])),
     ...Object.fromEntries(DEMO_FLAGS.map((k) => [k, "1"])),
+    ...Object.fromEntries(Object.keys(CANDIDATE_VARS).filter((k) => CANDIDATE_VARS[k].build && k in vars).map((k) => [k, vars[k]])),
     NEXT_PUBLIC_W8_EXPERIENCE: "1",
     YULA_BUILD_SHA: head,
   };
@@ -217,7 +267,7 @@ function buildProduction(root) {
   const before = checkSource(root);
   const early = [...checkConfig("production", readProfile(root, "production")), ...checkEnv("production", process.env), ...before.problems];
   if (early.length) return early;
-  const env = productionBuildEnv(process.env, before.head);
+  const env = productionBuildEnv(process.env, before.head, readProfile(root, "production").vars);
   clearBuildOutput(root);
   for (const command of [
     ["pnpm", "exec", "opennextjs-cloudflare", "build", "--config", PROFILES.production.file],
@@ -228,6 +278,7 @@ function buildProduction(root) {
   }
   const after = checkSource(root);
   if (after.head !== before.head) return ["source: HEAD moved during the build"];
+  writeFileSync(path.join(root, RECORD), buildRecord(root, after.head));
   return [...after.problems, ...checkArtifact("production", root, after.head)];
 }
 
