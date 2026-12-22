@@ -59,12 +59,12 @@ describe("static WebP twins of the design and development previews (WEB-016)", (
     expect(DEV_PREVIEW_SIZES).toMatch(/px$/);
   });
 
-  it("covers 11 design previews and 7 development previews with three twins each (two downscales, one full width)", () => {
+  it("covers 11 design previews and 4 development previews with three twins each (two downscales, one full width)", () => {
     expect(designList).toHaveLength(11);
-    expect(devList).toHaveLength(7);
-    expect(twins).toHaveLength(54);
-    expect(downscaled).toHaveLength(36);
-    expect(fullWidth).toHaveLength(18);
+    expect(devList).toHaveLength(4);
+    expect(twins).toHaveLength(45);
+    expect(downscaled).toHaveLength(30);
+    expect(fullWidth).toHaveLength(15);
   });
 
   it.each(twins)("$webp exists, is WebP, and keeps the PNG's aspect ratio at $width px", ({ png, width, webp, full }) => {

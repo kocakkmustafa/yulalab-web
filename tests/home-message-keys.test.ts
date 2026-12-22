@@ -46,7 +46,7 @@ used.add("experience.loaderSkip");
 describe("home route message keys", () => {
   it("reads at least the keys the route is known to use", () => {
     expect(used.size).toBeGreaterThan(60);
-    expect(used.has("status.comingSoon")).toBe(true);
+    expect(used.has("status.research")).toBe(true);
     expect(used.has("experience.comingSoon")).toBe(false);
   });
 
