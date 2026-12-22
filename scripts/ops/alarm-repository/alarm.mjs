@@ -8,7 +8,7 @@
  * empty is red) and YULA_SITE_REPOSITORY (owner/name of the site repository).
  *
  *   node alarm.mjs relay   an alarm was opened or closed: tell the person, once
- *   node alarm.mjs watch   does the first watcher still run, and does it run without a fault?
+ *   node alarm.mjs watch   does the first watcher still run, and does it run without a fault? Was every open alarm told?
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -19,6 +19,10 @@ export const SILENT_MINUTES = 240;
 /** The first watcher is red at most every 6 hours while its chain is broken, so a fault is over when 8 hours had none. */
 export const FAULT_MINUTES = 480;
 const WATCHER_MARK = "<!-- yula-alarm:watcher -->";
+/** An alarm the relay has not told by then is told by `watch`. */
+export const RELAY_MINUTES = 20;
+const RELAY_BOT = "github-actions[bot]";
+const relayMark = (word) => `<!-- yula-relay:${word} -->`;
 const MINUTE = 60_000;
 
 async function api(method, apiPath, { token, fetchImpl }, body) {
@@ -51,7 +55,7 @@ export async function relay({ env, event, fetchImpl = fetch }) {
   const word = event.action === "closed" ? "closed" : "opened";
   const text = word === "closed" ? "Well again" : "Alarm";
   await api("POST", `/repos/${repo}/issues/${event.issue.number}/comments`, { token, fetchImpl },
-    { body: `@${person} ${text}: ${event.issue.title}\n<!-- yula-relay:${word} -->` });
+    { body: `@${person} ${text}: ${event.issue.title}\n${relayMark(word)}` });
 }
 
 export async function watch({ env, now = new Date(), fetchImpl = fetch }) {
@@ -75,6 +79,14 @@ export async function watch({ env, now = new Date(), fetchImpl = fetch }) {
     : fault < FAULT_MINUTES ? "it reports a fault of the alarm chain (see its last red run)" : null;
 
   const list = await call("GET", `/repos/${repo}/issues?state=open&per_page=100`);
+  // GitHub does not repeat a relay run that failed or never started, so an alarm nobody was told about is told here.
+  for (const issue of list) {
+    const body = issue.body ?? "";
+    if (!body.includes("<!-- yula-alarm:") || body.includes(WATCHER_MARK) || now - new Date(issue.created_at) < RELAY_MINUTES * MINUTE) continue;
+    const comments = await call("GET", `/repos/${repo}/issues/${issue.number}/comments?since=${issue.created_at}&per_page=100`);
+    if (comments.some((c) => c.user?.login === RELAY_BOT && (c.body ?? "").includes(relayMark("opened")))) continue;
+    await call("POST", `/repos/${repo}/issues/${issue.number}/comments`, { body: `@${person} Alarm: ${issue.title}\n${relayMark("opened")}` });
+  }
   const open = list.filter((issue) => (issue.body ?? "").includes(WATCHER_MARK));
   if (reason && open.length === 0) {
     await call("POST", `/repos/${repo}/issues`, {

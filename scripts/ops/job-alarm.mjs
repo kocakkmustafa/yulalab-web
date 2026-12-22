@@ -175,7 +175,11 @@ async function relayed(repo, issue, api) {
     && comments.some((c) => c.user?.login === RELAY_BOT && (c.body ?? "").includes(`<!-- yula-relay:${word} -->`));
 }
 
-/** The whole run. Returns the exit code. */
+/**
+ * The whole run. Returns the exit code.
+ * @param {{ root: string, repo: string, token: string, env?: Record<string, string | undefined>, now?: Date, fetchImpl?: typeof fetch,
+ *           watched?: typeof WATCHED, sleep?: (ms: number) => Promise<unknown>, log?: (line: string) => void, error?: (line: string) => void }} options
+ */
 export async function runAlarm({
   root, repo, token, env = process.env, now = new Date(), fetchImpl = fetch, watched = WATCHED,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log, error = console.error,
@@ -184,7 +188,7 @@ export async function runAlarm({
   const { settings, missing } = readSettings(env);
   const own = { token, fetchImpl, sleep };
   if (missing.length) {
-    error(`::error::job-alarm: ${PROBLEMS.config}: ${missing.join(", ")}`);
+    error(`::error::job-alarm: ${missing.join(", ")}`);
     return finish(new Set(["config"]), { repo, own, now, log, error });
   }
   const api = { token: settings.alarmToken, fetchImpl, sleep };

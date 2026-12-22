@@ -203,5 +203,9 @@ async function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await main();
+  // Not awaited: job-alarm.mjs imports this file, and would wait for ever for a module that itself waits for it.
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }

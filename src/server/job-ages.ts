@@ -23,7 +23,8 @@ export type JobAges = {
 const QUERY_TIMEOUT_MS = 2500;
 const HELD = `(attempts >= ${OUTBOX_MAX_ATTEMPTS} OR (send_started_at IS NOT NULL AND event_type <> 'data_request_verification'))`;
 const SUMMARY = `(payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true' OR payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true') IS TRUE`;
-const minutes = (time: string) => `floor(greatest(extract(epoch FROM now() - ${time}), 0) / 60)::int`;
+/** `greatest` alone would turn "no row" into 0, which reads as "one that is new". */
+const minutes = (time: string) => `CASE WHEN ${time} IS NOT NULL THEN floor(greatest(extract(epoch FROM now() - ${time}), 0) / 60)::int END`;
 
 export const JOB_AGES_SQL = `
   WITH queue AS (
