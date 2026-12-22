@@ -21,7 +21,7 @@ const SHA: Record<string, string> = {
   "/projects/braavolabs/design-board-01-approvals.png": "9b68431294a255e281a27300aaa410e95cdc76786c91e78e8d13f505fc643b4d",
   "/projects/braavolabs/design-board-02-runs.png": "1fcc89f9636c4867133ad32513905fbf3bb6b6a5bb11f8b53f87eaf84abedb76",
   "/projects/braavolabs/design-board-03-run-audit.png": "01bb087c4be1ffbf98126b326e32c3cc8a9e8aebbd0d8198066374369838a501",
-  "/projects/braavolabs/design-board-04-risk-monitor.png": "236cf7c8889908a24d55770b86987a5c627e4f9576384af8abac3939aba4490e",
+  "/projects/braavolabs/design-board-04-risk-monitor.png": "b758c0c6db71083cb4f47cdbda201154aa64aeb3280af79b6ad0a9028667537b",
   "/projects/braavolabs/design-board-05-agent-autonomy.png": "2f42d9b00187204fb3a82ef4f007510da25cc17c8cec4cc9d7143a3abd8f0bb8",
 };
 
@@ -64,7 +64,7 @@ describe("design previews are honest design images, not screenshots", () => {
       expect(preview.boardFile).toBe("scripts/pictures/boards.mjs");
       expect(script).toContain(preview.path.split("/").pop()!.replace(/\.png$/, ""));
     }
-    expect(script).toContain("Design board, made-up data");
+    expect(script).toContain("Design board<br>Made-up data");
   });
 
   it("keeps design previews out of product visuals and the registry; Braavolabs has no registry screenshots", () => {
@@ -118,6 +118,8 @@ describe("DesignPreviewSection", () => {
         expect(Number(img.getAttribute("width"))).toBeGreaterThan(0);
         expect(Number(img.getAttribute("height"))).toBeGreaterThan(0);
       });
+      // Only the boards drawn with made-up data say so in the page text (on a phone the words inside the picture are tiny).
+      expect(/made up|uydurmadır/.test(section.textContent!)).toBe(slug === "braavolabs");
       unmount();
     }
   });

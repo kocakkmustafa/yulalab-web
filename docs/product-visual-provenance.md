@@ -35,7 +35,7 @@ Personal-data check (viewed by eye): no name, e-mail, account, balance, photo or
 
 ## Pictures drawn from our own code (YL-082, 2026-12-22)
 
-Eight pictures are drawn by scripts in this repository. The scripts were written by an AI coding session (Claude Code) on the founder's order; no picture generator, stock picture or downloaded texture is used. `node scripts/pictures/render.mjs` draws them again (a different Chromium version may move single pixels in the pictures with text; the pinned hashes are those of the committed files).
+Eight pictures are drawn by scripts in this repository. The scripts were written by an AI coding session (Claude Code) on the founder's order; no picture generator, stock picture or downloaded texture is used. `node scripts/pictures/render.mjs` draws them again (all but the sky pass through Chromium, so another version of it may move single pixels; the pinned hashes are those of the committed files).
 
 | File | Script | Commit | What goes into it |
 |---|---|---|---|
@@ -45,10 +45,10 @@ Eight pictures are drawn by scripts in this repository. The scripts were written
 | `public/projects/braavolabs/design-board-01-approvals.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
 | `public/projects/braavolabs/design-board-02-runs.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
 | `public/projects/braavolabs/design-board-03-run-audit.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
-| `public/projects/braavolabs/design-board-04-risk-monitor.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
+| `public/projects/braavolabs/design-board-04-risk-monitor.png` | `scripts/pictures/boards.mjs` | `898902d8` | see below |
 | `public/projects/braavolabs/design-board-05-agent-autonomy.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
 
-The five boards use the colours and the English interface texts of our own Braavolabs web app, the committed Braavolabs icon and Hanken Grotesk. All names, amounts, numbers and times are made up, and each board says "Design board, made-up data". They are drawings, not captures of the running app. The WebP twins (`-828w`, `-1200w`, `-1500w`) are made from the PNG by the same run. The origin of the app icons themselves is not part of this table (`docs/security/components.json`, product marks).
+The five boards use the colours and the English interface labels of our own Braavolabs web app (whole sentences such as the reason of a stop are written for the board, after the product's own rules), the committed Braavolabs icon and Hanken Grotesk. All names, amounts, numbers and times are made up, and each board carries the words "Design board" and "Made-up data". They are drawings, not captures of the running app. The WebP twins (`-828w`, `-1200w`, `-1500w`) are made from the PNG by the same run. The origin of the app icons themselves is not part of this table (`docs/security/components.json`, product marks).
 
 ## Gap (left as is)
 

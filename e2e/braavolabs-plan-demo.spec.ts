@@ -28,11 +28,11 @@ for (const [locale, url, disclaimer, announceAfterContent, note] of PAGES) {
       await ready(page);
       await page.waitForLoadState("networkidle");
       const requests: string[] = [];
-      // The lazy design-preview images sit right above the demo; scrolling the
+      // The lazy design-board images sit right above the demo; scrolling the
       // demo into view makes the browser fetch them. That is the page's own
       // lazy loading, not a request the demo makes, so it is not counted.
       page.on("request", (r) => {
-        if (new URL(r.url()).pathname.includes("/design-preview-")) return;
+        if (new URL(r.url()).pathname.includes("/design-board-")) return;
         requests.push(r.method() + " " + r.url());
       });
 

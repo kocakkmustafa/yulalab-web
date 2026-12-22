@@ -110,7 +110,9 @@ Own pictures: public/brand/yulalab-banner.png, the two pictures
 public/experience/stella-dawn.webp and values-band.webp, and the design boards
 public/projects/braavolabs/design-board-* are drawn by the scripts in
 scripts/pictures of this repository. They contain no third-party picture or
-texture; their only typeface is Hanken Grotesk (item 3b). File by file:
+texture; their only typeface is Hanken Grotesk (item 3b). The app icons shown
+in values-band.webp and the small product mark on the boards are our product
+marks; they are not covered by this statement (see below). File by file:
 docs/product-visual-provenance.md.
 
 Not covered here: the license or ownership of the other product images under
