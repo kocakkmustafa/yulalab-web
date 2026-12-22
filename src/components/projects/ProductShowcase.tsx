@@ -2,6 +2,7 @@ import { localized } from "@/lib/localized";
 import { Reveal } from "@/components/common/Reveal";
 import { productShowcase, SHOWCASE_LABELS } from "@/data/product-showcase";
 import type { Locale } from "@/lib/types";
+import { formatMoney } from "@/lib/locale-format";
 
 const KICKER = "font-mono text-[11px] tracking-[0.22em] uppercase text-ink-400";
 
@@ -149,7 +150,7 @@ export function ProductCompany({ slug, locale }: { slug: string; locale: Locale 
 function formatPrice(amount: { TRY?: number; USD: number }, locale: Locale): string {
   const currency = locale === "tr" && amount.TRY !== undefined ? "TRY" : "USD";
   const value = currency === "TRY" ? amount.TRY! : amount.USD;
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(value);
+  return formatMoney(value, locale, currency);
 }
 
 /**

@@ -69,7 +69,7 @@ describe.each(SUPPORTED_LOCALES)("page language %s", (locale) => {
 describe("the link in the verification mail", () => {
   const token = "a".repeat(64);
   it("opens the page in the process language", () => {
-    expect(dataRequestVerificationUrl(token, "tr")).toBe(`https://yulalab.com/data-request/verify#token=${token}`);
+    expect(dataRequestVerificationUrl(token, "tr")).toBe(`https://yulalab.com/tr/data-request/verify#token=${token}`);
     expect(dataRequestVerificationUrl(token, "en")).toBe(`https://yulalab.com/en/data-request/verify#token=${token}`);
   });
 });

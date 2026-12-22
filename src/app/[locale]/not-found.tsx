@@ -18,7 +18,7 @@ export default function NotFound() {
         href="/"
         className="mt-8 inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-[14px] hover:border-white/30 hover:bg-white/[0.04] transition-colors"
       >
-        <ArrowLeft size={14} strokeWidth={2} /> {tc("home")}
+        <ArrowLeft size={14} strokeWidth={2} className="rtl:-scale-x-100" /> {tc("home")}
       </Link>
     </div>
   );

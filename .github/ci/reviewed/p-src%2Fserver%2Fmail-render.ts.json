@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/mail-render.ts",
+  "publishedSha256": null,
+  "candidateSha256": "530a27cd385630d27885017f096dfb32edea305c23b70d353e650eecb399c1fa",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-067a: mails to people outside pass one safe template (mail-render.ts, process-mails.ts); the Turkish link names its language; own text only behind MAIL_SITE_TEXT_ENABLED, off YL-067a review: language and direction repeated inside the mail, stateless link rule, one renderer per mail to a person"
+}

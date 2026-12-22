@@ -18,6 +18,7 @@ import {
 import { FORBIDDEN } from "../../../../scripts/forbidden-patterns.mjs";
 import { RAW_RETENTION_DAYS } from "@/lib/analytics/session-hash";
 import type { Locale } from "@/lib/types";
+import { formatNumber } from "@/lib/locale-format";
 
 /**
  * Operating System / how this lab works (roadmap §4.5, §5.6).
@@ -120,7 +121,7 @@ function OperatingSystem() {
                 </p>
               </div>
               <div className="shrink-0 font-mono text-[11px] text-ink-400">
-                {text(locale, "iddia", "claims")}: <bdi>{new Intl.NumberFormat(locale).format(counts[lvl.kind])}</bdi>
+                {text(locale, "iddia", "claims")}: <bdi>{formatNumber(counts[lvl.kind], locale)}</bdi>
               </div>
             </div>
           ))}
@@ -142,7 +143,7 @@ function OperatingSystem() {
                   {text(locale, row.labelTr, row.labelEn)}
                 </span>
                 <span className="font-mono text-[11px] text-ink-400">
-                  {text(locale, "ürün", "products")}: <bdi>{new Intl.NumberFormat(locale).format(row.count)}</bdi>
+                  {text(locale, "ürün", "products")}: <bdi>{formatNumber(row.count, locale)}</bdi>
                 </span>
               </div>
               <p className="mt-2 text-[14.5px] leading-relaxed text-ink-300">

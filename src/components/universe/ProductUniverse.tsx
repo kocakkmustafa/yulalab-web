@@ -356,7 +356,7 @@ export function ProductUniverse({
                     className="inline-flex items-center gap-2 text-[15px] underline underline-offset-4 focusable"
                     data-testid="panel-open-full"
                   >
-                    {t("openFull")} <span aria-hidden>→</span>
+                    {t("openFull")} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
                   </Link>
                   <button type="button" onClick={closePanel} className="font-mono text-[10.5px] tracking-[0.16em] uppercase text-ink-400 hover:text-ink-50 focusable">
                     {t("closePanel")}
