@@ -998,7 +998,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Bir işi tarif et.",
-          "result": "Sohbet ve kodlama ajanı işi üstlenir; her çalıştırmanın maliyetini görürsün."
+          "result": "Sohbet ajanı işi üstlenir; her çalıştırmanın maliyetini görürsün."
         },
         "s2": {
           "product": "LifeOS",

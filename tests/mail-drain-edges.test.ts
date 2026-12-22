@@ -12,6 +12,7 @@ import {
 } from "@/server/data-request-token";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 
 installFakeTemplateIds();
 
@@ -46,6 +47,7 @@ beforeAll(async () => {
   for (const file of ["0002_leads_consents_outbox.sql", "0003_data_request_verification.sql"]) {
     await pool.query(readFileSync(path.resolve(import.meta.dirname, "../db/migrations", file), "utf8"));
   }
+  await applyMailDrainMigrations(pool);
   // The two columns 0004 adds and the drain reads; the rest of 0004 is role grants this test does not need.
   await pool.query(`ALTER TABLE data_requests
     ADD COLUMN verification_token_key_id text, ADD COLUMN verification_queue_expires_at timestamptz`);
