@@ -1,49 +1,25 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { Pool } from "pg";
+import type { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { FIELD_DEVICES, FIELD_METRICS, FIELD_PAGES, type FieldMetric } from "@/lib/field-speed";
 import { readFieldSpeed, recordFieldSpeed } from "@/server/field-speed";
-import { testDatabaseUrl } from "./helpers/attribution-db";
+import { openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
 
-/** YL-103: the requested table, exactly as written in the document, against a real PostgreSQL with real roles. */
-const SCHEMA = "t_field_speed";
-const [INTAKE, MAIL, PURGE] = ["intake", "mail", "purge"].map((role) => `t_field_speed_${role}`);
-const [, TABLE_SQL, PURGE_SQL] = readFileSync(path.resolve(import.meta.dirname, "../docs/operations/field-speed.md"), "utf8")
-  .split("```sql\n").map((part) => part.split("```")[0]);
+/** YL-103: the table of migration 0022 and the code that counts in it, against a real PostgreSQL with real roles. */
 const SHA = "a1".repeat(20);
 
+let db: RoleDatabase;
 let admin: Pool;
 let intake: Pool;
 let mail: Pool;
 let purge: Pool;
-const login = (role: string) => {
-  const url = new URL(testDatabaseUrl(SCHEMA));
-  url.username = role;
-  return new Pool({ connectionString: url.toString(), max: 5, options: `-c search_path=${SCHEMA}` });
-};
 
 beforeAll(async () => {
-  admin = new Pool({ connectionString: testDatabaseUrl(SCHEMA), max: 1 });
-  await admin.query(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
-  await admin.query(`DROP ROLE IF EXISTS ${INTAKE}, ${MAIL}, ${PURGE}`);
-  await admin.query(`CREATE SCHEMA ${SCHEMA}`);
-  for (const role of [INTAKE, MAIL, PURGE]) {
-    await admin.query(`CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT`);
-    await admin.query(`GRANT USAGE ON SCHEMA ${SCHEMA} TO ${role}`);
-  }
-  await admin.query(`BEGIN; SET LOCAL search_path = ${SCHEMA};
-    SELECT set_config('yulalab.intake_role', '${INTAKE}', true), set_config('yulalab.mail_role', '${MAIL}', true),
-           set_config('yulalab.purge_role', '${PURGE}', true);
-    ${TABLE_SQL} COMMIT;`);
-  [intake, mail, purge] = [INTAKE, MAIL, PURGE].map(login);
-});
+  db = await openRoleDatabase("t_field_speed");
+  ({ admin, intake, mail, purge } = db);
+}, 180_000);
 
 afterAll(async () => {
-  await Promise.all([intake, mail, purge].map((pool) => pool?.end()));
-  await admin.query(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
-  await admin.query(`DROP ROLE IF EXISTS ${INTAKE}, ${MAIL}, ${PURGE}`);
-  await admin.end();
+  await db?.close();
 });
 
 beforeEach(async () => {
@@ -95,7 +71,9 @@ it("gives each role only what it needs, and the purge only weeks past 13 weeks",
   const due = `week < (now() AT TIME ZONE 'UTC')::date - 91`;
   const { rows: [{ n }] } = await admin.query(`SELECT count(*)::int AS n FROM field_speed_counts WHERE ${due}`);
   expect(n).toBeGreaterThanOrEqual(3);
-  expect((await purge.query(PURGE_SQL.replace("as_of", "(now() + interval '900 days')"))).rowCount).toBe(n);
+  // A real run with a clock a few minutes ahead (the most the function takes) deletes nothing early.
+  const { rows: purged } = await purge.query("SELECT affected::int AS n FROM purge_expired(false, now() + interval '4 minutes') WHERE target = 'field_speed_counts'");
+  expect(purged).toEqual([{ n }]);
   expect((await admin.query(`SELECT 1 FROM field_speed_counts WHERE ${due}`)).rowCount).toBe(0);
   expect((await admin.query("SELECT 1 FROM field_speed_counts")).rowCount).toBe(9 - n);
 });

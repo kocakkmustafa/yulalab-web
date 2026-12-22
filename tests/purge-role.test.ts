@@ -27,8 +27,8 @@ const SCHEMA = "t_pr";
 const [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT] = ["owner", "viewowner", "intake", "mail", "purge", "count"].map((r) => `t_pr_${r}`);
 const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT];
 const DAY = 24 * 60 * 60 * 1000;
-/** It adds a target to the purge function and its views, so a test that goes back to an older text applies them again. */
-const COUNT_TABLES = ["0021_mail_quota_hours.sql"];
+/** They add a target each to the purge function and its views, so a test that goes back to an older text applies them again. */
+const COUNT_TABLES = ["0021_mail_quota_hours.sql", "0022_field_speed_counts.sql"];
 const migration = (file: string) => readFileSync(path.resolve(import.meta.dirname, "../db/migrations", file), "utf8");
 const SECRET = "test-cron-secret-not-real";
 
@@ -413,7 +413,7 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
       mails: ["dueSoon", "lead_internal_route 1 second", "leaving", "mailKept", "windowClosed", "young"],
       leads: 0,
     });
-    for (const again of [await manual(true), await manual(false)]) expect(Object.values(again)).toEqual(Array(8).fill(0));
+    for (const again of [await manual(true), await manual(false)]) expect(Object.values(again)).toEqual(Array(9).fill(0));
   });
 
   it.each([["the route", byRoute, byHand], ["the manual run", byHand, byRoute]])(
@@ -768,6 +768,8 @@ describe("the purge role can do nothing else", () => {
       "data_requests UPDATE verification_state,verification_token_hash",
       "event_outbox DELETE",
       "event_outbox SELECT aggregate_id,delivered_at,event_type,purge_at,send_started_at",
+      "field_speed_counts DELETE",
+      "field_speed_counts SELECT week",
       "leads DELETE",
       "leads SELECT retention_until",
       "mail_quota_hours DELETE",

@@ -88,6 +88,8 @@ const seedSql = `
   INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('c', 64), 'seed', now(), 2, now() + interval '1 hour');
   INSERT INTO request_gate_salts (day, salt) VALUES (current_date - 1, decode(repeat('ab', 32), 'hex'));
   INSERT INTO mail_quota_hours (hour, verification, staff) VALUES (date_trunc('hour', now(), 'UTC'), 3, 1);
+  INSERT INTO field_speed_counts (week, release, device, page, metric, value, hits)
+    VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date, repeat('a1', 20), 'phone', 'home', 'lcp', 1300, 2);
   INSERT INTO yulalab_migration_ledger (migration_id, prestate) VALUES ('seed', '{}') ON CONFLICT DO NOTHING`;
 
 /** Every row of every table, and every right, policy, membership, role setting and object: "nothing changed". */
@@ -470,7 +472,7 @@ describe("the site's own functions, each as the role it logs in with", () => {
       env: { DATA_REQUEST_COMPLETION_SECRET: "test-credential-not-real", DATA_REQUEST_COMPLETION_EXPIRES_AT: new Date(Date.now() + 3_600_000).toISOString() },
     })).toBe(true);
     // The two counting views, read by the roles that use them, through the narrower view owner.
-    expect((await pools.count.query(`SELECT count(*)::int AS n FROM ${SCHEMA}.purge_pending_counts`)).rows[0].n).toBe(8);
-    expect((await pools.purge.query("SELECT target FROM purge_expired(true)")).rowCount).toBe(8);
+    expect((await pools.count.query(`SELECT count(*)::int AS n FROM ${SCHEMA}.purge_pending_counts`)).rows[0].n).toBe(9);
+    expect((await pools.purge.query("SELECT target FROM purge_expired(true)")).rowCount).toBe(9);
   });
 });
