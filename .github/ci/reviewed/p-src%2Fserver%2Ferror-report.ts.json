@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/error-report.ts",
+  "publishedSha256": null,
+  "candidateSha256": "7814791ec91403a35d5d7ed934e12e76d918f9dc779e268138006305fa28275f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default YL-078a: error lines without personal data YL-078a: MailTemplateError (YL-067a) added to the fixed names"
+}
