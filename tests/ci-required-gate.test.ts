@@ -745,8 +745,16 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(unitJob.env).toMatchObject({ SHARDS_RESULT: "${{ needs.unit-shard.result }}" });
     expect(unitRuns[0]).toBe('echo "unit-shard result=$SHARDS_RESULT"\ntest "$SHARDS_RESULT" = "success"\n');
     const merge = unitRuns.flatMap((r) => testCommandsOf(r));
-    expect(merge).toHaveLength(1);
-    expect(merge[0]).toMatch(/^pnpm test --merge-reports="\$RUNNER_TEMP\/unit-shards" --coverage --reporter=default --reporter=json --outputFile="\$RUNNER_TEMP\/verification-evidence\/unit-results\.json" /);
+    // Whole and exact: nothing may be hung behind it, because the floor speaks only through the exit code.
+    expect(merge).toEqual([
+      'pnpm test --merge-reports="$RUNNER_TEMP/unit-shards" --coverage --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/verification-evidence/unit-results.json" 2>&1 | tee "$RUNNER_TEMP/verification-evidence/unit.log"',
+    ]);
+    const gateSteps = stepsOf(unitJob);
+    const mergeStep = gateSteps.find((st) => st.id === "unit");
+    expect(String(mergeStep?.run)).toMatch(/^set -euo pipefail\n/);
+    expect(mergeStep).not.toHaveProperty("if");
+    expect(gateSteps[0]).not.toHaveProperty("if");
+    for (const st of gateSteps) expect([undefined, "${{ !cancelled() }}"], String(st.name)).toContain(st.if);
     expect(unitRuns.join("\n")).toContain('= "unit-blob-1.json unit-blob-2.json "');
     const dl = stepsOf(unitJob).filter((st) => String(st.uses ?? "").startsWith("actions/download-artifact@"));
     expect(dl.map((st) => st.with)).toEqual([{ pattern: "unit-shard-*", path: "${{ runner.temp }}/unit-shards", "merge-multiple": true }]);
