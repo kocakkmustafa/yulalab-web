@@ -14,6 +14,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const STATUSES = ["allowed", "needs-notice", "needs-decision", "unknown"];
+// A component can never be listed weaker than the policy of its licence: allowed < needs-notice < needs-decision < unknown.
+const STRENGTH = new Map(STATUSES.map((s, i) => [s, i]));
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function unquote(s) {
@@ -51,9 +53,16 @@ export function parseLockfile(text) {
   if (!/^lockfileVersion: '9\./m.test(text)) throw new Error("unsupported lockfile version (expected 9.x)");
   const sec = sections(text);
   const names = new Set();
+  const external = new Set();
+  let pkg = null;
   for (const line of sec.packages ?? []) {
     const m = /^ {2}(\S.*):\s*$/.exec(line);
-    if (m) names.add(nameOfKey(unquote(m[1])));
+    if (m) {
+      pkg = nameOfKey(unquote(m[1]));
+      names.add(pkg);
+    }
+    // registry packages resolve with an integrity hash only; anything else is a different source
+    if (pkg && /^ {4}resolution:/.test(line) && /\b(tarball|type|repo|directory):/.test(line)) external.add(pkg);
   }
   if (names.size === 0) throw new Error("no packages found in the lockfile");
   // Graph of snapshots (keys keep the peer suffix, so an edge name@version(peers) finds its snapshot).
@@ -125,7 +134,7 @@ export function parseLockfile(text) {
   }
   // Anything in `packages:` that neither walk reached (should not happen) is treated as prod: the safe side.
   for (const n of names) if (!prod.has(n) && !dev.has(n)) prod.add(n);
-  return { names, prod, dev, prodVersions };
+  return { names, prod, dev, prodVersions, external };
 }
 
 /**
@@ -136,6 +145,7 @@ export function checkComponents(list, lock) {
   const problems = [];
   const policy = list.licensePolicy ?? {};
   const comps = list.components ?? {};
+  for (const [l, p] of Object.entries(policy)) if (!STRENGTH.has(p.status) || p.status === "unknown") problems.push(`licensePolicy ${l}: status "${p.status}" is not allowed, needs-notice or needs-decision`);
   for (const name of [...lock.names].sort()) {
     const c = comps[name];
     if (!c) {
@@ -144,8 +154,11 @@ export function checkComponents(list, lock) {
     }
     const scope = lock.prod.has(name) ? "prod" : "dev";
     if (!STATUSES.includes(c.status)) problems.push(`${name}: status "${c.status}" is not one of ${STATUSES.join(", ")}`);
+    if (scope === "prod" && c.scope === "dev") problems.push(`${name}: listed as dev-only, but the lockfile now reaches it from production`);
+    if (lock.external.has(name) && !c.external) problems.push(`${name}: the lockfile resolves it from outside the npm registry (tarball, git or directory); mark the entry "external": true only after reviewing the source`);
+    if (scope === "prod" && c.status === "unknown" && c.basis === "none") problems.push(`${name}: reached from production with no licence evidence at all (no installed package, no sibling); decide it before it ships`);
     if (!c.license || /^unknown$/i.test(c.license)) {
-      if (c.status !== "unknown") problems.push(`${name}: no licence, so the status must be "unknown"`);
+      if (c.status !== "unknown" && c.status !== "needs-decision") problems.push(`${name}: no licence, so the status must be "unknown" or "needs-decision"`);
       continue;
     }
     for (const l of [c.license, ...Object.values(c.perVersion ?? {})]) {
@@ -154,7 +167,7 @@ export function checkComponents(list, lock) {
         problems.push(`${name}: licence ${l} has no entry in licensePolicy`);
         continue;
       }
-      if (c.status === "allowed" && p.status !== "allowed") problems.push(`${name}: ${l} is "${p.status}" by policy, not "allowed"`);
+      if (c.status !== "unknown" && STRENGTH.get(c.status) < STRENGTH.get(p.status)) problems.push(`${name}: ${l} is "${p.status}" by policy, so the entry cannot be "${c.status}"`);
     }
     // A development-only licence must not sit on a version that the lockfile reaches from production.
     for (const v of lock.prodVersions.get(name) ?? []) {
@@ -162,7 +175,6 @@ export function checkComponents(list, lock) {
       if (policy[l]?.devOnly) problems.push(`${name}@${v}: ${l} is allowed for development tools only but the lockfile reaches this version from production`);
     }
     if (c.status === "allowed" && c.basis !== "installed") problems.push(`${name}: "allowed" needs a licence read from the installed package (basis "installed"), not "${c.basis}"`);
-    if (scope === "prod" && c.scope === "dev") problems.push(`${name}: listed as dev-only, but the lockfile now reaches it from production`);
   }
   const stale = Object.keys(comps).filter((n) => !lock.names.has(n)).sort();
   return { problems, stale };
@@ -177,7 +189,7 @@ export function checkInstalled(list, rawJson) {
       const c = comps[pkg.name];
       if (!c) problems.push(`installed but not on the list: ${pkg.name} (${license})`);
       else if (c.basis === "none") continue; // licence never read on the reviewing machine; reported as unknown on the list
-      else if (c.license !== license && !Object.values(c.perVersion ?? {}).includes(license)) problems.push(`${pkg.name}: installed licence is ${license}, the list says ${c.license}`);
+      else for (const v of pkg.versions) if ((c.perVersion?.[v] ?? c.license) !== license) problems.push(`${pkg.name}@${v}: installed licence of ${v} is ${license}, the list says ${c.perVersion?.[v] ?? c.license}`);
     }
   }
   return problems;

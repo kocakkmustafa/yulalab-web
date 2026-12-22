@@ -22,10 +22,12 @@
       "status": "allowed"
     },
     "CC0-1.0": {
-      "status": "allowed"
+      "status": "allowed",
+      "note": "not in license-report.mjs PERMISSIVE; a production package with it fails there until reviewed"
     },
     "MIT-0": {
-      "status": "allowed"
+      "status": "allowed",
+      "note": "not in license-report.mjs PERMISSIVE; a production package with it fails there until reviewed"
     },
     "Apache-2.0 AND MIT": {
       "status": "allowed"
@@ -230,7 +232,7 @@
       "owner": "Orchestration (yulalab web)",
       "date": "2026-12-01",
       "reviewBy": "2027-01-31",
-      "source": "scripts/license-report.mjs:25 and NOTICE:19"
+      "source": "scripts/license-report.mjs:22 and NOTICE:19"
     },
     {
       "id": "EX-LIC-002",
@@ -240,7 +242,7 @@
       "owner": "Orchestration (yulalab web)",
       "date": "2026-12-01",
       "reviewBy": "2027-01-31",
-      "source": "scripts/license-report.mjs:26 and NOTICE:34"
+      "source": "scripts/license-report.mjs:23 and NOTICE:34"
     },
     {
       "id": "EX-LIC-003",
@@ -656,7 +658,7 @@
     "@edge-runtime/primitives": {"license":"MPL-2.0","scope":"dev","basis":"installed","status":"allowed"},
     "@edge-runtime/vm": {"license":"MPL-2.0","scope":"dev","basis":"installed","status":"allowed"},
     "@emnapi/core": {"license":"unknown","scope":"dev","basis":"none","status":"unknown"},
-    "@emnapi/runtime": {"license":"unknown","scope":"prod","basis":"none","status":"unknown"},
+    "@emnapi/runtime": {"license":"unknown","scope":"prod","basis":"none","status":"needs-decision"},
     "@emnapi/wasi-threads": {"license":"unknown","scope":"dev","basis":"none","status":"unknown"},
     "@esbuild/aix-ppc64": {"license":"MIT","scope":"dev","basis":"sibling:@esbuild","status":"unknown"},
     "@esbuild/android-arm": {"license":"MIT","scope":"dev","basis":"sibling:@esbuild","status":"unknown"},
@@ -715,18 +717,18 @@
     "@img/sharp-libvips-linux-riscv64": {"license":"LGPL-3.0-or-later","scope":"prod","basis":"sibling:@img/sharp-libvips","status":"unknown"},
     "@img/sharp-libvips-linux-s390x": {"license":"LGPL-3.0-or-later","scope":"prod","basis":"sibling:@img/sharp-libvips","status":"unknown"},
     "@img/sharp-libvips-linux-x64": {"license":"LGPL-3.0-or-later","scope":"prod","basis":"sibling:@img/sharp-libvips","status":"unknown"},
-    "@img/sharp-libvips-linuxmusl-arm64": {"license":"unknown","scope":"prod","basis":"none","status":"unknown"},
-    "@img/sharp-libvips-linuxmusl-x64": {"license":"unknown","scope":"prod","basis":"none","status":"unknown"},
+    "@img/sharp-libvips-linuxmusl-arm64": {"license":"LGPL-3.0-or-later","scope":"prod","basis":"sibling:@img/sharp-libvips","status":"unknown"},
+    "@img/sharp-libvips-linuxmusl-x64": {"license":"LGPL-3.0-or-later","scope":"prod","basis":"sibling:@img/sharp-libvips","status":"unknown"},
     "@img/sharp-linux-arm": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
     "@img/sharp-linux-arm64": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
     "@img/sharp-linux-ppc64": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
     "@img/sharp-linux-riscv64": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
     "@img/sharp-linux-s390x": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
     "@img/sharp-linux-x64": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
-    "@img/sharp-linuxmusl-arm64": {"license":"unknown","scope":"prod","basis":"none","status":"unknown"},
-    "@img/sharp-linuxmusl-x64": {"license":"unknown","scope":"prod","basis":"none","status":"unknown"},
+    "@img/sharp-linuxmusl-arm64": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
+    "@img/sharp-linuxmusl-x64": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
     "@img/sharp-wasm32": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
-    "@img/sharp-webcontainers-wasm32": {"license":"unknown","scope":"prod","basis":"none","status":"unknown"},
+    "@img/sharp-webcontainers-wasm32": {"license":"unknown","scope":"prod","basis":"none","status":"needs-decision"},
     "@img/sharp-win32-arm64": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
     "@img/sharp-win32-ia32": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
     "@img/sharp-win32-x64": {"license":"Apache-2.0","scope":"prod","basis":"sibling:@img/sharp","status":"unknown"},
@@ -752,7 +754,7 @@
     "@next/safe-image-optimization-linux-riscv64-gnu": {"license":"MIT","scope":"prod","basis":"sibling:@next/safe-image-optimization","status":"unknown"},
     "@next/safe-image-optimization-linux-x64-gnu": {"license":"MIT","scope":"prod","basis":"sibling:@next/safe-image-optimization","status":"unknown"},
     "@next/safe-image-optimization-linux-x64-musl": {"license":"MIT","scope":"prod","basis":"sibling:@next/safe-image-optimization","status":"unknown"},
-    "@next/safe-image-optimization-webcontainers-wasm": {"license":"unknown","scope":"prod","basis":"none","status":"unknown"},
+    "@next/safe-image-optimization-webcontainers-wasm": {"license":"unknown","scope":"prod","basis":"none","status":"needs-decision"},
     "@next/safe-image-optimization-win32-arm64-msvc": {"license":"MIT","scope":"prod","basis":"sibling:@next/safe-image-optimization","status":"unknown"},
     "@next/safe-image-optimization-win32-x64-msvc": {"license":"MIT","scope":"prod","basis":"sibling:@next/safe-image-optimization","status":"unknown"},
     "@next/swc-darwin-arm64": {"license":"MIT","scope":"prod","basis":"installed","status":"allowed"},

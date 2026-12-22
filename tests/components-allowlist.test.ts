@@ -57,7 +57,7 @@ snapshots:
 const policy = { MIT: { status: "allowed" }, "MPL-2.0": { status: "allowed", devOnly: true } };
 const entry = (license: string, scope: string, status = "allowed") => ({ license, scope, basis: "installed", status });
 const goodList = () => ({
-  licensePolicy: policy,
+  licensePolicy: structuredClone(policy) as Record<string, { status: string; devOnly?: boolean }>,
   components: { "app-lib": entry("MIT", "prod"), "@s/shared": entry("MIT", "prod"), "dev-tool": entry("MIT", "dev") },
 });
 
@@ -101,6 +101,34 @@ describe("component check", () => {
     expect(check((x) => Object.assign(x.components["app-lib"], { license: "unknown" })).problems.join()).toContain('status must be "unknown"');
     expect(check((x) => Object.assign(x.components["app-lib"], { basis: "sibling:x" })).problems.join()).toContain('basis "installed"');
   });
+  it("an unknown-licence entry cannot hide a wrong scope, and an outside-registry source needs review", () => {
+    expect(check((x) => Object.assign(x.components["app-lib"], { license: "unknown", status: "unknown", scope: "dev" })).problems.join()).toContain("listed as dev-only");
+    const ext = parseLockfile(FIXTURE.replace("app-lib@1.0.0:\n    resolution: {integrity: sha512-x}", "app-lib@1.0.0:\n    resolution: {tarball: https://example.test/a.tgz}"));
+    expect(checkComponents(goodList(), ext).problems.join()).toContain("outside the npm registry");
+    const reviewed = goodList();
+    Object.assign(reviewed.components["app-lib"], { external: true });
+    expect(checkComponents(reviewed, ext).problems).toEqual([]);
+  });
+  it("a component cannot be listed weaker than its licence policy, and the policy itself is checked", () => {
+    const gpl = (x: ReturnType<typeof goodList>) => {
+      Object.assign(x.licensePolicy, { "GPL-3.0-only": { status: "needs-decision" } });
+      Object.assign(x.components["app-lib"], { license: "GPL-3.0-only" });
+    };
+    expect(check(gpl).problems.join()).toContain('cannot be "allowed"');
+    expect(check((x) => { gpl(x); x.components["app-lib"].status = "needs-decision"; }).problems).toEqual([]);
+    expect(check((x) => Object.assign(x.licensePolicy, { MIT: { status: "forbidden" } })).problems.join()).toContain("licensePolicy MIT");
+  });
+  it("production reach with no licence evidence cannot stay 'unknown'", () => {
+    expect(check((x) => Object.assign(x.components["app-lib"], { license: "unknown", basis: "none", status: "unknown" })).problems.join()).toContain("no licence evidence");
+  });
+  it("a development-only licence on a dev version is fine while the production version has another", () => {
+    const lf = parseLockfile(FIXTURE.replace("dev-tool@1.0.0:\n    dependencies:", "dev-tool@1.0.0:\n    dependencies:\n      app-lib: 1.0.0"));
+    const x = goodList();
+    Object.assign(x.components["app-lib"], { perVersion: { "1.0.0": "MIT" } });
+    expect(checkComponents(x, lf).problems).toEqual([]);
+    Object.assign(x.components["app-lib"], { license: "MPL-2.0", perVersion: { "1.0.0": "MPL-2.0" } });
+    expect(checkComponents(x, lf).problems.join()).toContain("app-lib@1.0.0");
+  });
   it("fails when a development-only licence is reached from production", () => {
     expect(check((x) => Object.assign(x.components["app-lib"], { license: "MPL-2.0" })).problems.join()).toContain("development tools only");
   });
@@ -116,7 +144,9 @@ describe("component check", () => {
     const raw = JSON.stringify({ "GPL-3.0-only": [{ name: "app-lib", versions: ["1.0.0"] }], MIT: [{ name: "stranger", versions: ["1.0.0"] }] });
     const p = checkInstalled(goodList(), raw);
     expect(p).toHaveLength(2);
-    expect(p.join()).toContain("installed licence is GPL-3.0-only");
+    const perVersion = JSON.stringify({ ISC: [{ name: "app-lib", versions: ["1.0.0"] }] });
+    expect(checkInstalled({ components: { "app-lib": { license: "MIT", perVersion: { "1.0.0": "MIT", "2.0.0": "ISC" } } } }, perVersion)).toHaveLength(1);
+    expect(p.join()).toContain("is GPL-3.0-only");
     expect(p.join()).toContain("installed but not on the list: stranger");
   });
 });
@@ -208,23 +238,34 @@ describe("no bot or schedule can deploy or publish", () => {
       const doc = parse(read(`.github/workflows/${f}`)) as { on: Record<string, unknown> };
       const on = doc.on;
       for (const t of Object.keys(on)) expect(ALLOWED_TRIGGERS, `${f}: ${t}`).toContain(t);
-      if (on.push) expect((on.push as { branches?: string[] }).branches, `${f}: push needs branches`).toEqual(["main"]);
+      if (on.push) expect(on.push, `${f}: push is main branch only, nothing else`).toEqual({ branches: ["main"] });
     }
   });
   it("only a person can start a deploy: nothing writes to the repository, publishes or calls a deploy interface", () => {
     const banned: [RegExp, string][] = [
-      [/git\s+push/, "git push"],
+      [/git\s+(-\S+\s+\S+\s+)*push/, "git push"],
+      [/api\.github\.com/, "direct GitHub API call"],
+      [/netlify-cli|\bntl\s/i, "netlify CLI"],
       [/\bgh\s+(pr|release|workflow|api)\b/, "gh pr/release/workflow/api"],
       [/netlify\s+(deploy|api|build)/i, "netlify deploy"],
       [/api\.netlify\.com|build_hooks|hooks\.netlify/i, "netlify API or build hook"],
       [/wrangler(\s+\S+)*\s+(deploy|publish|versions|pages|rollback)/i, "wrangler deploy"],
       [/pnpm\s+(publish|release)|npm\s+publish/, "package publish"],
       [/pull_request_target|workflow_run|repository_dispatch/, "privileged trigger"],
-      [/(contents|deployments|packages|pull-requests|id-token|actions):\s*write/, "write permission"],
+      [/:\s*["']?write(-all)?["']?\s*$/m, "write permission (any scope, any quoting)"],
+      [/permissions:\s*["']?write-all/, "write-all"],
     ];
     for (const f of files) {
       const text = strip(read(`.github/workflows/${f}`));
       for (const [re, what] of banned) expect(re.test(text), `${f}: ${what}`).toBe(false);
+    }
+  });
+  it("only reviewed actions are used, no reusable workflow from elsewhere, and every workflow sets permissions", () => {
+    const REVIEWED = ["actions/checkout", "actions/download-artifact", "actions/setup-node", "actions/upload-artifact", "pnpm/action-setup"];
+    for (const f of files) {
+      const text = strip(read(`.github/workflows/${f}`));
+      for (const m of text.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)) expect(REVIEWED, `${f}: ${m[1]}`).toContain(m[1].split("@")[0]);
+      expect(text, `${f}: top-level permissions`).toMatch(/^permissions:/m);
     }
   });
   it("scheduled workflows are read-only and never trigger a build", () => {
