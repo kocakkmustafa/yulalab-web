@@ -25,7 +25,8 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
   address with the same link, after 15 min, then 1, 4 and 16 h (the next run after that): at most 5 attempts in total.
   An attempt is counted before the provider call, so a crash counts too. While it waits it is in `retrying` and
   `remaining`, not in `held`: the run that lost the answer is `503`, the runs in between are not. Every attempt takes a
-  place in the daily limit of 60, and first mails go before repeats. A request that expired, was verified or was deleted
+  place in the daily limit of 60 (a release starts that count again), and first mails go before repeats. A mail that
+  waits for a place shows only in `remaining`. A request that expired, was verified or was deleted
   is not mailed again. After the fifth attempt the mail is **held** like any other and waits for step 5. If a clear
   refusal follows an uncertain attempt, the earlier outcome is still unknown, so the marker stays.
 - **The purge and a marked mail (YL-061d).** `/api/purge` leaves a verification whose marker is younger than two
@@ -88,7 +89,8 @@ run them **as the mail role**: row security is forced, so the table owner can se
    **`data_request_verification`:** five attempts had no clear success, so look for the cause first (provider status,
    host log), then **always release it**: that gives five new attempts. The mail carries the same link and its 24 hours
    start then; until a send is recorded the link does not work, even in a mail that arrived. Do not wait: it is a legal
-   request with a deadline.
+   request with a deadline. If the mails arrive and only our own database write fails (`uncertain` in every run), repair
+   that before you release again.
 
    **`lead_internal_route`** goes to our own inbox: look there for the time of `send_started_at`. Several rows with
    exactly the same time are one summary mail (`YL-OZET`): decide them together. It is there: mark it sent.
@@ -99,11 +101,13 @@ run them **as the mail role**: row security is forced, so the table owner can se
       AND delivered_at IS NULL AND send_started_at < now() - interval '2 minutes';
    ```
 
-   **It is not there, nobody can tell, or it is a verification: release it.** At worst the mail arrives once more.
+   **It is not there, nobody can tell, or it is a verification: release it.** At worst a note arrives twice
+   and a verification up to five more times.
 
    ```sql
    UPDATE yulalab_private.event_outbox SET send_started_at = NULL, attempts = 0
-    WHERE id = ANY ('{<checked ids>}'::uuid[]) AND delivered_at IS NULL AND send_started_at < now() - interval '2 minutes';
+    WHERE id = ANY ('{<checked ids>}'::uuid[]) AND delivered_at IS NULL AND send_started_at < now() - interval '2 minutes'
+      AND (event_type <> 'data_request_verification' OR attempts >= 5);
    ```
 
    The next run sends it; a summary row waits for the next summary (at most 24 hours), a verification for a free

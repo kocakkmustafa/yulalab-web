@@ -167,9 +167,9 @@ export async function createDataRequest(
     // A duplicate is an OPEN request of the same address, type and product (YL-064b); "no product" is a
     // scope of its own, so a general deletion is never answered by a LifeOS or Motion one. A completed or
     // expired request, or one whose link has run out, answers nobody any more: filing again is stored. An
-    // address still gets at most 5 requests (one mail each) stored per 24 h (deletion: general + 2 products,
-    // access, correction); one more needs a request its owner verified and staff completed. A request
-    // whose mail is stuck stays open: its row is kept, the drain reports it and an operator releases the
+    // address still gets at most 5 requests stored per 24 h (deletion: general + 2 products,
+    // access, correction), one mail each, or up to 5 while the provider's answers are lost (YL-061c3); one more needs a request its owner verified and staff completed. A request
+    // whose mail is stuck stays open: its row is kept, the drain repeats or reports it and an operator releases the
     // mail (docs/operations/mail-recovery.md). The product is read through to_jsonb because the column
     // exists only from migration 0011 on.
     const existing = await db.query<{

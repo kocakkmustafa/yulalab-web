@@ -150,7 +150,8 @@ const RETRY_IS_DUE = `(${IS_RETRYING} AND send_started_at
  * The data-request mail bucket, enforced where mails are SENT: a data-request
  * verification row is claimable only while fewer than DATA_REQUEST_MAIL_LIMIT
  * mails were delivered, or may have been (uncertain), in the last 24 h ($4 = limit, $5 = window hours).
- * A row that was sent several times counts every attempt, also a refused or older one: never too few.
+ * An uncertain row counts every attempt so far, also a refused or older one; one delivered without an
+ * uncertain attempt before it counts once (see the delivery stamp).
  * Rows delivered stay in the table at least 24 h (purge_at), so the count is
  * exact. Deferred requests and fresh ones share this one rule, oldest first.
  */
@@ -641,10 +642,12 @@ export async function drainOutbox(
         if (!refreshed.rowCount) throw new Error("verification delivery state changed after provider acceptance");
       }
       // Keep the database's clock and delivery/expiry writes in one commit.
+      // Every earlier attempt was clearly refused: one mail left, so it takes one place in the daily budget.
+      const oneMail = marker?.counted && marker.previous === null;
       await queries.query(
         `UPDATE event_outbox
             SET delivered_at = now(),
-                purge_at = GREATEST(purge_at, now() + interval '24 hours')
+                purge_at = GREATEST(purge_at, now() + interval '24 hours')${oneMail ? ", attempts = 1" : ""}
           WHERE id = $1`,
         [row.id],
       );

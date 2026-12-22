@@ -200,6 +200,15 @@ describe("a verification mail with an uncertain result", () => {
     expect(await drain(provider.transport)).toMatchObject({ delivered: 1 });
   });
 
+  it("clear refusals take no place in the daily budget: the delivered mail counts once", async () => {
+    await request();
+    const refusing = { configured: true, send: async () => { throw new MailProviderRejectionError(400); } };
+    for (let i = 0; i < 4; i += 1) await drain(refusing);
+    expect(await row()).toEqual({ attempts: 4, marker: null, delivered: false });
+    expect(await drain(syntheticMailProvider({ withLookup: false }).transport)).toMatchObject({ delivered: 1 });
+    expect(await row()).toMatchObject({ attempts: 1, delivered: true });
+  });
+
   it("the lease holds: two runs at once retry once, and a run that lost it retries nothing and spends nothing", async () => {
     await request();
     await drain();
