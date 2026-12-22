@@ -3,6 +3,7 @@ import { getPool, isDatabaseConfigured } from "@/server/db";
 import { purgeExpiredAttributions } from "@/server/attribution";
 import { purgeExpiredLeads, purgeExpiredOutbox } from "@/server/leads";
 import { purgeDataRequestResidue } from "@/server/data-requests";
+import { purgeRequestGate, type GatePurgeResult } from "@/server/purge-request-gate";
 import { authorisedByCronSecret } from "@/server/cron-auth";
 import { purgeEnabled } from "@/server/purge-switch";
 
@@ -101,12 +102,23 @@ export async function GET(request: Request): Promise<Response> {
       console.error("outbox purge failed", error instanceof Error ? error.name : "unknown");
     }
 
+    // Ended request counts, spent proofs and day salts (YL-061f). Numbers only; the scheduler keeps no answer, so a
+    // standstill is also written to the log.
+    let gate: GatePurgeResult | null = null;
+    try {
+      gate = await purgeRequestGate(pool, now);
+      if (gate.overdue > 0) console.error("request gate purge: rows an earlier run should have deleted:", gate.overdue);
+    } catch (error) {
+      failures.push("gate");
+      console.error("request gate purge failed", error instanceof Error ? error.name : "unknown");
+    }
+
     if (failures.length > 0) {
       // 503 so a monitor sees it, with the counts that DID run — a retention
       // job that half-worked must not report success.
-      return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, failed: failures }, { status: 503 });
+      return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate, failed: failures }, { status: 503 });
     }
-    return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests }, { status: 200 });
+    return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate }, { status: 200 });
   } catch (error) {
     // Class and SQLSTATE only (WEB-119): `error.message` from the driver can
     // carry connection details or row values, and this log is the only place
