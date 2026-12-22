@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { at, DESKTOP, LOCALES, openScene, PAGES, PHONE, prepare, SCENE_MOMENTS, settle, THEMES, weakTexts } from "./helpers/everyone";
+import { ACTIVE_STAGE, at, DESKTOP, LOCALES, openScene, PAGES, PHONE, prepare, SCENE_MOMENTS, settle, THEMES, weakTexts } from "./helpers/everyone";
 
 // YL-043: contrast in the three themes, read from the pixels that are really behind each line of text (WCAG 1.4.3).
 // `weakTexts` says how. docs/operations/accessibility-3d.md says what is left to a person.
@@ -11,24 +11,27 @@ const show = (weak: Awaited<ReturnType<typeof weakTexts>>["weak"]) =>
 
 for (const theme of THEMES) {
   for (const { name, size } of VIEWPORTS) {
-    test(`text over the 3D scene, every moment · ${theme} · ${name}`, async ({ page }) => {
+    // "system" ends in one of the two drawn themes: one page and one width show that it does.
+    const once = theme === "system";
+    if (!once || name === "desktop") test(`text over the 3D scene, every moment · ${theme} · ${name}`, async ({ page }) => {
       test.setTimeout(400_000);
-      // "system" follows the machine: light here, so the three choices are three different ways to a drawn page.
       await page.emulateMedia({ colorScheme: "light" });
       await page.setViewportSize(size);
       await prepare(page, theme);
       const found: string[] = [];
-      for (const { stage, progress } of SCENE_MOMENTS) {
-        await openScene(page, EN, progress);
+      for (const moment of SCENE_MOMENTS) {
+        const { stage } = moment;
+        await openScene(page, EN, moment);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme === "dark" ? "dark" : "light");
-        const { measured, weak } = await weakTexts(page);
-        expect(measured, `${stage}: text is on the screen`).toBeGreaterThan(2);
+        const { inside, weak } = await weakTexts(page, ACTIVE_STAGE);
+        expect(inside, `${stage}: its own text is measured`).toBeGreaterThan(0);
         found.push(...show(weak).map((line) => `${stage}: ${line}`));
       }
       expect(found, "text that is too weak over the scene").toEqual([]);
     });
 
     for (const route of [{ name: "home", path: "/" }, ...PAGES]) {
+      if (once && route.name !== "home") continue;
       test(`${route.name} from top to bottom · ${theme} · ${name}`, async ({ page }) => {
         test.setTimeout(180_000);
         await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });

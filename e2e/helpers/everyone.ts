@@ -27,16 +27,19 @@ export const PAGES = [
 export const PHONE = { width: 390, height: 844 };
 export const DESKTOP = { width: 1280, height: 800 };
 
-/** An exact moment of the 3D scene, drawn by the runner's software renderer. */
+/**
+ * One moment of each stage that shows text (the crossing between proof and mission has none), where the stage and its
+ * card are fully drawn. The runner's software renderer draws it.
+ */
 export const SCENE_MOMENTS = [
   { stage: "hero", progress: 0 },
-  { stage: "portfolio", progress: 0.24 },
-  { stage: "proof", progress: 0.54 },
+  { stage: "portfolio", progress: 0.235 },
+  { stage: "proof", progress: 0.5375 },
   { stage: "mission", progress: 0.72 },
   { stage: "vision", progress: 0.8 },
-  { stage: "values", progress: 0.9 },
-  { stage: "stella", progress: 0.945 },
-  { stage: "closing", progress: 0.98 },
+  { stage: "values", progress: 0.885 },
+  { stage: "stella", progress: 0.935 },
+  { stage: "closing", progress: 0.995 },
 ] as const;
 
 export async function prepare(page: Page, theme: ThemeChoice = "dark") {
@@ -58,11 +61,15 @@ export async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
+export const ACTIVE_STAGE = '[data-experience-stage][data-active="true"]';
+
 /** The scene at one moment, with a real canvas. */
-export async function openScene(page: Page, lang: Lang, progress: number) {
+export async function openScene(page: Page, lang: Lang, { stage, progress }: (typeof SCENE_MOMENTS)[number]) {
   await page.goto(`${at(lang, "/")}?capture=1&progress=${progress}&tier=low`, { waitUntil: "domcontentloaded" });
   await settle(page);
   await expect(page.locator("canvas"), "the 3D scene is drawn, not its fallback").toHaveCount(1);
+  await expect(page.locator("[data-yula-experience]")).toHaveAttribute("data-stage", stage);
+  await expect(page.locator(ACTIVE_STAGE)).toHaveCount(1);
 }
 
 // ---------------------------------------------------------------- keyboard
@@ -71,6 +78,8 @@ export type Stop = {
   key: string;
   label: string;
   region: string;
+  /** Inside <main>, whatever the region is: the opening page has its own header there. */
+  inMain: boolean;
   /** Page coordinates; `fixed` controls keep their place while the page scrolls. */
   box: { x: number; y: number; w: number; h: number };
   fixed: boolean;
@@ -129,6 +138,7 @@ export async function currentStop(page: Page): Promise<Stop | null> {
       key: el.dataset.everyoneKey ?? "",
       label: `${el.tagName.toLowerCase()} "${label}"`,
       region: el.closest("dialog") ? "dialog" : el.closest("header") && !el.closest("section") ? "header" : el.closest("footer") ? "footer" : el.closest("main") ? "main" : "page",
+      inMain: Boolean(el.closest("main")),
       box: { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height },
       fixed,
       hidden,
@@ -163,8 +173,8 @@ export async function walk(page: Page, each?: (stop: Stop) => Promise<void>) {
 }
 
 /**
- * Steps that go against the reading order: back in the line, or up without going on to a next column. `rtl` reads from
- * the right. Header, content and footer are compared each for itself; the walk itself proves their order.
+ * Steps that go against the reading order: back in the line, or up without going on to a next column (also straight up
+ * in the same column). `rtl` reads from the right. Header, content and footer are compared each for itself; the walk itself proves their order.
  */
 export function stepsAgainstReading(stops: Stop[], rtl: boolean): string[] {
   const start = (stop: Stop) => (rtl ? -(stop.box.x + stop.box.w) : stop.box.x);
@@ -175,7 +185,7 @@ export function stepsAgainstReading(stops: Stop[], rtl: boolean): string[] {
     const overlap = Math.min(a.box.y + a.box.h, b.box.y + b.box.h) - Math.max(a.box.y, b.box.y);
     const sameLine = overlap > Math.min(a.box.h, b.box.h) / 2;
     const above = !sameLine && b.box.y < a.box.y;
-    if ((sameLine || above) && start(b) < start(a) - 1) wrong.push(`${a.label} -> ${b.label}`);
+    if (sameLine ? start(b) < start(a) - 1 : above && start(b) <= start(a) + 1) wrong.push(`${a.label} -> ${b.label}`);
   }
   return wrong;
 }
@@ -184,18 +194,24 @@ export const regionsOf = (stops: Stop[]) => stops.map((stop) => stop.region).fil
 
 /**
  * How much of the picture changes, with at least 3:1 between before and after (WCAG 1.4.11), when the focused control
- * gets its mark. In CSS pixels, against the length of the control's edge: 1 = a line of one pixel all around.
+ * gets its mark. In CSS pixels against the length of the control's edge, for the whole edge and for the weakest of its
+ * four sides: 1 = a line of one pixel. A side outside the window and a link broken over lines are left out of the sides.
  */
-export async function focusMark(page: Page): Promise<number> {
+export async function focusMark(page: Page): Promise<{ all: number; side: number }> {
   const clip = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement;
     const shown = getComputedStyle(el).opacity === "0" ? (el.closest("label") ?? el) : el;
     const r = shown.getBoundingClientRect();
     const x = Math.max(0, r.x - 10);
     const y = Math.max(0, r.y - 10);
-    return { x, y, width: Math.min(innerWidth, r.right + 10) - x, height: Math.min(innerHeight, r.bottom + 10) - y, edge: 2 * (r.width + r.height) };
+    return {
+      x, y, width: Math.min(innerWidth, r.right + 10) - x, height: Math.min(innerHeight, r.bottom + 10) - y,
+      box: { left: r.left - x, top: r.top - y, right: r.right - x, bottom: r.bottom - y },
+      whole: shown.getClientRects().length === 1,
+      inside: { left: r.left >= 4, top: r.top >= 4, right: r.right <= innerWidth - 4, bottom: r.bottom <= innerHeight - 4 },
+    };
   });
-  const shot = async () => (await page.screenshot({ clip, animations: "disabled", caret: "hide", scale: "css" })).toString("base64");
+  const shot = async () => (await page.screenshot({ clip: { x: clip.x, y: clip.y, width: clip.width, height: clip.height }, animations: "disabled", caret: "hide", scale: "css" })).toString("base64");
   const on = await shot();
   await page.evaluate(() => {
     const el = document.activeElement as HTMLElement;
@@ -204,26 +220,38 @@ export async function focusMark(page: Page): Promise<number> {
   });
   const off = await shot();
   await page.evaluate(() => (window as unknown as { __back: HTMLElement }).__back.focus({ preventScroll: true }));
-  const changed = await page.evaluate(async ([a, b]) => {
+  return page.evaluate(async ({ a, b, clip }) => {
     const pixels = async (data: string) => {
       const image = new Image();
       image.src = `data:image/png;base64,${data}`;
       await image.decode();
       const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
       context.drawImage(image, 0, 0);
-      return context.getImageData(0, 0, image.width, image.height).data;
+      return context.getImageData(0, 0, image.width, image.height);
     };
     const channel = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
     const light = (d: Uint8ClampedArray, i: number) => 0.2126 * channel(d[i]!) + 0.7152 * channel(d[i + 1]!) + 0.0722 * channel(d[i + 2]!);
-    const [one, two] = [await pixels(a!), await pixels(b!)];
-    let count = 0;
-    for (let i = 0; i < one.length; i += 4) {
-      const [l1, l2] = [light(one, i), light(two, i)];
-      if ((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) >= 3) count += 1;
+    const [one, two] = [await pixels(a), await pixels(b)];
+    const { box } = clip;
+    const count = { left: 0, right: 0, top: 0, bottom: 0 };
+    let all = 0;
+    for (let i = 0; i < one.data.length; i += 4) {
+      const [l1, l2] = [light(one.data, i), light(two.data, i)];
+      if ((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) < 3) continue;
+      all += 1;
+      const [x, y] = [(i / 4) % one.width, Math.floor(i / 4 / one.width)];
+      // The band of each side: from 10 px outside to 4 px inside the edge.
+      if (x < box.left + 4) count.left += 1;
+      if (x >= box.right - 4) count.right += 1;
+      if (y < box.top + 4) count.top += 1;
+      if (y >= box.bottom - 4) count.bottom += 1;
     }
-    return count;
-  }, [on, off]);
-  return changed / clip.edge;
+    const [w, h] = [box.right - box.left, box.bottom - box.top];
+    const sides = (["left", "right", "top", "bottom"] as const)
+      .filter((side) => clip.whole && clip.inside[side])
+      .map((side) => count[side] / (side === "left" || side === "right" ? h : w));
+    return { all: all / (2 * (w + h)), side: sides.length ? Math.min(...sides) : 1 };
+  }, { a: on, b: off, clip });
 }
 
 // ---------------------------------------------------------------- screen reader
@@ -295,8 +323,8 @@ export type Weak = { text: string; ratio: number; needs: number; size: string };
  * 95 % of the pixels under the text reach, so a single line of the grid behind a letter does not decide.
  * Large text (24 px, or 18.66 px bold) needs 3, other text 4.5 (WCAG 1.4.3).
  */
-export async function weakTexts(page: Page): Promise<{ measured: number; weak: Weak[] }> {
-  const texts = await page.evaluate(() => {
+export async function weakTexts(page: Page, within?: string): Promise<{ measured: number; inside: number; weak: Weak[] }> {
+  const texts = await page.evaluate((selector) => {
     const context = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
     const rgba = (value: string) => {
       context.clearRect(0, 0, 1, 1);
@@ -309,19 +337,29 @@ export async function weakTexts(page: Page): Promise<{ measured: number; weak: W
     const layers = new CSSStyleSheet();
     layers.replaceSync("*{pointer-events:auto!important}");
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, layers];
-    const found: { text: string; color: number[]; needs: number; size: string; rects: number[][] }[] = [];
+    const found: { text: string; color: number[]; needs: number; size: string; rects: number[][]; inside: boolean }[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const shown: { text: string; el: Element; rects: DOMRect[] }[] = [];
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const text = node.textContent?.trim() ?? "";
-      const el = node.parentElement;
-      if (!text || !el || el.closest("script, style, noscript, option, [aria-hidden='true'], [inert], [disabled]")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      if (node.parentElement) shown.push({ text: node.textContent?.trim() ?? "", el: node.parentElement, rects: [...range.getClientRects()] });
+    }
+    // What stands in a field is no text node: its value, or the chosen option.
+    for (const field of document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input:not([type=checkbox], [type=radio]), select, textarea")) {
+      const text = field instanceof HTMLSelectElement ? field.selectedOptions[0]?.textContent?.trim() ?? "" : field.value.trim();
+      const r = field.getBoundingClientRect();
+      shown.push({ text, el: field, rects: [new DOMRect(r.x + 8, r.y + 8, r.width - 16, r.height - 16)] });
+    }
+    for (const { text, el, rects: boxes } of shown) {
+      if (!text || el.closest("script, style, noscript, option, [inert], [disabled]")) continue;
+      // Hidden from a screen reader and not on a control: decoration.
+      if (el.closest("[aria-hidden='true']") && !el.closest("a, button, label, summary")) continue;
       if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const style = getComputedStyle(el);
       let opacity = 1;
-      for (let up: HTMLElement | null = el; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const rects = [...range.getClientRects()]
+      for (let up: Element | null = el; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
+      const rects = boxes
         .filter((r) => r.width > 2 && r.height > 2 && r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)
         // Only where this text is on top: a line under the sticky header is not read there.
         .filter((r) => {
@@ -337,11 +375,11 @@ export async function weakTexts(page: Page): Promise<{ measured: number; weak: W
       const color = rgba(style.color);
       color[3]! *= opacity;
       const large = px >= 24 || (px >= 18.66 && Number(style.fontWeight) >= 700);
-      found.push({ text: text.slice(0, 50), color, needs: large ? 3 : 4.5, size: `${px}px`, rects });
+      found.push({ text: text.slice(0, 50), color, needs: large ? 3 : 4.5, size: `${px}px`, rects, inside: Boolean(selector && el.closest(selector)) });
     }
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== layers);
     return found;
-  });
+  }, within);
   // As a constructed sheet: the content security rule stops an injected <style> element (YL-102).
   await page.evaluate(() => {
     const sheet = new CSSStyleSheet();
@@ -380,5 +418,5 @@ export async function weakTexts(page: Page): Promise<{ measured: number; weak: W
     }
     return out;
   }, { picture: data, lines: texts });
-  return { measured: texts.length, weak };
+  return { measured: texts.length, inside: texts.filter((text) => text.inside).length, weak };
 }

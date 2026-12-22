@@ -11,8 +11,20 @@ const LANDMARKS = ["banner", "main", "contentinfo", "navigation"];
 
 const names = (tree: Spoken[], role: string) => tree.filter((node) => node.role === role).map((node) => node.name);
 
+/** A heading as it is spoken: without its hidden arrow, and whatever case the design gives it. */
+const spoken = (page: Page, lang: Lang, selector: string) => page.evaluate(([css, locale]) =>
+  [...document.querySelectorAll<HTMLElement>(css!)]
+    .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+    .map((el) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll("[aria-hidden='true']").forEach((hidden) => hidden.remove());
+      return { text: copy.textContent!.replace(/\s+/g, "").toLocaleUpperCase(locale), hidden: Boolean(el.closest("[aria-hidden='true'], [inert]")) };
+    }), [selector, lang.locale]);
+const read = (tree: Spoken[], lang: Lang) =>
+  names(tree, "heading").map((text) => text.replace(/\s+/g, "").toLocaleUpperCase(lang.locale));
+
 /** The rules every page of the site keeps, whatever is on it. */
-async function expectReadable(page: Page, lang: Lang) {
+async function expectReadable(page: Page, lang: Lang, ownHeader: boolean) {
   await expect(page.locator("html")).toHaveAttribute("lang", lang.locale);
   await expect(page.locator("html")).toHaveAttribute("dir", lang.dir);
   await expect(page).toHaveTitle(/\S/);
@@ -24,7 +36,8 @@ async function expectReadable(page: Page, lang: Lang) {
   expect(tree.filter((node) => /canvas/i.test(node.role)).map((node) => node.name), "the scene is decoration").toEqual([]);
 
   expect(names(tree, "main")).toHaveLength(1);
-  expect(names(tree, "banner")).toHaveLength(1);
+  // The opening page brings its header inside its own content.
+  if (!ownHeader) expect(names(tree, "banner")).toHaveLength(1);
   expect(names(tree, "contentinfo")).toHaveLength(1);
   const order = tree.filter((node) => ["banner", "main", "contentinfo"].includes(node.role)).map((node) => node.role);
   expect(order.at(-1), "the footer comes last").toBe("contentinfo");
@@ -50,12 +63,10 @@ for (const lang of LOCALES) {
           await prepare(page);
           await page.goto(at(lang, route.path));
           await settle(page);
-          const tree = await expectReadable(page, lang);
+          const tree = await expectReadable(page, lang, route.path === "/");
           // The page says in the tree what it says on the screen: every shown heading, in the same order.
-          const shown = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("h1, h2, h3, h4")]
-            .filter((el) => el.checkVisibility({ visibilityProperty: true }))
-            .map((el) => el.textContent!.replace(/\s+/g, "")));
-          expect(names(tree, "heading").map((text) => text.replace(/\s+/g, ""))).toEqual(shown);
+          const shown = (await spoken(page, lang, "h1, h2, h3, h4")).filter((heading) => !heading.hidden);
+          expect(read(tree, lang)).toEqual(shown.map((heading) => heading.text));
         });
       }
     }
@@ -64,20 +75,22 @@ for (const lang of LOCALES) {
       test.setTimeout(400_000);
       await page.setViewportSize(DESKTOP);
       await prepare(page);
-      for (const { stage, progress } of SCENE_MOMENTS) {
-        await test.step(stage, async () => {
-          await openScene(page, lang, progress);
+      for (const moment of SCENE_MOMENTS) {
+        await test.step(moment.stage, async () => {
+          await openScene(page, lang, moment);
           await expect(page.locator("canvas").locator("xpath=ancestor-or-self::*[@aria-hidden='true']").first()).toBeAttached();
           const tree = await readTree(page);
           expect(tree.filter((node) => CONTROLS.includes(node.role) && !node.name), "controls without a name").toEqual([]);
           expect(tree.filter((node) => /canvas/i.test(node.role))).toEqual([]);
           // What the stage shows as its heading is what the tree gives, and nothing of the stages that are not shown.
-          const shown = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-yula-experience] :is(h1, h2, h3)")]
-            .filter((el) => !el.closest("[aria-hidden='true'], [inert]") && el.checkVisibility({ visibilityProperty: true }))
-            .map((el) => el.textContent!.replace(/\s+/g, "")));
+          const all = await spoken(page, lang, "[data-experience-stage] :is(h1, h2, h3)");
+          const shown = all.filter((heading) => !heading.hidden).map((heading) => heading.text);
           expect(shown.length, "the moment has a heading").toBeGreaterThan(0);
-          const read = names(tree, "heading").map((text) => text.replace(/\s+/g, ""));
-          expect(read.filter((text) => shown.includes(text))).toEqual(shown);
+          const elsewhere = new Set(all.map((heading) => heading.text).filter((text) => !shown.includes(text)));
+          expect(elsewhere.size, "the other stages are in the document").toBeGreaterThan(3);
+          const heard = read(tree, lang);
+          expect(heard.filter((text) => elsewhere.has(text)), "headings of stages that are not shown").toEqual([]);
+          expect(heard.filter((text) => shown.includes(text))).toEqual(shown);
         });
       }
     });

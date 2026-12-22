@@ -58,6 +58,30 @@ describe("language control by keyboard", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("typing the first letters looks through the languages too", async () => {
+    render(<LocaleSwitcher />);
+    fireEvent.keyDown(select(), { key: "d" });
+    await new Promise((resolve) => setTimeout(resolve, 5)); // the browser may send the second event in a task of its own
+    fireEvent.keyPress(select(), { key: "d", charCode: 100 });
+    fireEvent.change(select(), { target: { value: "de" } });
+    expect(replace).not.toHaveBeenCalled();
+    expect(select().value).toBe("de");
+  });
+
+  it.each([
+    ["pointer", () => fireEvent.pointerDown(select())],
+    ["space", () => fireEvent.keyDown(select(), { key: " " })],
+    ["alt and arrow", () => fireEvent.keyDown(select(), { key: "ArrowDown", altKey: true })],
+  ])("after a look the opened list can choose the same language (%s)", async (_name, openList) => {
+    render(<LocaleSwitcher />);
+    arrowTo("de");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    openList();
+    expect(select().value).toBe("en");
+    fireEvent.change(select(), { target: { value: "de" } });
+    expect(replace.mock.calls).toEqual([["/projects", { locale: "de" }]]);
+  });
+
   it("a choice in the opened list goes there at once, also when an arrow key opened it", async () => {
     const onNavigate = vi.fn();
     render(<LocaleSwitcher onNavigate={onNavigate} />);

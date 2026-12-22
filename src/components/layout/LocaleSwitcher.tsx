@@ -19,6 +19,14 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
   const stepping = useRef(false);
   const shown = looking ?? locale;
 
+  // The closed list changes together with the key press; a choice in the opened list comes later.
+  const step = () => {
+    stepping.current = true;
+    setTimeout(() => {
+      stepping.current = false;
+    }, 0);
+  };
+
   const open = (nextLocale: Locale) => {
     setLooking(null);
     if (nextLocale === locale) return;
@@ -40,12 +48,15 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
             open(looking);
             return;
           }
-          // The closed list changes within the same task as the key; a choice in the opened list comes later.
-          stepping.current = !["Enter", " ", "Tab"].includes(event.key);
-          setTimeout(() => {
-            stepping.current = false;
-          }, 0);
+          // These keys open the list: it starts at the language of the page, so that every other one is a change.
+          if (["Enter", " ", "F4"].includes(event.key) || event.altKey) setLooking(null);
+          else if (event.key !== "Tab") step();
         }}
+        onKeyPress={(event) => {
+          // Typing the first letters of a language: the browser looks it up on this second event.
+          if (!["Enter", " "].includes(event.key)) step();
+        }}
+        onPointerDown={() => setLooking(null)}
         onBlur={() => setLooking(null)}
         onChange={(event) => {
           const nextLocale = event.target.value;

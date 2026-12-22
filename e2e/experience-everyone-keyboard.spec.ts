@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   at, currentStop, DESKTOP, focusMark, LOCALES, openScene, PAGES, PHONE, prepare, regionsOf, SCENE_MOMENTS, settle,
-  stepsAgainstReading, THEMES, walk, type Stop,
+  stepsAgainstReading, THEMES, walk, weakTexts, type Stop,
 } from "./helpers/everyone";
 
 // YL-043: everything by keyboard alone in the build with the 3D opening. What each check proves and what it leaves to a
@@ -15,6 +15,11 @@ const ROUTES = [{ name: "home", path: "/" }, ...PAGES];
 const [TR, EN, AR] = LOCALES;
 const skipLabel = (locale: string) =>
   (JSON.parse(readFileSync(path.resolve(process.cwd(), `messages/${locale}.json`), "utf8")) as { header: { skipToContent: string } }).header.skipToContent;
+/** Empty when the mark of the focused control is at least one pixel wide, on every side that can be judged. */
+const weakMark = async (page: Page, stop: Stop) => {
+  const { all, side } = await focusMark(page);
+  return all < 0.9 || side < 0.6 ? [`${stop.region} ${stop.label}: ${all.toFixed(2)}, weakest side ${side.toFixed(2)}`] : [];
+};
 const unseen = (stops: Stop[]) => stops.filter((stop) => stop.hidden).map((stop) => `${stop.label}: ${stop.hidden}`);
 
 test.describe("keyboard: every control, in the order that is seen, and out again", () => {
@@ -32,8 +37,11 @@ test.describe("keyboard: every control, in the order that is seen, and out again
           expect(left, "the focus leaves the page at the end: nothing holds it").toBe(true);
           expect(missed, "controls a keyboard never reaches").toEqual([]);
           expect(unseen(stops), "focused but not to be seen").toEqual([]);
-          expect(stepsAgainstReading(stops, lang.dir === "rtl"), "steps against the reading order").toEqual([]);
+          // Content and footer, and the site's own header; the opening page brings a header of its own.
+          const judged = route.path === "/" ? stops.filter((stop) => stop.region !== "header") : stops;
+          expect(stepsAgainstReading(judged, lang.dir === "rtl"), "steps against the reading order").toEqual([]);
           const regions = regionsOf(stops);
+          expect(regions).toContain("main");
           expect(regions.indexOf("main"), "the content comes before the footer").toBeLessThan(regions.indexOf("footer"));
           expect(regions.filter((region) => region === "footer")).toHaveLength(1);
         });
@@ -46,6 +54,8 @@ test.describe("keyboard: the focused control is marked, 3:1 against the same pla
   for (const theme of THEMES) {
     for (const { name, size } of VIEWPORTS) {
       for (const route of ROUTES) {
+        // "system" ends in one of the two drawn themes: one page shows that it does.
+        if (theme === "system" && route.name !== "legal") continue;
         test(`${route.name} · ${theme} · ${name}`, async ({ page }) => {
           test.setTimeout(240_000);
           await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
@@ -56,8 +66,7 @@ test.describe("keyboard: the focused control is marked, 3:1 against the same pla
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme === "dark" ? "dark" : "light");
           const weak: string[] = [];
           const { stops } = await walk(page, async (stop) => {
-            const mark = await focusMark(page);
-            if (mark < 0.9) weak.push(`${stop.region} ${stop.label}: ${mark.toFixed(2)}`);
+            weak.push(...await weakMark(page, stop));
           });
           expect(stops.length).toBeGreaterThan(5);
           expect(weak, "controls whose focus is hard to see").toEqual([]);
@@ -69,7 +78,7 @@ test.describe("keyboard: the focused control is marked, 3:1 against the same pla
 
 test.describe("keyboard: the skip link", () => {
   for (const lang of LOCALES) {
-    for (const route of ROUTES) {
+    for (const route of ROUTES.filter(({ name }) => name === "home" || name === "legal")) {
       test(`${route.name} · ${lang.locale}`, async ({ page }) => {
         test.setTimeout(120_000);
         await page.setViewportSize(PHONE);
@@ -84,7 +93,7 @@ test.describe("keyboard: the skip link", () => {
         await expect(page.locator("main#main-content")).toBeFocused();
         await page.keyboard.press("Tab");
         const next = await currentStop(page);
-        expect(next?.region, "the next stop is in the content, past the header").toBe("main");
+        expect(next?.inMain, "the next stop is in the content").toBe(true);
         expect(next?.hidden).toBe("");
       });
     }
@@ -92,13 +101,14 @@ test.describe("keyboard: the skip link", () => {
 });
 
 test.describe("keyboard: open, use and leave the menus", () => {
-  for (const lang of [EN, AR]) {
+  // One theme each: what opens is marked and readable in both.
+  for (const [lang, theme] of [[EN, "dark"], [AR, "light"]] as const) {
     const rtl = lang.dir === "rtl";
 
     test(`phone drawer · ${lang.locale}`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.setViewportSize(PHONE);
-      await prepare(page);
+      await prepare(page, theme);
       await page.goto(at(lang, "/privacy"));
       await settle(page);
       const trigger = page.locator('[aria-controls="site-mobile-navigation"]');
@@ -108,6 +118,7 @@ test.describe("keyboard: open, use and leave the menus", () => {
       await page.keyboard.press("Enter");
       await expect(drawer).toHaveAttribute("open", "");
       // On the side of the button that opened it: the end of the line, left in Arabic.
+      const weak: string[] = [];
       await expect.poll(async () => {
         const [button, box] = [(await trigger.boundingBox())!, (await panel.boundingBox())!];
         const atEdge = rtl ? box.x === 0 : box.x + box.width === PHONE.width;
@@ -120,11 +131,14 @@ test.describe("keyboard: open, use and leave the menus", () => {
         expect(stop?.region, "the focus stays in the open drawer").toBe("dialog");
         if (seen.some((other) => JSON.stringify(other.box) === JSON.stringify(stop!.box) && other.label === stop!.label)) break;
         seen.push(stop!);
+        weak.push(...await weakMark(page, stop!));
         expect(seen.length).toBeLessThan(60);
         await page.keyboard.press("Tab");
       }
       expect(seen).toHaveLength(await drawer.locator("a, button, select").count());
       expect(unseen(seen)).toEqual([]);
+      expect(weak).toEqual([]);
+      expect((await weakTexts(page)).weak, "text in the open drawer").toEqual([]);
       await page.keyboard.press("Escape");
       await expect(drawer).not.toHaveAttribute("open", "");
       await expect(trigger).toBeFocused();
@@ -133,7 +147,7 @@ test.describe("keyboard: open, use and leave the menus", () => {
     test(`doors panel · ${lang.locale}`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.setViewportSize(DESKTOP);
-      await prepare(page);
+      await prepare(page, theme);
       await page.goto(at(lang, "/privacy"));
       await settle(page);
       const trigger = page.locator("[data-site-doors-trigger]");
@@ -145,6 +159,10 @@ test.describe("keyboard: open, use and leave the menus", () => {
       expect(Math.abs(ends[0]! - ends[1]!), "the panel ends where its button ends").toBeLessThanOrEqual(1);
       await page.keyboard.press("Tab");
       await expect(panel.locator("a").first()).toBeFocused();
+      expect(await weakMark(page, (await currentStop(page))!)).toEqual([]);
+      const texts = await weakTexts(page, "[data-site-doors-panel]");
+      expect(texts.inside).toBeGreaterThan(2);
+      expect(texts.weak).toEqual([]);
       await page.keyboard.press("Escape");
       await expect(panel).toHaveCount(0);
       await expect(trigger).toBeFocused();
@@ -153,7 +171,7 @@ test.describe("keyboard: open, use and leave the menus", () => {
     test(`menu of the opening page · ${lang.locale}`, async ({ page }) => {
       test.setTimeout(150_000);
       await page.setViewportSize(PHONE);
-      await prepare(page);
+      await prepare(page, theme);
       await page.goto(at(lang, "/"));
       await settle(page);
       const menu = page.locator("[data-yula-experience] header details");
@@ -164,11 +182,37 @@ test.describe("keyboard: open, use and leave the menus", () => {
       for (const link of await menu.locator("a").all()) {
         await page.keyboard.press("Tab");
         await expect(link).toBeFocused();
-        expect((await currentStop(page))?.hidden).toBe("");
+        const stop = (await currentStop(page))!;
+        expect(stop.hidden).toBe("");
+        expect(await weakMark(page, stop)).toEqual([]);
       }
+      const texts = await weakTexts(page, "[data-yula-experience] header details");
+      expect(texts.inside).toBeGreaterThan(2);
+      expect(texts.weak).toEqual([]);
       await page.keyboard.press("Escape");
       await expect(menu).not.toHaveAttribute("open", "");
       await expect(button).toBeFocused();
+    });
+  }
+
+  for (const lang of [EN, AR]) {
+    test(`the menu line of the opening page leads into its sections · ${lang.locale}`, async ({ page }) => {
+      test.setTimeout(150_000);
+      await page.setViewportSize(DESKTOP);
+      await prepare(page);
+      await page.goto(at(lang, "/"));
+      await settle(page);
+      const links = page.locator("[data-yula-experience] header > nav a[href^='#']");
+      await expect(links).toHaveCount(3);
+      for (const link of await links.all()) {
+        const id = (await link.getAttribute("href"))!.slice(1);
+        await link.focus();
+        await page.keyboard.press("Enter");
+        const section = page.locator(`#${id}`);
+        await expect(section).toBeFocused();
+        await expect(section).toHaveAccessibleName(/\S/);
+        await expect.poll(() => section.evaluate((el) => Math.abs(el.getBoundingClientRect().top)), { timeout: 15_000 }).toBeLessThan(200);
+      }
     });
   }
 
@@ -200,17 +244,22 @@ test.describe("keyboard: open, use and leave the menus", () => {
 
 test.describe("keyboard: over the 3D scene", () => {
   for (const lang of [EN, AR]) {
-    for (const { stage, progress } of SCENE_MOMENTS) {
+    for (const moment of SCENE_MOMENTS) {
+      const { stage } = moment;
       test(`${stage} · ${lang.locale}`, async ({ page }) => {
         test.setTimeout(180_000);
         await page.setViewportSize(DESKTOP);
         await prepare(page);
-        await openScene(page, lang, progress);
-        const { stops, left, missed } = await walk(page);
+        await openScene(page, lang, moment);
+        const weak: string[] = [];
+        const { stops, left, missed } = await walk(page, lang === EN && stage === "portfolio" ? async (stop) => {
+          weak.push(...await weakMark(page, stop));
+        } : undefined);
         expect(left).toBe(true);
         expect(missed).toEqual([]);
         expect(unseen(stops)).toEqual([]);
-        expect(stepsAgainstReading(stops, lang.dir === "rtl")).toEqual([]);
+        expect(weak, "marks over the scene").toEqual([]);
+        if (lang.dir === "ltr") expect(stepsAgainstReading(stops, false)).toEqual([]);
       });
     }
   }

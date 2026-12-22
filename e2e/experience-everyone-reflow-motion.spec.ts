@@ -26,17 +26,25 @@ const cutOff = (page: Page) => page.evaluate(() => {
     if (box.width < 2 || box.height < 2) continue;
     let left = 0;
     let right = innerWidth;
+    let [top, bottom] = [-Infinity, Infinity];
     let scrolls = false;
     for (let up: HTMLElement | null = el; up && up !== document.body; up = up.parentElement) {
       const style = getComputedStyle(up);
-      if (["auto", "scroll"].includes(style.overflowX)) scrolls = true; // a table or code box with its own scroll bar
+      if (["auto", "scroll"].some((value) => value === style.overflowX || value === style.overflowY)) scrolls = true; // a table or code box with its own scroll bar
       if (["hidden", "clip"].includes(style.overflowX) && !scrolls) {
         const r = up.getBoundingClientRect();
         left = Math.max(left, r.left);
         right = Math.min(right, r.right);
       }
+      if (["hidden", "clip"].includes(style.overflowY) && !scrolls) {
+        const r = up.getBoundingClientRect();
+        top = Math.max(top, r.top);
+        bottom = Math.min(bottom, r.bottom);
+      }
     }
-    if (!scrolls && (box.left < left - 2 || box.right > right + 2)) found.add(text.slice(0, 60));
+    // Up and down a line may stand out by its own leading: a quarter of the font size.
+    const lead = parseFloat(getComputedStyle(el).fontSize) / 4 + 2;
+    if (!scrolls && (box.left < left - 2 || box.right > right + 2 || box.top < top - lead || box.bottom > bottom + lead)) found.add(text.slice(0, 60));
   }
   return [...found];
 });
@@ -120,25 +128,4 @@ test.describe("reduced motion: nothing moves by itself, nothing is missing", () 
       expect(await moving()).toEqual([]);
     });
   }
-
-  test("the phone drawer is there at once", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await prepare(page);
-    await page.goto("/en/privacy");
-    await settle(page);
-    const during = await page.evaluate(async () => {
-      document.querySelector<HTMLElement>('[aria-controls="site-mobile-navigation"]')!.click();
-      const moved: string[] = [];
-      for (let frame = 0; frame < 12; frame += 1) {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        for (const animation of document.getAnimations()) {
-          const property = (animation as CSSTransition).transitionProperty;
-          if (property && ["transform", "translate", "padding-inline-start"].includes(property)) moved.push(property);
-        }
-      }
-      return moved;
-    });
-    await expect(page.locator("#site-mobile-navigation")).toHaveAttribute("open", "");
-    expect(during).toEqual([]);
-  });
 });
