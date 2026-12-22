@@ -42,19 +42,18 @@ function imageVariantManifest() {
   }
 }
 
-// YL-102: the <style> elements the site can show: the built-in error and not-found page of Next, and the
-// <noscript> block of the 3D home page (YulaExperience.tsx). tests/content-security.test.ts recomputes them.
+// YL-102: the built-in error and not-found page of Next, the only <style> elements while the 3D opening is
+// off. tests/content-security.test.ts recomputes both from the installed Next.
 export const STYLE_ELEMENT_HASHES = [
   "'sha256-Wwucq8eX2r0YFymkQhDXm5hN0+FfSvI3s4JSSaqa4iw='",
   "'sha256-Z5XTK23DFuEMs0PwnyZDO9SWxemQ5HxcpVaBNuUJyWY='",
-  "'sha256-2Eq+xsx2PJXvrD4Jxbkg7mVJCnpVTD5AbLpmdVM8VtM='",
 ];
 
 /**
  * YL-102: what a page may load; first party only. Reason per line: docs/operations/content-security.md.
  * scripts/cloudflare-static-config.mjs derives the Cloudflare `_headers` from this same text.
  */
-export function contentSecurityPolicy(dev = isDev) {
+export function contentSecurityPolicy({ dev = isDev, opening3d = process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1" } = {}) {
   return [
     "default-src 'self'",
     // Next writes its start-up data as inline scripts that differ per page, hence 'unsafe-inline'.
@@ -64,8 +63,10 @@ export function contentSecurityPolicy(dev = isDev) {
     "script-src-attr 'none'",
     // style-src only counts in browsers that do not know the two lines after it.
     "style-src 'self' 'unsafe-inline'",
-    // Dev adds <style> elements for hot reload and its error overlay.
-    `style-src-elem 'self' ${dev ? "'unsafe-inline'" : STYLE_ELEMENT_HASHES.join(" ")}`,
+    // Dev adds <style> elements for hot reload. With the 3D opening on, YulaExperience.tsx writes one whose
+    // class names come from the build (FIRST_VIEW_CSS), so its fingerprint cannot be named here; it can also
+    // appear after a move from any other page, so this holds for all of them.
+    `style-src-elem 'self' ${dev || opening3d ? "'unsafe-inline'" : STYLE_ELEMENT_HASHES.join(" ")}`,
     "style-src-attr 'unsafe-inline'",
     "font-src 'self'",
     "img-src 'self' data:",

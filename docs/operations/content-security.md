@@ -9,7 +9,8 @@ One text, `contentSecurityPolicy()` in `next.config.mjs`. Next and Netlify send 
 | `script-src 'self' 'unsafe-inline'` | Next: the inline scripts with each page's start-up data (`self.__next_f.push`), and the theme script in `src/app/[locale]/layout.tsx` and `src/app/global-not-found.tsx`, which must run before the first paint. See "Without 'unsafe-inline'" |
 | `script-src-attr 'none'` | nobody: React attaches its handlers from code, no page holds an `onclick=` or `onerror=` attribute |
 | `style-src 'self' 'unsafe-inline'` | only browsers that do not know the next two lines |
-| `style-src-elem 'self'` and three fingerprints | our style files. The fingerprints are the only `<style>` elements there are: Next's built-in error page, Next's built-in not-found page, and the `<noscript>` block of the 3D home page (`YulaExperience.tsx`) |
+| `style-src-elem 'self'` and two fingerprints | our style files. With the 3D opening off (the build that ships) the fingerprints are the only `<style>` elements there are: Next's built-in error page and its built-in not-found page |
+| with the 3D opening on: `style-src-elem 'self' 'unsafe-inline'` | `src/components/experience/YulaExperience.tsx`: `<style>` with `FIRST_VIEW_CSS` and the one in `<noscript>`. The class names in `FIRST_VIEW_CSS` come from the build, so no fixed fingerprint fits. Replacement: move both texts into the component's style file, then the first form holds here too |
 | `style-src-attr 'unsafe-inline'` | `style={{…}}` in components: the server writes it as an attribute. Fingerprints do not work for these in all browsers; replacing it means moving every such value into a style file |
 | `font-src 'self'` | `next/font` copies the fonts into the build |
 | `img-src 'self' data:` | our pictures; `data:` for the small drawings in `src/app/globals.css` |
@@ -22,20 +23,31 @@ One text, `contentSecurityPolicy()` in `next.config.mjs`. Next and Netlify send 
 Development (`next dev`) also gets `'unsafe-eval'` and inline `<style>` elements for hot reload.
 
 ## When something new is needed
-A new `<style>` element, worker, sound file, embedded page or outside address is stopped until its line is here. Prefer a style file. After a Next update `tests/content-security.test.ts` may turn red because Next changed the style of its error page: check the new text and put its fingerprint in.
+A new `<style>` element, worker, sound file, embedded page or outside address is stopped until its line is here. Prefer a style file. After a Next update `tests/content-security.test.ts` may turn red because Next changed the style of its error page: check the new text and put its fingerprint in. `scripts/cloudflare-static-config.mjs` stops the Cloudflare build when a ready page holds a `<style>` element the rule would stop.
 
 ## Proof
 - `tests/content-security.test.ts`: the exact rule, the rule per kind of page on both serving paths, the fingerprints from their sources.
-- `e2e/content-security.spec.ts` (3D off) and `e2e/experience-content-security.spec.ts` (3D on): every kind of page is loaded, scrolled, typed into and clicked with nothing stopped; injected handlers, styles, workers, blob pictures and a base address are stopped.
+- `e2e/content-security.spec.ts` (3D off) and `e2e/experience-content-security.spec.ts` (3D on): every kind of page is loaded, scrolled, typed into and clicked with nothing stopped; injected handlers, styles, workers, blob pictures and a base address are stopped (with the 3D opening on, `<style>` elements are not).
 
 ## Without 'unsafe-inline' for scripts
-**A nonce (one-time permission) for all pages: not built.** Next 16.5.2 can only put a nonce into a page it renders for that one visit ("you must use dynamic rendering", "Static optimization and Incremental Static Regeneration (ISR) are disabled", "Pages cannot be cached by CDNs": `node_modules/next/dist/docs/app/guides/content-security-policy.md`). `@opennextjs/cloudflare` 1.21.1 runs that same Next, so the same holds there; the copied pages on Cloudflare are files and cannot hold a value that is new per visit. NONCE_NUMBERS
+**A nonce (one-time permission) for all pages: not built.** Next 16.5.2 can only put a nonce into a page it renders for that one visit ("you must use dynamic rendering", "Static optimization and Incremental Static Regeneration (ISR) are disabled", "Pages cannot be cached by CDNs": `node_modules/next/dist/docs/app/guides/content-security-policy.md`). `@opennextjs/cloudflare` 1.21.1 runs that same Next, so the same holds there; the copied pages on Cloudflare are files and cannot hold a value that is new per visit.
+
+Tried on 2026-12-22 in a throwaway copy (nonce set in the middleware, read in the root layout), local production builds, 40 answers per address after warm-up:
+
+| | ready pages (now) | with a nonce |
+| --- | --- | --- |
+| page addresses in `prerender-manifest.json` | 449 | 1 |
+| processor time per answer of `next start` (`/`, `/en`, `/projects/lifeos`, `/en/privacy`) | 3.8 to 6.3 ms | 17.5 to 27.8 ms |
+| `Cache-Control` | `s-maxage=31536000` | `private, no-cache, no-store` |
+| pages Cloudflare can answer as files, without a Worker call | 403 | 0 |
+
+So every page view would become a Worker call with a full render, above the 10 ms a call may use on the free plan (`docs/cloudflare-preview.md`), and `scripts/cloudflare-static-config.mjs` would stop the build because no ready home page is left. The times are from a Mac under load, not from Cloudflare; the difference counts, not the exact value.
 
 A nonce in a ready page would be the same for every visitor, which is no protection. The two pages that are never ready already have a real one.
 
 **Next's own fingerprints (`experimental.sri`): not used.** They mark script files, not the inline scripts, and the feature is experimental (same document).
 
-**Fingerprints of the inline scripts: built, switched off.** `scripts/script-fingerprints.mjs` writes `<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-…'">` into every ready page of a finished build. The page stays ready, nothing runs per visit. The header stays as it is and both apply, so an injected inline script is stopped even though the header allows it. Not in the header, because the scripts differ per page: FINGERPRINT_NUMBERS
+**Fingerprints of the inline scripts: built, switched off.** `scripts/script-fingerprints.mjs` writes `<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-…'">` into every ready page of a finished build. The page stays ready, nothing runs per visit. The header stays as it is and both apply, so an injected inline script is stopped even though the header allows it. Not in the header, because the scripts differ per page: of 7,248 different inline scripts on 449 ready pages only two are on every page; a page has 25 (median) to 42 of them. The line would be 1,367 characters long at the median and over the 2,000 a `_headers` line may have on 43 pages, and 449 pages need more than the 100 rules a `_headers` file may have. Inside the page it costs 1,174 bytes (median) to 1,893 bytes of compressed HTML.
 
 It is off because a page whose fingerprint does not fit stays without function: any step that changes a page after it (a proxy that rewrites HTML, a script inserted by the host) would break it. To switch it on:
 1. Next or Netlify: `node scripts/script-fingerprints.mjs .next` right after `next build`. Cloudflare: `node scripts/script-fingerprints.mjs .open-next` as the last step of `cf:build`, before the upload.

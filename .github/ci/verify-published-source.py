@@ -406,7 +406,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # kurucu ya da hukuk onayi DEGILDIR (13bc9afd… → d78361c9…, `shasum -a 256`).
     # WEB-123 (2026-12-18, Orchestration bileti WEB-123): Next 16. Tek kod degisikligi: `skipMiddlewareUrlNormalize` -> `skipProxyUrlNormalize`
     # (Next 16 yeniden adlandirmasi, ayni deger true) ve onun yorumu; baska satir degismedi (d78361c9… → bac77de3…, `shasum -a 256`).
-    "next.config.mjs": "bac77de31db9e8012c91936642ea5e58a5833cad18a44e69083e5fce1c536fff",
+    # YL-102 (2026-12-22, item brief YL-102): the content security rule moved into contentSecurityPolicy() and got narrower (no data: fonts,
+    # blob: pictures, <base>, script attributes, media or workers; <style> elements by fingerprint while the 3D opening is off). No other
+    # header, redirect or option changed; not a founder or legal approval (bac77de3… → 35e4b448…, `shasum -a 256`).
+    "next.config.mjs": "35e4b448ba5c03776ba4ed1c2438d555dbc6c9a4209a2c8f64da81ff2f3d931d",
     "scripts/verify-translations.ts": "f1e393000d88fa890b5658b60213c949d832cbccd680b8b193beb12ad0665f37",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);

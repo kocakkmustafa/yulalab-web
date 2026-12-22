@@ -5,9 +5,10 @@ import { expectSiteRule, scrollThrough, tryForbidden, watchPolicy } from "./cont
 // YL-102: every kind of page, used like a visitor does, without one thing stopped by the content security
 // rule; and the things the rule exists for are stopped. Same suite on both builds (3D opening off and on).
 // Read in a Node process of its own: Playwright loads .mjs files as CommonJS, where `import.meta` fails.
-const POLICY = execFileSync(
+// The 3D opening needs a looser style line, so each suite asks for the rule of its own build.
+const policyOf = (opening3d: boolean) => execFileSync(
   process.execPath,
-  ["--input-type=module", "-e", `import { contentSecurityPolicy } from "./next.config.mjs"; process.stdout.write(contentSecurityPolicy(false))`],
+  ["--input-type=module", "-e", `import { contentSecurityPolicy } from "./next.config.mjs"; process.stdout.write(contentSecurityPolicy({ dev: false, opening3d: ${opening3d} }))`],
   { encoding: "utf8" },
 );
 
@@ -20,7 +21,8 @@ const PAGES = [
   "/en/no-such-page", // not found
 ];
 
-export function defineContentSecuritySuite(mode: string) {
+export function defineContentSecuritySuite(mode: "3D on" | "3D off") {
+  const POLICY = policyOf(mode === "3D on");
   test.describe(`content security rule, ${mode}`, () => {
     test.beforeEach(async ({ page }) => {
       // Nothing leaves the page: answers of our own API are made up here.
@@ -65,9 +67,9 @@ export function defineContentSecuritySuite(mode: string) {
     test("injected handlers, styles, workers, blob pictures and a base address are stopped", async ({ page }) => {
       const stopped = await watchPolicy(page);
       await page.goto("/en/privacy");
-      expect(await tryForbidden(page)).toEqual([]);
+      expect(await tryForbidden(page)).toEqual(mode === "3D on" ? ["style element"] : []);
       const lines = (await stopped()).join("\n");
-      for (const directive of ["script-src-attr", "style-src-elem", "worker-src", "img-src", "base-uri"]) {
+      for (const directive of ["script-src-attr", "worker-src", "img-src", "base-uri", ...(mode === "3D on" ? [] : ["style-src-elem"])]) {
         expect(lines).toContain(directive);
       }
     });

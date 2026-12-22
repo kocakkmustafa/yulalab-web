@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import nextConfig, { contentSecurityPolicy, STYLE_ELEMENT_HASHES } from "../next.config.mjs";
-import { buildHeadersFile } from "../scripts/cloudflare-static-config.mjs";
+import { assertStylesAllowed, buildHeadersFile } from "../scripts/cloudflare-static-config.mjs";
 import { fingerprintBuild, inlineScriptHashes, withScriptFingerprints } from "../scripts/script-fingerprints.mjs";
 import { cloudflareHeaderValues } from "./helpers/cloudflare-headers-model";
 
@@ -36,33 +36,45 @@ const parse = (policy: string) => Object.fromEntries(policy.split("; ").map((d) 
 
 describe("the site-wide rule", () => {
   it("is exactly this one; a wider or missing line is red", () => {
-    const policy = contentSecurityPolicy(false);
+    const policy = contentSecurityPolicy({ dev: false, opening3d: false });
     expect(policy.split("; ")).toHaveLength(Object.keys(RULE).length); // no directive twice
     expect(parse(policy)).toEqual(RULE);
   });
 
-  it("is looser in development only: eval for Fast Refresh and <style> elements for hot reload", () => {
-    expect(parse(contentSecurityPolicy(true))).toEqual({
+  it("with the 3D opening on only adds inline <style> elements", () => {
+    expect(parse(contentSecurityPolicy({ dev: false, opening3d: true }))).toEqual({ ...RULE, "style-src-elem": "'self' 'unsafe-inline'" });
+  });
+
+  it("in development also allows eval for Fast Refresh and <style> elements for hot reload", () => {
+    expect(parse(contentSecurityPolicy({ dev: true, opening3d: false }))).toEqual({
       ...RULE,
       "script-src": "'self' 'unsafe-inline' 'unsafe-eval'",
       "style-src-elem": "'self' 'unsafe-inline'",
     });
   });
 
-  it("knows every <style> element: Next's error and not-found page, and the 3D home page without script", () => {
+  it("knows every <style> element: Next's error and not-found page; our own are all in the 3D opening", () => {
     const require = createRequire(import.meta.url);
     const { errorThemeCss } = require("next/dist/client/components/builtin/error-styles.js") as { errorThemeCss: string };
     const fallback = readFileSync(require.resolve("next/dist/client/components/http-access-fallback/error-fallback.js"), "utf8");
     const files = readdirSync(path.join(root, "src"), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"));
-    const own = files.map((f) => readFileSync(path.join(root, "src", f), "utf8")).filter((text) => /<style[\s>]/.test(text));
-    expect(own).toHaveLength(1);
-    expect(own[0].match(/<style[\s>]/g)).toHaveLength(1);
-    const block = own[0].slice(own[0].indexOf("<style>{"), own[0].indexOf("}</style>"));
-    expect(STYLE_ELEMENT_HASHES).toEqual([
-      sha(errorThemeCss),
-      sha(/__html: `([^`]*)`/.exec(fallback)![1]),
-      sha([...block.matchAll(/`([^`]*)`/g)].map((m) => m[1]).join("")),
-    ]);
+    const own = files.filter((f) => /<style[\s>]/.test(readFileSync(path.join(root, "src", f), "utf8")));
+    expect(own).toEqual(["components/experience/YulaExperience.tsx"]);
+    expect(STYLE_ELEMENT_HASHES).toEqual([sha(errorThemeCss), sha(/__html: `([^`]*)`/.exec(fallback)![1])]);
+  });
+
+  it("the Cloudflare step refuses a ready page with a <style> element the rule stops", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "yl102-style-"));
+    try {
+      const check = (css: string, opening3d: boolean) => {
+        writeFileSync(path.join(dir, "en.html"), `<html><head><style data-a="1">${css}</style></head></html>`);
+        assertStylesAllowed(dir, [{ file: "en.html", url: "/en" }], contentSecurityPolicy({ dev: false, opening3d }));
+      };
+      expect(() => check(".first-view{color:red}", false)).toThrow(/\/en holds a <style> element/);
+      expect(() => check(".first-view{color:red}", true)).not.toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -82,8 +94,8 @@ describe("one rule per kind of page, the same on both serving paths", () => {
   it.each(["/", "/en", "/projects/lifeos", "/en/lab", "/contact", "/ar/data-request", "/en/no-such-page", "/api/health", "/icon.svg"])(
     "%s carries the site rule once",
     async (url) => {
-      expect(await nextRules(url)).toEqual([`Content-Security-Policy: ${contentSecurityPolicy(false)}`]);
-      expect(await cloudflareRules(url)).toEqual([contentSecurityPolicy(false)]);
+      expect(await nextRules(url)).toEqual([`Content-Security-Policy: ${contentSecurityPolicy({ dev: false })}`]);
+      expect(await cloudflareRules(url)).toEqual([contentSecurityPolicy({ dev: false })]);
     },
   );
 
