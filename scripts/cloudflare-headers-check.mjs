@@ -31,7 +31,7 @@ const CLASSES = {
   "file (Worker)": ["/robots.txt", "/sitemap.xml", "/version.json", "/rss.xml", "/rss/en.xml"],
   "redirect (Worker)": ["/tr", "/tr/privacy", "/EN/privacy", "/links", "/en/links", "/privacy/", "/studio", "/en/studio", "/en/projects/burunfarki/", "//evil.example/x"],
   "image (Worker)": ["/_next/image?url=%2Fbrand%2Fyulalab-banner.png&w=640&q=75"],
-  API: ["/api/health", "/api/health/deep", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/purge",
+  API: ["/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/purge",
     ["/api/leads", ...JSON_POST, "{}"], ["/api/events", ...JSON_POST, "{}"], ["/api/data-request", ...JSON_POST, JSON.stringify({ token: TOKEN })], ["/api/leads", {}, "OPTIONS"]],
   "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
   // Build output and settings that must never have an address.
