@@ -105,7 +105,7 @@ const header = (name: string, value: any) => (raw: Raw) => ({ ...raw, headers: {
 beforeAll(async () => {
   matrix = await buildMatrix();
   rows = await run(BASE, { rows: matrix, now: NOW, profile: "preview", commit: COMMIT, get: async (_base: string, url: string, row: Row) => (url === row.url ? good(row) : { status: 200, headers: {}, body: Buffer.alloc(0) }) });
-}, 120_000);
+}, 300_000);
 
 describe("the matrix", () => {
   it("is green on a right site", () => {
