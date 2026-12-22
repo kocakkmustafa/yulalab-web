@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/data-request-token.ts",
+  "publishedSha256": "6b238d0d9e4c8615811cb685e67b110b025221e93fb4da65c4b9fc802e08a68e",
+  "candidateSha256": "be577a2ec7c8dbd30ec48744959b43e11ae64fcdcf030eee2221635169a713fc",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-065a: display and process language in one typed contract (src/i18n/process-locale.ts); same behaviour"
+}

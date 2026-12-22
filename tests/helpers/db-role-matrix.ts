@@ -167,7 +167,7 @@ export const WIDER_THAN_NEEDED: ReadonlyArray<{ role: RoleName; probe: string; n
     role: "viewowner", probe: "SELECT email FROM data_requests",
     narrower: `REVOKE SELECT ON attributions, leads, event_outbox, data_requests, request_gate_buckets, request_gate_salts FROM <role>;
       GRANT SELECT (purge_at) ON attributions TO <role>; GRANT SELECT (${PURGE_READS.leads}) ON leads TO <role>;
-      GRANT SELECT (aggregate_id, event_type, purge_at) ON event_outbox TO <role>;
+      GRANT SELECT (${PURGE_READS.event_outbox.replaceAll(" ", ", ")}) ON event_outbox TO <role>;
       GRANT SELECT (${PURGE_READS.data_requests.replaceAll(" ", ", ")}) ON data_requests TO <role>;
       GRANT SELECT (expires_at) ON request_gate_buckets TO <role>; GRANT SELECT (day) ON request_gate_salts TO <role>`,
   },
