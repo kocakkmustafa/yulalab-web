@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PHONE } from "./first-view";
 
-// YL-041b: what is requested before the title is painted. The browser's own timeline decides: a request counts as
-// "before the paint" when it STARTED before the first contentful paint of the page (the title is the largest
-// contentful element, see docs/yula-execution/mobile-lcp.md, so the first paint of text is the title paint).
+// YL-041b: what is requested before the first paint. The browser's own timeline decides: a request counts as
+// "before the paint" when it STARTED before the first contentful paint of the page. That is the first paint of any
+// content, not proof that the title is the painted element (flag on, the full-screen loader paints first; the title
+// is hidden until hydration, see first-view-suite.ts). It is the earliest cut, so the strictest one.
 
 type Entry = { url: string; kind: string; startTime: number; encoded: number; transfer: number };
 type Probe = { fcp: number | null; lcp: number | null; entries: Entry[] };
@@ -13,7 +14,8 @@ export const THREE_MARKERS = ["WebGLRenderer"];
 // framer-motion's animation features sit in their own chunk (src/lib/motion-features.ts); this string is in domAnimation only.
 // The prop-name list in the core chunk also has "whileInView"; only the feature code calls setActive on it.
 export const MOTION_FEATURE_MARKERS = ['setActive("whileInView"'];
-export const TEXTURE_URL = /\/experience\/[^?]*\.(bin|webp|png|jpe?g|avif|ktx2|basis|glb|gltf|hdr|exr)(\?|$)|stella-bg|values-screen|yula-wordmark-sdf/;
+// Also the showcase textures three.js loads from the product folders (useShowcaseTextures.ts).
+export const TEXTURE_URL = /\/projects\/[^/]+\/preview-native-|\/experience\/[^?]*\.(bin|webp|png|jpe?g|avif|ktx2|basis|glb|gltf|hdr|exr)(\?|$)|stella-bg|values-screen|yula-wordmark-sdf/;
 
 async function probe(page: Page, path: string): Promise<Probe> {
   await page.addInitScript(() => {
@@ -52,7 +54,7 @@ function table(entries: Entry[]) {
 }
 
 export function defineFirstViewRequests(mode: "3D off" | "3D on") {
-  test.describe(`requests before the title is painted, ${mode}`, () => {
+  test.describe(`requests before the first paint, ${mode}`, () => {
     test.use({ viewport: PHONE, hasTouch: true });
 
     for (const [name, path] of [["tr", "/"], ["en", "/en"]] as const) {
@@ -62,7 +64,7 @@ export function defineFirstViewRequests(mode: "3D off" | "3D on") {
         const painted = Math.min(fcp!, lcp ?? fcp!);
         const before = entries.filter((e) => e.startTime < painted);
         const after = entries.filter((e) => e.startTime >= painted);
-        const report = `${mode} ${path}: title painted at ${Math.round(painted)} ms (FCP ${Math.round(fcp!)}, LCP ${lcp === null ? "n/a" : Math.round(lcp)})\nBEFORE the paint:\n${table(before)}\nAFTER the paint:\n${table(after)}`;
+        const report = `${mode} ${path}: first paint at ${Math.round(painted)} ms (FCP ${Math.round(fcp!)}, LCP ${lcp === null ? "n/a" : Math.round(lcp)})\nBEFORE the paint:\n${table(before)}\nAFTER the paint:\n${table(after)}`;
         console.log(report);
         await test.info().attach("requests-before-paint.txt", { body: report, contentType: "text/plain" });
 
