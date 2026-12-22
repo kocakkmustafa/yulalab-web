@@ -205,7 +205,8 @@ describe("ProductUniverse store row", () => {
 
     const ostinato = row("ostinato");
     expect(ostinato.getByRole("link", { name: /App Store/ }).getAttribute("href")).toBe("https://apps.apple.com/app/id6794717868");
-    expect(ostinato.getByText(`Google Play · ${soon}`)).toBeTruthy();
+    // YL-022b: the record names no Google Play surface for Ostinato (not read): nothing is drawn, no "coming soon" guess.
+    expect(ostinato.queryByText(`Google Play · ${soon}`)).toBeNull();
     expect(ostinato.queryByRole("link", { name: /Google Play/ })).toBeNull();
 
     const gravita = row("gravita");
