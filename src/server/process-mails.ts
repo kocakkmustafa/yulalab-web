@@ -68,7 +68,7 @@ export const PROCESS_MAILS = Object.freeze({
         subject: "Verifica tu solicitud de datos · Yula Lab",
         heading: "Verifica tu solicitud de datos",
         paragraphs: [
-          "El botón de este correo solo abre una página. Para terminar, presiona «Verificar solicitud» en esa página.",
+          "El botón de este correo solo abre una página. Para terminar, presiona “Verificar solicitud” en esa página.",
           "Esta acción confirma que la dirección de correo de la solicitud te pertenece.",
           "El enlace es válido por 24 horas.",
           "Si no hiciste esta solicitud, puedes ignorar este correo.",
@@ -90,7 +90,7 @@ export const PROCESS_MAILS = Object.freeze({
         subject: "Datenanfrage bestätigen · Yula Lab",
         heading: "Bestätigen Sie Ihre Datenanfrage",
         paragraphs: [
-          "Die Schaltfläche in dieser E-Mail öffnet nur eine Seite. Klicken Sie zum Abschluss auf dieser Seite auf „Anfrage bestätigen“.",
+          "Die Schaltfläche in dieser E-Mail öffnet nur eine Seite. Klicken Sie zum Abschluss auf der geöffneten Seite auf die Schaltfläche „Anfrage bestätigen“.",
           "Diese Aktion bestätigt, dass die E-Mail-Adresse der Anfrage Ihnen gehört.",
           "Der Link ist 24 Stunden gültig.",
           "Wenn Sie diese Anfrage nicht gestellt haben, können Sie diese E-Mail ignorieren.",
@@ -101,7 +101,7 @@ export const PROCESS_MAILS = Object.freeze({
         subject: "Vérifiez votre demande relative aux données · Yula Lab",
         heading: "Vérifiez votre demande relative aux données",
         paragraphs: [
-          "Le bouton de cet e-mail ouvre seulement une page. Pour terminer, appuyez sur «\u00a0Vérifier la demande\u00a0» sur cette page.",
+          "Le bouton de cet e-mail ouvre seulement une page. Pour terminer, appuyez sur le bouton «\u00a0Vérifier la demande\u00a0» de la page ouverte.",
           "Cette action confirme que l’adresse e-mail associée à la demande vous appartient.",
           "Le lien est valable pendant 24 heures.",
           "Si vous n’avez pas fait cette demande, vous pouvez ignorer cet e-mail.",
@@ -112,7 +112,7 @@ export const PROCESS_MAILS = Object.freeze({
         subject: "Verifica la richiesta sui dati · Yula Lab",
         heading: "Verifica la tua richiesta sui dati",
         paragraphs: [
-          "Il pulsante in questa e-mail apre solo una pagina. Per completare, premi “Verifica la richiesta” in quella pagina.",
+          "Il pulsante in questa e-mail apre solo una pagina. Per completare la verifica, premi “Verifica la richiesta” in quella pagina.",
           "Questa azione conferma che l'indirizzo e-mail della richiesta appartiene a te.",
           "Il link è valido per 24 ore.",
           "Se non hai fatto questa richiesta, puoi ignorare questa e-mail.",
@@ -123,7 +123,7 @@ export const PROCESS_MAILS = Object.freeze({
         subject: "Potwierdź wniosek dotyczący danych · Yula Lab",
         heading: "Potwierdź wniosek dotyczący danych",
         paragraphs: [
-          "Przycisk w tym e-mailu tylko otwiera stronę. Aby dokończyć, naciśnij na tej stronie „Potwierdź wniosek”.",
+          "Przycisk w tym e-mailu tylko otwiera stronę. Aby dokończyć weryfikację, naciśnij na otwartej stronie przycisk „Potwierdź wniosek”.",
           "Ta czynność potwierdza, że adres e-mail podany we wniosku należy do Ciebie.",
           "Link jest ważny przez 24 godziny.",
           "Jeśli ten wniosek nie pochodzi od Ciebie, możesz zignorować ten e-mail.",
@@ -137,7 +137,7 @@ export const PROCESS_MAILS = Object.freeze({
           "الزر في هذه الرسالة يفتح صفحة فقط. لإكمال التأكيد، اضغط على «تأكيد الطلب» في تلك الصفحة.",
           "يؤكد هذا الإجراء أن عنوان البريد الإلكتروني الوارد في الطلب يخصك.",
           "الرابط صالح لمدة 24 ساعة.",
-          "إذا لم تقدّم هذا الطلب، يمكنك تجاهل هذه الرسالة.",
+          "إذا لم تقدّم هذا الطلب، فيمكنك تجاهل هذه الرسالة.",
         ],
         action: "تأكيد الطلب",
       },
@@ -167,7 +167,7 @@ export const PROCESS_MAILS = Object.freeze({
         subject: "Verifikasi permintaan data · Yula Lab",
         heading: "Verifikasi permintaan data Anda",
         paragraphs: [
-          "Tombol di email ini hanya membuka sebuah halaman. Untuk menyelesaikannya, tekan “Verifikasi permintaan” di halaman tersebut.",
+          "Tombol di email ini hanya membuka sebuah halaman. Untuk menyelesaikan verifikasi, tekan “Verifikasi permintaan” di halaman tersebut.",
           "Tindakan ini mengonfirmasi bahwa alamat email pada permintaan adalah milik Anda.",
           "Tautan berlaku selama 24 jam.",
           "Jika Anda tidak membuat permintaan ini, Anda dapat mengabaikan email ini.",
@@ -178,7 +178,7 @@ export const PROCESS_MAILS = Object.freeze({
         subject: "डेटा संबंधी अनुरोध का सत्यापन · Yula Lab",
         heading: "अपने डेटा संबंधी अनुरोध का सत्यापन करें",
         paragraphs: [
-          "इस ईमेल का बटन केवल एक पेज खोलता है। पूरा करने के लिए उस पेज पर “अनुरोध का सत्यापन करें” बटन दबाएँ।",
+          "इस ईमेल का बटन केवल एक पेज खोलता है। सत्यापन पूरा करने के लिए उस पेज पर “अनुरोध का सत्यापन करें” बटन दबाएँ।",
           "यह कार्रवाई पुष्टि करती है कि अनुरोध का ईमेल पता आपका है।",
           "लिंक 24 घंटे तक मान्य है।",
           "यदि आपने यह अनुरोध नहीं किया है, तो आप इस ईमेल को अनदेखा कर सकते हैं।",

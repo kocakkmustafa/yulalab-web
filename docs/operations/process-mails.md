@@ -15,8 +15,8 @@ no click or open tracking, one recipient. The completion of a request sends noth
 the site.
 
 **The sender name has no switch.** `YULA_FROM_NAME` at the host must be exactly `Yula Lab`, the value in the code. With the
-former name `YULALAB` the configuration counts as invalid and no mail leaves at all, neither to a person nor to our inbox;
-rows wait in the queue. So the value changes together with the build that holds this code, and changes back with a way back
+former name `YULALAB` the configuration counts as invalid: no mail leaves, neither to a person nor to our inbox, the rows
+wait in the queue (a verification at most 30 days), and a new data request is refused with 503 and not stored. So the value changes together with the build that holds this code, and changes back with a way back
 to an older build. It applies to the provider's templates and to our own text.
 
 ## The words of today are not in this repository
@@ -120,7 +120,8 @@ In all 14 languages in `process-mails.ts`, behind the switch; the meaning is app
 
 - They belong to this mail, not to the layout: a new mail without a link or without a second button does not get them.
 - The 24 hours start when the provider has taken the mail. The sentence names the end, it does not promise more: the link
-  works once, and not at all while a mail with an unknown outcome is held for the operator (`mail-recovery.md`).
+  works once, and not at all while the outcome of the mail is unknown: during the automatic retries (`retrying`) and while it
+  is held for the operator (`mail-recovery.md`). A person whose first mail did arrive can meet the failure text in that time.
 - The button of the mail has the same name as the one on the page, as before. Paragraph 1 says what each of them does.
 - The request type is not in our own text; it was not part of the approval.
 

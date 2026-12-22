@@ -63,7 +63,7 @@ const READ_MAIL_ONLY: Record<Locale, readonly [press: string, hours: string, ign
     "If you did not make this request, you can ignore this email.",
   ],
   "es-419": [
-    "El botón de este correo solo abre una página. Para terminar, presiona «Verificar solicitud» en esa página.",
+    "El botón de este correo solo abre una página. Para terminar, presiona “Verificar solicitud” en esa página.",
     "El enlace es válido por 24 horas.",
     "Si no hiciste esta solicitud, puedes ignorar este correo.",
   ],
@@ -73,29 +73,29 @@ const READ_MAIL_ONLY: Record<Locale, readonly [press: string, hours: string, ign
     "Se você não fez esta solicitação, pode ignorar este e-mail.",
   ],
   de: [
-    "Die Schaltfläche in dieser E-Mail öffnet nur eine Seite. Klicken Sie zum Abschluss auf dieser Seite auf „Anfrage bestätigen“.",
+    "Die Schaltfläche in dieser E-Mail öffnet nur eine Seite. Klicken Sie zum Abschluss auf der geöffneten Seite auf die Schaltfläche „Anfrage bestätigen“.",
     "Der Link ist 24 Stunden gültig.",
     "Wenn Sie diese Anfrage nicht gestellt haben, können Sie diese E-Mail ignorieren.",
   ],
   fr: [
-    "Le bouton de cet e-mail ouvre seulement une page. Pour terminer, appuyez sur «\u00a0Vérifier la demande\u00a0» sur cette page.",
+    "Le bouton de cet e-mail ouvre seulement une page. Pour terminer, appuyez sur le bouton «\u00a0Vérifier la demande\u00a0» de la page ouverte.",
     "Le lien est valable pendant 24 heures.",
     "Si vous n’avez pas fait cette demande, vous pouvez ignorer cet e-mail.",
   ],
   it: [
-    "Il pulsante in questa e-mail apre solo una pagina. Per completare, premi “Verifica la richiesta” in quella pagina.",
+    "Il pulsante in questa e-mail apre solo una pagina. Per completare la verifica, premi “Verifica la richiesta” in quella pagina.",
     "Il link è valido per 24 ore.",
     "Se non hai fatto questa richiesta, puoi ignorare questa e-mail.",
   ],
   pl: [
-    "Przycisk w tym e-mailu tylko otwiera stronę. Aby dokończyć, naciśnij na tej stronie „Potwierdź wniosek”.",
+    "Przycisk w tym e-mailu tylko otwiera stronę. Aby dokończyć weryfikację, naciśnij na otwartej stronie przycisk „Potwierdź wniosek”.",
     "Link jest ważny przez 24 godziny.",
     "Jeśli ten wniosek nie pochodzi od Ciebie, możesz zignorować ten e-mail.",
   ],
   ar: [
     "الزر في هذه الرسالة يفتح صفحة فقط. لإكمال التأكيد، اضغط على «تأكيد الطلب» في تلك الصفحة.",
     "الرابط صالح لمدة 24 ساعة.",
-    "إذا لم تقدّم هذا الطلب، يمكنك تجاهل هذه الرسالة.",
+    "إذا لم تقدّم هذا الطلب، فيمكنك تجاهل هذه الرسالة.",
   ],
   ja: [
     "このメールのボタンは、ページを開くだけです。確認を完了するには、開いたページで「依頼を確認」を押してください。",
@@ -108,12 +108,12 @@ const READ_MAIL_ONLY: Record<Locale, readonly [press: string, hours: string, ign
     "이 요청을 하지 않으셨다면 이 이메일을 무시하셔도 됩니다.",
   ],
   id: [
-    "Tombol di email ini hanya membuka sebuah halaman. Untuk menyelesaikannya, tekan “Verifikasi permintaan” di halaman tersebut.",
+    "Tombol di email ini hanya membuka sebuah halaman. Untuk menyelesaikan verifikasi, tekan “Verifikasi permintaan” di halaman tersebut.",
     "Tautan berlaku selama 24 jam.",
     "Jika Anda tidak membuat permintaan ini, Anda dapat mengabaikan email ini.",
   ],
   hi: [
-    "इस ईमेल का बटन केवल एक पेज खोलता है। पूरा करने के लिए उस पेज पर “अनुरोध का सत्यापन करें” बटन दबाएँ।",
+    "इस ईमेल का बटन केवल एक पेज खोलता है। सत्यापन पूरा करने के लिए उस पेज पर “अनुरोध का सत्यापन करें” बटन दबाएँ।",
     "लिंक 24 घंटे तक मान्य है।",
     "यदि आपने यह अनुरोध नहीं किया है, तो आप इस ईमेल को अनदेखा कर सकते हैं।",
   ],
