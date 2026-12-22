@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/operations/second-step-0023-request-rights.sql",
   "publishedSha256": null,
-  "candidateSha256": "08f5e77f4e9087ccdd77111db670cd2506ef88d411aae42e78d552ac075b027a",
+  "candidateSha256": "0d374302b6c331c254add1be26d30a8f969aa5e4a50478211e27a14eebde255b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-052f: a data request is proven and completed by two database functions (migration 0023); the form role's right goes in a separate second step"
+  "reason": "YL-052f: a data request is proven and completed by two database functions (migration 0023); the form role's right goes in a separate second step YL-063b: number, day and result of a handled data request stay 3 years (0025), the forms say the notice was read, the link token names its address; with YL-052f (0023)"
 }

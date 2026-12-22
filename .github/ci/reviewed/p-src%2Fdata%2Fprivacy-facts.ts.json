@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/privacy-facts.ts",
   "publishedSha256": null,
-  "candidateSha256": "660c1f391e5e7a2dfa4f75cf97c07b37a1ec4c17d4c72b43ab260bb3dc46d997",
+  "candidateSha256": "39e40fb3bcdd4e546a0a0eb9990a0a0e9e7c56b9de79365e22bce06a366c27b7",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch is off and the published text is unchanged. Founder approval it is NOT."
+  "reason": "YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch is off and the published text is unchanged. Founder approval it is NOT. YL-063b: number, day and result of a handled data request stay 3 years (0025), the forms say the notice was read, the link token names its address; with YL-052f (0023)"
 }
