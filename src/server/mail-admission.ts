@@ -135,6 +135,17 @@ export async function lockMailQuota(db: QuotaQueries): Promise<void> {
 /** When the provider got it, or may have got it. A clear refusal clears the marker, so it takes no place. */
 const LEFT_AT = "coalesce(o.delivered_at, o.send_started_at)";
 
+/**
+ * Only while the notes about data requests (YL-063) are switched on. They share the staff part of the day with the single
+ * lead notes, so the day still ends at MAIL_RUN_LIMIT; lead notes are counted at intake, these can only be counted here.
+ * In the claim, for a row of any type; the summary keeps its own place.
+ */
+export const STAFF_HAS_ROOM = `(event_type = 'data_request_verification'
+  OR (SELECT count(*) FROM event_outbox AS o
+       WHERE o.event_type IN ('lead_internal_route', 'data_request_staff_notice')
+         AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
+         AND ${LEFT_AT} > now() - interval '${MAIL_ADMISSION_WINDOW_HOURS} hours') < ${LEAD_INSTANT_LIMIT})`;
+
 /** Mails that may leave in a period: of any kind together (`all`), and of staff mail (`staff`). A sent summary frees its place. */
 function quotaLimits(kind: MailKind, period: QuotaPeriod, own: number, summaries = 0): { all: number; staff: number } {
   const staff = Math.floor((own * LEAD_MAIL_LIMIT) / MAIL_RUN_LIMIT);
@@ -218,7 +229,7 @@ export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at:
         WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} IS NOT NULL
        UNION ALL
        SELECT ${LEFT_AT}, 1, true, false FROM event_outbox AS o
-        WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
+        WHERE o.event_type IN ('lead_internal_route', 'data_request_staff_notice') AND ${LEFT_AT} IS NOT NULL
           AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
        UNION ALL
        SELECT DISTINCT ${LEFT_AT}, 1, true, true FROM event_outbox AS o

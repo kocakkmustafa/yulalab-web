@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-headers-check.mjs",
   "publishedSha256": null,
-  "candidateSha256": "3755ffa09419c1cca671571011e2a20e25ce9bb4f543a4e71f7f19c1d5b2e4d4",
+  "candidateSha256": "f9b0bacffaa575de99b098c6e9b00558440562ad4ba1897d08c47078673baea0",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard YL-033 second review: guard and check"
+  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard YL-033 second review: guard and check YL-063: note to our side about a verified data request, off by default; no address in the code, plain text with request number and product only; signed delivery events; independent review, findings repaired with tests"
 }
