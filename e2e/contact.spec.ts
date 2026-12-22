@@ -105,16 +105,33 @@ if (leadsOpen) {
       }
     }
 
-    test("light theme: the error at the field is readable (axe)", async ({ page }) => {
-      await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    test("light theme: the error at the field is readable and the field is marked", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("yula.appearance.v1", "light"));
       await page.route("**/api/leads", (route) => route.fulfill({ status: 400, json: { error: "email" } }));
       await page.goto("/contact");
-      await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
       await fillValid(page);
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
-      await expect(page.locator("form [data-field-error]")).toBeVisible();
-      const axe = await new AxeBuilder({ page }).include("form").withRules(["color-contrast"]).analyze();
-      expect(axe.violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);
+      const sentence = page.locator("form [data-field-error]");
+      await expect(sentence).toBeVisible();
+      // Measured here: axe calls text under the card's gradient "incomplete", never a violation.
+      const seen = await page.evaluate(() => {
+        const rgb = (value: string) => {
+          const pixel = document.createElement("canvas").getContext("2d")!;
+          pixel.fillStyle = value;
+          pixel.fillRect(0, 0, 1, 1);
+          return [...pixel.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const light = (value: string) => {
+          const [r, g, b] = rgb(value).map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const text = getComputedStyle(document.querySelector("form [data-field-error]")!).color;
+        const border = getComputedStyle(document.querySelector('form [name="email"]')!).borderTopColor;
+        return { contrast: (light("#f6f5f0") + 0.05) / (light(text) + 0.05), sameBorder: String(rgb(border)) === String(rgb(text)) };
+      });
+      expect(seen.contrast).toBeGreaterThanOrEqual(4.5);
+      expect(seen.sameBorder).toBe(true);
     });
 
     test("exposes labelled fields by role", async ({ page }) => {

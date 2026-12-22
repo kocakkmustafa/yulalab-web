@@ -223,7 +223,7 @@ export function LeadForm({
     ) : null;
   // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
   const field =
-    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-base text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable aria-[invalid=true]:border-[color:var(--yula-danger)]";
+    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-base text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable aria-[invalid=true]:border-[color:var(--yula-danger)]!";
   const label = "font-mono text-[11px] tracking-widest uppercase text-ink-300";
 
   return (

@@ -227,7 +227,7 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
     return code ? <p id={`${id}-${name}-error`} data-field-error className="mt-2 text-[13.5px] leading-relaxed text-[color:var(--yula-danger)]">{t(`errors.${code}`)}</p> : null;
   };
   // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
-  const field = "w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-base text-ink-100 disabled:opacity-60 aria-[invalid=true]:border-[color:var(--yula-danger)]";
+  const field = "w-full rounded-xl border border-hairline bg-surface px-4 py-3 text-base text-ink-100 disabled:opacity-60 aria-[invalid=true]:border-[color:var(--yula-danger)]!";
   const label = "block font-mono text-[10px] uppercase tracking-widest text-ink-400";
   // Deduped: a long problem tripped both length branches, so the reader saw
   // the same sentence twice and React saw duplicate keys.

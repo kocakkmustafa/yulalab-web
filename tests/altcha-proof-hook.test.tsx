@@ -120,6 +120,25 @@ describe("useAltchaProof", () => {
     expect(requestProof).toHaveBeenCalledTimes(2);
   });
 
+  it("after a failed round moving through the fields does not ask again at once", async () => {
+    requestProof.mockResolvedValueOnce({ kind: "failed" }).mockImplementation(solved);
+    const { result } = renderHook(() => useAltchaProof("lead"));
+    result.current.warm();
+    await settle();
+    const clock = vi.spyOn(Date, "now");
+    const failed = Date.now();
+    clock.mockReturnValue(failed + 1_000);
+    result.current.warm();
+    result.current.warm();
+    await settle();
+    expect(requestProof).toHaveBeenCalledTimes(1);
+    clock.mockReturnValue(failed + 6_000);
+    result.current.warm();
+    await settle();
+    expect(requestProof).toHaveBeenCalledTimes(2);
+    clock.mockRestore();
+  });
+
   it("reset() forgets a stale 'off': one transient 503 must not disable proofs for the page's life", async () => {
     // First round: /api/challenge answered 503 (deploy, brief outage) -> "off".
     requestProof.mockResolvedValueOnce({ kind: "off" });

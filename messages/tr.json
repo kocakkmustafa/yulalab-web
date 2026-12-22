@@ -720,7 +720,7 @@
       "choose": "Seçin",
       "closedAlt": "Bu arada doğrudan yazabilirsiniz: ",
       "closedAltLink": "iletişim",
-      "closedBody": "Bu sayfadaki başvuru formu şu anda kullanıma açık değil. Aşağıdaki iletişim yolundan bize yazabilirsiniz.",
+      "closedBody": "Bu sayfadaki başvuru formu şu anda kullanıma açık değil. Aşağıdaki iletişim yolundan bize yazabilirsin.",
       "closedTitle": "Başvuru formu şu an kapalı.",
       "company": "Şirket (isteğe bağlı)",
       "consent": "Başvurumun değerlendirilmesi için bu bilgilerin saklanmasını onaylıyorum.",
@@ -728,7 +728,7 @@
       "email": "E-posta",
       "errors": {
         "budgetBand": "Bütçe aralığını seçin.",
-        "closed": "Başvurular şu an kapalı. Bize e-postayla yazın:",
+        "closed": "Başvurular şu an kapalı. Bize e-postayla yaz:",
         "company-long": "Şirket adı çok uzun.",
         "consent": "Devam etmek için onay gerekli.",
         "decisionRole": "Karar veren rolü seçin.",
@@ -739,8 +739,8 @@
         "name-long": "Ad çok uzun.",
         "problem": "Çözmek istediğiniz problemi yazın.",
         "problem-long": "Açıklama çok uzun; kısaltır mısınız?",
-        "rate": "Gönderim sınırına ulaşıldı. Daha sonra yeniden deneyin ya da e-postayla yazın:",
-        "server": "Gönderilemedi. Yeniden deneyin ya da e-postayla yazın:",
+        "rate": "Gönderim sınırına ulaşıldı. Daha sonra yeniden dene ya da e-postayla yaz:",
+        "server": "Gönderilemedi. Yeniden dene ya da e-postayla yaz:",
         "timing": "Başlama zamanını seçin.",
         "uncertain": "Başvurunun sonucunu doğrulayamadık; kaydedilmiş olabilir. Alanlarını koruduk. Aynı içerikle tekrar deneyebilir veya destek için e-posta gönderebilirsin."
       },

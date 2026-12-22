@@ -149,7 +149,7 @@ describe("the consent the person is actually giving", () => {
       target: { value: "merhaba" },
     });
     fireEvent.submit(screen.getByRole("button", { name: messages.leadForm.submit }));
-    await screen.findByText(messages.leadForm.errors.consent as string);
+    await screen.findByText(messages.leadForm.errors.consent as string, { selector: "[data-field-error]" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -320,7 +320,7 @@ describe("the Studio API error envelope", () => {
     renderStudioForm();
     fillStudio();
     fireEvent.submit(screen.getByRole("button", { name: messages.studio.form.submit }));
-    await screen.findByText(messages.studio.form.errors.email);
+    await screen.findByText(messages.studio.form.errors.email, { selector: "[data-field-error]" });
   });
 
   it("fails safe for an unknown API {error} code without exposing it", async () => {
