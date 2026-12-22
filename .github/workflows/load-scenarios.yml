@@ -1,0 +1,138 @@
+name: Load and failure scenarios of one commit (manual, read-only)
+# YL-076. Builds the given commit and runs the load and failure scenarios of scripts/ops/load/ against it, one after the
+# other, on this one machine. The tool, the scenarios and the verdict come from the measured commit; this file only gives
+# them a quiet computer and closes the way out.
+#
+# Nothing can be reached but this machine: site, tool, PostgreSQL and the pretended mail provider run in a network
+# namespace of their own that has only the loopback device. There is no input for an address, and the tool refuses every
+# address that is not this computer; its test for that runs first, inside. The scenarios cannot gain the rights to leave.
+# Before that, installing and building fetch packages and fonts as every other build here does.
+#
+# A build machine is not the later host: 4 shared cores carry site, tool and database together. No limit is loosened for
+# that. Where the machine is too weak to judge a time, the verdict is "not judged" with the reason. Everything but
+# "passed" turns the run red. Limits of the host and of the network can only be seen on the preview.
+#
+# Manual trigger only, no secret, read-only. It builds and measures; it publishes nothing.
+'on':
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit to measure, full 40 characters (it must contain scripts/ops/load/)
+        required: true
+        type: string
+      scenarios:
+        description: Names with a space between them, or all
+        required: false
+        default: all
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: load-scenarios
+  cancel-in-progress: false
+jobs:
+  scenarios:
+    name: Load and failure scenarios
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_W8_EXPERIENCE: '1'
+      LOAD_COMMIT: ${{ inputs.commit }}
+      LOAD_SCENARIOS: ${{ inputs.scenarios }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: The inputs are a full commit name and plain scenario names
+      run: |
+        set -euo pipefail
+        [[ "$LOAD_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
+        [[ "$LOAD_SCENARIOS" =~ ^[a-z0-9-]+( [a-z0-9-]+)*$ ]] || { echo "::error::scenario names only: small letters, digits, hyphens, one space between"; exit 1; }
+    - name: Checkout the commit to measure
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ inputs.commit }}
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: PostgreSQL 17, the version of the test gate
+      run: |
+        set -euo pipefail
+        sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+        sudo apt-get install -y --no-install-recommends postgresql-17
+        sudo systemctl stop postgresql
+        echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+    - name: Install frozen dependencies
+      run: pnpm install --frozen-lockfile
+    - name: Build as 2.0 ships
+      run: pnpm build
+    - name: Run the scenarios without a way out
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/load"
+        cat > "$RUNNER_TEMP/scenarios.sh" <<'INSIDE'
+        set -uo pipefail
+        node node_modules/vitest/vitest.mjs run --maxWorkers=1 tests/load-target.test.ts || { echo "::error::the refusal of other addresses is not proven"; exit 1; }
+        tool() { node --import tsx scripts/ops/load/run.ts "$@"; }
+        known="$(tool list)" && [ -n "$known" ] || { echo "::error::no scenarios"; exit 1; }
+        if [ "$LOAD_SCENARIOS" = all ]; then names="$known"; else names="$LOAD_SCENARIOS"; fi
+        for name in $names; do
+          grep -qxF -- "$name" <<< "$known" || { echo "::error::unknown scenario $name"; exit 1; }
+        done
+        red=0
+        for name in $names; do
+          # The build and the scenario before must not weigh on this one; what is left is in the report.
+          for _ in $(seq 60); do
+            [ "$(cut -d. -f1 /proc/loadavg)" -lt 2 ] && break
+            sleep 5
+          done
+          code=0
+          timeout --kill-after=60 45m node --import tsx scripts/ops/load/run.ts "$name" --out "$LOAD_OUT" > "$LOAD_OUT/$name.txt" 2>&1 || code=$?
+          cat "$LOAD_OUT/$name.txt"
+          echo "$(date -u +%FT%TZ) $name exit $code" | tee -a "$LOAD_OUT/runs.txt"
+          [ "$code" = 0 ] || red=1
+          compgen -G "$LOAD_OUT/$name-*.json" > /dev/null || { echo "::error::$name left no raw report"; red=1; }
+        done
+        exit "$red"
+        INSIDE
+        # Only the loopback device, and no road to anywhere: checked before the first scenario.
+        sudo unshare --net -- bash -euo pipefail -c '
+          ip link set lo up
+          ip -o addr show
+          if ip -o addr show | awk "{ print \$2 }" | grep -qvx lo; then echo "::error::another network device has an address"; exit 1; fi
+          road="$(ip route show table main)"
+          road="$road$(ip -6 route show table main default)"
+          if [ -n "$road" ]; then echo "::error::there is a road out"; exit 1; fi
+          user="$1"; group="$2"; shift 2
+          exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
+        ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" LOAD_COMMIT="$LOAD_COMMIT" LOAD_SCENARIOS="$LOAD_SCENARIOS" \
+          LOAD_OUT="$RUNNER_TEMP/load" ImageOS="${ImageOS:-}" ImageVersion="${ImageVersion:-}" \
+          bash "$RUNNER_TEMP/scenarios.sh"
+    - name: Summary
+      if: ${{ !cancelled() }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        {
+          echo "# Load and failure scenarios of \`$LOAD_COMMIT\`"
+          echo "$(nproc) cores, $(free -m | awk '/^Mem:/ { print $2 }') MiB, ${ImageOS:-} ${ImageVersion:-}, $(lscpu | sed -n 's/^Model name: *//p' | head -1). A build machine, not the later host."
+          echo '```'
+          for file in "$RUNNER_TEMP"/load/*.txt; do cat "$file"; echo; done
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+    - name: Keep every raw report
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: load-scenarios
+        path: ${{ runner.temp }}/load/
+        if-no-files-found: error
+        retention-days: 90
