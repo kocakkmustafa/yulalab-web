@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "LifeOS Today screen on iPhone, showing made-up sample entries",
+    "lifeosFocus": "LifeOS Focus screen on iPhone, showing a made-up sample session",
+    "lifeosHealth": "LifeOS health score screen on iPhone, showing made-up sample values",
+    "braavolabsApprovals": "Braavolabs approval queue in the iOS app, showing made-up sample requests",
+    "braavolabsAudit": "Braavolabs activity and audit list in the iOS app, showing made-up sample events",
+    "braavolabsBudget": "Braavolabs budget settings in the iOS app, showing made-up sample limits",
+    "caption": "Screens from the app in a simulator. All names and numbers are made up."
   }
 }

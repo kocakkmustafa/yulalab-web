@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "iPhone पर LifeOS की आज स्क्रीन, गढ़ी हुई नमूना प्रविष्टियों के साथ",
+    "lifeosFocus": "iPhone पर LifeOS की फ़ोकस स्क्रीन, गढ़े हुए नमूना सत्र के साथ",
+    "lifeosHealth": "iPhone पर LifeOS की स्वास्थ्य स्कोर स्क्रीन, गढ़े हुए नमूना मानों के साथ",
+    "braavolabsApprovals": "iOS ऐप में Braavolabs की स्वीकृति कतार, गढ़े हुए नमूना अनुरोधों के साथ",
+    "braavolabsAudit": "iOS ऐप में Braavolabs की गतिविधि और ऑडिट सूची, गढ़ी हुई नमूना घटनाओं के साथ",
+    "braavolabsBudget": "iOS ऐप में Braavolabs की बजट सेटिंग, गढ़ी हुई नमूना सीमाओं के साथ",
+    "caption": "सिम्युलेटर पर ऐप की स्क्रीन। सभी नाम और संख्याएँ गढ़ी हुई हैं।"
   }
 }

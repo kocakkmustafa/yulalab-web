@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "iPhone 上的 LifeOS“今天”屏幕，显示虚构的示例条目",
+    "lifeosFocus": "iPhone 上的 LifeOS“专注”屏幕，显示虚构的示例时段",
+    "lifeosHealth": "iPhone 上的 LifeOS 健康分屏幕，显示虚构的示例数值",
+    "braavolabsApprovals": "iOS 应用中的 Braavolabs 审批队列，显示虚构的示例请求",
+    "braavolabsAudit": "iOS 应用中的 Braavolabs 活动与审计列表，显示虚构的示例事件",
+    "braavolabsBudget": "iOS 应用中的 Braavolabs 预算设置，显示虚构的示例上限",
+    "caption": "模拟器中的应用屏幕。所有名称和数字均为虚构。"
   }
 }

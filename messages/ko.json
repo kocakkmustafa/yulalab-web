@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "iPhone의 LifeOS 오늘 화면, 지어낸 예시 항목 표시",
+    "lifeosFocus": "iPhone의 LifeOS 집중 화면, 지어낸 예시 세션 표시",
+    "lifeosHealth": "iPhone의 LifeOS 건강 점수 화면, 지어낸 예시 수치 표시",
+    "braavolabsApprovals": "iOS 앱의 Braavolabs 승인 대기열, 지어낸 예시 요청 표시",
+    "braavolabsAudit": "iOS 앱의 Braavolabs 활동 및 감사 목록, 지어낸 예시 이벤트 표시",
+    "braavolabsBudget": "iOS 앱의 Braavolabs 예산 설정, 지어낸 예시 한도 표시",
+    "caption": "시뮬레이터에서 가져온 앱 화면입니다. 모든 이름과 숫자는 지어낸 것입니다."
   }
 }

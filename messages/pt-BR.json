@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "Tela Hoje do LifeOS no iPhone, com registros de exemplo inventados",
+    "lifeosFocus": "Tela Foco do LifeOS no iPhone, com uma sessão de exemplo inventada",
+    "lifeosHealth": "Tela da pontuação de saúde do LifeOS no iPhone, com valores de exemplo inventados",
+    "braavolabsApprovals": "Fila de aprovações do Braavolabs no app para iOS, com solicitações de exemplo inventadas",
+    "braavolabsAudit": "Lista de atividades e auditoria do Braavolabs no app para iOS, com eventos de exemplo inventados",
+    "braavolabsBudget": "Configurações de orçamento do Braavolabs no app para iOS, com limites de exemplo inventados",
+    "caption": "Telas do app em um simulador. Todos os nomes e números são inventados."
   }
 }

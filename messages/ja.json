@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "iPhoneで表示したLifeOSの「今日」画面。架空のサンプル項目を表示しています",
+    "lifeosFocus": "iPhoneで表示したLifeOSの「集中」画面。架空のサンプルセッションを表示しています",
+    "lifeosHealth": "iPhoneで表示したLifeOSの健康スコア画面。架空のサンプル値を表示しています",
+    "braavolabsApprovals": "iOSアプリのBraavolabs承認キュー。架空のサンプル依頼を表示しています",
+    "braavolabsAudit": "iOSアプリのBraavolabsアクティビティと監査の一覧。架空のサンプルイベントを表示しています",
+    "braavolabsBudget": "iOSアプリのBraavolabs予算設定。架空のサンプル上限を表示しています",
+    "caption": "シミュレーターで表示したアプリの画面です。名前と数値はすべて架空のものです。"
   }
 }

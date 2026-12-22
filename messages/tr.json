@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "LifeOS Bugün ekranı, iPhone'da; uydurma örnek kayıtlar gösteriliyor",
+    "lifeosFocus": "LifeOS Odak ekranı, iPhone'da; uydurma örnek bir oturum gösteriliyor",
+    "lifeosHealth": "LifeOS sağlık puanı ekranı, iPhone'da; uydurma örnek değerler gösteriliyor",
+    "braavolabsApprovals": "Braavolabs onay kuyruğu, iOS uygulamasında; uydurma örnek istekler gösteriliyor",
+    "braavolabsAudit": "Braavolabs etkinlik ve denetim listesi, iOS uygulamasında; uydurma örnek olaylar gösteriliyor",
+    "braavolabsBudget": "Braavolabs bütçe ayarları, iOS uygulamasında; uydurma örnek sınırlar gösteriliyor",
+    "caption": "Uygulamadan simülatörde alınmış ekranlar. Tüm adlar ve sayılar uydurmadır."
   }
 }

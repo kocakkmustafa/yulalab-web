@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "Écran Aujourd’hui de LifeOS sur iPhone, avec des entrées d’exemple inventées",
+    "lifeosFocus": "Écran Concentration de LifeOS sur iPhone, avec une session d’exemple inventée",
+    "lifeosHealth": "Écran du score de santé de LifeOS sur iPhone, avec des valeurs d’exemple inventées",
+    "braavolabsApprovals": "File d’approbation de Braavolabs dans l’app iOS, avec des demandes d’exemple inventées",
+    "braavolabsAudit": "Liste d’activité et d’audit de Braavolabs dans l’app iOS, avec des événements d’exemple inventés",
+    "braavolabsBudget": "Réglages du budget de Braavolabs dans l’app iOS, avec des limites d’exemple inventées",
+    "caption": "Écrans de l’app dans un simulateur. Tous les noms et chiffres sont inventés."
   }
 }

@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "Layar Hari Ini LifeOS di iPhone, dengan entri contoh karangan",
+    "lifeosFocus": "Layar Fokus LifeOS di iPhone, dengan sesi contoh karangan",
+    "lifeosHealth": "Layar skor kesehatan LifeOS di iPhone, dengan nilai contoh karangan",
+    "braavolabsApprovals": "Antrean persetujuan Braavolabs di aplikasi iOS, dengan permintaan contoh karangan",
+    "braavolabsAudit": "Daftar aktivitas dan audit Braavolabs di aplikasi iOS, dengan peristiwa contoh karangan",
+    "braavolabsBudget": "Pengaturan anggaran Braavolabs di aplikasi iOS, dengan batas contoh karangan",
+    "caption": "Layar aplikasi di simulator. Semua nama dan angka adalah karangan."
   }
 }

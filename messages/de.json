@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "LifeOS-Bildschirm „Heute“ auf dem iPhone mit ausgedachten Beispieleinträgen",
+    "lifeosFocus": "LifeOS-Bildschirm „Fokus“ auf dem iPhone mit einer ausgedachten Beispielsitzung",
+    "lifeosHealth": "LifeOS-Bildschirm „Gesundheitswert“ auf dem iPhone mit ausgedachten Beispielwerten",
+    "braavolabsApprovals": "Braavolabs-Freigabewarteschlange in der iOS-App mit ausgedachten Beispielanfragen",
+    "braavolabsAudit": "Braavolabs-Aktivitäts- und Prüfliste in der iOS-App mit ausgedachten Beispielereignissen",
+    "braavolabsBudget": "Braavolabs-Budgeteinstellungen in der iOS-App mit ausgedachten Beispielgrenzen",
+    "caption": "Bildschirme der App im Simulator. Alle Namen und Zahlen sind ausgedacht."
   }
 }

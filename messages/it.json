@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "Schermata Oggi di LifeOS su iPhone, con voci di esempio inventate",
+    "lifeosFocus": "Schermata Focus di LifeOS su iPhone, con una sessione di esempio inventata",
+    "lifeosHealth": "Schermata del punteggio di salute di LifeOS su iPhone, con valori di esempio inventati",
+    "braavolabsApprovals": "Coda di approvazione di Braavolabs nell’app iOS, con richieste di esempio inventate",
+    "braavolabsAudit": "Elenco attività e controllo di Braavolabs nell’app iOS, con eventi di esempio inventati",
+    "braavolabsBudget": "Impostazioni del budget di Braavolabs nell’app iOS, con limiti di esempio inventati",
+    "caption": "Schermate dell’app in un simulatore. Tutti i nomi e i numeri sono inventati."
   }
 }

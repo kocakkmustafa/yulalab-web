@@ -1304,5 +1304,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "Ekran Dzisiaj w LifeOS na iPhonie z wymyślonymi przykładowymi wpisami",
+    "lifeosFocus": "Ekran Skupienie w LifeOS na iPhonie z wymyśloną przykładową sesją",
+    "lifeosHealth": "Ekran wyniku zdrowia w LifeOS na iPhonie z wymyślonymi przykładowymi wartościami",
+    "braavolabsApprovals": "Kolejka zatwierdzeń Braavolabs w aplikacji na iOS z wymyślonymi przykładowymi wnioskami",
+    "braavolabsAudit": "Lista aktywności i audytu Braavolabs w aplikacji na iOS z wymyślonymi przykładowymi zdarzeniami",
+    "braavolabsBudget": "Ustawienia budżetu Braavolabs w aplikacji na iOS z wymyślonymi przykładowymi limitami",
+    "caption": "Ekrany aplikacji w symulatorze. Wszystkie nazwy i liczby są wymyślone."
   }
 }
