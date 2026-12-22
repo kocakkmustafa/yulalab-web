@@ -27,7 +27,7 @@ days (`mail-quotas.md`).
 Also without personal data: `field_speed_counts` (migration `0022`) holds the week, the kind of device, the kind of page,
 the measure, the step the value falls into, and how often that was seen. No address, no identifier, no exact page, no site
 version, no time of day; of one page load at most one value is counted. A row is deleted `speedWeeks` after the start of its
-week by the daily run below. The measurement is behind `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, off (`field-speed.md`).
+week by the daily run below. The measurement is behind `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, off (`field-speed.md`). `data_request_completion_key` (migration `0023`) holds one row: a digest that checks the staff credential, and its end.
 
 **The deletion itself** is a daily run (`netlify/functions/purge-daily.ts`, 01:00 UTC) behind `YULA_PURGE_ENABLED`, off
 by default; a person can also run it (`.github/workflows/purge-db.yml`). A record is therefore gone with the first run
