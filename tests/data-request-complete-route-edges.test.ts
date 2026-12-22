@@ -24,10 +24,12 @@ async function post(raw: string, ip = "198.51.100.7") {
 describe("POST /api/data-request/complete edges", () => {
   beforeEach(() => {
     process.env.DATA_REQUEST_COMPLETION_SECRET = SECRET;
+    process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT = new Date(Date.now() + 60_000).toISOString();
     queryImpl = async () => ({ rowCount: 1, rows: [{ id: ID }] });
   });
   afterEach(() => {
     delete process.env.DATA_REQUEST_COMPLETION_SECRET;
+    delete process.env.DATA_REQUEST_COMPLETION_EXPIRES_AT;
     vi.doUnmock("@/server/db");
     vi.restoreAllMocks();
   });
@@ -49,7 +51,7 @@ describe("POST /api/data-request/complete edges", () => {
   it("answers 503 without leaking the driver message when storage throws", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     queryImpl = async () => { throw new Error("row 123e4567 has secret value"); };
-    const res = await post(JSON.stringify({ requestId: ID, assignedTo: "staff-1" }));
+    const res = await post(JSON.stringify({ requestId: ID, assignedTo: "staff-1", product: null }));
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "temporarily_unavailable" });
     expect(JSON.stringify(log.mock.calls)).not.toContain("secret value");
