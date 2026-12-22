@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { errorKey } from "@/components/contact/LeadForm";
 import { studioErrorKey } from "@/components/studio/StudioApplication";
 
@@ -19,7 +20,7 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
  */
 const root = path.resolve(import.meta.dirname, "..");
 const route = readFileSync(path.resolve(root, "src/app/api/leads/route.ts"), "utf8");
-const messages = ["tr", "en"].map((locale) => ({
+const messages = SUPPORTED_LOCALES.map((locale) => ({
   locale,
   copy: JSON.parse(readFileSync(path.resolve(root, `messages/${locale}.json`), "utf8")) as {
     leadForm: { errors: Record<string, string> };
@@ -44,7 +45,7 @@ describe("every rejection a person can act on has its own message", () => {
     expect(errorKey(reason)).toBe(reason);
   });
 
-  it.each(CORRECTABLE)("has %s copy in both languages", (reason) => {
+  it.each(CORRECTABLE)("has %s copy in all page languages", (reason) => {
     for (const { locale, copy } of messages) {
       expect(copy.leadForm.errors[reason], `missing ${locale} copy for ${reason}`).toBeTruthy();
     }

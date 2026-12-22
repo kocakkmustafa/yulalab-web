@@ -25,14 +25,14 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 
 | Step | Place | tr / en | 12 | Silent? | What the person sees |
 |---|---|---|---|---|---|
-| Contact page | `contact/page.tsx`, `supportsLeadIntake` | form | no form | no | a notice in the page language and the mail address |
-| Studio page | `studio/page.tsx`, same check | form | no form | no | the same kind of notice |
-| Consulting page | `consulting/page.tsx`, same check | form | no form | **yes** | only the mail address; nothing says that a form exists in other languages |
-| Lead form, client | `submitLead`, `StudioApplication` | sent as it is | refused before the network | no | "form closed" (reachable only if the page check is passed by) |
-| Lead route | `POST /api/leads` | accepted | 400 `locale` | no | the site never sends it |
-| Lead row | `leads.locale`, CHECK `tr`, `en` | as sent | no row | - | - |
+| Contact page | `contact/page.tsx`, `supportsLeadIntake` | form | form (YL-066) | no | the form in the page language; while intake is closed a notice and the mail address |
+| Studio page | `studio/page.tsx`, same check | form | form (YL-066) | no | the same |
+| Consulting page | `consulting/page.tsx`, same check | form | form (YL-066) | no | the same; while intake is closed only the mail address, in every language |
+| Lead form, client | `leadLanguages` | as it is | `en`, with the page language beside it | no | a sentence at the form: the interface language does not promise the language of the answer |
+| Lead route | `POST /api/leads` | accepted | 400 for `locale`, accepted as `displayLocale` | no | the site sends it only as `displayLocale` |
+| Lead row | `leads.locale`, CHECK `tr`, `en` | as sent | `en`; the page language in `leads.display_locale` | - | - |
 | Same lead again in another language | `createLead` | first receipt | - | **yes** | `leads.locale` keeps the language of the first one |
-| Lead note to us | `lead_internal_route`, always `tr` | the note has no language in it | - | **yes, for staff** | staff must read `leads.locale` to know the language of the person |
+| Lead note to us | `lead_internal_route`, always `tr` | the note has no language in it | the same | **yes, for staff** | staff must read `leads.display_locale` to know the language of the person |
 | Deletion form | `deletionRequestPayload` | as it is | `en` | no | the form in the page language plus `langNotice`: the mail comes in English (wrong once our own text is switched on, see `process-mails.md`) |
 | Data-request route | `POST /api/data-request` | accepted | 400 `locale` | no | the site never sends it |
 | Data-request route, no language | same | `tr` | `tr` | **yes** | a caller that is not our form gets a Turkish mail |
@@ -52,6 +52,39 @@ Which rows exist: only the CHECK and the code were read, not the live database. 
 
 `null` as the language of a data request counts as "no language" (`??`), also for `displayLocale`.
 
+## The forms in 14 languages (YL-066)
+
+Contact, consulting and studio use two forms, `LeadForm` and `StudioApplicationForm`. Whether they are there is decided by
+`LEADS_ENABLED` alone (studio also `STUDIO_ENABLED`), read at build time. **The switch stays off.**
+
+| Page language | Switch off: contact | Switch off: studio | Switch off: consulting | Switch on, all three | Texts missing |
+|---|---|---|---|---|---|
+| `tr`, `en` | mail addresses | "closed" and the way to contact | mail address | form and mail address | none |
+| `es-419`, `pt-BR`, `de`, `fr`, `ja`, `ar`, `it`, `ko`, `id`, `pl`, `hi`, `zh-Hans` | notice "no form in this language yet" and mail addresses | the same notice and the mail address | mail address | form and mail address | none; `replyLanguageNote` was added in both forms |
+
+- **Success** is shown only for a 201 with a receipt number. Everything else keeps what was typed and says what is known:
+
+| Answer | Contact, consulting | Studio |
+|---|---|---|
+| intake closed (503, named) | closed, address | closed, address |
+| 429 | limit reached, address | the same |
+| 403 origin, unknown 4xx, a 400 for something no field shows | could not send, address | could not send, address |
+| 413 | message too long; focus goes to the message | could not send, address |
+| 403 challenge | check refused, address | the same |
+| spam check down (503, named) | cannot record now, address | could not send, address |
+| other 5xx, lost connection, 15 s without an answer, 2xx without a receipt | not confirmed, may have been recorded; same content again is safe | the same |
+| 400 for a field, no consent | the sentence at that field and at the button; focus goes to the field, unless the person has moved on | the same, to the first of several |
+
+- **Narrow screen:** fields have 16 px text (below that iOS zooms in on focus). **Right to left:** the hidden trap field sits
+  on the start side (with `left` the Arabic page became 9999 px wide), the mail field stays left to right, receipt numbers
+  are isolated.
+- **Before `LEADS_ENABLED` is switched on:** migration `0019`, the approved privacy text (last section), the form texts read
+  by a native reader. Way back: switch off and build again; stored rows stay readable.
+- Tests: `tests/forms-page-languages.test.tsx` (each form, language and answer), `tests/locale-pages.test.tsx` (switch on and
+  off), `e2e/contact.spec.ts` (de, ar, ja at 320 and 390 px) and
+  `e2e/consulting.spec.ts`, in the CI job with the switch on. That job reports and does not block, and it does not switch the
+  studio on: the open studio form has no browser test.
+
 ## Adding a process language (YL-067)
 
 1. The texts in `PROCESS_MAILS` (`process-mails.md`) and the approved mail template: `TEMPLATE_CATALOG` does not compile
@@ -62,7 +95,7 @@ Which rows exist: only the CHECK and the code were read, not the live database. 
 
 ## The page language in the record (YL-065 b and c)
 
-Why: once YL-066 opens the forms in 14 languages, a German page stores `en`, and nobody could tell it from an English
+Why: with the forms open in 14 languages (YL-066) a German page stores `en`, and nobody could tell it from an English
 page again. Staff would not know in which language to answer, and a completion mail (up to 90 days later, when the
 queue row is gone) would have no language at all. Rejected: the page language in `leads.locale` (it changes the meaning
 of a column that old code reads as a process language) and only in the queue row (deleted too early).
@@ -94,20 +127,12 @@ the settings `yulalab.mail_role` and `yulalab.purge_role`, and stops if mail cou
   or accept this for the open pages.
 - Tests: `tests/display-locale-column.test.ts` (roll-out and way back with the real roles), `tests/db-role-matrix.test.ts`.
 
-### Request: the staff note names the page language
+### The staff note and the page language
 
-Not done, it needs new text. The note to our inbox is a template stored at the mail provider; it knows `receiptId`,
-`route` and `intent` and has no place for a language. Until the template gets one line for it (for example "Sayfa dili:
-{{pageLanguage}}"), staff read `leads.display_locale`. The code change is then one value in `resolveRecipient` (`mail.ts`,
-the mail role can already read the column).
+Not done yet. The note to our inbox does not name a language: staff read `leads.display_locale`. No new template is needed:
+the note prints `intent` as text, so `resolveRecipient` (`mail.ts`) can put the checked page language behind the topic.
 
-### Request to YL-073: `/privacy` in 14 languages, before `LEADS_ENABLED` is switched on
+### Before `LEADS_ENABLED` is switched on
 
-- It calls `leads.locale` "the page language". The forms open only in Turkish and English today, so that is still true;
-  it stops being true with YL-066. The page language and the language of the record need two separate wordings.
-- The data-request record needs the same; it has no field list there. For it the difference exists as soon as
-  `LEADS_ENABLED` is on: the deletion form then opens in all 14 languages. No test checks that record against the page.
-- It says the queue record carries the language and is used to send a receipt. For leads the code does neither today.
-- Decide whether `CURRENT_NOTICE_VERSION` (`src/lib/consent.ts`) must be raised with it.
-- `tests/privacy-lead-anchor.test.ts` now sees columns of later migrations and lists `display_locale` as waiting for its
-  wording: empty that list with the text.
+The privacy page describes both columns, the page language and the language of the record, in 14 languages (YL-073, text
+owner). `tests/privacy-lead-anchor.test.ts` lists `display_locale` as waiting for its wording: empty that list with the text.

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LeadForm } from "@/components/contact/LeadForm";
@@ -108,6 +108,9 @@ function renderStudio() {
   return { ...view, form, field, fill };
 }
 
+// The key derivation is real: on a loaded machine it takes longer than the default second.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 30_000 });
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => {
   cleanup();

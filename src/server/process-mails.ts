@@ -14,9 +14,9 @@ export type PersonMailLocale = Locale;
 
 /**
  * The language of our own text. `display` is the stored page language
- * (`data_requests.display_locale`, YL-065 b); until that column exists nobody
- * passes it and the mail stays in the process language. Every page language has
- * its own text, so none is narrowed; an absent or unknown one is ignored.
+ * (`data_requests.display_locale`, YL-065 b), handed over by `mail.ts`. Every
+ * page language has its own text, so none is narrowed; an absent or unknown one
+ * is ignored and the mail stays in the process language.
  */
 export function personMailLocale(stored: ProcessLocale, display?: string | null): PersonMailLocale {
   return isLocale(display) ? display : stored;

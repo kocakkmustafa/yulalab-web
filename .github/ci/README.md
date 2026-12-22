@@ -35,12 +35,12 @@ longer lives in `production-mode`. Job `production-e2e` runs the identical comma
 shards (`--shard=N/4`, own build, flag off, no Links sibling and no PostgreSQL needed) and uploads one JSON report per
 shard; job `production-e2e-gate` downloads the four, and is red unless the shard jobs were `success`, exactly four
 reports exist with shard identities 1, 2, 3, 4 of 4, the summed stats have `expected > 0` and zero unexpected/flaky/skipped, and the three
-`tailwind-migration` CSS specs all passed. The W8 side is split the same way: job `w8-regression` is a matrix of three
-shards (flag-on build, identical command plus `--shard=N/3`, one JSON report per shard), job `w8-regression-gate` is red
-unless the shards were `success`, exactly three reports exist with shard identities 1, 2, 3 of 3, and the summed stats
+`tailwind-migration` CSS specs all passed. The W8 side is split the same way: job `w8-regression` is a matrix of four
+shards (flag-on build, identical command plus `--shard=N/4`, one JSON report per shard), job `w8-regression-gate` is red
+unless the shards were `success`, exactly four reports exist with shard identities 1, 2, 3, 4 of 4, and the summed stats
 have `expected > 0` and zero unexpected/flaky/skipped (no CSS check: W8 had none; `e2e/experience.spec.ts` is configured `parallel`, not one serial group, so `--shard` can split its tests while `--workers=1` still runs them one at a time), and the four W8 unit files with their
 zero-skip check run once in their own job `w8-unit`. The required `build-and-test` check needs `production-mode`,
-`production-e2e-gate`, `w8-unit`, `w8-regression-gate` and the two security scans `osv-scanner` and `gitleaks`. Local E2E uses port 4189;
+`unit` (YL-081: the unit tests with PostgreSQL, split out of `production-mode`), `production-e2e-gate`, `w8-unit`, `w8-regression-gate` and the two security scans `osv-scanner` and `gitleaks`. Local E2E uses port 4189;
 `YULA_E2E_PORT` may select another isolated local port. Public URL reachability
 is intentionally not requested. Every assertion remains in the baseline
 test suites; local/browser results do not establish canonical hostname or
@@ -418,24 +418,25 @@ Ignore lists: an optional `osv-scanner.toml` in the repo root (not present today
 
 ## Report checks and job time limits (YL-081a)
 
-`check-reports.py` (tests and mutations: `test-check-reports.py`, run in the fixtures step) turns a job red when the report it should have written is missing, empty, not JSON or holds no test, and lists skipped test files by name and count in the job summary (a skip alone never fails it; the existing gates own that rule). Used by: `production-mode` (unit JSON and `coverage/coverage-summary.json`, step `unit_reports`, part of the collect step's `required` list), both Playwright shard jobs, `w8-unit`, `lighthouse` (`summary.md`, `results.json`) and `mobile-e2e` (now `--reporter=list,json`). `leads-open-e2e` writes no JSON report and stays as it was. `scripts/verify-components.mjs --installed` runs once, in `production-mode`, and is blocking since YL-081b: step `components` is in the `required` list of the collect step, so a failure turns the job red (the first Linux run passed in both jobs: 904 packages, 0 problems; source: `projects/yulalab/directions.md`, 2026-12-22 10:56). `mobile-e2e` no longer repeats it.
+`check-reports.py` (tests and mutations: `test-check-reports.py`, run in the fixtures step) turns a job red when the report it should have written is missing, empty, not JSON or holds no test, and lists skipped test files by name and count in the job summary (a skip alone never fails it; the existing gates own that rule). Used by: `unit` (unit JSON and `coverage/coverage-summary.json`, step `unit_reports`; since YL-081 a plain job step, red on failure), both Playwright shard jobs, `w8-unit`, `lighthouse` (`summary.md`, `results.json`) and `mobile-e2e` (now `--reporter=list,json`). `leads-open-e2e` writes no JSON report and stays as it was. `scripts/verify-components.mjs --installed` runs once, in `production-mode`, and is blocking since YL-081b: step `components` is in the `required` list of the collect step, so a failure turns the job red (the first Linux run passed in both jobs: 904 packages, 0 problems; source: `projects/yulalab/directions.md`, 2026-12-22 10:56). `mobile-e2e` no longer repeats it.
 
-### Job time limits (YL-081b)
+### Job time limits (YL-081b, YL-081)
 
-Rule: `timeout-minutes` is at least twice the highest time, rounded up to 5 minutes, never below 5. A matrix job has one limit, from its slowest shard. No step has its own limit. The test `tests/ci-required-gate.test.ts` ("job time limits") reads this table and fails when a job has no limit, is missing here, differs from `ci.yml`, or is below twice its time.
+Rule: `timeout-minutes` is at least twice the highest time, rounded up to 5 minutes, never below 5. A matrix job has one limit, from its slowest shard. No step has its own limit. The test `tests/ci-required-gate.test.ts` ("job time limits") reads this table and fails when a job has no limit, is missing here, differs from `ci.yml`, or is below twice its time. Goal of YL-081: every job under 10 minutes, the longest with at least 2 minutes of room. No limit was raised.
 
-Numbers: minutes on the last three green main runs, measured by the Git manager (`projects/yulalab/directions.md`, 2026-12-22 10:23; the production-mode times were 7.7 / 7.8 / 10.4). Date of this table: 2026-12-22.
+Numbers: minutes, from five finished green main runs read job by job (`projects/yulalab/web-checks-2026-12-22.md`, raw data in `scratch/2026-12-22-yl081c/`; runs 51018396336 to 51048835904), for jobs that were not changed. Rows marked "estimate" are jobs YL-081 split; their time is computed from the measured step times and replaced by the real numbers after five main runs on the new layout.
 
-| Jobs | Highest time (min) | Limit (min) | Was |
-|---|---|---|---|
-| `production-mode` | 10.4 | 25 | 45 |
-| `production-e2e` (4 shards, slowest) | 6.8 | 15 | 30 |
-| `w8-regression` (3 shards, slowest) | 12.9 | 30 | 30 |
-| `lighthouse` | 5.3 | 15 | 30 |
-| `leads-open-e2e` | 4.9 | 10 | 30 |
-| `mobile-e2e` | 7.8 | 20 | 15 |
-| `w8-unit` | 0.5 | 5 | 15 |
-| `osv-scanner`, `gitleaks` | 0.2 | 5 | 10 |
-| `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.1 | 5 | 5 |
+| Jobs | Highest time (min) | Limit (min) | Was | Basis |
+|---|---|---|---|---|
+| `production-mode` | 5.6 | 15 | 25 | estimate: slowest run 11.7 minus its unit step 6.1 (the unit step moved to `unit`) |
+| `unit` | 7.0 | 15 | new | estimate: unit step at most 6.1 plus setup about 0.9 (containers, links checkout, install) |
+| `production-e2e` (4 shards, slowest) | 6.8 | 15 | 15 | three runs 2026-12-22 10:23; the five-run maximum is 8.1, see the open point |
+| `w8-regression` (4 shards, slowest) | 9.0 | 30 | 30 | five-run maximum of the old three shards, before the split to four; four shards should average about 5 |
+| `lighthouse` | 6.1 | 15 | 15 | five runs |
+| `leads-open-e2e` | 4.9 | 10 | 10 | three runs; the five-run maximum is 5.2, see the open point |
+| `mobile-e2e` (2 shards, slowest) | 5.8 | 20 | 20 | estimate: setup and build 2.3 plus half of the longest test step 7.0 (whole job took up to 9.0) |
+| `w8-unit` | 0.5 | 5 | 5 | five runs |
+| `osv-scanner`, `gitleaks` | 0.5 | 5 | 5 | five runs (gates, scans and W8 unit at most 0.5) |
+| `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.5 | 5 | 5 | five runs |
 
-Open point (not built): the `w8-regression` shards are uneven (12.9 against 5.9 and 5.2 minutes). A split by measured spec time could bring all three near 8 minutes and the limit down to 20; it needs a change in the shard layout and is left to a later item.
+Open point: by the five-run data `production-e2e` (8.1, twice is 16.2) and `leads-open-e2e` (5.2, twice is 10.4) are under the rule of twice the time; the limits were not raised because YL-081 forbids raising a limit. Decision for the manager: 20 and 15 would follow the rule.

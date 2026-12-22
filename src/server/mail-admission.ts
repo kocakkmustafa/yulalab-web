@@ -1,4 +1,6 @@
 import type { PoolClient } from "pg";
+import type { Queryable as QuotaQueries } from "@/server/mail-budget";
+import { type ActiveMailQuota, activeMailQuota, type QuotaPeriod } from "@/server/mail-quota";
 
 // Daily mail budgets and storage ceilings (WEB-059 P4 / P4b). Admission
 // budgets, not a drain batch or delivery guarantee: the scheduler must drain
@@ -108,6 +110,118 @@ export async function lockMailAdmission(db: Queryable): Promise<void> {
   ]);
 }
 
+/**
+ * What may leave now under a configured quota (YL-062a, docs/operations/mail-quotas.md). Verification mails may use the
+ * own share except the summary's places (it carries the warnings); staff mail only LEAD_MAIL_LIMIT / MAIL_RUN_LIMIT of it.
+ */
+export type MailKind = "verification" | "note" | "summary";
+export type MailRoom = {
+  /** When a mail of this kind may leave, with `ahead` others of its kind before it: null is now, a date is the earliest. */
+  freeAt(kind: MailKind, ahead?: number): Date | null;
+  /** Queued verification mails (outbox ids) whose address has had its mails of the day. */
+  recipientFull: string[];
+};
+
+/**
+ * Take before readMailRoom in the transaction that commits the send marker, and hold it to that COMMIT: the marker is
+ * what the next reader counts, so the last free place goes to one sender only.
+ */
+export async function lockMailQuota(db: QuotaQueries): Promise<void> {
+  await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["yulalab:mail-quota:global"]);
+}
+
+/** When the provider got it, or may have got it. A clear refusal clears the marker, so it takes no place. */
+const LEFT_AT = "coalesce(o.delivered_at, o.send_started_at)";
+
+/** Mails that may leave in a period: of any kind together (`all`), and of staff mail (`staff`). A sent summary frees its place. */
+function quotaLimits(kind: MailKind, period: QuotaPeriod, own: number, summaries = 0): { all: number; staff: number } {
+  const staff = Math.floor((own * LEAD_MAIL_LIMIT) / MAIL_RUN_LIMIT);
+  if (kind === "summary") return { all: own, staff };
+  // At most one summary a day, so a month keeps 31 places for them; never more than half of the staff part.
+  const places = Math.min(period === "month" ? 31 : LEAD_DIGEST_RESERVE, Math.floor(staff / 2));
+  const reserve = Math.max(0, places - summaries);
+  // An hour passes soon enough: verification mails may fill it.
+  if (kind === "verification") return { all: period === "hour" ? own : own - reserve, staff: Infinity };
+  return { all: own - reserve, staff: staff - reserve };
+}
+const perPeriod = (kind: MailKind, period: QuotaPeriod, own: number) => {
+  const { all, staff } = quotaLimits(kind, period, own);
+  return Math.min(all, staff);
+};
+/** The shortest a period can be: a wait over several months is given as the earliest date. */
+const PERIOD_MS = { hour: 3_600_000, day: 86_400_000, month: 28 * 86_400_000 };
+
+/** `at`: the database's now() unless given. Needs migration 0015. The month is a lower bound: rows live 30 days. */
+export async function readMailRoom(db: QuotaQueries, quota: ActiveMailQuota, at: Date | null = null): Promise<MailRoom> {
+  // One summary covers many rows, all stamped in one statement: rows with the same time are one mail.
+  const { rows } = await db.query<{ period: QuotaPeriod; starts: Date; ends: Date; used: number; staff: number; summaries: number }>(
+    `WITH periods AS (
+       SELECT period, date_trunc(period, wall) AT TIME ZONE $2 AS starts,
+              (date_trunc(period, wall) + ('1 ' || period)::interval) AT TIME ZONE $2 AS ends
+         FROM (SELECT coalesce($1::timestamptz, now()) AT TIME ZONE $2 AS wall) AS clock,
+              unnest(ARRAY['hour', 'day', 'month']) AS period
+     ), mails AS (
+       SELECT ${LEFT_AT} AS left_at, greatest(o.attempts, 1) AS n, false AS staff, false AS summary FROM event_outbox AS o
+        WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} IS NOT NULL
+       UNION ALL
+       SELECT ${LEFT_AT}, 1, true, false FROM event_outbox AS o
+        WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
+          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 'true'
+       UNION ALL
+       SELECT DISTINCT ${LEFT_AT}, 1, true, true FROM event_outbox AS o
+        WHERE o.event_type = 'lead_internal_route' AND ${LEFT_AT} IS NOT NULL
+          AND o.payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'
+     )
+     SELECT period, starts, ends, coalesce(sum(n), 0)::int AS used,
+            coalesce(sum(n) FILTER (WHERE staff), 0)::int AS staff, count(*) FILTER (WHERE summary)::int AS summaries
+       FROM periods LEFT JOIN mails ON left_at >= starts
+      GROUP BY period, starts, ends`,
+    [at, quota.timeZone],
+  );
+  const day = rows.find((row) => row.period === "day");
+  // No reading means no room: never guess it from silence.
+  if (rows.length !== 3 || !day) throw new Error("mail quota counts are unavailable");
+  const recipients = quota.recipientDay === "unknown" ? [] : (await db.query<{ id: string }>(
+    `WITH had AS (
+       SELECT lower(btrim(r.email)) AS address FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id
+        WHERE o.event_type = 'data_request_verification' AND ${LEFT_AT} >= $1
+        GROUP BY 1 HAVING sum(greatest(o.attempts, 1)) >= $2
+     )
+     SELECT o.id FROM event_outbox AS o JOIN data_requests AS r ON r.id = o.aggregate_id
+      WHERE o.event_type = 'data_request_verification' AND o.delivered_at IS NULL
+        AND lower(btrim(r.email)) IN (SELECT address FROM had)`,
+    [day.starts, quota.recipientDay],
+  )).rows;
+  return {
+    recipientFull: recipients.map((row) => row.id),
+    freeAt(kind, ahead = 0) {
+      const waits = rows.flatMap(({ period, ends, used, staff, summaries }) => {
+        const own = quota.own[period];
+        if (own === "unknown") return [];
+        const limit = quotaLimits(kind, period, own, summaries);
+        const over = ahead + 1 - Math.max(0, Math.min(limit.all - used, limit.staff - staff));
+        // What does not fit into the next period either waits for the one after it.
+        return over > 0 ? [ends.getTime() + (Math.ceil(over / perPeriod(kind, period, own)) - 1) * PERIOD_MS[period]] : [];
+      });
+      return waits.length ? new Date(Math.max(...waits)) : null;
+    },
+  };
+}
+
+/** The fixed daily budget, or the quota's own if that is smaller. */
+function dayBudget(quota: ActiveMailQuota | null, kind: MailKind, fixed: number): number {
+  const own = quota?.own.day ?? "unknown";
+  return own === "unknown" ? fixed : Math.min(fixed, perPeriod(kind, "day", own));
+}
+
+/** Longer than a new mail may wait for the quota, e.g. a month that is used up. */
+async function quotaWaitTooLong(
+  db: Queryable, quota: ActiveMailQuota | null, kind: MailKind, ahead: number, now: Date,
+): Promise<boolean> {
+  const freeAt = quota && (await readMailRoom(db, quota, now)).freeAt(kind, ahead);
+  return Boolean(freeAt && freeAt.getTime() - now.getTime() > MAIL_ADMISSION_WINDOW_HOURS * 3_600_000);
+}
+
 export type LeadAdmission = "instant" | "deferred";
 
 /**
@@ -148,8 +262,11 @@ export async function admitLead(db: Queryable, now: Date): Promise<LeadAdmission
     throw new StorageCapExceededError("lead");
   }
   const cost = MAIL_JOBS_PER_LEAD;
-  return usage.instant_window + cost <= LEAD_INSTANT_LIMIT &&
-    usage.pending_instant + cost <= LEAD_INSTANT_LIMIT
+  const quota = activeMailQuota();
+  const limit = dayBudget(quota, "note", LEAD_INSTANT_LIMIT);
+  return usage.instant_window + cost <= limit &&
+    usage.pending_instant + cost <= limit &&
+    !(await quotaWaitTooLong(db, quota, "note", usage.pending_instant, now))
     ? "instant"
     : "deferred";
 }
@@ -239,13 +356,23 @@ export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRe
     return "refused";
   }
   const cost = MAIL_JOBS_PER_DATA_REQUEST;
+  const quota = activeMailQuota();
+  // A 202 needs a mail within about a day: refused (429 + contact) while the quota cannot give one (YL-062a).
+  if (await quotaWaitTooLong(db, quota, "verification", usage.pending_request, now)) {
+    console.error("mail quota used up: new data requests are refused until it has room again");
+    await raiseAlert(db, now);
+    return "refused";
+  }
+  const limit = dayBudget(quota, "verification", DATA_REQUEST_MAIL_LIMIT);
   if (
     usage.waiting_deferred === 0 &&
-    usage.requests_window + cost <= DATA_REQUEST_MAIL_LIMIT &&
-    usage.pending_request + cost <= DATA_REQUEST_MAIL_LIMIT
+    usage.requests_window + cost <= limit &&
+    usage.pending_request + cost <= limit
   ) {
     return "instant";
   }
   await raiseAlert(db, now);
-  return usage.waiting_deferred + 1 > DATA_REQUEST_DEFERRED_QUEUE_CAP ? "refused" : "deferred";
+  // The queue stays about one day of sending, also when the quota's day is smaller.
+  const queueCap = dayBudget(quota, "verification", DATA_REQUEST_DEFERRED_QUEUE_CAP);
+  return usage.waiting_deferred + 1 > queueCap ? "refused" : "deferred";
 }
