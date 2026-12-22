@@ -419,7 +419,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v4): Hanken Grotesk Vietnamca alt kumesi artik onyuklenmiyor (yuz hala uretiliyor) (f5dd48fc… → a53e7561…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # YL-031 (2026-12-22, Yulalab Orchestration emri): metadata.robots = previewRobots(); yalniz YULA_PREVIEW_NOINDEX=1 olan Cloudflare onizleme
     # derlemesinde noindex etiketi, baska her derlemede undefined (cikti degismez) (a53e7561… → 8babf16e…, `shasum -a 256`); kurucu onayi DEGILDIR.
-    "src/app/[locale]/layout.tsx": "8babf16e3ba17044819656f11cc679db9b53da8c147f2983a65a4c016720a6d8",
+    # YL-103a (2026-12-22, Yulalab item brief): the inline head script is followed by fieldSpeedScript(), the anonymous speed measurement;
+    # an empty string unless NEXT_PUBLIC_FIELD_SPEED_ENABLED is "1", so the output is unchanged (8babf16e… → 72d74935…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/layout.tsx": "72d749352a8e98f0c2137cd8fa820eae16e54dd1ded5df30656b286b825e3a36",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     "src/app/[locale]/operating-system/page.tsx": "49cb197e642e44f8ff59ac67428be620270a3c5fc1a8a3e56387e2d4f35613ca",
