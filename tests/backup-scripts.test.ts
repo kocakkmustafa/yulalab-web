@@ -481,6 +481,17 @@ describe("pg-backup.sh: certificate, schema, nothing to copy, error text", () =>
     expect(r.stderr).not.toContain("AGE-SECRET-KEY");
   });
 
+  it("tables without a single row are a fault: a perfect copy of an empty database is not green", () => {
+    const before = readdirSync(out).length;
+    usual();
+    stub("psql", 'case "$*" in *"count(*)"*) echo 9;; esac');
+    const r = backupWith(baseBackupEnv.YULA_BACKUP_DATABASE_URL);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("not one row");
+    expect(calls()).not.toContain("pg_dump");
+    expect(readdirSync(out).length).toBe(before);
+  });
+
   it("names the kind of a database fault, never its text, and leaves no file", () => {
     const before = readdirSync(out).length;
     for (const [tool, text, kind] of [

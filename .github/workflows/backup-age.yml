@@ -1,7 +1,8 @@
 name: Age of the newest backup copy (disabled until the founder steps)
 # YL-055. Red when the newest copy at the private target is older than 20 hours, whatever the reason: the copying job did not
 # start, failed, or somebody removed copies. Red too when a copy is there longer than the 7 days the privacy facts name
-# (src/data/privacy-facts.ts): then the provider's rule that removes old copies is missing. It looks at the target itself, not at the runs of another workflow.
+# (src/data/privacy-facts.ts): then the provider's rule that removes old copies is missing. Red too when
+# everything there is together more than 9000 MB: a warning before the amount grows without anybody noticing. It looks at the target itself, not at the runs of another workflow.
 #
 # DISABLED like db-backup.yml: manual trigger only. Its secrets lie in an environment of its own, `backup-watch` (limited to
 # main), because this access may only LIST and READ the copies: YULA_BACKUP_TARGET_URL, YULA_BACKUP_TARGET_KEY_ID,
@@ -42,4 +43,4 @@ jobs:
         YULA_BACKUP_TARGET_KEY_ID: ${{ secrets.YULA_BACKUP_TARGET_KEY_ID }}
         YULA_BACKUP_TARGET_SECRET: ${{ secrets.YULA_BACKUP_TARGET_SECRET }}
         YULA_BACKUP_TARGET_REGION: ${{ secrets.YULA_BACKUP_TARGET_REGION }}
-      run: node scripts/backup/private-target.mjs newest --max-age-hours 20 --keep-days 7
+      run: node scripts/backup/private-target.mjs newest --max-age-hours 20 --keep-days 7 --max-total-mb 9000
