@@ -206,9 +206,11 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
     expect(r.stdout).toMatch(/Turkish pages: 11 on the list are complete, NOT copied/);
     expect(existsSync(path.join(out, "privacy.html"))).toBe(false);
     const withTurkish = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
-    expect(run(["--out", withTurkish, "--static-pages", app, "--turkish-pages"]).status).toBe(0);
-    expect(existsSync(path.join(withTurkish, "privacy.html"))).toBe(true);
-    expect(existsSync(path.join(withTurkish, "index.html"))).toBe(false);
+    // This small build has few prefixed pages, so the language links would be dead: refused.
+    const refused = run(["--out", withTurkish, "--static-pages", app, "--turkish-pages"]);
+    expect([refused.status, refused.stderr]).toEqual([1, expect.stringMatching(/no ready page behind the language links/)]);
+    expect(existsSync(path.join(withTurkish, "privacy.html"))).toBe(false);
+    expect(existsSync(path.join(withTurkish, "cdn-cgi"))).toBe(false);
     expect(run(["--out", withTurkish, "--turkish-pages"]).status).toBe(2);
     // A noindex page is what a preview build holds; a production build with one is refused.
     writeTurkishPage(app, "/terms", goodTurkishPage("/terms").replace("<title>", '<meta name="robots" content="noindex, nofollow"/><title>'));
