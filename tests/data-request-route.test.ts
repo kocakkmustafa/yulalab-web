@@ -544,6 +544,25 @@ describe("abuse controls", () => {
     await expect(duplicate.json()).resolves.toEqual(await fresh.json());
   });
 
+  it("YL-064b: filing again gets the same answer after an open, a closed and no earlier request; only the open one stores nothing", async () => {
+    const answers: unknown[] = [];
+    const file = async (email: string) => {
+      const response = await post({ email, requestType: "delete", locale: "tr" });
+      answers.push([response.status, [...response.headers], await response.text()]);
+    };
+    await file("open@example.com");
+    await file("closed@example.com");
+    await pool.query(`UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL, completed_at = now()
+      WHERE email = 'closed@example.com'`);
+    for (const email of ["open@example.com", "closed@example.com", "new@example.com"]) await file(email);
+    for (const answer of answers) expect(answer).toEqual(answers[0]);
+    expect(answers[0]).toEqual([202, expect.anything(), JSON.stringify({ status: "submitted" })]);
+    const rows = await pool.query("SELECT email, count(*)::int AS n FROM data_requests GROUP BY email ORDER BY email");
+    expect(rows.rows).toEqual([
+      { email: "closed@example.com", n: 2 }, { email: "new@example.com", n: 1 }, { email: "open@example.com", n: 1 },
+    ]);
+  });
+
   it("security hardening: a full mail bucket cannot reveal whether a recent recipient exists (202, stored, deferred)", async () => {
     const { createDataRequest } = await import("@/server/data-requests");
     const { DATA_REQUEST_MAIL_LIMIT } = await import("@/server/mail-admission");
@@ -840,6 +859,16 @@ describe("durable request gate", () => {
     const { rows } = await pool.query("SELECT t::text AS row FROM request_gate_buckets t");
     expect(rows.every((r) => !r.row.includes("203.0.113") && !r.row.includes("198.51.100"))).toBe(true);
     // WEB-131: six real ALTCHA proofs are solved here (4 + the refused 5th + another client); same budget as the counting tests.
+  }, COUNTING_TEST_TIMEOUT_MS);
+
+  it("counts the wider IPv6 network too: many networks of one home are stopped, the next home is not (YL-072b)", async () => {
+    const { GATE_RULES } = await import("@/server/request-gate");
+    const limit = GATE_RULES.dataRequestHomeDay.limit;
+    for (let n = 0; n < limit; n += 1) expect((await postFrom(`2001:db8:1:${n.toString(16)}::1`, valid(n))).status, `request ${n}`).toBe(202);
+    expect((await postFrom("2001:db8:1:ff::1", valid(98))).status).toBe(429);
+    expect((await postFrom("2001:db8:1:100::1", valid(99))).status).toBe(202);
+    const { rows } = await pool.query("SELECT hits FROM request_gate_buckets WHERE scope = 'dsr_site_day'");
+    expect(rows).toEqual([{ hits: limit + 1 }]);
   }, COUNTING_TEST_TIMEOUT_MS);
 
   it("cannot be dodged by forged forwarding headers: no platform address means one shared anonymous bucket", async () => {

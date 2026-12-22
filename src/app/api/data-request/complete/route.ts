@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPool, isDatabaseConfigured } from "@/server/db";
-import { allowRequest, clientIp } from "@/server/rate-limit";
+import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { completeDataRequest, DataRequestUnauthorizedError, isDataRequestProduct } from "@/server/data-requests";
 
@@ -50,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const ip = clientIp(request.headers);
-  if (!allowRequest(ip ? `dsr-complete:${ip}` : "dsr-complete:unknown")) {
+  if (!allowRequest(ip ? `dsr-complete:${ipCounterSubject(ip)}` : "dsr-complete:unknown")) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
   if (!isDatabaseConfigured("intake")) {

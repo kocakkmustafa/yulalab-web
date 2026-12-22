@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { processLocaleFor } from "@/i18n/process-locale";
 import { useHydrated } from "@/lib/forms/use-hydrated";
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
 import {
@@ -28,7 +29,7 @@ type ErrorCode = "email" | "closed" | "rateLimited" | "challenge" | "uncertain" 
  * CLIENT_MESSAGE_PATHS; like `leadForm` the namespace comes down from the root layout to every
  * page, about 1.4-3.3 KB raw per language). The form is shown in all fourteen page
  * languages; the verification email exists in Turkish and English only
- * (`deletionRequestLocale`), so the twelve other languages also show `langNotice`: the
+ * (`processLocaleFor`), so the twelve other languages also show `langNotice`: the
  * email will arrive in English.
  * No sentence states a processing time, says anything was deleted or promises a hand-off:
  * the site stores the request as `pending` at submission and marks it verified once the
@@ -78,8 +79,8 @@ export function AccountDeletionRequestForm({
   locale: string;
 }) {
   const t = useTranslations("accountDeletion");
-  // The email is sent in tr or en only: every other page language gets the notice.
-  const showLangNotice = locale !== "tr" && locale !== "en";
+  // The email comes in the process language: a page in another language gets the notice.
+  const showLangNotice = processLocaleFor(locale) !== locale;
   const altcha = useAltchaProof("data_request");
   const id = useId();
   const hydrated = useHydrated();

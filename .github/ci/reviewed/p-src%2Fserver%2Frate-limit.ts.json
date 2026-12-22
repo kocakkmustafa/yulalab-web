@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/rate-limit.ts",
   "publishedSha256": "36535a89b3d1a67c1706b3f4c2d7df3c8a6d276e534a8db5ff6a1bdc09cc00ad",
-  "candidateSha256": "12a6e3d2b4f1df925e45bec6364f0817e286bb8096d5e9eb25fd22746a63fb1e",
+  "candidateSha256": "2983ebd71ce224e2f93234f40475a12b01ee193e5e5fdcad6da22f8c8538f987",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-P0-07c rate limit istemci IP WEB-P0-07c inceleme düzeltmesi WEB-P0-07c2 context.ip WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir WEB-175: platform.ts sağlayıcı katmanı; clientIp/trustedClientIp taşındı, rate-limit.ts yeniden dışa aktarır"
+  "reason": "WEB-P0-07c rate limit istemci IP WEB-P0-07c inceleme düzeltmesi WEB-P0-07c2 context.ip WEB-059 P1: request-gate sayacı (rate-limit, leads ve data-request rotaları, 0007 göçü, ilgili testler); aday içerik P1 dalının değişikliğidir, yayın kanıtı değildir WEB-175: platform.ts sağlayıcı katmanı; clientIp/trustedClientIp taşındı, rate-limit.ts yeniden dışa aktarır YL-072: intake abuse checks. IPv6 /64 counts as one client, the memory limiter keeps no address, e-mail length is checked before the pattern, refusals name the mail address and keep keyboard focus; tests and the list of checks. YL-072b: wider IPv6 counts, strict check switches, longer proof ledger, repeated errors announced"
 }

@@ -1,3 +1,4 @@
+import { isProcessLocale, type ProcessLocale } from "@/i18n/process-locale";
 import type { StudioApplication } from "@/lib/studio";
 
 /** A UX deadline, not proof that the server rejected or rolled back a write. */
@@ -19,9 +20,9 @@ export function readContact(body: Record<string, unknown> | null): string | unde
   return typeof value === "string" && value.length <= 254 && MAIL_SHAPE.test(value) ? value : undefined;
 }
 
-/** Eight UI languages do not activate unverified database/mail intake. */
-export function supportsLeadIntake(locale: unknown): locale is "tr" | "en" {
-  return locale === "tr" || locale === "en";
+/** A lead is stored in the language it was written in, so the form opens only in a process language. */
+export function supportsLeadIntake(locale: unknown): locale is ProcessLocale {
+  return isProcessLocale(locale);
 }
 
 /**
@@ -41,6 +42,16 @@ export function studioLeadMessage(
     application.problem.trim(),
   ].join("\n");
 }
+
+/**
+ * The 503 bodies the route sends before it opens the database: nothing was
+ * stored. `storage_unavailable` is NOT here, it also covers a failed COMMIT.
+ */
+const DEFINITE_503 = new Set([
+  "not_accepting_submissions",
+  "studio_not_accepting_submissions",
+  "challenge_unavailable",
+]);
 
 /**
  * Bound both fetch and response-body reading, including adapters that do not
@@ -87,11 +98,10 @@ export async function submitLead(
       if (response.ok) return { kind: "uncertain" };
       const error = typeof body?.error === "string" ? body.error : undefined;
       // A storage/COMMIT failure response cannot establish that no write
-      // happened. Only the explicit closed-surface contract is a definite
+      // happened. Only the explicit nothing-was-stored answers are a definite
       // rejection at 5xx; preserve the draft and reconcile other outcomes.
       if (response.status >= 500 && !(
-        response.status === 503 &&
-        (error === "not_accepting_submissions" || error === "studio_not_accepting_submissions")
+        response.status === 503 && error !== undefined && DEFINITE_503.has(error)
       )) return { kind: "uncertain" };
       return {
         kind: "rejected",
