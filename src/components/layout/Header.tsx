@@ -137,7 +137,7 @@ export function Header() {
             </span>
           </Link>
 
-          <nav className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-6 whitespace-nowrap px-4 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50">
+          <nav aria-label={t("mainNavigation")} className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-6 whitespace-nowrap px-4 font-mono text-[14px] font-normal normal-case tracking-[0.1em] text-ink-50">
             {HEADER_NAV.map((n) => {
               const isActive = isActiveHref(n.href, stripped);
               return (
@@ -172,7 +172,7 @@ export function Header() {
                   role="list"
                   aria-label={t("doorsPanel")}
                   data-site-doors-panel="true"
-                  className="absolute right-0 top-full z-50 mt-2 flex w-64 flex-col rounded-xl border border-hairline bg-ink-900 p-2"
+                  className="absolute end-0 top-full z-50 mt-2 flex w-64 flex-col rounded-xl border border-hairline bg-ink-900 p-2"
                 >
                   {HOME_DOORS.map((door) => (
                     <li key={door.key}>
@@ -270,8 +270,8 @@ export function Header() {
           data-lenis-prevent
           data-open={mobile ? "true" : "false"}
           className={
-            "absolute right-0 top-0 bottom-0 w-[82%] max-w-sm border-l border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500 " +
-            (mobile ? "translate-x-0" : "translate-x-full")
+            "absolute end-0 top-0 bottom-0 w-[82%] max-w-sm border-s border-hairline p-6 flex flex-col overflow-y-auto overscroll-contain [&>*]:shrink-0 transition-transform duration-500 " +
+            (mobile ? "translate-x-0" : "translate-x-full rtl:-translate-x-full")
           }
           style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
         >
