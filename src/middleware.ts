@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { LOCALE_COOKIE_SECURE, routing } from "@/i18n/routing";
 import { filterUnsupportedChineseLanguages, normalizeLocale, type Locale } from "@/i18n/locales";
+import { endsInEnglish, withoutTraditionalChinese } from "@/i18n/linked-language";
 import { hasUnsafeCharacters, ownOriginTarget } from "@/lib/own-origin-redirect";
 
 const intl = createMiddleware(routing);
@@ -56,6 +57,14 @@ function routeLocale(req: NextRequest, decoded: string) {
   if (!destination) return new NextResponse(null, { status: 400 });
   response.headers.set("location", destination.href);
   return response;
+}
+
+/** Only for the language choice, so without the body: a body can be read once, and the original keeps it. */
+function withLanguages(req: NextRequest, languages: string | null) {
+  const headers = new Headers(req.headers);
+  if (languages) headers.set("accept-language", languages);
+  else headers.delete("accept-language");
+  return new NextRequest(req.url, { method: req.method, headers });
 }
 
 export default function middleware(req: NextRequest) {
@@ -129,16 +138,22 @@ export default function middleware(req: NextRequest) {
   }
 
   const languageHeader = req.headers.get("accept-language");
-  const supportedLanguages = filterUnsupportedChineseLanguages(languageHeader);
-  if (supportedLanguages !== languageHeader) {
-    const headers = new Headers(req.headers);
-    if (supportedLanguages) headers.set("accept-language", supportedLanguages);
-    else headers.delete("accept-language");
-    // Keep ordinary language negotiation and the locale cookie. A Traditional
-    // Chinese preference must not be best-fit matched to Simplified Chinese.
-    return routeLocale(new NextRequest(req, { headers }), decoded);
+  const supportedLanguages = withoutTraditionalChinese(decoded, filterUnsupportedChineseLanguages(languageHeader));
+  // Keep ordinary language negotiation and the locale cookie. A Traditional
+  // Chinese preference must not be best-fit matched to Simplified Chinese.
+  const response = routeLocale(
+    supportedLanguages === languageHeader ? req : withLanguages(req, supportedLanguages),
+    decoded,
+  );
+  // No redirect: the visitor would stay on the default language. On pages that apps, stores and mails link to,
+  // English comes before it when the browser asks for none of our languages (YL-027). The cookie still wins.
+  if (
+    response.headers.has("location") ||
+    !endsInEnglish(decoded, languageHeader, supportedLanguages, req.headers.get("sec-fetch-site"))
+  ) {
+    return response;
   }
-  return routeLocale(req, decoded);
+  return routeLocale(withLanguages(req, "en"), decoded);
 }
 
 export const config = {
