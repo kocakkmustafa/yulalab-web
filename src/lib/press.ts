@@ -1,7 +1,6 @@
-import { developmentPreviews } from "@/data/product-presentations";
 import { PRESS_FILES, type PressFile } from "@/data/press";
 import { publicRegistry, storeAddressReads } from "@/data/public-registry";
-import { previewWebpPath } from "@/lib/preview-webp";
+import { formatNumber } from "@/lib/locale-format";
 import { sortByProductOrder } from "@/lib/product-index";
 import type { ProductLifecycle } from "@/lib/types";
 
@@ -36,15 +35,8 @@ export function pressDownloadPath(file: PressFile): string {
   return `/press/${file.file}`;
 }
 
-/** The recorded development capture a press screen is a copy of (date and alt text come from there). */
-export function pressCaptureRecord(file: PressFile) {
-  if (file.origin !== "capture" || !file.product) return undefined;
-  return developmentPreviews[file.product]?.find((p) => p.path === file.original);
-}
-
 /** A small picture for the page; the download is always the file itself. */
 export function pressThumb(file: PressFile): { src: string; width: number; height: number } {
-  if (file.origin === "capture") return { src: previewWebpPath(file.original, 480), width: 480, height: 1044 };
   if (file.origin === "icon") return { src: file.original.replace(/icon\.png$/, "icon-512.webp"), width: 512, height: 512 };
   if (file.origin === "mark") return { src: pressDownloadPath(file), width: 96, height: 96 };
   return { src: pressDownloadPath(file), width: file.width ?? 256, height: file.height ?? 256 };
@@ -53,7 +45,7 @@ export function pressThumb(file: PressFile): { src: string; width: number; heigh
 /** Size with the language's own decimal mark and Latin digits; the unit is the plain KB / MB every language reads. */
 export function formatBytes(bytes: number, locale = "en"): string {
   const number = (value: number, digits: number) =>
-    new Intl.NumberFormat(`${locale}-u-nu-latn`, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
+    formatNumber(value, `${locale}-u-nu-latn`, { maximumFractionDigits: digits, minimumFractionDigits: digits });
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${number(bytes / 1024, 0)} KB`;
   return `${number(bytes / (1024 * 1024), 1)} MB`;

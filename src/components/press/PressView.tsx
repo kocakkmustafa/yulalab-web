@@ -2,7 +2,7 @@ import { PRESS_FILES, type PressFile } from "@/data/press";
 import { pressText, type PressTexts } from "@/data/press-texts";
 import { company } from "@/data/company";
 import { text } from "@/lib/localized";
-import { formatBytes, pressCaptureRecord, pressDownloadPath, pressProducts, pressThumb, type PressProduct } from "@/lib/press";
+import { formatBytes, pressDownloadPath, pressProducts, pressThumb, type PressProduct } from "@/lib/press";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { GlassSheen } from "@/components/common/GlassSheen";
 
@@ -12,31 +12,33 @@ const LINK = "underline underline-offset-4 decoration-ink-500 hover:decoration-i
 function originLine(t: PressTexts, file: PressFile): string {
   if (file.origin === "mark") return t.orMark;
   if (file.origin === "icon") return t.orIcon;
-  if (file.origin === "logo") return t.orLogo;
-  return t.orCapture.replace("{date}", pressCaptureRecord(file)?.capturedAt ?? "");
+  return t.orLogo;
+}
+
+/** A date or a version stays in one piece and keeps its own direction inside a right-to-left line. */
+function Isolated({ children }: { children: string }) {
+  return <bdi dir="ltr" className="whitespace-nowrap">{children}</bdi>;
 }
 
 function FileCard({ file, t, locale }: { file: PressFile; t: PressTexts; locale: string }) {
   const thumb = pressThumb(file);
-  const capture = pressCaptureRecord(file);
-  const alt = capture ? text(locale, capture.alt.tr, capture.alt.en) : "";
   const dimensions = file.width && file.height ? `${file.width} × ${file.height}` : null;
   return (
     <li className="glass rounded-2xl p-4 flex flex-col gap-3 min-w-0">
       <div className="flex items-center justify-center rounded-xl bg-ink-50/[0.04] p-3">
-        {/* A capture carries the alt text of its record; icons and marks are named by the download link below them. */}
+        {/* Icons and marks are named by the download link below them. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={thumb.src} width={thumb.width} height={thumb.height} alt={alt} loading="lazy" decoding="async" className="max-h-44 w-auto max-w-full object-contain" />
+        <img src={thumb.src} width={thumb.width} height={thumb.height} alt="" loading="lazy" decoding="async" className="max-h-44 w-auto max-w-full object-contain" />
       </div>
       <p className="text-[13.5px] leading-[1.6] text-ink-300">{originLine(t, file)}</p>
       <dl className="text-[13px] text-ink-300 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         <dt className="text-ink-400">{t.format}</dt>
-        <dd dir="ltr" className="text-start">{file.format}{dimensions ? ` · ${dimensions}` : ""}</dd>
+        <dd className="text-start"><bdi dir="ltr">{file.format}{dimensions ? ` · ${dimensions}` : ""}</bdi></dd>
         <dt className="text-ink-400">{t.size}</dt>
-        <dd dir="ltr" className="text-start">{formatBytes(file.bytes, locale)}</dd>
+        <dd className="text-start"><bdi dir="ltr">{formatBytes(file.bytes, locale)}</bdi></dd>
       </dl>
-      <a href={pressDownloadPath(file)} download className={`${LINK} text-[14.5px] text-ink-50 w-fit`}>
-        {t.download}: <span dir="ltr">{file.file}</span>
+      <a href={pressDownloadPath(file)} download className={`${LINK} inline-flex min-h-[44px] items-center text-[14.5px] text-ink-50 w-fit`}>
+        {t.download}:&nbsp;<bdi dir="ltr">{file.file}</bdi>
       </a>
     </li>
   );
@@ -52,8 +54,8 @@ function ProductSection({ product, t, locale }: { product: PressProduct; t: Pres
         {product.lifecycle === "research" ? ` · ${t.noStore}` : null}
         {product.version ? (
           <>
-            {" · "}{t.version} <span dir="ltr">{product.version.value}</span>
-            {" "}<bdi>({t.appStore}, {t.readOn} <span dir="ltr">{product.version.readOn}</span>)</bdi>
+            {" · "}{t.version} <Isolated>{product.version.value}</Isolated>
+            {" ("}<bdi>{t.appStore}</bdi>{locale === "ar" ? "، " : ", "}{t.readOn} <Isolated>{product.version.readOn}</Isolated>{")"}
           </>
         ) : null}
         {product.appStoreUrl ? (
@@ -74,6 +76,10 @@ function ProductSection({ product, t, locale }: { product: PressProduct; t: Pres
 
 export function PressView({ locale, email, rulesApproved }: { locale: string; email: string; rulesApproved: boolean }) {
   const t = pressText(locale);
+  // The description is the site's own words (company.ts, translated in the site's content files) plus two lines of ours.
+  const short = text(locale, company.shortDescription.tr, company.shortDescription.en);
+  const medium = `${short} ${t.founder}`;
+  const long = `${medium} ${text(locale, company.mission.tr, company.mission.en)} ${t.researchNote}`;
   const products = pressProducts();
   const mark = PRESS_FILES.filter((f) => f.product === null);
   return (
@@ -89,9 +95,9 @@ export function PressView({ locale, email, rulesApproved }: { locale: string; em
           <section aria-labelledby="press-about" className="mt-12">
             <h2 id="press-about" className="font-display text-[28px] text-ink-50">{t.aboutTitle}</h2>
             <dl className="mt-4 max-w-3xl space-y-5 text-[15.5px] leading-[1.75] text-ink-200">
-              <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lShort}</dt><dd className="mt-1">{t.short}</dd></div>
-              <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lMedium}</dt><dd className="mt-1">{t.medium}</dd></div>
-              <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lLong}</dt><dd className="mt-1">{t.long}</dd></div>
+              <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lShort}</dt><dd className="mt-1">{short}</dd></div>
+              <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lMedium}</dt><dd className="mt-1">{medium}</dd></div>
+              <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lLong}</dt><dd className="mt-1">{long}</dd></div>
             </dl>
           </section>
 
@@ -114,8 +120,8 @@ export function PressView({ locale, email, rulesApproved }: { locale: string; em
 
           <section aria-labelledby="press-rights" className="mt-12">
             <h2 id="press-rights" className="font-display text-[24px] text-ink-50">{t.rightsTitle}</h2>
-            {/* Until the founder approves the wording of the rules (PRESS_USE_RULES_APPROVED), only this fact is stated. */}
-            {!rulesApproved ? <p className="mt-2 max-w-3xl text-[14.5px] leading-[1.7] text-ink-300">{t.rightsBody}</p> : null}
+            {/* The founder-approved sentence (PRESS_USE_RULES_APPROVED); before it, only the fact that the rules are being confirmed. */}
+            <p className="mt-2 max-w-3xl text-[14.5px] leading-[1.7] text-ink-300">{rulesApproved ? t.rules.replace("{email}", email) : t.rightsBody}</p>
           </section>
 
           <section aria-labelledby="press-contact" className="mt-12">

@@ -6,10 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRESS_FILES, PRESS_USE_RULES_APPROVED, pressPageEnabled } from "@/data/press";
 import { PRESS_TEXT_KEYS, PRESS_TEXTS } from "@/data/press-texts";
 import { company } from "@/data/company";
-import { developmentPreviews } from "@/data/product-presentations";
 import { publicRegistry, storeAddressReads } from "@/data/public-registry";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { formatBytes, pressProducts } from "@/lib/press";
+import { text } from "@/lib/localized";
 import { PressView } from "@/components/press/PressView";
 import { URL_MATRIX } from "./fixtures/url-matrix";
 
@@ -20,7 +20,7 @@ const sha = (p: string) => createHash("sha256").update(readFileSync(p)).digest("
 
 // Files whose origin the record of YL-082 settles (docs/product-visual-provenance.md and the vault list of YL-082): our own
 // app icons, byte-identical to the app's own icon file, the Braavolabs logo, byte-identical to the product's own file, and the
-// site mark in this repository (its origin is not in the YL-082 list: the founder confirms it, see the vault request of YL-108). Captures are checked against developmentPreviews instead.
+// site mark in this repository (the founder confirmed it as the press mark, 2026-12-22). No screen capture is on the page.
 const RECORDED_ORIGINALS = new Set([
   "/icon.svg",
   "/projects/lifeos/icon.png",
@@ -38,14 +38,7 @@ describe("the files on the press page", () => {
       const original = join(root, "public", f.original);
       expect(sha(copy), f.file).toBe(sha(original));
       expect(statSync(copy).size, f.file).toBe(f.bytes);
-      if (f.origin === "capture") {
-        const record = developmentPreviews[f.product ?? ""]?.find((p) => p.path === f.original);
-        expect(record, `${f.file} has no recorded capture`).toBeDefined();
-        expect(record?.capturedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        expect(record?.sourceBuild).toMatch(/^development-ios-[0-9a-f]{40}$/);
-      } else {
-        expect(RECORDED_ORIGINALS.has(f.original), `${f.file}: origin not recorded`).toBe(true);
-      }
+      expect(RECORDED_ORIGINALS.has(f.original), `${f.file}: origin not recorded`).toBe(true);
       if (f.format === "PNG") {
         const bytes = readFileSync(copy);
         expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
@@ -131,20 +124,18 @@ describe("texts in 14 languages", () => {
     for (const locale of SUPPORTED_LOCALES) {
       for (const key of PRESS_TEXT_KEYS) expect(PRESS_TEXTS[locale][key].trim().length, `${locale}.${key}`).toBeGreaterThan(0);
       expect(Object.keys(PRESS_TEXTS[locale]).sort(), locale).toEqual([...PRESS_TEXT_KEYS].sort());
-      expect(PRESS_TEXTS[locale].orCapture, locale).toContain("{date}");
     }
   });
 
-  it("the descriptions say facts only: the founder's name as on the site, no money, no user numbers", () => {
+  it("the own description lines say facts only: the founder's name as on the site, no money, no user numbers", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const t = PRESS_TEXTS[locale];
-      for (const key of ["short", "medium", "long"] as const) {
+      for (const key of ["founder", "researchNote"] as const) {
         const value = t[key];
         expect(value, `${locale}.${key}`).not.toMatch(/[$€£₺]|USD|EUR|%/);
-        expect([...value.matchAll(/\d+/g)].map((m) => m[0]).filter((n) => n !== "14"), `${locale}.${key}`).toEqual([]);
-        if (key === "short") expect(value).not.toContain("Koçak");
-        else expect(value, `${locale}.${key}`).toContain(company.founder.name);
+        expect([...value.matchAll(/\d+/g)].map((m) => m[0]), `${locale}.${key}`).toEqual([]);
       }
+      expect(t.founder, locale).toContain(company.founder.name);
     }
   });
 });
@@ -176,7 +167,7 @@ describe("the switch", () => {
     };
     walk(join(root, "src"));
     walk(join(root, "messages"));
-    const own = (h: string) => h.startsWith("src/app/[locale]/press/") || h.startsWith("src/components/press/") || h === "src/lib/press.ts";
+    const own = (h: string) => h.startsWith("src/app/[locale]/press/") || h.startsWith("src/components/press/") || h === "src/lib/press.ts" || h === "src/server/error-report.ts"; // the report list only knows the address
     expect(hits.filter((h) => !own(h))).toEqual([]);
   });
 
@@ -203,16 +194,72 @@ describe("the rendered page", () => {
     }
   });
 
-  it("shows each product's name and version from the record, and the rules sentence is the 'being confirmed' one", () => {
+  it("shows each product's name and version from the record", () => {
     const out = html("en");
     for (const r of publicRegistry) expect(out).toContain(r.name);
     expect(out).toContain(storeAddressReads.find((r) => r.product === "lifeos" && r.store === "apple")!.liveVersion!);
-    expect(PRESS_USE_RULES_APPROVED).toBe(false);
-    expect(out).toContain(PRESS_TEXTS.en.rightsBody);
   });
 
   it("keeps right-to-left and three themes by construction: logical spacing only, theme tokens only, no fixed colours", () => {
     const src = readFileSync(join(root, "src/components/press/PressView.tsx"), "utf8");
     expect(src).not.toMatch(/\b(ml|mr|pl|pr|left|right)-\d|text-(left|right)|#[0-9a-fA-F]{3,6}\b|rgb\(/);
+  });
+});
+
+describe("Arabic and phone repairs on the rendered page", () => {
+  const html = (locale: string) => renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: PRESS_USE_RULES_APPROVED }));
+  const readDate = storeAddressReads.find((r) => r.product === "lifeos" && r.store === "apple")!.verifiedAt!;
+
+  it.each(["tr", "en", "ar"] as const)("%s: the version line keeps its brackets in the page direction, isolates App Store and the date each, and never breaks the date", (locale) => {
+    const out = html(locale);
+    expect(out).toContain(`<bdi dir="ltr" class="whitespace-nowrap">${readDate}</bdi>`);
+    expect(out).toContain(`(<bdi>${PRESS_TEXTS[locale].appStore}</bdi>`);
+    expect(out).not.toMatch(/<bdi>\(/);
+    expect(out).not.toContain(`<span dir="ltr">${readDate}</span>`);
+    expect(out).toMatch(new RegExp(`${readDate}</bdi>\\)`));
+  });
+
+  it.each(["tr", "en", "ar"] as const)("%s: format and size values stand beside their label (no own direction on the value); only the text inside is left to right", (locale) => {
+    const out = html(locale);
+    expect(out).not.toMatch(/<dd dir="ltr"/);
+    for (const f of PRESS_FILES) expect(out).toContain(`<dd class="text-start"><bdi dir="ltr">${f.format}`);
+    expect(out).toContain(`<bdi dir="ltr">${formatBytes(PRESS_FILES[1].bytes, locale)}</bdi>`);
+  });
+
+  it("the download links are at least 44 px high", () => {
+    const links = [...html("en").matchAll(/<a href="\/press\/[^"]+" download="" class="([^"]+)"/g)];
+    expect(links).toHaveLength(PRESS_FILES.length);
+    for (const [, cls] of links) expect(cls).toContain("min-h-[44px]");
+  });
+
+  it("no screen capture is among the press files or on the page, and the page works without one", () => {
+    expect(PRESS_FILES.filter((f) => /screen|preview|capture/i.test(f.file + f.original))).toEqual([]);
+    expect(readdirSync(join(root, "public/press")).filter((f) => /screen|preview|capture/i.test(f))).toEqual([]);
+    for (const locale of SUPPORTED_LOCALES) expect(html(locale), locale).not.toMatch(/screen-|preview-|\d{8}\.png|-480w/);
+  });
+});
+
+describe("description and rules in 14 languages", () => {
+  const html = (locale: string) =>
+    renderToStaticMarkup(PressView({ locale, email: company.contact.email, rulesApproved: true })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
+  it("the description uses the site's own words (shortDescription and mission), in each language", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const out = html(locale);
+      expect(out, locale).toContain(text(locale, company.shortDescription.tr, company.shortDescription.en));
+      expect(out, locale).toContain(text(locale, company.mission.tr, company.mission.en));
+      expect(out, locale).toContain(company.founder.name);
+    }
+  });
+
+  it("the approved sentence of use is on the page in every language, with the address, and the switch stays off", () => {
+    expect(PRESS_USE_RULES_APPROVED).toBe(true);
+    for (const locale of SUPPORTED_LOCALES) {
+      const rules = PRESS_TEXTS[locale].rules;
+      expect(rules, locale).toContain("{email}");
+      expect(html(locale), locale).toContain(rules.replace("{email}", company.contact.email));
+      expect(html(locale), locale).not.toContain(PRESS_TEXTS[locale].rightsBody);
+    }
+    expect(pressPageEnabled()).toBe(false);
   });
 });

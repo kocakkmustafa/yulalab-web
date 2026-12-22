@@ -4,6 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { PRESS_USE_RULES_APPROVED, pressPageEnabled } from "@/data/press";
 import { pressText } from "@/data/press-texts";
 import { company } from "@/data/company";
+import { text } from "@/lib/localized";
 import { PressView } from "@/components/press/PressView";
 import { localeAlternates } from "@/i18n/locales";
 import { notFoundMetadata } from "@/lib/not-found-metadata";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const t = pressText(locale);
   return {
     title: t.title,
-    description: t.short,
+    description: text(locale, company.shortDescription.tr, company.shortDescription.en),
     alternates: {
       canonical: locale === "tr" ? "/press" : `/${locale}/press`,
       languages: localeAlternates("/press"),
