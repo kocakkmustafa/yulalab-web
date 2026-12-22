@@ -26,7 +26,7 @@ describe("README product table follows the registry", () => {
     .split("\n")
     .filter((l) => /^\| `[a-z0-9-]+`\s*\|/.test(l))
     .map((l) => l.split("|").map((c) => c.trim()))
-    .map((c) => ({ slug: c[1].replaceAll("`", ""), status: c[3] }));
+    .map((c) => ({ slug: c[1].replaceAll("`", ""), status: c[4] }));
 
   it("has exactly one row per registry record", () => {
     expect(rows.map((r) => r.slug).sort()).toEqual(publicRegistry.map((r) => r.slug).sort());
