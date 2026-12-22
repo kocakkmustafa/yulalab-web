@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/helpers/first-view-suite.ts",
+  "publishedSha256": null,
+  "candidateSha256": "38a0e52713e5715861044fceaf04b567d4449abcc53673bf8a6c44c7b4791579",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint)"
+}
