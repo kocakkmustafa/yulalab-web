@@ -5,7 +5,7 @@
  *
  * A right without brackets covers the whole table; `UPDATE(a b)` covers only those columns; "" is nothing; "ALL" is
  * an owner's full set (the table owner can also lift row security, so its login reaches every row). The purge role's
- * DELETE covers rows that are not due yet, see STILL_OPEN. Decide a new entry by what the code of that role needs, never by copying what the test printed.
+ * DELETE covers rows that are not due yet, see STILL_OPEN; on the two request_gate tables only ended rows (0018). Decide a new entry by what the code of that role needs, never by copying what the test printed.
  */
 export const ROLE_NAMES = ["owner", "viewowner", "intake", "mail", "purge", "count"] as const;
 export type RoleName = (typeof ROLE_NAMES)[number];
