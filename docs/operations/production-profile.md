@@ -42,6 +42,11 @@ production variable, or when its profile file gained anything outside its fixed 
 
 Adding a binding (Hyperdrive, Images) is a change of the list in `checkConfig`, with review.
 
+**Settings (YL-045).** Besides the three demo flags, `vars` of the production file may hold the names of `CANDIDATE_VARS`, each only with
+a value the code knows; the preview file may not. `build-production` gives the switches among them to the build, so the
+pages and the Worker cannot disagree. Today the file holds none of them: every form is off. Which state each must have on the day of
+the move, and the check for it: [`cut-over.md`](cut-over.md).
+
 ## What the founder does (only after his word "geç"; order matters)
 
 1. **Worker.** Cloudflare > Workers & Pages: create an empty Worker named `yulalab-web`. Switch its workers.dev
@@ -53,7 +58,7 @@ Adding a binding (Hyperdrive, Images) is a change of the list in `checkConfig`, 
 4. **Secrets** on `yulalab-web` (panel, type "Secret"). Now: `YULA_HEALTH_SECRET`. Only when forms open:
    `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL` (or their Hyperdrive bindings), `MAIL_CRON_SECRET`,
    `SENDGRID_API_KEY`, `ALTCHA_HMAC_KEY`, `DATA_REQUEST_TOKEN_CURRENT_SECRET`, `DATA_REQUEST_COMPLETION_SECRET`,
-   `ATTRIBUTION_SECRET`. Never here: `CRON_SECRET`, `YULA_PURGE_DATABASE_URL`, the count role.
+   `ATTRIBUTION_SECRET`; the complete list is what `node scripts/ops/cut-over-check.mjs sheet` prints under "site". Never here: `CRON_SECRET`, `YULA_PURGE_DATABASE_URL`, the count role.
 5. **DNS** last, with the switch step: record the present records first (`cloudflare-rollback.md` section 3), then add
    `yulalab.com` and `www` under the Worker's Domains & Routes.
 
@@ -64,6 +69,7 @@ In a clean checkout of main, after the Git manager's fetch:
 ```bash
 pnpm install --frozen-lockfile
 node scripts/cloudflare-profile.mjs build-production
+node scripts/ops/cut-over-check.mjs check ../sheet.json   # must end with GREEN (cut-over.md)
 node scripts/cloudflare-proof.mjs production   # must end with 0 failed
 export CLOUDFLARE_ACCOUNT_ID=...   # Workers & Pages > overview; not a secret, kept out of the repository
 CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-cloudflare deploy --config wrangler.production.jsonc
