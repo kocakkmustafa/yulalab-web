@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ALLOWED_OUTSIDE_PERMISSIVE } from "../scripts/license-report.mjs";
-import { checkAuthors, checkComponents, checkExceptions, checkInstalled, nameOfKey, parseLockfile } from "../scripts/verify-components.mjs";
+import { MAX_UNKNOWN_ASSETS, MAX_UNKNOWN_COMPONENTS, checkAuthors, checkComponents, checkExceptions, checkInstalled, checkUnknownCeilings, nameOfKey, parseLockfile } from "../scripts/verify-components.mjs";
 
 /**
  * YL-082 (WEB-051/092, YENI-32): the reviewed component / licence / exception list
@@ -57,6 +57,9 @@ snapshots:
 const policy = { MIT: { status: "allowed" }, "MPL-2.0": { status: "allowed", devOnly: true } };
 const entry = (license: string, scope: string, status = "allowed") => ({ license, scope, basis: "installed", status });
 const goodList = () => ({
+  unknownCeiling: 0,
+  unknownAssetCeiling: 0,
+  assets: [] as { path?: string; license?: string; status: string }[],
   licensePolicy: structuredClone(policy) as Record<string, { status: string; devOnly?: boolean }>,
   components: { "app-lib": entry("MIT", "prod"), "@s/shared": entry("MIT", "prod"), "dev-tool": entry("MIT", "dev") },
 });
@@ -118,6 +121,21 @@ describe("component check", () => {
     expect(check((x) => { gpl(x); x.components["app-lib"].status = "needs-decision"; }).problems).toEqual([]);
     expect(check((x) => Object.assign(x.licensePolicy, { MIT: { status: "forbidden" } })).problems.join()).toContain("licensePolicy MIT");
   });
+  it("a new unknown entry turns the check red, a stale ceiling too, and a registry entry needs its source", () => {
+    const unk = (x: ReturnType<typeof goodList>) => Object.assign(x.components["dev-tool"], { license: "MIT", basis: "sibling:x", status: "unknown" });
+    expect(check(unk).problems.join()).toContain("a new unknown entry is not accepted");
+    expect(check((x) => { unk(x); x.unknownCeiling = 1; }).problems.join()).toContain("above the maximum");
+    expect(check((x) => { x.unknownAssetCeiling = 1; }).problems.join()).toContain("lower it to 0");
+    expect(check((x) => delete (x as { unknownCeiling?: number }).unknownCeiling).problems.join()).toContain("unknownCeiling is missing");
+    expect(check((x) => { x.assets = [{ status: "unknown" }]; }).problems.join()).toContain("asset entries");
+    expect(check((x) => Object.assign(x.components["app-lib"], { basis: "registry" })).problems.join()).toContain('needs a written "source"');
+    // leaving the count by a rename or by a softer status without evidence
+    expect(check((x) => Object.assign(x.components["dev-tool"], { license: "unknown", basis: "none", status: "needs-decision" })).problems.join()).toContain('can only be "unknown"');
+    expect(check((x) => { x.assets = [{ path: "a", license: "unknown", status: "pending" }]; x.unknownAssetCeiling = 0; }).problems.join()).toContain("is not one of");
+    expect(check((x) => { x.assets = [{ path: "a", license: "unknown", status: "needs-decision" }]; }).problems.join()).toContain('status must be "unknown"');
+    expect(checkUnknownCeilings({ components: {}, assets: {}, unknownCeiling: 0, unknownAssetCeiling: 0 }).join()).toContain("assets must be a list");
+    expect(check((x) => Object.assign(x.components["app-lib"], { basis: "registry", source: "npm registry app-lib@1.0.0" })).problems).toEqual([]);
+  });
   it("production reach with no licence evidence cannot stay 'unknown'", () => {
     expect(check((x) => Object.assign(x.components["app-lib"], { license: "unknown", basis: "none", status: "unknown" })).problems.join()).toContain("no licence evidence");
   });
@@ -155,10 +173,24 @@ describe("the real list against the real lockfile", () => {
   it("every lockfile package is listed with an allowed licence for its scope", () => {
     expect(checkComponents(list, lock).problems).toEqual([]);
   });
-  it("lists every status honestly: unknown entries exist and none is called allowed", () => {
-    const comps = Object.values(list.components) as { status: string; basis: string }[];
-    expect(comps.filter((c) => c.status === "unknown").length).toBeGreaterThan(0);
-    expect(comps.filter((c) => c.status === "allowed" && c.basis !== "installed")).toEqual([]);
+  it("lists every status honestly: nothing is called allowed without a licence read from the package or the registry", () => {
+    const comps = Object.values(list.components) as { status: string; basis: string; source?: string }[];
+    expect(comps.filter((c) => c.status === "allowed" && c.basis !== "installed" && c.basis !== "registry")).toEqual([]);
+    expect(comps.filter((c) => c.basis === "registry" && !c.source)).toEqual([]);
+    expect(comps.filter((c) => c.basis.startsWith("sibling:") && c.status === "allowed")).toEqual([]);
+  });
+  it("the unknown counts only fall: written ceiling equals the live count and is within the script's maximum", () => {
+    expect(checkUnknownCeilings(list)).toEqual([]);
+    const comps = Object.values(list.components) as { status: string }[];
+    expect(comps.filter((c) => c.status === "unknown").length).toBeLessThanOrEqual(MAX_UNKNOWN_COMPONENTS);
+    expect(list.assets.filter((a: { status: string }) => a.status === "unknown").length).toBeLessThanOrEqual(MAX_UNKNOWN_ASSETS);
+    // the maxima are pinned here too, so raising one needs a change in two files that a reviewer sees
+    expect([MAX_UNKNOWN_COMPONENTS, MAX_UNKNOWN_ASSETS]).toEqual([0, 5]);
+  });
+  it("every platform variant that the lockfile brings has its licence from the registry entry of the locked version", () => {
+    const registry = Object.entries(list.components).filter(([, c]) => (c as { basis: string }).basis === "registry");
+    expect(registry.length).toBe(160);
+    for (const [name, c] of registry) expect((c as { source: string }).source, name).toContain("integrity equals the lockfile hash");
   });
   it("assets (fonts, images, audio, 3D) are listed, and none with an unknown origin is called allowed", () => {
     expect(list.assets.length).toBeGreaterThan(10);

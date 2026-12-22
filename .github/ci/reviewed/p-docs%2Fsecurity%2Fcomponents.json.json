@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "docs/security/components.json",
   "publishedSha256": null,
-  "candidateSha256": "aac0cf67df068c9d5bde1854aa44a5a43447d541fca109fa435ece93d8d20506",
+  "candidateSha256": "dda409116ac4742ccb4bcd0e2db8c73a7b7c668219b29baa44b70a6a6f1edfb4",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped) YL-082: review fixes to the new list, check script and test YL-024: removal of three unused images, provenance note, targets test"
+  "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped) YL-082: review fixes to the new list, check script and test YL-082b: verify-components.mjs ratchet for unknown entries (status words, evidence, maxima); reviewed by two Opus reviews"
 }
