@@ -437,6 +437,7 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | `candidate-e2e` | 9.0 | 20 | new | estimate, never run before 2026-12-22; its first runs decide; reports, does not block |
 | `worker-boundary` | 12.0 | 30 | new | estimate, never run before 2026-12-22; its first runs decide; reports, does not block |
 | `mobile-e2e` (2 shards, slowest) | 5.6 | 20 | 20 | estimate (YL-081d): 202 s of tests per shard plus setup 2.2 (shard 1/2 took 7.3 with count-balanced shards) |
+| `measurement-e2e` | 4.5 | 10 | new | estimate (YL-079): setup and build 2.3 plus about two minutes of tests |
 | `w8-unit` | 0.5 | 5 | 5 | five runs |
 | `osv-scanner`, `gitleaks` | 0.5 | 5 | 5 | five runs (gates, scans and W8 unit at most 0.5) |
 | `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.5 | 5 | 5 | five runs |

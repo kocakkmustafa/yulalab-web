@@ -21,7 +21,7 @@ const SESSION = "deadbeef".repeat(4);
 function request(path: string, payload: unknown): Request {
   return new Request(`${ORIGIN}${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json", origin: ORIGIN },
+    headers: { "content-type": "application/json", origin: ORIGIN, cookie: "yula_count_visits=yes" },
     body: JSON.stringify(payload),
   });
 }

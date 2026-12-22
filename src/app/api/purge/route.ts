@@ -5,6 +5,7 @@ import { purgeExpiredLeads, purgeExpiredOutbox } from "@/server/leads";
 import { purgeDataRequestResidue } from "@/server/data-requests";
 import { purgeFieldSpeed } from "@/server/field-speed";
 import { purgeMailCounts } from "@/server/mail-count";
+import { purgeRequestProofs } from "@/server/request-proof";
 import { purgeRequestGate, type GatePurgeResult } from "@/server/purge-request-gate";
 import { authorisedByCronSecret } from "@/server/cron-auth";
 import { purgeEnabled } from "@/server/purge-switch";
@@ -142,12 +143,22 @@ export async function GET(request: Request): Promise<Response> {
       reportError(error, "/api/purge");
     }
 
+    // What stays of a handled data request (YL-063): number, day, result, kept 3 years. Null: the table does not exist.
+    let requestProofs: number | null = null;
+    try {
+      requestProofs = await purgeRequestProofs(pool, now);
+    } catch (error) {
+      failures.push("request-proofs");
+      console.error("request proof purge failed", errorName(error));
+      reportError(error, "/api/purge");
+    }
+
     if (failures.length > 0) {
       // 503 so a monitor sees it, with the counts that DID run — a retention
       // job that half-worked must not report success.
-      return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate, mailCounts, speedCounts, failed: failures }, { status: 503 });
+      return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate, mailCounts, speedCounts, requestProofs, failed: failures }, { status: 503 });
     }
-    return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate, mailCounts, speedCounts }, { status: 200 });
+    return NextResponse.json({ purged, purgedLeads, purgedOutbox, expiredVerifications, purgedDataRequests, gate, mailCounts, speedCounts, requestProofs }, { status: 200 });
   } catch (error) {
     // Class and SQLSTATE only (WEB-119): `error.message` from the driver can
     // carry connection details or row values, and this log is the only place

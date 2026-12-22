@@ -12,6 +12,7 @@ import {
 import { FIELD_SPEED_RETENTION_DAYS } from "@/server/field-speed";
 import { APPROVED_MAIL_IDENTITY } from "@/server/mail-identity";
 import { GATE_RULES } from "@/server/request-gate";
+import { REQUEST_PROOF_YEARS } from "@/server/request-proof";
 
 /** YL-073: `privacy-facts.ts` and the document next to it say what the code does. Change one side only: red. */
 const root = path.resolve(import.meta.dirname, "..");
@@ -25,13 +26,15 @@ const DOCUMENT = "docs/operations/data-recipients-and-periods.md";
 // mail_quota_hours (0021): an hour and how many mails left in it, in two numbers. No address, request or lead.
 // field_speed_counts (0022): week, kind of device, kind of page, measure, step and how often it was seen. No visitor,
 // address, identifier, exact page or time of day; of one page load at most one value is counted.
-const NO_PERSONAL_DATA = ["yulalab_migration_ledger", "mail_drain_lease", "mail_quota_hours", "field_speed_counts"];
+// data_request_completion_key (0023): one row, the digest of the staff credential and its end. Nobody is named.
+const NO_PERSONAL_DATA = ["yulalab_migration_ledger", "mail_drain_lease", "mail_quota_hours", "field_speed_counts", "data_request_completion_key"];
 const COLUMNS: Record<string, string> = {
   leads: "id created_at name email company intent product_slug message locale display_locale status retention_until dedupe_key",
   lead_consents: "id lead_id notice_version accepted_at lawful_basis",
   data_requests: "id email request_type verification_state created_at completed_at verification_token_hash verification_expires_at verification_sent_at verification_token_key_id verification_queue_expires_at purge_at product display_locale assigned_to",
   event_outbox: "id event_type aggregate_id payload_json attempts delivered_at created_at purge_at send_started_at",
   attributions: "id event_version session_id_hash event_name product_slug locale source medium campaign content page_path target_url target_category created_at purge_at",
+  data_request_proofs: "request_number closed_on result",
   request_gate_buckets: "key scope window_start hits expires_at",
   request_gate_salts: "day salt created_at",
 };
@@ -46,6 +49,10 @@ const SOURCES: Record<keyof typeof PRIVACY_PERIODS, () => number> = {
   deliveredHours: () => numberIn("src/server/mail.ts", /purge_at = GREATEST\(purge_at, now\(\) \+ interval '(\d+) hours'\)/g),
   requestDays: () => DATA_REQUEST_RETENTION_DAYS,
   openRequestDays: () => VERIFIED_OPEN_REQUEST_MAX_DAYS,
+  requestProofYears: () => {
+    expect(REQUEST_PROOF_YEARS).toBe(PRIVACY_PERIODS.requestProofYears);
+    return numberIn("db/migrations/0025_data_request_proofs.sql", /closed_on \+ interval '{1,2}(\d+) years/g);
+  },
   linkHours: () => VERIFICATION_WINDOW_HOURS,
   eventDays: () => numberIn("db/migrations/0001_attribution.sql", /purge_at\s+timestamptz NOT NULL DEFAULT \(now\(\) \+ interval '(\d+) days'\)/g),
   limitHours: () => Math.max(...Object.values(GATE_RULES).map((rule) => rule.windowSeconds)) / 3600,
@@ -112,7 +119,7 @@ describe("the document says the same", () => {
   it("lists every period with its name and its value", () => {
     const document = read(DOCUMENT);
     for (const [name, value] of Object.entries(PRIVACY_PERIODS)) {
-      expect(document, name).toMatch(new RegExp(`^\\| \`${name}\` \\| ${value} (days|hours|minutes|seconds|weeks) \\|`, "m"));
+      expect(document, name).toMatch(new RegExp(`^\\| \`${name}\` \\| ${value} (days|hours|minutes|seconds|weeks|years) \\|`, "m"));
     }
   });
 

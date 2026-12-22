@@ -43,10 +43,10 @@ function fieldOf(state: State): string | undefined {
  *
  * Two things here are load-bearing rather than decorative:
  *
- * The consent checkbox names the notice VERSION it is agreeing to, read from
- * the same constant the server writes into `lead_consents`. A consent row
- * exists to answer "to what did they agree"; if this label and that column
- * can drift, the answer is wrong and nobody finds out.
+ * The checkbox says that the privacy notice was read, not that anything is
+ * agreed to, and names its VERSION, read from the same constant the server
+ * writes into `lead_consents`. That row exists to answer "which notice did
+ * they read"; if this label and that column can drift, the answer is wrong and nobody finds out.
  *
  * A successful API receipt confirms the recorded message, not email
  * delivery. Provider configuration cannot establish that a worker sent it.
@@ -137,9 +137,8 @@ export function LeadForm({
 
     // Checked here, not left to `required`. The form sets noValidate, so the
     // browser enforces nothing — the box could be left unticked and the
-    // submission posted, and only the server's 400 stopped it. Consent is
-    // the lawful basis for the whole record; it does not get to depend on a
-    // round trip.
+    // submission posted, and only the server's 400 stopped it, a round trip
+    // later.
     if (data.get("consent") !== "on") {
       setState({ kind: "error", code: "consent" });
       return;
@@ -155,7 +154,7 @@ export function LeadForm({
       // whenever the box is unticked, so no test can tell the difference.
       // It stays a read anyway: the guard is the only thing making it
       // equivalent, and if that is ever relaxed this is what stops a
-      // lead_consents row claiming someone agreed to a notice they never
+      // lead_consents row claiming someone read a notice they never
       // saw. Deleting the guard DOES fail the suite.
       consent: data.get("consent") === "on",
       // Present but empty on a real submission. The server treats any value

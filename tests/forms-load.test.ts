@@ -151,7 +151,7 @@ const ipFor = (i: number, block: number) => `10.${block}.${Math.floor(i / 250)}.
 describe("form load (test database)", () => {
   it(`serves ${READS} reads and ${WRITES} writes within the error and latency thresholds`, async () => {
     const reads = await drive(READS, CONCURRENCY, async (i) => {
-      const token = deriveDataRequestToken(randomUUID(), DSR_SECRET);
+      const token = deriveDataRequestToken(randomUUID(), "nobody@example.test", DSR_SECRET);
       const res = await send("dsr", { token }, { "x-forwarded-for": ipFor(i, 1) });
       return res.status === 200 && (await res.json()).verified === false;
     });

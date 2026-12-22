@@ -179,11 +179,11 @@ describe("a valid lead", () => {
     expect(outbox.rows.map((r) => r.event_type)).toEqual(["lead_internal_route"]);
   });
 
-  it("records what was consented to, not merely that consent happened", async () => {
+  it("records which notice was read, and no consent", async () => {
     await createLead(pool, VALID, { now: new Date() });
     const { rows } = await pool.query("SELECT notice_version, lawful_basis FROM lead_consents");
     expect(rows[0].notice_version).toBe("2026-08-19");
-    expect(rows[0].lawful_basis).toBe("consent");
+    expect(rows[0].lawful_basis).toBe("legitimate_interest");
   });
 
   it("writes a retention date on the row itself", async () => {

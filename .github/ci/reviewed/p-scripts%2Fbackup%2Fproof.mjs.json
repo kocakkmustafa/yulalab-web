@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/backup/proof.mjs",
   "publishedSha256": null,
-  "candidateSha256": "3c64f1d95968aa2b317b9d46c16a2afddd6d728df185c528f20ce1d81673e019",
+  "candidateSha256": "5c7bc7a484be4d5ece56215eab3b644957e0d93badad3dc326c09a95d73f3405",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-055: encrypted copies go to a private target, never to a public artifact; restore proven batch 54: joined on main 6430330b"
+  "reason": "YL-055: encrypted copies go to a private target, never to a public artifact; restore proven batch 54: joined on main 6430330b batch 60: joined on main f2236fc0"
 }

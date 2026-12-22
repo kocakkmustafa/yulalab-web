@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/TrackView.tsx",
+  "publishedSha256": "95b1ca47df93eda829c9307c6057d5b127b9ed10680e61c6f1b222f57df57079",
+  "candidateSha256": "bb9b72610e3b34c5bfc1efac8b2bf97b84630ed880759958dae34e60eaa47d11",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-079b, YL-103: the choice about visit count and speed measurement"
+}

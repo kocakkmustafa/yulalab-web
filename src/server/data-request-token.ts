@@ -88,14 +88,42 @@ export function dataRequestTokenKeyForId(
   }
 }
 
-export function deriveDataRequestToken(requestId: string, secret: string): string {
+function sign(text: string, requestId: string, secret: string): string {
   if (!UUID_PATTERN.test(requestId)) throw new TypeError("invalid data-request id");
   if (Buffer.byteLength(secret, "utf8") < MIN_SECRET_BYTES) {
     throw new DataRequestTokenConfigurationError();
   }
-  return createHmac("sha256", secret)
-    .update(`yulalab:data-request-verification:v1:${requestId}`)
-    .digest("hex");
+  return createHmac("sha256", secret).update(text).digest("hex");
+}
+
+/** The token of one request of one address. `email` is the address exactly as the row holds it (stored normalized). */
+export function deriveDataRequestToken(requestId: string, email: string, secret: string): string {
+  if (!email) throw new TypeError("invalid data-request address");
+  return sign(`yulalab:data-request-verification:v2:${requestId}:${email}`, requestId, secret);
+}
+
+/** The first form of the token, without the address. No new request gets one. */
+export function deriveFirstDataRequestToken(requestId: string, secret: string): string {
+  return sign(`yulalab:data-request-verification:v1:${requestId}`, requestId, secret);
+}
+
+/**
+ * The token to mail for a stored request, or undefined when the row does not hold the hash of its own token. The first form
+ * is taken only under the PREVIOUS key: rows queued before the key was changed still get their mail, and once that key is
+ * removed no row can bring the first form back. A link that is already mailed needs none of this: it is checked by its hash.
+ */
+export function dataRequestTokenForRow(
+  row: { id: string; email: string; tokenHash: string | null },
+  keyId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  const key = dataRequestTokenKeyForId(keyId, env);
+  if (!key) return undefined;
+  const token = deriveDataRequestToken(row.id, row.email, key.secret);
+  if (tokenHashMatches(token, row.tokenHash)) return token;
+  if (dataRequestTokenKeyring(env).previous?.id !== keyId) return undefined;
+  const first = deriveFirstDataRequestToken(row.id, key.secret);
+  return tokenHashMatches(first, row.tokenHash) ? first : undefined;
 }
 
 export function hashDataRequestToken(token: string): string {

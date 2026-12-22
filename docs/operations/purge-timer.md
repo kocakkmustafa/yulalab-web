@@ -7,7 +7,7 @@ Prepared, closed. Automatic deletion of live data starts only on the founder's o
 | What | Cloudflare Worker `yulalab-purge` (`workers/purge/`) | `.github/workflows/purge-db.yml`, by hand |
 | When | daily, `0 1 * * *` (01:00 UTC, 04:00 in Istanbul) | one run at a time, each approved by the founder |
 | Does | the steps of `GET /api/purge`, inside itself | `purge_expired()` in the database |
-| Watched by | its cron events; `purge-count.yml` counts what is due without deleting | the run in the Actions list |
+| Watched by | its cron events; [`purge-count.md`](purge-count.md) counts what is due without deleting | the run in the Actions list |
 
 **Why a Worker of its own.** The access that may delete (`YULA_PURGE_DATABASE_URL`) must not lie in the public site Worker. This
 one has no address and no request handler, so nothing can call it from outside, and it holds no other access. It bundles the
@@ -30,7 +30,7 @@ A step added to the route reaches this Worker with **its** next deploy, not with
 
 ## Open it (only after the founder's written word for exactly this)
 
-1. A fresh backup exists and was opened once. All migrations are applied; `purge-count.yml` shows how many rows per table are due.
+1. A fresh backup exists and was opened once. All migrations are applied; [`purge-count.md`](purge-count.md): the job is green, and the script shows how many rows per table are due and how old they are.
 2. The founder enters `YULA_PURGE_DATABASE_URL`, then `YULA_PURGE_ENABLED`=`1`.
 3. The same change turns the row `purge YULA_PURGE_ENABLED` in `scripts/ops/cut-over-list.mjs` to `on` and takes the line "the deletion timer is
    open without the founder's word" out of `contradictions` in `cut-over-check.mjs`; until then the check stays red. That commit is the

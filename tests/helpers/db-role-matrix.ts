@@ -5,7 +5,7 @@
  *
  * A right without brackets covers the whole table; `UPDATE(a b)` covers only those columns; "" is nothing; "ALL" is
  * an owner's full set (the table owner can also lift row security, so its login reaches every row). Row rules narrow some
- * of these rights further (ROW_RULES below, 0018 and 0020 to 0022). Decide a new entry by what the code of that role needs, never
+ * of these rights further (ROW_RULES below, 0018, 0020 to 0022 and 0025). Decide a new entry by what the code of that role needs, never
  * by copying what the test printed.
  *
  * YL-061g (migration 0020): the 17 rights YL-071a had found wider than the code needs are gone; the columns below are the
@@ -31,7 +31,8 @@ export const RELATIONS: Record<string, Answer> = {
   attributions: {
     columns: "campaign content created_at event_name event_version id locale medium page_path product_slug purge_at session_id_hash source target_category target_url",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: "SELECT(purge_at)",
+    // The view owner also owns visit_totals() (0024), which counts different session values: four columns, no page, tag or language.
+    owner: "ALL", viewowner: "SELECT(created_at event_name product_slug purge_at session_id_hash)",
     intake: "INSERT(campaign content created_at event_name event_version locale medium page_path product_slug purge_at session_id_hash source target_category target_url)",
     mail: "", purge: "SELECT(purge_at) DELETE", count: "",
   },
@@ -51,17 +52,24 @@ export const RELATIONS: Record<string, Answer> = {
   event_outbox: {
     columns: "aggregate_id attempts created_at delivered_at event_type id payload_json purge_at send_started_at",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: `SELECT(${PURGE_READS.event_outbox})`, intake: "SELECT INSERT(aggregate_id created_at event_type payload_json)",
+    owner: "ALL", viewowner: `SELECT(${PURGE_READS.event_outbox}) INSERT(aggregate_id created_at event_type payload_json)`, intake: "SELECT INSERT(aggregate_id created_at event_type payload_json)",
     mail: "SELECT UPDATE(attempts delivered_at purge_at send_started_at) DELETE",
     purge: `SELECT(${PURGE_READS.event_outbox}) DELETE`, count: "",
   },
   data_requests: {
     columns: "assigned_to completed_at created_at display_locale email id product purge_at request_type verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash verification_token_key_id",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: `SELECT(${PURGE_READS.data_requests})`,
+    // The view owner also owns the two functions of 0023 (verify, complete): what they read and change, nothing else.
+    owner: "ALL", viewowner: "SELECT(completed_at created_at id product purge_at verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash) UPDATE(assigned_to completed_at verification_state verification_token_hash)",
     intake: "SELECT INSERT(created_at display_locale email id product purge_at request_type verification_queue_expires_at verification_state verification_token_hash verification_token_key_id) UPDATE(assigned_to completed_at verification_state verification_token_hash)",
     mail: "SELECT(created_at display_locale email id purge_at request_type verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash verification_token_key_id) UPDATE(purge_at verification_expires_at verification_sent_at verification_state verification_token_hash)",
     purge: `SELECT(${PURGE_READS.data_requests}) UPDATE(verification_state verification_token_hash) DELETE`, count: "",
+  },
+  // 0023: digest and end of the staff credential. No login reads it; the table owner writes it (set-completion-key.sql).
+  data_request_completion_key: {
+    columns: "expires_at one_row proof_sha256",
+    rowSecurity: "forced",
+    owner: "ALL", viewowner: "SELECT(expires_at proof_sha256)", intake: "", mail: "", purge: "", count: "",
   },
   request_gate_buckets: {
     columns: "expires_at hits key scope window_start",
@@ -88,6 +96,12 @@ export const RELATIONS: Record<string, Answer> = {
     columns: "device hits metric page value week",
     rowSecurity: "forced",
     owner: "ALL", viewowner: "SELECT", intake: "SELECT INSERT UPDATE(hits)", mail: "", purge: "SELECT(week) DELETE", count: "",
+  },
+  // 0025: what stays of a handled data request. Written by its trigger with the view owner's rights; no login reads the number or the result.
+  data_request_proofs: {
+    columns: "closed_on request_number result",
+    rowSecurity: "forced",
+    owner: "ALL", viewowner: "SELECT(closed_on) INSERT(closed_on request_number result)", intake: "", mail: "", purge: "SELECT(closed_on) DELETE", count: "",
   },
   // The only way the speed numbers leave the table: percentiles of at least 100 values (0022).
   field_speed_report: {
@@ -116,17 +130,29 @@ export const RELATIONS: Record<string, Answer> = {
     rowSecurity: "none",
     owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT",
   },
+  // 0026: the same number per target, with the age of the due rows in whole days and fixed steps.
+  purge_due_ages: {
+    columns: "affected days_1_6 days_30_89 days_365_up days_7_29 days_90_364 oldest_days target today without_date",
+    rowSecurity: "none",
+    owner: "", viewowner: "ALL", intake: "", mail: "", purge: "", count: "SELECT",
+  },
 };
 
 /** Who may EXECUTE each function (its owner always can). There is no sequence. */
 export const FUNCTIONS: Record<string, readonly RoleName[]> = {
+  // The view owner's functions run with its rights (SECURITY DEFINER, 0023 and 0024); all others with those of their caller.
+  "complete_data_request(uuid,text,text,text)": ["intake", "viewowner"],
   "enforce_studio_qualified_route()": ["owner"],
   "guard_data_request_change()": ["owner"],
   "guard_request_gate_count()": ["owner"],
   "guard_mail_queue_change()": ["owner"],
+  // Runs only as the trigger of data_requests, with the rights of the view owner.
+  "keep_data_request_proof()": ["viewowner"],
   "purge_expired(boolean,timestamp with time zone)": ["owner", "purge"],
   "set_lead_retention()": ["owner"],
   "set_outbox_purge()": ["owner"],
+  "verify_data_request(text)": ["intake", "viewowner"],
+  "visit_totals(integer)": ["count", "viewowner"],
 };
 
 /** Rights on schemas, the database, parameters and by default (languages, types and large objects are not read). PUBLIC keeps two PostgreSQL defaults. */
@@ -187,21 +213,22 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
   // The form role: speed counts of the running week only, and no other week can be written.
   { role: "intake", code: "42501", probe: "INSERT INTO field_speed_counts (week, device, page, metric, value, hits) VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date - 7, 'phone', 'home', 'lcp', 1300, 1)" },
   // The purge role: only what is due.
-  ...["attributions", "leads", "event_outbox", "data_requests", "mail_quota_hours", "field_speed_counts"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
+  ...["attributions", "leads", "event_outbox", "data_requests", "mail_quota_hours", "field_speed_counts", "data_request_proofs"].map((table) => ({ role: "purge", code: "no row", probe: `DELETE FROM ${table}` }) as const),
   { role: "purge", code: "42501", probe: "UPDATE data_requests SET verification_state = 'expired', verification_token_hash = NULL" },
 ];
 
 /**
- * Open, and not closable in the database alone. Each probe works today; `rule` is what would stop it. When a migration
- * closes one, its probe fails here: move it to ROW_RULES then.
+ * Open after the last migration. The first two are closed by the second step of 0023 (db/operations/second-step-0023-request-rights.sql,
+ * only after the site calls the functions); tests/data-request-functions.test.ts runs these very probes after it. Each probe
+ * works today; `rule` is what stops it. When a migration closes one, its probe fails here: move it to ROW_RULES then.
  */
 export const STILL_OPEN: ReadonlyArray<Probe & { rule: string }> = [
   {
-    role: "intake", rule: "verification only through a function that takes the token, called by verifyDataRequest (site code)",
+    role: "intake", rule: "second step of 0023: only verify_data_request(), which takes the token of the link",
     probe: "UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL WHERE verification_state = 'pending' AND verification_sent_at IS NOT NULL",
   },
   {
-    role: "intake", rule: "completion only through a function that checks the staff credential, called by completeDataRequest (site code)",
+    role: "intake", rule: "second step of 0023: only complete_data_request(), which checks a proof of the staff credential",
     probe: "UPDATE data_requests SET completed_at = now(), assigned_to = 'staff-1' WHERE verification_state = 'verified'",
   },
   {

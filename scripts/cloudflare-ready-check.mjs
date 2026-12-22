@@ -1,12 +1,11 @@
 // YL-032 slice b: runs a finished `pnpm cf:build` in local `wrangler dev` (no login, no deploy) and checks
 // the 11 Turkish pages with the site working and failing. Usage, after cf:build:
 //   node scripts/cloudflare-ready-check.mjs        exit 0 = every check passed
-// It works on copies under .wrangler/ready-check, so the build itself never gets the ready files.
-import { cpSync, rmSync, writeFileSync } from "node:fs";
+// It works on copies under .wrangler/ready-check and uses the ready files the build itself wrote.
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
-import { generate, listStaticPages, listTurkishPages, writeReadyFiles } from "./cloudflare-static-config.mjs";
+import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { copyBuild, get, serve } from "./cloudflare-local.mjs";
 import { LATE_MS } from "./cloudflare-ready-files.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
@@ -46,21 +45,15 @@ const CASES = {
 const problems = [];
 let checks = 0;
 const check = (ok, text) => { checks += 1; if (!ok) problems.push(text); };
+for (const page of PAGES) check(existsSync(path.join(root, ".open-next/assets", READY_DIR, `${page}.html`)), `build: no ready file for ${page}`);
 
 function prepare(name, { entry, broken, noCache }) {
   const dir = path.join(work, name.replace(/\W+/g, "-"));
   const out = copyBuild(dir, { entry, cache: !noCache });
-  for (const f of ["cloudflare-worker.mjs", "cloudflare-ready-files.mjs", "cloudflare-turkish-pages.mjs"]) {
-    cpSync(path.join(root, "scripts", f), path.join(dir, "scripts", f));
-  }
   for (const [file, text] of Object.entries(broken)) writeFileSync(path.join(out, file), text);
   return dir;
 }
 
-const { redirectsFile } = await generate();
-const appDir = path.join(root, ".next/server/app");
-const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
-const turkish = listTurkishPages(appDir, { redirectsFile, preview: true }).pages;
 const nonce = (r) => JSON.stringify([r.status, r.headers, r.body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce");
 const SECURITY = ["content-security-policy", "strict-transport-security", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy"];
 const isReady = (r) => r.status === 200 && SECURITY.every((h) => r.headers[h] && r.headers[h] === today["no cookie /privacy"].headers[h]) && r.headers["x-yula-ready-file"] === "1" && r.headers["cache-control"] === "no-store"
@@ -71,7 +64,6 @@ rmSync(work, { recursive: true, force: true });
 const today = {};
 for (const [name, options] of Object.entries(CASES)) {
   const dir = prepare(name, options);
-  writeReadyFiles(appDir, path.join(dir, ".open-next/assets"), turkish, pages, LOCALE_LABELS);
   const table = {};
   const log = await serve(dir, async () => {
     for (const [visitor, headers] of Object.entries(VISITORS)) {
