@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation";
+import { supportHref } from "@/data/support-faq";
 import type { ProductPublicRecord } from "@/lib/types";
 
 /**
@@ -35,7 +36,7 @@ export function ProductLinksBlock({
 }) {
   if (!record) return null;
   const items = [
-    { id: "support", href: record.supportUrl, label: labels.support },
+    { id: "support", href: supportHref(record.slug, record.supportUrl), label: labels.support },
     { id: "privacy", href: record.privacyUrl, label: labels.privacy },
     { id: "delete-account", href: deleteAccountHref(record), label: labels.deleteAccount },
   ].filter((item): item is { id: string; href: string; label: string } => Boolean(item.href));

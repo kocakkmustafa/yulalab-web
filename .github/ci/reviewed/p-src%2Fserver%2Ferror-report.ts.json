@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/error-report.ts",
   "publishedSha256": null,
-  "candidateSha256": "9565dba6983ff429dcf1f81dca3edf00c35a174c21f6eefd17edf219f15bc83e",
+  "candidateSha256": "e02a95ec12628fc0ed0629316ac86a72275560e4d2cdff7ce26bc399641bcd7a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default YL-078a: error lines without personal data YL-078a: MailTemplateError (YL-067a) added to the fixed names YL-103a: anonymous speed measurement (LCP, INP, CLS) with its own route, switched off"
+  "reason": "YL-078a: server error lines carry only a fixed error name and SQLSTATE; one optional report line (class, release, route pattern, time), off by default YL-078a: error lines without personal data YL-078a: MailTemplateError (YL-067a) added to the fixed names YL-103a: anonymous speed measurement (LCP, INP, CLS) with its own route, switched off YL-077/078: job ages, one alarm per event (off), control error at server start (off)"
 }

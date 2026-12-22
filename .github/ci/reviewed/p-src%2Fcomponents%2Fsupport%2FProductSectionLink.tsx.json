@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/support/ProductSectionLink.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "cf9bb94263215bc3ed2c485fb347a8033699a465bcd540decf507982c9b8d540",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-028 (2026-12-22): help on /support: a link per product and question, proven answers in 14 languages, copyable address, Back and focus after a hash link; Ostinato answers compared with an extract of its FAQ source."
+}

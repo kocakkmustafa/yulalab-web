@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clientIp, netlifyContextIp } from "@/server/rate-limit";
 
+// Visibly made up, in the shape of a browser session token (32 hex characters).
+const SESSION = "deadbeef".repeat(4);
+
 const h = (init: Record<string, string>) => new Headers(init);
 const NETLIFY = {};
 const VERCEL = { VERCEL: "1" };
@@ -124,7 +127,7 @@ describe("routes key the limiter on clientIp", () => {
     product: "lifeos",
     target: "https://apps.apple.com/tr/app/id123",
     targetCategory: "store",
-    session: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+    session: SESSION,
   });
 
   it("events: Netlify header wins over forged x-forwarded-for", async () => {
@@ -145,7 +148,7 @@ describe("routes key the limiter on clientIp", () => {
         body: eventBody,
       }),
     );
-    expect(keys).toEqual(["session:a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"]);
+    expect(keys).toEqual([`session:${SESSION}`]);
   });
 
   it("leads: lead:<ip> from the Netlify header, lead:unknown without one", async () => {

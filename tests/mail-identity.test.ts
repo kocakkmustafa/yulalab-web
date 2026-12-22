@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   APPROVED_MAIL_IDENTITY,
@@ -31,7 +33,14 @@ function withValue(key: keyof typeof EXPECTED_BY_KEY, value: string): MailIdenti
   return { ...EXACT_ENV, [key]: value };
 }
 
-describe("YULALAB mail identity", () => {
+describe("Yula Lab mail identity", () => {
+  it("the example settings name the approved identity: another sender name stops all mail", () => {
+    const example = readFileSync(path.resolve(import.meta.dirname, "../.env.example"), "utf8");
+    const env = Object.fromEntries(Object.values(MAIL_IDENTITY_ENV).map((key) => [key, new RegExp(`^${key}=(.*)$`, "m").exec(example)?.[1]]));
+    expect(resolveMailIdentity(env)).toEqual(resolveMailIdentity(EXACT_ENV));
+    expect(resolveMailIdentity({ ...env, YULA_FROM_NAME: "YULALAB" }).transport).toMatchObject({ ready: false, invalid: ["YULA_FROM_NAME"] });
+  });
+
   it("resolves the exact approved base identity and internal address", () => {
     const resolved = resolveMailIdentity(EXACT_ENV);
 
@@ -39,7 +48,7 @@ describe("YULALAB mail identity", () => {
       ready: true,
       value: {
         fromEmail: "yula@yulalab.com",
-        fromName: "YULALAB",
+        fromName: "Yula Lab",
         replyToEmail: "yula@yulalab.com",
       },
       missing: [],
@@ -66,7 +75,7 @@ describe("YULALAB mail identity", () => {
     });
 
     for (const [label, value] of [
-      ["a different value", key === MAIL_IDENTITY_ENV.fromName ? "Yula Lab" : "wrong@example.net"],
+      ["a different value", key === MAIL_IDENTITY_ENV.fromName ? "YULALAB" : "wrong@example.net"],
       ["leading whitespace", ` ${EXPECTED_BY_KEY[key]}`],
       ["trailing whitespace", `${EXPECTED_BY_KEY[key]} `],
       ["CR", `${EXPECTED_BY_KEY[key]}\r`],

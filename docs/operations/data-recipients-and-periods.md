@@ -1,0 +1,96 @@
+# Data about a person: fields, recipients, periods (YL-073)
+
+What the code of this repository does with data about a person. It says nothing about which switch is on or which
+migration is applied somewhere, and it is no legal text. The periods and recipients are also in
+`src/data/privacy-facts.ts`; `tests/privacy-facts.test.ts` compares both with the code.
+
+## Records in the database
+
+One PostgreSQL database, separate from every product database (`.env.example`). Its address comes from the environment
+(`src/server/db.ts`), so the code names neither the provider nor the country.
+
+| Record | Fields | Why | Deleted | Switch, default |
+|---|---|---|---|---|
+| Contact message, `leads` | number, date, name, email, company (optional), topic, product, message, process language, page language, status, expiry date, matching value (SHA-256 of email, message, topic, product and day). Studio adds budget band, timing and decision role to the message text (`src/lib/forms/lead-submission.ts`) | to answer | `contactDays` after creation; `purgeExpiredLeads` | `LEADS_ENABLED`, off; Studio also `STUDIO_ENABLED`, off |
+| Consent, `lead_consents` | number, contact number, notice version, time, basis | to show what was accepted | with the contact message | same |
+| Data request, `data_requests` | number, email, type, product, state, SHA-256 of the link code, name of the key, page language, internal code of the person in charge, times of creation, sending, expiry, completion and deletion | to check the address and handle the request. The form on the site asks for deletion only; the route also takes access and correction | `requestDays`; verified and still open: until completed, at most `openRequestDays`; never before the link in a mail has run out (`linkHours`); `purgeDataRequestResidue` | form and new requests: `LEADS_ENABLED`; a link already sent keeps working |
+| Sending queue, `event_outbox` | number, kind, number of the record it belongs to, attempts, times of creation, sending, delivery and deletion. Contact: record number, reference number, internal label, topic. Data request: mail language, name of the key; a second row without content once the request is verified, for the note to ourselves. No name, address or message | to send mail once | `queueDays` after creation; after a delivery at least `deliveredHours` more; `purgeExpiredOutbox` | with the record |
+| Event, `attributions` | number, version, session pseudonym (HMAC of a random tab token, new key input every day), event name, product, language, campaign tags, page path, link address without parameters, link class (store, web, internal), time, expiry date. Also from links.yulalab.com | to count what leads to a store or product | `eventDays`; `purgeExpiredAttributions` | `NEXT_PUBLIC_ATTRIBUTION_ENABLED`, off |
+| Request limit, `request_gate_buckets` | HMAC of the IP address (IPv6: of the /64, /56 and /48 network) with the key of the day, name of the limit, number of attempts, start and end | against abuse of the two forms | ends after at most `limitHours`; removed after that by a later form request, or by the purge run (15 minutes after the end at the earliest) | `REQUEST_GATE_ENABLED`, off |
+| Key of the day, `request_gate_salts` | day, random key | the digests of two days cannot be compared | from the second UTC day after its own, by the purge run or by a later form request | same |
+| Used proof, `request_gate_buckets` | SHA-256 of the solved task's signature, times | a proof counts once | ends after at most `proofMinutes`, then like the row above | `ALTCHA_ENABLED`, off |
+| Speed counters (table requested, not created; `field-speed.md`) | week, site version, device kind, page kind, measure, step, number | speed for real visitors | `speedWeeks` after the start of the week, by the purge function that comes with the table | `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, off |
+
+Without personal data, so in no row above: `mail_quota_hours` (migration `0021`) holds an hour and two numbers, how many
+verification mails and how many mails to ourselves left in it. No address, no request, no contact message. It is kept 62
+days (`mail-quotas.md`).
+
+**The deletion itself** is a daily run (`netlify/functions/purge-daily.ts`, 01:00 UTC) behind `YULA_PURGE_ENABLED`, off
+by default; a person can also run it (`.github/workflows/purge-db.yml`). A record is therefore gone with the first run
+after its date, up to a day later, and a missed run adds a day. With daily runs a count of the request limit lives about
+25 hours, a proof up to 24 hours 36 minutes, a daily key about 49 hours.
+
+## Not in the database
+
+| What | Data | Where and how long |
+|---|---|---|
+| Limit per minute (`src/server/rate-limit.ts`) | HMAC of the IP address, key made at start | memory of the server process; counts for `memorySeconds`, the digest stays until 10,000 are held or the process ends; always on for the form, event and speed routes |
+| Check against robots (`src/server/altcha.ts`) | a task from our own server, solved in the browser; no other service, no cookie | the task is valid for 5 minutes |
+| Error line (`src/server/error-report.ts`) | kind of error, site version, route pattern, time; no address, no text of a person | log of the host; `ERROR_REPORTS_ENABLED`, off |
+| Request log of the host | not written by our code | setting and period of the host; not visible from the code |
+| Language cookie `NEXT_LOCALE` (`src/i18n/routing.ts`) | language code | browser, until the browser session ends |
+| Appearance `yula.appearance.v1` (`src/lib/theme.ts`) | light, dark or system | local storage, until changed or cleared; never sent |
+| `yula.session`, `yula.utm` (`src/lib/analytics/client.ts`) | random token; campaign tags | session storage of the tab; only with the event switch on. The event count does not read Global Privacy Control or Do Not Track; the speed measurement does |
+| 3D page (`src/components/experience/`) | that the sound question was answered; page address and scroll position for the way back | session storage of the tab; never sent |
+| Verification page | the link code, from the part of the address after `#`; removed from the address bar, sent to our own server after a click | nothing stored in the browser |
+| Motion parental consent page | code from the link; the page shows the teen's masked address and sends the decision | goes from the browser straight to the consent service of Motion; this site stores nothing |
+| Backup (`.github/workflows/db-backup.yml`) | the whole database, encrypted before it is written | GitHub, `backupDays`; only started by hand |
+
+## Recipients
+
+| Recipient | Gets | From the code | Country, from the provider's public pages (read 2026-12-22) |
+|---|---|---|---|
+| Netlify (host) | every request with IP address and browser name; runs our server code | `netlify.toml`, `netlify/functions/` | company in San Francisco, USA; says data may be stored outside the country of collection ([privacy](https://www.netlify.com/privacy/)) |
+| Provider of the database | the records above | not named | not known from the code |
+| Twilio SendGrid | verification mail: address, kind of request, link, queue number. Notes to ourselves: reference number, internal label, topic or a count, never name, address or message. Opening and clicks are not tracked | `src/server/mail-sendgrid.ts` | "Twilio stores all Email Activity data in the United States" ([source](https://www.twilio.com/docs/sendgrid/ui/analytics-and-reporting/email-activity-feed.md)) |
+| Google Workspace | mail that a person writes to our addresses, and the notes to ourselves | addresses in `src/server/mail-identity.ts`; that the mailbox is there is not visible in the code | any country where Google or its subprocessors have facilities ([terms](https://cloud.google.com/terms/data-processing-addendum)) |
+| Supabase | on the Motion consent page: IP address, code, decision | `src/data/motion-consent-config.ts` | the region chosen for the project; not visible in the code |
+| GitHub | encrypted backup file | `db-backup.yml` | not checked |
+
+The browser loads nothing from other companies: the content policy allows our own address only, and on the consent page
+also the consent service (`next.config.mjs`, `motion/consent/route.ts`). There is no receipt mail to the person after a
+contact message (`src/server/leads.ts`).
+
+## Periods
+
+| Name in `privacy-facts.ts` | Value | Decided in |
+|---|---|---|
+| `contactDays` | 180 days | migration 0002, `set_lead_retention` |
+| `queueDays` | 30 days | migration 0002; `VERIFICATION_QUEUE_RETENTION_DAYS` |
+| `deliveredHours` | 24 hours | `src/server/mail.ts` |
+| `requestDays` | 30 days | `DATA_REQUEST_RETENTION_DAYS` |
+| `openRequestDays` | 90 days | `VERIFIED_OPEN_REQUEST_MAX_DAYS`; migration 0017 |
+| `linkHours` | 24 hours | `VERIFICATION_WINDOW_HOURS` |
+| `eventDays` | 30 days | migration 0001 |
+| `limitHours` | 24 hours | longest window in `GATE_RULES` |
+| `proofMinutes` | 20 minutes | `ALTCHA_TTL_SECONDS` and `REPLAY_GRACE_SECONDS` |
+| `memorySeconds` | 60 seconds | `WINDOW_MS` in `rate-limit.ts` |
+| `speedWeeks` | 13 weeks | SQL in `field-speed.md` |
+| `backupDays` | 7 days | `retention-days` in `db-backup.yml` |
+
+## The next privacy notice
+
+- `src/data/privacy-notice-switch.ts`: the switch (off) and the date of the next notice. The version stored with a
+  consent follows the same switch (`src/lib/consent.ts`).
+- `src/data/privacy-notice.ts`: the place for the approved text. Drafts do not belong in this public repository. A draft
+  is checked where it lies, with `privacyNoticeProblems` of `src/lib/privacy-notice.ts`.
+- A paragraph can depend on a switch (`NOTICE_CONDITIONS`): forms, request limit, check against robots, events, speed.
+  The page is built ahead, so a changed switch needs a new build.
+- `src/lib/privacy-notice.ts`: the check. Same sections, values and numbers in all 14 languages; values equal to the
+  code; every period and recipient mentioned. A notice that is on but wrong stops the build.
+- `tests/privacy-page-frozen.test.tsx`: the words of the published page, pinned per language.
+
+To put an approved notice in place, in one commit: the text into `PRIVACY_NOTICE`; its date into it and into
+`NEXT_NOTICE_VERSION`; the database provider into `PRIVACY_RECIPIENTS`, with its test. Then the switch, in a second
+commit together with the tests that quote the old page. Way back: switch off, new build. Forms, the check against robots, the request
+limit and the measurements are switched on only after the notice that describes them is live.

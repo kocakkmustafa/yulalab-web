@@ -66,8 +66,10 @@ Longer than the mail's life:
 ## What an operator sees
 
 `GET /api/mail` answers with `quotaState` (`off`, `unknown`, `broken`, `refused`, `active`), `quotaWaiting` (queue rows the
-quota holds back now, the rows of a due summary included) and `quotaStuck`. Waiting is not a fault: the answer stays 200. When one of them has
-waited longer than two days, `quotaStuck` is true, the answer is 503 and a log line says so. While a limit is full, the
+quota holds back now, the rows of a due summary included) and `quotaStuck`. Waiting is not a fault: the answer stays 200. When the quota itself
+has held one of them for more than 48 hours, `quotaStuck` is true, the answer is 503 and a log line says so. An hour counts only if a
+limit for that mail was used up by its end, read from what left; time lost to the provider or to missing runs does not count.
+Past hours are measured with today's limits. While a limit is full, the
 summary mail carries a warning line.
 
 ## What counts

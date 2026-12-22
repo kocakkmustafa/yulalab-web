@@ -120,6 +120,10 @@ async function left(count: number, email?: string) {
 const counts = async () => (await admin.query<{ verification: number; staff: number }>(
   "SELECT coalesce(sum(verification), 0)::int AS verification, coalesce(sum(staff), 0)::int AS staff FROM mail_quota_hours")).rows[0];
 const rowsLeft = async () => (await admin.query("SELECT attempts, send_started_at FROM event_outbox WHERE delivered_at IS NULL ORDER BY created_at")).rows;
+/** The hourly count of the last `hours` whole hours and the running one: `used` mails in each. */
+const history = (hours: number, used: number) => admin.query(
+  `INSERT INTO mail_quota_hours SELECT date_trunc('hour', now(), 'UTC') - n * interval '1 hour', $2, 0 FROM generate_series(0, $1::int) AS n
+   ON CONFLICT (hour) DO UPDATE SET verification = $2`, [hours, used]);
 /** Moves everything that has left, and its count, into the past. */
 async function pass(interval: string) {
   await admin.query("UPDATE event_outbox SET created_at = created_at - $1::interval, send_started_at = send_started_at - $1::interval, delivered_at = delivered_at - $1::interval WHERE send_started_at IS NOT NULL", [interval]);
@@ -182,7 +186,7 @@ describe("a full limit at the moment of sending", () => {
     expect(await drain()).toMatchObject({ to: ["ada@example.com", "bob@example.com"], result: { quotaWaiting: 1, remaining: 1 } });
   });
 
-  it("a mail that waits longer than two days is reported, one that waits a day is not", async () => {
+  it("a mail the quota has held for more than two days is reported; one that waited for the provider is not", async () => {
     await left(5);
     await request("ada@example.com");
     quota({ [E.day]: "6" });
@@ -194,10 +198,15 @@ describe("a full limit at the moment of sending", () => {
       return [response.status, await response.json()];
     };
     const LINE = "queued mail has waited more than two days for room in the mail quota";
-    await admin.query("UPDATE event_outbox SET created_at = now() - interval '47 hours' WHERE delivered_at IS NULL");
+    const waiting = (hours: number) => admin.query("UPDATE event_outbox SET created_at = now() - interval '1 hour' * $1 WHERE delivered_at IS NULL", [hours]);
+    // The provider was away for days and is back: the quota has held the mail for minutes.
+    await waiting(500);
+    expect(await route()).toMatchObject([200, { quotaState: "active", quotaWaiting: 1, quotaStuck: false }]);
+    await history(100, 6); // Every hour more than the day allows.
+    await waiting(46);
     expect(await route()).toMatchObject([200, { quotaState: "active", quotaWaiting: 1, quotaStuck: false }]);
     expect(log()).not.toContain(LINE);
-    await admin.query("UPDATE event_outbox SET created_at = now() - interval '49 hours' WHERE delivered_at IS NULL");
+    await waiting(50);
     expect(await route()).toMatchObject([503, { quotaState: "active", quotaWaiting: 1, quotaStuck: true }]);
     expect(log()).toContain(LINE);
   });
@@ -234,8 +243,38 @@ describe("a full limit at the moment of sending", () => {
     await lead({ deferred: true });
     expect(await drain()).toMatchObject({ to: [], result: { digests: 0, deferred: 1, quotaWaiting: 1, quotaStuck: false, aborted: false } });
     expect(await rowsLeft()).toEqual([{ attempts: 0, send_started_at: null }]);
-    await admin.query("UPDATE event_outbox SET created_at = now() - interval '49 hours' WHERE delivered_at IS NULL");
+    await admin.query("UPDATE event_outbox SET created_at = now() - interval '50 hours' WHERE delivered_at IS NULL");
+    expect((await drain()).result).toMatchObject({ digests: 0, quotaWaiting: 1, quotaStuck: false });
+    await history(60, 6);
     expect((await drain()).result).toMatchObject({ digests: 0, quotaWaiting: 1, quotaStuck: true });
+  });
+
+  it.each([
+    ["an hour's limit, full in each hour", { [E.hour]: "5" }, 5, 60, true],
+    ["an hour's limit, one mail short until now", { [E.hour]: "5" }, 4, 60, false],
+    ["a day's limit, full since this hour only", { [E.day]: "6" }, 0, 60, false],
+  ])("the time the quota held a mail: %s", async (_name, env, each, hours, stuck) => {
+    await history(hours, each);
+    await left(5);
+    await request("ada@example.com");
+    await admin.query("UPDATE event_outbox SET created_at = now() - interval '55 hours' WHERE delivered_at IS NULL");
+    quota(env);
+    expect((await drain()).result).toMatchObject({ quotaWaiting: 1, quotaStuck: stuck });
+  });
+
+  it("the time an address had its mails of the day counts too, read from the queue", async () => {
+    quota({ [E.recipientDay]: "5" });
+    await request("ada@example.com");
+    await admin.query("UPDATE event_outbox SET created_at = now() - interval '80 hours' WHERE delivered_at IS NULL");
+    await left(5, "ada@example.com");
+    expect((await drain()).result).toMatchObject({ quotaWaiting: 1, quotaStuck: false });
+    for (const days of [1, 2, 3]) {
+      await left(5, "ada@example.com");
+      await admin.query(`UPDATE event_outbox SET created_at = at, send_started_at = at, delivered_at = at
+        FROM (SELECT date_trunc('day', now(), 'UTC') - interval '1 day' * $1 + interval '1 minute' AS at) AS past
+        WHERE delivered_at > now() - interval '1 minute' AND id IN (SELECT id FROM event_outbox WHERE delivered_at IS NOT NULL ORDER BY delivered_at DESC LIMIT 5)`, [days]);
+    }
+    expect((await drain()).result).toMatchObject({ quotaWaiting: 1, quotaStuck: true });
   });
 });
 
