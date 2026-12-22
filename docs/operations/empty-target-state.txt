@@ -23,3 +23,4 @@ before                             tables 0 columns 0 forced 0 views 0 functions
 0021_mail_quota_hours              tables 10 columns 76 forced 9 views 2 functions 7 row-rules 51 constraints 69
 0022_field_speed_counts            tables 11 columns 82 forced 10 views 3 functions 7 row-rules 56 constraints 75
 0023_data_request_functions        tables 12 columns 85 forced 11 views 3 functions 9 row-rules 59 constraints 79
+0024_visit_totals                  tables 12 columns 85 forced 11 views 3 functions 10 row-rules 59 constraints 79

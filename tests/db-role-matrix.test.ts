@@ -99,6 +99,7 @@ const CALLS: Record<string, string> = {
   purge_expired: "purge_expired(false, now() + interval '1 day')",
   verify_data_request: "verify_data_request(repeat('a', 64))",
   complete_data_request: "complete_data_request(gen_random_uuid(), 'staff-1', NULL, repeat('a', 64))",
+  visit_totals: "visit_totals(30)",
 };
 
 /** Every row of every table, and every right, policy, membership, role setting and object: "nothing changed". */
@@ -379,9 +380,9 @@ describe("migration 0020 itself", () => {
 
   it("runs again without a change, and its written rollback gives back exactly the wider rights; then it applies again", async () => {
     const applied = await rights();
-    // 0021 gives the mail role one more right on the leads, 0023 the view owner two more columns; 0020 takes them back, so
-    // both run after it (as migration-order.json says).
-    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}; GRANT SELECT (verification_token_hash, product) ON data_requests TO ${ROLE.viewowner}`;
+    // 0021 gives the mail role one more right on the leads, 0023 and 0024 the view owner more columns; 0020 takes them back, so
+    // they run after it (as migration-order.json says).
+    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}; GRANT SELECT (verification_token_hash, product) ON data_requests TO ${ROLE.viewowner}; GRANT SELECT (created_at, event_name, product_slug, session_id_hash) ON attributions TO ${ROLE.viewowner}`;
     await run(again);
     expect(await rights()).toBe(applied);
     expect(rollback.split("\n")).toHaveLength(14);
