@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-answer-rules.mjs",
   "publishedSha256": null,
-  "candidateSha256": "6b48062253da14b5d1623c4d14102ccce70dba781a4ba89c6261460b50ec91cd",
+  "candidateSha256": "ddbc31cd8b7ff5dabe824f2781ba3b0f45a225c88006a5f0c7dfbca87744e586",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard"
+  "reason": "YL-033: header, cookie and cache rules around every answer of the Cloudflare Worker; NEXT_LOCALE Secure in production YL-033 review fixes: private address forms, check, guard YL-031/YL-037: proof command for finished Worker builds"
 }
