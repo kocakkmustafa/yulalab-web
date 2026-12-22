@@ -41,6 +41,11 @@ const READ = {
   hi: ["अपने डेटा संबंधी अनुरोध का सत्यापन करें", "यह कार्रवाई पुष्टि करती है कि अनुरोध का ईमेल पता आपका है।", "अनुरोध का सत्यापन करें"],
   "zh-Hans": ["确认您的数据请求", "此操作用于确认请求中的邮箱地址属于您。", "确认请求"],
 } as const;
+/** The subjects of YL-068, read by hand as well. */
+const READ_SUBJECT = {
+  ar: "تأكيد طلب البيانات · Yula Lab", ja: "データのご依頼の確認 · Yula Lab", ko: "데이터 요청 확인 · Yula Lab",
+  id: "Verifikasi permintaan data · Yula Lab", hi: "डेटा संबंधी अनुरोध का सत्यापन · Yula Lab", "zh-Hans": "确认数据请求 · Yula Lab",
+} as const;
 const link = (locale: string) => `https://yulalab.com/${locale}/data-request/verify#token=${TOKEN}`;
 const mailIn = (display: string) => renderDataRequestVerification("en", link("en"), display);
 const unescape = (html: string) => html.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"')
@@ -142,6 +147,10 @@ it("Arabic: the address is a left-to-right line of its own, in HTML and plain te
   expect(`${mail.subject}${mail.text}${mail.html}`).not.toMatch(/\p{Bidi_Control}/u);
 });
 
+it.each(Object.entries(READ_SUBJECT))("the subject in %s is the one that was read", (locale, subject) => {
+  expect(mailIn(locale).subject).toBe(subject);
+});
+
 describe("which language: with and without the stored page language", () => {
   it.each(PROCESS_LOCALES)("without the column the mail stays in %s", (stored) => {
     for (const absent of [undefined, null]) {
@@ -162,6 +171,10 @@ describe("which language: with and without the stored page language", () => {
 
   it.each(["", "DE", "de-AT", "pt", "es", "xx", "__proto__", "constructor", " de"])("an unknown stored value %j is not guessed", (display) => {
     for (const stored of PROCESS_LOCALES) expect(personMailLocale(stored, display)).toBe(stored);
+  });
+
+  it.each([7, true, {}, ["ar"], Object("ar")])("a stored value that is not a string (%j) is not guessed", (display) => {
+    expect(personMailLocale("tr", display as unknown as string)).toBe("tr");
   });
 
   it.each([

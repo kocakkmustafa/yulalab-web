@@ -65,7 +65,8 @@ Our own text exists in all 14 page languages. Subject, plain text, HTML (`lang`)
 the page behind the link are always one language (`tests/process-mails-languages.test.ts`).
 
 `personMailLocale(stored, display)` in `process-mails.ts` decides: a known page language gets its own text, anything else leaves
-the process language. No page language falls back to English any more. A new page language does not compile without its text.
+the process language. Once the page language is passed in (below), none falls back to English. A new page language does not
+compile without its text.
 
 | Stored page language (`display_locale`) | Our own text | Provider template (switch off) |
 |---|---|---|
@@ -126,4 +127,15 @@ Turkish and English only; the other 12 languages follow after his yes.
 `process-mail-texts.json` lists every text in all 14 languages for the person who checks a language. `ar`, `ja`, `ko`, `id`,
 `hi` and `zh-Hans` are the published page sentences; **no native speaker has read them as mail text**. Languages follow
 `SUPPORTED_LOCALES`: a new page language needs its texts in `process-mails.ts` and its column in that list.
+
+Questions for a native reader (the sentences are the same on the page, so an answer changes both):
+
+- All: "This action confirms..." above a button that only opens a page (step 2 before the switch).
+- `ar`: does the subject ask the person to act, or say that the request is confirmed? Is the form of address `أكّد` right for everyone?
+- `ja`: can `データのご依頼` be read as ordering data, and `依頼を確認` as "view the request"? The button lacks the polite `ご` of the heading.
+- `ko`: is `인증` clearer than `확인`, which can also mean "view"? Does the paragraph sound translated?
+- `id`: `Verifikasi` or `Verifikasikan` in the heading and on the button?
+- `hi`: do `कार्रवाई पुष्टि करती है` and `अनुरोध का ईमेल पता` sound natural?
+- `zh-Hans`: can `确认请求` be read as approving the request? Is `验证` clearer?
+
 A new PROCESS language is something else: "Adding a process language" in `display-and-process-language.md`.
