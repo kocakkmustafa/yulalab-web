@@ -192,3 +192,31 @@ it("several wrong answers at once: the focus goes to the first one in the form",
   // Each field is described by its own sentence, not by the whole list.
   expect(document.getElementById(view.field("problem").getAttribute("aria-describedby")!)?.textContent).toBe(en.studio.form.errors.problem);
 });
+
+/** Safari gives a clicked button no focus: the page's <main tabindex="-1"> around the form has it. */
+describe.each(KINDS)("%s: a click that leaves the focus on <main>", (kind) => {
+  const send = async (answer: () => Promise<Response>) => {
+    const view = mount(kind, "en", en);
+    view.container.tabIndex = -1;
+    vi.stubGlobal("fetch", vi.fn(answer));
+    view.container.focus();
+    expect(document.activeElement).toBe(view.container);
+    await act(async () => { fireEvent.submit(view.form); });
+    return view;
+  };
+
+  it("leads to the confirmation, to the wrong field, or back to the button", async () => {
+    let view = await send(json(201, { receiptId: "YL-0000ABCD" }));
+    expect(document.activeElement).toBe(view.container.querySelector('[role="status"]'));
+    cleanup();
+    view = await send(json(400, { error: "email" }));
+    expect(document.activeElement).toBe(view.field("email"));
+    cleanup();
+    view = await send(json(429, { error: "rate_limited" }));
+    expect(document.activeElement).toBe(view.button);
+  });
+});
+
+it("the focus ring of the send button does not take its black text colour", () => {
+  expect(mount("contact", "en", en).button.style.outlineColor).toBe("var(--yula-focus)");
+});

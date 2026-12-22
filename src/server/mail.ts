@@ -637,6 +637,16 @@ export async function drainOutbox(
           break;
         }
         if (leaseOwner) await renewDrainLease(queries, leaseOwner);
+        // Read again under a lock that ends with the marker's commit, before the provider is called: the purge expires
+        // a request under the same lock, so it sees the marker, or this run sees that the link could not be opened.
+        if (resolution.verification && !(await queries.query(
+          "SELECT 1 FROM data_requests WHERE id = $1 AND verification_state = 'pending' FOR UPDATE",
+          [resolution.verification.requestId])).rowCount) {
+          await queries.query("DELETE FROM event_outbox WHERE id = $1", [row.id]);
+          await queries.query("COMMIT");
+          result.dropped += 1;
+          continue;
+        }
         // A lookup that said "not accepted" settled the earlier attempt: nothing to put back then.
         marker = await setMarker(queries, [row.id], counting ? COUNTED_AS[KIND_OF[row.event_type]] : null,
           Boolean(resolution.verification), transport.reconcile ? null : row.marked_at);

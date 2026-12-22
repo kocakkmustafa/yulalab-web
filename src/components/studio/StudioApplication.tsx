@@ -77,12 +77,15 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
   // An error about a field leads to the first such field, also after Enter in another one.
   useEffect(() => {
     const active = document.activeElement;
+    // An ancestor is not another control: Safari gives a clicked button no focus, <main tabindex="-1"> gets it.
+    const here = sentRef.current ?? submitRef.current;
+    const nowhere = !active || (active !== here && active.contains(here));
     const wrong = state === "error" ? FIELDS.find((field) => errorCodes.some((code) => isAbout(code, field))) : undefined;
-    if (wrong && (active === document.body || active === sentFrom.current)) {
+    if (wrong && (nowhere || active === sentFrom.current)) {
       submitRef.current?.form?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus();
       return;
     }
-    if (active !== document.body) return;
+    if (!nowhere) return;
     if (state === "sent") sentRef.current?.focus();
     // No scroll: someone reading elsewhere on the page has <body> focused too.
     else if (state === "error") submitRef.current?.focus({ preventScroll: true });
