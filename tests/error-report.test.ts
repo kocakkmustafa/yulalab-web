@@ -9,6 +9,7 @@ import {
   errorReportsEnabled,
   raiseControlError,
   REPORT_ROUTES,
+  reportControlErrorAtStart,
   reportError,
   sqlState,
   withholdErrorDetails,
@@ -167,6 +168,58 @@ describe("the control error", () => {
     expect(production.status).not.toBe(0);
     expect(production.stderr).not.toContain("server_error");
   }, 60_000);
+});
+
+describe("the control error at the start of a server", () => {
+  const NOW = Date.parse("2026-12-22T12:00:00Z");
+  const start = (until: string | undefined, now = NOW) => {
+    vi.stubEnv("ERROR_REPORTS_CONTROL_UNTIL", until);
+    reportControlErrorAtStart(now);
+  };
+  beforeEach(() => {
+    vi.stubEnv("ERROR_REPORTS_ENABLED", "1");
+    vi.stubEnv("YULA_BUILD_SHA", SHA);
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    vi.stubEnv("NEXT_PHASE", undefined);
+  });
+
+  it.each(["2026-12-22T12:30Z", "2026-12-22T12:30:00Z", "2026-12-22T13:00:00Z"])("is one line per start while the window %s is open", (until) => {
+    start(until);
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(String(lines[0][0]))).toEqual({
+      event: "server_error", class: "control", release: SHA, route: "other", time: expect.any(String),
+    });
+    expect(String(lines[0][0])).not.toMatch(/control\.person|example\.com|token of/);
+  });
+
+  it.each([
+    undefined, "", "1", "true", "2026-12-22T11:59:59Z", "2026-12-22T12:00:00Z", "2026-12-22T13:00:01Z", "2099-01-01T00:00:00Z",
+    "2026-12-22T12:30:00", "2026-12-22T12:30:00+00:00", " 2026-12-22T12:30:00Z", "2026-12-22T12:30:00Z\n", "2026-12-22", "2026-13-45T12:30:00Z",
+    String(NOW + 60_000),
+  ])("does nothing and says nothing for %j", (until) => {
+    start(until);
+    expect(lines).toEqual([]);
+  });
+
+  it("does nothing with reports off, in the middleware runtime and during a build", () => {
+    for (const [name, value] of [["ERROR_REPORTS_ENABLED", ""], ["NEXT_RUNTIME", "edge"], ["NEXT_PHASE", "phase-production-build"]]) {
+      const before = process.env[name];
+      vi.stubEnv(name, value);
+      start("2026-12-22T12:30:00Z");
+      expect(lines, name).toEqual([]);
+      vi.stubEnv(name, before);
+    }
+    start("2026-12-22T12:30:00Z");
+    expect(lines).toHaveLength(1);
+  });
+
+  it("is raised by the start hook and never stops it, not even when the log is gone", () => {
+    vi.stubEnv("ERROR_REPORTS_CONTROL_UNTIL", new Date(Date.now() + 60_000).toISOString().replace(/\.\d+/, ""));
+    register();
+    expect(lines).toHaveLength(1);
+    vi.mocked(console.error).mockImplementation(() => { throw new Error("log is gone"); });
+    expect(() => register()).not.toThrow();
+  });
 });
 
 describe("a database connection that breaks while idle", () => {
