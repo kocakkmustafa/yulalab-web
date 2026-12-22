@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/start/page.tsx",
   "publishedSha256": null,
-  "candidateSha256": "d09aabe969654574cdfec92ccb26f4384c12a4f960833abd7386a60355a23be2",
+  "candidateSha256": "d3087b21b1f5697be085ada5eca20870692f8e84b354783d951233f6069af0fb",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-UX-05g /start doors page (new route, 14 languages, sitemap entry)"
+  "reason": "WEB-UX-05g /start doors page (new route, 14 languages, sitemap entry) YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it"
 }
