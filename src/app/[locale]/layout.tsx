@@ -4,13 +4,14 @@ import { Fragment } from "react";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { pickMessages } from "@/i18n/client-namespaces";
-import { Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
+import { IBM_Plex_Mono } from "next/font/google";
 import "../globals.css";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { SiteEffects } from "@/components/layout/SiteEffects";
+import { FontPreload } from "@/components/layout/FontPreload";
 import { JsonLd } from "@/components/common/JsonLd";
 import { routing } from "@/i18n/routing";
 import { localeAlternates, OG_LOCALES } from "@/i18n/locales";
@@ -25,15 +26,8 @@ import { fieldSpeedScript } from "@/lib/field-speed";
 
 // W1: tek govde+baslik ailesi Hanken Grotesk (degisken agirlik), menu/etiket IBM Plex Mono.
 // --font-display ve --font-grotesk globals.css icinde --font-sans'a eslenir.
-// WEB-008: `subsets` only chooses which files are PRELOADED; every subset's @font-face is
-// still emitted, so a page that needs another subset still loads it. No site locale is
-// Vietnamese, so its 10 KB file is no longer preloaded on every page.
-const hanken = Hanken_Grotesk({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
+// YL-041b: Hanken's faces and the `font-hanken` class are in globals.css, its files in public/brand/fonts;
+// FontPreload asks early only for the files the page's language is set in.
 const plexMono = IBM_Plex_Mono({
   subsets: ["latin", "latin-ext", "vietnamese"],
   weight: ["400", "500"],
@@ -128,10 +122,11 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
-      className={`${hanken.variable} ${plexMono.variable}`}
+      className={`font-hanken ${plexMono.variable}`}
       suppressHydrationWarning
     >
       <head>
+        <FontPreload locale={locale} />
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLORS.dark} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP + fieldSpeedScript() }} />

@@ -1,6 +1,12 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { FontPreload } from "@/components/layout/FontPreload";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { preloadedFonts } from "@/lib/font-preload";
 
 // WEB-008: IBM Plex Mono is not preloaded (six files delayed the mobile LCP); its late swap
 // must not shift layout, so the stack carries a metric-matched local fallback face, and code
@@ -66,12 +72,9 @@ const face = (family: string) => {
 };
 
 describe("font preload decision (WEB-008)", () => {
-  it("Hanken Grotesk keeps its preload; IBM Plex Mono does not preload", () => {
-    expect(block("hanken")).not.toMatch(/preload:\s*false/);
+  it("IBM Plex Mono does not preload", () => {
     expect(block("plexMono")).toMatch(/^\s*preload:\s*false,\s*$/m);
     expect(block("plexMono")).not.toMatch(/preload:\s*true/);
-    // WEB-008 round 4: `subsets` picks only the PRELOADED Hanken files; no locale is Vietnamese.
-    expect(block("hanken")).toMatch(/^\s*subsets:\s*\["latin",\s*"latin-ext"\],\s*$/m);
   });
 
   it("the mono stack is exactly the two Yula faces, then the generic fonts, with the generated fallback off", () => {
@@ -113,5 +116,81 @@ describe("font preload decision (WEB-008)", () => {
     expect(f).toMatch(/descent-override:\s*20\.43%;/);
     expect(f).toMatch(/line-gap-override:\s*0%;/);
     expect(f).not.toContain("unicode-range");
+  });
+});
+
+describe("Hanken Grotesk: each language asks early only for the files it is set in (YL-041b)", () => {
+  const fontDir = path.join(root, "public/brand/fonts");
+  const files = readdirSync(fontDir).filter((name) => name.endsWith(".woff2"));
+  const faces = [...stripCss(css).matchAll(/@font-face\s*\{([^}]*)\}/g)]
+    .map((m) => m[1])
+    .filter((body) => /font-family:\s*"Hanken Grotesk"/.test(body))
+    .map((body) => ({
+      body,
+      file: body.match(/url\("\/brand\/fonts\/([^"]+)"\) format\("woff2"\)/)![1],
+      range: parseRange(body.match(/unicode-range:\s*([^;]+);/)![1]),
+    }));
+  const faceOf = (subset: string) => faces.find((f) => new RegExp(`^hanken-grotesk-${subset}-[0-9a-f]{12}\\.woff2$`).test(f.file))!;
+
+  /** Letters of the extended Latin file (and not of the basic one) in the interface texts of a language. */
+  const extendedLetters = (locale: string) => {
+    const texts = JSON.stringify(JSON.parse(readFileSync(path.join(root, `messages/${locale}.json`), "utf8")));
+    const basic = faceOf("latin").range;
+    const extended = faceOf("latin-ext").range;
+    return [...texts].filter((c) => extended.has(c.codePointAt(0)!) && !basic.has(c.codePointAt(0)!)).length;
+  };
+  /** Languages whose own rule in globals.css sets the text in a system font. */
+  const systemFont = new Set(
+    [...stripCss(css).matchAll(/html\[lang="([^"]+)"\]\s*\{([^}]*)\}/g)]
+      .filter((m) => /--font-sans:/.test(m[2]) && !/Hanken/.test(m[2]))
+      .map((m) => m[1]),
+  );
+
+  it.each([...SUPPORTED_LOCALES])("%s", (locale) => {
+    const wanted = systemFont.has(locale)
+      ? []
+      : [faceOf("latin").file, ...(extendedLetters(locale) > 0 ? [faceOf("latin-ext").file] : [])];
+    expect(preloadedFonts(locale)).toEqual(wanted.map((file) => `/brand/fonts/${file}`));
+
+    const html = renderToStaticMarkup(createElement("html", null, createElement("head", null, createElement(FontPreload, { locale })), createElement("body")));
+    const links = [...html.matchAll(/<link[^>]*>/g)].map((m) => m[0]);
+    expect(links).toHaveLength(wanted.length);
+    for (const [i, link] of links.entries()) {
+      expect(link).toContain('rel="preload"');
+      expect(link).toContain(`href="/brand/fonts/${wanted[i]}"`);
+      expect(link).toContain('as="font"');
+      expect(link).toContain('type="font/woff2"');
+      expect(link).toMatch(/crossorigin=""/i); // without it the browser fetches the file twice
+    }
+  });
+
+  it("the split is real: two languages need the extended file, five use system fonts", () => {
+    expect(SUPPORTED_LOCALES.filter((l) => preloadedFonts(l).length === 2)).toEqual(["tr", "pl"]);
+    expect([...systemFont].sort()).toEqual(["ar", "hi", "ja", "ko", "zh-Hans"]);
+  });
+
+  it("every file is declared once, and its name carries its own content hash", () => {
+    expect(faces.map((f) => f.file).sort()).toEqual([...files].sort());
+    for (const file of files) {
+      const hash = createHash("sha256").update(readFileSync(path.join(fontDir, file))).digest("hex");
+      expect(file).toContain(`-${hash.slice(0, 12)}.woff2`);
+    }
+  });
+
+  it("the faces look as next/font made them: order, weight range, swap and the Arial fallback", () => {
+    expect(faces.map((f) => f.file.replace(/^hanken-grotesk-(.*)-[0-9a-f]{12}\.woff2$/, "$1"))).toEqual(["cyrillic-ext", "vietnamese", "latin-ext", "latin"]);
+    for (const { body } of faces) {
+      expect(body).toMatch(/font-style:\s*normal;/);
+      expect(body).toMatch(/font-weight:\s*100 900;/);
+      expect(body).toMatch(/font-display:\s*swap;/);
+    }
+    const f = face("Hanken Grotesk Fallback");
+    expect(f).toMatch(/src:\s*local\("Arial"\);/);
+    expect(f).toMatch(/ascent-override:\s*99\.07%;/);
+    expect(f).toMatch(/descent-override:\s*30\.02%;/);
+    expect(f).toMatch(/line-gap-override:\s*0%;/);
+    expect(f).toMatch(/size-adjust:\s*100\.94%;/);
+    expect(stripCss(css)).toContain('.font-hanken { --font-sans: "Hanken Grotesk", "Hanken Grotesk Fallback"; }');
+    expect(layout).toContain("className={`font-hanken ${plexMono.variable}`}");
   });
 });
