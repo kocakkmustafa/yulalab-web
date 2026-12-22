@@ -21,13 +21,13 @@ const ui: Record<string, Record<string, string>> = Object.fromEntries(SUPPORTED_
 const content: Record<string, Record<string, string>> = Object.fromEntries(OTHER.map((l) => [l, read(`content-${l}`) as Record<string, string>]));
 
 const toLatinDigits = (s: string) =>
-  s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+  s.replace(/٫/g, ".").replace(/٬/g, ",").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
     .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10))
-    .replace(/[٬٫  ]/g, " ");
+    .replace(/[\u00a0\u202f]/g, " ");
 const placeholders = (s: string) => (s.match(/\{[^}]+\}/g) ?? []).sort();
 const numbers = (s: string) =>
-  (toLatinDigits(s).replace(/\b\d+-?D\b/gi, " ").replace(/\{[^}]+\}/g, " ").replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, " $1 $2 $3 ").match(/\d+(?:[.,]\d+)*/g) ?? [])
-    .map((x) => x.replace(/[.,]/g, ""));
+  (toLatinDigits(s).replace(/\b\d+-?D\b/g, " ").replace(/\{[^}]+\}/g, " ").replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, " $1 $2 $3 ").match(/\d+(?:[.,]\d+)*/g) ?? [])
+    .map((x) => x.replace(/[.,](?=\d{3}\b)/g, "").replace(/[.,]/g, ".")); // thousands separators go, decimals stay
 const links = (s: string) => s.match(/https?:\/\/[^\s)"'<>]+[^\s)"'<>.,;:]|[\w.+-]+@[\w-]+\.[\w.]*[a-z]/g) ?? [];
 function missing(src: string[], tgt: string[]): string[] {
   const t = [...tgt];
@@ -39,16 +39,18 @@ function missing(src: string[], tgt: string[]): string[] {
  */
 function numberProblem(src: string, tgt: string): string | null {
   const miss = missing(numbers(src), numbers(tgt));
-  if (!miss.length) return null;
   const extra = missing(numbers(tgt), numbers(src));
+  // an invented number above 19 (months and "teens" such as 10代 are written as numbers in some languages) next to a source that has numbers is a change, not a spelled-out word
+  if (numbers(src).length && extra.some((n) => Number(n) > 19)) return `added ${extra}`;
+  if (!miss.length) return null;
   if (miss.some((n) => Number(n) > 9)) return `missing ${miss}`;
   return extra.length ? `changed ${miss} -> ${extra}` : null;
 }
 
 const SCRIPT = {
-  arabic: /[؀-ۿ]/, cjk: /[぀-ヿ一-鿿]/, hangul: /[가-힯]/, devanagari: /[ऀ-ॿ]/, cyrillic: /[Ѐ-ӿ]/,
+  arabic: /[؀-ۿ]/, kana: /[぀-ヿ]/, han: /[一-鿿]/, hangul: /[가-힯]/, devanagari: /[ऀ-ॿ]/, cyrillic: /[Ѐ-ӿ]/,
 };
-const OWN: Partial<Record<string, (keyof typeof SCRIPT)[]>> = { ar: ["arabic"], ja: ["cjk"], "zh-Hans": ["cjk"], ko: ["hangul", "cjk"], hi: ["devanagari"] };
+const OWN: Partial<Record<string, (keyof typeof SCRIPT)[]>> = { ar: ["arabic"], ja: ["kana", "han"], "zh-Hans": ["han"], ko: ["hangul", "han"], hi: ["devanagari"] };
 /** Proper names that keep their Turkish spelling in every language. */
 const TURKISH_NAMES = /Farkı|Türkiye|Türkçe|İstanbul|Yeşilay|Kişisel|Kurumu|Başkanlığı|İletişim/;
 const turkishOnly =/[ğışİĞŞ]/; // none of the other 12 languages use these letters
@@ -122,15 +124,16 @@ describe("limits that must read the same in all 14 languages", () => {
     expect(problems).toEqual([]);
   });
   it("no language states a money amount the registry does not hold", () => {
-    const allowed = new Set(["1199", "6999", "29999", "149999", "0"]);
-    const money = /(?:\$|US\$|USD|₺|TL|TRY)\s?(\d[\d.,]*)|(\d[\d.,]*)\s?(?:\$|USD|₺|TL|TRY)/g;
+    // src/data/product-showcase.ts STORE_APP_PRICE (founder decision K6): USD outside Türkiye, TRY in tr
+    const allowed: Record<string, string[]> = { USD: ["0", "11.99", "69.99"], TRY: ["0", "299.99", "1499.99"] };
+    const money = /(\$|US\$|USD|₺|TL|TRY)\s?(\d[\d.,]*)|(\d[\d.,]*)\s?(\$|USD|₺|TL|TRY)/g;
     const bad: string[] = [];
     const texts = [...SUPPORTED_LOCALES.flatMap((l) => Object.entries(ui[l])), ...OTHER.flatMap((l) => Object.entries(content[l]))];
     for (const [key, text] of texts) {
       for (const m of toLatinDigits(text).matchAll(money)) {
-        const raw = (m[1] ?? m[2]).replace(/[.,](?=\d{3}\b)/g, "");
-        const cents = raw.replace(/[.,](\d{2})$/, "$1");
-        if (!allowed.has(cents) && !allowed.has(cents + "00")) bad.push(`${key.slice(0, 50)}: ${m[0]}`);
+        const amount = (m[2] ?? m[3]).replace(/[.,]$/, "").replace(/[.,](?=\d{3}\b)/g, "").replace(/,/, ".");
+        const currency = /\$|USD/.test(m[1] ?? m[4]) ? "USD" : "TRY";
+        if (!allowed[currency].includes(amount)) bad.push(`${key.slice(0, 50)}: ${m[0]}`);
       }
     }
     expect(bad).toEqual([]);
