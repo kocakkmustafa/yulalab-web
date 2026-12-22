@@ -79,10 +79,9 @@ describe("home page", () => {
   it("stops the build when the registry and projects do not join one-to-one", async () => {
     const page = await load({ registry: (r) => [...r, { ...(r[0] as object), slug: "stranger" }] });
     await expect(run(page)).rejects.toThrow(/not one-to-one; unexpected records: stranger/);
-    const short = await load({ registry: (r) => r.slice(1) });
     // YL-022: the projects take their name from the record, so a missing record is now also refused where the
     // project is built (from-record.ts); either sentence is a stop, the build never goes on.
-    await expect(run(short)).rejects.toThrow(/not one-to-one; unexpected records: none|No public registry record for product: /);
+    await expect((async () => run(await load({ registry: (r) => r.slice(1) })))()).rejects.toThrow(/not one-to-one; unexpected records: none|No public registry record for product: /);
   });
 
   it("the card shows the record's name: a renamed record renames the product (the name cannot differ any more)", async () => {
