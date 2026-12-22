@@ -168,6 +168,72 @@ describe("an error, never a number that is too small", () => {
     expect(await totals()).toEqual(await owner());
   });
 
+  it("a rule that changes while the call is on its way, or since an older view of the data, is no way around it", async () => {
+    const part = `ALTER POLICY ${policy} ON attributions USING (locale = 'en')`;
+    const whole = `ALTER POLICY ${policy} ON attributions USING (true)`;
+    const [reader, admin] = [await db.count.connect(), await db.admin.connect()];
+    try {
+      // The call waits for the change and has to see it.
+      await admin.query(`BEGIN; ${part}`);
+      const waiting = code(reader.query(TOTALS));
+      await expect.poll(async () => (await db.admin.query("SELECT 1 FROM pg_stat_activity WHERE usename = $1 AND wait_event_type = 'Lock'", [`${S}_count`])).rowCount, { timeout: 5_000 }).toBe(1);
+      await admin.query("COMMIT");
+      expect(await waiting).toBe("42501");
+      await admin.query(whole);
+      // While a transaction has asked, the rule cannot change under it.
+      await reader.query("BEGIN");
+      const lines = (await reader.query(TOTALS)).rows;
+      expect(await code(admin.query(`SET lock_timeout = '200ms'; ${part}`))).toBe("55P03");
+      expect((await reader.query(TOTALS)).rows).toEqual(lines);
+      await reader.query("COMMIT");
+      for (const level of ["REPEATABLE READ", "SERIALIZABLE"]) {
+        await reader.query(`BEGIN ISOLATION LEVEL ${level}`);
+        expect(await code(reader.query(TOTALS)), level).toBe("25000");
+        await reader.query("ROLLBACK");
+      }
+      await reader.query("BEGIN READ ONLY");
+      expect((await reader.query(TOTALS)).rows).toEqual(lines);
+      await reader.query("COMMIT");
+    } finally {
+      reader.release(true);
+      admin.release(true);
+      await db.admin.query(whole);
+    }
+    expect(await totals()).toEqual(await owner());
+  }, 30_000);
+
+  it("a visit stored after the transaction of the report began is counted: the site stores the start of the day", async () => {
+    const reader = await db.count.connect();
+    try {
+      await reader.query("BEGIN");
+      await reader.query("SELECT now()");
+      await visit(9, 0);
+      const lines = (await reader.query(TOTALS)).rows;
+      expect(lines).toEqual(await owner());
+      const today = await day(0);
+      expect(Number(lines.find((r) => r.day === today && r.event === null)?.visits)).toBe(4); // three, and the new one
+      await reader.query("ROLLBACK");
+    } finally {
+      reader.release(true);
+    }
+  });
+
+  it("a call over midnight in Istanbul is refused: the function asks for the day again after it has counted", async () => {
+    // The clock of the server cannot be moved. The same text with a day that ends at once stands for it.
+    const { rows } = await db.admin.query("SELECT prosrc FROM pg_proc WHERE oid = 'visit_totals(integer)'::regprocedure");
+    const text = rows[0].prosrc as string;
+    const last = "(clock_timestamp() AT TIME ZONE 'Europe/Istanbul')::date <>";
+    expect(text.split(last)).toHaveLength(2);
+    expect(text.indexOf(last)).toBeGreaterThan(text.indexOf("RETURN QUERY"));
+    const later = text.replace("clock_timestamp()", "(clock_timestamp() + interval '1 day')").replaceAll("visit_totals.days", "t_vt_later.days");
+    await db.admin.query(`CREATE FUNCTION t_vt_later(days integer) RETURNS TABLE (day date, event text, product text, visits bigint, messages bigint) LANGUAGE plpgsql AS $later$${later}$later$`);
+    try {
+      expect(await code(db.admin.query("SELECT * FROM t_vt_later(30)"))).toBe("25000");
+    } finally {
+      await db.admin.query("DROP FUNCTION t_vt_later(integer)");
+    }
+  });
+
   it("after 0020 ran again the report stops, until 0024 runs again", async () => {
     await db.apply(migrationText("0020_narrow_database_rights.sql"));
     expect(await code(db.count.query(TOTALS))).toBe("42501");
@@ -211,13 +277,15 @@ describe("applying and taking back", () => {
     await wrong(role("view_owner", `${S}_mail`), "does not name the role");
     await wrong(role("purge", `${S}_nobody`), "must name existing roles");
     await wrong(role("count", ""), "must name existing roles");
-    await wrong(`GRANT SELECT (page_path) ON attributions TO ${S}_viewowner; ${MIGRATION}`, "reads more of attributions than it needs");
+    for (const column of ["page_path", "id"]) await wrong(`GRANT SELECT (${column}) ON attributions TO ${S}_viewowner; ${MIGRATION}`, "reads more of attributions than it needs");
     await wrong(`GRANT SELECT (locale) ON attributions TO ${S}_count; ${MIGRATION}`, "the count role holds a right on attributions");
     await wrong(`DROP POLICY yulalab_count_view_read ON attributions; ${MIGRATION}`, "the row rules visit_totals() relies on");
     await db.admin.query(`ALTER ROLE ${S}_viewowner LOGIN`);
     await wrong(MIGRATION, "must have no login").finally(() => db.admin.query(`ALTER ROLE ${S}_viewowner NOLOGIN`));
-    await db.admin.query(`GRANT ${S}_viewowner TO ${S}_count WITH INHERIT FALSE`);
-    await wrong(MIGRATION, "must have no login").finally(() => db.admin.query(`REVOKE ${S}_viewowner FROM ${S}_count`));
+    for (const login of ["intake", "mail", "purge", "count"]) {
+      await db.admin.query(`GRANT ${S}_viewowner TO ${S}_${login} WITH INHERIT FALSE, SET TRUE`);
+      await wrong(MIGRATION, "must have no login").finally(() => db.admin.query(`REVOKE ${S}_viewowner FROM ${S}_${login}`));
+    }
     const other = await db.admin.connect();
     try {
       await other.query("BEGIN; LOCK TABLE attributions IN SHARE UPDATE EXCLUSIVE MODE");

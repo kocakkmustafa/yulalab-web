@@ -58,7 +58,7 @@ keyed digest (HMAC, `ATTRIBUTION_SECRET`) whose key also contains the day in Ist
   carries the same value.
 - It does not say who that was. The row keeps the day only, not the time, so a sent form cannot be put next to a contact
   message by the second. On a day with a single sent form, whoever may read both tables can still guess that the two
-  belong together; give the login of the report this table only.
+  belong together. The login of the report can read neither.
 - Whoever has the secret **and** the value out of the tab could compute the digests of that tab. The value is sent
   with each event but never stored or logged by our code.
 - It lasts as long as the row, 30 days. With very few visitors one digest can stand for one visit whose steps and
@@ -126,10 +126,11 @@ last 30 days in Istanbul with the running one, so no day is partly deleted.
     2026-01-05  any event                                           12 visits     31 messages
     2026-01-05    product_view · ostinato                            7 visits      9 messages
 
-**Who can read:** nobody reads the table for this. The login of the site may only write; the count login may only call
-`visit_totals(days)` (migration `0024`) and gets day, event, product and the two numbers, for 1 to 30 days. The function belongs to a role
+**Who can read:** nobody reads the table for this. The login of the site may only write; the count login may, beside its two
+views, only call `visit_totals(days)` (migration `0024`): day, event, product and the two numbers, for 1 to 30 days. Asked every few seconds it
+would show when a number grows, so this login is for the reports only. The function belongs to a role
 without login. If that role ever saw only a part of the rows, the function stops with 42501 instead of showing a number that is too small.
-42883: `0024` is not applied. 42501 right after `0020` was run again: run `0024` again too.
+42883: `0024` is not applied, or the schema name is wrong. 25000: the day changed while it was counting, start it again. 42501 right after `0020` was run again: run `0024` again too.
 
 - `visits`: different tabs that did this on that day. A repeated click, a reload or a message that arrives twice
   changes nothing. **Not persons**: one person with two tabs, or on two days, is two visits; a duplicated tab is the same visit.

@@ -10,7 +10,8 @@ import { errorName, sqlState } from "../../src/server/error-report";
 
 const HINTS: Record<string, string> = {
   "42501": "this login may not ask for the totals, or the database would show only a part of the rows",
-  "42883": "migration 0024 is missing",
+  "25000": "the day changed in Istanbul while it was counting, start it again",
+  "42883": "migration 0024 is missing, or the schema name is wrong",
 };
 
 async function main() {

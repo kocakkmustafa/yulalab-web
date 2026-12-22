@@ -3,11 +3,14 @@
 --   visit_totals(days)   per day in Istanbul, and per day, event and product: visits (different session values) and messages. Nothing
 --                        else: no session value, page, language, campaign tag or time. The only thing the caller chooses is the number of
 --                        days, 1 to 30, the running one included; more days would reach rows the purge may have taken a part of.
---                        A total can be 1: it still names nobody, but it is a report for our own work, not for publishing.
+--                        A total can be 1: it still names nobody, but it is a report for our own work, not for publishing. Whoever
+--                        asks again and again sees when a total grows: keep the login to the report and the purge count.
 --
 -- It runs with the rights of the view owner of 0008 (a role without login) under forced row security, and that role's row rule
 -- `yulalab_count_view_read` shows it every row. Should that ever change, the function stops with 42501 instead of answering with a
--- number that is too small. The same happens to a caller that switches row_security off.
+-- number that is too small, also when the rule changes while a call is waiting. The same happens to a caller that switches row_security
+-- off. A call from a transaction with an older view of the data (isolation above read committed), or one that lasts over midnight in
+-- Istanbul, is refused with 25000: ask again.
 -- Only the count role may call it. The count role has no right on the table; the site's logins get nothing new.
 --
 -- APPLY ORDER: ... 0023 -> 0024, before the visit count is switched on; as the table owner, with the five yulalab.*_role settings and the
@@ -65,8 +68,9 @@ BEGIN
         RAISE EXCEPTION 'a yulalab.*_role setting does not name the role of 0004 or 0008';
     END IF;
     IF (SELECT rolcanlogin OR rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = view_owner)
-       OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.roleid = to_regrole(quote_ident(view_owner))
-                     AND (m.inherit_option OR m.member IN (to_regrole(quote_ident(intake_role)), to_regrole(quote_ident(count_role))))) THEN
+       OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.roleid = to_regrole(quote_ident(view_owner)) AND m.inherit_option)
+       OR pg_has_role(intake_role, view_owner, 'MEMBER') OR pg_has_role(mail_role, view_owner, 'MEMBER')
+       OR pg_has_role(purge_role, view_owner, 'MEMBER') OR pg_has_role(count_role, view_owner, 'MEMBER') THEN
         RAISE EXCEPTION 'the view owner must have no login, no way past row security and no member that acts with its rights';
     END IF;
 
@@ -84,12 +88,18 @@ BEGIN
     EXECUTE format($create$
 CREATE OR REPLACE FUNCTION %1$I.visit_totals(days integer)
 RETURNS TABLE (day date, event text, product text, visits bigint, messages bigint)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
 #variable_conflict use_column
 BEGIN
     IF days IS NULL OR days NOT BETWEEN 1 AND 30 THEN
         RAISE invalid_parameter_value USING MESSAGE = 'visit_totals: 1 to 30 days';
     END IF;
+    IF current_setting('transaction_isolation') NOT IN ('read committed', 'read uncommitted') THEN
+        RAISE invalid_transaction_state USING MESSAGE = 'visit_totals: only in read committed, an older view of the data is not whole';
+    END IF;
+    -- Holds the table until the end of the transaction: no row rule changes from here on. VOLATILE, so that each statement below
+    -- sees what was committed before it, also the change this line may have waited for.
+    PERFORM a.created_at FROM %1$I.attributions AS a LIMIT 1;
     -- Every row or none: one rule that shows all rows to this role, and no rule that takes some away.
     IF row_security_active('%1$I.attributions'::regclass) AND (
            NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = '%1$I.attributions'::regclass AND p.polpermissive AND p.polcmd IN ('r', '*')
@@ -107,6 +117,10 @@ BEGIN
                AND a.created_at <= now()) AS counted
      GROUP BY GROUPING SETS ((counted.day), (counted.day, counted.event_name, counted.product_slug))
      ORDER BY counted.day, grouping(counted.event_name) DESC, counted.event_name, counted.product_slug NULLS FIRST;
+    -- now() is the start of the transaction. After midnight the purge may take the first day shown here.
+    IF (clock_timestamp() AT TIME ZONE 'Europe/Istanbul')::date <> (now() AT TIME ZONE 'Europe/Istanbul')::date THEN
+        RAISE invalid_transaction_state USING MESSAGE = 'visit_totals: the day changed, ask again';
+    END IF;
 END
 $fn$$create$, target_schema);
     EXECUTE format('COMMENT ON FUNCTION %I.visit_totals(integer) IS %L', target_schema, 'yulalab:migration=0024:visit-totals');
@@ -127,7 +141,6 @@ DO $$
 DECLARE
     count_role text := current_setting('yulalab.count_role');
     view_owner text := current_setting('yulalab.view_owner_role');
-    name text;
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_proc p
          WHERE p.oid = to_regprocedure(format('%I.visit_totals(integer)', current_schema()))
@@ -140,11 +153,11 @@ BEGIN
     IF has_any_column_privilege(count_role, 'attributions', 'SELECT, INSERT, UPDATE') OR has_table_privilege(count_role, 'attributions', 'DELETE, TRUNCATE') THEN
         RAISE EXCEPTION 'the count role holds a right on attributions';
     END IF;
-    FOREACH name IN ARRAY ARRAY['locale', 'source', 'medium', 'campaign', 'content', 'page_path', 'target_url', 'target_category'] LOOP
-        IF has_column_privilege(view_owner, 'attributions', name, 'SELECT') THEN
-            RAISE EXCEPTION 'the owner of the function reads more of attributions than it needs';
-        END IF;
-    END LOOP;
+    IF EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = 'attributions'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+                  AND a.attname NOT IN ('created_at', 'event_name', 'product_slug', 'purge_at', 'session_id_hash')
+                  AND has_column_privilege(view_owner, a.attrelid, a.attnum, 'SELECT')) THEN
+        RAISE EXCEPTION 'the owner of the function reads more of attributions than it needs';
+    END IF;
     IF has_any_column_privilege(view_owner, 'attributions', 'INSERT, UPDATE') OR has_table_privilege(view_owner, 'attributions', 'DELETE, TRUNCATE')
        OR has_schema_privilege(view_owner, current_schema(), 'CREATE') THEN
         RAISE EXCEPTION 'the owner of the function holds a wider right than it needs';
