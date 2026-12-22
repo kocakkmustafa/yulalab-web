@@ -98,7 +98,11 @@ for (const [url, where] of Object.entries(TURKISH_STATIC_PAGES)) {
 
 test("a question on the support page opens without script", async ({ page }) => {
   await page.goto("/support");
-  const question = page.locator("main details:not([open])").first();
+  const questions = page.locator("main details");
+  const closed = await questions.evaluateAll((all) => all.findIndex((el) => !(el as HTMLDetailsElement).open));
+  expect(closed, "a closed question").toBeGreaterThanOrEqual(0);
+  // By its place, not by "closed": that would find the next question after the click.
+  const question = questions.nth(closed);
   await question.locator("summary").click();
   await expect(question).toHaveAttribute("open", "");
 });
