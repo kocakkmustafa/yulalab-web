@@ -2,9 +2,10 @@ name: Check that expired data can be counted (manual, read-only)
 # WEB-108, YL-074. Can the count see every row that is past its period? This job answers per table with one word:
 # readable, not readable or missing. It is red for the last two, and whenever the count itself fails or does not add up.
 # It prints NO NUMBER, not in the log, not in the summary, and keeps no file: the runs of a public repository are public.
+# (GitHub itself shows the settings of a step: the name of the schema, never the secret.)
 # The numbers come from scripts/ops/purge-count-report.ts, run on an own machine (docs/operations/purge-count.md).
 #
-# The role (db/migrations/0008, 0022, 0026) has SELECT on three views of numbers, nothing else: no DELETE, UPDATE, INSERT,
+# The role (db/migrations/0008, 0022, 0026) reads numbers from views, nothing else: no DELETE, UPDATE, INSERT,
 # TRUNCATE, no EXECUTE on purge_expired(), no read of any table. It cannot delete, whatever this file says. The
 # deleting workflow is purge-db.yml; it uses a different secret and stays separate.
 #
@@ -70,7 +71,7 @@ jobs:
       run: |
         set -euo pipefail
         # The messages of psql stay hidden: they can name the server and the login. The schema name was validated above.
-        ask() { psql "$DATABASE_URL" -X -q -A -t -F ' | ' -v ON_ERROR_STOP=1 -c 'BEGIN READ ONLY' -c "SET LOCAL search_path TO \"$SCHEMA\"" "$@" 2>/dev/null; }
+        ask() { psql "$DATABASE_URL" -w -X -q -A -t -F ' | ' -v ON_ERROR_STOP=1 -c 'BEGIN READ ONLY' -c "SET LOCAL search_path TO \"$SCHEMA\"" "$@" 2>/dev/null; }
         if ! states="$(ask -f db/operations/read-count-visibility.sql)" || [ -z "$states" ]; then
           echo "::error::purge-count got no answer from the database. This is not a zero."
           exit 1

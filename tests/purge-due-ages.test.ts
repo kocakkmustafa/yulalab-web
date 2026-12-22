@@ -311,6 +311,7 @@ describe("zero, not readable and missing are three answers", () => {
     for (const part of ["sslmode=disable", "sslmode=no-verify", "sslmode=require&sslmode=prefer", "uselibpqcompat=true&sslmode=require", "ssl=0", "host=127.0.0.1"]) {
       expect((await script({ YULA_COUNT_DATABASE_URL: `postgres://nobody@db.invalid/x?${part}` })).stderr, part).toBe("NO RESULT, this is not a zero: RangeError no-code\n");
     }
+    expect((await script({ YULA_COUNT_DATABASE_URL: "postgres://nobody@localhost/x?host=db.invalid" })).stderr).toBe("NO RESULT, this is not a zero: RangeError no-code\n");
     expect((await script({ YULA_COUNT_DATABASE_URL: "postgres://nobody@db.invalid/x?sslmode=verify-full" })).stderr).not.toContain("RangeError");
   });
 });

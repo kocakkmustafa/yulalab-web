@@ -10,8 +10,8 @@
 -- FIRST SECRET RULE (WEB-110): the first and ONLY secret the founder enters after this file is the count role's
 -- connection string, as the Actions secret YULA_COUNT_DATABASE_URL (the role has no delete right). Do NOT enter
 -- YULA_PURGE_DATABASE_URL (delete-capable) or CRON_SECRET (starts the daily delete) at this step: they follow only a
--- separate, founder-worded delete decision. Counting means .github/workflows/purge-count.yml, never a "dry run" of
--- purge-db.yml (that one needs the delete-capable secret). Step order: docs/operations/runbook.md section 6.
+-- separate, founder-worded delete decision. Counting means docs/operations/purge-count.md (a job, then a script), never
+-- a "dry run" of purge-db.yml (that one needs the delete-capable secret). Step order: docs/operations/runbook.md section 6.
 -- Keep the count role away from CREATE on the schema: before PostgreSQL 15, PUBLIC may CREATE in schema public
 -- (REVOKE CREATE ON SCHEMA <schema> FROM PUBLIC when no other role relies on it).
 -- PRE-CHECK BEFORE RUNNING THIS FILE (WEB-114; read-only, changes nothing):

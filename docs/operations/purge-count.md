@@ -10,7 +10,8 @@ can change nothing. It has two parts, because the runs of a public repository ar
 | Shows | one word per table, **never a number** | the numbers, no row, no address, no exact time |
 | Needs | secret `YULA_COUNT_DATABASE_URL`, variable `YULA_DATABASE_SCHEMA` | the same two in the terminal |
 
-Both need all migrations up to `0026`. Both use the count role: `SELECT` on three views of numbers, nothing else.
+Both need all migrations up to `0026`. Both use the count role: it reads numbers from views, no table, and can
+change nothing (`empty-target-accesses.md`, section 3).
 
 ## Three answers that are not the same
 
@@ -18,11 +19,13 @@ Both need all migrations up to `0026`. Both use the count role: `SELECT` on thre
 | --- | --- | --- |
 | `readable`, with 0 in the script | the table was read completely, nothing is due | green, a number |
 | `not readable` | the table is there, but the count does not see its rows. Without this check it would look like 0 | red, no number at all |
-| `missing` | the table is not in this database: a migration is missing or the schema name is wrong | red, no number at all |
+| `missing` | the table is not in this schema: a migration is missing or it is the wrong schema | red, no number at all |
 
 `db/operations/read-count-visibility.sql` finds the word from the catalog, not from the rows: who reads the table through the views, the right
 on each column they use, the row rules, both views. A target that stands in only one of the two views is `not readable` too: a migration
-was run again without the later one that adds the target; run that one again. No answer, an unknown word or a total that is not the sum of its steps is red too.
+was run again without the later one that adds the target; run that one again. After a wanted rollback of the later one (its table is gone),
+the count view still names the target and the count stays red until a small migration takes the name out; never run `0010` again for that.
+No answer (also: no such schema), an unknown word or a total that is not the sum of its steps is red too.
 
 ## Run the script
 
