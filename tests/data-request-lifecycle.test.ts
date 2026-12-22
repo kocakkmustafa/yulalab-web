@@ -763,7 +763,7 @@ describe("YL-064b: only an open request with the same person, kind and scope is 
     expect(await stored()).toBe(expected);
   });
 
-  it("one address gets at most 5 mails in 24 h; only a closure by staff frees one more", async () => {
+  it("one address gets at most 5 requests with one mail each stored in 24 h; only a closure by staff frees one more", async () => {
     const all: Array<[Scope, Partial<DataRequestInput>]> = [
       [undefined, {}], ["lifeos", {}], ["motion", {}], [undefined, { requestType: "access" }], [undefined, { requestType: "correct" }],
     ];
