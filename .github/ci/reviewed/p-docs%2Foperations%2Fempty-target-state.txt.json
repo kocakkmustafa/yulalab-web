@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "docs/operations/empty-target-state.txt",
   "publishedSha256": null,
-  "candidateSha256": "05dba120552678d2c9092f5ef587f8a927dbfcd678cae2ffee2c950c6d29598b",
+  "candidateSha256": "376611beec42d46a3a2c4d6e75724fa9453950560b25e8763aad0d063b3490c0",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18"
+  "reason": "YL-052a and YL-054a: new, empty database (order, rights table, narrow accesses); local tools and test, nothing the site ships YL-052, YL-054: read-only rights table, order on an empty database, narrow accesses, migration 0020 (narrower role rights); reviewed by two independent read-only agents, tried on PostgreSQL 18 YL-062: quota at the moment of sending, month count with migration 0021"
 }
