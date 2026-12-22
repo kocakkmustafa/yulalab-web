@@ -62,6 +62,8 @@ export const STATIC_FILES = [
 /** Dynamic routes; GET without credentials answers the same on every host. */
 export const DYNAMIC_ROUTES = [
   { path: "/api/events", firstStatus: 405 },
+  // YL-079: the page that takes a browser out of the visit count.
+  { path: "/api/events/opt-out", firstStatus: 200 },
   { path: "/api/field-speed", firstStatus: 405 },
   { path: "/api/leads", firstStatus: 405 },
   { path: "/api/data-request", firstStatus: 405 },

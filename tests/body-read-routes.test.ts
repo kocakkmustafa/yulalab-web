@@ -70,10 +70,12 @@ beforeEach(() => {
   state.pool.connect.mockClear();
   state.pool.query.mockClear();
   process.env.LEADS_ENABLED = "1";
+  process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED = "1";
   process.env.NEXT_PUBLIC_SITE_URL = ORIGIN;
 });
 afterEach(() => {
   delete process.env.LEADS_ENABLED;
+  delete process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED;
   vi.useRealTimers();
 });
 

@@ -84,6 +84,19 @@ describe("lead form funnel events (WEB-P1-03)", () => {
     });
   });
 
+  it("does not fire lead_form_submitted for a privacy message", async () => {
+    stubFetch(201, { receiptId: "YL-1" });
+    const { container } = render(
+      <NextIntlClientProvider locale="tr" messages={messages}>
+        <LeadForm studioEnabled={false} products={[]} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.change(container.querySelector('select[name="intent"]')!, { target: { value: "privacy" } });
+    fillAndSubmit();
+    expect(await screen.findByText(/YL-1/)).toBeTruthy();
+    expect(events()).not.toContain("lead_form_submitted");
+  });
+
   it("does not fire lead_form_submitted when the server rejects the lead", async () => {
     const fetchMock = stubFetch(400, { error: "invalid" });
     renderForm();
