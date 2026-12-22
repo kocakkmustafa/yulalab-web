@@ -51,9 +51,8 @@ const MAX_BODY_BYTES = 16_384;
  * /api, so this route answers on the public internet the moment main
  * deploys, and the origin check is satisfied by any client that sets the
  * header. /privacy now describes what a lead record holds, column by
- * column; `display_locale` has no wording of its own yet (YL-073); that,
- * the legal review and the mail DNS are open, and until they are the only correct answer here is that we are not
- * collecting. The switch itself lives in `@/server/lead-surface` so the
+ * column. Until the release that opens the form, the only correct answer here
+ * is that we are not collecting. The switch itself lives in `@/server/lead-surface` so the
  * contact page cannot disagree with this route about it.
  */
 const ALLOWED_ORIGINS = new Set([

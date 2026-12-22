@@ -12,6 +12,7 @@ type Steps = {
   gate?: () => Promise<object>;
   mailCounts?: () => Promise<number | null>;
   speedCounts?: () => Promise<number | null>;
+  requestProofs?: () => Promise<number | null>;
 };
 
 async function call(steps: Steps) {
@@ -32,6 +33,7 @@ async function call(steps: Steps) {
   }));
   vi.doMock("@/server/mail-count", () => ({ purgeMailCounts: steps.mailCounts ?? (async () => 9) }));
   vi.doMock("@/server/field-speed", () => ({ purgeFieldSpeed: steps.speedCounts ?? (async () => 10) }));
+  vi.doMock("@/server/request-proof", () => ({ purgeRequestProofs: steps.requestProofs ?? (async () => 11) }));
   const { GET } = await import("@/app/api/purge/route");
   return GET(
     new Request("https://yulalab.com/api/purge", {
@@ -50,7 +52,7 @@ describe("GET /api/purge steps", () => {
   afterEach(() => {
     delete process.env.CRON_SECRET;
     delete process.env.YULA_PURGE_ENABLED;
-    for (const m of ["@/server/db", "@/server/attribution", "@/server/leads", "@/server/data-requests", "@/server/purge-request-gate", "@/server/mail-count", "@/server/field-speed"]) {
+    for (const m of ["@/server/db", "@/server/attribution", "@/server/leads", "@/server/data-requests", "@/server/purge-request-gate", "@/server/mail-count", "@/server/field-speed", "@/server/request-proof"]) {
       vi.doUnmock(m);
     }
     vi.restoreAllMocks();
@@ -68,6 +70,7 @@ describe("GET /api/purge steps", () => {
       gate: { deleted: 6, salts: 7, overdue: 0, remaining: 8 },
       mailCounts: 9,
       speedCounts: 10,
+      requestProofs: 11,
     });
   });
 
@@ -84,6 +87,14 @@ describe("GET /api/purge steps", () => {
     expect(await failed.json()).toMatchObject({ failed: ["speed-counts"], speedCounts: null, purged: 1, mailCounts: 9 });
   });
 
+  it("the proofs of handled data requests: the same", async () => {
+    const missing = await call({ requestProofs: async () => null });
+    expect([missing.status, (await missing.json()).requestProofs]).toEqual([200, null]);
+    const failed = await call({ requestProofs: async () => { throw new Error("secret detail"); } });
+    expect(failed.status).toBe(503);
+    expect(await failed.json()).toMatchObject({ failed: ["request-proofs"], requestProofs: null, purged: 1, speedCounts: 10 });
+  });
+
   it("reports each failing step by name, keeps the counts that ran, and returns 503", async () => {
     const boom = async () => {
       throw new RangeError("secret detail");
@@ -96,10 +107,11 @@ describe("GET /api/purge steps", () => {
       gate: boom,
       mailCounts: boom,
       speedCounts: boom,
+      requestProofs: boom,
     });
     expect(res.status).toBe(503);
     const body = await res.json();
-    expect(body.failed).toEqual(["attributions", "leads", "verifications", "outbox", "gate", "mail-counts", "speed-counts"]);
+    expect(body.failed).toEqual(["attributions", "leads", "verifications", "outbox", "gate", "mail-counts", "speed-counts", "request-proofs"]);
     expect(body.purged).toBeNull();
     expect(body.purgedLeads).toBeNull();
     expect(body.expiredVerifications).toBeNull();
@@ -107,7 +119,8 @@ describe("GET /api/purge steps", () => {
     expect(body.gate).toBeNull();
     expect(body.mailCounts).toBeNull();
     expect(body.speedCounts).toBeNull();
-    expect(console.error).toHaveBeenCalledTimes(7);
+    expect(body.requestProofs).toBeNull();
+    expect(console.error).toHaveBeenCalledTimes(8);
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("secret detail");
   });
 
@@ -127,6 +140,7 @@ describe("GET /api/purge steps", () => {
       gate: { deleted: 6, salts: 7, overdue: 0, remaining: 8 },
       mailCounts: 9,
       speedCounts: 10,
+      requestProofs: 11,
       failed: ["leads"],
     });
   });

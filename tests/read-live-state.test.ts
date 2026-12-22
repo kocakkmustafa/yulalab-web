@@ -12,7 +12,7 @@ import { retryOnDeadlockVictim } from "./helpers/psql-deadlock-retry";
  * carries it (uygulanmış / uygulanmamış / belirsiz). It is run by the founder against the live database;
  * this suite proves, on the CI PostgreSQL, that (1) the file can only read (statement shape, no write verb,
  * no personal-data table, and a real READ ONLY transaction that refuses a write), and (2) it reports the
- * three states that matter: an empty schema, the atomic runner only (0001-0004), and the full 0001 -> 0022
+ * three states that matter: an empty schema, the atomic runner only (0001-0004), and the full 0001 -> 0025
  * chain, plus the mixed state that must come out belirsiz.
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -80,7 +80,7 @@ describe("db/operations/read-live-state.sql is read-only by construction", () =>
     expect(ctes.size).toBeGreaterThan(5);
     const unexpected = sources.filter((name) => !allowed.has(name));
     expect(unexpected, `unexpected FROM/JOIN source: ${unexpected.join(", ")}`).toEqual([]);
-    for (const personal of ["leads", "lead_consents", "event_outbox", "data_requests", "attributions", "request_gate_buckets", "request_gate_salts", "mail_quota_hours", "field_speed_counts"]) {
+    for (const personal of ["leads", "lead_consents", "event_outbox", "data_requests", "attributions", "request_gate_buckets", "request_gate_salts", "mail_quota_hours", "field_speed_counts", "data_request_proofs"]) {
       expect(sources, `${personal} must never be read`).not.toContain(personal);
     }
   });
@@ -243,7 +243,7 @@ async function setup(): Promise<void> {
   const runner = runRunner(RUNNER);
   if (runner.status !== 0) throw new Error(`atomic runner failed (status ${runner.status}): ${runner.stderr}`);
 
-  // State C: the whole chain 0001 -> 0022 in a database of its own (0010 refuses a count role that can create
+  // State C: the whole chain 0001 -> 0025 in a database of its own (0010 refuses a count role that can create
   // temporary tables, which needs REVOKE TEMPORARY ON DATABASE ... FROM PUBLIC; that must not touch the shared
   // database). Set-up as tests/purge-request-gate.test.ts, plus 0005 and 0006 in their canonical place.
   await root.query(`CREATE DATABASE ${SECOND_DATABASE}`);
@@ -337,8 +337,8 @@ async function setup(): Promise<void> {
     await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${readSql("0018_purge_ended_gate_rows.sql")}\nCOMMIT;`);
     // 0019 (YL-065 b): two additive columns.
     await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${stripTx(readSql("0019_display_locale.sql"))}\nCOMMIT;`);
-    // 0020 (rights only), 0021 and 0022 (a count table each; the function is stamped again, the view's stamp gets longer).
-    for (const file of ["0020_narrow_database_rights.sql", "0021_mail_quota_hours.sql", "0022_field_speed_counts.sql"]) {
+    // 0020 (rights only), 0021 and 0022 (a count table each; the function is stamped again, the view's stamp gets longer), 0023 (two functions and their key), 0024 (one function), 0025 (the request proofs; stamped once more).
+    for (const file of ["0020_narrow_database_rights.sql", "0021_mail_quota_hours.sql", "0022_field_speed_counts.sql", "0023_data_request_functions.sql", "0024_visit_totals.sql", "0025_data_request_proofs.sql"]) {
       await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${readSql(file)}\nCOMMIT;`);
     }
   } finally {
@@ -369,9 +369,9 @@ describe("read-live-state.sql against PostgreSQL", () => {
     const context = rows.find((row) => row.sira === 0);
     expect(context?.dayanak).toContain(`şema=${EMPTY}`);
     expect(context?.dayanak).toContain("salt-okur işlem=on");
-    expect(rows.find((row) => row.sira === 25)?.dayanak).toBe("yulalab_migration_ledger tablosu yok");
-    expect(rows.find((row) => row.sira === 24)?.dayanak).toBe("attributions_event_name_check yok");
-    expect(rows.some((row) => row.sira === 26)).toBe(false);
+    expect(rows.find((row) => row.sira === 28)?.dayanak).toBe("yulalab_migration_ledger tablosu yok");
+    expect(rows.find((row) => row.sira === 27)?.dayanak).toBe("attributions_event_name_check yok");
+    expect(rows.some((row) => row.sira === 29)).toBe(false);
   });
 
   it("state B, the atomic runner only: 0001-0004 uygulanmış (with the ledger row the runner wrote), the rest uygulanmamış", () => {
@@ -386,25 +386,25 @@ describe("read-live-state.sql against PostgreSQL", () => {
       }),
     );
     expect(rows.find((row) => row.migration === "0004_access_boundary.sql")?.dayanak).toMatch(/^(\d+)\/\1 iz var$/);
-    const ledger = rows.find((row) => row.sira === 25)?.dayanak ?? "";
+    const ledger = rows.find((row) => row.sira === 28)?.dayanak ?? "";
     expect(ledger).toMatch(/^satırlar \(kimlik@UTC zamanı\): 0001-0004-access-boundary-v2@\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
-    const allowlist = rows.find((row) => row.sira === 24)?.dayanak ?? "";
+    const allowlist = rows.find((row) => row.sira === 27)?.dayanak ?? "";
     expect(allowlist).toContain("13 ad:");
     expect(allowlist).toContain("; kısıt yorumu=yok");
-    expect(rows.some((row) => row.sira === 26)).toBe(false);
+    expect(rows.some((row) => row.sira === 29)).toBe(false);
   });
 
-  it("state C, the full 0001 -> 0022 chain: every file uygulanmış except 0004_studio, which leaves no trace of its own", () => {
+  it("state C, the full 0001 -> 0025 chain: every file uygulanmış except 0004_studio, which leaves no trace of its own", () => {
     const rows = report(dbUrl(SECOND_DATABASE), FULL);
     expect(durumOf(rows)).toEqual(withDurum(all("uygulanmış"), { "0004_studio_qualified_event.sql": "belirsiz" }));
     for (const row of rows.filter((entry) => entry.sira >= 1 && entry.sira <= FILES.length && entry.sira !== 5)) {
       expect(row.dayanak, row.migration).toMatch(/^(\d+)\/\1 iz var$/);
     }
-    const allowlist = rows.find((row) => row.sira === 24)?.dayanak ?? "";
+    const allowlist = rows.find((row) => row.sira === 27)?.dayanak ?? "";
     expect(allowlist).toContain("16 ad:");
     expect(allowlist).toContain("lead_form_submitted");
     expect(allowlist).toContain("yulalab:migration=0006:funnel-events-locales");
-    expect(rows.some((row) => row.sira === 26)).toBe(false);
+    expect(rows.some((row) => row.sira === 29)).toBe(false);
     expect(rows.find((row) => row.sira === 0)?.dayanak).toContain(`veritabanı adı=${SECOND_DATABASE}`);
   });
 

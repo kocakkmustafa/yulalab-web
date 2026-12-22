@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/consent.ts",
   "publishedSha256": "00a7f341318220e578e0169a1bb07f5973be1eba38da508677e96f246e67ad11",
-  "candidateSha256": "41d8ca6e513735e460d5e39dfbd3759914d08fea3bb8ef0cbe8f0a8088f38258",
+  "candidateSha256": "4f81673c11ac47aeac506a33bcbadc826026435607d2611e244a47e40da858bd",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch is off and the published text is unchanged. Founder approval it is NOT."
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch is off and the published text is unchanged. Founder approval it is NOT. YL-063b: number, day and result of a handled data request stay 3 years (0025), the forms say the notice was read, the link token names its address; with YL-052f (0023)"
 }

@@ -1,37 +1,47 @@
 /**
- * YL-079: visits per day in Istanbul, event and product (docs/operations/visit-count.md). Reads only.
+ * YL-079, YL-052g: visits per day in Istanbul, event and product (docs/operations/visit-count.md). Reads only.
  *   pnpm exec tsx scripts/ops/visit-report.ts
- * Needs YULA_REPORT_DATABASE_URL, a login that may read the whole table `attributions` (the login of the site may only
- * write it), and YULA_DATABASE_SCHEMA. Prints no address, no session value and no error text.
+ * Needs YULA_COUNT_DATABASE_URL (the read-only count login: it may call visit_totals() of migration 0024 and read two views, no
+ * table) and YULA_DATABASE_SCHEMA. Prints no address, no session value and no error text.
  */
-import { readVisits } from "../../src/server/attribution";
-import { getPool, resetPool } from "../../src/server/db";
+import { Client } from "pg";
+import type { VisitLine } from "../../src/server/attribution";
 import { errorName, sqlState } from "../../src/server/error-report";
 
-async function main() {
-  const url = process.env.YULA_REPORT_DATABASE_URL;
-  if (!url) throw new RangeError("YULA_REPORT_DATABASE_URL is missing");
-  // The connection rules of the site (TLS, schema, one connection), for this process only and with this login only.
-  process.env.YULA_INTAKE_DATABASE_URL = url;
-  delete process.env.YULA_MAIL_DATABASE_URL;
-  delete process.env.YULA_PURGE_DATABASE_URL;
+const HINTS: Record<string, string> = {
+  "42501": "this login may not ask for the totals, or the database would show only a part of the rows",
+  "25000": "the day changed in Istanbul while it was counting, start it again",
+  "42883": "migration 0024 is missing, or the schema name is wrong",
+};
 
-  const now = new Date();
-  const lines = await readVisits(getPool("intake"), now);
-  console.log(`Read ${now.toISOString()} · days in Istanbul, the last one is still running`);
-  console.log("A visit is one browser tab that did something from the list below on one day. Who only opened the product list, contact, consulting or links start page is in no line.");
-  console.log("A day that is missing or small can be a quiet one, one with the count switched off, or one with a failure.");
-  if (lines.length === 0) console.log("no visit stored");
-  for (const { day, event, product, visits, messages } of lines) {
-    const what = event ? `  ${event}${product ? ` · ${product}` : ""}` : "any event";
-    console.log(`${day}  ${what.padEnd(46)}${String(visits).padStart(7)} visits${String(messages).padStart(7)} messages`);
+async function main() {
+  const connectionString = process.env.YULA_COUNT_DATABASE_URL;
+  const schema = process.env.YULA_DATABASE_SCHEMA;
+  if (!connectionString || !schema || !/^[a-z_][a-z0-9_]{0,62}$/.test(schema)) throw new TypeError("address or schema missing");
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(connectionString).hostname);
+  const client = new Client({ connectionString, connectionTimeoutMillis: 10_000, options: `-c search_path=${schema}`, ssl: local ? undefined : { rejectUnauthorized: true } });
+  client.on("error", () => {}); // a lost connection fails the query below, which is reported there
+  try {
+    await client.connect();
+    const { rows: lines } = await client.query<VisitLine>(
+      `SELECT day::text, event, product, visits::int, messages::int FROM visit_totals(30)
+        ORDER BY visit_totals.day, event IS NOT NULL, event, product NULLS FIRST`,
+    );
+    console.log(`Read ${new Date().toISOString()} · days in Istanbul, the last one is still running`);
+    console.log("A visit is one browser tab that did something from the list below on one day. Who only opened the product list, contact, consulting or links start page is in no line.");
+    console.log("A day that is missing or small can be a quiet one, one with the count switched off, or one with a failure.");
+    if (lines.length === 0) console.log("no visit stored");
+    for (const { day, event, product, visits, messages } of lines) {
+      const what = event ? `  ${event}${product ? ` · ${product}` : ""}` : "any event";
+      console.log(`${day}  ${what.padEnd(46)}${String(visits).padStart(7)} visits${String(messages).padStart(7)} messages`);
+    }
+  } finally {
+    await client.end().catch(() => {});
   }
 }
 
-main()
-  .catch((error) => {
-    const state = sqlState(error);
-    console.error("no report:", errorName(error), state ?? "no-code", state === "42501" ? "this login may not read the whole table" : "");
-    process.exitCode = 1;
-  })
-  .finally(() => resetPool("intake"));
+main().catch((error) => {
+  const state = sqlState(error);
+  console.error("no report:", errorName(error), state ?? "no-code", (state && HINTS[state]) ?? "");
+  process.exitCode = 1;
+});

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0023_data_request_functions.sql",
+  "publishedSha256": null,
+  "candidateSha256": "9e9768c9141081a3d8cae395737775da2c67a90dec1204646bbdb5ba14501d6d",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-052f: a data request is proven and completed by two database functions (migration 0023); the form role's right goes in a separate second step"
+}

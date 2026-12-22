@@ -1,11 +1,14 @@
+import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   DataRequestTokenConfigurationError,
+  dataRequestTokenForRow,
   dataRequestTokenKeyForId,
   dataRequestTokenKeyring,
   dataRequestTokenKeyringMissing,
   dataRequestVerificationUrl,
   deriveDataRequestToken,
+  deriveFirstDataRequestToken,
   hashDataRequestToken,
   isDataRequestToken,
   tokenHashMatches,
@@ -14,6 +17,7 @@ import {
 const SECRET_A = "a".repeat(32);
 const SECRET_B = "b".repeat(40);
 const REQUEST_ID = "11111111-2222-4333-8444-555555555555";
+const EMAIL = "ada@example.test";
 
 function env(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   return {
@@ -82,33 +86,59 @@ describe("data-request token keyring", () => {
 
 describe("data-request token derivation", () => {
   it("is deterministic, 64 hex chars, and differs per secret and per request", () => {
-    const token = deriveDataRequestToken(REQUEST_ID, SECRET_A);
+    const token = deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A);
     expect(token).toMatch(/^[0-9a-f]{64}$/);
-    expect(deriveDataRequestToken(REQUEST_ID, SECRET_A)).toBe(token);
-    expect(deriveDataRequestToken(REQUEST_ID, SECRET_B)).not.toBe(token);
-    expect(deriveDataRequestToken("11111111-2222-4333-8444-555555555556", SECRET_A)).not.toBe(token);
+    expect(deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A)).toBe(token);
+    expect(deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_B)).not.toBe(token);
+    expect(deriveDataRequestToken("11111111-2222-4333-8444-555555555556", EMAIL, SECRET_A)).not.toBe(token);
   });
 
   it("rejects a malformed id and a weak secret", () => {
-    expect(() => deriveDataRequestToken("not-a-uuid", SECRET_A)).toThrow(TypeError);
-    expect(() => deriveDataRequestToken(REQUEST_ID, "short")).toThrow(
+    expect(() => deriveDataRequestToken("not-a-uuid", EMAIL, SECRET_A)).toThrow(TypeError);
+    expect(() => deriveDataRequestToken(REQUEST_ID, EMAIL, "short")).toThrow(
       DataRequestTokenConfigurationError,
     );
   });
 
   it("matches a token only against the hash of that exact token", () => {
-    const token = deriveDataRequestToken(REQUEST_ID, SECRET_A);
+    const token = deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A);
     const hash = hashDataRequestToken(token);
     expect(tokenHashMatches(token, hash)).toBe(true);
-    expect(tokenHashMatches(deriveDataRequestToken(REQUEST_ID, SECRET_B), hash)).toBe(false);
+    expect(tokenHashMatches(deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_B), hash)).toBe(false);
     expect(tokenHashMatches("zz", hash)).toBe(false);
     expect(tokenHashMatches(token, "nothex")).toBe(false);
     expect(tokenHashMatches(token, 42)).toBe(false);
     expect(isDataRequestToken(token.toUpperCase())).toBe(false);
   });
 
+  it("belongs to one address: another address, or none, has another token", () => {
+    const token = deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A);
+    expect(deriveDataRequestToken(REQUEST_ID, "eve@example.test", SECRET_A)).not.toBe(token);
+    expect(deriveFirstDataRequestToken(REQUEST_ID, SECRET_A)).not.toBe(token);
+    expect(() => deriveDataRequestToken(REQUEST_ID, "", SECRET_A)).toThrow(TypeError);
+    // Links that are already mailed: the first form is what it always was.
+    expect(deriveFirstDataRequestToken(REQUEST_ID, SECRET_A)).toBe(
+      createHmac("sha256", SECRET_A).update(`yulalab:data-request-verification:v1:${REQUEST_ID}`).digest("hex"));
+  });
+
+  it("gives a stored row its token only when the row holds the hash of it; the first form only under the previous key", () => {
+    const ring = env({ DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID: "k0", DATA_REQUEST_TOKEN_PREVIOUS_SECRET: SECRET_B });
+    const forRow = (token: string, keyId: string, email = EMAIL) =>
+      dataRequestTokenForRow({ id: REQUEST_ID, email, tokenHash: hashDataRequestToken(token) }, keyId, ring);
+    for (const [keyId, secret, first] of [["k1", SECRET_A, false], ["k0", SECRET_B, true]] as const) {
+      const token = deriveDataRequestToken(REQUEST_ID, EMAIL, secret);
+      expect(forRow(token, keyId), keyId).toBe(token);
+      expect(forRow(token, keyId, "eve@example.test"), keyId).toBeUndefined();
+      const old = deriveFirstDataRequestToken(REQUEST_ID, secret);
+      expect(forRow(old, keyId), keyId).toBe(first ? old : undefined);
+    }
+    expect(forRow(deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A), "k0")).toBeUndefined();
+    expect(forRow(deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A), "k9")).toBeUndefined();
+    expect(dataRequestTokenForRow({ id: REQUEST_ID, email: EMAIL, tokenHash: null }, "k0", ring)).toBeUndefined();
+  });
+
   it("puts the token in the URL fragment, and names the language, Turkish too (YL-067 a)", () => {
-    const token = deriveDataRequestToken(REQUEST_ID, SECRET_A);
+    const token = deriveDataRequestToken(REQUEST_ID, EMAIL, SECRET_A);
     expect(dataRequestVerificationUrl(token, "tr")).toBe(
       `https://yulalab.com/tr/data-request/verify#token=${token}`,
     );
