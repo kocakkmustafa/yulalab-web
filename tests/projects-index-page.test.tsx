@@ -7,7 +7,7 @@ import type { UniverseItem } from "@/components/universe/ProductUniverse";
 import { projects } from "@/data/projects";
 import { groupProducts } from "@/lib/product-index";
 import { company } from "@/data/company";
-import { isComingSoon } from "@/lib/store-slots";
+import { isResearch } from "@/lib/store-slots";
 import en from "../messages/en.json";
 import tr from "../messages/tr.json";
 
@@ -75,22 +75,19 @@ describe("projects index page", () => {
     for (const item of items) expect(item.group).toBe(featured.has(item.slug) ? "featured" : "portfolio");
   });
 
-  it("offers the notify-me mail only for coming-soon products, in the page language", async () => {
-    const { items } = await open("en");
-    for (const item of items) {
-      const project = projects.find((p) => p.slug === item.slug)!;
-      if (isComingSoon(project)) {
-        expect(item.access.notify?.label).toBe("Notify me at launch");
-        expect(item.access.notify?.href).toContain(`subject=${encodeURIComponent(`${project.name} — Notify me at launch`)}`);
-      } else {
-        expect(item.access.notify).toBeUndefined();
+  it("has no notify-me promise: every row has only the plain contact mail (YL-024b6)", async () => {
+    for (const locale of ["en", "tr"] as const) {
+      const { items } = await open(locale);
+      for (const item of items) {
+        expect("notify" in item.access).toBe(false);
+        expect(item.access.contact.href).toMatch(/^mailto:[^?]+$/);
+        if (isResearch(projects.find((p) => p.slug === item.slug)!)) {
+          expect(item.access.primary).toBeUndefined();
+          expect(item.access.stores).toEqual([]);
+          expect(item.storeSlots).toBeUndefined();
+        }
       }
     }
-    expect(items.some((i) => i.access.notify)).toBe(true);
-    expect(items.some((i) => !i.access.notify)).toBe(true);
-
-    const turkish = (await open("tr")).items.find((i) => i.access.notify)!;
-    expect(turkish.access.notify?.label).toBe("Çıkınca haber ver");
   });
 
   it("points every contact link at a mailto of the registered address (an own-address branch cannot be told apart while the data matches)", async () => {

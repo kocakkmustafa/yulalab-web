@@ -28,11 +28,11 @@ Seven products are listed on the site: LifeOS (live), Braavolabs (beta), four co
 | ------------- | -------------------------- | ----------- | ------------------------------------------------------- |
 | `braavolabs`  | Autonomous AI Company OS   | Beta        | 9 primitives, 14 LLM providers, transparent cost         |
 | `lifeos`      | Personal life OS (mobile)  | Live        | Offline‑first, AES‑256 on‑device, 5 life domains         |
-| `gravita`     | Skills & strength coach    | Coming soon | Handstand & bodyweight skills, on-device pose tracking   |
-| `lissom`      | Mobility & flexibility coach | Coming soon | On-device pose tracking, zero cloud                    |
-| `jablab`      | Solo boxing coach          | Coming soon | Shadow training, on-device pose tracking                 |
+| `gravita`     | Skills & strength coach    | In research | Handstand & bodyweight skills, on-device pose tracking   |
+| `lissom`      | Mobility & flexibility coach | In research | On-device pose tracking, zero cloud                    |
+| `jablab`      | Solo boxing coach          | In research | Shadow training, on-device pose tracking                 |
 | `ostinato`    | Music practice coach       | Live (App Store) | Camera/audio practice feedback |
-| `choreia`     | Global dance coach         | Coming soon | On-device pose tracking, zero cloud                      |
+| `choreia`     | Global dance coach         | In research | On-device pose tracking, zero cloud                      |
 
 Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/projects/) and rendered through [`ProductPage`](./src/components/projects/ProductPage.tsx). The homepage is a 2D showcase by default. The 3D experience scene ([`YulaExperience`](./src/components/experience/YulaExperience.tsx)) is compiled in only when the build sets `NEXT_PUBLIC_W8_EXPERIENCE=1` (only the value `1` enables it; unset means off), so the production build does not load any of its code. Public claim dates and publication evidence live in [`public-registry.ts`](./src/data/public-registry.ts); a registry entry is not proof of another product's authenticated runtime or legal rights.
 

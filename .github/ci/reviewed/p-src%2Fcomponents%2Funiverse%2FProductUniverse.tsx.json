@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/universe/ProductUniverse.tsx",
   "publishedSha256": null,
-  "candidateSha256": "eb59ca99ba103a1d3a53deaba451d37059906ef4761ad26de9695e65eeeaf708",
+  "candidateSha256": "e5ca0e75ec6e71c0a4afdccb1d0a480bfc564abff9a864603079ecd999cc27a8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-029b: Arabic arrow mirroring (rtl scale on back and forward arrows), locale-format helper for numbers, dates and money"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-029b: Arabic arrow mirroring (rtl scale on back and forward arrows), locale-format helper for numbers, dates and money YL-024b6 research wording"
 }

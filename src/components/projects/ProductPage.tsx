@@ -1,4 +1,4 @@
-import { fillOstinatoCounts } from "@/data/ostinato-counts";
+import { fillOstinatoCountsFor } from "@/data/ostinato-counts";
 import { DesignPreviewSection } from "@/components/projects/DesignPreviewSection";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
@@ -26,7 +26,8 @@ import { company } from "@/data/company";
 import { IMAGE_DIMENSIONS } from "@/data/image-dimensions";
 import { localized } from "@/lib/localized";
 import { brandInk } from "@/lib/brand-ink";
-import { firstPublicLink, isComingSoon, storeLinksOf } from "@/lib/store-slots";
+import { productPosition } from "@/lib/product-index";
+import { firstPublicLink, isComingSoon, isResearch, storeLinksOf } from "@/lib/store-slots";
 import type { Locale, ProjectConfig } from "@/lib/types";
 
 /**
@@ -43,7 +44,6 @@ const ACCENT: Record<string, string> = {
 };
 
 const STORE_NAME = { appstore: "App Store", playstore: "Google Play" } as const;
-const NOTIFY_ME = { tr: "Çıkınca haber ver", en: "Notify me at launch" };
 
 const KICKER = "font-mono text-[11px] tracking-[0.22em] uppercase text-ink-400";
 const ROW =
@@ -60,8 +60,9 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
   const tFooter = useTranslations("footer");
   const locale = useLocale() as Locale;
   const p = Object.fromEntries(
-    Object.entries(t.raw(project.slug) as Record<string, string>).map(([k, v]) => [k, fillOstinatoCounts(v)]),
+    Object.entries(t.raw(project.slug) as Record<string, string>).map(([k, v]) => [k, fillOstinatoCountsFor(v, locale)]),
   );
+  const number = String(productPosition(project.slug) + 1).padStart(2, "0");
   const themed = Boolean(project.brand.primaryOnDark);
   const accent = themed ? "var(--brand-fg)" : (ACCENT[project.slug] ?? "#7FD8DC");
   const tint = (pct: number) => `color-mix(in srgb, ${accent} ${pct}%, transparent)`;
@@ -81,6 +82,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
   // /transparency, not here.
   const ctaKind = project.primaryCtaKind ?? "web";
   const web = firstPublicLink(project, ctaKind);
+  const research = isResearch(project);
   const comingSoon = isComingSoon(project);
   const storeLinks = storeLinksOf(project, ctaKind);
   // The same click must carry the same event name on both surfaces. The hub
@@ -144,7 +146,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
               style={{ background: accent, boxShadow: `0 0 10px ${tint(70)}` }}
             />
             <span className="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-300">
-              {p.eyebrow}
+              {p.eyebrow.replace("{n}", number)}
             </span>
             <StatusPill status={project.status} slug={project.slug} />
           </Reveal>
@@ -195,7 +197,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
           ) : null}
 
           {/* (8) access card — only real destinations are drawn; a product
-              with none keeps the "notify me" mail and the contact mail.
+              with none keeps only the contact mail (no "notify me at launch": nothing promises a launch).
               Not sticky (it would cover content, QA A11Y-13). */}
           <aside
             aria-labelledby="product-access-heading"
@@ -249,14 +251,6 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
                       <ArrowUpRight size={13} strokeWidth={2} className="arrow-nudge" />
                     </TrackedLink>
                   ))}
-                  {comingSoon ? (
-                    <a
-                      href={`mailto:${project.contactEmail ?? company.contact.email}?subject=${encodeURIComponent(`${project.name} — ${localized(NOTIFY_ME, locale)}`)}`}
-                      className="inline-flex items-center justify-center px-6 py-4 text-sm rounded-[10px] border border-white/15 text-ink-100 hover:border-white/30 transition-colors focusable"
-                    >
-                      {localized(NOTIFY_ME, locale)}
-                    </a>
-                  ) : null}
                   <a
                     href={`mailto:${project.contactEmail ?? company.contact.email}`}
                     className="inline-flex items-center justify-center px-6 py-4 text-sm rounded-[10px] border border-white/10 text-ink-300 hover:text-ink-50 hover:border-white/20 transition-colors focusable"
@@ -282,9 +276,9 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
           {/* (2) real use — what it does, then the spec table. The
               catalogue holds no step-by-step flow (02 §2 C2); this is what
               exists, not an invented walkthrough. */}
-          <div className="lg:col-start-1" data-testid="product-usage" data-item="2">
-            {/* 01 — what it does */}
-            <section className="pb-24">
+          <div className="lg:col-start-1" data-testid="product-usage" data-item="2" hidden={research}>
+            {/* 01 — what it does (research products have nothing to show here) */}
+            {research ? null : <section className="pb-24">
               <Reveal>
                 <p className={`${KICKER} mb-10`}>{p.s1Kicker}</p>
               </Reveal>
@@ -300,10 +294,10 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
                   </Reveal>
                 ))}
               </div>
-            </section>
+            </section>}
 
             {/* 02 — spec table */}
-            <section className="pb-24">
+            {research ? null : <section className="pb-24">
               <Reveal>
                 <p className={`${KICKER} mb-10`}>{p.s2Kicker}</p>
               </Reveal>
@@ -325,7 +319,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
                   ) : null}
                 </div>
               </Reveal>
-            </section>
+            </section>}
           </div>
 
           {/* (3) capabilities — "On the roadmap" labels stay */}
@@ -343,7 +337,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
 
           {/* (4) real screen / demo — the demo is only ever an example
               simulation; with neither, the empty state says so */}
-          <ResponsiveDetails id="ekran" title={t("screenHeading")} className="pb-12 lg:pb-24">
+          {research ? null : (<ResponsiveDetails id="ekran" title={t("screenHeading")} className="pb-12 lg:pb-24">
             <div data-item="4">
               {productShots.length ? (
                 <ul role="list" className="grid grid-cols-1 sm:grid-cols-2 gap-4 list-none p-0 m-0 mb-12">
@@ -393,7 +387,7 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
                 </div>
               ) : null}
             </div>
-          </ResponsiveDetails>
+          </ResponsiveDetails>)}
 
           {/* (5) privacy and trust: the product's own policy, then the FAQ */}
           <ResponsiveDetails id="gizlilik" title={t("trustHeading")} className="pb-12 lg:pb-24">

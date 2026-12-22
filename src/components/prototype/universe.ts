@@ -25,14 +25,14 @@ const SURFACE_LABEL: Record<SurfaceKind, string> = {
   cli: "CLI",
 };
 
-/** Real destinations only: surfaces confirmed live/beta in the registry. Otherwise "notify me" mailto. */
+/** Real destinations only: surfaces confirmed live/beta in the registry. Otherwise only a contact mailto (no launch promise). */
 export function accessFor(record: ProductPublicRecord, project: Pick<ProjectConfig, "name" | "contactEmail">): Access {
   const links = record.surfaces
     .filter((s) => (s.status === "live" || s.status === "beta") && /^https:\/\//.test(s.url))
     .map((s) => ({ label: SURFACE_LABEL[s.kind], href: s.url }));
   if (links.length > 0) return { kind: "links", links };
   const to = project.contactEmail ?? company.contact.email;
-  return { kind: "notify", href: `mailto:${to}?subject=${encodeURIComponent(`${project.name} — Notify me at launch`)}` };
+  return { kind: "notify", href: `mailto:${to}?subject=${encodeURIComponent(`${project.name}`)}` };
 }
 
 export function buildUniverse(

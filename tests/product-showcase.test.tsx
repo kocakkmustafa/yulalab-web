@@ -12,7 +12,9 @@ vi.mock("@/components/common/Reveal", () => ({
 
 afterEach(cleanup);
 
-const SHOWCASED = ["lifeos", "braavolabs", "ostinato", "jablab", "gravita", "lissom", "choreia"];
+const SHOWCASED = ["lifeos", "braavolabs", "ostinato"];
+// YL-024b6: the four research products show no features, FAQ or price.
+const RESEARCH = ["jablab", "gravita", "lissom", "choreia"];
 
 describe("finished-product showcase", () => {
   it("covers every showcased product with features and questions", () => {
@@ -20,6 +22,11 @@ describe("finished-product showcase", () => {
       expect(projects.some((project) => project.slug === slug), slug).toBe(true);
       expect(productShowcase[slug]?.features.length, slug).toBeGreaterThanOrEqual(4);
       expect(productShowcase[slug]?.faq.length, slug).toBeGreaterThanOrEqual(3);
+    }
+    for (const slug of RESEARCH) {
+      expect(productShowcase[slug]?.features, slug).toEqual([]);
+      expect(productShowcase[slug]?.faq, slug).toEqual([]);
+      expect(productShowcase[slug]?.price, slug).toBeUndefined();
     }
     expect(productShowcase.burunfarki).toBeUndefined();
   });
@@ -147,7 +154,7 @@ describe("finished-product showcase", () => {
     expect(lifeosEn).toContain("$11.99");
     expect(lifeosEn).toContain("$69.99");
     expect(lifeosEn).not.toContain("Coming soon");
-    expect(text("gravita", "de")).toMatch(/11,99\s?\$/);
+    expect(text("gravita", "de")).toBe("");
     const braavo = text("braavolabs", "tr");
     expect(braavo).toContain("Individual");
     expect(braavo).toMatch(/\$19,99/);
