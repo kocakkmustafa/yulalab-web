@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { LOCALE_COOKIE_SECURE, routing } from "@/i18n/routing";
 import { filterUnsupportedChineseLanguages, normalizeLocale, type Locale } from "@/i18n/locales";
+import { withEnglishAsLastChoice } from "@/i18n/linked-language";
 import { hasUnsafeCharacters, ownOriginTarget } from "@/lib/own-origin-redirect";
 
 const intl = createMiddleware(routing);
@@ -129,13 +130,18 @@ export default function middleware(req: NextRequest) {
   }
 
   const languageHeader = req.headers.get("accept-language");
-  const supportedLanguages = filterUnsupportedChineseLanguages(languageHeader);
+  const supportedLanguages = withEnglishAsLastChoice(
+    decoded,
+    languageHeader,
+    filterUnsupportedChineseLanguages(languageHeader),
+  );
   if (supportedLanguages !== languageHeader) {
     const headers = new Headers(req.headers);
     if (supportedLanguages) headers.set("accept-language", supportedLanguages);
     else headers.delete("accept-language");
     // Keep ordinary language negotiation and the locale cookie. A Traditional
     // Chinese preference must not be best-fit matched to Simplified Chinese.
+    // Pages that apps, stores and mails link to: English when none of the languages is ours (YL-027).
     return routeLocale(new NextRequest(req, { headers }), decoded);
   }
   return routeLocale(req, decoded);
