@@ -90,3 +90,17 @@ A letter outside the preloaded file still loads its file when it is on the page.
 The animation features of framer-motion (about 19 KB) and the site's smooth wheel scrolling came straight after hydration. They now wait for the load event and a quiet moment, or for the visitor's first action (`src/lib/after-first-view.ts`).
 
 Tests that are red with the old loading: `tests/font-preload-decision.test.ts`, `tests/after-first-view.test.tsx`. In the built site: `e2e/mono-font-fallback.spec.ts`, `e2e/helpers/first-view-requests.ts`. The effect on the numbers is measured by `docs/operations/speed-comparison.md`; no number is claimed here before that run.
+
+## 2026-12-22: page texts per section (YL-041)
+
+Every page carried the texts of every form and demo in its HTML (about 17.8 KB of JSON on `/en`). The root layout now hands out only what every page needs, and the sections with forms or demos add their own in a small layout (`src/i18n/client-namespaces.ts`, `src/components/layout/SegmentMessages.tsx`; tests: `tests/client-namespaces.test.ts`, `tests/segment-messages.test.tsx`).
+
+Estimate for the home page with the 3D opening on, made by cutting these texts out of the finished HTML of an earlier build, not by a new build (KB = 1024 bytes):
+
+| Page | gzip before | gzip after | Brotli before | Brotli after |
+|---|---|---|---|---|
+| `/` (tr) | 45.9 | 39.5 | 31.2 | 26.4 |
+| `/en` | 44.0 | 37.9 | 29.4 | 25.0 |
+| largest of the other twelve (hi) | 52.2 | 44.2 | 32.9 | 27.5 |
+
+With gzip nine languages stay above 40 KB (40.1 to 44.2); with Brotli all fourteen are below 28 KB.

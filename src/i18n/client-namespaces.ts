@@ -1,11 +1,28 @@
 /**
- * Message paths the client bundle needs (WEB-180-C).
- *
- * The root layout hands NextIntlClientProvider only these paths of the
- * active locale's catalogue instead of the whole catalogue. Every
- * `useTranslations(...)` call reachable from a `"use client"` file must be
- * covered here; tests/client-namespaces.test.ts scans the source and fails
- * when one is missing. A dotted entry ("home.doors") keeps only that subtree.
+ * Message paths the root layout hands to the browser on every page: header and the skip button of the 3D opening,
+ * whose other texts come as data from the home page (YL-041).
+ * They are part of every page's HTML, so a text only one section uses belongs into SEGMENT_MESSAGE_PATHS.
+ */
+export const SHELL_MESSAGE_PATHS = ["experience.loaderSkip", "header", "home.doors"] as const;
+
+/**
+ * Message paths of the client components inside one section (src/app/[locale]/<segment>/layout.tsx hands them out).
+ * Inside a section they REPLACE the shell's, so a section lists everything its own client components read.
+ */
+export const SEGMENT_MESSAGE_PATHS = {
+  consulting: ["altcha", "leadForm"],
+  contact: ["altcha", "leadForm"],
+  "delete-account": ["accountDeletion"],
+  lab: ["braavolabsRunDemo", "labDemos", "lifeosDemo", "ostinatoDemo"],
+  projects: ["projectsIndex", "status"],
+  studio: ["altcha", "studio.form"],
+} as const;
+export type MessageSegment = keyof typeof SEGMENT_MESSAGE_PATHS;
+
+/**
+ * Every message path some client file reads (WEB-180-C). Every `useTranslations(...)` call reachable from a
+ * `"use client"` file must be covered here; tests/client-namespaces.test.ts scans the source and fails when one is
+ * missing, here or in the two lists above. A dotted entry ("home.doors") keeps only that subtree.
  */
 export const CLIENT_MESSAGE_PATHS = [
   "accountDeletion",

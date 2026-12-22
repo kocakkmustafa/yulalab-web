@@ -544,7 +544,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # an empty string unless NEXT_PUBLIC_FIELD_SPEED_ENABLED is "1", so the output is unchanged (8babf16e… → 72d74935…, `shasum -a 256`); founder approval it is NOT.
     # YL-041b (2026-12-22, item brief YL-041): Hanken_Grotesk of next/font gives way to the class font-hanken and <FontPreload>, which preloads the files of the page's language
     # (72d74935… → 5a2f0d8b…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/[locale]/layout.tsx": "5a2f0d8b93d80c36e8e2c18afa3bcaf928877f20dbbe8634108ba14c008a85b0",
+    # YL-041 (2026-12-22, item brief YL-041): the root layout hands the browser only SHELL_MESSAGE_PATHS; sections add their own texts
+    # (5a2f0d8b… → 0e070aac…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/layout.tsx": "0e070aace0d6f347eaa3abea8bb5f34aa69ccae3a8e61184b68f7b0c9ceb6821",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     "src/app/[locale]/operating-system/page.tsx": "49cb197e642e44f8ff59ac67428be620270a3c5fc1a8a3e56387e2d4f35613ca",

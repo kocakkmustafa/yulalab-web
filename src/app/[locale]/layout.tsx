@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import { pickMessages } from "@/i18n/client-namespaces";
+import { pickMessages, SHELL_MESSAGE_PATHS } from "@/i18n/client-namespaces";
 import { IBM_Plex_Mono } from "next/font/google";
 import "../globals.css";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -109,8 +109,9 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   const studioOpen = studioEnabled();
   const headerT = await getTranslations({ locale, namespace: "header" });
-  // Only the client-side subset of the active locale goes to the browser (WEB-180-C).
-  const clientMessages = pickMessages(await getMessages({ locale }));
+  // Only the client-side subset of the active locale goes to the browser (WEB-180-C), and of that only what
+  // every page needs; a section with forms or demos adds its own texts in its layout (YL-041).
+  const clientMessages = pickMessages(await getMessages({ locale }), SHELL_MESSAGE_PATHS);
   // W8 build flag (NEXT_PUBLIC_W8_EXPERIENCE, default off; inlined by next.config.mjs).
   // The comparison must stay inline in the condition so the bundler drops the
   // dead import() and the W8 chunk is not built for a flag-off site.

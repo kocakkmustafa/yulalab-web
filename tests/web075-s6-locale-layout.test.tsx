@@ -20,7 +20,6 @@ vi.mock("next-intl/server", () => ({
   getMessages: async () => ({}),
   getTranslations: async ({ namespace }: { namespace: string }) => (key: string) => `${namespace}.${key}`,
 }));
-vi.mock("@/i18n/client-namespaces", () => ({ pickMessages: (m: unknown) => m }));
 vi.mock("@/server/studio-surface", () => ({ studioEnabled: () => flags.studio }));
 vi.mock("@/components/layout/MotionProvider", () => ({ MotionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/theme/ThemeProvider", () => ({ ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
