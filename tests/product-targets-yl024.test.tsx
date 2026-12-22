@@ -200,7 +200,9 @@ describe.each(SUPPORTED_LOCALES)("%s: every product card target works", (locale)
         <ProductUniverse items={items()} strings={STRINGS} />
       </NextIntlClientProvider>,
     );
-    for (const row of container.querySelectorAll<HTMLElement>('[data-testid="universe-row"]')) {
+    const rows = [...container.querySelectorAll<HTMLElement>('[data-testid="universe-row"]')];
+    expect(rows.length, "a row per product").toBe(items().length);
+    for (const row of rows) {
       const slug = row.dataset.slug!;
       for (const href of anchors(row)) {
         const other = href && /^\/projects\/([^/?#]+)/.exec(href)?.[1];
@@ -220,7 +222,7 @@ describe.each(SUPPORTED_LOCALES)("%s: every product card target works", (locale)
   });
 });
 
-/** Gateway rule (Git manager, 2026-12-22 15:41): Ostinato is on iOS only while Android is in closed test. */
+/** Rule: Ostinato is linked on iOS only; Google Play is never linked nor called available. */
 describe.each(SUPPORTED_LOCALES)("%s: Ostinato is iOS only", (locale) => {
   const msgs = messages(locale);
   const soon = (msgs.status as Record<string, string>).comingSoon;
@@ -251,6 +253,15 @@ describe.each(SUPPORTED_LOCALES)("%s: Ostinato is iOS only", (locale) => {
       expect(slot.textContent).toContain(soon);
       expect(slot.closest("a")).toBeNull();
     }
+    // The card itself names Google Play only as the coming-soon slot, never as plain text.
+    const card = render(
+      <NextIntlClientProvider locale={locale} messages={msgs} timeZone="Europe/Istanbul">
+        <ProductUniverse items={items().filter((i) => i.slug === "ostinato")} strings={STRINGS} />
+      </NextIntlClientProvider>,
+    ).container;
+    const soonSlots = [...card.querySelectorAll('[data-store-soon="true"]')];
+    const outside = soonSlots.reduce((t, el) => t.replace(el.textContent ?? "", ""), card.textContent ?? "");
+    expect(outside.includes("Google Play"), "Google Play outside a coming-soon slot on the card").toBe(false);
     // Prose may name Google Play conditionally (price note); it must never sit inside a link.
     for (const el of within(container).queryAllByText(/Google Play/)) expect(el.closest("a")).toBeNull();
   });

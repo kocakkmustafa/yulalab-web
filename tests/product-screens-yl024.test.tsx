@@ -50,6 +50,7 @@ function problemsOf(record: ScreenRecord | undefined, file: string, publicRoot =
   if (!existsSync(abs)) return [...out, "file missing"];
   const bytes = readFileSync(abs);
   if (createHash("sha256").update(bytes).digest("hex") !== record.sha256) out.push("sha256 does not match the file");
+  if (bytes.length < 24 || bytes.readUInt32BE(16) !== SCREEN_SIZE.width || bytes.readUInt32BE(20) !== SCREEN_SIZE.height) out.push("file pixel size is not the slot size");
   if (bytes.length > SCREEN_MAX_PNG_BYTES) out.push("file too heavy");
   for (const w of SCREEN_TWIN_WIDTHS) if (!existsSync(path.join(publicRoot, previewWebpPath(record.path, w)))) out.push(`twin ${w}w missing`);
   return out;
@@ -105,7 +106,15 @@ describe("files and records", () => {
     const tmp = path.join(ROOT, "node_modules/.cache/yl024-screens");
     mkdirSync(path.join(tmp, "projects/lifeos/screens"), { recursive: true });
     const rel = "/projects/lifeos/screens/today.png";
-    const bytes = Buffer.from("not a real picture, only bytes for the hash");
+    const header = (w: number, h: number) => {
+      const b = Buffer.alloc(32, 7);
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0);
+      b.write("IHDR", 12);
+      b.writeUInt32BE(w, 16);
+      b.writeUInt32BE(h, 20);
+      return b;
+    };
+    const bytes = header(SCREEN_SIZE.width, SCREEN_SIZE.height);
     require("node:fs").writeFileSync(path.join(tmp, rel), bytes);
     const good: ScreenRecord = {
       path: rel,
@@ -124,6 +133,10 @@ describe("files and records", () => {
     for (const w of SCREEN_TWIN_WIDTHS) require("node:fs").writeFileSync(path.join(tmp, previewWebpPath(rel, w)), "x");
     expect(problemsOf(good, rel, tmp)).toEqual([]);
     expect(problemsOf(undefined, rel, tmp)).toEqual(["no record"]);
+    const small = header(1170, 2532);
+    require("node:fs").writeFileSync(path.join(tmp, rel), small);
+    expect(problemsOf({ ...good, sha256: createHash("sha256").update(small).digest("hex") }, rel, tmp)).toContain("file pixel size is not the slot size");
+    require("node:fs").writeFileSync(path.join(tmp, rel), bytes);
     const bad = (patch: Partial<ScreenRecord>, needle: string) =>
       expect(problemsOf({ ...good, ...patch }, rel, tmp).join(), JSON.stringify(patch)).toContain(needle);
     bad({ sha256: "0".repeat(64) }, "sha256");

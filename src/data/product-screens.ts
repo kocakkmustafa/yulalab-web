@@ -65,5 +65,5 @@ export type ScreenRecord = {
   usageConfirmedBy: string;
 };
 
-/** Empty until the real captures exist (see the line under "Needs the desktop" in the vault). */
+/** Empty until the real captures exist (they need a simulator run with made-up data). */
 export const SCREEN_RECORDS: Readonly<Record<string, ScreenRecord>> = {};

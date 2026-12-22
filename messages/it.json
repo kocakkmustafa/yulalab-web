@@ -576,7 +576,7 @@
       "message": "Il messaggio non può essere vuoto e deve contenere al massimo 4000 caratteri.",
       "name": "Inserisci un nome.",
       "generic": "Invio non riuscito. Riprova o scrivici via e-mail:",
-      "uncertain": "Non abbiamo potuto confermare l'esito; il tuo messaggio potrebbe essere stato registrato. I dati inseriti restano nel modulo e puoi inviare di nuovo lo stesso contenuto. Oppure scrivici via e-mail:"
+      "uncertain": "Non abbiamo potuto confermare l’esito; il tuo messaggio potrebbe essere stato registrato. I dati inseriti restano nel modulo e puoi inviare di nuovo lo stesso contenuto. Oppure scrivici via e-mail:"
     },
     "sentBodyMailed": "Il messaggio è stato registrato. Ti abbiamo inviato via e-mail una copia con il riferimento qui sotto."
   },
@@ -741,7 +741,7 @@
         "rate": "È stato raggiunto il limite di invii. Riprova più tardi o scrivici via e-mail:",
         "server": "Invio non riuscito. Riprova o scrivici via e-mail:",
         "timing": "Scegli le tempistiche.",
-        "uncertain": "Non abbiamo potuto confermare l'esito; la tua candidatura potrebbe essere stata registrata. I dati inseriti restano nel modulo e puoi inviare di nuovo lo stesso contenuto. Oppure scrivici via e-mail:"
+        "uncertain": "Non abbiamo potuto confermare l’esito; la tua candidatura potrebbe essere stata registrata. I dati inseriti restano nel modulo e puoi inviare di nuovo lo stesso contenuto. Oppure scrivici via e-mail:"
       },
       "name": "Nome",
       "problem": "Il problema da risolvere",

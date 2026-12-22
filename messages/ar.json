@@ -1306,12 +1306,12 @@
     }
   },
   "productScreens": {
-    "lifeosToday": "شاشة «اليوم» في LifeOS على iPhone مع مدخلات تجريبية مُختلقة",
-    "lifeosFocus": "شاشة «التركيز» في LifeOS على iPhone مع جلسة تجريبية مُختلقة",
-    "lifeosHealth": "شاشة درجة الصحة في LifeOS على iPhone مع قيم تجريبية مُختلقة",
-    "braavolabsApprovals": "قائمة الموافقات في Braavolabs داخل تطبيق iOS مع طلبات تجريبية مُختلقة",
-    "braavolabsAudit": "قائمة النشاط والتدقيق في Braavolabs داخل تطبيق iOS مع أحداث تجريبية مُختلقة",
-    "braavolabsBudget": "إعدادات الميزانية في Braavolabs داخل تطبيق iOS مع حدود تجريبية مُختلقة",
-    "caption": "شاشات من التطبيق على محاكٍ. جميع الأسماء والأرقام مُختلقة."
+    "lifeosToday": "شاشة «اليوم» في LifeOS على iPhone مع مدخلات تجريبية افتراضية",
+    "lifeosFocus": "شاشة «التركيز» في LifeOS على iPhone مع جلسة تجريبية افتراضية",
+    "lifeosHealth": "شاشة درجة الصحة في LifeOS على iPhone مع قيم تجريبية افتراضية",
+    "braavolabsApprovals": "قائمة الموافقات في Braavolabs داخل تطبيق iOS مع طلبات تجريبية افتراضية",
+    "braavolabsAudit": "قائمة النشاط والتدقيق في Braavolabs داخل تطبيق iOS مع أحداث تجريبية افتراضية",
+    "braavolabsBudget": "إعدادات الميزانية في Braavolabs داخل تطبيق iOS مع حدود تجريبية افتراضية",
+    "caption": "شاشات من التطبيق على محاكٍ. جميع الأسماء والأرقام افتراضية."
   }
 }
