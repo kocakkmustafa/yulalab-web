@@ -42,7 +42,9 @@ const MARK: Step[] = [{ sql: /^UPDATE event_outbox SET send_started_at = now\(\)
 const REJECTED = /^UPDATE event_outbox SET attempts = attempts \+ 1, send_started_at = NULL WHERE id = ANY/;
 const UNCERTAIN = /^UPDATE event_outbox SET attempts = attempts \+ 1 WHERE id = ANY/;
 // YL-061c3: a verification mail counts its attempt together with the marker, not with the outcome.
-const MARK_COUNTED: Step[] = [{ ...MARK[0], sql: /^UPDATE event_outbox SET send_started_at = now\(\), attempts = attempts \+ 1 WHERE id = ANY/ }, ...MARK.slice(1)];
+// Before it the request is read again under a lock: only one that still waits is mailed.
+const MARK_COUNTED: Step[] = [{ sql: "SELECT 1 FROM data_requests WHERE id = $1 AND verification_state = 'pending' FOR UPDATE", rowCount: 1 },
+  { ...MARK[0], sql: /^UPDATE event_outbox SET send_started_at = now\(\), attempts = attempts \+ 1 WHERE id = ANY/ }, ...MARK.slice(1)];
 const UNCERTAIN_COUNTED = /^UPDATE event_outbox SET attempts = attempts WHERE id = ANY/;
 function counts(n: number, blocked = 0, dead = 0): Step[] {
   return [{ sql: COUNT, rows: [{ deliverable: n, unaddressable: blocked, dead }] }];
