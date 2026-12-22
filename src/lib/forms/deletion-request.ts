@@ -1,3 +1,4 @@
+import { processLocaleFor } from "@/i18n/process-locale";
 import { readContact } from "@/lib/forms/lead-submission";
 
 /** Products whose delete-account page offers the online request (Ostinato uses the Motion page). */
@@ -13,14 +14,9 @@ export type DeletionRequestResult =
   | { kind: "uncertain" };
 
 /**
- * The verification email exists in Turkish and English only (server contract of
- * `/api/data-request`). Every other page language sends "en", so the person is
- * told on the page which language the email will arrive in.
+ * `locale` is the page language; the request carries the process language, the
+ * one the verification email arrives in. When the two differ the form says so.
  */
-export function deletionRequestLocale(locale: string): "tr" | "en" {
-  return locale === "tr" ? "tr" : "en";
-}
-
 export function deletionRequestPayload(input: {
   email: string;
   product: DeletionProduct;
@@ -30,7 +26,7 @@ export function deletionRequestPayload(input: {
     email: input.email.trim(),
     requestType: "delete",
     product: input.product,
-    locale: deletionRequestLocale(input.locale),
+    locale: processLocaleFor(input.locale),
   };
 }
 

@@ -1,0 +1,124 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
+import {
+  isProcessLocale,
+  PROCESS_FALLBACK_LOCALE,
+  PROCESS_LOCALES,
+  processLocaleFor,
+  STAFF_PROCESS_LOCALE,
+  type ProcessLocale,
+  UNSTATED_PROCESS_LOCALE,
+} from "@/i18n/process-locale";
+import { deletionRequestPayload } from "@/lib/forms/deletion-request";
+import { supportsLeadIntake } from "@/lib/forms/lead-submission";
+import { validateStudioApplication, type StudioApplication } from "@/lib/studio";
+import { dataRequestVerificationUrl } from "@/server/data-request-token";
+
+/**
+ * YL-065 a: the display language (14) and the process language, one contract.
+ * The expected values are written out, not computed, so a changed rule is seen.
+ */
+const EXPECTED: Record<Locale, ProcessLocale> = {
+  tr: "tr", en: "en", "es-419": "en", "pt-BR": "en", de: "en", fr: "en", ja: "en", ar: "en",
+  it: "en", ko: "en", id: "en", pl: "en", hi: "en", "zh-Hans": "en",
+};
+const UNKNOWN = ["TR", "En", "en-US", "tr-TR", "xx", "zh", "", " tr", "__proto__", "constructor"];
+const ROOT = path.resolve(import.meta.dirname, "..");
+const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
+
+describe("the contract", () => {
+  it("knows two process languages, English for the rest, Turkish for our own inbox", () => {
+    expect(PROCESS_LOCALES).toEqual(["tr", "en"]);
+    expect(PROCESS_FALLBACK_LOCALE).toBe("en");
+    expect(STAFF_PROCESS_LOCALE).toBe("tr");
+    expect(UNSTATED_PROCESS_LOCALE).toBe("tr");
+    expect(Object.keys(EXPECTED).sort()).toEqual([...SUPPORTED_LOCALES].sort());
+  });
+
+  it.each(UNKNOWN)("refuses the unknown value %j and maps it to the fallback only for a page", (value) => {
+    expect(isProcessLocale(value)).toBe(false);
+    expect(processLocaleFor(value)).toBe("en");
+  });
+
+  it.each([undefined, null, 1, {}, ["tr"]])("refuses the non-string %j", (value) => {
+    expect(isProcessLocale(value)).toBe(false);
+  });
+});
+
+describe.each(SUPPORTED_LOCALES)("page language %s", (locale) => {
+  const own = EXPECTED[locale] === locale;
+
+  it("maps to its process language in the deletion request", () => {
+    expect(processLocaleFor(locale)).toBe(EXPECTED[locale]);
+    expect(isProcessLocale(locale)).toBe(own);
+    expect(deletionRequestPayload({ email: "a@b.co", product: "lifeos", locale }).locale).toBe(EXPECTED[locale]);
+  });
+
+  it("opens the lead and studio forms only with its own process language", () => {
+    expect(supportsLeadIntake(locale)).toBe(own);
+    const application: StudioApplication = {
+      name: "Ada", email: "a@b.co", problem: "A problem", budgetBand: "unsure", timing: "now",
+      decisionRole: "founder", locale: locale as ProcessLocale,
+    };
+    expect(validateStudioApplication(application)).toEqual(own ? [] : ["locale"]);
+  });
+});
+
+describe("the link in the verification mail", () => {
+  const token = "a".repeat(64);
+  it("opens the page in the process language", () => {
+    expect(dataRequestVerificationUrl(token, "tr")).toBe(`https://yulalab.com/data-request/verify#token=${token}`);
+    expect(dataRequestVerificationUrl(token, "en")).toBe(`https://yulalab.com/en/data-request/verify#token=${token}`);
+  });
+});
+
+describe("the stored column", () => {
+  it("leads.locale accepts exactly the process languages: widen the CHECK before PROCESS_LOCALES", () => {
+    const checks = readdirSync(path.join(ROOT, "db/migrations")).sort().flatMap((file) => {
+      const sql = read(`db/migrations/${file}`);
+      const table = /CREATE TABLE (?:IF NOT EXISTS )?leads \([\s\S]*?\n\);/.exec(sql)?.[0] ?? "";
+      const later = /CONSTRAINT leads_locale_check\s+CHECK \([^;]*;/.exec(sql)?.[0] ?? "";
+      return [table, later].flatMap((text) => /\blocale[^,]*?IN\s*\(([^)]*)\)/.exec(text)?.[1] ?? []);
+    });
+    expect(checks.length).toBeGreaterThan(0);
+    const values = [...(checks.at(-1) ?? "").matchAll(/'([^']+)'/g)].map((match) => match[1]);
+    expect(values).toEqual([...PROCESS_LOCALES]);
+  });
+});
+
+/**
+ * A place that decides the language on its own is red here. The counts are
+ * exact on purpose: a file that starts to use the contract leaves the list.
+ */
+describe("no place maps on its own", () => {
+  const OWN_RULE = /"tr"\s*\|\s*"en"|[!=]==\s*"(?:tr|en)"|\?\?\s*"(?:tr|en)"|\blocale:\s*"(?:tr|en)"/g;
+  const KNOWN: Record<string, number> = {
+    // Waiting for the contract: owned by YL-072/072b and YL-064b while this was made
+    // (docs/operations/display-and-process-language.md, "Places still to change").
+    "src/app/api/data-request/route.ts": 3,
+    "src/app/api/leads/route.ts": 2,
+    "src/lib/forms/lead-submission.ts": 3,
+    "src/server/data-requests.ts": 2,
+    // Not a process language: the event column before 0006, a page address, display text, option labels.
+    "src/app/api/events/route.ts": 2,
+    "src/components/contact/LeadForm.tsx": 1,
+    "src/components/legal/WhatChanged.tsx": 3,
+    "src/lib/studio.ts": 2,
+  };
+  const walk = (dir: string): string[] =>
+    readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+      if (entry.isDirectory()) return walk(`${dir}/${entry.name}`);
+      return /\.tsx?$/.test(entry.name) ? [`${dir}/${entry.name}`] : [];
+    });
+
+  it("only the listed places compare with tr or en", () => {
+    const dirs = ["src/server", "src/app/api", "src/lib/forms", "src/components/contact", "src/components/studio", "src/components/legal"];
+    const files = [...dirs.flatMap(walk), "src/lib/studio.ts"];
+    const found = files
+      .map((file) => [file, read(file).match(OWN_RULE)?.length ?? 0] as const)
+      .filter(([, count]) => count > 0);
+    expect(Object.fromEntries(found)).toEqual(KNOWN);
+  });
+});

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { PoolClient, QueryResultRow } from "pg";
+import type { ProcessLocale } from "@/i18n/process-locale";
 import {
   admitLead,
   DEFERRED_PAYLOAD_KEY,
@@ -39,7 +40,7 @@ export type LeadInput = {
   intent: LeadIntent;
   productSlug?: string;
   message: string;
-  locale: "tr" | "en";
+  locale: ProcessLocale;
   /**
    * Optional override for tests. Production always records
    * CURRENT_NOTICE_VERSION; a version chosen by the submitter would make the
