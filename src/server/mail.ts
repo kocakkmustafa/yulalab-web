@@ -96,9 +96,8 @@ export type {
  * the message is lost permanently and nothing records that it did not
  * arrive.
  *
- * An uncertain send is never repeated by itself (YL-061c2), with one exception
- * below. `send_started_at`
- * is committed BEFORE the provider is called. A clear refusal clears it; an
+ * An uncertain send is never repeated by itself (YL-061c2), except the one type
+ * named below. `send_started_at` is committed BEFORE the provider is called. A clear refusal clears it; an
  * accepted mail is stamped delivered. When the answer or the COMMIT that
  * records it is lost, or the run dies, the marker stays: the row is HELD, no
  * run claims it, and every run reports it (`held`, 503, one log line) until an

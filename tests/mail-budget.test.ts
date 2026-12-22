@@ -32,7 +32,7 @@ type Step = {
   wait?: () => Promise<{ rows: Record<string, unknown>[]; rowCount: number }>;
 };
 const COUNT = /^SELECT count\(\*\) FILTER /;
-const CLAIM = /^SELECT id, event_type, aggregate_id, payload_json FROM event_outbox /;
+const CLAIM = /^SELECT id, event_type, aggregate_id, payload_json, send_started_at::text AS marked_at FROM event_outbox /;
 // Lead jobs carry no person's address (WEB-059 P4): the only lookup is "does the lead still exist".
 const RECIPIENT = "SELECT 1 FROM leads WHERE id = $1";
 const STAMP = /^UPDATE event_outbox SET delivered_at = now\(\), /;
