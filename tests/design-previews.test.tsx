@@ -18,11 +18,17 @@ const SHA: Record<string, string> = {
   "/projects/lifeos/design-preview-04-focus.png": "8437522646fc909739d92689f75c156c1b56eb9e00f51ccc69b1dbea83c0004b",
   "/projects/lifeos/design-preview-05-health-score.png": "c1172cf5a9eff85a242004d900f42bffa2d222e07259488e9724316d0d8c341d",
   "/projects/lifeos/design-preview-06-habits.png": "761b51cf533f3cbd1e552b597652148e20dab0e3f67c93cf6862553b9fae1ec6",
-  "/projects/braavolabs/design-preview-01-approval-queue.png": "2b035e66e1868e4d907fd3521fe59b1c7c1e2d2e9c502fa8cf9e050288afd45c",
-  "/projects/braavolabs/design-preview-02-activity-audit.png": "5d99bdda839cfa89cd956b6e91e512b7abb109952387bff5e67cae83b9b5c731",
-  "/projects/braavolabs/design-preview-03-notifications-error.png": "c0b8c1e4c122e0949d3f574d6a0a62110e9e04e8648f984ce6ccc38a711703f5",
-  "/projects/braavolabs/design-preview-04-settings-budget.png": "ee28703c5416f87e859d6bb1feb0a11264ff0af94ac6b114eca0315d7b680f1e",
-  "/projects/braavolabs/design-preview-05-settings-approval-rules.png": "1e246d8b5b126683a3b32037f5b1616a2d043c91f8024415d0a2a17d32ed6892",
+  "/projects/braavolabs/design-board-01-approvals.png": "9b68431294a255e281a27300aaa410e95cdc76786c91e78e8d13f505fc643b4d",
+  "/projects/braavolabs/design-board-02-runs.png": "1fcc89f9636c4867133ad32513905fbf3bb6b6a5bb11f8b53f87eaf84abedb76",
+  "/projects/braavolabs/design-board-03-run-audit.png": "01bb087c4be1ffbf98126b326e32c3cc8a9e8aebbd0d8198066374369838a501",
+  "/projects/braavolabs/design-board-04-risk-monitor.png": "236cf7c8889908a24d55770b86987a5c627e4f9576384af8abac3939aba4490e",
+  "/projects/braavolabs/design-board-05-agent-autonomy.png": "2f42d9b00187204fb3a82ef4f007510da25cc17c8cec4cc9d7143a3abd8f0bb8",
+};
+
+/** Where each product's boards come from: LifeOS from exported design files, Braavolabs drawn by our own script (YL-082). */
+const ORIGIN: Record<string, { designedAt: string; boardFile: RegExp; en: string; tr: string }> = {
+  lifeos: { designedAt: "2026-11-18", boardFile: /\.dc\.html$/, en: "Silver Plum", tr: "Gümüş Erik" },
+  braavolabs: { designedAt: "2026-12-22", boardFile: /^scripts\/pictures\/boards\.mjs$/, en: "Forge", tr: "Forge" },
 };
 
 function pngSize(path: string) {
@@ -41,16 +47,24 @@ describe("design previews are honest design images, not screenshots", () => {
 
   it.each(all)("%s %#", (slug, preview) => {
     expect(preview.captureKind).toBe("design");
-    expect(preview.designedAt).toBe("2026-11-18");
-    expect(preview.boardFile).toMatch(/\.dc\.html$/);
-    expect(preview.designDirection.en).toBe(slug === "lifeos" ? "Silver Plum" : "Warm Graphite");
-    expect(preview.designDirection.tr).toBe(slug === "lifeos" ? "Gümüş Erik" : "Ilık Grafit");
+    expect(preview.designedAt).toBe(ORIGIN[slug].designedAt);
+    expect(preview.boardFile).toMatch(ORIGIN[slug].boardFile);
+    expect(preview.designDirection).toEqual({ en: ORIGIN[slug].en, tr: ORIGIN[slug].tr });
     expect(createHash("sha256").update(readFileSync(`public${preview.path}`)).digest("hex")).toBe(SHA[preview.path]);
     expect(IMAGE_DIMENSIONS[preview.path]).toEqual(pngSize(preview.path));
     expect(publicRegistry.find((r) => r.slug === slug)?.screenshots.some((s) => s.path === preview.path)).toBe(false);
     for (const alt of [preview.alt.tr, preview.alt.en]) expect(alt).not.toMatch(/screenshot|ekran görüntüsü/i);
     expect(preview.alt.en).not.toMatch(/[ğüşıöçĞÜŞİÖÇ₺]/);
     expect(Object.keys(preview)).not.toContain("sourceBuild");
+  });
+
+  it("the boards drawn by our own script name a script that exists and draws exactly these files", () => {
+    const script = readFileSync("scripts/pictures/boards.mjs", "utf8");
+    for (const preview of designPreviews.braavolabs) {
+      expect(preview.boardFile).toBe("scripts/pictures/boards.mjs");
+      expect(script).toContain(preview.path.split("/").pop()!.replace(/\.png$/, ""));
+    }
+    expect(script).toContain("Design board, made-up data");
   });
 
   it("keeps design previews out of product visuals and the registry; Braavolabs has no registry screenshots", () => {

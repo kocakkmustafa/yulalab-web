@@ -33,6 +33,23 @@ Staleness caveat (not verified today): the on-screen texts are dated 2026-10-16 
 
 Personal-data check (viewed by eye): no name, e-mail, account, balance, photo or health value in any of the seven; only clock and status bar. Demo data: all are first-start or static catalogue screens of a fresh install, so there is no user data to leak; "demo data" is therefore true by construction, not by a seeded fixture. This list is a provenance statement of the existing files; I did not re-capture them.
 
+## Pictures drawn from our own code (YL-082, 2026-12-22)
+
+Eight pictures are drawn by scripts in this repository. The scripts were written by an AI coding session (Claude Code) on the founder's order; no picture generator, stock picture or downloaded texture is used. `node scripts/pictures/render.mjs` draws them again (a different Chromium version may move single pixels in the pictures with text; the pinned hashes are those of the committed files).
+
+| File | Script | Commit | What goes into it |
+|---|---|---|---|
+| `public/brand/yulalab-banner.png` | `scripts/pictures/banner.mjs` | `560ba54b` | wordmark in Hanken Grotesk (OFL-1.1, `scripts/fonts`), an arc of light, plus marks |
+| `public/experience/stella-dawn.webp` | `scripts/pictures/sky.mjs` | `e2779a24` | computed clouds and sky, no input file |
+| `public/experience/values-band.webp` | `scripts/pictures/ribbon.mjs` | `560ba54b` | computed band of light; the committed app icons of our seven products |
+| `public/projects/braavolabs/design-board-01-approvals.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
+| `public/projects/braavolabs/design-board-02-runs.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
+| `public/projects/braavolabs/design-board-03-run-audit.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
+| `public/projects/braavolabs/design-board-04-risk-monitor.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
+| `public/projects/braavolabs/design-board-05-agent-autonomy.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
+
+The five boards use the colours and the English interface texts of our own Braavolabs web app, the committed Braavolabs icon and Hanken Grotesk. All names, amounts, numbers and times are made up, and each board says "Design board, made-up data". They are drawings, not captures of the running app. The WebP twins (`-828w`, `-1200w`, `-1500w`) are made from the PNG by the same run. The origin of the app icons themselves is not part of this table (`docs/security/components.json`, product marks).
+
 ## Gap (left as is)
 
 - **LifeOS in-app screens (WEB-014):** the product page still shows six design boards plus one first-start capture. `ventures/lifeos/app` holds no store screenshots (only Flutter test goldens, which are test renders, not product screens) and has no built simulator app (`build/` holds only a device ipa/xcarchive, no simulator `.app`). A capture needs a new simulator build with demo data and the shared simulator lock: a separate task.

@@ -2,7 +2,8 @@
  * Static WebP twins of the design and development previews (WEB-016).
  *
  * The PNG originals are the evidence: tests pin their SHA-256 and they stay exactly as they are. Next to each one
- * sit three pre-generated WebP renditions (`<name>-<width>w.webp`, quality 90): two lanczos3 downscales and one
+ * sit three pre-generated WebP renditions (`<name>-<width>w.webp`, quality 90; the five Braavolabs boards 64, written by
+ * `scripts/pictures/render.mjs`): two lanczos3 downscales and one
  * at the master's own width (no resampling), so a high-density screen is never served less resolution than the
  * PNG had. The page offers them through `<picture>`; measured on 2026-12-04, one twin is 2-36% of its PNG's bytes
  * (the 38 downscaled twins together 15%, the 19 full-width twins together 12%, all 57 together 28%) and nothing is
