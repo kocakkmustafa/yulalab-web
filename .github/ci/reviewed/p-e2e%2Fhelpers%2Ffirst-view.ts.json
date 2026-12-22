@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/helpers/first-view.ts",
   "publishedSha256": null,
-  "candidateSha256": "aadfaa5b3acf41eae7ac70affc004d784f26ee5d8de17f6fbb5ca632b4352da7",
+  "candidateSha256": "718cbb2dd50d9eeb776a3ac757c9606319a3b188865d4859b823fd52fc79ea3b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint)"
+  "reason": "YL-041a: new Playwright specs and helpers for the first view (title and primary link, request list before paint) YL-041a: first-view specs after the independent review (title and link tests split, ancestor opacity, phone context)"
 }
