@@ -5,7 +5,8 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { createAltchaChallenge } from "@/server/altcha";
 import { claimOnce } from "@/server/once-claim";
-import { consumeRequestGate, GATE_RULES } from "@/server/request-gate";
+import { ipCounterSubject, ipNetworkSubjects } from "@/server/rate-limit";
+import { consumeRequestGate, GATE_RULES, gateKey } from "@/server/request-gate";
 import { encodePayload, solveChallenge } from "@/lib/forms/altcha-client";
 import { testDatabaseUrl } from "./helpers/attribution-db";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
@@ -245,25 +246,25 @@ describe("what the check and the quota store: every field (YL-072)", () => {
       const name = `SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${lang}` as const;
       vi.stubEnv(name, FAKE_TEMPLATE_IDS[name]);
     }
-    const headers = { "user-agent": AGENT, "accept-language": "xx-SENTINEL", referer: `${ORIGIN}/sentinel-page` };
+    const headers = {
+      "user-agent": AGENT, "accept-language": "xx-SENTINEL", referer: `${ORIGIN}/sentinel-page`,
+      "x-forwarded-for": "198.51.100.88", "x-nf-client-connection-ip": "198.51.100.89",
+    };
+    const geo = { city: "SENTINEL-CITY", country: { code: "ZZ-SENTINEL" } };
     const proofs = [await proof("lead"), await proof("data_request")];
-    vi.stubGlobal("Netlify", { context: { ip: V4 } });
+    vi.stubGlobal("Netlify", { context: { ip: V4, geo } });
     const lead = await send("leads", leadBody({ altcha: proofs[0] }), headers);
-    vi.stubGlobal("Netlify", { context: { ip: V6 } });
+    vi.stubGlobal("Netlify", { context: { ip: V6, geo } });
     const request = await send("dsr", dsrBody({ altcha: proofs[1] }), headers);
     expect([lead.status, request.status]).toEqual([201, 202]);
     for (const answer of [lead, request]) expect(answer.headers.get("set-cookie")).toBeNull();
 
-    // The two tables of the checks: a new column or a new kind of value has to be decided here first.
+    // The two tables of the checks. Columns over ALL migrations: db-role-matrix.test.ts.
     expect(await columns("request_gate_buckets")).toEqual(["expires_at", "hits", "key", "scope", "window_start"]);
     expect(await columns("request_gate_salts")).toEqual(["created_at", "day", "salt"]);
     const buckets = (await admin.query("SELECT * FROM request_gate_buckets ORDER BY scope")).rows;
-    const known = [...Object.values(GATE_RULES).map((rule) => rule.scope), "altcha_used"];
-    expect(buckets.filter((r) => r.scope === "altcha_used")).toHaveLength(2);
-    expect(buckets.length).toBeGreaterThan(4);
     for (const row of buckets) {
       expect(row.key).toMatch(HEX64);
-      expect(known).toContain(row.scope);
       expect(row.hits).toBe(1);
       expect(row.window_start).toBeInstanceOf(Date);
       expect(row.expires_at.getTime() - row.window_start.getTime()).toBeLessThanOrEqual(48 * HOUR);
@@ -271,6 +272,17 @@ describe("what the check and the quota store: every field (YL-072)", () => {
     const salts = (await admin.query("SELECT * FROM request_gate_salts")).rows;
     expect(salts).toHaveLength(1);
     expect(salts[0].salt).toHaveLength(32);
+    // Exactly these rows, and each key is the digest made with the salt of the day.
+    const key = (rule: { scope: string }, subject: string) => [rule.scope, gateKey(rule.scope, subject, new Date(), salts[0].salt)];
+    const [four, six, wide] = [ipCounterSubject(V4)!, ipCounterSubject(V6)!, ipNetworkSubjects(V6)!];
+    const G = GATE_RULES;
+    expect(buckets.filter((r) => r.scope !== "altcha_used").map((r) => [r.scope, r.key]).sort()).toEqual(
+      [
+        key(G.leadIpHour, four), key(G.leadIpDay, four), key(G.dataRequestIpHour, six), key(G.dataRequestIpDay, six),
+        key(G.dataRequestHomeDay, wide.home), key(G.dataRequestSiteDay, wide.site),
+      ].sort(),
+    );
+    expect(buckets.filter((r) => r.scope === "altcha_used")).toHaveLength(2);
 
     // Every row of every table, as text.
     const tables = (
@@ -288,7 +300,7 @@ describe("what the check and the quota store: every field (YL-072)", () => {
       return [raw, challenge.signature, challenge.parameters.nonce, challenge.parameters.salt, solution.derivedKey] as string[];
     });
     for (const part of parts) expect(part.length).toBeGreaterThan(15);
-    const visitor = [V4, "203.0.113", V6, "2001:db8", "abcd:1234", "SENTINEL-AGENT", "xx-SENTINEL", "sentinel-page"];
+    const visitor = ["198.51.100", "SENTINEL-CITY", "ZZ-SENTINEL", V4, "203.0.113", V6, "2001:db8", "abcd:1234", "SENTINEL-AGENT", "xx-SENTINEL", "sentinel-page"];
     // A digest without the daily salt could be undone by trying every address.
     const plainDigests = [V4, V6, "2001:db8:abcd:1234::/64"].map((v) => createHash("sha256").update(v).digest("hex"));
     const all = [...Object.values(text), loggedText(...(logs as never[]))].join("\n").toLowerCase();

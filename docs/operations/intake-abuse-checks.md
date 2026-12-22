@@ -70,11 +70,11 @@ block a merge). The studio form has no browser test of these states.
 
 | State | What the person gets | Proof |
 |---|---|---|
-| Check running | nothing to solve or click; "sending" in the live region, the form marked busy, a second Enter sends nothing | states; browser |
+| Check running | nothing to solve or click; "sending" in the live region, a second Enter sends nothing | states |
 | Check solved | nothing to notice; the proof goes along once | states; browser, with the real verifier |
 | Proof too old | a new one is made before sending | states; `altcha-proof-hook.test.tsx` |
-| Check failed | sent without a proof, refused with the mail link; the text stays, the next try makes a new proof | states; browser |
-| Body too large, too slow | refusal in the page's language with the mail link | states; deletion form in the browser |
+| Check failed | sent without a proof, refused with the mail link; the text stays, the next try makes a new proof | states; the refusal also in the browser |
+| Body too large, too slow | refusal with the mail link (contact, too large: asks for a shorter message instead) | states; deletion form in the browser |
 | Too many | same, "try again later" | states; deletion form in the browser |
 | Same error again | the text is a new node each time, so the live region changes again | states; `account-deletion-request-form.test.tsx`; deletion form in the browser |
 | Server away or fault | "we could not confirm that it arrived", with the mail link | states; browser |
@@ -92,9 +92,10 @@ place on the page. **Not proven by any test:** what a real screen reader says on
   run's delay. A missed run adds 24 hours: nothing else deletes on a quiet site (runbook §6 says how to see it). The
   purge is OFF today; it must run before either switch is turned on.
 - Every field: `request_gate_buckets` holds `key` (digest), `scope` (name of the rule), `window_start`, `hits`, `expires_at`;
-  `request_gate_salts` holds `day`, `salt`, `created_at`. `tests/intake-abuse-db.test.ts` fails when a column is added, and
-  reads every row of every table and the log after one message and one data request with both checks on: no address or
-  part of one, no browser name, language or page of origin, and no part of the proof.
+  `request_gate_salts` holds `day`, `salt`, `created_at`. `tests/db-role-matrix.test.ts` fails when a migration adds a
+  column. `tests/intake-abuse-db.test.ts` (tables of migrations 0001 to 0004 and 0009) sends one message and one data
+  request with both checks on and compares every counter key with the salted digest; no row of any table and no log
+  line holds an address or a part of one, a place, the browser's name or language header, the page of origin, or a part of the proof.
 - In the browser the check stores nothing: no cookie, no local or session storage.
 - Memory counter: `HMAC(random value of the process, address)`; never stored or logged.
 - The privacy page does not yet name the counter and the ledger. That sentence must be live **before**

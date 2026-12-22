@@ -80,12 +80,18 @@ if (leadsOpen) {
         await page.keyboard.type("ada@example.com");
         await page.keyboard.press("Tab");
         await expect(button(page)).toBeFocused();
-        expect(await button(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
+        // The ring in the theme's focus colour (#d7ff00 on the dark page), not the button's own black text colour.
+        expect(await button(page).evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineColor])).toEqual([
+          "solid",
+          "rgb(215, 255, 0)",
+        ]);
         await page.keyboard.press("Enter");
 
-        // While it runs: said in the live region, marked busy, and a second Enter sends nothing.
+        // While it runs: said in the live region, focus stays on the busy button, a second Enter sends nothing.
         await expect(status(page)).toHaveText(T.tr.sending);
-        await expect(box(page).locator("form")).toHaveAttribute("aria-busy", "true");
+        const busy = box(page).locator("form button[type=submit]");
+        await expect(busy).toHaveAttribute("aria-busy", "true");
+        await expect(busy).toBeFocused();
         await page.keyboard.press("Enter");
         release();
 
@@ -196,6 +202,20 @@ if (leadsOpen) {
       });
     }
 
+    test("the error text is readable in both themes", async ({ page }) => {
+      await open(page);
+      await field(page).fill("not-an-address");
+      await field(page).press("Enter");
+      const text = status(page).getByText(T.tr.errors.email, { exact: true });
+      // --yula-danger: light pink on the dark page, dark red on the light one (both above 4.5:1). axe cannot judge
+      // contrast over the page's gradient and reports it as "incomplete", so the colour itself is pinned.
+      for (const [theme, colour] of [["dark", "rgb(232, 157, 178)"], ["light", "rgb(154, 39, 71)"]] as const) {
+        await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+        await expect(text).toHaveCSS("color", colour);
+      }
+    });
+
+    // The form has no motion of its own today; this keeps it so. The page's own motion: globals.css and its specs.
     test("reduced motion: nothing in the form or around it moves while it sends", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       let release!: () => void;
@@ -250,6 +270,7 @@ if (leadsOpen) {
           : route.fulfill({ status: 202, json: { ok: true } });
       });
       await open(page);
+      await page.waitForLoadState("networkidle");
       expect(purposes).toEqual([]); // nothing is asked before the first interaction
       await field(page).fill("ada@example.com");
       await field(page).press("Enter");

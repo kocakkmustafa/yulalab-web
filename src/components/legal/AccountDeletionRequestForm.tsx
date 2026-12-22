@@ -99,13 +99,15 @@ export function AccountDeletionRequestForm({
 
   // Focus follows the outcome. The submit button (where focus sat) leaves the page on
   // success, so focus would fall to <body>: move it to the confirmation heading. After an
-  // error the field is enabled again: return to it so the person can fix and retry.
-  // Never pull it from somewhere else on the page: the answer can take a while.
+  // error return to the field so the person can fix and retry, without scrolling the page.
+  // Never pull it from another control on the page: the answer can take a while. An ancestor
+  // is not another control: Safari gives a clicked button no focus, <main tabindex="-1"> gets it.
   useEffect(() => {
     const active = document.activeElement;
-    if (active !== document.body && !wrapperRef.current?.contains(active)) return;
+    const wrapper = wrapperRef.current;
+    if (!wrapper || (active && !active.contains(wrapper) && !wrapper.contains(active))) return;
     if (state.kind === "sent") sentRef.current?.focus();
-    else if (state.kind === "error") emailRef.current?.focus();
+    else if (state.kind === "error") emailRef.current?.focus({ preventScroll: true });
   }, [state]);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -147,7 +149,7 @@ export function AccountDeletionRequestForm({
 
   // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
   const field =
-    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-base text-ink-100 placeholder:text-ink-400 disabled:opacity-60 focusable";
+    "mt-2 w-full rounded-lg bg-white/[0.04] border border-white/10 px-4 py-3 text-base text-ink-100 placeholder:text-ink-400 read-only:opacity-60 focusable";
   const sending = state.kind === "sending";
   const sent = state.kind === "sent";
   const contact = state.kind === "error" ? state.contact ?? FALLBACK_CONTACT : FALLBACK_CONTACT;
@@ -169,7 +171,6 @@ export function AccountDeletionRequestForm({
             onSubmit={onSubmit}
             onFocusCapture={() => altcha.warm()}
             noValidate
-            aria-busy={sending}
             className="mt-4 glass p-7 flex flex-col gap-5"
           >
             <div>
@@ -186,7 +187,7 @@ export function AccountDeletionRequestForm({
                 autoComplete="email"
                 dir="ltr"
                 className={field}
-                disabled={sending}
+                readOnly={sending}
                 aria-invalid={state.kind === "error" && state.code === "email" ? true : undefined}
                 aria-describedby={statusId}
               />
@@ -194,7 +195,7 @@ export function AccountDeletionRequestForm({
 
             <div id={statusId} role="status" aria-live="polite" className="min-h-[1.5rem] text-[14px] leading-[1.6]">
               {state.kind === "error" ? (
-                <span key={attempt} className="text-[#FF8A8A]">
+                <span key={attempt} className="text-[var(--yula-danger)]">
                   {t(`errors.${state.code}`)}
                   {state.code !== "email" ? (
                     <>{" "}<a className="underline focusable" href={`mailto:${contact}?subject=${SUBJECT[product]}`}>{contact}</a></>
@@ -203,10 +204,16 @@ export function AccountDeletionRequestForm({
               ) : sending ? t("sending") : null}
             </div>
 
+            {/* While it sends: not `disabled`, which would drop the focus to <body>; `inFlight` stops a second send.
+                Busy is said here and not on the form: it would hold back the live region inside.
+                The outline colour: `focusable` takes the text colour, black on the dark page. */}
             <button
               type="submit"
-              disabled={!hydrated || sending}
-              className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 focusable"
+              disabled={!hydrated}
+              aria-disabled={sending || undefined}
+              aria-busy={sending}
+              style={{ outlineColor: "var(--yula-focus)" }}
+              className="self-start rounded-lg bg-[#C3F400] px-6 py-3 font-medium text-black disabled:opacity-60 aria-disabled:opacity-60 focusable"
             >
               {sending ? t("sending") : t("submit")}
             </button>

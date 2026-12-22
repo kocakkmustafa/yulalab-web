@@ -133,14 +133,16 @@ describe.each(KINDS)("%s form", (kind) => {
     await waitFor(() => expect(net.asked).toHaveLength(1));
     expect(net.posts).toHaveLength(0);
     expect(view.heard()).toBe(texts(kind, lang).sending);
-    expect(view.form.getAttribute("aria-busy")).toBe("true");
-    expect(view.button.disabled).toBe(true);
+    expect([view.form, view.button].some((el) => el.getAttribute("aria-busy") === "true")).toBe(true);
+    expect(view.button.disabled || view.button.getAttribute("aria-disabled") === "true").toBe(true);
+    await view.send(); // Enter again: nothing new is asked or sent
     expect(view.button.textContent).toBe(texts(kind, lang).sending);
     // No puzzle, no widget, no frame: the form has the controls it had before.
     expect(view.form.querySelectorAll("input, select, textarea, button, a")).toHaveLength(controls);
     expect(view.container.querySelector("iframe, canvas, [data-altcha]")).toBeNull();
     issue(await challenge(kind));
-    await waitFor(() => expect(net.posts).toHaveLength(1));
+    await waitFor(() => expect(view.container.querySelector("form")).toBeNull());
+    expect([net.asked.length, net.posts.length]).toEqual([1, 1]);
   });
 
   it("solved: the proof goes along, the outcome is heard", async () => {

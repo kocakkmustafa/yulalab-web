@@ -293,6 +293,38 @@ describe("failures", () => {
     },
   );
 
+  it.each([[429, { error: "rate_limited", ...CONTACT }], [202, { status: "submitted" }]])(
+    "%i: focus on the <main> around the form (Safari after a click) still goes to the outcome (YL-072)",
+    async (status, body) => {
+      vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => json(status, body)));
+      const main = document.body.appendChild(document.createElement("main"));
+      main.tabIndex = -1;
+      try {
+        const view = mount("lifeos", "en");
+        main.append(view.container);
+        fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+        main.focus();
+        await act(async () => { fireEvent.submit(view.form); });
+        expect(document.activeElement).toBe(status === 202 ? view.container.querySelector("[data-account-deletion-sent] h3") : view.email);
+      } finally {
+        main.remove();
+      }
+    },
+  );
+
+  it("while it sends, focus stays on the button and the live region is not inside anything busy (YL-072)", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(() => new Promise<Response>(() => {})));
+    const view = mount("lifeos", "en");
+    fireEvent.change(view.email, { target: { value: "ada@example.com" } });
+    view.button().focus();
+    await act(async () => { fireEvent.click(view.button()); });
+    expect(document.activeElement).toBe(view.button());
+    expect(view.button().getAttribute("aria-disabled")).toBe("true");
+    const region = view.container.querySelector('form [role="status"]')!;
+    expect(region.textContent).toBe("Sending…");
+    expect(region.closest('[aria-busy="true"]')).toBeNull();
+  });
+
   it("keeps a double click to one pending request and bounds a request that never answers", async () => {
     vi.useFakeTimers();
     const fetched = vi.fn<typeof fetch>(() => new Promise<Response>(() => {}));
@@ -303,7 +335,7 @@ describe("failures", () => {
     fireEvent.click(view.button());
     fireEvent.submit(view.form);
     expect(fetched).toHaveBeenCalledTimes(1);
-    expect(view.form.getAttribute("aria-busy")).toBe("true");
+    expect(view.button().getAttribute("aria-busy")).toBe("true");
     await act(async () => { await vi.advanceTimersByTimeAsync(DELETION_REQUEST_TIMEOUT_MS + 10); });
     expect(view.container.textContent).toContain("could not confirm that your request arrived");
     expect(view.email.value).toBe("ada@example.com");
