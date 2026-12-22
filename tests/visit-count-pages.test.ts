@@ -138,7 +138,7 @@ describe("events and values", () => {
   });
 
   it("knows every address a product page or a product card links to", () => {
-    const links = projects.flatMap((p) => p.links.map((link) => link.href)).filter((href) => href?.startsWith("https://"));
+    const links = projects.flatMap((p) => p.links.map((link) => link.href)).filter((href): href is string => Boolean(href?.startsWith("https://")));
     expect(links.length).toBeGreaterThan(2);
     for (const href of links) {
       const result = parseEventPayload({ ...message("store_outbound", "/projects/lifeos"), target: href });

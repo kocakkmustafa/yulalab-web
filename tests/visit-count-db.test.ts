@@ -145,7 +145,8 @@ describe("totals read back", () => {
   });
 
   it("a refusing browser leaves nothing, whatever way it says so", async () => {
-    for (const headers of [{ "sec-gpc": "1" }, { dnt: "1" }, { cookie: "NEXT_LOCALE=tr; yula_uncounted=1" }]) {
+    const refusals: Record<string, string>[] = [{ "sec-gpc": "1" }, { dnt: "1" }, { cookie: "NEXT_LOCALE=tr; yula_uncounted=1" }];
+    for (const headers of refusals) {
       expect(await send(home(1), { headers })).toBe(204);
       expect(await send(home(1), { headers: { ...headers, origin: "https://links.yulalab.com" } })).toBe(204);
     }
