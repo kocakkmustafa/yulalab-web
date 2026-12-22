@@ -1,0 +1,208 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createDriver, madeUpAddress } from "../scripts/ops/load/driver";
+import { evaluate, figuresOf, reconcile } from "../scripts/ops/load/evaluate";
+import { SCENARIOS, type WritePlan } from "../scripts/ops/load/scenarios";
+import { readMails, readRows, setFault, siteSettings, startProvider, startWire } from "../scripts/ops/load/stand";
+import { testDatabaseUrl } from "./helpers/attribution-db";
+import { openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
+
+/**
+ * YL-076, the dry run: a handful of requests of the load tool against a small local server. The pages are made up; the
+ * forms are the site's real handlers on a throwaway database with every migration, behind the tool's own wire and with
+ * its pretended mail provider.
+ */
+const PREFIX = "t_load_dry";
+const realFetch = globalThis.fetch;
+let database: RoleDatabase;
+let provider: Awaited<ReturnType<typeof startProvider>>;
+let wire: Awaited<ReturnType<typeof startWire>>;
+let server: http.Server;
+let address: string;
+let settings: Record<string, string>;
+/** What the made-up pages do. */
+const pages = { status: 200, extra: "", hang: false };
+const drivers: ReturnType<typeof createDriver>[] = [];
+const newDriver = (run: string, timeoutMs?: number) => {
+  const driver = createDriver(address, { run, timeoutMs, random: () => 0.5 });
+  drivers.push(driver);
+  return driver;
+};
+
+async function answer(request: Request): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  if (pathname === "/api/leads") return (await import("@/app/api/leads/route")).POST(request);
+  if (pathname === "/api/data-request") return (await import("@/app/api/data-request/route")).POST(request);
+  if (pathname === "/api/challenge") return (await import("@/app/api/challenge/route")).GET(request);
+  if (pathname === "/api/mail") return (await import("@/app/api/mail/route")).GET(request);
+  if (pathname === "/api/health") return Response.json({ ok: true });
+  if (pathname.endsWith(".js")) return new Response("");
+  if (pages.hang) return new Promise(() => {});
+  const locale = /^\/(en|es-419|pt-BR|de|fr|ja|ar|it|ko|id|pl|hi|zh-Hans)(?=\/|$)/.exec(pathname)?.[1] ?? "tr";
+  return new Response(`<!doctype html><html lang="${locale}"><script src="/_next/static/a.js"></script>${pathname}${pages.extra}</html>`, { status: pages.status });
+}
+
+beforeAll(async () => {
+  database = await openRoleDatabase(PREFIX);
+  provider = await startProvider();
+  wire = await startWire(Number(new URL(testDatabaseUrl(PREFIX)).port || 5432));
+  server = http.createServer((incoming, outgoing) => {
+    const chunks: Buffer[] = [];
+    incoming.on("data", (chunk: Buffer) => chunks.push(chunk));
+    incoming.on("end", () => {
+      const body = Buffer.concat(chunks);
+      void answer(new Request(`http://127.0.0.1${incoming.url}`, { method: incoming.method, headers: incoming.headers as Record<string, string>, ...(body.length ? { body } : {}) }))
+        .then(async (response) => outgoing.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer())), () => outgoing.writeHead(500).end());
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  settings = siteSettings({ url: `postgres://127.0.0.1:${wire.port}/${PREFIX}_db`, schema: PREFIX, role: database.role as never }, provider.url).base;
+}, 180_000);
+
+afterAll(async () => {
+  server.closeAllConnections();
+  await new Promise((resolve) => server.close(resolve));
+  const { resetPool } = await import("@/server/db");
+  for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
+  await resetPool("intake");
+  await resetPool("mail");
+  vi.unstubAllEnvs();
+  await wire.stop();
+  await provider.stop();
+  await database.close();
+}, 60_000);
+
+beforeEach(async () => {
+  for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
+  vi.stubGlobal("fetch", (input: string, init?: RequestInit) => {
+    const url = new URL(input);
+    if (url.hostname !== "api.sendgrid.com") throw new Error("the dry run knows one provider only");
+    return realFetch(new URL(url.pathname, provider.url), init);
+  });
+  for (const method of ["error", "warn"] as const) vi.spyOn(console, method).mockImplementation(() => {});
+  await database.admin.query("TRUNCATE leads, lead_consents, event_outbox, data_requests, request_gate_buckets CASCADE");
+  provider.accepted.clear();
+  Object.assign(pages, { status: 200, extra: "", hang: false });
+});
+afterEach(() => {
+  drivers.splice(0).forEach((driver) => driver.close());
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const people = (kind: WritePlan["kind"], count: number): WritePlan => ({ kind, shape: "people", count, perSecond: 50 });
+const count = async () => reconcile(drivers[drivers.length - 1].attempts, await readRows(database.admin));
+const mailRun = (driver: ReturnType<typeof createDriver>) => driver.send("mail-run", "/api/mail", { headers: { authorization: "Bearer load-test-only-mail-secret" } });
+
+describe("dry run", () => {
+  it("reads, writes and mails, and the numbers of rows, receipts and mails agree", async () => {
+    const driver = newDriver("dry1");
+    await driver.warmUp();
+    const [visited] = await Promise.all([
+      driver.visit({ stages: [{ sessions: 6, rampSeconds: 0.2, holdSeconds: 1 }], quietSeconds: 0, shares: { page: 3, read: 2, write: 1 } }, { thinkMs: () => 100 }),
+      driver.write(people("contact", 3)), driver.write(people("request", 2)),
+    ]);
+    await mailRun(driver);
+    expect(visited).toMatchObject({ peak: 6 });
+    expect(visited.heldSeconds).toBeGreaterThanOrEqual(1);
+    for (const kind of ["page", "file", "read", "write", "mail-run"] as const) {
+      const figures = figuresOf(driver.samples.filter((s) => s.class === kind));
+      expect([kind, figures.errors]).toEqual([kind, {}]);
+      expect(figures.ok).toBeGreaterThan(0);
+    }
+    expect(await count()).toMatchObject({ offered: 5, accepted: 5, found: 5, wrongReceipts: 0, incomplete: 0, foreign: 0 });
+    expect(await readMails(database.admin, provider.accepted)).toEqual({ accepted: 5, twice: 0, waiting: 0, unknown: 0, summary: 0 });
+    const { rows } = await database.admin.query("SELECT email FROM leads UNION SELECT email FROM data_requests");
+    expect(rows.every(({ email }) => /^load-dry1-\d+@example\.invalid$/.test(email))).toBe(true);
+    // A handful of requests is never a pass, however clean.
+    const raw = { scenario: "mixed", scale: 0.01, stopped: null, legal: driver.legal, records: await count() };
+    expect(evaluate(SCENARIOS.find((one) => one.id === "mixed")!, raw).verdict).toBe("failed");
+  }, 60_000);
+
+  it("several products of one person, a repeated click, and one address with too many messages", async () => {
+    const driver = newDriver("dry2");
+    await driver.write({ kind: "contact", shape: "products", count: 3, perSecond: 50 });
+    await driver.write({ kind: "request", shape: "products", count: 2, perSecond: 50 });
+    await driver.write({ kind: "contact", shape: "clicks", count: 1, each: 3, perSecond: 50 });
+    expect(await count()).toMatchObject({ offered: 6, accepted: 6, found: 6, duplicates: 0, wrongReceipts: 0, unanswered: 0 });
+    await driver.write({ kind: "contact", shape: "one-address", count: 5, perSecond: 50 });
+    expect(await count()).toMatchObject({ offered: 11, accepted: 9, refused: 2, found: 9, storedAlthoughRefused: 0 });
+  }, 60_000);
+
+  it.each(["db-away", "counter-away"] as const)("%s: no receipt is given, and the second try is stored once", async (fault) => {
+    const driver = newDriver("dry3");
+    await setFault(fault, true, { wire, provider, admin: database.admin });
+    try {
+      await driver.write(people("contact", 1));
+      await driver.write(people("request", 1));
+    } finally {
+      await setFault(fault, false, { wire, provider, admin: database.admin });
+    }
+    expect(await count()).toMatchObject({ offered: 2, unanswered: 2, accepted: 0, found: 0 });
+    expect(driver.openSubmissions()).toBe(2);
+    await driver.sendAgain();
+    expect(await count()).toMatchObject({ offered: 2, unanswered: 0, accepted: 2, found: 2, duplicates: 0 });
+  }, 60_000);
+
+  it("a lost answer to the last COMMIT: the row exists without a receipt, the second try names the same row", async () => {
+    const driver = newDriver("dry4");
+    await setFault("submit-timeout", true, { wire, provider, admin: database.admin });
+    try {
+      await driver.write(people("contact", 1));
+    } finally {
+      await setFault("submit-timeout", false, { wire, provider, admin: database.admin });
+    }
+    expect(await count()).toMatchObject({ unanswered: 1, accepted: 0, found: 1, falseReceipts: 0 });
+    await driver.sendAgain();
+    expect(await count()).toMatchObject({ unanswered: 0, accepted: 1, found: 1, wrongReceipts: 0, duplicates: 0 });
+  }, 60_000);
+
+  it("a provider that answers 503 keeps the mail in the queue, and it leaves once", async () => {
+    const driver = newDriver("dry5");
+    await setFault("mail-503", true, { wire, provider, admin: database.admin });
+    try {
+      await driver.write(people("contact", 1));
+      expect((await mailRun(driver)).status).toBe(503);
+      expect(await readMails(database.admin, provider.accepted)).toMatchObject({ accepted: 0, waiting: 1 });
+    } finally {
+      await setFault("mail-503", false, { wire, provider, admin: database.admin });
+    }
+    expect((await mailRun(driver)).status).toBe(200);
+    expect(await readMails(database.admin, provider.accepted)).toEqual({ accepted: 1, twice: 0, waiting: 0, unknown: 0, summary: 0 });
+  }, 60_000);
+
+  it("the month's mails are used up: a message is kept for the summary, a data request is refused and not stored", async () => {
+    const now = new Date();
+    const { quotaUsedUp } = siteSettings({ url: "postgres://127.0.0.1:1024/x", schema: PREFIX, role: database.role as never }, provider.url, now);
+    for (const [name, value] of Object.entries(quotaUsedUp)) vi.stubEnv(name, value);
+    const driver = newDriver("dry6");
+    await driver.write(people("contact", 1));
+    await driver.write(people("request", 1));
+    const lastDay = new Date(Date.now() + 86_400_000).getUTCDate() === 1; // Then the wait is under a day and the request is queued.
+    expect(await count()).toMatchObject(lastDay ? { accepted: 2, refused: 0, found: 2 } : { accepted: 1, refused: 1, found: 1, storedAlthoughRefused: 0 });
+  }, 60_000);
+
+  it("notices a wrong legal page, an error page and a page that never answers", async () => {
+    const driver = newDriver("dry7", 300);
+    await driver.warmUp([{ path: "/terms", locale: "tr", legal: true }, { path: "/privacy", locale: "tr", legal: true }]);
+    const visit = () => driver.visit({ stages: [{ sessions: 12, rampSeconds: 0.1, holdSeconds: 0.5 }], quietSeconds: 0, shares: { page: 12, read: 0, write: 0 } }, { thinkMs: () => 50 });
+    pages.extra = "changed";
+    await visit();
+    pages.status = 500;
+    await visit();
+    pages.hang = true;
+    await visit();
+    const { errors } = figuresOf(driver.samples.filter((s) => s.class === "page"));
+    expect(errors["server 500"]).toBeGreaterThan(0);
+    expect(errors.timeout).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("uses only addresses set aside for load tests, a different one per person", () => {
+    const some = Array.from({ length: 70_000 }, (_, i) => madeUpAddress(i));
+    expect(new Set(some).size).toBe(70_000);
+    expect(some.every((ip) => /^198\.1[89]\./.test(ip))).toBe(true);
+  });
+});
