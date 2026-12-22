@@ -680,7 +680,7 @@ describe("verify-components --installed is blocking (YL-081b)", () => {
       const steps = Object.fromEntries(names.map((n) => [n, { outcome: n === "components" ? components : "success", conclusion: "success" }]));
       const r = spawnSync("python3", ["-I", "-"], {
         input: script, encoding: "utf8", cwd: path.resolve(import.meta.dirname, ".."),
-        env: { ...process.env, RUNNER_TEMP: dir, GITHUB_STEP_SUMMARY: path.join(dir, "summary.md"), STEP_RESULTS: JSON.stringify(steps) },
+        env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", RUNNER_TEMP: dir, GITHUB_STEP_SUMMARY: path.join(dir, "summary.md"), STEP_RESULTS: JSON.stringify(steps) },
       });
       const report = JSON.parse(readFileSync(path.join(dir, "verification-evidence", "verification-results.json"), "utf8")) as { technical_checks: string; blocking_issues: string[] };
       rmSync(dir, { recursive: true, force: true });
