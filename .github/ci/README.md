@@ -256,7 +256,7 @@ no longer changes on every pull request. The check itself is unchanged: the
 - Refresh after changing any tracked file: commit, then
   `python3 -I -B .github/ci/refresh-pins.py`, then commit `tree-pin.txt`
   (it is idempotent; `--check` verifies without writing; `--rev <ref>` pins another
-  ref such as `origin/release/2026-12`).
+  ref such as a remote branch).
 - Merging `main`: every pull request still changes `tree-pin.txt`, so two merges
   still conflict on that one line (the serial-merge guarantee that the merged tree
   is the tree CI tested). Resolve it with any valid value, `git add`, run
@@ -420,7 +420,7 @@ Ignore lists: an optional `osv-scanner.toml` in the repo root (not present today
 
 `check-reports.py` (tests and mutations: `test-check-reports.py`, run in the fixtures step) turns a job red when the report it should have written is missing, empty, not JSON or holds no test, and lists skipped test files by name and count in the job summary (a skip alone never fails it; the existing gates own that rule). Used by: `unit` (unit JSON and `coverage/coverage-summary.json`, step `unit_reports`; since YL-081 a plain job step, red on failure), both Playwright shard jobs, `w8-unit`, `lighthouse` (`summary.md`, `results.json`) and `mobile-e2e` (now `--reporter=list,json`). `leads-open-e2e` writes no JSON report and stays as it was. `scripts/verify-components.mjs --installed` runs once, in `production-mode`, and is blocking since YL-081b: step `components` is in the `required` list of the collect step, so a failure turns the job red (the first Linux run passed in both jobs: 904 packages, 0 problems; source: `projects/yulalab/directions.md`, 2026-12-22 10:56). `mobile-e2e` no longer repeats it.
 
-### Job time limits (YL-081b, YL-081)
+### Job time limits (YL-081b, YL-081, YL-081d)
 
 Rule: `timeout-minutes` is at least twice the highest time, rounded up to 5 minutes, never below 5. A matrix job has one limit, from its slowest shard. No step has its own limit. The test `tests/ci-required-gate.test.ts` ("job time limits") reads this table and fails when a job has no limit, is missing here, differs from `ci.yml`, or is below twice its time. Goal of YL-081: every job under 10 minutes, the longest with at least 2 minutes of room. No limit was raised.
 
@@ -429,15 +429,26 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | Jobs | Highest time (min) | Limit (min) | Was | Basis |
 |---|---|---|---|---|
 | `production-mode` | 5.6 | 15 | 25 | estimate: slowest run 11.7 minus its unit step 6.1 (the unit step moved to `unit`) |
-| `unit` | 7.0 | 15 | new | estimate: unit step at most 6.1 plus setup about 0.9 (containers, links checkout, install) |
-| `production-e2e` (4 shards, slowest) | 6.8 | 15 | 15 | three runs 2026-12-22 10:23; the five-run maximum is 8.1, see the open point |
-| `w8-regression` (4 shards, slowest) | 9.0 | 30 | 30 | five-run maximum of the old three shards, before the split to four; four shards should average about 5 |
+| `unit` | 7.0 | 15 | new | estimate: unit step at most 6.1 plus setup about 0.9 (containers, links checkout, install); YL-081d adds the shard guard test (13 `playwright --list` runs, 74 s on a 10-core laptop, in parallel with other files): read the real `unit` time of the first runs |
+| `production-e2e` (4 shards, slowest) | 5.5 | 15 | 15 | estimate (YL-081d): slowest shard by measured time 206 s of tests plus setup 2.1; in run 51112654187 shard 1/4 took 8.6 with count-balanced shards |
+| `w8-regression` (4 shards, slowest) | 8.3 | 30 | 30 | estimate (YL-081d): slowest shard 241 s of tests plus setup 2.2, plus 2 for a slow Chromium install as seen on shard 3/4 (10.3 with count-balanced shards) |
 | `lighthouse` | 6.1 | 15 | 15 | five runs |
 | `leads-open-e2e` | 4.9 | 10 | 10 | three runs; the five-run maximum is 5.2, see the open point |
 | `candidate-e2e` | 9.0 | 20 | new | estimate, never run before 2026-12-22; its first runs decide; reports, does not block |
-| `mobile-e2e` (2 shards, slowest) | 5.8 | 20 | 20 | estimate: setup and build 2.3 plus half of the longest test step 7.0 (whole job took up to 9.0) |
+| `worker-boundary` | 12.0 | 30 | new | estimate, never run before 2026-12-22; its first runs decide; reports, does not block |
+| `mobile-e2e` (2 shards, slowest) | 5.6 | 20 | 20 | estimate (YL-081d): 202 s of tests per shard plus setup 2.2 (shard 1/2 took 7.3 with count-balanced shards) |
 | `w8-unit` | 0.5 | 5 | 5 | five runs |
 | `osv-scanner`, `gitleaks` | 0.5 | 5 | 5 | five runs (gates, scans and W8 unit at most 0.5) |
 | `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.5 | 5 | 5 | five runs |
 
-Open point: by the five-run data `production-e2e` (8.1, twice is 16.2) and `leads-open-e2e` (5.2, twice is 10.4) are under the rule of twice the time; the limits were not raised because YL-081 forbids raising a limit. Decision for the manager: 20 and 15 would follow the rule.
+Open point: by the five-run data `leads-open-e2e` (5.2, twice is 10.4) is under the rule of twice the time; the limit was not raised because YL-081 forbids raising a limit. Decision for the manager: 15 would follow the rule. (`production-e2e` was in the same state with 8.1 before YL-081d; its estimate is now 5.5.)
+
+### Shard balance (YL-081d)
+
+Playwright's `--shard=N/M` cuts the ordered test list into M contiguous slices of equal test COUNT. Equal count is not equal time: in run 51112654187 one production shard held `a11y-all-routes` (3 tests, 177 s) and took 8.6 minutes, while another took 3.2; one W8 shard held the 55 slow tests of `experience.spec.ts` and took 10.3 (its Chromium install alone was 170 s against 43 s on the others).
+
+The three sharded e2e jobs therefore set `PWTEST_SHARD_WEIGHTS` (a Playwright variable, colon separated, one number per shard). The slice sizes become `floor(weight * tests / sum of weights)`, the remainder goes round robin. The weights in `ci.yml` are the tests per shard, so they cut at measured time: production `3:242:199:589`, w8-regression `50:65:36:74`, mobile `26:242`. The gate scripts and `--shard=N/M` are unchanged, so each shard still reports its own identity. The variable is internal to Playwright 1.62.1 (pinned by the lockfile); the guard test fails if an upgrade changes what it does.
+
+Guard: `tests/ci-shard-balance.test.ts` lists the real tests of each project with the job's own weights and checks (1) every test is in exactly one shard (new files included), (2) the slice sizes follow the weights (within 5 tests: a `serial` spec file is one group and moves whole), (3) the slowest shard is at most 25 percent above the mean, using the measured seconds of `shard-durations.json` (a file not in it counts at the project mean), (4) the weights in `ci.yml` match the shard count. When (2) fails after tests were added, the test prints suggested weights; put them into `ci.yml`. Refresh `shard-durations.json` from the job logs (`Slowest tests` / list reporter times) of a newer main run when the numbers drift.
+
+Room: the 162 W8 browser tests of YL-043 and the `candidate-e2e` job of YL-045 come with their own branches. New tests are spread in proportion to the weights; if W8 shards pass about 8 minutes, add a fifth shard (matrix, `--shard`, gate identity list and this table) instead of raising a limit.

@@ -1,0 +1,206 @@
+import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { promisify } from "node:util";
+import { describe, expect, it } from "vitest";
+
+// YL-081d: Playwright cuts `--shard=N/M` by test COUNT. The e2e jobs set PWTEST_SHARD_WEIGHTS so the slices follow measured
+// time instead. This guard keeps that true: every test is in exactly one shard, and the shards stay even in measured seconds.
+// Weights: .github/workflows/ci.yml. Measured seconds: .github/ci/shard-durations.json. Explanation: .github/ci/README.md.
+const root = path.resolve(import.meta.dirname, "..");
+const { parse: parseYaml } = createRequire(import.meta.url)("../node_modules/.pnpm/node_modules/yaml") as { parse: (text: string) => unknown };
+type Step = { env?: Record<string, string>; run?: string };
+type Job = { steps?: Step[]; strategy?: { matrix?: { shard?: number[] } } };
+const jobs = (parseYaml(readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8")) as { jobs: Record<string, Job> }).jobs;
+const durations = JSON.parse(readFileSync(path.join(root, ".github/ci/shard-durations.json"), "utf8")) as {
+  projects: Record<string, { mean_seconds_per_test: number; files: Record<string, { tests: number; seconds: number }> }>;
+};
+
+const PROJECTS = [
+  { job: "production-e2e", project: "production" },
+  { job: "w8-regression", project: "w8-regression" },
+  { job: "mobile-e2e", project: "mobile" },
+];
+const MAX_OVER_MEAN = 1.25; // slowest shard may be at most 25 percent above the mean shard (measured seconds)
+
+type TestId = { id: string; file: string };
+
+const weightsOf = (jobId: string): number[] => {
+  const step = (jobs[jobId].steps ?? []).find((st) => st.env?.PWTEST_SHARD_WEIGHTS !== undefined);
+  expect(step, `${jobId} sets PWTEST_SHARD_WEIGHTS on its playwright step`).toBeDefined();
+  return String(step?.env?.PWTEST_SHARD_WEIGHTS).split(":").map(Number);
+};
+
+// Same arithmetic as Playwright 1.62.1 filterForShard: floor(weight * total / sum), remainder round robin from shard 1.
+export const sliceSizes = (weights: number[], total: number): number[] => {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const sizes = weights.map((w) => Math.floor((w * total) / sum));
+  const rest = total - sizes.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < rest; i++) sizes[i % sizes.length]++;
+  return sizes;
+};
+const slices = (all: TestId[], weights: number[]): TestId[][] => {
+  let from = 0;
+  return sliceSizes(weights, all.length).map((n) => all.slice(from, (from += n)));
+};
+
+// Counts per id, not a set: a loop in a spec can make several tests with the same file, line and title.
+export const partitionProblems = (all: TestId[], shards: TestId[][]): string[] => {
+  const count = (list: TestId[]): Map<string, number> => {
+    const m = new Map<string, number>();
+    for (const t of list) m.set(t.id, (m.get(t.id) ?? 0) + 1);
+    return m;
+  };
+  const want = count(all);
+  const got = count(shards.flat());
+  const problems: string[] = [];
+  for (const [id, n] of want) {
+    const g = got.get(id) ?? 0;
+    if (g < n) problems.push(`missing from every shard (${g} of ${n}): ${id}`);
+    if (g > n) problems.push(`in more than one shard (${g} of ${n}): ${id}`);
+  }
+  for (const id of got.keys()) if (!want.has(id)) problems.push(`not in the full list: ${id}`);
+  return problems;
+};
+
+const secondsOf = (project: string, t: TestId): number => {
+  const p = durations.projects[project];
+  const f = p.files[t.file];
+  return f ? f.seconds / f.tests : p.mean_seconds_per_test;
+};
+export const balanceProblems = (times: number[], maxOverMean = MAX_OVER_MEAN): string[] => {
+  const mean = times.reduce((a, b) => a + b, 0) / times.length;
+  const worst = Math.max(...times);
+  return worst > mean * maxOverMean ? [`slowest shard ${worst.toFixed(0)} s is more than ${((maxOverMean - 1) * 100).toFixed(0)} percent above the mean ${mean.toFixed(0)} s`] : [];
+};
+// Weights (tests per shard) that cut the ordered list at equal measured seconds; printed when the balance fails.
+export const suggestWeights = (project: string, all: TestId[], n: number): number[] => {
+  const times = all.map((t) => secondsOf(project, t));
+  const target = times.reduce((a, b) => a + b, 0) / n;
+  const sizes: number[] = [];
+  let acc = 0;
+  let count = 0;
+  for (const t of times) {
+    acc += t;
+    count++;
+    if (sizes.length < n - 1 && acc >= target * (sizes.length + 1) - t / 2) {
+      sizes.push(count);
+      count = 0;
+    }
+  }
+  sizes.push(count);
+  return sizes;
+};
+
+const run = promisify(execFile);
+const listTests = async (project: string, shard?: { current: number; weights: number[] }): Promise<TestId[]> => {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.CI;
+  delete env.PWTEST_SHARD_WEIGHTS;
+  delete env.NEXT_PUBLIC_W8_EXPERIENCE; // the w8-unit job sets it; each project is listed with its own CI value
+  if (project === "w8-regression") env.NEXT_PUBLIC_W8_EXPERIENCE = "1";
+  const args = ["exec", "playwright", "test", "--list", `--project=${project}`, "--grep-invert", "@hardware-webgl", "--reporter=json"];
+  if (shard) {
+    args.push(`--shard=${shard.current}/${shard.weights.length}`);
+    env.PWTEST_SHARD_WEIGHTS = shard.weights.join(":");
+  }
+  const { stdout } = await run("pnpm", args, { cwd: root, env, maxBuffer: 256 * 1024 * 1024 });
+  const out: TestId[] = [];
+  const visit = (suite: { specs?: { file: string; line: number; title: string; tests: unknown[] }[]; suites?: unknown[] }): void => {
+    for (const s of suite.specs ?? []) out.push({ id: `${s.file}:${s.line}:${s.title}`, file: s.file });
+    for (const child of suite.suites ?? []) visit(child as typeof suite);
+  };
+  for (const s of (JSON.parse(stdout) as { suites: unknown[] }).suites) visit(s as Parameters<typeof visit>[0]);
+  return out;
+};
+
+const fake = (n: number, file = "a.spec.ts", from = 0): TestId[] => Array.from({ length: n }, (_, i) => ({ id: `${file}:${from + i}:t`, file }));
+
+describe("the shard checks go red both ways (YL-081d)", () => {
+  const all = fake(10);
+  const exact = [all.slice(0, 3), all.slice(3, 7), all.slice(7)];
+
+  it("an exact partition is clean", () => {
+    expect(partitionProblems(all, exact)).toEqual([]);
+  });
+
+  it("a test in two shards is red", () => {
+    const twice = [exact[0], [...exact[1], all[0]], exact[2]];
+    expect(partitionProblems(all, twice).join("\n")).toContain("in more than one shard");
+  });
+
+  it("a test in no shard is red", () => {
+    const lost = [exact[0], exact[1].slice(1), exact[2]];
+    expect(partitionProblems(all, lost).join("\n")).toContain("missing from every shard");
+  });
+
+  it("a new spec file lands in exactly one shard, whichever weights are used", () => {
+    for (const weights of [[3, 4, 3], [1, 1, 1], [26, 242, 5], [0, 5, 5]]) {
+      const grown = [...all, ...fake(7, "new-file.spec.ts")];
+      expect(partitionProblems(grown, slices(grown, weights))).toEqual([]);
+      expect(sliceSizes(weights, grown.length).reduce((a, b) => a + b, 0)).toBe(grown.length);
+    }
+  });
+
+  it("uneven measured time is red, even time is clean", () => {
+    expect(balanceProblems([100, 100, 100, 100])).toEqual([]);
+    expect(balanceProblems([330, 100, 100, 100]).join("\n")).toContain("above the mean");
+    expect(balanceProblems([120, 100, 100, 80])).toEqual([]);
+  });
+
+  it("the suggested weights cut a lopsided list evenly", () => {
+    durations.projects.__probe = { mean_seconds_per_test: 1, files: { "heavy.spec.ts": { tests: 3, seconds: 90 } } };
+    try {
+      const list = [...fake(30, "light.spec.ts"), ...fake(3, "heavy.spec.ts"), ...fake(30, "light2.spec.ts")];
+      const weights = suggestWeights("__probe", list, 3);
+      const times = slices(list, weights).map((s) => s.reduce((a, t) => a + secondsOf("__probe", t), 0));
+      expect(balanceProblems(times, 1.3)).toEqual([]);
+      const equalCount = slices(list, [1, 1, 1]).map((s) => s.reduce((a, t) => a + secondsOf("__probe", t), 0));
+      expect(balanceProblems(equalCount, 1.3)).not.toEqual([]);
+    } finally {
+      delete durations.projects.__probe;
+    }
+  });
+});
+
+describe("ci.yml weights match the shard count and the shard flag", () => {
+  for (const { job } of PROJECTS) {
+    it(`${job}: one weight per shard, all positive, same shard total in --shard`, () => {
+      const weights = weightsOf(job);
+      const matrix = jobs[job].strategy?.matrix?.shard ?? [];
+      expect(weights.length).toBe(matrix.length);
+      expect(matrix).toEqual(weights.map((_, i) => i + 1));
+      expect(weights.every((w) => Number.isInteger(w) && w > 0)).toBe(true);
+      const command = (jobs[job].steps ?? []).map((st) => st.run ?? "").find((r) => r.includes("playwright test")) ?? "";
+      expect(command).toContain(`--shard=\${{ matrix.shard }}/${weights.length}`);
+    });
+  }
+});
+
+describe("the real Playwright shards (listed, nothing is run)", () => {
+  for (const { job, project } of PROJECTS) {
+    it.concurrent(
+      `${project}: every test is in exactly one shard and the shards are even in measured time`,
+      async () => {
+        const weights = weightsOf(job);
+        const all = await listTests(project);
+        expect(all.length).toBeGreaterThan(0);
+        const shards = await Promise.all(weights.map((_, i) => listTests(project, { current: i + 1, weights })));
+        expect(partitionProblems(all, shards)).toEqual([]);
+        // The slices are exactly what the arithmetic above says (a Playwright upgrade that changes sharding turns this red).
+        // A `serial` spec file is one group and moves whole, so a slice may differ from the arithmetic by a few tests.
+        const want = sliceSizes(weights, all.length);
+        shards.forEach((s, i) => expect(Math.abs(s.length - want[i]), `shard ${i + 1} size ${s.length}, arithmetic ${want[i]}`).toBeLessThanOrEqual(5));
+        expect(shards.flat().map((t) => t.id)).toEqual(all.map((t) => t.id));
+        const times = shards.map((s) => s.reduce((a, t) => a + secondsOf(project, t), 0));
+        const suggestion = suggestWeights(project, all, weights.length).join(":");
+        expect(
+          balanceProblems(times),
+          `${project} shard seconds ${times.map((t) => t.toFixed(0)).join(", ")}; weights in ci.yml ${weights.join(":")}; suggested ${suggestion}`,
+        ).toEqual([]);
+      },
+      600_000,
+    );
+  }
+});
