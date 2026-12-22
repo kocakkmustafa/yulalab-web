@@ -107,10 +107,10 @@ describe("data-request token derivation", () => {
     expect(isDataRequestToken(token.toUpperCase())).toBe(false);
   });
 
-  it("puts the token in the URL fragment, with the English prefix only for en", () => {
+  it("puts the token in the URL fragment, and names the language, Turkish too (YL-067 a)", () => {
     const token = deriveDataRequestToken(REQUEST_ID, SECRET_A);
     expect(dataRequestVerificationUrl(token, "tr")).toBe(
-      `https://yulalab.com/data-request/verify#token=${token}`,
+      `https://yulalab.com/tr/data-request/verify#token=${token}`,
     );
     expect(dataRequestVerificationUrl(token, "en")).toBe(
       `https://yulalab.com/en/data-request/verify#token=${token}`,
