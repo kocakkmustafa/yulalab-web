@@ -8,8 +8,8 @@ import {
   DoubleSide,
   LinearFilter,
   MeshBasicMaterial,
+  NoColorSpace,
   ShaderMaterial,
-  SRGBColorSpace,
   Texture,
   TextureLoader,
   Vector3,
@@ -99,7 +99,7 @@ const SCREEN_FRAGMENT = `
   }
   void main() {
     // Texture lookup drifts from the colour-band surface to the picture: mix(geoUV, screenUV, pow(p, 0.2)).
-    vec3 tex = texture2D(uMap, vec2(vUv.x, 1.0 - vUv.y)).rgb;
+    vec3 tex = texture2D(uMap, vUv).rgb;
     vec3 color = mix(band(vUv, uShift), tex, smoothstep(0.0, 1.0, pow(uMix, 0.2)));
     // Main-scene vignette: smoothstep(1.2, 0.0, len) on the screen's own centre distance.
     float len = length((vUv - 0.5) * 2.0);
@@ -168,12 +168,13 @@ export function ValuesScreen({ frame, mode }: { frame: TimelineFrame; mode: Expe
   useEffect(() => {
     let alive = true;
     const loader = new TextureLoader();
-    loader.load("/experience/values-screen.webp", (texture: Texture) => {
+    loader.load("/experience/values-band.webp", (texture: Texture) => {
       if (!alive) {
         texture.dispose();
         return;
       }
-      texture.colorSpace = SRGBColorSpace;
+      // This material writes screen colours without a conversion, so the picture is read as it is stored.
+      texture.colorSpace = NoColorSpace;
       texture.minFilter = LinearFilter;
       texture.generateMipmaps = false;
       texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
