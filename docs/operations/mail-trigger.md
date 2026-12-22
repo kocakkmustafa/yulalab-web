@@ -86,6 +86,7 @@ Run these from the repository root on the founder's machine. Nothing here was ru
 
 - Cloudflare does not retry a failed cron run. The next one comes 5 minutes later.
 - A mail whose provider answer was lost is held for an operator: every run is red until then (`mail-recovery.md`, step 5).
+  A data-request verification is sent again by itself first, at most 5 attempts in total (YL-061c3).
   The lease only stops two drains at once (`mail-recovery.md`).
 - `200` can also mean `busy`. A dead run or a stuck lock cannot cause that for longer than 60 s; the run after a dead one
   answers `leaseTakenOver` and logs it (`mail-recovery.md`, step 4).

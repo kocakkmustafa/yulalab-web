@@ -32,7 +32,7 @@ type Step = {
   wait?: () => Promise<{ rows: Record<string, unknown>[]; rowCount: number }>;
 };
 const COUNT = /^SELECT count\(\*\) FILTER /;
-const CLAIM = /^SELECT id, event_type, aggregate_id, payload_json FROM event_outbox /;
+const CLAIM = /^SELECT id, event_type, aggregate_id, payload_json, send_started_at::text AS marked_at FROM event_outbox /;
 // Lead jobs carry no person's address (WEB-059 P4): the only lookup is "does the lead still exist".
 const RECIPIENT = "SELECT 1 FROM leads WHERE id = $1";
 const STAMP = /^UPDATE event_outbox SET delivered_at = now\(\), /;
@@ -41,6 +41,9 @@ const MARK: Step[] = [{ sql: /^UPDATE event_outbox SET send_started_at = now\(\)
   { sql: "BEGIN" }, { sql: /^SELECT id FROM event_outbox WHERE id = ANY\(\$1::uuid\[\]\) AND delivered_at IS NULL .* FOR UPDATE$/, rowCount: 1 }];
 const REJECTED = /^UPDATE event_outbox SET attempts = attempts \+ 1, send_started_at = NULL WHERE id = ANY/;
 const UNCERTAIN = /^UPDATE event_outbox SET attempts = attempts \+ 1 WHERE id = ANY/;
+// YL-061c3: a verification mail counts its attempt together with the marker, not with the outcome.
+const MARK_COUNTED: Step[] = [{ ...MARK[0], sql: /^UPDATE event_outbox SET send_started_at = now\(\), attempts = attempts \+ 1 WHERE id = ANY/ }, ...MARK.slice(1)];
+const UNCERTAIN_COUNTED = /^UPDATE event_outbox SET attempts = attempts WHERE id = ANY/;
 function counts(n: number, blocked = 0, dead = 0): Step[] {
   return [{ sql: COUNT, rows: [{ deliverable: n, unaddressable: blocked, dead }] }];
 }
@@ -219,7 +222,7 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
       counts(1).map(slow), [
         { sql: "BEGIN" }, { sql: CLAIM, rows: [queued] },
         { sql: /^SELECT email, request_type, verification_state, verification_token_hash,/, rows: [request] },
-        ...MARK, { sql: UNCERTAIN, rowCount: 1 }, { sql: "COMMIT" },
+        ...MARK_COUNTED, { sql: UNCERTAIN_COUNTED, rowCount: 1 }, { sql: "COMMIT" },
       ].map(slow), counts(1).map(slow),
     ], 900);
     let signal: AbortSignal | undefined;
@@ -246,7 +249,7 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
         email: "person@example.invalid", request_type: "access", verification_state: "pending",
         verification_token_hash: hashDataRequestToken(token), verification_token_key_id: "fixture-key",
         verification_queue_expires_at: new Date("2027-01-01T00:00:00Z"),
-      }] }, ...MARK, { sql: /^UPDATE data_requests SET verification_sent_at = /, rowCount: 0 }, { sql: "ROLLBACK" },
+      }] }, ...MARK_COUNTED, { sql: /^UPDATE data_requests SET verification_sent_at = /, rowCount: 0 }, { sql: "ROLLBACK" },
     ], counts(1)]);
     const t = transport(async () => {});
     expect(await drainOutbox(s.pool, t)).toMatchObject({ delivered: 0, failed: 0, uncertain: 1, aborted: true, remaining: 1 });
