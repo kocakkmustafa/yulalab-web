@@ -79,15 +79,23 @@ describe("home page", () => {
   it("stops the build when the registry and projects do not join one-to-one", async () => {
     const page = await load({ registry: (r) => [...r, { ...(r[0] as object), slug: "stranger" }] });
     await expect(run(page)).rejects.toThrow(/not one-to-one; unexpected records: stranger/);
-    const short = await load({ registry: (r) => r.slice(1) });
-    await expect(run(short)).rejects.toThrow(/not one-to-one; unexpected records: none/);
+    // YL-022: the projects take their name from the record, so a missing record is now also refused where the
+    // project is built (from-record.ts); either sentence is a stop, the build never goes on.
+    await expect((async () => run(await load({ registry: (r) => r.slice(1) })))()).rejects.toThrow(/not one-to-one; unexpected records: none|No public registry record for product: /);
   });
 
-  it("stops the build when a product name or route differs from its registry record", async () => {
+  it("the card shows the record's name: a renamed record renames the product (the name cannot differ any more)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_W8_EXPERIENCE", "1");
     const renamed = await load({
       registry: (r) => r.map((x, i) => (i === 0 ? { ...(x as object), name: "Renamed" } : x)),
     });
-    await expect(run(renamed)).rejects.toThrow(/product name mismatch/);
+    const tree = (await run(renamed)) as { props: { children: Array<{ props: Record<string, unknown> }> } };
+    const products = (tree.props.children[1]!.props as { products: { slug: string; name: string }[] }).products;
+    const first = (await vi.importActual<typeof import("@/data/public-registry")>("@/data/public-registry")).publicRegistry[0]!;
+    expect(products.find((p) => p.slug === first.slug)?.name).toBe("Renamed");
+  });
+
+  it("stops the build when a product route differs from its registry record", async () => {
     const rerouted = await load({
       registry: (r) =>
         r.map((x, i) => {

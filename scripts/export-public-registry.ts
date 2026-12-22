@@ -8,13 +8,13 @@
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { publicRegistry } from "../src/data/public-registry";
-import { buildRegistryExport, checkRegistryExport, validateRegistry } from "../src/lib/public-registry";
+import { publicRegistry, storeAddressReads } from "../src/data/public-registry";
+import { buildRegistryExport, checkRegistryExport, storeAddressErrors, validateRegistry } from "../src/lib/public-registry";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT_PATH = join(ROOT, "public/portfolio-registry.json");
 
-const errors = validateRegistry(publicRegistry);
+const errors = [...validateRegistry(publicRegistry), ...storeAddressErrors(storeAddressReads)];
 if (errors.length) {
   console.error("export-public-registry: registry is invalid, refusing to export:\n");
   for (const e of errors) console.error(`  ✗ ${e}`);

@@ -116,11 +116,11 @@ class RegionAndDates(unittest.TestCase):
 class ManifestAndRun(unittest.TestCase):
     def test_real_manifest_is_valid_and_has_no_invented_versions(self):
         entries = sr.validate_manifest(json.loads((ROOT / "scripts/release/store-manifest.json").read_text()))
-        self.assertTrue(all(e["region"] in ("us", "tr") for e in entries if e["surface"] != "web"))
+        self.assertTrue(all(e["region"] in ("us", "tr", "de") for e in entries if e["surface"] != "web"))
         self.assertEqual(sr.main(["--dry-run"]), 0)
 
     def test_invalid_manifest_rejected(self):
-        bad = {"schemaVersion": 1, "entries": [dict(ios(region="de"))]}
+        bad = {"schemaVersion": 1, "entries": [dict(ios(region="fr"))]}
         with self.assertRaises(ValueError):
             sr.validate_manifest(bad)
         dup = {"schemaVersion": 1, "entries": [ios(), ios()]}

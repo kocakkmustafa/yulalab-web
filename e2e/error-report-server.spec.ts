@@ -51,10 +51,11 @@ test("the control error of a production server: fixed class, release, no made-up
 });
 
 test("switched off, or after the window, the same build writes no report and answers", async () => {
-  for (const env of [
+  const silent: Record<string, string>[] = [
     { ERROR_REPORTS_CONTROL_UNTIL: inHalfAnHour() },
     { ERROR_REPORTS_ENABLED: "1", ERROR_REPORTS_CONTROL_UNTIL: "2026-01-01T00:00:00Z" },
-  ]) {
+  ];
+  for (const env of silent) {
     const { status, log } = await serve(env);
     expect(status).toBe(200);
     expect(log).toMatch(/Next\.js/); // the log is really read
