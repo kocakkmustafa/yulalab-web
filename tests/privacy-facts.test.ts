@@ -106,6 +106,12 @@ describe("the recipients a notice names are the recipients of the code", () => {
     const workflow = read(".github/workflows/db-backup.yml");
     expect(workflow).not.toContain("upload-artifact");
     expect(workflow).toContain("private-target.mjs put");
+    // One schema is copied when the variable is set; the document must not promise the whole database.
+    expect(workflow).toContain("YULA_BACKUP_SCHEMA: ${{ vars.YULA_DATABASE_SCHEMA }}");
+    const row = read(DOCUMENT).split("\n").filter((l) => l.startsWith("| Backup (`.github/workflows/db-backup.yml`)"));
+    expect(row).toHaveLength(1);
+    expect(row[0]).toContain("the schema named in `YULA_DATABASE_SCHEMA`");
+    expect(row[0]).not.toContain("| the whole database");
     expect(workflow).toContain("age-encryption.org/v1");
   });
 

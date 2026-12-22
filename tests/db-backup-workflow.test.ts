@@ -23,12 +23,35 @@ function topBlock(key: string): string[] {
   return out;
 }
 
+describe("pins and least rights of all three backup workflows (YL-055)", () => {
+  it.each(["db-backup.yml", "backup-age.yml", "backup-proof.yml"])("%s", (file) => {
+    const lines = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows", file), "utf8").split("\n").filter((l) => !/^\s*#/.test(l));
+    const uses = lines.filter((l) => /\buses:/.test(l));
+    expect(uses.length).toBeGreaterThan(1);
+    for (const l of uses) expect(l).toMatch(/^ {6}uses: actions\/(checkout|setup-node)@[0-9a-f]{40}$/);
+    // Nothing for the whole file, reading the code for the one job, and no login left behind in the checkout.
+    expect(lines.filter((l) => /^\s*permissions:/.test(l))).toEqual(["permissions: {}", "    permissions:"]);
+    const at = lines.indexOf("    permissions:");
+    expect(lines[at + 1]).toBe("      contents: read");
+    expect(lines[at + 2]).toMatch(/^ {4}\S/);
+    expect(lines.filter((l) => /persist-credentials:/.test(l)).map((l) => l.trim())).toEqual(["persist-credentials: false"]);
+    expect(lines.filter((l) => /^ {2}\S+:$/.test(l) && lines.indexOf(l) > lines.indexOf("jobs:"))).toHaveLength(1);
+    expect(lines.join("\n")).not.toMatch(/pull_request_target|workflow_run|write-all|: write\b|github\.token|GITHUB_TOKEN/);
+  });
+
+  it("the proof runs on pull requests, so it knows no secret, variable or environment", () => {
+    const proof = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/backup-proof.yml"), "utf8");
+    expect(proof).toMatch(/^ {2}pull_request:$/m);
+    expect(proof).not.toMatch(/secrets\.|vars\.|secrets:|^ {4}environment:/m);
+  });
+});
+
 describe("backup-age.yml, the watch on the target (YL-055)", () => {
   const watch = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/backup-age.yml"), "utf8").split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
 
   it("asks the target for the age and the removal of copies, by hand only, and can never end green on a fault", () => {
     expect(watch).toMatch(/^'on':\n {2}workflow_dispatch:\npermissions: \{\}$/m);
-    expect(watch).toContain("run: node scripts/backup/private-target.mjs newest --max-age-hours 20 --keep-days 7\n");
+    expect(watch).toContain("run: node scripts/backup/private-target.mjs newest --max-age-hours 20 --keep-days 7 --max-total-mb 9000\n");
     expect(watch).not.toMatch(/continue-on-error|\|\||set \+e|schedule:/);
   });
 
