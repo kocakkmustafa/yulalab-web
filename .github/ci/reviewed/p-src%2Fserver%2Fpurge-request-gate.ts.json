@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/purge-request-gate.ts",
+  "publishedSha256": null,
+  "candidateSha256": "f1f23586e0787093a896b8500b649d6cd15e16c5d9f63afc4a10f256a93a6c04",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-061f: the daily purge deletes ended request counts, spent proofs and old salts (migration 0018)"
+}
