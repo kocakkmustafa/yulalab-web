@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { isLocale } from "@/i18n/locales";
+import { isProcessLocale } from "@/i18n/process-locale";
 import { StorageCapExceededError } from "@/server/mail-admission";
 // One source for the caps. They were literals here and constants in
 // src/lib/studio.ts; halving this one left every test green while the
@@ -49,8 +51,8 @@ const MAX_BODY_BYTES = 16_384;
  * /api, so this route answers on the public internet the moment main
  * deploys, and the origin check is satisfied by any client that sets the
  * header. /privacy now describes what a lead record holds, column by
- * column, so that precondition is met; the legal review and the mail DNS are
- * not, and until they are the only correct answer here is that we are not
+ * column; `display_locale` has no wording of its own yet (YL-073); that,
+ * the legal review and the mail DNS are open, and until they are the only correct answer here is that we are not
  * collecting. The switch itself lives in `@/server/lead-surface` so the
  * contact page cannot disagree with this route about it.
  */
@@ -71,6 +73,9 @@ const ALLOWED_FIELDS = new Set([
   "productSlug",
   "message",
   "locale",
+  // The language of the page (one of the 14); optional, `locale` stays the
+  // language the record is handled in.
+  "displayLocale",
   // noticeVersion is deliberately NOT here. The server decides it, and
   // silently ignoring a field the caller believed mattered is the same
   // failure the events contract rejects: they get a 201 and assume it was
@@ -153,7 +158,10 @@ function parse(input: unknown): Parsed {
   if (email.length > LIMITS.email || !EMAIL.test(email)) return { ok: false, reason: "email" };
   if (message.length < 1 || message.length > LIMITS.message) return { ok: false, reason: "message" };
   if (!INTENTS.includes(body.intent as LeadIntent)) return { ok: false, reason: "intent" };
-  if (body.locale !== "tr" && body.locale !== "en") return { ok: false, reason: "locale" };
+  if (!isProcessLocale(body.locale)) return { ok: false, reason: "locale" };
+  // Not said is stored as "not recorded"; an unknown value is refused, never mapped.
+  const displayLocale = body.displayLocale ?? undefined;
+  if (displayLocale !== undefined && !isLocale(displayLocale)) return { ok: false, reason: "displayLocale" };
   if (body.consent !== true) return { ok: false, reason: "consent" };
 
   const company = str(body.company);
@@ -187,6 +195,7 @@ function parse(input: unknown): Parsed {
       productSlug: productSlug || undefined,
       message,
       locale: body.locale,
+      displayLocale,
       // Server-decided, never the caller's.
       noticeVersion: CURRENT_NOTICE_VERSION,
     },

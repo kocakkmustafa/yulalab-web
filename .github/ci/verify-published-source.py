@@ -98,7 +98,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "src/lib/localized.ts": "6470ab7b30604cfe7903dfb78692aff8fc76e83255f1dad0b80aa3e5f889c610",
     "src/lib/site-origin.ts": "eb11a1a5a776609d82332d11868430552f9981775456dddaad96fb46f1c19657",
     # YL-072: the closed text is now followed by the mail link; jsdom's 0 ms selectionchange (focus) runs before the timer count.
-    "tests/client-forms.test.tsx": "f190a43bf97fe3f2b1ac01b2fa2f5e231241804890e8b47096bdc1404237322f",
+    # YL-065b (two independent reviews 2026-12-22): both forms also send the page language (`displayLocale`); assertions only added.
+    "tests/client-forms.test.tsx": "d56058a7e461de7fe7a7c2694b596f1097795ad4f9e26925f0750528b0316d3e",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
     "tests/experience-locale-content.test.tsx": "b36dc467ab4ccb3c0e62d6fe83c9aa50df0151f231e7a07e837ef1b65b619363",
     "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",
@@ -458,7 +459,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v4): Hanken Grotesk Vietnamca alt kumesi artik onyuklenmiyor (yuz hala uretiliyor) (f5dd48fc… → a53e7561…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # YL-031 (2026-12-22, Yulalab Orchestration emri): metadata.robots = previewRobots(); yalniz YULA_PREVIEW_NOINDEX=1 olan Cloudflare onizleme
     # derlemesinde noindex etiketi, baska her derlemede undefined (cikti degismez) (a53e7561… → 8babf16e…, `shasum -a 256`); kurucu onayi DEGILDIR.
-    "src/app/[locale]/layout.tsx": "8babf16e3ba17044819656f11cc679db9b53da8c147f2983a65a4c016720a6d8",
+    # YL-103a (2026-12-22, Yulalab item brief): the inline head script is followed by fieldSpeedScript(), the anonymous speed measurement;
+    # an empty string unless NEXT_PUBLIC_FIELD_SPEED_ENABLED is "1", so the output is unchanged (8babf16e… → 72d74935…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/layout.tsx": "72d749352a8e98f0c2137cd8fa820eae16e54dd1ded5df30656b286b825e3a36",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     "src/app/[locale]/operating-system/page.tsx": "49cb197e642e44f8ff59ac67428be620270a3c5fc1a8a3e56387e2d4f35613ca",
@@ -479,7 +482,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
     "src/components/experience/ExperienceOverlay.tsx": "f1bc53256cd8937d1d06bde26efe1bee73ebf79a06c9cc74a628edd4e217bb02",
     "src/components/experience/ExperienceWorld.tsx": "2e5e01b22344f01b002a34d4f088b18cf5fc59127c9c1d6b6f39b9f4a60cd403",
-    "src/components/experience/YulaExperience.tsx": "0ce24edf3a98a5426a63ccfe8867a01d52631fd2c7794f4a53fca196ab914bc9",
+    # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
+    # YL-041d (2026-12-22, founder decision of 12:34, questions 14 and 15, only this file of the experience): title and main link stand on
+    # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen
+    # (4df085d2… → a43b2c49…, `shasum -a 256`).
+    "src/components/experience/YulaExperience.tsx": "a43b2c49e0089a1dbcbe59f65f300c067498590ae2284b7c0e6044a516f95f6b",
     "src/components/experience/theme.ts": "b705f898b5bffada6b08850b55ae0f5bbd539d4b31030bdaefc6730120e8b8bc",
     "src/components/layout/Header.tsx": "9ff6f02fd2785ffcdfb1fe08bf2912625b535fc76b2b392e9e2a57244b11b8b9",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.

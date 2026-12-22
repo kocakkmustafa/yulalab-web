@@ -21,6 +21,7 @@ import { company } from "@/data/company";
 import { studioEnabled } from "@/server/studio-surface";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
+import { fieldSpeedScript } from "@/lib/field-speed";
 
 // W1: tek govde+baslik ailesi Hanken Grotesk (degisken agirlik), menu/etiket IBM Plex Mono.
 // --font-display ve --font-grotesk globals.css icinde --font-sans'a eslenir.
@@ -133,7 +134,7 @@ export default async function LocaleLayout({
       <head>
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLORS.dark} />
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP + fieldSpeedScript() }} />
       </head>
       <body className="bg-ink-900 text-ink-50 antialiased">
         <JsonLd />

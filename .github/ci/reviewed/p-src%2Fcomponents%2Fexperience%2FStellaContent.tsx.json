@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/experience/StellaContent.tsx",
   "publishedSha256": null,
-  "candidateSha256": "59d32edb3235a1c6af4815f09ea2d6272046ad535c8a0b4e8ad92431088672af",
+  "candidateSha256": "9cc906c39090eeb3e4f04cf220cb245221fb9a79025ae29a6a32c06e67709527",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-018e: LifeOS card link of the 3D home page no longer adds the language a second time (next/link for an address that is already localized); new tests for it; vitest inlines next-intl so a test can render the real i18n Link"
 }

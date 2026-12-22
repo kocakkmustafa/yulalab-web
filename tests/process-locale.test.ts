@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import {
+  answerLocaleFor,
   isProcessLocale,
   PROCESS_FALLBACK_LOCALE,
   PROCESS_LOCALES,
@@ -15,6 +16,7 @@ import { deletionRequestPayload } from "@/lib/forms/deletion-request";
 import { supportsLeadIntake } from "@/lib/forms/lead-submission";
 import { validateStudioApplication, type StudioApplication } from "@/lib/studio";
 import { dataRequestVerificationUrl } from "@/server/data-request-token";
+import { personMailLocale } from "@/server/process-mails";
 
 /**
  * YL-065 a: the display language (14) and the process language, one contract.
@@ -66,6 +68,32 @@ describe.each(SUPPORTED_LOCALES)("page language %s", (locale) => {
   });
 });
 
+describe("reading a stored record (answerLocaleFor)", () => {
+  it.each(["tr", "en"])("an old row (no page language) means what it meant: %s", (stored) => {
+    for (const display of [null, undefined, "", "xx", "TR", "de-DE"]) expect(answerLocaleFor(display, stored)).toBe(stored);
+  });
+
+  it("a recorded page language decides, also when the stored language is gone", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(answerLocaleFor(locale, EXPECTED[locale])).toBe(EXPECTED[locale]);
+      expect(answerLocaleFor(locale, undefined)).toBe(EXPECTED[locale]);
+    }
+  });
+
+  it("never disagrees with the language of our own mail text, except where that has a text and we do not", () => {
+    for (const stored of PROCESS_LOCALES) {
+      for (const display of [...SUPPORTED_LOCALES, null, "", "xx"]) {
+        const mail = personMailLocale(stored, display);
+        expect(answerLocaleFor(display, stored), `${display}/${stored}`).toBe(isProcessLocale(mail) ? mail : "en");
+      }
+    }
+  });
+
+  it.each([null, undefined, "de", "", 7])("neither known (%j): null, held for a person", (stored) => {
+    expect(answerLocaleFor(null, stored)).toBeNull();
+  });
+});
+
 describe("the link in the verification mail", () => {
   const token = "a".repeat(64);
   it("opens the page in the process language", () => {
@@ -98,10 +126,6 @@ describe("no place maps on its own", () => {
     /\?\?\s*"(?:tr|en)"/, /\blocale:\s*"(?:tr|en)"/, /\bcase\s+"(?:tr|en)"/,
   ].map((rule) => rule.source).join("|"), "g");
   const KNOWN: Record<string, number> = {
-    // Waiting for the contract: YL-072b was changing them while this was made
-    // (docs/operations/display-and-process-language.md, "Places still to change").
-    "src/app/api/data-request/route.ts": 3,
-    "src/app/api/leads/route.ts": 2,
     // Not a process language: the event column before 0006, page addresses, display text, option labels.
     "src/app/[locale]/consulting/page.tsx": 1,
     "src/app/[locale]/contact/page.tsx": 1,
