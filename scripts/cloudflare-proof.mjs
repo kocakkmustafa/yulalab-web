@@ -190,6 +190,44 @@ async function imageRow(profile, row) {
   row("no picture of a foreign site", `${tries.length * 3} tries; the control fetched ${bare}`, problems);
 }
 
+/** YL-037: version and health name the commit of this build, and the deep answer opens only for its own secret. */
+async function healthRows(profile, head, row) {
+  const secret = "made-up-health-secret-".repeat(2);
+  const dir = path.join(work, "health");
+  copyBuild(dir, { profile });
+  const deep = (headers, method, query = "") => get(`/api/health/deep${query}`, headers, method);
+  const refused = [];
+  await serve(dir, async () => {
+    const said = [];
+    for (const url of ["/version.json", "/api/health"]) said.push(JSON.parse((await get(url)).body).sha);
+    row("version and health name this commit", said.join(" "), said.every((sha) => sha === head) ? [] : [`HEAD is ${head}`]);
+    const r = await deep({ authorization: `Bearer ${secret}` });
+    if (r.status !== 503 || JSON.parse(r.body).status !== "disabled") refused.push(`no secret set: answers ${r.status}`);
+  });
+  writeFileSync(path.join(dir, ".dev.vars"), `YULA_HEALTH_SECRET=${secret}\n`);
+  const seen = [];
+  const log = await serve(dir, async () => {
+    const wrong = [[{}], [{ authorization: "Bearer " }], [{ authorization: `Bearer ${"x".repeat(secret.length)}` }], [{ authorization: secret }], [{ authorization: `Basic ${secret}` }],
+      [{ authorization: `Bearer ${secret}x` }], [{ "x-health-secret": secret, cookie: `YULA_HEALTH_SECRET=${secret}` }], [{}, "GET", `?secret=${secret}&authorization=Bearer%20${secret}`], [{}, "HEAD"]];
+    for (const [i, args] of wrong.entries()) {
+      const r = await deep(...args);
+      seen.push(r);
+      if (r.status !== 401 || (args[1] !== "HEAD" && r.body !== '{"ok":false,"status":"unauthorized"}')) refused.push(`wrong key ${i}: answers ${r.status}`);
+    }
+    // No database here: the right key gets past the door and the answer is the fixed word for that.
+    const right = await deep({ authorization: `Bearer ${secret}` });
+    seen.push(right);
+    if (right.status !== 503 || right.body !== '{"ok":false,"status":"db_unavailable"}') refused.push(`control: the right key answers ${right.status}`);
+    for (const url of ["/api/purge", "/api/mail"]) {
+      const r = await get(url, { authorization: `Bearer ${secret}` });
+      seen.push(r);
+      if (r.status < 400) refused.push(`the health key opens ${url}`);
+    }
+  });
+  if ([log, JSON.stringify(seen)].some((t) => t.includes(secret))) refused.push("the key is in an answer or in the log");
+  row("deep health only with its own key", "9 wrong keys refused, the right one passes", refused);
+}
+
 async function main(profile) {
   let [count, failed] = [0, 0];
   const row = (name, detail, problems) => {
@@ -244,6 +282,7 @@ async function main(profile) {
   const out = copyBuild(live, { profile });
   await serve(live, () => searchRows(profile, out, row));
   await imageRow(profile, row);
+  await healthRows(profile, head, row);
   return end();
 }
 

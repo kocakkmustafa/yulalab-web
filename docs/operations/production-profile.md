@@ -95,6 +95,7 @@ It prints one line per row and `N rows, 0 failed` (exit 0). Any `FAIL`: do not p
 | Publishing | no workflow, script or setting in the repository holds a command that publishes or changes a Worker (known spellings, `publishers` in the script) | the same |
 | Foreign pictures | the Worker fetches no picture of another site; a control past our wrapper shows that the row can fail | the same |
 
+| Version and health | `/version.json` and `/api/health` name the commit of the build; the deep answer refuses every wrong key and opens for its own ([`health-and-version.md`](health-and-version.md)) | the same |
 
 Not seen by the proof: secrets, variables, routes and keys set in the Cloudflare panel. Read them there before first use.
 
