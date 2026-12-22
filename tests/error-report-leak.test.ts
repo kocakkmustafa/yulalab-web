@@ -56,7 +56,7 @@ beforeEach(async () => {
   const env = {
     ...FAKE_TEMPLATE_IDS,
     NODE_ENV: "production", ERROR_REPORTS_ENABLED: "1", NEXT_PUBLIC_SITE_URL: "https://yulalab.com",
-    LEADS_ENABLED: "1", ATTRIBUTION_SECRET: SECRET, YULA_PURGE_ENABLED: "1", SENDGRID_API_KEY: SECRET,
+    LEADS_ENABLED: "1", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", ATTRIBUTION_SECRET: SECRET, YULA_PURGE_ENABLED: "1", SENDGRID_API_KEY: SECRET,
     NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1", YULA_BUILD_SHA: "a1".repeat(20),
     CRON_SECRET: SECRET, MAIL_CRON_SECRET: "", YULA_HEALTH_SECRET: SECRET, DATA_REQUEST_COMPLETION_SECRET: SECRET,
     DATA_REQUEST_COMPLETION_EXPIRES_AT: "2099-01-01T00:00:00Z",
@@ -223,6 +223,7 @@ describe("every log call holds fixed text or a checked value", () => {
     "src/server/intake-switches.ts": ["name"],
     "src/server/error-report.ts": ["/^[0-9a-f]{40}$/.test(sha) ? sha : null", "new Date().toISOString()"],
     "workers/mail-trigger/src/index.ts": ["outcome.reason", "outcome.status"],
+    "workers/purge/src/index.ts": ["outcome"],
   };
 
   function unsafe(file: string, source: string): string[] {

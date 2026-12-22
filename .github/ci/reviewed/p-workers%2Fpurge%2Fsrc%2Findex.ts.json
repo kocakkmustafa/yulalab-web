@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "workers/purge/src/index.ts",
+  "publishedSha256": null,
+  "candidateSha256": "5b6358d1eec8c6c4cc8a456498c5509e1f68d3b626610288b2ce56ecdac7dc6e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer"
+}

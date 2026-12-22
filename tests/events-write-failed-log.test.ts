@@ -38,6 +38,7 @@ function loggedErrors(): unknown[][] {
 beforeEach(() => {
   recordAttribution.mockReset();
   process.env.ATTRIBUTION_SECRET = "test-secret-not-a-real-one";
+  process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED = "1";
   process.env.NEXT_PUBLIC_SITE_URL = ORIGIN;
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -46,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete process.env.ATTRIBUTION_SECRET;
+  delete process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED;
 });
 
 describe("attribution write failure log", () => {

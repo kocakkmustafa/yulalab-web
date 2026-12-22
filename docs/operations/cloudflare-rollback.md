@@ -81,8 +81,8 @@ marked "Published" (production) > open it; the deploy page shows its permalink (
 
 ## 3. Real DNS return (incident only, founder's manual step)
 
-Only when the Cloudflare site is broken and a Workers rollback (section 1) did not help. Decided by
-Yulalab Orchestration, done by the founder. Before step 1 the operator has shown section 2 green.
+Only when the Cloudflare site is broken and a Workers rollback (section 1) did not help. Decided and
+done by the founder, under the conditions of [`cut-over.md`](cut-over.md), "Stop and way back" (the old target must carry the current legal texts). Before step 1 the operator has shown section 2 green.
 
 1. Write down the time and the reason in one line (who decided, what is broken).
 2. Open the DNS provider that holds the `yulalab.com` zone after the switch (Cloudflare dashboard >
@@ -100,10 +100,9 @@ Yulalab Orchestration, done by the founder. Before step 1 the operator has shown
 7. Wait for the record TTL (the TTL in the snapshot), then from two networks (mobile data and the
    office line): `curl -sI https://yulalab.com/` shows `server: Netlify`, and
    `node scripts/verify-switch.mjs https://yulalab.com` passes.
-8. Re-enable the Netlify mail scheduler if the switch removed it (it is a code change: revert the
-   switch PR's removal, a `release:` deploy) and set `YULA_MAIL_DRAIN_BASE_URL` to the same host, or
-   delete that variable so the GitHub workflow stops (runbook section 6b): only one mail scheduler
-   should run per host.
+8. Mail timers: the forms of the old host stay closed, so none is needed there. `yulalab-mail-trigger` has `LEADS_ENABLED`=`0`
+   and the GitHub variable `YULA_LEADS_ENABLED` is deleted before step 4; both would otherwise call the old host.
+   Opening forms on the old host again is a step of its own: one mail timer per host, with a secret both sides share.
 9. Tell Yulalab Orchestration: time back on Netlify, verify-switch result, what stays broken.
 
 ## 4. Nothing on Cloudflare can delete live data on its own

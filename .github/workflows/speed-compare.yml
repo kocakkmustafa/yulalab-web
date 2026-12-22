@@ -1,0 +1,132 @@
+name: Speed comparison of two commits (manual, read-only)
+# YL-041. Measures two states of the site one after the other on ONE machine and keeps every raw result.
+# scripts/lighthouse.mjs runs unchanged, three times per state, in turns (old, new, old, new ...), so that a slow
+# moment of the machine does not fall on one state only. Each turn also takes one phone run per page with the slow line
+# really applied (scripts/speed-compare.mjs applied). The comparison itself: scripts/speed-compare.mjs compare.
+#
+# Both tools come from the NEW commit and measure both states; the old state's own lighthouse.mjs is only
+# compared with it (tool.txt). The two modes (3D opening on, as 2.0 ships, and off) are two jobs: only old and new of the
+# same job are compared with each other. The machine has no graphics card. The site does not start the 3D scene on a
+# software renderer, it shows the plain page and never asks for the 3D file: the job "on" measures that page, NOT the
+# scene. The scene needs a machine with a graphics card.
+#
+# A limit that is not met does not turn the run red, it is written into the table; a missing run does.
+# Manual trigger only, no secret, read-only. It builds and measures; it deploys nothing.
+#
+# old_commit default: the last main before #375 (2026-12-17), the first change that counts for YL-041.
+'on':
+  workflow_dispatch:
+    inputs:
+      new_commit:
+        description: New state, full 40-character commit (empty = the commit this workflow was started on)
+        required: false
+        default: ''
+        type: string
+      old_commit:
+        description: Old state, full 40-character commit
+        required: true
+        default: eca3c6bd21b77ed432fd44efcb14f46109b0de28
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: speed-compare
+  cancel-in-progress: false
+jobs:
+  measure:
+    name: Old and new state, 3D opening ${{ matrix.opening }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        opening: ['on', 'off']
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_W8_EXPERIENCE: ${{ matrix.opening == 'on' && '1' || '0' }}
+      OPENING: ${{ matrix.opening }}
+      NEW_COMMIT: ${{ inputs.new_commit || github.sha }}
+      OLD_COMMIT: ${{ inputs.old_commit }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Both inputs are full commit names and differ
+      run: |
+        set -euo pipefail
+        [[ "$NEW_COMMIT" =~ ^[0-9a-f]{40}$ && "$OLD_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
+        [ "$NEW_COMMIT" != "$OLD_COMMIT" ] || { echo "::error::old and new commit are the same"; exit 1; }
+    - name: Checkout new state
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ env.NEW_COMMIT }}
+        path: new
+    - name: Checkout old state
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ env.OLD_COMMIT }}
+        path: old
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Build both states with the same setting
+      run: |
+        set -euo pipefail
+        for state in old new; do
+          (cd "$state" && pnpm install --frozen-lockfile && pnpm build)
+          # The build must really be the mode this job is named after.
+          test -s "$state/.next/server/app/en.html"
+          if grep -q 'data-yula-experience="true"' "$state/.next/server/app/en.html"; then built=on; else built=off; fi
+          [ "$built" = "$OPENING" ] || { echo "::error::$state was built with the opening $built, expected $OPENING"; exit 1; }
+        done
+    - name: Measure in turns
+      run: |
+        set -euo pipefail
+        out="$RUNNER_TEMP/speed"
+        tools="$GITHUB_WORKSPACE/new/scripts"
+        mkdir -p "$out/old" "$out/new"
+        {
+          echo "old $OLD_COMMIT"
+          echo "new $NEW_COMMIT"
+          echo "3D opening $OPENING"
+          sha256sum old/scripts/lighthouse.mjs new/scripts/lighthouse.mjs || true
+          google-chrome --version || true
+        } | tee "$out/tool.txt"
+        for run in 1 2 3; do
+          for state in old new; do
+            node "$tools/speed-compare.mjs" machine --out "$out/$state/machine.json"
+            code=0
+            (cd "$state" && node "$tools/lighthouse.mjs" --out "$out/$state/modelled-$run") || code=$?
+            # 1 = one of the script's own limits was not met or a run is missing; the comparison tells which.
+            echo "$(date -u +%FT%TZ) $state modelled-$run exit $code load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
+            (cd "$state" && node "$tools/speed-compare.mjs" applied --out "$out/$state/applied-$run")
+            echo "$(date -u +%FT%TZ) $state applied-$run load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
+          done
+        done
+    - name: Compare
+      if: ${{ !cancelled() }}
+      run: |
+        set -euo pipefail
+        code=0
+        node new/scripts/speed-compare.mjs compare --root "$RUNNER_TEMP/speed" --opening "$OPENING" || code=$?
+        if [ -f "$RUNNER_TEMP/speed/comparison.md" ]; then
+          cat "$RUNNER_TEMP/speed/comparison.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$code"
+    - name: Keep every raw result (also after a time-out)
+      if: ${{ always() }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: speed-3d-${{ matrix.opening }}
+        path: ${{ runner.temp }}/speed/
+        if-no-files-found: error
+        retention-days: 90

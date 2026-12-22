@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { previewRobots } from "@/lib/preview-robots";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
-import { checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile } from "../scripts/cloudflare-profile.mjs";
+import { CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile } from "../scripts/cloudflare-profile.mjs";
 
 // YL-031: production and preview profiles. Every guard test starts from a synthetic checkout and build
 // that pass every rule, changes one thing, and expects exactly that rule to refuse.
@@ -308,12 +308,46 @@ describe.each(["production", "preview"] as const)("%s profile file", (profile) =
     ["an env block", { env: { x: {} } }],
     ["a database binding", { hyperdrive: [{ binding: "DB", id: "0" }] }],
     ["a service binding to the other Worker", { services: [{ binding: "S", service: other }] }],
-    ["an extra variable", { vars: { ...(config.vars as object), LEADS_ENABLED: "1" } }],
+    ["an unknown variable", { vars: { ...(config.vars as object), LEADS_ENABLE: "1" } }],
+    ["a secret", { vars: { ...(config.vars as object), SENDGRID_API_KEY: "x" } }],
+    ["automatic deletion", { vars: { ...(config.vars as object), YULA_PURGE_ENABLED: "1" } }],
+    ["no variables", { vars: undefined }],
     ["a closed demo flag", { vars: { ...(config.vars as object), LIFEOS_DEMO_ENABLED: "0" } }],
     ["another asset folder", { assets: { ...(config.assets as object), directory: "public" } }],
     ["another asset binding", { assets: { ...(config.assets as object), binding: "PREVIEW_ASSETS" } }],
   ])("refuses %s", (_name, change) => {
     expect(checkConfig(profile, { ...config, ...change })).not.toEqual([]);
+  });
+});
+
+// YL-045: the settings of the full candidate live in the reviewed production file, and only there.
+describe("settings of the candidate", () => {
+  const withVar = (profile: Profile, name: string, value: string) => {
+    const config = readProfile(root, profile);
+    return checkConfig(profile, { ...config, vars: { ...config.vars, [name]: value } });
+  };
+
+  it("production may hold each of them with a value the code knows; the preview none", () => {
+    for (const [name, { values }] of Object.entries(CANDIDATE_VARS as Record<string, { values: string[] }>)) {
+      for (const value of values) {
+        expect(withVar("production", name, value), `${name}=${value}`).toEqual([]);
+        expect(withVar("preview", name, value), name).toEqual([expect.stringMatching(/three demo flags only/)]);
+      }
+      expect(withVar("production", name, "yes"), name).toEqual([expect.stringMatching(new RegExp(`${name} holds a value`))]);
+    }
+  });
+
+  it("the committed file holds none of them yet", () => {
+    expect(Object.keys(readProfile(root, "production").vars).sort()).toEqual(["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"]);
+  });
+
+  it("the build gets the switches the pages are made with from the file, never from the shell, and nothing else", () => {
+    const env = productionBuildEnv({ LEADS_ENABLED: "0", STUDIO_ENABLED: "false", NEXT_PUBLIC_W8_EXPERIENCE: "0" }, "a".repeat(40),
+      { LEADS_ENABLED: "1", ALTCHA_ENABLED: "1", YULA_FROM_NAME: "Yula Lab", SOMETHING: "1", NEXT_PUBLIC_W8_EXPERIENCE: "0" });
+    expect(env).toEqual({
+      LEADS_ENABLED: "1", ALTCHA_ENABLED: "1", NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: "a".repeat(40),
+      LIFEOS_DEMO_ENABLED: "1", OSTINATO_DEMO_ENABLED: "1", BRAAVOLABS_DEMO_ENABLED: "1",
+    });
   });
 });
 

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/brand/press/yula-lab-mark.svg",
+  "publishedSha256": null,
+  "candidateSha256": "f03101137d4c257f7190b61cf1995b8da04d695531f3ad04d3b046d7ea8d86a7",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "batch 52: joined on main b526988f"
+}

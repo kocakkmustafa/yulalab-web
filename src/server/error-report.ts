@@ -27,15 +27,16 @@ export type ErrorClass =
 const PAGES = [
   "", "/[...rest]", "/accessibility", "/consulting", "/contact", "/data-request/verify",
   "/delete-account/lifeos", "/delete-account/motion", "/lab", "/manifesto", "/motion/consent", "/notes",
-  "/notes/[slug]", "/operating-system", "/privacy", "/privacy/braavolabs", "/privacy/burunfarki",
+  "/notes/[slug]", "/operating-system", "/press", "/privacy", "/privacy/braavolabs", "/privacy/burunfarki",
   "/privacy/lifeos", "/privacy/motion", "/projects", "/projects/[slug]", "/prototype/contact",
   "/prototype/projects", "/prototype/projects/[slug]", "/prototype/start", "/start", "/studio", "/support",
   "/terms", "/transparency", "/why-yula",
 ].map((page) => `/[locale]${page}`);
 export const REPORT_ROUTES: ReadonlySet<string> = new Set([
   ...PAGES,
-  "/api/challenge", "/api/data-request", "/api/data-request/complete", "/api/events", "/api/field-speed", "/api/health",
-  "/api/health/deep", "/api/health/jobs", "/api/leads", "/api/mail", "/api/mail/events", "/api/purge", "/rss.xml", "/rss/[locale]", "/version.json",
+  "/api/challenge", "/api/data-request", "/api/data-request/complete", "/api/events", "/api/events/opt-out",
+  "/api/field-speed", "/api/health", "/api/health/deep", "/api/health/jobs", "/api/leads", "/api/mail",
+  "/api/mail/events", "/api/purge", "/rss.xml", "/rss/[locale]", "/version.json",
 ]);
 
 const CODE_ERRORS = ["TypeError", "RangeError", "ReferenceError", "SyntaxError", "URIError", "EvalError"];

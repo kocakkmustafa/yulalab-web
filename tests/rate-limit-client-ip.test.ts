@@ -119,13 +119,15 @@ describe("routes key the limiter on clientIp", () => {
     ...extra,
   });
 
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1"));
+
   const eventBody = JSON.stringify({
     v: 1,
     event: "store_outbound",
     locale: "tr",
     page: "/projects/lifeos",
     product: "lifeos",
-    target: "https://apps.apple.com/tr/app/id123",
+    target: "https://apps.apple.com/tr/app/id6771527233",
     targetCategory: "store",
     session: SESSION,
   });

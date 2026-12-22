@@ -269,7 +269,8 @@ Yayın dalı üretime çıkar ve `CRON_SECRET` girilirse işlev, formlar kapalı
 
 ## 6b. Cloudflare switch: post-switch checks and the mail scheduler (WEB-007, YENI-25)
 
-Rollback rehearsal and DNS return: [`cloudflare-rollback.md`](cloudflare-rollback.md).
+The order of the day, the list of settings, all old triggers and the stop rules: [`cut-over.md`](cut-over.md). This section
+holds the details of two of its steps. Rollback rehearsal and DNS return: [`cloudflare-rollback.md`](cloudflare-rollback.md).
 
 **URL matrix check.** `node scripts/verify-switch.mjs <origin> [--expect-sha <40-hex>]` sends one GET per path
 (no redirect followed, no credentials) and prints one row per path; exit 0 only when every row matches. Rows:
@@ -313,10 +314,10 @@ Order at the switch (the Worker and the backup may overlap only once YL-061c's d
 a second drain then answers `busy`, `mail-recovery.md`):
 1. Until the switch the Netlify function stays the live scheduler. Do NOT enter the three GitHub values or
    open the `yulalab-mail-trigger` Worker yet.
-2. The switch pull request removes `netlify/functions/mail-drain.ts` (with `netlify-contract.py` `SCHEDULED`
-   and its tests) together with the Netlify site, or keeps the Netlify site building only as a standby
-   without `LEADS_ENABLED`.
-3. Founder, after the DNS switch: `MAIL_CRON_SECRET` on the site Worker (secret), the same value on the
+2. The Netlify site stays as a standby without `LEADS_ENABLED` and without new builds; its functions are not removed on the
+   day. They call the main address, which is the new site after the switch, so the new site gets a **new**
+   `MAIL_CRON_SECRET` that Netlify never holds (`cut-over.md`, "Old triggers").
+3. Founder: that new `MAIL_CRON_SECRET` on the site Worker (secret, before the DNS switch); after it the same value on the
    `yulalab-mail-trigger` Worker (`mail-trigger.md` steps 3 and 4) and the same value as
    the GitHub Actions secret `MAIL_CRON_SECRET` (Settings > Secrets and variables > Actions); the variable
    `YULA_MAIL_DRAIN_BASE_URL` = `https://yulalab.com`. The third value, the Actions variable
