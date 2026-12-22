@@ -62,7 +62,7 @@ Limits: a plain text passed to the console is printed as it is.
 | `src/app/api/data-request`, `data-request/complete` | fixed texts, error name; the report | before: only if a `name` were free text; now no |
 | `src/server/db.ts`, connection that breaks while idle | before: no listener, so an uncaught exception printed whole with the connection object; now fixed text, error name, the report | before: connection details; now no |
 | Next.js: uncaught error in a route or page, uncaught exception, rejected promise | before: the whole error; now the withheld form | **before: yes**; now no, except the limits above |
-| `src/app/api/health`, `health/deep`, `rss*`, `version.json`, verify and consent pages, middleware | nothing of their own | no |
+| `src/app/api/health`, `health/deep`, `health/jobs`, `rss*`, `version.json`, verify and consent pages, middleware | nothing of their own | no |
 | `netlify/lib/call-cron-route.ts`, `netlify/functions` | fixed text, route, status, error name | no |
 | `workers/mail-trigger` | fixed reason or status; throws a fixed text with the status, or the network error of its own call | no, there is no visitor in that Worker |
 | Error pages (`not-found`, `global-not-found`, the built-in 500 page) | nothing; there is no `error.tsx` | no |
@@ -81,8 +81,23 @@ On this machine: `ERROR_REPORTS_ENABLED=1 pnpm exec tsx scripts/ops/control-erro
 class `control`; without the variable it writes nothing; with `NODE_ENV=production` it refuses. It is a command, not
 a route, so the site gains no address that produces errors.
 
-Left for the founder's live step of YL-078: set `ERROR_REPORTS_ENABLED=1` at the host and see one real report there.
-How a control error is raised on the live site is not decided here; the command cannot do it on purpose.
+**On a production server**, still without an address that produces errors: every server process raises one control error
+at its start while the variable `ERROR_REPORTS_CONTROL_UNTIL` holds a full UTC time that lies ahead by at most one hour,
+for example `2026-12-22T19:30:00Z`. Any other value (empty, `1`, a past time, a time further ahead, another time zone, no
+zone) does nothing, and nothing says so. A forgotten value ends by itself. The error holds made-up personal data on
+purpose; it is made and caught in one place and can never stop a server. `ERROR_REPORTS_ENABLED` has to be on as well.
+Proven on a real `next start` by `e2e/error-report-server.spec.ts`, value by value by `tests/error-report.test.ts`.
+
+Steps at the host (the founder's own, no personal data and no secret involved):
+
+1. Set `ERROR_REPORTS_ENABLED` to `1` and `ERROR_REPORTS_CONTROL_UNTIL` to a UTC time half an hour ahead. Saving
+   the variables starts the server anew; then open any address the server answers, for example `/api/health`.
+2. Read the log: **one or more** lines with `"class":"control"`, `"route":"other"` and as `release` the commit
+   that `/version.json` shows. More than one is expected: a host starts several processes, and each one writes its own.
+   None of them may hold `control.person` or `example.com`.
+3. Remove `ERROR_REPORTS_CONTROL_UNTIL`. No new line may appear.
+4. Proof of the switch: with a new time in `ERROR_REPORTS_CONTROL_UNTIL` and `ERROR_REPORTS_ENABLED` set to `0`, open the
+   address again: it answers, and no line appears. Then remove the time and leave the switch as decided.
 
 ## Browser errors: what would be needed, not built
 
