@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-boundary.mjs",
   "publishedSha256": null,
-  "candidateSha256": "5ab9ddb35a3e204a132a7410df7151ae09cd5f3b5f1b613dcb224c24eb705d25",
+  "candidateSha256": "3d91109acfb8c75fcd4b3abc317a35cddc5f37c26c209dfcca2dc988ca2a1a06",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-038: boundary matrix for the Cloudflare Worker (command, tests, operations page); new files, nothing of the site changes"
+  "reason": "YL-038: boundary matrix for the Cloudflare Worker (command, tests, operations page); new files, nothing of the site changes batch 55: joined on main 6430330b"
 }
