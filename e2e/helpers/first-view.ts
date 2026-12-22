@@ -26,8 +26,9 @@ export const FIRST_VIEW_LOCALES = [
 /**
  * Primary link of the first view. Flag off: the first call to action of scene 1. Flag on: the primary call to action
  * of the linear document's hero (`home_primary_cta`, the link to the portfolio). Both are server-rendered anchors.
+ * Once the 3D journey has mounted, the same link is in the journey's hero (the third selector).
  */
-export const PRIMARY_LINK = '[data-scene1-cta="products"], #experience-hero a[href="#experience-portfolio"]';
+export const PRIMARY_LINK = '[data-scene1-cta="products"], #experience-hero a[href="#experience-portfolio"], [data-experience-stage="hero"] a[href="#experience-portfolio"]';
 
 export function titleOf(page: Page): Locator {
   return page.locator("main h1").first();

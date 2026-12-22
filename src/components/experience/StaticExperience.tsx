@@ -85,7 +85,7 @@ export function StaticExperience({
         </p>
       </section>
 
-      <section id="experience-portfolio" className={styles.staticSection}>
+      <section id="experience-portfolio" tabIndex={-1} className={styles.staticSection}>
         <header className={styles.staticSectionHeading}>
           <p className={styles.kicker}>{copy.portfolio.kicker}</p>
           <h2>{copy.navigation.projects}</h2>

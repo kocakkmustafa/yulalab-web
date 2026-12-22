@@ -53,6 +53,7 @@ beforeEach(async () => {
     ...FAKE_TEMPLATE_IDS,
     NODE_ENV: "production", ERROR_REPORTS_ENABLED: "1", NEXT_PUBLIC_SITE_URL: "https://yulalab.com",
     LEADS_ENABLED: "1", ATTRIBUTION_SECRET: SECRET, YULA_PURGE_ENABLED: "1", SENDGRID_API_KEY: SECRET,
+    NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1", YULA_BUILD_SHA: "a1".repeat(20),
     CRON_SECRET: SECRET, MAIL_CRON_SECRET: "", YULA_HEALTH_SECRET: SECRET, DATA_REQUEST_COMPLETION_SECRET: SECRET,
     DATA_REQUEST_COMPLETION_EXPIRES_AT: "2099-01-01T00:00:00Z",
     DATA_REQUEST_TOKEN_CURRENT_KEY_ID: "test-key-1", DATA_REQUEST_TOKEN_CURRENT_SECRET: "ab".repeat(32),
@@ -93,6 +94,9 @@ const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
     bodies: [{ v: 1, event: "product_view", locale: "tr", page: "/projects/lifeos", product: "lifeos", session: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6" }],
     line: "attribution write failed",
   },
+  "/api/field-speed": {
+    bodies: [{ v: 1, release: "a1".repeat(20), device: "phone", page: "home", lcp: 1300 }], line: "field speed write failed",
+  },
   "/api/mail": { bodies: [], line: "mail drain" },
   "/api/purge": { bodies: [], line: "outbox purge failed" },
 };
@@ -120,7 +124,7 @@ async function callEverything(file: string, bodies: unknown[], guarded = false) 
       const request = new Request(url, {
         method,
         headers: {
-          "content-type": "application/json", origin: "https://yulalab.com", authorization: `Bearer ${SECRET}`,
+          "content-type": "application/json", origin: "https://yulalab.com", "sec-fetch-site": "same-origin", authorization: `Bearer ${SECRET}`,
           "x-forwarded-for": PERSON.ip, "cf-connecting-ip": PERSON.ip, "user-agent": PERSON.agent, cookie: `s=${PERSON.token}`,
         },
         ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }),

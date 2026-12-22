@@ -34,7 +34,7 @@ const PAGES = [
 ].map((page) => `/[locale]${page}`);
 export const REPORT_ROUTES: ReadonlySet<string> = new Set([
   ...PAGES,
-  "/api/challenge", "/api/data-request", "/api/data-request/complete", "/api/events", "/api/health",
+  "/api/challenge", "/api/data-request", "/api/data-request/complete", "/api/events", "/api/field-speed", "/api/health",
   "/api/health/deep", "/api/leads", "/api/mail", "/api/purge", "/rss.xml", "/rss/[locale]", "/version.json",
 ]);
 
