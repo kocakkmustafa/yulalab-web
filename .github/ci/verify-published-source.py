@@ -93,7 +93,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-066 (2026-12-22, Yulalab item brief): new sentence replyLanguageNote in leadForm and studio.form (14 languages); limit text in ar and pl, topic label in ja and ko; no other text, no new claim (`shasum -a 256`).
     "messages/pt-BR.json": "1a5590fb08bfd60f031ad593ab4008f83a5b602c09db75355cc6d5462374c156",
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
-    "scripts/verify-translations.ts": "11fd909225f29db9a3225a8fec62bd2dec84cb0e903b20ee403d2dfd20dbb695",
+    # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
+    "scripts/verify-translations.ts": "9901edd93441c90bbb0529d896b8ddf0ab29f6d31a64fb3498d4bc252c2d5050",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     # YL-072 (two independent reviews 2026-12-22): `challenge_unavailable` joins the 503 answers that mean "nothing was stored".
@@ -459,7 +460,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "next.config.mjs": "35e4b448ba5c03776ba4ed1c2438d555dbc6c9a4209a2c8f64da81ff2f3d931d",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
-    "scripts/verify-translations.ts": "11fd909225f29db9a3225a8fec62bd2dec84cb0e903b20ee403d2dfd20dbb695",
+    # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
+    "scripts/verify-translations.ts": "9901edd93441c90bbb0529d896b8ddf0ab29f6d31a64fb3498d4bc252c2d5050",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
