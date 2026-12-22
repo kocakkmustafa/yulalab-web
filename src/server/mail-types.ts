@@ -1,4 +1,5 @@
 import type { ProcessLocale } from "@/i18n/process-locale";
+import type { MailQuotaState } from "@/server/mail-admission";
 
 /**
  * Types of the outbox consumer (WEB-069 slice 2: moved out of mail.ts
@@ -139,4 +140,13 @@ export interface DrainResult {
    * `blocked: N` with no way to learn why.
    */
   missingConfig: string[];
+  /** YL-062, the provider's quota as configuration: only `active` holds mail back (docs/operations/mail-quotas.md). */
+  quotaState: MailQuotaState;
+  /**
+   * Mails the quota holds back now; part of `remaining`, not a failure: no attempt is spent. `null`: nothing was held
+   * back, or not measured.
+   */
+  quotaWaiting: number | null;
+  /** One of them has waited longer than two days: no day's quota explains that. */
+  quotaStuck: boolean;
 }

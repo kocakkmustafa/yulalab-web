@@ -80,7 +80,8 @@ export const DATA_REQUEST_GLOBAL_WINDOW_MINUTES = 60;
 export const DATA_REQUEST_GLOBAL_WINDOW_LIMIT = 100;
 
 export class DataRequestCapacityError extends Error {
-  constructor() {
+  /** `mail_quota`: the provider's mail quota has no room for days (YL-062); `storage`: our own ceilings. */
+  constructor(readonly reason: "storage" | "mail_quota" = "storage") {
     super("data request durable capacity exhausted");
     this.name = "DataRequestCapacityError";
   }
@@ -148,7 +149,7 @@ export async function createDataRequest(
     // a bounded queue; past the queue, the storage ceiling or the hourly limit
     // the request is refused (429 + contact in the route), never 202.
     const admission = await admitDataRequest(db, now);
-    let refused = admission === "refused";
+    let refused = admission === "refused" || admission === "quota_full";
     if (!refused) {
       const capacity = await db.query<{ accepted: number }>(
         `SELECT count(*)::int AS accepted
@@ -165,7 +166,7 @@ export async function createDataRequest(
       // Commit the alert row first: the warning mail must go out even though
       // nothing is stored.
       await db.query("COMMIT");
-      throw new DataRequestCapacityError();
+      throw new DataRequestCapacityError(admission === "quota_full" ? "mail_quota" : "storage");
     }
 
     // A duplicate is an OPEN request of the same address, type and product (YL-064b); "no product" is a

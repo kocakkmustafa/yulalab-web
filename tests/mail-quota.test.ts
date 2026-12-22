@@ -59,7 +59,7 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 const quota = (own: Partial<ActiveMailQuota["own"]>, over: Partial<ActiveMailQuota> = {}): ActiveMailQuota => ({
-  state: "active", timeZone: "UTC", recipientDay: "unknown",
+  state: "active", timeZone: "UTC", recipientDay: "unknown", monthStart: null,
   own: { hour: "unknown", day: "unknown", month: "unknown", ...own }, ...over,
 });
 /** `count` mails of one kind that left at `at`; a summary is one mail over three rows. */
