@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-ready-check.mjs",
   "publishedSha256": null,
-  "candidateSha256": "645c325602593dcc21468d466b8c50709a14cb9dffe87dd831a054d452b967e7",
+  "candidateSha256": "48cfb6b3950e96cd09ac798a36b9fa563dc84103639aaf3f70030847b6659a11",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-032b: ready Turkish files behind the site's own answer, switch off"
+  "reason": "YL-032b: ready Turkish files behind the site's own answer, switch off YL-032b: review fixes (ten second limit, language links leave with the page, wider local check)"
 }

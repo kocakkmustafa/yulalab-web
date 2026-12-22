@@ -88,6 +88,10 @@ export function turkishPageProblems(html, url, { contact = "main", preview = fal
   return out;
 }
 
+// React does not own the links, so they would stay, for the wrong page, after a move without a full load.
+const LEAVE = "(()=>{const p=location.pathname,n=document.currentScript.parentNode,"
+  + "t=setInterval(()=>{if(location.pathname!==p){n.remove();clearInterval(t)}},200)})()";
+
 /**
  * The ready file of a page: the built HTML plus plain links to the other languages, because the
  * language menu needs script. The links come first in the body, where React skips an element it does
@@ -100,7 +104,7 @@ export function withLanguageLinks(html, url, names) {
   const links = Object.entries(names).filter(([locale]) => locale !== "tr").map(([locale, name]) =>
     `<a href="/${locale}${url}" hreflang="${locale}" lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}" style="text-decoration:underline;padding:.25rem 0">${name}</a>`);
   const nav = '<nav aria-label="Diğer diller" data-ready-languages="" style="display:flex;flex-wrap:wrap;align-items:center;'
-    + `gap:.25rem 1rem;padding:5rem 1.5rem 0;font-size:.875rem;line-height:1.5"><span>Diğer diller:</span>${links.join("")}</nav>`;
+    + `gap:.25rem 1rem;padding:5rem 1.5rem 0;font-size:.875rem;line-height:1.5"><span>Diğer diller:</span>${links.join("")}<script>${LEAVE}</script></nav>`;
   const parts = html.split(/(<body\b[^>]*>)/i);
   if (parts.length !== 3) throw new Error(`${url}: the page must have exactly one body tag`);
   return parts[0] + parts[1] + nav + parts[2];

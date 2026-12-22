@@ -116,6 +116,7 @@ describe("the pages of a build", () => {
     expect([...nav.matchAll(/<a href="([^"]*)" hreflang="([^"]*)"/g)].map((m) => [m[1], m[2]]))
       .toEqual(others.map((l) => [`/${l}/privacy/lifeos`, l]));
     expect(turkishPageProblems(html, "/privacy/lifeos")).toEqual([]);
+    expect(nav).toMatch(/<script>[^<]*location\.pathname!==p[^<]*n\.remove\(\)[^<]*<\/script><\/nav>$/);
     expect(() => withLanguageLinks("<p>x</p>", "/terms", LOCALE_LABELS)).toThrow(/one body tag/);
   });
 

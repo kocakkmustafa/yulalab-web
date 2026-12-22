@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readyPage, withReadyFiles } from "../scripts/cloudflare-ready-files.mjs";
+import { LATE_MS, readyPage, withReadyFiles } from "../scripts/cloudflare-ready-files.mjs";
 import { TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 
 // YL-032 slice b: the ready file is used only when the site's own answer failed.
@@ -66,12 +66,28 @@ describe("when the site fails", () => {
     const [lookup, init] = env.ASSETS.fetch.mock.calls[0];
     expect([[...lookup.headers], new URL(lookup.url).search, init]).toEqual([[], "", { redirect: "manual" }]);
     // The log names the page and the kind of failure, nothing of the visitor or the error text.
-    expect(String(log.mock.calls)).toMatch(/^ready file for \/privacy\/lifeos: (status 50[03]|TypeError)$/);
+    expect(String(log.mock.calls)).toMatch(/^ready file for \/privacy\/lifeos: (status 50[03]|TypeError(\n\s+at .*)+)$/);
+    expect(String(log.mock.calls)).not.toMatch(/secret|example\.com/);
+  });
+
+  it("an answer that never comes gives the ready file after ten seconds, a slow one does not", async () => {
+    vi.useFakeTimers();
+    try {
+      const slow = (ms: number) => ({ fetch: () => new Promise<Response>((resolve) => { setTimeout(() => resolve(new Response("site")), ms); }) });
+      const never = withReadyFiles({ fetch: () => new Promise<Response>(() => {}) }).fetch(at("/privacy"), { ASSETS: assets() }, ctx);
+      const nearly = withReadyFiles(slow(LATE_MS - 1)).fetch(at("/privacy"), { ASSETS: assets() }, ctx);
+      await vi.advanceTimersByTimeAsync(LATE_MS);
+      expect([(await never).headers.get("x-yula-ready-file"), await (await nearly).text()]).toEqual(["1", "site"]);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("HEAD gets the headers without a body", async () => {
-    const r = await withReadyFiles(throws).fetch(at("/terms", { method: "HEAD" }), { ASSETS: assets() }, ctx);
-    expect([r.status, r.body]).toEqual([200, null]);
+    const env = { ASSETS: assets() };
+    expect((await withReadyFiles(throws).fetch(at("/terms", { method: "HEAD" }), env, ctx)).status).toBe(200);
+    expect(env.ASSETS.fetch.mock.calls[0][0].method).toBe("HEAD"); // the asset layer then sends no body
   });
 
   it.each(["/data-request/verify", "/motion/consent", "/contact", "/", "/api/leads"])("%s keeps its own failure, no file is read", async (path) => {

@@ -33,6 +33,9 @@ const CASES = {
     entry: "scripts/cloudflare-worker.mjs",
     broken: { "middleware/handler.mjs": "export const handler = async () => new Response('x', { status: 500 });\n" },
   },
+  "server never answers": {
+    entry: "scripts/cloudflare-worker.mjs", few: true, broken: { "middleware/handler.mjs": "export const handler = () => new Promise(() => {});\n" },
+  },
   "pages fail, language choice works": {
     entry: "scripts/cloudflare-worker.mjs", noCache: true, broken: { "server-functions/default/handler.mjs": THROW },
   },
@@ -43,14 +46,14 @@ let checks = 0;
 const check = (ok, text) => { checks += 1; if (!ok) problems.push(text); };
 
 // node:http, because fetch() adds an Accept-Language header of its own.
-const get = (url, headers = {}) => new Promise((resolve, reject) => {
-  http.get({ host: "127.0.0.1", port: PORT, path: url, headers: { ...headers, host: "localhost" }, agent: false }, (res) => {
+const get = (url, headers = {}, method = "GET") => new Promise((resolve, reject) => {
+  http.request({ method, host: "127.0.0.1", port: PORT, path: url, headers: { ...headers, host: "localhost" }, agent: false }, (res) => {
     const chunks = [];
     res.on("data", (c) => chunks.push(c)).on("error", reject).on("end", () => {
       const own = Object.entries(res.headers).filter(([k]) => !/^(date|connection|keep-alive|transfer-encoding|content-length)$/.test(k));
       resolve({ status: res.statusCode, headers: Object.fromEntries(own), body: Buffer.concat(chunks).toString("utf8") });
     });
-  }).on("error", reject);
+  }).on("error", reject).end();
 });
 
 function prepare(name, { entry, broken, noCache }) {
@@ -74,6 +77,8 @@ async function serve(dir, run) {
   const child = spawn(path.join(root, "node_modules/.bin/wrangler"), ["dev", "--local", "--port", String(PORT), "--config", "wrangler.json"], {
     cwd: dir, detached: true, env: { ...env, WRANGLER_SEND_METRICS: "false", CLOUDFLARE_CF_FETCH_ENABLED: "false", CI: "1" },
   });
+  const stop = () => { process.kill(-child.pid, "SIGTERM"); process.exit(130); };
+  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, stop);
   let log = "";
   for (const s of [child.stdout, child.stderr]) s.on("data", (d) => { log += d; });
   try {
@@ -84,6 +89,7 @@ async function serve(dir, run) {
     await run();
     return log;
   } finally {
+    for (const signal of ["SIGINT", "SIGTERM"]) process.removeListener(signal, stop);
     const closed = new Promise((r) => child.once("exit", r));
     if (child.exitCode === null) { process.kill(-child.pid, "SIGTERM"); await closed; }
   }
@@ -94,9 +100,10 @@ const appDir = path.join(root, ".next/server/app");
 const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
 const turkish = listTurkishPages(appDir, { redirectsFile, preview: true }).pages;
 const nonce = (r) => JSON.stringify([r.status, r.headers, r.body]).replace(/nonce(-|=\\+")[\w+/=-]+/g, "nonce");
-const isReady = (r) => r.status === 200 && r.headers["x-yula-ready-file"] === "1" && r.headers["cache-control"] === "no-store"
+const SECURITY = ["content-security-policy", "strict-transport-security", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy"];
+const isReady = (r) => r.status === 200 && SECURITY.every((h) => r.headers[h] && r.headers[h] === today["no cookie /privacy"].headers[h]) && r.headers["x-yula-ready-file"] === "1" && r.headers["cache-control"] === "no-store"
   && !r.headers["set-cookie"] && !r.headers.etag && /text\/html/.test(r.headers["content-type"]) && /<html[^>]* lang="tr"/.test(r.body)
-  && r.body.includes("data-ready-languages") && !!r.headers["content-security-policy"] && /noindex/.test(r.headers["x-robots-tag"] ?? "");
+  && r.body.includes("data-ready-languages") && /noindex/.test(r.headers["x-robots-tag"] ?? "");
 
 rmSync(work, { recursive: true, force: true });
 const today = {};
@@ -106,25 +113,46 @@ for (const [name, options] of Object.entries(CASES)) {
   const table = {};
   const log = await serve(dir, async () => {
     for (const [visitor, headers] of Object.entries(VISITORS)) {
-      for (const page of [...PAGES, ...WORKER_ONLY]) {
+      // `few`: every answer takes ten seconds and the other pages never answer, so one page per visitor.
+      for (const page of options.few ? ["/privacy"] : [...PAGES, ...WORKER_ONLY]) {
         const r = await get(page, headers);
         const key = `${visitor} ${page}`;
         const said = r.headers["x-yula-ready-file"] ? "ready file" : `${r.status} ${r.headers.location ?? ""}`.trim();
         const row = (table[visitor] ??= {});
         const kind = said.replace(page, "<page>");
         if (PAGES.includes(page)) row[kind] = (row[kind] ?? 0) + 1;
-        if (name === "today") today[key] = r;
+        if (name === "today") {
+          today[key] = r;
+          const to = { "cookie de": "/de", "English browser": "/en" }[visitor];
+          const right = to ? r.status === 307 && r.headers.location === `${to}${page}` : r.status === 200 && /<html[^>]* lang="tr"/.test(r.body);
+          if (PAGES.includes(page)) check(right, `today: ${key} answers ${said}`);
+        }
         else if (name === "working") check(nonce(r) === nonce(today[key]), `${name}: ${key} differs from today (${said})`);
         else if (WORKER_ONLY.includes(page)) check(!r.headers["x-yula-ready-file"] && !r.body.includes("data-ready-languages"), `${name}: ${key} came from a file`);
         else if (options.noCache && today[key].status !== 200) check(r.status === today[key].status && r.headers.location === today[key].headers.location, `${name}: ${key} lost its language (${said})`);
         else check(isReady(r), `${name}: ${key} is not the ready file (${said})`);
       }
     }
-    if (name === "server throws") {
-      for (const { url } of pages.filter((p) => PAGES.some((q) => p.url.endsWith(q) && p.url.split("/").length === q.split("/").length + 1))) {
-        const r = await get(url);
-        check(r.status === 200 && r.body.includes(`<html lang="${url.split("/")[1]}"`), `${name}: language link ${url} answers ${r.status}`);
+    if (name === "today" || name === "working") {
+      for (const [url, headers, method = "GET"] of [["/privacy/", {}], ["/privacy?x=1", VISITORS["English browser"]], ["/privacy", {}, "HEAD"],
+        ["/tr/privacy", {}], ["/privacy", { rsc: "1" }], ["/terms", { rsc: "1", "next-router-prefetch": "1" }], ["/privacy/none", {}], ["/privacy", {}, "POST"]]) {
+        const key = `${method} ${url} ${JSON.stringify(headers)}`;
+        const r = await get(url, headers, method);
+        if (name === "today") today[key] = r;
+        else check(nonce(r) === nonce(today[key]), `${name}: ${key} differs from today (${r.status})`);
       }
+    }
+    if (name === "server throws") {
+      for (const page of PAGES) {
+        const links = [...(await get(page)).body.matchAll(/<a href="([^"]*)" hreflang="([^"]*)"/g)];
+        check(links.length === SUPPORTED_LOCALES.length - 1, `${name}: ${page} has ${links.length} language links`);
+        for (const [, url, locale] of links) {
+          const r = await get(url);
+          check(r.status === 200 && r.body.includes(`<html lang="${locale}"`), `${name}: language link ${url} answers ${r.status}`);
+        }
+      }
+      const head = await get("/terms", {}, "HEAD");
+      check(head.headers["x-yula-ready-file"] === "1" && head.body === "", `${name}: HEAD answers ${head.status}`);
       const old = await get("/privacy/ostinato");
       check(old.status === 308 && old.headers.location === "/privacy/motion", `${name}: old address answers ${old.status}`);
       check(isReady(await get("/privacy/?x=1", { "if-none-match": "*", range: "bytes=0-1" })), `${name}: slash, query and conditions`);
