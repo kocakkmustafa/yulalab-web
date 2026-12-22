@@ -141,7 +141,7 @@ export async function buildMatrix() {
   // The contract matrix of WEB-181, without the two kinds that stand above in full. An unknown kind keeps its status.
   for (const e of URL_MATRIX) {
     if (e.kind === "page" || VERIFICATION_ROUTES.some((r) => e.path === localePath(e.locale ?? "tr", r))) continue;
-    const cache = { "static-file": e.path === "/portfolio-registry.json" ? CACHE.registry : CACHE.file, redirect: CACHE.none, "canonical-alias": CACHE.never, dynamic: CACHE.never, "not-found": CACHE.never, "not-found-bare": CACHE.never }[e.kind];
+    const cache = { "static-file": e.path === "/portfolio-registry.json" ? CACHE.registry : CACHE.file, redirect: CACHE.none, "canonical-alias": CACHE.never, dynamic: CACHE.never, "not-found": CACHE.never, "not-found-bare": CACHE.never, "switched-off": CACHE.never }[e.kind];
     add(e.kind === "dynamic" ? "api" : e.kind, e.path, {
       status: [e.firstStatus].flat(), location: e.location, final: e.finalStatus, cache, ...(e.kind === "not-found" ? { script: "to be read", type: /^text\/html/ } : {}),
       ...(e.kind === "static-file" ? { type: STATIC_FILES.find((f) => f.path === e.path)?.contentType, day: e.path } : {}),
