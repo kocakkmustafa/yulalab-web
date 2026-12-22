@@ -96,7 +96,7 @@ describe("afterFirstView", () => {
     expect(task).toHaveBeenCalledTimes(1);
 
     vi.stubGlobal("requestIdleCallback", undefined);
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); // all of them would bring requestIdleCallback back
     const later = vi.fn();
     afterFirstView(later);
     expect(later).not.toHaveBeenCalled();
