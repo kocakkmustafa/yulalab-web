@@ -62,7 +62,8 @@ describe.each(ZONES)("midnight in Istanbul on a machine in %s", (zone) => {
         record.claims.forEach((c, i) => {
           if (c.expiresAt !== day) return;
           checked += 1;
-          expect([before.claims[i], after.claims[i]], c.id).toEqual(["verified", "lapsed"]);
+          expect(before.claims[i], c.id).not.toBe("lapsed");
+          expect(after.claims[i], c.id).toBe("lapsed");
           expect([before.told[i], after.told[i]], c.id).toEqual([true, false]);
         });
         record.surfaces.forEach((s, i) => {

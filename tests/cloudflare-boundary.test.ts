@@ -3,6 +3,8 @@ import http from "node:http";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
+import { articleNotes } from "@/data/notes";
+import { projects } from "@/data/projects";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { ask, buildMatrix, judge, PAGES, readAnswer, readTarget, run, SITE, TOKEN } from "../scripts/cloudflare-boundary.mjs";
 
@@ -28,17 +30,18 @@ function html(row: Row): string {
   const nonce = row.secretPage ? `key${(turn += 1)}x` : "";
   const s = row.share;
   const head = [
-    `<title>${esc(row.secretPage?.title ?? `Title ${key}`)}</title>`, '<meta name="robots" content="noindex, nofollow">', `<meta name="description" content="About ${esc(key)} in ${row.lang}">`,
+    `<title>${esc(row.secretPage?.title ?? row.product ?? `Title ${key}`)}</title>`, '<meta name="robots" content="noindex, nofollow">', `<meta name="description" content="About ${esc(key)} in ${row.lang}">`,
     ...(s ? [`<link rel="canonical" href="${row.canonical}">`,
       ...[...SUPPORTED_LOCALES, "x-default"].map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE}${((l === "tr" || l === "x-default" ? "" : `/${l}`) + (row.page === "/" ? "" : row.page))}">`),
       ...["title", "description"].flatMap((f) => [`<meta property="og:${f}" content="${esc(s[f])}">`, `<meta name="twitter:${f}" content="${esc(s[f])}">`]),
       `<meta property="og:image" content="${SITE}${s.image}"><meta name="twitter:image" content="${SITE}${s.image}"><meta name="twitter:card" content="summary_large_image">`] : []),
+    '<script src="/_next/static/a.js"></script><link rel="stylesheet" href="/_next/static/a.css"><link rel="icon" href="/icon.svg">'.repeat(nonce ? 0 : 1),
     ...(nonce ? [`<script nonce="${nonce}">1</script><style nonce="${nonce}"></style>`] : []),
   ].join("");
   const prefix = row.lang === "tr" ? "" : `/${row.lang}`;
-  const demos = (row.demos ?? []).map((d: string) => `<section data-testid="${d}"></section>`).join("")
+  const demos = (row.demos ?? []).map((d: string) => `<section data-testid="${d}">a demo that can be read</section>`).join("")
     + ((row.demos ?? []).length > 1 ? ["lifeos", "ostinato", "braavolabs"].map((p) => `<div data-testid="lab-demo-card-x"><a href="${prefix}/projects/${p}#dene">x</a></div>`).join("") : '<div id="dene"></div>');
-  return `<html lang="${row.lang}" dir="${row.dir}"><head>${head}</head><body><main><h1>${esc(row.secretPage?.heading ?? `Heading ${row.lang}`)}</h1>${text(row.lang, key)}${demos}</main><noscript>${esc(row.secretPage?.noScript ?? "")}</noscript></body></html>`;
+  return `<html lang="${row.lang}" dir="${row.dir}"><head>${head}</head><body><main><h1>${esc(row.secretPage?.heading ?? row.product ?? `Heading ${row.lang}`)}</h1>${text(row.lang, key)}${demos}${(row.secretPage?.buttons ?? []).map((b: string) => `<button id="${b}"></button>`).join("")}</main><noscript>${esc(row.secretPage?.noScript ?? "")}</noscript></body></html>`;
 }
 
 function file(row: Row): string {
@@ -55,6 +58,7 @@ function good(row: Row): Raw {
   png.write("PNG", 1);
   png.writeUInt32BE(1200, 16);
   png.writeUInt32BE(630, 20);
+  if (row.group === "part") return { status: 200, headers: { "content-type": row.url.endsWith(".js") ? "text/javascript" : row.url.endsWith(".css") ? "text/css" : "image/svg+xml" }, body: Buffer.from("x") };
   const page = Boolean(row.lang);
   const body = row.picture ? png : Buffer.from(page ? html(row.sameAs ? matrix.find((r) => r.id === row.sameAs) : row) : row.status[0] === 200 ? file(row) : "");
   const nonce = /nonce="(\w+)"/.exec(body.toString("latin1"))?.[1];
@@ -64,7 +68,7 @@ function good(row: Row): Raw {
     headers: {
       "content-type": type, "x-robots-tag": "noindex, nofollow", "referrer-policy": row.secretPage ? "no-referrer" : "strict-origin-when-cross-origin",
       ...(cacheFor(row) ? { "cache-control": cacheFor(row) } : {}), ...(row.location ? { location: row.location } : {}), ...(row.cors ? { "access-control-allow-origin": row.cors } : {}),
-      ...(row.cookie ? { "set-cookie": [`NEXT_LOCALE=${row.cookie}; Path=/`] } : {}), ...(nonce ? { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'` } : {}),
+      ...(row.cookie ? { "set-cookie": [`NEXT_LOCALE=${row.cookie}; Path=/`] } : {}), ...(nonce ? { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src ${row.secretPage.connect}` } : {}),
     },
   };
 }
@@ -75,21 +79,22 @@ const find = (id: string): Row => {
   if (!row) throw new Error(`no row ${id}`);
   return row;
 };
-const rules = (row: Row, all = rows) => [...new Set(judge(row, { rows: all, now: NOW, profile: "preview" }).map(([rule]: [string, string]) => rule))].sort();
+const COMMIT = "a".repeat(40);
+const rules = (row: Row, all = rows) => [...new Set(judge(row, { rows: all, now: NOW, profile: "preview", commit: COMMIT }).map(([rule]: [string, string]) => rule))].sort();
 /** The rules that turn red when the answer of `id` is changed. */
 function broken(id: string, change: (raw: Raw) => Raw | void) {
   const row = find(id);
   const raw = good(row);
   const next = change(raw) ?? raw;
-  const answer = readAnswer(next);
+  const answer: Row = readAnswer(next);
   answer.target = next.headers.location ?? undefined;
   if (row.final) answer.final = 200;
   const copy = { ...row, answer };
   return rules(copy, rows.map((r) => (r === row ? copy : r)));
 }
-const edit = (from: string | RegExp, to: string) => (raw: Raw) => {
+const edit = (from: string | RegExp, to: string | ((all: string) => string)) => (raw: Raw) => {
   const before = raw.body.toString();
-  const after = before.replace(from, to);
+  const after = before.replace(from, to as string);
   if (after === before) throw new Error(`nothing changed: ${from}`);
   return { ...raw, body: Buffer.from(after) };
 };
@@ -97,7 +102,7 @@ const header = (name: string, value: any) => (raw: Raw) => ({ ...raw, headers: {
 
 beforeAll(async () => {
   matrix = await buildMatrix();
-  rows = await run(BASE, { rows: matrix, now: NOW, profile: "preview", get: async (_base: string, url: string, row: Row) => (url === row.url ? good(row) : { status: 200, headers: {}, body: Buffer.alloc(0) }) });
+  rows = await run(BASE, { rows: matrix, now: NOW, profile: "preview", commit: COMMIT, get: async (_base: string, url: string, row: Row) => (url === row.url ? good(row) : { status: 200, headers: {}, body: Buffer.alloc(0) }) });
 }, 120_000);
 
 describe("the matrix", () => {
@@ -109,10 +114,15 @@ describe("the matrix", () => {
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
     const count = (g: string) => rows.filter((r) => r.group === g).length;
     expect(count("page")).toBe(PAGES.length * 14);
-    expect(count("verification")).toBe(2 * (14 + 3 * 3));
+    expect(count("verification")).toBe(2 * (14 + 3 * 3 + 1));
     expect(count("demo")).toBe(3 * 4 * 3);
-    for (const g of ["picture", "links", "device", "language", "redirect", "canonical-alias", "not-found", "static-file", "api"]) expect(count(g), g).toBeGreaterThan(0);
+    for (const g of ["picture", "links", "device", "language", "redirect", "canonical-alias", "not-found", "not-found-bare", "static-file", "api", "part"]) expect(count(g), g).toBeGreaterThan(0);
     for (const l of SUPPORTED_LOCALES) expect(rows.some((r) => r.url === `/${l}/links` && r.location.endsWith(`?lang=${l}`)), l).toBe(true);
+  });
+
+  it("knows the cache rule of every address, and every product and note", () => {
+    expect(rows.filter((r) => r.group !== "part" && r.cache === undefined).map((r) => r.id)).toEqual([]);
+    for (const p of [...projects.map((x) => `/projects/${x.slug}`), ...articleNotes.map((x) => `/notes/${x.slug}`)]) expect(PAGES).toContain(p);
   });
 
   it("holds every page file of the site", () => {
@@ -163,6 +173,8 @@ describe("each fault is red", () => {
     text: () => broken(PAGE, edit(/<p>.*<\/p>/, "<div hidden><p>it only comes by script</p></div>")),
     writing: () => broken("page /ja/privacy", edit(/これは試験の文章です/g, "an English sentence")),
     "wrong-language": () => broken(PAGE, (r) => ({ ...r, body: Buffer.from(r.body.toString().replace(/<p>.*<\/p>/, text("en", "/en/privacy/lifeos"))) })),
+    action: () => broken(SECRET, edit('<button id="approve"></button>', "")),
+    commit: () => broken("static-file /version.json", edit(COMMIT, "b".repeat(40))),
     "no-script": () => broken(SECRET, edit(/<noscript>.*<\/noscript>/, "")),
     nonce: () => broken(SECRET, header("content-security-policy", "default-src 'none'; script-src 'nonce-old'")),
     foreign: () => broken(SECRET, edit("</main>", '<img src="https://example.org/x.png"></main>')),
@@ -182,6 +194,33 @@ describe("each fault is red", () => {
     const named = new Set([...source.matchAll(/(?:say\(|\[)"([a-z-]+)", (?=[^\]]*[`(!=.])/g)].map((m) => m[1]).filter((r) => !["x-default", "localhost"].includes(r)));
     for (const rule of ["answer", "nonce", "day-feed", "wrong-language"]) expect(named).toContain(rule);
     expect([...named].filter((r) => !(r in FAULTS))).toEqual([]);
+  });
+
+  it.each<[string, string, string, (raw: Raw) => Raw | void]>([
+    ["a script without the key", SECRET, "nonce", edit("</main>", "<script>1</script></main>")],
+    ["a wider script rule", SECRET, "nonce", (r) => header("content-security-policy", r.headers["content-security-policy"].replace("; style-src", " 'unsafe-inline'; style-src"))(r)],
+    ["a script that may ask nobody", SECRET, "action", (r) => header("content-security-policy", r.headers["content-security-policy"].replace(/connect-src .*/, "connect-src 'none'"))(r)],
+    ["another title on a verification page", SECRET, "title", edit(/<title>[^<]*/, "<title>Yula Lab")],
+    ["another heading on a verification page", SECRET, "heading", edit(/<h1>[^<]*/, "<h1>Yula Lab")],
+    ["an old answer of a shared cache", SECRET, "stored", header("age", "12")],
+    ["a demo that waits for script", "page /en/lab", "demo", edit(/<section.*<\/section>/, (all) => `<div hidden>${all}</div>`)],
+    ["a demo without a link", "page /en/lab", "demo", edit("/en/projects/ostinato#dene", "/en")],
+    ["an empty demo", "page /en/projects/lifeos", "demo", edit("a demo that can be read", "")],
+    ["the whole address goes to other sites", "demo /en/lab, wrong token", "referrer", header("referrer-policy", "unsafe-url")],
+    ["a script of another host on a public page", PAGE, "foreign", edit("</main>", '<script src="https://example.org/x.js"></script></main>')],
+    ["an English heading left over", PAGE, "wrong-language", edit(/<h1>[^<]*/, "<h1>Heading en")],
+    ["an English title left over", PAGE, "wrong-language", edit(/<title>[^<]*/, "<title>Title /en/privacy/lifeos")],
+    ["a product page under another name", "page /de/projects/lifeos", "heading", edit(/<h1>[^<]*/, "<h1>Ostinato")],
+    ["a script answered with a page", "part /_next/static/a.js", "type", header("content-type", "text/html")],
+    ["a missing style", "part /_next/static/a.css", "status", (r) => ({ ...r, status: 404 })],
+    ["a build that names no commit", "static-file /version.json", "commit", edit(`"${COMMIT}"`, "null")],
+  ])("also red: %s", (_name, id, rule, change) => { expect(broken(id, change)).toContain(rule); });
+
+  it("a site open for search: closed pages are red, and an open preview is", () => {
+    const judged = (row: Row, headers: Record<string, string | undefined>, profile: string) => judge({ ...row, answer: { ...row.answer, robots: "", headers: { ...row.answer.headers, ...headers } } }, { rows, now: NOW, profile, commit: COMMIT }).map(([rule]: string[]) => rule);
+    expect(judged(find(PAGE), {}, "production")).toContain("search");
+    expect(judged(find(PAGE), { "x-robots-tag": undefined }, "production")).not.toContain("search");
+    expect(judged(find(SECRET), { "x-robots-tag": undefined }, "production")).toContain("search");
   });
 
   it("a second visit with the same page key is a stored answer", () => {
@@ -222,7 +261,7 @@ describe("what the command may ask", () => {
 
   it("a redirect to another host is read and never followed", async () => {
     const asked: string[] = [];
-    const [row] = await run(BASE, { rows: [{ ...find("links /links"), final: 200 }], now: NOW, profile: "preview", get: async (_b: string, url: string, r: Row) => { asked.push(url); return good(r); } });
+    const [row] = await run(BASE, { rows: [{ ...find("links /links"), final: 200 }], now: NOW, profile: "preview", commit: COMMIT, get: async (_b: string, url: string, r: Row) => { asked.push(url); return good(r); } });
     expect(asked).toEqual(["/links"]);
     expect(row.answer.target).toBe("https://links.yulalab.com/");
   });

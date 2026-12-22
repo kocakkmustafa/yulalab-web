@@ -17,6 +17,7 @@ import { LANGUAGE_CASES, STATIC_FILES, STATIC_PAGES, URL_MATRIX, VERIFICATION_RO
 import { ogImagePath } from "../src/app/opengraph-image/paths.ts";
 import * as sitemapFile from "../src/app/sitemap.ts";
 import { LAB_DEMOS } from "../src/data/lab-demos.ts";
+import { MOTION_CONSENT_ENDPOINT } from "../src/data/motion-consent-config.ts";
 import { MOTION_CONSENT_COPY } from "../src/data/motion-consent-copy.ts";
 import { getProjectBySlug } from "../src/data/projects/index.ts";
 import { VERIFICATION_COPY } from "../src/data/verification-copy.ts";
@@ -62,6 +63,8 @@ async function shareCard(page, locale) {
 
 // The Braavolabs page shows its plan demo; the run demo opens only from its card in the Lab.
 const PRODUCT_DEMO = { "lifeos-decision": "lifeos-decision-demo", "ostinato-rhythm": "ostinato-rhythm-demo", "braavolabs-run": "braavolabs-plan-demo" };
+// Main words that are the same in English and in one more language; anywhere else that is English text left over.
+const SAME_WORD = { "/contact": ["fr"], "/support": ["de"] };
 /** Which demos a page must show, as the attribute its first answer carries. */
 const demosOf = (page) => LAB_DEMOS.flatMap((d) => (page === "/lab" ? [`lab-demo-card-${d.id}`] : page === `/projects/${d.slug}` ? [PRODUCT_DEMO[d.id]] : []));
 
@@ -78,7 +81,7 @@ export async function buildMatrix() {
   for (const page of PAGES) {
     for (const locale of SUPPORTED_LOCALES) {
       add("page", localePath(locale, page), {
-        ...document(locale), cache: pageCache(locale), script: "not needed", page, share: await shareCard(page, locale), canonical: siteUrl(locale, page), demos: demosOf(page),
+        ...document(locale), cache: pageCache(locale), script: "not needed", page, product: getProjectBySlug(page.replace(/^\/projects\//, ""))?.name, share: await shareCard(page, locale), canonical: siteUrl(locale, page), demos: demosOf(page),
       });
     }
   }
@@ -108,13 +111,18 @@ export async function buildMatrix() {
     }
   }
   for (const route of VERIFICATION_ROUTES) {
-    const copy = route === "/motion/consent" ? MOTION_CONSENT_COPY : VERIFICATION_COPY;
+    const motion = route === "/motion/consent";
+    const copy = motion ? MOTION_CONSENT_COPY : VERIFICATION_COPY;
+    // What the page needs to act: its buttons, and the one address its script may ask.
+    const action = { buttons: motion ? ["approve", "deny", "deny-confirm"] : ["verify"], connect: motion ? MOTION_CONSENT_ENDPOINT : "'self'" };
     for (const locale of SUPPORTED_LOCALES) {
       const first = localePath(locale, route);
-      const row = { ...document(locale), cache: CACHE.never, script: "for the action", closed: true, secretPage: { title: copy[locale].title, heading: copy[locale].heading, noScript: copy[locale].noScript } };
+      const row = { ...document(locale), cache: CACHE.never, script: "for the action", closed: true, secretPage: { title: copy[locale].title, heading: copy[locale].heading, noScript: copy[locale].noScript, ...action } };
       add("verification", first, row);
       if (THREE.includes(locale)) for (const [name, url] of visits(first)) add("verification", url, { ...row, name: `${first}, ${name}`, sameAs: `verification ${first}` });
     }
+    // The address in a Turkish mail, opened in a German browser: it stays Turkish.
+    add("verification", `/tr${route}`, { name: `/tr${route}, German browser`, headers: german, status: [307], location: route, cache: CACHE.never, cookie: "tr", closed: true });
   }
 
   // Which language an address without one opens in: the saved choice, then the browser.
@@ -131,7 +139,7 @@ export async function buildMatrix() {
   // The contract matrix of WEB-181, without the two kinds that stand above in full. An unknown kind keeps its status.
   for (const e of URL_MATRIX) {
     if (e.kind === "page" || VERIFICATION_ROUTES.some((r) => e.path === localePath(e.locale ?? "tr", r))) continue;
-    const cache = { "static-file": e.path === "/portfolio-registry.json" ? CACHE.registry : CACHE.file, redirect: CACHE.none, "canonical-alias": CACHE.never, dynamic: CACHE.never, "not-found": CACHE.never }[e.kind];
+    const cache = { "static-file": e.path === "/portfolio-registry.json" ? CACHE.registry : CACHE.file, redirect: CACHE.none, "canonical-alias": CACHE.never, dynamic: CACHE.never, "not-found": CACHE.never, "not-found-bare": CACHE.never }[e.kind];
     add(e.kind === "dynamic" ? "api" : e.kind, e.path, {
       status: [e.firstStatus].flat(), location: e.location, final: e.finalStatus, cache, ...(e.kind === "not-found" ? { script: "to be read" } : {}),
       ...(e.kind === "static-file" ? { type: STATIC_FILES.find((f) => f.path === e.path)?.contentType, day: e.path } : {}),
@@ -154,6 +162,7 @@ export function readPage(html) {
   const meta = (key) => document.querySelector(`meta[property="${key}"], meta[name="${key}"]`)?.getAttribute("content") ?? "";
   const link = (rel) => [...document.querySelectorAll(`head link[rel="${rel}"]`)];
   const noScript = [...document.querySelectorAll("noscript")].map((e) => e.textContent).join(" ");
+  const partOf = (e) => e.getAttribute("src") ?? e.getAttribute("href");
   const foreign = [...document.querySelectorAll("script[src], link[rel=stylesheet], link[rel=preload], img[src], iframe, form[action]")].length;
   const html0 = document.documentElement;
   const page = {
@@ -163,12 +172,14 @@ export function readPage(html) {
     languages: link("alternate").filter((e) => e.hasAttribute("hreflang")).map((e) => [e.getAttribute("hreflang"), e.getAttribute("href")]),
     share: { title: meta("og:title"), description: meta("og:description"), image: meta("og:image") },
     card: { type: meta("twitter:card"), title: meta("twitter:title"), description: meta("twitter:description"), image: meta("twitter:image") },
-    nonces: [...document.querySelectorAll("script[nonce], style[nonce]")].map((e) => e.getAttribute("nonce")),
-    demos: [...document.querySelectorAll('[data-testid^="lab-demo-card-"], [data-testid$="-demo"]')].map((e) => e.getAttribute("data-testid")),
-    demoLinks: [...document.querySelectorAll('[data-testid^="lab-demo-card-"] a')].map((e) => e.getAttribute("href")),
-    demoPlace: Boolean(document.getElementById("dene")),
+    nonces: [...document.querySelectorAll("script, style")].map((e) => e.getAttribute("nonce")),
+    buttons: [...document.querySelectorAll("button[id]")].map((e) => e.id),
+    parts: [...new Set([...document.querySelectorAll('script[src], img[src], link[rel="stylesheet"], link[rel="preload"], link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')].map(partOf).filter(Boolean))],
   };
   document.querySelectorAll("script, style, noscript, template, [hidden]").forEach((e) => e.remove());
+  page.demos = [...document.querySelectorAll('[data-testid^="lab-demo-card-"], [data-testid$="-demo"]')].filter((e) => e.textContent.trim().length > 20).map((e) => e.getAttribute("data-testid"));
+  page.demoLinks = [...document.querySelectorAll('[data-testid^="lab-demo-card-"] a')].map((e) => e.getAttribute("href"));
+  page.demoPlace = Boolean(document.getElementById("dene"));
   page.headings = [...document.querySelectorAll("h1")].map((e) => e.textContent.trim());
   // Text of the page itself, not of menu and footer, and only what is marked as written in the page's language.
   const parts = [];
@@ -243,22 +254,24 @@ function judgePage(row, page, rows) {
   say("description", page.description.length >= 10, `"${page.description}"`);
   for (const field of ["title", "description"]) say(`share-${field}`, page.share[field] === row.share[field] && page.card[field] === row.share[field], `"${page.share[field].slice(0, 80)}"`);
   say("share-image", page.share.image === `${SITE}${row.share.image}` && page.card.image === page.share.image && page.card.type === "summary_large_image", `${page.share.image}, ${page.card.image}, ${page.card.type}`);
-  say("heading", page.headings.length === 1 && page.headings[0] !== "", `${page.headings.length} main headings`);
+  say("heading", page.headings.length === 1 && (row.product ? page.headings[0] === row.product : page.headings[0] !== ""), `${page.headings.length} main headings, "${page.headings[0] ?? ""}"`);
+  if (row.product) say("title", page.title.startsWith(row.product), `"${page.title}"`);
   // Against the same page in the other languages: a missing part, or text of another language under this one's name.
   const siblings = rows.filter((r) => r.group === "page" && r.page === row.page && r !== row).map((r) => [r, r.answer?.page]).filter(([, p]) => p);
   const longest = Math.max(0, ...siblings.map(([, p]) => p.length));
-  const least = Math.max(200, longest * (["ja", "ko", "zh-Hans"].includes(row.lang) ? 0.2 : 0.6));
+  const least = Math.max(200, longest * (["ja", "ko", "zh-Hans"].includes(row.lang) ? 0.25 : 0.6));
   say("text", page.length >= least, `${page.length} characters without script, at least ${Math.round(least)} expected`);
-  if (LETTERS[row.lang]) say("writing", page.writing >= 0.3, `${Math.round((page.writing ?? 0) * 100)} % in its own writing`);
+  if (LETTERS[row.lang]) say("writing", page.writing >= 0.35, `${Math.round((page.writing ?? 0) * 100)} % in its own writing`);
   for (const [r, p] of siblings) {
     const shared = page.sentences.filter((s) => p.sentences.includes(s)).length / (page.sentences.length || 1);
-    if (shared > 0.4 || page.description === p.description) { say("wrong-language", false, `same text as ${r.url}`); break; }
+    const english = r.lang === "en" && !row.product && !SAME_WORD[row.page]?.includes(row.lang) && (page.title === p.title || page.headings[0] === p.headings[0]);
+    if (shared > 0.4 || english || page.description === p.description || page.share.description === p.share.description) { say("wrong-language", false, `same text as ${r.url}`); break; }
   }
   return out;
 }
 
 /** Everything wrong with the answer of one row, as [rule, text]. `rows` carry their answers. */
-export function judge(row, { rows = [row], now, profile = "preview" }) {
+export function judge(row, { rows = [row], now, profile = "preview", commit }) {
   const { answer } = row;
   if (!answer) return [["answer", row.failure ?? "no answer"]];
   const { status, headers: h, page } = answer;
@@ -274,7 +287,8 @@ export function judge(row, { rows = [row], now, profile = "preview" }) {
   if (row.type) say("type", row.type.test(h["content-type"] ?? ""), `Content-Type ${h["content-type"]}`);
   if (row.cors) say("cors", h["access-control-allow-origin"] === row.cors, `readable for ${h["access-control-allow-origin"]}`);
   if (row.cookie) say("cookie", [h["set-cookie"]].flat().some((c) => c?.startsWith(`NEXT_LOCALE=${row.cookie};`)), "the language is not remembered");
-  for (const p of judgeSearch(profile, { status, headers: h, body: row.method === "HEAD" ? "" : answer.robots }, { closed: row.closed })) say("search", false, p);
+  // Files a page loads: whether they may be found is asked by cloudflare-proof.mjs.
+  if (row.group !== "part") for (const p of judgeSearch(profile, { status, headers: h, body: row.method === "HEAD" ? "" : answer.robots }, { closed: row.closed })) say("search", false, p);
   if (row.picture) say("picture", h["content-type"] === "image/png" && answer.png && answer.size > 5000 && (row.picture === true || String(answer.png) === String(row.picture)), `${h["content-type"]}, ${answer.png ?? "no picture"}, ${answer.size} bytes`);
   say("token", !answer.token, "the token is in the answer");
 
@@ -283,6 +297,8 @@ export function judge(row, { rows = [row], now, profile = "preview" }) {
     say("lang", page.lang === row.lang, `lang "${page.lang}"`);
     say("dir", page.dir === row.dir, `dir "${page.dir}"`);
     say("html", !page.errorShell, "the error page of the framework");
+    const strange = page.parts.filter((u) => new URL(u, SITE).origin !== SITE && !u.startsWith("data:"));
+    say("foreign", !strange.length, `loads ${strange[0]}`);
   }
   if (row.demos?.length && page) {
     say("demo", row.demos.every((d) => page.demos.includes(d)) && (row.demos.length > 1 ? LAB_DEMOS.every((d) => page.demoLinks.includes(`${localePath(row.lang, `/projects/${d.slug}`)}#dene`)) : page.demoPlace), `shows ${page.demos.join(", ") || "no demo"}, or no way to it without script`);
@@ -295,7 +311,10 @@ export function judge(row, { rows = [row], now, profile = "preview" }) {
     say("heading", page.headings.join() === row.secretPage.heading, `"${page.headings.join()}"`);
     say("no-script", page.noScript.includes(row.secretPage.noScript), "nothing is said to a visitor without script");
     say("referrer", h["referrer-policy"] === "no-referrer", `Referrer-Policy "${h["referrer-policy"]}"`);
-    say("nonce", page.nonces.length > 1 && new Set(page.nonces).size === 1 && /^default-src 'none'/.test(csp) && csp.includes(`script-src 'nonce-${page.nonces[0]}'`), "the policy does not carry the key of the page's script");
+    const rule = Object.fromEntries(csp.split(";").map((d) => d.trim().split(/ (.*)/s)));
+    const key = `'nonce-${page.nonces[0]}'`;
+    say("nonce", page.nonces.length > 1 && page.nonces[0] && new Set(page.nonces).size === 1 && rule["default-src"] === "'none'" && rule["script-src"] === key && rule["style-src"] === key, "a script or style without the key of the policy, or a wider policy");
+    say("action", row.secretPage.buttons.every((b) => page.buttons.includes(b)) && rule["connect-src"] === row.secretPage.connect, `buttons ${page.buttons.join(", ") || "none"}; may ask ${rule["connect-src"]}`);
     say("foreign", page.foreign === 0, `${page.foreign} parts are loaded from an address`);
   }
   if (row.sameAs) {
@@ -304,7 +323,10 @@ export function judge(row, { rows = [row], now, profile = "preview" }) {
     if (row.secretPage) say("nonce", first?.page?.nonces[0] !== page?.nonces[0], "the same key twice: a stored answer");
   }
   if (row.day && status === 200) {
-    try { out.push(...judgeDay(row.day, answer.text, now)); } catch (e) { say("type", false, `not readable: ${e.message}`); }
+    try {
+      out.push(...judgeDay(row.day, answer.text, now));
+      if (commit && row.day === "/version.json") say("commit", JSON.parse(answer.text).sha === commit, `the site was built from ${JSON.parse(answer.text).sha ?? "an unnamed commit"}, the list is from ${commit}: green or red, the rows do not speak about this commit`);
+    } catch (e) { say("type", false, `not readable: ${e.message}`); }
   }
   return out;
 }
@@ -344,10 +366,16 @@ export function ask(base, url, { method = "GET", headers = {} } = {}) {
   });
 }
 
-/** Asks every row (four at a time) and judges when all answers are there. */
-export async function run(base, { rows, now, profile, get = ask }) {
-  const waiting = [...rows];
-  const worker = async () => {
+const PART_TYPES = { js: /javascript/, css: /^text\/css/, woff2: /^font\/woff2/, webmanifest: /manifest\+json/ };
+/** One row for every file of ours that a page names: a page whose script or style is missing is a dead page. */
+function partRows(rows) {
+  const urls = new Set(rows.flatMap((r) => (r.lang && r.answer?.page?.parts) || []).map((u) => new URL(u, SITE)).filter((u) => u.origin === SITE).map((u) => `${u.pathname}${u.search}`));
+  return [...urls].sort().map((url) => ({ id: `part ${url}`, group: "part", url, status: [200], script: "-", type: PART_TYPES[/\.(\w+)$/.exec(url)?.[1]] ?? /^image\// }));
+}
+
+/** Asks every row (four at a time), then the files the pages name, and judges when all answers are there. */
+export async function run(base, { rows, now, profile, commit, get = ask }) {
+  const worker = async (waiting) => {
     for (let row = waiting.shift(); row; row = waiting.shift()) {
       try {
         const raw = await get(base, row.url, row);
@@ -360,24 +388,33 @@ export async function run(base, { rows, now, profile, get = ask }) {
       } catch (e) { row.answer = undefined; row.failure = e.message; }
     }
   };
-  await Promise.all([1, 2, 3, 4].map(worker));
-  for (const row of rows) row.problems = judge(row, { rows, now, profile });
-  return rows;
+  const askAll = (list) => { const waiting = [...list]; return Promise.all([1, 2, 3, 4].map(() => worker(waiting))); };
+  await askAll(rows);
+  const parts = partRows(rows);
+  await askAll(parts);
+  const all = [...rows, ...parts];
+  for (const row of all) row.problems = judge(row, { rows, now, profile, commit });
+  return all;
 }
 
 async function main(argv) {
   const { base, local, profile, report } = readTarget(argv);
-  const rows = await buildMatrix();
+  // The expected texts are those of this checkout, so the site must be built from it.
+  const commit = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout?.trim();
+  if (!commit) throw new Error("no git checkout: the commit cannot be compared");
+  const matrix = await buildMatrix();
   const now = new Date();
+  const options = { rows: matrix, now, profile, commit };
+  let rows;
   let log;
   if (local) {
     const work = path.join(root, ".wrangler/boundary");
     rmSync(work, { recursive: true, force: true });
     try {
       copyBuild(work, { profile });
-      log = await serve(work, () => run(base, { rows, now, profile }));
+      log = await serve(work, async () => { rows = await run(base, options); });
     } finally { rmSync(work, { recursive: true, force: true }); }
-  } else await run(base, { rows, now, profile });
+  } else rows = await run(base, options);
 
   const groups = {};
   for (const row of rows) {
@@ -392,15 +429,11 @@ async function main(argv) {
   const red = rows.filter((r) => r.problems.length).length + (leaked ? 1 : 0);
   console.log(Object.entries(groups).map(([g, n]) => `  ${g}: ${n.rows} rows, ${n.red} red`).join("\n"));
   console.log(`  shared links: ${rows.filter((r) => r.share?.own).length} pages with a card of their own, ${rows.filter((r) => r.share && !r.share.own).length} with the general card of their language`);
-  // The expected texts are those of this checkout: another commit on the other side explains red rows.
-  const version = rows.find((r) => r.day === "/version.json")?.answer?.text ?? "";
-  const head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).stdout?.trim();
-  console.log(`  the site names commit ${/"sha":\s*"(\w+)"/.exec(version)?.[1] ?? "none"}; this checkout is ${head || "unknown"}`);
   console.log(`cloudflare-boundary ${profile} ${base}: ${rows.length} rows, ${red} red`);
   if (report) {
     mkdirSync(path.dirname(path.resolve(report)), { recursive: true });
-    const plain = rows.map(({ answer: a, ...row }) => ({ ...row, cache: row.cache && String(row.cache), type: row.type && String(row.type), got: a && { status: a.status, target: a.target, final: a.final, headers: a.headers, size: a.size, page: a.page && { ...a.page, sentences: a.page.sentences.length } } }));
-    writeFileSync(report, `${JSON.stringify({ base, profile, at: now.toISOString(), day: siteDate(now), rows: plain.length, red, groups, matrix: plain }, null, 1)}\n`);
+    const plain = rows.map(({ answer: a, ...row }) => ({ ...row, cache: row.cache && String(row.cache), type: row.type && String(row.type), got: a && { status: a.status, target: a.target, final: a.final, headers: a.headers, size: a.size, page: a.page && { ...a.page, sentences: a.page.sentences.length, parts: a.page.parts.length } } }));
+    writeFileSync(report, `${JSON.stringify({ base, profile, commit, at: now.toISOString(), day: siteDate(now), rows: plain.length, red, groups, matrix: plain }, null, 1)}\n`);
   }
   return red ? 1 : 0;
 }
