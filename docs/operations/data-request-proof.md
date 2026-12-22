@@ -62,8 +62,12 @@ End it with `ROLLBACK` at once: until then no request can be closed.
 - Outside the database the number may live longer: in the note to ourselves (`staff-notice.md`) and in anything written to the
   person. Keep no list that ties a number to a name.
 - The number proves something only to somebody who names it.
+- After a restore from an older backup the proofs written since that backup are lost. A request that is open again in the
+  restored data although its proof exists keeps the first proof when it is closed again: the old day and word stay, and
+  `proof` in the answer is `true` for that old row.
 
 ## Order and way back
 
-`0025` comes after `0022`, `0023` and `0024`. The site may run with the old or the new code before, during and after. It locks
+`0025` needs `0022`. `0023` and `0024` may be there or not, before or after it: the trigger writes the row whether the function
+`complete_data_request()` or the older statement closes the request. The site may run with the old or the new code before, during and after. It locks
 `data_requests` for a moment and stops after 400 ms with nothing changed if it cannot; run it again. The way back is in the header of the file; it discards the proofs.

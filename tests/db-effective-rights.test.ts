@@ -202,6 +202,9 @@ describe("the rights table", () => {
     ["CREATE on the schema", `GRANT CREATE ON SCHEMA ${s} TO ${SITE.intake}`, `REVOKE CREATE ON SCHEMA ${s} FROM ${SITE.intake}`, "schema | all that can be used | intake"],
     ["the purge function for everybody", `GRANT EXECUTE ON FUNCTION ${s}.purge_expired(boolean, timestamptz) TO PUBLIC`, `REVOKE EXECUTE ON FUNCTION ${s}.purge_expired(boolean, timestamptz) FROM PUBLIC`, "function | purge_expired(boolean,timestamp with time zone) | "],
     ["a function with its owner's rights", `ALTER FUNCTION ${s}.set_lead_retention() SECURITY DEFINER`, `ALTER FUNCTION ${s}.set_lead_retention() SECURITY INVOKER`, "function | set_lead_retention() | "],
+    ["a function of the view owner with its caller's rights", `ALTER FUNCTION ${s}.verify_data_request(text) SECURITY INVOKER`, `ALTER FUNCTION ${s}.verify_data_request(text) SECURITY DEFINER`, "function | verify_data_request(text) | "],
+    ["a function of the view owner in other hands", `ALTER FUNCTION ${s}.complete_data_request(uuid, text, text, text) OWNER TO ${SITE.owner}`,
+      `ALTER FUNCTION ${s}.complete_data_request(uuid, text, text, text) OWNER TO ${SITE.viewowner}`, "function | complete_data_request(uuid,text,text,text) | "],
     ["a table without an answer", `CREATE TABLE ${s}.extra (x int)`, `DROP TABLE ${s}.extra`, "object | extra | "],
     ["a trigger switched off", `ALTER TABLE ${s}.leads DISABLE TRIGGER leads_set_retention`, `ALTER TABLE ${s}.leads ENABLE TRIGGER leads_set_retention`, "trigger | leads.leads_set_retention | "],
     ["a trigger that never runs", `DROP TRIGGER leads_set_retention ON ${s}.leads; CREATE TRIGGER leads_set_retention BEFORE INSERT ON ${s}.leads FOR EACH ROW WHEN (false) EXECUTE FUNCTION ${s}.set_lead_retention()`,
@@ -246,6 +249,24 @@ describe("the rights table", () => {
   });
 
   it("is green again after all of that", () => {
+    expect(rights().red).toEqual([]);
+  });
+
+  it("the second step of 0023: red until it is named, green when it is, and red when it is named but was not done", async () => {
+    const done = { ...allVars, second_step_0023: "done" };
+    const notes = "row rule | event_outbox.yulalab_intake_no_staff_notice | ";
+    expect(rights(done).red).toEqual(["right | data_requests | intake", notes]);
+    const file = "second-step-0023-request-rights.sql";
+    const step = psql(SITE.owner, file, { intake_role: SITE.intake, confirm: "new-code-is-live-and-read-back" });
+    expect([step.status, step.stderr]).toEqual([0, ""]);
+    try {
+      expect(rights(done).red).toEqual([]);
+      expect(rights().red).toEqual(["right | data_requests | intake", notes]);
+    } finally {
+      const back = [...readFileSync(path.join(ROOT, "db/operations", file), "utf8").matchAll(/^-- {3}((?:GRANT|DROP) .*;)$/gm)].map((m) => m[1]);
+      expect(back).toHaveLength(2);
+      await admin.query(back.join("\n").replaceAll("<intake role>", SITE.intake));
+    }
     expect(rights().red).toEqual([]);
   });
 

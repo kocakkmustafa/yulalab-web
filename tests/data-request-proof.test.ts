@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { completeDataRequest, purgeDataRequestResidue } from "@/server/data-requests";
+import { completeDataRequest, completionProof, purgeDataRequestResidue } from "@/server/data-requests";
 import { closeWithResult, purgeRequestProofs, REQUEST_RESULTS } from "@/server/request-proof";
 import { migrationText, openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
 
@@ -286,5 +287,45 @@ describe("the way back", () => {
     expect(await purgeRequestProofs(db.purge, new Date())).toBeNull();
     await db.apply(PROOFS);
     expect(await catalog()).toBe(applied);
+  });
+});
+
+describe("with the functions of 0023, applied after 0025", () => {
+  const F23 = migrationText("0023_data_request_functions.sql");
+  /** What the second step of 0023 takes from the form role. */
+  const secondStep = () => `REVOKE UPDATE (assigned_to, completed_at, verification_state, verification_token_hash) ON data_requests FROM ${db.role.intake}`;
+  /** The day and the word of one request; every closing leaves exactly one row. */
+  const proofOf = async (id: string) => (await proofs()).filter((row) => row.request_number === id).map((row) => [row.today, row.result]);
+
+  it("no stored key: the older statement closes, and the proof is written with and without a result", async () => {
+    await db.apply(F23);
+    await db.apply(PROOFS); // again behind it: no refusal, nothing taken away
+    const [told, untold] = [await verified(), await verified()];
+    expect(await close(told, "partly_fulfilled")).toEqual({ completed: true, proof: true });
+    expect(await completeDataRequest(db.intake, input(untold), { now: new Date(), env })).toBe(true);
+    expect([await proofOf(told), await proofOf(untold)]).toEqual([[[true, "partly_fulfilled"]], [[true, "not_stated"]]]);
+  });
+
+  it("a stored key: complete_data_request() closes, also when the form role may no longer change a request, and the proof is the same", async () => {
+    const digest = createHash("sha256").update(completionProof(SECRET)).digest("hex");
+    await db.admin.query("INSERT INTO data_request_completion_key (proof_sha256, expires_at) VALUES ($1, now() + interval '1 hour')", [digest]);
+    await db.apply(secondStep());
+    const [told, untold] = [await verified(), await verified()];
+    expect(await close(told, "refused")).toEqual({ completed: true, proof: true });
+    expect(await completeDataRequest(db.intake, input(untold), { now: new Date(), env })).toBe(true);
+    expect([await proofOf(told), await proofOf(untold)]).toEqual([[[true, "refused"]], [[true, "not_stated"]]]);
+    // Closing again through the function writes nothing more.
+    expect(await close(told, "fulfilled")).toEqual({ completed: false, proof: false });
+    expect(await proofOf(told)).toEqual([[true, "refused"]]);
+  });
+
+  it("0020 again: the whole way of the header brings everything back, 0021 straight after it does not", async () => {
+    const F20 = migrationText("0020_narrow_database_rights.sql");
+    // The order of the names inside one list of rights says nothing.
+    const sorted = async () => (await catalog()).replace(/\{([^{}\n]*=[^{}\n]*)\}/g, (_, list: string) => `{${list.split(",").sort().join(",")}}`);
+    const before = await sorted();
+    await expect(db.apply(`${F20}; ${QUOTA}`)).rejects.toThrow("apply 0020 before 0021");
+    for (const file of [F20, F17, F18, QUOTA, SPEED, F23, secondStep(), PROOFS]) await db.apply(file);
+    expect(await sorted()).toBe(before);
   });
 });

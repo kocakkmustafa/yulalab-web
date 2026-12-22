@@ -211,6 +211,14 @@ COMMIT;
 
 \o /dev/null
 BEGIN;
+\ir ../migrations/0023_data_request_functions.sql
+COMMIT;
+\o
+\set step 0023_data_request_functions
+\ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
 \ir ../migrations/0025_data_request_proofs.sql
 COMMIT;
 \o

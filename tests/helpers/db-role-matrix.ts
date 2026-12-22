@@ -51,17 +51,24 @@ export const RELATIONS: Record<string, Answer> = {
   event_outbox: {
     columns: "aggregate_id attempts created_at delivered_at event_type id payload_json purge_at send_started_at",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: `SELECT(${PURGE_READS.event_outbox})`, intake: "SELECT INSERT(aggregate_id created_at event_type payload_json)",
+    owner: "ALL", viewowner: `SELECT(${PURGE_READS.event_outbox}) INSERT(aggregate_id created_at event_type payload_json)`, intake: "SELECT INSERT(aggregate_id created_at event_type payload_json)",
     mail: "SELECT UPDATE(attempts delivered_at purge_at send_started_at) DELETE",
     purge: `SELECT(${PURGE_READS.event_outbox}) DELETE`, count: "",
   },
   data_requests: {
     columns: "assigned_to completed_at created_at display_locale email id product purge_at request_type verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash verification_token_key_id",
     rowSecurity: "forced",
-    owner: "ALL", viewowner: `SELECT(${PURGE_READS.data_requests})`,
+    // The view owner also owns the two functions of 0023 (verify, complete): what they read and change, nothing else.
+    owner: "ALL", viewowner: "SELECT(completed_at created_at id product purge_at verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash) UPDATE(assigned_to completed_at verification_state verification_token_hash)",
     intake: "SELECT INSERT(created_at display_locale email id product purge_at request_type verification_queue_expires_at verification_state verification_token_hash verification_token_key_id) UPDATE(assigned_to completed_at verification_state verification_token_hash)",
     mail: "SELECT(created_at display_locale email id purge_at request_type verification_expires_at verification_queue_expires_at verification_sent_at verification_state verification_token_hash verification_token_key_id) UPDATE(purge_at verification_expires_at verification_sent_at verification_state verification_token_hash)",
     purge: `SELECT(${PURGE_READS.data_requests}) UPDATE(verification_state verification_token_hash) DELETE`, count: "",
+  },
+  // 0023: digest and end of the staff credential. No login reads it; the table owner writes it (set-completion-key.sql).
+  data_request_completion_key: {
+    columns: "expires_at one_row proof_sha256",
+    rowSecurity: "forced",
+    owner: "ALL", viewowner: "SELECT(expires_at proof_sha256)", intake: "", mail: "", purge: "", count: "",
   },
   request_gate_buckets: {
     columns: "expires_at hits key scope window_start",
@@ -126,6 +133,8 @@ export const RELATIONS: Record<string, Answer> = {
 
 /** Who may EXECUTE each function (its owner always can). There is no sequence. */
 export const FUNCTIONS: Record<string, readonly RoleName[]> = {
+  // The view owner's functions run with its rights (SECURITY DEFINER, 0023); all others with those of their caller.
+  "complete_data_request(uuid,text,text,text)": ["intake", "viewowner"],
   "enforce_studio_qualified_route()": ["owner"],
   "guard_data_request_change()": ["owner"],
   "guard_request_gate_count()": ["owner"],
@@ -135,6 +144,7 @@ export const FUNCTIONS: Record<string, readonly RoleName[]> = {
   "purge_expired(boolean,timestamp with time zone)": ["owner", "purge"],
   "set_lead_retention()": ["owner"],
   "set_outbox_purge()": ["owner"],
+  "verify_data_request(text)": ["intake", "viewowner"],
 };
 
 /** Rights on schemas, the database, parameters and by default (languages, types and large objects are not read). PUBLIC keeps two PostgreSQL defaults. */
@@ -200,16 +210,17 @@ export const ROW_RULES: ReadonlyArray<Probe & { code: "42501" | "no row" }> = [
 ];
 
 /**
- * Open, and not closable in the database alone. Each probe works today; `rule` is what would stop it. When a migration
- * closes one, its probe fails here: move it to ROW_RULES then.
+ * Open after the last migration. The first two are closed by the second step of 0023 (db/operations/second-step-0023-request-rights.sql,
+ * only after the site calls the functions); tests/data-request-functions.test.ts runs these very probes after it. Each probe
+ * works today; `rule` is what stops it. When a migration closes one, its probe fails here: move it to ROW_RULES then.
  */
 export const STILL_OPEN: ReadonlyArray<Probe & { rule: string }> = [
   {
-    role: "intake", rule: "verification only through a function that takes the token, called by verifyDataRequest (site code)",
+    role: "intake", rule: "second step of 0023: only verify_data_request(), which takes the token of the link",
     probe: "UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL WHERE verification_state = 'pending' AND verification_sent_at IS NOT NULL",
   },
   {
-    role: "intake", rule: "completion only through a function that checks the staff credential, called by completeDataRequest (site code)",
+    role: "intake", rule: "second step of 0023: only complete_data_request(), which checks a proof of the staff credential",
     probe: "UPDATE data_requests SET completed_at = now(), assigned_to = 'staff-1' WHERE verification_state = 'verified'",
   },
   {

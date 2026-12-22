@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { Pool, type PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { recordAttribution } from "@/server/attribution";
-import { completeDataRequest, createDataRequest, type DataRequestInput, verifyDataRequest } from "@/server/data-requests";
+import { completeDataRequest, completionProof, createDataRequest, type DataRequestInput, verifyDataRequest } from "@/server/data-requests";
 import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
 import { createLead } from "@/server/leads";
 import { drainWithLease } from "@/server/mail";
@@ -91,8 +91,16 @@ const seedSql = `
   INSERT INTO mail_quota_hours (hour, verification, staff) VALUES (date_trunc('hour', now(), 'UTC'), 3, 1);
   INSERT INTO field_speed_counts (week, device, page, metric, value, hits)
     VALUES (date_trunc('week', now() AT TIME ZONE 'UTC')::date, 'phone', 'home', 'lcp', 1300, 2);
+  INSERT INTO data_request_completion_key (proof_sha256, expires_at) VALUES (repeat('9', 64), now() + interval '1 day');
   INSERT INTO data_request_proofs (request_number, closed_on, result) VALUES (gen_random_uuid(), (now() AT TIME ZONE 'UTC')::date, 'fulfilled');
   INSERT INTO yulalab_migration_ledger (migration_id, prestate) VALUES ('seed', '{}') ON CONFLICT DO NOTHING`;
+
+/** How a function with arguments is called; the others are called as they are named. */
+const CALLS: Record<string, string> = {
+  purge_expired: "purge_expired(false, now() + interval '1 day')",
+  verify_data_request: "verify_data_request(repeat('a', 64))",
+  complete_data_request: "complete_data_request(gen_random_uuid(), 'staff-1', NULL, repeat('a', 64))",
+};
 
 /** Every row of every table, and every right, policy, membership, role setting and object: "nothing changed". */
 async function state(): Promise<Record<string, string>> {
@@ -255,7 +263,7 @@ describe("what is not in the matrix is refused, and leaves nothing behind", () =
     // A view of counts cannot be written at all: PostgreSQL may say so (55000, 42809, 0A000) before it looks at rights.
     expect(await notRefused(role, views, ["42501", "55000", "42809", "0A000"], true)).toEqual([]);
     const calls = Object.entries(FUNCTIONS).filter(([, roles]) => !roles.includes(role)).map(([name]) =>
-      `SELECT ${name.startsWith("purge_expired") ? "purge_expired(false, now() + interval '1 day')" : name}`);
+      `SELECT ${CALLS[name.split("(")[0]] ?? name}`);
     if (role !== "owner") expect(calls.length).toBeGreaterThan(2);
     expect(await notRefused(role, calls, ["42501"], true)).toEqual([]);
     expect(await state()).toEqual(before);
@@ -346,7 +354,7 @@ describe("what the right alone would allow and a row rule or guard refuses (0020
     expect(await state()).toEqual(before);
   });
 
-  it("what the database alone cannot close is named, and still works today", async () => {
+  it("what is still open is named, and still works today", async () => {
     const before = await state();
     expect(await tryAll(STILL_OPEN)).toEqual(STILL_OPEN.map(({ role, probe }) => `${role}: ${probe} -> works`));
     expect(await state()).toEqual(before);
@@ -372,8 +380,9 @@ describe("migration 0020 itself", () => {
 
   it("runs again without a change, and its written rollback gives back exactly the wider rights; then it applies again", async () => {
     const applied = await rights();
-    // 0021 gives the mail role one more right on the leads; 0020 takes it back, so 0021 runs after it (as its header says).
-    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}`;
+    // 0021 gives the mail role one more right on the leads, 0023 the view owner two more columns; 0020 takes them back, so
+    // both run after it (as migration-order.json says).
+    const again = `${sql}; GRANT SELECT (display_locale) ON leads TO ${ROLE.mail}; GRANT SELECT (verification_token_hash, product) ON data_requests TO ${ROLE.viewowner}`;
     await run(again);
     expect(await rights()).toBe(applied);
     expect(rollback.split("\n")).toHaveLength(14);
@@ -470,6 +479,7 @@ describe("the site's own functions, each as the role it logs in with", () => {
     expect(await verifyDataRequest(intake, expired.token, { now: new Date() })).toEqual({ verified: false });
     expect(await verifyDataRequest(intake, token, { now: new Date() })).toEqual({ verified: true });
     const { id } = (await admin.query("SELECT id FROM data_requests WHERE verification_state = 'verified'")).rows[0];
+    await admin.query("UPDATE data_request_completion_key SET proof_sha256 = encode(sha256(convert_to($1, 'UTF8')), 'hex')", [completionProof("test-credential-not-real")]);
     expect(await completeDataRequest(intake, { requestId: id, assignedTo: "staff-1", product: "lifeos", credential: "test-credential-not-real" }, {
       now: new Date(),
       env: { DATA_REQUEST_COMPLETION_SECRET: "test-credential-not-real", DATA_REQUEST_COMPLETION_EXPIRES_AT: new Date(Date.now() + 3_600_000).toISOString() },

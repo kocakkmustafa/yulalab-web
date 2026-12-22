@@ -3,6 +3,7 @@
     "lead_consents.lead_consents_lead_id_fkey": "FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE"
   },
   "function body": {
+    "complete_data_request(uuid,text,text,text)": "faf83306e87d79e47cb17adcf88fb06a",
     "enforce_studio_qualified_route()": "085a6963f6d654bddf6cfaaec58c3b73",
     "guard_data_request_change()": "f5458c8fc6bf99e5b3667b502de40283",
     "guard_mail_queue_change()": "2382b4fe90568af8ebd9ac924a949359",
@@ -10,7 +11,8 @@
     "keep_data_request_proof()": "f26cd107574c019727793b50973b7ee4",
     "purge_expired(boolean,timestamp with time zone)": "dfe10f59f91e8d7500214452c7afb839",
     "set_lead_retention()": "4616346263bcbe33f07ea3cfc8ffe177",
-    "set_outbox_purge()": "4e3308c3859ec309ccaa0fe0835e0520"
+    "set_outbox_purge()": "4e3308c3859ec309ccaa0fe0835e0520",
+    "verify_data_request(text)": "a818aa3b86acdb3adee479f8cdb97226"
   },
   "row rule": {
     "attributions.yulalab_count_view_read": "viewowner r: true | -",
@@ -18,6 +20,7 @@
     "attributions.yulalab_intake_new_only": "intake a restrictive: - | ((created_at <= (now() + '00:15:00'::interval)) AND (purge_at <= (now() + '744:00:00'::interval)))",
     "attributions.yulalab_purge_access": "purge *: true | -",
     "attributions.yulalab_purge_due_only": "purge d restrictive: (purge_at <= (now() + '00:05:00'::interval)) | -",
+    "data_request_completion_key.yulalab_request_functions": "viewowner r: true | -",
     "data_request_proofs.yulalab_count_view_read": "viewowner r: true | -",
     "data_request_proofs.yulalab_proof_of_today": "viewowner a: - | (closed_on = ((now() AT TIME ZONE 'UTC'::text))::date)",
     "data_request_proofs.yulalab_purge_access": "purge *: ((closed_on + '3 years'::interval) <= ((now() AT TIME ZONE 'UTC'::text))::date) | -",
@@ -29,6 +32,7 @@
     "data_requests.yulalab_purge_access": "purge *: true | -",
     "data_requests.yulalab_purge_due_only": "purge d restrictive: ((purge_at <= (now() + '00:05:00'::interval)) AND (NOT ((verification_state = 'verified'::text) AND (completed_at IS NULL) AND ((created_at + '2160:00:00'::interval) > (now() + '00:05:00'::interval))))) | -",
     "data_requests.yulalab_purge_expire_only": "purge w restrictive: (verification_state = 'pending'::text) | ((verification_state = 'expired'::text) AND (verification_token_hash IS NULL))",
+    "data_requests.yulalab_request_functions": "viewowner w: (((verification_state = 'pending'::text) AND (verification_sent_at IS NOT NULL) AND (verification_expires_at > now())) OR ((verification_state = 'verified'::text) AND (completed_at IS NULL))) | ((verification_state = 'verified'::text) AND (verification_token_hash IS NULL))",
     "event_outbox.yulalab_count_view_read": "viewowner r: true | -",
     "event_outbox.yulalab_intake_access": "intake *: true | true",
     "event_outbox.yulalab_intake_new_only": "intake a restrictive: - | ((created_at <= (now() + '00:15:00'::interval)) AND (purge_at <= (now() + '744:00:00'::interval)))",
@@ -37,6 +41,7 @@
     "event_outbox.yulalab_mail_update": "mail w: true | true",
     "event_outbox.yulalab_purge_access": "purge *: true | -",
     "event_outbox.yulalab_purge_due_only": "purge d restrictive: (purge_at <= (now() + '00:05:00'::interval)) | -",
+    "event_outbox.yulalab_request_functions": "viewowner a: - | (event_type = 'data_request_staff_notice'::text)",
     "field_speed_counts.yulalab_count_view_read": "viewowner r: true | -",
     "field_speed_counts.yulalab_intake_insert": "intake a: - | (week = (date_trunc('week'::text, (now() AT TIME ZONE 'UTC'::text)))::date)",
     "field_speed_counts.yulalab_intake_select": "intake r: (week = (date_trunc('week'::text, (now() AT TIME ZONE 'UTC'::text)))::date) | -",

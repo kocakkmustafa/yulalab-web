@@ -26,7 +26,8 @@ const DOCUMENT = "docs/operations/data-recipients-and-periods.md";
 // mail_quota_hours (0021): an hour and how many mails left in it, in two numbers. No address, request or lead.
 // field_speed_counts (0022): week, kind of device, kind of page, measure, step and how often it was seen. No visitor,
 // address, identifier, exact page or time of day; of one page load at most one value is counted.
-const NO_PERSONAL_DATA = ["yulalab_migration_ledger", "mail_drain_lease", "mail_quota_hours", "field_speed_counts"];
+// data_request_completion_key (0023): one row, the digest of the staff credential and its end. Nobody is named.
+const NO_PERSONAL_DATA = ["yulalab_migration_ledger", "mail_drain_lease", "mail_quota_hours", "field_speed_counts", "data_request_completion_key"];
 const COLUMNS: Record<string, string> = {
   leads: "id created_at name email company intent product_slug message locale display_locale status retention_until dedupe_key",
   lead_consents: "id lead_id notice_version accepted_at lawful_basis",

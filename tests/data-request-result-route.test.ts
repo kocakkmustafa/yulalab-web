@@ -13,7 +13,7 @@ let failAt: RegExp | undefined;
 
 async function post(more: Record<string, unknown>, auth = `Bearer ${SECRET}`) {
   vi.resetModules();
-  const answer = { rowCount: 1, rows: [{ id: ID, found: true }] };
+  const answer = { rowCount: 1, rows: [{ id: ID, found: true, answer: "completed" }] };
   vi.doMock("@/server/db", () => ({
     isDatabaseConfigured: () => true,
     getPool: () => ({

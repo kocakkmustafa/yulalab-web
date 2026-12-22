@@ -18,11 +18,13 @@
 -- The deletion is part of the same file, so that the table is never without one: purge_expired(), purge_due_schedule and
 -- purge_pending_counts get one more target, `data_request_proofs`, in the way of 0022. The daily route /api/purge has its own step.
 --
--- APPLY ORDER: ... 0022 -> 0023 -> 0024 -> 0025, as the table owner, with the five settings yulalab.*_role and the view-owner
--- membership exactly as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). It uses nothing of 0023 and 0024. The site may be running and may
--- have the old or the new code. It locks data_requests for a moment, waits at most 400 ms, and otherwise stops with nothing
--- changed: run it again. Running it again after success is safe and changes no row. After it never run 0017, 0018, 0021 or 0022,
--- except as the rollback (0021 and 0022 stop by themselves).
+-- APPLY ORDER: ... 0022 -> 0025, as the table owner, with the five settings yulalab.*_role and the view-owner membership exactly
+-- as 0017 (GRANT ... WITH ADMIN TRUE before, REVOKE after). 0023 and 0024 may be there or not. The site may be running and may
+-- have the old or the new code. It locks data_requests for a moment, waits at most 400 ms for each lock, and otherwise stops with
+-- nothing changed: run it again. Running it again after success is safe and changes no row. After it never run 0012, 0013, 0017,
+-- 0018, 0020, 0021 or 0022 alone (0021 and 0022 stop by themselves). If 0020 must run again, the whole way is, without a pause and
+-- only the files that were applied: 0020 -> 0017 -> 0018 -> 0021 -> 0022 -> 0023 -> its second step, if done -> 0024 -> 0025.
+-- After 0017 or 0018: 0017 -> 0018 -> 0021 -> 0022 -> 0025.
 -- No BEGIN/COMMIT here: the runner owns the transaction, psql needs --single-transaction, and the file stops at once without it.
 -- Rollback (manual, a founder/ops step; discards the proofs and nothing else), as the table owner, in one transaction, with the same settings:
 --   SET LOCAL lock_timeout = '400ms';
@@ -92,7 +94,7 @@ BEGIN
         RAISE EXCEPTION 'data_request_proofs exists but is not the table of 0025';
     END IF;
 
-    -- The one table the site uses, first: nothing below waits while it already holds another.
+    -- The one table the site uses, first: what can wait for the running site waits here, before anything is changed.
     LOCK TABLE data_requests IN SHARE ROW EXCLUSIVE MODE;
 
     -- 1) The table, with nobody's right but the ones below.
