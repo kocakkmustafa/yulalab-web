@@ -6,7 +6,7 @@ import { formatBytes, pressCaptureRecord, pressDownloadPath, pressProducts, pres
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { GlassSheen } from "@/components/common/GlassSheen";
 
-const STATE_KEY = { live: "stLive", beta: "stBeta", research: "stResearch", archived: "stResearch" } as const;
+const STATE_KEY = { live: "stLive", beta: "stBeta", research: "stResearch" } as const;
 const LINK = "underline underline-offset-4 decoration-ink-500 hover:decoration-ink-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-50 rounded-sm";
 
 function originLine(t: PressTexts, file: PressFile): string {
@@ -23,8 +23,8 @@ function FileCard({ file, t, locale }: { file: PressFile; t: PressTexts; locale:
   const dimensions = file.width && file.height ? `${file.width} × ${file.height}` : null;
   return (
     <li className="glass rounded-2xl p-4 flex flex-col gap-3 min-w-0">
-      <div className="flex items-center justify-center rounded-xl bg-white/[0.04] p-3">
-        {/* Decorative thumbnail of a file that is listed right below it; empty alt keeps the list readable. */}
+      <div className="flex items-center justify-center rounded-xl bg-ink-50/[0.04] p-3">
+        {/* A capture carries the alt text of its record; icons and marks are named by the download link below them. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={thumb.src} width={thumb.width} height={thumb.height} alt={alt} loading="lazy" decoding="async" className="max-h-44 w-auto max-w-full object-contain" />
       </div>
@@ -33,7 +33,7 @@ function FileCard({ file, t, locale }: { file: PressFile; t: PressTexts; locale:
         <dt className="text-ink-400">{t.format}</dt>
         <dd dir="ltr" className="text-start">{file.format}{dimensions ? ` · ${dimensions}` : ""}</dd>
         <dt className="text-ink-400">{t.size}</dt>
-        <dd dir="ltr" className="text-start">{formatBytes(file.bytes)}</dd>
+        <dd dir="ltr" className="text-start">{formatBytes(file.bytes, locale)}</dd>
       </dl>
       <a href={pressDownloadPath(file)} download className={`${LINK} text-[14.5px] text-ink-50 w-fit`}>
         {t.download}: <span dir="ltr">{file.file}</span>
@@ -43,7 +43,7 @@ function FileCard({ file, t, locale }: { file: PressFile; t: PressTexts; locale:
 }
 
 function ProductSection({ product, t, locale }: { product: PressProduct; t: PressTexts; locale: string }) {
-  const state = t[STATE_KEY[product.lifecycle]];
+  const state = t[STATE_KEY[product.lifecycle as keyof typeof STATE_KEY]];
   return (
     <section aria-labelledby={`press-${product.slug}`} className="mt-10">
       <h3 id={`press-${product.slug}`} className="font-display text-[22px] text-ink-50">{product.name}</h3>
@@ -53,7 +53,7 @@ function ProductSection({ product, t, locale }: { product: PressProduct; t: Pres
         {product.version ? (
           <>
             {" · "}{t.version} <span dir="ltr">{product.version.value}</span>
-            {" ("}{t.appStore}, {t.readOn} <span dir="ltr">{product.version.readOn}</span>{")"}
+            {" "}<bdi>({t.appStore}, {t.readOn} <span dir="ltr">{product.version.readOn}</span>)</bdi>
           </>
         ) : null}
         {product.appStoreUrl ? (
@@ -82,7 +82,7 @@ export function PressView({ locale, email, rulesApproved }: { locale: string; em
       <div className="ambient" aria-hidden />
       <div className="relative pt-32 pb-20 lg:pt-40">
         <div className="max-w-5xl mx-auto px-6 lg:px-10">
-          <EyebrowChip>{t.title}</EyebrowChip>
+          <div aria-hidden="true"><EyebrowChip>{t.title}</EyebrowChip></div>
           <h1 className="mt-6 font-display font-extrabold text-ink-50 leading-[0.98] tracking-tightest text-[40px] sm:text-[52px]">{t.title}</h1>
           <p className="mt-5 max-w-3xl text-[15.5px] leading-[1.75] text-ink-300">{t.lede}</p>
 

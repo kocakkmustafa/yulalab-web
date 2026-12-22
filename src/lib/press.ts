@@ -18,7 +18,7 @@ export type PressProduct = {
 };
 
 export function pressProducts(): PressProduct[] {
-  return sortByProductOrder(publicRegistry).map((record) => {
+  return sortByProductOrder(publicRegistry.filter((r) => r.lifecycle !== "archived")).map((record) => {
     const ios = record.surfaces.find((s) => s.kind === "ios" && s.status === "live" && s.url);
     const read = storeAddressReads.find((r) => r.product === record.slug && r.store === "apple" && !r.notRead);
     return {
@@ -50,8 +50,11 @@ export function pressThumb(file: PressFile): { src: string; width: number; heigh
   return { src: pressDownloadPath(file), width: file.width ?? 256, height: file.height ?? 256 };
 }
 
-export function formatBytes(bytes: number): string {
+/** Size with the language's own decimal mark and Latin digits; the unit is the plain KB / MB every language reads. */
+export function formatBytes(bytes: number, locale = "en"): string {
+  const number = (value: number, digits: number) =>
+    new Intl.NumberFormat(`${locale}-u-nu-latn`, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024) return `${number(bytes / 1024, 0)} KB`;
+  return `${number(bytes / (1024 * 1024), 1)} MB`;
 }

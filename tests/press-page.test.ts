@@ -20,7 +20,7 @@ const sha = (p: string) => createHash("sha256").update(readFileSync(p)).digest("
 
 // Files whose origin the record of YL-082 settles (docs/product-visual-provenance.md and the vault list of YL-082): our own
 // app icons, byte-identical to the app's own icon file, the Braavolabs logo, byte-identical to the product's own file, and the
-// site mark drawn in this repository. Captures are checked against developmentPreviews instead.
+// site mark in this repository (its origin is not in the YL-082 list: the founder confirms it, see the vault request of YL-108). Captures are checked against developmentPreviews instead.
 const RECORDED_ORIGINALS = new Set([
   "/icon.svg",
   "/projects/lifeos/icon.png",
@@ -74,10 +74,16 @@ describe("the files on the press page", () => {
     }
   });
 
+  it("an archived product would not be listed", () => {
+    expect(pressProducts().every((p) => p.lifecycle !== "archived")).toBe(true);
+  });
+
   it("formats sizes plainly", () => {
     expect(formatBytes(309)).toBe("309 B");
     expect(formatBytes(87659)).toBe("86 KB");
     expect(formatBytes(1612397)).toBe("1.5 MB");
+    expect(formatBytes(1612397, "de")).toBe("1,5 MB");
+    expect(formatBytes(1612397, "ar")).toBe("1.5 MB");
   });
 });
 
@@ -96,7 +102,7 @@ describe("products come from the one record", () => {
         expect(p.appStoreUrl).toBe(record.surfaces.find((s) => s.kind === "ios")?.url);
       }
     }
-    expect(products.find((p) => p.slug === "lifeos")?.version?.value).toBe("1.6.1");
+    expect(products.find((p) => p.slug === "lifeos")?.version?.value).toBe(storeAddressReads.find((r) => r.product === "lifeos" && r.store === "apple")?.liveVersion);
   });
 
   it("the four research products stand as research: no store, no version, no file", () => {
@@ -188,7 +194,7 @@ describe("the rendered page", () => {
       expect(out, locale).not.toMatch(/<script|onclick|onload/i);
       for (const f of PRESS_FILES) {
         expect(out, `${locale} ${f.file}`).toContain(`href="/press/${f.file}" download`);
-        expect(out, `${locale} ${f.file}`).toContain(formatBytes(f.bytes));
+        expect(out, `${locale} ${f.file}`).toContain(formatBytes(f.bytes, locale));
       }
       expect(out, locale).toContain(`mailto:${company.contact.email}`);
       expect(out, locale).toContain("<h1");
@@ -198,7 +204,7 @@ describe("the rendered page", () => {
   it("shows each product's name and version from the record, and the rules sentence is the 'being confirmed' one", () => {
     const out = html("en");
     for (const r of publicRegistry) expect(out).toContain(r.name);
-    expect(out).toContain("1.6.1");
+    expect(out).toContain(storeAddressReads.find((r) => r.product === "lifeos" && r.store === "apple")!.liveVersion!);
     expect(PRESS_USE_RULES_APPROVED).toBe(false);
     expect(out).toContain(PRESS_TEXTS.en.rightsBody);
   });

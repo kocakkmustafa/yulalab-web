@@ -1,6 +1,6 @@
 # Press page (YL-108)
 
-Address: `/press` (and `/<language>/press`). **Switch: `NEXT_PUBLIC_PRESS_PAGE_ENABLED`, off unless exactly `1`; it is off.** With it off, the address is a real 404 (the page calls `notFound()`; the address matrix, `tests/fixtures/url-matrix.ts`, holds one `switched-off` line per language) and nothing links to it: no navigation, sitemap or footer entry (a test walks `src` and `messages` for the address).
+Address: `/press` (and `/<language>/press`). **Switch: `NEXT_PUBLIC_PRESS_PAGE_ENABLED`, off unless exactly `1`; it is off.** With it off, the address is a real 404 (the page calls `notFound()`; the address matrix, `tests/fixtures/url-matrix.ts`, holds one `switched-off` line per language) and nothing links to it: no navigation, sitemap or footer entry (a test walks `src` and `messages` for the address). The files under `/press/` stay reachable by their own address whatever the switch says (they are copies of files the site already serves); only the page is switched.
 
 ## Where things are
 - `src/app/[locale]/press/page.tsx`, `src/components/press/PressView.tsx`: the page, a server component. No script, no client component; downloads are plain links with the `download` attribute.
