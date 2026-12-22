@@ -1,0 +1,110 @@
+# Load and failure scenarios
+
+What the site must hold under load and when a part of it fails (roadmap 6.2), as scenarios a tool can run and judge.
+Everything is in `scripts/ops/load/`; the scenarios themselves are data in `scenarios.ts`.
+
+## The tool
+
+Node's own `http` with a small driver, no new dependency. `ab` and `curl` were there already, but they cannot give every
+visitor an own page, language, address and proof of work, nor compare the receipts with the rows in the database. A load
+tool such as k6 or autocannon would be a new dependency and would still leave the second half to be written.
+
+| File | Does |
+|---|---|
+| `scenarios.ts` | start, steps, rate, length, limits, what is counted, when to stop |
+| `target.ts` | refuses every address but this computer |
+| `stand.ts`, `local-only.cjs` | throwaway PostgreSQL with all migrations and the real roles, pretended mail provider, a wire to the database that can be slowed or cut, the built site in a process that cannot leave the computer |
+| `driver.ts` | visitors, reads, submissions; one line per request |
+| `evaluate.ts` | the verdict from a raw report: no clock, no file, no network |
+| `run.ts` | one scenario from start to report |
+
+**It cannot reach a wrong target.** The command has no option for an address: it starts the site itself and speaks only to
+a port that process says it holds. The driver takes `http` on this computer; another address would need its exact name in
+`TEST_TARGETS` (empty), and our own site and the providers are refused even there. The site's process cannot open a
+connection to another computer, and the provider's address is answered by the pretended one. An attempt to leave stops the
+run. It takes no settings from the shell or from a file; next to an `.env` file it does not start.
+
+**Everything it sends is made up:** addresses `load-<run>-<n>@example.invalid`, visitors from 198.18.0.0/15 (set aside for
+load tests), a text that begins with `LOAD TEST`.
+
+## The scenarios
+
+| Scenario | Roadmap row | What happens | Red when |
+|---|---|---|---|
+| `showcase` | Vitrin | 50, 250, 1,000, then 1,100 visitors, 14 languages; 15 minutes constant, 5 minutes quiet | unwanted errors 0.5 % or more; one wrong legal or support page; the memory does not return |
+| `mixed` | Karma | 1,100 people: 990 on ready pages, 88 on dynamic reads, 22 writers with 110 submissions; 5 minutes constant | read p95 over 500 ms, write p95 over 1 s; not exactly one record per submission |
+| `capacity` | İşlem kapasitesi | 1,000 reads at the same moment, three times; then one person with several products, many people with one, repeated clicks, more messages than the site takes in a day | another number than 122 accepted and 30 refused; a refused one stored; a click stored twice |
+| `db-slow` | Arıza | every packet to the database waits 60 ms | see below |
+| `db-away` | Arıza | the database refuses and cuts every connection | see below |
+| `submit-timeout` | Arıza | the database keeps the row, the answer never comes | see below |
+| `counter-away` | Arıza | the request counter cannot be read | see below; the forms must close |
+| `mail-slow`, `mail-503` | Arıza | the provider answers after 3 seconds, or with 503 | see below |
+| `quota-used-up` | Arıza | the month's mails are used up | a data request is accepted although its mail cannot leave; any mail leaves |
+| `one-address` | Arıza | 40 messages from one address in 4 seconds | another number than 3 accepted |
+
+In the `Arıza` rows 60 visitors read while 30 people submit during the fault. The fault ends, every person without a
+receipt sends the same text again. Red: a receipt without a record or for another one, a submission stored twice, a person
+without an answer at the end, a mail sent twice or still waiting, one wrong legal or support page.
+
+Every scenario stops when the free memory falls below 45 %, when the site's process ends, or when more than 5 % of the
+answers in 30 seconds were unwanted errors (not while a fault is on).
+
+### What is ours, not the roadmap's
+
+- **Memory returns** has no number in 6.2. We read it as: in use after the quiet time at most 1.2 times what was in use
+  after the warm-up, both after a clean-up by the runtime.
+- **Shares** of pages, languages and devices are assumptions; there is no measurement of real visitors behind them.
+- **Below 100 successful answers** a 95th percentile is not accepted.
+- A 429 is a refusal, not a success and not an error: it is counted by itself.
+- Reads and writes of one class are judged alone, so that many good pages do not hide a broken form.
+
+### What other tests prove
+
+- The text a person typed stays in the form after an error, with a way to try again and an address to write to:
+  `tests/client-forms.test.tsx`, `tests/lead-form.test.tsx`.
+- **Backup too old:** pages and forms never read the backup, so there is nothing to put under load. Its age is watched by
+  `scripts/ops/job-heartbeat.mjs` ([job-alarms.md](job-alarms.md)).
+
+## The verdict
+
+`passed`: every limit was measured and met. `failed`: a limit was missed, a part is missing, or the run was stopped.
+`not judged`: the computer was busy (load 10 or more, free memory 60 % or less), the tool itself was late by more than
+50 ms, or it was a rehearsal. A red time on such a computer is no finding; a wrong record is one everywhere.
+
+The raw report (`.json`) holds p50, p95 and p99 per class of request, errors by kind, records expected and found, mails,
+database times, waits for a connection, the mail queue, memory and the computer it ran on. The `.csv` beside it holds every
+request. A report never goes into this repository.
+
+## Running it
+
+By hand on GitHub: **Actions > Load and failure scenarios of one commit** (`load-scenarios.yml`), with the full commit and
+`all`. The job builds that commit and runs the scenarios in a network namespace that has nothing but loopback. It never
+starts by itself.
+
+On a computer with PostgreSQL's `initdb` and `pg_ctl` in the path, after `NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build`:
+
+```bash
+pnpm exec tsx scripts/ops/load/run.ts list
+pnpm exec tsx scripts/ops/load/run.ts mixed --scale 0.05 --out <directory outside the repository>   # rehearsal
+pnpm exec tsx scripts/ops/load/run.ts mixed --out <directory outside the repository>
+```
+
+One at a time, on a quiet computer. `tests/load-dry-run.test.ts` runs a handful of requests through the same parts on every
+change.
+
+## What this cannot say
+
+Site, tool and database share one computer. It shows what our code does: right records, right receipts, no lost or double
+mail, what happens in a failure. It does not show the limits of the later host: processor time and memory per request,
+parallel requests, connections to a database in another place, the network, the cache in front of the pages, the plan's
+quotas. **These stay open for YL-039.**
+
+Before the same scenarios may run against a test environment on the host:
+
+1. the forms and their mails as they go live (YL-066, YL-068), database roles and accesses (YL-071), limits per visitor (YL-072);
+2. an environment of its own, with its own empty database and the pretended mail provider; never the live site;
+3. its exact name in `TEST_TARGETS`, reviewed like any other change, and the faults rebuilt there: the wire and the
+   provider of this tool work on one computer only;
+4. a yes to the cost. Reckoned from the rates, all scenarios together ask for about 150,000 pages and reads, plus the
+   scripts and styles each visitor fetches once; the reports of a run give the exact count. What that costs depends on the
+   plan of that day. An extended quota for the test proves nothing about the free plan.

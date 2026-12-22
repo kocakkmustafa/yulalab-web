@@ -37,7 +37,7 @@ export const computer = () => ({
 const MAIL_RUN = { headers: { authorization: "Bearer load-test-only-mail-secret" } };
 const timed = (ms: readonly number[]) => figuresOf(ms.map((value) => ({ ms: value, outcome: "ok" as const, status: 0 })));
 
-export async function runScenario(scenario: Scenario, { scale = 1, read = machine }: { scale?: number; read?: () => Machine } = {}) {
+export async function runScenario(scenario: Scenario, { scale = 1, read = machine, command }: { scale?: number; read?: () => Machine; command?: readonly string[] } = {}) {
   const before = read();
   if (scenario.quotaUsedUp && new Date(Date.now() + 86_400_000).getUTCDate() === 1) throw new Error("not on the last day of a month");
   const closers: (() => Promise<unknown>)[] = [];
@@ -57,7 +57,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     const wire = await startWire(Number(new URL(postgres.url).port));
     closers.push(wire.stop);
     const settings = siteSettings({ url: `postgres://127.0.0.1:${wire.port}/t_load_db`, schema: "t_load", role: database.role as Record<"intake" | "mail" | "purge", string> }, provider.url);
-    const site = await startSite({ ...settings.base, ...(scenario.quotaUsedUp ? settings.quotaUsedUp : {}) });
+    const site = await startSite({ ...settings.base, ...(scenario.quotaUsedUp ? settings.quotaUsedUp : {}) }, command);
     closers.push(site.stop);
     const driver = createDriver(site.address, { run: `r${Date.now().toString(36)}` });
     closers.push(async () => driver.close());

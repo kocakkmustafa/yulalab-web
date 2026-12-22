@@ -193,7 +193,7 @@ export function siteSettings(database: { url: string; schema: string; role: Reco
       YULA_INTAKE_DATABASE_URL: as(database.role.intake), YULA_MAIL_DATABASE_URL: as(database.role.mail), YULA_PURGE_DATABASE_URL: as(database.role.purge),
       DATA_REQUEST_TOKEN_CURRENT_KEY_ID: "load-test", DATA_REQUEST_TOKEN_CURRENT_SECRET: "load-test-only-token-secret-0123456789abcdef",
       MAIL_CRON_SECRET: "load-test-only-mail-secret", SENDGRID_API_KEY: "load-test-not-a-key", LOAD_PROVIDER_URL: provider,
-      YULA_MAIL_FROM: MAIL_FROM, YULA_FROM_NAME: "YULALAB", YULA_REPLY_TO: MAIL_FROM, YULA_LEADS_INTERNAL_ADDRESS: MAIL_FROM,
+      YULA_MAIL_FROM: MAIL_FROM, YULA_FROM_NAME: "Yula Lab", YULA_REPLY_TO: MAIL_FROM, YULA_LEADS_INTERNAL_ADDRESS: MAIL_FROM,
       ...templates,
     } as Record<string, string>,
     quotaUsedUp: {
