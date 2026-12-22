@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { foreignNames, judgeSearch, publishers, SECRET_NAMES } from "../scripts/cloudflare-proof.mjs";
+import { CANDIDATE_VARS } from "../scripts/cloudflare-profile.mjs";
+import { foreignNames, judgeNames, judgeSearch, publishers, SECRET_NAMES } from "../scripts/cloudflare-proof.mjs";
 
 // YL-031b: the judgements of the proof command. The proof itself runs on a finished build:
 // node scripts/cloudflare-proof.mjs preview | production
@@ -28,6 +29,26 @@ describe("judgeSearch", () => {
     expect(judgeSearch("production", page, { closed: true })).toEqual(["open for search"]);
     expect(judgeSearch("production", { ...page, status: 404 })).toEqual(["open for search"]);
     expect(judgeSearch("production", { ...page, status: 404, body: TAG })).toEqual([]);
+  });
+});
+
+describe("judgeNames", () => {
+  const file = ["ASSETS", "BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
+  it("takes what the profile file says, also with every open setting of the day in it", () => {
+    expect(judgeNames("preview", file, file)).toEqual([]);
+    const all = [...file, ...Object.keys(CANDIDATE_VARS)];
+    expect(judgeNames("production", all, all)).toEqual([]);
+  });
+  it.each<[string, "preview" | "production", string[], string[], RegExp]>([
+    ["a name outside the fixed list, also when the file has it", "production", ["NEW_SWITCH"], ["NEW_SWITCH"], /^NEW_SWITCH is not on the list/],
+    ["a form setting in the preview", "preview", ["LEADS_ENABLED"], ["LEADS_ENABLED"], /^LEADS_ENABLED is not on the list/],
+    ["a known secret", "production", ["SENDGRID_API_KEY"], ["SENDGRID_API_KEY"], /^SENDGRID_API_KEY looks like a secret/],
+    ["an unknown secret", "production", ["NEW_TOKEN"], ["NEW_TOKEN"], /^NEW_TOKEN looks like a secret/],
+    ["a database address", "production", ["OTHER_DATABASE_URL"], ["OTHER_DATABASE_URL"], /^OTHER_DATABASE_URL looks like a secret or a database/],
+    ["a name the file does not have", "production", ["LEADS_ENABLED"], [], /^LEADS_ENABLED is in the Worker but not in the profile/],
+    ["a name that did not arrive", "production", [], ["LEADS_ENABLED"], /^LEADS_ENABLED is in the profile file but not in the Worker/],
+  ])("red: %s", (_name, profile, given, inFile, message) => {
+    expect(judgeNames(profile, [...file, ...given], [...file, ...inFile])).toContainEqual(expect.stringMatching(message));
   });
 });
 
