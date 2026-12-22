@@ -18,7 +18,8 @@
  *    source control or in an environment variable, and a key cannot be
  *    brute-forced from the (small) IPv4 space without the salt. Once the day's
  *    salt row is gone, old keys cannot be linked to an address by anyone.
- *  - A bucket row lives at most one window (<= 24 h here, <= 48 h by a CHECK).
+ *  - A bucket row ENDS with its window or shortly after its UTC day (<= 24 h 15 min here, <= 48 h by a CHECK); the
+ *    daily purge then deletes it (purge-request-gate.ts).
  *
  * Subjects are client IPs only. A per-e-mail counter was deliberately NOT
  * added: createLead documents that admission must not depend on address-only
@@ -223,9 +224,16 @@ async function saltFor(client: PoolClient, now: Date): Promise<Buffer> {
   return salt;
 }
 
+/**
+ * A row ends with its window, at the latest 15 minutes after the UTC day of its key (YL-061f). Nobody uses the key after
+ * that day, a web server that is 15 minutes behind included, so the end changes no limit. It matters for deletion: a
+ * 24-hour count would otherwise wait for the second daily purge and live longer than the 48 hours we promise.
+ */
 const UPSERT = `
   INSERT INTO request_gate_buckets AS bucket (key, scope, window_start, hits, expires_at)
-  SELECT r.key, r.scope, $4::timestamptz, 1, $4::timestamptz + r.window_seconds * interval '1 second'
+  SELECT r.key, r.scope, $4::timestamptz, 1,
+         least($4::timestamptz + r.window_seconds * interval '1 second',
+               (date_trunc('day', $4::timestamptz AT TIME ZONE 'UTC') + interval '1 day 15 minutes') AT TIME ZONE 'UTC')
     FROM unnest($1::text[], $2::text[], $3::int[]) AS r(key, scope, window_seconds)
    ORDER BY r.key
   ON CONFLICT (key) DO UPDATE SET
@@ -274,9 +282,9 @@ function release(held: Held, destroy: boolean): void {
  * hammering stays refused until the window closes instead of probing it.
  *
  * Retention: every request that OPENS a window (hits === 1) also deletes up to
- * twice as many expired rows, so the table cannot grow while traffic flows; a
- * quiet site needs the scheduled purge (see migration 0009 header) for the
- * 48-hour bound, which is why the flag stays off until that is wired.
+ * twice as many expired rows, so the table cannot grow while traffic flows; on
+ * a quiet site the daily purge does it (purge-request-gate.ts), so the flag
+ * stays off until that purge runs.
  */
 export async function consumeRequestGate(
   db: Queryable,
