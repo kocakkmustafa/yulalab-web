@@ -7,6 +7,7 @@ import {
   lockMailAdmission,
   StorageCapExceededError,
 } from "@/server/mail-admission";
+import { errorName, sqlState } from "@/server/error-report";
 
 /**
  * Lead capture.
@@ -451,14 +452,10 @@ export async function purgeExpiredOutbox(db: Queryable, now: Date): Promise<numb
  * The error that does carry PII is a CHECK violation: pg puts the entire
  * failing row in `detail` ("Failing row contains (…, Kaan,
  * kaan.kocak@example.com, …, secret plans, …)"), and util.inspect — which is
- * what console.error(err) prints — exposes it. Only the class name and the
- * SQLSTATE leave this function.
+ * what console.error(err) prints — exposes it. Only a name from the
+ * fixed list and a well-formed SQLSTATE leave this function (YL-078).
  */
 export function redactWriteFailure(error: unknown): string {
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? String((error as { code?: unknown }).code ?? "")
-      : "";
-  const name = error instanceof Error ? error.constructor.name : "unknown";
-  return code ? `${name}(${code})` : name;
+  const code = sqlState(error);
+  return code ? `${errorName(error)}(${code})` : errorName(error);
 }
