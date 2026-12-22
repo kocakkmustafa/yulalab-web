@@ -26,7 +26,7 @@ Exit 0: everything right, nothing to renew. 1: anything else. 2: a file is inval
 Usage: python3 -I scripts/release/store-readback.py [--dry-run] [--report FILE] [--public]
   --dry-run  checks both files and prints the targets; no network.
   --report   also writes the full report to FILE. Keep it outside this public repository.
-  --public   (always on in GitHub Actions) the log is public: a difference is counted, not named.
+  --public   (always on in GitHub Actions) the log is public: what is not right is counted, not named.
 Standard library only; run isolated. Istanbul has been on a fixed UTC+3 since 2016 (no tz database needed).
 """
 import argparse
@@ -613,12 +613,16 @@ def _cell(text):
 
 
 def render_summary(rows, today, renew=(), renewal=None, lost=(), public=False):
-    """The report. In public a difference is only counted: which target differs, and how, belongs into no public log."""
+    """The report. In public everything that is not right is only counted: which target differs or does not answer, and
+    how, belongs into no public log. The reasons of the unread ones are totals: they tell a refused reader from the rest."""
     count = {v: sum(VERDICTS[r.code] == v for r in rows) for v in ("right", "wrong", "unread")}
     lines = ["## Store readback", "", f"Istanbul date {today.isoformat()}. {len(rows)} targets: {count['right']} right, "
              f"{count['wrong']} wrong, {count['unread']} could not be read.", ""]
-    if public and count["wrong"]:
-        lines += ["At least one target is wrong. Which one is not written here, because this log is public.",
+    if public and count["right"] != len(rows):
+        reasons = [r.code for r in rows if VERDICTS[r.code] == "unread"]
+        if reasons:
+            lines += ["Not read: " + ", ".join(f"{code} {reasons.count(code)}" for code in sorted(set(reasons))), ""]
+        lines += ["Not everything is right. Which target it is, is not written here, because this log is public.",
                   "Run it by hand for the full report: docs/operations/store-readback.md, \"When it is red\".", ""]
     else:
         lines += ["| Target | Verdict | Code | Expected | Found | Read at |", "|---|---|---|---|---|---|"]
@@ -640,7 +644,7 @@ def main(argv=None, fetch=http_get, now=None, sleep=time.sleep):
     parser.add_argument("--manifest", default=DEFAULT_MANIFEST)
     parser.add_argument("--registry", default=DEFAULT_REGISTRY)
     parser.add_argument("--report", help="also write the full report to this file (outside the public repository)")
-    parser.add_argument("--public", action="store_true", help="count differences instead of naming them")
+    parser.add_argument("--public", action="store_true", help="count what is not right instead of naming it")
     args = parser.parse_args(argv)
     today = istanbul_today(now)
     try:

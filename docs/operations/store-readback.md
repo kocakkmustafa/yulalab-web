@@ -31,11 +31,13 @@ Only "everything right and nothing to renew" is green. The report has, per targe
 1. **On a computer, for the full report:** `python3 -I scripts/release/store-readback.py --report <file outside this repository>`.
    About two minutes.
 2. **On GitHub:** Actions > "Daily store readback" > Run workflow. This proves that GitHub's machines can read the stores,
-   which the timer needs. The log is public: with a difference it says only how many targets are wrong, not which.
+   which the timer needs. The log is public: unless everything is right it says only how many targets are
+   wrong or could not be read, not which.
 
-Politeness: at most one request per address, 2 seconds between two requests to a host (4 at Apple's lookup), a wait the
-server asks for is kept up to 30 seconds, and a host that answers "too many requests" is left alone for the rest of the
-run. The client name is generic and holds no contact.
+Politeness: each address is asked once per run, with at most two more attempts after a passing fault, 2 seconds between
+two requests to a host (4 at Apple's lookup). A wait the server asks for is kept up to 30 seconds; a host that asks for
+more, or still answers "too many requests" then, is left alone for the rest of the run. The client name is generic and
+holds no contact.
 
 ## When it is red
 
@@ -53,11 +55,18 @@ Every record ends at most 60 days after it was read. From 7 days before the end 
 address and the claims of the registry (`registry-expiry.md` has the first dates).
 
 - **Who:** the owner of the product brings the evidence; Yulalab Orchestration checks it the same day and enters it.
-- **How:** a green or explained run by hand is the evidence for the store rows. Enter `source` with the day of the read, then
-  `verifiedAt` and `expiresAt`, in the manifest and in `src/data/public-registry.ts`, and run `pnpm export:registry`.
+- **How:** a green or explained run by hand is the evidence for the store rows. In one change:
+  1. `source` with the day of the read, `verifiedAt`, `expiresAt` (and what differs, for example the version) in the manifest
+     and in `src/data/public-registry.ts` (a new version also as `liveVersion`);
+  2. `pnpm export:registry` and `pnpm exec tsx scripts/write-readme-rows.ts`;
+  3. the first dates in `registry-expiry.md`, and the read day that `tests/record-all-outputs.test.ts` and
+     `tests/store-address-records.test.ts` name on purpose;
+  4. receipts and tree pin (`.github/ci/README.md`).
+- **A claim that is to lapse on purpose** stays in the list, and the run red, until its last day. The day after,
+  `pnpm export:registry` takes its statement out of the published file, and with that change it is no longer listed.
 - **A date alone is refused:** the script stops with exit code 2 when a manifest record's `source` does not name the day of
-  `verifiedAt`, when it runs longer than 60 days, or when it lies in the future. `tests/registry-single-source.test.ts` holds the registry to the same.
-  Nothing moves a date by itself. Neither check can see whether the evidence is real; that stays the work of the two roles.
+  `verifiedAt`, when it runs longer than 60 days, or when it lies in the future. `tests/registry-single-source.test.ts` and
+  `tests/store-address-records.test.ts` hold the registry to the same. Nothing moves a date by itself. Neither check can see whether the evidence is real; that stays the work of the two roles.
 
 ## The daily timer: prepared, off
 
@@ -67,9 +76,11 @@ Then, in one change:
 1. `.github/workflows/store-readback.yml`: take the `#` away from the `schedule:` and the `- cron: '17 4 * * *'` line
    (07:17 in Istanbul).
 2. `scripts/ops/job-heartbeat.mjs`: take `manualUntilScheduled: true` from the line of this workflow (a test forces it).
-3. `.github/ci/test-store-readback.py`: turn the "manual only" test around.
+3. `.github/ci/test-store-readback.py`: turn the "manual only" test around (`assertIn` instead of `assertNotIn` for `schedule`).
+4. The sentences that say it is off: the header of the workflow, the top and this section here, `registry-expiry.md`
+   (clock 2) and `runbook.md` (section 4).
 
-The first timed run is read by a person. **Way back:** put the `#` back and undo 2 and 3; nothing else depends on it.
+The first timed run is read by a person. **Way back:** put the `#` back and undo 2 to 4; nothing else depends on it.
 
 **Who hears of a red run.** GitHub notifies the account that last changed the `cron` line, by mail if that account has mail for
 Actions switched on. Once the alarms of `job-alarms.md` are on, the private alarm tells the responsible person too, when no
