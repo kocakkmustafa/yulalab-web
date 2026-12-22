@@ -136,6 +136,9 @@ test.describe("keyboard order and focus visibility (desktop)", () => {
   test("theme control is operable with the keyboard", async ({ page }) => {
     await page.goto("/tr/projects");
     const select = page.locator("header select").filter({ has: page.locator("option[value='dark']") }).first();
+    // The select is `disabled` until the theme store is ready (ThemeControl.tsx); a disabled control cannot take focus,
+    // so wait for it to be enabled first. Everything checked below stays the same.
+    await expect(select).toBeEnabled();
     await select.focus();
     await expect(select).toBeFocused();
     // Real keyboard behaviour: focus stays on the select and typeahead changes the value.
