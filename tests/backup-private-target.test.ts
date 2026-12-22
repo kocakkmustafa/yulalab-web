@@ -164,6 +164,21 @@ describe("newest", () => {
   });
 });
 
+describe("newest --keep-days", () => {
+  it("is red when a copy is still there a day after its time, green before", async () => {
+    const put = (hours: number) => target.copies.set(`site/yula-backup-${stamp(hours)}-9.dump.age`, { body: Buffer.from("x") });
+    put(1);
+    put(7 * 24 + 20);
+    expect((await run(["newest", "--keep-days", "7"])).status).toBe(0);
+    put(8 * 24 + 1);
+    const late = await run(["newest", "--keep-days", "7"]);
+    expect(late.status).toBe(1);
+    expect(late.err).toContain("1 copies are older than 7 days");
+    expect((await run(["newest"])).status).toBe(0);
+    expect((await run(["newest", "--keep-days", "x"])).status).toBe(2);
+  });
+});
+
 describe("get", () => {
   it("fetches the newest copy, compares its hash and leaves only the finished file", async () => {
     const [old, last] = [copy(12), copy(0)];

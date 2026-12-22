@@ -51,7 +51,7 @@ const SOURCES: Record<keyof typeof PRIVACY_PERIODS, () => number> = {
   memorySeconds: () => numberIn("src/server/rate-limit.ts", /const WINDOW_MS = ([\d_]+);/g) / 1000,
   // The table is requested, not created yet: the document that holds its SQL decides.
   speedWeeks: () => numberIn("docs/operations/field-speed.md", /\b(\d+) weeks/g),
-  backupDays: () => numberIn(".github/workflows/db-backup.yml", /retention-days: (\d+)/g),
+  backupDays: () => numberIn(".github/workflows/backup-age.yml", /--keep-days (\d+)/g),
 };
 
 describe("the periods a notice names are the periods of the code", () => {
@@ -87,9 +87,11 @@ describe("the recipients a notice names are the recipients of the code", () => {
   });
 
   it("the place of the backup, encrypted before it is written", () => {
-    expect(PRIVACY_RECIPIENTS.backup).toBe("GitHub");
+    // YL-055: the private target is not chosen, so no notice can go live before it is named here. Never GitHub: a public repository.
+    expect(PRIVACY_RECIPIENTS.backup).toBeNull();
     const workflow = read(".github/workflows/db-backup.yml");
-    expect(workflow).toContain("uses: actions/upload-artifact@");
+    expect(workflow).not.toContain("upload-artifact");
+    expect(workflow).toContain("private-target.mjs put");
     expect(workflow).toContain("age-encryption.org/v1");
   });
 

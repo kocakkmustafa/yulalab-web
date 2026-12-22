@@ -3,7 +3,8 @@
  * YL-055: the private place where the encrypted copies lie (any storage that speaks the S3 protocol).
  *
  *   node scripts/backup/private-target.mjs put <yula-backup-...dump.age>      send, fetch back whole, compare
- *   node scripts/backup/private-target.mjs newest [--max-age-hours <n>]       name and age of the newest copy (default 20)
+ *   node scripts/backup/private-target.mjs newest [--max-age-hours <n>] [--keep-days <n>]   name and age of the newest copy (default 20);
+ *                               with --keep-days also red when a copy is still there that the provider's rule should have removed
  *   node scripts/backup/private-target.mjs get <name|newest> <dir> [--sha256 <hex>]   fetch one copy for a restore
  *
  * Inputs (names only, the values come from the caller's environment):
@@ -227,14 +228,18 @@ async function list(target) {
   return found.sort((a, b) => a.at - b.at || (a.name < b.name ? -1 : 1));
 }
 
-async function newest(target, maxAgeHours) {
-  const last = (await list(target)).at(-1);
+async function newest(target, maxAgeHours, keepDays) {
+  const all = await list(target);
+  const last = all.at(-1);
   if (!last) throw new Stop("there is no copy at the target");
   const hours = (Date.now() - last.at) / 3_600_000;
   console.log(`newest copy: ${last.name}\nbytes=${last.size}\nage_hours=${hours.toFixed(2)}`);
   if (last.size === 0) throw new Stop("the newest copy is empty");
   if (hours < -0.1) throw new Stop("the newest copy is dated in the future");
   if (hours > maxAgeHours) throw new Stop(`the newest copy is older than ${maxAgeHours} hours`);
+  // Providers remove within a day after the time is over.
+  const late = all.filter((copy) => Date.now() - copy.at > (keepDays + 1) * 86_400_000).length;
+  if (late) throw new Stop(`${late} copies are older than ${keepDays} days; the rule that removes them does not work`);
 }
 
 async function get(target, wanted, dir, expected) {
@@ -267,15 +272,15 @@ async function main(argv, env) {
     const at = args.indexOf(name);
     return at < 0 ? undefined : (args.splice(at, 2)[1] ?? "");
   };
-  const [hours, sha256] = [option("--max-age-hours") ?? "20", option("--sha256")];
+  const [hours, days, sha256] = [option("--max-age-hours") ?? "20", option("--keep-days"), option("--sha256")];
   const [command, ...rest] = args;
   const count = { put: 1, newest: 0, get: 2 }[command];
-  if (count !== rest.length || !/^\d{1,4}$/.test(hours) || (sha256 !== undefined && !/^[0-9a-f]{64}$/.test(sha256))) {
-    throw new Stop("usage: put <file> | newest [--max-age-hours <n>] | get <name|newest> <dir> [--sha256 <hex>]", 2);
+  if (count !== rest.length || !/^\d{1,4}$/.test(hours) || (days !== undefined && !/^\d{1,4}$/.test(days)) || (sha256 !== undefined && !/^[0-9a-f]{64}$/.test(sha256))) {
+    throw new Stop("usage: put <file> | newest [--max-age-hours <n>] [--keep-days <n>] | get <name|newest> <dir> [--sha256 <hex>]", 2);
   }
   const target = readTarget(env, argv.includes("--throwaway-target"));
   if (command === "put") await put(target, rest[0]);
-  else if (command === "newest") await newest(target, Number(hours));
+  else if (command === "newest") await newest(target, Number(hours), Number(days ?? Infinity));
   else await get(target, rest[0], rest[1], sha256);
 }
 

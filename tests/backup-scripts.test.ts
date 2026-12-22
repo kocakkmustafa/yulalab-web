@@ -415,7 +415,7 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     const { r, json } = drill({}, `'public."we""ird"' 'public."back\\slash"'`);
     expect(r.status).toBe(0);
     const parsed = JSON.parse(json);
-    expect(parsed.tables.map((t: { table: string }) => t.table)).toEqual(['public."we""ird"', 'public."back\\slash"']);
+    expect(parsed.tables.map((t: { table: string }) => t.table)).toEqual(['public."back\\slash"', 'public."we""ird"']); // sorted by bytes, the same on every server
     expect(JSON.parse(r.stdout)).toEqual(parsed);
   });
 });
@@ -496,5 +496,74 @@ describe("pg-backup.sh: certificate, schema, nothing to copy, error text", () =>
       expect(r.stdout + r.stderr).not.toMatch(/example\.com|203\.0|secretplace/);
     }
     expect(readdirSync(out).length).toBe(before);
+  });
+});
+
+// YL-055: a lost database has no source to compare with; the copy itself says what must be there.
+describe("restore without a source", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "yula-restore-copy-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const DATA = ["COPY site.leads (id, message) FROM stdin;", "1\\ta\\\\nb", "2\\tCOPY x (y) FROM stdin;", "\\\\.", "", "COPY site.\\\"Odd|one\\\" (id) FROM stdin;", "\\\\.", ""];
+  const stub = (name: string, body: string) => {
+    writeFileSync(path.join(dir, name), `#!/usr/bin/env bash\n${body}\n`);
+    chmodSync(path.join(dir, name), 0o755);
+  };
+  const usual = (data = DATA, restored = 2) => {
+    stub("age", "echo x");
+    stub("pg_restore", `cat >/dev/null; case "$*" in *--data-only*) printf '${data.map((l) => l.replaceAll("\\\"", '"')).join("\\n")}';; esac`);
+    stub("psql", `case "$*" in *pg_tables*) printf '%s\\n' 'site.leads' 'site."Odd|one"';; *leads*) echo ${restored};; *Odd*) echo 0;; esac`);
+    for (const f of ["a.age", "id.txt"]) writeFileSync(path.join(dir, f), "x");
+  };
+  const env = { PATH: `${dir}:${process.env.PATH ?? ""}`, YULA_RESTORE_DRILL_URL: "postgres://u@localhost:5432/yula_restore_drill_a" };
+  const files = ["a.age", "id.txt"].map((f) => path.join(dir, f));
+  const counts = path.join(root, "scripts/backup/copy-counts.sh");
+
+  it("counts the rows of every table inside the copy, also an empty one, and is red when the copy ends early", () => {
+    usual();
+    const r = run(counts, files, env);
+    expect([r.status, r.stdout]).toEqual([0, 'site."Odd|one"|0\nsite.leads|2\n']);
+    for (const data of [DATA.slice(0, 2), ["nothing"]]) {
+      usual(data);
+      const bad = run(counts, files, env);
+      expect(bad.status).toBe(1);
+      expect(bad.stdout).toBe("");
+    }
+  });
+
+  it("the drill compares with the copy, and one missing row is exit 3", () => {
+    usual();
+    const out = path.join(dir, "o.json");
+    const good = run(restore, [...files, out], env);
+    expect(good.stderr).toBe("");
+    expect(good.status).toBe(0);
+    expect(JSON.parse(readFileSync(out, "utf8"))).toMatchObject({ compared_with: "copy", tables_checked: 2, all_tables_match: true });
+    usual(DATA, 1);
+    expect(run(restore, [...files, out], env).status).toBe(3);
+    expect(JSON.parse(readFileSync(out, "utf8")).tables).toContainEqual({ table: "site.leads", source_rows: 2, restored_rows: 1, match: false });
+  });
+
+  it("refuses a private key inside the checkout, before anything is opened", () => {
+    usual();
+    const inside = path.join(root, "package.json");
+    for (const r of [run(counts, [files[0], inside], env), run(restore, [files[0], inside, path.join(dir, "o.json")], env)]) {
+      expect(r.status).toBe(2);
+      expect(r.stderr).toContain("inside the repository");
+    }
+    const ignored = readFileSync(path.join(root, ".gitignore"), "utf8").split("\n");
+    for (const line of ["backup-identity*", "*.age"]) expect(ignored).toContain(line);
+  });
+
+  it("a used drill database stops before the restore, and the kind of a failed restore is named", () => {
+    usual();
+    stub("psql", 'case "$*" in *"not empty"*) exit 3;; esac');
+    const used = run(restore, [...files, path.join(dir, "o.json")], env);
+    expect(used.status).toBe(1);
+    expect(used.stderr).toContain("make a new one for every attempt");
+    usual();
+    stub("pg_restore", `cat >/dev/null; echo 'pg_restore: error: could not execute query: ERROR:  role "secretname" does not exist' >&2; exit 1`);
+    const role = run(restore, [...files, path.join(dir, "o.json")], env);
+    expect(role.status).toBe(1);
+    expect(role.stderr).toContain("a-role-of-the-copy-is-missing-here");
+    expect(role.stderr).not.toContain("secretname");
   });
 });

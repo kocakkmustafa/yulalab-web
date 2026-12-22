@@ -23,6 +23,22 @@ function topBlock(key: string): string[] {
   return out;
 }
 
+describe("backup-age.yml, the watch on the target (YL-055)", () => {
+  const watch = readFileSync(path.resolve(import.meta.dirname, "../.github/workflows/backup-age.yml"), "utf8").split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+
+  it("asks the target for the age and the removal of copies, by hand only, and can never end green on a fault", () => {
+    expect(watch).toMatch(/^'on':\n {2}workflow_dispatch:\npermissions: \{\}$/m);
+    expect(watch).toContain("run: node scripts/backup/private-target.mjs newest --max-age-hours 20 --keep-days 7\n");
+    expect(watch).not.toMatch(/continue-on-error|\|\||set \+e|schedule:/);
+  });
+
+  it("has an environment and an access of its own, and neither the database nor the writing access", () => {
+    expect(watch).toMatch(/^ {4}environment: backup-watch$/m);
+    expect(watch).not.toMatch(/backup-prod|DATABASE|RECIPIENT|private-target\.mjs (put|get)/);
+    for (const l of watch.split("\n").filter((x) => x.includes("secrets."))) expect(l).toMatch(/^ {8}(YULA_BACKUP_TARGET_\w+): \$\{\{ secrets\.\1 \}\}$/);
+  });
+});
+
 describe("db-backup.yml guard (YENI-27)", () => {
   it("is disabled: workflow_dispatch is the only trigger, there is no schedule", () => {
     const on = topBlock("on");
