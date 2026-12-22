@@ -58,7 +58,25 @@ describe.each(["tr", "en"] as const)("%s product detail template (WEB-UX-05c)", 
     expect(rest).toEqual([...rest].sort((a, b) => a - b));
     expect(seen).toContain(8);
     expect(seen.indexOf(8)).toBe(seen[0] === 1 ? 1 : 0);
-    for (const n of [2, 3, 4, 5, 6]) expect(seen, `item ${n}`).toContain(n);
+    // Block 4 is the screens/demo fold: usable products need it; a product in
+    // research has no screens or demo to show truthfully, so it must NOT have it.
+    const needed = projects.find((p) => p.slug === slug)!.status === "research" ? [2, 3, 5, 6] : [2, 3, 4, 5, 6];
+    for (const n of needed) expect(seen, `item ${n}`).toContain(n);
+    if (!needed.includes(4)) expect(seen, `${slug} in research: no item 4`).not.toContain(4);
+  });
+
+  it.each(projects.filter((p) => p.status === "research").map((p) => p.slug))("%s: the emptied usage block is hidden, not an empty part for readers", (slug) => {
+    const { container } = renderPage(slug, locale);
+    const usage = container.querySelector('[data-testid="product-usage"]') as HTMLElement;
+    expect(usage.hidden).toBe(true);
+    expect(usage.textContent?.trim()).toBe("");
+  });
+
+  it.each(projects.filter((p) => p.status !== "research").map((p) => p.slug))("%s: the usage block is visible and has text", (slug) => {
+    const { container } = renderPage(slug, locale);
+    const usage = container.querySelector('[data-testid="product-usage"]') as HTMLElement;
+    expect(usage.hidden).toBe(false);
+    expect(usage.textContent?.trim()).not.toBe("");
   });
 
   it.each(projects.map((p) => p.slug))("%s: no call to action without a real destination", (slug) => {

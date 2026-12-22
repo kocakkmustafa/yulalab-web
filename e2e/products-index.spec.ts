@@ -3,15 +3,15 @@ import { test, expect } from "@playwright/test";
 /**
  * The products index introduces the products in one grid. Founder decision
  * 2026-11-09 ("Evet, rozet ekle"): every card carries the status pill of its
- * registry lifecycle (2 live, 1 beta, 4 coming soon). It still draws no
+ * registry lifecycle (2 live, 1 beta, 4 in research). It still draws no
  * publication grouping or publication-record wording; that evidence lives on
  * /transparency.
  */
 const STORE_LESS = ["gravita", "lissom", "jablab", "choreia"];
 
 for (const [locale, path, comingSoon, live, beta, statusWords] of [
-  ["tr", "/projects", "Yakında", "Yayında", "Beta", /Yayın kaydı|Araştırma aşamasında|Henüz yayınlanmadılar|yeniden doğrulanmalı/],
-  ["en", "/en/projects", "Coming soon", "Live", "Beta", /Publication record|In research|Not released yet|needs re-verification/],
+  ["tr", "/projects", "Araştırmada", "Yayında", "Beta", /Yayın kaydı|Henüz yayınlanmadılar|yeniden doğrulanmalı/],
+  ["en", "/en/projects", "In research", "Live", "Beta", /Publication record|Not released yet|needs re-verification/],
 ] as const) {
   test.describe(`products index (${locale})`, () => {
     test.beforeEach(async ({ page }) => {

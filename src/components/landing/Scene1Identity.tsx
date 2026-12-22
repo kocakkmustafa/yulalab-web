@@ -16,6 +16,7 @@ const SIGNALS = [
 const STATUS_KEY = {
   live: "live",
   beta: "beta",
+  research: "research",
   "coming-soon": "comingSoon",
   "in-development": "inDevelopment",
 } as const;

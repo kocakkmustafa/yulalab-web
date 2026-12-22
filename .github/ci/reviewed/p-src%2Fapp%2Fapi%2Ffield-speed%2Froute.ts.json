@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/api/field-speed/route.ts",
+  "publishedSha256": null,
+  "candidateSha256": "8847e5ca2aceb47881bf5fad4120bceff871c77bc738679d21a9e9b05761356a",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-103a: anonymous speed measurement (LCP, INP, CLS) with its own route, switched off"
+}

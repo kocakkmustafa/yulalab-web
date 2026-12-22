@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/helpers/home-link-locale-suite.ts",
+  "publishedSha256": null,
+  "candidateSha256": "4a3e914a2a2460fe28040f3b82a6e40adbca53ad403412a8c8b70c3cbd9b02b4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-018e: LifeOS card link of the 3D home page no longer adds the language a second time (next/link for an address that is already localized); new tests for it; vitest inlines next-intl so a test can render the real i18n Link"
+}

@@ -63,7 +63,7 @@ export function partitionForIndex(records: readonly ProductPublicRecord[]): Inde
  * pages) all read this list; `ProjectConfig.order` is superseded and no longer
  * consulted. "Featured" = the main products (LifeOS, Braavolabs, Ostinato);
  * grouping says nothing about shipping state — each card's own status pill
- * does (Ostinato reads "Coming soon" because the registry says research).
+ * does (the four research products read "In research", from their `research` status).
  */
 export const PRODUCT_ORDER = [
   "lifeos",
