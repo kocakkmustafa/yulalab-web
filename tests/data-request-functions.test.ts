@@ -113,7 +113,7 @@ const notes = async (id: string) => (await sql<{ p: unknown }>("SELECT payload_j
 async function siteWorks() {
   const server = await instance();
   const filed = await server.post({ email: "eve@example.test", requestType: "delete", product: "motion", locale: "en" });
-  expect(filed.status).toBe(202);
+  expect(filed.status, logged.join("|")).toBe(202);
   const [{ id }] = await sql<{ id: string }>("SELECT id FROM data_requests WHERE email = 'eve@example.test'");
   expect(json(await server.post({ token: linkToken(id) }))).toEqual({ verified: false }); // its mail has not left yet
   expect((await server.mail()).status).toBe(200);
@@ -223,6 +223,42 @@ describe("the key", () => {
     expect(json(await server.complete(id))).toEqual({ completed: true });
   });
 
+  it("a transaction held open does not outlive the key: ended or replaced since, it is refused", async () => {
+    const id = await request("verified");
+    for (const change of ["UPDATE data_request_completion_key SET expires_at = clock_timestamp()", "UPDATE data_request_completion_key SET proof_sha256 = repeat('0', 64)"]) {
+      for (const level of ["READ COMMITTED", "REPEATABLE READ", "SERIALIZABLE"]) {
+        expect(setKey(CREDENTIAL).status).toBe(0);
+        const held = new Client({ connectionString: url("intake") });
+        await held.connect();
+        try {
+          await held.query(`SET search_path = ${S}; BEGIN ISOLATION LEVEL ${level}; SELECT count(*) FROM data_requests`);
+          await sql(change);
+          expect((await held.query(...complete(id))).rows, `${level}: ${change}`).toEqual([{ complete_data_request: "refused" }]);
+        } finally {
+          await held.end();
+        }
+      }
+    }
+    expect(await row(id)).toEqual(OPEN);
+    expect(setKey(CREDENTIAL).status).toBe(0);
+  });
+
+  it("a transaction held open does not outlive the link", async () => {
+    const id = await request("sent");
+    const held = new Client({ connectionString: url("intake") });
+    await held.connect();
+    try {
+      await sql("ALTER TABLE data_requests DISABLE TRIGGER data_requests_guard");
+      await sql("UPDATE data_requests SET verification_expires_at = clock_timestamp() + interval '2 seconds' WHERE id = $1", [id]);
+      await sql("ALTER TABLE data_requests ENABLE TRIGGER data_requests_guard");
+      await held.query(`SET search_path = ${S}; BEGIN; SELECT pg_sleep(2.5)`);
+      expect((await held.query(...verify(linkToken(id)))).rows).toEqual([{ verify_data_request: false }]);
+    } finally {
+      await held.end();
+    }
+    expect(await row(id)).toMatchObject({ state: "pending", spent: false });
+  });
+
   it("running 0023 again changes no right and keeps the key", async () => {
     const [before, key] = [await rights(), await sql("SELECT * FROM data_request_completion_key")];
     await asOwner(MIGRATION);
@@ -300,6 +336,19 @@ describe("the second step", () => {
     expect(lines.filter((line) => !before.includes(line))).toEqual([expect.stringMatching(/^event_outbox yulalab_intake_no_staff_notice a f /)]);
     expect(secondStep().status).toBe(0);
     expect(await rights()).toBe(after);
+  });
+
+  it("counts the notes that do not fit their request, and the open requests, and changes none", async () => {
+    const counts = () => secondStep().text.match(/staff notes .*: (\d+) \(has to be 0\); proven requests still open: (\d+)/)?.slice(1).map(Number);
+    const [waiting, proven] = [await request("sent"), await request("verified")];
+    const [odd, open] = counts()!;
+    await sql("INSERT INTO event_outbox (event_type, aggregate_id, payload_json) VALUES ('data_request_staff_notice', $1, '{}')", [waiting]);
+    expect(counts()).toEqual([odd + 1, open]);
+    await sql("DELETE FROM event_outbox WHERE event_type = 'data_request_staff_notice' AND aggregate_id = $1", [proven]);
+    await sql("INSERT INTO event_outbox (event_type, aggregate_id, payload_json) VALUES ('data_request_staff_notice', $1, '{\"product\":\"lifeos\"}')", [proven]);
+    expect(counts()).toEqual([odd + 2, open]);
+    expect([await notes(waiting), await notes(proven)]).toEqual([[{}], [{ product: "lifeos" }]]);
+    expect(odd).toBe(0);
   });
 
   it("the new code does the whole way", siteWorks);

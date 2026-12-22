@@ -37,7 +37,7 @@ that became wider shows there. The rights themselves are decided by hand in `tes
 `read-effective-rights.sql` reads only. One line per fact: role, connection limit, settings, search path, membership, each role on each
 table and column, row rules, triggers, functions, what the views read, schema, default rights, other roles with power, everything beside the schema
 that could carry rows past it. Next to it the expected value from the repository. One `RED` line: exit 3. Run it after every
-change of a role or a migration, with the name of each access that exists (`backup_role`, `plan_role`); one that is not named is red on purpose.
+change of a role or a migration (after the second step of `0023` also with `--set=second_step_0023=done`), with the name of each access that exists (`backup_role`, `plan_role`); one that is not named is red on purpose.
 
 `info` lines are for reading, not for passing over. A database at a provider usually has roles or extensions of the provider: they are red at first. Find out what each one
 can do; only then put the text of its `actual` column, word for word, into `--set=known='<a>;<b>'`. It then stays visible as `info`, and is red again

@@ -1,6 +1,5 @@
 -- YL-052f, SECOND STEP after migration 0023: the form role loses its UPDATE on data_requests, and can no longer queue the
--- note to staff itself. From then on a request is proven only with the token of its link, and completed only with the staff
--- credential, also for somebody who holds the login of the form role. Not a migration: the runner never applies it.
+-- note to staff itself: its login alone no longer changes a request; that takes the token of a link or the staff credential. Not a migration: the runner never applies it.
 --
 -- CONDITION, all of it (this file can check only the first; the operator confirms the others with `confirm`):
 --   1. 0023 is applied;
@@ -14,6 +13,9 @@
 --     --set=confirm=new-code-is-live-and-read-back --file db/operations/second-step-0023-request-rights.sql
 --
 -- One transaction. Waits at most 400 ms for a busy table, then stops with nothing changed: run it again. Repeating it is safe.
+-- It changes no row, but counts what the old right may have left: notes to staff for a request that is not proven or that name
+-- another product than their request, and proven requests still open. The first number has to be 0. If not, somebody wrote notes
+-- by hand: no request is acted on before each open one was looked at.
 -- Afterwards read-effective-rights.sql needs --set=second_step_0023=done.
 -- If 0020 is ever run again, it gives the UPDATE back: run 0023 and then this file right behind it.
 --
@@ -58,10 +60,19 @@ BEGIN
     END IF;
 END
 $$;
--- Forced row security hides the key from its owner too; off inside this transaction only, as in 0014. Prints no digest.
+-- Forced row security hides the rows from their owner too; off inside this transaction only, as in 0014. Prints no digest, no id.
 ALTER TABLE data_request_completion_key NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE data_requests NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE event_outbox NO FORCE ROW LEVEL SECURITY;
+SELECT (SELECT count(*) FROM event_outbox n JOIN data_requests r ON r.id = n.aggregate_id
+         WHERE n.event_type = 'data_request_staff_notice'
+           AND (r.verification_state <> 'verified' OR n.payload_json->>'product' IS DISTINCT FROM r.product)) AS odd_notes,
+       (SELECT count(*) FROM data_requests WHERE verification_state = 'verified' AND completed_at IS NULL) AS open_requests \gset
+ALTER TABLE event_outbox FORCE ROW LEVEL SECURITY;
+ALTER TABLE data_requests FORCE ROW LEVEL SECURITY;
 SELECT coalesce((SELECT CASE WHEN expires_at > now() THEN 'stored, ends ' ELSE 'ENDED ' END || to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI"Z"')
                    FROM data_request_completion_key), 'NONE: closing a request through the site answers 503 until one is stored') AS key \gset
 ALTER TABLE data_request_completion_key FORCE ROW LEVEL SECURITY;
 COMMIT;
 \echo done: the form role changes no data request any more. Completion key: :key
+\echo staff notes that do not fit their request: :odd_notes (has to be 0); proven requests still open: :open_requests

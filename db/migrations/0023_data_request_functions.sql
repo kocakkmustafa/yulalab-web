@@ -7,7 +7,9 @@
 --                                   takes a proof of the staff credential, never the credential: sha256 of a fixed text and the
 --                                   credential (completionProof in src/server/data-requests.ts). The database keeps only the sha256
 --                                   of that proof and an end date in data_request_completion_key: who reads the row can neither
---                                   use it nor get the credential back. Answers: 'completed', 'not_completed' (unknown, not proven, already
+--                                   use it nor get the credential back. The proof itself opens the function: keep parameters
+--                                   out of the server's log. Both ends are checked on the running clock and the newest row,
+--                                   so a transaction held open does not outlive a key that was ended. Answers: 'completed', 'not_completed' (unknown, not proven, already
 --                                   closed or another product, not told apart), 'refused' (wrong or ended), 'no_key' (none stored yet).
 --
 -- Both run with the rights of the view owner of 0008: a role without login that no login belongs to, under forced row security.
@@ -147,7 +149,7 @@ BEGIN
      WHERE r.verification_token_hash = encode(sha256(convert_to(token, 'UTF8')), 'hex')
        AND r.verification_state = 'pending'
        AND r.verification_sent_at IS NOT NULL
-       AND r.verification_expires_at > now()
+       AND r.verification_expires_at > clock_timestamp()
     RETURNING r.id, r.product INTO request_id, request_product;
     IF request_id IS NULL THEN
         RETURN false;
@@ -165,7 +167,11 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
 DECLARE
     allowed boolean;
 BEGIN
-    SELECT k.expires_at > now() AND k.proof_sha256 = encode(sha256(convert_to(proof, 'UTF8')), 'hex')
+    -- An older snapshot would still show a key that was ended or replaced since.
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RETURN 'refused';
+    END IF;
+    SELECT k.expires_at > clock_timestamp() AND k.proof_sha256 = encode(sha256(convert_to(proof, 'UTF8')), 'hex')
       INTO allowed FROM %1$I.data_request_completion_key AS k;
     IF NOT FOUND THEN
         RETURN 'no_key';
@@ -174,11 +180,11 @@ BEGIN
         RETURN 'refused';
     END IF;
     UPDATE %1$I.data_requests AS r
-       SET completed_at = now(), assigned_to = staff
+       SET completed_at = clock_timestamp(), assigned_to = staff
      WHERE r.id = request_id
        AND r.verification_state = 'verified'
        AND r.completed_at IS NULL
-       AND r.created_at <= now()
+       AND r.created_at <= clock_timestamp()
        AND r.product IS NOT DISTINCT FROM its_product
        AND staff ~ '^[A-Za-z0-9_.:-]{1,64}$';
     RETURN CASE WHEN FOUND THEN 'completed' ELSE 'not_completed' END;

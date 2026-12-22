@@ -571,7 +571,9 @@ describe("verifying", () => {
 
   it("consumes with one conditional UPDATE RETURNING rather than SELECT then UPDATE", async () => {
     const token = "d".repeat(64);
+    // Before 0023; with it the function does the same in the database (tests/data-request-functions.test.ts).
     const query = vi.fn(async (sql: string) => {
+      if (sql.startsWith("SELECT verify_data_request(")) throw Object.assign(new Error("no such function"), { code: "42883" });
       expect(sql).toMatch(/^\s*(WITH spent AS \(\s*)?UPDATE data_requests/i);
       expect(sql).toMatch(/verification_state\s*=\s*'pending'/i);
       expect(sql).toMatch(/verification_token_hash\s*=\s*\$1/i);
@@ -583,7 +585,7 @@ describe("verifying", () => {
     await expect(
       verifyDataRequest({ query } as never, token, { now: NOW }),
     ).resolves.toEqual({ verified: true });
-    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledTimes(2);
   });
 
   it("creates no row when the server-only token secret is absent", async () => {
