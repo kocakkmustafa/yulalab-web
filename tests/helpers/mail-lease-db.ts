@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { Client, type Pool, type PoolClient } from "pg";
+import type { Client, Pool, PoolClient } from "pg";
 import type { ClientSource } from "@/server/mail-budget";
 
 const DRAIN_SQL = ["0014_mail_drain_lease.sql", "0015_mail_send_marker.sql"]
@@ -15,7 +15,7 @@ export async function applyMailDrainMigrations(pool: Pool, mailRole = "pg_monito
  * Imitates a transaction pooler (Hyperdrive) at its worst: every statement outside a transaction, and
  * every transaction, runs on a NEW server connection, so anything kept in the session is gone.
  */
-export function transactionPooler(connectionString: string): ClientSource {
+export function transactionPooler(newServerConnection: () => Client): ClientSource {
   return {
     async connect() {
       let server: Client | undefined;
@@ -23,7 +23,7 @@ export function transactionPooler(connectionString: string): ClientSource {
       const drop = async () => { const old = server; server = undefined; await old?.end(); };
       return {
         async query(text: string, values?: unknown[]) {
-          if (!server) { server = new Client({ connectionString }); await server.connect(); }
+          if (!server) { server = newServerConnection(); await server.connect(); }
           if (text.startsWith("BEGIN")) inTransaction = true;
           try {
             return await server.query(text, values);
