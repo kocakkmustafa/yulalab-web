@@ -127,7 +127,7 @@ describe("connection URLs never appear in child argv", () => {
       ].join("\n"),
     );
   stub("pg_dump", "echo dump");
-  stub("psql", "true");
+  stub("psql", "echo 1");
   // Like the real pg_restore: without --dbname/-d it ignores PGDATABASE and prints the dump's SQL to stdout.
   stub(
     "pg_restore",
@@ -148,7 +148,7 @@ describe("connection URLs never appear in child argv", () => {
       const r = run(
         backup,
         [outDir],
-        withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: "postgres://bob:s3cretpw@db.example.com:6543/prod?sslmode=require" }),
+        withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: "postgres://bob:s3cretpw@db.example.com:6543/prod?sslmode=verify-full" }),
       );
       expect(r.status).toBe(0);
       const dumpArgv = lines().find((l) => l.startsWith("pg_dump ARGV:")) ?? "";
@@ -226,6 +226,8 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
   const dbPattern = "yula_restore_drill_a";
   const tgt = `postgres://u:tgtpw@localhost:5432/${dbPattern}`;
   const srcUrl = "postgres://bob:srcpw@db.example.com/prod";
+  // YL-055: the copy itself is only made over a connection whose certificate is checked.
+  const safeUrl = `${srcUrl}?sslmode=verify-full`;
 
   const setup = (tables: string) => {
     stub("pg_dump", "echo dump");
@@ -255,8 +257,8 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     reset();
     const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
     try {
-      const a = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl }));
-      const b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl }));
+      const a = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: safeUrl }));
+      const b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: safeUrl }));
       expect(a.status).toBe(0);
       expect(b.status).toBe(0);
       const files = readdirSync(outDir).filter((f) => /^yula-backup-\d{8}T\d{6}Z-\d+\.dump\.age$/.test(f));
@@ -271,7 +273,7 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     reset();
     const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
     try {
-      const r = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl, ...poison }));
+      const r = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: safeUrl, ...poison }));
       expect(r.status).toBe(0);
       const all = logLines();
       expect(all.some((l) => l.startsWith("pg_dump ENV:PGHOST=db.example.com"))).toBe(true);
@@ -307,9 +309,9 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
       rmSync(outDir, { recursive: true, force: true });
       const out2 = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
       reset();
-      r = run(backup, [out2], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: `${srcUrl}?sslmode=require`, PGSSLMODE: "verify-full" }));
+      r = run(backup, [out2], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: safeUrl, PGSSLMODE: "require" }));
       expect(r.status).toBe(0);
-      expect(logLines()).toContain("pg_dump ENV:PGSSLMODE=require");
+      expect(logLines()).toContain("pg_dump ENV:PGSSLMODE=verify-full");
       rmSync(out2, { recursive: true, force: true });
     } finally {
       rmSync(outDir, { recursive: true, force: true });
@@ -330,7 +332,7 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     try {
       const outDir = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
       reset();
-      const b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: srcUrl }));
+      const b = run(backup, [outDir], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: safeUrl }));
       expect(b.status).toBe(0);
       rmSync(outDir, { recursive: true, force: true });
       const { r } = drill({});
@@ -356,7 +358,7 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     const outA = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
     const outB = mkdtempSync(path.join(tmpdir(), "yula-backup-out-"));
     try {
-      let b = run(backup, [outA], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: `${srcUrl}?sslmode=require`, PGSSLMODE: "prefer" }));
+      let b = run(backup, [outA], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: safeUrl, PGSSLMODE: "prefer" }));
       expect(b.status).toBe(0);
       b = run(backup, [outB], withStubs({ ...baseBackupEnv, YULA_BACKUP_DATABASE_URL: "postgres://u@localhost:5432/x", PGSSLMODE: "disable" }));
       expect(b.status).toBe(0);
@@ -401,5 +403,84 @@ describe("child environment, PGSSLMODE, stderr and JSON hardening", () => {
     const parsed = JSON.parse(json);
     expect(parsed.tables.map((t: { table: string }) => t.table)).toEqual(['public."we""ird"', 'public."back\\slash"']);
     expect(JSON.parse(r.stdout)).toEqual(parsed);
+  });
+});
+
+// YL-055: what the copy needs before it leaves the machine. Real tools: scripts/backup/proof.mjs.
+describe("pg-backup.sh: certificate, schema, nothing to copy, error text", () => {
+  const bin = mkdtempSync(path.join(tmpdir(), "yula-backup-055-"));
+  const out = mkdtempSync(path.join(tmpdir(), "yula-backup-055-out-"));
+  const log = path.join(bin, "calls.log");
+  const stub = (name: string, body: string) => {
+    writeFileSync(path.join(bin, name), `#!/usr/bin/env bash\nprintf '${name} %s cert=%s\\n' "$*" "$PGSSLROOTCERT" >> "${log}"\n${body}\n`);
+    chmodSync(path.join(bin, name), 0o755);
+  };
+  const usual = () => {
+    writeFileSync(log, "");
+    stub("psql", "echo 9");
+    stub("pg_dump", "echo dump");
+    stub("age", 'while [ "$1" != "-o" ]; do shift; done; cat >"$2"');
+  };
+  const remote = "postgres://bob:srcpw@db.example.com/prod";
+  const backupWith = (url: string, env: Record<string, string> = {}) =>
+    run(backup, [out], { ...baseBackupEnv, PATH: `${bin}:${process.env.PATH ?? ""}`, YULA_BACKUP_DATABASE_URL: url, ...env });
+  const calls = () => readFileSync(log, "utf8");
+  afterAll(() => { for (const d of [bin, out]) rmSync(d, { recursive: true, force: true }); });
+
+  it("refuses a remote database whose certificate is not checked, before any tool runs", () => {
+    usual();
+    for (const q of ["", "?sslmode=require", "?sslmode=verify-ca", "?sslrootcert=system", "?sslmode=require&sslrootcert=system",
+      "?sslmode=verify-ca&sslrootcert=system", "?sslmode=verify-full&sslrootcert=ca.pem", "?sslmode=verify-full&sslrootcert=/a%20b", "?sslmode=verify-full&sslrootcert=/a'b"]) {
+      expect(backupWith(remote + q).status, q).toBe(2);
+    }
+    expect(calls()).toBe("");
+  });
+
+  it("hands the certificate list from the URL to both tools, and only that one", () => {
+    for (const cert of ["system", "/etc/ssl/provider-ca.pem"]) {
+      usual();
+      expect(backupWith(`${remote}?sslmode=verify-full&sslrootcert=${cert}`, { PGSSLROOTCERT: "/tmp/other.pem" }).status).toBe(0);
+      expect(calls()).toMatch(new RegExp(`^psql .* cert=${cert}$`, "m"));
+      expect(calls()).toContain(`pg_dump --format=custom cert=${cert}\n`);
+    }
+  });
+
+  it("copies one schema when it is named, and refuses anything that is not one plain name", () => {
+    usual();
+    expect(backupWith(baseBackupEnv.YULA_BACKUP_DATABASE_URL, { YULA_BACKUP_SCHEMA: "yula" }).status).toBe(0);
+    expect(calls()).toContain("pg_dump --format=custom --schema=yula cert=");
+    expect(calls()).toContain("n.nspname = 'yula'");
+    for (const name of ["*", "yula|public", "Yula", "a b", "x' or 1=1 --", "-n"]) {
+      expect(backupWith(baseBackupEnv.YULA_BACKUP_DATABASE_URL, { YULA_BACKUP_SCHEMA: name }).status, name).toBe(2);
+    }
+  });
+
+  it("a place without a table is a fault, and so is a private key next to the copy", () => {
+    for (const answer of ["echo 0", "true", "exit 2"]) {
+      usual();
+      stub("psql", answer);
+      expect(backupWith(baseBackupEnv.YULA_BACKUP_DATABASE_URL).status, answer).toBe(1);
+      expect(calls()).not.toContain("pg_dump");
+    }
+    const r = backupWith(baseBackupEnv.YULA_BACKUP_DATABASE_URL, { ANYTHING: "AGE-SECRET-KEY-TEST" });
+    expect(r.status).toBe(2);
+    expect(r.stderr).not.toContain("AGE-SECRET-KEY");
+  });
+
+  it("names the kind of a database fault, never its text, and leaves no file", () => {
+    const before = readdirSync(out).length;
+    for (const [tool, text, kind] of [
+      ["psql", 'psql: error: connection to server at "db.example.com" (203.0.113.9), port 5432 failed: timeout', "no-connection"],
+      ["pg_dump", 'pg_dump: error: query failed: ERROR:  permission denied for schema secretplace', "permission-denied"],
+      ["pg_dump", 'pg_dump: detail: CONTEXT: somebody@example.com', "unknown"],
+    ]) {
+      usual();
+      stub(tool, `echo ${JSON.stringify(text.replaceAll('"', "'"))} >&2; exit 1`);
+      const r = backupWith(baseBackupEnv.YULA_BACKUP_DATABASE_URL);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain(kind);
+      expect(r.stdout + r.stderr).not.toMatch(/example\.com|203\.0|secretplace/);
+    }
+    expect(readdirSync(out).length).toBe(before);
   });
 });

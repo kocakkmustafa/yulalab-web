@@ -1,0 +1,275 @@
+#!/usr/bin/env node
+/**
+ * YL-055: the private place where the encrypted copies lie (any storage that speaks the S3 protocol).
+ *
+ *   node scripts/backup/private-target.mjs put <yula-backup-...dump.age>      send, fetch back whole, compare
+ *   node scripts/backup/private-target.mjs newest [--max-age-hours <n>]       name and age of the newest copy (default 20)
+ *   node scripts/backup/private-target.mjs get <name|newest> <dir> [--sha256 <hex>]   fetch one copy for a restore
+ *
+ * Inputs (names only, the values come from the caller's environment):
+ *   YULA_BACKUP_TARGET_URL      https://<host>/<bucket>[/<folder>]
+ *   YULA_BACKUP_TARGET_REGION   region name of the provider (default "auto")
+ *   YULA_BACKUP_TARGET_KEY_ID, YULA_BACKUP_TARGET_SECRET   an access for this bucket only, read and write, no delete
+ *
+ * Only finished, encrypted copies made by pg-backup.sh are sent. Before anything is sent and again afterwards the target is asked
+ * WITHOUT an access: if it answers, it is not private and the run is red. (A second public address that a provider can
+ * switch on for a bucket is not visible from here: docs/operations/backup-restore.md.) The private age key is not needed
+ * by any command and is refused in the environment. Output holds file names, sizes, hashes and status numbers, never an
+ * address or an access: the log of a public repository is public.
+ * --throwaway-target allows http on this machine, for tests only.
+ * Exit codes: 0 ok, 1 failure, 2 refused input.
+ */
+import { createHash, createHmac } from "node:crypto";
+import { createReadStream, createWriteStream, existsSync, openSync, readSync, closeSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import path from "node:path";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { pathToFileURL } from "node:url";
+
+const NAME = /^yula-backup-(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z-\d+\.dump\.age$/;
+const EMPTY = createHash("sha256").update("").digest("hex");
+const IDLE_MS = 60_000;
+const TRIES = 3;
+
+class Stop extends Error {
+  constructor(message, code = 1) {
+    super(message);
+    this.code = code;
+  }
+}
+
+const hmac = (key, text) => createHmac("sha256", key).update(text).digest();
+const encode = (text) => encodeURIComponent(text).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+/** AWS Signature Version 4 for one request; returns the headers to send. Checked against AWS's published example. */
+export function sign({ method, url, headers = {}, payloadHash, keyId, secret, region, now }) {
+  const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const day = stamp.slice(0, 8);
+  const all = { ...headers, host: url.host, "x-amz-content-sha256": payloadHash, "x-amz-date": stamp };
+  const names = Object.keys(all).sort();
+  const query = [...url.searchParams].map(([k, v]) => `${encode(k)}=${encode(v)}`).sort().join("&");
+  const canonical = [method, url.pathname, query, ...names.map((n) => `${n}:${String(all[n]).trim()}`), "", names.join(";"), payloadHash].join("\n");
+  const scope = `${day}/${region}/s3/aws4_request`;
+  const text = ["AWS4-HMAC-SHA256", stamp, scope, createHash("sha256").update(canonical).digest("hex")].join("\n");
+  const key = hmac(hmac(hmac(hmac(`AWS4${secret}`, day), region), "s3"), "aws4_request");
+  const signature = createHmac("sha256", key).update(text).digest("hex");
+  return { ...all, authorization: `AWS4-HMAC-SHA256 Credential=${keyId}/${scope}, SignedHeaders=${names.join(";")}, Signature=${signature}` };
+}
+
+function readTarget(env, throwaway) {
+  for (const value of Object.values(env)) {
+    if (value?.includes("AGE-SECRET-KEY-")) throw new Stop("a private age key is in the environment; it has no place here", 2);
+  }
+  const missing = ["YULA_BACKUP_TARGET_URL", "YULA_BACKUP_TARGET_KEY_ID", "YULA_BACKUP_TARGET_SECRET"].filter((n) => !env[n]);
+  if (missing.length) throw new Stop(`not set: ${missing.join(", ")}`, 2);
+  let url;
+  try {
+    url = new URL(env.YULA_BACKUP_TARGET_URL);
+  } catch {
+    throw new Stop("YULA_BACKUP_TARGET_URL is not an address", 2);
+  }
+  const local = throwaway && url.protocol === "http:" && url.hostname === "127.0.0.1";
+  if (url.protocol !== "https:" && !local) throw new Stop("YULA_BACKUP_TARGET_URL must begin with https://", 2);
+  if (url.username || url.password || url.search || url.hash) throw new Stop("YULA_BACKUP_TARGET_URL may hold only host, bucket and folder", 2);
+  if (!/^\/[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)*\/?$/.test(url.pathname)) {
+    throw new Stop("YULA_BACKUP_TARGET_URL must name a bucket (plain letters, digits, dot, dash)", 2);
+  }
+  const [bucket, ...folder] = url.pathname.split("/").filter(Boolean);
+  const region = env.YULA_BACKUP_TARGET_REGION || "auto";
+  return { origin: url.origin, bucket, folder: folder.map((f) => `${f}/`).join(""), region, keyId: env.YULA_BACKUP_TARGET_KEY_ID, secret: env.YULA_BACKUP_TARGET_SECRET };
+}
+
+/** One request. `file` is sent as the body; `into` gets the body of a 200 answer; otherwise the start of the text is returned. */
+function once(target, method, key, { query = {}, headers = {}, file, payloadHash = EMPTY, anonymous = false, into } = {}) {
+  const url = new URL(`${target.origin}/${target.bucket}${key ? `/${target.folder}${key}` : ""}`);
+  for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
+  const signed = anonymous ? headers : sign({ method, url, headers, payloadHash, now: new Date(), ...target });
+  // Node would write the query its own way; the signature covers this spelling.
+  const search = [...url.searchParams].map(([k, v]) => `${encode(k)}=${encode(v)}`).join("&");
+  return new Promise((resolve, reject) => {
+    const req = (url.protocol === "https:" ? https : http).request(
+      { protocol: url.protocol, hostname: url.hostname, port: url.port, path: url.pathname + (search ? `?${search}` : ""), method, agent: false,
+        headers: file ? { ...signed, "content-length": statSync(file).size } : signed },
+      (res) => {
+        const done = (extra) => resolve({ status: res.statusCode, headers: res.headers, ...extra });
+        if (into && res.statusCode === 200) return void pipeline(res, ...into).then(() => done({}), reject);
+        let text = "";
+        res.setEncoding("utf8");
+        res.on("data", (part) => { if (text.length < 4_000_000) text += part; });
+        res.on("error", reject);
+        res.on("end", () => done({ text }));
+      },
+    );
+    req.setTimeout(IDLE_MS, () => req.destroy(new Error("no answer in time")));
+    // A target that is full answers and hangs up while we still send: give its answer a moment before the broken line counts.
+    const broken = (error) => (file ? setTimeout(reject, 500, error) : reject(error));
+    req.on("error", broken);
+    if (file) pipeline(createReadStream(file), req).catch(broken);
+    else req.end();
+  });
+}
+
+const full = (answer) => answer.status === 507 || /<Code>[A-Za-z]*(Quota|StorageFull|InsufficientStorage|CapExceeded)[A-Za-z]*<\/Code>/i.test(answer.text ?? "");
+
+/** A fault of the network or of the provider is tried again; a refusal or a full target is not. */
+async function ask(target, method, key, makeOptions = () => ({})) {
+  let last;
+  for (let attempt = 1; attempt <= TRIES; attempt++) {
+    if (attempt > 1) await new Promise((r) => setTimeout(r, 1000 * attempt));
+    try {
+      const answer = await once(target, method, key, makeOptions());
+      if (answer.status < 500 || full(answer)) return answer;
+      last = `answer ${answer.status}`;
+    } catch (error) {
+      last = error.code ?? "the connection broke";
+    }
+  }
+  throw new Stop(`the target is away (${last}, ${TRIES} tries)`);
+}
+
+function mustBe(answer, wanted, what) {
+  if (answer.status === wanted) return answer;
+  if (full(answer)) throw new Stop(`${what}: the target is full (answer ${answer.status})`);
+  const code = /<Code>([A-Za-z]{1,60})<\/Code>/.exec(answer.text ?? "")?.[1];
+  throw new Stop(`${what}: refused (answer ${answer.status}${code ? `, ${code}` : ""})`);
+}
+
+/** Without an access the target must refuse. An unclear answer counts as not private. */
+async function mustBePrivate(target, key, query) {
+  const { status } = await ask(target, "GET", key, () => ({ anonymous: true, query }));
+  if (![400, 401, 403].includes(status)) throw new Stop(`the target is not private: it answered ${status} to somebody without an access`);
+}
+
+/** Fetch a copy and count what really arrived. With `file` it is also written there. */
+async function fetchCopy(target, name, file) {
+  let hash, bytes;
+  const answer = await ask(target, "GET", name, () => {
+    hash = createHash("sha256");
+    bytes = 0;
+    const count = new Transform({
+      transform(part, _encoding, next) {
+        hash.update(part);
+        bytes += part.length;
+        next(null, part);
+      },
+    });
+    const sink = file ? createWriteStream(file, { mode: 0o600 }) : async (source) => { for await (const part of source) void part; };
+    return { into: [count, sink] };
+  });
+  mustBe(answer, 200, "reading back");
+  return { sha256: hash.digest("hex"), bytes, promised: answer.headers["x-amz-meta-sha256"] };
+}
+
+function checkCopy(file) {
+  const name = path.basename(file);
+  if (!NAME.test(name)) throw new Stop("only a finished copy made by pg-backup.sh is sent (yula-backup-<time>-<number>.dump.age)", 2);
+  if (!existsSync(file)) throw new Stop("the copy does not exist", 2);
+  const head = Buffer.alloc(22);
+  const fd = openSync(file, "r");
+  readSync(fd, head, 0, 22, 0);
+  closeSync(fd);
+  if (head.toString("latin1") !== "age-encryption.org/v1\n") throw new Stop("this file is not encrypted with age; it is not sent", 2);
+  return name;
+}
+
+async function put(target, file) {
+  const name = checkCopy(file);
+  const hash = createHash("sha256");
+  for await (const part of createReadStream(file)) hash.update(part);
+  const sha256 = hash.digest("hex");
+  const { size } = statSync(file);
+  await mustBePrivate(target, "", { "list-type": "2", "max-keys": "1" });
+  const there = await ask(target, "HEAD", name);
+  if (there.status !== 404) {
+    if (there.status === 200) throw new Stop("a copy with this name is already there; nothing is overwritten");
+    mustBe(there, 404, "looking for the name");
+  }
+  const headers = { "content-type": "application/octet-stream", "x-amz-meta-sha256": sha256 };
+  mustBe(await ask(target, "PUT", name, () => ({ file, payloadHash: sha256, headers })), 200, "sending");
+  const back = await fetchCopy(target, name);
+  if (back.sha256 !== sha256 || back.bytes !== size) throw new Stop(`what came back is not what was sent (${back.bytes} of ${size} bytes)`);
+  await mustBePrivate(target, name);
+  console.log(`stored and read back: ${name}\nbytes=${size}\nsha256=${sha256}`);
+}
+
+async function list(target) {
+  const found = [];
+  let token;
+  do {
+    const query = { "list-type": "2", prefix: `${target.folder}yula-backup-`, ...(token ? { "continuation-token": token } : {}) };
+    const { text } = mustBe(await ask(target, "GET", "", () => ({ query })), 200, "listing");
+    if (!text.includes("<ListBucketResult")) throw new Stop("listing: the answer is not a list");
+    for (const [, item] of text.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+      const name = /<Key>([^<]*)<\/Key>/.exec(item)?.[1].slice(target.folder.length) ?? "";
+      const time = NAME.exec(name);
+      if (time) found.push({ name, size: Number(/<Size>(\d+)<\/Size>/.exec(item)?.[1] ?? 0), at: Date.UTC(time[1], time[2] - 1, time[3], time[4], time[5], time[6]) });
+    }
+    const more = /<IsTruncated>true<\/IsTruncated>/.test(text);
+    const next = /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(text)?.[1].replace(/&amp;/g, "&");
+    if (more && (!next || next === token)) throw new Stop("listing: the list is cut");
+    token = more ? next : undefined;
+  } while (token);
+  return found.sort((a, b) => a.at - b.at || (a.name < b.name ? -1 : 1));
+}
+
+async function newest(target, maxAgeHours) {
+  const last = (await list(target)).at(-1);
+  if (!last) throw new Stop("there is no copy at the target");
+  const hours = (Date.now() - last.at) / 3_600_000;
+  console.log(`newest copy: ${last.name}\nbytes=${last.size}\nage_hours=${hours.toFixed(2)}`);
+  if (last.size === 0) throw new Stop("the newest copy is empty");
+  if (hours < -0.1) throw new Stop("the newest copy is dated in the future");
+  if (hours > maxAgeHours) throw new Stop(`the newest copy is older than ${maxAgeHours} hours`);
+}
+
+async function get(target, wanted, dir, expected) {
+  const root = realpathSync(path.resolve(import.meta.dirname, "../.."));
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new Stop("the directory does not exist", 2);
+  const out = realpathSync(dir);
+  if (`${out}/`.startsWith(`${root}/`)) throw new Stop("the directory is inside the repository; refused", 2);
+  const name = wanted === "newest" ? (await list(target)).at(-1)?.name : wanted;
+  if (!name) throw new Stop("there is no copy at the target");
+  if (!NAME.test(name)) throw new Stop("not the name of a copy", 2);
+  const file = path.join(out, name);
+  if (existsSync(file)) throw new Stop("the file is already there; nothing is overwritten", 2);
+  const part = `${file}.partial`;
+  try {
+    const got = await fetchCopy(target, name, part);
+    // The note at the target catches damage. Against somebody who can write there only the hash from the job's log helps.
+    const want = expected ?? got.promised;
+    if (!want) throw new Stop("the copy carries no hash; give the one from the job's log with --sha256");
+    if (got.sha256 !== want) throw new Stop("the copy is not the one that was made: its hash is different");
+    renameSync(part, file);
+    console.log(`file=${file}\nbytes=${got.bytes}\nsha256=${got.sha256}\nhash compared with: ${expected ? "the given one" : "the note at the target"}`);
+  } finally {
+    rmSync(part, { force: true });
+  }
+}
+
+async function main(argv, env) {
+  const args = argv.filter((a) => a !== "--throwaway-target");
+  const option = (name) => {
+    const at = args.indexOf(name);
+    return at < 0 ? undefined : (args.splice(at, 2)[1] ?? "");
+  };
+  const [hours, sha256] = [option("--max-age-hours") ?? "20", option("--sha256")];
+  const [command, ...rest] = args;
+  const count = { put: 1, newest: 0, get: 2 }[command];
+  if (count !== rest.length || !/^\d{1,4}$/.test(hours) || (sha256 !== undefined && !/^[0-9a-f]{64}$/.test(sha256))) {
+    throw new Stop("usage: put <file> | newest [--max-age-hours <n>] | get <name|newest> <dir> [--sha256 <hex>]", 2);
+  }
+  const target = readTarget(env, argv.includes("--throwaway-target"));
+  if (command === "put") await put(target, rest[0]);
+  else if (command === "newest") await newest(target, Number(hours));
+  else await get(target, rest[0], rest[1], sha256);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  main(process.argv.slice(2), process.env).catch((error) => {
+    // An unexpected error can quote the address: only its code is shown.
+    console.error(`private-target: ${error instanceof Stop ? error.message : `unexpected fault (${error.code ?? error.name})`}`);
+    process.exitCode = error instanceof Stop ? error.code : 1;
+  });
+}
