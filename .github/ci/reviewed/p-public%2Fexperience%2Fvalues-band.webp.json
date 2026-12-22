@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/experience/values-band.webp",
+  "publishedSha256": null,
+  "candidateSha256": "148030d7b5663c2131cb12e0ddae5a517293628bf2bcae93b492082c1564982d",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md"
+}
