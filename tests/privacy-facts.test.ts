@@ -51,6 +51,7 @@ const SOURCES: Record<keyof typeof PRIVACY_PERIODS, () => number> = {
   memorySeconds: () => numberIn("src/server/rate-limit.ts", /const WINDOW_MS = ([\d_]+);/g) / 1000,
   // The table is requested, not created yet: the document that holds its SQL decides.
   speedWeeks: () => numberIn("docs/operations/field-speed.md", /\b(\d+) weeks/g),
+  backupDays: () => numberIn(".github/workflows/db-backup.yml", /retention-days: (\d+)/g),
 };
 
 describe("the periods a notice names are the periods of the code", () => {
@@ -83,6 +84,13 @@ describe("the recipients a notice names are the recipients of the code", () => {
   it("the service behind the parental consent page", () => {
     expect(PRIVACY_RECIPIENTS.consentService).toBe("Supabase");
     expect(MOTION_CONSENT_ENDPOINT).toMatch(/^https:\/\/[a-z0-9]+\.supabase\.co\//);
+  });
+
+  it("the place of the backup, encrypted before it is written", () => {
+    expect(PRIVACY_RECIPIENTS.backup).toBe("GitHub");
+    const workflow = read(".github/workflows/db-backup.yml");
+    expect(workflow).toContain("uses: actions/upload-artifact@");
+    expect(workflow).toContain("age-encryption.org/v1");
   });
 
   it("the database is an address in the environment, so the code names nobody", () => {

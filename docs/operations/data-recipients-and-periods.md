@@ -30,7 +30,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 
 | What | Data | Where and how long |
 |---|---|---|
-| Limit per minute (`src/server/rate-limit.ts`) | HMAC of the IP address, key made at start | memory of the server process, `memorySeconds`; always on for the form, event and speed routes |
+| Limit per minute (`src/server/rate-limit.ts`) | HMAC of the IP address, key made at start | memory of the server process; counts for `memorySeconds`, the digest stays until 10,000 are held or the process ends; always on for the form, event and speed routes |
 | Check against robots (`src/server/altcha.ts`) | a task from our own server, solved in the browser; no other service, no cookie | the task is valid for 5 minutes |
 | Error line (`src/server/error-report.ts`) | kind of error, site version, route pattern, time; no address, no text of a person | log of the host; `ERROR_REPORTS_ENABLED`, off |
 | Request log of the host | not written by our code | setting and period of the host; not visible from the code |
@@ -40,7 +40,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | 3D page (`src/components/experience/`) | that the sound question was answered; page address and scroll position for the way back | session storage of the tab; never sent |
 | Verification page | the link code, from the part of the address after `#`; removed from the address bar, sent to our own server after a click | nothing stored in the browser |
 | Motion parental consent page | code from the link; the page shows the teen's masked address and sends the decision | goes from the browser straight to the consent service of Motion; this site stores nothing |
-| Backup (`.github/workflows/db-backup.yml`) | the whole database, encrypted before it is written | GitHub, 7 days; only started by hand |
+| Backup (`.github/workflows/db-backup.yml`) | the whole database, encrypted before it is written | GitHub, `backupDays`; only started by hand |
 
 ## Recipients
 
@@ -72,6 +72,7 @@ contact message (`src/server/leads.ts`).
 | `proofMinutes` | 20 minutes | `ALTCHA_TTL_SECONDS` and `REPLAY_GRACE_SECONDS` |
 | `memorySeconds` | 60 seconds | `WINDOW_MS` in `rate-limit.ts` |
 | `speedWeeks` | 13 weeks | SQL in `field-speed.md` |
+| `backupDays` | 7 days | `retention-days` in `db-backup.yml` |
 
 ## The next privacy notice
 

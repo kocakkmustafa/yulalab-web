@@ -24,18 +24,21 @@ export const PRIVACY_PERIODS = {
   limitHours: 24,
   /** A used proof of the check against robots stays refused for at most this long. */
   proofMinutes: 20,
-  /** Address digest in the memory of the server. */
+  /** Counting window of the limit per minute. The digest itself stays in memory until a clean-up there or the end of the process. */
   memorySeconds: 60,
   /** Counters of the speed measurement, from the start of the week. */
   speedWeeks: 13,
+  /** Encrypted backup file. */
+  backupDays: 7,
 } as const;
 
 /** `null`: the code does not name this recipient. A notice cannot go live before it is known. */
-export const PRIVACY_RECIPIENTS: Readonly<Record<"host" | "mailSender" | "mailbox" | "consentService" | "database", string | null>> = {
+export const PRIVACY_RECIPIENTS: Readonly<Record<"host" | "mailSender" | "mailbox" | "consentService" | "backup" | "database", string | null>> = {
   host: "Netlify",
   mailSender: "Twilio SendGrid",
   mailbox: "Google Workspace",
   consentService: "Supabase",
+  backup: "GitHub",
   database: null,
 };
 

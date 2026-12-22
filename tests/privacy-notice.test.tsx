@@ -53,7 +53,7 @@ describe("the check of a notice", () => {
     expect(problems((notice) => { (notice.values as Record<string, unknown>)[name] = 999; })).toHaveLength(1);
   });
 
-  it.each(["host", "mailSender", "mailbox", "consentService"])("refuses another recipient than the code: %s", (name) => {
+  it.each(["host", "mailSender", "mailbox", "consentService", "backup"])("refuses another recipient than the code: %s", (name) => {
     expect(problems((notice) => { (notice.values as Record<string, unknown>)[name] = "Somebody"; })).toHaveLength(1);
   });
 
