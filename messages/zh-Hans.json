@@ -998,7 +998,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "描述一项任务。",
-          "result": "由聊天与编程智能体接手，每次运行的费用一目了然。"
+          "result": "由聊天智能体接手，每次运行的费用一目了然。"
         },
         "s2": {
           "product": "LifeOS",

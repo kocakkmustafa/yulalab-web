@@ -998,7 +998,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Opisz zadanie.",
-          "result": "Zajmuje się nim agent czatu i programowania; widzisz koszt każdego uruchomienia."
+          "result": "Zajmuje się nim agent czatu; widzisz koszt każdego uruchomienia."
         },
         "s2": {
           "product": "LifeOS",

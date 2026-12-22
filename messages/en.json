@@ -998,7 +998,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Describe a task.",
-          "result": "A chat and coding agent takes it on; you see the cost of every run."
+          "result": "A chat agent takes it on; you see the cost of every run."
         },
         "s2": {
           "product": "LifeOS",

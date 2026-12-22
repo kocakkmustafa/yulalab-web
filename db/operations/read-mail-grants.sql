@@ -1,7 +1,7 @@
 -- WEB-188: READ-ONLY report of who may do what on event_outbox, leads and data_requests.
 -- It is the companion of read-live-state.sql: that file says which migrations a database carries, this
 -- one says which table, column and row-level-security rights the intake, mail and purge roles hold today.
--- It answers "does the mail role really have SELECT, DELETE and UPDATE on three columns only?" before the
+-- It answers "does the mail role really have SELECT, DELETE and UPDATE on four columns only?" before the
 -- mail queue is switched on against a live database.
 --
 -- Who runs it: whoever holds database access (a founder step, like WEB-048 and WEB-129). Not CI, not a
@@ -25,7 +25,8 @@
 -- Output: one table, columns bolum, nesne, rol_tipi, rol, ayrinti. Ordered by bolum, nesne, rol_tipi, rol.
 --   bolum tablo     table-level rights per role, ayrinti is the privilege list, for example
 --                   "DELETE, SELECT"; "(yok)" when the role holds none
---   bolum sutun     column-level rights, ayrinti reads "UPDATE (attempts, delivered_at, purge_at)"
+--   bolum sutun     column-level rights, ayrinti reads "UPDATE (attempts, delivered_at, purge_at)" (plus
+--                   send_started_at once 0015 is applied)
 --   bolum rls       row-level security of the table, ayrinti "etkin=true, zorlanmis=true"; rol is empty
 --   bolum politika  one row per policy and role it applies to, ayrinti "<policy name> <SELECT|INSERT|
 --                   UPDATE|DELETE|ALL>"

@@ -32,7 +32,7 @@ export async function GET(request: Request): Promise<Response> {
     const result = await drainWithLease(getPool("mail"), mailTransport());
     if (
       result.aborted || result.uncertain > 0 || result.failed > 0 ||
-      result.blocked > 0 || result.skipped > 0 || (result.dead ?? 0) > 0
+      result.blocked > 0 || result.skipped > 0 || (result.dead ?? 0) > 0 || (result.held ?? 0) > 0
     ) {
       /* A non-zero `dead` count means rows exhausted every retry: people who
          will never receive a receipt, and nothing will ever try again. That
@@ -42,7 +42,8 @@ export async function GET(request: Request): Promise<Response> {
          It stays red until those rows purge, up to thirty days. Accepted
          deliberately: reaching it takes five failed attempts (which can
          include an uncertain network outcome). The remedy is to reconcile
-         those outcomes, not to infer five definite provider refusals. */
+         those outcomes, not to infer five definite provider refusals.
+         `held` (a send with an unknown outcome) waits for the same person. */
       // 503 so a monitor sees it, WITH the counts that did happen. The
       // sibling purge route makes the same argument: a job that half-worked
       // must not report success — and must not report zero either, which is

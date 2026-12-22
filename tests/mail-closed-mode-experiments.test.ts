@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createIsolatedSchema, dropSchema, testDatabaseUrl } from "./helpers/attribution-db";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import { drainOutbox, mailTransport } from "@/server/mail";
 import { raiseAlert } from "@/server/mail-admission";
 import { resetPool } from "@/server/db";
@@ -70,6 +71,7 @@ async function queueLeadNote(target: Pool, createdAt: string): Promise<string> {
 beforeAll(async () => {
   pool = await createIsolatedSchema(SCHEMA);
   await applyMigrations(pool);
+  await applyMailDrainMigrations(pool);
 });
 
 afterAll(async () => {
@@ -141,6 +143,7 @@ describe("WEB-186 A-5(b): the alert row, raised by the REAL intake role", () => 
       SELECT set_config('yulalab.purge_role', '${PURGE_ROLE}', false);
       ${boundary}
       COMMIT;`);
+    await applyMailDrainMigrations(roleAdmin, MAIL_ROLE);
   });
 
   afterAll(async () => {
@@ -214,6 +217,7 @@ describe("WEB-187 A-1: two pending rows of the same type, one drain run", () => 
     const routePool = await createIsolatedSchema(ROUTE_SCHEMA);
     try {
       await applyMigrations(routePool);
+      await applyMailDrainMigrations(routePool);
       await queueLeadNote(routePool, "2026-12-01T10:00:00Z");
       await queueLeadNote(routePool, "2026-12-01T10:05:00Z");
 
