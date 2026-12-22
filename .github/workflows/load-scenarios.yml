@@ -5,7 +5,8 @@ name: Load and failure scenarios of one commit (manual, read-only)
 #
 # Nothing can be reached but this machine: site, tool, PostgreSQL and the pretended mail provider run in a network
 # namespace of their own that has only the loopback device. There is no input for an address, and the tool refuses every
-# address that is not this computer; its test for that runs first.
+# address that is not this computer; its test for that runs first, inside. The scenarios cannot gain the rights to leave.
+# Before that, installing and building fetch packages and fonts as every other build here does.
 #
 # A build machine is not the later host: 4 shared cores carry site, tool and database together. No limit is loosened for
 # that. Where the machine is too weak to judge a time, the verdict is "not judged" with the reason. Everything but
@@ -71,8 +72,6 @@ jobs:
         echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
     - name: Install frozen dependencies
       run: pnpm install --frozen-lockfile
-    - name: The tool refuses every address but this computer
-      run: pnpm exec vitest run --maxWorkers=1 tests/load-target.test.ts
     - name: Build as 2.0 ships
       run: pnpm build
     - name: Run the scenarios without a way out
@@ -81,8 +80,9 @@ jobs:
         mkdir -p "$RUNNER_TEMP/load"
         cat > "$RUNNER_TEMP/scenarios.sh" <<'INSIDE'
         set -uo pipefail
+        node node_modules/vitest/vitest.mjs run --maxWorkers=1 tests/load-target.test.ts || { echo "::error::the refusal of other addresses is not proven"; exit 1; }
         tool() { node --import tsx scripts/ops/load/run.ts "$@"; }
-        known="$(tool list)" || exit 1
+        known="$(tool list)" && [ -n "$known" ] || { echo "::error::no scenarios"; exit 1; }
         if [ "$LOAD_SCENARIOS" = all ]; then names="$known"; else names="$LOAD_SCENARIOS"; fi
         for name in $names; do
           grep -qxF -- "$name" <<< "$known" || { echo "::error::unknown scenario $name"; exit 1; }
@@ -99,6 +99,7 @@ jobs:
           cat "$LOAD_OUT/$name.txt"
           echo "$(date -u +%FT%TZ) $name exit $code" | tee -a "$LOAD_OUT/runs.txt"
           [ "$code" = 0 ] || red=1
+          compgen -G "$LOAD_OUT/$name-*.json" > /dev/null || { echo "::error::$name left no raw report"; red=1; }
         done
         exit "$red"
         INSIDE
@@ -107,10 +108,12 @@ jobs:
           ip link set lo up
           ip -o addr show
           if ip -o addr show | awk "{ print \$2 }" | grep -qvx lo; then echo "::error::another network device has an address"; exit 1; fi
-          if [ -n "$(ip route show table main)$(ip -6 route show table main default)" ]; then echo "::error::there is a road out"; exit 1; fi
-          user="$1"; shift
-          exec runuser -u "$user" -- env "$@"
-        ' wall "$(id -un)" HOME="$HOME" PATH="$PATH" LOAD_COMMIT="$LOAD_COMMIT" LOAD_SCENARIOS="$LOAD_SCENARIOS" \
+          road="$(ip route show table main)"
+          road="$road$(ip -6 route show table main default)"
+          if [ -n "$road" ]; then echo "::error::there is a road out"; exit 1; fi
+          user="$1"; group="$2"; shift 2
+          exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
+        ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" LOAD_COMMIT="$LOAD_COMMIT" LOAD_SCENARIOS="$LOAD_SCENARIOS" \
           LOAD_OUT="$RUNNER_TEMP/load" ImageOS="${ImageOS:-}" ImageVersion="${ImageVersion:-}" \
           bash "$RUNNER_TEMP/scenarios.sh"
     - name: Summary

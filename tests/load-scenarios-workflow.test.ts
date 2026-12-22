@@ -56,14 +56,17 @@ describe("load-scenarios.yml", () => {
   });
 
   it("tests the refusal of addresses first, then runs the scenarios with the loopback device only", () => {
-    const names = job.steps.map((one) => one.name);
-    expect(step("The tool refuses").run).toBe("pnpm exec vitest run --maxWorkers=1 tests/load-target.test.ts");
-    expect(names.indexOf(step("The tool refuses").name)).toBeLessThan(names.indexOf(step("Run the scenarios").name));
     const run = step("Run the scenarios").run!;
-    const order = ["sudo unshare --net", "ip link set lo up", "ip -o addr show | awk", "ip route show", "exec runuser"].map((part) => run.indexOf(part));
+    expect(run.indexOf("tests/load-target.test.ts")).toBeGreaterThan(0);
+    expect(run.indexOf("tests/load-target.test.ts")).toBeLessThan(run.indexOf("tool list"));
+    const order = ["sudo unshare --net", "ip link set lo up", "ip -o addr show | awk", "ip route show", "exec setpriv"].map((part) => run.indexOf(part));
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(job.steps.filter((one) => one.run?.includes("load/run.ts"))).toEqual([step("Run the scenarios")]);
+  });
+
+  it("gives the scenarios no way to more rights", () => {
+    expect(step("Run the scenarios").run).toContain("--clear-groups --no-new-privs");
   });
 
   it("has scripts bash can read", () => {
@@ -71,12 +74,15 @@ describe("load-scenarios.yml", () => {
   });
 
   /** The script behind the wall, with a pretended `node` that lists three scenarios and fails where told. */
-  function inside(scenarios: string, failing = "none") {
+  function inside(scenarios: string, { failing = "none", silent = "none", known = "showcase\\nmixed\\ndb-away\\n", guard = 0 } = {}) {
     const home = folder();
     const tools = path.join(home, "bin");
     mkdirSync(tools);
     const put = (name: string, body: string) => { writeFileSync(path.join(tools, name), `#!/bin/bash\n${body}\n`); chmodSync(path.join(tools, name), 0o755); };
-    put("node", `[ "$4" = list ] && { printf 'showcase\\nmixed\\ndb-away\\n'; exit 0; }\necho "ran $4"; [ "$4" != "${failing}" ]`);
+    put("node", `[ "$2" = run ] && exit ${guard}
+[ "$4" = list ] && { printf '${known}'; exit 0; }
+[ "$4" = "${silent}" ] || touch "$6/$4-now.json"
+[ "$4" != "${failing}" ]`);
     put("timeout", `shift 2; exec "$@"`);
     put("cut", "echo 0");
     const script = /<<'INSIDE'\n([\s\S]*?)\nINSIDE\n/.exec(step("Run the scenarios").run!)![1];
@@ -86,10 +92,15 @@ describe("load-scenarios.yml", () => {
   }
   it("runs every scenario, keeps going after a red one and ends red", () => {
     expect(inside("all")).toMatchObject({ code: 0, runs: ["showcase exit 0", "mixed exit 0", "db-away exit 0"] });
-    expect(inside("all", "mixed")).toMatchObject({ code: 1, runs: ["showcase exit 0", "mixed exit 1", "db-away exit 0"] });
+    expect(inside("all", { failing: "mixed" })).toMatchObject({ code: 1, runs: ["showcase exit 0", "mixed exit 1", "db-away exit 0"] });
     expect(inside("mixed")).toMatchObject({ code: 0, runs: ["mixed exit 0"] });
   }, 60_000);
   it("runs nothing when a name is unknown", () => {
     expect(inside("mixed nothing")).toMatchObject({ code: 1, runs: [] });
   });
+  it("is red without a raw report, without scenarios, and when the refusal of other addresses is not proven", () => {
+    expect(inside("mixed", { silent: "mixed" })).toMatchObject({ code: 1, runs: ["mixed exit 0"] });
+    expect(inside("all", { known: "" })).toMatchObject({ code: 1, runs: [] });
+    expect(inside("all", { guard: 1 })).toMatchObject({ code: 1, runs: [] });
+  }, 60_000);
 });
