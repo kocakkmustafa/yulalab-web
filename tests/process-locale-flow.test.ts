@@ -108,7 +108,7 @@ describe.each(SUPPORTED_LOCALES)("page language %s", (locale) => {
     const { sent } = await drain();
     expect(sent.map((mail) => mail.locale)).toEqual([expected]);
     expect(String(sent[0].data.verificationUrl).split("#")[0])
-      .toBe(`${ORIGIN}${expected === "tr" ? "" : "/en"}/data-request/verify`);
+      .toBe(`${ORIGIN}/${expected}/data-request/verify`);
     expect(templateFor("data_request_verification", sent[0].locale))
       .toBe(FAKE_TEMPLATE_IDS[`SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${expected === "tr" ? "TR" : "EN"}`]);
   });
