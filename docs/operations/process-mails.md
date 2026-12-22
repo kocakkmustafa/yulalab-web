@@ -65,7 +65,7 @@ Our own text exists in all 14 page languages. Subject, plain text, HTML (`lang`)
 the page behind the link are always one language (`tests/process-mails-languages.test.ts`).
 
 `personMailLocale(stored, display)` in `process-mails.ts` decides: a known page language gets its own text, anything else leaves
-the process language. Once the page language is passed in (below), none falls back to English. A new page language does not
+the process language. None falls back to English. A new page language does not
 compile without its text.
 
 | Stored page language (`display_locale`) | Our own text | Provider template (switch off) |
@@ -73,20 +73,23 @@ compile without its text.
 | no column yet, `NULL`, or a value we do not know | the process language, `tr` or `en`, as today | process language |
 | one of the 14 | that language | process language |
 
-Migration `0019` (YL-065 b) adds the column, but nothing passes it yet and every mail stays `tr` or `en`. Once `0019` is
-applied (first the migration, then this code: reading a missing column aborts every mail run), it is passed in here:
+The page language is stored with the request (`data_requests.display_locale`, migration `0019`). `resolveRecipient` in
+`mail.ts` reads it and `MailMessage.displayLocale` hands it to `siteText` in `mail-sendgrid.ts`. The field is required: a
+place that forgets it does not compile. Mail to our own inbox has `null`. `locale` and `verificationUrl` stay in the process
+language; the renderer moves the link to the language of the mail. The page language is not part of `dynamicTemplateData`:
+with the switch off the provider gets the same request as before.
 
-1. `mail.ts`: `resolveRecipient` reads `display_locale` with the request; the `Resolution` type carries it; the object given
-   to `transport.send` in the drain hands it on. `locale` and `verificationUrl` stay in the process language; the renderer
-   moves the link to the language of the mail.
-2. `MailMessage` in `mail-types.ts`: `displayLocale: string | null | undefined`, NOT optional (`?`). As an optional field, a
-   forgotten hand-over compiles and a German request silently gets an English mail.
-3. `siteText` in `mail-sendgrid.ts`: `message.displayLocale` as the third argument of `RENDER_PERSON_MAIL`. Do not add it to
-   `dynamicTemplateData`: that would change what the provider gets.
-4. A test from a stored row with `display_locale = 'de'` through the drain to the request body, switch on and off.
+Before `0019` is applied the column reads as empty and every mail leaves in the process language. The mail role needs the
+right to read the column.
+
+An automatic second mail (`mail-recovery.md`) is rendered again from the same row, so it has the language of the first. Only a
+change of the switch or of the texts between the two attempts changes it: have all texts deployed before the switch is set.
+
+Tests from the stored row to the request body, switch on and off, with and without the column:
+`tests/display-locale-column.test.ts`.
 
 `accountDeletion.langNotice` (`messages/*.json`) says the mail comes only in Turkish and English. It becomes false in all
-14 languages when the stored page language reaches the mail (the four steps above) AND the switch is on: then no language needs
+14 languages when the switch is on: then no language needs
 such a notice. Remove it then, not before.
 
 There is no number or date in the text. One that is added is written with `src/lib/locale-format.ts`; a test refuses every digit until then,

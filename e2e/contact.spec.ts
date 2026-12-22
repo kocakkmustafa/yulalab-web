@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createChallenge, verifySolution } from "altcha-lib";
@@ -18,6 +20,10 @@ import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
 const leadsOpen = process.env.LEADS_ENABLED === "1";
 
 const MAIL = "support@yulalab.com";
+
+type FormCopy = { name: string; email: string; message: string; submit: string; sentBody: string; errors: { email: string } };
+const messagesOf = (locale: string): { leadForm: FormCopy } =>
+  JSON.parse(readFileSync(path.resolve(process.cwd(), `messages/${locale}.json`), "utf8"));
 
 async function fillValid(page: Page) {
   await page.getByLabel("Ad", { exact: true }).fill("Ada Test");
@@ -48,12 +54,53 @@ if (!leadsOpen) {
 
 if (leadsOpen) {
   test.describe("contact (lead intake open)", () => {
-    test("unsupported intake language shows the notice and no form", async ({ page }) => {
-      await page.goto("/de/contact");
-      await expect(page.locator("[data-intake-language-notice]")).toBeVisible();
-      await expect(page.locator("form")).toHaveCount(0);
-      await expect(page.locator(`a[href="mailto:${MAIL}"]`).first()).toBeVisible();
-    });
+    // YL-066: longest words (de), right to left (ar), no spaces (ja), on the narrowest phone.
+    for (const [locale, dir] of [["de", "ltr"], ["ar", "rtl"], ["ja", "ltr"]] as const) {
+      for (const width of [320, 390]) {
+        test(`${locale} at ${width}px: form in the page language, nothing scrolls sideways, error and receipt`, async ({ page }) => {
+          const copy = messagesOf(locale).leadForm;
+          await page.setViewportSize({ width, height: 800 });
+          let answer = { status: 400, json: { error: "email" } as Record<string, string> };
+          let body: Record<string, unknown> | null = null;
+          await page.route("**/api/leads", async (route) => {
+            body = route.request().postDataJSON();
+            await route.fulfill(answer);
+          });
+          await page.goto(`/${locale}/contact`);
+          await expect(page.locator("html")).toHaveAttribute("dir", dir);
+          await expect(page.locator("[data-intake-language-notice]")).toHaveCount(0);
+          await expect(page.locator(`a[href="mailto:${MAIL}"]`).first()).toBeVisible();
+          const wide = () => page.evaluate(() => {
+            const root = document.documentElement;
+            window.scrollTo(-10_000, 0);
+            const back = Math.abs(window.scrollX);
+            window.scrollTo(10_000, 0);
+            const forth = Math.abs(window.scrollX);
+            return { over: root.scrollWidth - root.clientWidth, moved: Math.max(back, forth) };
+          });
+          expect(await wide()).toEqual({ over: 0, moved: 0 });
+          const email = page.getByLabel(copy.email, { exact: true });
+          expect(await email.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+
+          await page.getByLabel(copy.name, { exact: true }).fill("Ada Test");
+          await email.fill("ada@example.com");
+          await page.getByLabel(copy.message, { exact: true }).fill("Test");
+          await page.getByRole("checkbox").check();
+          await page.getByRole("button", { name: copy.submit, exact: true }).click();
+          await expect(page.getByText(copy.errors.email)).toBeVisible();
+          await expect(email).toBeFocused();
+          expect(await wide()).toEqual({ over: 0, moved: 0 });
+          const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+          expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+
+          answer = { status: 201, json: { receiptId: "rcpt-123" } };
+          await page.getByRole("button", { name: copy.submit, exact: true }).click();
+          await expect(page.getByText(copy.sentBody)).toBeVisible();
+          await expect(page.locator("form")).toHaveCount(0);
+          expect(body).toMatchObject({ locale: "en", displayLocale: locale });
+        });
+      }
+    }
 
     test("exposes labelled fields by role", async ({ page }) => {
       await page.goto("/contact");

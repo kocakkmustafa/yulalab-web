@@ -32,39 +32,26 @@ const render = (element: ReactElement, locale: string) => renderToStaticMarkup(
 afterEach(() => { controls.leads = true; controls.studio = true; vi.unstubAllGlobals(); });
 
 describe.each(SUPPORTED_LOCALES)("actual async contact/studio SSR in %s", (locale) => {
-  it("opens Contact intake only for TR/EN, preserving the real email alternative", async () => {
+  it("opens the Contact form in the page language, preserving the real email alternative", async () => {
     const fetch = vi.fn(() => { throw Error("SSR must not request a provider"); });
     vi.stubGlobal("fetch", fetch);
     const result = await ContactPage({ params: Promise.resolve({ locale }) });
     const html = render(result, locale);
     expect(html).toContain(`href="mailto:${company.contact.email}"`);
-    if (locale === "tr" || locale === "en") {
-      expect(html).toContain("<form");
-      expect(html).toContain('name="email"');
-      expect(html).not.toContain("data-intake-language-notice");
-    } else {
-      expect(html).not.toContain("<form");
-      expect(html).toContain("data-intake-language-notice");
-      expect(html).toContain(escaped(load(locale).contact.intakeLanguageNotice));
-    }
+    expect(html).toContain("<form");
+    expect(html).toContain('name="email"');
+    expect(html).toContain(escaped(load(locale).leadForm.submit));
+    expect(html).not.toContain("data-intake-language-notice");
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("uses a form for TR/EN Studio and a localized mail card for the other twelve", async () => {
+  it("opens the Studio form in the page language, with the mail address beside it", async () => {
     const result = await StudioPage({ params: Promise.resolve({ locale }) });
     const html = render(result, locale);
-    if (locale === "tr" || locale === "en") {
-      expect(html).toContain("<form");
-      expect(html).toContain('name="problem"');
-      expect(html).not.toContain("data-intake-language-notice");
-    } else {
-      expect(html).not.toContain("<form");
-      expect(html).toContain("data-intake-language-notice");
-      expect(html).toContain(escaped(load(locale).studio.form.intakeLanguageNotice));
-      expect(html).toContain(`href="mailto:${company.contact.email}"`);
-      // A language gate must not say the entire site collects no form data.
-      expect(html).not.toContain(escaped(load(locale).studio.form.closedBody));
-    }
+    expect(html).toContain("<form");
+    expect(html).toContain('name="problem"');
+    expect(html).not.toContain("data-intake-language-notice");
+    expect(html).toMatch(new RegExp(`data-studio-mail[\\s\\S]*href="mailto:${company.contact.email}"`));
   });
 
   it("closes real Contact/Studio form markup with leads disabled", async () => {
@@ -76,9 +63,16 @@ describe.each(SUPPORTED_LOCALES)("actual async contact/studio SSR in %s", (local
     if (locale === "tr" || locale === "en") {
       expect(studio).toContain(escaped(load(locale).studio.form.closedBody));
       expect(studio).toContain('href="/contact"');
+      expect(contact + studio).not.toContain("data-intake-language-notice");
     } else {
+      // As before YL-066: closed intake, and the page says so.
       expect(studio).toContain(`href="mailto:${company.contact.email}"`);
+      expect(contact).toContain(escaped(load(locale).contact.intakeLanguageNotice));
+      expect(studio).toContain(escaped(load(locale).studio.form.intakeLanguageNotice));
+      // A language gate must not say the entire site collects no form data.
+      expect(studio).not.toContain(escaped(load(locale).studio.form.closedBody));
     }
+    expect(studio).not.toContain("data-studio-mail");
   });
 
   it("keeps disabled Studio behind the corresponding locale contact route", async () => {

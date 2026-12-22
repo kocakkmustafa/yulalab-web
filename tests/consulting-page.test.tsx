@@ -79,10 +79,11 @@ describe("consulting page body", () => {
     expect(html).toContain('data-lead-intent="partnership"');
   });
 
-  it("keeps the form closed for a language without lead intake even when the intake is on", async () => {
+  it("opens the form in every other page language too, beside the mail address (YL-066)", async () => {
     state.leads = true;
     const html = await render("de");
-    expect(html).not.toContain("data-consulting-lead-form");
-    expect(html).not.toContain('data-lead-intent');
+    expect(html).toContain("data-consulting-lead-form");
+    expect(html).toContain('data-lead-intent="partnership"');
+    expect(html).toContain("data-consulting-email");
   });
 });

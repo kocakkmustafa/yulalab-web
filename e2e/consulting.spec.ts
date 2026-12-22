@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 /**
  * /consulting optional lead form (intent `partnership`). Rendered only when
- * LEADS_ENABLED=1 (default closed) and the locale is tr/en. The flag is read
+ * LEADS_ENABLED=1 (default closed), in every page language. The flag is read
  * while /consulting is prerendered, i.e. at `next build`, not `next start`:
  * for open-mode tests run `LEADS_ENABLED=1 pnpm build` first, then
  * `LEADS_ENABLED=1 playwright test e2e/consulting.spec.ts`. The main CI job
@@ -111,9 +111,9 @@ if (leadsOpen) {
       await expect(page.locator("[data-consulting-email]")).toHaveAttribute("href", /^mailto:yula@yulalab\.com\?subject=/);
     });
 
-    test("de: no form, mailto remains", async ({ page }) => {
+    test("de: the form in German, mailto remains", async ({ page }) => {
       await page.goto("/de/consulting");
-      await expect(page.locator("form")).toHaveCount(0);
+      await expect(page.locator("[data-consulting-lead-form]").getByRole("button", { name: "Senden", exact: true })).toBeVisible();
       await expect(page.locator("[data-consulting-email]")).toBeVisible();
     });
 

@@ -185,7 +185,7 @@ describe("the honeypot", () => {
     const wrapper = (document.querySelector('input[name="website"]') as HTMLInputElement)
       .closest("div")!;
     expect(wrapper.style.position).toBe("absolute");
-    expect(parseInt(wrapper.style.left, 10)).toBeLessThan(-1000);
+    expect(parseInt(wrapper.style.insetInlineStart, 10)).toBeLessThan(-1000);
   });
 });
 
