@@ -590,6 +590,15 @@ describe("job time limits (YL-081b)", () => {
     for (const id of tableOf.keys()) expect(Object.keys(jobs), `table row ${id} is a job`).toContain(id);
   });
 
+  it("the README times are the measured ones (directions.md, 2026-12-22 10:23, last three green main runs)", () => {
+    const measured: Record<string, number> = {
+      "production-mode": 10.4, "production-e2e": 6.8, "w8-regression": 12.9, lighthouse: 5.3, "leads-open-e2e": 4.9, "mobile-e2e": 7.8,
+      "w8-unit": 0.5, "osv-scanner": 0.2, gitleaks: 0.2, "production-e2e-gate": 0.1, "w8-regression-gate": 0.1, "build-and-test": 0.1, "deploy-gate": 0.1,
+    };
+    for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
+    expect(Object.keys(measured).sort()).toEqual(Object.keys(jobs).sort());
+  });
+
   it("each limit equals the table, is at least twice the highest time, a multiple of 5 and never below 5", () => {
     for (const [id, job] of Object.entries(jobs)) {
       const row = tableOf.get(id)!;
@@ -664,6 +673,7 @@ describe("verify-components --installed is blocking (YL-081b)", () => {
     const red = run("failure");
     expect(red.technical_checks).toBe("FAIL_OR_UNRUN");
     expect(red.blocking_issues).toContain("components:failure");
+    // `unit:missing_report` is always present here (no unit report in the stub), so only the components entry is compared.
     expect(run("success").blocking_issues.filter((i) => i.startsWith("components"))).toEqual([]);
   });
 });
