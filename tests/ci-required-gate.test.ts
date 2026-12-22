@@ -749,6 +749,12 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(run({ ...ok, numPassedTests: 4, numTodoTests: 1 })).not.toBe(0);
   });
 
+  it("leads-open-e2e builds with the studio form open and runs the spec that checks it (asked by YL-066)", () => {
+    const open = jobs["leads-open-e2e"];
+    expect(open.env).toMatchObject({ LEADS_ENABLED: "1", STUDIO_ENABLED: "true" });
+    expect(stepsOf(open).map((st) => String(st.run ?? "")).join("\n")).toContain("e2e/form-no-js.spec.ts");
+  });
+
   it("mobile-e2e runs as two shards, each with its own report that is checked", () => {
     const mobile = jobs["mobile-e2e"];
     expect(mobile.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2] } });

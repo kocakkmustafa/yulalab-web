@@ -965,6 +965,9 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4192'
       LEADS_ENABLED: '1'
+      # YL-081 (asked by YL-066): the open studio form needs STUDIO_ENABLED=true at build; e2e/form-no-js.spec.ts then checks it
+      # in a browser (it was never checked on GitHub before). Same job, same build: no extra time.
+      STUDIO_ENABLED: 'true'
       # WEB-P1-02: Ostinato ritim demosu bayrağı da build sırasında okunur; açık kip aynı build'de koşar.
       OSTINATO_DEMO_ENABLED: '1'
       # WEB-P1-01: LifeOS karar/hatırlatma demosu bayrağı da build sırasında okunur; açık kip aynı build'de koşar.
