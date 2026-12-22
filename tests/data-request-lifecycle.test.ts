@@ -357,8 +357,8 @@ async function pendingWithLiveToken() {
 
 describe("WEB-206: the retention ceiling of an open verified request (0013 and the TypeScript helpers)", () => {
   const ceiling = VERIFIED_OPEN_REQUEST_MAX_DAYS;
-  const inside = ceiling - 5;
-  const past = ceiling + 10;
+  const inside = ceiling - 1;
+  const past = ceiling + 1;
   beforeEach(async () => {
     await pool.query("TRUNCATE data_requests, event_outbox CASCADE");
   });
