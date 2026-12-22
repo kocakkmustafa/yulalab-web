@@ -464,7 +464,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-102 (2026-12-22, item brief YL-102): the content security rule moved into contentSecurityPolicy() and got narrower (no data: fonts,
     # blob: pictures, <base>, script attributes, media or workers; <style> elements by fingerprint while the 3D opening is off). No other
     # header, redirect or option changed; not a founder or legal approval (bac77de3… → 35e4b448…, `shasum -a 256`).
-    "next.config.mjs": "35e4b448ba5c03776ba4ed1c2438d555dbc6c9a4209a2c8f64da81ff2f3d931d",
+    # YL-041b (2026-12-22, item brief YL-041): one new headers() entry, a year of immutable caching for /brand/fonts/* (the site
+    # typeface files, content hash in the name). Nothing else changed; not a founder or legal approval
+    # (35e4b448… → 8e093678…, `shasum -a 256`).
+    "next.config.mjs": "8e09367824c1617967ae432ed8bc0fa7a77b23fe991619c093226b31263399ec",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).

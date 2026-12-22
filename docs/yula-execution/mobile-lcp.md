@@ -74,3 +74,19 @@ Gerçek istek engelleme koşuları da aynı yönde: yazı tipi engeli gözlenen 
 **Denenen ve geri alınan:** Hanken Grotesk önyüklemesi kapatıldı: `/en` 2809 → 2665, `/en/lab` 2804 → 2670 ama `/tr` 2974 → 3041 ve simüle FCP 1207 → 1515 (yazı tipleri CSS'ten sonra VeryHigh öncelikle keşfedilip FCP grafiğine girer). Net kazanç yok, geri alındı; önyükleme kararı (`tests/font-preload-decision.test.ts`) değişmedi.
 
 **Sonuç.** `/tr` için 2,5 s'nin altına inmek, tüm yazı tiplerini ve çerçeve dışındaki tüm uygulama JS'ini boyamadan önceki pencereden çıkarmayı gerektirir; bu bile 2361 ms verir. Kalan yollar ya tasarımı değiştirir (yazı tipini ilk boyamadan sonra devreye almak: her ilk açılışta görünür yazı tipi değişimi) ya da ölçüyü. Uygulanan kısıtla ölçülen LCP üç rotada da hedefin altında (en kötü `/tr` 2218 ms). Karar kurucuya/Üst'e: (a) LCP ölçütünün kanıtı uygulanan kısıtla (ya da canlıda gerçek kullanıcı ölçümüyle, WEB-042) mi okunacak, (b) Türkçe ana sayfa `/tr` yerine kanonik `/` ile mi ölçülecek. Perf ≥ 80 ve a11y ≥ 95 kapısı ve eşikleri DEĞİŞMEDİ.
+
+## 2026-12-22: only the needed typeface files and motion code early (YL-041b)
+
+The table above names the typeface files as one of the two things in the window before the paint. They are now asked for per language (`src/lib/font-preload.ts`), with the same faces, files and fallback numbers:
+
+| Language | Preloaded before | Preloaded now |
+|---|---|---|
+| tr, pl | latin 34.7 KB + latin-ext 19.6 KB | the same two: both alphabets need the extended file |
+| en, es-419, pt-BR, de, fr, it, id | the same two | latin only |
+| ar, hi, ja, ko, zh-Hans | the same two | none: `globals.css` sets these languages in system fonts |
+
+A letter outside the preloaded file still loads its file when it is on the page. This is not the attempt that was taken back above: the file a language is set in keeps its preload.
+
+The animation features of framer-motion (about 19 KB) and the site's smooth wheel scrolling came straight after hydration. They now wait for the load event and a quiet moment, or for the visitor's first action (`src/lib/after-first-view.ts`).
+
+Tests: `tests/font-preload-decision.test.ts`, `tests/after-first-view.test.tsx`, `e2e/mono-font-fallback.spec.ts`, `e2e/helpers/first-view-requests.ts`. The effect on the numbers is measured by `docs/operations/speed-comparison.md`; no number is claimed here before that run.
