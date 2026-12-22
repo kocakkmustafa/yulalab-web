@@ -1,6 +1,8 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { PoolClient } from "pg";
+import type { Locale } from "@/i18n/locales";
 import { type ProcessLocale, UNSTATED_PROCESS_LOCALE } from "@/i18n/process-locale";
+import { storableDisplayLocale } from "@/server/display-locale";
 import {
   admitDataRequest,
   DEFERRED_REQUEST_PAYLOAD_KEY,
@@ -42,6 +44,8 @@ export type DataRequestInput = {
   email: string;
   requestType: DataRequestType;
   locale?: ProcessLocale;
+  /** The language of the page, if the caller said it. Never derived from `locale`. */
+  displayLocale?: Locale;
   /**
    * Optional. Absent = the request is stored exactly as before (the statement does not
    * mention the column, so it also works before migration 0011 is applied).
@@ -205,8 +209,8 @@ export async function createDataRequest(
       return { token: duplicateToken };
     }
 
-    // The product column exists only from migration 0011 on: a request that names no
-    // product keeps the original statement unchanged.
+    // The product column exists only from migration 0011 on, the page language from 0019
+    // on: a request that names neither keeps the original statement unchanged.
     const values: unknown[] = [
       requestId,
       normalizedEmail,
@@ -217,19 +221,20 @@ export async function createDataRequest(
       purgeAt,
       now,
     ];
-    let productColumn = "";
-    let productValue = "";
-    if (input.product !== undefined) {
-      values.push(input.product);
-      productColumn = ", product";
-      productValue = ",$9";
+    let extraColumns = "";
+    let extraValues = "";
+    const display = await storableDisplayLocale(db, "data_requests", input.displayLocale);
+    for (const [column, value] of [["product", input.product], ["display_locale", display]] as const) {
+      if (value === undefined) continue;
+      extraColumns += `, ${column}`;
+      extraValues += `,$${values.push(value)}`;
     }
     const inserted = await db.query(
       `INSERT INTO data_requests (
          id, email, request_type, verification_state, verification_token_hash,
-         verification_token_key_id, verification_queue_expires_at, purge_at, created_at${productColumn}
+         verification_token_key_id, verification_queue_expires_at, purge_at, created_at${extraColumns}
        )
-       VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8${productValue})
+       VALUES ($1,$2,$3,'pending',$4,$5,$6,$7,$8${extraValues})
        RETURNING id`,
       values,
     );

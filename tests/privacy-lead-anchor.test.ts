@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
  * Ties the contact-data section of /privacy to the columns migration 0002
- * actually creates.
+ * actually creates and later migrations add.
  *
  * The page described the funnel record field by field and said NOTHING about
  * contact data, while the lead backend was already deployed and one
- * environment variable from collecting. This anchor is what makes
- * LEADS_ENABLED safe to set: a column added later without a matching
- * disclosure fails here rather than on the live page.
+ * environment variable from collecting. A column added later without a
+ * matching disclosure fails here rather than on the live page, unless it is
+ * named in WAITING_FOR_WORDING. While that list is not empty, green here does
+ * NOT mean LEADS_ENABLED is safe to set: only the precondition in
+ * docs/operations/runbook.md §7.2 step 0 holds the switch. `data_requests` is not checked here.
  *
  * Keyed on the migration file, not on a hand-kept list, for the same reason
  * the attribution anchor is — a hand-kept list is a second source that
@@ -39,6 +41,12 @@ function columnsOf(table: string): string[] {
     const m = stripped.match(/^([a-z_]+)\s+(uuid|text|integer|timestamptz|jsonb)\b/);
     if (m) cols.push(m[1]);
   }
+  for (const file of readdirSync(path.resolve(root, "db/migrations")).sort()) {
+    const sql = read(`db/migrations/${file}`).replace(/--.*$/gm, "");
+    for (const [statement] of sql.matchAll(new RegExp(`ALTER TABLE ${table}\\b[^;]*;`, "g"))) {
+      cols.push(...[...statement.matchAll(/ADD COLUMN (?:IF NOT EXISTS )?([a-z_]+)/g)].map((m) => m[1]));
+    }
+  }
   return cols;
 }
 
@@ -58,6 +66,13 @@ const LEADS: Record<string, { tr: string; en: string }> = {
   dedupe_key: { tr: "eşleştirme değeri", en: "a matching value" },
 };
 
+/**
+ * Stored, but without its own wording yet: YL-073 owns the text. Today the forms open only where page language and
+ * process language are the same, so "the page language" above is true for both. LEADS_ENABLED must stay off until this
+ * list is empty; no code enforces that (docs/operations/display-and-process-language.md, "Request to YL-073").
+ */
+const WAITING_FOR_WORDING = ["display_locale"];
+
 const CONSENTS: Record<string, { tr: string; en: string }> = {
   id: { tr: "ayrı bir kayıt", en: "its own record" },
   lead_id: { tr: "ayrı bir kayıt", en: "its own record" },
@@ -75,7 +90,8 @@ describe("every column the leads table stores is disclosed", () => {
   });
 
   it("has disclosure wording for every leads column", () => {
-    for (const column of columnsOf("leads")) {
+    expect(columnsOf("leads").filter((column) => !LEADS[column])).toEqual(WAITING_FOR_WORDING);
+    for (const column of columnsOf("leads").filter((name) => !WAITING_FOR_WORDING.includes(name))) {
       expect(
         LEADS[column],
         `leads.${column} is stored but has no disclosure wording — add it to /privacy and to this table`,

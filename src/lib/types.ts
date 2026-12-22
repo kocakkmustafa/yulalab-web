@@ -5,7 +5,7 @@ export type LocalizedString = {
 
 export type { Locale } from "@/i18n/locales";
 
-export type ProjectStatus = "live" | "beta" | "coming-soon" | "in-development";
+export type ProjectStatus = "live" | "beta" | "research" | "coming-soon" | "in-development";
 
 export type ProjectKind = "web" | "mobile" | "platform" | "research";
 
@@ -213,6 +213,7 @@ export type CompanyConfig = {
 export const STATUS_KEY: Record<ProjectStatus, string> = {
   live: "live",
   beta: "beta",
+  research: "research",
   "coming-soon": "comingSoon",
   "in-development": "inDevelopment",
 };

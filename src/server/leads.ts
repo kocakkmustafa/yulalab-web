@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { PoolClient, QueryResultRow } from "pg";
+import type { Locale } from "@/i18n/locales";
 import type { ProcessLocale } from "@/i18n/process-locale";
+import { storableDisplayLocale } from "@/server/display-locale";
 import {
   admitLead,
   DEFERRED_PAYLOAD_KEY,
@@ -42,6 +44,8 @@ export type LeadInput = {
   productSlug?: string;
   message: string;
   locale: ProcessLocale;
+  /** The language of the page, if the caller said it. Never derived from `locale`. */
+  displayLocale?: Locale;
   /**
    * Optional override for tests. Production always records
    * CURRENT_NOTICE_VERSION; a version chosen by the submitter would make the
@@ -292,6 +296,7 @@ export async function createLead(
       throw error;
     }
 
+    const display = await storableDisplayLocale(db, "leads", input.displayLocale);
     // ON CONFLICT, not SELECT-then-INSERT.
     //
     // The previous version checked for an existing row and then inserted,
@@ -307,8 +312,8 @@ export async function createLead(
       // versus `now() + interval '180 days'` in Postgres, which is calendar
       // arithmetic. Same class as every other "two lists drift" defect in
       // this task; the fix is to delete one, not to reconcile them.
-      `INSERT INTO leads (name, email, company, intent, product_slug, message, locale, dedupe_key, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      `INSERT INTO leads (name, email, company, intent, product_slug, message, locale, dedupe_key, created_at${display ? ", display_locale" : ""})
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9${display ? ",$10" : ""})
        ON CONFLICT (dedupe_key) DO NOTHING
        RETURNING id`,
       [
@@ -321,6 +326,7 @@ export async function createLead(
         input.locale,
         key,
         now,
+        ...(display ? [display] : []),
       ],
     );
     if (!inserted.rowCount || !inserted.rows[0]) {

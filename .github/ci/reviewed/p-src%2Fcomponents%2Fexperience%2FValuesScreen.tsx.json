@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/experience/ValuesScreen.tsx",
   "publishedSha256": null,
-  "candidateSha256": "8ff42190b4087451e40d11406dc73e615841546a7afbc5c97ac85a24b66cfe46",
+  "candidateSha256": "d35f35bbd7cb2e30cb6fdd0c69de7ede4eef7c787b130b9259b4496f5f2598bb",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-018d (2026-12-22, founder decisions 1 and 7 of 10:31): menu focus on the chosen section and five small faults of the 3D opening (ready signal, failed picture, freed graphics memory, language change, empty image), each with a test; no change of look, motion, timing or text."
 }

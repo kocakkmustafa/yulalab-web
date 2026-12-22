@@ -13,7 +13,7 @@ function isNonEmpty(s: LocalizedString | undefined, field: string, ctx: string) 
 }
 
 describe("public registry precursor — project data integrity", () => {
-  it("has exactly 7 products (2 live, 1 beta, 4 coming-soon)", () => {
+  it("has exactly 7 products (2 live, 1 beta, 4 research)", () => {
     expect(projects).toHaveLength(7);
   });
 
@@ -28,18 +28,18 @@ describe("public registry precursor — project data integrity", () => {
   });
 
   it("every product has a valid status", () => {
-    const validStatuses = ["live", "beta", "coming-soon", "in-development"];
+    const validStatuses = ["live", "beta", "research", "coming-soon", "in-development"];
     for (const p of projects) {
       expect(validStatuses).toContain(p.status);
     }
   });
 
-  it("status mix matches the public count claim (2 live, 1 beta, 4 coming-soon)", () => {
+  it("status mix matches the public count claim (2 live, 1 beta, 4 research)", () => {
     const count = (status: string) =>
       projects.filter((p) => p.status === status).length;
     expect(count("live")).toBe(2);
     expect(count("beta")).toBe(1);
-    expect(count("coming-soon")).toBe(4);
+    expect(count("research")).toBe(4);
   });
 
   for (const p of projects) {

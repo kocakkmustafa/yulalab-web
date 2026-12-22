@@ -59,14 +59,14 @@ describe.each(["tr", "en"] as const)("%s product page without publication status
   it("states no publication status in the eyebrows of released products", () => {
     for (const project of [lifeos, braavolabs]) {
       renderAt(project, new Date("2027-06-01T12:00:00+03:00"));
-      const eyebrow = messages.product[project.slug as "lifeos" | "braavolabs"].eyebrow;
+      const eyebrow = messages.product[project.slug as "lifeos" | "braavolabs"].eyebrow.replace("{n}", project.slug === "lifeos" ? "01" : "02");
       expect(screen.getByText(eyebrow)).toBeTruthy();
       expect(eyebrow).not.toMatch(/canlı|yayında|beta|önizleme|live|preview/i);
       cleanup();
     }
   });
 
-  it("offers every listed store once and a notify-me email for apps not in a store yet", () => {
+  it("offers every listed store once and no notify-me email (research apps have only the contact mail)", () => {
     renderAt(braavolabs, new Date("2027-06-01T12:00:00+03:00"));
     const appStore = screen.getByRole("link", { name: /^App Store/ });
     expect(appStore.getAttribute("href")).toBe("https://apps.apple.com/us/app/braavolabs/id6771440905");
@@ -85,8 +85,10 @@ describe.each(["tr", "en"] as const)("%s product page without publication status
     expect(screen.queryByText(/Çıkınca haber ver|Notify me at launch/)).toBeNull();
     cleanup();
 
+    // YL-024b6: a research product promises no launch: no notify-me mail, no store, only the contact mail.
     renderAt(gravita, new Date("2027-06-01T12:00:00+03:00"));
-    const notify = screen.getByRole("link", { name: locale === "tr" ? "Çıkınca haber ver" : "Notify me at launch" });
-    expect(notify.getAttribute("href")).toMatch(/^mailto:[^?]+\?subject=Gravita%20%E2%80%94%20/);
+    expect(screen.queryByText(/Çıkınca haber ver|Notify me at launch/)).toBeNull();
+    expect(document.querySelectorAll('a[href*="apple.com"], a[href*="play.google.com"]')).toHaveLength(0);
+    expect(document.querySelectorAll('a[href^="mailto:"]').length).toBeGreaterThan(0);
   });
 });
