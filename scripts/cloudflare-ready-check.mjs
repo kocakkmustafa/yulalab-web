@@ -2,20 +2,17 @@
 // the 11 Turkish pages with the site working and failing. Usage, after cf:build:
 //   node scripts/cloudflare-ready-check.mjs        exit 0 = every check passed
 // It works on copies under .wrangler/ready-check, so the build itself never gets the ready files.
-import { spawn, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import http from "node:http";
+import { cpSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { generate, listStaticPages, listTurkishPages, writeReadyFiles } from "./cloudflare-static-config.mjs";
+import { copyBuild, get, serve } from "./cloudflare-local.mjs";
 import { LATE_MS } from "./cloudflare-ready-files.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
-import { readProfile } from "./cloudflare-profile.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const work = path.join(root, ".wrangler/ready-check");
-const PORT = 3352;
 const PAGES = Object.keys(TURKISH_STATIC_PAGES);
 const WORKER_ONLY = ["/data-request/verify", "/motion/consent", "/contact", "/"];
 const VISITORS = {
@@ -50,54 +47,14 @@ const problems = [];
 let checks = 0;
 const check = (ok, text) => { checks += 1; if (!ok) problems.push(text); };
 
-// node:http, because fetch() adds an Accept-Language header of its own.
-const get = (url, headers = {}, method = "GET") => new Promise((resolve, reject) => {
-  http.request({ method, host: "127.0.0.1", port: PORT, path: url, headers: { ...headers, host: "localhost" }, agent: false }, (res) => {
-    const chunks = [];
-    res.on("data", (c) => chunks.push(c)).on("error", reject).on("end", () => {
-      const own = Object.entries(res.headers).filter(([k]) => !/^(date|connection|keep-alive|transfer-encoding|content-length)$/.test(k));
-      resolve({ status: res.statusCode, headers: Object.fromEntries(own), body: Buffer.concat(chunks).toString("utf8") });
-    });
-  }).on("error", reject).end();
-});
-
 function prepare(name, { entry, broken, noCache }) {
   const dir = path.join(work, name.replace(/\W+/g, "-"));
-  const out = path.join(dir, ".open-next");
-  mkdirSync(dir, { recursive: true });
-  const cp = spawnSync("cp", [process.platform === "darwin" ? "-Rc" : "-R", path.join(root, ".open-next"), out], { encoding: "utf8" });
-  if (cp.status !== 0) throw new Error(`copy failed: ${cp.stderr}`);
-  if (!noCache) cpSync(path.join(out, "cache"), path.join(out, "assets/cdn-cgi/_next_cache"), { recursive: true });
+  const out = copyBuild(dir, { entry, cache: !noCache });
   for (const f of ["cloudflare-worker.mjs", "cloudflare-ready-files.mjs", "cloudflare-turkish-pages.mjs"]) {
     cpSync(path.join(root, "scripts", f), path.join(dir, "scripts", f));
   }
   for (const [file, text] of Object.entries(broken)) writeFileSync(path.join(out, file), text);
-  // The committed profile without its guard (which refuses exactly this) and with the entry under test.
-  writeFileSync(path.join(dir, "wrangler.json"), JSON.stringify({ ...readProfile(root, "preview"), $schema: undefined, build: undefined, main: entry }));
   return dir;
-}
-
-async function serve(dir, run) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLOUDFLARE|CF|WRANGLER)_/.test(k)));
-  const child = spawn(path.join(root, "node_modules/.bin/wrangler"), ["dev", "--local", "--port", String(PORT), "--config", "wrangler.json"], {
-    cwd: dir, detached: true, env: { ...env, WRANGLER_SEND_METRICS: "false", CLOUDFLARE_CF_FETCH_ENABLED: "false", CI: "1" },
-  });
-  const stop = () => { process.kill(-child.pid, "SIGTERM"); process.exit(130); };
-  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, stop);
-  let log = "";
-  for (const s of [child.stdout, child.stderr]) s.on("data", (d) => { log += d; });
-  try {
-    for (let i = 0; !/Ready on/.test(log); i += 1) {
-      if (i > 240 || child.exitCode !== null) throw new Error(`wrangler dev did not start:\n${log.slice(-2000)}`);
-      await new Promise((r) => setTimeout(r, 500));
-    }
-    await run();
-    return log;
-  } finally {
-    for (const signal of ["SIGINT", "SIGTERM"]) process.removeListener(signal, stop);
-    const closed = new Promise((r) => child.once("exit", r));
-    if (child.exitCode === null) { process.kill(-child.pid, "SIGTERM"); await closed; }
-  }
 }
 
 const { redirectsFile } = await generate();

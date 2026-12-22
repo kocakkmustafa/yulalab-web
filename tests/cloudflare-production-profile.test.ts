@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { previewRobots } from "@/lib/preview-robots";
+import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile } from "../scripts/cloudflare-profile.mjs";
 
 // YL-031: production and preview profiles. Every guard test starts from a synthetic checkout and build
@@ -35,6 +36,7 @@ const NEXT = ".open-next/server-functions/default/.next";
 // Paths as OpenNext 1.21.1 writes them for this site (read from a real build, 2026-12-22).
 const HOME = ".open-next/cache/b1/route-cache/APP_PAGE/h1/$/tr.cache";
 const ROBOTS = ".open-next/cache/b1/route-cache/APP_ROUTE/h2/$/robots.txt.cache";
+const WORKER = ".open-next/worker.js";
 const DOTENV = ".open-next/cloudflare/next-env.mjs";
 
 /** The files of a finished build that the guards read, for one profile. */
@@ -52,6 +54,9 @@ function writeBuild(profile: Profile) {
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
   write(".open-next/assets/en.html", html);
   write(HOME, JSON.stringify({ type: "app", html }));
+  write(WORKER, `${WRAPPED_WORKER}\n`);
+  write(".open-next/site-worker.js", "export default {};\n");
+  write(".open-next/answer-rules.mjs", "");
   write(DOTENV, "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   write(ROBOTS, JSON.stringify({
     type: "route", body: "User-Agent: *\nAllow: /\nDisallow: /api/\n\nHost: https://yulalab.com\nSitemap: https://yulalab.com/sitemap.xml\n",
@@ -112,6 +117,13 @@ describe("production guard", () => {
   ])("refuses a robots.txt that %s", (_name, change) => {
     edit(ROBOTS, change);
     expect(run()).toEqual([expect.stringMatching(/robots\.txt/)]);
+  });
+
+  it("refuses a Worker without the answer rules (YL-033), and one that adds noindex", () => {
+    edit(WORKER, (s) => `${s}// X-Robots-Tag\n`);
+    expect(run()).toEqual(["build: marked noindex"]);
+    write(WORKER, "export default {};\n");
+    expect(run()).toEqual([expect.stringMatching(/without the header, cookie and cache rules/)]);
   });
 
   it("refuses an edited or an untracked file", () => {
@@ -310,7 +322,7 @@ describe("nothing deploys production by itself", () => {
 
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
-    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-turkish-pages.mjs"]) copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ["cloudflare-profile", "cloudflare-turkish-pages", "cloudflare-answer-rules"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");
