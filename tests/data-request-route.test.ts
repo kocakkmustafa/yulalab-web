@@ -861,6 +861,16 @@ describe("durable request gate", () => {
     // WEB-131: six real ALTCHA proofs are solved here (4 + the refused 5th + another client); same budget as the counting tests.
   }, COUNTING_TEST_TIMEOUT_MS);
 
+  it("counts the wider IPv6 network too: many networks of one home are stopped, the next home is not (YL-072b)", async () => {
+    const { GATE_RULES } = await import("@/server/request-gate");
+    const limit = GATE_RULES.dataRequestHomeDay.limit;
+    for (let n = 0; n < limit; n += 1) expect((await postFrom(`2001:db8:1:${n.toString(16)}::1`, valid(n))).status, `request ${n}`).toBe(202);
+    expect((await postFrom("2001:db8:1:ff::1", valid(98))).status).toBe(429);
+    expect((await postFrom("2001:db8:1:100::1", valid(99))).status).toBe(202);
+    const { rows } = await pool.query("SELECT hits FROM request_gate_buckets WHERE scope = 'dsr_site_day'");
+    expect(rows).toEqual([{ hits: limit + 1 }]);
+  }, COUNTING_TEST_TIMEOUT_MS);
+
   it("cannot be dodged by forged forwarding headers: no platform address means one shared anonymous bucket", async () => {
     const { GATE_RULES } = await import("@/server/request-gate");
     for (let i = 1; i <= GATE_RULES.dataRequestAnonHour.limit; i += 1) {

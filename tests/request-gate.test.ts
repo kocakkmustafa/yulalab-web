@@ -14,6 +14,7 @@ import {
   resetRequestGateCache,
   type GateRule,
 } from "@/server/request-gate";
+import { DATA_REQUEST_DAILY_ROW_CAP, LEAD_DAILY_ROW_CAP } from "@/server/mail-admission";
 import { ipCounterSubject, trustedClientIp } from "@/server/rate-limit";
 
 /**
@@ -525,9 +526,9 @@ describe("gateKey and the flag", () => {
     expect(base).not.toBe(gateKey("lead_ip_hour", "203.0.113.7", T0, Buffer.alloc(32, 8)));
   });
 
-  it("is off unless the flag is exactly 1", () => {
-    expect(requestGateEnabled({})).toBe(false);
-    expect(requestGateEnabled({ REQUEST_GATE_ENABLED: "true" })).toBe(false);
+  it("is on for 1, off for 0 and empty, and never off for a value that is neither (YL-072b)", () => {
+    for (const off of [undefined, "", "0"]) expect(requestGateEnabled({ REQUEST_GATE_ENABLED: off })).toBe(false);
+    expect(requestGateEnabled({ REQUEST_GATE_ENABLED: "true" })).toBe(true);
     expect(requestGateEnabled({ REQUEST_GATE_ENABLED: "1" })).toBe(true);
   });
 });
@@ -567,6 +568,36 @@ describe("which address the gate trusts", () => {
       expect(gateFor("dataRequest", h({}), {}).rules.map((r) => r.scope)).toEqual(["dsr_ip_hour", "dsr_ip_day"]);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("adds looser day counts for the /56 and the /48 around an IPv6 address, and only there (YL-072b)", () => {
+    const wider = (ip: string, kind: "lead" | "dataRequest" = "lead") => {
+      vi.stubGlobal("Netlify", { context: { ip } });
+      try {
+        return gateFor(kind, h({}), {}).wider;
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    expect(wider("2001:db8:1:2::1")).toEqual([
+      { subject: "v6/56:2001:db8:1:0", rules: [GATE_RULES.leadHomeDay] },
+      { subject: "v6/48:2001:db8:1", rules: [GATE_RULES.leadSiteDay] },
+    ]);
+    const subjects = (ip: string) => wider(ip).map((count) => count.subject);
+    expect(subjects("2001:db8:1:ff::1")).toEqual(subjects("2001:db8:1::1"));
+    expect(subjects("2001:db8:1:ab12::1")).toEqual(["v6/56:2001:db8:1:ab", "v6/48:2001:db8:1"]);
+    expect(wider("2001:db8::1", "dataRequest").map((c) => c.rules)).toEqual([[GATE_RULES.dataRequestHomeDay], [GATE_RULES.dataRequestSiteDay]]);
+    for (const ip of ["203.0.113.9", "::ffff:203.0.113.9"]) expect(wider(ip), ip).toEqual([]);
+    expect(gateFor("lead", h(forged), {}).wider).toEqual([]); // no trusted address: the shared bucket alone
+    // Each is looser than the one before; no home can fill a /48, no /48 can come near the day's ceiling.
+    for (const [address, home, site, cap] of [
+      [GATE_RULES.leadIpDay, GATE_RULES.leadHomeDay, GATE_RULES.leadSiteDay, LEAD_DAILY_ROW_CAP],
+      [GATE_RULES.dataRequestIpDay, GATE_RULES.dataRequestHomeDay, GATE_RULES.dataRequestSiteDay, DATA_REQUEST_DAILY_ROW_CAP],
+    ] as const) {
+      expect(home.limit).toBeGreaterThanOrEqual(address.limit * 2);
+      expect(site.limit).toBeGreaterThanOrEqual(home.limit * 3);
+      expect(site.limit).toBeLessThanOrEqual(cap / 4);
     }
   });
 

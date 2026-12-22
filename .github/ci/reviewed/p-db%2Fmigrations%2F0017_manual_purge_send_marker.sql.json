@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0017_manual_purge_send_marker.sql",
+  "publishedSha256": null,
+  "candidateSha256": "7b4e98ca81e7426d2ae43cdf3675e76666fdee84d53b63d050f251004a4b3650",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-061e: manual purge follows the route's rule and lock order (0017) YL-061e: two reviews' fixes (psql needs --single-transaction, plainer comments)"
+}
