@@ -42,6 +42,47 @@ function imageVariantManifest() {
   }
 }
 
+// YL-102: the <style> elements the site can show: the built-in error and not-found page of Next, and the
+// <noscript> block of the 3D home page (YulaExperience.tsx). tests/content-security.test.ts recomputes them.
+export const STYLE_ELEMENT_HASHES = [
+  "'sha256-Wwucq8eX2r0YFymkQhDXm5hN0+FfSvI3s4JSSaqa4iw='",
+  "'sha256-Z5XTK23DFuEMs0PwnyZDO9SWxemQ5HxcpVaBNuUJyWY='",
+  "'sha256-2Eq+xsx2PJXvrD4Jxbkg7mVJCnpVTD5AbLpmdVM8VtM='",
+];
+
+/**
+ * YL-102: what a page may load; first party only. Reason per line: docs/operations/content-security.md.
+ * scripts/cloudflare-static-config.mjs derives the Cloudflare `_headers` from this same text.
+ */
+export function contentSecurityPolicy(dev = isDev) {
+  return [
+    "default-src 'self'",
+    // Next writes its start-up data as inline scripts that differ per page, hence 'unsafe-inline'.
+    // 'unsafe-eval' only in dev: Fast Refresh patches modules with eval(). Production never gets it.
+    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+    // No event-handler attribute (onerror=…) exists in our pages.
+    "script-src-attr 'none'",
+    // style-src only counts in browsers that do not know the two lines after it.
+    "style-src 'self' 'unsafe-inline'",
+    // Dev adds <style> elements for hot reload and its error overlay.
+    `style-src-elem 'self' ${dev ? "'unsafe-inline'" : STYLE_ELEMENT_HASHES.join(" ")}`,
+    "style-src-attr 'unsafe-inline'",
+    "font-src 'self'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "media-src 'none'",
+    "worker-src 'none'",
+    // No project embeds a live page (ProjectAsset kind "live" is unused;
+    // captures only). Re-enabling an embed needs its origin listed here.
+    "frame-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "object-src 'none'",
+    "upgrade-insecure-requests",
+  ].join("; ");
+}
+
 const securityHeaders = [
   // HSTS — force HTTPS for 2 years, include subdomains, preload-eligible
   {
@@ -65,33 +106,7 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
-  // Tight CSP — first party only. Inline styles are used by Next.js for
-  // CSS-in-JS. next/font self-hosts the Google fonts at build time, and
-  // next/image is served from /_img (build-time variants, WEB-180-E), so no
-  // third-party origin is listed.
-  // `unsafe-eval` is added only in dev: Next.js's Fast Refresh runtime calls
-  // eval() to patch modules in place, and without it HMR silently breaks
-  // (React Refresh throws, falls back to full reloads / stale chunks).
-  // Production never gets this relaxation.
-  {
-    key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-      "style-src 'self' 'unsafe-inline'",
-      "font-src 'self' data:",
-      "img-src 'self' data: blob:",
-      "connect-src 'self'",
-      // No project embeds a live page (ProjectAsset kind "live" is unused;
-      // captures only). Re-enabling an embed needs its origin listed here.
-      "frame-src 'none'",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "object-src 'none'",
-      "upgrade-insecure-requests",
-    ].join("; "),
-  },
+  { key: "Content-Security-Policy", value: contentSecurityPolicy() },
 ];
 
 // WEB-182: commit SHA of this build, inlined so the dynamic /api/health can report it at run time.
