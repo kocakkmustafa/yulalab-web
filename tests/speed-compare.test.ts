@@ -10,7 +10,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const TOOL = path.join(ROOT, "scripts/speed-compare.mjs");
 const machine = { processor: "CPU A", cores: 4, memoryMiB: 15990, system: "linux x64", image: "ubuntu24", imageVersion: "1" };
 
-const report = ({ page = "/en", shown = page, device = "mobile", performance = 0.9, lcp = 2000 } = {}) => ({
+type ReportOptions = { page?: string; shown?: string; device?: string; performance?: number; lcp?: number };
+const report = ({ page = "/en", shown = page, device = "mobile", performance = 0.9, lcp = 2000 }: ReportOptions = {}) => ({
   requestedUrl: `http://localhost:4191${page}`,
   finalDisplayedUrl: `http://localhost:4191${shown}`,
   configSettings: { formFactor: device },
@@ -89,7 +90,7 @@ describe("speed comparison", () => {
     const list = (name: string) => new RegExp(`arg\\("${name}", "([^"]+)"\\)`).exec(own)![1].split(",");
     expect(PAGES.modelled).toEqual(["mobile", "desktop"].flatMap((preset) => list("routes").map((asked) => ({ preset, asked }))));
     expect(list("presets")).toEqual(["mobile", "desktop"]);
-    expect(PAGES.applied.map((p) => p.asked)).toEqual(["/", "/tr", "/en", "/en/lab"]);
+    expect(PAGES.applied.map((p: { asked: string }) => p.asked)).toEqual(["/", "/tr", "/en", "/en/lab"]);
     expect(() => compare(runs("new", [1]).map((r) => ({ ...r, asked: "/de" })), { old: machine, new: machine }, { modelled: 1 })).toThrow("page not on the list");
   });
 
