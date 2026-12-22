@@ -331,6 +331,7 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
       requestKept: { created: ago(31), state: "pending" },
       noPurgeDate: { created: ago(91) },
       young: { created: ago(0), state: "pending", outbox: "waiting" },
+      dueSoon: { created: ago(30 - 2 / 1440), completed: true }, // due in two minutes: only the clock 4 minutes ahead takes it
     };
     const names = new Map<string, string>();
     for (const [name, kind] of Object.entries(kinds)) names.set(await seed(kind), name);
@@ -368,6 +369,7 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
         await client.query("BEGIN");
         const [dry, real] = [true, false].map((d) => client.query("SELECT * FROM purge_expired($1, now() + $2::interval)", [d, shift]));
         expect((await real).rows, shift).toEqual((await dry).rows);
+        if (shift === "4 minutes") expect((await dry).rows).toContainEqual({ target: "data_requests_deleted", affected: "8" });
         await client.query("ROLLBACK");
       }
     } finally {
@@ -382,8 +384,8 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
     expect(routeCounts).toEqual({ leads: 1, mails: 5, expired: 4, deleted: 7 });
     expect(await left(names)).toEqual(afterRoute);
     expect(afterRoute).toEqual({
-      requests: ["leaving pending", "mailKept verified", "noPurgeDate verified", "open60 verified", "requestKept expired", "windowClosed expired", "young pending"],
-      mails: ["lead_internal_route 1 second", "leaving", "mailKept", "windowClosed", "young"],
+      requests: ["dueSoon verified", "leaving pending", "mailKept verified", "noPurgeDate verified", "open60 verified", "requestKept expired", "windowClosed expired", "young pending"],
+      mails: ["dueSoon", "lead_internal_route 1 second", "leaving", "mailKept", "windowClosed", "young"],
       leads: 0,
     });
     for (const again of [await manual(true), await manual(false)]) expect(Object.values(again)).toEqual([0, 0, 0, 0, 0, 0, 0]);
@@ -415,7 +417,7 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
       expect(await requests()).toEqual([]);
     });
 
-  it("three runs of each at once, five times over: every due request goes once, nothing fails", async () => {
+  it("three manual runs against the route's one connection, five times over: every due request goes once, nothing fails", async () => {
     for (let round = 0; round < 5; round += 1) {
       for (let i = 0; i < 24; i += 1) {
         await seed({ created: ago(31 + (i % 7)), completed: i % 2 === 0, state: i % 2 ? "pending" : "verified", outbox: i % 3 ? "sent" : "none" });
@@ -453,7 +455,19 @@ describe("the manual purge_expired() and /api/purge (0017)", () => {
       await owner.query(before);
       expect(await catalog()).toMatchObject({ f: applied.f, v: applied.v, members: applied.members, fm: expect.stringContaining("=0013:") });
       expect((await manual(true)).data_requests_deleted).toBe(1);
-      await owner.query("BEGIN; ALTER TABLE event_outbox DROP COLUMN send_started_at");
+
+      // The runbook's way back when the purge role lost EXECUTE: 0017 refuses, 0013 gives it back, then 0017.
+      await owner.query(file);
+      await owner.query(`REVOKE EXECUTE ON FUNCTION purge_expired(boolean, timestamptz) FROM ${PURGE}`);
+      await expect(owner.query(file)).rejects.toThrow("no EXECUTE");
+      await owner.query(before);
+      await owner.query(file);
+      expect(await catalog()).toEqual(applied);
+
+      const dropMarker = "ALTER TABLE event_outbox DROP COLUMN send_started_at"; // the rollback of 0015: 0017 goes first
+      await expect(owner.query(dropMarker)).rejects.toThrow("other objects depend on it");
+      await owner.query(before);
+      await owner.query(`BEGIN; ${dropMarker}`);
       await expect(owner.query(file)).rejects.toThrow("apply 0015 before 0017");
     } finally {
       await owner.query("ROLLBACK");

@@ -5,17 +5,18 @@
 -- so it could deadlock with both. Two objects are REPLACED (same signature, columns, owner and rights; nobody gets a
 -- new right) and nothing is deleted, updated or dropped by applying the file:
 --   1. purge_due_schedule  A mail whose marker is younger than two minutes and that has no delivered_at is not due at
---      any clock (MAIL_LEAVING in src/server/leads.ts). A request falls due with the last of its own verification mails,
+--      any finite clock (MAIL_LEAVING in src/server/leads.ts). A request falls due with the last of its own verification mails,
 --      because the run leaves a request whose mail stays. One without purge_at (old rows only) is never due, as in the run.
---   2. purge_expired(dry_run, as_of)  First the advisory lock of the route's request step (one of the two at a time, the
---      other waits up to 5 s), then every due mail, then the requests. It counts what that one run did, so the dry run,
+--   2. purge_expired(dry_run, as_of)  First the advisory lock of the route's request step (one of the two at a time; each
+--      single lock wait here ends after 5 s), then every due mail, then the requests. It counts what that one run did, so the dry run,
 --      which reads the view, gives the same seven numbers. A mail is counted with its request when both go.
 -- Limits are unchanged: 30 days, 180 days for leads, and created_at + open_request_max_days (90, the line marked below)
 -- for a verified request nobody completed. That line must equal 0013 and VERIFIED_OPEN_REQUEST_MAX_DAYS; a test compares.
 --
 -- APPLY ORDER: ... 0014 -> 0015 -> 0016 -> 0017, then the site code. Settings and view-owner membership exactly as
 -- 0013. Running it again is safe. Never run 0007, 0010, 0012 or 0013 after it: each puts an older function back.
--- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here.
+-- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here:
+-- psql needs --single-transaction, or each block commits alone and the view-owner membership is never given back.
 -- Rollback (manual, a founder/ops step): run 0013 again, which puts its function and view back; no data changes. After
 -- that do not run purge_expired(false) next to the route or while mails go out. Before a rollback of 0015 (it drops the
 -- marker column the view reads) this one comes first.
@@ -194,7 +195,8 @@ BEGIN
     SELECT count(*), coalesce(array_agg(aggregate_id) FILTER (WHERE event_type = 'data_request_verification'), '{}')
       INTO n_outbox, mailed FROM removed;
 
-    -- 2) Expire a pending request whose window closed or that goes in step 3, unless its mail is leaving.
+    -- 2) Expire a pending request whose window closed or that goes in step 3, unless its mail is leaving
+    --    (the site queues one verification mail per request).
     WITH updated AS (
         UPDATE %1$I.data_requests AS request
            SET verification_state = 'expired', verification_token_hash = NULL
