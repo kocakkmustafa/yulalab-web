@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/operations/read-count-visibility.sql",
   "publishedSha256": null,
-  "candidateSha256": "31add063219239f99f667c9705757134f612e22b0ab9cd26b575439e90bf4817",
+  "candidateSha256": "2211be45d794e5fb5694819aace62f3da723691e65e9cc4b0cdaf8f0931fd56a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-074: read-only count of expired rows with ages (0026), a job without numbers, a local report"
+  "reason": "YL-074: read-only count of expired rows with ages (0026), a job without numbers, a local report YL-074 with YL-063b: read-only count of expired rows with ages (0026) after 0023 to 0025"
 }
