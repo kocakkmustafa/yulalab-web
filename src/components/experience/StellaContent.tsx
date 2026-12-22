@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Link } from "@/i18n/navigation";
+import NextLink from "next/link";
 import styles from "./Experience.module.css";
 import type { ExperienceProduct } from "./types";
 
@@ -21,11 +21,12 @@ export function StellaContent({ product, headingId }: { product: ExperienceProdu
       </div>
       <div className={styles.stellaCopy}>
         <h2 id={headingId} className={styles.stellaTitle}>
-          <Link href={product.href} className={styles.stellaLink}>
+          {/* product.href is already localized by the page (localizeInternalRoute); the i18n Link would add the language a second time. */}
+          <NextLink href={product.href} className={styles.stellaLink}>
             <span>{product.name}</span>
             <span className={styles.stellaArrow} aria-hidden="true"><span>↗</span></span>
             <span className={styles.stellaCta}>{product.ctaLabel}</span>
-          </Link>
+          </NextLink>
         </h2>
         <p className={styles.stellaBody}>{product.short}</p>
         {product.storeLinks && product.storeLinks.length > 0 ? (
