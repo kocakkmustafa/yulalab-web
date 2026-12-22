@@ -41,7 +41,10 @@ export default defineConfig({
       // that measured value rounded down (CI, with a database, measures higher).
       // YL-018b (scene transitions, navigation and focus tests), on main d1b217cd
       // without a database: 75.31 / 72.82 -> 77.91 / 76.71; floor = measured, rounded down.
-      thresholds: { lines: 77, branches: 76 },
+      // YL-018c (recovery and behaviour tests of the experience area, tests only, nothing excluded), on branch
+      // claude/yl-018b without a database, same measuring: 77.91 / 76.71 -> 91.50 / 84.19 (the experience directory
+      // 53.5 % -> 88.3 % lines); floor = measured, rounded down.
+      thresholds: { lines: 91, branches: 84 },
     },
   },
   resolve: {

@@ -8,9 +8,10 @@ import {
   copyStaticPages,
   listTurkishPages,
   STATIC_PAGE_WORKER_ONLY,
+  writeReadyFiles,
 } from "../scripts/cloudflare-static-config.mjs";
-import { TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems } from "../scripts/cloudflare-turkish-pages.mjs";
-import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems, withLanguageLinks } from "../scripts/cloudflare-turkish-pages.mjs";
+import { LOCALE_LABELS, SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/turkish-pages";
 
 // YL-032 slice a: the Turkish pages that may be served without the Worker are an explicit list.
@@ -84,27 +85,40 @@ describe("the list", () => {
       const { pages, unlisted } = listTurkishPages(app, { redirectsFile });
       expect(pages.map((p) => p.url)).toEqual(listed);
       expect(unlisted).toEqual([`/${secret}`]);
-      const forced = [...pages, { file: `${secret}.html`, source: `tr/${secret}.html`, url: `/${secret}` }];
+      const forced = [{ file: `${secret}.html`, url: `/${secret}` }];
       const out = mkdtempSync(path.join(tmpdir(), "cf-tr-out-"));
-      copyStaticPages(app, out, forced);
+      copyStaticPages(path.join(app, "tr"), out, forced);
       expect(() => assertAssetFolder(out, forced)).toThrow(/must reach the Worker/);
     }
   });
 });
 
 describe("the pages of a build", () => {
-  it("copies exactly the list to the unprefixed address; a new page stays out by itself", () => {
+  it("writes exactly the list, and only where a visitor cannot open it; a new page stays out by itself", () => {
     const app = appDir();
     writeTurkishPage(app, "/privacy/newapp");
     writeTurkishPage(app, "/contact");
     const { pages, unlisted } = listTurkishPages(app, { redirectsFile });
     expect(unlisted).toEqual(["/contact", "/privacy/newapp"]);
     const out = mkdtempSync(path.join(tmpdir(), "cf-tr-out-"));
-    copyStaticPages(app, out, pages);
-    assertAssetFolder(out, pages);
+    const others = SUPPORTED_LOCALES.filter((l) => l !== "tr");
+    const targets = others.flatMap((l) => listed.map((p) => ({ url: `/${l}${p}` })));
+    expect(() => writeReadyFiles(app, out, pages, targets.slice(1), LOCALE_LABELS)).toThrow(/no ready page behind.*\/en\/accessibility/);
+    expect(readdirSync(out)).toEqual([]);
+    writeReadyFiles(app, out, pages, targets, LOCALE_LABELS);
+    assertAssetFolder(out, []);
     const files = readdirSync(out, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"));
-    expect(files.map((f) => `/${f.slice(0, -5)}`).sort()).toEqual(listed);
-    expect(readFileSync(path.join(out, "privacy/lifeos.html"), "utf8")).toBe(goodTurkishPage("/privacy/lifeos"));
+    expect(files.map((f) => f.replace(/^cdn-cgi\/_yula_ready(.*)\.html$/, "$1")).sort()).toEqual(listed);
+
+    const html = readFileSync(path.join(out, "cdn-cgi/_yula_ready/privacy/lifeos.html"), "utf8");
+    const nav = html.match(/<body><nav [\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(html.replace(nav, "<body>")).toBe(goodTurkishPage("/privacy/lifeos"));
+    expect([...nav.matchAll(/<a href="([^"]*)" hreflang="([^"]*)"/g)].map((m) => [m[1], m[2]]))
+      .toEqual(others.map((l) => [`/${l}/privacy/lifeos`, l]));
+    expect(turkishPageProblems(html, "/privacy/lifeos")).toEqual([]);
+    expect(nav).toContain("padding:8rem"); // below the fixed 120px header, or the links cannot be clicked
+    expect(nav).toMatch(/<script>[^<]*location\.pathname!==p[^<]*n\.remove\(\)[^<]*<\/script><\/nav>$/);
+    expect(() => withLanguageLinks("<p>x</p>", "/terms", LOCALE_LABELS)).toThrow(/one body tag/);
   });
 
   it("fails when a listed page is missing, or does not answer a plain 200", () => {
@@ -124,10 +138,11 @@ describe("the pages of a build", () => {
     expect(() => listTurkishPages(app, { redirectsFile })).toThrow(/^Turkish ready pages refused:\n {2}\/delete-account\/motion: holds a form$/);
   });
 
-  it("no build turns the copy on: that changes the language order (slice b)", () => {
-    for (const f of ["package.json", "scripts/cloudflare-profile.mjs", "wrangler.jsonc", "wrangler.production.jsonc"]) {
-      expect(readFileSync(path.join(root, f), "utf8")).not.toContain("--turkish-pages");
+  it("no build and no profile turns the ready files on (founder's word)", () => {
+    for (const f of ["package.json", "wrangler.jsonc", "wrangler.production.jsonc"]) {
+      expect(readFileSync(path.join(root, f), "utf8")).not.toMatch(/--turkish-pages|cloudflare-worker/);
     }
+    expect(readFileSync(path.join(root, "scripts/cloudflare-profile.mjs"), "utf8")).not.toContain("--turkish-pages");
     expect(existsSync(path.join(root, "public/privacy.html"))).toBe(false);
   });
 });
