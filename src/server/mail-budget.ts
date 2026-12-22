@@ -54,7 +54,7 @@ export async function withinBudget<T>(
   }
 }
 
-/** Anything that hands out one connection: a Pool, or the drain lease (YL-061b). */
+/** Anything that hands out one connection: a Pool, or a test's stand-in for a pooler. */
 export type ClientSource = { connect(): Promise<PoolClient> };
 
 export async function acquireClient(pool: ClientSource, deadline: number): Promise<PoolClient> {

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0014_mail_drain_lease.sql",
+  "publishedSha256": null,
+  "candidateSha256": "1a1edf74704a72f5f91fd1c3ac5e40035cc0132374da1328755f0a79ba3e3375",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-061c1: the mail drain's lease row replaces the session advisory lock (migration 0014)"
+}
