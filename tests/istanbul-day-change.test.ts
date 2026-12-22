@@ -125,8 +125,15 @@ describe("the day rules of the boundary command", () => {
     expect(judgeDay("/sitemap.xml", entry("2027-01-01"), before)).toEqual([["day-sitemap", "lastmod 2027-01-01"]]);
   });
 
+  it("an ended deletion address asks for a new build once, and is quiet after it", () => {
+    const day = publicRegistry.find((r) => r.deleteAccountExpiresAt && !r.deleteAccountUrl?.startsWith("/"))!.deleteAccountExpiresAt!;
+    const [last, next] = midnightAfter(day);
+    const told = (made: Date, now: Date) => judgeDay("/portfolio-registry.json", JSON.stringify(buildRegistryExport(publicRegistry, made)), now).filter(([, text]: string[]) => text.includes("deletion")).length;
+    expect([told(last, last), told(last, next), told(next, next)]).toEqual([0, 1, 0]);
+  });
+
   it("a feed date is at noon UTC, which is the same day in Istanbul", () => {
-    const feed = (date: string) => `<pubDate>${date}</pubDate>`;
+    const feed = (date: string) => `<item><pubDate>${date}</pubDate>`;
     expect(judgeDay("/rss.xml", feed("Thu, 31 Dec 2026 12:00:00 GMT"), before)).toEqual([]);
     expect(judgeDay("/rss.xml", feed("Thu, 31 Dec 2026 21:00:00 GMT"), after)).toHaveLength(1);
     expect(judgeDay("/rss.xml", feed("Fri, 01 Jan 2027 12:00:00 GMT"), before)).toHaveLength(1);

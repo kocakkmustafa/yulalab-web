@@ -24,7 +24,8 @@ import { VERIFICATION_COPY } from "../src/data/verification-copy.ts";
 import { localePath, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { localized } from "../src/lib/localized.ts";
 import { siteDate } from "../src/lib/public-registry.ts";
-import { copyBuild, PORT, serve } from "./cloudflare-local.mjs";
+import { publicRegistry } from "../src/data/public-registry.ts";
+import { copyBuild, get as askLocal, PORT, serve } from "./cloudflare-local.mjs";
 import { judgeSearch } from "./cloudflare-proof.mjs";
 
 // tsx hands a TypeScript default export over one level deeper than vitest does.
@@ -98,8 +99,9 @@ export async function buildMatrix() {
   add("links", "/tr/projects/lifeos", { name: "link that names Turkish, German browser: Turkish, and remembered", headers: german, status: [307], location: "/projects/lifeos", cache: CACHE.never, cookie: "tr" });
   add("links", "/projects/lifeos", { name: "the step after it", headers: { ...german, cookie: "NEXT_LOCALE=tr" }, ...document("tr"), cache: CACHE.turkish, script: "not needed", sameAs: "page /projects/lifeos" });
 
-  // The same address again (reload), with a wrong and with an empty token.
-  const visits = (url) => [["reload", url], ["wrong token", `${url}?token=${TOKEN}`], ["empty token", `${url}?token=`]];
+  // The same address again (reload), and with a token sent to the server, made up or empty. A mail puts the token
+  // behind "#", which no server ever sees: what the page then says is asked in a browser (e2e, see the document).
+  const visits = (url) => [["reload", url], ["token in the query", `${url}?token=${TOKEN}`], ["empty token in the query", `${url}?token=`]];
   for (const locale of THREE) {
     for (const page of ["/lab", ...LAB_DEMOS.map((d) => `/projects/${d.slug}`)]) {
       const first = localePath(locale, page);
@@ -141,7 +143,7 @@ export async function buildMatrix() {
     if (e.kind === "page" || VERIFICATION_ROUTES.some((r) => e.path === localePath(e.locale ?? "tr", r))) continue;
     const cache = { "static-file": e.path === "/portfolio-registry.json" ? CACHE.registry : CACHE.file, redirect: CACHE.none, "canonical-alias": CACHE.never, dynamic: CACHE.never, "not-found": CACHE.never, "not-found-bare": CACHE.never }[e.kind];
     add(e.kind === "dynamic" ? "api" : e.kind, e.path, {
-      status: [e.firstStatus].flat(), location: e.location, final: e.finalStatus, cache, ...(e.kind === "not-found" ? { script: "to be read" } : {}),
+      status: [e.firstStatus].flat(), location: e.location, final: e.finalStatus, cache, ...(e.kind === "not-found" ? { script: "to be read", type: /^text\/html/ } : {}),
       ...(e.kind === "static-file" ? { type: STATIC_FILES.find((f) => f.path === e.path)?.contentType, day: e.path } : {}),
       ...(e.path === "/portfolio-registry.json" ? { cors: HUB.slice(0, -1) } : {}),
     });
@@ -173,10 +175,13 @@ export function readPage(html) {
     share: { title: meta("og:title"), description: meta("og:description"), image: meta("og:image") },
     card: { type: meta("twitter:card"), title: meta("twitter:title"), description: meta("twitter:description"), image: meta("twitter:image") },
     nonces: [...document.querySelectorAll("script, style")].map((e) => e.getAttribute("nonce")),
+    readsToken: [...document.querySelectorAll("script")].some((e) => e.textContent.includes("location.hash")),
     buttons: [...document.querySelectorAll("button[id]")].map((e) => e.id),
     parts: [...new Set([...document.querySelectorAll('script[src], img[src], link[rel="stylesheet"], link[rel="preload"], link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')].map(partOf).filter(Boolean))],
   };
   document.querySelectorAll("script, style, noscript, template, [hidden]").forEach((e) => e.remove());
+  // Hidden by the element itself; rules in a stylesheet are not read here.
+  document.querySelectorAll("[style]").forEach((e) => { if (/(^|;)\s*(display:\s*none|visibility:\s*hidden|opacity:\s*0(\.0+)?\s*(;|$))/.test(e.getAttribute("style"))) e.remove(); });
   page.demos = [...document.querySelectorAll('[data-testid^="lab-demo-card-"], [data-testid$="-demo"]')].filter((e) => e.textContent.trim().length > 20).map((e) => e.getAttribute("data-testid"));
   page.demoLinks = [...document.querySelectorAll('[data-testid^="lab-demo-card-"] a')].map((e) => e.getAttribute("href"));
   page.demoPlace = Boolean(document.getElementById("dene"));
@@ -222,9 +227,12 @@ export function judgeDay(file, text, now) {
   if (file === "/portfolio-registry.json") {
     const { asOf, products } = JSON.parse(text);
     if (!isDay(asOf) || asOf > today) out.push(["day-registry", `made for ${asOf}, today is ${today}`]);
+    if (products.map((p) => p.slug).sort().join() !== publicRegistry.map((p) => p.slug).sort().join()) out.push(["registry", `${products.length} products, this checkout has ${publicRegistry.length}, or others`]);
     for (const product of products) {
       for (const c of product.claims) if (c.expiresAt && c.expiresAt < today && (c.statementTr || c.statementEn || c.figures || c.publishableAsPresentTense)) out.push(["day-expired", `${product.slug}: ${c.id} ended ${c.expiresAt} and is still told; a new export and build is due`]);
-      if (/^https/.test(product.deleteAccountUrl ?? "") && !(product.deleteAccountExpiresAt >= today)) out.push(["day-expired", `${product.slug}: the outside deletion address ended ${product.deleteAccountExpiresAt}; a new build takes it off the pages`]);
+      // Made after its end the pages leave the address out already; made before, they still show it.
+      const end = product.deleteAccountExpiresAt;
+      if (/^https/.test(product.deleteAccountUrl ?? "") && (!end || (asOf <= end && end < today))) out.push(["day-expired", `${product.slug}: the outside deletion address ended ${end}; a new build takes it off the pages`]);
     }
   } else if (file === "/version.json") {
     const { builtAt } = JSON.parse(text);
@@ -239,7 +247,7 @@ export function judgeDay(file, text, now) {
   } else if (FEEDS.includes(file)) {
     const dates = [...text.matchAll(/<(?:pubDate|lastBuildDate)>([^<]*)</g)].map((m) => m[1]);
     const wrong = dates.filter((d) => !/ 12:00:00 GMT$/.test(d) || !(siteDate(new Date(d)) <= today));
-    if (!dates.length || wrong.length) out.push(["day-feed", dates.length ? wrong[0] : "no date in it"]);
+    if (!/<item>/.test(text) || wrong.length) out.push(["day-feed", wrong[0] ?? "no note in it"]);
   }
   return out;
 }
@@ -258,14 +266,21 @@ function judgePage(row, page, rows) {
   if (row.product) say("title", page.title.startsWith(row.product), `"${page.title}"`);
   // Against the same page in the other languages: a missing part, or text of another language under this one's name.
   const siblings = rows.filter((r) => r.group === "page" && r.page === row.page && r !== row).map((r) => [r, r.answer?.page]).filter(([, p]) => p);
-  const longest = Math.max(0, ...siblings.map(([, p]) => p.length));
-  const least = Math.max(200, longest * (["ja", "ko", "zh-Hans"].includes(row.lang) ? 0.25 : 0.6));
+  // Measured 2026-12-22 against the middle length of the 14: at least 0.77, Japanese, Korean and Chinese 0.33.
+  const lengths = [page.length, ...siblings.map(([, p]) => p.length)].sort((a, b) => a - b);
+  const least = Math.max(200, lengths[Math.floor(lengths.length / 2)] * (["ja", "ko", "zh-Hans"].includes(row.lang) ? 0.28 : 0.65));
   say("text", page.length >= least, `${page.length} characters without script, at least ${Math.round(least)} expected`);
   if (LETTERS[row.lang]) say("writing", page.writing >= 0.35, `${Math.round((page.writing ?? 0) * 100)} % in its own writing`);
+  // A sentence that most languages share is a name or a quotation; one that few share is text left in another language
+  // (measured: at most 2 % of a page). All of it alike is wrong in any case.
+  const spread = new Map();
+  for (const p of [page, ...siblings.map(([, q]) => q)]) for (const s of new Set(p.sentences)) spread.set(s, (spread.get(s) ?? 0) + 1);
   for (const [r, p] of siblings) {
-    const shared = page.sentences.filter((s) => p.sentences.includes(s)).length / (page.sentences.length || 1);
+    const both = page.sentences.filter((s) => p.sentences.includes(s));
+    const few = both.filter((s) => spread.get(s) <= SUPPORTED_LOCALES.length / 2).length / (page.sentences.length || 1);
+    const shared = both.length / (page.sentences.length || 1);
     const english = r.lang === "en" && !row.product && !SAME_WORD[row.page]?.includes(row.lang) && (page.title === p.title || page.headings[0] === p.headings[0]);
-    if (shared > 0.4 || english || page.description === p.description || page.share.description === p.share.description) { say("wrong-language", false, `same text as ${r.url}`); break; }
+    if (shared > 0.4 || few > 0.1 || english || page.description === p.description || page.share.description === p.share.description) { say("wrong-language", false, `same text as ${r.url}`); break; }
   }
   return out;
 }
@@ -289,6 +304,8 @@ export function judge(row, { rows = [row], now, profile = "preview", commit }) {
   if (row.cookie) say("cookie", [h["set-cookie"]].flat().some((c) => c?.startsWith(`NEXT_LOCALE=${row.cookie};`)), "the language is not remembered");
   // Files a page loads: whether they may be found is asked by cloudflare-proof.mjs.
   if (row.group !== "part") for (const p of judgeSearch(profile, { status, headers: h, body: row.method === "HEAD" ? "" : answer.robots }, { closed: row.closed })) say("search", false, p);
+  if (row.group === "part") say("empty", answer.size > 0, "nothing in it");
+  if (row.url === "/robots.txt" && row.method !== "HEAD") say("robots", /^User-agent: \*/im.test(answer.robots) && (profile !== "production" || !/^Disallow:\s*\/\s*$/im.test(answer.robots)), "names no rule for search engines, or closes the site");
   if (row.picture) say("picture", h["content-type"] === "image/png" && answer.png && answer.size > 5000 && (row.picture === true || String(answer.png) === String(row.picture)), `${h["content-type"]}, ${answer.png ?? "no picture"}, ${answer.size} bytes`);
   say("token", !answer.token, "the token is in the answer");
 
@@ -314,7 +331,7 @@ export function judge(row, { rows = [row], now, profile = "preview", commit }) {
     const rule = Object.fromEntries(csp.split(";").map((d) => d.trim().split(/ (.*)/s)));
     const key = `'nonce-${page.nonces[0]}'`;
     say("nonce", page.nonces.length > 1 && page.nonces[0] && new Set(page.nonces).size === 1 && rule["default-src"] === "'none'" && rule["script-src"] === key && rule["style-src"] === key, "a script or style without the key of the policy, or a wider policy");
-    say("action", row.secretPage.buttons.every((b) => page.buttons.includes(b)) && rule["connect-src"] === row.secretPage.connect, `buttons ${page.buttons.join(", ") || "none"}; may ask ${rule["connect-src"]}`);
+    say("action", page.readsToken && row.secretPage.buttons.every((b) => page.buttons.includes(b)) && rule["connect-src"] === row.secretPage.connect, `${page.readsToken ? "" : "no script that reads the token; "}buttons ${page.buttons.join(", ") || "none"}; may ask ${rule["connect-src"]}`);
     say("foreign", page.foreign === 0, `${page.foreign} parts are loaded from an address`);
   }
   if (row.sameAs) {
@@ -408,12 +425,16 @@ async function main(argv) {
   let rows;
   let log;
   if (local) {
+    if (await askLocal("/version.json").then(() => true, () => false)) throw new Error(`port ${PORT} is in use: stop the other local check first`);
     const work = path.join(root, ".wrangler/boundary");
-    rmSync(work, { recursive: true, force: true });
+    const clear = () => rmSync(work, { recursive: true, force: true });
+    clear();
+    process.once("exit", clear); // also after Ctrl-C, which ends the process before "finally"
+    process.once("SIGHUP", () => process.kill(process.pid, "SIGTERM"));
     try {
       copyBuild(work, { profile });
       log = await serve(work, async () => { rows = await run(base, options); });
-    } finally { rmSync(work, { recursive: true, force: true }); }
+    } finally { clear(); }
   } else rows = await run(base, options);
 
   const groups = {};

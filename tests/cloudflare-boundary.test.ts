@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import { articleNotes } from "@/data/notes";
 import { projects } from "@/data/projects";
+import { publicRegistry } from "@/data/public-registry";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { ask, buildMatrix, judge, PAGES, readAnswer, readTarget, run, SITE, TOKEN } from "../scripts/cloudflare-boundary.mjs";
 
@@ -36,7 +37,7 @@ function html(row: Row): string {
       ...["title", "description"].flatMap((f) => [`<meta property="og:${f}" content="${esc(s[f])}">`, `<meta name="twitter:${f}" content="${esc(s[f])}">`]),
       `<meta property="og:image" content="${SITE}${s.image}"><meta name="twitter:image" content="${SITE}${s.image}"><meta name="twitter:card" content="summary_large_image">`] : []),
     '<script src="/_next/static/a.js"></script><link rel="stylesheet" href="/_next/static/a.css"><link rel="icon" href="/icon.svg">'.repeat(nonce ? 0 : 1),
-    ...(nonce ? [`<script nonce="${nonce}">1</script><style nonce="${nonce}"></style>`] : []),
+    ...(nonce ? [`<script nonce="${nonce}">location.hash</script><style nonce="${nonce}"></style>`] : []),
   ].join("");
   const prefix = row.lang === "tr" ? "" : `/${row.lang}`;
   const demos = (row.demos ?? []).map((d: string) => `<section data-testid="${d}">a demo that can be read</section>`).join("")
@@ -45,10 +46,11 @@ function html(row: Row): string {
 }
 
 function file(row: Row): string {
-  if (row.day === "/portfolio-registry.json") return JSON.stringify({ asOf: "2027-01-04", products: [{ slug: "a", claims: [{ id: "c", expiresAt: "2027-01-04", statementEn: "x" }], deleteAccountUrl: "https://a.example", deleteAccountExpiresAt: "2027-01-04" }] });
+  if (row.day === "/portfolio-registry.json") return JSON.stringify({ asOf: "2027-01-04", products: publicRegistry.map((p) => ({ slug: p.slug, claims: [{ id: "c", expiresAt: "2027-01-04", statementEn: "x" }], deleteAccountUrl: "https://a.example", deleteAccountExpiresAt: "2027-01-04" })) });
+  if (row.url === "/robots.txt") return "User-Agent: *\nAllow: /\nDisallow: /api/\n";
   if (row.day === "/version.json") return JSON.stringify({ sha: "a".repeat(40), builtAt: "2027-01-04T09:00:00.000Z" });
   if (row.day === "/sitemap.xml") return sitemap().map((e) => `<url><loc>${e.url}</loc><lastmod>2027-01-04</lastmod></url>`).join("");
-  if (row.day?.includes("rss")) return "<pubDate>Mon, 04 Jan 2027 12:00:00 GMT</pubDate>";
+  if (row.day?.includes("rss")) return "<item><pubDate>Mon, 04 Jan 2027 12:00:00 GMT</pubDate>";
   return "x";
 }
 
@@ -62,7 +64,7 @@ function good(row: Row): Raw {
   const page = Boolean(row.lang);
   const body = row.picture ? png : Buffer.from(page ? html(row.sameAs ? matrix.find((r) => r.id === row.sameAs) : row) : row.status[0] === 200 ? file(row) : "");
   const nonce = /nonce="(\w+)"/.exec(body.toString("latin1"))?.[1];
-  const type = row.picture ? "image/png" : page ? "text/html; charset=utf-8" : row.type?.test("application/json") ? "application/json" : row.type?.test("text/plain") ? "text/plain" : row.type?.test("application/rss+xml") ? "application/rss+xml" : row.type ? "application/xml" : "text/plain";
+  const type = row.group === "not-found" ? "text/html" : row.picture ? "image/png" : page ? "text/html; charset=utf-8" : row.type?.test("application/json") ? "application/json" : row.type?.test("text/plain") ? "text/plain" : row.type?.test("application/rss+xml") ? "application/rss+xml" : row.type ? "application/xml" : "text/plain";
   return {
     status: row.status[0], body,
     headers: {
@@ -156,7 +158,7 @@ describe("each fault is red", () => {
     cookie: () => broken("links link that names Turkish, German browser: Turkish, and remembered", header("set-cookie", undefined)),
     search: () => broken(PAGE, header("x-robots-tag", undefined)),
     picture: () => broken("picture /opengraph-image/ar.png", (r) => { r.body.writeUInt32BE(600, 16); }),
-    token: () => broken("demo /en/lab, wrong token", edit("</main>", `${TOKEN}</main>`)),
+    token: () => broken("demo /en/lab, token in the query", edit("</main>", `${TOKEN}</main>`)),
     html: () => broken(PAGE, edit("<html ", '<html id="__next_error__" ')),
     lang: () => broken(PAGE, edit('lang="de"', 'lang="en"')),
     dir: () => broken("page /ar/privacy", edit('dir="rtl"', 'dir="ltr"')),
@@ -173,6 +175,9 @@ describe("each fault is red", () => {
     text: () => broken(PAGE, edit(/<p>.*<\/p>/, "<div hidden><p>it only comes by script</p></div>")),
     writing: () => broken("page /ja/privacy", edit(/これは試験の文章です/g, "an English sentence")),
     "wrong-language": () => broken(PAGE, (r) => ({ ...r, body: Buffer.from(r.body.toString().replace(/<p>.*<\/p>/, text("en", "/en/privacy/lifeos"))) })),
+    empty: () => broken("part /_next/static/a.js", (r) => ({ ...r, body: Buffer.alloc(0) })),
+    robots: () => { const row = find("static-file /robots.txt"); return judge({ ...row, answer: { ...row.answer, robots: "User-agent: *\nDisallow: /\n" } }, { rows, now: NOW, profile: "production", commit: COMMIT }).map(([rule]: string[]) => rule); },
+    registry: () => broken("static-file /portfolio-registry.json", edit(`"slug":"${publicRegistry[0].slug}"`, '"slug":"other"')),
     action: () => broken(SECRET, edit('<button id="approve"></button>', "")),
     commit: () => broken("static-file /version.json", edit(COMMIT, "b".repeat(40))),
     "no-script": () => broken(SECRET, edit(/<noscript>.*<\/noscript>/, "")),
@@ -191,7 +196,7 @@ describe("each fault is red", () => {
 
   it("no rule of the command is left without its fault", () => {
     const source = readFileSync(path.resolve(__dirname, "../scripts/cloudflare-boundary.mjs"), "utf8");
-    const named = new Set([...source.matchAll(/(?:say\(|\[)"([a-z-]+)", (?=[^\]]*[`(!=.])/g)].map((m) => m[1]).filter((r) => !["x-default", "localhost"].includes(r)));
+    const named = new Set([...source.matchAll(/(?:say\(|\[)"([a-z-]+)", (?=[^\]]*[`(!=.[])/g)].map((m) => m[1]).filter((r) => !["x-default", "localhost"].includes(r)));
     for (const rule of ["answer", "nonce", "day-feed", "wrong-language"]) expect(named).toContain(rule);
     expect([...named].filter((r) => !(r in FAULTS))).toEqual([]);
   });
@@ -200,13 +205,18 @@ describe("each fault is red", () => {
     ["a script without the key", SECRET, "nonce", edit("</main>", "<script>1</script></main>")],
     ["a wider script rule", SECRET, "nonce", (r) => header("content-security-policy", r.headers["content-security-policy"].replace("; style-src", " 'unsafe-inline'; style-src"))(r)],
     ["a script that may ask nobody", SECRET, "action", (r) => header("content-security-policy", r.headers["content-security-policy"].replace(/connect-src .*/, "connect-src 'none'"))(r)],
+    ["an empty script on a verification page", SECRET, "action", edit("location.hash", "")],
+    ["text that only shows with script", PAGE, "text", edit("<main>", '<main style="display: none">')],
+    ["two of eight sentences still in English", PAGE, "wrong-language", (r) => { const english = text("en", "/en/privacy/lifeos").split("</p>"); return { ...r, body: Buffer.from(r.body.toString().replace(/<p>[^<]* 0<\/p><p>[^<]* 1<\/p>/, `${english[0]}</p>${english[1]}</p>`)) }; }],
+    ["a feed without a note", "static-file /rss.xml", "day-feed", edit("<item>", "")],
+    ["a lost page as plain text", "not-found /en/yula-404-contract", "type", header("content-type", "text/plain")],
     ["another title on a verification page", SECRET, "title", edit(/<title>[^<]*/, "<title>Yula Lab")],
     ["another heading on a verification page", SECRET, "heading", edit(/<h1>[^<]*/, "<h1>Yula Lab")],
     ["an old answer of a shared cache", SECRET, "stored", header("age", "12")],
     ["a demo that waits for script", "page /en/lab", "demo", edit(/<section.*<\/section>/, (all) => `<div hidden>${all}</div>`)],
     ["a demo without a link", "page /en/lab", "demo", edit("/en/projects/ostinato#dene", "/en")],
     ["an empty demo", "page /en/projects/lifeos", "demo", edit("a demo that can be read", "")],
-    ["the whole address goes to other sites", "demo /en/lab, wrong token", "referrer", header("referrer-policy", "unsafe-url")],
+    ["the whole address goes to other sites", "demo /en/lab, token in the query", "referrer", header("referrer-policy", "unsafe-url")],
     ["a script of another host on a public page", PAGE, "foreign", edit("</main>", '<script src="https://example.org/x.js"></script></main>')],
     ["an English heading left over", PAGE, "wrong-language", edit(/<h1>[^<]*/, "<h1>Heading en")],
     ["an English title left over", PAGE, "wrong-language", edit(/<title>[^<]*/, "<title>Title /en/privacy/lifeos")],
@@ -221,6 +231,12 @@ describe("each fault is red", () => {
     expect(judged(find(PAGE), {}, "production")).toContain("search");
     expect(judged(find(PAGE), { "x-robots-tag": undefined }, "production")).not.toContain("search");
     expect(judged(find(SECRET), { "x-robots-tag": undefined }, "production")).toContain("search");
+  });
+
+  it("much more text in one language does not turn the others red", () => {
+    const longer = find("page /fr/contact");
+    const all = rows.map((r) => (r === longer ? { ...r, answer: { ...r.answer, page: { ...r.answer.page, length: r.answer.page.length * 5 } } } : r));
+    for (const row of all.filter((r) => r.page === "/contact")) expect(rules(row, all), row.id).toEqual([]);
   });
 
   it("a second visit with the same page key is a stored answer", () => {
