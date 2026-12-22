@@ -95,6 +95,8 @@ function judge(kind, key, method, r, status) {
     check(h["referrer-policy"] === "no-referrer", `${key}: referrer ${h["referrer-policy"]}`);
     check(/noindex/.test(h["x-robots-tag"]), `${key}: robots ${h["x-robots-tag"]}`);
     check(/^default-src 'none'/.test(h["content-security-policy"]), `${key}: CSP ${h["content-security-policy"]}`);
+    // At its normal address the page must keep its own policy, or its script (the confirm button) is blocked.
+    if (r.status === 200 && !key.includes("/_next/data/")) check(/script-src[^;]* 'nonce-/.test(h["content-security-policy"]), `${key}: no nonce in the CSP`);
     if (r.status === 200 && method === "GET") check(/<meta name="robots" content="noindex,nofollow,noarchive">/.test(r.body), `${key}: no robots tag`);
   }
   // A redirect repeats the visitor's own address to that visitor; nothing else may repeat the token.

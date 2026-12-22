@@ -151,7 +151,7 @@ export function checkArtifact(profile, root, head) {
   // OpenNext bundles every value of the `.env*` files it finds and gives them to the Worker at run time.
   const out = /^(\s*export const \w+ = \{\};)+\s*$/.test(dotEnv) ? [] : ["build: values of a local .env file are inside the Worker"];
   const rules = readFileSync(new URL("./cloudflare-answer-rules.mjs", import.meta.url), "utf8");
-  const siteWide = (JSON.parse(routes).headers ?? []).filter((r) => r.source === "/:path*").flatMap((r) => r.headers)
+  const siteWide = (JSON.parse(routes).headers ?? []).filter((r) => r.source.startsWith("/:path")).flatMap((r) => r.headers)
     .filter((h) => h.key.toLowerCase() !== "x-robots-tag"); // checked per profile below
   if (!worker.startsWith(WRAPPED_WORKER) || readFileSync(path.join(dir, "answer-rules.mjs"), "utf8") !== rules
     || !siteWide.every((h) => worker.includes(`${JSON.stringify(h.key)}: ${JSON.stringify(h.value)}`))) {
