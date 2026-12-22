@@ -522,20 +522,25 @@ describe("the request counter and the spent proofs (0018)", () => {
   it("the daily route deletes what has ended, keeps the rest, says how many, and finds nothing the second time", async () => {
     const now = Date.now();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const info = vi.spyOn(console, "log").mockImplementation(() => {});
     await row(new Date(now - MARGIN - 1000));
     await row(new Date(now - MARGIN - 1000), "altcha_used");
     const kept = [await row(new Date(now - MARGIN + 60_000)), await row(new Date(now + HOUR), "altcha_used")];
-    for (const days of [0, 1, 2, 3]) await salt(days);
-    expect((await callRoute()).body.gate).toEqual({ deleted: 2, salts: 2, overdue: 0, remaining: 2 });
+    for (const days of [0, 1, 2]) await salt(days);
+    expect((await callRoute()).body.gate).toEqual({ deleted: 2, salts: 1, overdue: 0, remaining: 2 });
+    expect(info.mock.calls).toEqual([["request gate purge:", '{"deleted":2,"salts":1,"overdue":0,"remaining":2}']]);
     expect([await keys(), await saltAges()]).toEqual([kept, [0, 1]]);
     expect(await callRoute()).toMatchObject({ status: 200, body: { gate: { deleted: 0, salts: 0, overdue: 0, remaining: 2 } } });
     expect(log).not.toHaveBeenCalled();
 
-    // A run was missed: this row was already due yesterday. The answer and the log show it, as a number.
-    await row(new Date(now - MARGIN - 26 * HOUR));
-    expect((await callRoute()).body.gate).toEqual({ deleted: 1, salts: 0, overdue: 1, remaining: 2 });
-    expect(log.mock.calls).toEqual([["request gate purge: rows an earlier run should have deleted:", 1]]);
+    // A run was missed: a daily count falls due at 00:30, so it is only 24.5 hours late at the next 01:00. The salt is a day late too.
+    await row(new Date(now - MARGIN - 24.5 * HOUR));
+    await row(new Date(now - MARGIN - 24 * HOUR)); // yesterday's run was a moment too early for this one: no alarm
+    await salt(4);
+    expect((await callRoute()).body.gate).toEqual({ deleted: 2, salts: 1, overdue: 2, remaining: 2 });
+    expect(log.mock.calls).toEqual([["request gate purge: rows an earlier run should have deleted:", 2]]);
     log.mockRestore();
+    info.mockRestore();
   });
 
   it.each(ways)("%s: a row goes exactly 15 minutes after its end, not a millisecond earlier; the dry run says the same number", async (_name, run) => {
@@ -566,9 +571,10 @@ describe("the request counter and the spent proofs (0018)", () => {
 
   it.each(ways)("%s, with a database 15 minutes ahead of the web server: a count still limits and a used proof stays used", async (_name, run) => {
     const web = new Date((await databaseNow()).getTime() - 15 * 60_000);
-    const rule = { scope: "t_short", limit: 1, windowSeconds: 20 };
+    const rule = { scope: "t_short", limit: 1, windowSeconds: 60 };
+    const opened = new Date(Math.max(web.getTime() - 10_000, new Date(web).setUTCHours(0, 0, 0, 0))); // one UTC day, one key
     const hit = (at: Date) => consumeRequestGate(forms, "198.51.100.7", [rule], { now: at, timeoutMs: 10_000 });
-    expect((await hit(new Date(web.getTime() - 10_000))).allowed).toBe(true); // ends 10 s from now by the web clock
+    expect((await hit(opened)).allowed).toBe(true); // ends in 50 s or more by the web clock
     // A proof used when it was issued: good for 300 s, its row for 900 s more (altcha.ts). Its last usable moment is now.
     const spend = (at: Date, seconds: number) => claimOnce(forms, "altcha_used", "signature", seconds + 900, { now: at, timeoutMs: 10_000 });
     expect(await spend(new Date(web.getTime() - 300_000), 300)).toBe(true);
@@ -597,6 +603,25 @@ describe("the request counter and the spent proofs (0018)", () => {
       await lockWaiters(1);
       await form.query("COMMIT");
       expect(await running).toEqual([0, 0]);
+    } finally {
+      await form.query("ROLLBACK");
+      form.release();
+    }
+    expect(await keys()).toEqual([key]);
+  });
+
+  it("a row renewed in the middle of a step does not end the run: every other due row still goes", async () => {
+    const key = await row(new Date(Date.now() - 3 * HOUR));
+    for (let i = 0; i < 9; i += 1) await row(new Date(Date.now() - 2 * HOUR + i));
+    const form = await forms.connect();
+    try {
+      await form.query("BEGIN");
+      await form.query("UPDATE request_gate_buckets SET window_start = now(), expires_at = now() + interval '1 hour' WHERE key = $1", [key]);
+      const running = purgeRequestGate(purge, new Date(), { stepRows: 3 });
+      running.catch(() => {});
+      await lockWaiters(1);
+      await form.query("COMMIT");
+      expect(await running).toMatchObject({ deleted: 9, remaining: 1 });
     } finally {
       await form.query("ROLLBACK");
       form.release();
@@ -673,7 +698,13 @@ describe("the request counter and the spent proofs (0018)", () => {
       await owner.query(`REVOKE SELECT ON request_gate_buckets FROM ${PURGE}; GRANT SELECT (expires_at) ON request_gate_buckets TO ${PURGE}`);
       await expect(owner.query(f18.replace("AND d.due_from <= as_of'", "AND d.due_from < as_of'"))).rejects.toThrow("is not the function of 0017");
       await owner.query("ROLLBACK");
+      // Statement by statement, as psql does without --single-transaction: it stops before it changes anything.
+      await owner.query("SELECT set_config('yulalab.one_transaction_0018', 'on', true)");
+      await expect(owner.query(f18.slice(f18.indexOf("DO $mig$")))).rejects.toThrow("in one transaction");
       expect(await state()).toEqual(before); // nothing half applied
+      await owner.query("COMMENT ON FUNCTION purge_expired(boolean, timestamptz) IS 'yulalab:migration=0018:x'"); // the stamp without the rule
+      await expect(owner.query(f18)).rejects.toThrow("does not carry the rule");
+      await owner.query("COMMENT ON FUNCTION purge_expired(boolean, timestamptz) IS 'yulalab:migration=0017:x'");
     } finally {
       await owner.query("ROLLBACK");
       await owner.query(f18);

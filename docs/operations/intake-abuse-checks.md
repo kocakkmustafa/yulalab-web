@@ -66,7 +66,7 @@ success.
 - Logs carry fixed text and an error class only: no address, mail, name, message, token or proof.
 - Database counter: `HMAC(daily random salt, rule + day + address)`; the salt is deleted after two days and a row counts for at most 24 hours; it ends at the latest 15 minutes after its UTC day (the table allows 48 hours). The address is the IPv4 address, or the /64, the /56 and the /48 of an IPv6 one. Use-once ledger: a digest of the challenge signature, valid for about 20 minutes.
 - **Ended is not yet deleted.** The daily purge (01:00 UTC, YL-061f, migration `0018`) deletes a count or proof 15 minutes
-  after its end, so on a quiet site a count lives at most 25 hours, a proof 24 h 35 min and a salt 49 hours, plus the
+  after its end, so on a quiet site a count lives at most 25 hours, a proof 24 h 36 min and a salt 49 hours, plus the
   run's delay. A missed run adds 24 hours: nothing else deletes on a quiet site (runbook §6 says how to see it). The
   purge is OFF today; it must run before either switch is turned on.
 - Memory counter: `HMAC(random value of the process, address)`; never stored or logged.

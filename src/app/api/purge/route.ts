@@ -102,11 +102,12 @@ export async function GET(request: Request): Promise<Response> {
       console.error("outbox purge failed", error instanceof Error ? error.name : "unknown");
     }
 
-    // Ended request counts, spent proofs and day salts (YL-061f). Numbers only; the scheduler keeps no answer, so a
-    // standstill is also written to the log.
+    // Ended request counts, spent proofs and day salts (YL-061f). The scheduler keeps no answer, so the four numbers
+    // are also written to the log, on every run: they are the proof that it ran.
     let gate: GatePurgeResult | null = null;
     try {
       gate = await purgeRequestGate(pool, now);
+      console.log("request gate purge:", JSON.stringify(gate));
       if (gate.overdue > 0) console.error("request gate purge: rows an earlier run should have deleted:", gate.overdue);
     } catch (error) {
       failures.push("gate");

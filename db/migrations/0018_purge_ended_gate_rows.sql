@@ -15,9 +15,11 @@
 -- APPLY ORDER: ... 0016 -> 0017 -> 0018, then the site code. Settings and view-owner membership exactly as 0017.
 -- Running it again is safe. After it never run 0007, 0009, 0010, 0012, 0013 or 0017, except as the rollback.
 -- Local candidate only; production application stays a separate founder gate (YENI-30). No BEGIN/COMMIT here:
--- psql needs --single-transaction.
+-- psql needs --single-transaction, and the file stops at once without it.
 -- Rollback (manual, a founder/ops step; no data changes): run 0017 again, then
 --   DROP POLICY yulalab_purge_ended_only ON request_gate_buckets; DROP POLICY yulalab_purge_ended_only ON request_gate_salts;
+
+SELECT set_config('yulalab.one_transaction_0018', 'on', true);
 
 DO $mig$
 DECLARE
@@ -36,6 +38,9 @@ BEGIN
        OR target_schema LIKE 'pg_temp_%'
        OR target_schema LIKE 'pg_toast%' THEN
         RAISE EXCEPTION 'unsafe purge-ended-gate-rows target schema';
+    END IF;
+    IF current_setting('yulalab.one_transaction_0018', true) IS DISTINCT FROM 'on' THEN
+        RAISE EXCEPTION 'run 0018 in one transaction (psql --single-transaction)';
     END IF;
     PERFORM set_config('lock_timeout', '5s', true);
     IF purge_role IS NULL OR view_owner IS NULL OR to_regrole(quote_ident(purge_role)) IS NULL
@@ -63,12 +68,13 @@ BEGIN
     END IF;
 
     -- 1) The row rule. The permissive policy of 0009 stays; a restrictive one is added to it with AND.
-    EXECUTE format('DROP POLICY IF EXISTS yulalab_purge_ended_only ON %I.request_gate_buckets', target_schema);
+    --    Salts first, the order in which a form locks the two tables.
     EXECUTE format('DROP POLICY IF EXISTS yulalab_purge_ended_only ON %I.request_gate_salts', target_schema);
-    EXECUTE format($policy$CREATE POLICY yulalab_purge_ended_only ON %I.request_gate_buckets AS RESTRICTIVE FOR DELETE TO %I
-                    USING (expires_at <= now() - interval '15 minutes')$policy$, target_schema, purge_role);
     EXECUTE format($policy$CREATE POLICY yulalab_purge_ended_only ON %I.request_gate_salts AS RESTRICTIVE FOR DELETE TO %I
                     USING (day < (now() AT TIME ZONE 'UTC')::date - 1)$policy$, target_schema, purge_role);
+    EXECUTE format('DROP POLICY IF EXISTS yulalab_purge_ended_only ON %I.request_gate_buckets', target_schema);
+    EXECUTE format($policy$CREATE POLICY yulalab_purge_ended_only ON %I.request_gate_buckets AS RESTRICTIVE FOR DELETE TO %I
+                    USING (expires_at <= now() - interval '15 minutes')$policy$, target_schema, purge_role);
 
     IF fn_marker ~ '=0018:' THEN
         RETURN; -- a second run: view and function already carry the rule
@@ -138,6 +144,12 @@ BEGIN
        OR NOT has_table_privilege(purge_role, schedule, 'SELECT')
        OR has_schema_privilege(view_owner, target_schema, 'CREATE') THEN
         RAISE EXCEPTION 'purge schedule view boundary check failed';
+    END IF;
+    -- The rule itself, not only its stamp: also when a second run found 0018 already there.
+    IF (SELECT count(*) FROM regexp_matches(pg_get_viewdef(schedule), 'b\.expires_at \+ ''00:15:00''', 'g')) <> 1
+       OR (SELECT p.prosrc NOT LIKE '%expires_at <= least(as_of, now()) - interval ''15 minutes''%'
+                  OR p.prosrc NOT LIKE '%WHERE day < (least(as_of, now()) AT TIME ZONE%' FROM pg_proc p WHERE p.oid = purge_fn) THEN
+        RAISE EXCEPTION 'the schedule or purge_expired does not carry the rule of 0018';
     END IF;
     IF EXISTS (
         SELECT 1 FROM pg_proc p WHERE p.oid = purge_fn
