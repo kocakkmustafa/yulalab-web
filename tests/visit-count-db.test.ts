@@ -38,7 +38,7 @@ beforeAll(async () => {
   pool = await createIsolatedSchema(SCHEMA, { funnel: true });
   // Next.js gives the route a web Request made from the connection; the same is done here.
   server = createServer((req, res) => {
-    const headers = new Headers(Object.entries(req.headers).map(([k, v]) => [k, String(v)]));
+    const headers = new Headers(Object.entries(req.headers).map(([k, v]): [string, string] => [k, String(v)]));
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         req.on("data", (chunk: Buffer) => controller.enqueue(new Uint8Array(chunk)));

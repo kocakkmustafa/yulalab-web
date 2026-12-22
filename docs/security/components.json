@@ -449,8 +449,8 @@
     {
       "id": "EX-OVR-postcss-selector-parser-at-6.0.10",
       "kind": "override",
-      "subject": "pnpm override postcss-selector-parser@6.0.10 -> 6.1.5",
-      "reason": "GHSA-rj75-hqrm-r3gf (.github/ci/README.md override table)",
+      "subject": "pnpm override postcss-selector-parser@6.0.10 -> 6.1.6",
+      "reason": "GHSA-rj75-hqrm-r3gf, GHSA-67xj-gfww-g738 (.github/ci/README.md override table)",
       "owner": "Orchestration (yulalab web)",
       "date": "2026-12-16",
       "reviewBy": "2027-01-31",
