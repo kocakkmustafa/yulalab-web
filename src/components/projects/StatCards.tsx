@@ -3,6 +3,7 @@ import type { ProductPublicRecord, ProjectStat, Locale } from "@/lib/types";
 import { isClaimPresentable, isExpired } from "@/lib/public-registry";
 import { presentedKindOf } from "@/lib/proof";
 import { linkedClaimFor } from "@/lib/stat-provenance";
+import { formatNumber } from "@/lib/locale-format";
 
 /**
  * The big numbers at the top of a product page.
@@ -59,10 +60,10 @@ export function StatCards({
         // Raw evidence strings can contain technical names (AES-256), units
         // or locale-specific punctuation. Only explicit numeric metadata is formatted.
         const value = numeric
-          ? `${numeric.approximate ? "~" : ""}${new Intl.NumberFormat(locale, {
+          ? `${numeric.approximate ? "~" : ""}${formatNumber(numeric.value, locale, {
               style: numeric.unit === "percent" ? "percent" : "decimal",
               maximumFractionDigits: 0,
-            }).format(numeric.value)}`
+            })}`
           : stat.value;
 
         return (
