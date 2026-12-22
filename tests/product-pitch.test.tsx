@@ -30,9 +30,10 @@ const catalogues = Object.fromEntries(
   ]),
 ) as Record<(typeof SUPPORTED_LOCALES)[number], Catalogue>;
 
-// Founder direction 2026-11-02: Braavolabs, LifeOS and the five Motion apps
-// each carry a short promotional read. Burun Farkı is out of scope.
-const PITCHED = ["braavolabs", "lifeos", "ostinato", "choreia", "gravita", "jablab", "lissom"] as const;
+// Founder direction 2026-11-02: Braavolabs, LifeOS and Ostinato carry a short promotional read.
+// Since YL-024b6 (2026-12-22) the four research products carry none (tests/research-products.test.ts).
+// Burun Farkı is out of scope.
+const PITCHED = ["braavolabs", "lifeos", "ostinato"] as const;
 
 function parts(copy: Copy) {
   return [1, 2, 3, 4].filter((n) => copy[`pitch${n}Body`] !== undefined);

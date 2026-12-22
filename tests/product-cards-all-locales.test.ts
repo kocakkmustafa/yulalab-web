@@ -5,7 +5,7 @@ import { FLAGSHIP_SLUGS } from "@/components/landing/scene3-products";
 import { localized } from "@/lib/localized";
 import { projects } from "@/data/projects";
 import { publicRegistry } from "@/data/public-registry";
-import { CLOSED_TEST_HREF, firstPublicLink, isComingSoon, storeLinksOf } from "@/lib/store-slots";
+import { CLOSED_TEST_HREF, firstPublicLink, isComingSoon, isResearch, storeLinksOf } from "@/lib/store-slots";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { STATUS_PILL_KEY } from "@/lib/status-pill-key";
 
@@ -17,10 +17,10 @@ const EXPECTED = {
   braavolabs: { lifecycle: "beta", pill: "beta", store: "apps.apple.com", primary: "web" },
   lifeos: { lifecycle: "live", pill: "live", store: "apps.apple.com", primary: "appstore" },
   ostinato: { lifecycle: "live", pill: "live", store: "apps.apple.com", primary: "appstore" },
-  gravita: { lifecycle: "research", pill: "comingSoon", store: null, primary: "none" },
-  lissom: { lifecycle: "research", pill: "comingSoon", store: null, primary: "none" },
-  jablab: { lifecycle: "research", pill: "comingSoon", store: null, primary: "none" },
-  choreia: { lifecycle: "research", pill: "comingSoon", store: null, primary: "none" },
+  gravita: { lifecycle: "research", pill: "research", store: null, primary: "none" },
+  lissom: { lifecycle: "research", pill: "research", store: null, primary: "none" },
+  jablab: { lifecycle: "research", pill: "research", store: null, primary: "none" },
+  choreia: { lifecycle: "research", pill: "research", store: null, primary: "none" },
 } as const;
 
 type Msgs = {
@@ -43,7 +43,8 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
     const record = publicRegistry.find((r) => r.slug === slug)!;
     expect(record.lifecycle).toBe(exp.lifecycle);
     expect(STATUS_PILL_KEY[project.status]).toBe(exp.pill);
-    expect(isComingSoon(project)).toBe(exp.pill === "comingSoon");
+    expect(isComingSoon(project)).toBe(false);
+    expect(isResearch(project)).toBe(exp.pill === "research");
 
     // every real link: https, no closed-test listing, no placeholder
     const real = project.links.filter((l) => l.href);
@@ -85,23 +86,27 @@ describe("product cards and pages: status, buttons and text in all 14 languages"
   it.each(SUPPORTED_LOCALES.map((l) => [l]))("%s: product text matches the status shown", async (locale) => {
     const m = await load(locale);
     const soonLabel = m.status.comingSoon;
+    const researchLabel = m.status.research;
     expect(soonLabel).toBeTruthy();
+    expect(researchLabel).toBeTruthy();
     for (const [slug, exp] of Object.entries(EXPECTED)) {
       const p = m.product[slug];
-      for (const key of ["eyebrow", "lede", "ctaTitle", "ctaBody", "ctaPrimary", "ctaSecondary", "r4v"]) {
+      const keys = exp.pill === "research" ? ["eyebrow", "lede", "ctaTitle", "ctaBody", "ctaSecondary"] : ["eyebrow", "lede", "ctaTitle", "ctaBody", "ctaPrimary", "ctaSecondary", "r4v"];
+      for (const key of keys) {
         expect(p?.[key]?.trim(), `${locale}.product.${slug}.${key}`).toBeTruthy();
       }
-      if (exp.pill === "comingSoon") {
-        // research: the page says "coming soon" where it states status, and its
-        // button is not a store button
-        expect(p.eyebrow, `${locale} ${slug} eyebrow`).toContain(soonLabel);
-        expect(p.r4v, `${locale} ${slug} r4v`).toContain(soonLabel);
-        expect(p.ctaPrimary).toBe(soonLabel);
+      if (exp.pill === "research") {
+        // research (YL-024b6): "in research", never "coming soon"; no primary button text, no status row
+        expect(p.ctaTitle, `${locale} ${slug} ctaTitle`).toBe(researchLabel);
+        expect(p.eyebrow, `${locale} ${slug} eyebrow`).not.toContain(soonLabel);
+        expect(p.ctaPrimary).toBeUndefined();
+        expect(p.r4v).toBeUndefined();
       } else {
-        // live or beta: never "coming soon" in the status places
+        // live or beta: never "coming soon" or "in research" in the status places
         expect(p.eyebrow, `${locale} ${slug} eyebrow`).not.toContain(soonLabel);
         expect(p.r4v, `${locale} ${slug} r4v`).not.toContain(soonLabel);
         expect(p.ctaPrimary).not.toBe(soonLabel);
+        expect(p.ctaPrimary).not.toBe(researchLabel);
       }
     }
     // YL-024b: the coding agent and the Company are roadmap items in the showcase,

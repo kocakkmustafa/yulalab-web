@@ -25,15 +25,15 @@ afterEach(cleanup);
 // purpose: deriving it from the data under test would let a wrong status
 // pass. It mirrors the registry lifecycle (publicRegistry) as of
 // 2026-12-01 (WEB-011: Ostinato on the App Store): two live, one beta, four not yet published.
-type PillKey = "live" | "beta" | "comingSoon";
+type PillKey = "live" | "beta" | "research";
 const EXPECTED: Record<string, { lifecycle: string; pill: PillKey }> = {
   braavolabs: { lifecycle: "beta", pill: "beta" },
   lifeos: { lifecycle: "live", pill: "live" },
-  gravita: { lifecycle: "research", pill: "comingSoon" },
-  lissom: { lifecycle: "research", pill: "comingSoon" },
-  jablab: { lifecycle: "research", pill: "comingSoon" },
+  gravita: { lifecycle: "research", pill: "research" },
+  lissom: { lifecycle: "research", pill: "research" },
+  jablab: { lifecycle: "research", pill: "research" },
   ostinato: { lifecycle: "live", pill: "live" },
-  choreia: { lifecycle: "research", pill: "comingSoon" },
+  choreia: { lifecycle: "research", pill: "research" },
 };
 
 function renderProduct(slug: string, locale: "tr" | "en") {
@@ -62,7 +62,7 @@ describe("product page shows the correct status per product", () => {
     it.each(Object.entries(EXPECTED))("%s: hero pill and #durum section say the expected status", (slug, expected) => {
       const { container } = renderProduct(slug, locale);
       const label = messages.status[expected.pill];
-      const wrong = (["live", "beta", "comingSoon"] as const)
+      const wrong = (["live", "beta", "research", "comingSoon"] as const)
         .filter((key) => key !== expected.pill)
         .map((key) => messages.status[key])
         .filter((text) => text !== label);
@@ -82,7 +82,7 @@ describe("product page shows the correct status per product", () => {
       expect(pills.every((text) => text === label), `${slug}: pills ${JSON.stringify(pills)} ≠ "${label}"`).toBe(true);
     });
 
-    it.each(Object.entries(EXPECTED).filter(([, v]) => v.pill === "comingSoon"))(
+    it.each(Object.entries(EXPECTED).filter(([, v]) => v.pill === "research"))(
       "%s: not published, so no store link is offered",
       (slug) => {
         const { container } = renderProduct(slug, locale);
