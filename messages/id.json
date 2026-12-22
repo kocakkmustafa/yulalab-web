@@ -374,14 +374,14 @@
     },
     "braavolabs": {
       "eyebrow": "Produk 03 · Perusahaan AI milik Anda sendiri",
-      "lede": "Obrolan, tugas terjadwal, dan biaya setiap eksekusi yang selalu terlihat, semuanya dikelola dari web dan ponsel Anda. Agen pemrograman dan perusahaan AI berisi agen siap pakai yang berjalan di komputer Anda ada dalam rencana pengembangan.",
+      "lede": "Obrolan, tugas terjadwal, dan biaya setiap eksekusi yang selalu terlihat, semuanya dikelola dari web dan aplikasi iOS. Agen pemrograman dan perusahaan AI berisi agen siap pakai yang berjalan di komputer Anda ada dalam rencana pengembangan.",
       "pitchTitle": "Ubah AI dari satu model menjadi sebuah tim.",
       "pitch1Title": "Tanyakan ke beberapa model sekaligus.",
       "pitch1Body": "Ajukan pertanyaan yang sama ke model dari Anthropic, OpenAI, Google, Mistral, dan penyedia lainnya, lalu bandingkan jawabannya. Anda bekerja dengan kunci Anda sendiri, dalam antarmuka yang tersedia dalam 14 bahasa.",
       "pitch2Title": "Serahkan pekerjaannya, pilih jamnya.",
-      "pitch2Body": "Bangun alur dari blok penyusun yang masing-masing mengerjakan satu tugas untuk pekerjaan seperti “periksa harga pesaing setiap pagi”, lalu jadwalkan. Langkah, token, dan biaya setiap eksekusi tercatat di buku besar, dan Anda mengelola persetujuan serta eksekusi dari ponsel.",
+      "pitch2Body": "Bangun alur dari blok penyusun yang masing-masing mengerjakan satu tugas untuk pekerjaan seperti “periksa harga pesaing setiap pagi”, lalu jadwalkan. Langkah, token, dan biaya setiap eksekusi tercatat di buku besar, dan Anda mengelola persetujuan serta eksekusi dari web dan aplikasi iOS.",
       "pitch3Title": "Berikutnya: Perusahaan.",
-      "pitch3Body": "Perusahaan AI berisi agen siap pakai untuk pekerjaan pasar, konten, suara pelanggan, keuangan, dan teknis, di bawah seorang Manajer Umum. Berjalan di komputer Anda, dengan bagan organisasi serta model dan status setiap agen dalam satu panel.",
+      "pitch3Body": "Perusahaan AI berisi agen siap pakai untuk pekerjaan pasar, konten, suara pelanggan, keuangan, dan teknis, di bawah seorang Manajer Umum. Direncanakan berjalan di komputer Anda, dengan bagan organisasi serta model dan status setiap agen dalam satu panel.",
       "s1Kicker": "01 — Fungsinya",
       "a1Title": "Otomatisasi yang tetap mudah dibaca.",
       "a1Body": "Otomatisasi dibangun dari blok-blok yang masing-masing menjalankan satu tugas, bukan dari templat siap pakai; alurnya terbentuk dari cara Anda menyusunnya.",
@@ -998,7 +998,7 @@
         "s1": {
           "product": "Braavolabs",
           "intent": "Jelaskan sebuah tugas.",
-          "result": "Agen obrolan dan pemrograman mengerjakannya; Anda melihat biaya setiap proses."
+          "result": "Agen obrolan mengerjakannya; Anda melihat biaya setiap proses."
         },
         "s2": {
           "product": "LifeOS",

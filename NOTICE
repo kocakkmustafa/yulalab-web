@@ -78,6 +78,23 @@ b) Hanken Grotesk
    https://github.com/marcologous/hanken-grotesk/blob/master/OFL.txt (both
    read 2026-12-15; the two files carry the same line).
 
+c) IBM Plex Mono
+   Used for: menu, label and code text (weights 400 and 500; loaded with
+   next/font/google in src/app/[locale]/layout.tsx, which downloads the font at
+   build time and serves it from this site's own domain).
+   License: SIL Open Font License 1.1, https://openfontlicense.org
+   Source:  Google Fonts, https://fonts.google.com/specimen/IBM+Plex+Mono
+   Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+   (The font is used unmodified, so the Reserved Font Name rule is not
+   touched.) The line is the first line of the official OFL.txt of the font:
+   https://github.com/google/fonts/blob/main/ofl/ibmplexmono/OFL.txt and
+   https://github.com/IBM/plex/blob/master/packages/plex-mono/LICENSE.txt (both
+   files are byte-identical). An earlier version of this notice carried
+   "All rights reserved" and a trademark sentence taken from another Yula Lab
+   product's licence file; neither is in the official text, so both were
+   removed. No package for this font exists in this repository's node_modules,
+   because the font is fetched at build time. Compared 2026-12-22.
+
 
 4. Everything else
 ------------------

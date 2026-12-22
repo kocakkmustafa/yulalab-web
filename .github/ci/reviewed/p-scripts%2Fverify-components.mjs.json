@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/verify-components.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "a45de076f09641a90b7810eac0dd5832464d7edf125d7b9375d001ed5629ffda",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-082: component, licence and exception list, check script and its test (new files, not shipped) YL-082: review fixes to the new list, check script and test"
+}
