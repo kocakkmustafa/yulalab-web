@@ -130,6 +130,62 @@ test("opening card, scripts never arrive: the main link opens the linear documen
   });
 });
 
+// YL-041: WebGL is withheld in the page, so this also holds on a machine with a graphics card.
+test.describe("no 3D on this device", () => {
+  for (const { locale, path, lang, dir } of FIRST_VIEW_LOCALES) {
+    test(`${locale}: the full page with its large title is painted before any script file arrives, and stays where it is`, async ({ browser }) => {
+      test.setTimeout(90_000);
+      const context = await browser.newContext({ ...PHONE_CONTEXT, locale: lang });
+      try {
+        const page = await context.newPage();
+        const held: (() => void)[] = [];
+        let open = false;
+        await page.route(SCRIPT, async (route) => {
+          if (!open) await new Promise<void>((release) => held.push(release));
+          await route.continue().catch(() => {});
+        });
+        await page.addInitScript(() => {
+          const original = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+            return kind.startsWith("webgl") ? null : (original as (...args: unknown[]) => unknown).call(this, kind, ...rest);
+          } as typeof original;
+          const paints: string[] = [];
+          (window as unknown as { __largest: string[] }).__largest = paints;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) paints.push((entry as PerformanceEntry & { element?: Element }).element?.tagName ?? "?");
+          }).observe({ type: "largest-contentful-paint", buffered: true });
+        });
+        await page.goto(path, { waitUntil: "commit" });
+        const root = page.locator(ROOT);
+        await expect(root).toHaveAttribute("data-first-view", "none", { timeout: 30_000 });
+        await expect(root, "React has not run").toHaveAttribute("data-experience-mounted", "false");
+        await expect(page.locator("[data-yula-loader]")).toBeHidden();
+        const title = page.locator("main h1");
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const before = (await title.boundingBox())!;
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __largest: string[] }).__largest.length)).toBeGreaterThan(0);
+        // Two frames, so the paint of the full page is in the list.
+        await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+        await page.waitForTimeout(300);
+        await expectTitle(page, lang, dir);
+        const tags = await page.evaluate(() => (window as unknown as { __largest: string[] }).__largest);
+        expect(tags.at(-1), "the largest paint is the title").toBe("H1");
+        const paints = tags.length;
+        open = true;
+        held.forEach((release) => release());
+        await expect(root).toHaveAttribute("data-experience-mounted", "true", { timeout: 45_000 });
+        await expect(root).toHaveAttribute("data-experience-fallback", "true");
+        await page.waitForTimeout(500);
+        expect(await page.evaluate(() => (window as unknown as { __largest: string[] }).__largest.length), "no larger paint after the scripts").toBe(paints);
+        const after = (await title.boundingBox())!;
+        for (const side of ["x", "y", "width", "height"] as const) expect(Math.abs(after[side] - before[side]), side).toBeLessThanOrEqual(1);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+});
+
 // YL-041: scripts named in the HTML of the home page, counted like scripts/quality/js-budget.mjs does for the build with
 // the opening off. Finished build 9bfd37c4: 214209 B, before the message parser (9 KB) and framer-motion left the pages.
 // Only ever lowered; the 3D file itself is asked for later.

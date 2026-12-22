@@ -662,7 +662,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (c43a8350… → dfcb2a9a…, `shasum -a 256`); not a founder or legal approval.
     # YL-041h (2026-12-23, order of 06:55): one rule added: while html carries data-mono-later, --font-mono names the fallback faces; no other rule changed
     # (dfcb2a9a… → 1573d846…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/globals.css": "1573d846fcf391ddfe8d451995f519e5e2455ed7b6ec3dda8239ddbd059c1b3d",
+    # YL-041 (question 26, waits for his answer): two rules at the end for a visitor without usable 3D (opening card and sound button hidden)
+    # (1573d846… → 678ceb05…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/globals.css": "678ceb05d8760c901f60d79c50ab904790ecc1eb96123d9fcd9bd98f9510f931",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",

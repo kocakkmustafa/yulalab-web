@@ -1310,3 +1310,8 @@ html:has([data-yula-experience="true"]):not(:has([data-experience-static="true"]
 /* W7 A2 (Y6, Y10): the inner-page ground is the single fixed glow above; ambient blobs and the second plus lattice go. */
 .ambient { background: none; }
 .ambient::after { display: none; }
+
+/* YL-041: no usable 3D on this device (components/landing/PageWithout3d.tsx): the page opens without the opening card. */
+[data-first-view="none"] [data-yula-loader] { display: none; }
+/* The sound button needs React; its place is kept. */
+[data-first-view="none"] [data-sound-control] { visibility: hidden; }

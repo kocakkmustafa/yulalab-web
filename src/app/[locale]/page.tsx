@@ -277,10 +277,12 @@ export default async function LandingPage({
   // Kept inline, with the import() inside the branch, so the bundler drops it on a flag-off build.
   if (process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1") {
     const { YulaExperience } = await import("@/components/experience/YulaExperience");
+    const { PageWithout3d } = await import("@/components/landing/PageWithout3d");
     return (
       <>
         <TrackView event="home_view" />
         <YulaExperience products={experienceProducts} copy={copy} />
+        <PageWithout3d />
         <HomeScenes locale={locale} now={now} />
       </>
     );
