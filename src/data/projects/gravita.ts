@@ -1,11 +1,12 @@
 import type { ProjectConfig } from "@/lib/types";
+import { nameFromRecord, statusFromRecord } from "./from-record";
 
 export const gravita: ProjectConfig = {
   slug: "gravita",
-  name: "Gravita",
+  name: nameFromRecord("gravita"),
   monogram: "G",
   kind: ["mobile"],
-  status: "research",
+  status: statusFromRecord("gravita"),
   category: {
     tr: "Kalistenik ve Kuvvet Pratiği",
     en: "Calisthenics & Strength Practice",
