@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS } from "./helpers/fake-template-ids";
 
+// Visibly made up, in the shape of a browser session token (32 hex characters).
+const SESSION = "deadbeef".repeat(4);
+
 /**
  * YL-078: made-up personal data goes into every API route (body, query, headers) and comes back
  * inside the error the database throws (message, cause, detail, name, code). Everything the process
@@ -91,7 +94,7 @@ const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
     bodies: [{ requestId: "7b1f8a52-0c1d-4e57-9a43-0f3c1f6f2a11", assignedTo: "staff-1", product: null }], line: "data request completion failed",
   },
   "/api/events": {
-    bodies: [{ v: 1, event: "product_view", locale: "tr", page: "/projects/lifeos", product: "lifeos", session: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6" }],
+    bodies: [{ v: 1, event: "product_view", locale: "tr", page: "/projects/lifeos", product: "lifeos", session: SESSION }],
     line: "attribution write failed",
   },
   "/api/field-speed": {
