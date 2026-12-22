@@ -1,0 +1,45 @@
+name: Age of the newest backup copy (disabled until the founder steps)
+# YL-055. Red when the newest copy at the private target is older than 20 hours, whatever the reason: the copying job did not
+# start, failed, or somebody removed copies. Red too when a copy is there longer than the 7 days the privacy facts name
+# (src/data/privacy-facts.ts): then the provider's rule that removes old copies is missing. It looks at the target itself, not at the runs of another workflow.
+#
+# DISABLED like db-backup.yml: manual trigger only. Its secrets lie in an environment of its own, `backup-watch` (limited to
+# main), because this access may only LIST and READ the copies: YULA_BACKUP_TARGET_URL, YULA_BACKUP_TARGET_KEY_ID,
+# YULA_BACKUP_TARGET_SECRET, optional YULA_BACKUP_TARGET_REGION. One missing: red.
+# To turn it on, in the same change as the timer of db-backup.yml, add under `on:`
+#   schedule:
+#     - cron: '47 * * * *'
+# Every hour, because GitHub starts late (gaps of more than 4 hours were seen on an hourly timer).
+# Not caught: GitHub stops ALL timers of a public repository after 60 days without a change, this one included.
+'on':
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: backup-age
+  cancel-in-progress: false
+jobs:
+  age:
+    name: Newest copy not older than 20 hours
+    environment: backup-watch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Ask the private target
+      shell: bash
+      env:
+        YULA_BACKUP_TARGET_URL: ${{ secrets.YULA_BACKUP_TARGET_URL }}
+        YULA_BACKUP_TARGET_KEY_ID: ${{ secrets.YULA_BACKUP_TARGET_KEY_ID }}
+        YULA_BACKUP_TARGET_SECRET: ${{ secrets.YULA_BACKUP_TARGET_SECRET }}
+        YULA_BACKUP_TARGET_REGION: ${{ secrets.YULA_BACKUP_TARGET_REGION }}
+      run: node scripts/backup/private-target.mjs newest --max-age-hours 20 --keep-days 7

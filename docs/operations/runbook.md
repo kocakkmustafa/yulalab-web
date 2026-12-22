@@ -2,7 +2,7 @@
 
 Durum: 2026-12-02 itibarıyla geçerli. Kapsam: Netlify kredi takibi, deploy kapısı ve yayın tetiği, yayın sonrası doğrulama, uptime alarmı, geri alma, `links.yulalab.com`, zamanlı işlevler ve iş akışları, form kotası, sır sızıntısı. Kurucu kartları §11'dedir (2026-12-02 masa başı tatbikat düzeltmeleri dahil).
 
-**Bu belge yalnız `main`'dedir** (2026-12-02): `release/2026-12`'de yoktur. İlk yayından önce belge yayın dalına PR ile taşınır (yayın öncesi iş; taşınmadan yayın dalında "runbook yok" olur).
+**Bu belge yalnız `main`'dedir** (2026-12-02): yayın dalında yoktur. İlk yayından önce belge yayın dalına PR ile taşınır (yayın öncesi iş; taşınmadan yayın dalında "runbook yok" olur).
 
 2.0 kabul tablosu (on iki alan, satır satır kanıt): [`acceptance-2.0.md`](acceptance-2.0.md).
 
@@ -78,7 +78,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 
 `main`'e giden her PR başlığı `[skip netlify]` ya da `release:` taşımalıdır; CI'daki `Deploy kapısı` işi aksi halde kırmızı olur. Bu kapı `main` için zorunlu kontroldür; yalnız `main`'e giden PR'larda koşar.
 
-**Kural:** `release/2026-12` dahil bütün yayın dallarına değişiklik **yalnız PR + yeşil CI** ile girer; doğrudan push, force push, `--admin` ve bypass yoktur.
+**Kural:** bütün yayın dallarına değişiklik **yalnız PR + yeşil CI** ile girer; doğrudan push, force push, `--admin` ve bypass yoktur.
 
 **ÜRETİM DALI UYARISI (kritik):**
 - README, `main`'in üretimi otomatik yayınladığını söyler. `release/2026-12`'yi üretime almak, **kurucunun Netlify panelinde üretim dalını `release/2026-12`'ye çevirmesini** gerektirir (para, sır ya da silme içermeyen elle iş). Üretim dalı `main` iken `release/2026-12`'ye `release:` birleştirmek üretim yayını **yapmaz**.
@@ -99,7 +99,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 2. Tetik, `release/2026-12`'ye giden bir PR'ın birleşme commit'idir. PR başlığı **satır başında** `release:` ile başlar, iki nokta hemen ardından, küçük harf: `release: 2026-12 ilk yayın (sahnesiz)`.
 3. Birleştirme komutu (merge commit; gövde satırı açıkça verilir, böylece tarama commit'inde `release:` satırı garanti olur): `gh pr merge <N> --merge --body "release: 2026-12 ilk yayın (sahnesiz)"`. **`--body` ZORUNLUDUR ve yalnız bu yol kullanılır; squash yolu yoktur.** Neden: squash'ta GitHub gövdeye PR'ın commit mesajlarını koyar ve bu depoda her commit `[skip netlify]` taşıdığı için Netlify derlemeyi `ignore` betiğine gelmeden **sessizce atlar** (tetik çalışmaz, yayın olmaz). Merge commit'te varsayılan gövde PR başlığıdır; yine de açık `--body` her durumda `release:` satırını garanti eder. `--admin` yok.
 4. Betik **tüm commit mesajını** tarar, yalnız ilk satırı değil (GitHub merge commit'inde başlık gövdededir). `release` sözcüğü satır başında değilse (`docs: how to release: later`) tetik sayılmaz. Betik büyük harfli `Release:` ya da baştaki boşluklu başlığı tetik saymaz (başlık kapısı `deploy-title-gate.py` bunları kabul eder; sonuç güvenli yöndedir: kapıdan geçer ama derleme iptal olur, yani yayın başlamaz). Etiket yolu: `release-*` ya da `release/*` etiketi yalnız bir push'la birlikte derleme başlatır; asıl yol commit mesajıdır.
-5. **Uyarı:** başlık kapısı (`Deploy kapısı`) yalnız `main`'e giden PR'larda koşar; `release/2026-12`'ye giden PR'larda başlığı denetleyen kapı yoktur. Bu yüzden `release:` başlığı yalnız bilinçli yayın PR'ına yazılır (üretim dalı `release/2026-12` iken her `release:` birleşmesi ~15 kredilik yayındır); diğer yayın dalı PR'ları `[skip netlify]` taşır.
+5. **Uyarı:** başlık kapısı (`Deploy kapısı`) yalnız `main`'e giden PR'larda koşar; yayın dalına giden PR'larda başlığı denetleyen kapı yoktur. Bu yüzden `release:` başlığı yalnız bilinçli yayın PR'ına yazılır (üretim dalı `release/2026-12` iken her `release:` birleşmesi ~15 kredilik yayındır); diğer yayın dalı PR'ları `[skip netlify]` taşır.
 6. **Kuru prova (2026-12-02; canlıya yayınsız):** gerçek `.github/netlify/ignore-build.sh` geçici git deposunda `CONTEXT=production` ile iki yönde koşuldu: `release:` merge/düz commit/`release-*` etiketi (squash yolu denendi ama depoda KULLANILMAZ, md.3 `--body` uyarısı) → çıkış 1 (DERLE); sıradan commit, `[skip netlify]` birleşmesi, satır başında olmayan `release:`, ilgisiz etiket, okunamayan commit → çıkış 0 (İPTAL); `deploy-preview` ve `branch-deploy` betikle değişmez. Başlık kapısı: `release:` ve `[skip netlify]` geçer, işaretsiz başlık kırmızı. Çıktı yönetim kayıt sisteminde (depo dışı); aynı senaryolar depoda `.github/ci/test-netlify-ignore.py` içinde kalıcıdır. **Netlify'ın gerçek derleme ortamında `git log`/etiket okunabilirliği ilk üretim derleme logundan doğrulanacak** (§9 md.12).
 
 **Mağaza zorunlu adresler (canlı doğrulamada ve geri alma ölçütünde):** tr öneksiz, diğer 13 dil `/<dil>` önekiyle (örn. `/en/privacy/lifeos`); tam 14 dil taraması `live-readback.py`'dedir.
@@ -118,7 +118,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 1. **0–3 dk:** panelde son yayın "Published" ve kaynak commit `release:` birleşmesi (kurucu ya da Yönetim okur).
 2. **3–5 dk:** her mağaza zorunlu adres için durum kodu (gövde için §2 md.1'deki komutu kullan): `for p in /privacy /privacy/lifeos /privacy/motion /privacy/braavolabs /privacy/burunfarki /terms /contact /support /delete-account/lifeos /delete-account/motion /portfolio-registry.json; do printf '%s ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "https://yulalab.com$p"; done`. **Hepsi 200 olmalı.**
 3. **5–9 dk:** `python3 -I scripts/release/live-readback.py <out.json> [yerel-taban]` ile canlı ile yerel derleme karşılaştırılır (varsayılan yerel taban `http://localhost:3345`: önce `pnpm exec next start -p 3345`; yerel `next start` ağır iştir: ortak ağır iş kilidi altında koşulur).
-3b. **Mağaza kayıtları:** `store-readback` iş akışı elle tetiklenir (Actions → "Daily store readback" → Run workflow; kredi harcamaz) ve yeşil görülür: site açıkken kayıt defterindeki canlı mağaza/web yüzeylerini okur.
+3b. **Mağaza kayıtları:** `store-readback` iş akışı elle tetiklenir (Actions → "Daily store readback" → Run workflow; kredi harcamaz) ve yeşil görülür: mağaza sayfalarını ve mağazaların tuttuğu bütün adresleri okur (`store-readback.md`).
 4. **Karar:** hepsi 200 + readback eşit + `store-readback` yeşil → kayıt: yeni "dönüş noktası" (bu yayının kimliği + kaynak SHA) ve sayaç +1. **Bir mağaza zorunlu adresi 200 değilse → hemen §5 madde 3 (doğrudan geri alma)**; ileri düzeltme beklenmez.
 5. **10. dk:** Yönetim'e tek satır: `canlı doğrulama: n/n adres 200 · readback eşit/fark · karar`.
 
@@ -138,7 +138,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 **Sınırlar:**
 - Upptime'ın `Setup CI` ve `Update Template CI` iş akışları kapalıdır (varsayılan belirteçte `workflows` izni yok; çözüm bir kişisel belirteç sırrı girmektir, bu kurucu kararıdır). `.upptimerc.yml` değişirse iş akışları yeniden üretilmez; adres listesi değişikliği kurucu işidir.
 - Alarm bir insana yalnız GitHub bildirimiyle ulaşır (web, mobil uygulama ya da e-posta; kurucunun bildirim ayarına bağlı). İkinci bir kanal yok. Öneri: kurucu GitHub bildirimini e-posta ve mobil için açar, bir test issue'suyla kanıtlar.
-- `store-readback` zamanlaması şu an kapalıdır (`workflow_dispatch`); site açılıp bildirim kanalı bağlıyken zamanlama (`17 4 * * *`) geri açılacaktır.
+- `store-readback` zamanlaması şu an kapalıdır (`workflow_dispatch`); elle yeşil bir çalışma ve kurucunun alıcı/yöntem sözünden sonra zamanlama (`17 4 * * *`) açılır: `store-readback.md`.
 - **Netlify zamanlı işlevlerin hataları bu kanala bağlı değildir:** `mail-drain`/`purge-daily` hatası yalnız Netlify işlev günlüğünde görünür (§6).
 
 **Müdahale (issue açıldı):**

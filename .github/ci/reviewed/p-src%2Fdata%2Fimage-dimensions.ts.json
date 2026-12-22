@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/image-dimensions.ts",
   "publishedSha256": null,
-  "candidateSha256": "ca348fc57e4b2d826096fd71edebf57670cc949293f298e915f9271cab43d843",
+  "candidateSha256": "97bbc84c7b28b14806c558f7f9f763fb2f59d931ea58fdf2141ecc8cc843ef76",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-247 (2026-12-17): the stale Ostinato course preview (0/60 next to 235 lessons) is removed from this file's data/expectations; no other change. YL-024b6 part 2: count pictures off, disclaimers off, wording"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. WEB-247 (2026-12-17): the stale Ostinato course preview (0/60 next to 235 lessons) is removed from this file's data/expectations; no other change. YL-024b6 part 2: count pictures off, disclaimers off, wording YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md"
 }

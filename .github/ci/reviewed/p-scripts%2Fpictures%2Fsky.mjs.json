@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/pictures/sky.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "52a1cdbb161df8985a9f5a763c80be0ad833559cde4e453974aa28c391bc0004",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md YL-082 (2026-12-22): loop variables renamed, because the Python isolation check reads the old name as a call; the drawn picture is byte-identical"
+}
