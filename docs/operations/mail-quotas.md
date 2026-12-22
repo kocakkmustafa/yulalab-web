@@ -47,7 +47,7 @@ A full limit defers a queued mail: nothing is marked, no attempt is spent, and i
 
 1. **Verification mail of a data request** goes first and may use the own part except the summary's places. Its link lives 24 hours **from
    sending**, so waiting does not shorten it.
-2. **Single lead note**: staff mail gets 40 % of the own part (as today), and notes stop before the summary does.
+2. **Single lead note**, and the note about a verified data request (staff-notice.md, off by default): staff mail gets 40 % of the own part (as today), and notes stop before the summary does.
 3. **Summary**, which also carries the warnings: one place a day, 31 a month, never more than half of the staff part.
 
 If verification mails use all the rest, single notes stop completely until there is room.

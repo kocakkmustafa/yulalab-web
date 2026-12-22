@@ -19,6 +19,7 @@ import {
   openMailRoom,
   quotaHeldLongerThan,
   OUTBOX_MAX_ATTEMPTS,
+  STAFF_HAS_ROOM,
 } from "@/server/mail-admission";
 import {
   type ClientSource,
@@ -50,8 +51,10 @@ import {
 import type {
   DrainResult,
   MailTransport,
-  OutboxEventType,
+  QueuedMailType,
 } from "@/server/mail-types";
+import { isDataRequestProduct } from "@/server/data-requests";
+import { type MailEvent, staffNotice } from "@/server/staff-notice";
 
 /**
  * WEB-069 slice 2: this module is the public face of the outbox consumer. The
@@ -135,13 +138,23 @@ const NOT_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' IS DISTINCT FROM 
 const IS_DEFERRED = `payload_json->>'${DEFERRED_PAYLOAD_KEY}' = 'true'`;
 /** The alert row (raiseAlert): a reason to send the summary, never a lead. */
 /**
- * WEB-206: the staff notice of a verified data request (migration 0012) has no mail template and no
- * recipient by design; it parks in the queue until purge_at. It is NOT counted as `unaddressable`, or
- * every verified request would keep the mail monitor red for 30 days and hide a real failure. Every other
+ * WEB-206, YL-063: while the staff notice of a verified data request (migration 0012) is switched off, it parks in
+ * the queue until purge_at. It is NOT counted as `unaddressable` then, or
+ * every verified request would keep the mail monitor red for 30 days and hide a real failure. Switched on without a
+ * valid recipient it is counted (staff-notice.ts). Every other
  * undeliverable type (and any row that ran out of attempts, `dead`) is still counted.
  */
 export const PARKED_STAFF_NOTICE_EVENT = "data_request_staff_notice";
 const NOT_PARKED = `event_type <> '${PARKED_STAFF_NOTICE_EVENT}'`;
+/** This role may not delete a notice whose request is gone (0004): it is passed over, and the purge takes it. */
+const NOTICE_HAS_REQUEST = `(event_type <> '${PARKED_STAFF_NOTICE_EVENT}' OR EXISTS (
+  SELECT 1 FROM data_requests AS r WHERE r.id = event_outbox.aggregate_id AND r.verification_state = 'verified'))`;
+/** A staff notice that nobody has sent for this long is reported. */
+export const STAFF_NOTICE_OVERDUE_HOURS = 24;
+/** The provider took it; its word "delivered" is expected within this time, then the row counts as held. */
+export const DELIVERY_CONFIRMATION_HOURS = 2;
+const AWAITS_CONFIRMATION = `(event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND attempts = 0
+  AND send_started_at > now() - interval '${DELIVERY_CONFIRMATION_HOURS} hours')`;
 const IS_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true'`;
 const NOT_ALERT = `payload_json->>'${ALERT_PAYLOAD_KEY}' IS DISTINCT FROM 'true'`;
 /** A data-request verification mail the admission found no free place for. */
@@ -166,7 +179,8 @@ const DATA_REQUEST_HAS_ROOM = `(event_type <> 'data_request_verification'
          AND coalesce(sent.delivered_at, sent.send_started_at) > now() - interval '1 hour' * $5) < $4)`;
 
 /** What a mail is for the quota, and under which of the two numbers it is counted. */
-const KIND_OF: Readonly<Record<OutboxEventType, Exclude<MailKind, "summary">>> = {
+const KIND_OF: Readonly<Record<QueuedMailType, Exclude<MailKind, "summary">>> = {
+  data_request_staff_notice: "note",
   data_request_verification: "verification",
   lead_internal_route: "note",
 };
@@ -186,7 +200,7 @@ type Resolution =
 
 interface OutboxRow {
   id: string;
-  event_type: OutboxEventType;
+  event_type: QueuedMailType;
   aggregate_id: string;
   payload_json: Record<string, unknown>;
   /** Marker of an earlier uncertain attempt, as text (microseconds). */
@@ -230,6 +244,23 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
     return {
       kind: "send", to: internalRoute.value.address, locale: STAFF_PROCESS_LOCALE, displayLocale: null,
       ...(isLocale(page) ? { data: { ...row.payload_json, intent: `${row.payload_json.intent} · Sayfa dili: ${page}` } } : {}),
+    };
+  }
+
+  if (row.event_type === "data_request_staff_notice") {
+    const notice = staffNotice();
+    if (notice.state !== "ready") return { kind: "blocked" };
+    const { rows } = await db.query<{ request_type: string; created_at: Date; display_locale: string | null }>(
+      `SELECT request_type, created_at, display_locale FROM data_requests
+        WHERE id = $1 AND verification_state = 'verified'`, [row.aggregate_id]);
+    if (!rows.length) return { kind: "dropped" };
+    const product = isDataRequestProduct(row.payload_json.product) ? row.payload_json.product : null;
+    return {
+      kind: "send", to: notice.to(product), locale: STAFF_PROCESS_LOCALE, displayLocale: null,
+      data: {
+        requestId: row.aggregate_id, requestType: rows[0].request_type, product,
+        receivedAt: rows[0].created_at.toISOString(), pageLanguage: rows[0].display_locale,
+      },
     };
   }
 
@@ -393,6 +424,7 @@ function emptyDrainResult(): DrainResult {
     delivered: 0, failed: 0, uncertain: 0, budgetExhausted: false,
     skipped: 0, held: null, retrying: null, digests: 0, deferred: null, deferredRequests: null, transient: 0, transientStuck: false, dropped: 0, blocked: 0, remaining: null, dead: null,
     aborted: false, missingConfig: [], quotaState: null, quotaWaiting: null, quotaStuck: false,
+    staffNoticeOverdue: false,
   };
 }
 
@@ -457,8 +489,12 @@ export async function drainOutbox(
   const workDeadline = deadline - DRAIN_TAIL_RESERVE_MS;
   const result = emptyDrainResult();
   const deliverable = deliverableEventTypes();
+  const notice = staffNotice();
+  const noticeOn = notice.state === "ready";
+  /** Switched on with the provider's key: only its signed "delivered" ends a notice (settleMailEvents). */
+  const confirms = notice.state === "ready" && notice.eventsKey !== null;
   /** What the quota held back when this run last looked: event types without room, and rows whose address has had its mails. */
-  let quotaHolds: { types: OutboxEventType[]; ids: string[] } = { types: [], ids: [] };
+  let quotaHolds: { types: QueuedMailType[]; ids: string[] } = { types: [], ids: [] };
   /** The summary was due and found no room. */
   let summaryHeld = false;
   const pending = async () => {
@@ -469,7 +505,7 @@ export async function drainOutbox(
     try {
       const { rows } = await boundedQueries(db, deadline, () => { poisoned = true; }).query<{
         deliverable: number; unaddressable: number; dead: number; deferred: number; held: number;
-        alerts: number; deferred_requests: number; dead_requests: number; retrying: number; counting?: boolean; page_language?: boolean;
+        alerts: number; deferred_requests: number; dead_requests: number; retrying: number; counting?: boolean; page_language?: boolean; notice_overdue?: boolean;
       }>(
         // A held row waits for a person and is counted apart. A verification that will be sent again
         // by itself is still waiting to be sent: it stays in every count below, and in `retrying`.
@@ -479,7 +515,7 @@ export async function drainOutbox(
            count(*) FILTER (
              WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${NOT_DEFERRED})::int AS deliverable,
            count(*) FILTER (
-             WHERE attempts < $1 AND NOT (event_type = ANY($2::text[])) AND ${NOT_PARKED})::int AS unaddressable,
+             WHERE attempts < $1 AND NOT (event_type = ANY($2::text[]))${notice.state === "off" ? ` AND ${NOT_PARKED}` : ""})::int AS unaddressable,
            count(*) FILTER (WHERE attempts >= $1)::int AS dead,
            count(*) FILTER (
              WHERE attempts < $1 AND event_type = ANY($2::text[]) AND ${IS_DEFERRED}
@@ -491,12 +527,14 @@ export async function drainOutbox(
            count(*) FILTER (
              WHERE attempts >= $1 AND event_type = 'data_request_verification')::int AS dead_requests,
            count(*) FILTER (WHERE ${IS_RETRYING})::int AS retrying,
+           ${noticeOn ? `coalesce(bool_or(event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND attempts < $1
+             AND created_at < now() - interval '${STAFF_NOTICE_OVERDUE_HOURS} hours'), false) AS notice_overdue,` : ""}
            (to_regclass('mail_quota_hours') IS NOT NULL) AS counting,
            EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('leads') AND attname = 'display_locale'
                       AND NOT attisdropped AND has_column_privilege(attrelid, attnum, 'SELECT')) AS page_language,
            (SELECT count(*) FROM event_outbox
-             WHERE delivered_at IS NULL AND send_started_at IS NOT NULL AND NOT ${IS_RETRYING})::int AS held
-         FROM event_outbox WHERE delivered_at IS NULL AND (send_started_at IS NULL OR ${IS_RETRYING})`,
+             WHERE delivered_at IS NULL AND send_started_at IS NOT NULL AND NOT ${IS_RETRYING}${confirms ? ` AND NOT ${AWAITS_CONFIRMATION}` : ""})::int AS held
+         FROM event_outbox WHERE delivered_at IS NULL AND (send_started_at IS NULL OR ${IS_RETRYING})${noticeOn ? ` AND ${NOTICE_HAS_REQUEST}` : ""}`,
         [MAX_ATTEMPTS, deliverable],
       );
       if (!rows[0]) throw new Error("outbox counts are unavailable");
@@ -504,7 +542,7 @@ export async function drainOutbox(
         // Not a failure: no attempt is spent and nothing is lost. But one the quota holds longer than any day's quota is seen.
         const queries = boundedQueries(db, deadline, () => { poisoned = true; });
         const held = await queries.query<{
-          waiting: number; old: Array<{ id: string; event_type: OutboxEventType; single: boolean; created_at: string }>;
+          waiting: number; old: Array<{ id: string; event_type: QueuedMailType; single: boolean; created_at: string }>;
         }>(
           `SELECT count(*)::int AS waiting,
                   coalesce(json_agg(json_build_object('id', id, 'event_type', event_type, 'single', ${NOT_DEFERRED}, 'created_at', created_at))
@@ -583,7 +621,7 @@ export async function drainOutbox(
       const { state, room } = await openMailRoom(queries);
       result.quotaState = state;
       if (counting && i === 0) await keepCounting(queries);
-      const hasRoom = (type: OutboxEventType) => !room || room.freeAt(KIND_OF[type]) === null;
+      const hasRoom = (type: QueuedMailType) => !room || room.freeAt(KIND_OF[type]) === null;
       quotaHolds = { types: deliverable.filter((type) => !hasRoom(type)), ids: room?.recipientFull ?? [] };
       const claimed = await queries.query<OutboxRow>(
         `SELECT id, event_type, aggregate_id, payload_json, send_started_at::text AS marked_at
@@ -594,8 +632,8 @@ export async function drainOutbox(
             AND event_type = ANY($3::text[])
             AND ${NOT_DEFERRED}
             AND (send_started_at IS NULL OR $6::boolean OR ${RETRY_IS_DUE})
-            AND ${DATA_REQUEST_HAS_ROOM}
-          ORDER BY (event_type = 'data_request_verification') DESC, (send_started_at IS NOT NULL), created_at, id
+            AND ${DATA_REQUEST_HAS_ROOM}${noticeOn ? ` AND ${STAFF_HAS_ROOM} AND ${NOTICE_HAS_REQUEST}` : ""}
+          ORDER BY (event_type = 'data_request_verification') DESC, ${noticeOn ? `(event_type = '${PARKED_STAFF_NOTICE_EVENT}') DESC, ` : ""}(send_started_at IS NOT NULL), created_at, id
           LIMIT 1
           FOR UPDATE SKIP LOCKED`,
         [MAX_ATTEMPTS, [...handled, ...quotaHolds.ids], deliverable.filter(hasRoom), DATA_REQUEST_MAIL_LIMIT, MAIL_ADMISSION_WINDOW_HOURS,
@@ -679,6 +717,7 @@ export async function drainOutbox(
           return transport.send({
             outboxId: row.id, eventType: row.event_type, to: resolution.to,
             locale: resolution.locale, displayLocale: resolution.displayLocale, data: resolution.data ?? row.payload_json,
+            ...(row.event_type === PARKED_STAFF_NOTICE_EVENT ? { sendMark: marker!.at } : {}),
           }, { signal: controller.signal });
         }, workDeadline - deliveryWriteBudgetMs,
         SEND_TIMEOUT_MS, "send", () => { controller.abort(); });
@@ -736,14 +775,16 @@ export async function drainOutbox(
         );
         if (!refreshed.rowCount) throw new Error("verification delivery state changed after provider acceptance");
       }
+      // Accepted is not delivered: such a note keeps its marker until the provider says so (settleMailEvents).
+      const waits = row.event_type === PARKED_STAFF_NOTICE_EVENT && confirms && sendStarted;
       // Keep the database's clock and delivery/expiry writes in one commit. `created_at` is the web server's clock: if that
       // runs ahead, a plain now() would break delivered_after_creation, and the link in the mail would never work.
       // Every earlier attempt was clearly refused: one mail left, so it takes one place in the daily budget.
       const oneMail = marker?.counted && marker.previous === null;
       await queries.query(
         `UPDATE event_outbox
-            SET delivered_at = greatest(now(), created_at),
-                purge_at = GREATEST(purge_at, now() + interval '24 hours')${oneMail ? ", attempts = 1" : ""}
+            ${waits ? "SET attempts = 0" : `SET delivered_at = greatest(now(), created_at)${oneMail ? ", attempts = 1" : ""}`},
+                purge_at = GREATEST(purge_at, now() + interval '24 hours')
           WHERE id = $1`,
         [row.id],
       );
@@ -811,6 +852,10 @@ export async function drainOutbox(
     if ((after.dead ?? 0) > 0) {
       console.error("queued mail exhausted its retry limit: operator recovery needed");
     }
+    result.staffNoticeOverdue = after.notice_overdue ?? false;
+    if (result.staffNoticeOverdue) {
+      console.error("a note about a verified data request has waited longer than a day");
+    }
     if (result.quotaStuck) {
       console.error("queued mail has waited more than two days for room in the mail quota");
     }
@@ -821,6 +866,44 @@ export async function drainOutbox(
     result.aborted = true; // Preserve completed counts; unknown remains null.
   }
   return result;
+}
+
+/**
+ * YL-063: the provider's own word about the staff notices, already checked for its signature. "Delivered" ends the row.
+ * "Refused" (bounced or dropped after it was accepted) makes it a held row, also when it was thought delivered: every
+ * run reports it until an operator releases it. Word about another send than the row's last one changes nothing, and
+ * neither does the same word twice. A refusal wins over a "delivered" that comes late: it has a count of its own, as a
+ * fifth attempt with a lost answer stands at MAX_ATTEMPTS and may still turn out to be delivered.
+ */
+export async function settleMailEvents(pool: ClientSource, events: readonly MailEvent[]): Promise<{ delivered: number; refused: number }> {
+  const deadline = performance.now() + 5 * DRAIN_DB_TIMEOUT_MS;
+  const db = await acquireClient(pool, deadline);
+  let done = false;
+  try {
+    const queries = boundedQueries(db, deadline, () => {});
+    const settle = async (kind: MailEvent["kind"], set: string, open: string) => {
+      const some = events.filter((event) => event.kind === kind);
+      if (!some.length) return 0;
+      const { rowCount } = await queries.query(
+        `UPDATE event_outbox AS o SET ${set}
+           FROM unnest($1::uuid[], $2::timestamptz[]) AS said (id, mark)
+          WHERE o.id = said.id AND o.event_type = '${PARKED_STAFF_NOTICE_EVENT}' AND ${open}
+            AND o.send_started_at = said.mark`,
+        [some.map((event) => event.outboxId), some.map((event) => event.mark)]);
+      return rowCount ?? 0;
+    };
+    await queries.query(BEGIN_BOUNDED);
+    const delivered = await settle("delivered",
+      "delivered_at = greatest(now(), o.created_at), purge_at = GREATEST(purge_at, now() + interval '24 hours')",
+      `o.delivered_at IS NULL AND o.attempts <= ${MAX_ATTEMPTS}`);
+    const refused = await settle("refused", `delivered_at = NULL, attempts = ${MAX_ATTEMPTS + 1}`,
+      `(o.delivered_at IS NOT NULL OR o.attempts <= ${MAX_ATTEMPTS})`);
+    await queries.query("COMMIT");
+    done = true;
+    return { delivered, refused };
+  } finally {
+    db.release(done ? undefined : true);
+  }
 }
 
 /**

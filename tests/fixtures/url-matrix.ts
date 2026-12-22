@@ -67,6 +67,7 @@ export const DYNAMIC_ROUTES = [
   { path: "/api/data-request", firstStatus: 405 },
   { path: "/api/data-request/complete", firstStatus: 405 },
   { path: "/api/mail", firstStatus: 401 },
+  { path: "/api/mail/events", firstStatus: 405 },
   { path: "/api/purge", firstStatus: 401 },
   // 503 while the proof-of-work challenge is off, 400 (no purpose) while it is on.
   { path: "/api/challenge", firstStatus: [400, 503] },

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { isLocale } from "@/i18n/locales";
 import { isProcessLocale, UNSTATED_PROCESS_LOCALE } from "@/i18n/process-locale";
 import { getPool, isDatabaseConfigured } from "@/server/db";
@@ -23,7 +23,8 @@ import {
   verifyDataRequest,
   type DataRequestType,
 } from "@/server/data-requests";
-import { dataRequestDeliveryMissingConfig } from "@/server/mail";
+import { dataRequestDeliveryMissingConfig, drainWithLease, mailTransport } from "@/server/mail";
+import { staffNotice } from "@/server/staff-notice";
 import {
   altchaEnabled,
   altchaMisconfiguration,
@@ -78,6 +79,26 @@ function allowedOrigin(request: Request): boolean {
 function clientKey(request: Request): string {
   const ip = clientIp(request.headers);
   return ip ? `dsr:${ipCounterSubject(ip)}` : "dsr:unknown";
+}
+
+/**
+ * YL-063: the note to our side leaves right after the answer, not with the next timer. The same bounded run as
+ * /api/mail: if another one is on it, or this one is cut off, the timer does it. Never changes the answer.
+ */
+function sendStaffNoticeNow(): void {
+  if (staffNotice().state !== "ready" || !isDatabaseConfigured("mail")) return;
+  try {
+    after(async () => {
+      try {
+        await drainWithLease(getPool("mail"), mailTransport());
+      } catch (error) {
+        console.error("mail run after a verified data request failed", errorName(error));
+        reportError(error, "/api/data-request");
+      }
+    });
+  } catch (error) {
+    console.error("mail run after a verified data request could not start", errorName(error));
+  }
 }
 
 /**
@@ -143,6 +164,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     try {
       const { verified } = await verifyDataRequest(getPool("intake"), body.token, { now: new Date() });
+      if (verified) sendStaffNoticeNow();
       // 200 either way, with the outcome in the body: a 404 for an unknown
       // token would leak which links are live.
       return NextResponse.json({ verified }, { status: 200 });
