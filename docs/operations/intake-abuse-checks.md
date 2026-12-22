@@ -61,6 +61,28 @@ Every answer that editing a field cannot cure is shown in a live region in the p
 to it. Focus returns to the send button (deletion form: to the address field) and moves to the confirmation on
 success.
 
+## What a person meets in each state, and what proves it
+
+The three forms are contact (consulting uses the same one), studio and deletion. "States" is
+`tests/intake-abuse-states.test.tsx`: all three forms, without a browser. "Browser" is `e2e/contact.spec.ts` and
+`e2e/deletion-form.spec.ts`, which need a build with `LEADS_ENABLED=1` (CI job `leads-open-e2e`; it reports, it does not
+block a merge). The studio form has no browser test of these states.
+
+| State | What the person gets | Proof |
+|---|---|---|
+| Check running | nothing to solve or click; "sending" in the live region, the form marked busy, a second Enter sends nothing | states; browser |
+| Check solved | nothing to notice; the proof goes along once | states; browser, with the real verifier |
+| Proof too old | a new one is made before sending | states; `altcha-proof-hook.test.tsx` |
+| Check failed | sent without a proof, refused with the mail link; the text stays, the next try makes a new proof | states; browser |
+| Body too large, too slow | refusal in the page's language with the mail link | states; deletion form in the browser |
+| Too many | same, "try again later" | states; deletion form in the browser |
+| Same error again | the text is a new node each time, so the live region changes again | states; `account-deletion-request-form.test.tsx`; deletion form in the browser |
+| Server away or fault | "we could not confirm that it arrived", with the mail link | states; browser |
+
+Across the states, deletion form in the browser: keyboard only, accessible names, axe, 320 px without sideways scroll
+(tr, en, ar), field text of 16 px, Arabic right to left, reduced motion. An answer never pulls focus away from another
+place on the page. **Not proven by any test:** what a real screen reader says on a phone.
+
 ## Privacy
 
 - Logs carry fixed text and an error class only: no address, mail, name, message, token or proof.
@@ -69,6 +91,11 @@ success.
   after its end, so on a quiet site a count lives at most 25 hours, a proof 24 h 36 min and a salt 49 hours, plus the
   run's delay. A missed run adds 24 hours: nothing else deletes on a quiet site (runbook §6 says how to see it). The
   purge is OFF today; it must run before either switch is turned on.
+- Every field: `request_gate_buckets` holds `key` (digest), `scope` (name of the rule), `window_start`, `hits`, `expires_at`;
+  `request_gate_salts` holds `day`, `salt`, `created_at`. `tests/intake-abuse-db.test.ts` fails when a column is added, and
+  reads every row of every table and the log after one message and one data request with both checks on: no address or
+  part of one, no browser name, language or page of origin, and no part of the proof.
+- In the browser the check stores nothing: no cookie, no local or session storage.
 - Memory counter: `HMAC(random value of the process, address)`; never stored or logged.
 - The privacy page does not yet name the counter and the ledger. That sentence must be live **before**
   `REQUEST_GATE_ENABLED` or `ALTCHA_ENABLED` is switched on (request in the YL-072 receipt).
@@ -88,7 +115,8 @@ success.
 ## Tests
 
 `tests/intake-abuse.test.ts` (IPv6 rotation, limiter keys, switch values, hostile e-mail value, wrong body type, unreadable clock),
-`tests/intake-abuse-db.test.ts` (one proof in parallel, retry, altered proof, quota edge and reset, wider network, wrong clock; needs a
-disposable PostgreSQL), `tests/intake-abuse-forms.test.tsx` (what the person sees and where focus goes). Already there:
+`tests/intake-abuse-db.test.ts` (one proof in parallel, retry, altered proof, quota edge and reset, wider network, wrong clock, every stored field; needs a
+disposable PostgreSQL), `tests/intake-abuse-forms.test.tsx` (what the person sees and where focus goes),
+`tests/intake-abuse-states.test.tsx` and `e2e/deletion-form.spec.ts` (the table of states above). Already there:
 `altcha*.test.*`, `request-gate*.test.ts`, `rate-limit*.test.ts`, `forms-negative*.test.ts`, `body-read-routes.test.ts`,
 `data-request-route.test.ts`, `account-deletion-request-form.test.tsx`, `motion-consent-page.test.ts`.
