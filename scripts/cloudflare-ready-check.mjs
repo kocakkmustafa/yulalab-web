@@ -2,7 +2,7 @@
 // the 11 Turkish pages with the site working and failing. Usage, after cf:build:
 //   node scripts/cloudflare-ready-check.mjs        exit 0 = every check passed
 // It works on copies under .wrangler/ready-check and uses the ready files the build itself wrote.
-import { cpSync, existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
@@ -50,9 +50,6 @@ for (const page of PAGES) check(existsSync(path.join(root, ".open-next/assets", 
 function prepare(name, { entry, broken, noCache }) {
   const dir = path.join(work, name.replace(/\W+/g, "-"));
   const out = copyBuild(dir, { entry, cache: !noCache });
-  for (const f of ["cloudflare-worker.mjs", "cloudflare-ready-files.mjs", "cloudflare-turkish-pages.mjs"]) {
-    cpSync(path.join(root, "scripts", f), path.join(dir, "scripts", f));
-  }
   for (const [file, text] of Object.entries(broken)) writeFileSync(path.join(out, file), text);
   return dir;
 }

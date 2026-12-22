@@ -10,16 +10,24 @@ import { readProfile } from "./cloudflare-profile.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PORT = 3352;
 
-/** Copies the finished build to `dir`, with the page cache a deploy would fill; returns the copy's `.open-next`. */
-export function copyBuild(dir, { entry = ".open-next/worker.js", cache = true, profile = "preview" } = {}) {
+// The profile's own entry (YL-032) and what it imports; they lie outside `.open-next`.
+const ENTRY_FILES = ["cloudflare-worker.mjs", "cloudflare-ready-files.mjs", "cloudflare-turkish-pages.mjs"];
+
+/**
+ * Copies the finished build to `dir`, with the page cache a deploy would fill; returns the copy's `.open-next`.
+ * Without `entry` the copy starts as a deploy would: with the `main` of the committed profile.
+ */
+export function copyBuild(dir, { entry, cache = true, profile = "preview" } = {}) {
   const out = path.join(dir, ".open-next");
   mkdirSync(dir, { recursive: true });
   const cp = spawnSync("cp", [process.platform === "darwin" ? "-Rc" : "-R", path.join(root, ".open-next"), out], { encoding: "utf8" });
   if (cp.status !== 0) throw new Error(`copy failed: ${cp.stderr}`);
   if (cache) cpSync(path.join(out, "cache"), path.join(out, "assets/cdn-cgi/_next_cache"), { recursive: true });
+  for (const f of ENTRY_FILES) cpSync(path.join(root, "scripts", f), path.join(dir, "scripts", f));
+  const committed = readProfile(root, profile);
   // The committed profile without its guard (which refuses exactly this) and with the entry under test.
   // Its name is no Worker of ours, so a copy left behind could never replace one.
-  writeFileSync(path.join(dir, "wrangler.json"), JSON.stringify({ ...readProfile(root, profile), name: "local-check-only", $schema: undefined, build: undefined, main: entry }));
+  writeFileSync(path.join(dir, "wrangler.json"), JSON.stringify({ ...committed, name: "local-check-only", $schema: undefined, build: undefined, main: entry ?? committed.main }));
   return out;
 }
 
