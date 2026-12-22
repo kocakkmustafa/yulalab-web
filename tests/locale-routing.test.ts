@@ -90,9 +90,9 @@ describe("fourteen-language routing and public discovery", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     vi.stubEnv("VERCEL_URL", "preview.example.test");
     expect(siteOrigin()).toBe("https://yulalab.com");
-    expect(sitemap()[0].url).toBe("https://yulalab.com");
+    expect(sitemap()[0].url).toBe("https://yulalab.com/");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.example.test/");
     expect(siteOrigin()).toBe("https://www.example.test");
-    expect(sitemap()[0].url).toBe("https://www.example.test");
+    expect(sitemap()[0].url).toBe("https://www.example.test/");
   });
 });
