@@ -21,6 +21,11 @@ next-env.d.ts
 .turbo/
 .netlify/
 
+# Never in this public repository: a private key of the copies, or a copy (YL-055)
+backup-identity*
+*.age
+*.age.partial
+
 # Tool caches and coverage output
 coverage/
 .eslintcache

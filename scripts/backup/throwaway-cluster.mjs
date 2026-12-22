@@ -67,6 +67,22 @@ export async function startCluster(dir) {
       const tables = sql(db, `SELECT quote_ident(tablename) FROM pg_tables WHERE schemaname = '${schema}' ORDER BY 1`).split("\n").filter(Boolean);
       return tables.map((t) => sql(db, `SELECT '${t}', count(*), md5(coalesce(string_agg(md5(x::text), '' ORDER BY md5(x::text)), '')) FROM ${schema}.${t} x`));
     },
+    /** What makes the schema: columns, constraints, indexes, row rules, triggers, functions, views. Brackets and spaces are
+     *  left out, PostgreSQL writes some of them differently after a restore. */
+    definitions(db, schema) {
+      const inSchema = (column) => `${column} = '${schema}'::regnamespace`;
+      return sql(db, `SELECT regexp_replace(line, '[()[:space:]]', '', 'g') FROM (
+        SELECT concat_ws('|', 'column', c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid)) line
+          FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum
+         WHERE ${inSchema("c.relnamespace")} AND a.attnum > 0 AND NOT a.attisdropped
+        UNION ALL SELECT concat_ws('|', 'table', relname, relkind, relrowsecurity, relforcerowsecurity) FROM pg_class WHERE ${inSchema("relnamespace")}
+        UNION ALL SELECT concat_ws('|', 'constraint', conrelid::regclass, conname, pg_get_constraintdef(oid)) FROM pg_constraint WHERE ${inSchema("connamespace")}
+        UNION ALL SELECT concat_ws('|', 'index', indexdef) FROM pg_indexes WHERE schemaname = '${schema}'
+        UNION ALL SELECT concat_ws('|', 'rule', tablename, policyname, permissive, roles, cmd, qual, with_check) FROM pg_policies WHERE schemaname = '${schema}'
+        UNION ALL SELECT concat_ws('|', 'trigger', pg_get_triggerdef(t.oid), t.tgenabled) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE ${inSchema("c.relnamespace")} AND NOT t.tgisinternal
+        UNION ALL SELECT concat_ws('|', 'function', pg_get_functiondef(oid)) FROM pg_proc WHERE ${inSchema("pronamespace")}
+        UNION ALL SELECT concat_ws('|', 'view', viewname, definition) FROM pg_views WHERE schemaname = '${schema}') x ORDER BY 1`);
+    },
     stop() {
       spawnSync("pg_ctl", ["-D", data, "-m", "immediate", "-w", "stop"], { env: cleanEnv(), stdio: "ignore" });
     },

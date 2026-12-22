@@ -13,7 +13,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ACCESS, startPretendTarget } from "../../tests/helpers/pretend-target.ts";
-import { BACKUP_ROLE, cleanEnv, makeCertificate, must, startCluster } from "./throwaway-cluster.mjs";
+import { BACKUP_ROLE, ROLES, cleanEnv, makeCertificate, must, startCluster } from "./throwaway-cluster.mjs";
 
 const HERE = import.meta.dirname;
 const SCHEMA = "site";
@@ -58,7 +58,7 @@ const plain = (dir) => files(dir).filter((f) => {
 });
 
 const target = await startPretendTarget();
-let cluster;
+let cluster, second;
 try {
   for (const d of ["copier", "copier/tmp", "keys", "restore", "bin", "hold"]) mkdirSync(at(d), { mode: 0o700 });
   cluster = await startCluster(at("server"));
@@ -71,6 +71,17 @@ try {
   const addPeople = (n) => cluster.sql("proof_src", `INSERT INTO ${SCHEMA}.leads (name, email, intent, message, locale, dedupe_key)
     SELECT 'Ada', '${MARK}', 'studio', (SELECT string_agg(md5(random()::text || g || i), '') FROM generate_series(1, 25) i), 'tr', md5(random()::text || g) || md5(g::text) FROM generate_series(1, ${n}) g`);
   addPeople(rows);
+  // A row in every table: an empty one would be restored green even when a value in it could not be.
+  cluster.sql("proof_src", `SET search_path = ${SCHEMA};
+    INSERT INTO lead_consents (lead_id, notice_version, lawful_basis) SELECT id, '2026-12-22', 'consent' FROM leads LIMIT 5;
+    INSERT INTO attributions (event_version, session_id_hash, event_name, locale, page_path) VALUES (1, repeat('a', 64), 'home_view', 'tr', '/tr');
+    INSERT INTO data_requests (email, request_type, verification_state) VALUES ('${MARK}', 'access', 'verified');
+    INSERT INTO event_outbox (event_type, aggregate_id, payload_json, purge_at) VALUES ('lead_receipt', gen_random_uuid(), '{"line": "a\\nb\\\\."}', now() + interval '1 day');
+    INSERT INTO request_gate_buckets (key, scope, window_start, hits, expires_at) VALUES (repeat('b', 64), 'proof', now(), 1, now() + interval '1 hour');
+    INSERT INTO request_gate_salts (day, salt) VALUES (current_date, decode(repeat('0f', 32), 'hex'));
+    INSERT INTO mail_drain_lease (name) VALUES ('mail-drain') ON CONFLICT DO NOTHING;`);
+  const empty = cluster.contents("proof_src", SCHEMA).filter((line) => line.split("|")[1] === "0");
+  want(!empty.length, `a table without a row proves nothing: ${empty.join(", ")}`);
   // Something of somebody else in the same database, which the narrow login may not read.
   cluster.sql("proof_src", "CREATE SCHEMA neighbour; CREATE TABLE neighbour.secrets (x int)");
   console.log(`${cluster.version} · age ${must("age", ["--version"]).trim()} · ${rows} people · ${process.platform}`);
@@ -97,7 +108,7 @@ try {
     cluster.sql("postgres", `CREATE DATABASE ${db}`);
     const result = at("restore", `${db}.json`);
     const run = await start("bash", [path.join(HERE, "restore-drill.sh"), file, at("keys", key), result], cleanEnv({
-      YULA_BACKUP_DATABASE_URL: from, YULA_RESTORE_DRILL_URL: cluster.url(db), YULA_BACKUP_SCHEMA: schema })).done;
+      ...(from ? { YULA_BACKUP_DATABASE_URL: from } : {}), YULA_RESTORE_DRILL_URL: cluster.url(db), YULA_BACKUP_SCHEMA: schema })).done;
     return { ...run, db, result: existsSync(result) ? JSON.parse(readFileSync(result, "utf8")) : null };
   }
   async function fetchBack(name, sha256) {
@@ -115,6 +126,8 @@ try {
     want(back.status === 0 && back.result.all_tables_match, `restore: ${back.status} ${back.err}`);
     const [a, b] = [cluster.contents("proof_src", SCHEMA), cluster.contents(back.db, SCHEMA)];
     want(a.length >= 9 && a.join("\n") === b.join("\n"), "the restored values differ");
+    const [was, is] = [cluster.definitions("proof_src", SCHEMA), cluster.definitions(back.db, SCHEMA)];
+    want(was === is && was.includes("rule|") && was.includes("trigger|") && was.includes("function|"), "row rules, triggers, functions or views differ");
     want(cluster.sql(back.db, "SELECT count(*) FROM pg_namespace WHERE nspname = 'neighbour'") === "0", "the other schema came along");
     return `${a.length} tables, ${statSync(first.file).size} bytes`;
   });
@@ -135,6 +148,42 @@ try {
     const last = await store("newest", "--max-age-hours", "1");
     want(last.status === 0 && last.out.includes(made[2].name), "newest is not the last one");
     return made.map((m) => m.people).join(", ");
+  });
+
+  await check("a restore without any source: compared with the rows inside the copy; a used drill database and a missing role are named", async () => {
+    const copyFile = await fetchBack(first.name, first.sha256);
+    const back = await restore(copyFile, "right", "");
+    want(back.status === 0 && back.result.compared_with === "copy" && back.result.tables_checked >= 9, `${back.status} ${back.err}`);
+    want(back.result.tables.find((t) => t.table === `${SCHEMA}.leads`).source_rows === first.people, "wrong number of people");
+    const again = await start("bash", [path.join(HERE, "restore-drill.sh"), copyFile, at("keys", "right"), at("restore", "again.json")], cleanEnv({ YULA_RESTORE_DRILL_URL: cluster.url(back.db) })).done;
+    want(again.status === 1 && again.err.includes("not empty"), `second use: ${again.status} ${again.err}`);
+    second = await startCluster(at("second"));
+    second.sql("postgres", "CREATE DATABASE yula_restore_drill_x");
+    const bare = await start("bash", [path.join(HERE, "restore-drill.sh"), copyFile, at("keys", "right"), at("restore", "bare.json")], cleanEnv({ YULA_RESTORE_DRILL_URL: second.url("yula_restore_drill_x") })).done;
+    want(bare.status === 1 && bare.err.includes("a-role-of-the-copy-is-missing-here"), `without roles: ${bare.status} ${bare.err}`);
+  });
+
+  await check("the database is lost: a copy becomes the new one on a second server, by an admin who is no superuser; values, rules and rights equal", async () => {
+    const copyFile = await fetchBack(first.name, first.sha256);
+    second.sql("postgres", "CREATE ROLE provider_admin LOGIN CREATEROLE CREATEDB BYPASSRLS");
+    second.sql("postgres", "CREATE DATABASE new_live OWNER provider_admin");
+    const root = path.join(HERE, "../..");
+    const address = second.url("new_live", "provider_admin");
+    const vars = Object.entries({ schema: SCHEMA, ...ROLES, backup_role: BACKUP_ROLE }).map(([k, v]) => `--set=${k}=${v}`);
+    const psql = (file, more = []) => must("psql", [address, "--no-psqlrc", "-q", "-A", "-t", ...vars, ...more, "--file", path.join(root, file)], { cwd: root });
+    psql("db/operations/prepare-empty-target.sql");
+    psql("scripts/backup/lost-database-before.sql");
+    const began = Date.now();
+    must("bash", ["-c", 'set -o pipefail; age -d -i "$1" "$2" | pg_restore --exit-on-error --dbname="$3"', "-", at("keys", "right"), copyFile, address]);
+    const seconds = (Date.now() - began) / 1000;
+    psql("scripts/backup/lost-database-after.sql");
+    // RED lines end with an error, so a green end is the proof. The superuser of the throwaway server is the only extra power.
+    psql("db/operations/read-effective-rights.sql", ["--set=admin_role=provider_admin", "--set=known=proof_admin=superuser bypassrls replication"]);
+    const inside = must("bash", [path.join(HERE, "copy-counts.sh"), copyFile, at("keys", "right")]);
+    const there = must("psql", [second.url("new_live", BACKUP_ROLE), "--no-psqlrc", "-q", "-A", "-t", `--set=schema=${SCHEMA}`, "--file", path.join(HERE, "table-counts.sql")]);
+    want(inside.trim() === there.trim().split("\n").sort().join("\n"), "the counts differ");
+    want(second.definitions("new_live", SCHEMA) === cluster.definitions("proof_src", SCHEMA), "row rules, triggers, functions or views differ");
+    return `restore ${seconds.toFixed(1)} s`;
   });
 
   await check("no readable data on the copier's disk, and no private key there", async () => {
@@ -292,6 +341,7 @@ perl -e '$|=1; binmode STDIN; binmode STDOUT; my $n=0; while (sysread(STDIN, my 
   console.log(`FAIL  set-up · ${error.message}`);
 } finally {
   cluster?.stop();
+  second?.stop();
   await target.close();
   rmSync(work, { recursive: true, force: true });
 }

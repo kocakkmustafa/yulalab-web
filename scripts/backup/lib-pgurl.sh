@@ -101,6 +101,16 @@ backup_schema() {
   printf '%s' "$s"
 }
 
+# identity_outside_repo <file>: the private key must exist and must not lie in this checkout, where one `git add` publishes it.
+identity_outside_repo() {
+  local dir
+  [ -f "$1" ] || fail_guard "identity file not found"
+  dir="$(cd "$(dirname "$1")" && pwd -P)"
+  case "$dir/" in
+    "$(cd "$_pgurl_dir/../.." && pwd -P)"/*) fail_guard "the private key lies inside the repository; move it out first" ;;
+  esac
+}
+
 # pg_said <script name>: reads the error text of a PostgreSQL tool and names only the kind of fault. The text itself
 # can hold the server's address, a login or a row, and the log of a public repository is public.
 pg_said() {

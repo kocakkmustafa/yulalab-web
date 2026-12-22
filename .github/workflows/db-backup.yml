@@ -23,8 +23,8 @@ name: Encrypted database backup (disabled until the founder steps)
 #
 # To turn it on (founder, after the secrets exist and one manual run is green): add under `on:` a block
 #   schedule:
-#     - cron: '17 2,14 * * *'
-# Two runs a day: GitHub starts late or drops a run, and a copy may never be older than 24 hours. The whole procedure is in docs/operations/backup-restore.md.
+#     - cron: '17 */6 * * *'
+# Every 6 hours: GitHub starts late or drops a run, and the newest copy may never be older than 24 hours. backup-age.yml is turned on with it. The whole procedure is in docs/operations/backup-restore.md.
 'on':
   workflow_dispatch:
 permissions: {}
