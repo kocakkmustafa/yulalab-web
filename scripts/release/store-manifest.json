@@ -1,12 +1,40 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "renewal": {
+    "renewedBy": "Yulalab Orchestration",
+    "evidenceFrom": "the owner of the product",
+    "warnDays": 7
+  },
+  "sites": {
+    "yulalab.com": {
+      "finalHost": "yulalab.com",
+      "lang": null,
+      "title": ""
+    },
+    "braavolabs.com": {
+      "finalHost": "www.braavolabs.com",
+      "lang": "en",
+      "title": "Braavolabs"
+    }
+  },
+  "pageCounts": {
+    "lifeos/apple": 7,
+    "lifeos/google-play": 3,
+    "braavolabs/apple": 5,
+    "braavolabs/google-play": 3,
+    "ostinato/apple": 16,
+    "ostinato/google-play": 3
+  },
   "entries": [
     {
       "product": "braavolabs",
       "surface": "web",
       "region": null,
       "url": "https://braavolabs.com",
+      "name": null,
       "version": null,
+      "price": null,
+      "currency": null,
       "source": "src/data/public-registry.ts:25-32 (web surface source: readback 2026-12-22, status code, final address and language only; no version stated, list check only)",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
@@ -16,8 +44,11 @@
       "surface": "ios",
       "region": "us",
       "url": "https://apps.apple.com/us/app/braavolabs/id6771440905",
+      "name": "Braavolabs",
       "version": "1.2.0",
-      "source": "src/data/public-registry.ts:33-40 (source text: lookup 2026-12-22 in TR, US and DE, earlier US and TR lookup 2026-12-02, Braavolabs 1.2.0)",
+      "price": 0,
+      "currency": "USD",
+      "source": "src/data/public-registry.ts:33-40 (source text: lookup 2026-12-22 in TR, US and DE, earlier US and TR lookup 2026-12-02, Braavolabs 1.2.0) (name and free price: lookup answers of 2026-12-02 in US and TR)",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
     },
@@ -26,8 +57,11 @@
       "surface": "ios",
       "region": "tr",
       "url": "https://apps.apple.com/tr/app/braavolabs/id6771440905",
+      "name": "Braavolabs",
       "version": "1.2.0",
-      "source": "src/data/public-registry.ts:33-40 (source text: lookup 2026-12-22 in TR, US and DE, earlier US and TR lookup 2026-12-02, Braavolabs 1.2.0; the registry stores only the /us/ store address, this /tr/ address is the same app id with the tr region built from the region field, not a literal registry string)",
+      "price": 0,
+      "currency": "TRY",
+      "source": "src/data/public-registry.ts:33-40 (source text: lookup 2026-12-22 in TR, US and DE, earlier US and TR lookup 2026-12-02, Braavolabs 1.2.0; the registry stores only the /us/ store address, this /tr/ address is the same app id with the tr region built from the region field, not a literal registry string) (name and free price: lookup answers of 2026-12-02 in US and TR)",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
     },
@@ -36,8 +70,11 @@
       "surface": "ios",
       "region": "us",
       "url": "https://apps.apple.com/app/id6771527233",
+      "name": "LifeOS: Personal Life Tracker",
       "version": "1.6.1",
-      "source": "src/data/public-registry.ts:111-118 (source text: lookup 2026-12-22 in TR, US and DE, LifeOS 1.6.1; earlier US and TR lookup 2026-11-18)",
+      "price": 0,
+      "currency": "USD",
+      "source": "src/data/public-registry.ts:111-118 (source text: lookup 2026-12-22 in TR, US and DE, LifeOS 1.6.1; earlier US and TR lookup 2026-11-18) (name and free price: lookup answers of 2026-12-22 in US and TR)",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
     },
@@ -46,8 +83,11 @@
       "surface": "ios",
       "region": "tr",
       "url": "https://apps.apple.com/app/id6771527233",
+      "name": "LifeOS: Personal Life Tracker",
       "version": "1.6.1",
-      "source": "src/data/public-registry.ts:111-118 (source text: lookup 2026-12-22 in TR, US and DE, LifeOS 1.6.1; earlier US and TR lookup 2026-11-18)",
+      "price": 0,
+      "currency": "TRY",
+      "source": "src/data/public-registry.ts:111-118 (source text: lookup 2026-12-22 in TR, US and DE, LifeOS 1.6.1; earlier US and TR lookup 2026-11-18) (name and free price: lookup answers of 2026-12-22 in US and TR)",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
     },
@@ -56,8 +96,11 @@
       "surface": "ios",
       "region": "tr",
       "url": "https://apps.apple.com/app/id6794717868",
+      "name": "Ostinato: Music Practice",
       "version": "1.0.2",
-      "source": "src/data/public-registry.ts:196-203 (source text: lookup 2026-12-22 in TR, US and DE, Ostinato 1.0.2; earlier lookup country=tr 2026-12-01)",
+      "price": 0,
+      "currency": "TRY",
+      "source": "src/data/public-registry.ts:196-203 (source text: lookup 2026-12-22 in TR, US and DE, Ostinato 1.0.2; earlier lookup country=tr 2026-12-01) (name and free price: lookup answers of 2026-12-01 in US, TR and DE)",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
     },
@@ -66,8 +109,11 @@
       "surface": "ios",
       "region": "us",
       "url": "https://apps.apple.com/app/id6794717868",
+      "name": "Ostinato: Music Practice",
       "version": "1.0.2",
-      "source": "src/data/public-registry.ts:196-203 (source text: lookup 2026-12-22 in TR, US and DE, Ostinato 1.0.2; earlier lookup country=tr 2026-12-01)",
+      "price": 0,
+      "currency": "USD",
+      "source": "src/data/public-registry.ts:196-203 (source text: lookup 2026-12-22 in TR, US and DE, Ostinato 1.0.2; earlier lookup country=tr 2026-12-01) (name and free price: lookup answers of 2026-12-01 in US, TR and DE)",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
     },
@@ -76,8 +122,11 @@
       "surface": "ios",
       "region": "de",
       "url": "https://apps.apple.com/de/app/braavolabs/id6771440905",
+      "name": "Braavolabs",
       "version": "1.2.0",
-      "source": "YL-012 read 2026-12-22 11:52-12:02: public Apple lookup finds the app in DE with live version 1.2.0 (same read as the tr and us rows; the DE row is added in YL-022b, no date moved)",
+      "price": 0,
+      "currency": "EUR",
+      "source": "YL-012 read 2026-12-22 11:52-12:02: public Apple lookup finds the app in DE with live version 1.2.0 (same read as the tr and us rows; the DE row is added in YL-022b, no date moved) (name and free price: lookup answers of 2026-12-02 in US and TR; the name and price in DE were not read, the same ones are expected there)",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
     },
@@ -86,8 +135,11 @@
       "surface": "ios",
       "region": "de",
       "url": "https://apps.apple.com/app/id6771527233",
+      "name": "LifeOS: Personal Life Tracker",
       "version": "1.6.1",
-      "source": "YL-012 read 2026-12-22 11:52-12:02: public Apple lookup finds the app in DE with live version 1.6.1 (same read as the tr and us rows; the DE row is added in YL-022b, no date moved)",
+      "price": 0,
+      "currency": "EUR",
+      "source": "YL-012 read 2026-12-22 11:52-12:02: public Apple lookup finds the app in DE with live version 1.6.1 (same read as the tr and us rows; the DE row is added in YL-022b, no date moved) (name and free price: lookup answers of 2026-12-22 in US and TR; the name and price in DE were not read, the same ones are expected there)",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
     },
@@ -96,8 +148,37 @@
       "surface": "ios",
       "region": "de",
       "url": "https://apps.apple.com/app/id6794717868",
+      "name": "Ostinato: Musik üben",
       "version": "1.0.2",
-      "source": "YL-012 read 2026-12-22 11:52-12:02: public Apple lookup finds the app in DE with live version 1.0.2 (same read as the tr and us rows; the DE row is added in YL-022b, no date moved)",
+      "price": 0,
+      "currency": "EUR",
+      "source": "YL-012 read 2026-12-22 11:52-12:02: public Apple lookup finds the app in DE with live version 1.0.2 (same read as the tr and us rows; the DE row is added in YL-022b, no date moved) (name and free price: lookup answers of 2026-12-01 in US, TR and DE)",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
+    }
+  ],
+  "notPublic": [
+    {
+      "product": "lifeos",
+      "surface": "android",
+      "url": "https://play.google.com/store/apps/details?id=com.mustafakaankocak.lifeos",
+      "source": "YL-012 read 2026-12-22: the public Google Play address answered 404, no public listing",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
+    },
+    {
+      "product": "braavolabs",
+      "surface": "android",
+      "url": "https://play.google.com/store/apps/details?id=com.braavolabs.mobile",
+      "source": "YL-012 read 2026-12-22: the public Google Play address answered 404, no public listing",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
+    },
+    {
+      "product": "ostinato",
+      "surface": "android",
+      "url": "https://play.google.com/store/apps/details?id=com.yulalab.ostinato",
+      "source": "YL-012 read 2026-12-22: the public Google Play address answered 404, no public listing",
       "verifiedAt": "2026-12-22",
       "expiresAt": "2027-02-20"
     }
