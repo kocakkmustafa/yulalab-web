@@ -1,8 +1,10 @@
 import { publicRegistry } from "@/data/public-registry";
 import { projects } from "@/data/projects";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { UTM_FIELDS, storedTag, type UtmField } from "./campaign-tags";
 import { FIRST_PARTY_HOSTS, categoryForHost } from "./host-category";
 import type { TargetCategory } from "./host-category";
+import { isCounted } from "./pages";
 
 /**
  * The complete funnel vocabulary (roadmap §8.1). This is an allowlist, not
@@ -82,7 +84,6 @@ const TARGET_FORBIDDEN: ReadonlySet<string> = new Set([
 
 /** UTM values are machine tokens, never prose. */
 const UTM_PATTERN = /^[A-Za-z0-9_\-.]{1,64}$/;
-const UTM_FIELDS = ["source", "medium", "campaign", "content"] as const;
 
 /** Opaque client-generated token: 32 lowercase hex chars. Never stored raw. */
 const SESSION_PATTERN = /^[a-f0-9]{32}$/;
@@ -199,6 +200,23 @@ export function outboundHostAllowlist(): Set<string> {
   return hosts;
 }
 
+/** An App Store address is the same app in every country and spelling: only its number counts. */
+function targetKey(url: URL): string {
+  const app = url.host === "apps.apple.com" ? /\/id(\d+)\/?$/.exec(url.pathname)?.[1] : undefined;
+  return app ? `app:${app}` : `${url.origin}${url.pathname}`.replace(/\/$/, "");
+}
+
+/**
+ * YL-079: a known host is not enough, its path could still carry a name. Only an address that we publish ourselves is
+ * stored, and it is stored as we publish it, never as it was sent.
+ */
+const PUBLISHED_TARGETS = new Map(
+  [...publicRegistry.flatMap((record) => record.surfaces.map((surface) => surface.url)),
+    ...projects.flatMap((project) => project.links.map((link) => link.href))]
+    .filter((address): address is string => Boolean(address?.startsWith("https://")))
+    .map((address) => [targetKey(new URL(address)), normaliseTarget(address)]),
+);
+
 const PRODUCT_SLUGS = new Set(publicRegistry.map((record) => record.slug));
 
 function fail(reason: string): ParseResult {
@@ -273,6 +291,7 @@ export function parseEventPayload(input: unknown): ParseResult {
   }
 
   const hasTarget = body.target !== undefined;
+  let target: string | undefined;
   if (TARGET_REQUIRED.has(event) && !hasTarget) {
     return fail(`event ${event} requires a target`);
   }
@@ -307,9 +326,17 @@ export function parseEventPayload(input: unknown): ParseResult {
     ) {
       return fail("targetCategory required alongside target");
     }
+    target = PUBLISHED_TARGETS.get(targetKey(url));
+    if (!target) return fail("target is not an address we publish");
   } else if (body.targetCategory !== undefined) {
     return fail("targetCategory without a target");
   }
+
+  // Last, so that the reasons above stay as precise as they were. Closed lists on both sides: a page is one of our
+  // own addresses and a product page names a product we publish, so no name or number of a person fits in.
+  if (!isCounted(event, body.page)) return fail("event is not counted on this page");
+  const tag = (field: UtmField) =>
+    body[field] === undefined ? undefined : storedTag(field, body[field] as string);
 
   return {
     ok: true,
@@ -319,20 +346,15 @@ export function parseEventPayload(input: unknown): ParseResult {
       locale: body.locale as EventLocale,
       page: body.page,
       product: body.product as string | undefined,
-      // Origin + path only. The same reasoning that strips the query from
-      // `page` applies here and was originally missed: an outbound URL is
-      // just as capable of carrying `?ref=someone@example.com`, and storing
-      // it verbatim would have re-opened the leak the page rule closes.
-      target: hasTarget ? normaliseTarget(body.target as string) : undefined,
+      // The address as we publish it: no query, fragment or spelling of the sender.
+      target,
       // Derived, not trusted (see categoryForHost).
-      targetCategory: hasTarget
-        ? categoryForHost(new URL(body.target as string).host)
-        : undefined,
+      targetCategory: target ? categoryForHost(new URL(target).host) : undefined,
       session: body.session,
-      source: body.source as string | undefined,
-      medium: body.medium as string | undefined,
-      campaign: body.campaign as string | undefined,
-      content: body.content as string | undefined,
+      source: tag("source"),
+      medium: tag("medium"),
+      campaign: tag("campaign"),
+      content: tag("content"),
     },
   };
 }

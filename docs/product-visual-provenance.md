@@ -36,7 +36,7 @@ Personal-data check (viewed by eye): no name, e-mail, account, balance, photo or
 ## Gap (left as is)
 
 - **LifeOS in-app screens (WEB-014):** the product page still shows six design boards plus one first-start capture. `ventures/lifeos/app` holds no store screenshots (only Flutter test goldens, which are test renders, not product screens) and has no built simulator app (`build/` holds only a device ipa/xcarchive, no simulator `.app`). A capture needs a new simulator build with demo data and the shared simulator lock: a separate task.
-- **Braavolabs:** only design boards on the site; `screenshot-audit-trail.png` / `screenshot-builder.png` exist in `public/projects/braavolabs` but their origin is not proven here. No app screen found in `ventures/braavolabs`.
+- **Braavolabs:** only design boards on the site; two older captures (`screenshot-audit-trail.png`, `screenshot-builder.png`) had no proven origin and were removed in YL-024 (the git history keeps them). No app screen found in `ventures/braavolabs`.
 - **Old store sets** (`ventures/ostinato/app/docs/store/screenshots`, `ventures/gravita/app/docs/store/screenshots`, 2026-08-16): their own READMEs say they are historical and not valid for today's product (28 lessons / 31 movements, old scope). Not used: they would show claims that are not true today.
 - `ventures/choreia/app/docs/evidence/.../screenshots`: evidence images of "not built" states; not suitable as showcase.
 - AVIF: not added; WebP twins already cut each PNG to 2-36 % of its bytes, and no new asset was produced.

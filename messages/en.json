@@ -567,17 +567,17 @@
     "replyLanguageNote": "The interface language does not promise the language or the time of a reply.",
     "reference": "Reference",
     "errors": {
-      "closed": "The form is closed right now. The email address on this page still reaches us.",
+      "closed": "The form is closed right now. Email us:",
       "rateLimited": "The submission limit has been reached. Try again later or email us:",
-      "unavailable": "We cannot record your message right now. Please use email instead.",
+      "unavailable": "We cannot record your message right now. Email us instead:",
       "tooLarge": "That message is too long.",
-      "offline": "We could not reach the server. Check your connection and try again.",
+      "offline": "We could not reach the server. Check your connection and try again, or email us:",
       "email": "That email address does not look valid.",
       "consent": "You need to accept the privacy notice to continue.",
       "message": "The message cannot be empty and must be at most 4000 characters.",
       "name": "Please give a name.",
       "generic": "Could not send. Try again or email us:",
-      "uncertain": "We could not confirm the submission outcome; your message may have been recorded. Your entries are preserved. Retry with the same content, or email support."
+      "uncertain": "We could not confirm the outcome; your message may have been recorded. Your entries are kept and sending the same content again is fine. Or email us:"
     },
     "sentBodyMailed": "Your message has been recorded. We have emailed you a copy along with the reference below."
   },
@@ -742,7 +742,7 @@
         "rate": "The submission limit has been reached. Try again later or email us:",
         "server": "Could not send. Try again or email us:",
         "timing": "Please choose a timing.",
-        "uncertain": "We could not confirm the application outcome; it may have been recorded. Your entries are preserved. Retry with the same content, or email support."
+        "uncertain": "We could not confirm the outcome; your application may have been recorded. Your entries are kept and sending the same content again is fine. Or email us:"
       },
       "name": "Name",
       "problem": "The problem you want solved",
@@ -1306,5 +1306,14 @@
         }
       }
     }
+  },
+  "productScreens": {
+    "lifeosToday": "LifeOS Today screen on iPhone, showing made-up sample entries",
+    "lifeosFocus": "LifeOS Focus screen on iPhone, showing a made-up sample session",
+    "lifeosHealth": "LifeOS health score screen on iPhone, showing made-up sample values",
+    "braavolabsApprovals": "Braavolabs approval queue in the iOS app, showing made-up sample requests",
+    "braavolabsAudit": "Braavolabs activity and audit list in the iOS app, showing made-up sample events",
+    "braavolabsBudget": "Braavolabs budget settings in the iOS app, showing made-up sample limits",
+    "caption": "Screens from the app in a simulator. All names and numbers are made up."
   }
 }

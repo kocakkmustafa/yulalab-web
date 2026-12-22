@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/analytics/pages.ts",
+  "publishedSha256": null,
+  "candidateSha256": "ecd77416d8482222a54445878add8c64651e7d45a3b9ce3ff1c3e75d8e2bc494",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report"
+}

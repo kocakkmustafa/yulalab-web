@@ -34,7 +34,7 @@ notices; the template test adds one (marked +) because it touches no foreign pat
 | `hand-lists` | Slug lists kept by hand (the template names each anchor): `scripts/verify-switch.mjs:15`, `e2e/core-routes.spec.ts:49`, `tests/fixtures/url-matrix.ts:95` (`OG_PROJECT_SLUGS`), `next.config.mjs:212` (social-card redirect per project), `scripts/release/live-readback.py:41`, `e2e/experience-continuity.spec.ts:8`, `e2e/lab-transparency.spec.ts:8` | `og-image-locales.test.ts:186-193` (next.config list against the registry); `verify-switch.test.ts:41` compares two lists only with each other. **None for the others against the registry** (+) |
 | fixed counts and lists | Tests that name today's products and turn red on purpose when one is added: `public-registry.test.ts:216-217` (seven records), `smoke.test.ts:16-17`, `og-image-locales.test.ts:174` (seven cards), `screenshot-honesty.test.ts:44-47` (which products may show a screenshot), `research-products.test.ts:141`, `product-cards-all-locales.test.ts` (`EXPECTED`), `product-links-block.test.tsx:89-96`, `product-index.test.ts:121` | These are the gate itself: update each table by hand, in the same change |
 | `address-matrix` | Derived: sitemap (`src/app/sitemap.ts:68-100`) lists `/projects/<slug>` in 14 languages with alternates and `lastModified` from the record's `updatedAt`. `generateStaticParams` of `projects/[slug]/page.tsx:17` too | `seo-address-matrix.test.ts` (route list read from the code) |
-| `events` | Derived: `PRODUCT_SLUGS` (`src/lib/analytics/events.ts:202`) and the outbound store host list come from the registry | `analytics-events.test.ts:176` ("accepts every real registry slug") |
+| `events` | Derived: `PRODUCT_SLUGS` (`src/lib/analytics/events.ts:202`) and the outbound store host list come from the registry. By hand: `COUNTED_PRODUCTS` (`src/lib/analytics/pages.ts`), or the visits of its page are refused | `visit-count-pages.test.ts` compares that list with the registry; `analytics-events.test.ts:176` ("accepts every real registry slug") |
 | mails, contact | **Nothing to add.** No mail template, quota or contact form code names a product; the template test fails if one starts to | `new-product-template.test.ts` (+) |
 
 Optional, not required for a product to work (a default exists):
@@ -105,7 +105,7 @@ Does not need him:
    or add a page and its sitemap, matrix and Turkish static-page entries; for an online deletion request
    add the product to `DELETION_PRODUCTS` and `DATA_REQUEST_PRODUCTS` and write the constraint migration
    (next free number; one writer at a time).
-7. Hand lists (`verify-switch.mjs`, `e2e/core-routes.spec.ts`, `url-matrix.ts`), and the hand tables of the
+7. Hand lists (`COUNTED_PRODUCTS` in `src/lib/analytics/pages.ts`, `verify-switch.mjs`, `e2e/core-routes.spec.ts`, `url-matrix.ts`), and the hand tables of the
    tests named "red on purpose" (`product-cards-all-locales`, `product-links-block`, `store-slots`,
    `product-index`).
 8. Receipts and pins: a receipt per picture file in `.github/ci/reviewed/`, then
