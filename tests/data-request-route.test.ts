@@ -544,6 +544,25 @@ describe("abuse controls", () => {
     await expect(duplicate.json()).resolves.toEqual(await fresh.json());
   });
 
+  it("YL-064b: filing again gets the same answer after an open, a closed and no earlier request; only the open one stores nothing", async () => {
+    const answers: unknown[] = [];
+    const file = async (email: string) => {
+      const response = await post({ email, requestType: "delete", locale: "tr" });
+      answers.push([response.status, [...response.headers], await response.text()]);
+    };
+    await file("open@example.com");
+    await file("closed@example.com");
+    await pool.query(`UPDATE data_requests SET verification_state = 'verified', verification_token_hash = NULL, completed_at = now()
+      WHERE email = 'closed@example.com'`);
+    for (const email of ["open@example.com", "closed@example.com", "new@example.com"]) await file(email);
+    for (const answer of answers) expect(answer).toEqual(answers[0]);
+    expect(answers[0]).toEqual([202, expect.anything(), JSON.stringify({ status: "submitted" })]);
+    const rows = await pool.query("SELECT email, count(*)::int AS n FROM data_requests GROUP BY email ORDER BY email");
+    expect(rows.rows).toEqual([
+      { email: "closed@example.com", n: 2 }, { email: "new@example.com", n: 1 }, { email: "open@example.com", n: 1 },
+    ]);
+  });
+
   it("security hardening: a full mail bucket cannot reveal whether a recent recipient exists (202, stored, deferred)", async () => {
     const { createDataRequest } = await import("@/server/data-requests");
     const { DATA_REQUEST_MAIL_LIMIT } = await import("@/server/mail-admission");

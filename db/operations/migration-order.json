@@ -28,7 +28,8 @@
     { "file": "0012_data_request_lifecycle.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (IF NOT EXISTS / CREATE OR REPLACE; deletes and converts nothing); applies as the table owner with the five yulalab.* roles, like 0010; never after 0013_open_request_ceiling.sql (it would put the purge function back without the ceiling)" },
     { "file": "0013_open_request_ceiling.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (CREATE OR REPLACE; deletes and converts nothing); applies as the table owner with the five yulalab.* roles, like 0012; needs 0012" },
     { "file": "0014_mail_drain_lease.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (creates the table and its one row only when missing, never frees a held lease); applies as the table owner with yulalab.mail_role, after 0004" },
-    { "file": "0015_mail_send_marker.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (ADD COLUMN IF NOT EXISTS and one column grant; changes no row); applies as the table owner with yulalab.mail_role, after 0004" }
+    { "file": "0015_mail_send_marker.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (ADD COLUMN IF NOT EXISTS and one column grant; changes no row); applies as the table owner with yulalab.mail_role, after 0004" },
+    { "file": "0016_purge_role_columns.sql", "stage": "after-runner", "applyScript": null, "rerun": "safe (takes back rights of the purge role and grants the needed columns again; changes no row); applies as the table owner with yulalab.purge_role, after 0015" }
   ],
   "constraintNote": {
     "constraint": "attributions_event_name_check",

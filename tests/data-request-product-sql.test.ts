@@ -139,7 +139,7 @@ describe("createDataRequest: the INSERT names `product` only when the request ha
     expect(insert.values[8]).toBe(product);
   });
 
-  describe("the duplicate key (address + type) gains the product when the request has one", () => {
+  describe("the duplicate key is address + type + product, no product included", () => {
     type Stored = { id: string; email: string; type: string; product: string | null };
 
     /** A recording fake that remembers INSERTed rows and answers the duplicate SELECT the way PostgreSQL would. */
@@ -152,9 +152,8 @@ describe("createDataRequest: the INSERT names `product` only when the request ha
           }
           if (/AS accepted/.test(text)) return { rows: [{ accepted: 0 }] };
           if (/lower\(btrim\(email\)\)/.test(text)) {
-            const byProduct = /AND product = \$5/.test(text);
             const match = store.find(
-              (row) => row.email === values[0] && row.type === values[1] && (!byProduct || row.product === values[4]),
+              (row) => row.email === values[0] && row.type === values[1] && row.product === values[4],
             );
             return { rows: match ? [{ id: match.id, verification_token_key_id: "2026-12-current" }] : [] };
           }
@@ -197,22 +196,20 @@ describe("createDataRequest: the INSERT names `product` only when the request ha
       expect(again.token).toBe(first.token);
     });
 
-    it("without a product nothing changed: a second request is a duplicate, and so is one after a product request", async () => {
+    it("no product is a scope of its own: a duplicate of itself, never of a product request (YL-064b)", async () => {
       const store: Stored[] = [];
       const calls: Call[] = [];
       const pool = statefulPool(store, calls);
+      await submit(pool, { product: "motion" });
       await submit(pool, {});
       await submit(pool, {});
-      expect(store).toHaveLength(1);
-      await submit(pool, { product: "motion" }); // a product-less row is not a motion row: accepted
-      expect(store).toHaveLength(2);
-      await submit(pool, {}); // no product: matches a row of any product, as before
-      expect(store).toHaveLength(2);
+      await submit(pool, { product: "motion" });
+      expect(store.map((row) => row.product)).toEqual(["motion", null]);
       const duplicateQueries = calls.filter((call) => /lower\(btrim\(email\)\)/.test(call.sql));
-      expect(duplicateQueries[0].sql).not.toMatch(/product/i);
-      expect(duplicateQueries[0].values).toHaveLength(4);
-      expect(duplicateQueries[2].sql).toMatch(/AND product = \$5/);
-      expect(duplicateQueries[2].values).toEqual(["same@example.com", "delete", now, 24, "motion"]);
+      expect(duplicateQueries.map((call) => call.values[4])).toEqual(["motion", null, null, "motion"]);
+      // The column is never named directly, so the check also runs on a database without migration 0011
+      // (tests/data-request.test.ts runs it on 0001-0004).
+      for (const call of duplicateQueries) expect(call.sql.replace("->>'product'", "")).not.toMatch(/product/i);
     });
 
     it("a different request type is still a different request, with or without a product", async () => {
