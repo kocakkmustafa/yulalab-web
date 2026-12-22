@@ -662,6 +662,31 @@ describe("abuse controls", () => {
     expect(errors.join(" ")).not.toContain("over-the-ceiling@example.com");
   });
 
+  it("no room in the mail quota within a day: 429 with the contact address, no time promised, nothing stored, one alert (YL-062)", async () => {
+    await pool.query("ALTER TABLE event_outbox ADD COLUMN IF NOT EXISTS send_started_at timestamptz"); // migration 0015
+    await pool.query(`INSERT INTO event_outbox (event_type, aggregate_id, payload_json)
+      SELECT 'data_request_verification', gen_random_uuid(), '{}' FROM generate_series(1, 12)`);
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => { errors.push(args.map(String).join(" ")); });
+    const quota = { MAIL_QUOTA_ENABLED: "1", MAIL_QUOTA_DAY: "5", MAIL_QUOTA_OTHER_PRODUCTS_PERCENT: "0", MAIL_QUOTA_TIME_ZONE: "UTC" };
+    Object.assign(process.env, quota);
+    try {
+      const refused = await post(
+        { email: "no-room@example.com", requestType: "access", locale: "en" },
+        { origin: "", "sec-fetch-site": "none", "x-forwarded-for": "203.0.113.51", "x-real-ip": "192.0.2.51" },
+      );
+      expect(refused.status).toBe(429);
+      await expect(refused.json()).resolves.toEqual({ error: "rate_limited", contact: "support@yulalab.com" });
+      expect(refused.headers.get("retry-after")).toBeNull();
+    } finally {
+      for (const name of Object.keys(quota)) delete process.env[name];
+    }
+    expect((await pool.query("SELECT 1 FROM data_requests")).rowCount).toBe(0);
+    expect((await pool.query("SELECT 1 FROM event_outbox WHERE payload_json->>'alert' = 'true'")).rowCount).toBe(1);
+    expect(errors).toEqual(["mail quota used up: new data requests are refused until it has room again",
+      "data request refused (429): the mail quota has no room for its verification mail"]);
+  });
+
   it("security hardening: a rollback failure at capacity remains a generic 503", async () => {
     const dbModule = await import("@/server/db");
     const release = vi.fn();

@@ -170,7 +170,7 @@ describe("the purge role does its work", () => {
     await admin.query("INSERT INTO lead_consents (lead_id, notice_version, lawful_basis) SELECT id, '2026-01-01', 'consent' FROM leads");
 
     expect(await callRoute()).toEqual({
-      status: 200, body: { purged: 0, purgedLeads: 1, purgedOutbox: 1, expiredVerifications: 2, purgedDataRequests: 5, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 } },
+      status: 200, body: { purged: 0, purgedLeads: 1, purgedOutbox: 1, expiredVerifications: 2, purgedDataRequests: 5, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 }, mailCounts: 0 },
     });
     expect(await requests()).toEqual([...kept, windowClosed, openRequest].sort());
     // The open request's own mail row went at ITS 30 days (purgedOutbox: 1); the request itself stays.
@@ -181,9 +181,28 @@ describe("the purge role does its work", () => {
     expect((await admin.query("SELECT 1 FROM lead_consents")).rowCount).toBe(1); // by cascade: the role has no right there
 
     expect(await callRoute()).toEqual({
-      status: 200, body: { purged: 0, purgedLeads: 0, purgedOutbox: 0, expiredVerifications: 0, purgedDataRequests: 0, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 } },
+      status: 200, body: { purged: 0, purgedLeads: 0, purgedOutbox: 0, expiredVerifications: 0, purgedDataRequests: 0, gate: { deleted: 0, salts: 0, overdue: 0, remaining: 0 }, mailCounts: 0 },
     });
     expect(await requests()).toHaveLength(5);
+  });
+
+  it("the hourly mail counts go after 62 days (YL-062), not an hour earlier", async () => {
+    await admin.query(`INSERT INTO mail_quota_hours SELECT date_trunc('hour', now(), 'UTC') - interval '1 hour' * h, 1, 2 FROM unnest(ARRAY[0, 1486, 1489, 2000]) h`);
+    const old = async () => (await admin.query("SELECT 1 FROM mail_quota_hours WHERE hour < now() - interval '1488 hours'")).rowCount;
+    expect(await old()).toBe(2);
+    expect(await callRoute()).toMatchObject({ status: 200, body: { mailCounts: 2 } });
+    expect([await old(), (await admin.query("DELETE FROM mail_quota_hours")).rowCount]).toEqual([0, 2]);
+  });
+
+  it("a request that ends without ever having got its mail is one fixed log line; one that got it is none", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await seed({ created: ago(3), state: "pending" });
+    expect((await callRoute()).body).toMatchObject({ expiredVerifications: 1 });
+    expect(log).not.toHaveBeenCalled();
+    for (let i = 0; i < 2; i += 1) await seed({ created: ago(31), state: "pending", outbox: "waiting" });
+    expect((await callRoute()).body).toMatchObject({ expiredVerifications: 2 });
+    expect(log.mock.calls).toEqual([["data requests expired without a recorded verification mail: legal requests nobody could confirm"]]);
+    log.mockRestore();
   });
 
   it("the edges, 90 days for an open and 30 for a completed request: one millisecond earlier it stays, exactly then it goes", async () => {
