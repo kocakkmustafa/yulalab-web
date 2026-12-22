@@ -351,20 +351,28 @@ export class DataRequestUnauthorizedError extends Error {
 
 /**
  * Completes a verified data request (WEB-064): writes completed_at and the owner id.
- * Server function only, there is no public endpoint. The caller must present the staff
- * credential (env DATA_REQUEST_COMPLETION_SECRET, compared in constant time); unset or wrong
- * is refused the same way, so a deployment without the variable can complete nothing.
+ * Its one caller is POST /api/data-request/complete. The caller must present the staff
+ * credential (env DATA_REQUEST_COMPLETION_SECRET, compared in constant time) before the instant in
+ * DATA_REQUEST_COMPLETION_EXPIRES_AT (YL-064; UTC, `2027-01-31T00:00:00Z`). Unset, wrong or expired is
+ * refused the same way, so a deployment without both variables can complete nothing.
+ * `product` is the product the caller believes the request is for (null: the request names none); a
+ * different one completes nothing.
  * Returns true when a verified, not yet completed request was completed by this call.
  */
 export async function completeDataRequest(
   db: Queryable,
-  input: { requestId: string; assignedTo: string; credential: string },
+  input: { requestId: string; assignedTo: string; product: DataRequestProduct | null; credential: string },
   { now, env = process.env }: { now: Date; env?: Record<string, string | undefined> },
 ): Promise<boolean> {
   const secret = env.DATA_REQUEST_COMPLETION_SECRET;
   const a = Buffer.from(input.credential ?? "");
   const b = Buffer.from(secret ?? "");
   if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) throw new DataRequestUnauthorizedError();
+  const expiresAt = env.DATA_REQUEST_COMPLETION_EXPIRES_AT ?? "";
+  // The comparison is written so that an unparsable instant (NaN) is refused too.
+  if (!/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(expiresAt) || !(Date.parse(expiresAt) > now.getTime())) {
+    throw new DataRequestUnauthorizedError();
+  }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.requestId) || !/^[A-Za-z0-9_.:-]{1,64}$/.test(input.assignedTo)) {
     throw new RangeError("invalid completion input");
   }
@@ -375,8 +383,9 @@ export async function completeDataRequest(
         AND verification_state = 'verified'
         AND completed_at IS NULL
         AND created_at <= $3
+        AND product IS NOT DISTINCT FROM $4
       RETURNING id`,
-    [input.requestId, input.assignedTo, now],
+    [input.requestId, input.assignedTo, now, input.product],
   );
   return done.rowCount === 1;
 }

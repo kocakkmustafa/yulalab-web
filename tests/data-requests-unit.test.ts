@@ -16,7 +16,10 @@ const NOW = new Date("2026-12-15T12:00:00Z");
 const TOKEN = "ab".repeat(32);
 const ID = "123e4567-e89b-12d3-a456-426614174000";
 // Not a secret: a throwaway string that exists only inside this test file.
-const ENV = { DATA_REQUEST_COMPLETION_SECRET: "unit-test-completion-credential" };
+const ENV = {
+  DATA_REQUEST_COMPLETION_SECRET: "unit-test-completion-credential",
+  DATA_REQUEST_COMPLETION_EXPIRES_AT: "2026-12-16T00:00:00Z",
+};
 
 type Answer = { rowCount?: number | null; rows?: unknown[] } | Error;
 function db(...answers: Answer[]) {
@@ -88,7 +91,7 @@ describe("verifyDataRequest", () => {
 });
 
 describe("completeDataRequest", () => {
-  const input = { requestId: ID, assignedTo: "owner_1", credential: ENV.DATA_REQUEST_COMPLETION_SECRET };
+  const input = { requestId: ID, assignedTo: "owner_1", product: "motion" as const, credential: ENV.DATA_REQUEST_COMPLETION_SECRET };
 
   it("refuses without a configured secret, whatever is presented", async () => {
     const { query, calls } = db();
@@ -129,7 +132,7 @@ describe("completeDataRequest", () => {
   it("completes a verified request and reports whether this call did it", async () => {
     const done = db({ rowCount: 1 });
     await expect(completeDataRequest({ query: done.query }, input, { now: NOW, env: ENV })).resolves.toBe(true);
-    expect((done.calls.mock.calls[0] as unknown[])[1]).toEqual([ID, "owner_1", NOW]);
+    expect((done.calls.mock.calls[0] as unknown[])[1]).toEqual([ID, "owner_1", NOW, "motion"]);
     const again = db({ rowCount: 0 });
     await expect(completeDataRequest({ query: again.query }, input, { now: NOW, env: ENV })).resolves.toBe(false);
   });

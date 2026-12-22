@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -33,6 +33,10 @@ const ROLES = [OWNER, VIEW_OWNER, INTAKE, MAIL, PURGE, COUNT];
 const DAY = 24 * 60 * 60 * 1000;
 const DB = "t_lc_db";
 const CREDENTIAL = "test-completion-credential-not-real";
+const COMPLETION_ENV = {
+  DATA_REQUEST_COMPLETION_SECRET: CREDENTIAL,
+  DATA_REQUEST_COMPLETION_EXPIRES_AT: new Date(Date.now() + DAY).toISOString(),
+};
 
 let root: Pool;
 let admin: Pool;
@@ -295,7 +299,7 @@ describe("verification queues one staff notice", () => {
 });
 
 describe("completeDataRequest", () => {
-  const env = { DATA_REQUEST_COMPLETION_SECRET: CREDENTIAL };
+  const env = COMPLETION_ENV;
   beforeEach(async () => {
     await pool.query("TRUNCATE data_requests, event_outbox CASCADE");
   });
@@ -304,7 +308,7 @@ describe("completeDataRequest", () => {
     const id = await mkRequest("verified", false, false);
     const now = new Date();
     for (const [credential, e] of [["wrong", env], ["", env], [CREDENTIAL, {}], ["", {}]] as const) {
-      await expect(completeDataRequest(pool, { requestId: id, assignedTo: "staff-1", credential }, { now, env: e }))
+      await expect(completeDataRequest(pool, { requestId: id, assignedTo: "staff-1", product: null, credential }, { now, env: e }))
         .rejects.toBeInstanceOf(DataRequestUnauthorizedError);
     }
     const row = await pool.query("SELECT completed_at, assigned_to FROM data_requests WHERE id = $1", [id]);
@@ -315,14 +319,14 @@ describe("completeDataRequest", () => {
     const id = await mkRequest("verified", false, false);
     const pending = await mkRequest("pending", false, false);
     const now = new Date();
-    expect(await completeDataRequest(pool, { requestId: id, assignedTo: "staff-1", credential: CREDENTIAL }, { now, env })).toBe(true);
+    expect(await completeDataRequest(pool, { requestId: id, assignedTo: "staff-1", product: null, credential: CREDENTIAL }, { now, env })).toBe(true);
     const row = await pool.query("SELECT completed_at, assigned_to FROM data_requests WHERE id = $1", [id]);
     expect(row.rows[0].assigned_to).toBe("staff-1");
     expect(row.rows[0].completed_at.getTime()).toBe(now.getTime());
-    expect(await completeDataRequest(pool, { requestId: id, assignedTo: "staff-2", credential: CREDENTIAL }, { now: new Date(), env })).toBe(false);
+    expect(await completeDataRequest(pool, { requestId: id, assignedTo: "staff-2", product: null, credential: CREDENTIAL }, { now: new Date(), env })).toBe(false);
     expect((await pool.query("SELECT assigned_to FROM data_requests WHERE id = $1", [id])).rows[0].assigned_to).toBe("staff-1");
-    expect(await completeDataRequest(pool, { requestId: pending, assignedTo: "staff-1", credential: CREDENTIAL }, { now, env })).toBe(false);
-    await expect(completeDataRequest(pool, { requestId: id, assignedTo: "a@b.co", credential: CREDENTIAL }, { now, env })).rejects.toBeInstanceOf(RangeError);
+    expect(await completeDataRequest(pool, { requestId: pending, assignedTo: "staff-1", product: null, credential: CREDENTIAL }, { now, env })).toBe(false);
+    await expect(completeDataRequest(pool, { requestId: id, assignedTo: "a@b.co", product: null, credential: CREDENTIAL }, { now, env })).rejects.toBeInstanceOf(RangeError);
   });
 });
 
@@ -447,7 +451,7 @@ describe("WEB-206: the staff notice and the completion under the intake role and
   it("completion as the intake role writes completed_at and assigned_to under RLS", async () => {
     const id = await mkRequest("verified", false, false);
     const now = new Date();
-    expect(await completeDataRequest(intake, { requestId: id, assignedTo: "staff-1", credential: CREDENTIAL }, { now, env: { DATA_REQUEST_COMPLETION_SECRET: CREDENTIAL } })).toBe(true);
+    expect(await completeDataRequest(intake, { requestId: id, assignedTo: "staff-1", product: null, credential: CREDENTIAL }, { now, env: COMPLETION_ENV })).toBe(true);
     const row = await pool.query("SELECT assigned_to FROM data_requests WHERE id = $1", [id]);
     expect(row.rows[0].assigned_to).toBe("staff-1");
   });
@@ -473,5 +477,198 @@ describe("WEB-206: the staff notice and the completion under the intake role and
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("YL-064: POST /api/data-request/complete against the real tables, as the intake role", () => {
+  const HOUR = 60 * 60 * 1000;
+  const inHours = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+  type Body = { requestId: string; assignedTo?: string; product?: string | null };
+  type Answer = { status: number; json: unknown };
+  type Route = (body: Body, credential?: string | null) => Promise<Answer>;
+  const closers: Array<() => Promise<void>> = [];
+  let logged: unknown[][];
+
+  /** A fresh copy of the route with its own pool: two of them are two server instances. */
+  async function instance(): Promise<Route> {
+    vi.resetModules();
+    const { resetPool } = await import("@/server/db");
+    const { POST } = await import("@/app/api/data-request/complete/route");
+    closers.push(() => resetPool("intake"));
+    return async ({ requestId, assignedTo = "staff-1", product = null }, credential = CREDENTIAL) => {
+      const res = await POST(new Request("https://yulalab.com/api/data-request/complete", {
+        method: "POST",
+        headers: credential === null ? {} : { authorization: `Bearer ${credential}` },
+        body: JSON.stringify({ requestId, assignedTo, product }),
+      }));
+      return { status: res.status, json: await res.json() };
+    };
+  }
+  async function open(product: string | null = null) {
+    const id = await mkRequest("verified", false);
+    await pool.query("UPDATE data_requests SET product = $2 WHERE id = $1", [id, product]);
+    return id;
+  }
+  const snapshot = async () => ({
+    requests: (await pool.query("SELECT * FROM data_requests ORDER BY id")).rows,
+    outbox: (await pool.query("SELECT * FROM event_outbox ORDER BY id")).rows,
+  });
+  /** Waits until `count` statements of the intake role are blocked on a row lock. */
+  const blocked = (count: number) => vi.waitFor(async () => {
+    const waiting = await admin.query(
+      "SELECT pid FROM pg_stat_activity WHERE usename = $1 AND wait_event_type = 'Lock'", [INTAKE]);
+    expect(waiting.rowCount).toBe(count);
+    return waiting.rows.map((row) => row.pid as number);
+  }, { timeout: 5000, interval: 20 });
+  /** Holds the row lock of one request while `during` runs, then lets it go. */
+  async function holding(id: string, during: () => Promise<void>) {
+    const holder = await pool.connect();
+    try {
+      await holder.query("BEGIN");
+      await holder.query("SELECT 1 FROM data_requests WHERE id = $1 FOR UPDATE", [id]);
+      await during();
+    } finally {
+      await holder.query("ROLLBACK");
+      holder.release();
+    }
+  }
+
+  beforeEach(async () => {
+    await pool.query("TRUNCATE data_requests, event_outbox CASCADE");
+    vi.stubEnv("YULA_DATABASE_SCHEMA", SCHEMA);
+    vi.stubEnv("YULA_INTAKE_DATABASE_URL", dbUrl(SCHEMA, INTAKE));
+    vi.stubEnv("YULA_MAIL_DATABASE_URL", "");
+    vi.stubEnv("YULA_PURGE_DATABASE_URL", "");
+    vi.stubEnv("DATA_REQUEST_COMPLETION_SECRET", CREDENTIAL);
+    vi.stubEnv("DATA_REQUEST_COMPLETION_EXPIRES_AT", inHours(1));
+    logged = [];
+    for (const level of ["log", "info", "warn", "error"] as const) {
+      vi.spyOn(console, level).mockImplementation((...args) => { logged.push(args); });
+    }
+  });
+  afterEach(async () => {
+    await Promise.all(closers.splice(0).map((close) => close()));
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("closes exactly the named open record and changes only its two completion columns", async () => {
+    const id = await open("lifeos");
+    for (const other of ["lifeos", "motion", null]) await open(other);
+    const before = await snapshot();
+    expect(await (await instance())({ requestId: id, product: "lifeos" })).toEqual({ status: 200, json: { completed: true } });
+    const after = await snapshot();
+    expect(after.outbox).toEqual(before.outbox);
+    expect(after.requests).toEqual(before.requests.map((row) =>
+      row.id === id ? { ...row, completed_at: expect.any(Date), assigned_to: "staff-1" } : row));
+    expect(logged).toEqual([]);
+  });
+
+  it("without a valid permission every record looks the same: 401, one body, no write, no log line", async () => {
+    const ids = [
+      await open(), await mkRequest("verified", true), await mkRequest("pending", false),
+      await mkRequest("expired", false), randomUUID(),
+    ];
+    const before = await snapshot();
+    const post = await instance();
+    for (const requestId of ids) {
+      for (const credential of [null, "", "wrong", "x".repeat(CREDENTIAL.length), `${CREDENTIAL}x`]) {
+        expect(await post({ requestId }, credential)).toEqual({ status: 401, json: { error: "unauthorized" } });
+      }
+    }
+    expect(await snapshot()).toEqual(before);
+    expect(logged).toEqual([]);
+  });
+
+  it.each([
+    ["past", () => inHours(-1)],
+    ["reached this moment", () => new Date().toISOString()],
+    ["not set", () => ""],
+    ["not a time", () => "never"],
+    ["without a time zone", () => inHours(48).slice(0, 19)],
+  ])("the right secret with an expiry that is %s is refused like a wrong one", async (_name, expiry) => {
+    const id = await open();
+    const before = await snapshot();
+    vi.stubEnv("DATA_REQUEST_COMPLETION_EXPIRES_AT", expiry());
+    expect(await (await instance())({ requestId: id })).toEqual({ status: 401, json: { error: "unauthorized" } });
+    expect(await snapshot()).toEqual(before);
+    expect(logged).toEqual([]);
+  });
+
+  it("the wrong product closes nothing, in every direction; the right one then does", async () => {
+    const products = ["lifeos", "motion", null];
+    const post = await instance();
+    for (const actual of products) {
+      const id = await open(actual);
+      const before = await snapshot();
+      for (const claimed of products.filter((product) => product !== actual)) {
+        expect(await post({ requestId: id, product: claimed })).toEqual({ status: 200, json: { completed: false } });
+      }
+      expect(await snapshot()).toEqual(before);
+      expect(await post({ requestId: id, product: actual })).toEqual({ status: 200, json: { completed: true } });
+    }
+  });
+
+  it("a second use on the same record, and a pending, expired or unknown record, answer false and write nothing", async () => {
+    const post = await instance();
+    const id = await open();
+    expect((await post({ requestId: id })).json).toEqual({ completed: true });
+    const ids = [id, await mkRequest("pending", false), await mkRequest("expired", false), randomUUID()];
+    const before = await snapshot();
+    for (const requestId of ids) {
+      expect(await post({ requestId, assignedTo: "staff-2" })).toEqual({ status: 200, json: { completed: false } });
+    }
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("two requests at the same moment on two instances: one closes, the other is told false", async () => {
+    const id = await open();
+    const first = await instance();
+    const second = await instance();
+    let answers: Promise<Answer[]> | undefined;
+    await holding(id, async () => {
+      answers = Promise.all([
+        first({ requestId: id, assignedTo: "staff-1" }),
+        second({ requestId: id, assignedTo: "staff-2" }),
+      ]);
+      await blocked(2);
+    });
+    const results = await answers!;
+    const winner = results.findIndex((r) => (r.json as { completed?: boolean }).completed);
+    expect(results[winner]).toEqual({ status: 200, json: { completed: true } });
+    expect(results[1 - winner]).toEqual({ status: 200, json: { completed: false } });
+    const row = await pool.query("SELECT assigned_to FROM data_requests WHERE id = $1", [id]);
+    expect(row.rows[0].assigned_to).toBe(["staff-1", "staff-2"][winner]);
+  });
+
+  it("a database error after the write leaves the record open, and neither answer nor log quotes the row", async () => {
+    const id = await open();
+    const before = await snapshot();
+    await admin.query(`CREATE FUNCTION ${SCHEMA}.yl064_fail() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN RAISE EXCEPTION 'failing row contains %, %', NEW.id, NEW.email; END $$`);
+    try {
+      await admin.query(`CREATE TRIGGER yl064_fail AFTER UPDATE ON ${SCHEMA}.data_requests
+        FOR EACH ROW EXECUTE FUNCTION ${SCHEMA}.yl064_fail()`);
+      expect(await (await instance())({ requestId: id })).toEqual({ status: 503, json: { error: "temporarily_unavailable" } });
+    } finally {
+      await admin.query(`DROP FUNCTION ${SCHEMA}.yl064_fail() CASCADE`);
+    }
+    expect(await snapshot()).toEqual(before);
+    expect(logged).toEqual([["data request completion failed", "error"]]);
+  });
+
+  it("a connection lost in the middle leaves the record open; the same instance can then close it", async () => {
+    const id = await open();
+    const before = await snapshot();
+    const post = await instance();
+    await holding(id, async () => {
+      const answer = post({ requestId: id });
+      const [pid] = await blocked(1);
+      await admin.query("SELECT pg_terminate_backend($1)", [pid]);
+      expect(await answer).toEqual({ status: 503, json: { error: "temporarily_unavailable" } });
+    });
+    expect(await snapshot()).toEqual(before);
+    expect(logged).toEqual([["data request completion failed", "error"]]);
+    expect(await post({ requestId: id })).toEqual({ status: 200, json: { completed: true } });
   });
 });
