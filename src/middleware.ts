@@ -40,15 +40,16 @@ function canonicalRedirect(req: NextRequest, pathname: string, locale: Locale) {
 }
 
 /**
- * next-intl takes the host of its own redirects from `x-forwarded-host`. That host is kept only when it is
- * the `Host` of this request; otherwise the same path, query, status and cookie go to the request's origin.
+ * next-intl takes host and scheme of its own redirects from `x-forwarded-*`. They are kept only for the `Host`
+ * of this request, with its scheme or https; otherwise the same path, query, status and cookie go to its origin.
  */
 function routeLocale(req: NextRequest, decoded: string) {
   const response = intl(req);
   const location = response.headers.get("location");
   if (location === null) return response;
   const routed = new URL(location, req.url);
-  const base = routed.host === req.headers.get("host") ? routed.href : req.url;
+  const ownScheme = routed.protocol === "https:" || routed.protocol === new URL(req.url).protocol;
+  const base = ownScheme && routed.host === req.headers.get("host") ? routed.href : req.url;
   const destination = hasUnsafeCharacters(decoded)
     ? null
     : ownOriginTarget(base, routed.pathname, routed.search);

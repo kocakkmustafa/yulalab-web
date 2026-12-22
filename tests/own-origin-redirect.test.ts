@@ -88,7 +88,7 @@ describe("redirects stay on our own origin (YL-SEC-01)", () => {
     "/tr/%09/evil%2eexample", "/tr/%0A/evil%2eexample", "/TR/%0d/evil%2eexample", "/tr%2F%09%2Fevil%2eexample",
     "/tr/%2e%2F%2Fevil%2eexample", "/tr/%252e%2F%2Fevil%2eexample", "/tr/x%2F%2e%2e%2F%2Fevil%2eexample",
     "/EN/%2e%2e%2F%2Fevil%2eexample", "/zh-cn/%2e%2e%2F%2Fevil%2eexample", "/tr/%2509/evil%2eexample",
-    "/tr/%2e%2F%2Fuser@evil%2eexample?x=1", "/tr/%00/a", "/EN/a%7Fb", "/tr/a%255Cb",
+    "/tr/%2e%2F%2Fuser@evil%2eexample?x=1", "/tr/%00/a", "/EN/a%7Fb", "/tr/a%255Cb", "/tr/a%25C2%2585b",
   ])("answers 400 without a target or cookie: %s", (path) => {
     const res = call(path)!;
     expect(res.status).toBe(400);
@@ -104,10 +104,25 @@ describe("redirects stay on our own origin (YL-SEC-01)", () => {
   it("does not send a visitor to a host from x-forwarded-host", () => {
     const foreign = { "accept-language": "en", "x-forwarded-host": "evil.example" };
     expect(call("/faq?a=1", foreign)!.headers.get("location")).toBe(`${ORIGIN}/en/faq?a=1`);
-    // A server known to itself under another name keeps the name the visitor asked for.
-    const host = "127.0.0.1:4189";
-    const own = { "accept-language": "en", host, "x-forwarded-host": host, "x-forwarded-proto": "http" };
-    expect(call("/faq", own)!.headers.get("location")).toBe(`http://${host}/en/faq`);
+    // Nor to another scheme on our own host.
+    for (const scheme of ["http", "ftp"]) {
+      const headers = { ...foreign, host: "yulalab.com", "x-forwarded-host": "yulalab.com", "x-forwarded-proto": scheme };
+      expect(call("/faq", headers)!.headers.get("location")).toBe(`${ORIGIN}/en/faq`);
+    }
+    // `next start` knows itself as localhost: the name the visitor asked for is kept, also behind TLS.
+    for (const scheme of ["http", "https"]) {
+      const host = "127.0.0.1:4189";
+      const headers = { "accept-language": "en", host, "x-forwarded-host": host, "x-forwarded-proto": scheme };
+      const res = middleware(new NextRequest("http://localhost:4189/faq", { headers }));
+      expect(res.headers.get("location")).toBe(`${scheme}://${host}/en/faq`);
+    }
+  });
+
+  it("passes next-intl's other answers through unchanged", () => {
+    const res = call("/privacy?a=1", { "accept-language": "tr" })!;
+    expect(res.headers.get("x-middleware-rewrite")).toBe(`${ORIGIN}/tr/privacy?a=1`);
+    expect(res.headers.get("x-middleware-request-x-next-intl-locale")).toBe("tr");
+    expect(res.headers.get("link")).toContain(`<${ORIGIN}/en/privacy>; rel="alternate"; hreflang="en"`);
   });
 
   it("keeps ordinary redirects, queries and cookies", () => {

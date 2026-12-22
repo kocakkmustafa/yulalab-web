@@ -23,7 +23,7 @@ export function ownOriginTarget(
   if (hasUnsafeCharacters(pathname)) return null;
   const target = new URL(requestUrl);
   target.pathname = pathname;
-  target.search = search;
+  if (target.search !== search) target.search = search;
   const sent = `${target.pathname}${target.search}`;
   if (!URL.canParse(sent, target.origin)) return null;
   const read = new URL(sent, target.origin);

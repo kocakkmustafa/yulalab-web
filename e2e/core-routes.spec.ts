@@ -538,6 +538,7 @@ test("production locale routing has bounded canonical redirects", async ({ reque
       const response = await request.get(`${origin}${edgePath}`, {
         maxRedirects: 0,
       });
+      if (edgePath.endsWith("evil%2eexample")) expect(response.status(), edgePath).toBe(400);
       expect([307, 308, 400, 404]).toContain(response.status());
 
       const rawLocation = response.headers().location;

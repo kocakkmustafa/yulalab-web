@@ -456,7 +456,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/lib/types.ts": "44ffd315636410891e9caf3041ebafe044c017ba38438a3857887abd5803f56d",
     # WEB-135 (Yulalab Yönetim onayı 2026-12-04): öneksiz tek parça yerelleştirilmiş 404, altında yol olan desteklenmeyen önek gövdesiz 404 kalır
     # (middleware.ts +hasPathUnderPrefix koşulu ve yorum, +6 satır; 65fb7acb…2d74 → 81cbd7ff…7ac5, `shasum -a 256` ile hesaplandı).
-    "src/middleware.ts": "81cbd7ff9d67024c19f23935a6ef530bf8bb65bfd05a00f0e399c66dcb467ac5",
+    # YL-SEC-01 (2026-12-22, item brief): redirects built from the address stay on our own origin, else 400
+    # (src/lib/own-origin-redirect.ts; canonicalRedirect and next-intl's own redirects use it; 81cbd7ff…7ac5 -> d27c1020…df33).
+    "src/middleware.ts": "d27c102084b131e025091038aa15425ae848d69bbea8215900137a4e547bdf33",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
