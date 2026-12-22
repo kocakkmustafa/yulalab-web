@@ -4,12 +4,12 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createIsolatedSchema, testDatabaseUrl } from "./helpers/attribution-db";
-import { MAX_ATTEMPTS, drainWithLease } from "@/server/mail";
+import { MAX_ATTEMPTS, MailProviderRejectionError, drainWithLease, sendgridTransport, unconfiguredTransport } from "@/server/mail";
 import { type ClientSource, DRAIN_TIME_BUDGET_MS } from "@/server/mail-budget";
 import { BEGIN_BOUNDED, DRAIN_LEASE_MS, releaseDrainLease, renewDrainLease, takeDrainLease } from "@/server/mail-lease";
-import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV, resolveMailIdentity } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
-import { applyMailLease, transactionPooler } from "./helpers/mail-lease-db";
+import { applyMailDrainMigrations, transactionPooler } from "./helpers/mail-lease-db";
 import { syntheticMailProvider } from "./helpers/synthetic-mail-provider";
 
 installFakeTemplateIds();
@@ -41,7 +41,7 @@ beforeAll(async () => {
       .map(([key, value]) => `SELECT set_config('yulalab.${key}', '${value}', true);`).join(" ")}
     ${read("0004_access_boundary.sql")}
     COMMIT;`);
-  await applyMailLease(admin, MAIL);
+  await applyMailDrainMigrations(admin, MAIL);
 });
 afterAll(async () => {
   await Promise.all(instances.map((p) => p.end()));
@@ -49,7 +49,7 @@ afterAll(async () => {
   await admin.end();
 });
 beforeEach(async () => {
-  await admin.query("TRUNCATE leads, event_outbox CASCADE");
+  await admin.query("TRUNCATE leads, event_outbox, data_requests CASCADE");
   await admin.query("UPDATE mail_drain_lease SET owner = NULL, acquired_at = NULL, expires_at = NULL");
   for (const key of ["fromEmail", "fromName", "replyToEmail", "internalAddress"] as const) {
     process.env[MAIL_IDENTITY_ENV[key]] = APPROVED_MAIL_IDENTITY[key];
@@ -90,6 +90,7 @@ const expireLease = () =>
   admin.query("UPDATE mail_drain_lease SET acquired_at = now() - interval '2 minutes', expires_at = now() - interval '1 minute'");
 const FREE = { owner: null, live: null };
 const BUSY_LINE = "mail drain skipped: another drain holds the consumer lease";
+const HELD_LINE = "queued mail is held: a send was started and its outcome is unknown, operator check needed";
 const TAKEOVER_LINE = "mail drain took over an expired lease: an earlier drain ended without releasing it";
 
 describe.each(kinds)("one active consumer ($kind)", ({ instance }) => {
@@ -220,13 +221,13 @@ describe("migration 0014", () => {
 
   it("runs again without freeing a lease that is held", async () => {
     const { owner } = (await takeDrainLease(direct())) as { owner: string };
-    await applyMailLease(admin, MAIL);
+    await applyMailDrainMigrations(admin, MAIL);
     expect(await lease()).toEqual({ owner, live: true });
   });
 
   it("puts a missing row back when it runs again", async () => {
     await admin.query("DELETE FROM mail_drain_lease");
-    await applyMailLease(admin, MAIL);
+    await applyMailDrainMigrations(admin, MAIL);
     expect(await lease()).toEqual(FREE);
   });
 });
@@ -234,9 +235,9 @@ describe("migration 0014", () => {
 describe.each(kinds)("a retry after an uncertain provider result ($kind)", ({ instance }) => {
   it.each([
     { withLookup: true, delivered: 1, second: { reconciled: 1, delivered: 0 } },
-    // SendGrid today: the known gap, written down as it is, until YL-061c2.
-    { withLookup: false, delivered: 2, second: { reconciled: 0, delivered: 1 } },
-  ])("provider lookup $withLookup: the message is delivered $delivered time(s)", async ({ withLookup, delivered, second }) => {
+    // SendGrid today: nobody can be asked, so the row is held (YL-061c2).
+    { withLookup: false, delivered: 1, second: { reconciled: 0, delivered: 0, held: 1 } },
+  ])("provider lookup $withLookup: the message is delivered once", async ({ withLookup, delivered, second }) => {
     const id = await queueLeadNote();
     const provider = syntheticMailProvider({ withLookup });
     provider.state.loseNextResponse = true;
@@ -245,7 +246,8 @@ describe.each(kinds)("a retry after an uncertain provider result ($kind)", ({ in
     expect(await drainWithLease(instance(), provider.transport)).toMatchObject({ ...second, remaining: 0, aborted: false });
     expect(provider.deliveredTo(id)).toBe(delivered);
     expect(provider.lookups).toEqual(withLookup ? [id, id] : []);
-    expect((await rowState(id)).delivered_at).not.toBeNull();
+    expect((await rowState(id)).delivered_at === null).toBe(!withLookup);
+    if (!withLookup) expect(console.error).toHaveBeenCalledWith(HELD_LINE);
   });
 
   it("a provider that cannot answer the lookup: nothing is sent, no attempt is spent, the run is red", async () => {
@@ -256,6 +258,128 @@ describe.each(kinds)("a retry after an uncertain provider result ($kind)", ({ in
     expect(provider.attempts).toHaveLength(0);
     expect(await rowState(id)).toMatchObject({ attempts: 1, delivered_at: null });
   });
+});
+
+/** The operator's own statements, read from the runbook, for the given ids. */
+function runbookSql(start: string, ids: string[]): string {
+  const doc = readFileSync(path.resolve(import.meta.dirname, "../docs/operations/mail-recovery.md"), "utf8");
+  const block = [...doc.matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1].trim()).find((sql) => sql.startsWith(start));
+  if (!block) throw new Error(`no runbook block: ${start}`);
+  return block.replaceAll("yulalab_private.", `${SCHEMA}.`).replaceAll("<checked ids>", ids.join(","));
+}
+const RELEASE = "UPDATE yulalab_private.event_outbox SET send_started_at = NULL";
+const ageMarkers = () => admin.query("UPDATE event_outbox SET send_started_at = send_started_at - interval '3 minutes'");
+const held = async () => (await admin.query("SELECT id FROM event_outbox WHERE delivered_at IS NULL AND send_started_at IS NOT NULL")).rows.map((r) => r.id);
+
+describe.each(kinds)("the send marker ($kind)", ({ instance }) => {
+  /** A connection that dies when the drain wants to run `match`: the run crashed there. */
+  const crashingAt = (match: RegExp): ClientSource => {
+    const pool = instance();
+    return { connect: async () => {
+      const db = await pool.connect();
+      return { release: (e?: boolean) => db.release(e), query: (sql: string, values?: unknown[]) =>
+        match.test(sql) ? Promise.reject(new Error("connection lost")) : db.query(sql, values) } as unknown as typeof db;
+    } };
+  };
+
+  it("is committed before the provider is called, and a crash after acceptance sends nothing again", async () => {
+    const id = await queueLeadNote();
+    let duringSend: string[] = [];
+    const provider = syntheticMailProvider({ withLookup: false, whileSending: async () => { duringSend = await held(); } });
+    expect(await drainWithLease(crashingAt(/SET delivered_at/), provider.transport)).toMatchObject({ delivered: 0, uncertain: 1, held: 1, aborted: true });
+    expect(duringSend).toEqual([id]);
+    for (let run = 0; run < 2; run += 1) {
+      expect(await drainWithLease(instance(), provider.transport)).toMatchObject({ delivered: 0, held: 1, remaining: 0, dead: 0, aborted: false });
+    }
+    expect(provider.deliveredTo(id)).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(HELD_LINE);
+  });
+
+  it.each([["one mail", ""], ["the summary", `payload_json || '{"deferred": true}'`]])(
+    "a live run that fails between the marker and the send frees the row again (%s)", async (_what, payload) => {
+      await queueLeadNote();
+      if (payload) await admin.query(`UPDATE event_outbox SET payload_json = ${payload}`);
+      const provider = syntheticMailProvider({ withLookup: false });
+      const failing = crashingAt(/^SELECT id FROM event_outbox WHERE id = ANY/);
+      expect(await drainWithLease(failing, provider.transport)).toMatchObject({ held: 0, aborted: true });
+      expect(provider.attempts).toHaveLength(0);
+      expect(await drainWithLease(instance(), provider.transport)).toMatchObject({ delivered: 1 });
+    });
+
+  it.each([[400, 1], [503, 0]])("a clear refusal (%i) clears it: the next run sends", async (status, attempts) => {
+    const id = await queueLeadNote();
+    const refusing = { configured: true, send: async () => { throw new MailProviderRejectionError(status); } };
+    expect(await drainWithLease(instance(), refusing)).toMatchObject({ failed: 1, uncertain: 0, held: 0 });
+    expect([await rowState(id), await held()]).toEqual([{ attempts, delivered_at: null }, []]);
+    expect(await drainWithLease(instance(), syntheticMailProvider({ withLookup: false }).transport)).toMatchObject({ delivered: 1 });
+  });
+
+  it.each([502, 504, 408])("a gateway answer (%i) is no refusal: the row is held", async (status) => {
+    await queueLeadNote();
+    let sends = 0;
+    const gateway = { configured: true, send: async () => { sends += 1; throw new MailProviderRejectionError(status); } };
+    expect(await drainWithLease(instance(), gateway)).toMatchObject({ uncertain: 1, transient: 0, held: 1 });
+    expect([await drainWithLease(instance(), gateway), sends]).toMatchObject([{ held: 1, failed: 0 }, 1]);
+  });
+
+  it("a request that never left is not held: bad key, no connection", async () => {
+    await queueLeadNote();
+    const identity = resolveMailIdentity().transport;
+    if (!identity.ready) throw new Error("fixture identity");
+    const offline = vi.fn(async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } }); });
+    for (const key of ["fake\nkey", "fake-key"]) {
+      expect(await drainWithLease(instance(), sendgridTransport(key, identity.value, offline)))
+        .toMatchObject({ failed: 1, transient: 1, uncertain: 0, held: 0, remaining: 1 });
+    }
+    expect(offline).toHaveBeenCalledTimes(1);
+  });
+
+  it("a summary mail with a lost answer holds all its rows, and no second summary follows", async () => {
+    const ids = [await queueLeadNote(), await queueLeadNote()];
+    await admin.query(`UPDATE event_outbox SET payload_json = payload_json || '{"deferred": true}'`);
+    const provider = syntheticMailProvider({ withLookup: false });
+    provider.state.loseNextResponse = true;
+    expect(await drainWithLease(instance(), provider.transport)).toMatchObject({ uncertain: 1, held: 2, deferred: 0 });
+    const later = await queueLeadNote();
+    await admin.query(`UPDATE event_outbox SET payload_json = payload_json || '{"deferred": true}' WHERE id = $1`, [later]);
+    expect(await drainWithLease(instance(), provider.transport)).toMatchObject({ digests: 0, held: 2, deferred: 1 });
+    expect([provider.attempts.length, (await held()).sort()]).toEqual([1, ids.sort()]);
+    // A day later the next summary is due: it reports the new lead only.
+    await admin.query("UPDATE event_outbox SET send_started_at = send_started_at - interval '25 hours'");
+    expect(await drainWithLease(instance(), provider.transport)).toMatchObject({ digests: 1, held: 2, deferred: 0 });
+    expect(provider.attempts[1].data).toMatchObject({ count: "1" });
+  });
+
+  it("no provider secret: nothing is sent or changed, and the held row stays counted", async () => {
+    const id = await queueLeadNote();
+    await queueLeadNote();
+    await admin.query("UPDATE event_outbox SET send_started_at = now() WHERE id = $1", [id]);
+    expect(await drainWithLease(instance(), unconfiguredTransport())).toMatchObject({ skipped: 1, held: 1, delivered: 0 });
+    expect(await held()).toEqual([id]);
+  });
+
+  it("the operator, as the mail role, releases one held row and marks the other sent", async () => {
+    const [lost, arrived] = [await queueLeadNote(), await queueLeadNote()];
+    await admin.query("UPDATE event_outbox SET send_started_at = now()");
+    const mail = direct();
+    await mail.query(runbookSql(RELEASE, [lost]));
+    expect(await held()).toHaveLength(2); // a send that may still be running is left alone
+    await ageMarkers();
+    await mail.query(runbookSql(RELEASE, [lost]));
+    await mail.query(runbookSql("UPDATE yulalab_private.event_outbox SET delivered_at", [arrived]));
+    const provider = syntheticMailProvider({ withLookup: false });
+    expect(await drainWithLease(instance(), provider.transport)).toMatchObject({ delivered: 1, held: 0, aborted: false });
+    expect([provider.deliveredTo(lost), provider.deliveredTo(arrived)]).toEqual([1, 0]);
+  });
+});
+
+it("migration 0015: waiting rows stay claimable, only the mail role may set the marker", async () => {
+  await queueLeadNote();
+  await applyMailDrainMigrations(admin, MAIL);
+  expect(await held()).toEqual([]);
+  const { rows } = await admin.query(`SELECT r FROM unnest($1::text[]) r
+    WHERE has_column_privilege(r, 'event_outbox', 'send_started_at', 'UPDATE')`, [[INTAKE, MAIL, PURGE]]);
+  expect(rows).toEqual([{ r: MAIL }]);
 });
 
 it("a row past the retry limit is counted dead and logged, and nothing tries it", async () => {

@@ -95,6 +95,12 @@ export class StorageCapExceededError extends Error {
 
 type Queryable = Pick<PoolClient, "query">;
 
+/**
+ * Not a held row (a send with an unknown outcome, YL-061c2), which waits for an operator, not for a mail place. Read
+ * through to_jsonb so that the forms do not depend on migration 0015: without the column every row passes.
+ */
+const NOT_HELD = "to_jsonb(event_outbox)->>'send_started_at' IS NULL";
+
 /** Acquire inside BEGIN, before duplicates or budgets, and hold to COMMIT. */
 export async function lockMailAdmission(db: Queryable): Promise<void> {
   await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
@@ -167,9 +173,9 @@ export async function raiseAlert(db: Queryable, now: Date): Promise<void> {
       WHERE NOT EXISTS (
         SELECT 1 FROM event_outbox
          WHERE event_type = 'lead_internal_route' AND delivered_at IS NULL
-           AND attempts < $3
+           AND attempts < $3 AND ${NOT_HELD}
            AND payload_json->>'${ALERT_PAYLOAD_KEY}' = 'true')`,
-    // A dead alert (attempts exhausted) must not block the next one for its
+    // A dead alert (attempts exhausted) or a held one must not block the next one for its
     // whole 30-day life (review N-3): only a still-sendable one counts.
     [now, JSON.stringify({ [DEFERRED_PAYLOAD_KEY]: true, [ALERT_PAYLOAD_KEY]: true }), OUTBOX_MAX_ATTEMPTS],
   );
@@ -213,7 +219,7 @@ export async function admitDataRequest(db: Queryable, now: Date): Promise<DataRe
          WHERE created_at > $1::timestamptz - interval '1 hour' * $2)::int AS requests_window,
        count(*) FILTER (WHERE delivered_at IS NULL AND attempts < $3)::int AS pending_request,
        count(*) FILTER (
-         WHERE delivered_at IS NULL AND attempts < $3
+         WHERE delivered_at IS NULL AND attempts < $3 AND ${NOT_HELD}
            AND payload_json->>'${DEFERRED_REQUEST_PAYLOAD_KEY}' = 'true')::int AS waiting_deferred,
        count(*) FILTER (WHERE delivered_at IS NULL AND attempts >= $3)::int AS dead_requests
      FROM event_outbox WHERE event_type = 'data_request_verification'`,

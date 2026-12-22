@@ -11,16 +11,16 @@ export const braavolabs: ProjectConfig = {
     en: "Your Own AI Company",
   },
   tagline: {
-    tr: "Sohbet, kod, zamanlanmış görevler ve bir AI şirketi.",
-    en: "Chat, code, scheduled tasks and an AI company.",
+    tr: "Sohbet, zamanlanmış görevler ve her çalıştırmanın maliyeti.",
+    en: "Chat, scheduled tasks and the cost of every run.",
   },
   description: {
     tr: "Braavolabs, küçük ekiplerin AI ajanlarını ve otomasyonlarını tek panelden kurup yönetmesini sağlayan bir işletim sistemi.",
     en: "Braavolabs is an operating system for small teams to build and manage AI agents and automations from a single panel.",
   },
   short: {
-    tr: "Sohbet ve kodlama ajanı, zamanlanmış görevler ve bilgisayarında çalışan hazır ajanlardan bir AI şirketi; her çalıştırmanın maliyeti görünür.",
-    en: "A chat and coding agent, scheduled tasks and an AI company of ready-made agents running on your computer, with the cost of every run in view.",
+    tr: "Sohbet ajanı, zamanlanmış görevler ve her çalıştırmanın görünür maliyeti. Kodlama ajanı ve hazır ajanlardan bir AI şirketi yol haritasında.",
+    en: "A chat agent, scheduled tasks and the cost of every run in view. A coding agent and an AI company of ready-made agents are on the roadmap.",
   },
   brand: {
     primary: "#00D1FF",

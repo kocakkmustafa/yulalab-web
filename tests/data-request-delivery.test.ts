@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
 import { testDatabaseUrl } from "./helpers/attribution-db";
+import { applyMailDrainMigrations } from "./helpers/mail-lease-db";
 import {
   createDataRequest,
   hashToken,
@@ -15,8 +16,8 @@ import {
   DATA_REQUEST_TOKEN_PREVIOUS_SECRET_ENV,
   deriveDataRequestToken,
 } from "@/server/data-request-token";
-import { DATA_REQUEST_MAIL_LIMIT } from "@/server/mail-admission";
-import { drainOutbox, MAX_ATTEMPTS, type MailMessage, type MailTransport } from "@/server/mail";
+import { DATA_REQUEST_MAIL_LIMIT, raiseAlert } from "@/server/mail-admission";
+import { drainOutbox, MailProviderRejectionError, MAX_ATTEMPTS, type MailMessage, type MailTransport } from "@/server/mail";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
 import { FAKE_TEMPLATE_IDS, installFakeTemplateIds } from "./helpers/fake-template-ids";
 
@@ -73,6 +74,7 @@ beforeAll(async () => {
     ${migration4}
     COMMIT;
   `);
+  await applyMailDrainMigrations(pool, MAIL_ROLE);
 });
 
 afterAll(async () => {
@@ -211,7 +213,7 @@ describe("durable verification delivery", () => {
     const failing: MailTransport = {
       configured: true,
       async send() {
-        throw new Error("provider non-2xx");
+        throw new MailProviderRejectionError(400);
       },
     };
 
@@ -319,7 +321,7 @@ describe("durable verification delivery", () => {
     const failing: MailTransport = {
       configured: true,
       async send() {
-        throw new Error("provider non-2xx");
+        throw new MailProviderRejectionError(400);
       },
     };
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
@@ -394,6 +396,23 @@ describe("deferred data-request verification mail", () => {
       [count, hoursAgo],
     );
   }
+
+  it("a held verification keeps its place in the 24 h bucket: it may have been delivered", async () => {
+    await fillDeliveredBucket(DATA_REQUEST_MAIL_LIMIT, 2);
+    await pool.query("UPDATE event_outbox SET send_started_at = delivered_at, delivered_at = NULL WHERE id = (SELECT id FROM event_outbox LIMIT 1)");
+    await createDataRequest(pool, { email: "waiting@example.com", requestType: "access", locale: "tr" }, { now: NOW });
+    const sent: MailMessage[] = [];
+    expect(await drainOutbox(pool, configuredTransport(sent))).toMatchObject({ delivered: 0, held: 1, remaining: 1 });
+    expect(sent).toHaveLength(0);
+  });
+
+  it("a held alert row does not mute the next alert", async () => {
+    await raiseAlert(pool as never, NOW);
+    await pool.query("UPDATE event_outbox SET send_started_at = now()");
+    await raiseAlert(pool as never, NOW);
+    await raiseAlert(pool as never, NOW);
+    expect((await pool.query("SELECT 1 FROM event_outbox WHERE send_started_at IS NULL")).rowCount).toBe(1);
+  });
 
   it("holds a deferred request while 60 were delivered in the last 24 h, counts it, then sends it when a place frees up", async () => {
     await fillDeliveredBucket(DATA_REQUEST_MAIL_LIMIT, 2);
