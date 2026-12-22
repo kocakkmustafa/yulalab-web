@@ -42,7 +42,7 @@ export function isPublicHref(href: string | null | undefined): href is string {
  * yields nothing while the product is coming soon.
  */
 export function firstPublicLink(project: ProjectConfig, kind: string): string | undefined {
-  if (isStoreKind(kind) && isComingSoon(project)) return undefined;
+  if (isStoreKind(kind) && (isComingSoon(project) || isResearch(project))) return undefined;
   return project.links.find((l) => l.kind === kind && isPublicHref(l.href))?.href ?? undefined;
 }
 

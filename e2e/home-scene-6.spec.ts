@@ -197,7 +197,7 @@ test.describe("scene 6 in /ar (RTL page, translated block)", () => {
     // Status words inside the Arabic block are Arabic (no mixed-script text).
     await expect(page.locator('#scene-6-trust [lang="en"]')).toHaveCount(0);
     await expect(scene.locator('[data-scene6-stage="lifeos"]')).toHaveText("LifeOS · متاح");
-    await expect(scene.locator('[data-scene6-stage="lissom"]')).toHaveText("Lissom · قريبًا");
+    await expect(scene.locator('[data-scene6-stage="lissom"]')).toHaveText("Lissom · قيد البحث");
     await expect(scene.locator('[data-scene6-line="protection.braavolabs"] a')).toHaveAttribute("href", "/ar/privacy/braavolabs");
     for (const href of ["/ar/privacy/lifeos", "/ar/privacy/braavolabs", "/ar/privacy/motion"]) {
       expect((await page.request.get(href)).status(), href).toBe(200);
