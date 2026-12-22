@@ -1,0 +1,75 @@
+{
+  "view body": {
+    "18 purge_due_schedule": "fe63e875e6f00c6d32230ed66cfe0b77",
+    "18 purge_pending_counts": "94ff2df07a0a9aa579aef4ecbd09f37f"
+  },
+  "row rule": {
+    "attributions.yulalab_count_view_read": "viewowner r: true | -",
+    "attributions.yulalab_intake_access": "intake *: true | true",
+    "attributions.yulalab_intake_new_only": "intake a restrictive: - | ((created_at <= (now() + '00:15:00'::interval)) AND (purge_at <= (now() + '31 days'::interval)))",
+    "attributions.yulalab_purge_access": "purge *: true | -",
+    "attributions.yulalab_purge_due_only": "purge d restrictive: (purge_at <= (now() + '00:05:00'::interval)) | -",
+    "data_requests.yulalab_count_view_read": "viewowner r: true | -",
+    "data_requests.yulalab_intake_access": "intake *: true | true",
+    "data_requests.yulalab_intake_new_only": "intake a restrictive: - | ((verification_state = 'pending'::text) AND (created_at <= (now() + '00:15:00'::interval)) AND (verification_queue_expires_at <= (now() + '31 days'::interval)) AND (purge_at <= (now() + '31 days'::interval)))",
+    "data_requests.yulalab_mail_select": "mail r: true | -",
+    "data_requests.yulalab_mail_update": "mail w: (verification_state = 'pending'::text) | (verification_state = ANY (ARRAY['pending'::text, 'expired'::text]))",
+    "data_requests.yulalab_purge_access": "purge *: true | -",
+    "data_requests.yulalab_purge_due_only": "purge d restrictive: ((purge_at <= (now() + '00:05:00'::interval)) AND (NOT ((verification_state = 'verified'::text) AND (completed_at IS NULL) AND ((created_at + '90 days'::interval) > (now() + '00:05:00'::interval))))) | -",
+    "data_requests.yulalab_purge_expire_only": "purge w restrictive: (verification_state = 'pending'::text) | ((verification_state = 'expired'::text) AND (verification_token_hash IS NULL))",
+    "event_outbox.yulalab_count_view_read": "viewowner r: true | -",
+    "event_outbox.yulalab_intake_access": "intake *: true | true",
+    "event_outbox.yulalab_intake_new_only": "intake a restrictive: - | (created_at <= (now() + '00:15:00'::interval))",
+    "event_outbox.yulalab_mail_delete": "mail d: (((event_type = ANY (ARRAY['lead_receipt'::text, 'lead_internal_route'::text])) AND (NOT (EXISTS ( SELECT 1 FROM leads WHERE (leads.id = event_outbox.aggregate_id))))) OR ((event_type = 'data_request_verification'::text) AND (NOT (EXISTS ( SELECT 1 FROM data_requests WHERE ((data_requests.id = event_outbox.aggregate_id) AND (data_requests.verification_state = 'pending'::text))))))) | -",
+    "event_outbox.yulalab_mail_select": "mail r: true | -",
+    "event_outbox.yulalab_mail_update": "mail w: true | true",
+    "event_outbox.yulalab_purge_access": "purge *: true | -",
+    "event_outbox.yulalab_purge_due_only": "purge d restrictive: (purge_at <= (now() + '00:05:00'::interval)) | -",
+    "lead_consents.yulalab_intake_access": "intake *: true | true",
+    "lead_consents.yulalab_mail_access": "mail r: true | -",
+    "lead_consents.yulalab_purge_access": "purge *: true | -",
+    "leads.yulalab_count_view_read": "viewowner r: true | -",
+    "leads.yulalab_intake_access": "intake *: true | true",
+    "leads.yulalab_intake_new_only": "intake a restrictive: - | (created_at <= (now() + '00:15:00'::interval))",
+    "leads.yulalab_mail_access": "mail r: true | -",
+    "leads.yulalab_purge_access": "purge *: true | -",
+    "leads.yulalab_purge_due_only": "purge d restrictive: (retention_until <= (now() + '00:05:00'::interval)) | -",
+    "mail_drain_lease.yulalab_mail_select": "mail r: true | -",
+    "mail_drain_lease.yulalab_mail_update": "mail w: true | true",
+    "request_gate_buckets.yulalab_count_view_read": "viewowner r: true | -",
+    "request_gate_buckets.yulalab_intake_delete": "intake d: (expires_at < now()) | -",
+    "request_gate_buckets.yulalab_intake_insert": "intake a: - | true",
+    "request_gate_buckets.yulalab_intake_select": "intake r: true | -",
+    "request_gate_buckets.yulalab_intake_update": "intake w: true | true",
+    "request_gate_buckets.yulalab_purge_access": "purge *: true | -",
+    "request_gate_buckets.yulalab_purge_ended_only": "purge d restrictive: (expires_at <= (now() - '00:15:00'::interval)) | -",
+    "request_gate_salts.yulalab_count_view_read": "viewowner r: true | -",
+    "request_gate_salts.yulalab_intake_delete": "intake d: (day < ((timezone('utc'::text, now()))::date - 1)) | -",
+    "request_gate_salts.yulalab_intake_insert": "intake a: - | true",
+    "request_gate_salts.yulalab_intake_select": "intake r: true | -",
+    "request_gate_salts.yulalab_purge_access": "purge *: true | -",
+    "request_gate_salts.yulalab_purge_ended_only": "purge d restrictive: (day < (((now() AT TIME ZONE 'UTC'::text))::date - 1)) | -"
+  },
+  "trigger": {
+    "data_requests.data_requests_guard": "O CREATE TRIGGER data_requests_guard BEFORE UPDATE ON data_requests FOR EACH ROW EXECUTE FUNCTION guard_data_request_change()",
+    "event_outbox.event_outbox_bind_studio_qualified": "O CREATE TRIGGER event_outbox_bind_studio_qualified BEFORE INSERT OR UPDATE OF event_type, aggregate_id, payload_json ON event_outbox FOR EACH ROW EXECUTE FUNCTION enforce_studio_qualified_route()",
+    "event_outbox.outbox_set_purge": "O CREATE TRIGGER outbox_set_purge BEFORE INSERT ON event_outbox FOR EACH ROW EXECUTE FUNCTION set_outbox_purge()",
+    "leads.leads_set_retention": "O CREATE TRIGGER leads_set_retention BEFORE INSERT ON leads FOR EACH ROW EXECUTE FUNCTION set_lead_retention()",
+    "request_gate_buckets.request_gate_buckets_guard": "O CREATE TRIGGER request_gate_buckets_guard BEFORE UPDATE ON request_gate_buckets FOR EACH ROW EXECUTE FUNCTION guard_request_gate_count()"
+  },
+  "function body": {
+    "enforce_studio_qualified_route()": "085a6963f6d654bddf6cfaaec58c3b73",
+    "guard_data_request_change()": "f5458c8fc6bf99e5b3667b502de40283",
+    "guard_request_gate_count()": "7f93d1f54c8fecd20ad467d70c5944a6",
+    "purge_expired(boolean,timestamp with time zone)": "be4d8375cb3279dd3755501a5ab1c664",
+    "set_lead_retention()": "4616346263bcbe33f07ea3cfc8ffe177",
+    "set_outbox_purge()": "4e3308c3859ec309ccaa0fe0835e0520"
+  },
+  "foreign key": {
+    "lead_consents.lead_consents_lead_id_fkey": "FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE"
+  },
+  "view reads": {
+    "purge_due_schedule": "attributions.purge_at data_requests.completed_at data_requests.created_at data_requests.id data_requests.purge_at data_requests.verification_expires_at data_requests.verification_queue_expires_at data_requests.verification_sent_at data_requests.verification_state event_outbox.aggregate_id event_outbox.delivered_at event_outbox.event_type event_outbox.purge_at event_outbox.send_started_at leads.retention_until request_gate_buckets.expires_at request_gate_salts.day",
+    "purge_pending_counts": "purge_due_schedule.due_from purge_due_schedule.due_until purge_due_schedule.target"
+  }
+}

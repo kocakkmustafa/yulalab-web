@@ -616,7 +616,7 @@ describe("the request counter and the spent proofs (0018)", () => {
     const form = await forms.connect();
     try {
       await form.query("BEGIN");
-      await form.query("UPDATE request_gate_buckets SET window_start = now(), expires_at = now() + interval '1 hour' WHERE key = $1", [key]);
+      await form.query("UPDATE request_gate_buckets SET hits = 1, window_start = now(), expires_at = now() + interval '1 hour' WHERE key = $1", [key]);
       const running = purgeRequestGate(purge, new Date(), { stepRows: 3 });
       running.catch(() => {});
       await lockWaiters(1);
