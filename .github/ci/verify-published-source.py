@@ -521,7 +521,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-102 (2026-12-22, item brief YL-102): the content security rule moved into contentSecurityPolicy() and got narrower (no data: fonts,
     # blob: pictures, <base>, script attributes, media or workers; <style> elements by fingerprint while the 3D opening is off). No other
     # header, redirect or option changed; not a founder or legal approval (bac77de3… → 35e4b448…, `shasum -a 256`).
-    "next.config.mjs": "35e4b448ba5c03776ba4ed1c2438d555dbc6c9a4209a2c8f64da81ff2f3d931d",
+    # YL-079 (2026-12-22, Yulalab item brief): two keys in `env`, the switches of the visit count and the speed measurement, "1" or "0" fixed at build
+    # so that the code of the question about them is left out; no header, redirect or other option changed (35e4b448… → bddedbcd…, `shasum -a 256`).
+    "next.config.mjs": "bddedbcdc13ccc5ba0bb41284aa188c0533e99e8f55d32765b13c868da0889d1",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -539,7 +541,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # derlemesinde noindex etiketi, baska her derlemede undefined (cikti degismez) (a53e7561… → 8babf16e…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # YL-103a (2026-12-22, Yulalab item brief): the inline head script is followed by fieldSpeedScript(), the anonymous speed measurement;
     # an empty string unless NEXT_PUBLIC_FIELD_SPEED_ENABLED is "1", so the output is unchanged (8babf16e… → 72d74935…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/[locale]/layout.tsx": "72d749352a8e98f0c2137cd8fa820eae16e54dd1ded5df30656b286b825e3a36",
+    # YL-079 (2026-12-22, Yulalab item brief): MeasurementChoice after the skip link, imported and rendered only while one of the two switches is on;
+    # with both off the page is the same (72d74935… → 8b9ed3ad…, `shasum -a 256`).
+    "src/app/[locale]/layout.tsx": "8b9ed3ad181577af912ad2fdae1cc9b30e1dab779aece3a131d0c26926ed66b0",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     "src/app/[locale]/operating-system/page.tsx": "49cb197e642e44f8ff59ac67428be620270a3c5fc1a8a3e56387e2d4f35613ca",

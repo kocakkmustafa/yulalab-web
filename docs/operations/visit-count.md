@@ -74,8 +74,8 @@ On the site:
 
 | | In the browser | On the server |
 |---|---|---|
-| Global Privacy Control or Do Not Track | nothing is sent, the tab's value is removed | 204, the body is not read, nothing stored |
-| this browser was taken out (below) | same | same |
+| no yes to the visit count (below) | nothing is read, kept or sent; a value left in the tab is removed | 204, the body is not read, nothing stored |
+| Global Privacy Control or Do Not Track, also over a yes | same | same |
 | the message is blocked, or there is no `sendBeacon` | lost; no second way is tried | nothing arrives |
 
 The page works the same in every case: an event is never waited for.
@@ -83,16 +83,29 @@ The page works the same in every case: an event is never waited for.
 The hub has a script of its own. For its messages the right-hand column is the rule: the server drops a refused one
 whatever the script did. Before the hub is switched on, its script has to follow the left-hand column too (step 6).
 
-### Taking your own visits out
+## The choice
 
-Open `/api/events/opt-out` on yulalab.com and press the button; the page then says what the browser really kept. The
-same page takes it back. It works without JavaScript and for visitors too.
+One question for the visit count and the speed measurement (`field-speed.md`), because both are asked at the same moment.
+Two answers, because they are two purposes: "both" is one press, and each can be answered alone and changed alone.
 
-- Once in **each browser of each device**. A browser inside another app (Instagram, mail) has its own cookies.
-- It is the cookie `yula_uncounted=1`, the same for everybody. On yulalab.com it also holds for links.yulalab.com.
-- It lasts 400 days and starts again each time the page is opened. Deleting cookies, a private window or another
-  browser setting ends it.
-- Visits counted before cannot be taken out: nothing connects them to a person.
+- **Both switches off: no page shows anything of it.** With one on, only that one is asked for.
+- Until the answer nothing is counted or measured. The question lies over the lower part of the page; the page stays usable.
+  No and yes are two equal buttons next to each other, nothing is ticked in advance.
+- The answer is one cookie per purpose, `yula_count_visits` and `yula_count_speed`, `yes` or `no`. The server sets it, for 12
+  months from the answer; looking at it does not prolong it. After that, or when cookies are deleted, the question comes
+  again. After a no it does not. On yulalab.com the cookies also hold for links.yulalab.com.
+- Changing it: the last link of the legal list in the footer of every page. After a no the tab's value is removed at once, in every
+  open tab, and nothing more is sent. Without JavaScript the link leads to `/api/events/opt-out`, the same choice as a page.
+- A browser with Global Privacy Control or Do Not Track is not asked; the signal is the no.
+- A yes counts the page that is open; the speed measurement starts with the next page load.
+- Switching a second purpose on later asks for that one only.
+- What was counted before cannot be taken out: nothing connects it to a person. It goes after 30 days.
+
+Texts in 14 languages: `src/data/measurement-choice-texts.ts`. Code: `src/lib/measurement-choice.ts`,
+`src/components/layout/MeasurementChoice.tsx`, `src/app/api/events/opt-out/route.ts`. In a browser:
+`e2e/measurement-on.spec.ts` (CI job `measurement-e2e`, its own build) and `e2e/measurement-off.spec.ts`.
+
+**Our own visits:** say no once in each browser of each device. A browser inside another app has its own cookies.
 
 ## Switch
 
@@ -105,8 +118,8 @@ same page takes it back. It works without JavaScript and for visitors too.
 3. the privacy text that describes this count is published in all languages;
 4. `productionBuildEnv` in `scripts/cloudflare-profile.mjs` drops every name it does not list: add the variable there,
    with its test;
-5. each of our own browsers is taken out;
-6. the script of the hub follows the same rules as `client.ts`: ask for the refusal and the cookie before anything is
+5. each of our own browsers has said no;
+6. the script of the hub follows the same rules as `client.ts`: ask for the browser's signal and for `yula_count_visits=yes` before anything is
    kept or sent, no second way beside `sendBeacon` (it would send no cookie), only listed tags, one value per page load
    when storage is blocked;
 7. the site and the hub are switched on in the same release. With one of them on, the numbers of the way from the hub
@@ -114,7 +127,7 @@ same page takes it back. It works without JavaScript and for visitors too.
 
 Way back: switch off, new build. The rows go by themselves after 30 days.
 
-Answers: 202 stored, 204 not counted by choice (or schema not there yet), 400/408/413 not the agreed message, 403
+Answers: 202 stored, 204 no yes, or a browser signal (or schema not there yet), 400/408/413 not the agreed message, 403
 other site, 404 off, 429 too many, 503 no storage.
 
 ## Report
@@ -144,7 +157,7 @@ of day: `tests/visit-count-db.test.ts`.
 
 ## Limits of the numbers
 
-- Too low: visitors who refuse or block, lost messages, and more than 30 messages a minute from one connection (a
+- Too low: visitors who did not say yes or who block, lost messages, and more than 30 messages a minute from one connection (a
   large office or mobile network can share one).
 - Too high: robots, link previews and monitoring that run the page like a browser; only those that say so
   (`navigator.webdriver`) are left out, and a page the browser opened in advance counts only when it is shown. Speed

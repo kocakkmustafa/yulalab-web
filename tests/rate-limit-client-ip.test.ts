@@ -113,6 +113,7 @@ describe("routes key the limiter on clientIp", () => {
 
   const headers = (extra: Record<string, string> = {}) => ({
     origin: ORIGIN,
+    cookie: "yula_count_visits=yes",
     "content-type": "application/json",
     "x-nf-client-connection-ip": "203.0.113.7",
     "x-forwarded-for": "6.6.6.6",

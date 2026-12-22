@@ -5,6 +5,8 @@ import { FooterWordmark } from "./FooterWordmark";
 import { XLogo, Linkedin, Instagram, ArrowUpRight } from "@/components/common/icons";
 import { company } from "@/data/company";
 import { projects } from "@/data/projects";
+import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
+import { CHOICE_PATH, activePurposes } from "@/lib/measurement-choice";
 import type { Locale } from "@/lib/types";
 import { FOOTER_LEGAL_NAV, FOOTER_TRUST_NAV, SOCIAL_LABEL, visibleFooterCompanyNav } from "./nav-config";
 
@@ -149,6 +151,14 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
                   <a href={item.href} className="link-wipe focusable">{t(item.key)}</a>
                 </li>
               ))}
+              {/* Opens the choice on this page (MeasurementChoice.tsx); without JavaScript it is a page of its own. */}
+              {activePurposes().length > 0 ? (
+                <li>
+                  <a href={`${CHOICE_PATH}?lang=${locale}`} rel="nofollow" data-measurement-choice="" className="link-wipe focusable">
+                    {MEASUREMENT_TEXTS[locale].settings}
+                  </a>
+                </li>
+              ) : null}
             </ul>
           </div>
 

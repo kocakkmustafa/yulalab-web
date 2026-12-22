@@ -1,0 +1,222 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TrackView } from "@/components/common/TrackView";
+import { MeasurementChoice } from "@/components/layout/MeasurementChoice";
+import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { CHOICE_COOKIES, type Purpose } from "@/lib/measurement-choice";
+
+/** YL-079, YL-103: the question in the browser. The server half is tests/visit-opt-out.test.ts. */
+const en = MEASUREMENT_TEXTS.en;
+const sent: string[] = [];
+const posted: string[] = [];
+let answers = true;
+
+const set = (target: object, key: string, value: unknown) => Object.defineProperty(target, key, { configurable: true, value });
+const forget = () => { for (const name of Object.values(CHOICE_COOKIES)) document.cookie = `${name}=; path=/; max-age=0`; };
+const both: Purpose[] = ["visits", "speed"];
+
+const page = (purposes: Purpose[] = both) => render(
+  <>
+    <MeasurementChoice purposes={purposes} texts={en} />
+    <main id="main-content" tabIndex={-1}><TrackView event="home_view" /></main>
+    <a href="/api/events/opt-out?lang=en" data-measurement-choice="">footer</a>
+  </>,
+);
+const panel = () => document.querySelector<HTMLElement>("[data-measurement-panel]");
+const press = async (name: string) => { await act(async () => { fireEvent.click(screen.getByRole("button", { name, hidden: true })); }); };
+
+beforeEach(() => {
+  sent.length = 0;
+  posted.length = 0;
+  answers = true;
+  forget();
+  window.sessionStorage.clear();
+  window.localStorage.clear();
+  window.history.replaceState({}, "", "/en?utm_source=links");
+  vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1");
+  vi.stubGlobal("BroadcastChannel", undefined);
+  set(navigator, "sendBeacon", (url: string) => (sent.push(url), true));
+  // Stands in for the server: stores what it was sent, as Set-Cookie would.
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: { body: URLSearchParams; method: string; redirect: string }) => {
+    posted.push(`${init.method} ${url} ${init.body} ${init.redirect}`);
+    if (answers) for (const [purpose, answer] of init.body) document.cookie = `${CHOICE_COOKIES[purpose as Purpose]}=${answer}; path=/`;
+    return new Response(null);
+  }));
+});
+afterEach(() => {
+  cleanup();
+  set(navigator, "globalPrivacyControl", undefined);
+  set(navigator, "doNotTrack", null);
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("before the choice", () => {
+  it("asks, and until the answer nothing is stored, sent or taken from the address", () => {
+    page();
+    expect(panel()?.dataset.measurementPanel).toBe("asking");
+    expect(screen.getByRole("region", { name: en.titleBoth })).toBe(panel());
+    expect(document.cookie).toBe("");
+    expect(window.sessionStorage).toHaveLength(0);
+    expect(window.localStorage).toHaveLength(0);
+    expect([sent, posted]).toEqual([[], []]);
+  });
+
+  it("does not take the focus, does not block the page and ticks nothing in advance", () => {
+    page();
+    expect(document.activeElement).toBe(document.body);
+    expect(panel()?.getAttribute("aria-modal")).toBeNull();
+    expect(document.querySelector("dialog, [inert], input, [aria-pressed=true]")).toBeNull();
+  });
+
+  it("makes no as easy as yes: next to each other, no first, same look, one press each", () => {
+    page();
+    const pairs = [[en.noBoth, en.yesBoth], [`${en.visits}: ${en.no}`, `${en.visits}: ${en.yes}`], [`${en.speed}: ${en.no}`, `${en.speed}: ${en.yes}`]];
+    for (const [no, yes] of pairs) {
+      const [a, b] = [no, yes].map((name) => screen.getByRole("button", { name, hidden: true }));
+      expect(a.nextElementSibling).toBe(b);
+      expect(a.className).toBe(b.className);
+      expect(a.tagName).toBe(b.tagName);
+    }
+  });
+
+  it.each([["globalPrivacyControl", true], ["doNotTrack", "1"]])("%s is a no: no question, nothing stored", async (key, value) => {
+    set(navigator, key, value);
+    window.sessionStorage.setItem("yula.session", "a1".repeat(16));
+    page();
+    expect(panel()).toBeNull();
+    expect(window.sessionStorage).toHaveLength(0);
+    fireEvent.click(screen.getByText("footer"));
+    expect(panel()?.textContent).toContain(en.signal);
+    expect(within(panel()!).getAllByRole("button").map((b) => b.textContent)).toEqual([en.close]);
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("the answer", () => {
+  it("yes to both: stored by the server, the open page is counted once, no more question", async () => {
+    page();
+    await press(en.yesBoth);
+    expect(posted).toEqual(["POST /api/events/opt-out visits=yes&speed=yes manual"]);
+    expect(sent).toEqual(["/api/events"]);
+    expect(window.sessionStorage.getItem("yula.session")).toMatch(/^[a-f0-9]{32}$/);
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(document.getElementById("main-content"));
+    expect(screen.getByRole("status").textContent).toBe(en.saved);
+    window.dispatchEvent(new Event("yula:choice"));
+    expect(sent).toHaveLength(1);
+  });
+
+  it("no to both: nothing sent or kept, and the next page does not ask again", async () => {
+    const { unmount } = page();
+    await press(en.noBoth);
+    expect(posted).toEqual(["POST /api/events/opt-out visits=no&speed=no manual"]);
+    expect(panel()).toBeNull();
+    unmount();
+    page();
+    expect(panel()).toBeNull();
+    expect(sent).toEqual([]);
+    expect(window.sessionStorage).toHaveLength(0);
+  });
+
+  it("each purpose alone: a yes to the speed is no yes to the count, and only the open one is still asked", async () => {
+    page();
+    await press(`${en.speed}: ${en.yes}`);
+    expect(document.cookie).toBe("yula_count_speed=yes");
+    expect(sent).toEqual([]);
+    expect(panel()?.dataset.measurementPanel).toBe("asking");
+    await press(`${en.visits}: ${en.no}`);
+    expect(panel()).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it("with one switch on it asks for that one only", async () => {
+    page(["speed"]);
+    expect(screen.getByRole("region", { name: en.titleSpeed })).toBe(panel());
+    expect(panel()?.textContent).not.toContain(en.visitsText);
+    await press(`${en.speed}: ${en.no}`);
+    expect(posted).toEqual(["POST /api/events/opt-out speed=no manual"]);
+    expect(panel()).toBeNull();
+  });
+
+  it("says so when the answer could not be stored, and counts nothing", async () => {
+    answers = false;
+    page();
+    await press(en.yesBoth);
+    expect(panel()?.textContent).toContain(en.failed);
+    expect(screen.getByRole("status").textContent).toBe(en.failed);
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("changing it later", () => {
+  it("opens from the footer with the focus on it, shows the answers, and Escape leads back", async () => {
+    document.cookie = "yula_count_visits=yes; path=/";
+    document.cookie = "yula_count_speed=no; path=/";
+    page();
+    expect(panel()).toBeNull();
+    const link = screen.getByText("footer");
+    expect(fireEvent.click(link)).toBe(false); // the page is not left
+    expect(document.activeElement?.textContent).toBe(en.settings);
+    expect(Array.from(document.querySelectorAll("[aria-pressed=true]"), (b) => b.getAttribute("aria-label")))
+      .toEqual([`${en.visits}: ${en.yes}`, `${en.speed}: ${en.no}`]);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(link);
+  });
+
+  it("leaves a click that asks for a new tab to the browser", () => {
+    page();
+    expect(fireEvent.click(screen.getByText("footer"), { metaKey: true })).toBe(true);
+  });
+
+  it("taken back: the tab's value goes before the server has answered, and nothing more is sent", async () => {
+    document.cookie = "yula_count_visits=yes; path=/";
+    document.cookie = "yula_count_speed=yes; path=/";
+    page();
+    expect(sent).toHaveLength(1);
+    expect(window.sessionStorage).toHaveLength(2);
+    fireEvent.click(screen.getByText("footer"));
+    const meanwhile: unknown[] = [];
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      meanwhile.push(window.sessionStorage.length, document.cookie);
+      throw new Error("no connection");
+    }));
+    await press(en.noBoth);
+    expect(meanwhile).toEqual([0, ""]);
+    expect(panel()?.textContent).toContain(en.failed);
+    window.dispatchEvent(new Event("yula:choice"));
+    expect(sent).toHaveLength(1);
+  });
+
+  it("holds in every open tab", async () => {
+    const tabs: { onmessage?: () => void }[] = [];
+    vi.stubGlobal("BroadcastChannel", class { onmessage?: () => void; constructor() { tabs.push(this); } close() {} postMessage() {} });
+    document.cookie = "yula_count_visits=yes; path=/";
+    document.cookie = "yula_count_speed=yes; path=/";
+    page();
+    expect(window.sessionStorage).toHaveLength(2);
+    document.cookie = "yula_count_visits=no; path=/"; // answered in another tab
+    act(() => tabs[0].onmessage?.());
+    expect(window.sessionStorage).toHaveLength(0);
+    await waitFor(() => expect(panel()).toBeNull());
+  });
+});
+
+describe("the texts", () => {
+  it.each(SUPPORTED_LOCALES)("%s: complete, its own, plain, and with the period", (locale) => {
+    const t = MEASUREMENT_TEXTS[locale];
+    expect(Object.keys(t)).toEqual(Object.keys(en));
+    for (const [key, text] of Object.entries(t)) {
+      expect(text.trim(), key).toBe(text);
+      expect(text.length, key).toBeGreaterThan(0);
+      expect(text, key).not.toMatch(/[<>&"]/);
+      if (locale !== "en" && key !== "no") expect(text, key).not.toBe(en[key as keyof typeof en]);
+    }
+    expect(t.intro).toMatch(/12/);
+    expect(t.no).not.toBe(t.yes);
+    expect(t.noBoth).not.toBe(t.yesBoth);
+  });
+});

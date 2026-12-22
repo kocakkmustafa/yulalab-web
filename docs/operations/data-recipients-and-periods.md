@@ -44,8 +44,8 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | Request log of the host | not written by our code | setting and period of the host; not visible from the code |
 | Language cookie `NEXT_LOCALE` (`src/i18n/routing.ts`) | language code | browser, until the browser session ends |
 | Appearance `yula.appearance.v1` (`src/lib/theme.ts`) | light, dark or system | local storage, until changed or cleared; never sent |
-| `yula.session`, `yula.utm` (`src/lib/analytics/client.ts`) | random token; campaign tags | session storage of the tab; only with the event switch on, and never with Global Privacy Control, Do Not Track or the cookie below |
-| Cookie `yula_uncounted` (`src/app/api/events/opt-out/route.ts`) | the value 1, the same for everybody: this browser is not counted | browser, only after pressing the button there; 400 days from the last opening of that page, or until taken back; also sent to links.yulalab.com |
+| `yula.session`, `yula.utm` (`src/lib/analytics/client.ts`) | random token; campaign tags | session storage of the tab; only with the event switch on and after a yes to the visit count (cookie below), never with Global Privacy Control or Do Not Track; removed when the yes is taken back |
+| Cookies `yula_count_visits`, `yula_count_speed` (`src/lib/measurement-choice.ts`) | `yes` or `no`, the visitor's own answer, the same for everybody who answered the same | browser, only after the visitor answered; 12 months from the answer, or until changed; also sent to links.yulalab.com |
 | 3D page (`src/components/experience/`) | that the sound question was answered; page address and scroll position for the way back | session storage of the tab; never sent |
 | Verification page | the link code, from the part of the address after `#`; removed from the address bar, sent to our own server after a click | nothing stored in the browser |
 | Motion parental consent page | code from the link; the page shows the teen's masked address and sends the decision | goes from the browser straight to the consent service of Motion; this site stores nothing |

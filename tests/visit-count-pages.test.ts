@@ -53,6 +53,7 @@ beforeEach(() => {
   sent.length = 0;
   window.sessionStorage.clear();
   vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1");
+  document.cookie = "yula_count_visits=yes";
   Object.defineProperty(navigator, "sendBeacon", { configurable: true, value: (url: string) => (sent.push(url), true) });
 });
 afterEach(() => {
@@ -149,19 +150,29 @@ describe("events and values", () => {
 });
 
 describe("who is not counted", () => {
+  it.each(["", "yula_count_speed=yes", "yula_count_visits=1", "x_yula_count_visits=yes"])("without a yes for the count (%j) nothing is kept or sent", (cookie) => {
+    document.cookie = "yula_count_visits=; max-age=0";
+    if (cookie) document.cookie = cookie;
+    go("/?utm_source=links");
+    expect(track({ event: "home_view" })).toBe(false);
+    expect(sent).toEqual([]);
+    expect(window.sessionStorage).toHaveLength(0);
+    if (cookie) document.cookie = `${cookie}; max-age=0`;
+  });
+
   const set = (target: object, key: string, value: unknown) => Object.defineProperty(target, key, { configurable: true, value });
   const cases: [string, () => void][] = [
     ["Global Privacy Control", () => set(navigator, "globalPrivacyControl", true)],
     ["Do Not Track", () => set(navigator, "doNotTrack", "1")],
     ["Do Not Track, old Firefox", () => set(navigator, "doNotTrack", "yes")],
     ["Do Not Track, old Safari", () => set(window, "doNotTrack", "1")],
-    ["taken out at the opt-out page", () => { document.cookie = "yula_uncounted=1"; }],
+    ["the visitor said no", () => { document.cookie = "yula_count_visits=no"; }],
+    ["the choice is gone, or 12 months are over", () => { document.cookie = "yula_count_visits=; max-age=0"; }],
   ];
   afterEach(() => {
     set(navigator, "globalPrivacyControl", undefined);
     set(navigator, "doNotTrack", null);
     set(window, "doNotTrack", undefined);
-    document.cookie = "yula_uncounted=; max-age=0";
   });
 
   it.each(cases)("%s: nothing is sent, and what an earlier page kept is gone", (_name, refuse) => {
@@ -179,7 +190,8 @@ describe("who is not counted", () => {
   it("a signal that says no, or another cookie, does not take anybody out", () => {
     set(navigator, "globalPrivacyControl", false);
     set(navigator, "doNotTrack", "0");
-    document.cookie = "not_yula_uncounted=1";
+    document.cookie = "not_yula_count_visits=no";
+    document.cookie = "yula_count_speed=no";
     track({ event: "home_view" });
     expect(sent).toHaveLength(1);
   });

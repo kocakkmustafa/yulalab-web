@@ -1022,6 +1022,54 @@ jobs:
           playwright-report/
         if-no-files-found: ignore
         retention-days: 14
+  measurement-e2e:
+    # YL-079: the visitor's choice with the visit count and the speed measurement switched on. Both switches are read while
+    # building, so this needs a build of its own. Localhost only, no database. Not in build-and-test's needs: it gates nothing.
+    name: Choice about counting and measuring (both switches on)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      YULA_E2E_PORT: '4194'
+      NEXT_PUBLIC_ATTRIBUTION_ENABLED: '1'
+      NEXT_PUBLIC_FIELD_SPEED_ENABLED: '1'
+    steps:
+    - name: Checkout
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen product dependencies
+      run: pnpm install --frozen-lockfile
+    - name: Build Next artifacts with both switches on
+      run: pnpm build
+    - name: Install Chromium
+      run: pnpm exec playwright install --with-deps chromium
+    - name: Choice e2e (project measurement-on)
+      env:
+        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/measurement-results.json
+      run: pnpm exec playwright test --project=measurement-on --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
+    - name: Report exists and is not empty
+      if: ${{ !cancelled() }}
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "measurement e2e" --expect 1 playwright-report measurement-results.json
+    - name: Upload results
+      if: ${{ always() }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: measurement-e2e-results
+        path: |
+          test-results/
+          playwright-report/measurement-results.json
+        if-no-files-found: ignore
+        retention-days: 7
   w8-unit:
     # The four W8 unit-test files (flag on) and their zero-skip check, split out of w8-regression so they run exactly once
     # (not once per e2e shard). No `needs`; the required check build-and-test needs this job.

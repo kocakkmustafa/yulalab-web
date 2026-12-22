@@ -8,8 +8,7 @@ PostgreSQL) and `tests/count-tables-db.test.ts` (roll-out and way back of the mi
 ## Switch
 
 `NEXT_PUBLIC_FIELD_SPEED_ENABLED`, on only with exactly `1`. The pages are ready-made files, so the script needs a new
-build. A build without the variable leaves the route reading it at run time: set only there, the route would open but
-no page would send. Off:
+build; the value is fixed there for pages and server. Off:
 the inline script in the page head is byte for byte the old one, no request is made, and `POST /api/field-speed`
 answers 404. A build that does not know its commit sends nothing even when on.
 
@@ -17,9 +16,8 @@ Before switching on, in this order:
 1. the table exists (migration `0022`);
 2. the daily clean-up is itself switched on (`YULA_PURGE_ENABLED`, off by default) and one real run was seen that answers
    `speedCounts` with a number (`null` means: no table);
-3. the privacy requirements are met: the text is published in all languages (YL-073), with a consent choice if one is needed;
-4. the variable is added to `env` in `next.config.mjs` (`=== "1" ? "1" : "0"`, like the W8 flag, so that it is fixed at
-   build) and to `productionBuildEnv` in `scripts/cloudflare-profile.mjs`, which drops every name it does not list;
+3. the privacy text that describes it and the choice is published in all languages (YL-073);
+4. the variable is in `productionBuildEnv` in `scripts/cloudflare-profile.mjs`, which drops every name it does not list;
 5. only then the switch, with a new build; check once in the browser's tools that Back is still instant (the message is
    sent while the page is being left).
 
@@ -37,13 +35,17 @@ One message per page load, when the page is first hidden or left. Every value is
 | `inp` | milliseconds, rounded up to 10, at most 2000 |
 | `cls` | hundredths, rounded up, at most 100 |
 
-Never sent as a field: address, parameters, product or note name, language, time, id, user agent. The request carries
-no cookie, and as referrer only the site's own origin. The browser stores nothing. Like every request it shows the
+Never sent as a field: address, parameters, product or note name, language, time, id, user agent. As
+referrer only the site's own origin goes along. The request carries the cookies of the site, because the server asks for the
+yes as well; it reads nothing else from them and stores none. Apart from the visitor's answer the browser stores nothing. Like every request it shows the
 server the IP address, user agent and language headers; our code uses the IP only for the limit of 30 per minute, in
 memory and hashed with a key that lives as long as the process, and reads the others not at all. What the host's own
 request log keeps is a hosting setting (`error-reports.md`).
 
-Nothing is sent when:
+Nothing is measured or sent when:
+- the visitor has not said yes to the speed measurement (`visit-count.md`, "The choice"). The script asks for that first,
+  before it reads anything, and again before sending; the server drops a message without it. A yes takes effect with the
+  next page load;
 - the browser asks for it: Global Privacy Control or Do Not Track. The server also drops such a request;
 - the page is not in the list above. Left out on purpose: contact, consulting, studio, start, data request, consent,
   deletion, privacy, terms, support. A new page is unmeasured until someone adds it;
@@ -70,7 +72,7 @@ report never shows it. Not claimed: that nobody could ever link one. Whoever rea
 the host's request log (address and time of each message) could tie one value to one address while there is little traffic.
 So the host's log stays short, and the database logs no statement parameters.
 
-Answers: 202 taken (also when the drawn measure was not sent and nothing is counted), 204 browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
+Answers: 202 taken (also when the drawn measure was not sent and nothing is counted), 204 no yes, or browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
 503 no storage. Until the table exists no value is kept: the answer is 503 with the fixed error line in the log, or 202 when nothing was to
 be counted.
 
@@ -100,7 +102,7 @@ Usual limits for "good": LCP 2500 ms, INP 200 ms, CLS 0.10.
 - Browsers without these interfaces are missing; one that supports only some sends only those.
 - A visitor who comes back to a hidden tab is not measured again. INP and CLS end when the page changes inside the
   site; a click that itself changes the page may be missing.
-- Visitors with GPC or DNT are missing by design.
+- Visitors who did not say yes, or with GPC or DNT, are missing by design. Those who say yes may differ from the others.
 - CLS is sent only with an LCP, so a page left while still empty does not count as stable.
 - An unknown address below `/projects/` or `/notes/` shows the not-found page and counts as `product` or `note`.
 - A visitor who changes the page and comes back without any measurable event in between is counted on.

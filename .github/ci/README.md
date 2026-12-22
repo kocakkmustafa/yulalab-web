@@ -435,6 +435,7 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | `lighthouse` | 6.1 | 15 | 15 | five runs |
 | `leads-open-e2e` | 4.9 | 10 | 10 | three runs; the five-run maximum is 5.2, see the open point |
 | `mobile-e2e` (2 shards, slowest) | 5.8 | 20 | 20 | estimate: setup and build 2.3 plus half of the longest test step 7.0 (whole job took up to 9.0) |
+| `measurement-e2e` | 4.5 | 10 | new | estimate (YL-079): setup and build 2.3 plus about two minutes of tests |
 | `w8-unit` | 0.5 | 5 | 5 | five runs |
 | `osv-scanner`, `gitleaks` | 0.5 | 5 | 5 | five runs (gates, scans and W8 unit at most 0.5) |
 | `production-e2e-gate`, `w8-regression-gate`, `build-and-test`, `deploy-gate` | 0.5 | 5 | 5 | five runs |

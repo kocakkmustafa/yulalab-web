@@ -80,7 +80,7 @@ function send(body: object, options: { headers?: Record<string, string>; cut?: n
   return new Promise((resolve) => {
     const req = httpRequest({
       host: "127.0.0.1", port: (server.address() as AddressInfo).port, path: "/api/events", method: "POST",
-      headers: { origin: SITE, "content-type": "application/json", "content-length": Buffer.byteLength(text), "x-forwarded-for": options.ip ?? "203.0.113.1", ...options.headers },
+      headers: { origin: SITE, cookie: "yula_count_visits=yes", "content-type": "application/json", "content-length": Buffer.byteLength(text), "x-forwarded-for": options.ip ?? "203.0.113.1", ...options.headers },
     }, (res) => { res.resume(); res.on("end", () => resolve(res.statusCode!)); });
     req.on("error", () => resolve("cut"));
     if (typeof options.cut === "number") req.write(text.slice(0, options.cut), () => setTimeout(() => req.destroy(), 20));
@@ -144,8 +144,9 @@ describe("totals read back", () => {
     expect((await readVisits(pool, new Date())).map((r) => [r.event, r.visits])).toEqual([[null, 1], ["home_view", 1]]);
   });
 
-  it("a refusing browser leaves nothing, whatever way it says so", async () => {
-    const refusals: Record<string, string>[] = [{ "sec-gpc": "1" }, { dnt: "1" }, { cookie: "NEXT_LOCALE=tr; yula_uncounted=1" }];
+  it("a browser without a yes leaves nothing, whatever way it says so", async () => {
+    const refusals: Record<string, string>[] = [{ "sec-gpc": "1" }, { dnt: "1" }, { cookie: "NEXT_LOCALE=tr; yula_count_visits=no" },
+      { cookie: "NEXT_LOCALE=tr; yula_count_speed=yes" }, { cookie: "yula_count_visits=yes; yula_count_visits=no" }];
     for (const headers of refusals) {
       expect(await send(home(1), { headers })).toBe(204);
       expect(await send(home(1), { headers: { ...headers, origin: "https://links.yulalab.com" } })).toBe(204);

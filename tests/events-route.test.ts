@@ -67,7 +67,7 @@ function request(
   payload: unknown,
   init: { origin?: string | null; method?: string; secFetchSite?: string } = {},
 ) {
-  const headers: Record<string, string> = { "content-type": "application/json" };
+  const headers: Record<string, string> = { "content-type": "application/json", cookie: "yula_count_visits=yes" };
   if (init.origin !== null) headers.origin = init.origin ?? ORIGIN;
   if (init.secFetchSite) headers["sec-fetch-site"] = init.secFetchSite;
   return new Request(`${ORIGIN}/api/events`, {
@@ -268,6 +268,7 @@ describe("rate limiting", () => {
       const headers: Record<string, string> = {
         "content-type": "application/json",
         origin: ORIGIN,
+        cookie: "yula_count_visits=yes",
       };
       if (options.ip) headers["x-forwarded-for"] = options.ip;
       const session = options.rotateSession
@@ -306,6 +307,7 @@ describe("rate limiting", () => {
         headers: {
           "content-type": "application/json",
           origin: ORIGIN,
+          cookie: "yula_count_visits=yes",
           "x-forwarded-for": "198.51.100.4",
         },
         body: JSON.stringify(body()),
@@ -328,6 +330,7 @@ describe("rate limiting", () => {
           headers: {
             "content-type": "application/json",
             origin: ORIGIN,
+            cookie: "yula_count_visits=yes",
             "x-forwarded-for": `203.0.113.9, 10.0.0.${i}`,
           },
           body: JSON.stringify(body({ session: randomBytes(16).toString("hex") })),
@@ -412,7 +415,7 @@ describe("value-level PII rejection (not just unknown fields)", () => {
     const res = await POST(
       new Request(`${ORIGIN}/api/events`, {
         method: "POST",
-        headers: { "content-type": "application/json", origin: ORIGIN },
+        headers: { "content-type": "application/json", origin: ORIGIN, cookie: "yula_count_visits=yes" },
         body: stream,
         // @ts-expect-error -- required by undici for a streaming body
         duplex: "half",

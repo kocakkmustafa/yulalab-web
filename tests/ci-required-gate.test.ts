@@ -609,7 +609,7 @@ describe("job time limits (YL-081b)", () => {
 
   it("the README times are the numbers of the table (five main runs, web-checks-2026-12-22.md; estimates for the split jobs)", () => {
     const measured: Record<string, number> = {
-      "production-mode": 5.6, unit: 7.0, "production-e2e": 6.8, "w8-regression": 9.0, lighthouse: 6.1, "leads-open-e2e": 4.9, "mobile-e2e": 5.8,
+      "production-mode": 5.6, unit: 7.0, "production-e2e": 6.8, "w8-regression": 9.0, lighthouse: 6.1, "leads-open-e2e": 4.9, "mobile-e2e": 5.8, "measurement-e2e": 4.5,
       "w8-unit": 0.5, "osv-scanner": 0.5, gitleaks: 0.5, "production-e2e-gate": 0.5, "w8-regression-gate": 0.5, "build-and-test": 0.5, "deploy-gate": 0.5,
     };
     for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
@@ -758,6 +758,13 @@ describe("the unit tests have their own job (YL-081)", () => {
     const open = jobs["leads-open-e2e"];
     expect(open.env).toMatchObject({ LEADS_ENABLED: "1", STUDIO_ENABLED: "true" });
     expect(stepsOf(open).map((st) => String(st.run ?? "")).join("\n")).toContain("e2e/form-no-js.spec.ts");
+  });
+
+  it("measurement-e2e builds with both switches on and runs the choice in a browser; every other job leaves them off (YL-079)", () => {
+    const { "measurement-e2e": on, ...others } = jobs;
+    expect(on.env).toMatchObject({ NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
+    expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=measurement-on ");
+    expect(JSON.stringify(others)).not.toMatch(/NEXT_PUBLIC_(?:ATTRIBUTION|FIELD_SPEED)_ENABLED/);
   });
 
   it("mobile-e2e runs as two shards, each with its own report that is checked", () => {

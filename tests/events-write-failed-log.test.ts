@@ -25,7 +25,7 @@ async function post(payload: unknown) {
   return POST(
     new Request(`${ORIGIN}/api/events`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: ORIGIN },
+      headers: { "content-type": "application/json", origin: ORIGIN, cookie: "yula_count_visits=yes" },
       body: JSON.stringify(payload),
     }),
   );
