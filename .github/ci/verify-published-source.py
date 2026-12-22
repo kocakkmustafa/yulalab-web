@@ -440,7 +440,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
     "src/components/experience/ExperienceOverlay.tsx": "f1bc53256cd8937d1d06bde26efe1bee73ebf79a06c9cc74a628edd4e217bb02",
     "src/components/experience/ExperienceWorld.tsx": "2e5e01b22344f01b002a34d4f088b18cf5fc59127c9c1d6b6f39b9f4a60cd403",
-    "src/components/experience/YulaExperience.tsx": "0ce24edf3a98a5426a63ccfe8867a01d52631fd2c7794f4a53fca196ab914bc9",
+    # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
+    "src/components/experience/YulaExperience.tsx": "4df085d214c649d7d2ebc78b2082fceda3f703ff5695addf9a3ec17fc799c89b",
     "src/components/experience/theme.ts": "b705f898b5bffada6b08850b55ae0f5bbd539d4b31030bdaefc6730120e8b8bc",
     "src/components/layout/Header.tsx": "9ff6f02fd2785ffcdfb1fe08bf2912625b535fc76b2b392e9e2a57244b11b8b9",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.

@@ -799,9 +799,10 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       ) : (
         <>
           <span id="experience-hero" className={styles.scrollAnchor} style={{ top: 0 }} />
-          <span id="experience-portfolio" className={styles.scrollAnchor} style={{ top: capture.enabled ? "8.5%" : scrollRange * scrollProgressForTimeline(firstProductCenter, mobile ? "mobile" : "desktop") }} />
-          <span id="experience-proof" className={styles.scrollAnchor} style={{ top: scrollRange * scrollProgressForTimeline(firstProofCenter, mobile ? "mobile" : "desktop") }} />
-          <span id="experience-manifesto" className={styles.scrollAnchor} style={{ top: scrollRange * scrollProgressForTimeline(missionCenter, mobile ? "mobile" : "desktop") }} />
+          {/* The menu's targets take the keyboard focus; the scene has no content here, so each says its section's name. */}
+          <span id="experience-portfolio" tabIndex={-1} role="group" aria-label={copy.navigation.projects} className={styles.scrollAnchor} style={{ outline: "none", top: capture.enabled ? "8.5%" : scrollRange * scrollProgressForTimeline(firstProductCenter, mobile ? "mobile" : "desktop") }} />
+          <span id="experience-proof" tabIndex={-1} role="group" aria-label={copy.navigation.transparency} className={styles.scrollAnchor} style={{ outline: "none", top: scrollRange * scrollProgressForTimeline(firstProofCenter, mobile ? "mobile" : "desktop") }} />
+          <span id="experience-manifesto" tabIndex={-1} role="group" aria-label={copy.navigation.manifesto} className={styles.scrollAnchor} style={{ outline: "none", top: scrollRange * scrollProgressForTimeline(missionCenter, mobile ? "mobile" : "desktop") }} />
 
           <div
             className={styles.viewport}
