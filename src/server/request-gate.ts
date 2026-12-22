@@ -10,8 +10,8 @@
  *
  * Privacy, by construction:
  *  - A row's key is HMAC-SHA256(salt, scope | UTC day | subject). The subject
- *    is a client IP (IPv6 reduced to its /64 and, for the wider day count, to
- *    its /48). It is never stored, never put
+ *    is a client IP (IPv6 reduced to its /64 and, for the wider day counts,
+ *    to its /56 and /48). It is never stored, never put
  *    in a log line or an error message.
  *  - `salt` is 256 random bits the DATABASE makes once per UTC day
  *    (request_gate_salts) and deletes two days later. Nothing secret lives in
@@ -38,7 +38,7 @@
 import { createHmac } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { checkSwitch } from "@/server/intake-switches";
-import { ipCounterSubject, ipNetworkSubject, trustedClientIp } from "@/server/rate-limit";
+import { ipCounterSubject, ipNetworkSubjects, trustedClientIp } from "@/server/rate-limit";
 
 export type GateRule = {
   /** Stored in the row; lowercase letters, digits, underscore. */
@@ -73,17 +73,15 @@ const SCOPE = /^[a-z][a-z0-9_]{0,31}$/;
  * That is the right side to fail on for a form that writes personal data;
  * the 429 carries the contact address so nobody is left without a way in.
  *
- * The *Net* rules (YL-072b) are a second, looser day count for the /48 around an
- * IPv6 address. One /64 is one network, but a customer is given a /56 (256 of
- * them) or a /48 (65,536), so the per-/64 rules alone let 24 networks of ONE
- * customer use up the 120 leads of a day. /48 and not /56: it is the largest
- * block one site normally gets, and a /56 count would still leave such a
- * customer 256 separate counts. The price is that a /48 can also be 256 homes or
- * many phones of one operator, so the limit is at least four times the
- * per-address one: 20 leads (a sixth of the 120 ceiling, half the note budget)
- * and 30 data requests (a tenth of the 300 ceiling, as for the anonymous
- * bucket). Only requests the per-/64 rules let through are counted (see
- * GateSubject.wider), so one noisy network cannot shut its neighbours out alone.
+ * The *Home* and *Site* rules (YL-072b) are looser day counts for the /56 and
+ * the /48 around an IPv6 address. One /64 is one network, but a customer is
+ * given a /56 (256 of them) or a /48 (65,536), so the per-/64 rules alone let 24
+ * networks of ONE customer use up the 120 leads of a day. The /48 is the largest
+ * block one site normally gets, so it bounds every customer: a quarter of the
+ * lead ceiling, 15 % of the data-request one. But a /48 can also be 256 homes or
+ * many phones of one operator; the /56 count keeps one home at a third of it.
+ * Each count only sees what the narrower ones let through (GateSubject.wider),
+ * so one noisy network or home cannot shut its neighbours out alone.
  */
 export const GATE_RULES = {
   leadIpHour: { scope: "lead_ip_hour", limit: 3, windowSeconds: 3600 },
@@ -96,8 +94,10 @@ export const GATE_RULES = {
   // 4 < 5, so the hourly rule above cannot refuse an admitted request any more;
   // it only matters if this ceiling is ever raised above the hourly one.
   dataRequestIpDay: { scope: "dsr_ip_day", limit: 4, windowSeconds: 86_400 },
-  leadNetDay: { scope: "lead_net_day", limit: 20, windowSeconds: 86_400 },
-  dataRequestNetDay: { scope: "dsr_net_day", limit: 30, windowSeconds: 86_400 },
+  leadHomeDay: { scope: "lead_home_day", limit: 10, windowSeconds: 86_400 },
+  leadSiteDay: { scope: "lead_site_day", limit: 30, windowSeconds: 86_400 },
+  dataRequestHomeDay: { scope: "dsr_home_day", limit: 15, windowSeconds: 86_400 },
+  dataRequestSiteDay: { scope: "dsr_site_day", limit: 45, windowSeconds: 86_400 },
   leadAnonHour: { scope: "lead_anon_hour", limit: 8, windowSeconds: 3600 },
   leadAnonDay: { scope: "lead_anon_day", limit: 15, windowSeconds: 86_400 },
   dataRequestAnonHour: { scope: "dsr_anon_hour", limit: 15, windowSeconds: 3600 },
@@ -137,8 +137,8 @@ export function requestGateEnabled(
 type GateCount = { subject: string; rules: readonly GateRule[] };
 export type GateSubject = GateCount & {
   trusted: boolean;
-  /** To be counted AFTER the rules above have let the request through; null for IPv4 and without a trusted address. */
-  wider: GateCount | null;
+  /** To be counted in this order, each AFTER the one before let the request through; empty for IPv4 and without a trusted address. */
+  wider: readonly GateCount[];
 };
 
 /** Which subject and which rules apply to this request. */
@@ -150,19 +150,24 @@ export function gateFor(
   const ip = trustedClientIp(headers, env);
   const subject = ip ? ipCounterSubject(ip) : null;
   if (ip && subject) {
-    const network = ipNetworkSubject(ip);
+    const network = ipNetworkSubjects(ip);
     return {
       subject,
       trusted: true,
       rules: kind === "lead" ? [GATE_RULES.leadIpHour, GATE_RULES.leadIpDay] : [GATE_RULES.dataRequestIpHour, GATE_RULES.dataRequestIpDay],
-      wider: network ? { subject: network, rules: [kind === "lead" ? GATE_RULES.leadNetDay : GATE_RULES.dataRequestNetDay] } : null,
+      wider: network
+        ? [
+            { subject: network.home, rules: [kind === "lead" ? GATE_RULES.leadHomeDay : GATE_RULES.dataRequestHomeDay] },
+            { subject: network.site, rules: [kind === "lead" ? GATE_RULES.leadSiteDay : GATE_RULES.dataRequestSiteDay] },
+          ]
+        : [],
     };
   }
   return {
     subject: ANONYMOUS_SUBJECT,
     trusted: false,
     rules: kind === "lead" ? [GATE_RULES.leadAnonHour, GATE_RULES.leadAnonDay] : [GATE_RULES.dataRequestAnonHour, GATE_RULES.dataRequestAnonDay],
-    wider: null,
+    wider: [],
   };
 }
 

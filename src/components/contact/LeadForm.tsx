@@ -178,14 +178,14 @@ export function LeadForm({
 
   if (state.kind === "sent") {
     return (
-      <div ref={sentRef} tabIndex={-1} className="glass p-7 focusable" role="status" aria-labelledby={`${id}-sent`}>
+      <div ref={sentRef} tabIndex={-1} className="glass p-7 focusable" role="status" aria-labelledby={`${id}-sent`} aria-describedby={`${id}-receipt`}>
         <div id={`${id}-sent`} className="font-mono text-[11px] tracking-widest uppercase text-ink-300 mb-2">
           {t("sentEyebrow")}
         </div>
         <p className="text-[15.5px] leading-[1.65] text-ink-200">
           {t("sentBody")}
         </p>
-        <p className="mt-4 font-mono text-[13px] text-ink-100 [overflow-wrap:anywhere]">
+        <p id={`${id}-receipt`} className="mt-4 font-mono text-[13px] text-ink-100 [overflow-wrap:anywhere]">
           {t("reference")}: {state.receiptId}
         </p>
       </div>

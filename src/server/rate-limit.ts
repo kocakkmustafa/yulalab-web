@@ -159,10 +159,11 @@ export function ipCounterSubject(ip: string): string | null {
 }
 
 /**
- * The /48 around an IPv6 address, for the second, looser day count
+ * The /56 and the /48 around an IPv6 address, for the looser day counts
  * (request-gate.ts, YL-072b); null for IPv4 and for anything invalid.
  */
-export function ipNetworkSubject(ip: string): string | null {
-  const v6 = /^v6\/64:([0-9a-f]+:[0-9a-f]+:[0-9a-f]+):/.exec(ipCounterSubject(ip) ?? "");
-  return v6 ? `v6/48:${v6[1]}` : null;
+export function ipNetworkSubjects(ip: string): { home: string; site: string } | null {
+  const v6 = /^v6\/64:([0-9a-f]+:[0-9a-f]+:[0-9a-f]+):([0-9a-f]+)$/.exec(ipCounterSubject(ip) ?? "");
+  if (!v6) return null;
+  return { home: `v6/56:${v6[1]}:${(Number.parseInt(v6[2], 16) >> 8).toString(16)}`, site: `v6/48:${v6[1]}` };
 }

@@ -25,8 +25,8 @@
  * render-time trap `scripts/verify-render-mode.mjs` exists for.
  *
  * A check switch with an unknown value (intake-switches.ts) also closes it, so
- * the pages say in their own closed text that the form is closed and where to
- * write, instead of taking submissions without the check (YL-072b). The fault
+ * the pages fall back to their closed state and the ways to write, instead of
+ * taking submissions without the check (YL-072b). The fault
  * is logged first, also while LEADS_ENABLED is still off, so it is seen in the
  * build log before the forms are opened.
  */

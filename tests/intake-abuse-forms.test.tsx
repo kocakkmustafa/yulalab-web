@@ -125,7 +125,8 @@ describe.each(KINDS)("%s form", (kind) => {
     const view = mount(kind, "tr");
     await submit(view, 201, { receiptId: "YL-0000ABCD" });
     const name = kind === "contact" ? tr.leadForm.sentEyebrow : tr.studio.form.sentTitle;
-    expect(document.activeElement).toBe(screen.getByRole("status", { name }));
+    const box = screen.getByRole("status", { name, description: /YL-0000ABCD/ });
+    expect(document.activeElement).toBe(box);
   });
 
   it("after success focus is on the confirmation, not lost with the removed form", async () => {

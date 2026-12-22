@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { claimOnce, OnceClaimUnavailableError } from "@/server/once-claim";
 import { consumeRequestGate, GATE_RULES, RequestGateUnavailableError } from "@/server/request-gate";
 import { allowRequest, resetRateLimit } from "@/server/rate-limit";
+import { resetSwitchLog } from "@/server/intake-switches";
 import { leadsEnabled } from "@/server/lead-surface";
 import { ORIGIN, SECRET_EMAIL, dsrBody, leadBody, loggedText, send } from "./helpers/forms-requests";
 
@@ -20,6 +21,7 @@ beforeEach(() => {
   process.env.LEADS_ENABLED = "1";
   spies = (["error", "warn", "log", "info"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
   resetRateLimit();
+  resetSwitchLog();
 });
 afterEach(() => {
   for (const key of KEYS) delete process.env[key];
@@ -98,6 +100,12 @@ describe("a check switch with a value that is not 1, 0 or empty (YL-072b)", () =
       if (value.length > 2) expect(logged()).not.toContain(value);
     },
   );
+
+  it("a caller cannot fill the log with it: one line a minute", async () => {
+    process.env.REQUEST_GATE_ENABLED = "true";
+    for (let i = 0; i < 20; i += 1) await send("leads", leadBody(), { origin: "https://evil.example" });
+    expect(logged().match(/intake switch fault/g)).toHaveLength(1);
+  });
 
   it("is seen in the log before the forms are opened as well", () => {
     delete process.env.LEADS_ENABLED;

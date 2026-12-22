@@ -194,10 +194,10 @@ export function StudioApplicationForm({ open }: { open: boolean }) {
 
   if (state === "sent") {
     return (
-      <div ref={sentRef} tabIndex={-1} role="status" aria-labelledby={`${id}-sent`} className="focusable rounded-2xl border border-hairline bg-surface p-6">
+      <div ref={sentRef} tabIndex={-1} role="status" aria-labelledby={`${id}-sent`} aria-describedby={receipt ? `${id}-receipt` : undefined} className="focusable rounded-2xl border border-hairline bg-surface p-6">
         <h3 id={`${id}-sent`} className="font-display text-base font-semibold text-ink-50">{t("sentTitle")}</h3>
         {receipt ? (
-          <p className="mt-3 font-mono text-[12px] text-ink-300">
+          <p id={`${id}-receipt`} className="mt-3 font-mono text-[12px] text-ink-300">
             {t("reference")}: {receipt}
           </p>
         ) : null}

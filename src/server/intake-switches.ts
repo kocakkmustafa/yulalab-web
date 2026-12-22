@@ -16,12 +16,27 @@ export function checkSwitch(name: CheckSwitch, env: Env = process.env): "on" | "
   return value === undefined || value === "" || value === "0" ? "off" : "invalid";
 }
 
-/** Fixed text on purpose: the name of the switch, never its value. */
+const LOG_EVERY_MS = 60_000;
+const loggedAt = new Map<CheckSwitch, number>();
+
+/** Test-only. */
+export function resetSwitchLog(): void {
+  loggedAt.clear();
+}
+
+/**
+ * Fixed text on purpose: the name of the switch, never its value. Once a minute
+ * per process: the closed route is judged before any limiter, so a caller could
+ * otherwise fill the log.
+ */
 export function logInvalidSwitch(name: CheckSwitch): void {
+  const now = Date.now();
+  if (now - (loggedAt.get(name) ?? -LOG_EVERY_MS) < LOG_EVERY_MS) return;
+  loggedAt.set(name, now);
   console.error(`intake switch fault: ${name} must be 1, 0 or empty; the forms stay closed (503)`);
 }
 
-/** True when a check switch holds an unknown value; every such switch is logged. */
+/** True when a check switch holds an unknown value; every such switch is logged (once a minute). */
 export function checkSwitchFault(env: Env = process.env): boolean {
   const faults = CHECK_SWITCHES.filter((name) => checkSwitch(name, env) === "invalid");
   faults.forEach(logInvalidSwitch);

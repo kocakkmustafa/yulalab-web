@@ -17,8 +17,9 @@
  *
  * Secret handling: `ALTCHA_HMAC_KEY` is a server-only environment value, at
  * least 32 bytes, entered by the founder (never in the repository, never a
- * default, never NEXT_PUBLIC_*). Without it — or without `ALTCHA_ENABLED=1` —
- * ALTCHA is OFF: no challenge is issued and nothing is required. The signing
+ * default, never NEXT_PUBLIC_*). `ALTCHA_ENABLED` empty or `0` is OFF: no
+ * challenge is issued and nothing is required. `1` without a good key, or any
+ * other value, is a fault and the forms refuse (503). The signing
  * secret is derived from it per purpose, so the raw key never signs directly.
  * Rotation: set the new key as ALTCHA_HMAC_KEY and keep the old one in
  * ALTCHA_HMAC_KEY_PREVIOUS until outstanding challenges (5 minutes) expire.

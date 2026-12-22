@@ -17,7 +17,7 @@ measured on the live site. Opening order of the switches: `runbook.md` 7.2.
 | Fields | closed list, else 400; the value is never repeated | same | closed list of purposes | closed list | token stays in the address fragment and goes only to Motion Core |
 | Quota per address, memory | 30 a minute per server instance, 429 | same | same | same | none here |
 | Quota per address, database (`REQUEST_GATE_ENABLED=1`) | 3 an hour, 5 a day | 5 an hour, 4 a day | none | none | none here |
-| Quota per IPv6 /48, database (same switch) | 20 a day | 30 a day | none | none | none here |
+| Quota per IPv6 /56 and /48, database (same switch) | 10 and 30 a day | 15 and 45 a day | none | none | none here |
 | Quota without a trusted address | one shared counter: 8 an hour, 15 a day | shared: 15 an hour, 30 a day | shared memory counter | falls back to the session value | none here |
 | Overall ceiling | 120 a day, 429; above the mail budget the lead is stored and its note waits | 300 a day, 429; above the mail budget the mail waits | none | none | none here |
 | Repeat | same person, subject, product and text within 24 hours: one record, same receipt | same address, type and product within 24 hours: one record, same answer | every challenge is new | not deduplicated | decided by Motion Core |
@@ -28,15 +28,17 @@ origin, body and memory checks, but no proof and no database quota: the token it
 
 One address means one IPv4 address or one IPv6 /64, in the memory counter as well as in the database one.
 
-**The wider network (YL-072b).** A customer gets a /56 (256 networks) or a /48 (65,536), so the database also counts the
-/48 around an IPv6 address, once a day. /48, because a /56 count would leave a /48 customer 256 separate counts. A
-/48 can also be many homes or phones, so the limit is at least four times the one per address, and only requests the
-address rules let through are counted: one noisy network cannot shut its neighbours out. IPv4 has no wider count.
+**The wider network (YL-072b).** A customer gets a /56 (256 networks) or a /48 (65,536), so the database also counts both
+once a day. The /48 bounds every customer; the /56 count keeps one home at a third of a /48 that many homes or phones
+share. Each count only sees what the narrower ones let through, so one noisy network or home cannot shut its
+neighbours out. IPv4 has no wider count.
 
 **Switch values (YL-072b).** `ALTCHA_ENABLED` and `REQUEST_GATE_ENABLED` know `1` (on), `0` and empty (off). Any other
-value, `true` and `1` with a space included, closes the contact, consulting, studio and deletion forms: the pages show
-their closed text with the mail link, the routes answer 503 `not_accepting_submissions`. The log (build and requests)
-says `intake switch fault: <name> must be 1, 0 or empty`, never the value. The mailed link of a data request keeps working.
+value, `true` and `1` with a space included, closes the contact, consulting, studio and deletion forms: consulting
+and studio say so in words, contact and the deletion pages show the mail link without the form, the routes answer 503 `not_accepting_submissions`. The log (build and requests)
+says `intake switch fault: <name> must be 1, 0 or empty`, never the value, at most
+once a minute per process. The pages are made at build time and the routes read at run time, so set the switch for both
+and redeploy; a value changed only at run time leaves the form visible and refusing. The mailed link of a data request keeps working.
 
 **No minimum time.** There is no "too fast" rule, on purpose: autofill, password managers and assistive technology
 can fill a form in a second, and a script can simply wait. The price of speed is the proof (about 256 attempts of
@@ -62,7 +64,11 @@ success.
 ## Privacy
 
 - Logs carry fixed text and an error class only: no address, mail, name, message, token or proof.
-- Database counter: `HMAC(daily random salt, rule + day + address)`; the salt is deleted after two days and a row lives at most 48 hours. The address is the IPv4 address, or the /64 and the /48 of an IPv6 one. Use-once ledger: a digest of the challenge signature, for up to 20 minutes, then deleted with the next request or purge.
+- Database counter: `HMAC(daily random salt, rule + day + address)`; the salt is deleted after two days and a row counts for at most 24 hours (the table allows 48). The address is the IPv4 address, or the /64, the /56 and the /48 of an IPv6 one. Use-once ledger: a digest of the challenge signature, valid for about 20 minutes.
+- **Expired is not yet deleted.** Expired rows and old salts go when a counted request opens a new window, or with
+  `purge_expired()` (0010), which today only the manual purge workflow calls; the daily purge route does not touch these
+  two tables. On a quiet site they stay until then, and spent proofs stay while `REQUEST_GATE_ENABLED` is off. Close this
+  before either switch is turned on (request in the YL-072b receipt).
 - Memory counter: `HMAC(random value of the process, address)`; never stored or logged.
 - The privacy page does not yet name the counter and the ledger. That sentence must be live **before**
   `REQUEST_GATE_ENABLED` or `ALTCHA_ENABLED` is switched on (request in the YL-072 receipt).
@@ -75,8 +81,9 @@ success.
   behind the database could accept one again; quota and the repeat rule still hold. A web server that is ahead cannot
   delete one early (row rule of migration 0009). It can start a new quota window early.
 - A caller who pays for the work and has many addresses gets through, up to the daily ceilings: 24 IPv4 addresses, or
-  6 IPv6 /48 blocks, fill the 120 leads of a day; real people then get the 429 with the mail link.
-- Four networks inside one shared /48 can use up its 20 leads; their neighbours then get the 429 with the mail link.
+  4 IPv6 /48 blocks, fill the 120 leads of a day; real people then get the 429 with the mail link.
+- Three homes (/56) together can use up the 30 leads or 45 data requests of a /48 they share, and two networks the 10
+  leads of a home; the others there then get the 429 with the mail link until 00:00 UTC.
 
 ## Tests
 

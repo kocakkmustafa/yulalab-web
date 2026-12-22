@@ -280,8 +280,8 @@ export async function POST(request: Request): Promise<Response> {
     try {
       const who = gateFor("lead", request.headers);
       const now = new Date();
-      // The wider network only counts what the first rules let through (YL-072b).
-      for (const count of who.wider ? [who, who.wider] : [who]) {
+      // A wider network only counts what the narrower rules let through (YL-072b).
+      for (const count of [who, ...who.wider]) {
         const gate = await consumeRequestGate(getPool("intake"), count.subject, count.rules, { now });
         if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
       }

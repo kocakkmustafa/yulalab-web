@@ -3,7 +3,6 @@ import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createAltchaChallenge } from "@/server/altcha";
-import { LEAD_DAILY_ROW_CAP } from "@/server/mail-admission";
 import { claimOnce } from "@/server/once-claim";
 import { consumeRequestGate, GATE_RULES } from "@/server/request-gate";
 import { encodePayload, solveChallenge } from "@/lib/forms/altcha-client";
@@ -163,46 +162,52 @@ describe("the quota edge", () => {
 });
 
 describe("one IPv6 customer with many networks (YL-072b)", () => {
-  /** Network n of customer c: each customer holds one /48, each network is its own /64. */
-  const from = (c: number, n: number) => `2001:db8:${c.toString(16)}:${n.toString(16)}::1`;
-  const wide = GATE_RULES.leadNetDay.limit;
+  /** Network n (its own /64) in home h (its own /56) of site s (its own /48). */
+  const from = (s: number, h: number, n: number) => `2001:db8:${s}:${((h << 8) | n).toString(16)}::1`;
+  const HOME = GATE_RULES.leadHomeDay.limit;
+  const SITE = GATE_RULES.leadSiteDay.limit;
+  const status = async (ip: string, message: string) => (await post({ message }, ip)).status;
   beforeEach(() => vi.stubEnv("ALTCHA_ENABLED", "0")); // the proof is not the subject here
 
-  it("is stopped at the wider day count, far below the day's ceiling; other people still get in", async () => {
-    // Each lead from its own network, so no per-network rule is ever reached.
-    for (let i = 0; i < wide; i += 1) expect((await post({ message: `Lead ${i}` }, from(1, i))).status, `lead ${i}`).toBe(201);
-    const refused = await post({ message: "One more network" }, from(1, 200));
+  it("a home is stopped at its day count, a whole site far below the day's ceiling; other people still get in", async () => {
+    // Each lead from its own /64, so no per-network rule is ever reached.
+    for (let h = 0; h < SITE / HOME; h += 1) {
+      for (let n = 0; n < HOME; n += 1) expect(await status(from(1, h, n), `Lead ${h} ${n}`), `lead ${h} ${n}`).toBe(201);
+      expect(await status(from(1, h, 200), `Too many ${h}`)).toBe(429);
+    }
+    const refused = await post({ message: "Yet another home" }, from(1, 100, 0));
     expect(refused.status).toBe(429);
     expect(await refused.json()).toEqual({ error: "rate_limited", contact: CONTACT });
     // The day rule sets the wait: until 00:00 UTC, 14 hours after T0.
     expect(refused.headers.get("retry-after")).toBe(String((14 * HOUR) / 1000));
-    expect(await leads()).toBe(wide);
-    expect(wide * 4).toBeLessThan(LEAD_DAILY_ROW_CAP);
-    // Another customer and an IPv4 visitor do not notice.
-    expect((await post({ message: "Neighbour" }, from(2, 0))).status).toBe(201);
-    expect((await post({ message: "IPv4" })).status).toBe(201);
-    // It ends with the UTC day, like the other counters.
+    expect(await leads()).toBe(SITE);
+    // Another site and an IPv4 visitor do not notice, and it ends with the UTC day.
+    expect(await status(from(2, 0, 0), "Neighbour")).toBe(201);
+    expect(await status("203.0.113.5", "IPv4")).toBe(201);
     at(14 * HOUR);
-    expect((await post({ message: "Next day" }, from(1, 0))).status).toBe(201);
+    expect(await status(from(1, 0, 0), "Next day")).toBe(201);
   });
 
-  it("one noisy network cannot shut its neighbours out: its refused attempts are not counted there", async () => {
-    // 28 attempts: below the memory limiter (30 a minute), above the wider count.
+  it("neither a noisy network nor a noisy home shuts its neighbours out: refused attempts are not counted wider", async () => {
+    // 28 attempts from one network: below the memory limiter (30 a minute), above the home count.
     const noisy: number[] = [];
-    for (let i = 0; i < 28; i += 1) noisy.push((await post({ message: `Noise ${i}` }, from(3, 0))).status);
+    for (let i = 0; i < 28; i += 1) noisy.push(await status(from(3, 0, 0), `Noise ${i}`));
     expect(noisy.filter((s) => s === 201)).toHaveLength(GATE_RULES.leadIpHour.limit);
-    expect(noisy.length).toBeGreaterThan(wide);
-    expect((await post({ message: "A person next door" }, from(3, 1))).status).toBe(201);
+    expect(await status(from(3, 0, 1), "Same home")).toBe(201);
+    // 40 networks of that home: more than the site count.
+    for (let n = 2; n < 42; n += 1) await status(from(3, 0, n), `Home ${n}`);
+    expect(await leads()).toBe(HOME);
+    expect(await status(from(3, 1, 0), "The house next door")).toBe(201);
   });
 
-  it("the wider count is a keyed digest with the same 48-hour bound: no address or prefix in the row or the log", async () => {
+  it("the wider counts are keyed digests with the same 48-hour bound: no address or prefix in the row or the log", async () => {
     await post({ message: "One" }, "2001:db8:abcd:12::7");
     const { rows } = await admin.query(
       `SELECT key, scope, hits, expires_at - window_start <= interval '48 hours' AS bounded, t::text AS row
          FROM request_gate_buckets t ORDER BY scope`,
     );
     expect(rows.map((r) => [r.scope, r.hits, r.bounded])).toEqual(
-      ["lead_ip_day", "lead_ip_hour", "lead_net_day"].map((scope) => [scope, 1, true]),
+      ["lead_home_day", "lead_ip_day", "lead_ip_hour", "lead_site_day"].map((scope) => [scope, 1, true]),
     );
     for (const row of rows) expect(row.key).toMatch(/^[0-9a-f]{64}$/);
     for (const secret of ["2001:", "abcd:12", "v6/"]) {
