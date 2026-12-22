@@ -81,6 +81,8 @@ try {
     INSERT INTO request_gate_salts (day, salt) VALUES (current_date, decode(repeat('0f', 32), 'hex'));
     INSERT INTO mail_quota_hours (hour, verification, staff) VALUES (date_trunc('hour', now(), 'UTC'), 1, 1);
     INSERT INTO field_speed_counts (week, device, page, metric, value, hits) VALUES (date_trunc('week', current_date)::date, 'phone', 'home', 'lcp', 1200, 1);
+    INSERT INTO data_request_completion_key (proof_sha256, expires_at) VALUES (repeat('c', 64), now() + interval '1 day');
+    INSERT INTO data_request_proofs (request_number, closed_on, result) VALUES (gen_random_uuid(), (now() AT TIME ZONE 'UTC')::date, 'fulfilled');
     INSERT INTO mail_drain_lease (name) VALUES ('mail-drain') ON CONFLICT DO NOTHING;`);
   const empty = cluster.contents("proof_src", SCHEMA).filter((line) => line.split("|")[1] === "0");
   want(!empty.length, `a table without a row proves nothing: ${empty.join(", ")}`);
