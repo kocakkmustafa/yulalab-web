@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "NOTICE",
   "publishedSha256": null,
-  "candidateSha256": "5d8a4c9bc3a16641670c158960da409ad61aec95e7a49431bb727eacefd36ffc",
+  "candidateSha256": "8467c61ff466584e3e9f5ea044d38e1bf09e43f96303b1b01fa65cad3c6d5778",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-051: CI step uploads production SBOM and license report artifact | WEB-225: NOTICE now carries the verified Hanken Grotesk copyright line and sources YL-024b3: Braavolabs lede/pitch3Body wording (14 locales), Scene3Products cards in page language"
+  "reason": "WEB-051: CI step uploads production SBOM and license report artifact | WEB-225: NOTICE now carries the verified Hanken Grotesk copyright line and sources YL-024b3: Braavolabs lede/pitch3Body wording (14 locales), Scene3Products cards in page language YL-024b3 review fixes: it.json wording; NOTICE font entry"
 }
