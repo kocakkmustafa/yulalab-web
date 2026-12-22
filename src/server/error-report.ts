@@ -51,7 +51,7 @@ const KNOWN_NAMES = new Set([
   ...CODE_ERRORS, ...TIMEOUTS, "Error", "AggregateError", "error", "DatabaseError",
   "DataRequestCapacityError", "DataRequestTokenConfigurationError", "DataRequestTransactionError",
   "DataRequestUnauthorizedError", "LeadCommitUncertainError", "LeadTransactionError", "MailLeaseLostError",
-  "MailProviderRejectionError", "OnceClaimUnavailableError", "RequestGateUnavailableError", "StorageCapExceededError",
+  "MailProviderRejectionError", "MailTemplateError", "OnceClaimUnavailableError", "RequestGateUnavailableError", "StorageCapExceededError",
 ]);
 
 /** Thrown only by `raiseControlError`. */
