@@ -29,25 +29,14 @@ describe("Motion sales-open copy", () => {
     expect(read(rel)).not.toMatch(RETIRED);
   });
 
-  // The free part is each app's own count in its candidate build (2026-10-30;
-  // evidence scratch/2026-10-30-magaza-metinleri/site/EVIDENCE-GREP.txt).
-  const FREE_OF_TOTAL: Record<string, [string, string]> = {
-    jablab: ["39", "129"],
-    gravita: ["44", "117"],
-    lissom: ["47", "120"],
-    choreia: ["33", "88"],
-  };
-  it.each(MOTION.filter((slug) => slug in FREE_OF_TOTAL))("%s states its free lessons and store subscription in TR and EN", (slug) => {
+  // YL-024b6 (founder decision 5, 2026-12-22): the four apps are "in research". Their texts no
+  // longer state a free-lesson count or a store subscription; tests/research-products.test.ts
+  // guards that in all 14 languages. Here only the data stays pinned.
+  it.each(["jablab", "gravita", "lissom", "choreia"])("%s is a research product with no count or store text in TR and EN", (slug) => {
     const project = projects.find((p) => p.slug === slug)!;
-    const [free, total] = FREE_OF_TOTAL[slug];
-    for (const text of [project.short.en, project.description.en]) {
-      expect(text).toMatch(new RegExp(`${free} of (?:the )?${total} lessons are free`));
-      expect(text).toMatch(/subscription through the App Store and, where an app is offered there, Google Play/);
-      expect(text).toMatch(/[Cc]amera (?:(?:coaching|measurement|practice) is |is )?off/);
-    }
-    for (const text of [project.short.tr, project.description.tr]) {
-      expect(text).toMatch(new RegExp(`${total} dersin ${free}'\\p{L}+ ücretsiz`, "u"));
-      expect(text).toMatch(/App Store üzerinden ve uygulama orada sunuluyorsa Google Play üzerinden/);
+    expect(project.status).toBe("research");
+    for (const text of [project.short.en, project.description.en, project.short.tr, project.description.tr]) {
+      expect(text).not.toMatch(/\d/);
     }
   });
 

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/Scene2Difference.tsx",
   "publishedSha256": null,
-  "candidateSha256": "13fd8593baa77eea022c614a9ca7420408bd29d84fbb04efd15689eecb2cd041",
+  "candidateSha256": "2e3c7ae0320bc9f1129d54494aea2895d1352bfe6e82c92a01d3d94fce1d07ba",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-024b6 research wording"
 }
