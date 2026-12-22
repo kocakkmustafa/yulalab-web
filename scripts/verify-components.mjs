@@ -190,6 +190,17 @@ export function checkComponents(list, lock) {
 /** The number of "unknown" entries may only fall: every one over the ceiling is red, the ceiling must equal the live count and stay at or below the script's maximum. */
 export function checkUnknownCeilings(list) {
   const problems = [];
+  // Nothing may leave the count by a rename: a status must be one of the four words, and an entry with no licence
+  // evidence (licence "unknown", or basis "none" for a component) can only be "unknown".
+  for (const [name, c] of Object.entries(list.components ?? {})) {
+    if (c.basis === "none" && c.status !== "unknown") problems.push(`${name}: basis "none" (no licence evidence) can only be "unknown", not "${c.status}"`);
+  }
+  if (!Array.isArray(list.assets)) problems.push("assets must be a list");
+  const assets = Array.isArray(list.assets) ? list.assets : [];
+  for (const a of assets) {
+    if (!STATUSES.includes(a.status)) problems.push(`asset ${a.path}: status "${a.status}" is not one of ${STATUSES.join(", ")}`);
+    if (/^unknown$/i.test(a.license ?? "") && a.status !== "unknown") problems.push(`asset ${a.path}: licence is unknown, so the status must be "unknown" (settle it with evidence first)`);
+  }
   const count = (items, max, field, what) => {
     const n = items.filter((c) => c.status === "unknown").length;
     const ceiling = list[field];
@@ -200,7 +211,7 @@ export function checkUnknownCeilings(list) {
     if (n > max) problems.push(`${n} ${what} entries are "unknown", more than the maximum ${max}`);
   };
   count(Object.values(list.components ?? {}), MAX_UNKNOWN_COMPONENTS, "unknownCeiling", "component");
-  count(list.assets ?? [], MAX_UNKNOWN_ASSETS, "unknownAssetCeiling", "asset");
+  count(assets, MAX_UNKNOWN_ASSETS, "unknownAssetCeiling", "asset");
   return problems;
 }
 

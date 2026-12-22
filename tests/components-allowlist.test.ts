@@ -129,6 +129,11 @@ describe("component check", () => {
     expect(check((x) => delete (x as { unknownCeiling?: number }).unknownCeiling).problems.join()).toContain("unknownCeiling is missing");
     expect(check((x) => { x.assets = [{ status: "unknown" }]; }).problems.join()).toContain("asset entries");
     expect(check((x) => Object.assign(x.components["app-lib"], { basis: "registry" })).problems.join()).toContain('needs a written "source"');
+    // leaving the count by a rename or by a softer status without evidence
+    expect(check((x) => Object.assign(x.components["dev-tool"], { license: "unknown", basis: "none", status: "needs-decision" })).problems.join()).toContain('can only be "unknown"');
+    expect(check((x) => { x.assets = [{ path: "a", license: "unknown", status: "pending" }]; x.unknownAssetCeiling = 0; }).problems.join()).toContain("is not one of");
+    expect(check((x) => { x.assets = [{ path: "a", license: "unknown", status: "needs-decision" }]; }).problems.join()).toContain('status must be "unknown"');
+    expect(checkUnknownCeilings({ components: {}, assets: {}, unknownCeiling: 0, unknownAssetCeiling: 0 }).join()).toContain("assets must be a list");
     expect(check((x) => Object.assign(x.components["app-lib"], { basis: "registry", source: "npm registry app-lib@1.0.0" })).problems).toEqual([]);
   });
   it("production reach with no licence evidence cannot stay 'unknown'", () => {
@@ -172,13 +177,15 @@ describe("the real list against the real lockfile", () => {
     const comps = Object.values(list.components) as { status: string; basis: string; source?: string }[];
     expect(comps.filter((c) => c.status === "allowed" && c.basis !== "installed" && c.basis !== "registry")).toEqual([]);
     expect(comps.filter((c) => c.basis === "registry" && !c.source)).toEqual([]);
-    expect(comps.filter((c) => c.basis === "sibling:" && c.status === "allowed")).toEqual([]);
+    expect(comps.filter((c) => c.basis.startsWith("sibling:") && c.status === "allowed")).toEqual([]);
   });
   it("the unknown counts only fall: written ceiling equals the live count and is within the script's maximum", () => {
     expect(checkUnknownCeilings(list)).toEqual([]);
     const comps = Object.values(list.components) as { status: string }[];
     expect(comps.filter((c) => c.status === "unknown").length).toBeLessThanOrEqual(MAX_UNKNOWN_COMPONENTS);
     expect(list.assets.filter((a: { status: string }) => a.status === "unknown").length).toBeLessThanOrEqual(MAX_UNKNOWN_ASSETS);
+    // the maxima are pinned here too, so raising one needs a change in two files that a reviewer sees
+    expect([MAX_UNKNOWN_COMPONENTS, MAX_UNKNOWN_ASSETS]).toEqual([0, 5]);
   });
   it("every platform variant that the lockfile brings has its licence from the registry entry of the locked version", () => {
     const registry = Object.entries(list.components).filter(([, c]) => (c as { basis: string }).basis === "registry");
