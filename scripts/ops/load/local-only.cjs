@@ -1,8 +1,10 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- `--require` loads CommonJS only. */
 /**
  * YL-076: loaded into the site's process before anything else (`--require`), only by scripts/ops/load/stand.ts.
  *  1. No connection leaves this computer: every socket to another host fails before a name is looked up.
  *  2. The mail provider's address is answered by the pretended provider of the run.
- *  3. Times of the database driver (waiting for a connection, running a statement) and memory go to the parent process.
+ *  3. The parent process learns which port this process itself holds, so that it never talks to another program.
+ *  4. Times of the database driver (waiting for a connection, running a statement) and memory go to the parent process.
  */
 const net = require("node:net");
 const { performance } = require("node:perf_hooks");
@@ -35,6 +37,11 @@ globalThis.fetch = (input, init) => {
 };
 
 if (process.send) {
+  const listen = net.Server.prototype.listen;
+  net.Server.prototype.listen = function (...args) {
+    this.once("listening", () => process.send({ kind: "listening", port: this.address()?.port }));
+    return listen.apply(this, args);
+  };
   let samples = [];
   const timed = (kind, target, name) => {
     const original = target[name];

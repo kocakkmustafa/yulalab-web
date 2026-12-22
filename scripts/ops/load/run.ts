@@ -1,11 +1,12 @@
 /**
  * YL-076: one scenario against the production build on this computer, then a raw report and its verdict.
  *   pnpm exec tsx scripts/ops/load/run.ts <scenario> --out <directory> [--scale 0.05]
+ *   pnpm exec tsx scripts/ops/load/run.ts list
  * There is no option for an address: the tool starts the site itself and talks to that process only.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { loadavg } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpus, loadavg, release, totalmem } from "node:os";
 import path from "node:path";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { parseArgs } from "node:util";
@@ -16,11 +17,22 @@ import { SCENARIOS, type Scenario } from "./scenarios";
 import { readMails, readQueue, readRows, setFault, siteSettings, startPostgres, startProvider, startSite, startWire } from "./stand";
 
 export const MIN_FREE_PERCENT = 45;
+/** Unknown is NaN, which no limit accepts. */
+export const freeOnMac = (text: string) => Number(/free percentage: (\d+)%/.exec(text)?.[1] ?? NaN);
+export const freeOnLinux = (text: string) => {
+  const kib = (name: string) => Number(new RegExp(`^${name}:\\s+(\\d+) kB$`, "m").exec(text)?.[1] ?? NaN);
+  return Math.round((100 * kib("MemAvailable")) / kib("MemTotal"));
+};
 export function machine(): Machine {
-  const text = process.platform === "darwin" ? execFileSync("memory_pressure", ["-Q"], { encoding: "utf8" }) : "";
-  // Unknown is NaN, which no limit accepts.
-  return { load: Math.round(loadavg()[0] * 10) / 10, freePercent: Number(/free percentage: (\d+)%/.exec(text)?.[1] ?? NaN) };
+  const freePercent = process.platform === "darwin" ? freeOnMac(execFileSync("memory_pressure", ["-Q"], { encoding: "utf8" }))
+    : process.platform === "linux" ? freeOnLinux(readFileSync("/proc/meminfo", "utf8")) : NaN;
+  return { load: Math.round(loadavg()[0] * 10) / 10, freePercent };
 }
+/** What the times were measured on. A build machine is not the later host. */
+export const computer = () => ({
+  processor: cpus()[0]?.model ?? "unknown", cores: cpus().length, memoryMiB: Math.round(totalmem() / 1_048_576),
+  system: `${process.platform} ${process.arch} ${release()}`, image: [process.env.ImageOS, process.env.ImageVersion].filter(Boolean).join(" ") || "none",
+});
 
 const MAIL_RUN = { headers: { authorization: "Bearer load-test-only-mail-secret" } };
 const timed = (ms: readonly number[]) => figuresOf(ms.map((value) => ({ ms: value, outcome: "ok" as const, status: 0 })));
@@ -133,6 +145,7 @@ export const describe = ({ verdict, checks, why }: Verdict) =>
 
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, scale: { type: "string", default: "1" } } });
+  if (positionals.length === 1 && positionals[0] === "list") return console.log(SCENARIOS.map((one) => one.id).join("\n"));
   const scenario = SCENARIOS.find((one) => one.id === positionals[0]);
   const scale = Number(values.scale);
   if (!scenario || positionals.length !== 1 || !values.out || !(scale > 0 && scale <= 1)) {
@@ -144,7 +157,7 @@ async function main() {
   const { raw, verdict, samples, log } = await runScenario(scenario, { scale });
   mkdirSync(values.out, { recursive: true });
   const file = path.join(values.out, `${scenario.id}-${startedAt.replaceAll(":", "")}`);
-  writeFileSync(`${file}.json`, JSON.stringify({ startedAt, node: process.version, scenario, raw, verdict, log }, null, 2));
+  writeFileSync(`${file}.json`, JSON.stringify({ startedAt, node: process.version, computer: computer(), commit: process.env.LOAD_COMMIT ?? null, scenario, raw, verdict, log }, null, 2));
   writeFileSync(`${file}.csv`, ["at_ms,class,status,ms,outcome", ...samples.map((s) => `${Math.round(s.at)},${s.class},${s.status},${s.ms.toFixed(1)},${s.outcome}`)].join("\n"));
   console.log(`${scenario.id}: ${describe(verdict)}\n${file}.json`);
   process.exitCode = verdict.verdict === "passed" ? 0 : 1;

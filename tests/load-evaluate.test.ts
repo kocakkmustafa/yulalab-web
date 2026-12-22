@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type ClassFigures, evaluate, figuresOf, percentile, type RawReport, reconcile, type Records } from "../scripts/ops/load/evaluate";
+import { freeOnLinux, freeOnMac } from "../scripts/ops/load/run";
 import { SCENARIOS } from "../scripts/ops/load/scenarios";
 
 /** YL-076: the verdict on a raw report. A figure just over a limit is red, and so is every part that is missing. */
@@ -112,8 +113,26 @@ describe("a run that proves nothing never passes", () => {
     const raw = mixed();
     change(raw);
     const verdict = evaluate(scenario("mixed"), raw);
-    expect(verdict.verdict).toBe("not proven");
+    expect(verdict.verdict).toBe("not judged");
     expect(verdict.why.join()).toContain(reason);
+  });
+  it("a red time on a busy or late computer is not judged; every other red stays red there", () => {
+    const raw = mixed();
+    raw.figures!.write!.p95Ms = 1_001;
+    expect(evaluate(scenario("mixed"), raw).verdict).toBe("failed");
+    raw.machine!.clientLagP99Ms = 51;
+    expect(evaluate(scenario("mixed"), raw).verdict).toBe("not judged");
+    raw.records!.duplicates = 1;
+    expect(evaluate(scenario("mixed"), raw).verdict).toBe("failed");
+    const without = mixed();
+    without.machine!.clientLagP99Ms = 51;
+    without.figures!.write!.p95Ms = null;
+    expect(evaluate(scenario("mixed"), without).verdict).toBe("failed");
+  });
+  it("reads the free memory of a Mac and of Linux, and knows when it does not know", () => {
+    expect(freeOnMac("The system has 1\nSystem-wide memory free percentage: 41%\n")).toBe(41);
+    expect(freeOnLinux("MemTotal:       16000000 kB\nMemFree:          100 kB\nMemAvailable:   12000000 kB\n")).toBe(75);
+    expect([freeOnMac(""), freeOnLinux("MemTotal: 5 kB\n")]).toEqual([NaN, NaN]);
   });
   it("a stopped run and a report of another scenario have failed", () => {
     expect(evaluate(scenario("mixed"), { ...mixed(), stopped: "free memory 44 %" }).verdict).toBe("failed");

@@ -44,7 +44,7 @@ export async function startPostgres(): Promise<{ url: string; stop: () => Promis
     rmSync(home, { recursive: true, force: true });
   };
   try {
-    await run("initdb", ["-D", data, "-U", "load", "-A", "trust", "--no-sync"], { env });
+    await run("initdb", ["-D", data, "-U", "load", "-A", "trust", "-E", "UTF8", "--no-sync"], { env });
     await run("pg_ctl", ["-D", data, "-w", "-l", path.join(home, "log"), "-o", `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''`, "start"], { env });
   } catch (error) {
     await stop();
@@ -135,10 +135,12 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
   });
   const seen = { heapMb: 0, peakMb: 0, queryMs: [] as number[], waitMs: [] as number[], blocked: 0, log: new Map<string, number>() };
   let ended = false;
+  let holdsPort = false;
   let collected: ((mb: number) => void) | undefined;
   child.on("exit", () => { ended = true; });
-  child.on("message", (message: { kind: string; heapUsed: number; samples: ["query" | "wait", number][] }) => {
+  child.on("message", (message: { kind: string; port?: number; heapUsed: number; samples: ["query" | "wait", number][] }) => {
     if (message.kind === "blocked") seen.blocked += 1;
+    if (message.kind === "listening" && message.port === port) holdsPort = true;
     if (message.kind === "collected") collected?.(message.heapUsed / 1_048_576);
     if (message.kind !== "sample") return;
     seen.heapMb = message.heapUsed / 1_048_576;
@@ -159,8 +161,9 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
   };
   const address = `http://127.0.0.1:${port}`;
   for (let tries = 0; ; tries += 1) {
-    const up = await new Promise<boolean>((resolve) => http.get(`${address}/api/health`, { agent: false }, (r) => { r.resume(); resolve(r.statusCode === 200); }).on("error", () => resolve(false)));
-    if (up && !ended) break; // `ended` too: another program could have taken the port.
+    // Only once the site itself says that it holds the port: another program could have taken it in between.
+    const up = holdsPort && await new Promise<boolean>((resolve) => http.get(`${address}/api/health`, { agent: false }, (r) => { r.resume(); resolve(r.statusCode === 200); }).on("error", () => resolve(false)));
+    if (up && !ended) break;
     if (ended || tries >= 120) {
       await stop();
       throw new Error(`load tool: the site did not start\n${[...seen.log.keys()].slice(-10).join("\n")}`);
@@ -177,6 +180,8 @@ export async function startSite(settings: Readonly<Record<string, string>>, comm
   };
 }
 
+/** The one sender the site accepts; the mails go to the pretended provider only. */
+const MAIL_FROM = "yula@yulalab.com";
 /** The settings of the site's process: forms, counter and proof of work on; every value made up for this process. */
 export function siteSettings(database: { url: string; schema: string; role: Record<"intake" | "mail" | "purge", string> }, provider: string, now = new Date()) {
   const as = (user: string) => Object.assign(new URL(database.url), { username: user, password: "" }).toString();
@@ -188,7 +193,7 @@ export function siteSettings(database: { url: string; schema: string; role: Reco
       YULA_INTAKE_DATABASE_URL: as(database.role.intake), YULA_MAIL_DATABASE_URL: as(database.role.mail), YULA_PURGE_DATABASE_URL: as(database.role.purge),
       DATA_REQUEST_TOKEN_CURRENT_KEY_ID: "load-test", DATA_REQUEST_TOKEN_CURRENT_SECRET: "load-test-only-token-secret-0123456789abcdef",
       MAIL_CRON_SECRET: "load-test-only-mail-secret", SENDGRID_API_KEY: "load-test-not-a-key", LOAD_PROVIDER_URL: provider,
-      YULA_MAIL_FROM: "yula@yulalab.com", YULA_FROM_NAME: "YULALAB", YULA_REPLY_TO: "yula@yulalab.com", YULA_LEADS_INTERNAL_ADDRESS: "yula@yulalab.com",
+      YULA_MAIL_FROM: MAIL_FROM, YULA_FROM_NAME: "YULALAB", YULA_REPLY_TO: MAIL_FROM, YULA_LEADS_INTERNAL_ADDRESS: MAIL_FROM,
       ...templates,
     } as Record<string, string>,
     quotaUsedUp: {

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { Pool } from "pg";
-import { testDatabaseUrl } from "./attribution-db";
+import { requireTestDatabaseUrl, testDatabaseUrl } from "./attribution-db";
 import { tolerateServerTermination } from "./pool-termination";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -29,6 +29,8 @@ export async function openRoleDatabase(prefix: string, last?: string): Promise<R
   const db = `${prefix}_db`;
   const role = Object.fromEntries(NAMES.map((name) => [name, `${prefix}_${name}`])) as RoleDatabase["role"];
   if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(testDatabaseUrl(prefix)).hostname)) throw new Error("a local test server only");
+  // pg lets `?host=` win over the host just checked.
+  if (new URL(requireTestDatabaseUrl()).search) throw new Error("the address of the test server without settings behind a question mark");
   let closing = false;
   const open = (connectionString: string, max: number) => tolerateServerTermination(new Pool({ connectionString, max }), () => closing);
   const url = (user?: string) => {

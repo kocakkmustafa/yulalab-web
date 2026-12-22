@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createDriver } from "../scripts/ops/load/driver";
-import { refuseSettingsFiles, walled } from "../scripts/ops/load/stand";
+import { refuseSettingsFiles, startSite, walled } from "../scripts/ops/load/stand";
 import { allowedTarget, ForbiddenTargetError, TEST_TARGETS } from "../scripts/ops/load/target";
 
 /** YL-076: the load tool can only ever reach this computer. No request leaves the machine in this file. */
@@ -78,17 +78,18 @@ describe("the site's process", () => {
       const code = (open) => new Promise((resolve) => { const s = open(); s.on("error", (e) => resolve(e.message)); s.on("connect", () => resolve("CONNECTED")); });
       (async () => {
         const out = [
-          await code(() => net.connect(443, "yulalab.com")), await code(() => net.connect({ port: 443, host: "192.0.2.1" })),
-          await code(() => tls.connect(443, "yulalab.com")), await code(() => tls.connect({ port: 443, host: "db.example.supabase.co" })),
-          await code(() => new net.Socket().connect(5432, "192.0.2.1")), await code(() => http.get("http://yulalab.com/")),
-          await fetch("https://yulalab.com/").then(() => "ANSWERED", (e) => e.cause.message),
+          await code(() => net.connect(443, "site.invalid")), await code(() => net.connect({ port: 443, host: "192.0.2.1" })),
+          await code(() => tls.connect(443, "site.invalid")), await code(() => tls.connect({ port: 443, host: "db.example.invalid" })),
+          await code(() => new net.Socket().connect(5432, "192.0.2.1")), await code(() => http.get("http://site.invalid/")),
+          await fetch("https://site.invalid/").then(() => "ANSWERED", (e) => e.cause.message),
           String((await fetch("https://api.sendgrid.com/v3/mail/send", { method: "POST", body: "{}" })).status),
         ];
         console.log(JSON.stringify(out));
         process.exit(0);
       })();`;
     // Not spawnSync: the pretended provider lives in this process.
-    const child = spawn(process.execPath, ["--require", path.join(FOLDER, "local-only.cjs"), "-e", script], {
+    const [command, ...args] = walled([process.execPath, "--require", path.join(FOLDER, "local-only.cjs"), "-e", script]);
+    const child = spawn(command, args, {
       env: { PATH: process.env.PATH, LOAD_PROVIDER_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}` } as unknown as NodeJS.ProcessEnv,
     });
     let text = "";
@@ -109,6 +110,25 @@ describe("the site's process", () => {
     const [command, ...args] = walled([process.execPath, "-e", probe]);
     expect(spawnSync(command, args, { encoding: "utf8", timeout: 20_000 }).stdout.trim()).toBe("EPERM");
   });
+
+  it("is asked only after it says itself that it holds the port, and answers for its memory", async () => {
+    const folder = mkdtempSync(path.join(tmpdir(), "yl-load-site-"));
+    closers.push(() => rmSync(folder, { recursive: true }));
+    const file = path.join(folder, "site.cjs");
+    const asked = (hold: string) => writeFileSync(file, `
+      const server = require("node:http").createServer((q, r) => r.end("ok"));
+      ${hold}`);
+    asked('server.listen(Number(process.argv[2]), "127.0.0.1");');
+    const site = await startSite({}, [file]);
+    closers.push(site.stop);
+    expect((await fetch(`${site.address}/api/health`)).status).toBe(200);
+    expect(await site.collect()).toBeGreaterThan(0);
+    await site.stop();
+    // The port taken by another program that answers everything: the run must not begin.
+    asked(`require("node:child_process").spawn(process.execPath, ["-e", 'require("node:http").createServer((q, r) => r.end("other")).listen(' + process.argv[2] + ', "127.0.0.1"); setTimeout(() => process.exit(), 4000)'], { stdio: "ignore" });
+      setTimeout(() => process.exit(1), 3000);`);
+    await expect(startSite({}, [file])).rejects.toThrow("the site did not start");
+  }, 60_000);
 
   it("does not start next to a settings file", () => {
     const folder = mkdtempSync(path.join(tmpdir(), "yl-load-env-"));

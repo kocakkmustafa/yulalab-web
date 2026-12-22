@@ -40,8 +40,9 @@ export type RawReport = {
   separate?: { queryMs: ClassFigures; waitMs: ClassFigures; queue: { longest: number; oldestSeconds: number } };
   machine?: { before: Machine; after: Machine; lowestFreePercent: number; clientLagP99Ms: number };
 };
-export type Check = { name: string; limit: string; measured: string; ok: boolean };
-export type Verdict = { verdict: "passed" | "failed" | "not proven"; checks: Check[]; why: string[] };
+/** `time`: a limit in milliseconds, which only a computer with room to spare can judge. */
+export type Check = { name: string; limit: string; measured: string; ok: boolean; time?: true };
+export type Verdict = { verdict: "passed" | "failed" | "not judged"; checks: Check[]; why: string[] };
 
 /** Nearest rank; `null` without a value, never 0. */
 export function percentile(values: readonly number[], p: number): number | null {
@@ -146,6 +147,8 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
     if (limit === undefined) continue;
     const c = figures?.[name];
     add(`${name} p95 (ms)`, `<= ${limit}`, c?.p95Ms, (v) => v <= limit);
+    const added = checks[checks.length - 1];
+    if (added.measured !== "missing") added.time = true;
     add(`${name} successes measured`, `>= ${MIN_SAMPLES}`, c?.ok, (v) => v >= MIN_SAMPLES);
   }
   add("legal and support answers", "> 0", raw.legal?.answers, (v) => v > 0);
@@ -169,17 +172,19 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
   }
 
   const why: string[] = [];
+  let weak = false; // The computer, not the site, may have made the times.
   if (raw.scenario !== scenario.id) why.push("the report belongs to another scenario");
   if (raw.stopped !== null) why.push(`stopped: ${raw.stopped}`);
   if (raw.scale !== 1) why.push("a rehearsal, not the whole scenario");
   const m = raw.machine;
   if (!m) why.push("state of the computer missing");
   else {
-    if (!(m.before.load < QUIET.load && m.before.freePercent > QUIET.freePercent)) why.push(`the computer was busy (load ${m.before.load}, free memory ${m.before.freePercent} %): repeat`);
-    if (!(m.clientLagP99Ms <= MAX_CLIENT_LAG_MS)) why.push(`the tool itself was late (${m.clientLagP99Ms} ms): repeat`);
+    if (!(m.before.load < QUIET.load && m.before.freePercent > QUIET.freePercent)) weak = !!why.push(`the computer was busy (load ${m.before.load}, free memory ${m.before.freePercent} %): repeat`);
+    if (!(m.clientLagP99Ms <= MAX_CLIENT_LAG_MS)) weak = !!why.push(`the tool itself was late (${m.clientLagP99Ms} ms): repeat`);
   }
-  const red = checks.some((check) => !check.ok);
-  return { verdict: red || raw.stopped !== null || raw.scenario !== scenario.id ? "failed" : why.length ? "not proven" : "passed", checks, why };
+  // A red time on such a computer is no finding, and never a pass. Every other red stays red.
+  const red = checks.some((check) => !check.ok && !(weak && check.time));
+  return { verdict: red || raw.stopped !== null || raw.scenario !== scenario.id ? "failed" : why.length ? "not judged" : "passed", checks, why };
 }
 
 function recordChecks(
