@@ -7,9 +7,9 @@
       "region": null,
       "url": "https://braavolabs.com",
       "version": null,
-      "source": "src/data/public-registry.ts:24-31 (web surface source; no version stated, list check only)",
-      "verifiedAt": "2026-12-04",
-      "expiresAt": "2027-01-19"
+      "source": "src/data/public-registry.ts:25-32 (web surface source: readback 2026-12-22, status code, final address and language only; no version stated, list check only)",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
     },
     {
       "product": "braavolabs",
@@ -17,9 +17,9 @@
       "region": "us",
       "url": "https://apps.apple.com/us/app/braavolabs/id6771440905",
       "version": "1.2.0",
-      "source": "src/data/public-registry.ts:32-39 (source text: US and TR lookup 2026-12-02, Braavolabs 1.2.0)",
-      "verifiedAt": "2026-12-02",
-      "expiresAt": "2027-01-17"
+      "source": "src/data/public-registry.ts:33-40 (source text: lookup 2026-12-22 in TR, US and DE, earlier US and TR lookup 2026-12-02, Braavolabs 1.2.0)",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
     },
     {
       "product": "braavolabs",
@@ -27,9 +27,9 @@
       "region": "tr",
       "url": "https://apps.apple.com/tr/app/braavolabs/id6771440905",
       "version": "1.2.0",
-      "source": "src/data/public-registry.ts:32-39 (source text: US and TR lookup 2026-12-02, Braavolabs 1.2.0; the registry stores only the /us/ store address, this /tr/ address is the same app id with the tr region built from the region field, not a literal registry string)",
-      "verifiedAt": "2026-12-02",
-      "expiresAt": "2027-01-17"
+      "source": "src/data/public-registry.ts:33-40 (source text: lookup 2026-12-22 in TR, US and DE, earlier US and TR lookup 2026-12-02, Braavolabs 1.2.0; the registry stores only the /us/ store address, this /tr/ address is the same app id with the tr region built from the region field, not a literal registry string)",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
     },
     {
       "product": "lifeos",
@@ -37,9 +37,9 @@
       "region": "us",
       "url": "https://apps.apple.com/app/id6771527233",
       "version": "1.6.1",
-      "source": "src/data/public-registry.ts:110-117 (source text: US and TR lookup 2026-11-18, LifeOS 1.6.1)",
-      "verifiedAt": "2026-11-18",
-      "expiresAt": "2027-01-17"
+      "source": "src/data/public-registry.ts:111-118 (source text: lookup 2026-12-22 in TR, US and DE, LifeOS 1.6.1; earlier US and TR lookup 2026-11-18)",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
     },
     {
       "product": "lifeos",
@@ -47,9 +47,9 @@
       "region": "tr",
       "url": "https://apps.apple.com/app/id6771527233",
       "version": "1.6.1",
-      "source": "src/data/public-registry.ts:110-117 (source text: US and TR lookup 2026-11-18, LifeOS 1.6.1)",
-      "verifiedAt": "2026-11-18",
-      "expiresAt": "2027-01-17"
+      "source": "src/data/public-registry.ts:111-118 (source text: lookup 2026-12-22 in TR, US and DE, LifeOS 1.6.1; earlier US and TR lookup 2026-11-18)",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
     },
     {
       "product": "ostinato",
@@ -57,9 +57,19 @@
       "region": "tr",
       "url": "https://apps.apple.com/app/id6794717868",
       "version": "1.0.2",
-      "source": "src/data/public-registry.ts:195-202 (source text: lookup country=tr 2026-12-01, Ostinato 1.0.2; US not stated, so no us row)",
-      "verifiedAt": "2026-12-01",
-      "expiresAt": "2027-01-30"
+      "source": "src/data/public-registry.ts:196-203 (source text: lookup 2026-12-22 in TR, US and DE, Ostinato 1.0.2; earlier lookup country=tr 2026-12-01)",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
+    },
+    {
+      "product": "ostinato",
+      "surface": "ios",
+      "region": "us",
+      "url": "https://apps.apple.com/app/id6794717868",
+      "version": "1.0.2",
+      "source": "src/data/public-registry.ts:196-203 (source text: lookup 2026-12-22 in TR, US and DE, Ostinato 1.0.2; earlier lookup country=tr 2026-12-01)",
+      "verifiedAt": "2026-12-22",
+      "expiresAt": "2027-02-20"
     }
   ]
 }
