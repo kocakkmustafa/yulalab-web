@@ -98,12 +98,10 @@ describe("no place maps on its own", () => {
     /\?\?\s*"(?:tr|en)"/, /\blocale:\s*"(?:tr|en)"/, /\bcase\s+"(?:tr|en)"/,
   ].map((rule) => rule.source).join("|"), "g");
   const KNOWN: Record<string, number> = {
-    // Waiting for the contract: owned by YL-072/072b and YL-064b while this was made
+    // Waiting for the contract: YL-072b was changing them while this was made
     // (docs/operations/display-and-process-language.md, "Places still to change").
     "src/app/api/data-request/route.ts": 3,
     "src/app/api/leads/route.ts": 2,
-    "src/lib/forms/lead-submission.ts": 3,
-    "src/server/data-requests.ts": 2,
     // Not a process language: the event column before 0006, page addresses, display text, option labels.
     "src/app/[locale]/consulting/page.tsx": 1,
     "src/app/[locale]/contact/page.tsx": 1,

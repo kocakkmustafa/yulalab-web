@@ -12,7 +12,7 @@ Two languages, one contract in `src/i18n/process-locale.ts`:
 | Fallback | `PROCESS_FALLBACK_LOCALE` | `en` |
 | Value from outside (request body, stored row) | `isProcessLocale` | unknown is refused (400) or the row is held; the server never maps it |
 | Mail to our own inbox | `STAFF_PROCESS_LOCALE` | `tr` |
-| Data request without a language | `UNSTATED_PROCESS_LOCALE` (not used yet by the two places below) | `tr`, as before |
+| Data request without a language | `UNSTATED_PROCESS_LOCALE` (the route below still has its own) | `tr`, as before |
 
 Every stored `locale` of a lead or data request is a process language. Old rows keep that meaning.
 
@@ -49,15 +49,13 @@ Which rows exist: only the CHECK and the code were read, not the live database. 
 
 ## Places still to change
 
-These files were being changed by YL-072, YL-072b and YL-064b. They still carry their own rule, with the same result
+YL-072b was changing these two files. They still carry their own rule, with the same result
 (tested for all 14 languages). `tests/process-locale.test.ts` lists them with exact counts: remove the entry with the change.
 
 | File | Now | Then |
 |---|---|---|
 | `src/app/api/leads/route.ts` | `body.locale !== "tr" && body.locale !== "en"` | `!isProcessLocale(body.locale)` |
 | `src/app/api/data-request/route.ts` | `body.locale ?? "tr"`, then the same comparison | `body.locale ?? UNSTATED_PROCESS_LOCALE`, `!isProcessLocale(locale)` |
-| `src/lib/forms/lead-submission.ts` | `supportsLeadIntake` compares by itself | `return isProcessLocale(locale)`, type `ProcessLocale` |
-| `src/server/data-requests.ts` | `"tr" \| "en"` and `?? "tr"` | `ProcessLocale` and `?? UNSTATED_PROCESS_LOCALE` |
 
 `null` as the language of a data request counts as "no language" today (`??`). Keep it.
 
