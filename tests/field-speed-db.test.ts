@@ -86,7 +86,11 @@ it("gives each role only what it needs, and the purge only weeks past 13 weeks",
   const denied = { code: "42501" };
   await expect(intake.query("DELETE FROM field_speed_counts")).rejects.toMatchObject(denied);
   await expect(intake.query("UPDATE field_speed_counts SET page = 'lab'")).rejects.toMatchObject(denied);
-  await expect(mail.query("SELECT week FROM field_speed_counts")).rejects.toMatchObject(denied);
+  const insert = "INSERT INTO field_speed_counts SELECT * FROM field_speed_counts";
+  for (const sql of ["SELECT week FROM field_speed_counts", insert, "UPDATE field_speed_counts SET hits = 1", "DELETE FROM field_speed_counts"]) {
+    await expect(mail.query(sql)).rejects.toMatchObject(denied);
+  }
+  for (const sql of [insert, "UPDATE field_speed_counts SET hits = 1"]) await expect(purge.query(sql)).rejects.toMatchObject(denied);
   await expect(purge.query("SELECT hits FROM field_speed_counts")).rejects.toMatchObject(denied);
   const due = `week < (now() AT TIME ZONE 'UTC')::date - 91`;
   const { rows: [{ n }] } = await admin.query(`SELECT count(*)::int AS n FROM field_speed_counts WHERE ${due}`);

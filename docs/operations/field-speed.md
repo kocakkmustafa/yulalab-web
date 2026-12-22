@@ -6,15 +6,20 @@ percentile per device kind, always next to the sample size. **Built and switched
 
 ## Switch
 
-`NEXT_PUBLIC_FIELD_SPEED_ENABLED`, on only with exactly `1`, read while building (a change needs a new build). Off:
+`NEXT_PUBLIC_FIELD_SPEED_ENABLED`, on only with exactly `1`. The pages are ready-made files, so the script needs a new
+build. A build without the variable leaves the route reading it at run time: set only there, the route would open but
+no page would send. Off:
 the inline script in the page head is byte for byte the old one, no request is made, and `POST /api/field-speed`
 answers 404. A build that does not know its commit sends nothing even when on.
 
 Before switching on, in this order:
 1. the table below exists (migration);
-2. the purge deletes old weeks (below);
+2. the purge covers it (below), is itself switched on (`YULA_PURGE_ENABLED`, off by default) and one real run was seen;
 3. the privacy text is published in all languages (YL-073), and it is decided whether consent is needed;
-4. only then the switch, with a new build.
+4. the variable is added to `env` in `next.config.mjs` (`=== "1" ? "1" : "0"`, like the W8 flag, so that it is fixed at
+   build) and to `productionBuildEnv` in `scripts/cloudflare-profile.mjs`, which drops every name it does not list;
+5. only then the switch, with a new build; check once in the browser's tools that Back is still instant (the message is
+   sent while the page is being left).
 
 ## What is sent
 
@@ -47,11 +52,11 @@ The server refuses every unknown field and every value outside the lists, also a
 
 ## What is stored
 
-Counters, not visits: week, version, device, page kind, metric, value step, number. The three values of one visit are
-not stored together. With very few visitors a counter can stand for one page load; it still names nobody.
+Counters, not visits: week, version, device, page kind, metric, value step, number. With very few visitors a counter
+can stand for one page load, and its three values can be recognised as belonging together; they still name nobody.
 
 Answers: 202 counted, 204 browser signal, 400/408/413 not the agreed message, 403 other site, 404 off, 429 too many,
-503 no storage. Until the table exists the answer is 503 and nothing is kept.
+503 no storage. Until the table exists the answer is 503 and no value is kept; the log gets the fixed error line.
 
 ## Report
 
@@ -72,6 +77,9 @@ Usual limits for "good": LCP 2500 ms, INP 200 ms, CLS 0.10.
 - A visitor who comes back to a hidden tab is not measured again. INP and CLS end when the page changes inside the
   site; a click that itself changes the page may be missing.
 - Visitors with GPC or DNT are missing by design.
+- CLS is sent only with an LCP, so a page left while still empty does not count as stable.
+- An unknown address below `/projects/` or `/notes/` shows the not-found page and counts as `product` or `note`.
+- A visitor who changes the page and comes back without any measurable event in between is counted on.
 
 ## Request to the migration writer
 
@@ -131,15 +139,16 @@ END
 $$;
 ```
 
-**Lifetime: 13 weeks.** In the same migration `purge_expired()` gets one more target, `field_speed_counts`, with the
+**Lifetime: 13 weeks from the start of the week, then deleted by the next purge run (92nd day at the earliest).** In the same migration `purge_expired()` gets one more target, `field_speed_counts`, with the
 statement below, and `purge_due_schedule` and `purge_pending_counts` get the matching row (due from
-`((week + 92)::timestamp AT TIME ZONE 'UTC')`; the view owner needs `SELECT (week)` and a policy). Those three texts are
-0017/0018's and belong to their writer. This part was not run here.
+`((week + 92)::timestamp AT TIME ZONE 'UTC')`; the view owner needs `SELECT (week)` and a policy). The clock is never ahead of the database's, in the dry run too, as 0018 does for the
+request counts. The present texts are in 0010, 0017 and 0018 and belong to their writer. Only the statement was run here.
 
 ```sql
-DELETE FROM field_speed_counts WHERE week < (as_of AT TIME ZONE 'UTC')::date - 91;
+DELETE FROM field_speed_counts WHERE week < (least(as_of, now()) AT TIME ZONE 'UTC')::date - 91;
 ```
 
 Also in that change: the new row in `tests/helpers/db-role-matrix.ts` (intake `SELECT INSERT UPDATE(hits)`, mail
-nothing, purge `SELECT(week) DELETE`). Way back: switch off, new build, then `DROP TABLE field_speed_counts` (counters
-only, no personal data).
+nothing, purge `SELECT(week) DELETE`, view owner `SELECT(week)`). Way back: switch off and new build; then restore the two
+views and `purge_expired()` without this target; only then `DROP TABLE field_speed_counts`, never with `CASCADE`: that
+would take the purge views along and stop the deletion of personal data.

@@ -51,6 +51,7 @@ const CONFIG = {
  * One message per page load, when the page is first hidden or left. Nothing is stored in the browser. Sent without
  * cookies and without the page address. A page opened in the background or prerendered is not measured. After a change
  * of page inside the site the values stay as they were, and nothing is sent from a page that is not on the list.
+ * CLS counts only with an LCP: a page left before it showed anything has not been stable, it was empty.
  */
 const SCRIPT = `(function(c){try{
 var w=window,n=navigator,d=document,O=w.PerformanceObserver,can=O&&O.supportedEntryTypes||[],start=location.pathname,
@@ -65,7 +66,7 @@ function end(){if(done)return;done=1;seen.forEach(function(s){take(s.k,s.o.takeR
 if(off()||!kind(location.pathname))return;
 var v=Object.keys(slow).map(function(i){return slow[i]}).sort(function(a,b){return b-a}),any,
 b={v:1,release:c.release,page:page,device:w.matchMedia("(pointer:coarse)").matches?Math.min(screen.width,screen.height)<600?"phone":"tablet":"desktop"},
-got={lcp:lcp,cls:cls,inp:v[Math.min(v.length-1,Math.floor(count/50))]};
+got={lcp:lcp,cls:lcp>=0?cls:void 0,inp:v[Math.min(v.length-1,Math.floor(count/50))]};
 for(var m in got)if(got[m]>=0){var g=c.metrics[m];any=1;b[m]=Math.min(g.max,Math.ceil(got[m]*g.scale/g.step-1e-6)*g.step)}
 if(any)fetch("/api/field-speed",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b),keepalive:true,credentials:"omit",referrerPolicy:"origin",cache:"no-store"}).catch(function(){})}
 var page=kind(start);if(!page||off()||d.prerendering||d.visibilityState!=="visible")return;

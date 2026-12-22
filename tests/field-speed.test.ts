@@ -15,17 +15,19 @@ const SHA = "a1".repeat(20);
 
 type Entry = Record<string, unknown>;
 /** Runs the real script against a small stand-in for the browser. */
-function visit(start: string, options: { nav?: object; doc?: object; types?: string[]; coarse?: boolean; side?: number; count?: number } = {}) {
+function visit(start: string, options: { nav?: object; doc?: object; types?: string[]; coarse?: boolean; side?: number; count?: number; pending?: Entry[] } = {}) {
   const sent: { url: string; init: RequestInit; body: Record<string, unknown> }[] = [];
   const observers = new Map<string, (list: { getEntries(): Entry[] }) => void>();
   const on: Record<string, () => void> = {};
+  const asked: object[] = [];
   const location = { pathname: start, search: "?mail=person@example.com", hash: "#token" };
   const document = { visibilityState: "visible", addEventListener: (k: string, f: () => void) => (on[k] = f), ...options.doc };
   class PerformanceObserver {
     static supportedEntryTypes = options.types ?? ["largest-contentful-paint", "layout-shift", "event", "first-input"];
     constructor(private readonly callback: (list: { getEntries(): Entry[] }) => void) {}
-    observe({ type }: { type: string }) { observers.set(type, this.callback); }
-    takeRecords() { return []; }
+    private type = "";
+    observe(init: { type: string }) { asked.push(init); this.type = init.type; observers.set(init.type, this.callback); }
+    takeRecords() { return this.type === "largest-contentful-paint" ? (options.pending ?? []) : []; }
     disconnect() {}
   }
   const context: Record<string, unknown> = {
@@ -40,9 +42,9 @@ function visit(start: string, options: { nav?: object; doc?: object; types?: str
   context.window = context;
   runInNewContext(fieldSpeedScript("1", SHA), context);
   return {
-    sent, location, watching: observers.size,
+    sent, location, asked, watching: observers.size,
     entry: (type: string, ...list: Entry[]) => observers.get(type)?.({ getEntries: () => list }),
-    leave: () => { document.visibilityState = "hidden"; on.visibilitychange?.(); on.pagehide?.(); },
+    leave: (events = ["visibilitychange", "pagehide"]) => { if (events[0] === "visibilitychange") document.visibilityState = "hidden"; events.forEach((k) => on[k]?.()); },
   };
 }
 const lcp = { startTime: 1234.5 };
@@ -62,6 +64,31 @@ describe("the script in the browser", () => {
     expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "origin", keepalive: true });
     expect(String(init.body)).not.toMatch(/lifeos|person|token|\/en/);
     expect(parseFieldSpeed(body, SHA)).not.toBeNull(); // both halves agree
+  });
+
+  it("asks for what happened before it started, takes what is still waiting, and either leaving event is enough", () => {
+    for (const event of ["visibilitychange", "pagehide"]) {
+      const page = visit("/", { pending: [{ startTime: 700 }] });
+      expect(page.asked).toEqual(expect.arrayContaining([{ type: "event", buffered: true, durationThreshold: 40 }]));
+      expect(page.asked.every((init) => (init as { buffered: boolean }).buffered)).toBe(true);
+      page.leave([event]);
+      expect(page.sent.map((s) => s.body.lcp)).toEqual([700]);
+    }
+  });
+
+  it.each([
+    ["a pause over 1 s starts a new window", [0, 1500, 3000], 3],
+    ["a window ends after 5 s", [0, 900, 1800, 2700, 3600, 4500, 5400], 18],
+  ])("CLS: %s", (_name, times, cls) => {
+    const page = visit("/");
+    page.entry("layout-shift", ...times.map((startTime) => ({ startTime, value: 0.03 })));
+    page.leave();
+    expect(page.sent).toEqual([]); // nothing was painted, so CLS alone says nothing
+    const painted = visit("/");
+    painted.entry("largest-contentful-paint", lcp);
+    painted.entry("layout-shift", ...times.map((startTime) => ({ startTime, value: 0.03 })));
+    painted.leave();
+    expect(painted.sent[0].body.cls).toBe(cls);
   });
 
   it("knows three device kinds, caps extreme values, and skips one outlier per 50 interactions", () => {

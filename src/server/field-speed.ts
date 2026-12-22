@@ -2,7 +2,7 @@
  * YL-103: the server half of the anonymous speed measurement. docs/operations/field-speed.md.
  *
  * Only counters are kept: "this week, this version, this kind of page and device, LCP up to 1200 ms: 7 times". There is
- * no row per visit, so the three values of one visit are not stored together.
+ * no row per visit; with very few visitors the counters of one visit can still be recognised as belonging together.
  */
 import type { Pool } from "pg";
 import { FIELD_DEVICES, FIELD_METRICS, FIELD_PAGES, type FieldMetric, type FieldPage } from "@/lib/field-speed";
