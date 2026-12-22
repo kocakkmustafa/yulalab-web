@@ -165,6 +165,7 @@ type Resolution =
       kind: "send";
       to: string;
       locale: ProcessLocale;
+      displayLocale: string | null;
       data?: Record<string, unknown>;
       verification?: { requestId: string; tokenKeyId: string };
     }
@@ -208,7 +209,7 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
     // discard the notification once the address is finally set.
     const internalRoute = resolveMailIdentity().internalRoute;
     if (!internalRoute.ready) return { kind: "blocked" };
-    return { kind: "send", to: internalRoute.value.address, locale: STAFF_PROCESS_LOCALE };
+    return { kind: "send", to: internalRoute.value.address, locale: STAFF_PROCESS_LOCALE, displayLocale: null };
   }
 
   const locale = row.payload_json.locale;
@@ -226,11 +227,15 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
     verification_token_hash: string | null;
     verification_token_key_id: string | null;
     verification_queue_expires_at: Date;
+    display_locale: string | null;
   }>(
+    // Before migration 0019 the inner `display_locale` finds no column of its own table and means the NULL of `absent`,
+    // so the mail leaves as before instead of every run failing. In one statement, so no migration can fall in between.
     `SELECT email, request_type, verification_state, verification_token_hash,
-            verification_token_key_id, verification_queue_expires_at
-       FROM data_requests
-      WHERE id = $1`,
+            verification_token_key_id, verification_queue_expires_at,
+            (SELECT display_locale FROM data_requests AS page WHERE page.id = request.id) AS display_locale
+       FROM data_requests AS request, (SELECT NULL::text AS display_locale) AS absent
+      WHERE request.id = $1`,
     [row.aggregate_id],
   );
   if (!rows.length || rows[0].verification_state !== "pending") return { kind: "dropped" };
@@ -254,7 +259,9 @@ async function resolveRecipient(db: Queryable, row: OutboxRow): Promise<Resoluti
   return {
     kind: "send",
     to: rows[0].email,
+    // The queue and the provider's template stay in the process language; our own text follows the page language.
     locale,
+    displayLocale: rows[0].display_locale ?? null,
     data: {
       requestType: rows[0].request_type,
       verificationUrl: dataRequestVerificationUrl(token, locale),
@@ -583,7 +590,7 @@ export async function drainOutbox(
           sendStarted = true;
           return transport.send({
             outboxId: row.id, eventType: row.event_type, to: resolution.to,
-            locale: resolution.locale, data: resolution.data ?? row.payload_json,
+            locale: resolution.locale, displayLocale: resolution.displayLocale, data: resolution.data ?? row.payload_json,
           }, { signal: controller.signal });
         }, workDeadline - deliveryWriteBudgetMs,
         SEND_TIMEOUT_MS, "send", () => { controller.abort(); });
@@ -891,7 +898,7 @@ async function sendLeadDigest(
         sendStarted = true;
         return transport.send({
           outboxId: ids[0], eventType: "lead_internal_route",
-          to: internalRoute.value.address, locale: STAFF_PROCESS_LOCALE,
+          to: internalRoute.value.address, locale: STAFF_PROCESS_LOCALE, displayLocale: null,
           data: {
             digest: true,
             receiptId: "YL-OZET",
