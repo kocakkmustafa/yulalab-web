@@ -1,11 +1,12 @@
 import type { ProjectConfig } from "@/lib/types";
+import { nameFromRecord, statusFromRecord } from "./from-record";
 
 export const jablab: ProjectConfig = {
   slug: "jablab",
-  name: "JabLab",
+  name: nameFromRecord("jablab"),
   monogram: "JL",
   kind: ["mobile"],
-  status: "research",
+  status: statusFromRecord("jablab"),
   category: {
     tr: "Solo Dövüş Sanatları Pratiği",
     en: "Solo Martial Arts Practice",

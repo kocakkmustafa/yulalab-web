@@ -1,11 +1,12 @@
 import type { ProjectConfig } from "@/lib/types";
+import { nameFromRecord, statusFromRecord, storeLinkFromRecord } from "./from-record";
 
 export const ostinato: ProjectConfig = {
   slug: "ostinato",
-  name: "Ostinato",
+  name: nameFromRecord("ostinato"),
   monogram: "O",
   kind: ["mobile"],
-  status: "live",
+  status: statusFromRecord("ostinato"),
   category: {
     tr: "Enstrüman Pratik Koçu",
     en: "Instrument & Music Practice Coach",
@@ -91,7 +92,7 @@ export const ostinato: ProjectConfig = {
   links: [
     // iOS 1.0.2 on sale (public Apple lookup 2026-12-01). No Android listing
     // exists yet → the Play link stays hidden until one is live.
-    { kind: "appstore", href: "https://apps.apple.com/app/id6794717868" },
-    { kind: "playstore", href: null },
+    storeLinkFromRecord("ostinato", "appstore"),
+    storeLinkFromRecord("ostinato", "playstore"),
   ],
 };
