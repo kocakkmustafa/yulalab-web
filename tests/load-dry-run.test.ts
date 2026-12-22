@@ -150,8 +150,14 @@ describe("dry run", () => {
       driver.write({ kind: "contact", shape: "people", count: 14, atOnce: 14, perSecond: 1 }),
       driver.write({ kind: "request", shape: "people", count: 8, atOnce: 8, perSecond: 1 }),
     ]);
+    // On a busy computer the last ones wait too long for the one connection. They must get a 503, never a receipt; how
+    // many there are is judged by the real run, not here.
+    const late = driver.samples.filter((s) => s.class === "write" && s.outcome !== "ok");
+    expect(late.filter((s) => s.status !== 503)).toEqual([]);
+    expect(await count()).toMatchObject({ offered: 22, accepted: 22 - late.length, unanswered: late.length, falseReceipts: 0, wrongReceipts: 0 });
+    for (let tries = 0; driver.openSubmissions() && tries < 3; tries += 1) await driver.sendAgain();
     expect(await count()).toMatchObject({ offered: 22, accepted: 22, found: 22, duplicates: 0, wrongReceipts: 0 });
-  }, 60_000);
+  }, 120_000);
 
   it("a mail marked delivered that the provider never saw is lost", async () => {
     const driver = newDriver("dry12");

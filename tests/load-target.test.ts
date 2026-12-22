@@ -122,7 +122,9 @@ describe("the site's process", () => {
     const site = await startSite({}, [file]);
     closers.push(site.stop);
     expect((await fetch(`${site.address}/api/health`)).status).toBe(200);
-    expect(await site.collect()).toBeGreaterThan(0);
+    const memory = await site.collect();
+    expect(memory.mb).toBeGreaterThan(0);
+    expect(memory.rssMb).toBeGreaterThan(memory.mb);
     await site.stop();
     // The port taken by another program that answers everything: the run must not begin.
     asked(`require("node:child_process").spawn(process.execPath, ["-e", 'require("node:http").createServer((q, r) => r.end("other")).listen(' + process.argv[2] + ', "127.0.0.1"); setTimeout(() => process.exit(), 4000)'], { stdio: "ignore" });
