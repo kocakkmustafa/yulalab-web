@@ -22,6 +22,8 @@ export async function storableDisplayLocale(
   );
   if (rows[0]?.present) return displayLocale;
   // Fixed text only: no language, no record id.
-  console.warn(JSON.stringify({ event: "display_locale_not_stored", table, hint: "migration 0019 not applied" }));
+  console.warn(JSON.stringify({
+    event: "display_locale_not_stored", table: table === "leads" ? "leads" : "data_requests", hint: "migration 0019 not applied",
+  }));
   return undefined;
 }
