@@ -184,6 +184,14 @@ COMMIT;
 \o
 \set step 0019_display_locale
 \ir empty-target-state.sql
+
+\o /dev/null
+BEGIN;
+\ir ../migrations/0020_narrow_database_rights.sql
+COMMIT;
+\o
+\set step 0020_narrow_database_rights
+\ir empty-target-state.sql
 -- <<< migrations
 
 RESET ROLE;

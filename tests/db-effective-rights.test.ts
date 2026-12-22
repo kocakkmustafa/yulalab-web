@@ -171,9 +171,9 @@ describe("the rights table", () => {
   it.each([
     ["one right too many", `GRANT SELECT ON ${s}.leads TO ${SITE.count}`, `REVOKE SELECT ON ${s}.leads FROM ${SITE.count}`, "right | leads | count"],
     ["one column too many", `GRANT UPDATE (payload_json) ON ${s}.event_outbox TO ${SITE.mail}`, `REVOKE UPDATE (payload_json) ON ${s}.event_outbox FROM ${SITE.mail}`, "right | event_outbox | mail"],
-    ["one right missing", `REVOKE INSERT ON ${s}.event_outbox FROM ${SITE.intake}`, `GRANT INSERT ON ${s}.event_outbox TO ${SITE.intake}`, "right | event_outbox | intake"],
+    ["one right missing", `REVOKE INSERT ON ${s}.event_outbox FROM ${SITE.intake}`, `GRANT INSERT (event_type, aggregate_id, payload_json, created_at) ON ${s}.event_outbox TO ${SITE.intake}`, "right | event_outbox | intake"],
     ["a right through PUBLIC", `GRANT SELECT ON ${s}.leads TO PUBLIC`, `REVOKE SELECT ON ${s}.leads FROM PUBLIC`, "right | held by any other role or PUBLIC, or may be passed on | "],
-    ["a right that may be passed on", `GRANT SELECT ON ${s}.leads TO ${SITE.mail} WITH GRANT OPTION`, `REVOKE GRANT OPTION FOR SELECT ON ${s}.leads FROM ${SITE.mail}`, "right | held by any other role or PUBLIC, or may be passed on | "],
+    ["a right that may be passed on", `GRANT SELECT (id) ON ${s}.leads TO ${SITE.mail} WITH GRANT OPTION`, `REVOKE GRANT OPTION FOR SELECT (id) ON ${s}.leads FROM ${SITE.mail}`, "right | held by any other role or PUBLIC, or may be passed on | "],
     ["wrong owner of a table", `ALTER TABLE ${s}.leads OWNER TO ${ADMIN}`, `ALTER TABLE ${s}.leads OWNER TO ${SITE.owner}`, "object | leads | "],
     ["wrong owner of a view", `ALTER VIEW ${s}.purge_pending_counts OWNER TO ${SITE.owner}`, `ALTER VIEW ${s}.purge_pending_counts OWNER TO ${SITE.viewowner}`, "object | purge_pending_counts | "],
     ["a foreign schema first in a role's path", `ALTER ROLE ${SITE.mail} IN DATABASE ${DB} SET search_path = other, ${s}`, `ALTER ROLE ${SITE.mail} IN DATABASE ${DB} RESET search_path`, `role setting | ${SITE.mail} | mail`],

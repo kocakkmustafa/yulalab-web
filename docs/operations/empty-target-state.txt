@@ -19,3 +19,4 @@ before                             tables 0 columns 0 forced 0 views 0 functions
 0017_manual_purge_send_marker      tables 9 columns 71 forced 8 views 2 functions 4 row-rules 35 constraints 63
 0018_purge_ended_gate_rows         tables 9 columns 71 forced 8 views 2 functions 4 row-rules 37 constraints 63
 0019_display_locale                tables 9 columns 73 forced 8 views 2 functions 4 row-rules 37 constraints 65
+0020_narrow_database_rights        tables 9 columns 73 forced 8 views 2 functions 6 row-rules 45 constraints 65
