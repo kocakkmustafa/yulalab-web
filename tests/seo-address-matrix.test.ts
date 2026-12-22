@@ -31,20 +31,20 @@ type PageModule = {
 };
 
 // Page and route files of the localized app tree. `[[]` is the glob escape for a literal "[".
-const PAGES = import.meta.glob<PageModule>("../src/app/[[]locale]/**/page.tsx");
-const ROUTE_FILES = import.meta.glob("../src/app/[[]locale]/**/route.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-const LAYOUT = import.meta.glob<PageModule>("../src/app/[[]locale]/layout.tsx");
-const PROTOTYPE_LAYOUT = import.meta.glob<PageModule>("../src/app/[[]locale]/prototype/layout.tsx");
+const PAGES = import.meta.glob<PageModule>("../src/app/[[]locale]/**/page.{ts,tsx,js,jsx,mdx}");
+const ROUTE_FILES = import.meta.glob("../src/app/[[]locale]/**/route.{ts,tsx,js}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const LAYOUTS = import.meta.glob<PageModule>("../src/app/[[]locale]/**/layout.{ts,tsx,js,jsx}");
+const ROOT_LAYOUT = "../src/app/[locale]/layout.tsx";
 
 const PREFIX = "../src/app/[locale]";
-const routeOf = (file: string) => file.slice(PREFIX.length).replace(/\/(page\.tsx|route\.ts)$/, "") || "/";
+const routeOf = (file: string) => file.slice(PREFIX.length).replace(/\/(page|route)\.\w+$/, "") || "/";
 
 /**
  * Pages that exist and are NOT in the sitemap although their metadata says "index". Each needs a reason;
  * an entry for a route that no longer exists, or that the sitemap now lists, fails the test.
  */
 const NOT_LISTED: Record<string, string> = {
-  "/studio": "closed by the STUDIO_ENABLED flag (page answers 404 while the flag is off)",
+  "/studio": "closed by the STUDIO_ENABLED flag (while it is off the page redirects to /contact)",
   "/privacy/burunfarki": "Burun Farki is outside the team's work; page stays live (founder 2026-11-18) but was never added to the sitemap. Unconfirmed: see YL-029a receipt",
 };
 
@@ -88,14 +88,15 @@ function pageRoutes(): { pages: Page[]; errors: string[]; catchAll: string[] } {
 }
 
 const expectedUrl = (locale: string, route: string) =>
-  `${ORIGIN}${locale === DEFAULT_LOCALE ? "" : `/${locale}`}${route === "/" ? "" : route}` || `${ORIGIN}/`;
+  locale === DEFAULT_LOCALE ? `${ORIGIN}${route}` : `${ORIGIN}/${locale}${route === "/" ? "" : route}`;
 
 /** Resolve a metadata URL value the way Next does with metadataBase. */
 function resolve(value: unknown, base: string): string {
   if (typeof value !== "string" && !(value instanceof URL)) throw new Error(`not a plain address: ${JSON.stringify(value)}`);
   return new URL(String(value), base).toString();
 }
-const strip = (url: string) => url.replace(/\/$/, "");
+// Addresses are compared exactly: a trailing slash is a different address (and a redirect).
+const strip = (url: string) => url;
 
 const isNoindex = (robotsMeta: Metadata["robots"]) =>
   robotsMeta != null && (typeof robotsMeta === "string" ? /noindex|none/i.test(robotsMeta) : (robotsMeta as { index?: boolean }).index === false);
@@ -104,10 +105,18 @@ async function metaOf(page: Page, locale: string): Promise<{ own: Metadata; effe
   const mod = await page.module();
   const params = Promise.resolve({ locale, ...page.params });
   const own = (mod.generateMetadata ? await mod.generateMetadata({ params }) : mod.metadata) ?? {};
-  const layout = await Object.values(LAYOUT)[0]();
-  const rootMeta = await layout.generateMetadata!({ params: Promise.resolve({ locale }) });
-  const protoMeta = page.prototype ? ((await Object.values(PROTOTYPE_LAYOUT)[0]()).metadata ?? {}) : {};
-  // Next merges metadata per top-level key, the child over its parents.
+  // Next merges metadata per top-level key, the child over its parents: every layout on the way down counts.
+  const segments = page.route.split("/").filter(Boolean);
+  let rootMeta: Metadata = {};
+  for (let depth = 0; depth <= segments.length; depth++) {
+    const dir = [PREFIX, ...segments.slice(0, depth)].join("/");
+    const key = Object.keys(LAYOUTS).find((f) => f.replace(/\/layout\.\w+$/, "") === dir);
+    if (!key) continue;
+    const layout = await LAYOUTS[key]();
+    const layoutMeta = layout.generateMetadata ? await layout.generateMetadata({ params: Promise.resolve({ locale }) }) : layout.metadata;
+    rootMeta = { ...rootMeta, ...(layoutMeta ?? {}) };
+  }
+  const protoMeta = {};
   const effective = { ...rootMeta, ...protoMeta, ...own };
   // The home page has no metadata of its own: its address and alternates are the layout's, on purpose.
   return { own: page.route === "/" ? { ...own, alternates: effective.alternates } : own, effective };
@@ -222,11 +231,13 @@ describe("language alternates", () => {
   it("no alternate or canonical points at a redirect or at a route that does not exist", async () => {
     const config = (await import("../next.config.mjs")).default as { redirects: () => Promise<{ source: string }[]> };
     const rules = (await config.redirects()).map(({ source }) => {
+      const locales = SUPPORTED_LOCALES.join("|");
       const pattern = source
-        .replace(/[.+?^${}|[\]\\]/g, "\\$&")
-        .replace(/:locale\(([^)]+)\)/g, "(?:$1)")
-        .replace(/:path\\\*/g, ".*")
-        .replace(/\\\*/g, ".*");
+        .replace(/:locale\(([^)]+)\)/g, "\u0001")
+        .replace(/\/:path\*/g, "\u0002")
+        .replace(/[.+?^${}|[\]\\()-]/g, "\\$&")
+        .replace(/\u0001/g, `(?:${locales})`)
+        .replace(/\u0002/g, "(?:/.*)?");
       return new RegExp(`^${pattern}/?$`);
     });
     const known = new Set(routes().flatMap((route) => SUPPORTED_LOCALES.map((l) => strip(expectedUrl(l, route)))));
@@ -255,7 +266,10 @@ describe("sitemap lists exactly the indexable pages", () => {
       if (inMap && excused) missing.push(`${r.locale}${r.page.route} is listed but excused in NOT_LISTED`);
     }
     expect(missing).toEqual([]);
-    for (const route of Object.keys(NOT_LISTED)) expect(routes(), `stale NOT_LISTED entry ${route}`).toContain(route);
+    for (const route of Object.keys(NOT_LISTED)) {
+      expect(routes(), `stale NOT_LISTED entry ${route}`).toContain(route);
+      expect(indexableRoutes(), `${route} is noindex now: drop it from NOT_LISTED`).toContain(route);
+    }
   });
 
   it("lists nothing else: every entry is an indexable page's canonical, once", () => {
@@ -280,7 +294,7 @@ describe("sitemap lists exactly the indexable pages", () => {
     for (const entry of entries()) {
       const r = byUrl.get(strip(entry.url));
       if (!r) continue;
-      if (entry.url !== r.canonical && strip(entry.url) !== strip(r.canonical)) wrong.push(`${entry.url}: url differs from canonical ${r.canonical}`);
+      if (entry.url !== r.canonical) wrong.push(`${entry.url}: url differs from canonical ${r.canonical}`);
       const map = Object.fromEntries(Object.entries((entry.alternates?.languages ?? {}) as Record<string, string>).map(([k, v]) => [k, strip(v)]));
       const expected = Object.fromEntries(Object.entries(r.languages).map(([k, v]) => [k, strip(v)]));
       if (JSON.stringify(Object.entries(map).sort()) !== JSON.stringify(Object.entries(expected).sort())) wrong.push(`${entry.url}: alternates differ from the page`);
@@ -325,16 +339,18 @@ describe("robots.txt, sitemap and noindex agree", () => {
     // The same switch drives the robots meta tag of every page and the X-Robots-Tag header.
     const config = (await import("../next.config.mjs")).default as { headers: () => Promise<{ source: string; headers: { key: string }[] }[]> };
     const headerOn = (await config.headers()).some((h) => h.headers.some((x) => x.key === "X-Robots-Tag"));
-    const { generateMetadata } = (await LAYOUT[Object.keys(LAYOUT)[0]]()) as Required<PageModule>;
+    const { generateMetadata } = (await LAYOUTS[ROOT_LAYOUT]()) as Required<PageModule>;
     const root = await generateMetadata({ params: Promise.resolve({ locale: "tr" }) });
     const metaOn = isNoindex(root.robots);
     expect(metaOn).toBe(headerOn);
     expect(metaOn).toBe(env.YULA_PREVIEW_NOINDEX === "1" && !env.NETLIFY);
+    // Every page, merged with all its layouts, is noindex under the preview switch.
+    if (metaOn) for (const page of tree.pages) for (const locale of SUPPORTED_LOCALES) expect(isNoindex((await metaOf(page, locale)).effective.robots), `${locale}${page.route}`).toBe(true);
     // No page may switch indexing back on by itself.
     for (const r of rows) expect((r.own.robots as { index?: boolean } | undefined)?.index, `${r.locale}${r.page.route}`).not.toBe(true);
   });
 
-  it("robots.txt and sitemap follow NEXT_PUBLIC_SITE_URL together, and canonicals stay on one host", () => {
+  it("robots.txt and sitemap follow NEXT_PUBLIC_SITE_URL together", () => {
     setEnv({ NEXT_PUBLIC_SITE_URL: "https://staging.example.test/" });
     expect(robots().sitemap).toBe("https://staging.example.test/sitemap.xml");
     expect(robots().host).toBe("https://staging.example.test");
@@ -343,7 +359,7 @@ describe("robots.txt, sitemap and noindex agree", () => {
     for (const e of sitemap()) for (const v of Object.values(e.alternates?.languages ?? {})) expect(new URL(v as string).origin).toBe("https://staging.example.test");
   });
 
-  it("the studio flag changes nothing in the sitemap while the page is closed", () => {
+  it("the sitemap does not list /studio while the flag is off", () => {
     setEnv({});
     const closed = sitemap().map((e) => e.url);
     expect(closed.some((u) => u.endsWith("/studio"))).toBe(false);

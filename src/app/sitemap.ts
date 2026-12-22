@@ -33,7 +33,8 @@ function url(origin: string, locale: string, path: string): string {
   const isDefault = locale === routing.defaultLocale;
   const prefix = isDefault ? "" : `/${locale}`;
   const tail = path === "/" ? "" : path;
-  return `${origin}${prefix}${tail || "/"}`.replace(/\/+$/, "") || `${origin}/`;
+  // The Turkish home is `origin/`, the address its canonical resolves to; every other page has no trailing slash.
+  return `${origin}${prefix}${tail}` + (prefix || tail ? "" : "/");
 }
 
 function altLanguages(origin: string, path: string): Record<string, string> {
