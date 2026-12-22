@@ -5,7 +5,7 @@
 // Each guard lists every broken rule and exits 1; a missing file or an unreadable answer is a broken
 // rule or a crash, never a pass. It prints variable names, never values. It never deploys.
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
@@ -212,6 +212,21 @@ export function checkArtifact(profile, root, head) {
   return out;
 }
 
+/** Written by build-production only. A build made by hand could hold other switches, and nothing in it would show that. */
+export const RECORD = ".open-next/build-record.json";
+export const buildRecord = (root, head) => {
+  const id = readFileSync(path.join(root, ".open-next/server-functions/default/.next/BUILD_ID"), "utf8").trim();
+  const { YULA_BUILD_SHA, ...settings } = productionBuildEnv({}, head, readProfile(root, "production").vars);
+  return `${JSON.stringify({ commit: YULA_BUILD_SHA, build: id, settings }, null, 1)}\n`;
+};
+
+/** Were the pages made with the settings that stand in the profile file now? */
+export function checkBuildRecord(root, head) {
+  const file = path.join(root, RECORD);
+  if (!existsSync(file)) return ["build: no record of its settings; only build-production writes one"];
+  return readFileSync(file, "utf8") === buildRecord(root, head) ? [] : ["build: made with other settings than the profile file holds"];
+}
+
 /** Copied by `opennextjs-cloudflare deploy` just before it calls wrangler; a bare `wrangler deploy` skips it, and the Worker would render every page. */
 export function checkCacheFilled(root) {
   const id = path.join(root, ".open-next/server-functions/default/.next/BUILD_ID");
@@ -263,6 +278,7 @@ function buildProduction(root) {
   }
   const after = checkSource(root);
   if (after.head !== before.head) return ["source: HEAD moved during the build"];
+  writeFileSync(path.join(root, RECORD), buildRecord(root, after.head));
   return [...after.problems, ...checkArtifact("production", root, after.head)];
 }
 

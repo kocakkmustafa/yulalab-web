@@ -1,7 +1,7 @@
 /**
  * YL-045: everything that starts by itself (timer, push, hook, by hand) and what happens to it on the day of the move.
  * The scan reads the checkout; a trigger that is not in TRIGGERS is red, so a new one cannot appear unnoticed, and a
- * row without its trigger is red too. Explained in docs/operations/cut-over.md, section "Old triggers".
+ * row without its trigger is red too. Not seen: a `setTimeout` that starts itself again, and what lies in no file. Explained in docs/operations/cut-over.md, section "Old triggers".
  *
  * after   what it does once the domain has moved: keeps | opens | off
  * off     how it is stopped · seen: how that is read back · back: how it starts again
@@ -9,6 +9,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 
 const t = (id, after, what, more) => Object.freeze({ id, after, what, ...more });
 const CHECKS_ONLY = { off: "not needed: it reads the code and publishes nothing", seen: "-", back: "-" };
@@ -46,6 +47,9 @@ export const TRIGGERS = Object.freeze([
     off: "disable the workflow in the Actions list", seen: "no new run after 3 hours", back: "enable it there",
   }),
   t(".github/workflows/job-heartbeat.yml · by workflow_dispatch", "keeps", "the same run, by hand", BY_HAND),
+  t(".github/workflows/job-heartbeat.yml · prepared timer 7,22,37,52 * * * *", "keeps", "the same watcher every 15 minutes, for the alarm about late mail; written down but not active", {
+    off: "is off: the line is a comment", seen: "the Actions list shows a run every 3 hours only", back: "own step with its own go, `docs/operations/job-alarms.md`",
+  }),
   t(".github/workflows/db-backup.yml · prepared timer 17 2 * * *", "keeps", "daily backup, written down but not active", {
     off: "is off: the lines are a comment", seen: "the Actions list shows only runs by hand", back: "own step with its own go",
   }),
@@ -81,8 +85,9 @@ function walk(root, dir = "") {
   });
 }
 
+const blank = (c) => c.replace(/[^\n]/g, " ");
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
-const CRON = /["']?\bcron["']?\s*:\s*(?:"([^"]+)"|'([^']+)'|([^\s"'][^"'#}\]]*))/g;
+const CRON = /["']?\bcron["']?[ \t]*:[ \t]*(?:"([^"]+)"|'([^']+)'|([^\s"'][^"'#}\]]*)|(?=$|[#"'}\]]))/g;
 
 /** Every trigger of the checkout: `{ id, file, line }`. */
 export function findTriggers(root) {
@@ -90,32 +95,53 @@ export function findTriggers(root) {
   for (const file of walk(root)) {
     const add = (line, text) => out.push({ id: `${file} · ${text}`, file, line });
     const text = () => readFileSync(path.join(root, file), "utf8");
-    if (/\.ya?ml$/.test(file) && file !== "pnpm-lock.yaml") yamlTriggers(text().split("\n"), add);
-    else if (/(^|\/)wrangler[^/]*\.(jsonc?|toml)$/.test(file)) workerTriggers(text(), add);
+    if (/(^|\/)(dependabot\.ya?ml|renovate\.json5?|\.renovaterc(\.json)?)$/.test(file)) add(1, "timer of the package updates");
+    else if (/\.sql$/.test(file)) {
+      const active = text().replace(/\/\*[\s\S]*?\*\//g, blank).replace(/--.*$/gm, "");
+      for (const m of active.matchAll(/\bcron\s*\.\s*"?schedule|\bpg_cron\b/gi)) add(lineOf(active, m.index), "timer inside the database");
+    } else if (/\.ya?ml$/.test(file) && file !== "pnpm-lock.yaml") yamlTriggers(text().split("\n"), add);
+    else if (/(^|\/)wrangler[^/]*\.(jsonc?|toml)$/.test(file)) workerTriggers(file, text(), add);
     else if (/(^|\/)(netlify\.toml|vercel\.json)$/.test(file)) {
       add(1, "build of the old site");
       for (const m of text().matchAll(/["']?(schedule|crons)["']?\s*[:=]\s*["'[]/g)) add(lineOf(text(), m.index), `timer in ${m[1]}`);
-    } else if (/^(netlify|src|workers|scripts)\/.*\.(ts|tsx|mts|js|mjs)$/.test(file) && !file.startsWith("scripts/ops/cut-over")) codeTriggers(file, text(), add);
+    } else if (/^netlify\/(edge-)?functions\/|^(netlify|src|workers|scripts)\/.*\.[cm]?[jt]sx?$/.test(file) && !file.startsWith("scripts/ops/cut-over")) codeTriggers(file, text(), add);
   }
   return out;
 }
 
-function workerTriggers(text, add) {
-  const active = text.split("\n").map((l) => (/^\s*(\/\/|#)/.test(l) ? "" : l)).join("\n");
-  for (const block of active.matchAll(/["']?crons["']?\s*[:=]\s*\[([^\]]*)\]/g)) {
-    for (const c of block[1].matchAll(/["']([^"']+)["']/g)) add(lineOf(active, block.index), `timer ${c[1]}`);
+function workerTriggers(file, text, add) {
+  const other = ["queues", "email", "tail_consumers", "workflows", "durable_objects"];
+  if (file.endsWith(".toml")) {
+    const active = text.split("\n").map((l) => l.replace(/^\s*#.*$/, "").replace(/\s#[^"']*$/, "")).join("\n");
+    for (const m of active.matchAll(/\bcrons\b["']?\s*=\s*(?:\[([^\]]*)\])?/g)) {
+      const crons = [...(m[1] ?? "").matchAll(/["']([^"']+)["']/g)];
+      for (const c of crons) add(lineOf(active, m.index), `timer ${c[1]}`);
+      if (!crons.length) add(lineOf(active, m.index), "timer that could not be read");
+    }
+    for (const m of active.matchAll(new RegExp(`^\\s*(?:\\[\\[?[^\\]]*)?\\b(${other.join("|")})\\b`, "gm"))) add(lineOf(active, m.index), `on ${m[1]}`);
+    return;
   }
-  for (const m of active.matchAll(/["']?\b(queues|email|tail_consumers)\b["']?\s*[:=]/g)) add(lineOf(active, m.index), `on ${m[1]}`);
+  const { config, error } = ts.parseConfigFileTextToJson(file, text);
+  if (error || !config) return void add(1, "Worker file that could not be read");
+  const at = (name) => lineOf(text, Math.max(0, text.search(new RegExp(`^[^/\\n]*"${name}"`, "m"))));
+  // Also below `env`, where another profile of the same Worker would lie.
+  const visit = (part) => {
+    for (const [key, value] of Object.entries(part ?? {})) {
+      if (key === "crons") for (const cron of [value].flat()) add(at(key), `timer ${cron}`);
+      else if (other.includes(key)) add(at(key), `on ${key}`);
+      else if (value && typeof value === "object") visit(value);
+    }
+  };
+  visit(config);
 }
 
 function codeTriggers(file, text, add) {
-  const blank = (c) => c.replace(/[^\n]/g, " ");
   const active = text.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/(^|\s)\/\/.*$/gm, "$1");
   const timers = [...active.matchAll(/\bschedule\s*[:(]\s*["'`]([^"'`]+)["'`]/g)];
   for (const m of timers) add(lineOf(active, m.index), `timer ${m[1]}`);
   if (/^netlify\/(functions|edge-functions)\//.test(file) && !timers.length) add(1, "function without a timer that could be read");
-  const own = /\bsetInterval\s*\(/.exec(active);
-  if (own && /^src\/(server|app\/api|middleware|instrumentation)/.test(file)) add(lineOf(active, own.index), "timer inside the server");
+  const own = /\b(setInterval|setAlarm)\s*\(/.exec(active);
+  if (own && /^(src\/(server|lib|app\/api|middleware|instrumentation)|workers\/)/.test(file)) add(lineOf(active, own.index), "timer inside the server");
 }
 
 function yamlTriggers(lines, add) {
@@ -127,7 +153,7 @@ function yamlTriggers(lines, add) {
     const comment = /^\s*#/.test(raw);
     // Every spelling, also `- { cron: "..." }`. A commented line is a timer somebody prepared.
     for (const m of (comment ? raw.replace(/^\s*#/, "") : raw).matchAll(CRON)) {
-      const cron = (m[1] ?? m[2] ?? m[3]).trim();
+      const cron = (m[1] ?? m[2] ?? m[3] ?? "").trim();
       const good = /^[\d*/,\-A-Za-z ]+$/.test(cron) && cron.split(/\s+/).length === 5;
       if (good) add(i + 1, `${comment ? "prepared " : ""}timer ${cron}`);
       else if (!comment) add(i + 1, "timer that could not be read");
@@ -135,7 +161,9 @@ function yamlTriggers(lines, add) {
     if (comment || !raw.trim()) return;
     const top = /^["']?on["']?\s*:(.*)$/.exec(raw);
     if (top) {
-      const inline = top[1].replace(/#.*$/, "");
+      let inline = top[1].replace(/#.*$/, "");
+      // A list in brackets may go on in the next lines.
+      for (let j = i + 1; /[[{]/.test(inline) && (inline.match(/[[{]/g).length > (inline.match(/[\]}]/g) ?? []).length) && j < lines.length; j += 1) inline += ` ${lines[j].replace(/#.*$/, "")}`;
       for (const name of inline.match(/[a-z_]+/g) ?? []) event(i + 1, name);
       indent = inline.trim() ? null : 0;
     } else if (/^[^\s-]/.test(raw)) indent = null;
@@ -144,6 +172,7 @@ function yamlTriggers(lines, add) {
       if (indent === 0) indent = own || 1;
       const name = /^\s*(?:-\s*)?["']?([a-z_]+)/.exec(raw);
       if (name && (own || 1) === indent) event(i + 1, name[1]);
+      else if (!name && (own || 1) <= indent) add(i + 1, "event that could not be read");
     }
   });
 }

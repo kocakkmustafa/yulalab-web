@@ -19,7 +19,7 @@ reads names and states only and changes nothing:
 
 ```bash
 node scripts/ops/cut-over-check.mjs sheet > ../sheet.json    # empty sheet, kept outside the repository
-node scripts/ops/cut-over-check.mjs check ../sheet.json      # GREEN or RED, with every reason
+node scripts/ops/cut-over-check.mjs check ../sheet.json --expect-sha <commit>   # GREEN or RED, with every reason
 node scripts/ops/cut-over-check.mjs lines                    # the settings for wrangler.production.jsonc
 node scripts/ops/cut-over-check.mjs triggers                 # every timer and trigger, with file and line
 node scripts/ops/cut-over-rehearse.mjs                       # dry run with made-up settings, needs nothing
@@ -27,7 +27,8 @@ node scripts/ops/cut-over-rehearse.mjs                       # dry run with made
 
 The sheet holds what only the panels know. The operator reads the **names** in each panel and writes one word per line:
 `there` / `missing`, `on` / `off`, `right` / `wrong`, `same` / `other`. A value never goes into it; if one is pasted by
-mistake, the check names the line and does not repeat it.
+mistake, the check names the line and does not repeat it. In GitHub the page "secrets and variables" of the repository is meant; the
+deletion access belongs only into the environment `purge-prod`, where each run waits for the founder's approval.
 
 | On that day | Settings | Depends on |
 |---|---|---|
@@ -38,7 +39,8 @@ mistake, the check names the line and does not repeat it.
 Red is: a missing, unknown, misspelled or doubled name; a value the code does not know; a form without the privacy
 notice; mail without the sender name; deletion switched on anywhere; no deletion timer prepared; an access that can delete
 on the site Worker; a mail timer open before the move; the old host able to start a mail run; a trigger nobody listed; a public
-page that names the old host; a build that does not match the settings or the commit.
+page that names the old host; a build that was not made by `build-production` from the commit of the go with the settings of the file;
+a form missing in any language.
 `GREEN` does not cover what the command prints below "Not covered".
 
 The settings that are no secrets live in `wrangler.production.jsonc`, not in the panel: a deploy replaces the panel's plain

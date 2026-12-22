@@ -6,7 +6,7 @@
  *        site     secrets of the site Worker: said on the sheet the operator fills in
  *        trigger  the mail timer Worker (workers/mail-trigger): sheet
  *        purge    the deletion timer Worker (workers/purge): sheet
- *        github   secrets and variables of the repository's Actions: sheet
+ *        github   secrets and variables of the repository's Actions, without those of an environment: sheet
  *        old      the old host: sheet
  * day    the state it must have; `{ before, after }` when it changes with the move of the domain
  * kind   secret (there, missing) | switch (on, off) | text (right, wrong, missing) | pair (same, other)
@@ -83,7 +83,7 @@ export const SETTINGS = Object.freeze([
   row("github", "secret", "MAIL_CRON_SECRET", "there", "the same new value as on the site Worker", { group: MAIL }),
   row("github", "switch", "YULA_LEADS_ENABLED", { before: "off", after: "on" }, "opens the 6-hour backup of the timer"),
   row("github", "text", "YULA_MAIL_DRAIN_BASE_URL", { before: "missing", after: "right" }, "address of the site, without a path"),
-  row("github", "secret", "YULA_PURGE_DATABASE_URL", "missing", "deletion by hand; until the founder's word for one named run"),
+  row("github", "secret", "YULA_PURGE_DATABASE_URL", "missing", "not among the repository's own secrets: its only place is the environment `purge-prod`, where every run waits for the founder's approval"),
   row("github", "secret", "YULA_COUNT_DATABASE_URL", "either", "count job, reads only"),
   row("github", "text", "YULA_DATABASE_SCHEMA", "either", "count job"),
   row("github", "secret", "YULA_BACKUP_DATABASE_URL", "either", "backup job"),
@@ -102,7 +102,7 @@ export const SETTINGS = Object.freeze([
 
 /** Set by the build, the test runner or the host itself. Nothing to decide on the day. */
 export const NOT_A_SETTING = Object.freeze([
-  "NODE_ENV", "NETLIFY", "VERCEL", "VERCEL_URL", "URL", "NEXT_RUNTIME", "NEXT_PHASE", "COMMIT_REF", "WORKERS_CI_COMMIT_SHA", "WORKERS_CI",
+  "NODE_ENV", "NETLIFY", "VERCEL", "VERCEL_URL", "VERCEL_GIT_COMMIT_SHA", "URL", "NEXT_RUNTIME", "NEXT_PHASE", "COMMIT_REF", "WORKERS_CI_COMMIT_SHA", "WORKERS_CI",
   "GITHUB_REPOSITORY", "GITHUB_STEP_SUMMARY", "GITHUB_TOKEN", "GITHUB_EVENT_PATH", "GITHUB_REF", "GITHUB_SHA",
   // Fixed by productionBuildEnv or kept out by it (tests/cloudflare-production-profile.test.ts).
   "NEXT_PUBLIC_W8_EXPERIENCE", "NEXT_PUBLIC_SITE_URL", "YULA_BUILD_SHA", "YULA_IMG_VARIANTS", "YULA_PREVIEW_NOINDEX",

@@ -4,7 +4,7 @@
  * (cut-over-list.mjs) and says GREEN or RED. No network, no account, nothing is changed. docs/operations/cut-over.md
  *
  *   node scripts/ops/cut-over-check.mjs sheet                          empty sheet for what only the panels know
- *   node scripts/ops/cut-over-check.mjs check <sheet> [--settings-only]
+ *   node scripts/ops/cut-over-check.mjs check <sheet> --expect-sha <the commit of the go> | --settings-only
  *   node scripts/ops/cut-over-check.mjs lines                          the settings for the reviewed production file
  *   node scripts/ops/cut-over-check.mjs env                            the same as NAME=value, with the 3D opening (test build)
  *   node scripts/ops/cut-over-check.mjs triggers                       every timer and trigger, with file and line
@@ -16,7 +16,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
-import { CANDIDATE_VARS, checkArtifact, checkConfig, checkSource, PROFILES, productionBuildEnv, readProfile } from "../cloudflare-profile.mjs";
+import { CANDIDATE_VARS, checkArtifact, checkBuildRecord, checkConfig, checkSource, PROFILES, productionBuildEnv, readProfile } from "../cloudflare-profile.mjs";
 import { FOR_A_PERSON, MOMENTS, NOT_A_SETTING, SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 import { triggerProblems, triggerTable } from "./cut-over-triggers.mjs";
 
@@ -49,13 +49,15 @@ function readTree(text) {
   const top = file.statements[0]?.expression;
   if (file.parseDiagnostics.length || !top || !ts.isObjectLiteralExpression(top)) return null;
   const line = (node) => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-  const walk = (node) => node.properties.map((p) => ({
+  let broken = false;
+  const walk = (node) => node.properties.map((p) => (!ts.isPropertyAssignment(p) ? (broken = true, { name: "", line: line(p), value: null, children: null }) : {
     name: ts.isStringLiteral(p.name) ? p.name.text : "",
     line: line(p),
     value: ts.isStringLiteral(p.initializer) ? p.initializer.text : null,
     children: ts.isObjectLiteralExpression(p.initializer) ? walk(p.initializer) : null,
   }));
-  return walk(top);
+  const tree = walk(top);
+  return broken ? null : tree;
 }
 
 /** Text of a constant in a TypeScript file, or of one property of it. `undefined`: not found, or not a plain value. */
@@ -85,29 +87,78 @@ export function constant(source, name, property) {
 }
 
 const SETTING_PREFIX = /^(YULA|MAIL|SENDGRID|ALTCHA|DATA_REQUEST|ATTRIBUTION|LEADS|STUDIO|STAFF|EVENTS|ERROR_REPORTS|REQUEST_GATE|CRON|NEXT_PUBLIC)_/;
-const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+const NAME = /^[A-Z][A-Z0-9_]*[A-Z0-9]$/;
 
-/** Names of settings the candidate really reads, per place. A name built from pieces at run time is not seen. */
+const memory = new Map();
+/** Names of settings in one code file, read from its syntax tree. `whole`: takes "all the rest" of the settings, which nobody can list. */
+function settingsIn(file, text) {
+  const key = `${file}\n${text}`;
+  if (memory.has(key)) return memory.get(key);
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const names = new Set();
+  let whole = false;
+  const known = new Set(["env", "source"]); // the names the code gives to the settings; more are found below
+  const bare = (node) => (node && (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node)) ? bare(node.expression) : node);
+  const isEnv = (raw) => {
+    const node = bare(raw);
+    if (!node) return false;
+    if (ts.isIdentifier(node)) return known.has(node.text);
+    if (ts.isBinaryExpression(node)) return isEnv(node.left) || isEnv(node.right);
+    return ts.isPropertyAccessExpression(node) && node.name.text === "env" || ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === "env";
+  };
+  const holds = (node) => (ts.isVariableDeclaration(node) || ts.isParameter(node) || ts.isBindingElement(node)) && (isEnv(node.initializer) || /\w*Env(Source|ironment)?\b/.test(node.type?.getText(source) ?? ""));
+  const visit = (node, look) => { look(node); ts.forEachChild(node, (child) => visit(child, look)); };
+  // Twice, so that a second name for a second name is known too.
+  for (let i = 0; i < 2; i += 1) {
+    visit(source, (node) => {
+      if (holds(node) && ts.isIdentifier(node.name)) known.add(node.name.text);
+      if (ts.isBindingElement(node) && node.propertyName?.getText(source) === "env" && ts.isIdentifier(node.name)) known.add(node.name.text);
+    });
+  }
+  visit(source, (node) => {
+    if (ts.isPropertyAccessExpression(node) && isEnv(node.expression) && NAME.test(node.name.text)) names.add(node.name.text);
+    if (ts.isElementAccessExpression(node) && isEnv(node.expression) && ts.isStringLiteralLike(node.argumentExpression)) names.add(node.argumentExpression.text);
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword && isEnv(node.right) && ts.isStringLiteralLike(node.left)) names.add(node.left.text);
+    if (holds(node) && ts.isObjectBindingPattern(node.name)) {
+      for (const e of node.name.elements) {
+        if (e.dotDotDotToken) whole = true;
+        else if (NAME.test((e.propertyName ?? e.name).getText(source))) names.add((e.propertyName ?? e.name).getText(source));
+      }
+    }
+    if (ts.isCallExpression(node) && /(^|\.)(env|\w+Env)$/.test(node.expression.getText(source)) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) names.add(node.arguments[0].text);
+    if (ts.isStringLiteralLike(node) && NAME.test(node.text) && SETTING_PREFIX.test(node.text)) names.add(node.text);
+  });
+  const answer = { names, whole };
+  memory.set(key, answer);
+  return answer;
+}
+
+/** Names of settings the candidate really reads, per place, and `whole`: files that take all of them at once. A name built from pieces at run time is not seen. */
 export function namesRead(root) {
+  const whole = [];
   const find = (files) => {
     const names = new Set();
     for (const f of files) {
-      const text = withoutComments(read(root, f) ?? "");
-      for (const m of text.matchAll(/\benv(?:\.|\?\.|\[["'`])([A-Z][A-Z0-9_]+)/g)) names.add(m[1]);
-      for (const m of text.matchAll(/["'`]([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)["'`]/g)) if (SETTING_PREFIX.test(m[1])) names.add(m[1]);
+      const found = settingsIn(f, read(root, f) ?? "");
+      found.names.forEach((n) => names.add(n));
+      if (found.whole) whole.push(f);
     }
     return names;
   };
   const github = new Set();
   for (const f of filesIn(root, ".github/workflows", /\.ya?ml$/)) {
     const text = (read(root, f) ?? "").replace(/^\s*#.*$/gm, "");
-    for (const m of text.matchAll(/\b(?:secrets|vars)(?:\.|\[["'])([A-Za-z_][A-Za-z0-9_]*)/g)) github.add(m[1]);
+    for (const m of text.matchAll(/\b(?:secrets|vars)\s*(?:\.\s*|\[\s*["'])([A-Za-z_][A-Za-z0-9_]*)/g)) github.add(m[1]);
+    const expressions = [...text.matchAll(/\$\{\{([\s\S]*?)\}\}|\bif:(.*)/g)].map((m) => (m[1] ?? m[2]).replace(/\b(?:secrets|vars)\s*(?:\.\s*[A-Za-z_]|\[\s*["'])/g, "").replace(/'[^']*'/g, ""));
+    if (expressions.some((e) => /\b(secrets|vars)\b/.test(e)) || /\bsecrets\s*:\s*["']?inherit/.test(text)) whole.push(f);
   }
+  const code = /\.[cm]?[jt]sx?$/;
   return {
-    site: find([...filesIn(root, "src", /\.(ts|tsx|mjs|js)$/).filter((f) => !/\.(test|spec)\./.test(f)), "next.config.mjs"]),
-    trigger: find(filesIn(root, "workers/mail-trigger", /\.ts$/)),
-    purge: find(filesIn(root, "workers/purge", /\.ts$/)),
+    site: find([...filesIn(root, "src", code).filter((f) => !/\.(test|spec)\./.test(f)), "next.config.mjs"]),
+    trigger: find(filesIn(root, "workers/mail-trigger", code)),
+    purge: find(filesIn(root, "workers/purge", code)),
     github,
+    whole,
   };
 }
 
@@ -117,8 +168,10 @@ export function oldHostNamed(root) {
   for (const f of filesIn(root, "messages", /\.json$/)) {
     read(root, f).split("\n").forEach((line, i) => { if (OLD_HOST.test(line)) out.push(`${f}:${i + 1}`); });
   }
-  for (const dir of ["src/app", "src/components", "src/data", "src/content", "src/lib"]) {
-    for (const f of filesIn(root, dir, /\.(ts|tsx|json|md|mdx)$/)) {
+  for (const f of filesIn(root, "public", /(^|\/)[^.]+$|\.(txt|json|webmanifest|xml|html|svg|md)$/)) if (OLD_HOST.test(read(root, f))) out.push(f);
+  for (const dir of ["src/app", "src/components", "src/data", "src/content", "src/lib", "src/i18n", "src/server"]) {
+    // Of the server code only what writes mail: the rest names the old host as a platform it can run on.
+    for (const f of filesIn(root, dir, dir === "src/server" ? /\/mail[^/]*\.tsx?$/ : /\.(ts|tsx|json|md|mdx)$/)) {
       const text = read(root, f);
       if (!OLD_HOST.test(text)) continue;
       const file = ts.createSourceFile(f, text, ts.ScriptTarget.Latest, true, f.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -134,52 +187,90 @@ export function oldHostNamed(root) {
   return out;
 }
 
-/** The old host's daily deletion timer ends with the move, so another must stand ready: daily, and not reachable from outside. */
-export function deletionTimer(root) {
-  const file = "workers/purge/wrangler.jsonc";
+/** What is wrong with the file of a timer Worker: it must not be reachable, hold no value, keep its switch, and run its own code. */
+function timerWorker(root, name, folder) {
+  const file = `${folder}/wrangler.jsonc`;
   const text = read(root, file);
-  if (text === null || read(root, "workers/purge/src/index.ts") === null) return ["deletion timer: MISSING, no published period would be kept after the move"];
-  let config;
-  try { config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, "")); } catch { return [`deletion timer: ${file} could not be read`]; }
+  if (text === null || read(root, `${folder}/src/index.ts`) === null) return { out: [`${name}: MISSING`] };
+  const { config, error } = ts.parseConfigFileTextToJson(file, text);
+  if (error || !config) return { out: [`${name}: ${file} could not be read`] };
   const out = [];
+  if (config.workers_dev !== false || config.preview_urls !== false || config.route || config.routes || config.env) out.push(`${name}: it could be reached from outside`);
+  if (config.vars) out.push(`${name}: a value lies in its file; its switch belongs to the founder`);
+  if (config.keep_vars !== true) out.push(`${name}: a deploy would drop its switch`);
+  if (config.main !== "src/index.ts") out.push(`${name}: its file starts other code than ${folder}/src/index.ts`);
+  return { out, config };
+}
+
+export const mailTimer = (root) => timerWorker(root, "mail timer", "workers/mail-trigger").out;
+
+/** The old host's daily deletion timer ends with the move, so another must stand ready: daily, closed, and not reachable from outside. */
+export function deletionTimer(root) {
+  const { out, config } = timerWorker(root, "deletion timer", "workers/purge");
+  if (!config) return out.map((p) => p.replace(/MISSING$/, "MISSING, no published period would be kept after the move"));
   const crons = config.triggers?.crons;
   if (crons?.length !== 1 || !/^\d+ \d+ \* \* \*$/.test(crons[0])) out.push("deletion timer: MISSING, it does not run once a day");
-  if (config.workers_dev !== false || config.preview_urls !== false || config.route || config.routes || config.env) out.push("deletion timer: it could be reached from outside");
-  if (config.vars) out.push("deletion timer: a value lies in its file; its switch belongs to the founder");
-  if (!config.keep_vars) out.push("deletion timer: a deploy would drop its switch");
+  if (!/if \(!purgeEnabled\(env\)\) return "purge_disabled";/.test(read(root, "workers/purge/src/index.ts"))) out.push("deletion timer: its code does not ask the switch first");
   return out;
 }
 
-/** Pages that must hold a form when the forms are on, one language with and one without a prefix. */
-const FORM_PAGES = ["contact", "consulting", "studio", "delete-account/lifeos", "delete-account/motion"].flatMap((p) => [`tr/${p}`, `en/${p}`]);
+/** Pages that hold a form while the forms are on. */
+export const FORM_PAGES = ["contact", "consulting", "studio", "delete-account/lifeos", "delete-account/motion"];
 
-/** Every ready-made page of a finished build: `address -> html`. */
+/** Languages of the site, from its own list: every one of them shows every form. */
+export function languages(root) {
+  const list = /SUPPORTED_LOCALES\s*=\s*\[([^\]]*)\]/.exec(read(root, "src/i18n/locales.ts") ?? "")?.[1] ?? "";
+  return [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+}
+
+/** Every ready-made page and text of THIS finished build: `address -> text`, or null when it cannot be read. */
 export function builtPages(root) {
   const pages = new Map();
-  for (const f of filesIn(root, ".open-next/assets", /\.html$/)) pages.set(f.replace(/^\.open-next\/assets\/|\.html$/g, ""), read(root, f));
-  for (const f of filesIn(root, ".open-next/cache", /\/\$\/.*\.cache$/)) {
-    let html;
-    try { html = JSON.parse(read(root, f)).html; } catch { html = undefined; }
-    if (typeof html === "string") pages.set(f.replace(/^.*\/\$\/|\.cache$/g, ""), html);
+  for (const f of filesIn(root, ".open-next/assets", /\.(html|txt|xml|webmanifest)$/)) pages.set(f.replace(/^\.open-next\/assets\/|\.html$/g, ""), read(root, f));
+  const id = read(root, ".open-next/server-functions/default/.next/BUILD_ID")?.trim();
+  if (!id) return pages;
+  for (const f of filesIn(root, `.open-next/cache/${id}`, /\/\$\/.*\.cache$/)) {
+    const page = f.replace(/^.*?\/\$\/|\.cache$/g, "");
+    try {
+      const entry = JSON.parse(read(root, f));
+      const text = entry.html ?? entry.body;
+      if (typeof text === "string") pages.set(page, text);
+    } catch { pages.set(page, null); }
   }
   return pages;
 }
 
 /** What is wrong with the finished build, compared with the settings it should have been made with. */
-export function checkBuild(root) {
+export function checkBuild(root, commit) {
   const source = checkSource(root);
-  const out = [...source.problems, ...checkArtifact("production", root, source.head)];
+  const out = [...source.problems];
+  if (source.head !== commit) out.push("source: the checked-out commit is not the one named with --expect-sha");
+  // A damaged file is a finding, and its content must not come out with the error.
+  try { out.push(...checkArtifact("production", root, source.head)); } catch { out.push("build: a file of the build could not be read"); }
+  try { out.push(...checkBuildRecord(root, source.head)); } catch { out.push("build: the record of its settings could not be read"); }
   const pages = builtPages(root);
-  for (const page of FORM_PAGES) {
+  const forms = languages(root).flatMap((l) => FORM_PAGES.map((p) => `${l}/${p}`));
+  if (!forms.length) out.push("build: the languages of the site could not be read");
+  for (const page of forms) {
     if (!pages.has(page)) out.push(`build: page ${page} not found`);
-    else if (!/<form[\s>]/.test(pages.get(page))) out.push(`build: page ${page} was made without its form`);
+    else if (pages.get(page) !== null && !/<form[\s>]/.test(pages.get(page))) out.push(`build: page ${page} was made without its form`);
   }
-  const named = [...pages].filter(([, html]) => OLD_HOST.test(html)).map(([page]) => page);
+  const damaged = [...pages].filter(([, text]) => text === null).map(([page]) => page);
+  if (damaged.length) out.push(`build: ${damaged.length} page(s) could not be read, first ${damaged.slice(0, 3).join(", ")}`);
+  const named = [...pages].filter(([, text]) => OLD_HOST.test(text ?? "")).map(([page]) => page);
   if (named.length) out.push(`build: ${named.length} page(s) name the old host, first ${named.slice(0, 3).join(", ")}`);
   return out;
 }
 
 const wanted = (row, moment) => (typeof row.day === "string" ? row.day : row.day[moment]);
+
+/** A real day that is not in the future, in the time zone of the notice. */
+export function noticeDay(text, now = new Date()) {
+  if (typeof text !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const day = new Date(`${text}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== text) return false;
+  return text <= new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
 
 /** The code reads each switch exactly: `true` is not "on" for a switch that expects `1`. */
 const switchWord = (name, value) => {
@@ -262,7 +353,7 @@ export function contradictions(is) {
 /**
  * The whole verdict: `{ red: [...], rows: [...] }`. `build: false` leaves the finished build out; the caller must say so.
  */
-export function checkCandidate(root, sheetText, { build = true } = {}) {
+export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
   const red = [];
   const names = namesRead(root);
   const rows = rowsFor(names);
@@ -270,9 +361,11 @@ export function checkCandidate(root, sheetText, { build = true } = {}) {
   for (const place of ["site", "trigger", "purge", "github"]) {
     for (const name of [...names[place]].filter((n) => !known(place).has(n)).sort()) red.push(`list: the ${place} code reads ${name}, which is not on the list`);
   }
+  red.push(...names.whole.map((f) => `list: ${f} takes all settings at once; name each one`));
   if (!names.site.size || !names.trigger.size || !names.github.size) red.push("source: no settings found in the code; is this the checkout of the candidate?");
 
-  const profile = readProfile(root, "production");
+  let profile;
+  try { profile = readProfile(root, "production"); } catch { return { red: [...red, `${PROFILES.production.file}: missing or not readable`], rows: [], moment: null }; }
   red.push(...checkConfig("production", profile));
   const vars = profile.vars ?? {};
   const varLines = (read(root, PROFILES.production.file) ?? "").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
@@ -306,16 +399,16 @@ export function checkCandidate(root, sheetText, { build = true } = {}) {
 
   // What lies in the code instead of a setting.
   const notice = read(root, "src/data/privacy-notice-switch.ts");
-  const live = constant(notice, "PRIVACY_NOTICE_LIVE") === true && /^\d{4}-\d{2}-\d{2}$/.test(constant(notice, "NEXT_NOTICE_VERSION") ?? "");
-  if (!live) red.push(`code: the privacy notice is ${notice === null ? "not in this checkout" : "off or has no date"}`);
+  const live = constant(notice, "PRIVACY_NOTICE_LIVE") === true && noticeDay(constant(notice, "NEXT_NOTICE_VERSION"));
+  if (!live) red.push(`code: the privacy notice is ${notice === null ? "not in this checkout" : "off, or its date is missing, not a day or still to come"}`);
   const facts = read(root, "src/data/privacy-facts.ts");
-  if (!/Cloudflare/.test(constant(facts, "PRIVACY_RECIPIENTS", "host") ?? "")) red.push("code: the privacy notice does not name Cloudflare as the host");
-  if (typeof constant(facts, "PRIVACY_RECIPIENTS", "database") !== "string") red.push("code: the privacy notice does not name the provider of the database");
+  if (!["Cloudflare", "Cloudflare, Inc."].includes(constant(facts, "PRIVACY_RECIPIENTS", "host"))) red.push("code: the privacy notice does not name Cloudflare as the host");
+  if (!/\p{L}{2}/u.test(constant(facts, "PRIVACY_RECIPIENTS", "database") ?? "")) red.push("code: the privacy notice does not name the provider of the database");
   const expected = constant(read(root, "src/server/mail-identity.ts"), "APPROVED_MAIL_IDENTITY", "fromName");
   if (expected !== "Yula Lab") red.push("code: the mail code does not expect the sender name Yula Lab");
   const old = oldHostNamed(root);
   if (old.length) red.push(`text: ${old.length} public text(s) name the old host, first ${old.slice(0, 3).join(", ")}`);
-  red.push(...triggerProblems(root), ...deletionTimer(root));
+  red.push(...triggerProblems(root), ...mailTimer(root), ...deletionTimer(root));
 
   red.push(...contradictions({
     on: (name) => vars[name] === "1" || vars[name] === "true",
@@ -324,7 +417,7 @@ export function checkCandidate(root, sheetText, { build = true } = {}) {
     senderName: expected !== undefined && vars.YULA_FROM_NAME === expected,
     moment: sheet.moment,
   }));
-  if (build) red.push(...checkBuild(root));
+  if (build) red.push(...checkBuild(root, commit));
   return { red, rows: shown, moment: sheet.moment };
 }
 
@@ -356,13 +449,13 @@ function main(args) {
     for (const p of problems) console.error(`  x ${p}`);
     return problems.length ? 1 : 0;
   }
-  const settingsOnly = rest.includes("--settings-only");
-  const [file, ...more] = rest.filter((a) => a !== "--settings-only");
-  if (mode !== "check" || !file || more.length || !existsSync(file)) {
-    console.error("usage: node scripts/ops/cut-over-check.mjs sheet | check <sheet> [--settings-only] | lines | env | triggers");
+  const settingsOnly = rest.length === 2 && rest[1] === "--settings-only";
+  const commit = rest.length === 3 && rest[1] === "--expect-sha" && /^[0-9a-f]{40}$/.test(rest[2]) ? rest[2] : null;
+  if (mode !== "check" || !(settingsOnly || commit) || !existsSync(rest[0])) {
+    console.error("usage: node scripts/ops/cut-over-check.mjs sheet | check <sheet> (--expect-sha <40 characters> | --settings-only) | lines | env | triggers");
     return 2;
   }
-  const { red, rows, moment } = checkCandidate(root, readFileSync(file, "utf8"), { build: !settingsOnly });
+  const { red, rows, moment } = checkCandidate(root, readFileSync(rest[0], "utf8"), { build: !settingsOnly, commit });
   for (const r of rows) console.log(`${r.ok ? "ok " : "RED"}  ${r.place.padEnd(7)} ${r.name.padEnd(46)} ${r.word.padEnd(10)} ${r.why}`);
   for (const p of red) console.error(`  x ${p}`);
   console.log("\nNot covered, a person answers for it:");
@@ -370,7 +463,7 @@ function main(args) {
   const scope = `${rows.length} settings, ${moment ?? "unknown moment"} the move`;
   if (red.length) console.log(`\nRED (${red.length}) · ${scope}`);
   else if (settingsOnly) console.log(`\nSETTINGS GREEN · ${scope} · the finished build was NOT read: this is no go`);
-  else console.log(`\nGREEN · ${scope} · finished build read`);
+  else console.log(`\nGREEN · ${scope} · finished build read · commit ${commit}`);
   return red.length ? 1 : 0;
 }
 

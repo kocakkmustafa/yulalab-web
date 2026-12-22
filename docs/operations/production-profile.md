@@ -69,7 +69,7 @@ In a clean checkout of main, after the Git manager's fetch:
 ```bash
 pnpm install --frozen-lockfile
 node scripts/cloudflare-profile.mjs build-production
-node scripts/ops/cut-over-check.mjs check ../sheet.json   # must end with GREEN (cut-over.md)
+node scripts/ops/cut-over-check.mjs check ../sheet.json --expect-sha <commit>   # must end with GREEN (cut-over.md)
 node scripts/cloudflare-proof.mjs production   # must end with 0 failed
 export CLOUDFLARE_ACCOUNT_ID=...   # Workers & Pages > overview; not a secret, kept out of the repository
 CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-cloudflare deploy --config wrangler.production.jsonc

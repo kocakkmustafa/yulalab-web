@@ -54,6 +54,18 @@ describe("a new trigger is red", () => {
     ["a host function called by an event", "netlify/functions/deploy-succeeded.ts", "export default async () => new Response();\n", /deploy-succeeded\.ts · function without a timer/],
     ["a timer in the host's file", "netlify.toml", '[functions."x"]\nschedule = "@hourly"\n', /timer in schedule/],
     ["another host's file", "vercel.json", '{ "crons": [{ "path": "/api/purge" }] }', /vercel\.json · timer in crons/],
+    ["a timer with its hour on the next line", ".github/workflows/new.yml", "on:\n  schedule:\n    - cron:\n        '5 5 * * *'\n", /timer that could not be read/],
+    ["events over several lines", ".github/workflows/new.yml", "on: [\n  push,\n  release\n]\n", /on push[\s\S]*on release/],
+    ["events that cannot be read", ".github/workflows/new.yml", "on:\n  { push: {} }\n", /event that could not be read/],
+    ["package updates", ".github/dependabot.yml", "updates:\n- schedule:\n    interval: daily\n", /timer of the package updates/],
+    ["a timer inside the database", "db/migrations/9999_new.sql", "SELECT cron.schedule('x', '5 5 * * *', 'SELECT 1');\n", /timer inside the database/],
+    ["a Worker timer beside a bracket in a comment", "workers/new/wrangler.jsonc", '{ "triggers": { "crons": [ // ]\n "1 1 * * *"] } }', /timer 1 1 \* \* \*/],
+    ["a Worker timer in a second profile", "workers/new/wrangler.jsonc", '{ "env": { "x": { "triggers": { "crons": ["1 1 * * *"] } } } }', /timer 1 1 \* \* \*/],
+    ["a damaged Worker file", "workers/new/wrangler.jsonc", '{ "triggers": ', /Worker file that could not be read/],
+    ["a queue", "workers/new/wrangler.jsonc", '{ "queues": { "consumers": [{ "queue": "x" }] } }', /on queues/],
+    ["a queue in toml", "workers/new/wrangler.toml", '[[queues.consumers]]\nqueue = "x"\n', /on queues/],
+    ["a host function in an older spelling", "netlify/functions/new.cjs", "exports.handler = async () => ({ statusCode: 200 });\n", /new\.cjs · function without a timer/],
+    ["a timer in shared code", "src/lib/new.ts", "setInterval(() => {}, 1000);\n", /timer inside the server/],
     ["a timer inside the server", "src/server/new.ts", "setInterval(() => {}, 1000);\n", /timer inside the server/],
   ])("%s", (_name, file, text, message) => {
     mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });

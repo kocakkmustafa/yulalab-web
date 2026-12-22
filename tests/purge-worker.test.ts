@@ -81,7 +81,8 @@ describe("the files", () => {
 
   it("the site Worker gets neither the access nor the switch", () => {
     for (const file of ["wrangler.jsonc", "wrangler.production.jsonc", "workers/mail-trigger/wrangler.jsonc"]) {
-      expect(text(file).replace(/^\s*\/\/.*$/gm, ""), file).not.toMatch(/PURGE/);
+      // The closed switch may be written down for the day of the move (scripts/ops/cut-over-list.mjs).
+      expect(text(file).replace(/^\s*\/\/.*$/gm, "").replace('"YULA_PURGE_ENABLED": "0"', ""), file).not.toMatch(/PURGE/);
     }
   });
 });

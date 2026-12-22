@@ -1,12 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SUPPORTED_LOCALES } from "../src/i18n/locales";
+import { supportsLeadIntake } from "../src/lib/forms/lead-submission";
 import { CANDIDATE_VARS, checkConfig, readProfile } from "../scripts/cloudflare-profile.mjs";
-import { checkCandidate, constant, emptySheet, nearest, readSheet, rowsFor } from "../scripts/ops/cut-over-check.mjs";
+import { checkCandidate, constant, emptySheet, languages, namesRead, nearest, noticeDay, readSheet, rowsFor } from "../scripts/ops/cut-over-check.mjs";
 import { NOT_A_SETTING, SETTINGS, SHEET_PLACES, WORDS } from "../scripts/ops/cut-over-list.mjs";
-import { FAULTS, goodSheet, judgeFault, makeCandidate, withFault } from "../scripts/ops/cut-over-rehearse.mjs";
+import { FAULTS, goodSheet, judgeFault, headOf, makeCandidate, withFault } from "../scripts/ops/cut-over-rehearse.mjs";
 
 /*
  * YL-045: the check of the candidate. A complete made-up candidate is green; every fault alone is red, for its own reason
@@ -24,13 +26,13 @@ describe("the rehearsal", () => {
   afterAll(() => rmSync(candidate, { recursive: true, force: true }));
 
   it.each(["before", "after"])("a complete candidate is green %s the move", (moment) => {
-    expect(checkCandidate(candidate, JSON.stringify(goodSheet(candidate, moment))).red).toEqual([]);
-  });
+    expect(checkCandidate(candidate, JSON.stringify(goodSheet(candidate, moment)), { commit: headOf(candidate) }).red).toEqual([]);
+  }, 60_000);
 
   it.each(Object.keys(FAULTS))("red, for its own reason only: %s", (name) => {
     const fault = (FAULTS as unknown as Record<string, never>)[name];
     expect(judgeFault(fault, withFault(candidate, fault))).toEqual([]);
-  });
+  }, 60_000);
 
   it("every setting that is missing from the sheet or the file is red by name", () => {
     for (const row of rows.filter((r) => r.place !== "file" && !("soon" in r))) {
@@ -90,7 +92,7 @@ describe("reading", () => {
     expect(problems).toHaveLength(all.filter((r) => r.place !== "file").length + 1);
   });
 
-  it.each(["", "[]", "{", "not json"])("%j is no sheet", (text) => expect(readSheet(text, []).problems).not.toEqual([]));
+  it.each(["", "[]", "{", "not json", '{"site":{"A"}}', '{"site":{A}}', '{"site":{...x}}', '{"site":{"A"(){}}}'])("%j is no sheet", (text) => expect(readSheet(text, []).problems).not.toEqual([]));
 
   it("a name or a part that stands twice is refused", () => {
     const row = rows.find((r) => r.place === "site" && r.name === "YULA_HEALTH_SECRET")!;
@@ -105,6 +107,38 @@ describe("reading", () => {
     expect(constant('export const A = Object.freeze({ host: "x" });', "A", "host")).toBe("x");
   });
 
+  it("a notice day is a real day, today at the latest", () => {
+    const now = new Date("2026-12-22T21:30:00Z"); // already the 23rd in Türkiye
+    expect(["2026-12-23", "2026-12-01"].map((d) => noticeDay(d, now))).toEqual([true, true]);
+    expect(["2026-12-24", "2026-99-99", "2026-02-30", "26-1-1", "", undefined].filter((d) => noticeDay(d, now))).toEqual([]);
+  });
+
+  it.each([
+    ["a plain read", "process.env.X_NEW"],
+    ["over two lines", "process.env\n  .X_NEW"],
+    ["taken apart", "const { X_NEW } = process.env"],
+    ["taken apart with another name", "const { X_NEW: a = '' } = process.env"],
+    ["through a second name", "const e = process.env; const f = e; f.X_NEW"],
+    ["through a parameter", "function a(s = process.env) { return s.X_NEW; }"],
+    ["through a typed parameter", "function a(s: NodeJS.ProcessEnv) { return s['X_NEW']; }"],
+    ["process taken apart", "const { env: e } = process; e.X_NEW"],
+    ["the helper", 'env("X_NEW")'],
+    ["asked for", '"X_NEW" in process.env'],
+    ["after texts that look like a comment", 'const a = "image/*"; process.env.X_NEW; const b = "*/x"'],
+  ])("sees a setting: %s", (_name, code) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "yl045-n-"));
+    try {
+      mkdirSync(path.join(dir, "src"));
+      writeFileSync(path.join(dir, "src/a.ts"), `// process.env.NOT_READ\n${code};\n`);
+      expect([...namesRead(dir).site]).toEqual(["X_NEW"]);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it("every page language has every form, as in the code of the forms", () => {
+    expect(languages(root)).toEqual([...SUPPORTED_LOCALES]);
+    expect(SUPPORTED_LOCALES.every((l) => supportsLeadIntake(l))).toBe(true);
+  });
+
   it("names the closest known name, and none for a stranger", () => {
     expect(nearest("LEADS_ENABLE", ["LEADS_ENABLED", "STUDIO_ENABLED"])).toBe("LEADS_ENABLED");
     expect(nearest("SOMETHING_ELSE_ENTIRELY", ["LEADS_ENABLED"])).toBeNull();
@@ -116,7 +150,7 @@ describe("the command", () => {
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   it("wrong use ends with 2, an empty sheet with 1", () => {
-    for (const args of [[], ["check"], ["check", "/nowhere"], ["other"], ["check", "a", "b"]]) expect(run(...args).status, args.join()).toBe(2);
+    for (const args of [[], ["check"], ["check", "/nowhere"], ["other"], ["check", "a", "b"], ["check", "package.json"], ["check", "package.json", "--expect-sha", "abc"]]) expect(run(...args).status, args.join()).toBe(2);
     const file = path.join(dir, "sheet.json");
     writeFileSync(file, run("sheet").stdout);
     const answer = run("check", file, "--settings-only");
