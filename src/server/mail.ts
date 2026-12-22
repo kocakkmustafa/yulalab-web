@@ -569,6 +569,16 @@ export async function drainOutbox(
       }
       // After the lookup, in one commit: the fence (a drain that lost its lease stops here, unsent) and the marker.
       if (!providerAccepted) {
+        // Read again under a lock that ends with the marker's commit, before the provider is called: the purge expires
+        // a request under the same lock, so it sees the marker, or this run sees that the link could not be opened.
+        if (resolution.verification && !(await queries.query(
+          "SELECT 1 FROM data_requests WHERE id = $1 AND verification_state = 'pending' FOR UPDATE",
+          [resolution.verification.requestId])).rowCount) {
+          await queries.query("DELETE FROM event_outbox WHERE id = $1", [row.id]);
+          await queries.query("COMMIT");
+          result.dropped += 1;
+          continue;
+        }
         if (!roomToSend(workDeadline, deliveryWriteBudgetMs)) {
           await queries.query("COMMIT");
           result.budgetExhausted = true;

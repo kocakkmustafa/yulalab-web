@@ -214,7 +214,12 @@ describe("a verification mail with an uncertain result", () => {
     await drain();
     await wait(PAUSES[0]);
     const before = await row();
-    const provider = syntheticMailProvider({ withLookup: false, whileSending: () => new Promise((resolve) => setTimeout(resolve, 150)) });
+    // The provider keeps its answer back until `answer` is called; `sending` resolves when a mail has reached it.
+    let answer!: () => void;
+    let reached!: () => void;
+    const answered = new Promise<void>((resolve) => { answer = resolve; });
+    const sending = new Promise<void>((resolve) => { reached = resolve; });
+    const provider = syntheticMailProvider({ withLookup: false, whileSending: () => { reached(); return answered; } });
     let connections = 0; // take, count, claim
     const frozen: ClientSource = { connect: async () => {
       connections += 1;
@@ -227,8 +232,12 @@ describe("a verification mail with an uncertain result", () => {
     expect(await drainWithLease(frozen, provider.transport)).toMatchObject({ aborted: true, delivered: 0 });
     expect([provider.attempts.length, await row()]).toEqual([0, before]);
     await admin.query("UPDATE mail_drain_lease SET owner = NULL, acquired_at = NULL, expires_at = NULL");
-    const runs = await Promise.all([drain(provider.transport), drain(provider.transport)]);
-    expect([runs.filter((r) => r.busy).length, provider.attempts.length]).toEqual([1, 1]);
+    // The first run is inside the provider call for as long as the second one asks.
+    const first = drain(provider.transport);
+    await Promise.race([sending, first]);
+    const second = await drain(provider.transport).finally(answer);
+    expect([(await first).busy, second.busy, provider.attempts.length]).toEqual([false, true, 1]);
+    expect([(await first).delivered, second.delivered]).toEqual([1, 0]);
   });
 
   it("a first mail goes before a retry", async () => {

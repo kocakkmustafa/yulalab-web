@@ -1,0 +1,25 @@
+name: Tell the responsible person
+# YL-077. Belongs into .github/workflows/ of the PRIVATE alarm repository, not of the site. An alarm was opened or
+# closed there: github-actions[bot] mentions the person, and GitHub mails them. See alarm.mjs.
+'on':
+  issues:
+    types: [opened, reopened, closed]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: relay-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  relay:
+    name: mention the person
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - run: node alarm.mjs relay
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        YULA_ALARM_PERSON: ${{ vars.YULA_ALARM_PERSON }}
