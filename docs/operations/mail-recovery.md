@@ -6,7 +6,8 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
   with a random owner id, for 60 s by the database's clock, and renews it right before every send. A second
   drain answers `200 {"busy": true}`, logs `mail drain skipped: another drain holds the consumer lease`, and
   claims and sends nothing. A drain that lost its lease stops before its next send. A lease that cannot be
-  taken or released cleanly answers `503` (`aborted`); so does a database without migration `0014`.
+  taken or released cleanly answers `503` (`aborted`); so does a database without migration `0014`, and a foreign
+  session that keeps the row or the table locked while no drain holds a live lease.
 - **A crashed run blocks mail for 60 s at most.** The next run takes the expired lease over, logs `mail drain
   took over an expired lease: an earlier drain ended without releasing it` and answers `"leaseTakenOver": true`.
   Once is harmless; in many runs it means that drains keep dying (host log). The table refuses leases over 5 min.
@@ -45,9 +46,13 @@ run them **as the mail role**: row security is forced, so the table owner can se
    ```
 
    Then run step 1. The 5 is `OUTBOX_MAX_ATTEMPTS`. Other event types are never mailed; leave them to purge.
-4. **Every run `busy`:** the lease cannot stay held by a dead run, so a live one is on it each time (two triggers
-   at the same minute). Look at the row; `expires_at` in the past means the next run takes it over by itself:
+4. **Every run `busy`, or every run `the consumer lease could not be taken`:** `busy` means a live lease, so
+   another trigger is on it each time. "Could not be taken" means that the table or its row is missing (apply
+   `0014` again, it puts the row back), the database does not answer, or a forgotten session holds a lock on it.
+   Look at the lease, then for such a session (as an administrator; end it only if you know what it is):
 
    ```sql
    SELECT owner, acquired_at, expires_at, now() FROM yulalab_private.mail_drain_lease;
+   SELECT a.pid, a.usename, a.state, a.xact_start, l.mode FROM pg_locks l JOIN pg_stat_activity a USING (pid)
+    WHERE l.relation = 'yulalab_private.mail_drain_lease'::regclass AND a.pid <> pg_backend_pid();
    ```

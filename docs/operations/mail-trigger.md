@@ -87,7 +87,7 @@ Run these from the repository root on the founder's machine. Nothing here was ru
 - Cloudflare does not retry a failed cron run. The next one comes 5 minutes later.
 - Until YL-061c2, a mail whose provider answer was lost is sent again by a later run, so it can arrive twice.
   The lease only stops two drains at once (`docs/operations/mail-recovery.md`, "Known gap").
-- `200` can also mean `busy`. A dead run cannot cause that for longer than 60 s; the run after it
+- `200` can also mean `busy`. A dead run or a stuck lock cannot cause that for longer than 60 s; the run after a dead one
   answers `leaseTakenOver` and logs it (`mail-recovery.md`, step 4).
 - No external watcher covers the Cloudflare timer. If it stops, the GitHub backup still drains every
   6 hours, and the heartbeat watches that backup. The external uptime alarm (WEB-007) does not see mail.

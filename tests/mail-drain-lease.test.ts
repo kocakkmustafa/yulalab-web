@@ -140,6 +140,36 @@ describe.each(kinds)("one active consumer ($kind)", ({ instance }) => {
     expect(await lease()).toEqual({ owner: (taken as { owner: string }).owner, live: true });
   });
 
+  it("the summary mail is fenced too: a takeover right before it sends nothing", async () => {
+    const id = await queueLeadNote();
+    await admin.query(`UPDATE event_outbox SET payload_json = payload_json || '{"deferred": true}' WHERE id = $1`, [id]);
+    const provider = syntheticMailProvider({ withLookup: false });
+    const pool = instance();
+    let connections = 0; // take, count, empty claim, summary
+    const freezing: ClientSource = {
+      connect: async () => {
+        connections += 1;
+        if (connections === 4) { await expireLease(); await takeDrainLease(instance()); }
+        return pool.connect();
+      },
+    };
+    expect(await drainWithLease(freezing, provider.transport)).toMatchObject({ delivered: 0, digests: 0, aborted: true });
+    expect([provider.attempts.length, (await rowState(id)).delivered_at]).toEqual([0, null]);
+    expect(await drainWithLease(pool, provider.transport)).toMatchObject({ busy: true });
+    await expireLease();
+    expect(await drainWithLease(pool, provider.transport)).toMatchObject({ digests: 1, aborted: false }); // it was due
+  });
+
+  it.each([
+    ["the row", "SELECT 1 FROM mail_drain_lease FOR UPDATE"],
+    ["the table", "LOCK TABLE mail_drain_lease IN ACCESS EXCLUSIVE MODE"],
+  ])("a foreign session that keeps %s locked is an error, never a healthy busy", async (_what, sql) => {
+    await whileHolding(sql, async () => {
+      expect(await drainWithLease(instance(), syntheticMailProvider().transport)).toMatchObject({ busy: false, aborted: true });
+    });
+    expect(await lease()).toEqual(FREE);
+  });
+
   it("only a live owner renews and only the owner releases", async () => {
     const { owner } = (await takeDrainLease(instance())) as { owner: string };
     await expect(releaseDrainLease(instance(), randomUUID())).rejects.toThrow("mail drain lease lost");
@@ -192,6 +222,12 @@ describe("migration 0014", () => {
     const { owner } = (await takeDrainLease(direct())) as { owner: string };
     await applyMailLease(admin, MAIL);
     expect(await lease()).toEqual({ owner, live: true });
+  });
+
+  it("puts a missing row back when it runs again", async () => {
+    await admin.query("DELETE FROM mail_drain_lease");
+    await applyMailLease(admin, MAIL);
+    expect(await lease()).toEqual(FREE);
   });
 });
 
