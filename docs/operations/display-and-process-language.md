@@ -35,10 +35,10 @@ Every stored `locale` of a lead or data request is a process language. Old rows 
 | Data-request route, no language | same | `tr` | `tr` | **yes** | a caller that is not our form gets a Turkish mail |
 | Queue row | `event_outbox.payload_json.locale`, no CHECK | as sent | `en` (from the form) | **yes** | the page language is lost here |
 | Same request again in another language | `createDataRequest` | duplicate | duplicate | **yes** | the mail stays in the language of the first request |
-| Verification mail | `templateFor` | own template | English | no | announced by `langNotice` |
+| Verification mail | `mail-render.ts`, `templateFor` | own text | English | no | announced by `langNotice`; every mail: `process-mails.md` |
 | Stored value unknown | `resolveRecipient` in `mail.ts` | - | - | **yes** | no mail; for staff the mail monitor stays red (503 while `blocked` > 0) without the cause, until the purge removes the row |
-| Link in the mail | `dataRequestVerificationUrl` | `/data-request/verify` or `/en/...` | `/en/...` | **yes** | an English page, although the page exists in 14 languages |
-| Turkish link opened | `next-intl` detection | page follows the cookie or the browser language | - | **yes** | the link names no language, so a browser set to German shows the German page |
+| Link in the mail | `dataRequestVerificationUrl` | `/tr/...` or `/en/...` | `/en/...` | **yes** | an English page, although the page exists in 14 languages |
+| Turkish link opened | `/tr/...`, then a redirect that sets the language | Turkish page | - | no | fixed in YL-067 a; before, a browser set to German showed the German page |
 | Confirmation page | `data-request/verify/route.ts` | 14 languages | 14 languages | - | not narrowed; a wrong prefix is a 404 |
 | Completion of a request | `POST /api/data-request/complete` | no mail, no language | - | - | nothing is sent to the person today |
 | Staff notice of a data request | `data_request_staff_notice` | parked, never sent | - | - | - |
@@ -61,7 +61,8 @@ YL-072b was changing these two files. They still carry their own rule, with the 
 
 ## Adding a process language (YL-067)
 
-1. The approved mail template: `TEMPLATE_CATALOG` does not compile without it. Set its variable BEFORE the code goes
+1. The texts in `PROCESS_MAILS` (`process-mails.md`) and the approved mail template: `TEMPLATE_CATALOG` does not compile
+   without it, `PROCESS_MAILS` neither. Set its variable BEFORE the code goes
    live: one missing template holds the verification mails of all languages.
 2. A migration that widens `leads_locale_check`. Until it is applied, a lead in the new language fails to store.
 3. `PROCESS_LOCALES`, the expected values in the tests, and `langNotice`, which names Turkish and English.

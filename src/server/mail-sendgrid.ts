@@ -1,7 +1,9 @@
 import { SEND_TIMEOUT_MS } from "@/server/mail-budget";
 import { resolveMailIdentity, type MailIdentity } from "@/server/mail-identity";
+import type { RenderedMail } from "@/server/mail-render";
 import { templateFor } from "@/server/mail-templates";
 import type { MailMessage, MailTransport } from "@/server/mail-types";
+import { renderDataRequestVerification, siteMailTextEnabled } from "@/server/process-mails";
 
 /**
  * The SendGrid transport (WEB-069 slice 2: moved out of mail.ts unchanged).
@@ -116,8 +118,10 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
     throw new MailNotSentError(401);
   }
   let data: Record<string, string>;
+  let own: RenderedMail | undefined;
   try {
     data = dynamicTemplateData(message);
+    own = siteText(message, data);
   } catch {
     throw new MailNotSentError(400);
   }
@@ -127,19 +131,34 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
       personalizations: [{
         to: [{ email: message.to }],
         custom_args: { yulalab_outbox_id: message.outboxId },
-        dynamic_template_data: data,
+        ...(own ? {} : { dynamic_template_data: data }),
       }],
       from: { email: identity.fromEmail, name: identity.fromName },
       reply_to: { email: identity.replyToEmail },
-      // The template is chosen by event and rendered by the provider, so
-      // no copy — and no message body — passes through here.
-      template_id: templateFor(message.eventType, message.locale),
+      // Without our own text the template is chosen by event and rendered by the provider.
+      ...(own
+        ? {
+            subject: own.subject,
+            content: [{ type: "text/plain", value: own.text }, { type: "text/html", value: own.html }],
+          }
+        : { template_id: templateFor(message.eventType, message.locale) }),
       tracking_settings: {
         click_tracking: { enable: false, enable_text: false },
         open_tracking: { enable: false },
       },
     }),
   };
+}
+
+/**
+ * A mail to a person always passes the shared template first, so an unknown
+ * language, a foreign link or a missing text is refused in both modes. Until
+ * the switch is on it is not sent: the words are the provider's stored template.
+ */
+function siteText(message: MailMessage, data: Record<string, string>): RenderedMail | undefined {
+  if (message.eventType === "lead_internal_route") return undefined; // Our own inbox, not a person outside.
+  const mail = renderDataRequestVerification(message.locale, data.verificationUrl);
+  return siteMailTextEnabled() ? mail : undefined;
 }
 
 function requiredTemplateValue(message: MailMessage, key: string): string {
