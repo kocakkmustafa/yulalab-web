@@ -24,8 +24,8 @@ const record = (slug: string) => publicRegistry.find((r) => r.slug === slug)!;
 const base = (): ProductPublicRecord => ({ ...record("lifeos") });
 // The library helper still dates the outside address (kept for other callers); the block no longer uses it.
 const INSIDE = new Date("2026-12-10T12:00:00+03:00");
-const LAST_DAY = new Date("2027-01-19T23:30:00+03:00");
-const AFTER = new Date("2027-01-20T00:30:00+03:00");
+const LAST_DAY = new Date("2027-02-20T23:30:00+03:00");
+const AFTER = new Date("2027-02-21T00:30:00+03:00");
 
 describe("ProductLinksBlock", () => {
   it("shows support, privacy and delete-account from the record", () => {
