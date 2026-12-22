@@ -82,17 +82,10 @@ const MOBILE_SPEC_FILES = [
 // per-locale text page; same). Both still run in `production`.
 const MOBILE_DESKTOP_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[]; reason: string }> = [
   {
-    file: "a11y-keyboard-320",
-    tests: ["theme control is operable with the keyboard"],
-    // Describe "(desktop)" pins 1440 px, but the phone profile still shows the "Menü" drawer button, so the header
-    // <select> is not in the page to focus. The phone theme control is covered by mobile-navigation / mobile menu (320).
-    reason: "desktop header control, lives in the drawer on a phone",
-  },
-  {
     file: "core-routes",
     tests: ["language switcher moves between TR and EN on the same page"],
     // Looks for the header combobox "Dil"; on a phone the header only has the "Menü" button and the language switcher
-    // sits in the drawer (mobile-navigation.spec.ts exercises it there).
+    // sits in the drawer, outside <header> (mobile-navigation.spec.ts exercises it there; confirmed 2026-12-22 by running the test alone on the phone profile).
     reason: "desktop header combobox, lives in the drawer on a phone",
   },
 ];

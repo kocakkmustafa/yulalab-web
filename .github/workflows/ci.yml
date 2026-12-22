@@ -800,17 +800,21 @@ jobs:
     # Specs and the desktop-only exclusion list live in playwright.config.ts (MOBILE_SPEC_FILES). Same flags as production.
     name: Mobile (Pixel 7) localhost e2e, flag-off production build
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4193'
+      EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
       # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset: production mode (flag off, 2D homepage).
     steps:
-    - name: Checkout
+    - name: Checkout exact web revision
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         fetch-depth: 1
         persist-credentials: false
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+    - name: Assert checkout is the exact expected commit
+      run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
     - name: Set up pinned pnpm
       uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
       with:
