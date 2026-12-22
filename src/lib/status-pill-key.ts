@@ -11,9 +11,10 @@ import type { ProjectStatus } from "@/lib/types";
  * mapping), so a pill or label can only say "Live" / "Beta" where the
  * registry does; no new claim is made here.
  */
-export const STATUS_PILL_KEY: Record<ProjectStatus, "live" | "beta" | "comingSoon"> = {
+export const STATUS_PILL_KEY: Record<ProjectStatus, "live" | "beta" | "research" | "comingSoon"> = {
   live: "live",
   beta: "beta",
+  research: "research",
   "coming-soon": "comingSoon",
   "in-development": "comingSoon",
 };

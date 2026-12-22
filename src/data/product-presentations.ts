@@ -87,8 +87,8 @@ export const developmentPreviews: Partial<Record<string, readonly DevelopmentPre
       "capturedAt": "2026-10-16",
       "captureKind": "functional",
       "alt": {
-        "tr": "Lissom Hatha kursu, normal iOS geliştirme sürümü; 60 dersten 0 çalışma kaydı. İlerleme öz bildirime dayalıdır; kamera pozu puanlamaz.",
-        "en": "Lissom Hatha course in the normal iOS development build; 0 of 60 lessons recorded. Progress is self-reported; the camera does not score the pose."
+        "tr": "Lissom Hatha kursu, normal iOS geliştirme sürümü. İlerleme öz bildirime dayalıdır; kamera pozu puanlamaz.",
+        "en": "Lissom Hatha course in the normal iOS development build. Progress is self-reported; the camera does not score the pose."
       }
     }
   ]

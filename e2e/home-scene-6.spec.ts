@@ -124,8 +124,8 @@ for (const view of VIEWS) {
       await expect(stage("ostinato")).toHaveAttribute("data-scene6-status", "live");
       await expect(stage("ostinato")).toHaveText("Ostinato · Yayında");
       for (const slug of ["lissom", "gravita", "choreia", "jablab"]) {
-        await expect(stage(slug)).toHaveAttribute("data-scene6-status", "coming-soon");
-        await expect(stage(slug)).toContainText("Yakında");
+        await expect(stage(slug)).toHaveAttribute("data-scene6-status", "research");
+        await expect(stage(slug)).toContainText("Araştırmada");
       }
       await expect(scene.locator('[data-scene6-stage="burunfarki"]')).toHaveCount(0);
     });
@@ -166,7 +166,7 @@ test.describe("scene 6 in English", () => {
     await expect(scene.locator('[data-scene6-result="none"]')).toHaveText("No outcome measurements are published yet.");
     await expect(scene.locator('[data-scene6-stage="braavolabs"]')).toHaveText("Braavolabs · Beta");
     await expect(scene.locator('[data-scene6-stage="lifeos"]')).toHaveText("LifeOS · Live");
-    await expect(scene.locator('[data-scene6-stage="gravita"]')).toHaveText("Gravita · Coming soon");
+    await expect(scene.locator('[data-scene6-stage="gravita"]')).toHaveText("Gravita · In research");
     const text = await bodyText(page);
     expect(text).not.toMatch(/\d/);
     expect(text).not.toMatch(FORBIDDEN);

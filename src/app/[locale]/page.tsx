@@ -85,7 +85,7 @@ export default async function LandingPage({
   const lifecycleLabels: Record<ProductLifecycle, string> = {
     live: tStatus("live"),
     beta: tStatus("beta"),
-    research: tStatus("comingSoon"),
+    research: tStatus("research"),
     archived: "",
   };
 
@@ -207,7 +207,7 @@ export default async function LandingPage({
       kicker: t("portfolio.kicker"),
       liveAction: t("portfolio.liveAction"),
       researchAction: t("portfolio.researchAction"),
-      noPublicBuild: tStatus("comingSoon"),
+      noPublicBuild: tStatus("research"),
       productCounter: t("portfolio.productCounter"),
       allProjects: t("portfolio.allProjects"),
     },
