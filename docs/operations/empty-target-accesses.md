@@ -43,6 +43,9 @@ change of a role or a migration, with the name of each access that exists (`back
 can do; only then put the text of its `actual` column, word for word, into `--set=known='<a>;<b>'`. It then stays visible as `info`, and is red again
 as soon as it can do more.
 
+The bodies of the two count views are recorded per major version of PostgreSQL. On a version without a record they are `info`: run the same table on a
+throwaway database of that version, fresh from section 1, and give its two values with `--set=view_bodies='{"<major> <view>": "<actual>", ...}'`; a difference is then red.
+
 ## 3. The narrow accesses
 
 | | Backup | Plan | Count |

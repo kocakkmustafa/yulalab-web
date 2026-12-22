@@ -81,6 +81,11 @@ const dropRoles = async () => {
   for (const role of [...Object.values(SITE), ...Object.values(NARROW), EXTRA, ADMIN]) await root.query(`DROP ROLE IF EXISTS ${role}`);
 };
 let applied: ReturnType<typeof psql>;
+const RECORDED_BODIES: Record<string, string> = JSON.parse(readFileSync(path.join(ROOT, "db/operations/expected-definitions.json"), "utf8"))["view body"];
+let major: number;
+let isRecorded: boolean;
+/** The view bodies as this server prints them, straight after the migrations. */
+let freshBodies: Record<string, string>;
 
 beforeAll(async () => {
   expect(["localhost", "127.0.0.1", "[::1]"]).toContain(new URL(testDatabaseUrl(SCHEMA)).hostname); // drops a database by name
@@ -106,6 +111,9 @@ beforeAll(async () => {
   for (let i = 0; i < 2; i++) run("access-backup.sql", { owner_role: SITE.owner, backup_role: NARROW.backup }); // may be repeated
   // Whoever is on this test server already (its superuser, roles of other tests) is not the subject here.
   allVars.known = rights().lines.filter((l) => l.section === "other role with power" && !l.object.startsWith("t_er_")).map((l) => l.actual).join(";");
+  major = (await admin.query("SELECT current_setting('server_version_num')::int / 10000 AS major")).rows[0].major;
+  isRecorded = Object.keys(RECORDED_BODIES).some((key) => key.startsWith(`${major} `));
+  freshBodies = Object.fromEntries(rights().lines.filter((l) => l.section === "view body").map((l) => [l.object, l.actual]));
 });
 
 afterAll(async () => {
@@ -150,8 +158,11 @@ describe("the rights table", () => {
     const sections = ["foreign key", "function body", "row rule", "trigger", "view body", "view reads"];
     for (const l of rights().lines) if (sections.includes(l.section) && l.actual !== "(missing)") (recorded[l.section] ??= {})[l.object] = l.actual;
     expect(Object.keys(recorded).sort()).toEqual(sections);
-    // Another major version may print a view differently: its body is recorded with PostgreSQL 18, elsewhere the record stays as it is.
-    if (!Object.keys(recorded["view body"])[0].startsWith("18 ")) recorded["view body"] = JSON.parse(readFileSync(path.join(ROOT, "db/operations/expected-definitions.json"), "utf8"))["view body"];
+    // Another major version may print a view differently: this server's bodies are compared with the record of its version only
+    // (the two tests on view bodies below do the rest). To record this version as well, add the two lines printed here to the file.
+    expect(recorded["view body"]).toEqual(freshBodies);
+    if (!isRecorded) console.info(`view bodies of PostgreSQL ${major}, not recorded yet: ${JSON.stringify(freshBodies)}`);
+    recorded["view body"] = { ...RECORDED_BODIES, ...(isRecorded || Object.keys(RECORDED_BODIES).length === 0 ? freshBodies : {}) };
     await expect(`${JSON.stringify(recorded, null, 2)}\n`).toMatchFileSnapshot("../db/operations/expected-definitions.json");
   });
 
@@ -250,18 +261,32 @@ describe("the rights table", () => {
     }
   });
 
-  it("red: a view that counts wrong, read by the same columns", async (context) => {
-    const def = (await admin.query(`SELECT pg_get_viewdef('${s}.purge_pending_counts') AS sql, current_setting('server_version_num')::int / 10000 AS major`)).rows[0];
-    if (def.major !== 18) return context.skip(); // its body is recorded for 18 only
-    const wrong = def.sql.replace("d.due_from <= now()", "d.due_from > now()");
-    expect(wrong).not.toBe(def.sql);
+  // Runs on every major version. Where the bodies are recorded (18), a changed one is red word for word against the record.
+  // On every version it is also red against the bodies that the migrations made on this very server.
+  it("red: a view that counts wrong, read by the same columns", async () => {
+    const line = `view body | ${major} purge_pending_counts | `;
+    const againstServer = { ...allVars, view_bodies: JSON.stringify(freshBodies) };
+    const def = (await admin.query(`SELECT pg_get_viewdef('${s}.purge_pending_counts') AS sql`)).rows[0].sql as string;
+    const wrong = def.replace(/<= now\(\)/, "> now()");
+    expect(wrong).not.toBe(def);
+    expect([rights(againstServer).red, rights().red]).toEqual([[], []]);
     try {
       await admin.query(`CREATE OR REPLACE VIEW ${s}.purge_pending_counts WITH (security_barrier=true) AS ${wrong}`);
-      expect(rights().red).toEqual(["view body | 18 purge_pending_counts | "]);
+      const run = rights(againstServer);
+      expect([run.red, run.status]).toEqual([[line], 3]);
+      expect(rights().red).toEqual(isRecorded ? [line] : []);
     } finally {
-      await admin.query(`CREATE OR REPLACE VIEW ${s}.purge_pending_counts WITH (security_barrier=true) AS ${def.sql}`);
+      await admin.query(`CREATE OR REPLACE VIEW ${s}.purge_pending_counts WITH (security_barrier=true) AS ${def}`);
     }
-    expect(rights().red).toEqual([]);
+    expect([rights(againstServer).red, rights().red]).toEqual([[], []]);
+  });
+
+  it("the bodies of both views are compared: with the record where there is one, otherwise shown for reading, never left out", () => {
+    const shown = (vars = allVars) => rights(vars).lines.filter((l) => l.section === "view body").map((l) => [l.object, l.result]);
+    const both = (result: string) => ["purge_due_schedule", "purge_pending_counts"].map((view) => [`${major} ${view}`, result]);
+    expect(shown()).toEqual(both(isRecorded ? "ok" : "info"));
+    expect(shown({ ...allVars, view_bodies: JSON.stringify(freshBodies) })).toEqual(both("ok"));
+    expect(shown({ ...allVars, view_bodies: '{"1 none": "x"}' })).toEqual(both("info")); // what a version without a record sees
   });
 
   it("red: an access that is not named, a role or a schema that does not exist", () => {
