@@ -794,6 +794,51 @@ jobs:
         path: lighthouse-results/
         if-no-files-found: warn
         retention-days: 14
+  mobile-e2e:
+    # QA-MOBILE: phone run (Playwright project `mobile`, Pixel 7 profile) of the same flag-off production build. Not a
+    # required check yet (rulesets are the founder's/manager's); it is not in build-and-test's needs, so it gates nothing.
+    # Specs and the desktop-only exclusion list live in playwright.config.ts (MOBILE_SPEC_FILES). Same flags as production.
+    name: Mobile (Pixel 7) localhost e2e, flag-off production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      YULA_E2E_PORT: '4193'
+      EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset: production mode (flag off, 2D homepage).
+    steps:
+    - name: Checkout exact web revision
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+    - name: Assert checkout is the exact expected commit
+      run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen product dependencies
+      run: pnpm install --frozen-lockfile
+    - name: Build Next artifacts (flag-off production build)
+      run: pnpm build
+    - name: Install Chromium
+      run: pnpm exec playwright install --with-deps chromium
+    - name: Mobile e2e (project mobile, same flags as production)
+      run: pnpm exec playwright test --project=mobile --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
+    - name: Upload results
+      if: ${{ always() }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: mobile-e2e-results
+        path: test-results/
+        if-no-files-found: ignore
+        retention-days: 7
   leads-open-e2e:
     # WEB-LEADS-OPEN-MODE: LEADS_ENABLED bayrağı `next build` sırasında okunur, bu yüzden açık kip
     # ayrı bir build ister. Raporlayan kapı: continue-on-error ile BAŞLAR, build-and-test'e bağlı
