@@ -117,7 +117,7 @@ aflag AS (
          coalesce((SELECT allow.names @> ARRAY['home_view', 'lead_form_started', 'lead_form_submitted'] FROM allow), false) AS funnel,
          (SELECT allow.cmt FROM allow) AS cmt
 ),
--- The fifteen files, in the order of db/operations/migration-order.json.
+-- The sixteen files, in the order of db/operations/migration-order.json.
 mig(sira, dosya) AS (
   VALUES (1, '0001_attribution.sql'),
          (2, '0002_leads_consents_outbox.sql'),
@@ -133,7 +133,8 @@ mig(sira, dosya) AS (
          (12, '0011_data_request_product.sql'),
          (13, '0012_data_request_lifecycle.sql'),
          (14, '0013_open_request_ceiling.sql'),
-         (15, '0014_mail_drain_lease.sql')
+         (15, '0014_mail_drain_lease.sql'),
+         (16, '0015_mail_send_marker.sql')
 ),
 -- The traces each file leaves. kind: table, index, view, rls (RLS enabled and forced), trigger and
 -- column and constraint and policy (a = table, b = name), function (a = name), ledger_row (a = id),
@@ -227,7 +228,9 @@ items(sira, kind, a, b, c) AS (
   (15, 'table', 'mail_drain_lease', NULL, NULL),
   (15, 'rls', 'mail_drain_lease', NULL, NULL),
   (15, 'policy', 'mail_drain_lease', 'yulalab_mail_update', NULL),
-  (15, 'rel_marker', 'mail_drain_lease', NULL, '^yulalab:migration=0014:')
+  (15, 'rel_marker', 'mail_drain_lease', NULL, '^yulalab:migration=0014:'),
+
+  (16, 'column', 'event_outbox', 'send_started_at', NULL)
 ),
 checked AS (
   SELECT i.sira,

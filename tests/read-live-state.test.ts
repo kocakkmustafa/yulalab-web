@@ -325,8 +325,9 @@ async function setup(): Promise<void> {
     await ownerLogin.query("ROLLBACK").catch(() => undefined);
     await admin.query(`REVOKE ${VIEW_OWNER} FROM ${OWNER}`);
   }
-  // 0014 (YL-061c1): needs only the mail role.
+  // 0014 and 0015 (YL-061c): need only the mail role.
   await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${readSql("0014_mail_drain_lease.sql")}\nCOMMIT;`);
+  await ownerLogin.query(`BEGIN;\n${SETTINGS()}\n${readSql("0015_mail_send_marker.sql")}\nCOMMIT;`);
 }
 
 async function teardown(): Promise<void> {

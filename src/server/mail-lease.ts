@@ -12,7 +12,7 @@ export const DRAIN_LEASE_MS = 60_000;
 
 /**
  * BEGIN with server-side limits. SET LOCAL ends with the transaction, so it is right on a pooled connection too. A
- * statement our closed socket left waiting ends by itself, and so does a transaction whose drain died during its send.
+ * statement our closed socket left waiting ends by itself, and so does a transaction whose drain died in it.
  */
 export const BEGIN_BOUNDED = `BEGIN; SET LOCAL statement_timeout = ${DRAIN_DB_TIMEOUT_MS}; `
   + `SET LOCAL lock_timeout = ${DRAIN_DB_TIMEOUT_MS - 100}; SET LOCAL idle_in_transaction_session_timeout = 15000`;
