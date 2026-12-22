@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/migrations/0016_purge_role_columns.sql",
+  "publishedSha256": null,
+  "candidateSha256": "f5110dfeb2ab1c16562fa13b97d7957a22c7ebf560744bdcea184c36e5a9ea4e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-061d: the purge runs as the real purge role without a row lock; migration 0016 narrows that role"
+}
