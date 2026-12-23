@@ -1,11 +1,13 @@
 // YL-061a: the mail trigger Worker. Separate from the site Worker (../../wrangler.jsonc, preview
 // only): its own name, no route, no custom domain, no workers.dev URL, no binding of any kind.
-// Its only job is a 5-minute timer that calls the site's GET /api/mail (src/index.ts).
+// Its job is a 5-minute timer that calls the site's GET /api/mail; one run a day also asks GitHub when our timers
+// there last ran and tells the site, behind the variable TIMER_WATCH_ENABLED (src/index.ts).
 //
 // Closed until the founder's steps in docs/operations/mail-trigger.md. No value lives in this file:
 //   - the secret MAIL_CRON_SECRET is set with
 //     `wrangler secret put MAIL_CRON_SECRET --config workers/mail-trigger/wrangler.jsonc`;
-//   - the variables MAIL_DRAIN_BASE_URL and LEADS_ENABLED are set in the dashboard. `keep_vars`
+//   - the variables MAIL_DRAIN_BASE_URL and LEADS_ENABLED, for the daily question also TIMER_WATCH_REPOSITORY and
+//     TIMER_WATCH_ENABLED, are set in the dashboard. `keep_vars`
 //     keeps them across later deploys (without it, a deploy would wipe them and close the Worker
 //     silently). Absent values mean closed (src/index.ts).
 // tests/mail-trigger-worker.test.ts pins this file.

@@ -55,6 +55,7 @@ import type {
 } from "@/server/mail-types";
 import { isDataRequestProduct } from "@/server/data-requests";
 import { staffNotice } from "@/server/staff-notice";
+import { isTimerNote } from "@/server/timer-note";
 
 /**
  * WEB-069 slice 2: this module is the public face of the outbox consumer. The
@@ -218,6 +219,13 @@ interface OutboxRow {
  */
 async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boolean): Promise<Resolution> {
   if (!isDeliverable(row.event_type)) return { kind: "blocked" };
+
+  if (row.event_type === "lead_internal_route" && isTimerNote(row.payload_json)) {
+    // YL-030: a note about a timer of ours. No lead stands behind it and no person in it.
+    const internalRoute = resolveMailIdentity().internalRoute;
+    if (!internalRoute.ready) return { kind: "blocked" };
+    return { kind: "send", to: internalRoute.value.address, locale: STAFF_PROCESS_LOCALE, displayLocale: null };
+  }
 
   if (row.event_type === "lead_internal_route") {
     // The lead must still exist.

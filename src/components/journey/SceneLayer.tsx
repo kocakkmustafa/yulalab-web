@@ -14,7 +14,8 @@ const BRAND_ALPHA = 0.16;
 export const middleOf = (top: number, height: number, windowHeight: number): number =>
   height > 0 ? Math.max(0, 1 - Math.abs(top + height / 2 - windowHeight / 2) / height) : 0;
 
-const wrap: CSSProperties = { position: "absolute", inset: 0, zIndex: -1, pointerEvents: "none", maskImage: "linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent)" };
+/** `contain`: whatever is drawn in here can neither move the page nor make it longer. It is no scroll box, so the canvas still sticks. */
+const wrap: CSSProperties = { position: "absolute", inset: 0, contain: "layout paint", zIndex: -1, pointerEvents: "none", maskImage: "linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent)" };
 const stage: CSSProperties = { position: "sticky", top: 0, display: "block", width: "100%", height: "100vh", color: "rgb(var(--yula-ink-300))", maskImage: "linear-gradient(#000, transparent 42%, transparent 58%, #000)" };
 
 function drawGrid(ctx: CanvasRenderingContext2D, w: number, h: number, scrolled: number) {

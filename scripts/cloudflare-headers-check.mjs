@@ -33,7 +33,7 @@ const CLASSES = {
   "page (Worker)": ["/", "/privacy", "/contact", "/lab", ["/privacy", { rsc: "1" }], ["/", {}, "HEAD"], ["/", {}, "POST", "x"]],
   "redirect (Worker)": ["/tr", "/tr/privacy", "/EN/privacy", "/links", "/en/links", "/privacy/", "/studio", "/en/studio", "/en/projects/burunfarki/", ...STATIC_ANSWERS.map((url) => `${url}/`), "//evil.example/x"],
   "image (Worker)": ["/_next/image?url=%2Fbrand%2Fyulalab-banner.png&w=640&q=75", ["/_next/image?url=%2Fprojects%2Flifeos%2Ficon.png&w=640&q=75", { accept: "image/webp" }]],
-  API: ["/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/mail/events", "/api/purge",
+  API: ["/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/mail/events", "/api/mail/timers", "/api/purge",
     ["/api/leads", ...JSON_POST, "{}"], ["/api/events", ...JSON_POST, "{}"], ["/api/data-request", ...JSON_POST, JSON.stringify({ token: TOKEN })], ["/api/leads", {}, "OPTIONS"]],
   "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
   // Build output and settings that must never have an address.

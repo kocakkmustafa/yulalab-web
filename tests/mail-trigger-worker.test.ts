@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import worker, { REQUEST_TIMEOUT_MS, triggerMailDrain } from "../workers/mail-trigger/src/index";
+import { WATCHED_TIMERS } from "@/server/timer-note";
+import worker, { isWatchTime, REQUEST_TIMEOUT_MS, triggerMailDrain, WATCH_AT, WATCHED_FILES, watchTimers } from "../workers/mail-trigger/src/index";
 
 /*
  * YL-061a: the Cloudflare mail trigger. Pins that it is narrow (one route, one secret, no request
@@ -92,6 +93,134 @@ describe("one narrow call", () => {
     expect([...new Set(code.match(/\/api\/[a-z-]+/g))]).toEqual(["/api/mail"]);
     expect(code).not.toMatch(/\bCRON_SECRET\b(?<!MAIL_CRON_SECRET)|DATABASE|postgres|PURGE|import /i);
     expect(Object.keys(worker)).toEqual(["scheduled"]); // no fetch handler: nothing can call it over HTTP
+  });
+});
+
+describe("YL-030: the daily question about GitHub's timers", () => {
+  const on = { ...ready, TIMER_WATCH_ENABLED: "1", TIMER_WATCH_REPOSITORY: "owner/some.repo" };
+  const AT = "2026-12-20T03:40:11Z";
+  const run = (more: Record<string, unknown> = {}) => ({ total_count: 9, workflow_runs: [{ event: "schedule", created_at: AT, ...more }] });
+  const slot = { scheduledTime: Date.UTC(2026, 11, 23, WATCH_AT.hour, WATCH_AT.minute) };
+  type Call = { url: string; init: RequestInit };
+  const well = () => Response.json({ heartbeat: "fine", backupWatch: "not_on_yet" });
+  /** GitHub's answer for both lists, the site's for the hand-over, and the status of the mail run. */
+  function network(github: () => Response, site: () => Response = well, drain = 200) {
+    const calls: Call[] = [];
+    const impl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      if (url.startsWith("https://api.github.com/")) return github();
+      return url.endsWith("/timers") ? site() : new Response("{}", { status: drain });
+    }) as unknown as typeof fetch;
+    const told = () => calls.filter(({ url }) => url.endsWith("/timers")).map(({ init }) => JSON.parse(String(init.body)) as unknown);
+    return { calls, impl, told };
+  }
+  const asked = (calls: Call[]) => calls.filter(({ url }) => url.includes("github"));
+  function printed(): string[] {
+    const lines: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((line: string) => { lines.push(line); });
+    return lines;
+  }
+
+  it("asks once per workflow, without a key, only for runs that GitHub started; the secret goes to the site alone", async () => {
+    const net = network(() => Response.json(run()));
+    expect(await watchTimers(on, net.impl)).toEqual({
+      called: true, status: 200, github: { heartbeat: 200, backupWatch: 200 }, words: { heartbeat: "fine", backupWatch: "not_on_yet" },
+    });
+    expect(net.calls).toHaveLength(3);
+    expect(asked(net.calls).map(({ url }) => url)).toEqual(Object.values(WATCHED_FILES).map((file) =>
+      `https://api.github.com/repos/owner/some.repo/actions/workflows/${file}/runs?event=schedule&per_page=1`));
+    for (const { init } of asked(net.calls)) {
+      expect(init.headers).toEqual({ accept: "application/vnd.github+json", "user-agent": "timer-watch" });
+      expect(init.redirect).toBe("manual");
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+    const last = net.calls.at(-1)!;
+    expect(last.url).toBe("https://site.example/api/mail/timers");
+    expect(last.init).toMatchObject({ method: "POST", redirect: "manual", headers: { authorization: "Bearer test-only-mail-secret", "content-type": "application/json" } });
+    expect(net.told()).toEqual([{ heartbeat: { kind: "run", at: AT }, backupWatch: { kind: "run", at: AT } }]);
+  });
+
+  it.each<[string, () => Response, unknown]>([
+    ["no timed run at all", () => Response.json({ total_count: 0, workflow_runs: [] }), { kind: "none" }],
+    ["an old timed run started again by hand", () => Response.json(run({ run_attempt: 2, updated_at: "2026-12-23T06:00:00Z" })), { kind: "run", at: AT }],
+    ["403", () => Response.json({ message: "rate limit" }, { status: 403 }), { kind: "unusable" }],
+    ["429", () => new Response("", { status: 429 }), { kind: "unusable" }],
+    ["404", () => Response.json({}, { status: 404 }), { kind: "unusable" }],
+    ["500", () => new Response("", { status: 500 }), { kind: "unusable" }],
+    ["a redirect", () => new Response(null, { status: 301, headers: { location: "https://elsewhere.example/" } }), { kind: "unusable" }],
+    ["no connection", () => { throw new TypeError("fetch failed"); }, { kind: "unusable" }],
+    ["no answer in time", () => { throw new DOMException("late", "TimeoutError"); }, { kind: "unusable" }],
+    ["not JSON", () => new Response("<html>"), { kind: "unusable" }],
+    ["null", () => Response.json(null), { kind: "unusable" }],
+    ["no list", () => Response.json({ total_count: 0 }), { kind: "unusable" }],
+    ["an empty page although there are runs", () => Response.json({ total_count: 4, workflow_runs: [] }), { kind: "unusable" }],
+    ["a run by hand, whatever was asked", () => Response.json(run({ event: "workflow_dispatch" })), { kind: "unusable" }],
+    ["a time that is none", () => Response.json(run({ created_at: "2026-13-40T03:40:11Z" })), { kind: "unusable" }],
+    ["no time", () => Response.json(run({ created_at: null })), { kind: "unusable" }],
+  ])("%s is passed on as what it is", async (_name, answer, expected) => {
+    const net = network(answer);
+    await watchTimers(on, net.impl);
+    expect(net.told()).toEqual([{ heartbeat: expected, backupWatch: expected }]);
+  });
+
+  it.each([
+    [{ TIMER_WATCH_ENABLED: undefined }, "off"], [{ TIMER_WATCH_ENABLED: "0" }, "off"], [{ TIMER_WATCH_ENABLED: "true" }, "off"],
+    [{ LEADS_ENABLED: "0" }, "leads_closed"], [{ MAIL_CRON_SECRET: "" }, "not_configured"],
+  ])("closed with %o: nobody is asked", async (change, reason) => {
+    const net = network(() => Response.json(run()));
+    expect(await watchTimers({ ...on, ...change }, net.impl)).toEqual({ called: false, reason });
+    expect(net.calls).toEqual([]);
+  });
+
+  it.each(["", "owner", "owner/..", "owner/a/b", "owner/a?x=1", "https://github.com/owner/a", "own er/a"])(
+    "switched on with the repository %j: fails loudly, nobody is asked", async (repository) => {
+      const net = network(() => Response.json(run()));
+      await expect(watchTimers({ ...on, TIMER_WATCH_REPOSITORY: repository }, net.impl)).rejects.toThrow("TIMER_WATCH_REPOSITORY");
+      expect(net.calls).toEqual([]);
+    });
+
+  it("exactly one of the day's 288 runs asks, and none without a time", () => {
+    const runs = Array.from({ length: 288 }, (_, i) => Date.UTC(2026, 11, 23) + i * 300_000);
+    expect(runs.filter(isWatchTime)).toEqual([slot.scheduledTime]);
+    expect(isWatchTime(undefined)).toBe(false);
+  });
+
+  it("in the handler: only at its time, and neither half stops the other", async () => {
+    const lines = printed();
+    let net = network(() => Response.json(run()));
+    vi.stubGlobal("fetch", net.impl);
+    await worker.scheduled({ scheduledTime: slot.scheduledTime + 300_000 }, on);
+    expect(net.calls.map(({ url }) => url)).toEqual(["https://site.example/api/mail"]);
+    await worker.scheduled(slot, ready);
+    expect(net.told()).toEqual([]);
+    expect(lines).toContain("timer-watch skipped: off");
+
+    net = network(() => Response.json(run()), well, 503);
+    vi.stubGlobal("fetch", net.impl);
+    await expect(worker.scheduled(slot, on)).rejects.toThrow("mail drain answered 503");
+    expect(net.told()).toHaveLength(1);
+    expect(lines).toContain("timer-watch heartbeat: GitHub 200, site fine");
+
+    net = network(() => Response.json(run()), () => new Response("", { status: 401 }));
+    vi.stubGlobal("fetch", net.impl);
+    await expect(worker.scheduled(slot, on)).rejects.toThrow("the site answered 401");
+    expect(net.calls.some(({ url }) => url.endsWith("/api/mail"))).toBe(true);
+
+    vi.stubGlobal("fetch", network(() => Response.json(run()), () => new Response("", { status: 503 }), 503).impl);
+    await expect(worker.scheduled(slot, on)).rejects.toThrow("mail drain answered 503; timer watch: the site answered 503");
+  });
+
+  it("an answer of the site that it does not know fails the run and is not printed", async () => {
+    const lines = printed();
+    for (const body of [{ heartbeat: "fine", backupWatch: "other words" }, null, { heartbeat: "fine" }]) {
+      vi.stubGlobal("fetch", network(() => Response.json(run()), () => Response.json(body)).impl);
+      await expect(worker.scheduled(slot, on)).rejects.toThrow("was not understood");
+    }
+    expect(lines.join(" ")).not.toContain("other words");
+  });
+
+  it("asks for the same workflows as the site judges", () => {
+    expect(WATCHED_FILES).toEqual(Object.fromEntries(Object.entries(WATCHED_TIMERS).map(([name, { file }]) => [name, file])));
   });
 });
 

@@ -17,7 +17,7 @@ lease, a second drain answers `200 {"busy": true}` and sends nothing (`docs/oper
 
 The Worker is narrow. It has no request handler, no route, no custom domain and no `workers.dev` URL, so
 nothing can call it from outside. It has no database or other binding, no dependency of its own, and it
-calls one path. It is separate from the site's preview Worker (`wrangler.jsonc` at the repository root).
+calls one path of the site; the daily question, once it is on, adds `/api/mail/timers` and GitHub's public run list. It is separate from the site's preview Worker (`wrangler.jsonc` at the repository root).
 
 ## Closed until every value is set
 
@@ -29,6 +29,9 @@ and ends without error:
 | `MAIL_CRON_SECRET` | secret | the same value as `MAIL_CRON_SECRET` on the site | `wrangler secret put` (founder) |
 | `MAIL_DRAIN_BASE_URL` | variable (text) | the site origin, `https://yulalab.com` (https, no path) | dashboard (founder) |
 | `LEADS_ENABLED` | variable (text) | `1` only while the site's forms are open, else `0` or absent | dashboard (founder) |
+
+Two more variables belong to the daily question about GitHub's timers, which is off without them and never stops the mail
+run: `TIMER_WATCH_ENABLED` and `TIMER_WATCH_REPOSITORY` (`job-alarms.md`, "The caller outside GitHub").
 
 `workers/mail-trigger/wrangler.jsonc` holds no value at all. It sets `keep_vars: true`, so a later
 `wrangler deploy` keeps the dashboard variables instead of wiping them; secrets always survive a deploy.
@@ -92,3 +95,4 @@ Run these from the repository root on the founder's machine. Nothing here was ru
   answers `leaseTakenOver` and logs it (`mail-recovery.md`, step 4).
 - Until the alarm of `docs/operations/job-alarms.md` is switched on, no watcher covers the Cloudflare timer. If it stops, the GitHub backup still drains every
   6 hours, and the heartbeat watches that backup. The external uptime alarm (WEB-007) does not see mail.
+- The daily question about GitHub's timers runs inside this Worker: if the Worker stops, nobody asks.

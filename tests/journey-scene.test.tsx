@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { middleOf, SceneLayer } from "@/components/journey/SceneLayer";
 import { sceneAllowed } from "@/components/journey/scene";
@@ -127,6 +128,11 @@ describe("in the page", () => {
     expect(frames).toHaveLength(2);
     row.remove();
   });
+});
+
+it("is walled off: outside the flow, and its content can neither move the page nor make it longer", () => {
+  const html = renderToStaticMarkup(<SceneLayer />);
+  expect(html).toMatch(/^<div aria-hidden="true" data-journey-scene="" style="position:absolute;inset:0;contain:layout paint;/);
 });
 
 it("a row gives its colour only near the middle", () => {
