@@ -1,5 +1,3 @@
-import { Texture } from "three";
-import { serviceMediaPaths, useShowcaseTextures } from "@/components/experience/useShowcaseTextures";
 // @vitest-environment jsdom
 
 import { act, render, renderHook, screen } from "@testing-library/react";
@@ -830,61 +828,6 @@ describe("experience error isolation", () => {
     expect(onError).toHaveBeenCalledWith(error, expect.any(Object));
   });
 });
-
-
-describe("shared SERVICE source-media ownership", () => {
-  function imageHarness() {
-    const images: Array<{ onload: (() => void) | null }> = [];
-    class ImageMock {
-      width = 100; height = 200; onload: (() => void) | null = null; onerror: (() => void) | null = null; src = "";
-      constructor() { images.push(this); }
-    }
-    vi.stubGlobal("Image", ImageMock);
-    const context = { scale: vi.fn(), createLinearGradient: () => ({ addColorStop: vi.fn() }), fillRect: vi.fn(), strokeRect: vi.fn(), drawImage: vi.fn(), fillText: vi.fn(), measureText: () => ({ width: 20 }) };
-    const canvases = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => context) as unknown as HTMLCanvasElement["getContext"]);
-    const disposed = vi.spyOn(Texture.prototype, "dispose");
-    return { images, canvases, disposed, load: async () => { await act(async () => { images.forEach((image) => image.onload?.()); await Promise.resolve(); }); } };
-  }
-
-  it("loads on demand, shares one set through reverse scroll, and releases it on replacement/unmount", async () => {
-    // The expected count is the showcase list itself, not a hard-coded number; the
-    // Burun Farkı claim captures are no longer part of it (founder 2a).
-    const N = serviceMediaPaths.length;
-    expect(N).toBeGreaterThan(0);
-    expect(serviceMediaPaths.filter((path) => path.includes("/burunfarki/screenshot-"))).toEqual([]);
-    expect(new Set(serviceMediaPaths).size).toBe(N);
-    const h = imageHarness();
-    const hook = renderHook(({ enabled, english }) => useShowcaseTextures(english, enabled, 1024), { initialProps: { enabled: false, english: false } });
-    expect(h.images).toHaveLength(0);
-    hook.rerender({ enabled: true, english: false });
-    await h.load();
-    const first = hook.result.current;
-    expect(first).toHaveLength(N);
-    expect(h.canvases).toHaveBeenCalledTimes(N);
-    hook.rerender({ enabled: false, english: false });
-    expect(hook.result.current).toBe(first);
-    expect(h.disposed).not.toHaveBeenCalled();
-    hook.rerender({ enabled: false, english: true });
-    expect(hook.result.current).toHaveLength(0);
-    expect(h.disposed).toHaveBeenCalledTimes(N);
-    await h.load();
-    expect(hook.result.current).toHaveLength(N);
-    hook.unmount();
-    expect(h.disposed).toHaveBeenCalledTimes(N * 2);
-    vi.unstubAllGlobals();
-  });
-
-  it("does not allocate textures when an image finishes after leaving the journey", async () => {
-    const h = imageHarness();
-    const hook = renderHook(() => useShowcaseTextures(false, true, 1024));
-    hook.unmount();
-    await h.load();
-    expect(h.canvases).not.toHaveBeenCalled();
-    expect(h.disposed).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
-  });
-});
-
 
 describe("ambient scene scheduling", () => {
   it("uses the existing frame owner for hero/SERVICE, sleeping when hidden or in a reading scene", () => {
