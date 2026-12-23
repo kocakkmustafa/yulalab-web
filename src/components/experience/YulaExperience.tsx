@@ -324,6 +324,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   // card's first frame and the page's own load, not alongside hydration.
   const [sceneRequested, setSceneRequested] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  /** The keyboard came to the header or the emblem before their entrance: they are shown at once and stay. */
+  const [controlsShown, setControlsShown] = useState(false);
   const [glyphRotation, setGlyphRotation] = useState<Vec3>([0, 0, 0]);
   const [forceStatic, setForceStatic] = useState(false);
   const linearTarget = useRef<string | null>(null);
@@ -959,6 +961,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
         const lies = TARGET_STAGE[event.target.id];
         if (lies && lies !== heardStage.current) chosenStage.current = lies;
         showCovered(event.target);
+        if (openingStage === "entering" && event.target.matches("header *, [data-yula-glyph-control]") && event.target.matches(":focus-visible")) setControlsShown(true);
       }}
       onBlur={() => { focused.current = null; }}
       onKeyDown={tabIntoStage}
@@ -972,6 +975,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       data-tier={tier}
       data-loader-visible={loaderVisible ? "true" : "false"}
       data-opening-stage={openingStage}
+      data-controls-shown={controlsShown ? "true" : undefined}
       data-experience-fallback={fallbackActive ? "true" : undefined}
       data-mobile-static-default={MOBILE_STATIC_DEFAULT ? "true" : undefined}
       data-mobile-3d={mobile3d ? "true" : undefined}

@@ -225,6 +225,11 @@
   animation: openingUiIn 600ms cubic-bezier(0.16, 1, 0.3, 1) 1400ms backwards;
 }
 
+/* YL-043e: no focus on a control that cannot be seen yet. */
+.journey[data-opening-stage="entering"][data-controls-shown="true"] :is(.experienceHeader, .soundButton, .glyphControl) {
+  animation: none;
+}
+
 @keyframes openingUiIn {
   from { opacity: 0; }
   to { opacity: 1; }

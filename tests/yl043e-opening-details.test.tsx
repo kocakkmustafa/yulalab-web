@@ -378,3 +378,31 @@ describe("the language list says how it opens a language", () => {
     for (const select of phone.container.querySelectorAll("label select")) expect(select.hasAttribute("aria-describedby")).toBe(false);
   });
 });
+
+describe("the header during its entrance", () => {
+  const entering = async () => {
+    const page = await openCard();
+    drawn();
+    for (let step = 0; step < 120 && page.journey.dataset.openingStage !== "entering"; step += 1) await flush(50);
+    expect(page.journey.dataset.openingStage).toBe("entering");
+    return page;
+  };
+  const reach = (link: HTMLElement, byKeyboard: boolean) => {
+    const matches = link.matches.bind(link);
+    link.matches = (selector: string) => (selector === ":focus-visible" ? byKeyboard : matches(selector));
+    act(() => link.focus());
+  };
+  it("is shown at once when the keyboard reaches it", async () => {
+    const { journey, find } = await entering();
+    expect(journey.dataset.controlsShown).toBeUndefined();
+    reach(find("header a"), true);
+    expect(journey.dataset.controlsShown).toBe("true");
+    expect(CSS).toMatch(/\[data-opening-stage="entering"\]\[data-controls-shown="true"\] :is\(\.experienceHeader, \.soundButton, \.glyphControl\) \{\n  animation: none;/);
+  });
+  it("comes in as before for everybody else", async () => {
+    const { journey, find } = await entering();
+    reach(find("header a"), false);
+    await flush(3_000);
+    expect(journey.dataset.controlsShown).toBeUndefined();
+  });
+});
