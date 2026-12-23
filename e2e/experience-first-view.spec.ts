@@ -1,6 +1,7 @@
 import { gzipSync } from "node:zlib";
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { expectPrimaryLink, expectTitle, FIRST_VIEW_LOCALES, PHONE_CONTEXT, PRIMARY_LINK, primaryLinkOf } from "./helpers/first-view";
+import { HOME_HTML_LIMIT, homeLanguages, packedSizes } from "../scripts/quality/home-html.mjs";
 import { defineFirstViewRequests, THREE_MARKERS } from "./helpers/first-view-requests";
 import { defineFirstViewSuite } from "./helpers/first-view-suite";
 
@@ -217,6 +218,22 @@ test.describe("no 3D on this device", () => {
       await context.close();
     }
   });
+});
+
+// YL-041: the roadmap's 40 KB for the first HTML, with the opening on; scripts/quality/js-budget.mjs holds it for the build with it off.
+test("HTML of the home page with the 3D opening: under 40 KB as the visitor gets it, in every language", async ({ request }) => {
+  const languages = homeLanguages();
+  expect(languages.length).toBeGreaterThanOrEqual(14);
+  for (const language of languages) {
+    // No redirect is followed: the site may remember the language before and lead "/" there.
+    const answer = await request.get(language === "tr" ? "/" : `/${language}`, { maxRedirects: 0, headers: { "Accept-Language": language } });
+    expect(answer.status(), language).toBe(200);
+    const html = await answer.body();
+    expect(html.toString("utf8"), language).toContain(`<html lang="${language}"`);
+    const { zstd, brotli, gzip } = packedSizes(html);
+    console.log(`home HTML ${language}: zstd ${zstd}, brotli ${brotli} / ${HOME_HTML_LIMIT} B (gzip ${gzip}, only reported)`);
+    expect.soft(Math.max(zstd, brotli), language).toBeLessThanOrEqual(HOME_HTML_LIMIT);
+  }
 });
 
 // YL-041: scripts named in the HTML of the home page, counted like scripts/quality/js-budget.mjs does for the build with

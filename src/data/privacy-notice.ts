@@ -1,8 +1,10 @@
 import type { Locale } from "@/i18n/locales";
 import type { LegalCompanyChoice, LegalCompanyName } from "@/data/legal-recipients";
 import type { LegalStep } from "@/data/legal-steps";
+import { MAIL_PROVIDER, type MailProvider } from "@/data/mail-provider-switch";
 import type { PrivacyValues } from "@/data/privacy-facts";
 import { NEXT_NOTICE_VERSION } from "@/data/privacy-notice-switch";
+import google from "./mail-sender-google.json";
 import source from "./privacy-notice-text.json";
 
 /**
@@ -40,4 +42,22 @@ export interface PrivacyNotice {
 
 const text = source as unknown as Pick<PrivacyNotice, "values" | "companies" | "sections">;
 
-export const PRIVACY_NOTICE: PrivacyNotice | null = { version: NEXT_NOTICE_VERSION ?? "", ...text };
+/**
+ * The notice for one sender of the mails (YL-094). With Google the sender is the mailbox service: its name, its companies and
+ * one paragraph change, everything else is the same text.
+ */
+export function noticeFor(provider: MailProvider): PrivacyNotice {
+  const notice = { version: NEXT_NOTICE_VERSION ?? "", ...text };
+  if (provider !== "google") return notice;
+  return {
+    ...notice,
+    values: { ...text.values, mailSender: google.mailSender },
+    companies: { ...text.companies, mailSender: text.companies.mailbox },
+    sections: text.sections.map((section) => ({
+      ...section,
+      paragraphs: section.paragraphs.map((paragraph) => (paragraph.text.tr.includes("{mailSender}") ? { ...paragraph, text: google.sending } : paragraph)),
+    })),
+  };
+}
+
+export const PRIVACY_NOTICE: PrivacyNotice | null = noticeFor(MAIL_PROVIDER);

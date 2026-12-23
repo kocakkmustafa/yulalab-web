@@ -1,3 +1,4 @@
+import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { PROCESS_LOCALES, STAFF_PROCESS_LOCALE, type ProcessLocale } from "@/i18n/process-locale";
 import {
   dataRequestTokenKeyring,
@@ -7,6 +8,7 @@ import {
   mailIdentityDiagnosticCodes,
   resolveMailIdentity,
 } from "@/server/mail-identity";
+import { googleMailSetup } from "@/server/mail-google-auth";
 import { MAIL_PROVIDER_KEY_ENV, mailProviderKey } from "@/server/mail-provider";
 import type { OutboxEventType, QueuedMailType } from "@/server/mail-types";
 import { staffNotice } from "@/server/staff-notice";
@@ -70,6 +72,7 @@ export function missingTemplates(): string[] {
   const missing = (Object.keys(HAS_ADDRESS) as QueuedMailType[])
     .filter((type) => HAS_ADDRESS[type]())
     .flatMap(missingTemplatesFor);
+  if (MAIL_PROVIDER === "google") missing.push(...missingProviderSettings());
   const notice = staffNotice();
   if (notice.state === "refused") missing.push(...notice.problems);
   const keyringMissing = dataRequestTokenKeyringMissing();
@@ -82,9 +85,18 @@ export function missingTemplates(): string[] {
   return [...new Set(missing)];
 }
 
+/** The settings of the chosen provider that are missing or not usable. The other provider's do not count. */
+function missingProviderSettings(): readonly string[] {
+  if (MAIL_PROVIDER === "google") {
+    const setup = googleMailSetup();
+    return setup.ready ? [] : setup.problems;
+  }
+  return mailProviderKey() ? [] : [MAIL_PROVIDER_KEY_ENV];
+}
+
 export function dataRequestDeliveryMissingConfig(): string[] {
   const missing = dataRequestTokenKeyringMissing();
-  if (!mailProviderKey()) missing.push(MAIL_PROVIDER_KEY_ENV);
+  missing.push(...missingProviderSettings());
   const identity = resolveMailIdentity().transport;
   missing.push(...mailIdentityDiagnosticCodes(identity));
   missing.push(...missingTemplatesFor("data_request_verification"));
@@ -182,6 +194,8 @@ const TEMPLATE_LOCALES: Record<QueuedMailType, readonly ProcessLocale[]> = {
  */
 function missingTemplatesFor(type: QueuedMailType): string[] {
   if (type === "data_request_staff_notice") return [];
+  // Google keeps no templates: every text is ours (mail-content.ts), and nothing waits for an id.
+  if (MAIL_PROVIDER === "google") return [];
   return TEMPLATE_LOCALES[type]
     .flatMap((locale) => {
       const definition = templateDefinition(type, locale);

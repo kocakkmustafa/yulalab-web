@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/quality/home-html.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "1c6b5dce1505808760f9314a7268b29858b2688898148fde2ccf9db078ba5398",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041i (2026-12-23): Turkish and Polish letters in a typeface file of their own, framer-motion and the unused project card removed, a limit for the HTML of the home page, HTTP/2 rows in the speed comparison"
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/brand/fonts/hanken-grotesk-latin-tr-pl-4fef48e98b78.woff2",
+  "publishedSha256": null,
+  "candidateSha256": "4fef48e98b78a38f46d7424ae3c63927684ba974885aa675968ce5a9ca911ac4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041i (2026-12-23): Turkish and Polish letters in a typeface file of their own, framer-motion and the unused project card removed, a limit for the HTML of the home page, HTTP/2 rows in the speed comparison"
+}

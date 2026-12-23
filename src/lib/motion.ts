@@ -16,6 +16,3 @@ export const DURATION = {
    *  after the route resolves, so the first paint after input is already fading. */
   pageExit: 1.0,
 } as const;
-
-/** Sharp, non-bouncy spring for card/pill hover-lift — a "cool" but restrained lift. */
-export const HOVER_SPRING = { type: "spring", stiffness: 400, damping: 30 } as const;

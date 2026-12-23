@@ -38,7 +38,7 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
 that broke before the provider read it looks the same) waits for a person instead of being retried. It is never lost silently.
 A verification mail makes the opposite choice: the same person may get it up to five times, all with the same link.
 Asking the provider (`MailTransport.reconcile`) would settle it by machine but is **not active in production**:
-the sender for the present provider (SendGrid) has no lookup (it needs a paid add-on), so only tests use it.
+the sender for the present provider (SendGrid) has no lookup (it needs a paid add-on), and the key for Google ([`mail-google.md`](mail-google.md)) may not read, so only tests use it.
 
 **Transaction poolers (Cloudflare Hyperdrive).** The lease keeps nothing in the session, so it holds there too;
 the tests run it with a new connection per transaction. Not run against a real Hyperdrive. Before the mail role
