@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-proof.mjs",
   "publishedSha256": null,
-  "candidateSha256": "0d91ddb68269fbc3da93a544136c4c2a9e75a0adeb0fb84f809b35f7b5f84ea2",
+  "candidateSha256": "92a83a5be2fb21df1b105c942cc93c26e961bb86edd31181086db5cfab851dee",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-031/YL-037: proof command for finished Worker builds proof reads split commands, exported values and both job keys YL-077: /api/health/jobs in the Cloudflare proof YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 68: joined on main cb200bfc YL-084 return: the adapter lists files in one order (pnpm patch), a production deploy asks for the signed file list, the reading list counts the newest runs only. Two independent reviews of the diff. YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions batch 101: joined on main 31971ca5"
+  "reason": "YL-031/YL-037: proof command for finished Worker builds proof reads split commands, exported values and both job keys YL-077: /api/health/jobs in the Cloudflare proof YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 68: joined on main cb200bfc YL-084 return: the adapter lists files in one order (pnpm patch), a production deploy asks for the signed file list, the reading list counts the newest runs only. Two independent reviews of the diff. YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions batch 101: joined on main 31971ca5 batch 102: joined on main 74474a8e"
 }
