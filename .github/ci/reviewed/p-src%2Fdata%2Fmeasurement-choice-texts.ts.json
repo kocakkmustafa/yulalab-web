@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/measurement-choice-texts.ts",
   "publishedSha256": null,
-  "candidateSha256": "b2933248c0733ff5682046c6108d68223575b64e09d3100b9a78fcd26e43968f",
+  "candidateSha256": "089a4bc25bf06b6381c7a75d576a18eebeedf86c9052edfe74dc9c3a627759c4",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079b, YL-103: the choice about visit count and speed measurement"
+  "reason": "YL-079b, YL-103: the choice about visit count and speed measurement YL-029 (2026-12-23): visitor texts of the 14 languages read by an AI session and corrected; tests, record and mails follow"
 }
