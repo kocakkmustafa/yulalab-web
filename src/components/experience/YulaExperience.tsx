@@ -35,6 +35,7 @@ import { useExperienceProgress } from "./useExperienceProgress";
 import { useSmoothScroll } from "./useSmoothScroll";
 import styles from "./Experience.module.css";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { returnToLanguageList } from "@/components/layout/LocaleSwitcher";
 import { applyExperienceTheme } from "./theme";
 
 const STAGE_ORDER = Object.keys(STAGES) as ExperienceStage[];
@@ -373,6 +374,13 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     !compactViewport &&
     webgl === "available" &&
     !canvasFailed;
+  // The new language opens with the card again: its header can take the focus back only when the card is gone.
+  useEffect(() => {
+    if (!mounted || loaderVisible) return;
+    // Not at once: the first state after mounting has no card yet, the next one brings it and takes this back.
+    const frame = requestAnimationFrame(() => returnToLanguageList(rootRef.current?.querySelector<HTMLSelectElement>("header label select")));
+    return () => cancelAnimationFrame(frame);
+  }, [loaderVisible, mounted]);
   const { progress, capture, scrollRange } = useExperienceProgress(timelineEnabled, journeyReturn.current !== null);
   // While the opening card covers the window, the rest of the page is covered too: no Tab goes there, only to the page's skip link. Set on the
   // elements themselves, not through React, so no other component is rendered again for it.

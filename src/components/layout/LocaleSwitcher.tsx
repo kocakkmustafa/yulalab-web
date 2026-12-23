@@ -1,9 +1,22 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { isLocale, LOCALE_LABELS, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
+
+/** A language chosen by keyboard: the new page replaces the list, so the focus goes to the list that stands there now. */
+let chosen: { locale: string; compact: boolean; at: number } | null = null;
+/** The new page and its opening card take no longer; after that the choice is forgotten. */
+const CHOICE_MS = 20_000;
+
+/** The 3D opening asks for its own list, when its card has left (YulaExperience). */
+export function returnToLanguageList(list: HTMLSelectElement | null | undefined): void {
+  if (chosen && performance.now() - chosen.at > CHOICE_MS) chosen = null;
+  if (!chosen || !list) return;
+  if (document.activeElement === document.body) list.focus({ preventScroll: true });
+  if (document.activeElement !== document.body) chosen = null;
+}
 
 type Props = { onNavigate?: () => void; compact?: boolean };
 
@@ -17,6 +30,11 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
   // languages: Enter opens the chosen one, leaving the control takes it back (WCAG 3.2.2).
   const [looking, setLooking] = useState<Locale | null>(null);
   const stepping = useRef(false);
+  const list = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (chosen?.locale !== locale || chosen.compact !== compact || list.current?.closest("[data-yula-experience]")) return;
+    returnToLanguageList(list.current);
+  }, [compact, locale]);
   const shown = looking ?? locale;
 
   // The closed list changes together with the key press; a choice in the opened list comes later.
@@ -30,6 +48,7 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
   const open = (nextLocale: Locale) => {
     setLooking(null);
     if (nextLocale === locale) return;
+    chosen = list.current?.matches(":focus-visible") ? { locale: nextLocale, compact, at: performance.now() } : null;
     // Preserve page sections; private query values never cross locales.
     router.replace(`${pathname}${window.location.hash}`, { locale: nextLocale });
     onNavigate?.();
@@ -40,6 +59,7 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
       <span className="sr-only">{t("language")}</span>
       {compact ? <span aria-hidden="true" dir="ltr" className="font-mono uppercase">{shown.split("-")[0]}</span> : null}
       <select
+        ref={list}
         id={id}
         value={shown}
         onKeyDown={(event) => {

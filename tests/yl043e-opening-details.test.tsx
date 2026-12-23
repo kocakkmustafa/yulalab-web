@@ -248,3 +248,38 @@ it("the pulsing dot comes to rest within five seconds, fully drawn", () => {
   expect(Number(seconds) * Number(times)).toBeLessThanOrEqual(5);
   expect(css, "it ends where it rests: no jump").toMatch(/@keyframes scene1-pulse \{\s*0%, 100% \{ opacity: 1; \}/);
 });
+
+describe("after a change of language", () => {
+  async function change(byKeyboard: boolean) {
+    const { find, container } = await open("en");
+    const list = find<HTMLSelectElement>("header label select");
+    const matches = list.matches.bind(list);
+    list.matches = (selector: string) => (selector === ":focus-visible" ? byKeyboard : matches(selector));
+    list.focus();
+    if (byKeyboard) fireEvent.keyDown(list, { key: "ArrowDown" });
+    fireEvent.change(list, { target: { value: "tr" } });
+    if (byKeyboard) fireEvent.keyDown(list, { key: "Enter" });
+    expect(container.contains(document.activeElement)).toBe(true);
+    cleanup();
+    expect(document.activeElement).toBe(document.body);
+    window.history.replaceState(null, "", "/tr");
+    const next = await openCard("tr");
+    expect(next.journey.dataset.loaderVisible).toBe("true");
+    expect(document.activeElement, "nothing behind the card has the focus").toBe(document.body);
+    drawn();
+    await flush(6_000);
+    return next;
+  }
+  it("chosen by keyboard: the focus is on the language list again", async () => {
+    const { find } = await change(true);
+    expect(document.activeElement).toBe(find("header label select"));
+    // Once only: the next page is not touched.
+    cleanup();
+    await open("tr");
+    expect(document.activeElement).toBe(document.body);
+  });
+  it("chosen by mouse: no focus ring appears by itself", async () => {
+    await change(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+});
