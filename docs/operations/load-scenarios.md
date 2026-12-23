@@ -115,7 +115,9 @@ pnpm exec tsx scripts/ops/load/run.ts mixed --out <directory outside the reposit
 
 One at a time, on a quiet computer. macOS holds only 128 waiting connections: many visitors who arrive in the same second
 can get `connection` errors there that are the computer's, not the site's. `tests/load-dry-run.test.ts` runs a handful of requests through the same parts on every
-change.
+change, and `tests/load-walk.test.ts` walks `mail-503` with both senders and `quota-day` with Google from start to verdict: faster,
+with four visitors, on made-up pages. The other scenarios, `mail-limit` with either sender and `quota-day` with SendGrid
+among them, run as a whole only by hand.
 
 ## What this cannot say
 

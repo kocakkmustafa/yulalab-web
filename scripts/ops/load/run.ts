@@ -39,7 +39,7 @@ export const computer = () => ({
 const MAIL_RUN = { headers: { authorization: "Bearer load-test-only-mail-secret" } };
 const timed = (ms: readonly number[]) => figuresOf(ms.map((value) => ({ ms: value, outcome: "ok" as const, status: 0 })));
 
-export async function runScenario(scenario: Scenario, { scale = 1, read = machine, command, sender = MAIL_PROVIDER, databaseUrl }: { sender?: MailProvider; /** A throw-away server that is already there. */ databaseUrl?: string; scale?: number; read?: () => Machine; command?: readonly string[] } = {}) {
+export async function runScenario(scenario: Scenario, { scale = 1, read = machine, command, sender = MAIL_PROVIDER, databaseUrl, way, mailEverySeconds = 10 }: { /** See the driver. */ way?: readonly string[]; mailEverySeconds?: number; sender?: MailProvider; /** A throw-away server that is already there. */ databaseUrl?: string; scale?: number; read?: () => Machine; command?: readonly string[] } = {}) {
   const before = read();
   if (scenario.quotaUsedUp && new Date(Date.now() + 86_400_000).getUTCDate() === 1) throw new Error("not on the last day of a month");
   if (scenario.quotaOfDay && new Date().getUTCHours() === 23) throw new Error("not in the last hour of a day in UTC");
@@ -67,7 +67,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
       ...(scenario.quotaUsedUp ? settings.quotaUsedUp : scenario.quotaOfDay ? settings.quotaOfDay : {}),
     }, command);
     closers.push(site.stop);
-    const driver = createDriver(site.address, { run: `r${Date.now().toString(36)}` });
+    const driver = createDriver(site.address, { run: `r${Date.now().toString(36)}`, way });
     closers.push(async () => driver.close());
 
     await driver.warmUp();
@@ -90,7 +90,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
         lowest = Math.min(lowest, free);
         if (free < MIN_FREE_PERCENT) stop(`free memory ${free} %`);
       }
-      if (ticks % 10 === 0 && scenario.writes) {
+      if (ticks % mailEverySeconds === 0 && scenario.writes) {
         mailRun = Promise.all([driver.send("mail-run", "/api/mail", MAIL_RUN), readQueue(database.admin)]).then(([, now]) => {
           queue.longest = Math.max(queue.longest, now.waiting);
           if (now.waiting) queue.oldestSeconds = Math.max(queue.oldestSeconds, Math.round(now.oldestSeconds));

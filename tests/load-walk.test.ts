@@ -5,27 +5,35 @@ import type { Sender } from "../scripts/ops/rehearsal/mailbox";
 import { requireTestDatabaseUrl } from "./helpers/attribution-db";
 
 /**
- * YL-110: scenarios of the load tool from their start to their verdict: the tool's own way, the site's real handlers,
- * made-up pages and few visitors. The built site under the whole load is load-scenarios.yml.
+ * YL-110: scenarios of the load tool from their start to their verdict: the tool's own way, the site's real handlers and
+ * made-up pages. Same submissions and limits, but sent faster, with four visitors for a few seconds and a mail run every
+ * second. `mail-503` with both senders, because only there they differ. Every scenario with each sender, at its own pace on
+ * the built site, is load-scenarios.yml.
  */
-async function walk(id: string, sender: Sender, built = sender) {
+const VISITORS = 4;
+/** In turn, not by chance: the first four turns alone meet a support and a legal page, however slow the computer is. */
+const WAY = ["/", "/support", "/privacy", "/contact"];
+
+async function walk(id: string, sender: Sender, built = sender, holdSeconds = 6) {
+  const whole = SCENARIOS.find((one) => one.id === id)!;
   const scenario = {
-    ...SCENARIOS.find((one) => one.id === id)!,
-    visitors: { stages: [{ sessions: 4, rampSeconds: 1, holdSeconds: 25 }], quietSeconds: 0, shares: { page: 4, read: 0, write: 0 } },
+    ...whole, writes: whole.writes!.map((plan) => ({ ...plan, perSecond: plan.perSecond * 5 })),
+    visitors: { stages: [{ sessions: VISITORS, rampSeconds: 0.5, holdSeconds }], quietSeconds: 0, shares: { page: VISITORS, read: 0, write: 0 } },
   };
   const { raw, verdict } = await runScenario(scenario, {
-    sender, databaseUrl: requireTestDatabaseUrl(), read: () => ({ load: 1, freePercent: 90 }),
+    sender, databaseUrl: requireTestDatabaseUrl(), read: () => ({ load: 1, freePercent: 90 }), way: WAY, mailEverySeconds: 1,
     command: ["--import", "tsx", "tests/helpers/rehearsal-site.ts", built, "pages"],
   });
   // How late this computer is, is not judged here: everything else is.
   return { raw, red: verdict.checks.filter((check) => !check.ok && !check.time).map(({ name, measured }) => `${name}: ${measured}`) };
 }
 
-describe("a scenario from start to verdict", { timeout: 300_000 }, () => {
-  it.each([["mail-503", "google"], ["mail-503", "sendgrid"], ["mail-limit", "google"], ["mail-limit", "sendgrid"]] as const)("%s with %s: every mail leaves once in the end", async (id, sender) => {
-    const { raw, red } = await walk(id, sender);
+describe("a scenario from start to verdict", { timeout: 180_000 }, () => {
+  it.each(["google", "sendgrid"] as const)("mail-503 with %s: every mail leaves once in the end", async (sender) => {
+    const { raw, red } = await walk("mail-503", sender);
     expect([raw.stopped, red]).toEqual([null, []]);
-    expect(raw.during!.mailsOpen > 0).toBe(id === "mail-503" && sender === "google"); // Only Google's 503 leaves it open.
+    expect(raw.during!.mailsOpen > 0).toBe(sender === "google"); // Only Google's 503 leaves it open.
+    expect(raw.legal!.answers).toBeGreaterThanOrEqual(2);
   });
   it("quota-day: the day is filled and not passed", async () => {
     if (new Date().getUTCHours() === 23) return expect(walk("quota-day", "google")).rejects.toThrow("last hour of a day");
@@ -33,6 +41,6 @@ describe("a scenario from start to verdict", { timeout: 300_000 }, () => {
     expect([raw.stopped, red]).toEqual([null, []]);
   });
   it("a site that asks the other sender is red", async () => {
-    expect((await walk("mail-503", "google", "sendgrid")).raw.stopped).toMatch(/^the site asked the other mail sender \d+ times$/);
+    expect((await walk("mail-503", "google", "sendgrid", 2)).raw.stopped).toMatch(/^the site asked the other mail sender \d+ times$/);
   });
 });

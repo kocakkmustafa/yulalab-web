@@ -355,11 +355,10 @@ export function traffic(day: Day, count: number, perSecond: number) {
   return { sent, all };
 }
 /** On a busy computer the first answer can take longer than the pause before a change; a change before it would show nothing. */
-export async function someoneAccepted({ sent }: ReturnType<typeof traffic>, into: Notes) {
+export async function someoneAccepted({ sent }: { sent: readonly { word: string }[] }, into: Notes) {
   const from = performance.now();
   while (!sent.some(({ word }) => word === "accepted") && performance.now() < from + 15_000) await wait(20);
-  const waited = Math.round(performance.now() - from);
-  if (waited > 500) into.lines.push(`The first answer was slow: the change waited ${waited} ms longer for it.`);
+  into.lines.push(`The change waited ${Math.round(performance.now() - from)} ms longer for the first accepted form.`);
 }
 /** The mail timer in fast motion, so that mails are on their way while the forms close. */
 export function mailTimer(day: Day) {

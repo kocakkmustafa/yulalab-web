@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { cacheAnswer, createDriver, madeUpAddress } from "../scripts/ops/load/driver";
 import { evaluate, figuresOf, reconcile } from "../scripts/ops/load/evaluate";
 import { SCENARIOS, type WritePlan } from "../scripts/ops/load/scenarios";
-import { acceptedOf, readMails, readRows, setFault, siteSettings, startWire } from "../scripts/ops/load/stand";
+import { acceptedOf, attemptsSpent, readMails, readRows, setFault, siteSettings, startWire } from "../scripts/ops/load/stand";
 import { type Box, type Mail, startBoxes } from "../scripts/ops/rehearsal/mailbox";
 import { resetRequestGateCache } from "@/server/request-gate";
 import { testDatabaseUrl } from "./helpers/attribution-db";
@@ -223,15 +223,16 @@ describe("dry run", () => {
     expect(await count()).toMatchObject({ unanswered: 0, accepted: 1, found: 1, duplicates: 0 });
   }, 60_000);
 
-  it("a provider that answers 503 keeps the mail in the queue, and it leaves once", async () => {
+  it.each(["mail-503", "mail-limit"] as const)("%s: the mail stays in the queue, no attempt is spent, and it leaves once", async (fault) => {
     const driver = newDriver("dry5");
-    await setFault("mail-503", true, { wire, box, admin: database.admin });
+    await setFault(fault, true, { wire, box, admin: database.admin });
     try {
       await driver.write(people("contact", 1));
       expect((await mailRun(driver)).status).toBe(503);
       expect(await mailsNow()).toMatchObject({ accepted: 0, waiting: 1 });
+      expect(await attemptsSpent(database.admin)).toBe(0);
     } finally {
-      await setFault("mail-503", false, { wire, box, admin: database.admin });
+      await setFault(fault, false, { wire, box, admin: database.admin });
     }
     expect((await mailRun(driver)).status).toBe(200);
     expect(await mailsNow()).toEqual({ accepted: 1, twice: 0, waiting: 0, unknown: 0, summary: 0, lost: 0 });

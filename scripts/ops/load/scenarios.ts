@@ -200,5 +200,11 @@ export function pickPage(locale: Locale, at: number): Page {
   const { path, legal } = pick(PAGES, at);
   return { path: localePath(locale, path), locale, legal };
 }
+/** A named one of these pages; another name is a fault of the caller. */
+export function pageOf(locale: Locale, wanted: string): Page {
+  const found = PAGES.find(([{ path }]) => path === wanted);
+  if (!found) throw new Error(`no such page of the visitors: ${wanted}`);
+  return { path: localePath(locale, wanted), locale, legal: found[0].legal };
+}
 export const ALL_PAGES: readonly Page[] = SUPPORTED_LOCALES.flatMap((locale) =>
   PAGES.map(([{ path, legal }]) => ({ path: localePath(locale, path), locale, legal })));
