@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "patches/@opennextjs__cloudflare@1.21.1.patch",
+  "publishedSha256": null,
+  "candidateSha256": "3fb62c18adbcfddb2a6c1736f5a98dc04ac2676eb0f7d3407449fb7a44eeeb78",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-084 return: the adapter lists files in one order (pnpm patch), a production deploy asks for the signed file list, the reading list counts the newest runs only. Two independent reviews of the diff."
+}
