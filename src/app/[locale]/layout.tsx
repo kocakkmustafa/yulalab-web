@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { Fragment } from "react";
+import { Activity, Fragment } from "react";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { pickMessages, SHELL_MESSAGE_PATHS } from "@/i18n/client-namespaces";
@@ -11,6 +11,7 @@ import { Footer } from "@/components/layout/Footer";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { SiteEffects } from "@/components/layout/SiteEffects";
 import { FontPreload } from "@/components/layout/FontPreload";
+import { InlineScript } from "@/components/common/InlineScript";
 import { StructuredData } from "@/components/common/StructuredData";
 import { routing } from "@/i18n/routing";
 import { localeAlternates, OG_LOCALES } from "@/i18n/locales";
@@ -21,7 +22,6 @@ import { company } from "@/data/company";
 import { studioEnabled } from "@/server/studio-surface";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
-import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
 import { fieldSpeedScript } from "@/lib/field-speed";
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
 import { activePurposes } from "@/lib/measurement-choice";
@@ -137,7 +137,7 @@ export default async function LocaleLayout({
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLORS.dark} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP + fieldSpeedScript() }} />
-        <script dangerouslySetInnerHTML={{ __html: MONO_LATER_SCRIPT }} />
+        <InlineScript name="monoLater" />
       </head>
       <body className="bg-ink-900 text-ink-50 antialiased">
         <StructuredData />
@@ -155,7 +155,8 @@ export default async function LocaleLayout({
             <main id="main-content" tabIndex={-1} className="main-focus-target">
               <PageTransition>{children}</PageTransition>
             </main>
-            <Footer studioEnabled={studioOpen} />
+            {/* YL-041: a part of its own for React, see the home page: a tap before React has taken over does not wait for it. */}
+            <Activity><Footer studioEnabled={studioOpen} /></Activity>
           </SceneHost>
           </ThemeProvider>
         </NextIntlClientProvider>

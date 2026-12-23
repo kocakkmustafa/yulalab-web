@@ -1,3 +1,4 @@
+import { Activity } from "react";
 import { localized, text } from "@/lib/localized";
 import { isLocale, localePath } from "@/i18n/locales";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -284,7 +285,9 @@ export default async function LandingPage({
         <TrackView event="home_view" />
         <YulaExperience products={experienceProducts} copy={copy} />
         <PageWithout3d />
-        <HomeScenes locale={locale} now={now} />
+        {/* YL-041: a part of its own. A tap on the opening before React has taken over the page makes React take over what is
+            tapped at once; without this line that was the whole page. Activity, not Suspense: Suspense moves large markup. */}
+        <Activity><HomeScenes locale={locale} now={now} /></Activity>
       </>
     );
   }

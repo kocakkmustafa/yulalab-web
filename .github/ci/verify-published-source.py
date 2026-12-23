@@ -707,7 +707,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (e7f8ada3… → e546a43b…, `shasum -a 256`); not a founder or legal approval.
     # YL-041h (2026-12-23, order of 06:55): the animation provider is gone (no page uses its library any more) and a short inline script lets the mono font start after the first paint; texts, metadata and other scripts unchanged
     # (e546a43b… → eb509cf6…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/layout.tsx": "eb509cf6738dfa2c03c6f20336cdfe977f0238161bfbca4317195b759465e0a8",
+    # YL-041l (2026-12-23, order of 19:05): the footer is a part of its own for React (<Activity>), so a tap during loading does not wait for it; the inline script for the mono font is written by <InlineScript>: the same HTML, no second copy in the page data
+    # (eb509cf6… → 3dd9212b…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/layout.tsx": "3dd9212b7b46c2a12ca8c2981fad864c9d59cf2cd08adbaabc7fc0c69213b008",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
@@ -812,7 +814,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the NEXT_LOCALE cookie of an address redirect is
     # Secure in a production build (LOCALE_COOKIE_SECURE from src/i18n/routing.ts; 2 lines changed; on top of YL-SEC-01: d27c1020…df33 -> 96364014…0a94).
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
-    "src/middleware.ts": "c359961f3be5577c8fae562370aae23c6dfcc9c44fcd53a36960ac24d40de612",
+    # YL-041l (2026-12-23, order of 19:30): the language list in the `link` response header is gone; every page for search engines has the same list in its HTML (c359961f… -> 6b0dd629…, `shasum -a 256`); not a founder approval.
+    "src/middleware.ts": "6b0dd629f1983f88c3825c364914f70fc84a208e1300403f025c4747babb4b6e",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
     # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.
