@@ -24,7 +24,7 @@ const VISITORS = [{}, { cookie: "NEXT_LOCALE=de" }, { "accept-language": "en-US,
 
 // class -> addresses. An entry is a path, or [path, headers, method, body].
 const CLASSES = {
-  "file (assets)": ["/icon.svg", "/portfolio-registry.json", "/manifest.webmanifest", "/brand/yulalab-banner.png", "/.well-known/security.txt"],
+  "file (assets)": ["/icon.svg", "/portfolio-registry.json", "/manifest.webmanifest", "/brand/yulalab-banner.png", "/brand/fonts/hanken-grotesk-latin-1f21c6eaa000.woff2", "/.well-known/security.txt"],
   "page (assets)": ["/en", "/de/privacy", "/zh-Hans/projects/lifeos", ["/en/privacy", { rsc: "1" }]],
   "redirect (assets)": ["/projects/burunfarki", "/case-studies/x", "/en/", "/delete-account/braavolabs"],
   "wrong method (assets)": [["/en", {}, "POST", "x"]],

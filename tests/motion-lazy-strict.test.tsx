@@ -34,7 +34,10 @@ describe("framer-motion via LazyMotion", () => {
     expect(text).toContain('reducedMotion="user"');
     // WEB-008: the features load as their own chunk (async loader), not in the first-load JS.
     expect(text).toMatch(/<LazyMotion features=\{loadMotionFeatures\} strict>/);
-    expect(text).toMatch(/const loadMotionFeatures = \(\) => import\("@\/lib\/motion-features"\)\.then\(\(mod\) => mod\.default\);/);
+    expect(text).toMatch(/const importMotionFeatures = \(\) => import\("@\/lib\/motion-features"\)\.then\(\(mod\) => mod\.default\);/);
+    // YL-041b: and only once the first view is done; the behaviour is in tests/after-first-view.test.tsx.
+    expect(text).toMatch(/afterFirstView\(\(\) => importMotionFeatures\(\)\.then\(resolve, reject\)\);/);
+    expect(text.match(/importMotionFeatures\(\)/g)).toHaveLength(1);
     expect(text).not.toMatch(/import[^;]*\bdomAnimation\b[^;]*from\s*["']framer-motion["']/);
     expect(text).not.toMatch(/import[^;]*\bdomMax\b/);
     expect(text).not.toMatch(/features=\{domMax\}/);

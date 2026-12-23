@@ -12,7 +12,6 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async ({ namespace }: { namespace: string }) => (key: string) => `${namespace}.${key}`,
 }));
 vi.mock("next/font/google", () => ({
-  Hanken_Grotesk: () => ({ variable: "font-sans-var" }),
   IBM_Plex_Mono: () => ({ variable: "font-mono-var" }),
 }));
 vi.mock("@/i18n/navigation", () => ({ Link: () => null, redirect: vi.fn(), usePathname: vi.fn(), useRouter: vi.fn(), getPathname: vi.fn() }));

@@ -10,6 +10,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import type { ExperienceCopy, ExperienceProduct } from "@/components/experience/types";
 import { localePath, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { text } from "@/lib/localized";
+import { publicRegistry } from "@/data/public-registry";
 import tr from "../messages/tr.json";
 import en from "../messages/en.json";
 import es from "../messages/es-419.json";
@@ -100,7 +101,10 @@ describe.each(["fr", "ja", "ar"] as const)("experience catalogue integration in 
     const first = product.claims[0];
     expect(screen.getAllByText(first.statement).length).toBeGreaterThan(0);
     // K9: an internal path is never printed; a public source is an LTR link.
-    for (const claim of product.claims) {
+    // The path itself is read from the register: the page data no longer carries it (YL-041).
+    const own = publicRegistry.find((record) => record.slug === product.slug)!.claims;
+    for (const { id } of product.claims) {
+      const claim = own.find((item) => item.id === id)!;
       if (/^https?:\/\//.test(claim.source)) {
         const link = screen.getAllByRole("link").find((item) => item.getAttribute("href") === claim.source)!;
         expect(link.closest("dd")?.getAttribute("dir")).toBe("ltr");

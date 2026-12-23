@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/common/StructuredData.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "70d4fa810a5e9d915456c1b44424c4b395243d3c971d63193dbc2c1099c639ba",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits"
+}

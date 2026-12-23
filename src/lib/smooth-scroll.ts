@@ -1,4 +1,5 @@
 import type Lenis from "lenis";
+import { afterFirstView } from "@/lib/after-first-view";
 
 /** Referans olcumu: tek tekerlek 300 px ~ 1 sn atalet (lerp ~0.1). */
 export const SITE_SMOOTH_LERP = 0.1;
@@ -27,12 +28,14 @@ export function startSiteSmoothScroll(win: Window = window): () => void {
   let lenis: Lenis | null = null;
   let loading = false;
   let stopped = false;
+  let firstViewDone = false;
 
   // WEB-008: Lenis is fetched only where it runs (fine pointer, motion allowed), after
-  // hydration; phones and the first-load JS never carry it.
+  // hydration; phones and the first-load JS never carry it. YL-041b: and once the first view is
+  // done or the visitor acts, whichever comes first.
   const sync = () => {
     const allowed = smoothScrollAllowed(win);
-    if (allowed && !lenis && !loading) {
+    if (allowed && firstViewDone && !lenis && !loading) {
       loading = true;
       void import("lenis").then(({ default: LenisClass }) => {
         loading = false;
@@ -48,7 +51,10 @@ export function startSiteSmoothScroll(win: Window = window): () => void {
     }
   };
 
-  sync();
+  const cancelWait = afterFirstView(() => {
+    firstViewDone = true;
+    sync();
+  }, win);
   let frame = 0;
   const mo = new MutationObserver(() => {
     if (frame) return;
@@ -63,6 +69,7 @@ export function startSiteSmoothScroll(win: Window = window): () => void {
 
   return () => {
     stopped = true;
+    cancelWait();
     mo.disconnect();
     if (frame) win.cancelAnimationFrame(frame);
     for (const q of queries) q?.removeEventListener?.("change", sync);
