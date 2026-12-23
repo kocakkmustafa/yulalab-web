@@ -361,7 +361,7 @@ describe("the deleting job", () => {
       const text = `${words} The numbers are not shown here: scripts/ops/purge-count-report.ts.\n`;
       return { code: 0, shown: text, summary: text };
     };
-    const tried = says("The dry run worked: the deletion can run. Nothing was deleted.");
+    const tried = says("The dry run worked: the database answered for every table. Nothing was deleted.");
     const deleted = says("The deletion ran to its end.");
     await due();
     expect(await purge()).toEqual(tried);

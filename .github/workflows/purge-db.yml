@@ -110,7 +110,7 @@ jobs:
           exit 1
         fi
         if [ "$DRY_RUN" = "true" ]; then
-          said="The dry run worked: the deletion can run. Nothing was deleted."
+          said="The dry run worked: the database answered for every table. Nothing was deleted."
         else
           said="The deletion ran to its end."
         fi

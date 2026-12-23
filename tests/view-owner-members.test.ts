@@ -53,6 +53,9 @@ describe.each(GROUPS)("a wrong member of the view owner ($schema)", ({ schema, l
       }
     };
     await db.apply(text); // as it should be: nothing to refuse
+    for (const login of LOGINS) { // a login without its setting would not be looked at
+      await expect(db.apply(`SELECT set_config('yulalab.${login}_role', '', true); ${text}`), login).rejects.toThrow("must name existing roles");
+    }
     await refuses("a login", `ALTER ROLE ${owner} LOGIN`, `ALTER ROLE ${owner} NOLOGIN`);
     await refuses("past row security", `ALTER ROLE ${owner} BYPASSRLS`, `ALTER ROLE ${owner} NOBYPASSRLS`);
     await refuses("somebody else who inherits", `GRANT ${owner} TO ${stranger} WITH INHERIT TRUE, SET FALSE`, `REVOKE ${owner} FROM ${stranger}`);
