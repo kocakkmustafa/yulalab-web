@@ -1,0 +1,4 @@
+# YL-084: the public key that may sign the file list of a release. A public key is no secret; the private half never comes here.
+# One line, without a name or address behind the key. How it is made and used: docs/operations/final-candidate.md
+#   yula-lab-release namespaces="yulalab-release" ssh-ed25519 <key>
+# No key is named yet: every signature is refused.

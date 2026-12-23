@@ -107,7 +107,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Post-switch URL matrix from two networks, mail in/out | all pass | after switch: WEB-007 |
 | 72 h watch after switch | no P0/P1 | after switch |
 | SBOM and license report | artifact per CI run | met (CI steps "Production SBOM and license report", merged #293) |
-| Reproducible and signed build | same input gives the same output; signed | not verified (no reproducibility check or signing step on `main`; a static site has no store binary to sign) |
+| Reproducible and signed build | same input gives the same output; signed | open: YL-084 (tools: [`final-candidate.md`](final-candidate.md)); closes on the last commit with two equal outputs and the signed file list; waits for founder: signing key |
 | Candidate commit and live readback | live equals candidate | after switch (`python3 -I scripts/release/live-readback.py`) |
 
 ## 11. Documentation

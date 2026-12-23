@@ -1,0 +1,98 @@
+# The last commit (YL-084)
+
+What is read, compared and signed on the commit that goes live. One command per step. Nothing here publishes anything, and
+until the last commit is named every run is a rehearsal and says so. The day itself: [`cut-over.md`](cut-over.md), the build
+and its deploy: [`production-profile.md`](production-profile.md).
+
+## The steps, in this order
+
+`<commit>` is the full name of the last commit on main. All of it in a clean checkout of exactly that commit; files that
+the steps write lie outside the checkout.
+
+| # | Step | Who | Good when |
+|---|---|---|---|
+| 1 | **Two clean outputs.** Actions > "Two clean outputs of one commit" > Run workflow, on main while `<commit>` is its newest commit, or on a branch that points at it | Git manager | `SAME` in the job "The two outputs are the same" |
+| 2 | **What GitHub knows.** `node scripts/ops/last-reading.mjs ask <commit>` prints the reading commands; they write `../github.json` | Git manager | the file exists |
+| 3 | **The reading list.** `node scripts/ops/last-reading.mjs read <commit> --github ../github.json --items <task table> --sheet ../sheet.json --candidate` | operator | `CANDIDATE · NOTHING OPEN, ALL READ` |
+| 4 | **Build and list.** `node scripts/cloudflare-profile.mjs build-production`, then `node scripts/ops/release-list.mjs make ../release.json` | operator | `LIST WRITTEN`, without the word rehearsal |
+| 5 | **Signature** of `../release.json`, see below | founder | the file `release.json.sig` exists |
+| 6 | **Check, right before the deploy.** `node scripts/ops/release-list.mjs check ../release.json --expect-sha <commit> --signature ../release.json.sig` | operator | `SAME AND SIGNED` |
+| 7 | **The same command once more, right after the deploy**: what was handed over is still what was signed | operator | `SAME AND SIGNED` |
+
+Any other answer is a stop. A new commit, however small, starts again at step 1. The list, the signature and the reading are
+kept with the record of the day, outside this repository.
+
+## 1. Two clean outputs (`scripts/ops/clean-builds.mjs`)
+
+Two machines build the same commit from nothing, without a cache, exactly as `build-production` does. Then names, sizes and
+SHA-256 of all files are compared, and the links. What may differ is a closed list in the script (`NAMED`):
+
+| May differ | Cause | Why it stays |
+|---|---|---|
+| build id | Next draws one for each build | a fixed one is a change of `next.config.mjs`, and two builds of one commit with other switches would then share cached files |
+| three preview keys, one key for server actions | Next draws them | they must be secret; made from the public commit, anyone could work them out |
+| build time of the Worker (`.open-next/cloudflare/init.js`) | OpenNext writes it | it belongs to the tool |
+| `builtAt` in `/version.json` | our own statement of the build time | it is meant to differ |
+
+Each value is read at the one place where the build writes it, must have its known form, and is taken out before anything
+leaves the machine. So no key lies in the files of the run, and the copy cannot be published. A value that is gone or looks
+different makes the step red: then the list is out of date. Each run also puts three faults into one copy (one bit, one page
+missing, one file more), and each must be found.
+
+## 2. The file list (`scripts/ops/release-list.mjs`)
+
+`make` writes every file of the output with size and SHA-256, every link, the commit, the build id, and the SHA-256 of
+`wrangler.production.jsonc` and `pnpm-lock.yaml`. It refuses an output that `build-production` did not make here from this commit.
+`check` shows every missing, additional or changed file by name. The deploy command copies the page cache to a second place inside the
+output; that is accepted only as a complete and unchanged copy.
+
+## 3. The signature
+
+The list is what gets signed: one small text that fixes every file. Only the founder signs, on their own machine; the private
+key is never in this repository, in GitHub or with an assistant. The public line is in `scripts/ops/release-signers.txt`. **No key
+is named there today, so every signature is refused.**
+
+Once, before the last commit is named (the line below is a change of its own, reviewed, and part of that commit):
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/yulalab-release -C ""    # asks for a password: do not leave it empty; keep both in the password manager
+cat ~/.ssh/yulalab-release.pub                           # only this line is given to the operator
+```
+
+In `release-signers.txt` it becomes `yula-lab-release namespaces="yulalab-release" ssh-ed25519 <key>`. A hardware key works too
+(`-t ed25519-sk`); it then also needs a touch for each signature.
+
+For each list, after comparing its SHA-256 with the one the operator read out (`shasum -a 256 release.json`):
+
+```bash
+ssh-keygen -Y sign -f ~/.ssh/yulalab-release -n yulalab-release release.json    # writes release.json.sig
+```
+
+A lost or seen key: its line is replaced by a reviewed change, which is a new last commit.
+
+**Why not GitHub's attestation?** It signs that a workflow of this repository built a file. Here the output that goes live
+is built on the operator's machine, because the guard refuses every automatic job; the workflow would need write access, which no
+workflow of the checks has; and it is the workflow's signature, not the founder's. `ssh-keygen` is part of macOS and Ubuntu, needs no
+account, no network and no new package, and the act stays the founder's.
+
+## 4. The reading list (`scripts/ops/last-reading.mjs`)
+
+| Part | Read from | Open when |
+|---|---|---|
+| Gates | the file of step 2: every job of `ci.yml` and `clean-builds.yml`, and the checks GitHub requires | the newest attempt of the newest run is not `success`; earlier attempts are shown |
+| Conditions | the task table (kept outside this repository) and [`acceptance-2.0.md`](acceptance-2.0.md) | a task has an open part; a row is not plainly "met"; the table was read at another commit |
+| Switches | `wrangler.production.jsonc`, the build, the switches in the code, the sheet of the panels | the state differs from [`cut-over.md`](cut-over.md) |
+| Exceptions | `docs/security/components.json` | no end date, or it has passed |
+| Receipts | `.github/ci/reviewed` and its history | the file is newer than its receipt, or only the hash was renewed and not the reason |
+
+What was not given is `NOT READ`, and `NOT READ` is never good. Rows that can only be read after the move are counted apart
+and do not hold the candidate back. The state of a job and the words in the tables are taken as they stand: the command does not
+judge whether a "met" is true.
+
+## Not proven here
+
+- That a Mac and GitHub's Linux machine make the same output. The comparison is Linux with Linux; what goes live is what the
+  signed list says, built on the operator's machine.
+- That wrangler's bundle, made while uploading, is the same twice. The list covers the files wrangler is given. What is live
+  is read by [`health-and-version.md`](health-and-version.md) and step 7 of the day.
+- That the tools themselves (Node, Next, OpenNext) are honest: both copies use the same pinned ones.
