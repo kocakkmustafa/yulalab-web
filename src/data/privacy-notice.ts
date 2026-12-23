@@ -1,19 +1,24 @@
 import type { Locale } from "@/i18n/locales";
+import type { LegalStep } from "@/data/legal-steps";
 import type { PrivacyValues } from "@/data/privacy-facts";
+import { NEXT_NOTICE_VERSION } from "@/data/privacy-notice-switch";
+import source from "./privacy-notice-text.json";
 
 /**
- * YL-073: the place for the next site privacy notice. It holds APPROVED text only. This repository is public: a draft
- * does not belong here, not even switched off. It is checked where it lies, with `privacyNoticeProblems`.
+ * YL-073: the next site privacy notice. Its fourteen texts lie in `privacy-notice-text.json` and are shown when
+ * `PRIVACY_NOTICE_LIVE` is on. `privacyNoticeProblems` compares them with the code.
  */
 
 /** Paragraphs that are only true with a feature on or off; the page picks them from the feature's own switch. */
-export const NOTICE_CONDITIONS = ["formOpen", "formClosed", "gateOn", "altchaOn", "eventsOn", "speedOn"] as const;
+export const NOTICE_CONDITIONS = ["formOpen", "formClosed", "gateOn", "altchaOn", "eventsOn", "speedOn", "openingOn"] as const;
 export type NoticeCondition = (typeof NOTICE_CONDITIONS)[number];
 
 export interface NoticeParagraph {
   when?: NoticeCondition;
   /** `{contactDays}`, `{host}` … are filled from `values`; every language uses the same ones. */
   text: Record<Locale, string>;
+  /** Sentences at the end of the paragraph, each from its own day (`legal-steps.ts`). */
+  later?: readonly { step: LegalStep; text: Record<Locale, string> }[];
 }
 
 export interface NoticeSection {
@@ -30,4 +35,6 @@ export interface PrivacyNotice {
   sections: readonly NoticeSection[];
 }
 
-export const PRIVACY_NOTICE: PrivacyNotice | null = null;
+const text = source as unknown as Pick<PrivacyNotice, "values" | "sections">;
+
+export const PRIVACY_NOTICE: PrivacyNotice | null = { version: NEXT_NOTICE_VERSION ?? "", ...text };

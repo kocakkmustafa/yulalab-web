@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { PRIVACY_NOTICE } from "@/data/privacy-notice";
+import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { text } from "@/lib/localized";
+import { noticeText } from "@/lib/privacy-notice";
 import {
   DATA_REQUEST_RETENTION_DAYS,
   VERIFICATION_QUEUE_RETENTION_DAYS,
@@ -174,26 +177,20 @@ describe("/privacy in 14 languages", () => {
     expect(numbers(text(locale, ...found[0]))).toEqual([30, 180, 24]);
   });
 
-  /**
-   * KNOWN GAP: the page does not yet say how long a data request is kept (the text is requested in the YL-053
-   * receipt; its translations live in messages/). Until it does, intake stays closed (LEADS_ENABLED, runbook 7.2
-   * step 0). When the paragraph lands, set this to true: its numbers are then checked in every language.
-   */
-  const REQUEST_TEXT_PUBLISHED: boolean = false;
-  const requestText = pair("If you send a data request through a form on this site");
+  const paragraphs = PRIVACY_NOTICE?.sections.find(({ id }) => id === "data-request")?.paragraphs ?? [];
+  const requestText = paragraphs.filter(({ text: said }) => said.en.startsWith("If you send a data request through a form on this site"));
 
-  it("no other sentence on the page gives a number of days for a data request", () => {
-    const others = pairs.filter(([, en]) => /data request/i.test(en) && dayNumbers(en).length > 0);
-    expect(others).toEqual(requestText);
+  it("the days of a data request stand in one text only", () => {
+    expect(pairs.filter(([, en]) => /data request/i.test(en) && dayNumbers(en).length > 0)).toEqual([]);
+    if (!PRIVACY_NOTICE_LIVE) expect(read(".env.example")).toMatch(/^LEADS_ENABLED=$/m);
   });
 
-  it("the data-request paragraph is on the page exactly when this file says so, with 30 and 90 days in every language", () => {
-    expect(requestText).toHaveLength(REQUEST_TEXT_PUBLISHED ? 1 : 0);
-    if (!REQUEST_TEXT_PUBLISHED) expect(read(".env.example")).toMatch(/^LEADS_ENABLED=$/m);
-    for (const locale of requestText.length ? SUPPORTED_LOCALES : []) {
-      const said = text(locale, ...requestText[0]);
-      expect(numbers(said), locale).toEqual([30, DAYS, 24]);
-      if (locale !== "en") expect(said, `${locale} is translated`).not.toBe(requestText[0][1]);
-    }
+  it.each(SUPPORTED_LOCALES)("%s: the data-request paragraph of the next notice says 30 and 90 days and 24 hours", (locale) => {
+    expect(requestText).toHaveLength(1);
+    // Whether the forms are open or not: the paragraph has no condition.
+    expect(requestText[0].when).toBeUndefined();
+    const said = noticeText(PRIVACY_NOTICE!, requestText[0].text, locale);
+    expect(numbers(said)).toEqual([DATA_REQUEST_RETENTION_DAYS, DAYS, VERIFICATION_WINDOW_HOURS]);
+    if (locale !== "en") expect(said).not.toBe(noticeText(PRIVACY_NOTICE!, requestText[0].text, "en"));
   });
 });

@@ -1,8 +1,11 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { imageConfigDefault } from "next/dist/shared/lib/image-config";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { applyAnswerRules, LANGUAGE_MATCHER, withAnswerRules, WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
+import { presentationImageUrl } from "@/components/experience/useShowcaseTextures";
+import { LADDER } from "../scripts/build/image-variants.mjs";
+import { applyAnswerRules, LANGUAGE_MATCHER, READY_WIDTHS, withAnswerRules, WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { loadConfig, siteWideHeaders, wrapWorker } from "../scripts/cloudflare-static-config.mjs";
 
 // YL-033: the rules around everything the Worker answers. The same on a real build in wrangler dev:
@@ -117,6 +120,70 @@ describe("requests the generated Worker never sees", () => {
 
   it.each(["/", "/_next/image?url=%2Fbrand%2Fa.png&w=640&q=75", "/en/cdn-cgi/image", "/cdn-cgi-x", "/_next/image?url=%2Fcdn-cgi-x%2Fa.png", "/%ff"])("%s goes on to the site", async (url) => {
     expect((await ask(url)).site.fetch).toHaveBeenCalledOnce();
+  });
+});
+
+describe("ready pictures instead of the original (YL-098)", () => {
+  const ICON = presentationImageUrl("/projects/lifeos/icon.png"); // the address the scene itself asks for
+  const files = new Map([["/_img/projects/lifeos/icon-640w.webp", "small"], ["/_img/projects/lifeos/icon-828w.webp", "wider"]]);
+  const ask = async (url: string, init: RequestInit = {}) => {
+    const ASSETS = {
+      fetch: async (r: Request) => {
+        const at = new URL(r.url).pathname;
+        if (!files.has(at)) return new Response("none", { status: 404 });
+        if (r.headers.get("If-None-Match") === '"v1"') return new Response(null, { status: 304, headers: { ETag: '"v1"' } });
+        return new Response(files.get(at), { headers: { "Content-Type": "image/webp", ETag: '"v1"' } });
+      },
+    };
+    const site = { fetch: vi.fn(async () => new Response("original")) };
+    const r = await withAnswerRules(site, SITE).fetch(new Request(`https://yulalab.com${url}`, { headers: { Accept: "image/avif,image/webp,*/*" }, ...init }), { ASSETS }, {});
+    return { r, site: site.fetch, body: await r.text() };
+  };
+
+  it("gives the small file, to be asked for again, with the sandbox policy of a picture and the site's other headers", async () => {
+    const { r, site, body } = await ask(ICON);
+    expect([r.status, body, site.mock.calls.length]).toEqual([200, "small", 0]);
+    expect(Object.fromEntries(r.headers)).toMatchObject({
+      "content-type": "image/webp", etag: '"v1"', vary: "Accept", "cache-control": "public, max-age=0, must-revalidate",
+      "content-security-policy": expect.stringContaining("sandbox"), "x-content-type-options": "nosniff",
+    });
+    expect(r.headers.has("cross-origin-resource-policy")).toBe(false);
+  });
+
+  it("a failing file store leaves the answer to the site", async () => {
+    const site = { fetch: vi.fn(async () => new Response("original")) };
+    const ASSETS = { fetch: async () => { throw new Error("store"); } };
+    const r = await withAnswerRules(site, SITE).fetch(new Request(`https://yulalab.com${ICON}`, { headers: { Accept: "image/webp" } }), { ASSETS }, {});
+    expect(await r.text()).toBe("original");
+  });
+
+  it("answers 304 when the browser has it, and takes the next wider file for 750", async () => {
+    expect((await ask(ICON, { headers: { Accept: "image/webp", "If-None-Match": '"v1"' } })).r.status).toBe(304);
+    expect((await ask(ICON.replace("w=640", "w=750"))).body).toBe("wider");
+  });
+
+  it.each([
+    ["no such file", "/_next/image?url=%2Fprojects%2Fx%2Ficon.png&w=640&q=75", {}],
+    ["a browser without WebP", ICON, { headers: { Accept: "image/png" } }],
+    ["another method", ICON, { method: "POST" }],
+    ["another quality", ICON.replace("q=75", "q=1"), {}],
+    ["a width Next does not know", ICON.replace("w=640", "w=641"), {}],
+    ["a width that is a name every object has", ICON.replace("w=640", "w=constructor"), {}],
+    ["a value given twice", `${ICON}&w=640`, {}],
+    ["a drawing", "/_next/image?url=%2Ficon.svg&w=640&q=75", {}],
+    ["a path that climbs", "/_next/image?url=%2Fa%2F..%2Fprojects%2Flifeos%2Ficon.png&w=640&q=75", {}],
+  ] as [string, string, RequestInit][])("%s: the site answers as before", async (_name, url, init) => {
+    const { site, body } = await ask(url, init);
+    expect([site.mock.calls.length, body]).toEqual([1, "original"]);
+  });
+
+  it("knows only widths of Next, each with a file width the build writes that is at least as wide", () => {
+    const next = [...imageConfigDefault.deviceSizes, ...imageConfigDefault.imageSizes];
+    for (const [asked, file] of Object.entries(READY_WIDTHS)) {
+      expect(next, asked).toContain(Number(asked));
+      expect(LADDER, asked).toContain(file);
+      expect(file).toBeGreaterThanOrEqual(Number(asked));
+    }
   });
 });
 

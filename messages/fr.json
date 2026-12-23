@@ -240,7 +240,7 @@
       },
       "noAds": {
         "title": "Aucune vente de données à des fins publicitaires.",
-        "body": "Nous ne vendons pas vos données à des fins publicitaires. Les mesures effectuées sur ce site dépendent de l’environnement d’hébergement et de la configuration activée ; la notice de confidentialité décrit les types de données et leur durée de conservation."
+        "body": "Nous ne vendons pas vos données à des fins publicitaires. Les mesures effectuées sur ce site dépendent de l’environnement d’hébergement et de la configuration activée ; l’avis de confidentialité décrit les types de données et leur durée de conservation."
       },
       "exitRight": {
         "title": "La porte de sortie reste toujours ouverte.",
@@ -262,7 +262,7 @@
     "locationEyebrow": "Localisation",
     "locationTitle": "Türkiye",
     "locationNote": "Réunions du mardi au jeudi, en format hybride.",
-    "studioBody": "L’adresse de cette page est destinée à la correspondance générale. Si vous avez un projet en tête, la demande au Studio réunit votre fourchette de budget, votre calendrier et votre rôle dans la prise de décision, afin que nous puissions évaluer votre demande à partir de ces informations.",
+    "studioBody": "L’adresse de cette page est destinée à la correspondance générale. Si vous avez un projet en tête, la candidature au Studio réunit votre fourchette de budget, votre calendrier et votre rôle dans la prise de décision, afin que nous puissions évaluer votre demande à partir de ces informations.",
     "studioEyebrow": "Demande concernant un projet",
     "studioLink": "Candidature au Studio",
     "studioTitle": "Vous souhaitez nous parler d’un travail ?",
@@ -578,8 +578,7 @@
       "name": "Veuillez indiquer un nom.",
       "generic": "L’envoi a échoué. Réessayez ou écrivez-nous par e-mail :",
       "uncertain": "Nous n’avons pas pu confirmer le résultat ; votre message a peut-être été enregistré. Vos saisies sont conservées et renvoyer le même contenu ne pose pas de problème. Ou écrivez-nous par e-mail :"
-    },
-    "sentBodyMailed": "Votre message a été enregistré. Nous vous avons envoyé une copie par e-mail avec la référence ci-dessous."
+    }
   },
   "accountDeletion": {
     "heading": "Demander la suppression en ligne",
@@ -720,7 +719,7 @@
       "choose": "Choisir",
       "closedAlt": "En attendant, écrivez-nous directement : ",
       "closedAltLink": "contact",
-      "closedBody": "Le formulaire de demande de cette page est actuellement indisponible. Vous pouvez nous écrire par le moyen de contact ci-dessous.",
+      "closedBody": "Le formulaire de candidature de cette page est actuellement indisponible. Vous pouvez nous écrire par le moyen de contact ci-dessous.",
       "closedTitle": "Les candidatures sont actuellement fermées.",
       "company": "Entreprise (facultatif)",
       "consent": "J’ai lu l’avis de confidentialité.",
@@ -1049,7 +1048,7 @@
           "title": "Protection des données",
           "lead": "La destination des données dépend du produit et de la fonction ; chaque ligne nomme donc un produit.",
           "lines": {
-            "lifeos": "Les données restent sur votre appareil et aucun compte n’est nécessaire ; certaines fonctions demandent un abonnement App Store. Les données de santé que vous autorisez sont lues depuis Apple Santé ou Health Connect et traitées sur l’appareil ; elles ne sont pas envoyées à un serveur. Les données de compte, d’achat et de rapports de plantage suivent d’autres circuits, que la politique de confidentialité énumère.",
+            "lifeos": "Les données restent sur votre appareil et aucun compte n’est nécessaire ; certaines fonctions demandent un abonnement App Store. Les données de santé que vous autorisez sont lues depuis Apple Health ou Health Connect et traitées sur l’appareil ; elles ne sont pas envoyées à un serveur. Les données de compte, d’achat et de rapports de plantage suivent d’autres circuits, que la politique de confidentialité énumère.",
             "braavolabs": "Dans l’application mobile Braavolabs, les données sont traitées sur des serveurs : les informations de compte, les flux de travail, les résultats d’exécution et les décisions de validation sont conservés dans votre espace de travail, et les requêtes d’IA vont à un fournisseur de modèles que la politique de confidentialité nomme. La fiche produit décrit aussi des agents exécutés sur votre ordinateur ; cette politique de confidentialité ne couvre que l’application mobile, aucun flux de données n’est donc décrit ici pour ces agents.",
             "ostinato": "Dans la première version, le microphone du cours de guitare est facultatif. Selon la page de confidentialité, l'audio est traité en mémoire sur l'appareil et n'est pas envoyé ; ce n'est que si vous activez le réglage facultatif « Écouter mon propre enregistrement » (désactivé par défaut) qu'un fichier audio temporaire est conservé sur l'appareil, sans jamais être envoyé.",
             "others": "Non publiés, et leurs fiches ne décrivent aucun flux de données, donc aucun n’est décrit ici. La page de confidentialité de Motion couvre la famille."
@@ -1192,7 +1191,7 @@
   },
   "labDemos": {
     "heading": "Essayer ici",
-    "intro": "De petits essais synthétiques de nos produits. Ils s'exécutent dans ton navigateur avec des données inventées.",
+    "intro": "De petits essais synthétiques de nos produits. Ils s'exécutent dans votre navigateur avec des données inventées.",
     "listLabel": "Essais de produits",
     "open": "Ouvrir",
     "openNamed": "Ouvrir : {product}",
@@ -1203,9 +1202,9 @@
     "noscript": "Ces essais demandent JavaScript. Chaque carte renvoie vers la page de son produit.",
     "badge": "Exemple synthétique",
     "panelLabel": "Essai de {product}",
-    "lifeos": "Choisis une carte de décision et prévisualise quand son rappel arriverait.",
-    "ostinato": "Tape en rythme avec le battement et vois comment tombe ton tempo.",
-    "error": "L'essai n'a pas pu être chargé. Vérifie ta connexion et réessaie.",
+    "lifeos": "Choisissez une carte de décision et prévisualisez quand son rappel arriverait.",
+    "ostinato": "Tapez en rythme avec le tempo et voyez si votre timing est juste.",
+    "error": "L'essai n'a pas pu être chargé. Vérifiez votre connexion et réessayez.",
     "retry": "Réessayer",
     "braavolabs": "Parcourir une exécution d’agent synthétique et approuver ou refuser sa porte de validation."
   },

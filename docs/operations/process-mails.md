@@ -113,8 +113,8 @@ In all 14 languages in `process-mails.ts`, behind the switch; the meaning is app
 
 | Paragraph | English | What keeps it true |
 |---|---|---|
-| 1, new | The button in this email only opens a page. To finish, press “Verify request” on that page. | the name is `VERIFICATION_COPY[locale].button`; a test compares them |
-| 2, from the page | This action confirms that the request email address belongs to you. | the same as on the page. It stands after 1, so "This action" is the button on the page, not the one in the mail |
+| 1, new | The link in this email only opens a page. To finish, press “Verify request” on that page. | the name is `VERIFICATION_COPY[locale].button`; a test compares them |
+| 2, from the page | This action confirms that the email address on the request belongs to you. | the same as on the page. It stands after 1, so "This action" is the button on the page, not the one in the mail |
 | 3, new | The link is valid for 24 hours. | `VERIFICATION_WINDOW_HOURS`; a test compares the text and the SQL of `mail.ts` with it |
 | 4, new | If you did not make this request, you can ignore this email. | only an address confirmed on the page counts as verified |
 
@@ -127,19 +127,18 @@ In all 14 languages in `process-mails.ts`, behind the switch; the meaning is app
 
 ## YL-068
 
-`process-mail-texts.json` lists every text in all 14 languages for the person who checks a language. In `ar`, `ja`, `ko`, `id`,
-`hi` and `zh-Hans` **no native speaker has read them as mail text**; paragraphs 1, 3 and 4 are new there, the rest are the
-published page sentences. Languages follow
-`SUPPORTED_LOCALES`: a new page language needs its texts in `process-mails.ts` and its column in that list.
+`process-mail-texts.json` lists every text in all 14 languages. An AI session read them on 2026-12-23 (YL-029,
+`language-reading.md`); no native speaker has read them. Languages follow `SUPPORTED_LOCALES`: a new page language needs
+its texts in `process-mails.ts` and its column in that list. Subject, heading, paragraph 2 and button are the same on the page,
+so a change there changes both.
 
-Questions for a native reader (subject, heading, paragraph 2 and button are the same on the page, so an answer there changes both):
+What the reading decided:
 
-- All: is it clear from paragraphs 1 and 2 that only the button on the page confirms, although both buttons have one name?
-- `ar`: does the subject ask the person to act, or say that the request is confirmed? Is the form of address `أكّد` right for everyone?
-- `ja`: can `データのご依頼` be read as ordering data, and `依頼を確認` as "view the request"? The button lacks the polite `ご` of the heading.
-- `ko`: is `인증` clearer than `확인`, which can also mean "view"? Does the paragraph sound translated?
-- `id`: `Verifikasi` or `Verifikasikan` in the heading and on the button?
-- `hi`: do `कार्रवाई पुष्टि करती है` and `अनुरोध का ईमेल पता` sound natural?
-- `zh-Hans`: can `确认请求` be read as approving the request? Is `验证` clearer?
+- All: paragraph 1 says "the link", because the plain-text form of the mail has no button. The button to press is named and is on the page.
+- `en`, `tr`: "the email address on the request"; in Turkish subject and heading use the same form of address as the body.
+- `ar`: the subject read like "confirmation of the data request", as if it were done; it now asks, like the heading.
+- `ja`: `データのご依頼` could be read as ordering data; it is now `データに関するご依頼`. The button `依頼を確認` stays: the heading and the sentence above it say what it does.
+- `hi`: the sentence about the address was a word-for-word copy of the English one and is rewritten with the same meaning.
+- `ko` (`확인`), `id` (`Verifikasi`) and `zh-Hans` (`确认`) stay: usual words for this step, and the same on the page and in the mail.
 
 A new PROCESS language is something else: "Adding a process language" in `display-and-process-language.md`.

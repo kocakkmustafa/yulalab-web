@@ -118,7 +118,7 @@ describe("Cloudflare _headers parity with next.config.mjs headers()", () => {
     const all = headerEntries.flatMap((e) => e.headers).filter((h) => h.key !== "Access-Control-Allow-Origin");
     const root = cfHeaders("/projects");
     for (const { key, value } of all) {
-      if (["Access-Control-Allow-Methods", "Cache-Control"].includes(key)) continue;
+      if (["Access-Control-Allow-Methods", "Cache-Control", "Content-Type"].includes(key)) continue; // rules of one file each
       expect(root[key.toLowerCase()], key).toBe(value);
     }
     expect(root["content-security-policy"]).not.toContain("unsafe-eval");

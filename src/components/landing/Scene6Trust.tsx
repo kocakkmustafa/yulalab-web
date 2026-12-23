@@ -77,14 +77,14 @@ function LineItem({ t, row, line, locale }: { t: Translate; row: string; line: L
   return (
     <li
       data-scene6-line={`${row}.${line.key}`}
-      className="border-t border-ink-50/10 pt-3 first:border-t-0 first:pt-0"
+      className="home-line"
     >
       <p className="text-base text-ink-50">
         <strong className="font-semibold">{PRODUCT_NAME[line.key] ?? OTHERS}</strong>
         {": "}
         {t(`scene6.rows.${row}.lines.${line.key}`)}
       </p>
-      <p className="mt-1 font-mono text-[10px] tracking-widest uppercase text-ink-300">
+      <p className="mt-1 home-tag">
         {t("scene6.sourceLabel")}:{" "}
         {label ? (
           <span data-scene6-source={line.record ? `projects/${line.record.slug}` : "projects"}>
@@ -119,7 +119,7 @@ export function Scene6Trust({ t, ts, locale }: { t: Translate; ts: Translate; lo
       <ul role="list" aria-label={t("scene6.listLabel")} className="grid gap-4">
         <li
           data-scene6-row="protection"
-          className="rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5 md:p-6"
+          className="home-card"
         >
           <h3 className="font-display text-xl font-semibold text-ink-50">
             {t("scene6.rows.protection.title")}
@@ -134,7 +134,7 @@ export function Scene6Trust({ t, ts, locale }: { t: Translate; ts: Translate; lo
 
         <li
           data-scene6-row="control"
-          className="rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5 md:p-6"
+          className="home-card"
         >
           <h3 className="font-display text-xl font-semibold text-ink-50">
             {t("scene6.rows.control.title")}
@@ -149,7 +149,7 @@ export function Scene6Trust({ t, ts, locale }: { t: Translate; ts: Translate; lo
 
         <li
           data-scene6-row="result"
-          className="rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5 md:p-6"
+          className="home-card"
         >
           <h3 className="font-display text-xl font-semibold text-ink-50">
             {t("scene6.rows.result.title")}
@@ -162,7 +162,7 @@ export function Scene6Trust({ t, ts, locale }: { t: Translate; ts: Translate; lo
 
         <li
           data-scene6-row="stage"
-          className="rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5 md:p-6"
+          className="home-card"
         >
           <h3 className="font-display text-xl font-semibold text-ink-50">
             {t("scene6.rows.stage.title")}
@@ -178,7 +178,7 @@ export function Scene6Trust({ t, ts, locale }: { t: Translate; ts: Translate; lo
                 key={p.slug}
                 data-scene6-stage={p.slug}
                 data-scene6-status={p.status}
-                className="rounded-full border border-ink-50/30 px-3 py-1 text-sm text-ink-50"
+                className="home-pill"
               >
                 <span className="font-semibold">{p.name}</span>
                 <span aria-hidden="true">{" · "}</span>

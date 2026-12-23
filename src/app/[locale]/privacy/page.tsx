@@ -17,7 +17,7 @@ import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
 import { attributionEnabled } from "@/lib/analytics/client";
 import { fieldSpeedEnabled } from "@/lib/field-speed";
-import { livePrivacyNotice } from "@/lib/privacy-notice";
+import { livePrivacyNotice, openingEnabled } from "@/lib/privacy-notice";
 import { withShareCard } from "@/lib/share-card";
 
 export async function generateMetadata({
@@ -144,6 +144,7 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
                 altchaOn: formOpen && checkSwitch("ALTCHA_ENABLED") === "on",
                 eventsOn: attributionEnabled(),
                 speedOn: fieldSpeedEnabled(),
+                openingOn: openingEnabled(),
               }}
             />
           ) : (

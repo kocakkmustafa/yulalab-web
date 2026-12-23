@@ -6,7 +6,7 @@
  *   node scripts/ops/cut-over-rehearse.mjs
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -19,6 +19,7 @@ import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 const SOURCE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SWITCH = "src/data/privacy-notice-switch.ts";
 const FACTS = "src/data/privacy-facts.ts";
+const PLACES = "src/data/legal-places.ts";
 const FILE = PROFILES.production.file;
 const MAIL_TIMER = "workers/mail-trigger/wrangler.jsonc";
 const CONTACT = ".open-next/assets/en/contact.html";
@@ -36,10 +37,8 @@ export function makeCandidate() {
   const lines = SETTINGS.filter((r) => r.place === "file").map((r) => `    "${r.name}": "${r.day}",\n`).join("");
   edit(FILE, (s) => s.replace(/("vars": \{\n)[\s\S]*?(\s*"LIFEOS_DEMO_ENABLED")/, (_, open, rest) => `${open}${lines}${rest}`));
   write(SWITCH, 'export const PRIVACY_NOTICE_LIVE: boolean = true;\nexport const NEXT_NOTICE_VERSION: string | null = "2000-01-01";\n');
-  write(FACTS, 'export const PRIVACY_RECIPIENTS = { host: "Cloudflare", database: "Example" };\n');
+  edit(PLACES, (s) => s.replace("{ line1: null }", '{ line1: { tr: "Example" } }'));
   edit("src/server/mail-identity.ts", (s) => s.replace('fromName: "YULALAB"', 'fromName: "Yula Lab"'));
-  const texts = readdirSync(at("messages")).filter((f) => f.endsWith(".json")).map((f) => `messages/${f}`);
-  for (const f of ["src/app/[locale]/privacy/motion/page.tsx", ...texts]) edit(f, (s) => s.replaceAll("Netlify", "Cloudflare"));
 
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args],
     { cwd: root, encoding: "utf8", env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) }).trim();
@@ -100,7 +99,8 @@ const inFile = (file, change, ...only) => ({ file, change, only });
 const setting = (name, value, ...only) =>
   inFile(FILE, (s) => s.replace(new RegExp(`"${name}": "[^"]*"`), `"${name}": "${value}"`), new RegExp(`^file ${name}: `), ...only);
 const onSheet = (place, name, value, ...only) => ({ place, name, value, only: [new RegExp(`^${place} ${name}: `), ...only] });
-const NOTICE = [/^code: the privacy notice is/, /without the privacy notice$/];
+// The reasons that belong together when the notice is off.
+const NOTICE = [/^code: the privacy notice is/, /without the privacy notice$/, /name the old host, first src\/app\/\[locale\]\/privacy\/motion/];
 
 /** fault -> what is changed, and the only reasons that may be given for it. */
 export const FAULTS = {
@@ -112,8 +112,11 @@ export const FAULTS = {
   "privacy notice not in the checkout": inFile(SWITCH, null, ...NOTICE),
   "privacy notice names another host": inFile(FACTS, swap("Cloudflare", "Example"), /does not name Cloudflare/),
   "privacy notice names the host by the way": inFile(FACTS, swap("Cloudflare", "Example, not Cloudflare"), /does not name Cloudflare/),
-  "privacy notice with an empty database provider": inFile(FACTS, swap('"Example"', '" "'), /provider of the database/),
-  "privacy notice without the database provider": inFile(FACTS, swap('"Example"', "null"), /provider of the database/),
+  "privacy notice with an empty database provider": inFile(FACTS, swap('database: "Supabase"', 'database: " "'), /provider of the database/),
+  "privacy notice without the database provider": inFile(FACTS, swap('database: "Supabase"', "database: null"), /provider of the database/),
+  "the legal texts are not ready": inFile(PLACES, swap('{ tr: "Example" }', "null"), /the legal texts are not ready/),
+  "a page names the old host outside a switched text": inFile("src/app/[locale]/privacy/motion/page.tsx", swap('nextText("motion.providers", locale, ', "String("), /name the old host, first src\/app/),
+  "the next text names the old host": inFile("src/data/legal-text.json", swap("Cloudflare", "Netlify"), /name the old host, first src\/data\/legal-text/),
   "mail code expects another sender name": inFile("src/server/mail-identity.ts", swap('fromName: "Yula Lab"', 'fromName: "YULALAB"'), /does not expect the sender name/, /mail on without the sender name/),
   "mail on, sender name missing": inFile(FILE, swap(/.*"YULA_FROM_NAME".*\n/, ""), /^file YULA_FROM_NAME: NOT STATED/, /mail on without the sender name/),
   "mail on, another sender name": setting("YULA_FROM_NAME", "YULALAB", /YULA_FROM_NAME holds a value/, /mail on without the sender name/),

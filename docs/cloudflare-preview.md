@@ -118,7 +118,7 @@ Two paths answer a visitor: the asset layer (`_headers`, `_redirects`) and the W
 
 | Class | Path | Security headers | `Set-Cookie` | `Cache-Control` | `Vary` | Robots (production) |
 |---|---|---|---|---|---|---|
-| Static file | assets | all but CORP (1) | never | `public, max-age=0, must-revalidate`; registry `max-age=300` | none | none |
+| Static file | assets | all but CORP (1) | never | `public, max-age=0, must-revalidate`; registry `max-age=300`; typeface files (`/brand/fonts/*`) one year, `immutable` | none | none |
 | Prerendered page, 13 languages | assets | all | never | `public, max-age=0, must-revalidate` | none (2) | none |
 | Turkish page | Worker, page cache | all | language (3) | `private, max-age=0, must-revalidate` (4) | RSC | none |
 | `robots.txt`, sitemap, `version.json`, feeds | Worker, page cache | all but CORP (1) | never | `public, max-age=0, must-revalidate`; feeds also `s-maxage=3600` | RSC | none |
@@ -127,6 +127,7 @@ Two paths answer a visitor: the asset layer (`_headers`, `_redirects`) and the W
 | Redirect by address alone (308: slash, `/links`) | Worker | all | never | none (same for everybody) | none | none |
 | API, every method and status | Worker | all | never | `no-store` | RSC | none; `robots.txt` closes `/api/` |
 | Optimised image `/_next/image` (the site uses it only in the 3D build; the address answers in every build) | Worker | all but CORP (1); own CSP with `sandbox` | never | none; ten years `immutable` for files under `/_next/static/media/` (read in the generated code, not run) | `Accept` | none |
+| The same address when `pnpm build` wrote that picture small under `/_img` (6) | Worker, from a file | as above | never | `public, max-age=0, must-revalidate` with `ETag` | `Accept` | none |
 | Refused before the site (5): `/cdn-cgi/…`, and `/_next/image` with a picture of another host or under `/cdn-cgi/` | Worker | all | never | `no-store` | none | none |
 | 404 page, bare 404, 400 | Worker | all; under `/_next/`, `/_img/` no CORP (1) | language (3) or never | `no-store`; 400 and 404 outside the language addresses: own or none | RSC or none | none |
 | Wrong method on a copied page (405) | assets | all | never | none | none | none |
@@ -139,6 +140,7 @@ Two paths answer a visitor: the asset layer (`_headers`, `_redirects`) and the W
 3. `NEXT_LOCALE`: `Path=/`, `SameSite=lax`, `Secure` in a production build, ends with the browser session. No `HttpOnly`: the language menu is script and writes the same cookie. The value is a language code only.
 4. Before YL-033: one year for shared caches (`s-maxage=31536000`), without a word about cookie or language and partly with `Set-Cookie`, so a shared cache could give one visitor's language to all. `private` and not `Vary`, because Cloudflare's zone cache does not consider `Vary` by default [V]. Cloudflare's own cache in front of a Worker is off unless the profile sets `cache.enabled` [W]; the guards refuse that key.
 5. YL-031b: 404 and 400 from our own wrapper, before the generated code. The site shows only its own pictures, so the Worker fetches none from outside: not through `/cdn-cgi/image/`, not from the hosts in `remotePatterns`, and not through a redirect.
+6. YL-098: without an Images binding the generated Worker answers with the original PNG (the icons weigh 0.6 to 1.2 MB). For a browser that takes WebP, and exactly the address Next writes, the wrapper answers with the file of `scripts/build/image-variants.mjs`. Where no such file exists the generated Worker answers as before.
 
 Private pages: the link token sits behind `#`, so a browser never sends it to any server; the page removes it from the address bar and sends it in a POST body. With a made-up token in the query and in POST bodies it was in no page, header or local log line; only a redirect repeats the visitor's own address to that visitor (`no-store`, `no-referrer`). On an account, Cloudflare's request log would hold a query string, but our links have none.
 

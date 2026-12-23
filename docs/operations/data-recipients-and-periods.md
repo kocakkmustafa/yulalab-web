@@ -46,7 +46,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | Language cookie `NEXT_LOCALE` (`src/i18n/routing.ts`) | language code | browser, until the browser session ends |
 | Appearance `yula.appearance.v1` (`src/lib/theme.ts`) | light, dark or system | local storage, until changed or cleared; never sent |
 | `yula.session`, `yula.utm` (`src/lib/analytics/client.ts`) | random token; campaign tags | session storage of the tab; only with the event switch on and after a yes to the visit count (cookie below), never with Global Privacy Control or Do Not Track; removed when the yes is taken back |
-| Cookies `yula_count_visits`, `yula_count_speed` (`src/lib/measurement-choice.ts`) | `yes` or `no`, the visitor's own answer, the same for everybody who answered the same | browser, only after the visitor answered; 12 months from the answer, or until changed; also sent to links.yulalab.com |
+| Cookies `yula_count_visits`, `yula_count_speed` (`src/lib/measurement-choice.ts`) | `yes` or `no`, the visitor's own answer, the same for everybody who answered the same | browser, only after the visitor answered; 12 months from the answer, or until changed; also sent to links.yulalab.com. An older `yula_uncounted` (`1`: not counted) is read as a no to the count and never set; it ends by itself or with a new answer |
 | 3D page (`src/components/experience/`) | that the sound question was answered; page address and scroll position for the way back | session storage of the tab; never sent |
 | Verification page | the link code, from the part of the address after `#`; removed from the address bar, sent to our own server after a click | nothing stored in the browser |
 | Motion parental consent page | code from the link; the page shows the teen's masked address and sends the decision | goes from the browser straight to the consent service of Motion; this site stores nothing |
@@ -85,19 +85,39 @@ contact message (`src/server/leads.ts`).
 | `speedWeeks` | 13 weeks | `FIELD_SPEED_RETENTION_DAYS` (91 days); migration 0022 |
 | `backupDays` | 7 days | a rule at the provider of the private target; `--keep-days` in `backup-age.yml` turns red when copies stay longer |
 
-## The next privacy notice
+## The next legal texts
 
-- `src/data/privacy-notice-switch.ts`: the switch (off) and the date of the next notice. The version stored with a
-  contact message follows the same switch (`src/lib/consent.ts`).
-- `src/data/privacy-notice.ts`: the place for the approved text. Drafts do not belong in this public repository. A draft
-  is checked where it lies, with `privacyNoticeProblems` of `src/lib/privacy-notice.ts`.
-- A paragraph can depend on a switch (`NOTICE_CONDITIONS`): forms, request limit, check against robots, events, speed.
-  The page is built ahead, so a changed switch needs a new build.
-- `src/lib/privacy-notice.ts`: the check. Same sections, values and numbers in all 14 languages; values equal to the
-  code; every period and recipient mentioned. A notice that is on but wrong stops the build.
-- `tests/privacy-page-frozen.test.tsx`: the words of the published page, pinned per language.
+One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), shows all of them together:
 
-To put an approved notice in place, in one commit: the text into `PRIVACY_NOTICE`; its date into it and into
-`NEXT_NOTICE_VERSION`; the database provider into `PRIVACY_RECIPIENTS`, with its test. Then the switch, in a second
-commit together with the tests that quote the old page. Way back: switch off, new build. Forms, the check against robots, the request
-limit and the measurements are switched on only after the notice that describes them is live.
+| File | Holds |
+|---|---|
+| `src/data/privacy-notice-text.json` | the site privacy notice in 14 languages, and the values it was written for |
+| `src/data/legal-text.json` | paragraphs of the terms and of the app privacy and deletion pages in 14 languages, and the notes of what changed |
+| `src/data/privacy-facts.ts` | `PUBLISHED_RECIPIENTS` with the switch off, `NEXT_RECIPIENTS` with it on |
+| `src/data/legal-places.ts` | filled for a release |
+| `src/data/legal-steps.ts` | days of the paragraphs that have a day of their own |
+| `src/data/terms-starts.ts` | for each significant change of the terms the first day it applies |
+
+- Off: every page is byte for byte the page without these files (`tests/legal-text.test.tsx`), and the words of `/privacy`
+  are pinned per language (`tests/privacy-page-frozen.test.tsx`).
+- On: `src/lib/privacy-notice.ts` and `src/lib/legal-text.ts` check the texts while the pages are built. Same values and
+  numbers in all languages, values equal to the code, every period and recipient mentioned, every line filled, no day still to
+  come. A text that is not right stops the build.
+- The version stored with a contact message follows the same switch (`src/lib/consent.ts`).
+- A paragraph of the notice can depend on a feature (`NOTICE_CONDITIONS`): forms, request limit, check against robots,
+  events, speed, the opening of the home page. With the notice and the opening on, the build stops when the notice does not
+  name what the opening keeps in the tab. The pages are built ahead, so a changed switch needs a new build.
+- A paragraph with a step (`legal-steps.ts`) is shown from the day written there. A name that no paragraph uses is an error.
+  A sentence of the site notice also needs a notice version of that day or later.
+- Section 13 of the terms promises notice at least 30 days before a significant change takes effect. Every note of the terms in
+  `legal-text.json` says `wait` (significant) or `words` (wording only). For each day with a `wait` note `terms-starts.ts`
+  holds the day the last person was told (`told`) and the first day the new terms apply (`from`), more than 30 days after it;
+  without it the build stops. The page names that day and keeps the earlier terms readable at its end. If telling people takes
+  longer than planned, write the real day and move `from`.
+- `LEGAL_TEXT_DAY` in `legal-steps.ts` is the day the texts are first shown. It never changes; only the site notice gets newer
+  versions (`NEXT_NOTICE_VERSION`).
+- The texts are read on the server only (`tests/client-content-catalogue.test.ts`).
+
+Order: `legal-places.ts`, `NEXT_NOTICE_VERSION`, `LEGAL_TEXT_DAY` and `terms-starts.ts` in one commit; the switch in the next, together with the tests that quote the
+earlier pages. Way back: switch off, new build. Forms, the check against robots, the request limit and the measurements are
+switched on only after the notice that describes them is live.

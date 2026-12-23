@@ -20,8 +20,9 @@
  * Only finished, encrypted copies made by pg-backup.sh are sent. Before anything is sent and again afterwards the target is asked
  * WITHOUT an access: if it answers, it is not private and the run is red. (A second public address that a provider can
  * switch on for a bucket is not visible from here: docs/operations/backup-restore.md.) The private age key is not needed
- * by any command and is refused in the environment. Output holds file names, sizes, hashes and status numbers, never an
- * address or an access: the log of a public repository is public.
+ * by any command and is refused in the environment. Output holds file names, hashes and status numbers, never an address or an
+ * access, and neither a size nor a number of copies (YL-074: the size grows with the rows): the log of a public repository is
+ * public. Only `get`, which is used on an own machine, names the size.
  * --throwaway-target allows http on this machine, for tests only.
  * Exit codes: 0 ok, 1 failure, 2 refused input.
  */
@@ -207,7 +208,7 @@ async function put(target, file) {
   // When only the answer to the first try was lost, a locked bucket refuses the second one: what lies there decides.
   if (!sent.again || full(sent)) mustBe(sent, 200, "sending");
   const back = await fetchCopy(target, name);
-  if (back.sha256 !== sha256 || back.bytes !== size) throw new Stop(`what came back is not what was sent (${back.bytes} of ${size} bytes)`);
+  if (back.sha256 !== sha256 || back.bytes !== size) throw new Stop("what came back is not what was sent");
   await mustBePrivate(target, name);
   // The note comes last: whatever stops the run before this line leaves a copy that does not count.
   const note = `${sha256}\n`;
@@ -215,7 +216,7 @@ async function put(target, file) {
   const noted = await ask(target, "PUT", `${name}.ok`, () => ({ body: note, payloadHash: createHash("sha256").update(note).digest("hex"), headers: noteHeaders }));
   if (noted.status !== 200 && noted.again && !full(noted)) mustBe(await ask(target, "HEAD", `${name}.ok`), 200, "leaving the note");
   else mustBe(noted, 200, "leaving the note");
-  console.log(`stored and read back: ${name}\nbytes=${size}\nsha256=${sha256}`);
+  console.log(`stored and read back: ${name}\nsha256=${sha256}`);
 }
 
 /** Every copy at the target, oldest first; `ok`: its note is there. `bytes` counts the notes too. */
@@ -255,9 +256,8 @@ async function newest(target, maxAgeHours, keepDays, maxTotalMb) {
   const { copies: all, bytes } = await list(target);
   const last = newestGood(all);
   const hours = (Date.now() - last.at) / 3_600_000;
-  console.log(`newest copy: ${last.name}\nbytes=${last.size}\nage_hours=${hours.toFixed(2)}`);
-  const unchecked = all.filter((copy) => !copy.ok).length;
-  if (unchecked) console.log(`not counted, never read back whole: ${unchecked}`);
+  console.log(`newest copy: ${last.name}\nage_hours=${hours.toFixed(2)}`);
+  if (all.some((copy) => !copy.ok)) console.log("at least one copy was never read back whole and does not count");
   if (last.size === 0) throw new Stop("the newest copy is empty");
   if (hours < -0.1) throw new Stop("the newest copy is dated in the future");
   if (hours > maxAgeHours) {
@@ -265,8 +265,8 @@ async function newest(target, maxAgeHours, keepDays, maxTotalMb) {
     throw new Stop(`the newest copy is older than ${maxAgeHours} hours${warning}`);
   }
   // Providers remove within a day after the time is over.
-  const late = all.filter((copy) => Date.now() - copy.at > (keepDays + 1) * 86_400_000).length;
-  if (late) throw new Stop(`${late} copies are older than ${keepDays} days; the rule that removes them does not work`);
+  const late = all.some((copy) => Date.now() - copy.at > (keepDays + 1) * 86_400_000);
+  if (late) throw new Stop(`at least one copy is older than ${keepDays} days; the rule that removes old ones does not work`);
   if (bytes > maxTotalMb * 1_000_000) throw new Stop(`everything together is more than ${maxTotalMb} MB`);
 }
 
