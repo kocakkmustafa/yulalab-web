@@ -38,6 +38,8 @@ after each turn (`runs.txt`) and `comparison.json`. They are kept for 90 days.
   still written, and its complete rows can be used. Compare only rows of the same job.
 - "Kept" is the number of new runs within the limit. "Sure" means that the median lies on the same side of the limit with 95 %
   certainty, whatever the values look like (sign test). "Not sure" is an answer too: the page stands on the border.
+- Both states are built with `LEADS_ENABLED=1`, because the contact form is in the page only then. The tool types one name
+  and sends nothing.
 - The taps are laboratory values: from the touch to the next frame, the figure INP is made of, but without visitors, without a
   real phone and only for the actions listed. A visit counts as its slowest action. INP of real visitors comes from the field
   measurement (`field-speed.md`) once it is switched on.

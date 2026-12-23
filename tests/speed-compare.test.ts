@@ -224,6 +224,11 @@ describe("speed-compare.yml", () => {
     }
   });
 
+  it("builds both states with the contact form in the page, or its field could not be tapped", () => {
+    expect((flow.jobs.measure as unknown as { env: Record<string, string> }).env.LEADS_ENABLED).toBe("1");
+    expect(readFileSync(path.join(ROOT, "src/app/[locale]/contact/page.tsx"), "utf8")).toMatch(/leadsEnabled\(\)/);
+  });
+
   it("starts no round that cannot end in time, and counts exactly the rounds that ended", () => {
     const limit = (flow.jobs.measure as unknown as { "timeout-minutes": number })["timeout-minutes"];
     const measure = steps.find((s) => s.run?.includes("seq 1 11"))!.run!;

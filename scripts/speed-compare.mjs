@@ -112,7 +112,7 @@ export function medianRange(values) {
   return k ? { from: sorted[k - 1], to: sorted[n - k] } : null;
 }
 
-/** Whether the answer "met" or "NOT MET" would hold in another run of the same length. */
+/** Whether the median lies on one side of the limit with 95 % certainty. */
 export function verdict(number, preset, values) {
   if (!number.min && !number.max) return "-";
   const range = medianRange(values);
@@ -172,7 +172,7 @@ export function toMarkdown(result, opening = "") {
   if (m) lines.push(`Machine: ${m.processor}, ${m.cores} cores, ${m.memoryMiB} MiB, ${m.system}, image ${m.image} ${m.imageVersion}`, "");
   if (!result.comparable) lines.push(`**NOT COMPARABLE**: ${result.differences.join("; ")}`, "");
   if (result.missing.length) lines.push(`**INCOMPLETE**: ${result.missing.join("; ")}`, "");
-  lines.push("Median (smallest to largest). The limit is judged on the median of the new state. Kept: new runs within the limit. Sure: the answer would hold in 95 of 100 such measurements.", "",
+  lines.push("Median (smallest to largest). The limit is judged on the median of the new state. Kept: new runs within the limit. Sure: the median lies on this side of the limit with 95 % certainty.", "",
     "| Runs | Device | Page | Number | Old | New | Ranges touch | Limit | New state | Kept | Sure |", "|---|---|---|---|---|---|---|---|---|---|---|");
   for (const row of result.rows) {
     const page = row.shown.every((s) => s === row.asked) ? row.asked : `${row.asked} (shown: ${row.shown.join(", ")})`;

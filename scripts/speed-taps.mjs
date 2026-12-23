@@ -65,7 +65,8 @@ export const SCENARIOS = [
         early: true,
         run: async (page) => {
           const box = await page.locator("main h1").first().boundingBox();
-          await page.touchscreen.tap(box.x + 10, box.y + 10);
+          // The older state hides the title behind the opening card at this moment; then the card is touched.
+          await page.touchscreen.tap(box ? box.x + 10 : 20, box ? box.y + 10 : 400);
         },
       },
       openMenu, closeMenu,

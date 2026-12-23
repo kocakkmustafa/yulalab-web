@@ -46,6 +46,8 @@ jobs:
         opening: ['on', 'off']
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      # The contact form is in the page only when it is open at build time; its name field is tapped, nothing is sent.
+      LEADS_ENABLED: '1'
       NEXT_PUBLIC_W8_EXPERIENCE: ${{ matrix.opening == 'on' && '1' || '0' }}
       OPENING: ${{ matrix.opening }}
       NEW_COMMIT: ${{ inputs.new_commit || github.sha }}
