@@ -60,7 +60,7 @@ State of this table: written 2026-12-23 against `main` `36d31832`. This is a reh
 ## 6. Scale
 | Row | Threshold | Status |
 |---|---|---|
-| Home HTML size | under 40 KB | open: YL-041 (measured by `scripts/speed-compare.mjs` with a limit of 40 KB; CI has no limit for it) |
+| Home HTML size | under 40 KB | limit in CI since YL-041: 40000 bytes as Zstandard and as Brotli, all 14 languages, opening off (`scripts/quality/js-budget.mjs`) and on (`e2e/experience-first-view.spec.ts`); Gzip is reported, with the opening on it is above 40 KB in 13 languages (`docs/operations/speed-comparison.md`) |
 | JS byte budget | first load: home 167000 B, projects 177000 B, lab 170000 B, at most 9 files each, home with the 3D opening 204000 B (`e2e/experience-first-view.spec.ts`); every script the home page asks for in the end 180000 B, with the opening 219000 B (`e2e/helpers/first-view-requests.ts`); total of all files 600000 B (`scripts/quality/js-budget.mjs`) | met (CI step "JS byte budget from built output", `tests/js-budget.test.ts`, CI 51277818601; first-load caps: the finished build of 2026-12-22 plus 3 to 5 %, less the message parser and framer-motion that left the browser files on 2026-12-23; with the 3D opening: `e2e/experience-first-view.spec.ts` in the job `w8-regression`) |
 | Pages are static, no revalidate | enforced | met (`scripts/verify-render-mode.mjs`, CI step "Product render mode from built output", CI 51277818601) |
 | 1,000 concurrent users, API p95 500 ms read / 1 s write | load test on a test environment | open: YL-039 (on the test machine all 11 scenarios passed at commit `a42a453d`, run 51203519190: 1,100 visitors at once, p95 16 ms read and 141 ms write, `load-scenarios.md`; the same on the new host comes with this row) |

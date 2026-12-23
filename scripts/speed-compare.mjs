@@ -9,10 +9,12 @@
  *                                        <dir>/applied-<n> with a modelled-<n> beside it: three modelled phone runs of
  *                                        "/" go there too. lighthouse.mjs only asks for "/tr", which leads to "/" and
  *                                        so costs one more request
+ *   http2 --out <dir> [--runs 1]         the modelled phone runs once more, over HTTP/2 as every real host speaks it
+ *                                        (speed-http2.mjs). Rows of their own: they never replace "modelled"
  *   traced --out <dir>                   run inside a built state: one modelled phone run per page with the recording of the
  *                                        browser kept beside it, to look into a surprise. Never part of the numbers
- *   compare --root <dir> [--runs 9] [--applied-runs 3] [--taps-runs 3] [--opening on|off] [--out <dir>]
- *       <root>/<old|new>/machine.json, <root>/<old|new>/<modelled|applied|taps>-<n>/raw/*.json (taps: speed-taps.mjs)
+ *   compare --root <dir> [--runs 9] [--applied-runs 3] [--taps-runs 3] [--http2-runs 3] [--opening on|off] [--out <dir>]
+ *       <root>/<old|new>/machine.json, <root>/<old|new>/<modelled|applied|http2|taps>-<n>/raw/*.json (taps: speed-taps.mjs)
  *
  * The limits are the ones of the roadmap; a difference between the states gets no limit of its own: median, smallest and
  * largest value are shown, and whether the two ranges touch. The modelled largest paint has two levels some 500 ms apart
@@ -33,6 +35,7 @@ const pages = (preset, routes) => routes.map((asked) => ({ preset, asked }));
 export const PAGES = {
   modelled: [...pages("mobile", ["/", "/tr", "/en", "/en/lab"]), ...pages("desktop", ["/tr", "/en", "/en/lab"])],
   applied: pages("mobile", ["/", "/tr", "/en", "/en/lab"]),
+  http2: pages("mobile", ["/", "/tr", "/en", "/en/lab"]),
   taps: pages("mobile", SCENARIOS.map((s) => s.asked)),
 };
 const MACHINE_KEYS = ["processor", "cores", "memoryMiB", "system", "image", "imageVersion"];
@@ -192,7 +195,7 @@ export function loadReports(root) {
     const dir = path.join(root, state);
     if (!existsSync(dir)) continue;
     for (const set of readdirSync(dir).sort()) {
-      const kind = /^(modelled|applied|taps)-\d+$/.exec(set)?.[1];
+      const kind = /^(modelled|applied|http2|taps)-\d+$/.exec(set)?.[1];
       const raw = path.join(dir, set, "raw");
       if (!kind || !existsSync(raw)) continue;
       for (const file of readdirSync(raw).sort()) {
@@ -221,27 +224,39 @@ async function waitReady(url) {
   throw new Error(`server not ready: ${url}`);
 }
 
+/** Waits for the word of this very process, not for an open port: another program could hold the port. */
+const said = (child) => new Promise((done, failed) => {
+  child.stdout.once("data", done);
+  child.once("exit", (code) => failed(new Error(`speed-http2.mjs ended before it was ready (exit ${code})`)));
+});
+
 /** <dir>/applied-2 -> <dir>/modelled-2, null for any other name */
 export const modelledBeside = (dir) =>
   /^applied-\d+$/.test(path.basename(dir)) ? path.join(path.dirname(dir), path.basename(dir).replace("applied", "modelled")) : null;
 
-async function applied({ traced = false } = {}) {
-  const base = "http://localhost:4192";
+async function applied({ traced = false, http2 = false } = {}) {
+  const plain = "http://localhost:4192";
+  const base = http2 ? "https://localhost:4193" : plain;
   const out = path.resolve(arg("out"));
-  const sets = [{ raw: path.join(out, "raw"), routes: ["/", "/tr", "/en", "/en/lab"], runs: Number(arg("runs", "1")), method: traced ? "simulate" : "devtools" }];
+  const sets = [{ raw: path.join(out, "raw"), routes: ["/", "/tr", "/en", "/en/lab"], runs: Number(arg("runs", "1")), method: traced || http2 ? "simulate" : "devtools" }];
   const modelled = modelledBeside(out);
   if (modelled && existsSync(modelled)) sets.push({ raw: path.join(modelled, "raw"), routes: ["/"], runs: 3, method: "simulate" });
   for (const { raw } of sets) mkdirSync(raw, { recursive: true });
   const server = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "start", "-p", "4192"], { stdio: "ignore" });
+  let front;
   try {
-    await waitReady(`${base}/tr`);
+    await waitReady(`${plain}/tr`);
+    if (http2) {
+      front = spawn(process.execPath, [fileURLToPath(new URL("./speed-http2.mjs", import.meta.url)), "4193", "4192"], { stdio: ["ignore", "pipe", "inherit"] });
+      await said(front);
+    }
     for (const { raw, route, runs, method } of sets.flatMap((s) => s.routes.map((route) => ({ ...s, route })))) {
       const runOnce = (slot, attempt) => {
         const name = `${route.replace(/\W+/g, "") || "root"}-mobile-${slot}${attempt > 1 ? `-r${attempt - 1}` : ""}`;
         const file = path.join(raw, `${name}.json`);
         rmSync(file, { force: true });
         const args = ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, `${base}${route}`, "--output=json", `--output-path=${file}`, `--throttling-method=${method}`,
-          "--only-categories=performance,accessibility", "--quiet", "--chrome-flags=--headless=new --no-sandbox"];
+          "--only-categories=performance,accessibility", "--quiet", `--chrome-flags=--headless=new --no-sandbox${http2 ? " --ignore-certificate-errors" : ""}`];
         if (traced) args.push("--save-assets");
         if (route === "/") args.push(`--extra-headers=${JSON.stringify({ "Accept-Language": "tr" })}`);
         const { status } = spawnSync("npx", args, { stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
@@ -253,9 +268,10 @@ async function applied({ traced = false } = {}) {
         }
         return status === 0 && !report ? { ok: false, retry: false, status, reason: "no report" } : classifyRun({ status, report });
       };
-      measureCell({ runsPer: runs, runOnce, log: console.error, label: `${route} ${method}` });
+      measureCell({ runsPer: runs, runOnce, log: console.error, label: `${route} ${method}${http2 ? " http2" : ""}` });
     }
   } finally {
+    front?.kill("SIGTERM");
     server.kill("SIGTERM");
   }
 }
@@ -267,7 +283,7 @@ function runCompare() {
     const file = path.join(root, state, "machine.json");
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
   };
-  const result = compare(loadReports(root), { old: machine("old"), new: machine("new") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")), taps: Number(arg("taps-runs", "3")) });
+  const result = compare(loadReports(root), { old: machine("old"), new: machine("new") }, { modelled: Number(arg("runs", "9")), applied: Number(arg("applied-runs", "3")), taps: Number(arg("taps-runs", "3")), http2: Number(arg("http2-runs", "3")) });
   writeFileSync(path.join(out, "comparison.json"), JSON.stringify(result, null, 2) + "\n");
   const text = toMarkdown(result, arg("opening", ""));
   writeFileSync(path.join(out, "comparison.md"), text);
@@ -279,10 +295,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const command = process.argv[2];
   if (command === "machine") writeFileSync(path.resolve(arg("out")), JSON.stringify(machineOf(), null, 2) + "\n");
   else if (command === "applied") await applied();
+  else if (command === "http2") await applied({ http2: true });
   else if (command === "traced") await applied({ traced: true });
   else if (command === "compare") runCompare();
   else {
-    console.error("speed-compare: machine | applied | traced | compare");
+    console.error("speed-compare: machine | applied | http2 | traced | compare");
     process.exitCode = 2;
   }
 }
