@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+// YL-043: small things of the 3D opening. Real page copy, real journey, real linear document; three.js and the probe are
+// mocked. The wider rules for keyboard and screen reader: yl043b-opening-for-everyone.test.tsx.
+import { readFileSync } from "node:fs";
+import { createElement, type AnchorHTMLAttributes, type ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
+import LandingPage from "@/app/[locale]/page";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import type { ExperienceCopy, ExperienceProduct } from "@/components/experience/types";
+import en from "../messages/en.json";
+import tr from "../messages/tr.json";
+
+const ctl = vi.hoisted(() => ({ journey: null as null | { onReady: () => void }, messages: {} as object }));
+type AnchorProps = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
+vi.mock("next/link", () => ({ default: ({ href, children, ...props }: AnchorProps) => createElement("a", { ...props, href }, children) }));
+vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ replace: vi.fn() }),
+  Link: ({ href, children, ...props }: AnchorProps) => createElement("a", { ...props, href }, children),
+}));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found"); } }));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: vi.fn(),
+  getTranslations: async ({ locale, namespace = "experience" }: { locale: string; namespace?: string }) =>
+    createTranslator({ locale, messages: ctl.messages, namespace } as Parameters<typeof createTranslator>[0]),
+}));
+vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
+vi.mock("@/components/experience/quality", () => ({
+  detectExperienceCapabilities: () => ({ available: true, software: false, tier: "high" }),
+}));
+vi.mock("@/components/experience/useSmoothScroll", () => ({ useSmoothScroll: () => {} }));
+vi.mock("@/components/experience/audio", () => {
+  let on = false;
+  return {
+    createAmbientAudio: () => ({
+      isEnabled: () => on,
+      enable: async () => { on = true; },
+      setEnabled: async (next: boolean) => { on = next; },
+      cue() {},
+      dispose: async () => { on = false; },
+    }),
+  };
+});
+vi.mock("@/components/experience/SceneHost", () => ({
+  useSceneHostAvailable: () => true,
+  useSceneJourney: (journey: typeof ctl.journey) => { ctl.journey = journey; },
+}));
+
+import { YulaExperience } from "@/components/experience/YulaExperience";
+
+vi.setConfig({ testTimeout: 60_000 });
+const MESSAGES = { tr, en } as const;
+type Locale = keyof typeof MESSAGES;
+const CSS = readFileSync("src/components/experience/Experience.module.css", "utf8");
+
+/** The window of the test. `resize` turns it like a phone and tells the media queries. */
+const view = { width: 1280, height: 800, reduced: false };
+const listeners = new Set<() => void>();
+const applies = (query: string) => query.split(",").some((part) => {
+  if (part.includes("prefers-reduced-motion")) return part.includes("no-preference") !== view.reduced;
+  if (part.includes("hover")) return view.width >= 768;
+  const limits = [...part.matchAll(/\((min|max)-(width|height): ?([\d.]+)px\)/g)];
+  return limits.length > 0 && limits.every(([, side, axis, px]) => {
+    const size = axis === "width" ? view.width : view.height;
+    return side === "min" ? size >= Number(px) : size <= Number(px);
+  });
+});
+const resize = (width: number, height: number) => act(() => {
+  Object.assign(view, { width, height });
+  listeners.forEach((listener) => listener());
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+  Object.assign(view, { width: 1280, height: 800, reduced: false });
+  window.matchMedia = ((query: string) => ({
+    get matches() { return applies(query); },
+    media: query,
+    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    addListener() {}, removeListener() {},
+  })) as never;
+  window.scrollTo = vi.fn() as never;
+  Element.prototype.scrollIntoView = vi.fn() as never;
+  window.history.replaceState(null, "", "/");
+  window.sessionStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  listeners.clear();
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+const flush = async (ms: number) => {
+  for (let left = ms; left > 0; left -= 250) await act(async () => { await vi.advanceTimersByTimeAsync(Math.min(250, left)); });
+};
+const inPage = (locale: Locale, children: ReactElement) => (
+  <NextIntlClientProvider locale={locale} messages={MESSAGES[locale] as never} timeZone="UTC"><ThemeProvider>{children}</ThemeProvider></NextIntlClientProvider>
+);
+async function pageOf(locale: Locale) {
+  ctl.messages = MESSAGES[locale];
+  vi.stubEnv("NEXT_PUBLIC_W8_EXPERIENCE", "1");
+  const page = await LandingPage({ params: Promise.resolve({ locale }) });
+  const parts = (page as ReactElement<{ children: ReactElement<{ copy?: ExperienceCopy }>[] }>).props.children;
+  const props = parts.find((part) => part.props.copy)!.props as unknown as { copy: ExperienceCopy; products: ExperienceProduct[] };
+  return { props, tree: inPage(locale, (
+    <>
+      <a href="#main-content" className="skip-link">skip</a>
+      <div data-below=""><a href="#above">above</a></div>
+      <main id="main-content" tabIndex={-1}>
+        <YulaExperience {...props} />
+        <section data-below=""><a href="#below">below</a></section>
+      </main>
+      <footer data-below=""><a href="#footer">footer</a></footer>
+    </>
+  )) };
+}
+
+/** The page with its opening card, as a visitor meets it. */
+async function openCard(locale: Locale = "en", after = 200) {
+  const { props, tree } = await pageOf(locale);
+  const shown = render(tree);
+  await flush(after);
+  const journey = shown.container.querySelector<HTMLElement>("[data-yula-experience]")!;
+  const find = <T extends HTMLElement>(selector: string) => shown.container.querySelector<T>(selector)!;
+  return { ...shown, ...props, journey, find };
+}
+const drawn = () => act(() => ctl.journey!.onReady());
+/** The same page after the card has left. */
+async function open(locale: Locale = "en") {
+  const page = await openCard(locale);
+  drawn();
+  await flush(6_000);
+  return page;
+}
+
+it("the opening shows its card first, then the scene", async () => {
+  const { journey } = await openCard();
+  expect(journey.dataset.loaderVisible).toBe("true");
+  drawn();
+  await flush(6_000);
+  expect([journey.dataset.loaderVisible, journey.dataset.openingStage]).toEqual(["false", "entering"]);
+});
