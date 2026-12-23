@@ -1,16 +1,17 @@
 import { localeAlternates, type Locale } from "@/i18n/locales";
 import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
-import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { accountName, accountSubject, lastUpdated, nextText } from "@/lib/legal-text";
+import { accountName, accountSubject, lastUpdated, legalPage } from "@/lib/legal-text";
 import { company, providerLine } from "@/data/company";
 import { MOTION_PARENTAL_CONSENT_LIVE } from "@/data/motion-release";
 import { withShareCard } from "@/lib/share-card";
+
+const { text, nextText } = legalPage("privacy-motion");
 
 const LAST_UPDATED = lastUpdated("privacy-motion");
 

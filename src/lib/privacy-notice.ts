@@ -10,6 +10,9 @@ export const OPENING_KEYS = ["yula.sound.prompted.v1", "yula.linear-scroll.v1"] 
 /** The build flag of that opening, as the home page reads it. */
 export const openingEnabled = () => process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1";
 
+/** The section on the rights of a person, always shown. */
+const RIGHTS = "rights";
+
 /** What keeps a notice from being shown. Empty: it matches the code and is the same in every language. */
 export function privacyNoticeProblems(notice: PrivacyNotice, version: string | null, opening = false): string[] {
   const problems: string[] = [];
@@ -47,6 +50,11 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
     });
   }
   for (const name of Object.keys(facts)) if (!used.has(name)) problems.push(`${name}: never mentioned`);
+  const rights = notice.sections.find(({ id }) => id === RIGHTS)?.paragraphs.filter(({ when }) => !when) ?? [];
+  // The numbers are the same in every language (`languageProblems`); the authority is named in each.
+  const complain = ({ text }: NoticeParagraph) =>
+    /30 gün.*60 gün/.test(text.tr ?? "") && SUPPORTED_LOCALES.every((locale) => text[locale]?.includes(locale === "en" ? "Turkish Personal Data Protection Board" : "Kişisel Verileri Koruma Kurulu"));
+  if (!rights.some(complain)) problems.push(`${RIGHTS}: no way to complain in every language`);
   if (opening) {
     const said = notice.sections.flatMap(({ paragraphs }) => paragraphs.filter(({ when }) => when === "openingOn"));
     for (const key of OPENING_KEYS) {

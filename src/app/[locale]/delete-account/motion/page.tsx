@@ -1,16 +1,17 @@
 import { localeAlternates, type Locale } from "@/i18n/locales";
 import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
-import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { accountName, accountSubject, lastUpdated, nextText } from "@/lib/legal-text";
+import { accountName, accountSubject, lastUpdated, legalPage } from "@/lib/legal-text";
 import { company } from "@/data/company";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
 import { leadsEnabled } from "@/server/lead-surface";
 import { withShareCard } from "@/lib/share-card";
+
+const { text, nextText } = legalPage("delete-motion");
 
 const LAST_UPDATED = lastUpdated("delete-motion");
 const REQUEST_EMAIL = "support@yulalab.com";

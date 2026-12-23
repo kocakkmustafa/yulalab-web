@@ -5,7 +5,7 @@ import { hasOpenMark } from "@/lib/open-marks";
 export const TOKEN = /\{([A-Za-z]+)\}/g;
 export const tokens = (value: string) => [...value.matchAll(TOKEN)].map((match) => match[1]).sort();
 /** Digits that are a word of one language: "teens", "once", "a day", "a third", and the number the Turkish text gives a law it names. */
-const WORDS = /(?<!\d)(?:10代|1回|1日最大|3分の1|3분의 1|6502 sayılı)/g;
+const WORDS = /(?<!\d)(?:10代|1回|1か月|1日最大|3分の1|3분의 1|6502 sayılı)/g;
 /** Numbers written out in the text (law articles). Digits of other scripts count as the same number. */
 const numbers = (value: string) =>
   (value.replace(TOKEN, " ").replace(WORDS, " ").replace(/\p{Nd}/gu, (digit) => String(digitValue(digit))).match(/\d+/g) ?? []).sort();

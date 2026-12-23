@@ -94,15 +94,20 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
 | `src/data/privacy-notice-text.json` | the site privacy notice in 14 languages, and the values it was written for |
 | `src/data/legal-text.json` | paragraphs of the terms and of the app privacy and deletion pages in 14 languages, and the notes of what changed |
 | `src/data/privacy-facts.ts` | `PUBLISHED_RECIPIENTS` with the switch off, `NEXT_RECIPIENTS` with it on |
+| `src/data/legal-wording.json` | names and forms of address in published texts that are otherwise unchanged, as pairs per page and language |
 | `src/data/legal-places.ts` | filled for a release |
+| `src/data/legal-recipients.ts` | filled for a release: the day each recipient was gone through |
 | `src/data/legal-steps.ts` | days of the paragraphs that have a day of their own |
 | `src/data/terms-starts.ts` | for each significant change of the terms the first day it applies |
 
 - Off: every page is byte for byte the page without these files (`tests/legal-text.test.tsx`), and the words of `/privacy`
   are pinned per language (`tests/privacy-page-frozen.test.tsx`).
 - On: `src/lib/privacy-notice.ts` and `src/lib/legal-text.ts` check the texts while the pages are built. Same values and
-  numbers in all languages, values equal to the code, every period and recipient mentioned, every line filled, no day still to
-  come. A text that is not right stops the build.
+  numbers in all languages, values equal to the code, every period and recipient mentioned, every line and recipient filled, a way
+  to complain in the section on rights, no day still to come. A text that is not right stops the build.
+- The pages take `text` and `nextText` from `legalPage(...)`, which puts the wording of `legal-wording.json` in. The earlier
+  terms at the end of the page keep the words of their day.
+- A page that is changed by itself later gets its version in `legal-versions.ts` as always, with `afterTexts: true`.
 - The version stored with a contact message follows the same switch (`src/lib/consent.ts`).
 - A paragraph of the notice can depend on a feature (`NOTICE_CONDITIONS`): forms, request limit, check against robots,
   events, speed, the opening of the home page. With the notice and the opening on, the build stops when the notice does not
@@ -118,6 +123,6 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
   versions (`NEXT_NOTICE_VERSION`).
 - The texts are read on the server only (`tests/client-content-catalogue.test.ts`).
 
-Order: `legal-places.ts`, `NEXT_NOTICE_VERSION`, `LEGAL_TEXT_DAY` and `terms-starts.ts` in one commit; the switch in the next, together with the tests that quote the
+Order: `legal-places.ts`, `legal-recipients.ts`, `NEXT_NOTICE_VERSION`, `LEGAL_TEXT_DAY` and `terms-starts.ts` in one commit; the switch in the next, together with the tests that quote the
 earlier pages. Way back: switch off, new build. Forms, the check against robots, the request limit and the measurements are
 switched on only after the notice that describes them is live.

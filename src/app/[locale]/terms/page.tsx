@@ -1,16 +1,17 @@
 import { localeAlternates } from "@/i18n/locales";
 import { motionPublishedSentence } from "@/data/motion-store-names";
-import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { lastUpdated, nextText, termsStart, termsStartText } from "@/lib/legal-text";
+import { lastUpdated, legalPage, termsStart, termsStartText } from "@/lib/legal-text";
 import { company, providerLine } from "@/data/company";
 import { GlassSheen } from "@/components/common/GlassSheen";
 import { withShareCard } from "@/lib/share-card";
+
+const { text } = legalPage("terms");
 
 const LAST_UPDATED = lastUpdated("terms");
 
@@ -99,6 +100,7 @@ function Terms() {
  * changed sentence goes through `legal-text.json`, never into a plain text.
  */
 function TermsText({ before }: { before?: string }) {
+  const { text, nextText } = legalPage("terms", before);
   const locale = useLocale();
 
   return (
@@ -121,7 +123,7 @@ function TermsText({ before }: { before?: string }) {
         <Section as={before ? "h3" : "h2"} title={text(locale, "1. Kabul", "1. Acceptance")}>
           <p>
             {text(locale, "Hizmetleri kullanan, hesap oluşturan veya bir aboneliğe başlayan herkes bu şartları ve son kullanıcı lisans sözleşmesini (EULA) kabul eder. Şartları kabul etmiyorsanız Hizmetleri kullanmamalısınız.", "Anyone who uses the Services, creates an account, or starts a subscription accepts these terms and the end-user license agreement (EULA). If you do not accept them, you must not use the Services.")}{" "}
-            {nextText("terms.age", locale, text(locale, "18 yaşından küçükseniz, bu şartları ebeveyn veya vasinizin bilgisi ve onayıyla kabul etmeniz gerekebilir; Motion hesabı 13 yaş ve üzeri içindir. Bir ebeveyn veya vasi, çocuğunun hesabı ve satın almalarıyla ilgili taleplerini support@yulalab.com adresine iletebilir.", "If you are under 18, you may need to accept these terms with the knowledge and approval of a parent or guardian; a Motion account is for people aged 13 and over. A parent or guardian can send requests about their child's account and purchases to support@yulalab.com."), before)}
+            {nextText("terms.age", locale, text(locale, "18 yaşından küçükseniz, bu şartları ebeveyn veya vasinizin bilgisi ve onayıyla kabul etmeniz gerekebilir; Motion hesabı 13 yaş ve üzeri içindir. Bir ebeveyn veya vasi, çocuğunun hesabı ve satın almalarıyla ilgili taleplerini support@yulalab.com adresine iletebilir.", "If you are under 18, you may need to accept these terms with the knowledge and approval of a parent or guardian; a Motion account is for people aged 13 and over. A parent or guardian can send requests about their child's account and purchases to support@yulalab.com."))}
           </p>
         </Section>
 
@@ -136,7 +138,7 @@ function TermsText({ before }: { before?: string }) {
 
         <Section as={before ? "h3" : "h2"} title={text(locale, "3. Abonelikler ve ödemeler", "3. Subscriptions and payments")}>
           <p>
-            {nextText("terms.subscriptions", locale, text(locale, "Ücretli özellikler, Apple App Store ve Google Play üzerinden yönetilen otomatik yenilenen aboneliklerle sunulur. Ödeme, mağaza hesabınızdan tahsil edilir. Aboneliğiniz, mevcut dönem bitmeden mağaza hesabınızdan iptal edilmedikçe aynı süre için, mağazanın gösterdiği fiyatla otomatik yenilenir (App Store'da dönem bitiminden en az 24 saat önce iptal etmeniz gerekir). İadeler mağazanın politikasına tabidir; tüketici mevzuatından doğan emredici haklarınız saklıdır.", "Paid features are offered via auto-renewing subscriptions managed through the Apple App Store and Google Play. Payment is charged to your store account. Your subscription renews automatically for the same period at the price shown by the store unless you cancel it in your store account before the current period ends (on the App Store, at least 24 hours before). Refunds are subject to the store's policy; your mandatory consumer rights remain unaffected."), before)}{" "}
+            {nextText("terms.subscriptions", locale, text(locale, "Ücretli özellikler, Apple App Store ve Google Play üzerinden yönetilen otomatik yenilenen aboneliklerle sunulur. Ödeme, mağaza hesabınızdan tahsil edilir. Aboneliğiniz, mevcut dönem bitmeden mağaza hesabınızdan iptal edilmedikçe aynı süre için, mağazanın gösterdiği fiyatla otomatik yenilenir (App Store'da dönem bitiminden en az 24 saat önce iptal etmeniz gerekir). İadeler mağazanın politikasına tabidir; tüketici mevzuatından doğan emredici haklarınız saklıdır.", "Paid features are offered via auto-renewing subscriptions managed through the Apple App Store and Google Play. Payment is charged to your store account. Your subscription renews automatically for the same period at the price shown by the store unless you cancel it in your store account before the current period ends (on the App Store, at least 24 hours before). Refunds are subject to the store's policy; your mandatory consumer rights remain unaffected."))}{" "}
             {text(locale, "Motion uygulamalarında fiyatlar mağazanın gösterdiği yerel fiyattır; ücretsiz deneme sunulursa süresi ve yenileme tutarı satın alma ekranında gösterilir.", "Motion prices are the local prices shown by the store; if a free trial is offered, its length and the renewal price are shown on the purchase screen.")}
           </p>
         </Section>
@@ -149,12 +151,12 @@ function TermsText({ before }: { before?: string }) {
 
         <Section as={before ? "h3" : "h2"} title={text(locale, "5. Motion uygulamaları — özel şartlar", "5. Motion apps — special terms")}>
           <p data-motion-terms={before ? undefined : true}>
-            {nextText("terms.motion", locale, text(locale, "Choreia, Lissom, Gravita, JabLab ve Ostinato tek bir Motion hesabını paylaşır; hesap 13 yaş ve üzeri içindir ve bazı ülkelerde 18 yaşından küçükler için ebeveyn/vasi onayı gerekir. Bir uygulamada satın alınan bireysel abonelik yalnız o uygulamada geçerlidir; Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz. Abonelikler aylık veya yıllık olarak Apple App Store ya da Google Play üzerinden satın alınır ve otomatik yenilenir; yenileme ve iptal mağaza hesabınızdan yönetilir. Hesabı silmek tüm Motion uygulamalarındaki hesabı birlikte siler ancak Apple veya Google aboneliğini iptal etmez; aboneliği mağaza hesabınızdan ayrıca iptal etmelisiniz. Bu, veli reddi nedeniyle yapılan silmeler için de geçerlidir. Motion uygulamaları tıbbi cihaz değildir.", "Choreia, Lissom, Gravita, JabLab and Ostinato share one Motion account; the account is for people aged 13 and over, and in some countries users under 18 need a parent's or guardian's approval. An individual subscription bought in one app applies only to that app; Motion+ applies only in Motion apps that offer it and is not offered in Ostinato. Subscriptions are bought monthly or yearly through the Apple App Store or Google Play and renew automatically; you manage renewal and cancellation in your store account. Deleting the account deletes it in all Motion apps together but does not cancel an Apple or Google subscription; cancel it separately in your store account. This also applies when an account is deleted because a parent declines. The Motion apps are not medical devices."), before)}{" "}
+            {nextText("terms.motion", locale, text(locale, "Choreia, Lissom, Gravita, JabLab ve Ostinato tek bir Motion hesabını paylaşır; hesap 13 yaş ve üzeri içindir ve bazı ülkelerde 18 yaşından küçükler için ebeveyn/vasi onayı gerekir. Bir uygulamada satın alınan bireysel abonelik yalnız o uygulamada geçerlidir; Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz. Abonelikler aylık veya yıllık olarak Apple App Store ya da Google Play üzerinden satın alınır ve otomatik yenilenir; yenileme ve iptal mağaza hesabınızdan yönetilir. Hesabı silmek tüm Motion uygulamalarındaki hesabı birlikte siler ancak Apple veya Google aboneliğini iptal etmez; aboneliği mağaza hesabınızdan ayrıca iptal etmelisiniz. Bu, veli reddi nedeniyle yapılan silmeler için de geçerlidir. Motion uygulamaları tıbbi cihaz değildir.", "Choreia, Lissom, Gravita, JabLab and Ostinato share one Motion account; the account is for people aged 13 and over, and in some countries users under 18 need a parent's or guardian's approval. An individual subscription bought in one app applies only to that app; Motion+ applies only in Motion apps that offer it and is not offered in Ostinato. Subscriptions are bought monthly or yearly through the Apple App Store or Google Play and renew automatically; you manage renewal and cancellation in your store account. Deleting the account deletes it in all Motion apps together but does not cancel an Apple or Google subscription; cancel it separately in your store account. This also applies when an account is deleted because a parent declines. The Motion apps are not medical devices."))}{" "}
             {/* WEB-237: the same sentence and app-name source as privacy/motion and delete-account/motion. It sits here, after
                 a sentence about the Motion apps only: the opening paragraph also lists LifeOS, Burun Farkı and Braavolabs, where
                 "of these, only Ostinato" would be untrue. */}
             {motionPublishedSentence(locale)}{" "}
-            {nextText("terms.trial", locale, text(locale, "Yeni abonelere mağaza sunduğunda 14 günlük ücretsiz deneme verilir; deneme, bitiminden en az 24 saat önce iptal edilmezse seçilen pakete mağazanın gösterdiği fiyattan otomatik geçer. Motion+ ücretsiz denemesi hesap başına bir kez sunulur. Her kurs ücretsiz derslerle başlar — en az ilk modülü ya da yaklaşık ilk üçte biri — ve bazı giriş kursları tamamen ücretsizdir; hangi derslerin ücretsiz olduğu uygulamada gösterilir. Kalan dersler ve bağımsız pratik aşaması abonelik gerektirir. İlerleme kayıtlarınız abonelik bitse de görüntülenebilir. Kamera koçluğu ve hareket puanlaması bu sürümde sunulmaz.", "Where the store offers it, new subscribers get a 14-day free trial; unless cancelled at least 24 hours before it ends, the trial continues as the selected plan at the price shown by the store. The Motion+ free trial is offered once per account. Each course opens with free lessons — at least its first module or about its first third — and some introductory courses are entirely free; the app shows which lessons are free. The remaining lessons and the independent practice stage require a subscription. Your progress records stay viewable even after a subscription ends. Camera coaching and movement scoring are not offered in this version."), before)}
+            {nextText("terms.trial", locale, text(locale, "Yeni abonelere mağaza sunduğunda 14 günlük ücretsiz deneme verilir; deneme, bitiminden en az 24 saat önce iptal edilmezse seçilen pakete mağazanın gösterdiği fiyattan otomatik geçer. Motion+ ücretsiz denemesi hesap başına bir kez sunulur. Her kurs ücretsiz derslerle başlar — en az ilk modülü ya da yaklaşık ilk üçte biri — ve bazı giriş kursları tamamen ücretsizdir; hangi derslerin ücretsiz olduğu uygulamada gösterilir. Kalan dersler ve bağımsız pratik aşaması abonelik gerektirir. İlerleme kayıtlarınız abonelik bitse de görüntülenebilir. Kamera koçluğu ve hareket puanlaması bu sürümde sunulmaz.", "Where the store offers it, new subscribers get a 14-day free trial; unless cancelled at least 24 hours before it ends, the trial continues as the selected plan at the price shown by the store. The Motion+ free trial is offered once per account. Each course opens with free lessons — at least its first module or about its first third — and some introductory courses are entirely free; the app shows which lessons are free. The remaining lessons and the independent practice stage require a subscription. Your progress records stay viewable even after a subscription ends. Camera coaching and movement scoring are not offered in this version."))}
           </p>
         </Section>
 
@@ -196,13 +198,13 @@ function TermsText({ before }: { before?: string }) {
 
         <Section as={before ? "h3" : "h2"} title={text(locale, "11. Fesih", "11. Termination")}>
           <p>
-            {nextText("terms.closing", locale, text(locale, "Bu şartları ihlal etmeniz halinde erişiminizi askıya alabilir veya sonlandırabiliriz. Hesabınızı istediğiniz zaman kapatabilirsiniz; kapanışta verileriniz ilgili Gizlilik Politikasında belirtilen sürelerde silinir.", "We may suspend or terminate your access if you breach these terms. You may close your account at any time; upon closure your data is deleted within the periods stated in the relevant Privacy Policy."), before)}
+            {nextText("terms.closing", locale, text(locale, "Bu şartları ihlal etmeniz halinde erişiminizi askıya alabilir veya sonlandırabiliriz. Hesabınızı istediğiniz zaman kapatabilirsiniz; kapanışta verileriniz ilgili Gizlilik Politikasında belirtilen sürelerde silinir.", "We may suspend or terminate your access if you breach these terms. You may close your account at any time; upon closure your data is deleted within the periods stated in the relevant Privacy Policy."))}
           </p>
         </Section>
 
         <Section as={before ? "h3" : "h2"} title={text(locale, "12. Uygulanacak hukuk", "12. Governing law")}>
           <p>
-            {nextText("terms.law", locale, text(locale, "Bu şartlar Türkiye Cumhuriyeti hukukuna tabidir. Tüketiciyseniz 6502 sayılı Kanun uyarınca yerleşim yerinizdeki tüketici hakem heyetine veya tüketici mahkemesine başvurabilirsiniz. Türkiye dışında yaşıyorsanız, ülkenizin tüketiciyi koruyan emredici hükümleri ve mahkemelere başvurma hakkınız saklıdır.", "These terms are governed by the laws of the Republic of Türkiye. If you are a consumer in Türkiye, you may apply to the consumer arbitration committee or consumer court of your place of residence. If you live elsewhere, the mandatory consumer protection rules of your country and your right to sue there are not affected."), before)}
+            {nextText("terms.law", locale, text(locale, "Bu şartlar Türkiye Cumhuriyeti hukukuna tabidir. Tüketiciyseniz 6502 sayılı Kanun uyarınca yerleşim yerinizdeki tüketici hakem heyetine veya tüketici mahkemesine başvurabilirsiniz. Türkiye dışında yaşıyorsanız, ülkenizin tüketiciyi koruyan emredici hükümleri ve mahkemelere başvurma hakkınız saklıdır.", "These terms are governed by the laws of the Republic of Türkiye. If you are a consumer in Türkiye, you may apply to the consumer arbitration committee or consumer court of your place of residence. If you live elsewhere, the mandatory consumer protection rules of your country and your right to sue there are not affected."))}
           </p>
         </Section>
 

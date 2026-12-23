@@ -5,16 +5,19 @@ import type { ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
+import { DATA_RIGHTS_COPY } from "@/data/privacy-copy";
 import { PRIVACY_PERIODS } from "@/data/privacy-facts";
 import { PRIVACY_NOTICE } from "@/data/privacy-notice";
 import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
 import { LEGAL_PLACES } from "@/data/legal-places";
+import { LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalRecipients } from "@/data/legal-recipients";
 import { LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { TERMS_NOTICE_DAYS, TERMS_STARTS, type TermsStart } from "@/data/terms-starts";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { SESSION_STORAGE_KEY, UTM_STORAGE_KEY } from "@/lib/analytics/client";
-import { LEGAL_TEXT, legalDayProblems, legalTextProblems, type LegalText, type ParagraphId } from "@/lib/legal-text";
+import { LEGAL_TEXT, LEGAL_WORDING, legalDayProblems, legalTextProblems, reworded, type LegalPage, type LegalText, type ParagraphId } from "@/lib/legal-text";
+import { text as publishedText } from "@/lib/localized";
 import { CHOICE_COOKIES, CHOICE_PATH, CHOICE_SECONDS, PURPOSES } from "@/lib/measurement-choice";
 import { noticeParagraph, noticeText, OPENING_KEYS } from "@/lib/privacy-notice";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
@@ -40,6 +43,7 @@ const each = (make: (locale: Locale) => string) =>
   Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, make(locale)])) as Record<Locale, string>;
 const MESSAGES = Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, JSON.parse(read(`messages/${locale}.json`))]));
 const PLACE = each((locale) => `Made-up place ${locale.replace(/[^A-Za-z]/g, "")}`);
+const RECIPIENTS = Object.fromEntries(LEGAL_RECIPIENT_NAMES.map((name) => [name, FIRST])) as LegalRecipients;
 const NO_STEPS = Object.fromEntries(LEGAL_STEP_NAMES.map((name) => [name, null])) as LegalSteps;
 /** A first day for every significant change of the terms. */
 const startsOf = (steps: LegalSteps): TermsStart[] => {
@@ -90,8 +94,10 @@ const ORDER: Record<string, ParagraphId[]> = {
 const DOC: Partial<Record<PageName, LegalDocKey>> = {
   terms: "terms", motion: "privacy-motion", lifeos: "privacy-lifeos", braavolabs: "privacy-braavolabs", deletion: "delete-motion",
 };
+/** The pages whose published words are looked up in `legal-wording.json`. */
+const WORDED: Partial<Record<PageName, LegalPage>> = { ...DOC, privacy: "privacy", lifeosDeletion: "delete-lifeos" };
 
-const MOCKED = ["@/data/privacy-notice-switch", "@/data/legal-places", "@/data/legal-steps", "@/data/privacy-notice", "@/data/terms-starts", "@/data/legal-versions", "@/lib/legal-text"];
+const MOCKED = ["@/data/privacy-notice-switch", "@/data/legal-recipients", "@/data/legal-places", "@/data/legal-steps", "@/data/privacy-notice", "@/data/terms-starts", "@/data/legal-versions", "@/lib/legal-text"];
 async function render(names: readonly PageName[] = NAMES) {
   const pages = {} as Record<PageName, Record<string, string>>;
   for (const name of names) {
@@ -109,10 +115,11 @@ async function render(names: readonly PageName[] = NAMES) {
  * Each module is mocked once here, also with the switch off (`live`): two `vi.doMock` of one module before the next import are
  * worked through at the same time, and the slower one stays.
  */
-function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }, starts = startsOf(steps), live = true) {
+function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }, starts = startsOf(steps), live = true, recipients = RECIPIENTS) {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T12:00:00Z`) });
   vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: live, NEXT_NOTICE_VERSION: version }));
+  vi.doMock("@/data/legal-recipients", () => ({ LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS: recipients }));
   vi.doMock("@/data/legal-places", () => ({ LEGAL_PLACES: places }));
   vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_NAMES, LEGAL_STEPS: steps, LEGAL_TEXT_DAY: FIRST }));
   vi.doMock("@/data/terms-starts", () => ({ TERMS_NOTICE_DAYS, TERMS_STARTS: starts }));
@@ -140,6 +147,7 @@ describe("off", () => {
     expect(NEXT_NOTICE_VERSION).toBeNull();
     expect(LEGAL_TEXT_DAY).toBeNull();
     expect(LEGAL_PLACES).toEqual({ line1: null });
+    expect(LEGAL_RECIPIENTS).toEqual(Object.fromEntries(LEGAL_RECIPIENT_NAMES.map((name) => [name, null])));
     expect(LEGAL_STEPS).toEqual(NO_STEPS);
     expect(TERMS_STARTS).toEqual([]);
   });
@@ -152,7 +160,7 @@ describe("off", () => {
     vi.doMock("@/lib/legal-text", () => ({
       accountName: (_locale: string, published: string) => published,
       accountSubject: (published: string) => published,
-      nextText: (_id: string, _locale: string, published: string) => published,
+      legalPage: () => ({ text: publishedText, nextText: (_id: string, _locale: string, published: string) => published }),
       termsStart: () => null,
       legalDoc: (doc: LegalDocKey) => LEGAL_VERSIONS[doc],
       lastUpdated: (doc: LegalDocKey) => LEGAL_VERSIONS[doc].current.date,
@@ -239,7 +247,7 @@ describe("the texts, whether they are shown or not", () => {
 describe("the day", () => {
   const places = { line1: PLACE };
   const problems = (version: string | null, steps: Partial<LegalSteps> = {}, filled: { line1: Record<Locale, string> | null } = places) =>
-    legalDayProblems(version, { ...NO_STEPS, ...steps }, filled, TODAY, startsOf({ ...NO_STEPS, ...steps }), FIRST);
+    legalDayProblems(version, { ...NO_STEPS, ...steps }, filled, TODAY, startsOf({ ...NO_STEPS, ...steps }), FIRST, RECIPIENTS);
 
   it("is accepted when it has come and the place is filled", () => {
     expect(problems(FIRST)).toEqual([]);
@@ -271,7 +279,7 @@ describe("the day", () => {
     ["a second significant change without its day", { ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: FROM[FIRST] }], [`terms of ${LATER}: no first day`]],
     ["a second one before the first applies", { ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: "2099-02-06" }, { day: LATER, told: LATER, from: FROM[LATER] }], [`terms of ${LATER}: the terms before them do not apply yet`]],
   ])("refuses %s", (_name, steps, starts, expected) => {
-    expect(legalDayProblems(FIRST, { ...NO_STEPS, ...steps }, places, TODAY, starts, FIRST)).toEqual(expected);
+    expect(legalDayProblems(FIRST, { ...NO_STEPS, ...steps }, places, TODAY, starts, FIRST, RECIPIENTS)).toEqual(expected);
   });
 
   it.each([
@@ -281,6 +289,36 @@ describe("the day", () => {
   ])("refuses a first day of the texts that %s", (_name, first, problem) => {
     expect(legalDayProblems(FIRST, NO_STEPS, places, TODAY, startsOf(NO_STEPS), first)).toContain(problem);
   });
+
+  it.each([
+    ["is missing", null, "no day"],
+    ["is no day", "2099-02-30", "not a day: 2099-02-30"],
+    ["is still to come", "2099-02-11", "still to come: 2099-02-11"],
+  ])("refuses every recipient whose day %s", async (_name, checked, problem) => {
+    for (const name of LEGAL_RECIPIENT_NAMES) {
+      expect(legalDayProblems(FIRST, NO_STEPS, places, TODAY, startsOf(NO_STEPS), FIRST, { ...RECIPIENTS, [name]: checked })).toEqual([`recipient ${name}: ${problem}`]);
+    }
+    switchOn(NO_STEPS, FIRST, places, startsOf(NO_STEPS), true, { ...RECIPIENTS, mailbox: checked });
+    await expect(render(["lifeos"])).rejects.toThrow(`recipient mailbox: ${problem}`);
+  }, 60_000);
+
+  it("a recipient that is left out of the list has no day", () => {
+    expect(legalDayProblems(FIRST, NO_STEPS, places, TODAY, startsOf(NO_STEPS), FIRST, {} as LegalRecipients)).toHaveLength(LEGAL_RECIPIENT_NAMES.length);
+  });
+
+  it("has one day for each company that the notice names as a recipient", () => {
+    const said = PRIVACY_NOTICE!.sections.find(({ id }) => id === "recipients")!.paragraphs.map(({ text }) => text.en);
+    const companies = said.map((text) => [...text.matchAll(/(?:Company: |the company )([A-Z]\w+)/g)].map((match) => match[1]));
+    // The last paragraph speaks of all of them.
+    expect(companies.map((names) => names.length > 0)).toEqual(said.map((_text, index) => index < said.length - 1));
+    expect(new Set(companies.flat()).size).toBe(LEGAL_RECIPIENT_NAMES.length);
+  });
+
+  it("a page changed later by itself is not older than the texts", async () => {
+    switchOn(NO_STEPS);
+    vi.doMock("@/data/legal-versions", () => ({ LEGAL_VERSIONS: { ...LEGAL_VERSIONS, terms: { ...LEGAL_VERSIONS.terms, current: { ...LEGAL_VERSIONS.terms.current, afterTexts: true } } } }));
+    await expect(render(["terms"])).rejects.toThrow(/terms: the version of \S+ is not after the first day/);
+  }, 60_000);
 
   it("a later version of the notice moves no other page and not the first day of the terms", async () => {
     switchOn(NO_STEPS);
@@ -354,7 +392,7 @@ describe("the terms until the new ones apply", () => {
 
 describe("the list of versions", () => {
   it("a page that is changed by itself after a step has the newer date", async () => {
-    const version = { date: LATER, changes: [{ tr: "Yeni", en: "New" }] };
+    const version = { date: LATER, afterTexts: true, changes: [{ tr: "Yeni", en: "New" }] };
     switchOn({ ...NO_STEPS, ageLifeosPage: FIRST });
     vi.doMock("@/data/legal-versions", () => ({ LEGAL_VERSIONS: { ...LEGAL_VERSIONS, "privacy-lifeos": { ...LEGAL_VERSIONS["privacy-lifeos"], current: version } } }));
     const { legalDoc, lastUpdated } = await import("@/lib/legal-text");
@@ -366,7 +404,7 @@ describe("the list of versions", () => {
   it("runs backwards, also when a page was changed twice after a step", async () => {
     const own = LEGAL_VERSIONS["privacy-lifeos"];
     switchOn({ ...NO_STEPS, ageLifeosPage: FIRST });
-    vi.doMock("@/data/legal-versions", () => ({ LEGAL_VERSIONS: { ...LEGAL_VERSIONS, "privacy-lifeos": { current: { ...own.current, date: TODAY }, archive: [{ date: LATER, changes: [] }, ...own.archive] } } }));
+    vi.doMock("@/data/legal-versions", () => ({ LEGAL_VERSIONS: { ...LEGAL_VERSIONS, "privacy-lifeos": { current: { ...own.current, date: TODAY, afterTexts: true }, archive: [{ date: LATER, changes: [] }, ...own.archive] } } }));
     const { legalDoc } = await import("@/lib/legal-text");
     expect(legalDoc("privacy-lifeos").archive.map(({ date }) => date).slice(0, 2)).toEqual([LATER, FIRST]);
   });
@@ -391,7 +429,7 @@ describe("on", () => {
     }
     // The paragraphs without a step that the deletion page shares with the app privacy page.
     for (const id of ["motion.receipt", "motion.backups"] as const) {
-      expect(pages.deletion[locale], id).toContain(escaped(LEGAL_TEXT.paragraphs[id].find(({ when }) => !when)!.text![locale]));
+      expect(pages.deletion[locale], id).toContain(escaped(reworded("delete-motion", locale, LEGAL_TEXT.paragraphs[id].find(({ when }) => !when)!.text![locale])));
     }
     for (const section of PRIVACY_NOTICE!.sections) {
       expect(pages.privacy[locale]).toContain(escaped(section.title[locale]));
@@ -446,7 +484,7 @@ describe("on", () => {
       }
       for (const { text } of inNotice) expect(now.privacy[locale]).toContain(escaped(text[locale]));
       if (shared) {
-        for (const { when, text } of LEGAL_TEXT.paragraphs[shared]) if (text) expect(deletion![locale].includes(escaped(text[locale]))).toBe(Boolean(when));
+        for (const { when, text } of LEGAL_TEXT.paragraphs[shared]) if (text) expect(deletion![locale].includes(escaped(reworded("delete-motion", locale, text[locale])))).toBe(Boolean(when));
       }
       for (const note of LEGAL_TEXT.notes.filter((one) => one.step === step)) {
         for (const [page, doc] of Object.entries(DOC) as [PageName, LegalDocKey][]) {
@@ -482,6 +520,91 @@ describe("on", () => {
       }
     }
   }, 120_000);
+});
+
+describe("the wording", () => {
+  const rules = Object.entries(LEGAL_WORDING).flatMap(([page, languages]) =>
+    Object.entries(languages ?? {}).flatMap(([locale, pairs]) => (pairs ?? []).map(([from, to]) => ({ page: page as "all" | LegalPage, locale: locale as Locale, from, to }))));
+  const pagesOf = (page: "all" | LegalPage) => (Object.keys(WORDED) as PageName[]).filter((name) => page === "all" || WORDED[name] === page);
+  const digits = (value: string) => value.match(/\p{Nd}+/gu) ?? [];
+
+  it("changes names and forms only: known pages and languages, the same numbers, nothing to change twice", () => {
+    expect(rules.length).toBeGreaterThan(30);
+    for (const { page, locale, from, to } of rules) {
+      expect(page === "all" || Object.values(WORDED).includes(page), page).toBe(true);
+      expect(SUPPORTED_LOCALES).toContain(locale);
+      expect(digits(to), from).toEqual(digits(from));
+      expect(`${from}${to}`).not.toMatch(/[{}]/);
+      for (const other of rules) if (other.locale === locale && (other.page === page || other.page === "all")) expect(to.includes(other.from), `${to} / ${other.from}`).toBe(false);
+    }
+  });
+
+  it("every published form is on a page today, and with the switch on none of them is left", async () => {
+    vi.stubEnv("LEADS_ENABLED", "1");
+    const names = Object.keys(WORDED) as PageName[];
+    const published = await render(names);
+    // The list of earlier versions and the earlier terms keep the words of their day.
+    const own = (html: string) => html.replace(/<details class="mt-4">[\s\S]*?<\/details>/g, "").replace(EARLIER, "");
+    const on = [];
+    for (const steps of [NO_STEPS, ALL_STEPS]) {
+      vi.useRealTimers();
+      switchOn(steps);
+      on.push(await render(names));
+    }
+    const next = JSON.stringify(LEGAL_TEXT.paragraphs);
+    for (const { page, locale, from, to } of rules) {
+      const where = `${page} ${locale} ${from}`;
+      const mine = pagesOf(page);
+      expect(mine.some((name) => published[name][locale].includes(escaped(from))) || next.includes(from), where).toBe(true);
+      expect(on.some((pages) => mine.some((name) => own(pages[name][locale]).includes(escaped(to)))), where).toBe(true);
+      for (const pages of on) for (const name of mine) expect(own(pages[name][locale]).includes(escaped(from)), `${where} on ${name}`).toBe(false);
+    }
+  }, 180_000);
+
+  it("a page whose words change says so, and the deletion pages speak to one person in Turkish", async () => {
+    const changed = new Set(rules.flatMap(({ page, locale, from }) => pagesOf(page).filter((name) => {
+      const source = { terms: "terms", motion: "privacy/motion", lifeos: "privacy/lifeos", braavolabs: "privacy/braavolabs", deletion: "delete-account/motion" }[name as string];
+      if (!source) return false;
+      const pairs = [...read(`src/app/[locale]/${source}/page.tsx`).matchAll(/\btext\(locale, ("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*")/g)].map((match) => [JSON.parse(match[1]), JSON.parse(match[2])] as const);
+      return pairs.some(([tr, en]) => publishedText(locale, tr, en).includes(from));
+    })));
+    const [note] = LEGAL_TEXT.notes.filter(({ step, terms }) => !step && terms === "words");
+    expect([...changed].map((name) => DOC[name]!).sort()).toEqual([...note.docs].sort());
+    switchOn(ALL_STEPS);
+    const { deletion, lifeosDeletion } = await render(["deletion", "lifeosDeletion"]);
+    for (const html of [deletion.tr, lifeosDeletion.tr]) {
+      const now = words(html.replace(/<details[\s\S]*?<\/details>/g, ""));
+      expect(now.match(/\p{L}+(?:[sş][ıiuü]n[ıiuü]z|[ıiuü]n[ıiuü]z(?:[dt][ae]n?|[ıiuü]n?|[ae])?|(?:gönder|öğren|yaz|sil|kaldır|et|ed)[iıuü]n)(?!\p{L})/giu) ?? []).toEqual([]);
+    }
+  }, 60_000);
+
+  it("German speaks to the reader with Sie, Polish not only to men", async () => {
+    vi.stubEnv("LEADS_ENABLED", "1");
+    switchOn(NO_STEPS);
+    const names = Object.keys(WORDED) as PageName[];
+    const now = await render(names);
+    for (const name of names) {
+      const own = (locale: Locale) => words(now[name][locale].replace(EARLIER, "").replace(/<form[\s\S]*?<\/form>/g, ""));
+      expect(own("de").match(/(?<!\p{L})(?:du|dich|dir|deine?[mnrs]?|euch|euer|eure[mnrs]?)(?!\p{L})/giu) ?? [], name).toEqual([]);
+      expect(own("de").match(/(?<!\p{L})(?:Sende|Schreibe?|Öffne|Wähle|Lösche|Kopiere|Gib|Nenne|Nutze|Tippe|Prüfe|Verwende|Beantrage|Kündige|Lies)(?!\p{L})/gu) ?? [], name).toEqual([]);
+      expect((own("pl").match(/\p{L}+(?:łeś|byś)(?!\p{L})(?: lub \p{L}+łaś)?/gu) ?? []).filter((one) => !/^(\p{L}+)łeś lub \1łaś$/u.test(one)), name).toEqual([]);
+    }
+  }, 60_000);
+});
+
+describe("the rights in the site notice", () => {
+  it("are those of the app pages, with the way to complain", () => {
+    const [rights, complain] = PRIVACY_NOTICE!.sections.find(({ id }) => id === "rights")!.paragraphs;
+    expect(rights.text).toEqual(DATA_RIGHTS_COPY);
+    const page = read("src/app/[locale]/privacy/lifeos/page.tsx");
+    const [, tr, en] = /text\(locale, "([^"]*rızanızı dilediğiniz zaman[^"]*)", "([^"]*)"\)/.exec(page)!;
+    for (const locale of SUPPORTED_LOCALES) {
+      const whole = publishedText(locale, tr, en);
+      // In Arabic the sentence begins there with "and".
+      expect(whole.endsWith(complain.text[locale]), locale).toBe(true);
+      expect(complain.text[locale]).not.toContain("LifeOS");
+    }
+  });
 });
 
 describe("the mail people write to us", () => {

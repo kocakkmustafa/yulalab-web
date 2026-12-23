@@ -1,14 +1,15 @@
 import { localeAlternates } from "@/i18n/locales";
-import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { lastUpdated } from "@/lib/legal-text";
+import { lastUpdated, legalPage } from "@/lib/legal-text";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
 import { leadsEnabled } from "@/server/lead-surface";
 import { withShareCard } from "@/lib/share-card";
+
+const { text } = legalPage("delete-lifeos");
 
 const LAST_UPDATED = lastUpdated("delete-lifeos");
 const REQUEST_EMAIL = "support@yulalab.com";

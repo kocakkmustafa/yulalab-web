@@ -28,6 +28,10 @@ const sample = (): PrivacyNotice => ({
       { when: "formOpen", text: each((locale) => `${word(locale)} open`) },
       { when: "formClosed", text: each((locale) => `${word(locale)} closed`) },
     ],
+  }, {
+    id: "rights",
+    title: each((locale) => `Rights ${word(locale)}`),
+    paragraphs: [{ text: each((locale) => `${word(locale)} 30 gün, 60 gün, ${locale === "en" ? "Turkish Personal Data Protection Board" : "Kişisel Verileri Koruma Kurulu"}`) }],
   }],
 });
 const problems = (change: (notice: PrivacyNotice) => void, version: string | null = VERSION) => {
@@ -67,6 +71,10 @@ describe("the check of a notice", () => {
     ["English left in another language", (n: PrivacyNotice) => { for (const l of ["en", "fr"] as const) n.sections[0].paragraphs[1].text[l] = "This sentence was never translated into French."; }],
     ["an open bracket", (n: PrivacyNotice) => { n.sections[0].paragraphs[1].text.tr += " [Made-up open point.]"; }],
     ["an open bracket of another script", (n: PrivacyNotice) => { n.sections[0].paragraphs[1].text.ja += "【未定】"; }],
+    ["no way to complain", (n: PrivacyNotice) => { n.sections = n.sections.slice(0, 1); }],
+    ["a way to complain that is not always shown", (n: PrivacyNotice) => { (n.sections[1].paragraphs[0] as { when?: string }).when = "formOpen"; }],
+    ["one language without the authority", (n: PrivacyNotice) => { const t = n.sections[1].paragraphs[0].text; t.ko = t.ko.replace("Kişisel Verileri Koruma Kurulu", ""); }],
+    ["a way to complain without its period", (n: PrivacyNotice) => { for (const l of SUPPORTED_LOCALES) n.sections[1].paragraphs[0].text[l] = n.sections[1].paragraphs[0].text[l].replace("60 gün", "gün"); }],
     ["a version that is not a date", (n: PrivacyNotice) => { n.version = "soon"; }],
   ])("refuses %s", (_name, change) => {
     expect(problems(change).length).toBeGreaterThan(0);
