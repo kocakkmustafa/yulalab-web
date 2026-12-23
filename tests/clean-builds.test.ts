@@ -73,6 +73,12 @@ describe("two outputs of one commit", () => {
     ]);
   });
 
+  it("the same parts in another order are a difference", () => {
+    const a = stripped("1", FACTS, (at) => put(at, "assets/x.js", "one;two;"));
+    const b = stripped("2", FACTS, (at) => put(at, "assets/x.js", "two;one;"));
+    expect(compare(a, b).problems).toEqual([expect.stringMatching(/^different: assets\/x\.js \(size 8 and 8/)]);
+  });
+
   it("a time or a drawn-looking value in any other place is a difference", () => {
     const a = stripped("1", FACTS, (at) => put(at, "assets/x.js", 'var t="2026-12-23T01:02:03.001Z"'));
     const b = stripped("2", FACTS, (at) => put(at, "assets/x.js", 'var t="2026-12-23T01:02:03.002Z"'));

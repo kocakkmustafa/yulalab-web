@@ -65,8 +65,10 @@ export function readGates(expected, github, commit) {
   const out = [];
   for (const { workflow, name, blocks } of expected) {
     const run = newest(workflow);
+    const state = github.runs.find((r) => r.id === run)?.status;
     const label = `${workflow} › ${name}${blocks ? "" : " (does not block a merge)"}`;
     if (run === -Infinity) { out.push(point(UNREAD, `${label}: no run of this commit in the file`)); continue; }
+    if (state !== "completed") { out.push(point(OPEN, `${label}: the newest run (${run}) is ${state}`)); continue; }
     const attempts = jobs.filter((j) => j.workflow === workflow && j.name === name && j.run === run).sort((a, b) => a.attempt - b.attempt);
     if (!attempts.length) { out.push(point(OPEN, `${label}: not in the newest run (${run})`)); continue; }
     const last = attempts.at(-1);
@@ -84,8 +86,18 @@ export function readGates(expected, github, commit) {
   return out;
 }
 
+/** Is the public key named, in the form the signature is checked with? */
+export function readKey(signers) {
+  const [wrong] = checkSigners(signers);
+  return point(wrong ? OPEN : OK, `signing key: ${wrong ? `the list of this commit cannot be signed (${wrong})` : "named"} (${SIGNERS})`);
+}
+
+/** Words that take back a "met" or an "after": a row that has one is not counted, whatever stands around it. */
+const DOUBT = /\b(open|not|un(?:met|verified|tested|known)|yet|still|wait\w*|pending|part(?:s|ly|ial|ially)?|fail\w*|block\w*|missing|broken|red|except|without|to ?do|[0-9]+ of [0-9]+)\b(?<!^not)/i;
+
 /**
- * Rows of the acceptance table that are not met. Met is only `met` or `met (evidence)`; any word more is for a person.
+ * The rows of the acceptance table. Met is only `met` or `met (evidence)`; any word more is for a person, and so is a word of doubt
+ * inside the brackets. No list of words is complete, so every met row is shown with its evidence, for a person to read.
  * `readAt(hash)`: may a table that was read at this commit speak for the one asked about?
  */
 export function readAcceptance(text, readAt) {
@@ -100,11 +112,12 @@ export function readAcceptance(text, readAt) {
     const status = cells[3];
     if (cells.length !== 5 || cells[0] || cells[4]) { out.push(point(OPEN, `${part}: a row could not be read: ${line.slice(0, 120)}`)); continue; }
     if ((cells[1] === "Row" && status === "Status") || cells.slice(1, 4).every((c) => /^:?-+:?$/.test(c))) continue;
-    const rest = /\b(open|waits for founder|not verified|not met|not yet|still)\b/i.test(status);
-    if (!rest && /^(met|not applicable|not required)( \((?:[^()]|\([^()]*\))*\))?$/.test(status)) met += 1;
+    const words = status.replace(/`[^`]*`|"[^"]*"/g, "");
+    const rest = DOUBT.test(words);
+    if (!rest && /^(met|not applicable|not required)( \((?:[^()]|\([^()]*\))*\))?$/.test(status)) { met += 1; out.push(point(OK, `${part} › ${cells[1]}: ${status}`)); }
     else out.push(point(!rest && /^after (switch|signature)(:[^;]*| \([^;]*\))?$/.test(status) ? LATER : OPEN, `${part} › ${cells[1]}: ${status.slice(0, 160)}`));
   }
-  if (!met && !out.length) return [point(OPEN, "acceptance table: no row could be read")];
+  if (!out.length) return [point(OPEN, "acceptance table: no row could be read")];
   const written = /State of this table: written (\S+) against `main` `([0-9a-f]{7,40})`/.exec(text);
   if (!written || !readAt(written[2])) out.unshift(point(OPEN, `acceptance table: its ${met} met rows were read ${written ? `on ${written[1]} at ${written[2]}` : "at an unknown commit"}, not at this one`));
   else out.unshift(point(OK, `acceptance table: ${met} rows met, read at ${written[2]}; nothing but the table has changed since`));
@@ -199,8 +212,7 @@ export function readSwitches(root, sheet, commit, git = gitIn(root)) {
   out.push(...Object.keys(fixed).filter((k) => k !== "YULA_BUILD_SHA").map((k) => point(OK, `build ${k}: ${fixed[k]}`)));
   const files = git("ls-files", "src").split("\n").filter((f) => /\.tsx?$/.test(f));
   out.push(...codeSwitches(Object.fromEntries(files.map((f) => [f, readFileSync(path.join(root, f), "utf8")]))).map((s) => point(OK, `code ${s}`)));
-  const [unkeyed] = checkSigners(path.join(root, SIGNERS));
-  out.push(point(unkeyed ? OPEN : OK, `signing key: ${unkeyed ? `the list of this commit cannot be signed (${unkeyed})` : "named"} (${SIGNERS})`));
+  out.push(readKey(path.join(root, SIGNERS)));
   if (sheet === null) out.push(point(LATER, "the settings in the panels were not read here (no --sheet file); they are entered in steps 3 to 5 of the day and read by `cut-over-check.mjs check`"));
   return out;
 }

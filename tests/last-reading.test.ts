@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkCandidate } from "../scripts/ops/cut-over-check.mjs";
-import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readReceipts, readSwitches, reasonsLeftBehind, verdict } from "../scripts/ops/last-reading.mjs";
+import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readReceipts, readSwitches, reasonsLeftBehind, verdict } from "../scripts/ops/last-reading.mjs";
 
 /* YL-084: the reading list says "ok" only for what it was shown and found good. Not given is "NOT READ", everything else is open. */
 
@@ -17,7 +17,7 @@ describe("gates", () => {
   const expected = [{ workflow: "CI", name: "build", blocks: true }];
   const job = (more = {}) => ({ workflow: "CI", name: "build", run: 5, attempt: 1, commit: C, status: "completed", conclusion: "success", ...more });
   type Job = ReturnType<typeof job>;
-  const read = (jobs: Job[], more = {}) => readGates(expected, { commit: C, required: ["build"], runs: jobs.map((j) => ({ id: j.run, workflow: j.workflow, commit: j.commit })), jobs, ...more }, C);
+  const read = (jobs: Job[], more = {}) => readGates(expected, { commit: C, required: ["build"], runs: jobs.map((j) => ({ id: j.run, workflow: j.workflow, commit: j.commit, status: "completed" })), jobs, ...more }, C);
 
   it("green, and in which attempt", () => {
     expect(read([job({ conclusion: "failure" }), job({ attempt: 2 })])[0]).toEqual({ state: "ok", text: "CI › build: success in attempt 2 of run 5, before: failure" });
@@ -40,7 +40,9 @@ describe("gates", () => {
 
   it("an older green run does not cover a newer one that has not this job, or no job at all", () => {
     expect(read([job(), job({ run: 6, name: "other" })])[0]).toEqual({ state: "OPEN", text: "CI › build: not in the newest run (6)" });
-    expect(states(read([job()], { runs: [{ id: 5, workflow: "CI", commit: C }, { id: 7, workflow: "CI", commit: C }] }))[0]).toBe("OPEN");
+    expect(states(read([job()], { runs: [5, 7].map((id) => ({ id, workflow: "CI", commit: C, status: "completed" })) }))[0]).toBe("OPEN");
+    // Run again and not yet under way: the green jobs of the attempt before do not answer for it.
+    for (const status of ["queued", "in_progress", undefined]) expect(read([job()], { runs: [{ id: 5, workflow: "CI", commit: C, status }] })[0]).toEqual({ state: "OPEN", text: `CI › build: the newest run (5) is ${status}` });
     expect(states(read([job()], { runs: undefined }))).toEqual(["OPEN"]);
   });
 
@@ -91,25 +93,29 @@ describe("conditions", () => {
 
   const at = (hash: string) => C.startsWith(hash);
   it.each([
-    ["met (job `x`)", null], ["not applicable", null], ["after switch: WEB-007", "later"], ["after signature: YL-084", "later"],
-    ["after switch; open: P0", "OPEN"], ["met; gap left: WEB-1", "OPEN"], ["met (A); one form fails (WEB-1)", "OPEN"], ["met (`src/app/(site)/x`)", null], ["met (not verified here)", "OPEN"], ["`x|y` | open", "OPEN"],
+    ["met", "ok"], ["met (job `x`)", "ok"], ["not applicable", "ok"], ["not required", "ok"], ["met (job \"Zero failed, flaky or skipped\", merged #331)", "ok"], ["after switch: WEB-007", "later"], ["after signature: YL-084", "later"],
+    ["after switch; open: P0", "OPEN"], ["met; gap left: WEB-1", "OPEN"], ["met (A); one form fails (WEB-1)", "OPEN"], ["met (`src/app/(site)/x`)", "ok"], ["met (not verified here)", "OPEN"], ["`x|y` | open", "OPEN"],
     ["met, except one thing", "OPEN"], ["met for A; B: open: WEB-1", "OPEN"], ["met; live run waits for founder: data", "OPEN"], ["met, not verified here", "OPEN"],
     ["met (Open: P0 WEB-1)", "OPEN"], ["met (still fails on iOS)", "OPEN"], ["met (not met on iOS)", "OPEN"], ["after switch (H1)", "later"], ["after switch; not met today: P0", "OPEN"], ["after switch, one part today", "OPEN"], ["after switch: Open: P0", "OPEN"],
+    ...["fails on iOS", "partly", "pending", "waits for the founder", "blocked by WEB-1", "unverified", "unmet on iOS", "2 of 3", "one missing"].map((t): [string, string] => [`met (${t})`, "OPEN"]),
+    ["not applicable (yet)", "OPEN"], ["after switch: fails today", "OPEN"], ["after signature: P0 blocked", "OPEN"],
     ["in the code", "OPEN"], ["not verified", "OPEN"], ["", "OPEN"], ["metal", "OPEN"],
   ])("acceptance row %j: %s", (status, state) => {
-    expect(states(readAcceptance(table(status), at))).toEqual(["ok", ...(state ? [state] : [])]);
+    expect(states(readAcceptance(table(status), at))).toEqual(["ok", state]);
+    // A row that counts as met is shown with all its evidence.
+    if (state === "ok") expect(readAcceptance(table(status), at)[1].text).toBe(`1. Scope › r: ${status}`);
   });
 
   it("met rows that were read at another commit are open, and so is a table that cannot be read", () => {
-    expect(states(readAcceptance(table("met"), () => false))).toEqual(["OPEN"]);
+    expect(states(readAcceptance(table("met"), () => false))).toEqual(["OPEN", "ok"]);
     expect(states(readAcceptance("nothing", at))).toEqual(["OPEN"]);
     const real = readAcceptance(readFileSync(path.join(root, "docs/operations/acceptance-2.0.md"), "utf8"), at);
     expect(real.length).toBeGreaterThan(10);
-    expect(states(readAcceptance("## 1. A\n| a | t | met |\n| b | t | open", at))).toEqual(["OPEN", "OPEN"]);
+    expect(states(readAcceptance("## 1. A\n| a | t | met |\n| b | t | open", at))).toEqual(["OPEN", "ok", "OPEN"]);
     expect(real.filter((p) => /could not be read|outside the numbered/.test(p.text))).toEqual([]);
     // A row that is no row of a numbered part, or lacks its first bar, is never passed over.
-    expect(states(readAcceptance("## 1. A\n| a | t | met |\nb | t | open", at))).toEqual(["OPEN", "OPEN"]);
-    expect(states(readAcceptance("## 1. A\n| a | t | met |\n## 2 Code\n| b | t | open |", at))).toEqual(["OPEN", "OPEN"]);
+    expect(states(readAcceptance("## 1. A\n| a | t | met |\nb | t | open", at))).toEqual(["OPEN", "ok", "OPEN"]);
+    expect(states(readAcceptance("## 1. A\n| a | t | met |\n## 2 Code\n| b | t | open |", at))).toEqual(["OPEN", "ok", "OPEN"]);
   });
 });
 
@@ -183,6 +189,18 @@ it("shows everything that is red in the check of the day, with or without a shee
     expect(points.filter((p) => p.text.startsWith("signing key"))).toHaveLength(1);
   }
 }, 60_000);
+
+it("the signing key is open until exactly one is named in the known form", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "yula-key-"));
+  try {
+    const file = path.join(dir, "signers.txt");
+    const line = 'yula-lab-release namespaces="yulalab-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI' + "A".repeat(43);
+    for (const [text, state] of [["# no key\n", "OPEN"], ["a key\n", "OPEN"], [`${line}\n`, "ok"], [`${line}\n${line}\n`, "OPEN"]]) {
+      writeFileSync(file, text);
+      expect(readKey(file).state, text).toBe(state);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 it("reads the switches that lie in the code", () => {
   expect(codeSwitches({ "a.ts": "export const A_LIVE = false;\nexport const B_ON: boolean = true;\nexport const n = true;\nconst C_X = true;" })).toEqual(["A_LIVE = false (a.ts:1)", "B_ON = true (a.ts:2)"]);

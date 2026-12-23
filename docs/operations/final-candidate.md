@@ -115,7 +115,7 @@ account, no network and no new package, and the act stays the founder's.
 
 | Part | Read from | Open when |
 |---|---|---|
-| Gates | the file of step 2: every job of `ci.yml` and `clean-builds.yml`, and the checks GitHub requires | the newest attempt of the newest run is not `success`, or the job is not in that run; earlier attempts are shown |
+| Gates | the file of step 2: every job of `ci.yml` and `clean-builds.yml`, and the checks GitHub requires | the newest run is not completed, its newest attempt is not `success`, or the job is not in that run; earlier attempts are shown |
 | Conditions | the task table (kept outside this repository) and [`acceptance-2.0.md`](acceptance-2.0.md) | a task has an open part; a row is anything but `met` or `met (evidence)`; the table was read at another commit, and more than the table has changed since |
 | Switches | `wrangler.production.jsonc`, the build, the switches in the code, the sheet of the panels, the signing key | the state differs from [`cut-over.md`](cut-over.md); no key is named |
 | Exceptions | `docs/security/components.json` | no end date, or it has passed |
@@ -125,7 +125,7 @@ What was not given is `NOT READ`, and `NOT READ` is never good. The panels are t
 day itself, so without `--sheet` they are counted "for later" and read in step 5 of the day (`cut-over-check.mjs check`). With a
 sheet they are read here. Rows that can only be read after the signature or the move are counted
 apart and do not hold the candidate back. The state of a job and the words in the tables are taken as they stand: the command does not
-judge whether a "met" is true.
+judge whether a "met" is true. It shows every met row with its evidence, and those are read by a person before the signature.
 
 ## Not proven here
 
