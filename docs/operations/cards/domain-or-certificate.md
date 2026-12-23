@@ -24,7 +24,7 @@ Take every row that fits, for every name: two names can have two faults.
 |---|---|---|
 | no NS line, or `whois yulalab.com` shows an end date in the past or a status with `Hold` (`clientTransferProhibited` is the usual lock and fine) | the domain itself | A |
 | NS there, no address for N | the record is gone | B |
-| `yulalab.com` or `www`: an answer without `server: cloudflare`; `links`: no CNAME to `<owner>.github.io` | the record is wrong | B |
+| `yulalab.com`, `www` or `links`: an answer without `server: cloudflare` | the record is wrong | B |
 | `notAfter` in the past | the certificate ended | C |
 | the list of names does not hold N | the certificate is for another name | C |
 | all fine here, wrong for one person | their network or an old answer in a cache | wait for the TTL |
@@ -39,7 +39,7 @@ Mail to the domain fails as well, so use another way to reach people.
 1. Panel > the zone `yulalab.com` > DNS > Records: copy all records before you change one, and the list of step 2 as well. That is the way back.
 2. The site: Workers & Pages > `yulalab-web` > Settings > Domains & Routes must list `yulalab.com` and `www.yulalab.com`. Missing: Add > Custom domain; Cloudflare
    writes the record and the certificate itself. A hand-made record of the same name stands in the way: remove it first.
-3. `links.yulalab.com` is a CNAME to the place where the Links page lies (`<owner>.github.io`, `<owner>` = the GitHub account that holds the site's repository: `git remote get-url origin`), not to the Worker. Its proxy stays off ("DNS only").
+3. `links.yulalab.com` is a custom domain of the production Worker of the Links page, not of `yulalab-web` and never of a preview Worker. The same two clicks as in 2, on that Worker.
 4. Do not touch `MX` and `TXT` records: they carry our mail.
 
 **C. The certificate.**

@@ -18,10 +18,12 @@ V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_
 | # | Command | Good |
 | --- | --- | --- |
 | 1 | `psql "$A" --no-psqlrc $V --file db/operations/prepare-empty-target.sql` | exit 0: six roles without a password, the empty schema |
-| 2 | `psql "$A" --no-psqlrc $V --file db/operations/apply-empty-target.sql` | word for word the lines of `empty-target-state.txt` (before the first and after each migration), then `done` |
+| 2 | `psql "$A" --no-psqlrc $V --file db/operations/apply-empty-target.sql` | word for word the lines of `docs/operations/empty-target-state.txt` (before the first and after each migration), then `done` |
 | 3 | the plan access (section 3), then as that role `PGOPTIONS='-c search_path=<s>' psql "<plan address>" --no-psqlrc --file db/operations/read-live-state.sql` | every file `uygulanmış`; `0004_studio_qualified_event.sql` `belirsiz` (it leaves no trace of its own) |
 | 4 | `psql "<plan address>" --no-psqlrc $V --set=plan_role=<r> --set=admin_role=<admin> --file db/operations/read-effective-rights.sql` | `GREEN`, exit 0 |
 | 5 | only now a password for the logins the site uses: `\password <intake>` and `\password <mail>` in a `psql "$A"` session. The purge login gets one only with the decision to delete, the owner none | nothing is printed |
+| 6 | the key for closing data requests ([`data-request-completion.md`](data-request-completion.md)). The owner has no password, so the admin takes that role for this one step, in the shell that holds `DATA_REQUEST_COMPLETION_SECRET`: `psql "$A" --no-psqlrc --set=schema=<s> --set=expires_at=<UTC instant> -c 'GRANT <owner> TO CURRENT_USER WITH INHERIT FALSE, SET TRUE' -c 'SET ROLE <owner>' -f db/operations/set-completion-key.sql -c 'RESET ROLE' -c 'REVOKE <owner> FROM CURRENT_USER'` | `stored: the completion key ends ...`, last line `REVOKE ROLE`; step 4 again says `GREEN` |
+| 7 | the first encrypted copy needs one row, an empty database is refused ([`backup-restore.md`](backup-restore.md)). A counter without a person is enough, as the mail login: `INSERT INTO <s>.mail_quota_hours (hour) VALUES (date_trunc('hour', now(), 'UTC'))` | `INSERT 0 1` |
 
 If step 2 stops: the file that failed left nothing, the ones before it stay. Read the error, then section 4. If it stopped before the first
 table, step 2 can simply be run again. `scripts/db/migrate.mjs` gives the same schema, plus its own ledger table; that table is absent here,
