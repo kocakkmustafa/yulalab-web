@@ -1,7 +1,7 @@
 // YL-041: the small formatter of the browser says the same as the full one of next-intl, for every text it gets.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { createTranslator } from "next-intl";
+import { _createCache, _createIntlFormatters, createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../next.config.mjs";
 import { CLIENT_MESSAGE_PATHS, pickMessages, SEGMENT_MESSAGE_PATHS, SHELL_MESSAGE_PATHS } from "@/i18n/client-namespaces";
@@ -18,7 +18,9 @@ const browserTexts = (locale: Locale) =>
 
 const full = (locale: string, message: string, values?: Values) =>
   createTranslator({ locale, messages: { text: message }, timeZone: "UTC", onError: (error) => { throw error; } })("text", values);
-const small = (locale: string, message: string, values?: Values) => formatInBrowser("text", message, values, { locale });
+// The very object next-intl hands to its formatter.
+const formatters = _createIntlFormatters(_createCache());
+const small = (locale: string, message: string, values?: Values) => formatInBrowser("text", message, values, { locale, formatters });
 
 describe.each(SUPPORTED_LOCALES)("texts of the browser in %s", (locale) => {
   it("read the same in the browser as on the server", () => {
@@ -54,7 +56,7 @@ describe("syntax", () => {
       expect(() => small("en", message, { n: 5, g: "a" }), message).toThrow();
     }
     expect(() => small("en", "Hello {name}", { other: 1 })).toThrow();
-    expect(() => formatInBrowser("text", { nested: "x" }, undefined, { locale: "en" })).toThrow();
+    expect(() => formatInBrowser("text", { nested: "x" }, undefined, { locale: "en", formatters })).toThrow();
   });
 });
 

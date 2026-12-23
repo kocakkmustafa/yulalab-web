@@ -6,7 +6,14 @@
  * fails when one needs more than this file can do; such a text belongs into a server component, or its syntax here.
  */
 type Values = Record<string, unknown>;
-type Context = { locale: string };
+/** The number and plural rules come from next-intl, which keeps one of each per language. */
+type Context = {
+  locale: string;
+  formatters: {
+    getNumberFormat(locale: string): { format(value: number): string };
+    getPluralRules(locale: string): { select(value: number): string };
+  };
+};
 
 const fail = (what: string): never => {
   throw new Error(what);
@@ -19,7 +26,7 @@ function valueOf(values: Values, name: string): string | number {
 }
 
 /** Text from `from` on, up to the closing bracket of the part it stands in or the end. `count` is what `#` stands for. */
-function read(text: string, from: number, values: Values, locale: string, count?: string): [string, number] {
+function read(text: string, from: number, values: Values, context: Context, count?: string): [string, number] {
   let out = "";
   let i = from;
   while (i < text.length) {
@@ -44,7 +51,7 @@ function read(text: string, from: number, values: Values, locale: string, count?
       if (head[2] === "}") {
         out += valueOf(values, head[1]);
       } else {
-        const [chosen, end] = plural(text, i, values, locale, Number(valueOf(values, head[1])));
+        const [chosen, end] = plural(text, i, values, context, Number(valueOf(values, head[1])));
         out += chosen;
         i = end;
       }
@@ -58,23 +65,23 @@ function read(text: string, from: number, values: Values, locale: string, count?
 }
 
 /** `plural, one {…} other {…}}`; the rule of the language decides, an exact `=1` comes first. */
-function plural(text: string, from: number, values: Values, locale: string, value: number): [string, number] {
+function plural(text: string, from: number, values: Values, context: Context, value: number): [string, number] {
   const start = /^\s*plural\s*,\s*/.exec(text.slice(from)) ?? fail("only plural");
   const forms: Record<string, string> = {};
-  const count = new Intl.NumberFormat(locale).format(value);
+  const count = context.formatters.getNumberFormat(context.locale).format(value);
   let i = from + start[0].length;
   for (;;) {
     const form = /^\s*(?:(=\d+|[a-z]+)\s*\{|\})/.exec(text.slice(i)) ?? fail("plural form");
     i += form[0].length;
     if (!form[1]) break;
-    [forms[form[1]], i] = read(text, i, values, locale, count);
+    [forms[form[1]], i] = read(text, i, values, context, count);
   }
-  return [forms[`=${value}`] ?? forms[new Intl.PluralRules(locale).select(value)] ?? forms.other ?? fail("no form"), i];
+  return [forms[`=${value}`] ?? forms[context.formatters.getPluralRules(context.locale).select(value)] ?? forms.other ?? fail("no form"), i];
 }
 
-export default function formatMessage(_key: string, message: unknown, values: Values | undefined, { locale }: Context): string {
+export default function formatMessage(_key: string, message: unknown, values: Values | undefined, context: Context): string {
   if (typeof message !== "string") return fail("not a text");
   if (!values && !/'[{}]/.test(message)) return message;
-  return read(message, 0, values ?? {}, locale)[0];
+  return read(message, 0, values ?? {}, context)[0];
 }
 formatMessage.raw = true;
