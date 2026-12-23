@@ -23,6 +23,11 @@ import { checkSigners, SIGNERS } from "./release-list.mjs";
 export const GATES = ["ci.yml", "clean-builds.yml"];
 /** Tasks that must be closed before the last commit is named (roadmap, row YL-084). */
 export const CONDITIONS = ["YL-030", "YL-042", "YL-043", "YL-044", "YL-045", "YL-080", "YL-081", "YL-082", "YL-083", "YL-098"];
+/**
+ * Tasks whose event comes weeks after the move. They hold neither the candidate nor the signature under the last page, and each stands on
+ * that page by its name. Only these: every other open task keeps its own place. A new name here is a decision, not a repair.
+ */
+export const NAMED_OPEN = ["YL-095", "YL-096", "YL-097", "YL-103", "YL-109"];
 /** Rows of the acceptance table. A row that is gone would be missed by nobody, so a change of the number is a change here too. */
 export const ROWS = 70;
 const RECEIPTS = ".github/ci/reviewed";
@@ -159,6 +164,15 @@ export function readItems(text, ids = CONDITIONS) {
   });
 }
 
+/** The tasks that may be open under the last page, each by its name. A closed one is said too, because it then leaves that page. */
+export function readNamed(text) {
+  if (text === null) return NAMED_OPEN.map((id) => point(UNREAD, `${id}: may stay open under the last page, by name; its state was not given (no --items file)`));
+  return readItems(text, NAMED_OPEN).map((p, i) => {
+    if (p.state === OK) return point(OK, `${NAMED_OPEN[i]}: closed, so it leaves the last page`);
+    return p.state === OPEN && p.text.startsWith(`${NAMED_OPEN[i]}: open (`) ? point(LATER, `${p.text}; NAMED ON THE LAST PAGE AS OPEN`) : p;
+  });
+}
+
 /** Named exceptions with their end date. The last day itself still counts. */
 export function readExceptions(list, today) {
   if (!list.length) return [point(OPEN, "the list of exceptions is empty or could not be read")];
@@ -271,6 +285,7 @@ export function read(root, commit, { github = null, items = null, sheet = null, 
     { title: "Commit", points: source.length ? source : [point(OK, `clean, on main, packages of the lockfile`)] },
     { title: `Gates on GitHub${github?.read ? `, read ${github.read}` : ""}`, points: readGates(expected, github, commit, mergedHead(root, commit)) },
     { title: "Conditions: tasks", points: readItems(items) },
+    { title: "Open under the last page, by name", points: readNamed(items) },
     { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), (hash) => onlyTableSince(root, hash, commit), ROWS) },
     { title: "Switches and their values", points: readSwitches(root, sheet, commit) },
     { title: "Named exceptions", points: readExceptions(JSON.parse(file("docs/security/components.json")).exceptions ?? [], today) },

@@ -1,7 +1,7 @@
 # yulalab.com 2.0 acceptance table (YL-084)
 
 Candidate commit: **to be filled at release** (the main commit every row below is re-read at; the last commit then adds only this table to it, [`final-candidate.md`](final-candidate.md)).
-State of this table: written 2026-12-23 against `main` `31971ca5`. This is a rehearsal of the last reading, not the last reading. Read again were the rows whose files changed since `534e8a9d`; a row whose files are the same stands as it was read there. CI run **51355332917** tested `6354492e`, whose files are the same as those of `31971ca5` (compared in git); that all its 32 checks are green is the word of the record of the merge, its list of jobs was not opened here and is read at the last reading (`scripts/ops/last-reading.mjs`). Read job by job were CI 51277818601 (`818f17ec`, every job green) and the two clean outputs, run 51277818801. Where a row names "CI 51355332917", the named step or test belongs to that run. The numbers YL-001 to YL-110 are the rows of the internal task list; the older WEB and YENİ numbers are no longer used here.
+State of this table: written 2026-12-23 against `main` `31971ca5`. This is a rehearsal of the last reading, not the last reading. Read again were the rows whose files changed since `534e8a9d`; a row whose files are the same stands as it was read there. CI run **51355332917** tested `6354492e`, whose files are the same as those of `31971ca5` (compared in git); that all its 32 checks are green is the word of the record of the merge, its list of jobs was not opened here and is read at the last reading (`scripts/ops/last-reading.mjs`). Read job by job were CI 51277818601 (`818f17ec`, every job green) and the two clean outputs, run 51277818801. Where a row names "CI 51355332917", the named step or test belongs to that run. The numbers YL-001 to YL-110 are the rows of the internal task list; the older WEB and YENİ numbers are no longer used here. **On 2026-12-24 six rows were changed** after #551 (files as at `a50aa16c`): the 3D opening, both browser rows, flaky tests and the two LifeOS rows; all others stand as read above. That CI 51462913091 of that change is green is the word of the record of the merge.
 
 ## How the table is used
 1. At release the candidate SHA is written above and every row is re-checked on that SHA by an independent sample (YL-090): a row is signed only with fresh evidence, never copied from this file.
@@ -14,7 +14,7 @@ State of this table: written 2026-12-23 against `main` `31971ca5`. This is a reh
 |---|---|---|
 | Site covers the product set (LifeOS, Braavolabs, Ostinato, four coming) and the store-required pages (privacy, terms, support, deletion) | every route in `src/app/[locale]/**` renders; claims match the registry | met (`e2e/a11y-all-routes.spec.ts` opens every address of the sitemap in tr, en and ar and asks for 200; routes outside the sitemap: `e2e/burunfarki-removed.spec.ts`, `e2e/prototype.spec.ts`, `tests/press-page.test.ts`; `e2e/core-routes.spec.ts`; `pnpm verify:claims` inside `pnpm build`; `tests/public-registry.test.ts`, `tests/product-page-status.test.tsx`; CI 51355332917) |
 | Forms and data requests work for users | contact form + 3 product deletion flows live | after switch: YL-087 (in the code: the contact form and the deletion forms of LifeOS and Motion in 14 languages, Braavolabs forwards to its own page, browser tests with intake switched on and an answer made up by the test, `e2e/deletion-form.spec.ts`, `e2e/contact.spec.ts`. The steps before the move have their own rows: live schema, secrets, mail receipt) |
-| 3D opening (W8) | flag on only by founder | open: YL-098 (the founder decided on 2026-12-21 that the opening belongs to 2.0; `scripts/cloudflare-profile.mjs` refuses a production build without it; merged, and its tests passed on a real graphics card; left: the speed with the scene running, the closed preview and a reading there) |
+| 3D opening (W8) | flag on only by founder | open: YL-098 (the founder decided on 2026-12-21 that the opening belongs to 2.0; `scripts/cloudflare-profile.mjs` refuses a production build without it; merged, its last small points with #551; the speed with the scene running was read on 2026-12-23 at `fbba658a`, and is read once more on the candidate; left: the closed preview and a reading there) |
 
 ## 2. Code
 | Row | Threshold | Status |
@@ -29,10 +29,10 @@ State of this table: written 2026-12-23 against `main` `31971ca5`. This is a reh
 | Row | Threshold | Status |
 |---|---|---|
 | Unit tests with a real database | all pass, 0 skipped | met (CI jobs `unit-shard` with their own PostgreSQL 17 and `unit`, step "Zero skipped, todo or failed unit tests", CI 51355332917) |
-| Browser e2e, production mode | all pass, no retries hiding failures | open: YL-085 (CI job `production-e2e-gate`, CI 51355332917; the 7 tests tagged `@hardware-webgl` run outside CI: passed on a real graphics card on 2026-12-23 at `1f35694d`, which is in `main`, and run once more on the candidate) |
-| 3D regression mode | all pass | open: YL-085 (job `w8-regression-gate`, ten parts, CI 51355332917; the 24 tests tagged `@hardware-webgl` run outside CI: passed on a real graphics card on 2026-12-23 at `1f35694d`, which is in `main`, and run once more on the candidate) |
+| Browser e2e, production mode | all pass, no retries hiding failures | open: YL-085 (CI job `production-e2e-gate`, CI 51462913091; the 7 tests tagged `@hardware-webgl` run outside CI: passed on a real graphics card on 2026-12-23 at `fbba658a`, which is in `main`; the opening has changed since, so they run once more on the candidate) |
+| 3D regression mode | all pass | open: YL-085 (job `w8-regression-gate`, ten parts, CI 51462913091; the 24 tests tagged `@hardware-webgl` run outside CI: passed on a real graphics card on 2026-12-23 at `fbba658a`, which is in `main`; the opening has changed since, so they run once more on the candidate) |
 | Required check cannot pass by skipping | gate job `build-and-test` red unless every job it needs succeeds (six since WEB-246 step 2) | met (`tests/ci-required-gate.test.ts`; `build-and-test` needs eight jobs and ran green, CI 51355332917) |
-| Flaky tests named | none left unexplained | open: YL-081 (five whole runs of `main` one after the other with no unstable test and every job under 10 minutes; counted from `31971ca5` on) |
+| Flaky tests named | none left unexplained | met (five whole runs of `main` one after the other on `31971ca5`, run 51357496814, attempts 1 to 5: every job green and under 10 minutes, and the gates stop an unstable test by themselves) |
 | Real-device checks (iOS Safari, Android Chrome, text zoom) | pass | open: YL-085 |
 
 ## 4. Security
@@ -93,9 +93,9 @@ State of this table: written 2026-12-23 against `main` `31971ca5`. This is a reh
 |---|---|---|
 | Privacy and terms pages for LifeOS, Braavolabs, Ostinato, Motion | live, versioned | after switch: YL-086 (in the code with their versions: `src/data/legal-versions.ts`, `tests/legal-versions.test.tsx`) |
 | Store addresses resolve | 0 broken | open: YL-030 |
-| LifeOS 30-day AI record sentence | same day as automatic deletion | open: YL-096 |
+| LifeOS 30-day AI record sentence | same day as automatic deletion | after switch: YL-096 (closes with an event of the LifeOS app, on its own day, and is one of the five tasks named on the last page, `scripts/ops/last-reading.mjs`) |
 | Ostinato legal text corrections | 36 corrections | open: YL-026 |
-| Universal-link files for LifeOS | on `links.yulalab.com` | open: YL-095 |
+| Universal-link files for LifeOS | on `links.yulalab.com` | after switch: YL-095 (closes with an event of the LifeOS app, on its own day, and is one of the five tasks named on the last page, `scripts/ops/last-reading.mjs`) |
 | Legal accuracy sign-off | founder | waits for founder: his own sign-off, on the page of YL-090 |
 
 ## 10. Release

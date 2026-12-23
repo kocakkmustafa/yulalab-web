@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkCandidate } from "../scripts/ops/cut-over-check.mjs";
-import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, mergedHead, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readReceipts, readSwitches, reasonsLeftBehind, ROWS, verdict } from "../scripts/ops/last-reading.mjs";
+import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, mergedHead, NAMED_OPEN, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readNamed, readReceipts, readSwitches, reasonsLeftBehind, ROWS, verdict } from "../scripts/ops/last-reading.mjs";
 
 /* YL-084: the reading list says "ok" only for what it was shown and found good. Not given is "NOT READ", everything else is open. */
 
@@ -141,6 +141,23 @@ describe("conditions", () => {
     expect(states(readItems(`${table}\n| YL-002 | s | - | - | - | 2026-12-23 |`, ["YL-002"]))).toEqual(["OPEN"]);
     expect(states(readItems(table.replace("| Open | Blocked by |", "| Blocked by | Open |"), ["YL-001"]))).toEqual(["OPEN"]);
     expect(CONDITIONS).toHaveLength(10);
+  });
+
+  it("the tasks named on the last page are always shown, each by its name, and only they may be open there", () => {
+    const row = (id: string, open: string) => `| ${id} | s | ${open} | - | x | 2026-12-24 |`;
+    const items = (...rows: string[]) => ["| Item | Repo | Open | Blocked by | Remaining | Updated |", "|---|---|---|---|---|---|", ...rows].join("\n");
+    expect(NAMED_OPEN).toEqual(["YL-095", "YL-096", "YL-097", "YL-103", "YL-109"]);
+    // None of them is a condition of the candidate as well: one word would then cover the other.
+    expect(NAMED_OPEN.filter((id) => CONDITIONS.includes(id))).toEqual([]);
+    const all = readNamed(items(...NAMED_OPEN.map((id) => row(id, "LIVE")), row("YL-050", "LIVE")));
+    expect(all.map((p) => [p.state, p.text.slice(0, 6)])).toEqual(NAMED_OPEN.map((id) => ["later", id]));
+    expect(all.every((p) => p.text.endsWith("NAMED ON THE LAST PAGE AS OPEN"))).toBe(true);
+    // Closed, gone, twice, not given, another form of the table: said, never passed over.
+    const mixed = readNamed(items(row("YL-095", "-"), row("YL-097", "LIVE"), row("YL-097", "-"), row("YL-103", "LIVE"), row("YL-109", "LIVE")));
+    expect(states(mixed)).toEqual(["ok", "NOT READ", "OPEN", "later", "later"]);
+    expect(mixed[0].text).toContain("closed, so it leaves the last page");
+    expect(readNamed(null).map((p) => [p.state, p.text.slice(0, 6)])).toEqual(NAMED_OPEN.map((id) => ["NOT READ", id]));
+    expect(states(readNamed("| other | table |"))).toEqual(["OPEN"]);
   });
 
   const table = (...rows: string[]) => `State of this table: written 2026-12-16 against \`main\` \`ccccccc\` (x)\n## How\nA row is \`met | open\`.\n## 1. Scope\n| Row | Threshold | Status |\n|---|---|---|\n${rows.map((r) => `| r | t | ${r} |`).join("\n")}`;
