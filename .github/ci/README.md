@@ -40,7 +40,7 @@ shards (flag-on build, identical command plus `--shard=N/4`, one JSON report per
 unless the shards were `success`, exactly four reports exist with shard identities 1, 2, 3, 4 of 4, and the summed stats
 have `expected > 0` and zero unexpected/flaky/skipped (no CSS check: W8 had none; `e2e/experience.spec.ts` is configured `parallel`, not one serial group, so `--shard` can split its tests while `--workers=1` still runs them one at a time), and the four W8 unit files with their
 zero-skip check run once in their own job `w8-unit`. The required `build-and-test` check needs `production-mode`,
-`unit` (YL-081: the unit tests with PostgreSQL, split out of `production-mode`; since YL-081e two shards `unit-shard`, each with its own PostgreSQL, and the job `unit` judges both reports together: exactly two, the coverage floor, zero skipped, and every test file of the tree in exactly one shard), `production-e2e-gate`, `w8-unit`, `w8-regression-gate` and the two security scans `osv-scanner` and `gitleaks`. Local E2E uses port 4189;
+`unit` (YL-081: the unit tests with PostgreSQL, split out of `production-mode`; since YL-081e two shards `unit-shard`, each with its own PostgreSQL, and the job `unit` judges both reports together: exactly two, the coverage floor, zero skipped, and every test file of the tree in exactly one shard), `production-e2e-gate`, `w8-unit`, `w8-regression-gate`, the two security scans `osv-scanner` and `gitleaks`, and `measurement-e2e` (YL-079c: the visitor's choice with both switches on). Local E2E uses port 4189;
 `YULA_E2E_PORT` may select another isolated local port. Public URL reachability
 is intentionally not requested. Every assertion remains in the baseline
 test suites; local/browser results do not establish canonical hostname or
