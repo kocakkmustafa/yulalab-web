@@ -259,7 +259,7 @@ export default async function LandingPage({
       open3dOpened: t("open3dOpened"),
       open3dFailed: t("open3dFailed"),
       glyphLabel: text(locale, "Amblemi döndür", "Rotate the emblem"),
-      glyphHelp: text(locale, "Sürükleyin veya ok tuşlarını kullanın. Home veya Escape ile sıfırlayın.", "Drag or use the arrow keys. Press Home or Escape to reset."),
+      glyphHelp: text(locale, "Sürükle veya ok tuşlarını kullan. Home veya Escape ile sıfırla.", "Drag or use the arrow keys. Press Home or Escape to reset."),
       developmentView: text(locale, "Geliştirme görünümü", "Development view"),
       closeImage: text(locale, "Görüntüyü kapat", "Close image"),
       datedBuild: text(locale, "Tarihli geliştirme sürümü", "Dated development build"),

@@ -24,7 +24,7 @@ import { withShareCard } from "@/lib/share-card";
 
 const TITLE = { tr: "Laboratuvar", en: "Lab" } as const;
 const LEDE = {
-  tr: "Notlar ve kayıtlar gerçek karar ve kaynaklardandır; demolar, gösterildiği yerde, sentetik veriyle çalışır.",
+  tr: "Notlar ve kayıtlar gerçek karar ve kaynaklardandır; demolar, gösterildiği yerde, uydurma veriyle çalışır.",
   en: "Notes and records come from real decisions and sources; demos, where shown, use synthetic data.",
 } as const;
 

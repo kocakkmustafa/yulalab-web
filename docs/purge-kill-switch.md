@@ -28,7 +28,7 @@ paths delete data and do not read it (checked against the source on `main`):
   It ends green without doing anything when the secret
   `YULA_PURGE_DATABASE_URL` is not set. Otherwise it calls `purge_expired()` on
   the database directly (`psql`), without the website and without
-  reading `YULA_PURGE_ENABLED`. Since WEB-177 the job is bound to
+  reading `YULA_PURGE_ENABLED`. It shows words only, never a count: its log is public. Since WEB-177 the job is bound to
   the GitHub environment `purge-prod` (`environment: purge-prod`): the founder is
   the required reviewer and only `main` may deploy to it, so every run (even one
   that would end "skipped") waits for the founder's approval and cannot run from

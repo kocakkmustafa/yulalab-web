@@ -7,7 +7,7 @@ import { PHONE } from "./first-view";
 // experience-first-view.spec.ts). It is the earliest cut, so the strictest one.
 
 type Entry = { url: string; kind: string; startTime: number; encoded: number; transfer: number };
-type Probe = { fcp: number | null; lcp: number | null; entries: Entry[] };
+type Probe = { fcp: number | null; lcp: number | null; loaded: number; entries: Entry[] };
 
 /** Code and data that must not be requested before the title is painted. */
 export const THREE_MARKERS = ["WebGLRenderer"];
@@ -43,7 +43,8 @@ async function probe(page: Page, path: string): Promise<Probe> {
       const t = r as PerformanceResourceTiming;
       return { url: t.name, kind: kindOf(t), startTime: t.startTime, encoded: t.encodedBodySize, transfer: t.transferSize };
     });
-    return { fcp: w.__fv.fcp, lcp: w.__fv.lcp, entries };
+    const [nav] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    return { fcp: w.__fv.fcp, lcp: w.__fv.lcp, loaded: nav.loadEventStart, entries };
   });
 }
 
@@ -59,7 +60,7 @@ export function defineFirstViewRequests(mode: "3D off" | "3D on") {
 
     for (const [name, path] of [["tr", "/"], ["en", "/en"]] as const) {
       test(`${name}: listed, and no 3D code, texture or animation-feature chunk before the paint`, async ({ page }) => {
-        const { fcp, lcp, entries } = await probe(page, path);
+        const { fcp, lcp, loaded, entries } = await probe(page, path);
         expect(fcp, "first contentful paint was observed").not.toBeNull();
         const painted = Math.min(fcp!, lcp ?? fcp!);
         const before = entries.filter((e) => e.startTime < painted);
@@ -77,6 +78,16 @@ export function defineFirstViewRequests(mode: "3D off" | "3D on") {
           if (hit) offenders.push(`${new URL(e.url).pathname} contains ${hit}`);
         }
         expect(offenders, "3D renderer or animation-feature code requested before the paint").toEqual([]);
+
+        // YL-041b: nobody touched the page, so the animation features wait for the load event.
+        expect(loaded, "the page has loaded").toBeGreaterThan(0);
+        const features: Entry[] = [];
+        for (const e of entries.filter((e) => e.kind === "script")) {
+          const body = await (await page.request.get(e.url)).text();
+          if (MOTION_FEATURE_MARKERS.some((m) => body.includes(m))) features.push(e);
+        }
+        expect(features.length, "the animation features arrive after all").toBeGreaterThan(0);
+        expect(features.filter((e) => e.startTime < loaded).map((e) => new URL(e.url).pathname), "animation features before the load event").toEqual([]);
       });
     }
   });

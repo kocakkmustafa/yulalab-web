@@ -30,7 +30,7 @@ Any storage that speaks the S3 protocol. Inputs: `YULA_BACKUP_TARGET_URL` (`http
 | Command | Does | Red when |
 | --- | --- | --- |
 | `put <file>` | asks the target without an access for its list and for the newest copy there (both must be refused), sends, fetches the whole copy back and compares size and SHA-256, asks for the copy without an access, leaves the note `<name>.ok` beside it | open target, full, away after three tries, cut, changed, access refused, name already there, larger than 5 GB (one request takes no more) |
-| `newest [--max-age-hours 20] [--keep-days 7] [--max-total-mb 9000]` | name, size and age of the newest copy that has its note; says how many have none | none, older, empty, dated ahead; with `--keep-days` also when a copy is still there a day after its time; with `--max-total-mb` when everything together is larger |
+| `newest [--max-age-hours 20] [--keep-days 7] [--max-total-mb 9000]` | name and age of the newest copy that has its note; says when one is there that has none. No size and no number of copies: the log is public | none, older, empty, dated ahead; with `--keep-days` also when a copy is still there a day after its time; with `--max-total-mb` when everything together is larger |
 | `get <name or newest> <dir> [--sha256 <hex>]` | fetches one copy for a restore; `newest` is the newest one with its note | cut, changed, hash different; no file is left |
 
 What it cannot do, so it has to be right at the provider:

@@ -63,7 +63,7 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
             <li
               key={key}
               data-scene1-signal={key}
-              className="rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5"
+              className="home-signal"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="font-display text-base font-semibold">
@@ -72,11 +72,11 @@ export function Scene1Identity({ t, ts }: { t: Translate; ts: Translate }) {
                 <span className="flex gap-1.5">
                   <span
                     data-scene1-status={status}
-                    className="rounded-full border border-ink-50/20 px-2 py-0.5 font-mono text-[10px] tracking-widest uppercase text-ink-300"
+                    className="home-chip"
                   >
                     {ts(STATUS_KEY[status as keyof typeof STATUS_KEY])}
                   </span>
-                  <span className="rounded-full border border-ink-50/20 px-2 py-0.5 font-mono text-[10px] tracking-widest uppercase text-ink-300">
+                  <span className="home-chip">
                     {t("scene1.example")}
                   </span>
                 </span>

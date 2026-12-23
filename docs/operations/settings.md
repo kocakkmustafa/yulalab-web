@@ -67,8 +67,8 @@ State: `there` / `missing` for a secret; `either` = known, decides nothing on th
 | `ERROR_REPORTS_CONTROL_UNTIL` | site | secret | missing | only during the test of the error reports |
 | `STAFF_NOTICE_ENABLED` | site | secret | missing | notice to a person of our side; own step later |
 | `STAFF_NOTICE_TO` | site | secret | either | address for that notice |
-| `STAFF_NOTICE_TO_LIFEOS` | site | secret | either | address for that notice |
-| `STAFF_NOTICE_TO_MOTION` | site | secret | either | address for that notice |
+| `STAFF_NOTICE_TO_LIFEOS` | site | secret | missing | not used: one mailbox for every product |
+| `STAFF_NOTICE_TO_MOTION` | site | secret | missing | not used: one mailbox for every product |
 | `MAIL_EVENTS_PUBLIC_KEY` | site | secret | either | checks delivery messages of the mail provider |
 
 ## The mail timer `workers/mail-trigger`

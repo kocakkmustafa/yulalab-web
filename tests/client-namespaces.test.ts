@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
-import { CLIENT_MESSAGE_PATHS, pickMessages } from "@/i18n/client-namespaces";
+import { CLIENT_MESSAGE_PATHS, pickMessages, SEGMENT_MESSAGE_PATHS, SHELL_MESSAGE_PATHS } from "@/i18n/client-namespaces";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const SRC = path.join(ROOT, "src");
@@ -87,5 +87,78 @@ describe("client message subset", () => {
     expect(Object.keys(subset.home as object)).toEqual(["doors"]);
     expect(Object.keys(subset.studio as object)).toEqual(["form"]);
     expect(JSON.stringify(subset).length).toBeLessThan(JSON.stringify(full).length / 2);
+  });
+});
+
+// YL-041: every page used to carry the texts of every form and demo. Now the root layout hands out the shell's
+// texts and a section's layout those of its own client components.
+describe("client messages per page", () => {
+  const APP = path.join(SRC, "app/[locale]");
+  const typeOnly = /import\s+type\s[^;]*?from\s*["'][^"']+["']/g;
+
+  /** Namespaces read by files that run in the browser when `entry` is rendered: everything below a "use client" file. */
+  function clientNamespaces(entry: string): string[] {
+    const seen = new Set<string>();
+    const found = new Set<string>();
+    const queue: Array<[string, boolean]> = [[entry, false]];
+    while (queue.length) {
+      const [file, below] = queue.pop()!;
+      const text = readFileSync(file, "utf8").replace(typeOnly, "");
+      const client = below || /^(?:\s|\/\/.*|\/\*[\s\S]*?\*\/)*["']use client["']/.test(text); // comments may stand above it
+      if (seen.has(`${client} ${file}`)) continue;
+      seen.add(`${client} ${file}`);
+      if (client) for (const m of text.matchAll(/useTranslations\(\s*(?:["']([^"']+)["'])?/g)) found.add(m[1] ?? "(no namespace)");
+      if (client && /\buseMessages\(/.test(text)) found.add("(all messages)");
+      for (const m of text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
+        const target = resolveImport(file, m[1]);
+        if (target && /\.tsx?$/.test(target)) queue.push([target, client]);
+      }
+    }
+    return [...found].sort();
+  }
+  // Two broad handles read one part only: `home` in the Header (test above) and `experience` in the loader (test below).
+  const PART: Record<string, string> = { home: "home.doors", experience: "experience.loaderSkip" };
+  const has = (paths: readonly string[], ns: string) => paths.some((p) => ns === p || ns.startsWith(`${p}.`) || p === PART[ns]);
+  const segments = Object.keys(SEGMENT_MESSAGE_PATHS) as Array<keyof typeof SEGMENT_MESSAGE_PATHS>;
+  const routeFiles = walk(APP).filter((f) => /[\\/](page|layout|template|loading|error|not-found)\.tsx$/.test(f));
+  const segmentOf = (file: string) => segments.find((s) => path.relative(APP, file).split(path.sep)[0] === s && path.dirname(file) !== APP);
+
+  it("every page finds the texts its own client components read", () => {
+    expect(routeFiles.length).toBeGreaterThan(20);
+    const missing: string[] = [];
+    for (const file of routeFiles) {
+      const segment = segmentOf(file);
+      const paths = segment ? SEGMENT_MESSAGE_PATHS[segment] : SHELL_MESSAGE_PATHS;
+      for (const ns of clientNamespaces(file)) if (!has(paths, ns)) missing.push(`${path.relative(APP, file)}: ${ns}`);
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("the opening's loader is the only client file on `experience`, and reads only its skip button's text", () => {
+    const readersOf = (ns: string) => walk(SRC).filter((f) => readFileSync(f, "utf8").includes(`useTranslations("${ns}")`)).map((f) => path.relative(SRC, f));
+    expect(readersOf("home")).toEqual([path.join("components", "layout", "Header.tsx")]); // the other broad handle
+    expect(readersOf("experience")).toEqual([path.join("components", "experience", "ExperienceLoader.tsx")]);
+    const text = readFileSync(path.join(SRC, readersOf("experience")[0]), "utf8");
+    expect([...text.matchAll(/\bt(?:\.\w+)?\(([^)]*)\)/g)].map((m) => m[1])).toEqual(['"loaderSkip"']);
+  });
+
+  it("no list carries a text nobody below it reads", () => {
+    const read = (files: string[]) => files.flatMap(clientNamespaces);
+    const unused = (paths: readonly string[], files: string[]) => paths.filter((p) => !read(files).some((ns) => has([p], ns)));
+    expect(unused(SHELL_MESSAGE_PATHS, routeFiles.filter((f) => !segmentOf(f)))).toEqual([]);
+    for (const s of segments) expect(unused(SEGMENT_MESSAGE_PATHS[s], routeFiles.filter((f) => segmentOf(f) === s)), s).toEqual([]);
+  });
+
+  it("each section's layout hands out its own list, and the root layout only the shell's", () => {
+    for (const s of segments) {
+      expect(readFileSync(path.join(APP, s, "layout.tsx"), "utf8"), s).toContain(`<SegmentMessages segment="${s}" params={params}>{children}</SegmentMessages>`);
+      for (const p of SEGMENT_MESSAGE_PATHS[s]) expect(CLIENT_MESSAGE_PATHS).toContain(p);
+    }
+    expect(readFileSync(path.join(APP, "layout.tsx"), "utf8")).toContain("pickMessages(await getMessages({ locale }), SHELL_MESSAGE_PATHS)");
+  });
+
+  it.each(SUPPORTED_LOCALES)("%s: the texts on every page are less than half of all client texts", (locale) => {
+    const full = catalogue(locale);
+    expect(JSON.stringify(pickMessages(full, SHELL_MESSAGE_PATHS)).length).toBeLessThan(JSON.stringify(pickMessages(full)).length / 2);
   });
 });

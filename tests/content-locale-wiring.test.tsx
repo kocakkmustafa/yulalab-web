@@ -65,7 +65,9 @@ describe.each(SUPPORTED_LOCALES)("content consumers in %s", (locale) => {
         expect(Boolean(item.withheld)).toBe(!live);
         expect(item.statement).toBe(live ? `${locale}::${record.claims[claimIndex].statementEn}` : "");
         expect(item.scope).toBe(live ? `${locale}::${record.claims[claimIndex].scopeEn}` : "");
-        expect(item.source).toBe(live ? record.claims[claimIndex].source : "");
+        // Only a public address goes to the browser; a path inside our own code does not.
+        const { source: origin } = record.claims[claimIndex];
+        expect(item.source).toBe(live && /^https?:\/\//.test(origin) ? origin : "");
         expect(item.verifiedAt).toBe(record.claims[claimIndex].verifiedAt);
       }
       for (const [shotIndex, shot] of product.screenshots.entries()) {

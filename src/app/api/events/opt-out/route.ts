@@ -1,6 +1,6 @@
 import { MEASUREMENT_TEXTS, type MeasurementTexts } from "@/data/measurement-choice-texts";
 import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/i18n/locales";
-import { CHOICE_PATH, PURPOSES, activePurposes, choiceCookie, requestSignalsNo, storedAnswer, type Purpose } from "@/lib/measurement-choice";
+import { CHOICE_PATH, PURPOSES, activePurposes, choiceCookies, requestSignalsNo, storedAnswer, type Purpose } from "@/lib/measurement-choice";
 import { readBounded } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -84,7 +84,7 @@ export async function POST(request: Request): Promise<Response> {
   for (const purpose of asked) {
     const answer = form.get(purpose);
     if (!active.includes(purpose) || (answer !== "yes" && answer !== "no")) return refuse(400);
-    headers.append("Set-Cookie", choiceCookie(purpose, answer, host));
+    for (const cookie of choiceCookies(purpose, answer, host)) headers.append("Set-Cookie", cookie);
   }
   return new Response(null, { status: 303, headers });
 }

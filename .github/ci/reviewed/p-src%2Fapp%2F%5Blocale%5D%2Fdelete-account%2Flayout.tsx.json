@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/delete-account/layout.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "a3daf8e85f70d55da775d2f21a716d12017ab51965d318d25def95f580f9fff0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041: page texts per section, not all of them on every page"
+}

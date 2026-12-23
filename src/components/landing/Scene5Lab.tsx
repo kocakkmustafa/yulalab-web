@@ -29,12 +29,12 @@ function Fields({
   written: Partial<Record<LabField, { text: string; lang?: NoteLang }>>;
 }) {
   return (
-    <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]">
+    <dl className="home-fields">
       {LAB_FIELDS.map((field) => {
         const value = written[field];
         return (
           <div key={field} data-scene5-field={field} className="contents">
-            <dt className="font-mono text-[10px] tracking-widest uppercase text-ink-300 sm:pt-1">
+            <dt className="home-tag sm:pt-1">
               {t(`scene5.fields.${field}`)}
             </dt>
             <dd
@@ -72,10 +72,10 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
         <li
           data-scene5-entry={DECISION.slug}
           data-scene5-kind="decision"
-          className="rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5 md:p-6"
+          className="home-card"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-full border border-dashed border-ink-50/30 px-2 py-0.5 font-mono text-[10px] tracking-widest uppercase text-ink-300">
+            <span className="home-badge">
               {t("scene5.kindDecision")}
             </span>
             <time dateTime={DECISION.date} className="font-mono text-[11px] tracking-widest text-ink-300">
@@ -91,11 +91,11 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
           </p>
           <p
             data-scene5-source={DECISION.slug}
-            className="mt-2 font-mono text-[10px] tracking-widest uppercase text-ink-300 [overflow-wrap:anywhere]"
+            className="mt-2 home-tag [overflow-wrap:anywhere]"
           >
             {t("scene5.sourceLabel")}: <a
               href={`${localePath(locale, "/transparency")}#${DECISION.slug}`}
-              className="focusable normal-case tracking-normal underline underline-offset-4 hover:text-ink-200"
+              className="focusable home-ref"
             >
               ADR-003
             </a>
@@ -118,10 +118,10 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
               key={note.slug}
               data-scene5-entry={note.slug}
               data-scene5-kind="note"
-              className="rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5 md:p-6"
+              className="home-card"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="rounded-full border border-ink-50/40 px-2 py-0.5 font-mono text-[10px] tracking-widest uppercase text-ink-50">
+                <span className="home-badge-solid">
                   {t("scene5.kindNote")}
                 </span>
                 <time dateTime={note.date} className="font-mono text-[11px] tracking-widest text-ink-300">
@@ -156,11 +156,11 @@ export function Scene5Lab({ t, locale }: { t: Translate; locale: string }) {
               />
               <p
                 data-scene5-source={note.slug}
-                className="mt-4 font-mono text-[10px] tracking-widest uppercase text-ink-300 [overflow-wrap:anywhere]"
+                className="mt-4 home-tag [overflow-wrap:anywhere]"
               >
                 {t("scene5.sourceLabel")}: <a
                   href={`${localePath(locale, "/notes")}#${note.slug}`}
-                  className="focusable normal-case tracking-normal underline underline-offset-4 hover:text-ink-200"
+                  className="focusable home-ref"
                 >
                   {t("scene5.kindNote")}
                   <span className="sr-only">{` (${note.slug})`}</span>

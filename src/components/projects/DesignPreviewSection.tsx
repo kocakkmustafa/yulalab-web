@@ -21,7 +21,7 @@ export function DesignPreviewSection({ slug, locale }: { slug: string; locale: L
       <p className="mt-3 mb-6 max-w-2xl text-sm leading-[1.7] text-ink-300">
         {text(
           locale,
-          "Bu görseller uygulama arayüzünün İngilizce tasarım önizlemeleridir. Yayınlanmış bir sürümün ekran görüntüsü, satışa hazır olma ya da sonuç kanıtı değildir.",
+          "Bu görseller uygulama arayüzünün İngilizce tasarım önizlemeleridir. Yayımlanmış bir sürümün ekran görüntüsü, satışa hazır olma ya da sonuç kanıtı değildir.",
           "These images are English design previews of the app interface. They are not a capture of a published version, and not evidence of sales readiness or results.",
         )}
         {slug === "braavolabs" ? ` ${text(locale, "İçlerindeki bütün adlar, tutarlar, sayılar ve saatler uydurmadır.", "All names, amounts, numbers and times in them are made up.")}` : null}

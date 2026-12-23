@@ -61,7 +61,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Row | Threshold | Status |
 |---|---|---|
 | Home HTML size | under 40 KB | open: WEB-008 (not verified; only the JS budget is gated) |
-| JS byte budget | home 173519 B, projects 171314 B, total 695758 B baselines plus margin (`scripts/quality/js-budget.mjs`) | met as a regression guard, caps = baseline x 1.15 (CI step "JS byte budget from built output"; `tests/js-budget.test.ts`) |
+| JS byte budget | first load: home 172000 B, projects 182000 B, home with the 3D opening 209000 B (`e2e/experience-first-view.spec.ts`); total 695758 B baseline plus margin (`scripts/quality/js-budget.mjs`) | met as a regression guard, first-load caps = finished build of 2026-12-22 plus 3 to 5 %, less the message parser that left the browser files on 2026-12-23 (CI step "JS byte budget from built output"; `tests/js-budget.test.ts`) |
 | Pages are static, no revalidate | enforced | met (`scripts/verify-render-mode.mjs`, CI step "Product render mode from built output") |
 | 1,000 concurrent users, API p95 500 ms read / 1 s write | load test on a test environment | open: no roadmap row (not verified; no load test exists in the repo). Pages are static; only forms and `/api` are dynamic. H1 decides "not applicable with reason" or a ticket |
 | Cold start 2.5-4 s | app start time | not applicable: the site is static pages, there is no app cold start; web LCP is the measure (row above / WEB-008) |
@@ -73,7 +73,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Lighthouse mobile and desktop | performance >= 80, accessibility >= 95, median of 3 runs | met as gate on `/tr`, `/en`, `/en/lab`, 2 valid runs of 3 accepted, outside the required `build-and-test` check (job `lighthouse`, `scripts/lighthouse.mjs`, `tests/lighthouse-gate.test.ts`); stricter LCP 2.5 s / INP 200 ms / CLS 0.1: open: WEB-008 (reported, not gated) |
 | Accessibility on all routes | axe, keyboard at 320 px | met for all routes in tr/en/ar (`e2e/a11y-all-routes.spec.ts`, `a11y-keyboard-320.spec.ts`, `tests/axe-floor.test.ts`, merged #292) |
 | Screen reader tour | one pass | open: WEB-023 (H1) |
-| 14 languages, no missing keys, RTL | `verify:translations` in build | met (`scripts/verify-translations.ts`, `tests/locale-contract.test.ts`, `message-keys.test.ts`); native-speaker review of the 14 language-storage sentences not done (WEB-216 closed 2026-12-18: the one loose Arabic term fixed, the rest accepted as a low note) |
+| 14 languages, no missing keys, RTL | `verify:translations` in build | met (`scripts/verify-translations.ts`, `tests/locale-contract.test.ts`, `message-keys.test.ts`); all texts except the legal pages read by an AI session on 2026-12-23 (`docs/operations/language-reading.md`), no native-speaker review (founder's choice, 2026-12-23); the 14 language-storage sentences (WEB-216 closed 2026-12-18: the one loose Arabic term fixed, the rest accepted as a low note) |
 | Responsive and mobile navigation | e2e | met (`e2e/responsive.spec.ts`, `mobile-navigation.spec.ts`) |
 | Desktop and mobile acceptance on the live site | screenshots | after switch |
 

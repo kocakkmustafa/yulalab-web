@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import fs from "node:fs";
 import path from "node:path";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
-import { pickMessages } from "@/i18n/client-namespaces";
+import { pickMessages, SEGMENT_MESSAGE_PATHS } from "@/i18n/client-namespaces";
 import LifeosAccountDeletionPage from "@/app/[locale]/delete-account/lifeos/page";
 import MotionAccountDeletionPage from "@/app/[locale]/delete-account/motion/page";
 import { POST } from "@/app/api/data-request/route";
@@ -27,9 +27,9 @@ const render = async (
   locale: string,
 ) => {
   const element = await page({ params: Promise.resolve({ locale }) });
-  // The messages the root layout hands the client provider: the real catalogue through pickMessages.
+  // The messages the section's layout hands the client provider: its own part of the real catalogue.
   const catalogue = JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) as Record<string, unknown>;
-  return renderToStaticMarkup(<NextIntlClientProvider locale={locale} messages={pickMessages(catalogue)}>{element}</NextIntlClientProvider>);
+  return renderToStaticMarkup(<NextIntlClientProvider locale={locale} messages={pickMessages(catalogue, SEGMENT_MESSAGE_PATHS["delete-account"])}>{element}</NextIntlClientProvider>);
 };
 
 beforeEach(() => {

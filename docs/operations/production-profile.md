@@ -125,6 +125,7 @@ profile (`tests/cloudflare-production-profile.test.ts`).
 - The account id is given by hand because a one-Worker token may not be allowed to look it up (not verified).
 - Whether the Editor role may set secrets is not documented; the founder enters them in the panel.
 - `origin/main` is the local copy; the guard does not ask GitHub, and it does not read the CI result of the commit.
-- With the 3D opening on, images use `/_next/image`; without an Images binding OpenNext returns the original file, so
-  they are not made smaller. Measure in YL-039 before "geç".
+- With the 3D opening on, images use `/_next/image`. Without an Images binding OpenNext returns the original file; our
+  wrapper answers with the small file of the build instead (YL-098, `docs/cloudflare-preview.md`, note 6). Read the real
+  bytes in YL-039 before "geç".
 - CPU time of the 3D build on Cloudflare: not measured (YL-039).

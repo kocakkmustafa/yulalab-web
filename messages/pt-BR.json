@@ -213,7 +213,7 @@
       "braavolabs": {
         "label": "Custo transparente",
         "title": "Cada agente, cada token, cada segundo.",
-        "claim": "Cada execução de uma pipeline mostra qual agente chamou qual ferramenta, quantos tokens gastou e a qual decisão correspondeu o custo, de forma visível. O registro de custos ajuda você a acompanhar o uso; as cobranças reais dependem do seu provedor.",
+        "claim": "Cada execução de um fluxo mostra qual agente chamou qual ferramenta, quantos tokens gastou e a qual decisão correspondeu o custo, de forma visível. O registro de custos ajuda você a acompanhar o uso; as cobranças reais dependem do seu provedor.",
         "proof": "→ Primitivas · provedores · evidências datadas na página do produto",
         "detailLabel": "Trilha de auditoria",
         "detailBody": "Cada chamada de ferramenta e decisão é um registro separado; ações que envolvem dinheiro exigem aprovação humana explícita. Exporte a execução completa em CSV / JSON e confira com sua própria contabilidade."
@@ -440,10 +440,10 @@
       "a1Title": "Violão e treino auditivo em um só aplicativo.",
       "a1Body": "O violão vai do primeiro som ao avançado: {gtrLessons} aulas em quatro níveis. O treino auditivo tem {earLessons} aulas: exercícios na tela, bater palmas com o clique e testes parte por parte.",
       "a2Title": "O nível 1 de cada curso é gratuito.",
-      "a2Body": "O nível 1 de violão (39 aulas) e o nível 1 de percepção musical (24 aulas) são gratuitos e funcionam sem conta. Os níveis seguintes são liberados com uma assinatura do Ostinato.",
+      "a2Body": "O nível 1 de violão (39 aulas) e o nível 1 de treino auditivo (24 aulas) são gratuitos e funcionam sem conta. Os níveis seguintes são liberados com uma assinatura do Ostinato.",
       "s2Kicker": "02 — Acesso",
       "r1k": "Gratuito",
-      "r1v": "Violão nível 1 (39 aulas) · percepção musical nível 1 (24 aulas) · sem conta",
+      "r1v": "Violão nível 1 (39 aulas) · treino auditivo nível 1 (24 aulas) · sem conta",
       "r2k": "Assinatura",
       "r2v": "Assinatura do Ostinato",
       "r3k": "Teste",
@@ -578,8 +578,7 @@
       "name": "Informe um nome.",
       "generic": "Não foi possível enviar. Tente novamente ou escreva para nós por e-mail:",
       "uncertain": "Não foi possível confirmar o resultado; sua mensagem pode ter sido registrada. Mantivemos o que você preencheu e não há problema em enviar o mesmo conteúdo de novo. Ou escreva para nós por e-mail:"
-    },
-    "sentBodyMailed": "Sua mensagem foi registrada. Enviamos uma cópia por e-mail com a referência abaixo."
+    }
   },
   "accountDeletion": {
     "heading": "Solicite a exclusão online",
@@ -720,7 +719,7 @@
       "choose": "Escolha",
       "closedAlt": "Enquanto isso, escreva diretamente para nós: ",
       "closedAltLink": "contato",
-      "closedBody": "O formulário de candidatura desta página está indisponível no momento. Você pode nos escrever pela opção de contato abaixo.",
+      "closedBody": "O formulário de solicitação desta página está indisponível no momento. Você pode nos escrever pela opção de contato abaixo.",
       "closedTitle": "As solicitações estão fechadas no momento.",
       "company": "Empresa (opcional)",
       "consent": "Li o aviso de privacidade.",
@@ -1049,8 +1048,8 @@
           "title": "Proteção de dados",
           "lead": "Para onde os dados vão depende do produto e do recurso, então cada linha cita um único produto.",
           "lines": {
-            "lifeos": "Os registros ficam no seu dispositivo e não é preciso ter conta; alguns recursos exigem uma assinatura da App Store. Os dados de saúde que você autoriza são lidos do Apple Health ou do Health Connect e processados no dispositivo; não são enviados a um servidor. Dados de conta, de compra e de relatórios de falha seguem outros caminhos, que a política de privacidade lista.",
-            "braavolabs": "No aplicativo móvel da Braavolabs, os dados são tratados em servidores: dados da conta, fluxos de trabalho, resultados de execução e decisões de aprovação ficam no seu espaço de trabalho, e as solicitações de IA vão a um provedor de modelo que a política de privacidade nomeia. A ficha do produto também descreve agentes que rodam no seu computador; esta política de privacidade cobre apenas o aplicativo móvel, então nenhum fluxo de dados é descrito aqui para esses agentes.",
+            "lifeos": "Os registros ficam no seu dispositivo e não é preciso ter conta; alguns recursos exigem uma assinatura da App Store. Os dados de saúde que você autoriza são lidos do Apple Health ou do Health Connect e processados no dispositivo; não são enviados a um servidor. Dados de conta, de compra e de relatórios de falhas seguem outros caminhos, que a política de privacidade lista.",
+            "braavolabs": "No aplicativo móvel do Braavolabs, os dados são tratados em servidores: dados da conta, fluxos de trabalho, resultados de execução e decisões de aprovação ficam no seu espaço de trabalho, e as solicitações de IA vão a um provedor de modelo que a política de privacidade nomeia. A ficha do produto também descreve agentes que rodam no seu computador; esta política de privacidade cobre apenas o aplicativo móvel, então nenhum fluxo de dados é descrito aqui para esses agentes.",
             "ostinato": "Na primeira versão, o microfone no curso de violão é opcional. Segundo a página de privacidade, o áudio é processado na memória do dispositivo e não é enviado; somente se você ativar a configuração opcional “Ouvir minha própria gravação” (desativada por padrão) um arquivo de áudio temporário fica no dispositivo, e ele nunca é enviado.",
             "others": "Não lançados, e suas fichas não descrevem nenhum fluxo de dados, então nenhum é descrito aqui. A página de privacidade do Motion cobre a família."
           }

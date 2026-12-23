@@ -41,7 +41,15 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
 **Before A, B or C, because the next run of the timer deletes at once after the repair:**
 
 1. A backup that is not older than 20 hours exists (card [Backup needed](backup-needed.md), First look).
-2. Count: GitHub Actions, "Purge expired data (manual)" with `dry_run` on. Compare with "Stop when". It is green even when the right to delete is missing.
+2. Count on your own machine, never in a public log. It deletes nothing and shows for each table how many rows are due, how old the oldest is and how the ages spread:
+
+   ```
+   read -rs YULA_COUNT_DATABASE_URL     # now type the address of the count login
+   export YULA_COUNT_DATABASE_URL YULA_DATABASE_SCHEMA=yulalab_private
+   pnpm exec tsx scripts/ops/purge-count-report.ts
+   ```
+
+   Compare with "Stop when". `NOT READABLE`: that login has no right; it does not say anything about the deletion.
 
 **A. Closed.** Find out who closed it and why; closing is also the emergency stop. Only if the reason is gone the founder sets `YULA_PURGE_ENABLED`=`1`
 at `yulalab-purge`.
@@ -61,20 +69,21 @@ steps have run. The word behind the name is the kind of error:
   another login are not this incident: write them down for the founder, change nothing
 
 **Then:** the timer runs again at the next 01:00 UTC. Do not delete by hand with SQL, and do not open `/api/purge` on the site: both go around the checks. To run it
-sooner: GitHub Actions, "Purge expired data (manual)", with `dry_run` switched off and `confirm` = `purge-expired`; it waits for the founder's approval. A manual run makes `overdue` `null`
+sooner: GitHub Actions, "Purge expired data (manual)", with `dry_run` switched off and `confirm` = `purge-expired`; it waits for the founder's approval. With `dry_run` on it
+deletes nothing and is green even when the right to delete is missing. A manual run makes `overdue` `null`
 as well, also while the timer is still broken: the card ends only with a run of the timer.
 
 ## Stop when
 
 - the list says `off`. Do not open it.
 - there is no fresh backup.
-- the count of the dry run is a large part of all rows of a table (`SELECT count(*) FROM <s>.leads;`, the same with `event_outbox` and `data_requests`) although it stood only for days, or rows are due that are younger than
-  their time in [`data-recipients-and-periods.md`](../data-recipients-and-periods.md): a wrong clock or a wrong date would delete too much. Close it (`YULA_PURGE_ENABLED`=`0`) and ask the founder.
+- the count is a large part of all rows of a table (`SELECT count(*) FROM <s>.leads;`, the same with `event_outbox` and `data_requests`) although it stood only for days, or the oldest row is due
+  for much longer than it stood: a wrong clock or a wrong date would delete too much. Close it (`YULA_PURGE_ENABLED`=`0`) and ask the founder.
 
 ## Done when
 
 - The log of a timed run says `purge: 200`, and the line `request gate purge:` before it.
-- `overdue` is `null`, and a dry run after it counts 0 in every table (`overdue` leaves out the contact forms).
+- `overdue` is `null`, and the count (above) says 0 in every table (`overdue` leaves out the contact forms).
 - Written down in the note of the incident, outside this repository: since when it stood, why, and when it ran again.
 
 ## Only the founder

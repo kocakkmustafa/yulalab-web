@@ -5,7 +5,7 @@ Address: `/press` (and `/<language>/press`). **Switch: `NEXT_PUBLIC_PRESS_PAGE_E
 ## Where things are
 - `src/app/[locale]/press/page.tsx`, `src/components/press/PressView.tsx`: the page, a server component. No script, no client component; downloads are plain links with the `download` attribute.
 - `src/data/press.ts`: the list of files (format, bytes, pixels, the site file each is a copy of), the switch, and `PRESS_USE_RULES_APPROVED`.
-- `src/data/press-texts.ts`: all texts, 14 languages (not `messages/**`). Not read by native speakers yet.
+- `src/data/press-texts.ts`: all texts, 14 languages (not `messages/**`). Read by an AI session on 2026-12-23 (`docs/operations/language-reading.md`), not by a native speaker.
 - `src/lib/press.ts`: product rows built from `src/data/public-registry.ts` (name, state, App Store address, live version and the date it was read). Nothing about a product is written a second time; the four research products appear as research, with no store, version or file.
 - `public/brand/press/**`: byte copies of site files.
 

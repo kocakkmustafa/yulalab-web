@@ -45,7 +45,7 @@ describe.each(["tr", "en"] as const)("%s support feedback", (locale) => {
 
   it("explains the user's send step without a response-time promise or intake form", async () => {
     const { container } = await show(locale);
-    expect(screen.getByText(locale === "tr" ? "E-posta taslağını açar; mesajı siz gönderirsiniz" : "Opens an email draft; you send the message")).toBeTruthy();
+    expect(screen.getByText(locale === "tr" ? "E-posta taslağını açar; mesajı sen gönderirsin" : "Opens an email draft; you send the message")).toBeTruthy();
     expect(container.textContent).not.toMatch(/48\s*(saat|hours)|\b(ACIL|URGENT)\b/);
     expect(container.querySelector("form")).toBeNull();
   });
@@ -55,10 +55,10 @@ describe.each(["tr", "en"] as const)("%s support feedback", (locale) => {
     const href = container.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')!.getAttribute("href")!;
     const body = new URL(href).searchParams.get("body")!;
     expect(body).toContain(locale === "tr"
-      ? "Şifre, doğrulama kodu, API anahtarı veya özel kayıt eklemeyin."
+      ? "Şifre, doğrulama kodu, API anahtarı veya özel kayıt ekleme."
       : "Do not include passwords, verification codes, API keys or private records.");
     expect(body).toContain(locale === "tr"
-      ? "Ekran görüntüsündeki kişisel bilgileri kapatın."
+      ? "Ekran görüntüsündeki kişisel bilgileri kapat."
       : "Redact personal information in screenshots.");
   });
 });

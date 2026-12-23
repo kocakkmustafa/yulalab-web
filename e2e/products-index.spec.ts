@@ -10,7 +10,7 @@ import { test, expect } from "@playwright/test";
 const STORE_LESS = ["gravita", "lissom", "jablab", "choreia"];
 
 for (const [locale, path, comingSoon, live, beta, statusWords] of [
-  ["tr", "/projects", "Araştırmada", "Yayında", "Beta", /Yayın kaydı|Henüz yayınlanmadılar|yeniden doğrulanmalı/],
+  ["tr", "/projects", "Araştırmada", "Yayında", "Beta", /Yayın kaydı|Henüz yayımlanmadılar|yeniden doğrulanmalı/],
   ["en", "/en/projects", "In research", "Live", "Beta", /Publication record|Not released yet|needs re-verification/],
 ] as const) {
   test.describe(`products index (${locale})`, () => {

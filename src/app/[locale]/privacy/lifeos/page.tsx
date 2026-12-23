@@ -9,7 +9,7 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { lastUpdated } from "@/data/legal-versions";
+import { lastUpdated, nextText } from "@/lib/legal-text";
 import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("privacy-lifeos");
@@ -142,16 +142,16 @@ function LifeosPrivacy() {
                 <li>{text(locale, "Hesap silme makbuzu (kullanıcı kimliği ve tarih): silmenin ispatı için 3 yıl.", "Account deletion receipt (user ID and date): 3 years, to prove the deletion.")}</li>
                 <li>{text(locale, "Çevrimiçi yapay zekâ kullanım kayıtları: hesap silinince silinir.", "Online AI usage records: deleted with the account.")}</li>
                 <li>{text(locale, "Çökme raporları (Sentry): en fazla 90 gün.", "Crash reports (Sentry): at most 90 days.")}</li>
-                <li>{text(locale, "Destek yazışmalarını talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklarız; yasal saklama yükümlülüğü sona erdiğinde sileriz.", "We keep support conversations for as long as needed to respond to and complete your request, and delete them once any legal retention obligation ends.")}</li>
+                <li>{nextText("lifeos.support", locale, text(locale, "Destek yazışmalarını talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklarız; yasal saklama yükümlülüğü sona erdiğinde sileriz.", "We keep support conversations for as long as needed to respond to and complete your request, and delete them once any legal retention obligation ends."))}</li>
               </ul>
               <p className="mt-4">
                 {text(locale, "Süresi dolan kayıtlar silinir veya anonim hâle getirilir. Kayıtlarınızın kapsamı veya silme talebi için support@yulalab.com adresine yazabilirsiniz.", "Expired records are deleted or anonymised. For the scope of your records or a deletion request, contact support@yulalab.com.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "Çocuklar", "Children")}>
+            <Section title={nextText("lifeos.ageTitle", locale, text(locale, "Çocuklar", "Children"))}>
               <p>
-                {CHILD_DATA_CONTACT[locale as Locale]}
+                {nextText("lifeos.age", locale, CHILD_DATA_CONTACT[locale as Locale])}
               </p>
             </Section>
 

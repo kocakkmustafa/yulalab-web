@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
 import { SUPPORTED_LOCALES, localePath } from "@/i18n/locales";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
+import { formatDate } from "@/lib/locale-format";
 import { MOTION_CONSENT_COPY } from "@/data/motion-consent-copy";
 import { MOTION_CONSENT_ENDPOINT, motionConsentEndpoint } from "@/data/motion-consent-config";
 
@@ -74,6 +75,10 @@ describe("Motion parental-consent capability route", () => {
       for (const value of Object.values(copy)) expect(value.trim(), locale).not.toBe("");
       expect(copy.pending, locale).toContain("{email}");
       expect(copy.expires, locale).toContain("{date}");
+      expect(copy.approvedAccount, locale).toContain("{email}");
+      for (const key of ["approvedOn", "withdrawnOn"] as const) expect(copy[key], locale).toContain("{date}");
+      // The two kinds of refusal must never share a sentence.
+      for (const key of ["intro", "denyWarning", "denyConfirm", "denied", "expired"] as const) expect(copy[`${key}Kept`], locale).not.toBe(copy[key]);
     }
   });
 
@@ -226,6 +231,168 @@ describe("Motion parental-consent capability route", () => {
         expect(page.calls, fragment).toHaveLength(0);
         expect(page.$("status").textContent, fragment).toBe(MOTION_CONSENT_COPY.en.invalid);
       }
+    });
+
+    // What a person sees: the text of every element that is not hidden.
+    const seen = (page: Awaited<ReturnType<typeof mount>>) => {
+      const main = page.doc.querySelector("main")!.cloneNode(true) as Element;
+      for (const node of [...main.querySelectorAll("[hidden], noscript")]) node.remove();
+      return [...main.querySelectorAll("h1, p, button, a")].map((node) => node.textContent!.trim()).filter(Boolean);
+    };
+    const DAY = "2026-12-20T12:00:00.000Z";
+    const approved = (locale = "en") => ({ status: 200, body: { status: "approved", teenEmail: "t***@example.com", decidedAt: DAY, locale } });
+    const approvedDevice = (locale = "en") => ({ status: 200, body: { status: "approved", subject: "device", decidedAt: DAY, locale } });
+    const withKept = (locale = "en") => ({ status: 200, body: { ...pending(locale).body, refusal: "kept" } });
+    const BRAND = "Yula Lab · MOTION";
+
+    it.each(SUPPORTED_LOCALES)("%s: an answer without the new fields gives the page as it was, word for word", async (locale) => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const copy = MOTION_CONSENT_COPY[locale];
+      const page = await mount(locale, [pending(locale), { status: 200, body: { status: "denied" } }]);
+      const day = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(new Date("2026-10-30T12:00:00.000Z"));
+      const request = [copy.pending.replace("{email}", "t***@example.com"), copy.expires.replace("{date}", day)];
+      expect(seen(page)).toEqual([BRAND, copy.heading, copy.intro, ...request, copy.approve, copy.deny, copy.email]);
+      await page.click("deny");
+      expect(seen(page)).toEqual([BRAND, copy.heading, copy.intro, ...request, copy.denyWarning, copy.denyConfirm, copy.cancel, copy.email]);
+      await page.click("deny-confirm");
+      expect(page.calls[1].body).toEqual({ action: "decide", token: TOKEN, decision: "deny" });
+      expect(seen(page)).toEqual([BRAND, copy.heading, copy.intro, ...request, copy.denied, copy.email]);
+    });
+
+    it.each(SUPPORTED_LOCALES)("%s: a refusal that keeps the account is said so and goes back with the decision", async (locale) => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const copy = MOTION_CONSENT_COPY[locale];
+      const page = await mount(locale, [withKept(locale), { status: 200, body: { status: "denied", refusal: "kept" } }]);
+      expect(seen(page)).toContain(copy.introKept);
+      await page.click("deny");
+      expect(seen(page)).toEqual(expect.arrayContaining([copy.denyWarningKept, copy.denyConfirmKept]));
+      await page.click("deny-confirm");
+      expect(page.calls[1].body).toEqual({ action: "decide", token: TOKEN, decision: "deny", refusal: "kept" });
+      expect(page.$("status").textContent).toBe(copy.deniedKept);
+      for (const old of [copy.intro, copy.denyWarning, copy.denyConfirm, copy.denied]) expect(seen(page)).not.toContain(old);
+    });
+
+    it("sends back only a refusal it knows, and reports what the function did", async () => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const copy = MOTION_CONSENT_COPY.en;
+      const answer = (refusal: unknown) => ({ status: 200, body: { ...pending("en").body, refusal } });
+      const cases = [
+        // [refusal of view, what decide answers, sent back, result]
+        ["deleted", { status: "denied" }, "deleted", copy.denied],
+        ["deleted", { status: "denied", refusal: "kept" }, "deleted", copy.deniedKept],
+        ["kept", { status: "denied" }, "kept", copy.denied],
+        ["something", { status: "denied" }, undefined, copy.denied],
+      ] as const;
+      for (const [refusal, body, sent, result] of cases) {
+        const page = await mount("en", [answer(refusal), { status: 200, body }]);
+        expect(page.$("intro").textContent, refusal).toBe(refusal === "kept" ? copy.introKept : copy.intro);
+        await page.click("deny");
+        await page.click("deny-confirm");
+        expect(page.calls[1].body.refusal, refusal).toBe(sent);
+        expect(page.$("status").textContent, refusal).toBe(result);
+      }
+      const page = await mount("en", [withKept(), { status: 410, body: { status: "expired" } }]);
+      await page.click("approve");
+      expect(page.calls[1].body).toEqual({ action: "decide", token: TOKEN, decision: "approve", refusal: "kept" });
+      expect(page.$("status").textContent).toBe(copy.expiredKept);
+    });
+
+    it("promises no new request when a link that keeps the account is opened again", async () => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const used = () => [{ status: 410, body: { status: "expired" } }];
+      const kept = await mount("en", used(), `#token=kept-${TOKEN}`);
+      expect(kept.calls[0].body.token).toBe(`kept-${TOKEN}`);
+      expect(kept.$("status").textContent).toBe(MOTION_CONSENT_COPY.en.expiredKept);
+      expect((await mount("en", used())).$("status").textContent).toBe(MOTION_CONSENT_COPY.en.expired);
+    });
+
+    it.each(SUPPORTED_LOCALES)("%s: an approval shows its day and is taken back after one confirmation", async (locale) => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const copy = MOTION_CONSENT_COPY[locale];
+      const day = formatDate(new Date(DAY), locale);
+      const page = await mount("en", [approved(locale), { status: 200, body: { status: "withdrawn" } }]);
+      expect(page.doc.documentElement.dir).toBe(locale === "ar" ? "rtl" : "ltr");
+      const head = [BRAND, copy.heading, copy.approvedOn.replace("{date}", day), copy.approvedAccount.replace("{email}", "t***@example.com")];
+      expect(seen(page)).toEqual([...head, copy.withdraw, copy.email]);
+      expect(page.doc.activeElement!.id).toBe("decided");
+      await page.click("withdraw");
+      expect(seen(page)).toEqual([...head, copy.withdrawWarning, copy.withdrawConfirm, copy.cancel, copy.email]);
+      expect(page.doc.activeElement!.id).toBe("withdraw-warning");
+      await page.click("withdraw-cancel");
+      expect(seen(page)).toEqual([...head, copy.withdraw, copy.email]);
+      expect(page.doc.activeElement!.id).toBe("withdraw");
+      // Nothing was sent by the load, the question or the way back.
+      expect(page.calls.map((call) => call.body)).toEqual([{ action: "view", token: TOKEN }]);
+      await page.click("withdraw");
+      await page.click("withdraw-confirm");
+      expect(page.calls).toHaveLength(2);
+      expect(page.calls[1].url).toBe(ENDPOINT);
+      expect(page.calls[1].body).toEqual({ action: "withdraw", token: TOKEN });
+      expect(seen(page)).toEqual([BRAND, copy.heading, copy.withdrawn, copy.email]);
+      expect(page.doc.activeElement!.id).toBe("status");
+    });
+
+    it("speaks of no account for a device approval", async () => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const copy = MOTION_CONSENT_COPY.en;
+      const page = await mount("en", [approvedDevice(), { status: 200, body: { status: "withdrawn" } }]);
+      expect(page.$("decided-account").textContent).toBe(copy.approvedDevice);
+      await page.click("withdraw");
+      expect(page.$("withdraw-warning").textContent).toBe(copy.withdrawWarningDevice);
+      await page.click("withdraw-confirm");
+      expect(page.$("status").textContent).toBe(copy.withdrawnDevice);
+    });
+
+    it.each(SUPPORTED_LOCALES)("%s: a withdrawn approval shows its day and no button", async (locale) => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const copy = MOTION_CONSENT_COPY[locale];
+      for (const subject of [undefined, "device"]) {
+        const page = await mount("en", [{ status: 200, body: { status: "withdrawn", subject, decidedAt: DAY, locale } }]);
+        const text = subject ? copy.withdrawnDevice : copy.withdrawn;
+        expect(seen(page)).toEqual([BRAND, copy.heading, copy.withdrawnOn.replace("{date}", formatDate(new Date(DAY), locale)), text, copy.email]);
+        expect(page.$("status").getAttribute("role")).toBe("status");
+      }
+    });
+
+    it.each([
+      [409, { error: "not_approved" }, "withdrawConflict"],
+      [404, { error: "invalid_link" }, "withdrawGone"],
+      [new Error("lost"), {}, "uncertain"],
+    ] as const)("a withdrawal answered with %s never claims success", async (status, body, key) => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const page = await mount("en", [approved(), typeof status === "number" ? { status, body } : status]);
+      await page.click("withdraw");
+      await page.click("withdraw-confirm");
+      expect(page.$("status").textContent).toBe(MOTION_CONSENT_COPY.en[key]);
+      expect(page.$("status").getAttribute("role")).toBe("alert");
+      expect(page.$("withdraw-actions").hidden && page.$("withdraw-ask").hidden).toBe(true);
+    });
+
+    it("lets the person press again after a 503, and an odd 200 is no success", async () => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      const copy = MOTION_CONSENT_COPY.en;
+      const page = await mount("en", [approved(), { status: 503, body: { error: "server_unavailable" } }, { status: 200, body: { status: "approved" } }, { status: 200, body: { status: "withdrawn" } }]);
+      await page.click("withdraw");
+      for (let press = 0; press < 2; press += 1) {
+        await page.click("withdraw-confirm");
+        expect(page.$("status").textContent).toBe(copy.serverError);
+        expect(page.$("withdraw-ask").hidden).toBe(false);
+        expect(page.doc.activeElement!.id).toBe("withdraw-confirm");
+      }
+      await page.click("withdraw-confirm");
+      expect(page.$("status").textContent).toBe(copy.withdrawn);
+    });
+
+    it("shows no day when it is missing or unreadable, and keeps the button", async () => {
+      vi.stubEnv("YULA_MOTION_CONSENT_ENDPOINT", ENDPOINT);
+      for (const decidedAt of [undefined, null, "soon", 5]) {
+        const page = await mount("en", [{ status: 200, body: { ...approved().body, decidedAt } }]);
+        expect(page.$("decided-day").hidden, String(decidedAt)).toBe(true);
+        expect(page.$("withdraw-actions").hidden, String(decidedAt)).toBe(false);
+      }
+      const odd = await mount("en", [{ status: 200, body: { status: "approved", decidedAt: DAY, locale: "en" } }]);
+      expect(odd.$("status").textContent).toBe(MOTION_CONSENT_COPY.en.serverError);
+      expect(odd.$("withdraw-actions").hidden).toBe(true);
     });
 
     it("renders the masked address as text, never as markup", async () => {

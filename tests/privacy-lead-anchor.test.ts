@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { PRIVACY_NOTICE } from "@/data/privacy-notice";
 
 /**
  * Ties the contact-data section of /privacy to the columns migration 0002
@@ -9,10 +10,8 @@ import path from "node:path";
  * The page described the funnel record field by field and said NOTHING about
  * contact data, while the lead backend was already deployed and one
  * environment variable from collecting. A column added later without a
- * matching disclosure fails here rather than on the live page, unless it is
- * named in WAITING_FOR_WORDING. While that list is not empty, green here does
- * NOT mean LEADS_ENABLED is safe to set: only the precondition in
- * docs/operations/runbook.md §7.2 step 0 holds the switch. `data_requests` is not checked here.
+ * matching disclosure fails here rather than on the live page. Before LEADS_ENABLED
+ * is set: docs/operations/runbook.md §7.2 step 0. `data_requests` is not checked here.
  *
  * Keyed on the migration file, not on a hand-kept list, for the same reason
  * the attribution anchor is — a hand-kept list is a second source that
@@ -66,12 +65,8 @@ const LEADS: Record<string, { tr: string; en: string }> = {
   dedupe_key: { tr: "eşleştirme değeri", en: "a matching value" },
 };
 
-/**
- * Stored, but without its own wording yet: YL-073 owns the text. Today the forms open only where page language and
- * process language are the same, so "the page language" above is true for both. LEADS_ENABLED must stay off until this
- * list is empty; no code enforces that (docs/operations/display-and-process-language.md, "Request to YL-073").
- */
-const WAITING_FOR_WORDING = ["display_locale"];
+/** Checked with every other column in `NEXT` below. The forms open only where page language and process language are the same. */
+const CHECKED_IN_NEXT = ["display_locale"];
 
 const CONSENTS: Record<string, { tr: string; en: string }> = {
   id: { tr: "ayrı bir kayıt", en: "its own record" },
@@ -90,8 +85,8 @@ describe("every column the leads table stores is disclosed", () => {
   });
 
   it("has disclosure wording for every leads column", () => {
-    expect(columnsOf("leads").filter((column) => !LEADS[column])).toEqual(WAITING_FOR_WORDING);
-    for (const column of columnsOf("leads").filter((name) => !WAITING_FOR_WORDING.includes(name))) {
+    expect(columnsOf("leads").filter((column) => !LEADS[column])).toEqual(CHECKED_IN_NEXT);
+    for (const column of columnsOf("leads").filter((name) => !CHECKED_IN_NEXT.includes(name))) {
       expect(
         LEADS[column],
         `leads.${column} is stored but has no disclosure wording — add it to /privacy and to this table`,
@@ -113,6 +108,44 @@ describe("every column the leads table stores is disclosed", () => {
   it.each(Object.entries(CONSENTS))("discloses lead_consents.%s in both languages", (_col, wording) => {
     expect(privacy).toContain(wording.tr);
     expect(privacy).toContain(wording.en);
+  });
+});
+
+/** Column → its wording in the next notice, by section. The table with every column is in privacy-facts.test.ts. */
+const NEXT: Record<string, { section: string; paragraph: number; columns: Record<string, { tr: string; en: string }> }> = {
+  leads: { section: "contact", paragraph: 2, columns: {
+    id: { tr: "rastgele bir kayıt numarası", en: "a random record number" },
+    created_at: { tr: "geldiği tarih", en: "the date it arrived" },
+    name: { tr: "adınız", en: "your name" },
+    email: { tr: "e-posta adresiniz", en: "your email address" },
+    company: { tr: "şirketiniz", en: "your company" },
+    intent: { tr: "konu", en: "the subject" },
+    product_slug: { tr: "o ürün", en: "the product" },
+    message: { tr: "mesajınız", en: "your message" },
+    locale: { tr: "mesajı işlediğimiz dil", en: "the language in which we handle the message" },
+    display_locale: { tr: "sayfanın dili", en: "the language of the page" },
+    status: { tr: "mesajın bizdeki durumu", en: "the status of the message on our side" },
+    retention_until: { tr: "silineceği tarih", en: "the date it is due for deletion" },
+    dedupe_key: { tr: "eşleştirme değeri", en: "a matching value" },
+  } },
+  lead_consents: { section: "contact", paragraph: 3, columns: {
+    id: { tr: "ayrı bir kayıt", en: "a separate record" },
+    lead_id: { tr: "ayrı bir kayıt", en: "a separate record" },
+    notice_version: { tr: "Hangi tarihli metni", en: "which dated version" },
+    accepted_at: { tr: "ne zaman olduğunu", en: "when that was" },
+    lawful_basis: { tr: "hukuki dayanağı", en: "the legal basis" },
+  } },
+};
+
+describe("the next notice", () => {
+  it.each(Object.keys(NEXT))("has wording for every column of %s", (table) => {
+    const { section, paragraph, columns } = NEXT[table];
+    expect(Object.keys(columns).sort()).toEqual(columnsOf(table).sort());
+    const { text } = PRIVACY_NOTICE!.sections.find(({ id }) => id === section)!.paragraphs[paragraph];
+    for (const [column, wording] of Object.entries(columns)) {
+      expect(text.tr, column).toContain(wording.tr);
+      expect(text.en, column).toContain(wording.en);
+    }
   });
 });
 

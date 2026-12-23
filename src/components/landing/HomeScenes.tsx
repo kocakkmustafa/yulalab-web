@@ -50,7 +50,7 @@ export async function HomeScenes({ locale, now = new Date(), firstView = false }
               <a
                 href={`#${scene.id}`}
                 data-home-scene-link={scene.n}
-                className="focusable inline-flex min-h-[44px] items-center gap-2 px-2 hover:text-ink-50 transition-colors"
+                className="focusable home-rail transition-colors"
               >
                 <span aria-hidden="true">{String(scene.n).padStart(2, "0")}</span>
                 {t(`${scene.key}.label`)}
@@ -69,7 +69,7 @@ export async function HomeScenes({ locale, now = new Date(), firstView = false }
             id={scene.id}
             data-home-scene={scene.n}
             aria-labelledby={headingId}
-            className={`max-w-7xl mx-auto px-6 lg:px-10 py-20 md:py-28 border-b border-white/[0.06] last:border-b-0 ${tight ? "min-[360px]:max-[480px]:pt-8" : ""}`}
+            className={`home-section ${tight ? "min-[360px]:max-[480px]:pt-8" : ""}`}
           >
             <p
               aria-hidden="true"
@@ -79,11 +79,11 @@ export async function HomeScenes({ locale, now = new Date(), firstView = false }
             </p>
             <h2
               id={headingId}
-              className={`mt-4 max-w-[26ch] font-display text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight ${tight ? "min-[360px]:max-[480px]:mt-3 min-[360px]:max-[480px]:text-[26px] min-[360px]:max-[480px]:leading-[1.1]" : ""}`}
+              className={`home-title ${tight ? "min-[360px]:max-[480px]:mt-3 min-[360px]:max-[480px]:text-[26px] min-[360px]:max-[480px]:leading-[1.1]" : ""}`}
             >
               {t(`${scene.key}.title`)}
             </h2>
-            <p className={`mt-6 max-w-[62ch] text-base md:text-lg leading-relaxed text-ink-200 ${tight ? "min-[360px]:max-[480px]:mt-3.5 min-[360px]:max-[480px]:text-[15px] min-[360px]:max-[480px]:leading-normal" : ""}`}>
+            <p className={`home-lede ${tight ? "min-[360px]:max-[480px]:mt-3.5 min-[360px]:max-[480px]:text-[15px] min-[360px]:max-[480px]:leading-normal" : ""}`}>
               {t(`${scene.key}.message`)}
             </p>
             {scene.n === 1 ? <Scene1Identity t={t} ts={ts} /> : null}

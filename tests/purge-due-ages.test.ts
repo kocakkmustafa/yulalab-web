@@ -171,9 +171,9 @@ describe("the count sees every row that is due", () => {
   });
 });
 
-const url = () => {
+const url = (role: "count" | "purge" = "count") => {
   const parsed = new URL(testDatabaseUrl(SCHEMA));
-  Object.assign(parsed, { pathname: `/${SCHEMA}_db`, username: db.role.count, password: "" });
+  Object.assign(parsed, { pathname: `/${SCHEMA}_db`, username: db.role[role], password: "" });
   parsed.searchParams.delete("options");
   return parsed.toString();
 };
@@ -185,15 +185,17 @@ const script = (env: Record<string, string> = {}) =>
   ran(path.join(ROOT, "node_modules/.bin/tsx"), ["scripts/ops/purge-count-report.ts"], { YULA_COUNT_DATABASE_URL: url(), YULA_DATABASE_SCHEMA: SCHEMA, ...env });
 
 const workflow = readFileSync(path.join(ROOT, ".github/workflows/purge-count.yml"), "utf8");
-/** The real shell text of the last step of purge-count.yml. */
-const jobStep = workflow.slice(workflow.lastIndexOf("run: |\n") + 7).split("\n").map((line) => line.replace(/^ {8}/, "")).join("\n");
-/** What the job shows: log, messages and summary. */
-async function job(env: Record<string, string> = {}) {
+/** The real shell text of the last step of a workflow. */
+const lastStep = (text: string) => text.slice(text.lastIndexOf("run: |\n") + 7).split("\n").map((line) => line.replace(/^ {8}/, "")).join("\n");
+const countStep = lastStep(workflow);
+const purgeStep = lastStep(readFileSync(path.join(ROOT, ".github/workflows/purge-db.yml"), "utf8"));
+/** What a job shows: log, messages and summary. */
+async function job(env: Record<string, string> = {}, step = countStep) {
   const temp = mkdtempSync(path.join(tmpdir(), "t_pda-"));
   try {
     const summary = path.join(temp, "summary");
     writeFileSync(summary, "");
-    const { code, stdout, stderr } = await ran("bash", ["-c", jobStep], { DATABASE_URL: url(), SCHEMA, GITHUB_STEP_SUMMARY: summary, ...env });
+    const { code, stdout, stderr } = await ran("bash", ["-c", step], { DATABASE_URL: url(), SCHEMA, GITHUB_STEP_SUMMARY: summary, ...env });
     return { code, shown: stdout + stderr, summary: readFileSync(summary, "utf8") };
   } finally {
     rmSync(temp, { recursive: true });
@@ -346,6 +348,48 @@ describe("the public job", () => {
     for (const file of readdirSync(path.join(ROOT, ".github/workflows"))) {
       expect(readFileSync(path.join(ROOT, ".github/workflows", file), "utf8"), file).not.toContain("tsx scripts/ops/purge-count-report.ts");
     }
+  });
+});
+
+describe("the deleting job", () => {
+  const purge = (env: Record<string, string> = {}) => job({ DATABASE_URL: url("purge"), DRY_RUN: "true", ...env }, purgeStep);
+  const due = () => commit(Array.from({ length: 7 }, () => Object.values(ROWS).flatMap((make) => make("now() - interval '50 days'"))).flat());
+  const leads = async () => (await db.admin.query("SELECT count(*)::int AS n FROM leads")).rows[0].n as number;
+
+  it("says that it worked and no number, whatever is due; only the real run deletes", async () => {
+    const says = (words: string) => {
+      const text = `${words} The numbers are not shown here: scripts/ops/purge-count-report.ts.\n`;
+      return { code: 0, shown: text, summary: text };
+    };
+    const tried = says("The dry run worked: the database answered for every table. Nothing was deleted.");
+    const deleted = says("The deletion ran to its end.");
+    await due();
+    expect(await purge()).toEqual(tried);
+    expect(await leads()).toBe(7);
+    expect(await purge({ DRY_RUN: "false" })).toEqual(deleted);
+    expect(await leads()).toBe(0);
+    expect(await purge()).toEqual(tried);
+    expect(await purge({ DRY_RUN: "false" })).toEqual(deleted);
+  });
+
+  it("is red when the database refuses: nothing was deleted, and no message comes out", async () => {
+    await due();
+    const refused = { code: 1, shown: "::error::purge-db: the database refused (function missing, no right, or a time limit). Nothing was deleted.\n", summary: "" };
+    for (const env of [{ SCHEMA: "t_pda_none" }, { DATABASE_URL: url("count") }] as Record<string, string>[]) {
+      expect(await purge({ DRY_RUN: "false", ...env })).toEqual(refused);
+    }
+    expect(await leads()).toBe(7);
+  });
+
+  it("is red without an answer, and after a real run it does not claim to know what happened", async () => {
+    const wrong = new URL(url());
+    wrong.username = "t_pda_nobody";
+    const env = { DATABASE_URL: wrong.toString() };
+    const [dry, real] = [await purge(env), await purge({ ...env, DRY_RUN: "false" })];
+    expect([dry.code, real.code, dry.summary, real.summary]).toEqual([1, 1, "", ""]);
+    expect(dry.shown).toMatch(/^::error::purge-db got no answer [^\n]* nothing was deleted\.\n$/);
+    expect(real.shown).toMatch(/^::error::purge-db got no answer [^\n]*Whether rows were deleted is NOT known[^\n]*\n$/);
+    expect(dry.shown + real.shown).not.toMatch(/t_pda|127\.0\.0\.1|localhost|FATAL/);
   });
 });
 

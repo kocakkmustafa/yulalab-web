@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/events/opt-out/route.ts",
   "publishedSha256": null,
-  "candidateSha256": "93de53976285f81af76177080951f0dd8c3b8c77241a20b544f381bf72ed8f71",
+  "candidateSha256": "4c0671a5788d17fc8a9f548c74568799943308f92d2b2af9c2ff5805695197cd",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report YL-079b, YL-103: the choice about visit count and speed measurement"
+  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report YL-079b, YL-103: the choice about visit count and speed measurement YL-079c: the old refusal counts as a no, only open purposes are asked, the choice is asked for before anything else"
 }

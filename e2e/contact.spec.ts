@@ -159,7 +159,7 @@ if (leadsOpen) {
       await page.getByLabel("E-posta", { exact: true }).fill("ada@example.com");
       await page.getByLabel("Mesaj", { exact: true }).fill("Merhaba");
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
-      await expect(page.locator("form [data-field-error]")).toHaveText("Devam etmek için gizlilik metnini okuduğunu işaretle.");
+      await expect(page.locator("form [data-field-error]")).toHaveText("Devam etmek için gizlilik metnini okuduğunuzu işaretleyin.");
       expect(calls).toBe(0);
     });
 
@@ -195,7 +195,7 @@ if (leadsOpen) {
       await page.goto("/contact");
       await fillValid(page);
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
-      await expect(page.getByText("Mesajın kaydedildi.", { exact: false })).toBeVisible();
+      await expect(page.getByText("Mesajınız kaydedildi.", { exact: false })).toBeVisible();
       await expect(page.getByText("Referans: rcpt-123")).toBeVisible();
       await expect(page.locator("form")).toHaveCount(0);
       expect(body).toMatchObject({ name: "Ada Test", email: "ada@example.com", message: "Merhaba, bir sorum var.", consent: true, website: "", locale: "tr" });

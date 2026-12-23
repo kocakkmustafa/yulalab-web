@@ -1,5 +1,6 @@
 import { localeAlternates } from "@/i18n/locales";
 import { motionPublishedSentence } from "@/data/motion-store-names";
+import { accountName } from "@/lib/legal-text";
 import { localized, text } from "@/lib/localized";
 import { helpAnchor, supportProductFaq } from "@/data/support-faq";
 import { CopyAddress } from "@/components/support/CopyAddress";
@@ -48,7 +49,7 @@ function Support() {
   // question that lists the five Motion apps, so "of these" can only mean those five.
   const motionPublished = motionPublishedSentence(locale);
   const supportSubject = text(locale, "Ürün desteği / geri bildirim", "Product support / feedback");
-  const supportBody = text(locale, "Ürün:\nSürüm / build:\nCihaz ve işletim sistemi:\nYapmak istediğim görev:\nBeklenen sonuç:\nGerçek sonuç / takıldığım adım:\nTekrar oluşturma adımları:\n\nŞifre, doğrulama kodu, API anahtarı veya özel kayıt eklemeyin. Ekran görüntüsündeki kişisel bilgileri kapatın.", "Product:\nVersion / build:\nDevice and operating system:\nTask I wanted to complete:\nExpected result:\nActual result / step where I got stuck:\nSteps to reproduce:\n\nDo not include passwords, verification codes, API keys or private records. Redact personal information in screenshots.");
+  const supportBody = text(locale, "Ürün:\nSürüm / build:\nCihaz ve işletim sistemi:\nYapmak istediğim görev:\nBeklenen sonuç:\nGerçek sonuç / takıldığım adım:\nTekrar oluşturma adımları:\n\nŞifre, doğrulama kodu, API anahtarı veya özel kayıt ekleme. Ekran görüntüsündeki kişisel bilgileri kapat.", "Product:\nVersion / build:\nDevice and operating system:\nTask I wanted to complete:\nExpected result:\nActual result / step where I got stuck:\nSteps to reproduce:\n\nDo not include passwords, verification codes, API keys or private records. Redact personal information in screenshots.");
   const supportHref = `mailto:support@yulalab.com?subject=${encodeURIComponent(supportSubject)}&body=${encodeURIComponent(supportBody)}`;
 
   const products = supportProductFaq();
@@ -68,7 +69,7 @@ function Support() {
           </h1>
 
           <p className="mt-7 max-w-[52ch] text-[16.5px] md:text-[17.5px] leading-[1.6] text-ink-300">
-            {text(locale, "Destek ve geri bildirim için support@yulalab.com adresine yazabilirsiniz. Ürün adı, sürüm ve takıldığınız adım çözümü incelememize yardımcı olur. Şifre, doğrulama kodu, API anahtarı veya özel kayıt göndermeyin.", "Email support@yulalab.com for support or feedback. Include the product, version and step where you got stuck so we can investigate. Do not send passwords, verification codes, API keys or private records.")}
+            {text(locale, "Destek ve geri bildirim için support@yulalab.com adresine yazabilirsin. Ürün adı, sürüm ve takıldığın adım çözümü incelememize yardımcı olur. Şifre, doğrulama kodu, API anahtarı veya özel kayıt gönderme.", "Email support@yulalab.com for support or feedback. Include the product, version and step where you got stuck so we can investigate. Do not send passwords, verification codes, API keys or private records.")}
           </p>
 
           {/* WEB-038: a target, not a promise; personal data requests keep the periods the privacy policy sets. */}
@@ -92,7 +93,7 @@ function Support() {
                 support@yulalab.com
               </div>
               <div className="mt-3 text-sm text-ink-300">
-                {text(locale, "E-posta taslağını açar; mesajı siz gönderirsiniz", "Opens an email draft; you send the message")}
+                {text(locale, "E-posta taslağını açar; mesajı sen gönderirsin", "Opens an email draft; you send the message")}
               </div>
             </a>
 
@@ -118,7 +119,7 @@ function Support() {
             labels={{
               copy: text(locale, "Adresi kopyala", "Copy address"),
               copied: text(locale, "Adres kopyalandı.", "Address copied."),
-              failed: text(locale, "Adres kopyalanamadı. Sizin için seçildi; buradan kendiniz kopyalayabilirsiniz.", "The address could not be copied. It is selected for you, so you can copy it yourself."),
+              failed: text(locale, "Adres kopyalanamadı. Senin için seçildi; buradan kendin kopyalayabilirsin.", "The address could not be copied. It is selected for you, so you can copy it yourself."),
             }}
           />
 
@@ -143,20 +144,20 @@ function Support() {
                 id="general-motion-apps"
                 linkLabel={linkLabel}
                 q={text(locale, "Motion uygulamaları (Choreia · Lissom · Gravita · JabLab · Ostinato) için de aynısı geçerli mi?", "Is this also true for the Motion apps (Choreia · Lissom · Gravita · JabLab · Ostinato)?")}
-                a={`${motionPublished} ${text(locale, "Motion uygulamaları isteğe bağlı tek bir hesabı paylaşır; bir uygulama ücretsiz ders sunuyorsa bunlar hesap açmadan kullanılabilir. Yayımlanmış bir uygulamada her kursun ilk dersleri ücretsizdir; uygulamaya göre sayılar proje sayfalarında yazar. Uygulama üyeliği o uygulamadaki ücretli dersleri açar; Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar. Abonelik App Store üzerinden ve uygulama orada sunuluyorsa Google Play üzerinden alınır, fiyat mağazada gösterilir. Canlı kamera koçluğu bu sürümde kapalıdır; öz bildirimli ilerleme kamera beceri puanı değildir. Ostinato'nun gitar kursunda isteğe bağlı, cihaz belleğinde işlenen tek nota gözlemi vardır; siz başlatır ve mikrofon izni verirsiniz. Hesap silme bütün Motion hesabını etkiler; diğer uygulamalar çevrimiçi silme kaydını denetlediklerinde o hesaba ait yerel geçmişlerini temizler. Diğer Yula Lab ürünlerinde akış farklı olabilir.", "The Motion apps share one optional account; where an app offers free lessons, they can be used without an account. The first lessons of every course are free in a published app; the numbers for each app are on its project page. An app membership opens the paid lessons in that app; Motion+ applies only in Motion apps that offer it and is not offered in Ostinato. Eligible new subscribers start with a 14-day free trial. Subscriptions are bought through the App Store and, where an app is offered there, Google Play, and the price is shown in the store. Live camera coaching is off in this release; self-reported progress is not a camera skill score. Ostinato's guitar course offers optional single-note observation processed in device memory; you choose to start it and grant microphone permission. Account deletion affects the whole Motion account; other apps clear that account's local history when they can check the online deletion receipt. Other Yula Lab products may have different flows.")}`}
+                a={`${motionPublished} ${accountName(locale, text(locale, "Motion uygulamaları isteğe bağlı tek bir hesabı paylaşır; bir uygulama ücretsiz ders sunuyorsa bunlar hesap açmadan kullanılabilir. Yayımlanmış bir uygulamada her kursun ilk dersleri ücretsizdir; uygulamaya göre sayılar proje sayfalarında yazar. Uygulama üyeliği o uygulamadaki ücretli dersleri açar; Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz. Uygun yeni aboneler 14 günlük ücretsiz denemeyle başlar. Abonelik App Store üzerinden ve uygulama orada sunuluyorsa Google Play üzerinden alınır, fiyat mağazada gösterilir. Canlı kamera koçluğu bu sürümde kapalıdır; öz bildirimli ilerleme kamera beceri puanı değildir. Ostinato'nun gitar kursunda isteğe bağlı, cihaz belleğinde işlenen tek nota gözlemi vardır; sen başlatır ve mikrofon izni verirsin. Hesap silme bütün Motion hesabını etkiler; diğer uygulamalar çevrimiçi silme kaydını denetlediklerinde o hesaba ait yerel geçmişlerini temizler. Diğer Yula Lab ürünlerinde akış farklı olabilir.", "The Motion apps share one optional account; where an app offers free lessons, they can be used without an account. The first lessons of every course are free in a published app; the numbers for each app are on its project page. An app membership opens the paid lessons in that app; Motion+ applies only in Motion apps that offer it and is not offered in Ostinato. Eligible new subscribers start with a 14-day free trial. Subscriptions are bought through the App Store and, where an app is offered there, Google Play, and the price is shown in the store. Live camera coaching is off in this release; self-reported progress is not a camera skill score. Ostinato's guitar course offers optional single-note observation processed in device memory; you choose to start it and grant microphone permission. Account deletion affects the whole Motion account; other apps clear that account's local history when they can check the online deletion receipt. Other Yula Lab products may have different flows."))}`}
                 links={[{ href: "/privacy/motion", label: text(locale, "Motion gizlilik bilgileri", "Motion privacy information") }]}
               />
               <FAQ
                 id="general-cancel"
                 linkLabel={linkLabel}
                 q={text(locale, "Aboneliğimi nasıl iptal ederim?", "How do I cancel my subscription?")}
-                a={text(locale, "Abonelik Apple App Store veya Google Play üzerinden yönetilir. iOS: Ayarlar > [Adınız] > Abonelikler. Android: Play Store > Profil > Ödemeler ve abonelikler > Abonelikler. Buradan istediğiniz zaman iptal edebilirsiniz; mevcut dönem sonuna kadar kullanım devam eder.", "Subscriptions are managed via Apple App Store or Google Play. iOS: Settings > [Your name] > Subscriptions. Android: Play Store > Profile > Payments & subscriptions > Subscriptions. Cancel anytime there; access continues until the end of the current period.")}
+                a={text(locale, "Abonelik Apple App Store veya Google Play üzerinden yönetilir. iOS: Ayarlar > [Adın] > Abonelikler. Android: Play Store > Profil > Ödemeler ve abonelikler > Abonelikler. Buradan istediğin zaman iptal edebilirsin; mevcut dönem sonuna kadar kullanım devam eder.", "Subscriptions are managed via Apple App Store or Google Play. iOS: Settings > [Your name] > Subscriptions. Android: Play Store > Profile > Payments & subscriptions > Subscriptions. Cancel anytime there; access continues until the end of the current period.")}
               />
               <FAQ
                 id="general-delete-account"
                 linkLabel={linkLabel}
                 q={text(locale, "Hesabımı nasıl silerim?", "How do I delete my account?")}
-                a={text(locale, "Motion için uygulamada Hesap > Hesabı sil yolunu kullanın; uygulamaya erişemiyorsanız support@yulalab.com adresine Motion hesabı silme talebi gönderin. Motion ortak hesabı bütün Motion uygulamalarında silinir; diğer ürünlerde kapsam farklıdır. Braavolabs’ta başka üyeleri olan çalışma alanı kayıtları kalabilir. LifeOS için hesap ve veri silme kapsamını aşağıdaki bağlantıdan inceleyin. Aboneliği iptal etmek ayrı bir işlemdir.", "For Motion, use Account > Delete account in the app, or email support@yulalab.com to request deletion if you cannot access the app. The shared Motion account is deleted across all Motion apps; other products have different scopes. In Braavolabs, workspace records can remain when other members still belong to that workspace. For LifeOS, check the account and data deletion scope using the link below. Cancel subscriptions separately.")}
+                a={accountName(locale, text(locale, "Motion için uygulamada Hesap > Hesabı sil yolunu kullan; uygulamaya erişemiyorsan support@yulalab.com adresine Motion hesabı silme talebi gönder. Motion ortak hesabı bütün Motion uygulamalarında silinir; diğer ürünlerde kapsam farklıdır. Braavolabs’ta başka üyeleri olan çalışma alanı kayıtları kalabilir. LifeOS için hesap ve veri silme kapsamını aşağıdaki bağlantıdan incele. Aboneliği iptal etmek ayrı bir işlemdir.", "For Motion, use Account > Delete account in the app, or email support@yulalab.com to request deletion if you cannot access the app. The shared Motion account is deleted across all Motion apps; other products have different scopes. In Braavolabs, workspace records can remain when other members still belong to that workspace. For LifeOS, check the account and data deletion scope using the link below. Cancel subscriptions separately."))}
                 links={[
                   { href: "/delete-account/lifeos", label: text(locale, "LifeOS hesap ve veri silme", "LifeOS account and data deletion") },
                   { href: "https://www.braavolabs.com/legal/account-deletion", label: text(locale, "Braavolabs hesabını silme", "Delete your Braavolabs account") },
@@ -166,7 +167,7 @@ function Support() {
                 id="general-refund"
                 linkLabel={linkLabel}
                 q={text(locale, "Geri ödeme alabilir miyim?", "Can I get a refund?")}
-                a={text(locale, "Abonelik ödemeleri Apple ve Google tarafından yönetildiği için geri ödemeler de onların üzerinden işlenir. Apple için reportaproblem.apple.com, Google için play.google.com/store/account/orderhistory üzerinden talep gönderebilirsiniz. Mağaza kararlarına müdahalemiz yoktur; ancak bir tartışma olursa biz de inceleyip destek olmaya çalışırız.", "Because Apple and Google manage subscription payments, refunds also go through them. For Apple use reportaproblem.apple.com; for Google use play.google.com/store/account/orderhistory. We cannot override store decisions, but if there's a dispute we'll review and try to help.")}
+                a={text(locale, "Abonelik ödemeleri Apple ve Google tarafından yönetildiği için geri ödemeler de onların üzerinden işlenir. Apple için reportaproblem.apple.com, Google için play.google.com/store/account/orderhistory üzerinden talep gönderebilirsin. Mağaza kararlarına müdahalemiz yoktur; ancak bir tartışma olursa biz de inceleyip destek olmaya çalışırız.", "Because Apple and Google manage subscription payments, refunds also go through them. For Apple use reportaproblem.apple.com; for Google use play.google.com/store/account/orderhistory. We cannot override store decisions, but if there's a dispute we'll review and try to help.")}
                 links={[
                   { href: "https://reportaproblem.apple.com", label: text(locale, "Apple geri ödeme talebi", "Request an Apple refund") },
                   { href: "https://play.google.com/store/account/orderhistory", label: text(locale, "Google Play sipariş geçmişi", "Google Play order history") },
@@ -176,20 +177,20 @@ function Support() {
                 id="general-data"
                 linkLabel={linkLabel}
                 q={text(locale, "Verim güvende mi?", "Is my data safe?")}
-                a={text(locale, "Ürünlerin gizlilik bilgilerini aşağıdaki bağlantıdan okuyabilirsiniz. İletişim TLS ile şifrelenir. LifeOS veritabanının şifreli saklama kapsamı uygulama sürümüne ve platforma bağlıdır; ek dosyalar ve bulut kopyaları ayrı değerlendirilir. Motion ürünleri için uygulama ve sürüme özgü kapsam ayrı açıklanır.", "You can read the product privacy information using the link below. Traffic is TLS-encrypted. The encrypted-storage coverage of the LifeOS database depends on the app version and platform; attachments and cloud copies have separate scopes. The scope for Motion products is described separately by app and version.")}
+                a={text(locale, "Ürünlerin gizlilik bilgilerini aşağıdaki bağlantıdan okuyabilirsin. İletişim TLS ile şifrelenir. LifeOS veritabanının şifreli saklama kapsamı uygulama sürümüne ve platforma bağlıdır; ek dosyalar ve bulut kopyaları ayrı değerlendirilir. Motion ürünleri için uygulama ve sürüme özgü kapsam ayrı açıklanır.", "You can read the product privacy information using the link below. Traffic is TLS-encrypted. The encrypted-storage coverage of the LifeOS database depends on the app version and platform; attachments and cloud copies have separate scopes. The scope for Motion products is described separately by app and version.")}
                 links={[{ href: "/privacy", label: text(locale, "Gizlilik politikaları", "Privacy policies") }]}
               />
               <FAQ
                 id="general-bug"
                 linkLabel={linkLabel}
                 q={text(locale, "Bir hata buldum, nereye bildiririm?", "I found a bug — where do I report it?")}
-                a={text(locale, "support@yulalab.com adresine ürün adı, cihaz modeli, işletim sistemi, uygulama sürümü, beklenen ve gerçek sonuç ile tekrar oluşturma adımlarını yazın. Ekran görüntüsündeki kişisel bilgileri kapatın; şifre, token veya özel kayıt göndermeyin.", "Email support@yulalab.com with the product, device, operating system, app version, expected and actual results, and steps to reproduce. Redact personal information in screenshots; do not send passwords, tokens or private records.")}
+                a={text(locale, "support@yulalab.com adresine ürün adı, cihaz modeli, işletim sistemi, uygulama sürümü, beklenen ve gerçek sonuç ile tekrar oluşturma adımlarını yaz. Ekran görüntüsündeki kişisel bilgileri kapat; şifre, token veya özel kayıt gönderme.", "Email support@yulalab.com with the product, device, operating system, app version, expected and actual results, and steps to reproduce. Redact personal information in screenshots; do not send passwords, tokens or private records.")}
               />
               <FAQ
                 id="general-several-devices"
                 linkLabel={linkLabel}
                 q={text(locale, "Birden fazla cihazda kullanabilir miyim?", "Can I use it on multiple devices?")}
-                a={text(locale, "Aynı mağaza hesabıyla birden fazla cihaz kullanmak, aile üyeleriyle satın alma paylaşımından farklıdır. Yeni cihazda satın alırken kullandığınız mağaza hesabıyla giriş yapın; erişim görünmüyorsa satın alımları geri yükleme seçeneğini kullanın veya bize yazın. Google Play Aile Kitaplığı uygulama içi satın almaları paylaşmaz. Apple'da aile paylaşımı yalnız uygun satın alma ve abonelikler için geçerlidir; satın alma ekranındaki koşulları kontrol edin.", "Using several devices with the same store account is different from sharing purchases with family members. Sign in on the new device with the store account used for the purchase; if access is missing, use the restore-purchases option or contact us. Google Play Family Library does not share in-app purchases. On Apple, family sharing applies only to eligible purchases and subscriptions; check the terms shown when purchasing.")}
+                a={text(locale, "Aynı mağaza hesabıyla birden fazla cihaz kullanmak, aile üyeleriyle satın alma paylaşımından farklıdır. Yeni cihazda satın alırken kullandığın mağaza hesabıyla giriş yap; erişim görünmüyorsa satın alımları geri yükleme seçeneğini kullan veya bize yaz. Google Play Aile Kitaplığı uygulama içi satın almaları paylaşmaz. Apple'da aile paylaşımı yalnız uygun satın alma ve abonelikler için geçerlidir; satın alma ekranındaki koşulları kontrol et.", "Using several devices with the same store account is different from sharing purchases with family members. Sign in on the new device with the store account used for the purchase; if access is missing, use the restore-purchases option or contact us. Google Play Family Library does not share in-app purchases. On Apple, family sharing applies only to eligible purchases and subscriptions; check the terms shown when purchasing.")}
                 links={[
                   { href: "https://support.apple.com/en-us/108107", label: text(locale, "Apple aile abonelikleri", "Apple family subscriptions") },
                   { href: `https://support.google.com/googleplay/answer/7007852?hl=${encodeURIComponent(locale)}`, label: text(locale, "Google Play Aile Kitaplığı", "Google Play Family Library") },
@@ -199,7 +200,7 @@ function Support() {
                 id="general-platforms"
                 linkLabel={linkLabel}
                 q={text(locale, "Hangi platformları destekliyorsunuz?", "Which platforms do you support?")}
-                a={text(locale, "Yayımlanmış iPhone sürümlerinde Braavolabs iOS 17.0+, LifeOS iOS 16.0+ gerektirir. İndirilebilir sürümler ve mağaza bağlantıları ilgili ürün sayfasında yer alır. Android, iPad ve tablet uyumluluğu ürün ve sürüme göre değişir; indirmeden önce mağaza sayfasındaki cihaz gereksinimlerini kontrol edin.", "The published iPhone versions require iOS 17.0+ for Braavolabs and iOS 16.0+ for LifeOS. Available releases and store links are listed on each product page. Android, iPad, and tablet compatibility varies by product and release; check the device requirements on the store listing before downloading.")}
+                a={text(locale, "Yayımlanmış iPhone sürümlerinde Braavolabs iOS 17.0+, LifeOS iOS 16.0+ gerektirir. İndirilebilir sürümler ve mağaza bağlantıları ilgili ürün sayfasında yer alır. Android, iPad ve tablet uyumluluğu ürün ve sürüme göre değişir; indirmeden önce mağaza sayfasındaki cihaz gereksinimlerini kontrol et.", "The published iPhone versions require iOS 17.0+ for Braavolabs and iOS 16.0+ for LifeOS. Available releases and store links are listed on each product page. Android, iPad, and tablet compatibility varies by product and release; check the device requirements on the store listing before downloading.")}
                 links={[{ href: "/projects", label: text(locale, "Ürünler ve indirme bağlantıları", "Products and download links") }]}
               />
             </div>
@@ -222,7 +223,7 @@ function Support() {
                         linkLabel={linkLabel}
                         product={product.name}
                         q={localized(item.question, locale)}
-                        a={localized(item.answer, locale)}
+                        a={accountName(locale, localized(item.answer, locale))}
                         links={item.links?.map(({ href, label }) => ({ href, label: localized(label, locale) }))}
                       />
                     ))}

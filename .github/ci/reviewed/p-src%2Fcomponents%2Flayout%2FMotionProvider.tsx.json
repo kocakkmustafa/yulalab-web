@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/layout/MotionProvider.tsx",
   "publishedSha256": null,
-  "candidateSha256": "6453ab0c537d3c0cf50099ce917227307eb7569bfe22b6f40eabf6c7161abaad",
+  "candidateSha256": "ddcb7aa89ee37e71a762d7e45b19f1b3f63ace09ba13307793d9482e52ab62db",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-008 P4-a: layout.tsx MotionConfig moved into client MotionProvider (LazyMotion domAnimation strict); new MotionProvider.tsx; PageTransition/ProjectCard/ProductShot motion->m WEB-008: first-load JS trimmed (async motion features, lazy Lenis) and Vietnamese font preload off for mobile LCP"
+  "reason": "WEB-008 P4-a: layout.tsx MotionConfig moved into client MotionProvider (LazyMotion domAnimation strict); new MotionProvider.tsx; PageTransition/ProjectCard/ProductShot motion->m WEB-008: first-load JS trimmed (async motion features, lazy Lenis) and Vietnamese font preload off for mobile LCP YL-041b: typeface files preloaded per language from public/brand/fonts, motion code after the first view"
 }

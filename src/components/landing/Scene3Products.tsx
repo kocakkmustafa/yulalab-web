@@ -34,7 +34,7 @@ export function Scene3Products({
             <li
               key={slug}
               data-scene3-cell={slug}
-              className="flex min-w-0 flex-col rounded-2xl border border-ink-50/15 p-4 md:p-6"
+              className="home-product"
             >
               <h3 className="font-display text-xl font-semibold">{project.name}</h3>
               <p className="mt-3 text-base text-ink-100">
@@ -42,21 +42,21 @@ export function Scene3Products({
               </p>
               <div
                 data-scene3-demo={slot}
-                className="mt-3 rounded-xl border border-dashed border-ink-50/25 bg-ink-50/[0.04] p-3 md:mt-5 md:p-4"
+                className="home-demo"
               >
-                <p className="font-mono text-[10px] tracking-widest uppercase text-ink-300">
+                <p className="home-tag">
                   {t("scene3.demoHeading")}
                 </p>
                 <p className="mt-1 text-sm text-ink-50 md:mt-2">{t(`scene3.demo.${slot}`)}</p>
               </div>
-              <p className="mt-3 font-mono text-[10px] tracking-widest uppercase text-ink-300 md:mt-4">
+              <p className="mt-3 home-tag md:mt-4">
                 {t("scene3.proofHeading")}
               </p>
               <p className="mt-1 text-sm text-ink-300">
                 <a
                   href={localePath(locale, `/transparency#${slug}`)}
                   data-scene3-proof-link={slug}
-                  className="focusable inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-ink-50"
+                  className="focusable home-link"
                 >
                   {t("doors.inspect.transparency")}
                 </a>
@@ -64,7 +64,7 @@ export function Scene3Products({
               <a
                 href={localePath(locale, `/projects/${slug}`)}
                 data-scene3-go={slug}
-                className="focusable mt-auto inline-flex min-h-[44px] pt-2 items-center underline underline-offset-4 hover:text-ink-50"
+                className="focusable mt-auto home-link pt-2"
               >
                 {t("scene3.go", { name: project.name })}
               </a>
@@ -76,7 +76,7 @@ export function Scene3Products({
         <a
           href={localePath(locale, "/projects")}
           data-scene3-all="true"
-          className="focusable inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-ink-50"
+          className="focusable home-link"
         >
           {t("scene3.allProducts")}
         </a>
