@@ -21,7 +21,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
   const lastPath = useRef(pathname);
-  // "back": a navigation that never landed, the old page returns softly.
+  // "back": a navigation that never landed or was taken back, the old page returns softly.
   const [fade, setFade] = useState<"shown" | "leaving" | "back">("shown");
   // WEB-008: "initial" for the server HTML and the first client render, "nav"
   // from the first route change on. globals.css skips the `.page-enter` fade
@@ -45,15 +45,25 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
       if (!anchor || (anchor.target && anchor.target !== "_self") || anchor.hasAttribute("download")) return;
       const url = new URL(anchor.href, window.location.href);
       if (url.origin !== window.location.origin) return;
-      if (url.pathname === window.location.pathname) return; // same page or #hash jump
-      setFade("leaving");
       window.clearTimeout(reset);
+      if (url.pathname === window.location.pathname) {
+        // same page or #hash jump: no fade, and one that runs for an earlier click ends, because no new page may come
+        setFade((now) => (now === "leaving" ? "back" : now));
+        return;
+      }
+      setFade("leaving");
       // a navigation that never lands must not leave the page faded out
       reset = window.setTimeout(() => setFade((now) => (now === "leaving" ? "back" : now)), 5000);
     };
+    // Back from a file of this site (security.txt): the browser shows the page as it was left, faded out
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setFade("shown");
+    };
     document.addEventListener("click", onClick);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       document.removeEventListener("click", onClick);
+      window.removeEventListener("pageshow", onPageShow);
       window.clearTimeout(reset);
     };
   }, [reduceMotion]);
