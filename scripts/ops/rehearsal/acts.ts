@@ -1,5 +1,5 @@
 /**
- * YL-080: the five acts of the opening rehearsal (docs/operations/opening-rehearsal.md). Each gets a day of its own and
+ * YL-080: five acts of the opening rehearsal (docs/operations/opening-rehearsal.md); the two about mail are in mail-acts.ts. Each gets a day of its own and
  * says what it read; what is red is decided in record.ts. Without a browser the steps of a page are left out: only the
  * narrow test does that, the command always has one.
  */
@@ -13,11 +13,12 @@ import { ALARM_REPO, FakeGithub, SITE_REPO, TOKENS } from "../../../tests/helper
 import { runAlarm } from "../job-alarm.mjs";
 import { SELF } from "../job-heartbeat.mjs";
 import { madeUpAddress, wait } from "../load/driver";
+import type { Mail } from "./mailbox";
 import { type Act, check, type Check, emptyRow, judgeCount, judgePaths, PATHS, type PathRow } from "./record";
 import {
-  type Day, fillLead, HEALTH_SECRET, type Kind, linkIn, type Mail, openPerson, pagePath, type Person, pressSend, readLeadAnswer, SITE, STAFF, tokenIn,
+  type Day, fillLead, HEALTH_SECRET, type Kind, linkIn, openPerson, pagePath, type Person, pressSend, readLeadAnswer, SITE, STAFF, tokenIn,
 } from "./stage";
-import { CLOSED, HALF_SETS } from "./switches";
+import { CLOSED, halfSetsOf } from "./switches";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 type Texts = { leadForm: { errors: { closed: string } }; accountDeletion: { sentTitle: string; errors: { closed: string } }; studio: { form: { errors: { closed: string }; closedTitle: string } } };
@@ -35,17 +36,20 @@ export const reason = (error: unknown) => {
   return [...lines.slice(0, 2), ...lines.slice(2).slice(-3)].join(" > ").slice(0, 600);
 };
 
-type Notes = Pick<Act, "checks" | "counts" | "lines" | "notMeasured">;
-const notes = (): Notes => ({ checks: [], counts: {}, lines: [] });
-async function counted(day: Day, into: Notes, at: string, options?: { moving?: boolean }) {
+export type Notes = Pick<Act, "checks" | "counts" | "lines" | "notMeasured">;
+export const notes = (): Notes => ({ checks: [], counts: {}, lines: [] });
+export async function counted(day: Day, into: Notes, at: string, options?: { moving?: boolean }) {
   const count = await day.count();
   into.counts[at] = count;
   into.checks.push(...judgeCount(at, count, options));
 }
 /** The stand-in of the narrow test has no work after an answer; the built site never says this. */
-const STAND_IN = /mail run after a verified data request could not start/;
-/** After every act: nothing tried to leave, and the site reported no error of its own beyond the ones the act makes. */
-function quiet(day: Day, into: Notes, expected: RegExp = STAND_IN) {
+export const STAND_IN = /mail run after a verified data request could not start/;
+/** After every act: nothing tried to leave, only its own sender was asked, and the site reported no error of its own beyond the ones the act makes. */
+export function quiet(day: Day, into: Notes, expected: RegExp = STAND_IN, { oneSender = true } = {}) {
+  if (oneSender) into.checks.push(check(`the other sender (${day.otherBox.sender}) was never asked`, day.otherBox.asked() === 0, day.otherBox.asked()));
+  const open = day.log().filter((line) => /PRIVATE KEY|ya29|eyJ|@example\.com|made-up words/.test(line)).length; // Only how many: the line would show it again.
+  into.checks.push(check("no key, address or word of the sender in the log of the site", open === 0, `${open} lines`));
   into.checks.push(check("nothing tried to leave this computer", day.blocked() === 0, day.blocked()));
   into.checks.push(check("no page asked another address", day.elsewhere.length === 0, [...new Set(day.elsewhere)].join(", ") || "none"));
   const errors = day.log().filter((line) => /error|fail|refus|fault|misconfigured|aborted|could not|exhausted|waited|held|expired|lost/i.test(line) && !expected.test(line));
@@ -53,9 +57,12 @@ function quiet(day: Day, into: Notes, expected: RegExp = STAND_IN) {
 }
 
 const emailOf = async (day: Day, id: string) => (await day.database.admin.query<{ email: string }>("SELECT email FROM data_requests WHERE id::text = $1", [id])).rows[0]?.email ?? "";
-const requestOf = async (day: Day, email: string) => (await day.database.admin.query<{ id: string; state: string; done: boolean; product: string; locale: string }>(
+export const requestOf = async (day: Day, email: string) => (await day.database.admin.query<{ id: string; state: string; done: boolean; product: string; locale: string }>(
   "SELECT id::text, verification_state AS state, completed_at IS NOT NULL AS done, product, display_locale AS locale FROM data_requests WHERE email = $1", [email])).rows;
-const noteAbout = (id: string) => (mail: Mail) => mail.text.includes(`Talep numarası: ${id}`);
+export const noteAbout = (id: string) => (mail: Mail) => mail.text.includes(`Talep numarası: ${id}`);
+
+/** A proof mail in our own words of this language. */
+const inWordsOf = (mail: Mail, locale: Locale) => mail.subject === VERIFICATION_COPY[locale].title && mail.text.includes(VERIFICATION_COPY[locale].intro);
 
 /** One deletion request from its page to its end. Every cell is what was read; a difference is a fault of the row. */
 async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<void> {
@@ -81,13 +88,16 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
     await day.mailRun();
     const mail = await day.waitForMail(({ to }) => to === email);
     if (!mail) throw new Error("no proof mail");
-    const mailLocale = /<html[^>]* lang="([^"]+)"/.exec(mail.html)?.[1] ?? `template ${mail.template}`;
+    // Google gets plain text, which names no language: it is read from the words.
+    const mailLocale = day.sender === "google" ? SUPPORTED_LOCALES.filter((one) => inWordsOf(mail, one)).join(" or ") || "no language of ours"
+      : /<html[^>]* lang="([^"]+)"/.exec(mail.html)?.[1] ?? `template ${mail.template}`;
     row.mail = `${mail.to}, ${mailLocale}: ${mail.subject}`;
     want(mailLocale === locale && mail.subject === VERIFICATION_COPY[locale].title, "the proof mail is in another language");
     const link = linkIn(mail);
     row.link = link.replace(/#token=[0-9a-f]{64}$/, "#token");
     want(link.startsWith(`${SITE}/${locale}/data-request/verify#token=`), "the link leads elsewhere");
-    want(mail.html.includes(link), "the two parts of the mail hold different links");
+    if (day.sender === "google") want(!mail.html && mail.text.split("#token=").length === 2, "the plain mail does not hold one link");
+    else want(mail.html.includes(link), "the two parts of the mail hold different links");
 
     await person.go(link);
     want(await page.locator("html").getAttribute("lang") === locale, "the confirmation page is in another language");
@@ -269,7 +279,7 @@ export async function actStaff(day: Day): Promise<Notes> {
 
   const first = await day.submit("request");
   await day.mailRun();
-  day.provider.state.status = 503;
+  await day.box.away(true);
   const [request] = await requestOf(day, first.key);
   const confirmed = await day.confirm(tokenIn(linkIn(day.mailTo(first.key)[0] ?? { text: "", data: {} })));
   const second = await day.submit("request");
@@ -279,7 +289,7 @@ export async function actStaff(day: Day): Promise<Notes> {
   const early = day.mails.filter((mail) => noteAbout(request.id)(mail) || mail.to === second.key || mail.to === STAFF.leads).length;
   say("the mail provider is away: the timer turns red, nothing counts as sent", away.status === 503 && early === 0, `${away.status}, ${early} sent, link ${confirmed}`);
   await counted(day, into, "while the mail provider is away", { moving: true });
-  day.provider.state.status = 202;
+  await day.box.away(false);
   const left = await day.emptyQueue();
   const notesToUs = day.mails.filter(noteAbout(request.id));
   say("the provider is back: the note to us leaves once", notesToUs.length === 1 && notesToUs[0].to === STAFF.lifeos, notesToUs.map(({ to }) => to).join(", ") || "none");
@@ -318,17 +328,17 @@ export async function actStaff(day: Day): Promise<Notes> {
   const closed = github.mailbox.slice(calm.length + rung.length);
   say("the timer runs again: the mail leaves, one word that it is well", closed.length === 1 && github.open().length === 0, `${closed.join(" | ") || "nothing"} (exit ${quietAgain})`);
   await counted(day, into, "at the end");
-  quiet(day, into, new RegExp(`${STAND_IN.source}|"class":"mail_provider"`)); // The provider was away: that one report belongs here.
+  quiet(day, into, new RegExp(`${STAND_IN.source}|"class":"mail_provider"`)); // The sender was away: that one report belongs here.
   return into;
 }
 
 type Sent = { at: number; word: string; kind: Kind };
 /** The old version ends what it has begun; one that never ends is a fault, not a reason to wait for ever. */
-async function finished(day: Day, address: string) {
+export async function finished(day: Day, address: string) {
   for (const until = performance.now() + 60_000; day.front.busy(address); await wait(20)) if (performance.now() > until) throw new Error("a request was not answered within a minute");
 }
 /** People who send at a steady pace while something is switched. */
-function traffic(day: Day, count: number, perSecond: number) {
+export function traffic(day: Day, count: number, perSecond: number) {
   const sent: Sent[] = [];
   const kinds: Kind[] = ["contact", "request", "studio", "request"];
   const all = (async () => {
@@ -344,7 +354,7 @@ function traffic(day: Day, count: number, perSecond: number) {
   return { sent, all };
 }
 /** The mail timer in fast motion, so that mails are on their way while the forms close. */
-function mailTimer(day: Day) {
+export function mailTimer(day: Day) {
   let on = true;
   const loop = (async () => { while (on) { await day.mailRun(); await wait(400); } })();
   return async () => { on = false; await loop; };
@@ -413,7 +423,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
       const asked = performance.now();
       const next = await way.begin();
       const readyAfter = performance.now() - asked;
-      day.provider.state.delayMs = 300;
+      day.box.delay(300);
       const stopTimer = mailTimer(day);
       const flow = traffic(day, 20, 5);
       try {
@@ -422,7 +432,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
         site = next;
       } finally {
         await stopTimer();
-        day.provider.state.delayMs = 0;
+        day.box.delay(0);
       }
       const words = flow.sent.map(({ word }) => word);
       say(`${way.title}: accepted before, closed after, nothing between`, words.includes("accepted") && words.includes("closed") && words.length === 20 && words.every((word) => word === "accepted" || word === "closed"),
@@ -491,7 +501,7 @@ export async function actHalfSets(day: Day): Promise<Notes> {
     site = next;
   };
   let waiting = "";
-  for (const half of HALF_SETS) {
+  for (const half of halfSetsOf(day.sender)) {
     await start(half.change);
     const lead = await day.submit("contact");
     const studio = await day.submit("studio");
@@ -519,7 +529,9 @@ export async function actHalfSets(day: Day): Promise<Notes> {
     await day.mailRun();
     const [mail] = day.mailTo(key);
     const link = mail ? linkIn(mail) : "";
-    say(`own mail text off: a ${locale} page gets the stored ${stored} mail`, mail?.template === day.on[`SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${stored}`] && link.startsWith(`${SITE}/${stored.toLowerCase()}/data-request/verify#token=`), link.split("#")[0] || "no mail");
+    // Google keeps no texts for us: the setting is not read, and what takes the place of the stored mail is our own text.
+    if (day.sender === "google") say(`own mail text off: Google has no stored mails, a ${locale} page gets our own ${locale} text`, !!mail && inWordsOf(mail, locale) && link.startsWith(`${SITE}/${locale}/data-request/verify#token=`), link.split("#")[0] || "no mail");
+    else say(`own mail text off: a ${locale} page gets the stored ${stored} mail`, mail?.template === day.on[`SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_${stored}`] && link.startsWith(`${SITE}/${stored.toLowerCase()}/data-request/verify#token=`), link.split("#")[0] || "no mail");
   }
   await start({ DATA_REQUEST_COMPLETION_SECRET: undefined });
   const early = await day.complete(waiting, "lifeos");
