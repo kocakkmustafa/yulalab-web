@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/measurement-choice.ts",
   "publishedSha256": null,
-  "candidateSha256": "4daf68e32d267904cfff2681a667e07e70deabaf6ad922354fe8596c6874acef",
+  "candidateSha256": "8b0869df5854d2a511f9c687844255c3b5b425afe5056ee2f2149f802204c4f8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079b, YL-103: the choice about visit count and speed measurement"
+  "reason": "YL-079b, YL-103: the choice about visit count and speed measurement YL-079c: the old refusal counts as a no, only open purposes are asked, the choice is asked for before anything else"
 }
