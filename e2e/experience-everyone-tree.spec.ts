@@ -11,7 +11,7 @@ import {
 const LANDMARKS = ["banner", "main", "contentinfo", "navigation"];
 
 /** The rules every page of the site keeps, whatever is on it. */
-async function expectReadable(page: Page, lang: Lang) {
+async function expectReadable(page: Page, lang: Lang, ownHeader: boolean) {
   await expect(page.locator("html")).toHaveAttribute("lang", lang.locale);
   await expect(page.locator("html")).toHaveAttribute("dir", lang.dir);
   await expect(page).toHaveTitle(/\S/);
@@ -23,7 +23,8 @@ async function expectReadable(page: Page, lang: Lang) {
   expect.soft(tree.filter((node) => /canvas/i.test(node.role)).map((node) => node.name), "the scene is decoration").toEqual([]);
 
   expect.soft(namesOf(tree, "main")).toHaveLength(1);
-  expect.soft(namesOf(tree, "banner")).toHaveLength(1);
+  // The opening page brings its header inside its own content, and a banner may not stand inside <main>.
+  expect.soft(namesOf(tree, "banner")).toHaveLength(ownHeader ? 0 : 1);
   expect.soft(namesOf(tree, "contentinfo")).toHaveLength(1);
   const order = tree.filter((node) => ["banner", "main", "contentinfo"].includes(node.role)).map((node) => node.role);
   expect.soft(order.at(-1), "the footer comes last").toBe("contentinfo");
@@ -49,7 +50,7 @@ for (const lang of LOCALES) {
           await prepare(page);
           await page.goto(at(lang, route.path));
           await settle(page);
-          const tree = await expectReadable(page, lang);
+          const tree = await expectReadable(page, lang, route.path === "/");
           const { mainNavigation, menuOpen } = textsOf(lang).header;
           if (name === "desktop") expect(namesOf(tree, "navigation")).toContain(mainNavigation);
           if (route.path === "/" && name === "phone") expect(namesOf(tree, "DisclosureTriangle")).toEqual([menuOpen]);

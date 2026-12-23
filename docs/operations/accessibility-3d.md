@@ -42,7 +42,8 @@ question; those are covered by the other `experience*` specs.
 
 Built for YL-043, tested in `tests/yl043b-opening-for-everyone.test.tsx`; the browser specs above see the same places.
 
-- The opening's header stands inside `<main>` (the scene is part of the page), so it says `role="banner"`, and `AfterHeader`
+- The opening's header stands inside `<main>` (the scene is part of the page), so it is no banner (axe: a banner may
+  not stand inside `<main>`); its navigations have their names, and `AfterHeader`
   takes the skip link's focus on to the place behind it.
 - Only the stage that is shown can be reached with Tab and is in the accessibility tree. Two things make up for it: the
   first stop behind the header, seen only while it has the focus, leads to the plain page, which has everything; and a polite

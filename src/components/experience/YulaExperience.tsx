@@ -109,7 +109,7 @@ ${HERO} a{margin-top:6px;font-size:9px}
 ${HERO} .${styles.staticNotice}{font-size:7px;line-height:1.5}
 ${CUE}{right:calc(8px + var(--safe-right));bottom:calc(24px + var(--safe-bottom));left:auto;width:44px;min-height:160px;margin:0;justify-content:center;writing-mode:vertical-rl;font-size:8px}
 ${CUE}::after{display:none}
-html[dir="rtl"] ${HERO}{padding-left:36px}
+html[dir="rtl"] ${HERO}{left:calc(56px + var(--safe-left))}
 html[dir="rtl"] ${CUE}{right:auto;left:calc(8px + var(--safe-left))}
 }`;
 

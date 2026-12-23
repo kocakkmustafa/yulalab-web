@@ -22,10 +22,13 @@ export async function cueBesideTheCopy(page: Page, lang: Lang) {
         if (r.width > 1 && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top) touched.push(node.textContent.trim().slice(0, 40));
       }
     }
-    return { left: c.x + c.width / 2 < innerWidth / 2, phone: innerWidth < 768, inside: c.left >= 0 && c.right <= innerWidth, touched };
+    return { left: c.x + c.width / 2 < innerWidth / 2, phone: innerWidth < 768, inside: c.left >= 0 && c.right <= innerWidth, touched,
+      // The box of the copy can lie over the cue where no word does; a tap then goes to the copy.
+      onTop: cue.contains(document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2)) };
   });
   expect.soft(seen.left, "the side of the scroll cue").toBe((lang.dir === "rtl") === seen.phone);
   expect.soft(seen.inside, "the scroll cue is in the window").toBe(true);
+  expect.soft(seen.onTop, "a tap on the scroll cue reaches it").toBe(true);
   expect.soft(seen.touched, "words under the scroll cue").toEqual([]);
 }
 

@@ -639,8 +639,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (50b4f0e5… → 26e68e21…, `shasum -a 256`); not a founder or legal approval.
     # YL-098c (2026-12-23, founder's yes to question 27): the wordmark and the values band of the 3D opening have names that carry their content and may stay
     # in the browser for a year; no other header, redirect or option changed (26e68e21… → 9cff7da5…, `shasum -a 256`); not a legal approval.
-    # YL-043 (2026-12-23): only the fingerprint of the opening's own style (OPENING_STYLE_HASHES), because that style changed; the rule itself is the same (9cff7da5… → 886bfa61…, `shasum -a 256`).
-    "next.config.mjs": "886bfa610dbb3109a538752b4b2aa0cfa22d388fa117cd51744d2dc8e414bdbe",
+    # YL-043 (2026-12-23): only the fingerprint of the opening's own style (OPENING_STYLE_HASHES), because that style changed; the rule itself is the same (9cff7da5… → a0c358b2…, `shasum -a 256`).
+    "next.config.mjs": "a0c358b2018f91ffc54600001379ac1e5e0b260a130ea926d6a34f366b2b98d7",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -710,14 +710,16 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/app/globals.css": "a90848bde9dd98bc408959ada31fd5352c238fe71776c49db9959ea70973aecd",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
-    "src/components/experience/Experience.module.css": "2435ab30693a7254fecc9405252bbcba36e35a188cbcb03d175e6a1971360de1",
+    # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
+    "src/components/experience/Experience.module.css": "c18be5e76d7bfd5e0b78f30c400058ac6640b0441ca2da584a21a4b9cecdcc53",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
     # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): the menu line and the main link of the opening take the keyboard focus to their section; no visible change (f1bc5325… → e73e7d87…, `shasum -a 256`).
     # YL-043 (2026-12-23, Yulalab item brief): the overlay asks what ground its text stands on; founder approval it is NOT (e73e7d87… → 425603ea…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): header and menus say what they are, the skip link leads past the header, the 2D button is named as the way to stop the movement, year in Istanbul (425603ea… → 75143ba6…, `shasum -a 256`).
-    "src/components/experience/ExperienceOverlay.tsx": "75143ba690fabf628f7c020e35fb3cdb86e1a5485c6a71ba10b73a50dd2b834d",
+    # YL-043 (2026-12-23, repair after the first run on GitHub): the header inside the main content is no banner any more (75143ba6… → ee2bb77c…, `shasum -a 256`).
+    "src/components/experience/ExperienceOverlay.tsx": "ee2bb77c60f4160f2ccc67bb4f5cfaf0b8eaf60133d583f7266d7c6eeeb7300e",
     # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
     "src/components/experience/ExperienceWorld.tsx": "970fd8dc05852d7ac812e91aa6deb5045c8331f430592bb8ebc00ad1d95a0684",
     # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
@@ -729,7 +731,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (a43b2c49… → 64f5c31a…, `shasum -a 256`); not a founder or legal approval.
     # Batch 82: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): a low window gets the plain page, the keyboard comes back from below, the stage is said, the focus after the emblem reset, cue side in Arabic (41956d14… → 4d6523c7…, `shasum -a 256`).
-    "src/components/experience/YulaExperience.tsx": "4d6523c72dc1b3f407e374e19d5942d1d93dd88611b1c9d6c76fd9d2a18496a1",
+    # YL-043 (2026-12-23, repair after the first run on GitHub): the Arabic copy ends before the scroll cue on a phone (4d6523c7… → d731ceb4…, `shasum -a 256`).
+    "src/components/experience/YulaExperience.tsx": "d731ceb49236957507f4df2ed3a14983bedede4a5e4b13d5a1d80863415fde17",
     # YL-043 (2026-12-23, Yulalab item brief): resolveOverlaySurface: light or dark ground by stage and moment; founder approval it is NOT (b705f898… → 13b90d58…, `shasum -a 256`).
     "src/components/experience/theme.ts": "13b90d5835833067feb09e9a66c9457d484788364118b6a9b0504d3b2dacdb6a",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).

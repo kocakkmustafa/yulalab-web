@@ -179,7 +179,7 @@ export function ExperienceHeader({
   };
 
   return (
-    <header role="banner" className={styles.experienceHeader}>
+    <header className={styles.experienceHeader}>
       <NextLink
         className={styles.experienceBrand}
         href="#experience-hero"

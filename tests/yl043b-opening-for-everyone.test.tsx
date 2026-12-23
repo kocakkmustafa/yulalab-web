@@ -130,7 +130,8 @@ describe.each(LOCALES)("header of the opening (%s)", (locale) => {
     const { container } = await open(locale, { reduced });
     const header = container.querySelector("header")!;
     const { menuOpen, mainNavigation } = MESSAGES[locale].header;
-    expect(header.getAttribute("role"), "a header inside the content is a banner only when it says so").toBe("banner");
+    expect(header.closest("main"), "it stands inside the content, where a banner may not be").toBeTruthy();
+    expect(header.hasAttribute("role")).toBe(false);
     expect(header.querySelector("summary")!.getAttribute("aria-label")).toBe(menuOpen);
     expect([...header.querySelectorAll("nav")].map((nav) => nav.getAttribute("aria-label"))).toEqual([mainNavigation, mainNavigation]);
     // On a phone the menu is drawn last in the line: it is also the last stop.
@@ -261,6 +262,26 @@ describe("the scroll cue stands on the other side in Arabic", () => {
     const cue = 'html[dir="rtl"] ${CUE}';
     expect(SOURCE).toContain(`${cue}{right:${wide.replaceAll(", ", ",")};left:auto}`);
     expect(SOURCE).toContain(`${cue}{right:auto;left:calc(8px + var(--safe-left))}`);
+  });
+});
+
+describe("what stands outside the room's colours", () => {
+  it("on a phone the box of the Arabic copy ends before the cue: a tap reaches the cue", () => {
+    const cueEnd = 8 + 44;
+    const css = CSS.match(/\[dir="rtl"\] \.heroCopy \{ left: calc\((\d+)px/);
+    const card = SOURCE.match(/html\[dir="rtl"\] \$\{HERO\}\{left:calc\((\d+)px/);
+    expect(Number(css?.[1])).toBeGreaterThan(cueEnd);
+    expect(card?.[1], "the card before the scripts").toBe(css?.[1]);
+  });
+  it("the emblem hint is drawn outside the overlay: text and ground are the theme's own pair", () => {
+    const rule = CSS.match(/\n\.glyphHint \{ width: fit-content;[^}]*\}/)![0];
+    expect(rule).toContain("background: rgb(var(--yula-exp-rgb) / 0.6)");
+    expect(rule).toContain("color: var(--yula-exp-fg)");
+  });
+  it("the phone's product card has a ground of the theme and text of the theme", () => {
+    const at = CSS.indexOf("\n  .productPanel { color: var(--yula-exp-fg); --experience-fg: var(--yula-exp-fg);");
+    expect(at).toBeGreaterThan(0);
+    expect(CSS.slice(0, at).endsWith("@media (max-width: 767px) {")).toBe(true);
   });
 });
 

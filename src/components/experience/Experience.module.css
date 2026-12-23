@@ -903,7 +903,7 @@
   text-align: center;
   text-transform: uppercase;
 }
-.glyphHint { width: fit-content; margin-inline: auto; padding: 2px 6px; background: rgb(var(--experience-ground, 0 0 0) / 0.6); color: var(--experience-fg); }
+.glyphHint { width: fit-content; margin-inline: auto; padding: 2px 6px; background: rgb(var(--yula-exp-rgb) / 0.6); color: var(--yula-exp-fg); }
 
 @media (max-width: 900px) {
   .glyphControl { top: 34vh; width: min(65vw, 420px); height: 30vh; min-height: 180px; }
@@ -3250,6 +3250,11 @@
    by the panel, which scrolls. */
 .portfolioStage .productLink { border-color: currentColor; }
 .portfolioStage .productLink:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+/* YL-043: on a phone the caption is a card with a ground of the theme, not the wall: its text takes the theme's colours. */
+@media (max-width: 767px) {
+  .productPanel { color: var(--yula-exp-fg); --experience-fg: var(--yula-exp-fg); --experience-muted: var(--yula-exp-muted); --experience-line: var(--yula-exp-line); --yula-focus: #d7ff00; }
+  :global(:root[data-theme="light"]) .productPanel { --yula-focus: #6d36ac; }
+}
 /* YL-043: the focus ring follows the room (overlayStyle); what has a ground of the theme keeps the ring of the theme. */
 .overlay :is(.mobileNavigation nav, .previewDialog) { --yula-focus: #d7ff00; }
 :global(:root[data-theme="light"]) .overlay :is(.mobileNavigation nav, .previewDialog) { --yula-focus: #6d36ac; }
@@ -3283,6 +3288,7 @@
   [dir="rtl"] .scrollCue { right: calc(clamp(28px, 3.5vw, 56px) + min(330px, 25vw) + 40px + var(--safe-right)); left: auto; }
 }
 @media (max-width: 767px) {
-  [dir="rtl"] .heroCopy { padding-left: 36px; }
+  [dir="rtl"] .heroCopy { left: calc(56px + var(--safe-left)); }
+  [dir="rtl"] .heroCopy::before { left: -56px; }
   [dir="rtl"] .scrollCue { right: auto; left: calc(8px + var(--safe-left)); }
 }

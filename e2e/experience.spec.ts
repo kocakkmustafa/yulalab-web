@@ -620,7 +620,7 @@ test("no-JS response is the complete linear document and labels publication hist
 test("mobile header keeps the journey navigation reachable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openCapture(page, 0);
-  const menu = page.locator('header[role="banner"] summary');
+  const menu = page.locator('[data-yula-experience] header summary');
   await menu.click();
   // The footer (now at the end of the home page) also carries a Manifesto link; the menu is the header's.
   await expect(page.locator("header").getByRole("link", { name: "Manifesto", exact: true })).toBeVisible();
