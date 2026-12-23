@@ -454,3 +454,13 @@ The three sharded e2e jobs therefore set `PWTEST_SHARD_WEIGHTS` (a Playwright va
 Guard: `tests/ci-shard-balance.test.ts` lists the real tests of each project with the job's own weights and checks (1) every test is in exactly one shard (new files included), (2) the slice sizes follow the weights (within 5 tests: a `serial` spec file is one group and moves whole), (3) the slowest shard is at most 25 percent above the mean, using the measured seconds of `shard-durations.json` (a file not in it counts at the project mean), (4) the weights in `ci.yml` match the shard count. When (2) fails after tests were added, the test prints suggested weights; put them into `ci.yml`. Refresh `shard-durations.json` from the job logs (`Slowest tests` / list reporter times) of a newer main run when the numbers drift.
 
 Room: the 162 W8 browser tests of YL-043 and the `candidate-e2e` job of YL-045 come with their own branches. New tests are spread in proportion to the weights; if W8 shards pass about 8 minutes, add a fifth shard (matrix, `--shard`, gate identity list and this table) instead of raising a limit.
+
+## Chromium and its Ubuntu packages (YL-081f)
+
+On 2026-12-23 the Ubuntu package server delivered 65 kB/s and `playwright install --with-deps` took 467 s instead of 26 s. The six browser jobs now run `.github/ci/install-chromium.sh`:
+
+1. It downloads the browser and, at the same time, gives the package download about 70 s (`apt-get update`, then `apt-get install --download-only` of the packages Playwright names). Only downloading is cut off, never a running `dpkg`.
+2. If that is too slow or fails, it removes the azure mirror from `/etc/apt/apt-mirrors.txt`, so another server of the list serves.
+3. It always ends with the unchanged `playwright install --with-deps chromium`, which alone decides the installed set and the result of the step.
+
+The packages come from Ubuntu with apt's signature check; nothing is cached. The log line says `normal server` or `other server` and the seconds. The second try has no bound of its own.

@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
 import { lastUpdated } from "@/data/legal-versions";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("privacy-lifeos");
 
@@ -20,14 +21,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Gizlilik · LifeOS", "Privacy · LifeOS"),
     description: text(locale, "LifeOS'un cihazda saklama, isteğe bağlı hizmetler ve veri haklarına ilişkin gizlilik bilgileri.", "LifeOS privacy information about on-device storage, optional services and your data rights."),
     alternates: {
       canonical: isTR ? "/privacy/lifeos" : `/${locale}/privacy/lifeos`,
       languages: localeAlternates("/privacy/lifeos"),
     },
-  };
+  });
 }
 
 export default async function LifeosPrivacyPage({

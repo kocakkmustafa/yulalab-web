@@ -16,6 +16,7 @@ import { publicRegistry } from "@/data/public-registry";
 import { partitionForIndex } from "@/lib/product-index";
 import { GlassSheen } from "@/components/common/GlassSheen";
 import { studioEnabled } from "@/server/studio-surface";
+import { withShareCard } from "@/lib/share-card";
 
 export async function generateMetadata({
   params,
@@ -24,14 +25,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "contact" });
-  return {
+  return withShareCard(locale, {
     title: t("eyebrow"),
     description: t("intro"),
     alternates: {
       canonical: locale === "tr" ? "/contact" : `/${locale}/contact`,
       languages: localeAlternates("/contact"),
     },
-  };
+  });
 }
 
 export default async function ContactPage({

@@ -732,7 +732,7 @@ jobs:
       run: pnpm build
     - name: Install Chromium for localhost E2E
       shell: bash
-      run: pnpm exec playwright install --with-deps chromium
+      run: bash .github/ci/install-chromium.sh
     - name: Production-mode localhost E2E shard (project production, flag-off build) except the separate hardware-WebGL gate
       # @hardware-webgl native-journey tests need a GPU renderer; GitHub runners
       # only have SwiftShader, where the product deliberately serves its static
@@ -1033,7 +1033,7 @@ jobs:
     - name: Build Next artifacts (flag-off production build)
       run: pnpm build
     - name: Install Chromium
-      run: pnpm exec playwright install --with-deps chromium
+      run: bash .github/ci/install-chromium.sh
     - name: Mobile e2e (project mobile, same flags as production; JSON report added in YL-081a)
       env:
         # YL-081d: slice sizes cut by measured time, not by count
@@ -1096,7 +1096,7 @@ jobs:
     - name: Build Next artifacts with LEADS_ENABLED=1
       run: pnpm build
     - name: Install Chromium
-      run: pnpm exec playwright install --with-deps chromium
+      run: bash .github/ci/install-chromium.sh
     - name: Open-mode e2e (consulting + contact + ostinato demo + lifeos demo + braavolabs demo + lab a11y + forms without JavaScript; no retries, so flakiness stays visible)
       run: pnpm exec playwright test --project=leads-open e2e/consulting.spec.ts e2e/contact.spec.ts e2e/ostinato-rhythm-demo.spec.ts e2e/lifeos-decision-demo.spec.ts e2e/lab-demos.spec.ts e2e/lab-braavolabs-demo.spec.ts e2e/lab-a11y.spec.ts e2e/form-no-js.spec.ts e2e/deletion-form.spec.ts --workers=1 --retries=0 --reporter=list --trace=retain-on-failure
     - name: Job özeti
@@ -1144,7 +1144,7 @@ jobs:
     - name: Build the full candidate
       run: pnpm build
     - name: Install Chromium
-      run: pnpm exec playwright install --with-deps chromium
+      run: bash .github/ci/install-chromium.sh
     - name: Both sets in a browser
       run: pnpm exec playwright test --config scripts/ops/candidate.playwright.config.ts
     - name: Results
@@ -1242,7 +1242,7 @@ jobs:
     - name: Build Next artifacts with both switches on
       run: pnpm build
     - name: Install Chromium
-      run: pnpm exec playwright install --with-deps chromium
+      run: bash .github/ci/install-chromium.sh
     - name: Choice e2e (project measurement-on)
       env:
         PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/measurement-results.json
@@ -1346,7 +1346,7 @@ jobs:
       run: pnpm build
     - name: Install Chromium
       shell: bash
-      run: pnpm exec playwright install --with-deps chromium
+      run: bash .github/ci/install-chromium.sh
     - name: W8 regression e2e shard (project w8-regression; no retries)
       shell: bash
       env:
