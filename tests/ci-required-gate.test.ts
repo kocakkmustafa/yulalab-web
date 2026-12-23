@@ -465,7 +465,7 @@ describe("production e2e: dört paralel shard + kapı (production-mode içinde d
   });
 });
 
-// W8 regression e2e: the same four-shard pattern (own jobs), a gate job judging the reports, and the four W8 unit files in
+// W8 regression e2e: the same five-shard pattern (own jobs), a gate job judging the reports, and the four W8 unit files in
 // their own job so they run exactly once.
 const w8Shard = jobs["w8-regression"];
 const w8Gate = jobs["w8-regression-gate"];
@@ -479,8 +479,8 @@ const EXPECTED_W8_GATE_SCRIPT = [
   "if result != 'success':",
   "    raise SystemExit('W8_REGRESSION_NOT_GREEN: job w8-regression result=' + result)",
   "reports = sorted(Path(os.environ['RUNNER_TEMP'], 'shards').rglob('w8-results-shard-*.json'))",
-  "if len(reports) != 4:",
-  "    raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 4 shard reports, found ' + str(len(reports)))",
+  "if len(reports) != 5:",
+  "    raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 5 shard reports, found ' + str(len(reports)))",
   "totals = {'expected': 0, 'unexpected': 0, 'flaky': 0, 'skipped': 0}",
   "shards = []",
   "for report in reports:",
@@ -489,8 +489,8 @@ const EXPECTED_W8_GATE_SCRIPT = [
   "    shards.append((shard.get('current'), shard.get('total')))",
   "    for key in totals:",
   "        totals[key] += browser['stats'].get(key, 0)",
-  "if sorted(shards, key=str) != [(1, 4), (2, 4), (3, 4), (4, 4)]:",
-  "    raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3, 4 of 4: ' + str(shards))",
+  "if sorted(shards, key=str) != [(1, 5), (2, 5), (3, 5), (4, 5), (5, 5)]:",
+  "    raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3, 4, 5 of 5: ' + str(shards))",
   "print(json.dumps({'reports': [r.name for r in reports], 'stats': totals}))",
   "if totals['expected'] <= 0 or any(totals[k] for k in ['unexpected', 'flaky', 'skipped']):",
   "    raise SystemExit('W8_REGRESSION_FAILED_SKIPPED_OR_FLAKY')",
@@ -501,8 +501,8 @@ const W8_UNIT_COMMAND =
   'pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/w8-unit-results.json"';
 
 describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => {
-  it("shard işi: matrix 1..4, fail-fast false, needs yok, timeout 30, bayrak açık, port 4193", () => {
-    expect(w8Shard.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4] } });
+  it("shard işi: matrix 1..5, fail-fast false, needs yok, timeout 30, bayrak açık, port 4193", () => {
+    expect(w8Shard.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4, 5] } });
     expect(Object.keys(w8Shard)).not.toContain("needs");
     expect(Object.keys(w8Shard)).not.toContain("continue-on-error");
     expect(w8Shard["timeout-minutes"]).toBe(30);
@@ -527,10 +527,10 @@ describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => 
 
   it("shard işi: eski komut birebir + --shard, shard başına JSON, ağaç değişmedi, yalnız JSON yüklenir, 400 MiB bütçe", () => {
     expect(w8ShardRuns.filter((r) => r.startsWith("pnpm exec playwright test"))).toEqual([
-      "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/4",
+      "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/5",
     ]);
     const e2eStep = stepsOf(w8Shard).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
-    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "50:65:36:74", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
+    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "61:48:50:21:47", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
     expect(e2eStep).not.toHaveProperty("continue-on-error");
     expect(w8ShardRuns.join("\n")).toMatch(/git diff --exit-code\ngit diff --cached --exit-code/);
     const up = stepsOf(w8Shard).filter((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
@@ -583,7 +583,7 @@ describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => 
       .filter((x) => x !== undefined);
     expect(scripts).toHaveLength(1);
     expect(`${scripts[0]}\n`).toBe(EXPECTED_W8_GATE_SCRIPT);
-    expect(EXPECTED_W8_GATE_SCRIPT).toContain("[(1, 4), (2, 4), (3, 4), (4, 4)]");
+    expect(EXPECTED_W8_GATE_SCRIPT).toContain("[(1, 5), (2, 5), (3, 5), (4, 5), (5, 5)]");
   });
 
   it("kapı betiği gerçek rapor üzerinde: temiz geçer; kimlik, sayı, unexpected/flaky/skipped hatası kırmızı yapar", () => {
@@ -595,15 +595,15 @@ describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => 
       rmSync(dir, { recursive: true, force: true });
       return r;
     };
-    const rep = (current: number, stats: Record<string, number> = {}) => ({ config: { shard: { current, total: 4 } }, stats: { expected: 5, unexpected: 0, flaky: 0, skipped: 0, ...stats } });
-    const clean = [rep(1), rep(2), rep(3), rep(4)];
+    const rep = (current: number, stats: Record<string, number> = {}) => ({ config: { shard: { current, total: 5 } }, stats: { expected: 5, unexpected: 0, flaky: 0, skipped: 0, ...stats } });
+    const clean = [rep(1), rep(2), rep(3), rep(4), rep(5)];
     expect(run("success", clean).status).toBe(0);
     expect(run("failure", clean).status).not.toBe(0);
-    expect(run("success", clean.slice(0, 3)).status).not.toBe(0);
+    expect(run("success", clean.slice(0, 4)).status).not.toBe(0);
     expect(run("success", clean.slice(0, 2)).status).not.toBe(0);
-    expect(run("success", [rep(1), rep(1), rep(3), rep(4)]).status).not.toBe(0);
-    expect(run("success", [1, 2, 3, 4].map((n) => rep(n, { expected: 0 }))).status).not.toBe(0);
-    for (const k of ["unexpected", "flaky", "skipped"]) expect(run("success", [rep(1), rep(2), rep(3), rep(4, { [k]: 1 })]).status).not.toBe(0);
+    expect(run("success", [rep(1), rep(1), rep(3), rep(4), rep(5)]).status).not.toBe(0);
+    expect(run("success", [1, 2, 3, 4, 5].map((n) => rep(n, { expected: 0 }))).status).not.toBe(0);
+    for (const k of ["unexpected", "flaky", "skipped"]) expect(run("success", [rep(1), rep(2), rep(3), rep(4), rep(5, { [k]: 1 })]).status).not.toBe(0);
   });
 });
 
