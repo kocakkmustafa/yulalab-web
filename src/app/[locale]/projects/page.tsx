@@ -46,6 +46,12 @@ export default async function ProjectsIndexPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // YL-104: the switch is fixed at build (next.config.mjs), so a build with it off carries nothing of this.
+  if (process.env.NEXT_PUBLIC_JOURNEY_PAGES === "1") {
+    const { JourneyProjects } = await import("@/components/journey/JourneyProjects");
+    const t = await getTranslations({ locale, namespace: "projectsIndex" });
+    return <JourneyProjects projects={projects} intro={t("intro", introCounts())} />;
+  }
   return <ProjectsIndex />;
 }
 

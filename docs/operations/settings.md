@@ -22,6 +22,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `EVENTS_V2_ENABLED` | file | switch | 0 | second generation of the visit count; own step later |
 | `NEXT_PUBLIC_FIELD_SPEED_ENABLED` | file | switch | 0 | speed measurement; own step later, the last one |
 | `NEXT_PUBLIC_PRESS_PAGE_ENABLED` | file | switch | 0 | press page (YL-108); OFF until the founder says otherwise |
+| `NEXT_PUBLIC_JOURNEY_PAGES` | file | switch | 0 | new look of the list and content pages (YL-104); OFF until the founder says otherwise |
 | `ERROR_REPORTS_ENABLED` | file | switch | 0 | error reports; own step later |
 | `MAIL_SITE_TEXT_ENABLED` | file | switch | 0 | our own mail texts; off = the texts stored at the mail provider |
 | `MAIL_QUOTA_ENABLED` | file | switch | 0 | mail limits from the provider's numbers; off = the fixed budgets |

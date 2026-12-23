@@ -139,6 +139,8 @@ const nextConfig = {
     // YL-079, YL-103: always defined for the same reason, and fixed at build so that pages and server agree.
     NEXT_PUBLIC_ATTRIBUTION_ENABLED: process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED === "1" ? "1" : "0",
     NEXT_PUBLIC_FIELD_SPEED_ENABLED: process.env.NEXT_PUBLIC_FIELD_SPEED_ENABLED === "1" ? "1" : "0",
+    // YL-104: the new look of the list and content pages; off until the founder says otherwise.
+    NEXT_PUBLIC_JOURNEY_PAGES: process.env.NEXT_PUBLIC_JOURNEY_PAGES === "1" ? "1" : "0",
     YULA_IMG_VARIANTS: imageVariantManifest(),
     LIFEOS_DEMO_ENABLED: process.env.LIFEOS_DEMO_ENABLED ?? "",
     OSTINATO_DEMO_ENABLED: process.env.OSTINATO_DEMO_ENABLED ?? "",
