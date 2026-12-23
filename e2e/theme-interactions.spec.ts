@@ -12,13 +12,13 @@ for (const locale of ["tr", "en"] as const) {
         ["localhost", "127.0.0.1"].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
     });
 
-    test("hover dims links to opacity .7 over .3s", async ({ page }) => {
+    test("hover dims links a little over .3s", async ({ page }) => {
       await page.goto(`${base}/projects`);
       const link = page.locator("[data-site-header] nav a[href]").first();
       await expect(link).toBeVisible();
       await expect.poll(() => link.evaluate((el) => getComputedStyle(el).transitionDuration)).toContain("0.3s");
       await link.hover();
-      await expect.poll(() => link.evaluate((el) => Number(getComputedStyle(el).opacity)), { timeout: 3000 }).toBeCloseTo(0.7, 1);
+      await expect.poll(() => link.evaluate((el) => Number(getComputedStyle(el).opacity)), { timeout: 3000 }).toBeCloseTo(0.98, 2); // no less: the text keeps 4.5:1 (YL-043)
       await page.mouse.move(5, 500);
       await expect.poll(() => link.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
     });

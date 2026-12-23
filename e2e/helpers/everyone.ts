@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 
 // YL-043: the 3D build for everyone. Shared by the `experience-everyone-*` specs (project `w8-regression`, the build
@@ -13,6 +15,13 @@ export const LOCALES = [
   { locale: "ar", prefix: "/ar", dir: "rtl" },
 ] as const;
 export type Lang = (typeof LOCALES)[number];
+
+/** The site's own words in this language, as the page gets them. */
+export const textsOf = (lang: Lang) =>
+  JSON.parse(readFileSync(path.resolve(process.cwd(), `messages/${lang.locale}.json`), "utf8")) as {
+    header: { skipToContent: string; menuOpen: string; mainNavigation: string };
+    experience: { plainPage: string };
+  };
 
 /** Home is "/" for Turkish: the prefix alone would be empty. */
 export const at = (lang: Lang, path: string) => (path === "/" ? lang.prefix || "/" : `${lang.prefix}${path}`);

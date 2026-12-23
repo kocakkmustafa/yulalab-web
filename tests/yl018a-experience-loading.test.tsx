@@ -179,7 +179,7 @@ describe("YulaExperience reduced motion and compact viewport", () => {
   });
 
   it("shows the linear document on a short phone viewport", async () => {
-    mockMedia(["(max-width: 767px) and (max-height: 600px)", "(max-width: 767px)"]);
+    mockMedia(["(max-width: 767px) and (max-height: 600px), (max-height: 559.98px)", "(max-width: 767px)"]);
     const { queryByTestId, container } = render(<YulaExperience products={products} copy={copy} />);
     await flush(50);
     expect(queryByTestId("static")).toBeTruthy();

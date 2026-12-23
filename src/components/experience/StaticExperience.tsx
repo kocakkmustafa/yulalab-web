@@ -8,6 +8,7 @@ import { TrackedLink } from "@/components/common/TrackedLink";
 import { IMAGE_DIMENSIONS } from "@/data/image-dimensions";
 import type { ExperienceCopy, ExperienceProduct } from "./types";
 import {
+  AfterHeader,
   ExperienceClosingContent,
   ExperienceHeader,
   ProofLedger,
@@ -45,6 +46,7 @@ export function StaticExperience({
         soundEnabled={soundEnabled}
         onSoundToggle={onSoundToggle}
       />
+      <AfterHeader copy={copy} />
 
       <section id="experience-hero" tabIndex={-1} className={styles.staticHero}>
         <p className={styles.kicker}>{copy.hero.eyebrow}</p>
