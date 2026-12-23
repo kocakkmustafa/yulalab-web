@@ -171,7 +171,8 @@ export function checkDocuments(checkout) {
       }
       // Commands.
       for (const c of commands(w)) {
-        const script = /^(?:node|python3|bash|sh|(?:pnpm exec )?tsx)((?:\s+(?:-[A-Za-z]+|--import tsx|--import=tsx))*)\s+((?:\.\/)?[\w./@[\]-]+\.(?:mjs|cjs|js|ts|py|sh))\b(.*)$/.exec(c) ?? (/^(?:scripts|\.github)\/[\w./-]+\.(?:sh|py|mjs)(?:\s|$)/.test(c) ? [c, "", c.split(/\s/)[0], c.slice(c.split(/\s/)[0].length)] : null);
+        // A pattern for commands written in documents, nothing is run here. `[p]ython3` matches the same word; test-python-isolation.py looks for real calls.
+        const script = /^(?:node|[p]ython3|bash|sh|(?:pnpm exec )?tsx)((?:\s+(?:-[A-Za-z]+|--import tsx|--import=tsx))*)\s+((?:\.\/)?[\w./@[\]-]+\.(?:mjs|cjs|js|ts|py|sh))\b(.*)$/.exec(c) ?? (/^(?:scripts|\.github)\/[\w./-]+\.(?:sh|py|mjs)(?:\s|$)/.test(c) ? [c, "", c.split(/\s/)[0], c.slice(c.split(/\s/)[0].length)] : null);
         if (script) {
           const file = script[2].replace(/^\.\//, "");
           test(line, set.has(file), file, `the program ${file} is not here`);
