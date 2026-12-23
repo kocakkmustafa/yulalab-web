@@ -573,10 +573,12 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/app/[locale]/layout.tsx": "8b9ed3ad181577af912ad2fdae1cc9b30e1dab779aece3a131d0c26926ed66b0",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/[locale]/operating-system/page.tsx": "49cb197e642e44f8ff59ac67428be620270a3c5fc1a8a3e56387e2d4f35613ca",
+    # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/operating-system/page.tsx": "60cbaf6f4bd29688d3f27266074d94365e47f608cc73558cb15997331d182899",
     # YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch (src/data/privacy-notice-switch.ts) is off and the
     # rendered page is unchanged in all 14 languages, form open and closed (356476b4… → 8f5a3b3d…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/[locale]/privacy/page.tsx": "8f5a3b3dda374657ba1297733a80693331fbe10d6ad0d170163d6ff7fa0a036f",
+    # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (8f5a3b3d… → 85cb4972…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/privacy/page.tsx": "85cb49728ce7039589dae4b11a4201c5d7b94b9adfb0780dea59f36d3a798de1",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     "src/app/global-not-found.tsx": "c5c91bd2add418ff1d96b3bf0e6d5ead8ea93f98aa4d25c50784bb7e4ac1a682",

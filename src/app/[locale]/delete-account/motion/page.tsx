@@ -10,6 +10,7 @@ import { lastUpdated } from "@/data/legal-versions";
 import { company } from "@/data/company";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
 import { leadsEnabled } from "@/server/lead-surface";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("delete-motion");
 const REQUEST_EMAIL = "support@yulalab.com";
@@ -23,14 +24,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Motion hesap ve veri silme", "Motion account and data deletion"),
     description: text(locale, "Choreia, Lissom, Gravita, JabLab ve Ostinato'nun ortak Motion hesabını ve verilerini uygulama içinden ya da uygulamaya erişmeden nasıl sileceğinizi öğrenin.", "How to delete the shared Motion account and its data for Choreia, Lissom, Gravita, JabLab and Ostinato, in the app or without access to it."),
     alternates: {
       canonical: isTR ? "/delete-account/motion" : `/${locale}/delete-account/motion`,
       languages: localeAlternates("/delete-account/motion"),
     },
-  };
+  });
 }
 
 // One web page for the account deletion URL of the Motion store listings (Google Play

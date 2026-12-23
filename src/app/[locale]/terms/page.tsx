@@ -10,6 +10,7 @@ import { WhatChanged } from "@/components/legal/WhatChanged";
 import { lastUpdated } from "@/data/legal-versions";
 import { company, providerLine } from "@/data/company";
 import { GlassSheen } from "@/components/common/GlassSheen";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("terms");
 
@@ -20,14 +21,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Kullanım Şartları", "Terms of Service"),
     description: text(locale, "Yula Lab ürünleri (LifeOS, Burun Farkı, Braavolabs ve Motion uygulamaları) için ortak kullanım şartları ve son kullanıcı lisans sözleşmesi (EULA).", "Shared terms of service and end-user license agreement (EULA) for Yula Lab products (LifeOS, Burun Farkı, Braavolabs and the Motion apps)."),
     alternates: {
       canonical: isTR ? "/terms" : `/${locale}/terms`,
       languages: localeAlternates("/terms"),
     },
-  };
+  });
 }
 
 export default async function TermsPage({
