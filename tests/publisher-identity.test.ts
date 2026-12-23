@@ -38,7 +38,8 @@ describe("published publisher / data-controller record (REL-03, founder decision
   it("main privacy, terms and structured data show no postal address", () => {
     for (const rel of ["src/app/[locale]/privacy/page.tsx", "src/app/[locale]/terms/page.tsx"]) {
       const page = read(rel);
-      expect(page).toContain("providerLine(locale)");
+      // The terms also show the line as it stood until a day (`before`), for the earlier terms.
+      expect(page).toMatch(/\bproviderLine\(locale(?:, before)?\)/);
       expect(page).not.toMatch(/publisher\.address|"Adres"|Kayseri|Melikgazi/);
     }
     // WEB-026: the legal name (founder decision 2026-12-02, "Yula Lab") is now published; the postal address still is not.
