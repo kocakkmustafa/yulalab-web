@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "workers/mail-trigger/wrangler.jsonc",
   "publishedSha256": null,
-  "candidateSha256": "8b541521ce83935e0dede4cd53ced175d30b7c655833d91457d246be6130ba6d",
+  "candidateSha256": "1d1b07947932c46165761c33ee32dce6b4d766758b42b93d13b799d43fe57f01",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-061a: Cloudflare mail trigger Worker (5 min) with mail-drain.yml as 6-hourly backup; heartbeat gap 720 YL-061a: Cloudflare mail trigger Worker (5 min, keep_vars, no values in file) with mail-drain.yml as 6-hourly backup; heartbeat gap 1000"
+  "reason": "YL-061a: Cloudflare mail trigger Worker (5 min) with mail-drain.yml as 6-hourly backup; heartbeat gap 720 YL-061a: Cloudflare mail trigger Worker (5 min, keep_vars, no values in file) with mail-drain.yml as 6-hourly backup; heartbeat gap 1000 YL-030, YL-055: the mail timer Worker asks GitHub once a day, without a key, when our timers there last ran; the site judges it and mails our own inbox through the queue. Off by default, no migration, no new secret."
 }
