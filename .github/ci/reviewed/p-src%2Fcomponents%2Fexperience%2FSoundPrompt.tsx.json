@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/experience/SoundPrompt.tsx",
   "publishedSha256": null,
-  "candidateSha256": "271455f47d87ae8179879a02ad5f23bf2d823dc8107df935c929999f57213de4",
+  "candidateSha256": "43030342d3b0037157e3282418844e3c0ba7a66311aca18c4006691021169903",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-043: the 3D opening for everyone, questions 22 and 24"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-043: the 3D opening for everyone, questions 22 and 24 YL-043 (2026-12-23): on a phone the answers of the sound question go below it; layout only, same texts"
 }
