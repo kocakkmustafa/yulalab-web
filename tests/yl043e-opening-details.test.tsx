@@ -204,6 +204,17 @@ describe("the rest of the page", () => {
     await flush(200);
     expect(below.map((element) => element.hasAttribute("inert"))).toEqual([false, false, false]);
   });
+  it("leaves the measurement question open: it lies above the card", async () => {
+    const { props } = await pageOf("en");
+    const { container } = render(inPage("en", (
+      <>
+        <section data-below="" data-measurement-panel="ask"><button>No</button></section>
+        <main><YulaExperience {...props} /><section data-below=""><a href="#a">a</a></section></main>
+      </>
+    )));
+    await flush(200);
+    expect(covered(container)).toEqual([false, true]);
+  });
   it("keeps what somebody else has closed, and never closes the place of the focus", async () => {
     const { props } = await pageOf("en");
     const { container } = render(inPage("en", (

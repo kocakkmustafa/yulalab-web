@@ -388,13 +388,14 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     !canvasFailed;
   // The new language opens with the card again: its header can take the focus back only when the card is gone.
   useEffect(() => {
-    if (!mounted || loaderVisible) return;
+    if (!mounted || loaderVisible || webgl === "checking") return;
     // Not at once: the first state after mounting has no card yet, the next one brings it and takes this back.
     const frame = requestAnimationFrame(() => returnToLanguageList(rootRef.current?.querySelector<HTMLSelectElement>("header label select")));
     return () => cancelAnimationFrame(frame);
-  }, [loaderVisible, mounted]);
+  }, [loaderVisible, mounted, webgl]);
   const { progress, capture, scrollRange } = useExperienceProgress(timelineEnabled, journeyReturn.current !== null || turned.current);
-  // While the opening card covers the window, the rest of the page is covered too: no Tab goes there, only to the page's skip link. Set on the
+  // While the opening card covers the window, the rest of the page is covered too: no Tab goes there, only to the page's skip link and
+  // to the measurement question, which lies above the card. Set on the
   // elements themselves, not through React, so no other component is rendered again for it.
   const cardShown = mounted && loaderVisible && timelineEnabled && !capture.enabled;
   useEffect(() => {
@@ -402,7 +403,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     const covered: HTMLElement[] = [];
     for (let node: Element | null = rootRef.current; node && node !== document.body; node = node.parentElement) {
       for (const next of node.parentElement?.children ?? []) {
-        if (next === node || !(next instanceof HTMLElement) || next.matches(".skip-link") || next.hasAttribute("inert") || next.contains(document.activeElement)) continue;
+        if (next === node || !(next instanceof HTMLElement) || next.matches(".skip-link, [data-measurement-panel]") || next.hasAttribute("inert") || next.contains(document.activeElement)) continue;
         if (!next.matches(CONTROLS) && !next.querySelector(CONTROLS)) continue;
         next.setAttribute("inert", "");
         covered.push(next);
