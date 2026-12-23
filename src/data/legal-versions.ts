@@ -37,6 +37,8 @@ export interface LegalVersion {
   /** YYYY-MM-DD */
   date: string;
   changes: readonly LegalChange[];
+  /** The page was changed by itself after the first day of `legal-text.json`, so this day is not compared with that one. */
+  afterTexts?: true;
 }
 
 export interface ArchivedLegalVersion {

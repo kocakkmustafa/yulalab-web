@@ -565,6 +565,16 @@ button:hover .arrow-nudge {
   outline-offset: 2px;
   border-radius: 8px;
 }
+/* A filled button carries the ground's colour as its text: its ring outside takes the ink instead. */
+.focusable:is(.text-ink-900, .text-black):focus-visible {
+  outline-color: rgb(var(--yula-ink-50));
+}
+/* Every control without a ring of its own: the browser's default ring is too dark on the dark ground.
+   No specificity, so any rule above or in a component wins. */
+:where(a, button, summary, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 
 /* WEB-P0-03b: scene 1 CTA focus. Keeps the pill radius and uses the focus
    token, which contrasts with the page ground in both themes.
@@ -756,7 +766,7 @@ html[dir="rtl"] :is(a[href^="mailto:"], a[href^="tel:"], code, time) { unicode-b
   --yula-ink-700: 22 22 22;
   --yula-ink-600: 36 36 36;
   --yula-ink-500: 70 70 70;
-  --yula-ink-400: 142 142 142;
+  --yula-ink-400: 152 152 152;
   --yula-ink-300: 154 154 154;
   --yula-ink-200: 186 186 186;
   --yula-ink-100: 222 222 222;
@@ -770,7 +780,7 @@ html[dir="rtl"] :is(a[href^="mailto:"], a[href^="tel:"], code, time) { unicode-b
   --yula-page-rgb: 0 0 0;
   --yula-accent: #d7ff00;
   --yula-grid-line: rgba(255,255,255,.035);
-  --yula-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-5 0h10M0 -5v10M175 0h10M180 -5v10M-5 180h10M0 175v10M175 180h10M180 175v10' stroke='%23fff' stroke-opacity='.4' stroke-width='1' fill='none'/%3E%3C/svg%3E"),
+  --yula-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-5 0h10M0 -5v10M175 0h10M180 -5v10M-5 180h10M0 175v10M175 180h10M180 175v10' stroke='%23fff' stroke-opacity='.1' stroke-width='1' fill='none'/%3E%3C/svg%3E"),
     linear-gradient(90deg, var(--yula-grid-line) 1px, transparent 1px),
     linear-gradient(0deg, var(--yula-grid-line) 1px, transparent 1px);
   --yula-brand-text-mix: 100%;
@@ -793,7 +803,7 @@ html[dir="rtl"] :is(a[href^="mailto:"], a[href^="tel:"], code, time) { unicode-b
   --yula-ink-700: 228 223 213;
   --yula-ink-600: 210 203 193;
   --yula-ink-500: 139 129 117;
-  --yula-ink-400: 101 93 85;
+  --yula-ink-400: 95 87 79;
   --yula-ink-300: 92 85 79;
   --yula-ink-200: 57 53 47;
   --yula-ink-100: 33 32 30;
@@ -807,7 +817,7 @@ html[dir="rtl"] :is(a[href^="mailto:"], a[href^="tel:"], code, time) { unicode-b
   --yula-page-rgb: 246 245 240;
   --yula-accent: #4a5d00;
   --yula-grid-line: rgba(22,19,16,.05);
-  --yula-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-5 0h10M0 -5v10M175 0h10M180 -5v10M-5 180h10M0 175v10M175 180h10M180 175v10' stroke='%23161310' stroke-opacity='.3' stroke-width='1' fill='none'/%3E%3C/svg%3E"),
+  --yula-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-5 0h10M0 -5v10M175 0h10M180 -5v10M-5 180h10M0 175v10M175 180h10M180 175v10' stroke='%23161310' stroke-opacity='.05' stroke-width='1' fill='none'/%3E%3C/svg%3E"),
     linear-gradient(90deg, var(--yula-grid-line) 1px, transparent 1px),
     linear-gradient(0deg, var(--yula-grid-line) 1px, transparent 1px);
   --yula-brand-text-mix: 38%;
@@ -831,7 +841,7 @@ html[dir="rtl"] :is(a[href^="mailto:"], a[href^="tel:"], code, time) { unicode-b
     --yula-ink-700: 228 223 213;
     --yula-ink-600: 210 203 193;
     --yula-ink-500: 139 129 117;
-    --yula-ink-400: 101 93 85;
+    --yula-ink-400: 95 87 79;
     --yula-ink-300: 92 85 79;
     --yula-ink-200: 57 53 47;
     --yula-ink-100: 33 32 30;
@@ -845,7 +855,7 @@ html[dir="rtl"] :is(a[href^="mailto:"], a[href^="tel:"], code, time) { unicode-b
     --yula-page-rgb: 246 245 240;
     --yula-accent: #4a5d00;
     --yula-grid-line: rgba(22,19,16,.05);
-    --yula-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-5 0h10M0 -5v10M175 0h10M180 -5v10M-5 180h10M0 175v10M175 180h10M180 175v10' stroke='%23161310' stroke-opacity='.3' stroke-width='1' fill='none'/%3E%3C/svg%3E"),
+    --yula-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-5 0h10M0 -5v10M175 0h10M180 -5v10M-5 180h10M0 175v10M175 180h10M180 175v10' stroke='%23161310' stroke-opacity='.05' stroke-width='1' fill='none'/%3E%3C/svg%3E"),
     linear-gradient(90deg, var(--yula-grid-line) 1px, transparent 1px),
     linear-gradient(0deg, var(--yula-grid-line) 1px, transparent 1px);
     --yula-brand-text-mix: 38%;
@@ -1242,9 +1252,11 @@ main :is(h2, h3, p, li, a, dt, dd) { overflow-wrap: break-word; }
    isima, alt bolumde petrol/lacivert. Zemin <html> uzerinde, belge boyuna gore:
    ust / orta / alt 900px'lik isik karolari + 180px artili, 36px ince izgara.
    Sahne bu rotalarda gorunmez (visibility), ana sayfa (deneyim koku) etkilenmez. */
+/* YL-043: the marks are fixed to the window, so every text passes over them. They stay so faint that the dimmest grey
+   still reads 4.5:1 on a mark (tests/ground-marks-contrast.test.ts); the same holds for --yula-grid-image above. */
 :root[data-theme="dark"] {
-  --yula-plus-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-9 0h18M0 -9v18M171 0h18M180 -9v18M-9 180h18M0 171v18M171 180h18M180 171v18' stroke='%23fff' stroke-opacity='.24' stroke-width='1' fill='none'/%3E%3C/svg%3E");
-  --yula-plus-img-mobile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='105' height='105'%3E%3Cpath d='M-9 0h18M0 -9v18M96 0h18M105 -9v18M-9 105h18M0 96v18M96 105h18M105 96v18' stroke='%23fff' stroke-opacity='.24' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+  --yula-plus-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-9 0h18M0 -9v18M171 0h18M180 -9v18M-9 180h18M0 171v18M171 180h18M180 171v18' stroke='%23fff' stroke-opacity='.05' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+  --yula-plus-img-mobile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='105' height='105'%3E%3Cpath d='M-9 0h18M0 -9v18M96 0h18M105 -9v18M-9 105h18M0 96v18M96 105h18M105 96v18' stroke='%23fff' stroke-opacity='.04' stroke-width='1' fill='none'/%3E%3C/svg%3E");
 }
 /* W7 A2 (Y1-Y9): one fixed glow layer, no purple, finer grid, bigger fainter plus marks (Tasarim zemin-ic/BULGU.md). */
 :root[data-theme="dark"]:not(:has([data-yula-experience="true"])) {

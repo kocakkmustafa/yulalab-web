@@ -71,6 +71,8 @@ export function ResponsiveDetails({
       className={`group ${className}`}
     >
       <summary
+        // Always open on a wide screen: nothing to do here, so no stop for the keyboard.
+        tabIndex={wide ? -1 : undefined}
         onClick={(e) => {
           if (wide) e.preventDefault();
         }}

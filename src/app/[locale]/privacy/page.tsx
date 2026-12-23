@@ -2,7 +2,6 @@ import { company, providerLine } from "@/data/company";
 import { LANGUAGE_STORAGE_COPY } from "@/data/privacy-copy";
 import type { Locale } from "@/i18n/locales";
 import { localeAlternates } from "@/i18n/locales";
-import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
@@ -17,8 +16,11 @@ import { CURRENT_NOTICE_VERSION } from "@/lib/consent";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
 import { attributionEnabled } from "@/lib/analytics/client";
 import { fieldSpeedEnabled } from "@/lib/field-speed";
+import { legalPage } from "@/lib/legal-text";
 import { livePrivacyNotice, openingEnabled } from "@/lib/privacy-notice";
 import { withShareCard } from "@/lib/share-card";
+
+const { text } = legalPage("privacy");
 
 export async function generateMetadata({
   params,
@@ -91,7 +93,7 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
                 className="group block rounded-[3px] border border-[color:var(--yula-hairline)] bg-[color:var(--yula-surface-raised)] p-6 transition-colors focusable"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] tracking-widest uppercase text-ink-400">
+                  <span className="font-mono text-[11px] tracking-widest uppercase text-ink-300">
                     {p.slug}
                   </span>
                   <ArrowUpRight

@@ -35,9 +35,9 @@ longer lives in `production-mode`. Job `production-e2e` runs the identical comma
 shards (`--shard=N/4`, own build, flag off, no Links sibling and no PostgreSQL needed) and uploads one JSON report per
 shard; job `production-e2e-gate` downloads the four, and is red unless the shard jobs were `success`, exactly four
 reports exist with shard identities 1, 2, 3, 4 of 4, the summed stats have `expected > 0` and zero unexpected/flaky/skipped, and the three
-`tailwind-migration` CSS specs all passed. The W8 side is split the same way: job `w8-regression` is a matrix of five
-shards (flag-on build, identical command plus `--shard=N/5`, one JSON report per shard), job `w8-regression-gate` is red
-unless the shards were `success`, exactly five reports exist with shard identities 1, 2, 3, 4, 5 of 5, and the summed stats
+`tailwind-migration` CSS specs all passed. The W8 side is split the same way: job `w8-regression` is a matrix of eight
+shards (flag-on build, identical command plus `--shard=N/8`, one JSON report per shard), job `w8-regression-gate` is red
+unless the shards were `success`, exactly eight reports exist with shard identities 1, 2, 3, 4, 5, 6, 7, 8 of 8, and the summed stats
 have `expected > 0` and zero unexpected/flaky/skipped (no CSS check: W8 had none; `e2e/experience.spec.ts` is configured `parallel`, not one serial group, so `--shard` can split its tests while `--workers=1` still runs them one at a time), and the four W8 unit files with their
 zero-skip check run once in their own job `w8-unit`. The required `build-and-test` check needs `production-mode`,
 `unit` (YL-081: the unit tests with PostgreSQL, split out of `production-mode`; since YL-081e two shards `unit-shard`, each with its own PostgreSQL, and the job `unit` judges both reports together: exactly two, the coverage floor, zero skipped, and every test file of the tree in exactly one shard), `production-e2e-gate`, `w8-unit`, `w8-regression-gate`, the two security scans `osv-scanner` and `gitleaks`, and `measurement-e2e` (YL-079c: the visitor's choice with both switches on). Local E2E uses port 4189;
@@ -432,7 +432,7 @@ Numbers: minutes, from five finished green main runs read job by job (`projects/
 | `unit-shard` (2 shards, slowest) | 6.5 | 15 | 15 | estimate (YL-081e): the undivided job took 7.7, 7.9 and 10.9 (runs 51186652946, 51197550236, 51199261797; same 9950 tests, the last on a runner that was 40 percent slower in every file); half of the slowest unit step (609 s) plus setup about 1.4 |
 | `unit` | 1.5 | 5 | 15 | estimate (YL-081e): the gate over both shards; checkout, install and merging the two reports |
 | `production-e2e` (4 shards, slowest) | 5.5 | 15 | 15 | estimate (YL-081d): slowest shard by measured time 206 s of tests plus setup 2.1; in run 51112654187 shard 1/4 took 8.6 with count-balanced shards |
-| `w8-regression` (5 shards, slowest) | 8.3 | 30 | 30 | estimate (YL-081): slowest shard 250 s of tests on the slowest machine seen plus setup 2.2, plus 2 for a slow Chromium install; with four shards that machine took 11 minutes (run 51236831663) |
+| `w8-regression` (8 shards, slowest) | 9.2 | 30 | 30 | estimate (YL-043): slowest shard 297 s of tests with the numbers of the slow machine plus setup 2.2, plus 2 for a slow Chromium install (with a usual install 7.2); five shards took up to 10.0 with the new tests (run 51214486086); with four shards the slow machine took 11 minutes (run 51236831663) |
 | `lighthouse` | 6.1 | 15 | 15 | five runs |
 | `leads-open-e2e` | 4.9 | 10 | 10 | three runs; the five-run maximum is 5.2, see the open point |
 | `candidate-e2e` | 9.0 | 20 | new | estimate, never run before 2026-12-22; its first runs decide; reports, does not block |
@@ -451,11 +451,11 @@ The same test takes 1.5 to 5 times as long on a slow machine when it draws the 3
 
 Playwright's `--shard=N/M` cuts the ordered test list into M contiguous slices of equal test COUNT. Equal count is not equal time: in run 51112654187 one production shard held `a11y-all-routes` (3 tests, 177 s) and took 8.6 minutes, while another took 3.2; one W8 shard held the 55 slow tests of `experience.spec.ts` and took 10.3 (its Chromium install alone was 170 s against 43 s on the others).
 
-The three sharded e2e jobs therefore set `PWTEST_SHARD_WEIGHTS` (a Playwright variable, colon separated, one number per shard). The slice sizes become `floor(weight * tests / sum of weights)`, the remainder goes round robin. The weights in `ci.yml` are the tests per shard, so they cut at measured time: production `3:242:199:589`, w8-regression `61:48:50:21:47`, mobile `26:242`. The gate scripts and `--shard=N/M` are unchanged, so each shard still reports its own identity. The variable is internal to Playwright 1.62.1 (pinned by the lockfile); the guard test fails if an upgrade changes what it does.
+The three sharded e2e jobs therefore set `PWTEST_SHARD_WEIGHTS` (a Playwright variable, colon separated, one number per shard). The slice sizes become `floor(weight * tests / sum of weights)`, the remainder goes round robin. The weights in `ci.yml` are the tests per shard, so they cut at measured time: production `3:242:199:589`, w8-regression `75:37:63:11:61:46:27:48`, mobile `26:242`. The gate scripts and `--shard=N/M` are unchanged, so each shard still reports its own identity. The variable is internal to Playwright 1.62.1 (pinned by the lockfile); the guard test fails if an upgrade changes what it does.
 
 Guard: `tests/ci-shard-balance.test.ts` lists the real tests of each project with the job's own weights and checks (1) every test is in exactly one shard (new files included), (2) the slice sizes follow the weights (within 5 tests: a `serial` spec file is one group and moves whole), (3) the slowest shard is at most 25 percent above the mean, using the measured seconds of `shard-durations.json` (a file not in it counts at the project mean), (4) the weights in `ci.yml` match the shard count. When (2) fails after tests were added, the test prints suggested weights; put them into `ci.yml`. Refresh `shard-durations.json` from the job logs (`Slowest tests` / list reporter times) of a newer main run when the numbers drift.
 
-Room: the 162 W8 browser tests of YL-043 and the `candidate-e2e` job of YL-045 come with their own branches. New tests are spread in proportion to the weights; if W8 shards pass about 8 minutes, add another shard (matrix, `--shard`, gate identity list and this table) instead of raising a limit.
+Room: the 141 W8 browser tests of YL-043 are in the eight shards; its visits to the 3D scene stand in two files, because a desktop visit takes three times as long as a phone visit and the guard counts with the mean of a file. New tests are spread in proportion to the weights; if W8 shards pass about 8 minutes, add another shard (matrix, `--shard`, gate identity list and this table) instead of raising a limit.
 
 ## PostgreSQL of the unit tests (YL-081)
 

@@ -61,7 +61,8 @@ REVIEWED_VISUAL_ADDITIONS = {
     "src/components/experience/storyboard.ts": "aef2382eb988e7da026d78dee51a0b952cd3add0348deac58cbba39c93d36be3",
     "src/components/experience/useShowcaseTextures.ts": "b9cda4bfabda08c0a93fe5d201fe63a7e8ef917c3ef5f26046e58d3b3755303a",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
-    "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
+    # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
+    "src/components/projects/DevelopmentPreviewSection.tsx": "bbcc0dbe8e4d17ec92b6ed478ef383e8379db556d3c1e8514bfc6457b7a449b7",
     # YL-082 (2026-12-22, Yulalab item brief): records (file, alt text, date, design direction) of the five Braavolabs boards drawn by our own script,
     # the name of their design direction and the sentence that their data is made up; no other text (`shasum -a 256`); not a founder approval. YL-029 (2026-12-23): Turkish and English wording only (e9c00c48… → 2381bb87…).
     "src/data/product-presentations.ts": "2381bb877fae2ea030326923233e1c851eef5f8d0b71e6fddce26458b956629f"
@@ -170,7 +171,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     "tests/mail-budget.test.ts": "28e221a1bc865a45af28063eeccda50b2edda6cb48537561e687e4eb65b6237e",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
-    "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
+    # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
+    "src/components/projects/DevelopmentPreviewSection.tsx": "bbcc0dbe8e4d17ec92b6ed478ef383e8379db556d3c1e8514bfc6457b7a449b7",
     # YL-029 (2026-12-23, Yulalab item brief): Turkish and English wording only (one form of address, one spelling) (e9c00c48… → 2381bb87…, `shasum -a 256`).
     "src/data/product-presentations.ts": "2381bb877fae2ea030326923233e1c851eef5f8d0b71e6fddce26458b956629f",
     "tests/structured-data-honesty.test.tsx": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5"
@@ -650,7 +652,12 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # rendered page is unchanged in all 14 languages, form open and closed (356476b4… → 8f5a3b3d…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (8f5a3b3d… → 85cb4972…, `shasum -a 256`); founder approval it is NOT.
     # YL-073 (2026-12-23, Yulalab item brief): the switched-off notice also gets the state of the home page's opening (openingEnabled()); rendered page unchanged in all 14 languages (85cb4972… → 37a59751…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/[locale]/privacy/page.tsx": "37a597517cd99de5d7801c3e5826b0cbd1eb760f937d77174191c88cc3f045dd",
+    # YL-073 (2026-12-23, Yulalab item brief): text() comes from legalPage(), which changes wording only with the notice switch; rendered page unchanged in all 14 languages (37a59751… → 03155f5b…, `shasum -a 256`); founder approval it is NOT.
+    # YL-043 (2026-12-23, Yulalab item brief): one colour class, the small product label on the cards takes the stronger grey (contrast); no text changes; founder approval it is NOT (8f5a3b3d… → 6f09ded3…, `shasum -a 256`).
+    # Both of the above joined (merge of main into YL-043, 2026-12-23): 6f09ded3… and 85cb4972… → 9c605fbd…, `shasum -a 256`; founder approval it is NOT.
+    # YL-043 joined with main (2026-12-23): both changes above in one file (37a59751… → 535ddadb…, `shasum -a 256`); founder approval it is NOT.
+    # Batch 80: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/privacy/page.tsx": "ed213d7b77429db74296f0676bf1824820c3b16198632c64541f6b95499ebc34",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     "src/app/global-not-found.tsx": "c5c91bd2add418ff1d96b3bf0e6d5ead8ea93f98aa4d25c50784bb7e4ac1a682",
@@ -666,21 +673,27 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (c43a8350… → dfcb2a9a…, `shasum -a 256`); not a founder or legal approval.
     # YL-041h (2026-12-23, order of 06:55): one rule added: while html carries data-mono-later, --font-mono names the fallback faces; no other rule changed
     # (dfcb2a9a… → 1573d846…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/globals.css": "1573d846fcf391ddfe8d451995f519e5e2455ed7b6ec3dda8239ddbd059c1b3d",
+    # YL-043 (2026-12-23, Yulalab item brief): focus rings only: filled buttons take the ink, controls without a ring of their own get one; founder approval it is NOT (05c32ef0… → 44af02a6…, `shasum -a 256`).
+    # YL-043 joined with main (2026-12-23): both changes above in one file (dfcb2a9a… → 4c2aaf33…, `shasum -a 256`); founder approval it is NOT.
+    # YL-043 (2026-12-23, order of 09:05): joined with main, and the dimmest grey one step stronger, the plus marks of the ground fainter (text over a mark reads 4.5:1); founder approval it is NOT (1573d846… → 2c2cb020…, `shasum -a 256`).
+    "src/app/globals.css": "2c2cb0201250027c50217da888dac5b8a2728dbb506e39353e79b8a91a6e767d",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
-    "src/components/experience/ExperienceOverlay.tsx": "f1bc53256cd8937d1d06bde26efe1bee73ebf79a06c9cc74a628edd4e217bb02",
+    # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): the menu line and the main link of the opening take the keyboard focus to their section; no visible change (f1bc5325… → e73e7d87…, `shasum -a 256`).
+    "src/components/experience/ExperienceOverlay.tsx": "e73e7d87493023b8c39f2de3fd1db4f6a5a6a0bda3ce223d3f08d0f677f0e455",
     # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
     "src/components/experience/ExperienceWorld.tsx": "970fd8dc05852d7ac812e91aa6deb5045c8331f430592bb8ebc00ad1d95a0684",
     # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
     # YL-041d (2026-12-22, founder decision of 12:34, questions 14 and 15, only this file of the experience): title and main link stand on
     # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen
     # (4df085d2… → a43b2c49…, `shasum -a 256`).
-    "src/components/experience/YulaExperience.tsx": "a43b2c49e0089a1dbcbe59f65f300c067498590ae2284b7c0e6044a516f95f6b",
+    # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): from a chosen section the next Tab goes into the stage that is shown; no visible change (a43b2c49… → e4363ee7…, `shasum -a 256`).
+    "src/components/experience/YulaExperience.tsx": "e4363ee7994cb57b81848c79d368e1c4aa2316469f5fe56edfedacdea7c9dc48",
     "src/components/experience/theme.ts": "b705f898b5bffada6b08850b55ae0f5bbd539d4b31030bdaefc6730120e8b8bc",
-    "src/components/layout/Header.tsx": "9ff6f02fd2785ffcdfb1fe08bf2912625b535fc76b2b392e9e2a57244b11b8b9",
+    # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
+    "src/components/layout/Header.tsx": "888afafa07078e7e0a4f14d6ce8bf1c8a57d6cbe193653f2f074acb2a3d831d4",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.
     "src/components/projects/StatCards.tsx": "d387b21605396c0b86731057f29df7349d9c6c0bb4579945c2b1a9738e161a9a",
     "src/components/theme/ThemeControl.tsx": "f587b1393b2484d5b36d0a8482dd3ce4a4e02b36d9bdb5c412144f20d8bcfc73",

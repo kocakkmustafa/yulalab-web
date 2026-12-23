@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/privacy-notice-text.json",
   "publishedSha256": null,
-  "candidateSha256": "83e73ddda86010a74c66abaabd4f48ac33be177b6517e5a71c5eb3d1685720bd",
+  "candidateSha256": "6b35c14f30ea5dbe7af70b8955286c867ceddb5fdf50d1a3f05eeb4d943415f9",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-073 (2026-12-23): last points of the next legal texts and the first day of the terms; all behind src/data/privacy-notice-switch.ts, which is off, pages unchanged in all 14 languages"
+  "reason": "YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-073 (2026-12-23): last points of the next legal texts and the first day of the terms; all behind src/data/privacy-notice-switch.ts, which is off, pages unchanged in all 14 languages YL-073: wording, recipients and rights of the next legal texts, behind the notice switch; rendered pages unchanged while it is off YL-073: Motion paragraphs of the next legal texts behind the switch, off; published page unchanged"
 }

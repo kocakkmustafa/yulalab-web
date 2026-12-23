@@ -35,10 +35,6 @@ type ErrorCode = "email" | "closed" | "rateLimited" | "challenge" | "uncertain" 
  * address is confirmed (data-requests.ts) (nothing notifies a team yet: WEB-064).
  */
 const PRODUCT_NAME: Record<DeletionProduct, string> = { lifeos: "LifeOS", motion: "Motion" };
-const SUBJECT: Record<DeletionProduct, string> = {
-  lifeos: "LifeOS%20account%20deletion",
-  motion: "Motion%20account%20deletion",
-};
 
 /**
  * Maps a server error code onto a message. Anything unrecognised becomes the
@@ -73,9 +69,14 @@ export function deletionErrorCode(code: string): ErrorCode {
 export function AccountDeletionRequestForm({
   product,
   locale,
+  intro: ownIntro,
+  subject = `${PRODUCT_NAME[product]} account deletion`,
 }: {
   product: DeletionProduct;
   locale: string;
+  /** First sentence and mail subject of a page that has its own name for the account. */
+  intro?: string;
+  subject?: string;
 }) {
   const t = useTranslations("accountDeletion");
   // The email comes in the process language: a page in another language gets the notice.
@@ -144,7 +145,7 @@ export function AccountDeletionRequestForm({
     });
   }
 
-  const intro = t("intro", { product: PRODUCT_NAME[product] });
+  const intro = ownIntro ?? t("intro", { product: PRODUCT_NAME[product] });
 
   // 16px: a smaller field makes iOS zoom in on focus and the page then scrolls sideways.
   const field =
@@ -152,7 +153,7 @@ export function AccountDeletionRequestForm({
   const sending = state.kind === "sending";
   const sent = state.kind === "sent";
   const contact = state.kind === "error" ? state.contact ?? FALLBACK_CONTACT : FALLBACK_CONTACT;
-  const mailto = `mailto:${FALLBACK_CONTACT}?subject=${SUBJECT[product]}`;
+  const mailto = `mailto:${FALLBACK_CONTACT}?subject=${encodeURIComponent(subject)}`;
   const statusId = `${id}-status`;
 
   return (
@@ -197,7 +198,7 @@ export function AccountDeletionRequestForm({
                 <span key={attempt} className="text-[var(--yula-danger)]">
                   {t(`errors.${state.code}`)}
                   {state.code !== "email" ? (
-                    <>{" "}<a className="underline focusable" href={`mailto:${contact}?subject=${SUBJECT[product]}`}>{contact}</a></>
+                    <>{" "}<a className="underline focusable" href={`mailto:${contact}?subject=${encodeURIComponent(subject)}`}>{contact}</a></>
                   ) : null}
                 </span>
               ) : sending ? t("sending") : null}

@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- the reader displays the complete original development capture. */
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import NextLink from "next/link";
 import Image from "next/image";
 import { track } from "@/lib/analytics/client";
@@ -137,6 +137,17 @@ export type ExperienceHeaderProps = {
   onLinearView?: () => void;
 };
 
+/**
+ * A same-page link takes the keyboard focus to its section: Next's router no longer does, and the link itself may stand
+ * in a stage that becomes inert. A click with a modifier opens the link elsewhere and moves nothing here.
+ */
+function focusChosenSection(event: ReactMouseEvent<HTMLElement>) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const href = event.target instanceof Element ? event.target.closest("a")?.getAttribute("href") ?? "" : "";
+  if (!href.startsWith("#") || href.length < 2) return;
+  requestAnimationFrame(() => document.getElementById(href.slice(1))?.focus({ preventScroll: true }));
+}
+
 export function ExperienceHeader({
   copy,
   soundEnabled,
@@ -170,7 +181,7 @@ export function ExperienceHeader({
         <span>Yula Lab</span>
       </NextLink>
 
-      <nav className={styles.experienceNavigation} aria-label={copy.navigation.home}>
+      <nav className={styles.experienceNavigation} aria-label={copy.navigation.home} onClick={focusChosenSection}>
         <Link href="/consulting">{copy.navigation.consulting}</Link>
         <NextLink href="#experience-portfolio">{copy.navigation.projects}</NextLink>
         <NextLink href="#experience-manifesto">{copy.navigation.manifesto}</NextLink>
@@ -564,6 +575,7 @@ export function ExperienceOverlay({
         </div>
         <NextLink
           href="#experience-portfolio"
+          onClickCapture={focusChosenSection}
           onClick={() => track({ event: "home_primary_cta" })}
           onAuxClick={(event) => {
             if (event.button === 1) track({ event: "home_primary_cta" });
