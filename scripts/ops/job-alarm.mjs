@@ -52,6 +52,7 @@ const NAMES = {
   "purge-db.yml": { what: "Deletion, timed run", text: "The timed run of the deletion does not run or does not succeed." },
   "db-backup.yml": { what: "Backup", text: "There is no fresh backup." },
   "store-readback.yml": { what: "Store readback", text: "The store readback does not run or does not succeed." },
+  "renewal-watch.yml": { what: "Renewal of security.txt", text: "security.txt ends soon and is not renewed, or the check does not run (docs/operations/maintenance.md, \"Renewal\")." },
   drill: { what: "Test alarm", text: "Started by hand. Nothing is broken. It closes by itself." },
 };
 export const KEYS = Object.keys(NAMES);

@@ -33,7 +33,7 @@ deletion access belongs only into the environment `purge-prod`, where each run w
 
 | On that day | Settings | Depends on |
 |---|---|---|
-| on | 3D opening, contact, consulting, studio and deletion forms, check against robots, request limit, mail | privacy notice switched on with its date and naming the new host; the key of the check; the mail access; the sender name `Yula Lab` in the file **and** in the code |
+| on | 3D opening, contact, consulting, studio and deletion forms, check against robots, request limit, mail, the note to our mailbox about a confirmed data request | privacy notice switched on with its date and naming the new host; the key of the check; the mail access; the sender name `Yula Lab` in the file **and** in the code |
 | off | visit count, second event generation, speed measurement, error reports, our own mail texts, mail limits by quota | each has its own later step |
 | off until the founder's own word | automatic deletion | [`purge-timer.md`](purge-timer.md) |
 

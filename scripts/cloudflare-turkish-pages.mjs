@@ -51,11 +51,27 @@ const textOf = (html) => html.replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|#160|#x
 const first = (html, pattern) => html.match(pattern)?.[1] ?? "";
 
 /**
+ * YL-110: with the forms open, a deletion page holds its own deletion form. It is the same for everybody, as in the files of
+ * the 13 other languages, and sends by script, so it may stand in a ready file: while the site fails, it says so and names the
+ * mail address. Only the frame of this one form and its one empty e-mail field are taken out here; what else lies in it, a
+ * second form or any other field, is judged like the rest of the page.
+ */
+function withoutDeletionForm(html, url) {
+  const product = /^\/delete-account\/(lifeos|motion)$/.exec(url)?.[1];
+  if (!product) return html;
+  const own = new RegExp(`(<div\\b(?=[^>]*\\sdata-account-deletion-request="true")(?=[^>]*\\sdata-product="${product}")[^>]*>(?:(?!<form\\b)[\\s\\S])*)`
+    + '<form\\b(?=[^>]*\\smethod="post")(?![^>]*\\saction=)[^>]*>((?:(?!<form\\b)[\\s\\S])*?)</form>', "i");
+  return html.replace(own, (_, before, inside) => before
+    + inside.replace(/<input\b(?=[^>]*\sname="email")(?=[^>]*\stype="email")(?![^>]*\svalue=)[^>]*>/i, ""));
+}
+
+/**
  * Problems of one built page. Every rule reads the HTML as a visitor without script gets it.
  * `preview`: a preview build puts noindex on every page (YL-031), so the rule is off only there.
  */
 export function turkishPageProblems(html, url, { contact = "main", preview = false } = {}) {
   const out = [];
+  html = withoutDeletionForm(html, url);
   const visible = html.replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, "");
   const main = first(visible, /(<main\b[\s\S]*<\/main>)/i);
   const need = (ok, problem) => ok || out.push(`${url}: ${problem}`);
