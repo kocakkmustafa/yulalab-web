@@ -5,8 +5,9 @@
  * Only font: scripts/fonts/HankenGrotesk-latin-var.woff2 (OFL-1.1, see NOTICE). The app icons on the ribbon and the
  * small mark on the boards are the committed icon files of our own products.
  */
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as banner from "./banner.mjs";
@@ -59,7 +60,9 @@ export async function render({ out, only }) {
         icons[product] = (await sharp(path.join(ROOT, `public/projects/${product}/icon.png`)).resize(size * 2).png().toBuffer()).toString("base64");
       }
       const html = `<!doctype html><style>body{margin:0;background:url(data:image/png;base64,${base.toString("base64")})}svg{display:block}</style>${ribbon.tileOverlay(icons)}`;
-      await sharp(await shoot(browser, html, { width, height })).webp({ quality: 84, effort: 6 }).toFile(target("experience/values-band.webp"));
+      const band = await sharp(await shoot(browser, html, { width, height })).webp({ quality: 84, effort: 6 }).toBuffer();
+      // The name carries the content. After a change: the address in ValuesScreen.tsx, next.config.mjs and netlify.toml.
+      writeFileSync(target(`experience/values-band-${createHash("sha256").update(band).digest("hex").slice(0, 12)}.webp`), band);
     }
     if (wanted("banner")) {
       await sharp(await shoot(browser, banner.html(fontUrl), banner)).png({ compressionLevel: 9 }).toFile(target("brand/yulalab-banner.png"));

@@ -176,16 +176,21 @@ describe("showcase textures", () => {
 });
 
 describe("smooth scroll", () => {
-  it("starts Lenis only when enabled and destroys it on disable", () => {
+  it("starts Lenis only when enabled and destroys it on disable, also when it comes too late", async () => {
     const { rerender, unmount } = renderHook(({ on }) => useSmoothScroll(on), { initialProps: { on: false } });
     expect(lenis.ctor).not.toHaveBeenCalled();
     rerender({ on: true });
+    await settle();
     expect(lenis.ctor).toHaveBeenCalledWith(expect.objectContaining({ lerp: SMOOTH_SCROLL_LERP, autoRaf: true }));
     rerender({ on: false });
     expect(lenis.destroy).toHaveBeenCalledTimes(1);
     rerender({ on: true });
+    await settle();
     unmount();
     expect(lenis.destroy).toHaveBeenCalledTimes(2);
+    renderHook(() => useSmoothScroll(true)).unmount();
+    await settle();
+    expect(lenis.ctor).toHaveBeenCalledTimes(2);
   });
 });
 

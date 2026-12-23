@@ -458,7 +458,7 @@ function makeWordmarkTexture(label: string): CanvasTexture {
 /**
  * W8-14: the hero "ULA" is a single-channel signed distance field baked from the site's Hanken Grotesk
  * (scripts/build-wordmark-sdf.py), 2560x1280 R8 = 3.1 MB. The fragment shader turns it into coverage, so the
- * edge stays one pixel wide at any scale. Filled asynchronously from /experience/yula-wordmark-sdf.bin.
+ * edge stays one pixel wide at any scale. Filled asynchronously from WORDMARK_SDF_URL (wordmark-sdf-meta.ts).
  */
 
 function makeYulaSdfTexture(): DataTexture {

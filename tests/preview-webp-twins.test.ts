@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { DesignPreviewSection } from "@/components/projects/DesignPreviewSection";
 import { DevelopmentPreviewSection } from "@/components/projects/DevelopmentPreviewSection";
+import { serviceMediaPaths } from "@/components/experience/useShowcaseTextures";
 import { designPreviews, developmentPreviews } from "@/data/product-presentations";
 import {
   DESIGN_PREVIEW_SIZES,
@@ -65,6 +66,10 @@ describe("static WebP twins of the design and development previews (WEB-016)", (
     expect(twins).toHaveLength(45);
     expect(downscaled).toHaveLength(30);
     expect(fullWidth).toHaveLength(15);
+  });
+
+  it.each(serviceMediaPaths)("%s of the 3D works room is as large as its PNG", (webp) => {
+    expect(webpSize(webp)).toEqual(pngSize(webp.replace(/-1206w\.webp$/, ".png")));
   });
 
   it.each(twins)("$webp exists, is WebP, and keeps the PNG's aspect ratio at $width px", ({ png, width, webp, full }) => {

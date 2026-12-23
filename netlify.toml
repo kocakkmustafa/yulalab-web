@@ -26,9 +26,15 @@
 # YL-098: same rule and reason as in next.config.mjs (raw bytes are not packed on the way; that this kind
 # is packed here too is expected and read after the first release with the 3D opening).
 [[headers]]
-  for = "/experience/yula-wordmark-sdf.bin"
+  for = "/experience/yula-wordmark-sdf-6a831e6d3140.bin"
   [headers.values]
     Content-Type = "text/plain"
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/experience/values-band-148030d7b566.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/portfolio-registry.json"

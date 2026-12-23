@@ -90,27 +90,8 @@ class ArtifactContractTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="yula-netlify-contract-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
-        self.write("netlify.toml", '''[build]
-command = "pnpm build"
-publish = ".next"
-[build.environment]
-NODE_VERSION = "26.9.0"
-PNPM_VERSION = "10.33.0"
-[[plugins]]
-package = "./.github/netlify/artifact-proof"
-[[plugins]]
-package = "@netlify/plugin-nextjs"
-[[headers]]
-for = "/portfolio-registry.json"
-[headers.values]
-Access-Control-Allow-Origin = "https://links.yulalab.com"
-Access-Control-Allow-Methods = "GET"
-Cache-Control = "public, max-age=300, must-revalidate"
-[[headers]]
-for = "/brand/fonts/*"
-[headers.values]
-Cache-Control = "public, max-age=31536000, immutable"
-''')
+        # The repository's own file, so a rule that is added there and not in the contract is red here, not at the release.
+        self.write("netlify.toml", (Path(__file__).resolve().parents[2] / "netlify.toml").read_text())
         self.write_json("package.json", {"devDependencies": {"@netlify/plugin-nextjs": "5.16.10"}})
         self.write("pnpm-lock.yaml", "fixture lock\n")
         self.write(".next/BUILD_ID", BUILD_ID)

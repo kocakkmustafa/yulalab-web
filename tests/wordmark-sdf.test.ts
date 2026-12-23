@@ -3,9 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { heroSlot } from "../src/components/experience/hero-slot";
 import { flipSdfRows } from "../src/components/experience/wordmark-sdf-rows";
-import { WORDMARK_CAP, WORDMARK_SDF_SIZE } from "../src/components/experience/wordmark-sdf-meta";
+import { WORDMARK_CAP, WORDMARK_SDF_SIZE, WORDMARK_SDF_URL } from "../src/components/experience/wordmark-sdf-meta";
 
-const SDF_PATH = path.join(process.cwd(), "public/experience/yula-wordmark-sdf.bin");
+const SDF_PATH = path.join(process.cwd(), "public", WORDMARK_SDF_URL);
 
 describe("W8-14 YULA wordmark SDF", () => {
   it("is a single-channel R8 field of the declared size and within the 4 MB texture budget", () => {
