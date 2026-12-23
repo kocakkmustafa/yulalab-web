@@ -29,6 +29,24 @@ If step 2 stops: the file that failed left nothing, the ones before it stay. Rea
 table, step 2 can simply be run again. `scripts/db/migrate.mjs` gives the same schema, plus its own ledger table; that table is absent here,
 so its `plan` calls every file `pending`: after this way `read-live-state.sql` is the answer.
 
+### One file alone: a later migration, or the way back of one
+
+The owner has no password, so "log in as the migration role" is not possible on this database. The admin runs one file as the owner:
+
+```
+psql "$A" --no-psqlrc $V --set=file=../migrations/<name>.sql --file db/operations/apply-one-file.sql
+```
+
+Good: a line of state before and one after, then `done`; then lines 3 and 4 of the table above. Everything is one transaction: after an error or a
+lost connection nothing has changed, and the same line can run again. A busy table stops it after 5 seconds.
+Before it: a fresh encrypted copy, and `read-live-state.sql` says that exactly this file is missing. After a file that adds a table: `access-backup.sql` and
+`access-plan.sql` again. The way back of a file stands in its header: write those lines into a file (a migration that has to run again as
+`\ir '<full path>'`) and give its full path as `file`. `0005` has no way back in its header, because the words it changes in old rows are gone.
+Of `0001` to `0004` never one alone: `0004_access_boundary.sql` would leave out the row `read-live-state.sql` looks for.
+
+`tests/move-rehearsal.test.ts` goes this way from an empty database to the newest file: each step with its line, its row in the plan and, for `0005` to `0015`,
+its way back; a whole run and a single file that break in the middle; then the accesses, one mail, the count and the deletion, with nothing and with made-up rows.
+
 **After a new migration** in `migration-order.json`: decide its rights in `tests/helpers/db-role-matrix.ts` and add its trace to
 `db/operations/read-live-state.sql`; then `node scripts/db/empty-target.mjs write` and `pnpm exec vitest run tests/db-effective-rights.test.ts -u`,
 the same once more without `-u` (the first run writes the records at its end and may still be red), and read the diff of `db/operations/expected-definitions.json` and `empty-target-state.txt`. A row rule
