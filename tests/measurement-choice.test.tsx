@@ -71,6 +71,30 @@ describe("before the choice", () => {
     expect(document.querySelector("dialog, [inert], input, [aria-pressed=true]")).toBeNull();
   });
 
+  it.each([
+    ["a link under the panel", { top: 700, bottom: 730 }, 1],
+    ["a link partly under it", { top: 480, bottom: 510 }, 1],
+    ["a link above it", { top: 300, bottom: 330 }, 0],
+    ["a link scrolled out of sight", { top: 900, bottom: 930 }, 0],
+    ["something taller than the room", { top: 100, bottom: 760 }, 0],
+  ])("%s that already has the focus: brought above it %#", (_, at, times) => {
+    vi.stubGlobal("innerHeight", 800);
+    const style = vi.spyOn(window, "getComputedStyle").mockReturnValue({ position: "fixed" } as CSSStyleDeclaration);
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const { top, bottom } = this.matches("[data-measurement-panel]") ? { top: 500, bottom: 800 } : at;
+      return { top, bottom, height: bottom - top } as DOMRect;
+    });
+    const link = document.body.appendChild(document.createElement("button"));
+    link.scrollIntoView = vi.fn();
+    link.focus();
+    page();
+    expect(link.scrollIntoView).toHaveBeenCalledTimes(times);
+    expect(document.activeElement).toBe(link);
+    link.remove();
+    style.mockRestore();
+    rect.mockRestore();
+  });
+
   it("makes no as easy as yes: next to each other, no first, same look, one press each", () => {
     page();
     const pairs = [[en.noBoth, en.yesBoth], [`${en.visits}: ${en.no}`, `${en.visits}: ${en.yes}`], [`${en.speed}: ${en.no}`, `${en.speed}: ${en.yes}`]];

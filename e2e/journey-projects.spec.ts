@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
+import { settled } from "./helpers/settled";
 
 /** YL-104 (W4): the projects list in the new look, on a build with NEXT_PUBLIC_JOURNEY_PAGES=1 (project `journey-on`). */
 const rows = (page: Page) => page.locator("[data-journey-row]");
@@ -36,6 +37,8 @@ for (const [locale, width] of [["en", 1280], ["ar", 1280], ["tr", 390]] as const
   test(`${locale} ${width}: every row by keyboard, in reading order, seen when reached`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(localePath(locale, "/projects"));
+    // The question about counting lies over the lower part of the page: the worst case, so it stays open here.
+    await expect(page.locator("[data-measurement-panel]")).toBeVisible();
     const links = page.locator("[data-journey] a");
     const count = await links.count();
     await links.first().focus();
@@ -43,6 +46,7 @@ for (const [locale, width] of [["en", 1280], ["ar", 1280], ["tr", 390]] as const
     for (let i = 0; i < count; i++) {
       await page.keyboard.press("Tab");
       await expect(links.nth(i)).toBeFocused();
+      await settled(page);
       const seen = await links.nth(i).evaluate((el) => {
         const r = el.getBoundingClientRect();
         const ring = [getComputedStyle(el), getComputedStyle(el, "::after")].some((s) => s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2);

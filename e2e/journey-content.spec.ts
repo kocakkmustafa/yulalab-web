@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { articleNotes } from "../src/data/notes";
 import { SUPPORTED_LOCALES, localePath } from "../src/i18n/locales";
+import { settled } from "./helpers/settled";
 
 /** YL-105 (W5): the content pages in the new look, on a build with NEXT_PUBLIC_JOURNEY_PAGES=1 (project `journey-on`). */
 const PAGES = [
@@ -36,6 +37,7 @@ for (const width of [1280, 390]) {
     for (const [path, id] of [["/en/terms", "governing-law"], ["/ar/privacy/motion", "motion-account-deletion"], ["/notes", articleNotes[0].slug]]) {
       await page.goto(`${path}#${id}`);
       const heading = page.locator(`[id="${id}"]`).first();
+      await settled(page);
       await expect(heading).toBeInViewport();
       const header = (await page.locator("[data-site-header]").boundingBox())!;
       expect((await heading.boundingBox())!.y, `${path}#${id}`).toBeGreaterThanOrEqual(header.y + header.height - 1);
