@@ -1,18 +1,16 @@
 import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type NoticeCondition, type NoticeParagraph, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { NEXT_RECIPIENTS, PRIVACY_PERIODS } from "@/data/privacy-facts";
-import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, type LegalCompanies, type LegalCompanyName } from "@/data/legal-recipients";
+import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, type LegalCompanies } from "@/data/legal-recipients";
 import { LEGAL_STEPS, type LegalSteps } from "@/data/legal-steps";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
+import { COMPANY_TOKENS, companyValue } from "@/lib/legal-companies";
 
 /** What the opening of the home page keeps in the storage of the tab (`src/components/experience`; compared by the tests). */
 export const OPENING_KEYS = ["yula.sound.prompted.v1", "yula.linear-scroll.v1"] as const;
 /** The build flag of that opening, as the home page reads it. */
 export const openingEnabled = () => process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1";
-
-/** The value in the text that stands for the chosen company. */
-const companyToken = (name: LegalCompanyName) => `${name}Company`;
 
 /** The section on the rights of a person, always shown. */
 const RIGHTS = "rights";
@@ -34,7 +32,7 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
     for (const choice of LEGAL_COMPANY_CHOICES) problems.push(...languageProblems(`${name} ${choice}`, notice.companies[name][choice]));
   }
 
-  const known = new Set([...Object.keys(facts), ...LEGAL_COMPANY_NAMES.map(companyToken)]);
+  const known = new Set([...Object.keys(facts), ...COMPANY_TOKENS]);
   const used = new Set<string>();
   const ids = notice.sections.map((section) => section.id);
   if (ids.length === 0) problems.push("no sections");
@@ -88,13 +86,7 @@ export function livePrivacyNotice(
 
 export function noticeText(notice: PrivacyNotice, text: Record<Locale, string>, locale: Locale, companies: LegalCompanies = LEGAL_COMPANIES): string {
   const values = notice.values as Record<string, number | string>;
-  return text[locale].replace(TOKEN, (_token, token: string) => {
-    const name = LEGAL_COMPANY_NAMES.find((one) => companyToken(one) === token);
-    if (!name) return String(values[token]);
-    const choice = companies[name];
-    if (choice === null) throw new Error(`company ${name}: not chosen`);
-    return notice.companies[name][choice][locale];
-  });
+  return text[locale].replace(TOKEN, (_token, name: string) => companyValue(name, locale, notice, companies) ?? String(values[name]));
 }
 
 /** A paragraph with the sentences whose day has come. */

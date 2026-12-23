@@ -117,10 +117,10 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
   their day; `unless`: not shown when all have; `none`: not shown when one has. A step in `LEGAL_STEP_AFTER` has a day only
   together with the step it builds on, the same day or later.
 - `LEGAL_COMPANIES` in `legal-recipients.ts` holds `usa` or `ireland` for two recipients. Both names are in
-  `privacy-notice-text.json` under `companies`; without a choice the build stops.
+  `privacy-notice-text.json` under `companies`; without a choice the build stops. A text names the chosen one as `{mailSenderCompany}` or `{mailboxCompany}`.
 - `addedText` is for a paragraph the published page does not have; with the switch off it gives nothing.
 - Section 13 of the terms promises notice at least 30 days before a significant change takes effect. Every note of the terms in
-  `legal-text.json` says `wait` (significant) or `words` (wording only). For each day with a `wait` note `terms-starts.ts`
+  `legal-text.json` says `wait` (a significant change of the terms) or `words` (no significant change, so no waiting time). For each day with a `wait` note `terms-starts.ts`
   holds the day the last person was told (`told`) and the first day the new terms apply (`from`), more than 30 days after it;
   without it the build stops. The page names that day and keeps the earlier terms readable at its end. If telling people takes
   longer than planned, write the real day and move `from`.

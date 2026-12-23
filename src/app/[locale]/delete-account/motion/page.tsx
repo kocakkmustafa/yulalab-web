@@ -16,7 +16,8 @@ const { text, nextText, addedText } = legalPage("delete-motion");
 const LAST_UPDATED = lastUpdated("delete-motion");
 const REQUEST_EMAIL = "support@yulalab.com";
 // Same subject as the request link on privacy/motion#motion-account-deletion.
-const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=${encodeURIComponent(accountSubject("Motion account deletion"))}`;
+const REQUEST_SUBJECT = "Motion account deletion";
+const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=${encodeURIComponent(accountSubject(REQUEST_SUBJECT))}`;
 
 export async function generateMetadata({
   params,
@@ -45,8 +46,12 @@ export default async function MotionAccountDeletionPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const form = leadsEnabled() ? await getTranslations({ locale, namespace: "accountDeletion" }) : null;
-  const formNotice = form ? addedText("motion.webForm", locale) : null;
+  // The words of the form change with the name of the account only.
+  const formWords =
+    leadsEnabled() && accountSubject(REQUEST_SUBJECT) !== REQUEST_SUBJECT
+      ? { subject: accountSubject(REQUEST_SUBJECT), intro: accountName(locale, (await getTranslations({ locale, namespace: "accountDeletion" }))("intro", { product: "Motion" })) }
+      : {};
+  const formNotice = leadsEnabled() ? addedText("motion.webForm", locale) : null;
 
   return (
     <div className="page-enter">
@@ -96,7 +101,7 @@ export default async function MotionAccountDeletionPage({
                 {text(locale, "E-postayla silme talebi gönder", "Email an account deletion request")} · {REQUEST_EMAIL}
               </a>
               {/* One request for the shared Motion account, Ostinato included. Server-side flag, baked in at build (see `leadsEnabled`); the mailto link above stays either way. */}
-              {form ? <AccountDeletionRequestForm product="motion" locale={locale} intro={accountName(locale, form("intro", { product: "Motion" }))} subject={accountSubject("Motion account deletion")} /> : null}
+              {leadsEnabled() ? <AccountDeletionRequestForm product="motion" locale={locale} {...formWords} /> : null}
               {formNotice ? (
                 <p className="mt-4">
                   {formNotice}{" "}

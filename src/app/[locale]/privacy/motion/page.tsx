@@ -50,7 +50,7 @@ function MotionPrivacy() {
     const row = addedText(id, locale);
     return row && <li>· {row}</li>;
   };
-  const processors = addedText("motion.processors", locale);
+  const processors = addedText("motion.providers", locale);
 
   return (
     <div className="page-enter">
@@ -258,7 +258,7 @@ function MotionPrivacy() {
                 <p data-motion-data-roles>
                   {text(locale, "Veri sorumlusu: {controller}.", "The data controller is {controller}.", { controller: providerLine(locale) })}{" "}
                   {text(locale, "Supabase (Frankfurt, AB) hesap, kimlik doğrulama ve veritabanı hizmetini bizim adımıza sağlar.", "Supabase (Frankfurt, EU) provides the account, authentication and database service on our behalf.")}{" "}
-                  {text(locale, "Resend (Resend, Inc., ABD) hesap e-postalarını (kayıt doğrulama ve parola sıfırlama) gönderir; Netlify (Netlify, Inc., ABD) bu web sitesini ve veli onayı sayfasını barındırır; ikisi de bizim adımıza çalışır.", "Resend (Resend, Inc., USA) sends account emails (sign-up confirmation and password reset), and Netlify (Netlify, Inc., USA) hosts this website and the parental-approval page, both on our behalf.")}{" "}
+                  {nextText("motion.providers", locale, text(locale, "Resend (Resend, Inc., ABD) hesap e-postalarını (kayıt doğrulama ve parola sıfırlama) gönderir; Netlify (Netlify, Inc., ABD) bu web sitesini ve veli onayı sayfasını barındırır; ikisi de bizim adımıza çalışır.", "Resend (Resend, Inc., USA) sends account emails (sign-up confirmation and password reset), and Netlify (Netlify, Inc., USA) hosts this website and the parental-approval page, both on our behalf."))}{" "}
                   {MOTION_PARENTAL_CONSENT_LIVE && (
                     <>
                       {text(locale, "Google (Google Workspace) veli onayı e-postalarını bizim adımıza gönderir.", "Google (Google Workspace) sends parental-approval emails on our behalf.")}{" "}

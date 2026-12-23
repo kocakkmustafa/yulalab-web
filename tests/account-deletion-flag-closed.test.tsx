@@ -14,14 +14,7 @@ import { POST } from "@/app/api/data-request/route";
 // mailto link, which never goes away. The flag is never switched on outside a test process.
 // This file is DB-free: the closed route answers before it touches any pool.
 
-vi.mock("next-intl/server", async () => {
-  const { createTranslator } = await import("next-intl");
-  return {
-    setRequestLocale: vi.fn(),
-    getTranslations: async ({ locale, namespace }: { locale: string; namespace: string }) =>
-      createTranslator({ locale, namespace, messages: JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) }),
-  };
-});
+vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 const PAGES = {
@@ -61,6 +54,9 @@ describe.each(Object.entries(PAGES))("%s delete-account page", (product, { page,
     expect(html).toContain(`data-account-deletion-request="true" data-product="${product}"`);
     expect(html.match(/<form/g)).toHaveLength(1);
     expect(html.includes("data-account-deletion-lang-notice")).toBe(locale !== "tr" && locale !== "en");
+    const { accountDeletion } = JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) as { accountDeletion: { intro: string } };
+    const intro = accountDeletion.intro.replace("{product}", product === "motion" ? "Motion" : "LifeOS");
+    expect(html).toContain(renderToStaticMarkup(<>{intro}</>));
     // With the real messages the form never prints a bare key name.
     expect(html).not.toContain("accountDeletion.");
   });

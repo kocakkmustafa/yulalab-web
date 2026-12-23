@@ -8,7 +8,8 @@ import { PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { TERMS_NOTICE_DAYS, TERMS_STARTS, type TermsStart } from "@/data/terms-starts";
 import type { Locale } from "@/i18n/locales";
-import { joinSentences, languageProblems, tokens } from "@/lib/all-languages";
+import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
+import { COMPANY_TOKENS, companyValue } from "@/lib/legal-companies";
 import { text as publishedText } from "@/lib/localized";
 import { siteDate } from "@/lib/public-registry";
 
@@ -34,7 +35,7 @@ interface Part {
 interface Note {
   docs: LegalDocKey[];
   step?: LegalStep;
-  /** Every note of the terms says it: `wait`, a significant change that applies from a later day; `words`, only the wording. */
+  /** Every note of the terms says it: `wait`, a significant change that applies from a later day; `words`, no significant change. */
   terms?: "wait" | "words";
   text: Texts;
 }
@@ -72,7 +73,7 @@ export function legalTextProblems(legal: LegalText = LEGAL_TEXT, notice: Privacy
       if (Boolean(part.text) === Boolean(part.published)) problems.push(`${id} ${index}: either a text or the published paragraph`);
       if (part.text) {
         problems.push(...languageProblems(`${id} ${index}`, part.text));
-        if (Object.values(part.text).some((value) => tokens(value).length > 0)) problems.push(`${id} ${index}: a value nobody fills in`);
+        if (Object.values(part.text).some((value) => tokens(value).some((name) => !COMPANY_TOKENS.includes(name)))) problems.push(`${id} ${index}: a value nobody fills in`);
       }
     });
   }
@@ -225,13 +226,22 @@ export function accountName(locale: string, published: string): string {
 function shownText(id: ParagraphId, locale: string, published: string, has: (step: LegalStep) => boolean): string | null {
   const shown = LEGAL_TEXT.paragraphs[id]
     .filter(({ when, unless, none }) => (!when || when.every(has)) && !unless?.every(has) && !none?.some(has))
-    .map((part) => part.text?.[locale as Locale] ?? published);
+    .map((part) => part.text?.[locale as Locale].replace(TOKEN, (token, name: string) => companyValue(name, locale as Locale) ?? token) ?? published);
   return shown.length === 0 ? null : renamed(locale, joinSentences(locale, shown), has);
 }
 
+/** Which steps count on the page of today or, with `before`, on the page until that day; `null`: the published words. */
+function stepsAt(before?: string): ((step: LegalStep) => boolean) | null {
+  if (!ready()) return null;
+  if (!before) return met;
+  const first = LEGAL_TEXT_DAY as string;
+  return before <= first ? null : (step) => (shownOn(step, first, LEGAL_STEPS) ?? before) < before;
+}
+
 /** A paragraph the published page does not have: `null` while the switch is off or its step has no day. */
-export function addedText(id: ParagraphId, locale: string): string | null {
-  return ready() ? shownText(id, locale, "", met) : null;
+export function addedText(id: ParagraphId, locale: string, before?: string): string | null {
+  const has = stepsAt(before);
+  return has ? shownText(id, locale, "", has) : null;
 }
 
 /**
@@ -239,10 +249,8 @@ export function addedText(id: ParagraphId, locale: string): string | null {
  * had it until that day.
  */
 export function nextText(id: ParagraphId, locale: string, published: string, before?: string): string {
-  if (!ready()) return published;
-  const first = LEGAL_TEXT_DAY as string;
-  if (before && before <= first) return published;
-  const has = before ? (step: LegalStep) => (shownOn(step, first, LEGAL_STEPS) ?? before) < before : met;
+  const has = stepsAt(before);
+  if (!has) return published;
   const shown = shownText(id, locale, published, has);
   if (shown === null) throw new Error(`The legal texts are on but ${id} is empty`);
   return shown;
@@ -267,7 +275,7 @@ export function legalPage(page: LegalPage, before?: string) {
     text: (...args: Parameters<typeof publishedText>) => own(args[0], publishedText(...args)),
     nextText: (id: ParagraphId, locale: string, published: string) => own(locale, nextText(id, locale, published, before)),
     addedText: (id: ParagraphId, locale: string) => {
-      const added = addedText(id, locale);
+      const added = addedText(id, locale, before);
       return added === null ? null : own(locale, added);
     },
   };

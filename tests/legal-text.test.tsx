@@ -90,12 +90,12 @@ const ORDER: Record<string, ParagraphId[]> = {
     "terms.age", "terms.subscriptions", "terms.motion", "terms.trial", "terms.closing", "terms.law",
   ],
   "privacy/motion": [
-    "motion.processors", "motion.scope", "motion.ageRange", "motion.protectionPurpose", "motion.approvalPurpose", "motion.logs", "motion.purchases", "motion.storeNotices",
+    "motion.providers", "motion.scope", "motion.ageRange", "motion.protectionPurpose", "motion.approvalPurpose", "motion.logs", "motion.purchases", "motion.storeNotices",
     "motion.recording", "motion.backups", "motion.teens", "motion.minorPurchases", "motion.approval", "motion.approvalCopy", "motion.subscriptionStays",
     "motion.receipt", "motion.session", "motion.backupPeriod", "motion.unapproved", "motion.lastUse", "motion.approvalMailDays",
     "motion.requestCounter", "motion.approvalCopyPeriod",
     "motion.support", "motion.trialRecord", "motion.processorDatabase", "motion.processorAccountMail", "motion.processorApprovalMail",
-    "motion.processorHost", "motion.stores", "motion.webForm",
+    "motion.processorHost", "motion.stores", "motion.webForm", "motion.providers",
   ],
   "privacy/lifeos": [
     "lifeos.support", "lifeos.ageTitle", "lifeos.age",
@@ -158,7 +158,9 @@ const parts = Object.entries(LEGAL_TEXT.paragraphs).flatMap(([id, list]) => list
 /** Whether a part is shown while exactly these steps have their day. */
 const shows = ({ when, unless, none }: Pick<(typeof parts)[number], "when" | "unless" | "none">, steps: readonly LegalStep[]) =>
   (!when || when.every((one) => steps.includes(one))) && !unless?.every((one) => steps.includes(one)) && !none?.some((one) => steps.includes(one));
-const withText = parts.flatMap((part) => (part.text ? [{ ...part, text: part.text }] : []));
+/** A text with the company of the tests in it. */
+const filled = (text: Record<Locale, string>) => each((locale) => text[locale].replace("{mailboxCompany}", PRIVACY_NOTICE!.companies.mailbox[COMPANIES.mailbox!][locale]));
+const withText = parts.flatMap((part) => (part.text ? [{ ...part, text: filled(part.text) }] : []));
 
 describe("off", () => {
   it("the switch, the version, the places and the days are empty", () => {
@@ -331,7 +333,7 @@ describe("the day", () => {
     const companies = said.map((text) => [...text.matchAll(/(?:Company: |the company )([A-Z]\w+)/g)].map((match) => match[1]));
     // The last paragraph speaks of all of them.
     expect(companies.map((names) => names.length > 0)).toEqual(said.map((_text, index) => index < said.length - 1));
-    const rows = Object.entries(LEGAL_TEXT.paragraphs).filter(([id]) => id.startsWith("motion.processor") && id !== "motion.processors").map(([, [{ text }]]) => /^[A-Z]\w+/.exec(text!.en)![0]);
+    const rows = Object.entries(LEGAL_TEXT.paragraphs).filter(([id]) => id.startsWith("motion.processor") && id !== "motion.providers").map(([, [{ text }]]) => /^[A-Z]\w+/.exec(filled(text!).en)![0]);
     expect(rows).toHaveLength(4);
     expect(new Set([...companies.flat(), ...rows]).size).toBe(LEGAL_RECIPIENT_NAMES.length);
   });
@@ -346,14 +348,23 @@ describe("the day", () => {
     for (const choice of LEGAL_COMPANY_CHOICES) {
       vi.useRealTimers();
       switchOn(NO_STEPS, FIRST, places, startsOf(NO_STEPS), true, RECIPIENTS, { ...COMPANIES, [name]: choice });
-      const { privacy } = await render(["privacy"]);
+      const { privacy, motion } = await render(["privacy", "motion"]);
       const other = LEGAL_COMPANY_CHOICES.find((one) => one !== choice)!;
       for (const locale of SUPPORTED_LOCALES) {
         expect(privacy[locale], locale).toContain(escaped(PRIVACY_NOTICE!.companies[name][choice][locale]));
         expect(privacy[locale], locale).not.toContain(escaped(PRIVACY_NOTICE!.companies[name][other][locale]));
+        // The app privacy page names the mailbox, too.
+        expect(motion[locale].includes(escaped(PRIVACY_NOTICE!.companies[name][choice][locale])), locale).toBe(name === "mailbox");
+        expect(motion[locale], locale).not.toContain(escaped(PRIVACY_NOTICE!.companies[name][other][locale]));
       }
     }
   }, 60_000);
+
+  it("knows which step builds on which", () => {
+    expect(LEGAL_STEP_AFTER).toEqual({
+      approvalByLink: "approvalRefusal", approvalCleanup: "approvalRecords", approvalRefusal: "approvalRecords", counterCleanup: "approvalRecords",
+    });
+  });
 
   it.each(Object.entries(LEGAL_STEP_AFTER) as [LegalStep, LegalStep][])("refuses %s without %s or before it", (step, earlier) => {
     const ready = Object.fromEntries(before(earlier).map((name) => [name, FIRST]));
@@ -566,6 +577,25 @@ describe("on", () => {
         // The request counter is not on the page before its first step.
         const count = id === "motion.requestCounter" && !steps.includes("approvalRecords") ? 0 : 1;
         expect(list.filter((part) => shows(part, steps)).length, `${id}: ${steps}`).toBe(count);
+      }
+    }
+  });
+
+  it("each fact of the approval stands in the text only from its own step on", () => {
+    // Read in the words, so that a text under the wrong step is seen: [words, shown while these steps have their day].
+    const facts: [ParagraphId, string, (steps: readonly LegalStep[]) => boolean][] = [
+      ["motion.approval", "we count approval requests", (steps) => steps.includes("approvalRecords")],
+      ["motion.approval", "an automatic cleanup job deletes the digest", (steps) => steps.includes("approvalCleanup")],
+      ["motion.approval", "if declined, the account is deleted", (steps) => !steps.includes("approvalRefusal")],
+      ["motion.approval", "A refusal is final", (steps) => steps.includes("approvalRefusal")],
+      ["motion.approval", "Take the approval back", (steps) => steps.includes("approvalByLink")],
+      ["motion.requestCounter", "automatic cleanup job within 30 days", (steps) => steps.includes("counterCleanup")],
+      ["motion.receipt", "then deleted by an automatic cleanup job", (steps) => steps.includes("receipt")],
+    ];
+    for (const [id, words, expected] of facts) {
+      for (const steps of allowed) {
+        const shown = LEGAL_TEXT.paragraphs[id].filter((part) => shows(part, steps)).map(({ text }) => text?.en ?? "").join(" ");
+        expect(shown.includes(words), `${id} "${words}": ${steps}`).toBe(expected(steps));
       }
     }
   });
