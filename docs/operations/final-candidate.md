@@ -22,13 +22,14 @@ the steps write lie outside the checkout.
 |---|---|---|---|
 | 1 | **Two clean outputs.** Actions > "Two clean outputs of one commit" > Run workflow, on main while `<commit>` is its newest commit, or on a branch that points at it | Git manager | `SAME` in the job "The two outputs are the same" |
 | 2 | **What GitHub knows.** `node scripts/ops/last-reading.mjs ask <commit>` prints the reading commands; they write `../github.json` | Git manager | the file exists |
-| 3 | **The reading list.** `node scripts/ops/last-reading.mjs read <commit> --github ../github.json --items <task table> --sheet ../sheet.json --candidate` | operator | `CANDIDATE · NOTHING OPEN, ALL READ` |
-| 4 | **Build and list.** `node scripts/cloudflare-profile.mjs build-production`, then `node scripts/ops/release-list.mjs make ../release.json` | operator | `LIST WRITTEN`, without the word rehearsal |
-| 5 | **Signature** of `../release.json`, see below | founder | the file `release.json.sig` exists |
-| 6 | **Check, right before the deploy.** `node scripts/ops/release-list.mjs check ../release.json --expect-sha <commit> --signature ../release.json.sig` | operator | `SAME AND SIGNED` |
+| 3 | **The reading list.** `node scripts/ops/last-reading.mjs read <commit> --github ../github.json --items <task table> --candidate` | operator | `CANDIDATE · NOTHING OPEN`; what it counts "for later" is read by a person |
+| 4 | **Build and list.** `node scripts/cloudflare-profile.mjs build-production`, then `node scripts/ops/release-list.mjs make ../release-<commit>.json` | operator | `LIST WRITTEN`, without the word rehearsal |
+| 5 | **Signature** of that file, see below | founder | the same name with `.sig` exists |
+| 6 | **Check, right before the deploy.** `node scripts/ops/release-list.mjs check ../release-<commit>.json --expect-sha <commit> --signature ../release-<commit>.json.sig` | operator | `SAME AND SIGNED` |
 | 7 | **The same command once more, right after the deploy**: what was handed over is still what was signed | operator | `SAME AND SIGNED` |
 
-Any other answer is a stop. A new commit, however small, starts again at step 1. The list, the signature and the reading are
+The signed output is the one that is deployed: after step 4 nothing is built again in that checkout, because each build draws
+new names. If it was built again, steps 4 to 6 are done again. Any other answer is a stop. A new commit, however small, starts again at step 1. The list, the signature and the reading are
 kept with the record of the day, outside this repository.
 
 ## 1. Two clean outputs (`scripts/ops/clean-builds.mjs`)
@@ -61,7 +62,7 @@ The list is what gets signed: one small text that fixes every file. Only the fou
 key is never in this repository, in GitHub or with an assistant. The public line is in `scripts/ops/release-signers.txt`. **No key
 is named there today, so every signature is refused.**
 
-Once, before the last commit is named (the line below is a change of its own, reviewed, and part of that commit):
+Once, before the last commit is named (its line is a reviewed change of its own, in an earlier commit):
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/yulalab-release -C ""    # asks for a password: do not leave it empty; keep both in the password manager
@@ -71,10 +72,10 @@ cat ~/.ssh/yulalab-release.pub                           # only this line is giv
 In `release-signers.txt` it becomes `yula-lab-release namespaces="yulalab-release" ssh-ed25519 <key>`. A hardware key works too
 (`-t ed25519-sk`); it then also needs a touch for each signature.
 
-For each list, after comparing its SHA-256 with the one the operator read out (`shasum -a 256 release.json`):
+For each list, after comparing its SHA-256 with the one the operator read out (`shasum -a 256 release-<commit>.json`):
 
 ```bash
-ssh-keygen -Y sign -f ~/.ssh/yulalab-release -n yulalab-release release.json    # writes release.json.sig
+ssh-keygen -Y sign -f ~/.ssh/yulalab-release -n yulalab-release release-<commit>.json    # writes the .sig beside it
 ```
 
 A lost or seen key: its line is replaced by a reviewed change, which is a new last commit.
@@ -94,12 +95,15 @@ account, no network and no new package, and the act stays the founder's.
 | Exceptions | `docs/security/components.json` | no end date, or it has passed |
 | Receipts | `.github/ci/reviewed` and its history | the file is newer than its receipt, or the hash was renewed after the last change of the reason |
 
-What was not given is `NOT READ`, and `NOT READ` is never good. Rows that can only be read after the signature or the move are counted
+What was not given is `NOT READ`, and `NOT READ` is never good. The panels are the one exception: their settings are entered on the
+day itself, so without `--sheet` they are counted "for later" and read in step 5 of the day (`cut-over-check.mjs check`). With a
+sheet they are read here. Rows that can only be read after the signature or the move are counted
 apart and do not hold the candidate back. The state of a job and the words in the tables are taken as they stand: the command does not
 judge whether a "met" is true.
 
 ## Not proven here
 
+- That nobody deploys an unsigned output: the deploy guard does not ask for the list. Steps 6 and 7 are done by a person.
 - That a Mac and GitHub's Linux machine make the same output. The comparison is Linux with Linux; what goes live is what the
   signed list says, built on the operator's machine.
 - That wrangler's bundle, made while uploading, is the same twice. The list covers the built files;

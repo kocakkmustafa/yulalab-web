@@ -1,8 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
-import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, readAcceptance, readExceptions, readGates, readItems, reasonsLeftBehind, verdict } from "../scripts/ops/last-reading.mjs";
+import { afterEach, describe, expect, it } from "vitest";
+import { checkCandidate } from "../scripts/ops/cut-over-check.mjs";
+import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readReceipts, readSwitches, reasonsLeftBehind, verdict } from "../scripts/ops/last-reading.mjs";
 
 /* YL-084: the reading list says "ok" only for what it was shown and found good. Not given is "NOT READ", everything else is open. */
 
@@ -49,6 +52,16 @@ describe("gates", () => {
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual(expect.arrayContaining(["lint, typecheck, unit, Next build, localhost e2e, raw audit", "Production-mode localhost e2e shard 4/4", "Clean output first", "Clean output second", "The two outputs are the same"]));
     expect(names.join("\n")).not.toContain("${{");
+    // Every job of ci.yml is expected but the one that reads the title of a pull request.
+    const only = (text: string) => jobNames(`name: W\njobs:\n  a:\n    if: ${text}\n`).length;
+    expect(only("github.event_name == 'pull_request' || github.event_name == 'push'")).toBe(1);
+    expect(only("${{ github.event_name == 'pull_request' }}")).toBe(0);
+    expect(only("github.event_name == 'pull_request' && x || y")).toBe(1);
+    const ci = readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8");
+    const ids = [...ci.slice(ci.indexOf("\njobs:")).matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
+    const lost = ids.filter((id) => !jobNames(ci).some((j) => (j as { id?: string }).id === id));
+    expect(ids.length).toBeGreaterThan(10);
+    expect(lost).toEqual(["deploy-gate"]);
     const made = jobNames(`name: W\njobs:\n  a:\n    strategy: { matrix: { n: [1, 2] } }\n  b:\n    name: B \${{ matrix.x }}\n    strategy: { matrix: { include: [{ x: p }, { x: q }] } }\n  c:\n    if: github.event_name == 'pull_request'\n  d:\n    continue-on-error: true\n`);
     expect(made.map((j) => [j.name, j.blocks])).toEqual([["a (1)", true], ["a (2)", true], ["B p", true], ["B q", true], ["d", false]]);
   });
@@ -68,7 +81,7 @@ describe("conditions", () => {
   const at = (hash: string) => C.startsWith(hash);
   it.each([
     ["met (job `x`)", null], ["not applicable", null], ["after switch: WEB-007", "later"], ["after signature: YL-084", "later"],
-    ["after switch; open: P0", "OPEN"], ["met; gap left: WEB-1", "OPEN"], ["met (not verified here)", "OPEN"], ["`x|y` | open", "OPEN"],
+    ["after switch; open: P0", "OPEN"], ["met; gap left: WEB-1", "OPEN"], ["met (A); one form fails (WEB-1)", "OPEN"], ["met (`src/app/(site)/x`)", null], ["met (not verified here)", "OPEN"], ["`x|y` | open", "OPEN"],
     ["met, except one thing", "OPEN"], ["met for A; B: open: WEB-1", "OPEN"], ["met; live run waits for founder: data", "OPEN"], ["met, not verified here", "OPEN"],
     ["in the code", "OPEN"], ["not verified", "OPEN"], ["", "OPEN"], ["metal", "OPEN"],
   ])("acceptance row %j: %s", (status, state) => {
@@ -98,6 +111,64 @@ it("a receipt whose hash was renewed after its reason is found; the newest chang
   expect([...reasonsLeftBehind(log)]).toEqual([["a", "new"]]);
 });
 
+describe("in a made-up repository", () => {
+  const made: string[] = [];
+  afterEach(() => made.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+  const repo = () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "yl084-read-"));
+    made.push(dir);
+    const git = (...args: string[]) => {
+      const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) as NodeJS.ProcessEnv;
+      const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "protocol.file.allow=always", ...args], { cwd: dir, env, encoding: "utf8" });
+      if (r.status !== 0) throw new Error(r.stderr);
+      return r.stdout.trim();
+    };
+    const commit = (files: Record<string, string>) => {
+      for (const [file, text] of Object.entries(files)) { mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); writeFileSync(path.join(dir, file), text); }
+      git("add", "-A");
+      git("commit", "-q", "-m", "x");
+      return git("rev-parse", "HEAD");
+    };
+    git("init", "-q", "-b", "main");
+    return { dir, git, commit };
+  };
+  const receipt = (file: string, text: string, reason: string) => ({ [`.github/ci/reviewed/p-${file}.json`]: `${JSON.stringify({ path: file, candidateSha256: createHash("sha256").update(text).digest("hex"), reason }, null, 2)}\n` });
+
+  it("finds a receipt older than its file and one with an old reason; without history that second question is not read", () => {
+    const { dir, git, commit } = repo();
+    commit({ a: "1", b: "1", c: "1", ...receipt("a", "1", "ra"), ...receipt("b", "1", "rb"), ...receipt("c", "1", "rc") });
+    expect(states(readReceipts(dir))).toEqual(["ok"]);
+    commit({ a: "2", b: "2", c: "2", ...receipt("b", "2", "rb"), ...receipt("c", "2", "rc, new") });
+    expect(readReceipts(dir).map((p) => [p.state, p.text.split(":")[0]])).toEqual([["ok", "1 of 3 receipts are as new as their file"], ["OPEN", "a"], ["OPEN", "b"]]);
+    commit({ ...receipt("b", "2", "rb, now about the change") });
+    expect(states(readReceipts(dir))).toEqual(["ok", "OPEN"]);
+    git("clone", "-q", "--depth", "1", `file://${dir}`, "shallow");
+    expect(states(readReceipts(path.join(dir, "shallow")))).toEqual(["ok", "OPEN", "NOT READ"]);
+  });
+
+  it("the table speaks for a later commit only when nothing but the table, receipts and the pin changed, and only forward", () => {
+    const { dir, commit } = repo();
+    const first = commit({ a: "1" });
+    const table = commit({ "docs/operations/acceptance-2.0.md": "x", ".github/ci/tree-pin.txt": "x", ...receipt("t", "x", "r") });
+    expect(onlyTableSince(dir, first.slice(0, 8), table)).toBe(true);
+    expect(onlyTableSince(dir, table, first)).toBe(false);
+    expect(onlyTableSince(dir, "0".repeat(40), table)).toBe(false);
+    expect(onlyTableSince(dir, first, commit({ a: "2" }))).toBe(false);
+  });
+});
+
+it("shows everything that is red in the check of the day, with or without a sheet, and says when the panels were not read", () => {
+  for (const sheet of [null, "{}"]) {
+    const { red } = checkCandidate(root, sheet, { build: false, commit: C });
+    const points = readSwitches(root, sheet, C);
+    const open = points.filter((p) => p.state === "OPEN" && !p.text.startsWith("signing key"));
+    expect(open).toHaveLength(red.length);
+    expect(points.some((p) => p.state === "later" && p.text.includes("panels were not read"))).toBe(sheet === null);
+    expect(points.some((p) => /^code PRIVACY_NOTICE_LIVE = (true|false) \(/.test(p.text))).toBe(true);
+    expect(points.filter((p) => p.text.startsWith("signing key"))).toHaveLength(1);
+  }
+}, 60_000);
+
 it("reads the switches that lie in the code", () => {
   expect(codeSwitches({ "a.ts": "export const A_LIVE = false;\nexport const B_ON: boolean = true;\nexport const n = true;\nconst C_X = true;" })).toEqual(["A_LIVE = false (a.ts:1)", "B_ON = true (a.ts:2)"]);
 });
@@ -105,7 +176,7 @@ it("reads the switches that lie in the code", () => {
 describe("the answer", () => {
   const parts = (...s: string[]) => [{ title: "t", points: s.map((state) => ({ state, text: "x" })) }];
   it("is good only when nothing is open and nothing unread, and names a rehearsal", () => {
-    expect(verdict(parts("ok", "later"), true)).toEqual({ green: true, line: "CANDIDATE · NOTHING OPEN, ALL READ · 1 only later, after the signature or the move" });
+    expect(verdict(parts("ok", "later"), true)).toEqual({ green: true, line: "CANDIDATE · NOTHING OPEN · 1 for later: after the signature, on the day or after the move" });
     expect(verdict(parts("ok", "NOT READ"), true).green).toBe(false);
     expect(verdict(parts("ok", "OPEN"), false)).toEqual({ green: false, line: "REHEARSAL, not the candidate · NOT READY · 1 open, 0 not read" });
   });

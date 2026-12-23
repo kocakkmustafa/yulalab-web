@@ -69,10 +69,10 @@ In a clean checkout of main, after the Git manager's fetch:
 ```bash
 pnpm install --frozen-lockfile
 node scripts/cloudflare-profile.mjs build-production
-node scripts/ops/release-list.mjs make ../release.json   # the founder signs it: final-candidate.md
+node scripts/ops/release-list.mjs make ../release-<commit>.json   # the founder signs it: final-candidate.md
 node scripts/ops/cut-over-check.mjs candidate --expect-sha <commit>   # must end with CANDIDATE GREEN (cut-over.md)
 node scripts/cloudflare-proof.mjs production   # must end with 0 failed
-node scripts/ops/release-list.mjs check ../release.json --expect-sha <commit> --signature ../release.json.sig   # SAME AND SIGNED; once more after the deploy
+node scripts/ops/release-list.mjs check ../release-<commit>.json --expect-sha <commit> --signature ../release-<commit>.json.sig   # SAME AND SIGNED; once more after the deploy
 export CLOUDFLARE_ACCOUNT_ID=...   # Workers & Pages > overview; not a secret, kept out of the repository
 CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-cloudflare deploy --config wrangler.production.jsonc --message "$(git rev-parse HEAD)"
 ```

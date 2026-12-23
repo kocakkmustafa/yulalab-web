@@ -28,6 +28,7 @@ const TABLE = "docs/operations/acceptance-2.0.md";
 
 const point = (state, text) => ({ state, text });
 const [OK, OPEN, UNREAD, LATER] = ["ok", "OPEN", "NOT READ", "later"];
+const gitIn = (root) => (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 29 });
 const yaml = (text) => createRequire(import.meta.url)("../../node_modules/.pnpm/node_modules/yaml").parse(text);
 
 /** Names of the jobs a workflow makes on main, with every shard; jobs that only a pull request starts are left out. */
@@ -35,7 +36,9 @@ export function jobNames(text) {
   const { name: workflow, jobs } = yaml(text);
   const out = [];
   for (const [id, job] of Object.entries(jobs)) {
-    if (/event_name\s*==\s*'pull_request'/.test(String(job.if ?? ""))) continue;
+    // Only with this condition alone, or joined to others by "and": then main never starts the job.
+    const when = String(job.if ?? "").replace(/^\$\{\{|\}\}$/g, "").replace(/\([^()]*\)/g, "()").trim();
+    if (/^github\.event_name == 'pull_request'( &&|$)/.test(when) && !when.includes("||")) continue;
     const { include, exclude, ...axes } = job.strategy?.matrix ?? {};
     if (exclude) throw new Error(`${id}: a matrix with "exclude" is not known here`);
     let rows = Object.entries(axes).reduce((all, [key, values]) => all.flatMap((r) => values.map((v) => ({ ...r, [key]: v }))), [{}]);
@@ -44,7 +47,7 @@ export function jobNames(text) {
       const own = String(job.name ?? id);
       const name = own.replace(/\$\{\{\s*matrix\.([\w-]+)\s*\}\}/g, (_all, key) => String(row[key]));
       const shown = own === name && Object.keys(row).length ? `${name} (${Object.values(row).join(", ")})` : name;
-      out.push({ workflow, name: shown, blocks: job["continue-on-error"] !== true });
+      out.push({ id, workflow, name: shown, blocks: job["continue-on-error"] !== true });
     }
   }
   return out;
@@ -94,7 +97,7 @@ export function readAcceptance(text, readAt) {
     if (cells.length !== 5 || cells[0] || cells[4]) { out.push(point(OPEN, `${part}: a row could not be read: ${line.slice(0, 120)}`)); continue; }
     if ((cells[1] === "Row" && status === "Status") || cells.slice(1, 4).every((c) => /^:?-+:?$/.test(c))) continue;
     const rest = /\b(open|waits for founder|not verified)\b/.test(status);
-    if (!rest && /^(met|not applicable|not required)( \(.*\))?$/.test(status)) met += 1;
+    if (!rest && /^(met|not applicable|not required)( \((?:[^()]|\([^()]*\))*\))?$/.test(status)) met += 1;
     else out.push(point(!rest && /^after (switch|signature)\b/.test(status) ? LATER : OPEN, `${part} › ${cells[1]}: ${status.slice(0, 160)}`));
   }
   if (!met && !out.length) return [point(OPEN, "acceptance table: no row could be read")];
@@ -153,7 +156,7 @@ export function reasonsLeftBehind(log) {
   return new Map([...seen].filter(([, v]) => !v.fresh).map(([f, v]) => [f, v.at]));
 }
 
-function readReceipts(root, git) {
+export function readReceipts(root, git = gitIn(root)) {
   const names = readdirSync(path.join(root, RECEIPTS)).filter((f) => f.endsWith(".json")).sort();
   const shallow = git("rev-parse", "--is-shallow-repository").trim() !== "false";
   const behind = shallow ? new Map() : reasonsLeftBehind(git("-c", "core.quotePath=false", "log", "--first-parent", "-m", "-p", "--no-renames", "--no-ext-diff", "--format=commit:%h", "--", RECEIPTS));
@@ -181,7 +184,7 @@ export function codeSwitches(files) {
   })).sort();
 }
 
-function readSwitches(root, sheet, commit, git) {
+export function readSwitches(root, sheet, commit, git = gitIn(root)) {
   const { red, rows } = checkCandidate(root, sheet, { build: false, commit });
   const { vars } = readProfile(root, "production");
   const out = rows.map((r) => point(r.ok ? OK : OPEN, `${r.place} ${r.name}: ${r.place !== "file" ? r.word : vars[r.name] ?? "not in the file, so off"}`));
@@ -193,7 +196,7 @@ function readSwitches(root, sheet, commit, git) {
   out.push(...codeSwitches(Object.fromEntries(files.map((f) => [f, readFileSync(path.join(root, f), "utf8")]))).map((s) => point(OK, `code ${s}`)));
   const keyed = readFileSync(path.join(root, SIGNERS), "utf8").split("\n").some((l) => l.trim() && !l.startsWith("#"));
   out.push(point(keyed ? OK : OPEN, `signing key: ${keyed ? "named" : "none is named, so the list of this commit cannot be signed"} (${SIGNERS})`));
-  if (sheet === null) out.push(point(UNREAD, "the settings in the panels (no --sheet file; cut-over-check.mjs sheet makes an empty one)"));
+  if (sheet === null) out.push(point(LATER, "the settings in the panels were not read here (no --sheet file); they are entered in steps 3 to 5 of the day and read by `cut-over-check.mjs check`"));
   return out;
 }
 
@@ -206,17 +209,18 @@ while read -r id; do
 done < ../runs.txt > ../jobs.txt
 jq -n --arg read "$(date -u +%FT%TZ)" --slurpfile required ../required.json --slurpfile jobs ../jobs.txt '{commit: "${commit}", read: $read, required: $required[0], jobs: $jobs}' > ../github.json`;
 
+/** The table cannot name the commit it lies in. It names the one it was read at, and only the table may have changed since. */
+export function onlyTableSince(root, hash, commit) {
+  const git = gitIn(root);
+  try {
+    git("merge-base", "--is-ancestor", hash, commit);
+    return git("diff", "--name-only", "--no-renames", hash, commit).split("\n").filter(Boolean).every((f) => f === TABLE || f === ".github/ci/tree-pin.txt" || f.startsWith(`${RECEIPTS}/`));
+  } catch { return false; }
+}
+
 /** The whole reading: `[{ title, points }]`. */
 export function read(root, commit, { github = null, items = null, sheet = null, today }) {
-  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 29 });
   const file = (f) => readFileSync(path.join(root, f), "utf8");
-  // The table cannot name the commit it lies in: it names the one it was read at, and only the table may have changed since.
-  const readAt = (hash) => {
-    try {
-      git("merge-base", "--is-ancestor", hash, commit);
-      return git("diff", "--name-only", "--no-renames", hash, commit).split("\n").filter(Boolean).every((f) => f === TABLE || f === ".github/ci/tree-pin.txt" || f.startsWith(`${RECEIPTS}/`));
-    } catch { return false; }
-  };
   const { problems, head } = checkSource(root);
   const source = problems.map((p) => point(OPEN, p));
   if (head !== commit) source.unshift(point(OPEN, "source: the checked-out commit is not the one named"));
@@ -225,10 +229,10 @@ export function read(root, commit, { github = null, items = null, sheet = null, 
     { title: "Commit", points: source.length ? source : [point(OK, `clean, on main, packages of the lockfile`)] },
     { title: `Gates on GitHub${github?.read ? `, read ${github.read}` : ""}`, points: readGates(expected, github, commit) },
     { title: "Conditions: tasks", points: readItems(items) },
-    { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), readAt) },
-    { title: "Switches and their values", points: readSwitches(root, sheet, commit, git) },
+    { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), (hash) => onlyTableSince(root, hash, commit)) },
+    { title: "Switches and their values", points: readSwitches(root, sheet, commit) },
     { title: "Named exceptions", points: readExceptions(JSON.parse(file("docs/security/components.json")).exceptions ?? [], today) },
-    { title: "Review receipts", points: readReceipts(root, git) },
+    { title: "Review receipts", points: readReceipts(root) },
   ];
 }
 
@@ -236,8 +240,8 @@ export function verdict(parts, candidate) {
   const count = (state) => parts.flatMap((p) => p.points).filter((p) => p.state === state).length;
   const [open, unread, later] = [count(OPEN), count(UNREAD), count(LATER)];
   const what = candidate ? "CANDIDATE" : "REHEARSAL, not the candidate";
-  const after = later ? ` · ${later} only later, after the signature or the move` : "";
-  return { green: !open && !unread, line: open || unread ? `${what} · NOT READY · ${open} open, ${unread} not read${after}` : `${what} · NOTHING OPEN, ALL READ${after}` };
+  const after = later ? ` · ${later} for later: after the signature, on the day or after the move` : "";
+  return { green: !open && !unread, line: open || unread ? `${what} · NOT READY · ${open} open, ${unread} not read${after}` : `${what} · NOTHING OPEN${after}` };
 }
 
 function main([mode, commit, ...rest]) {

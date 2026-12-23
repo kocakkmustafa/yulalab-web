@@ -1,6 +1,6 @@
 # yulalab.com 2.0 acceptance table (YENİ-34)
 
-Candidate commit: **to be filled at release** (the 40-hex SHA of the `release:` commit; every row below is re-read against that SHA).
+Candidate commit: **to be filled at release** (the main commit every row below is re-read at; the last commit then adds only this table to it, [`final-candidate.md`](final-candidate.md)).
 State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green `main` CI run read read-only with `gh run list --branch main --workflow ci.yml --limit 3`: **49796546462** (merge #361, success, 21m41s), earlier 49786476040 (#357) and 49779389279 (#355), all success. Security scan on the same tip: run 49796546435, success. No test was re-run for this table; "met" below means the guard exists on `main` and the green CI run above covers it.
 
 ## How the table is used
