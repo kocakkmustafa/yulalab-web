@@ -230,3 +230,14 @@ describe("the emblem", () => {
     expect(height + padding[0] + padding[2]).toBeGreaterThanOrEqual(24);
   });
 });
+
+it("the opening card says one sentence, however long it takes", async () => {
+  const { find, copy } = await openCard("en", 20);
+  const said = new Set<string>();
+  for (let step = 0; step < 90 && find("[data-yula-loader]"); step += 1) {
+    said.add(find("[data-yula-loader] [role='status'] [class*='srOnly']").textContent!);
+    if (step === 40) drawn();
+    await flush(50);
+  }
+  expect([...said], "empty at first: a live region says what comes into it").toEqual(["", copy.loader[0]]);
+});
