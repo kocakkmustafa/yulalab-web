@@ -213,7 +213,7 @@
       "braavolabs": {
         "label": "Şeffaf maliyet",
         "title": "Her ajan, her token, her saniye.",
-        "claim": "Her iş akışı çalıştırması; hangi ajanın hangi aracı çağırdığını, kaç token harcadığını ve hangi karara mal olduğunu açık panelde gösterir. Maliyet kaydı kullanımı izlemenize yardımcı olur; gerçek ücretler sağlayıcınıza bağlıdır.",
+        "claim": "Her iş akışı çalıştırması; hangi ajanın hangi aracı çağırdığını, kaç token harcadığını ve bunları hangi karar için harcadığını açık panelde gösterir. Maliyet kaydı kullanımı izlemenize yardımcı olur; gerçek ücretler sağlayıcınıza bağlıdır.",
         "proof": "→ Primitifler · sağlayıcılar · ürün sayfasında tarihli kanıtlar",
         "detailLabel": "Denetim izi",
         "detailBody": "Her araç çağrısı ve her karar ayrı satır olarak kaydedilir; parayla ilgili işlemler açık insan onayı gerektirir. Çalıştırmanın tamamını CSV / JSON olarak indirip kendi muhasebenizle eşleştirebilirsiniz."
@@ -559,7 +559,7 @@
     "message": "Mesaj",
     "website": "Web sitesi",
     "consent": "{version} tarihli gizlilik metnini okudum.",
-    "consentLink": "Gizlilik metnini oku",
+    "consentLink": "Gizlilik metnini okuyun",
     "submit": "Gönder",
     "sending": "Gönderiliyor…",
     "sentEyebrow": "Alındı",

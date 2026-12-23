@@ -64,7 +64,7 @@ export const braavolabs: ProjectConfig = {
     {
       title: { tr: "Şeffaf maliyet", en: "Transparent cost" },
       description: {
-        tr: "Her ajan, her token, her saniye — kim ne harcadı, hangi karara mal oldu, açık panelde.",
+        tr: "Her ajan, her token, her saniye — kim ne harcadı, hangi karar için harcadı, açık panelde.",
         en: "Every agent, every token, every second — who spent what for which decision, in plain view.",
       },
       icon: "FileSearch",

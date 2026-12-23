@@ -1295,7 +1295,7 @@
           "completed": "Uruchomienie zapisane w ścieżce audytu. Szkice oznaczone jako wysłane (symulacja, nic nie wysłano).",
           "skipped": "Pominięto, bo bramka została odrzucona. Nic nie jest zapisywane ani wysyłane."
         },
-        "tool": "1 wywołanie: zapis do dziennika audytu (zmyślone narzędzie)",
+        "tool": "1 wywołanie: zapis do ścieżki audytu (zmyślone narzędzie)",
         "input": "uruchomienie: demo-run-0001",
         "output": {
           "queued": "nie rozpoczęto",

@@ -1058,7 +1058,7 @@
           "title": "Kontrolle und Freigabe",
           "lead": "Was die Einträge dazu sagen, wer entscheidet.",
           "lines": {
-            "braavolabs": "Schritte, die Geld kosten, warten auf eine ausdrückliche Freigabe durch einen Menschen, und jeder Schritt erscheint im Audit-Protokoll. Rollen, Berechtigungen und harte Budgetgrenzen.",
+            "braavolabs": "Schritte, die Geld kosten, warten auf eine ausdrückliche Freigabe durch einen Menschen, und jeder Schritt erscheint im Prüfprotokoll. Rollen, Berechtigungen und harte Budgetgrenzen.",
             "lifeos": "Gesundheitsdaten werden nur mit Ihrer Erlaubnis gelesen. Online-KI ist optional: Wenn sie in der App angeboten wird und Sie sie nutzen, wird der auf dem Bildschirm angezeigte Text, den Sie freigeben, zur Verarbeitung gesendet, wie es die Datenschutzerklärung beschreibt."
           }
         },
@@ -1211,7 +1211,7 @@
   "braavolabsRunDemo": {
     "kicker": "Synthetischer Ablauf eines Agenten",
     "title": "Eine Agentenausführung Schritt für Schritt durchgehen.",
-    "intro": "Ein erfundener Lauf eines KI-Agenten, als Prüfspur dargestellt: jeder Schritt mit Status, Zeit und Kosten. Öffnen Sie einen Schritt für Details. Ein Schritt wartet auf die Freigabe durch eine Person.",
+    "intro": "Ein erfundener Lauf eines KI-Agenten, als Prüfprotokoll dargestellt: jeder Schritt mit Status, Zeit und Kosten. Öffnen Sie einen Schritt für Details. Ein Schritt wartet auf die Freigabe durch eine Person.",
     "note": "Ein kleiner Test, nicht der echte Braavolabs-Bildschirm. Der Lauf, die Werkzeugaufrufe und alle Zahlen sind erfunden. Hier wird kein Modell, kein Kundensystem und kein Netzwerk aufgerufen, und die Kosten sagen nichts über echte Preise oder Geschwindigkeit.",
     "badge": "Synthetisches Beispiel",
     "timelineLabel": "Schritte der Ausführung",
@@ -1291,8 +1291,8 @@
         "name": "Speichern und abschließen",
         "summary": {
           "queued": "In der Warteschlange, bis das Tor genehmigt ist.",
-          "running": "Speichert den Lauf in der Prüfspur und markiert die Entwürfe als gesendet (simuliert).",
-          "completed": "Lauf in der Prüfspur gespeichert. Entwürfe als gesendet markiert (simuliert, nichts wurde gesendet).",
+          "running": "Speichert den Lauf im Prüfprotokoll und markiert die Entwürfe als gesendet (simuliert).",
+          "completed": "Lauf im Prüfprotokoll gespeichert. Entwürfe als gesendet markiert (simuliert, nichts wurde gesendet).",
           "skipped": "Übersprungen, weil das Tor abgelehnt wurde. Nichts wird gespeichert oder gesendet."
         },
         "tool": "1 Aufruf: Schreiben ins Prüfprotokoll (erfundenes Werkzeug)",

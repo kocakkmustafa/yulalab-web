@@ -20,7 +20,7 @@ export const company: CompanyConfig = {
     en: "Yula Lab is an independent product lab designing AI-native, data-driven products that simplify everyday life — each crafted at the intersection of aesthetics, ethics, and impact.",
   },
   vision: {
-    tr: "İnsanların hayatını anlamlı şekilde iyileştiren, yapay zekanın en iyi yanlarını gündelik hayata taşıyan bir ürün ailesi kurmak.",
+    tr: "İnsanların hayatını anlamlı şekilde iyileştiren, yapay zekânın en iyi yanlarını gündelik hayata taşıyan bir ürün ailesi kurmak.",
     en: "Build a family of products that meaningfully improves human life by bringing the best of AI into everyday hands.",
   },
   mission: {
