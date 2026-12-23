@@ -260,12 +260,12 @@ describe("comparison against a fake host", () => {
 
 describe("right after a change (--settle)", () => {
   /** A host whose answers depend on the seconds since the change; the clock moves only while the script sleeps. */
-  async function after(change: (at: number, p: string, a: Answer) => Answer) {
+  async function after(change: (at: number, p: string, a: Answer) => Answer, oldHostSeconds?: number) {
     let at = 0;
     const said: string[] = [];
     const { fetchImpl } = fakeHost((p, a) => change(at, p, a));
-    const { ok } = await settle(BASE, { fetchImpl, expectSha: SHA, now: () => at, sleep: async (s) => void (at += s), say: (line) => said.push(line) });
-    return { ok, at, said };
+    const { result } = await settle(BASE, { fetchImpl, expectSha: SHA, oldHostSeconds, now: () => at, sleep: async (s) => void (at += s), say: (line) => said.push(line) });
+    return { ok: result === "green", result, at, said };
   }
   const old = (p: string, a: Answer) =>
     p === "/version.json" ? { ...a, body: JSON.stringify({ sha: "e".repeat(40) }) } : p === "/accessibility" ? { ...a, status: 404 } : a;
@@ -296,6 +296,48 @@ describe("right after a change (--settle)", () => {
     expect(await after((_s, p, a) => change(p, a))).toMatchObject({ ok: false, at: 0 });
   });
 
+  /** The old host: an older build with its own headers, no health route of ours and no security.txt. */
+  const oldHost = (p: string, a: Answer): Answer => {
+    const headers = { "content-type": "text/html", server: "Netlify", "x-nf-request-id": "01" };
+    return p === "/api/health" || p.startsWith("/.well-known/") ? { status: 404, headers, body: "" } : p === "/version.json" ? { status: 200, headers, body: "<html>" } : { ...a, headers: { ...a.headers, ...headers } };
+  };
+
+  it("after a move the old host may answer for the time of its record: never red, never green, then two minutes and two clean runs", async () => {
+    const { result, at, said } = await after((s, p, a) => (s < 3_600 ? oldHost(p, a) : a), 75 * 60);
+    expect([result, at]).toEqual(["green", 3_580 + 120 + 20]);
+    expect(said[0]).toMatch(/^0 s: wait, \d+ of \d+ answers come from the old host$/);
+  });
+
+  it("the old host still there after its time is not decided, and a perfect old host is not green", async () => {
+    expect(await after((_s, p, a) => oldHost(p, a), 600)).toMatchObject({ result: "old host", at: 600 });
+    expect(await after((_s, _p, a) => ({ ...a, headers: { ...a.headers, server: "Netlify" } }))).toMatchObject({ result: "old host", at: 120 });
+  });
+
+  it("while the old host answers, an error of either host is still red at once", async () => {
+    expect(await after((s, p, a) => (s === 200 && p === "/en" ? { ...oldHost(p, a), status: 502 } : oldHost(p, a)), 3_600)).toMatchObject({ result: "red", at: 200 });
+    expect(await after((s, p, a) => (s >= 200 && p === "/en" ? { ...a, status: 500 } : oldHost(p, a)), 3_600)).toMatchObject({ result: "red", at: 200 });
+  });
+
+  it("a build whose pages are nearly all missing is red at once", async () => {
+    expect(await after((_s, p, a) => (p === "/" ? a : { status: 404, headers: {}, body: "" }))).toMatchObject({ result: "red", at: 0 });
+  });
+
+  it("one broken connection is asked again, two are red; without the expected commit it does not start", async () => {
+    const broken = (times: number) => {
+      const { fetchImpl } = fakeHost();
+      let left = times;
+      return (async (url: URL, init: RequestInit) => {
+        if (url.pathname === "/robots.txt" && left-- > 0) throw new TypeError("network");
+        return fetchImpl(url, init);
+      }) as unknown as typeof fetch;
+    };
+    let at = 0;
+    const go = (times: number) => settle(BASE, { fetchImpl: broken(times), expectSha: SHA, now: () => at, sleep: async (s) => void (at += s) });
+    expect((await go(1)).result).toBe("green");
+    expect((await go(2)).result).toBe("red");
+    await expect(settle(BASE, { fetchImpl: broken(0) })).rejects.toThrow("expected commit");
+  });
+
   it("no answer counts at once, a clean row and an old page do not", () => {
     const row = (status: number | "ERR", problems: string[]) => ({ check: buildChecks()[0], status, location: "", problems });
     expect(countsAtOnce(row("ERR", ["request failed: TypeError"]), BASE)).toBe(true);
@@ -306,9 +348,11 @@ describe("right after a change (--settle)", () => {
 
 describe("arguments", () => {
   it("takes an origin and an optional 40-hex SHA, nothing else", () => {
-    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined, settling: false });
-    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA, settling: false });
-    expect(parseArgs([BASE, "--settle", "--expect-sha", SHA])).toEqual({ base: BASE, expectSha: SHA, settling: true });
+    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined, settling: false, oldHostMinutes: undefined });
+    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA, settling: false, oldHostMinutes: undefined });
+    expect(parseArgs([BASE, "--settle", "--expect-sha", SHA])).toEqual({ base: BASE, expectSha: SHA, settling: true, oldHostMinutes: undefined });
+    expect(parseArgs([BASE, "--expect-sha", SHA, "--settle", "--old-host-minutes", "75"])).toMatchObject({ settling: true, oldHostMinutes: 75 });
+    for (const wrong of [["--settle"], ["--expect-sha", SHA, "--old-host-minutes", "75"], ["--expect-sha", SHA, "--settle", "--old-host-minutes", "0"], ["--expect-sha", SHA, "--settle", "--old-host-minutes"]]) expect(parseArgs([BASE, ...wrong]).error).toBeTruthy();
     expect(parseArgs([]).error).toBeTruthy();
     expect(parseArgs([`${BASE}/en`]).error).toBeTruthy();
     expect(parseArgs([BASE, "--expect-sha", "abc"]).error).toBeTruthy();

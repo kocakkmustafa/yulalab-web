@@ -1,11 +1,14 @@
 // WEB-007: post-switch verification of the critical URL matrix.
-//   node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex>] [--settle]
-// --settle: right after a deploy, a way back or an address change (YL-110). For about two minutes single
-// addresses may still answer from the old build. Until then such a row is "wait", not red; a 5xx, no answer or
-// another site is red at once. Counted from the third minute: green is two runs in a row without a red row.
+//   node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]]
+// --settle [--old-host-minutes <n>]: right after a deploy, a way back or an address change (YL-110); needs --expect-sha.
+// For about two minutes single addresses may still answer from the old build. Until then such a row is "wait", not red;
+// a 5xx, no answer (asked twice) or another site is red at once. Counted from the third minute: green is two runs in a
+// row without a red row. After a move the OLD HOST can answer for as long as its DNS record is stored on the way: its
+// answers are known by their headers, are never red and never green, and the two minutes begin when they end. n: the old
+// record's time plus a margin. Old host still there after that: exit 3, not decided, no reason for a way back.
 // One GET per path (redirects are NOT followed), read-only, no credentials, no
 // dependency beyond Node's own fetch. Prints a table; exit 0 only when every row
-// matches, 1 on any mismatch, 64 on a usage error.
+// matches, 1 on any mismatch, 3 not decided (--settle only), 64 on a usage error.
 //
 // Every expectation below is copied from a test that already pins it (named on each
 // constant); tests/verify-switch.test.ts fails when one of them drifts from its source.
@@ -56,7 +59,7 @@ const localePath = (locale, path) => (locale === "tr" ? path : path === "/" ? `/
 /**
  * @typedef {{ path: string, status: number, kind: string, lang?: string, secure?: boolean,
  *   location?: string, contentType?: RegExp }} Check
- * @typedef {{ fetchImpl?: typeof fetch, expectSha?: string }} VerifyOptions
+ * @typedef {{ fetchImpl?: typeof fetch, expectSha?: string, askTwice?: boolean }} VerifyOptions
  */
 
 /**
@@ -157,28 +160,35 @@ export function compare(check, res, { base, expectSha } = {}) {
  * @param {string} base
  * @param {VerifyOptions} [options]
  */
-export async function verify(base, { fetchImpl = fetch, expectSha } = {}) {
+export async function verify(base, { fetchImpl = fetch, expectSha, askTwice = false } = {}) {
+  const ask = async (check) => {
+    const answer = await fetchImpl(new URL(check.path, base), {
+      method: "GET",
+      redirect: "manual",
+      headers: { "accept-language": "tr" },
+      signal: AbortSignal.timeout(20_000),
+    });
+    return { status: answer.status, headers: answer.headers, body: check.kind === "redirect" ? "" : await answer.text() };
+  };
   const rows = [];
   /** @type {Record<string, unknown>} sha per kind ("health", "version"), when the body had one */
   const shas = {};
   for (const check of buildChecks()) {
     let res;
     try {
-      const answer = await fetchImpl(new URL(check.path, base), {
-        method: "GET",
-        redirect: "manual",
-        headers: { "accept-language": "tr" },
-        signal: AbortSignal.timeout(20_000),
+      res = await ask(check).catch((error) => {
+        if (askTwice) return ask(check); // One broken connection is the network's, two are the site's.
+        throw error;
       });
-      res = { status: answer.status, headers: answer.headers, body: check.kind === "redirect" ? "" : await answer.text() };
     } catch (error) {
-      rows.push({ check, status: "ERR", location: "", problems: [`request failed: ${error instanceof Error ? error.name : "unknown"}`] });
+      rows.push({ check, status: "ERR", location: "", oldHost: false, problems: [`request failed: ${error instanceof Error ? error.name : "unknown"}`] });
       continue;
     }
     rows.push({
       check,
       status: res.status,
       location: res.headers.get("location") ?? "",
+      oldHost: isOldHost(res.headers),
       problems: compare(check, res, { base, expectSha }),
     });
     if (check.kind === "health" || check.kind === "version") {
@@ -200,10 +210,16 @@ export async function verify(base, { fetchImpl = fetch, expectSha } = {}) {
 export const SETTLE_SECONDS = 120;
 const PAUSE_SECONDS = 20;
 
+/** Netlify marks its answers; Cloudflare in front of our Worker sends neither. */
+export function isOldHost(headers) {
+  return headers.has("x-nf-request-id") || /netlify/i.test(headers.get("server") ?? "");
+}
+
 /** The problems no older build of this site explains: a server error, no answer, or another site. They count from the first second. */
-export function countsAtOnce({ check, status, location, problems }, base) {
+export function countsAtOnce({ check, status, location, problems, oldHost = false }, base) {
   if (!problems.length) return false;
   if (status === "ERR" || status >= 500) return true;
+  if (oldHost) return false; // An older build at the old address: it may lack anything.
   if (location) {
     const to = new URL(location, base).origin;
     if (to !== new URL(base).origin && !(check.location ?? "").startsWith(`${to}/`)) return true;
@@ -212,26 +228,39 @@ export function countsAtOnce({ check, status, location, problems }, base) {
 }
 
 /**
- * Reads until the answer is certain: red at once for what counts at once, otherwise nothing is judged in the
- * first SETTLE_SECONDS; after them a red run is red and two clean runs in a row are green.
+ * Reads until the answer is certain. `green`: two clean runs in a row, both after SETTLE_SECONDS without an answer of the
+ * old host. `red`: something that counts at once, most addresses missing, or a red row after that time. `old host`: it
+ * still answers after `oldHostSeconds`; nothing is known about the new one from here.
  * @param {string} base
- * @param {VerifyOptions & { now?: () => number, sleep?: (seconds: number) => Promise<unknown>, say?: (line: string) => void }} [options]
+ * @param {VerifyOptions & { oldHostSeconds?: number, now?: () => number, sleep?: (seconds: number) => Promise<unknown>, say?: (line: string) => void }} [options]
  */
-export async function settle(base, { fetchImpl, expectSha, now = () => performance.now() / 1000, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), say = () => {} } = {}) {
+export async function settle(base, { fetchImpl, expectSha, oldHostSeconds = SETTLE_SECONDS, now = () => performance.now() / 1000, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), say = () => {} } = {}) {
+  if (!expectSha) throw new Error("settle needs the expected commit: without it an old build that is in order would be green");
   const start = now();
+  let since = 0;
   for (let clean = 0; ;) {
     const at = Math.round(now() - start);
-    const counted = at >= SETTLE_SECONDS;
-    const rows = await verify(base, { fetchImpl, expectSha });
-    const red = rows.filter((r) => r.problems.length);
-    const severe = red.filter((r) => countsAtOnce(r, base));
-    if (severe.length || (counted && red.length)) {
-      say(`${at} s: RED, ${red.length} rows${severe.length ? `, ${severe.length} of them count at once` : ""}`);
-      return { ok: false, rows };
+    const rows = await verify(base, { fetchImpl, expectSha, askTwice: true });
+    const old = rows.filter((r) => r.oldHost);
+    const red = rows.filter((r) => r.problems.length && !r.oldHost);
+    const severe = rows.filter((r) => countsAtOnce(r, base));
+    // An old build lacks a page or two. Where most are missing, the new one is broken.
+    const gone = red.filter((r) => Number(r.status) >= 400).length > rows.length / 2;
+    const counted = !old.length && at - since >= SETTLE_SECONDS;
+    if (severe.length || gone || (counted && red.length)) {
+      say(`${at} s: RED, ${red.length} rows${severe.length ? `, ${severe.length} count at once` : gone ? ", most addresses are missing" : ""}`);
+      return { result: "red", rows };
     }
-    if (counted) clean++;
-    say(`${at} s: ${red.length ? `wait, maybe still the old build: ${red.map((r) => r.check.path).join(" ")}` : counted ? `clean run ${clean} of 2` : "clean, not counted yet"}`);
-    if (clean === 2) return { ok: true, rows };
+    if (old.length) {
+      since = at;
+      clean = 0;
+      say(`${at} s: wait, ${old.length} of ${rows.length} answers come from the old host`);
+      if (at >= oldHostSeconds) return { result: "old host", rows };
+    } else {
+      if (counted) clean++;
+      say(`${at} s: ${red.length ? `wait, maybe still the old build: ${red.map((r) => r.check.path).join(" ")}` : counted ? `clean run ${clean} of 2` : "clean, not counted yet"}`);
+      if (clean === 2) return { result: "green", rows };
+    }
     await sleep(PAUSE_SECONDS);
   }
 }
@@ -250,23 +279,31 @@ export function parseArgs(argv) {
   if (!base || !/^https?:\/\/[^/?#]+\/?$/.test(base)) return { error: "base must be an origin like https://host" };
   let expectSha;
   let settling = false;
+  let oldHostMinutes;
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === "--expect-sha" && SHA.test(rest[i + 1] ?? "")) expectSha = rest[++i];
     else if (rest[i] === "--settle") settling = true;
+    else if (rest[i] === "--old-host-minutes" && /^[1-9]\d{0,3}$/.test(rest[i + 1] ?? "")) oldHostMinutes = Number(rest[++i]);
     else return { error: `unknown or invalid argument: ${rest[i]}` };
   }
-  return { base, expectSha, settling };
+  if (settling && !expectSha) return { error: "--settle needs --expect-sha" };
+  if (oldHostMinutes && !settling) return { error: "--old-host-minutes belongs to --settle" };
+  return { base, expectSha, settling, oldHostMinutes };
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.error) {
-    console.error(`${args.error}\nusage: node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex>] [--settle]`);
+    console.error(`${args.error}\nusage: node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex> [--settle [--old-host-minutes <n>]]]`);
     process.exit(64);
   }
-  const { rows } = args.settling
-    ? await settle(args.base, { expectSha: args.expectSha, say: (line) => console.log(line) })
-    : { rows: await verify(args.base, { expectSha: args.expectSha }) };
+  if (args.settling) {
+    const { result, rows } = await settle(args.base, { expectSha: args.expectSha, oldHostSeconds: args.oldHostMinutes && args.oldHostMinutes * 60, say: (line) => console.log(line) });
+    console.log(formatTable(rows));
+    console.log(result === "old host" ? "NOT DECIDED: this network still gets the old host. No reason for a way back; ask from another network, or later." : result.toUpperCase());
+    process.exit({ green: 0, red: 1, "old host": 3 }[result]);
+  }
+  const rows = await verify(args.base, { expectSha: args.expectSha });
   console.log(formatTable(rows));
   process.exit(rows.some((r) => r.problems.length) ? 1 : 0);
 }
