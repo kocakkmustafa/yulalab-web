@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/doc-check.mjs",
   "publishedSha256": null,
-  "candidateSha256": "11cd20a31147d6a3809d141c518285e8bd2880ed89a3931573affd7cf0c0af35",
+  "candidateSha256": "bdd6e9a469c59517ae169f88f53888306aa70f6cc7ab6427d1cf2e0a482c1635",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-083 (2026-12-23): program that compares the names, files, commands, timers, limits and settings in the documents with the code, and one card per incident; no page, route or text of the site changes."
+  "reason": "YL-083 (2026-12-23): program that compares the names, files, commands, timers, limits and settings in the documents with the code, and one card per incident; no page, route or text of the site changes. YL-083 (2026-12-23): names in plain text, options and line numbers compared too; the list of the day names no legal reader."
 }
