@@ -26,4 +26,5 @@ A German form of address ("du" in a few places) is left for its own row (YL-100)
 
 | Language | Date | Texts changed | What was changed and why |
 |---|---|---|---|
-| de | 2026-12-23 | 9 | The status word is "Veröffentlicht" everywhere (it was "verfügbar" on three pages); "Stimmer" is now "Stimmgerät"; "Gehörtraining" is now "Gehörbildung" as in the course name; the result names of a note are the same on every page; the studio form is an "Anfrageformular", not a job application. |
+| fr | 2026-12-23 | 13 | Four texts of the product try-outs said "tu" and now say "vous" like the rest; the privacy notice is "avis de confidentialité" everywhere; the studio form is a "candidature" everywhere; "Apple Health", "token", "formation de l'oreille" and "flux de travail" have one name each. |
+| de | 2026-12-23 | 11 | Two left-over English status words on the page about how we work. The status word is "Veröffentlicht" everywhere (it was "verfügbar" on three pages); "Stimmer" is now "Stimmgerät"; "Gehörtraining" is now "Gehörbildung" as in the course name; the result names of a note are the same on every page; the studio form is an "Anfrageformular", not a job application. |
