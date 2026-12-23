@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/legal-wording.json",
   "publishedSha256": null,
-  "candidateSha256": "7ab78b0cea717c628402e86e32a92200feede3390bf778bf7f5e60303aa482a8",
+  "candidateSha256": "838f38f1fa4d8bd1e8cd38a29c5041240764a7b2f96b552b5802660201a0a933",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-073: wording, recipients and rights of the next legal texts, behind the notice switch; rendered pages unchanged while it is off"
+  "reason": "YL-073: wording, recipients and rights of the next legal texts, behind the notice switch; rendered pages unchanged while it is off YL-073: Motion paragraphs of the next legal texts behind the switch, off; published page unchanged"
 }
