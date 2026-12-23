@@ -246,6 +246,8 @@ if (process.env.LEADS_ENABLED === "1") {
         await page.goto(at(lang, "/contact"));
         await settle(page);
         const form = page.locator("main form");
+        // Which subject comes first depends on the build; the product field belongs to this one.
+        await form.locator('[name="intent"]').selectOption("product");
         await form.locator('[name="name"]').focus();
         await page.keyboard.type("Ada Test");
         await page.keyboard.press("Tab");

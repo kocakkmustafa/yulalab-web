@@ -16,6 +16,7 @@
     "studio": "スタジオ",
     "consulting": "AIコンサルティング",
     "language": "言語",
+    "languageHint": "Enter キーを押すと、その言語で開きます",
     "skipToContent": "本文へ移動",
     "products": "プロダクト",
     "lab": "ラボ",

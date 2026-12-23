@@ -4,6 +4,7 @@ import { localePath } from "@/i18n/locales";
 /* eslint-disable @next/next/no-img-element -- registry captures do not publish
    dimensions; native images preserve each file's intrinsic aspect ratio. */
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { TrackedLink } from "@/components/common/TrackedLink";
 import { IMAGE_DIMENSIONS } from "@/data/image-dimensions";
 import type { ExperienceCopy, ExperienceProduct } from "./types";
@@ -38,9 +39,15 @@ export function StaticExperience({
   open3dFailed = false,
 }: StaticExperienceProps) {
   const today = useExperienceSiteDate();
+  const t = useTranslations("header");
 
   return (
     <div className={styles.staticExperience} data-experience-static="true">
+      {/* The page's skip link leads to <main>, and this header stands inside it. The script that goes on past the header
+          (AfterHeader) is missing here, so a second link does it. */}
+      <noscript>
+        <a href="#experience-content" className="skip-link">{t("skipToContent")}</a>
+      </noscript>
       <ExperienceHeader
         copy={copy}
         soundEnabled={soundEnabled}

@@ -47,4 +47,33 @@ describe("LocaleSwitcher", () => {
       "/privacy/motion#motion-account-deletion", { locale: "en" },
     );
   });
+
+  describe("in the menu drawer, after a change of language", () => {
+    const page = (open: boolean) => (
+      <>
+        <button type="button" aria-controls="drawer">Menu</button>
+        <LocaleSwitcher compact />
+        <dialog id="drawer" open={open}><LocaleSwitcher /></dialog>
+      </>
+    );
+    const change = (byKeyboard: boolean) => {
+      render(page(true));
+      const list = document.querySelector<HTMLSelectElement>("dialog select")!;
+      const matches = list.matches.bind(list);
+      list.matches = (selector: string) => (selector === ":focus-visible" ? byKeyboard : matches(selector));
+      list.focus();
+      fireEvent.change(list, { target: { value: "en" } });
+      cleanup();
+      navigation.locale = "en";
+      render(page(false));
+    };
+    it("chosen by keyboard: the focus is on the button that opens the drawer", () => {
+      change(true);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Menu" }));
+    });
+    it("chosen by touch or mouse: the focus is moved nowhere", () => {
+      change(false);
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
 });
