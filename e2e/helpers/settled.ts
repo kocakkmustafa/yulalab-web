@@ -15,9 +15,7 @@ export const settled = (page: Page) => page.evaluate(() => new Promise<void>((re
 
 /**
  * Waits until nothing in the page is under way: the typefaces are there, the footer waits for its entrance, and every
- * movement that has an end has reached it. Then the footer's entrance is taken away: it stands 24 px lower until it is
- * seen, and Chromium counts in `scrollHeight` only as much of that as it had moved at the last layout, whatever caused
- * it. Measured 2026-12-23: 3496 to 3500 on the same page with every box in the same place. Without it, one height.
+ * movement that has an end has reached it. Nothing is changed in the page: its height is what a visitor gets.
  */
 export async function atRest(page: Page) {
   await expect(page.locator("[data-site-footer]")).toHaveAttribute("data-reveal-state", /^(pending|in)$/);
@@ -34,9 +32,6 @@ export async function atRest(page: Page) {
       await Promise.allSettled(now.map((a) => a.finished));
       await frame();
     }
-    const footer = document.querySelector<HTMLElement>("[data-site-footer]")!;
-    footer.style.setProperty("transition", "none", "important");
-    footer.style.setProperty("transform", "none", "important");
   });
   await settled(page);
 }
