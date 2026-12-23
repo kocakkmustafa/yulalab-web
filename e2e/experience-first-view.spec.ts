@@ -1,3 +1,4 @@
+import { get } from "node:http";
 import { gzipSync } from "node:zlib";
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { expectPrimaryLink, expectTitle, FIRST_VIEW_LOCALES, PHONE_CONTEXT, PRIMARY_LINK, primaryLinkOf } from "./helpers/first-view";
