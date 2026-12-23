@@ -285,6 +285,15 @@ describe("what stands outside the room's colours", () => {
   });
 });
 
+describe("the lower edge of the product wall", () => {
+  it("is the dark theme's ground in every theme, because the text on the wall is light in every theme", () => {
+    const dark = readFileSync("src/app/globals.css", "utf8").match(/--yula-exp-rgb: ([\d ]+);/)![1];
+    const rules = [...CSS.matchAll(/\.portfolioStage::after \{([^}]*)\}/g)].map((rule) => rule[1]);
+    expect(rules.at(-1)).toContain(`rgb(${dark} / .94), rgb(${dark} / .55) 45%, transparent`);
+    expect(rules.join()).not.toContain("var(--yula-exp-rgb)");
+  });
+});
+
 describe("a change of stage is said", () => {
   const scrollTo = async (container: HTMLElement, share: number) => {
     const journey = container.querySelector<HTMLElement>("[data-yula-experience]")!;

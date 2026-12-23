@@ -2617,7 +2617,8 @@
 .valuePanel { color: var(--yula-exp-fg); --experience-muted: var(--yula-exp-muted); --experience-line: var(--yula-exp-line); background: linear-gradient(90deg, rgb(var(--yula-exp-rgb) / .92), rgb(var(--yula-exp-rgb) / .78)); }
 .closingContent { background: linear-gradient(0deg, rgb(var(--yula-exp-rgb) / .97), transparent); }
 @media (min-width: 768px) {
-  .portfolioStage::after { background: linear-gradient(0deg, rgb(var(--yula-exp-rgb) / .94), rgb(var(--yula-exp-rgb) / .55) 45%, transparent); }
+  /* YL-043: the wall is dark in every theme and its text is light, so its lower edge is dark in every theme too. */
+  .portfolioStage::after { background: linear-gradient(0deg, rgb(9 6 14 / .94), rgb(9 6 14 / .55) 45%, transparent); }
 }
 @media (max-width: 767px) {
   .mobileNavigation nav { background: rgb(var(--yula-exp-rgb) / .94); }
