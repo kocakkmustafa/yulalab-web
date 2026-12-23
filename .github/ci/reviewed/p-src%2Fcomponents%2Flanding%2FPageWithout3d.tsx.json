@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/landing/PageWithout3d.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "c2fbcaaecf923ef160d638d0fe2b86898bb753e2e9d78e3b7b798f5f035aaaf8",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041 (question 26, waits for an answer): the page opens right after the first paint where 3D cannot run; not a founder or legal approval"
+}
