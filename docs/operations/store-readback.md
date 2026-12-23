@@ -1,7 +1,7 @@
 # Store readback
 
 YL-030 (WEB-195, 219, 220). One run reads everything the stores show about our products and compares it with our records.
-It only reads public pages: no account, no secret, nothing written. **The daily timer is off.**
+It only reads public pages: no account, no secret, nothing written. **It runs every day at 07:17 in Istanbul**, and by hand.
 
 ## What one run reads
 
@@ -68,19 +68,22 @@ address and the claims of the registry (`registry-expiry.md` has the first dates
   `verifiedAt`, when it runs longer than 60 days, or when it lies in the future. `tests/registry-single-source.test.ts` and
   `tests/store-address-records.test.ts` hold the registry to the same. Nothing moves a date by itself. Neither check can see whether the evidence is real; that stays the work of the two roles.
 
-## The daily timer: prepared, off
+## The daily timer
 
-Before it goes on: one green run by hand in both places, and the founder's word on who gets the alarm and how.
-Then, in one change:
+`17 4 * * *` in `.github/workflows/store-readback.yml`: 07:17 in Istanbul; GitHub may start it hours late. The first timed run
+is read by a person.
 
-1. `.github/workflows/store-readback.yml`: take the `#` away from the `schedule:` and the `- cron: '17 4 * * *'` line
-   (07:17 in Istanbul).
-2. `scripts/ops/job-heartbeat.mjs`: take `manualUntilScheduled: true` from the line of this workflow (a test forces it).
-3. `.github/ci/test-store-readback.py`: turn the "manual only" test around (`assertIn` instead of `assertNotIn` for `schedule`).
-4. The sentences that say it is off: the header of the workflow, the top and this section here, `registry-expiry.md`
-   (clock 2) and `runbook.md` (section 4).
+**A red day is a mail every day** until the cause is repaired or the record is renewed. No target is taken out and no fault is
+put on a list of exceptions to get silence.
 
-The first timed run is read by a person. **Way back:** put the `#` back and undo 2 to 4; nothing else depends on it.
+**Way back**, in one change (nothing else depends on it):
+
+1. `.github/workflows/store-readback.yml`: a `#` at the start of the `schedule:` line and of the `cron` line.
+2. `scripts/ops/job-heartbeat.mjs`: `manualUntilScheduled: true` on the line of this workflow (a test forces it).
+3. `.github/ci/test-store-readback.py`: the test of the two triggers.
+4. `scripts/ops/cut-over-triggers.mjs` and the table in `settings.md`: "prepared timer" instead of "timer" (a test forces it).
+5. The sentences that say it is on: the header of the workflow, the top and this section here, `registry-expiry.md` (clock 2),
+   `runbook.md` (section 4) and `docs/security/components-and-exceptions.md` (scheduled workflows).
 
 **Who hears of a red run.** GitHub notifies the account that last changed the `cron` line, by mail if that account has mail for
 Actions switched on. Once the alarms of `job-alarms.md` are on, the private alarm tells the responsible person too, when no
