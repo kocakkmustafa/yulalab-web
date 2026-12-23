@@ -5,6 +5,7 @@ import path from "node:path";
 import { brotliCompressSync, constants } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { presentationImageUrl, serviceMediaPaths } from "@/components/experience/useShowcaseTextures";
+import { WORDMARK_SDF_URL } from "@/components/experience/wordmark-sdf-meta";
 import { buildImageVariants, variantPath } from "../scripts/build/image-variants.mjs";
 import { READY_WIDTHS } from "../scripts/cloudflare-answer-rules.mjs";
 import { buildHeadersFile, loadConfig } from "../scripts/cloudflare-static-config.mjs";
@@ -14,18 +15,18 @@ import { cloudflareHeaders } from "./helpers/cloudflare-headers-model";
  * YL-098: what the 3D opening may weigh. Every file under public/experience is named here with the most it may weigh
  * on disk and on the way to the visitor; a new or heavier file fails until somebody decides about it. The product
  * pictures the scene also loads have a common budget. A browser may keep a file for long without asking only when
- * its name carries its content; no file has such a name today, so none has such a rule.
+ * its name carries its content, and then it does.
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
 const PUBLIC = path.join(ROOT, "public");
 const KB = 1024;
 
 const LIMITS: Record<string, { disk: number; sent: number }> = {
-  "yula-wordmark-sdf.bin": { disk: 3_276_800, sent: 72 * KB }, // 2560 x 1280, one byte each; packed on the way
+  "yula-wordmark-sdf-6a831e6d3140.bin": { disk: 3_276_800, sent: 72 * KB }, // 2560 x 1280, one byte each; packed on the way
   "stella-dawn.webp": { disk: 60 * KB, sent: 60 * KB },
-  "values-band.webp": { disk: 40 * KB, sent: 40 * KB },
+  "values-band-148030d7b566.webp": { disk: 40 * KB, sent: 40 * KB },
 };
-const WORDMARK = "/experience/yula-wordmark-sdf.bin";
+const WORDMARK = WORDMARK_SDF_URL;
 
 const { headers } = await loadConfig();
 const cloudflare = buildHeadersFile(headers);
@@ -81,16 +82,27 @@ describe("how long a browser may keep them", () => {
       expect(long && !namesItsContent(name, readFileSync(path.join(PUBLIC, "experience", name))), address).toBe(false);
     }
     for (const [address, block] of netlify) {
-      if (/^\/(?:\*|experience)/.test(address)) expect(block, address).not.toMatch(/immutable|max-age=\d{6,}/);
+      if (!/^\/(?:\*|experience)/.test(address) || !/immutable|max-age=\d{6,}/.test(block)) continue;
+      expect(namesItsContent(address, readFileSync(path.join(PUBLIC, address))), address).toBe(true);
     }
   });
 });
 
+it("a file whose name carries its content is kept for a year, on both providers", () => {
+  const named = files.filter((name) => /-[0-9a-f]{12}\./.test(name));
+  expect(named).toHaveLength(2);
+  for (const name of named) {
+    expect(sentAs(`/experience/${name}`)["cache-control"], name).toBe("public, max-age=31536000, immutable");
+    expect(netlify.get(`/experience/${name}`), name).toContain('Cache-Control = "public, max-age=31536000, immutable"');
+    expect(name).toContain(createHash("sha256").update(readFileSync(path.join(PUBLIC, "experience", name))).digest("hex").slice(0, 12));
+  }
+});
+
 describe("product pictures the scene loads", () => {
-  it("the six frames of the works room weigh no more than 5.6 MB together", () => {
+  it("the six frames of the works room weigh no more than 800 KB together", () => {
     const sum = serviceMediaPaths.reduce((n, file) => n + statSync(path.join(PUBLIC, file)).size, 0);
     expect(serviceMediaPaths).toHaveLength(6);
-    expect(sum).toBeLessThanOrEqual(5.6 * KB * KB);
+    expect(sum).toBeLessThanOrEqual(800 * KB);
   });
 
   it("every app icon, at the size the scene asks for, weighs at most 60 KB", async () => {

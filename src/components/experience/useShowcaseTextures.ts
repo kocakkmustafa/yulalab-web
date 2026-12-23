@@ -8,14 +8,14 @@ export function presentationImageUrl(path: string): string {
   return path.endsWith("/icon.png") ? `/_next/image?url=${encodeURIComponent(path)}&w=640&q=75` : path;
 }
 
-/** Real, dated source frames. Each surface moves independently; no painted UI or collage. */
+/** Real, dated source frames, as the light WebP twins of the PNG originals (same 1206 px width). Each surface moves independently; no painted UI or collage. */
 export const serviceMediaPaths = [
-  "/projects/gravita/preview-native-20261016.png",
-  "/projects/lissom/preview-native-20261016.png",
-  "/projects/jablab/preview-native-20261016.png",
-  "/projects/ostinato/preview-native-20261016.png",
-  "/projects/choreia/preview-native-20261016.png",
-  "/projects/lifeos/preview-onboarding-20261016.png",
+  "/projects/gravita/preview-native-20261016-1206w.webp",
+  "/projects/lissom/preview-native-20261016-1206w.webp",
+  "/projects/jablab/preview-native-20261016-1206w.webp",
+  "/projects/ostinato/preview-native-20261016-1206w.webp",
+  "/projects/choreia/preview-native-20261016-1206w.webp",
+  "/projects/lifeos/preview-onboarding-20261016-1206w.webp",
 ] as const;
 
 function sourceTexture(image: HTMLImageElement, path: string, resolution: number) {

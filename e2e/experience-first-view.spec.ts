@@ -221,8 +221,8 @@ test.describe("no 3D on this device", () => {
 
 // YL-041: scripts named in the HTML of the home page, counted like scripts/quality/js-budget.mjs does for the build with
 // the opening off. Finished build 9bfd37c4: 214209 B, before the message parser (9 KB) and framer-motion left the pages.
-// Only ever lowered; the 3D file itself is asked for later.
-const FIRST_LOAD_LIMIT = 204_000;
+// Only ever lowered; the 3D file itself is asked for later. YL-098: 4000 less, Lenis (5.4 KB packed) comes with the journey.
+const FIRST_LOAD_LIMIT = 200_000;
 test("first load of the home page with the 3D opening: scripts stay under their limit", async ({ request }) => {
   const html = await (await request.get("/en")).text();
   const files = new Set([...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0])

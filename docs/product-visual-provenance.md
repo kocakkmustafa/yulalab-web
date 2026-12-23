@@ -41,7 +41,7 @@ Eight pictures are drawn by scripts in this repository. The scripts were written
 |---|---|---|---|
 | `public/brand/yulalab-banner.png` | `scripts/pictures/banner.mjs` | `560ba54b` | wordmark in Hanken Grotesk (OFL-1.1, `scripts/fonts`), an arc of light, plus marks |
 | `public/experience/stella-dawn.webp` | `scripts/pictures/sky.mjs` | `e2779a24` | computed clouds and sky, no input file |
-| `public/experience/values-band.webp` | `scripts/pictures/ribbon.mjs` | `560ba54b` | computed band of light; the committed app icons of our seven products |
+| `public/experience/values-band-148030d7b566.webp` | `scripts/pictures/ribbon.mjs` | `560ba54b` | computed band of light; the committed app icons of our seven products |
 | `public/projects/braavolabs/design-board-01-approvals.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
 | `public/projects/braavolabs/design-board-02-runs.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |
 | `public/projects/braavolabs/design-board-03-run-audit.png` | `scripts/pictures/boards.mjs` | `560ba54b` | see below |

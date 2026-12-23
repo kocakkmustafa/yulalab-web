@@ -59,7 +59,9 @@ REVIEWED_VISUAL_ADDITIONS = {
     "public/projects/ostinato/preview-written-lesson-20261016.png": "745e683b1b490258e99a1fb8a798e198e4b05c17e11386eb42743b259168e377",
     "src/components/experience/presentation-canvas.ts": "263df36aca5b6dc08d02e09208d6c37e53d58669301890c67ae6aa187ace4110",
     "src/components/experience/storyboard.ts": "aef2382eb988e7da026d78dee51a0b952cd3add0348deac58cbba39c93d36be3",
-    "src/components/experience/useShowcaseTextures.ts": "b9cda4bfabda08c0a93fe5d201fe63a7e8ef917c3ef5f26046e58d3b3755303a",
+    # YL-098c (2026-12-23, founder's yes to question 27): the six frames of the works room are asked for as their committed WebP twins of the same size
+    # (b9cda4bf… → 875e5c76…, `shasum -a 256`).
+    "src/components/experience/useShowcaseTextures.ts": "875e5c7604b2472b9591c856ed0f6ab535fdb303a979a62d0a11ba69310a81a4",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
     "src/components/projects/DevelopmentPreviewSection.tsx": "bbcc0dbe8e4d17ec92b6ed478ef383e8379db556d3c1e8514bfc6457b7a449b7",
@@ -238,7 +240,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-022b (2026-12-22): README.md product table is now written by scripts/write-readme-rows.ts from the registry between two marks (cdfd5a0b... -> 92161f04..., `shasum -a 256`). Only document text.
     # YL-083 (2026-12-23): README.md statements that no longer matched the code are put right: Next.js version, mails per run,
     # answers of the forms, timers, list of addresses (90715d7b... -> 2f6f33b2..., `shasum -a 256`). Only document text.
-    "README.md": "2f6f33b2afe590d852415f2c4e0a77599046f00e2e79d03cde2b80059130c0ef",
+    # YL-084b (2026-12-23): README.md says Next.js 16 in the badge, forms in 14 languages, what the build without the 3D scene is,
+    # and that CI also runs on main (2f6f33b2... -> 752af913..., `shasum -a 256`). Only document text.
+    "README.md": "752af913a68771620790788345ce02cf7aef01c7b13d0695679b8a30546e94c7",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
@@ -613,7 +617,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041 (2026-12-23): the changes of YL-041 and of YL-098 + YL-102 joined on main, both kept whole (316eac7e… and 8eb3b76d… → 50b4f0e5…, `shasum -a 256`); not a founder or legal approval.
     # YL-041h (2026-12-23, order of 06:55): experimental.turbopackChunking.minChunkSize 50000: small script files are joined, fewer requests before the first view; no header, redirect or other option changed
     # (50b4f0e5… → 26e68e21…, `shasum -a 256`); not a founder or legal approval.
-    "next.config.mjs": "26e68e2160b630b963fcd8963a7f9e0c41b138a297eab6d55513360ba77f99ba",
+    # YL-098c (2026-12-23, founder's yes to question 27): the wordmark and the values band of the 3D opening have names that carry their content and may stay
+    # in the browser for a year; no other header, redirect or option changed (26e68e21… → 9cff7da5…, `shasum -a 256`); not a legal approval.
+    "next.config.mjs": "9cff7da5978141ea0bea33ddebc2777a5fb0a0f82ee402008c4bec45d0d3b320",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
