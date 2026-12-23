@@ -62,10 +62,11 @@ one by one in `@opennextjs/cloudflare` 1.21.1 and `@opennextjs/aws` 4.3.1:
 | `load-manifest`, JSON manifests | `await glob` | yes | was free, **sorted by the patch** |
 | `load-manifest`, client manifests | `await glob` | yes, twice (branches and shared variables) | was free, **sorted by the patch** |
 | `turbopack`, packages outside the bundle | `readdirSync` | yes, one entry today | fixed: one read after the other |
-| the copying of traced files, the list of routes and the page cache (in the shared package) | `readdirSync` | yes: list of chunks, cache entries | fixed, same reason |
-| `bundle-server`, trace files | `globSync` | only as a yes or no | fixed |
+| the copying of traced files, the list of routes and the page cache | `readdirSync` | yes: list of chunks, cache entries | fixed, same reason |
+| `bundle-server`, trace files | `globSync` | only as a yes or no, while no page draws a picture with `@vercel/og` | fixed |
 | `webpack-runtime` | `readdirSync` | not in this build (Turbopack) | sorted by itself |
 | `populate-cache` | `globSync` | no: runs at the deploy, copies files | does not matter |
+| `minimize-js`, in the shared package | `await fs.readdir` | not in this build: only with `minify` for the server function | was not looked at further |
 
 A listing that waits for each read gives the names of a folder sorted; the test holds that too, and turns red when a new version of the
 adapter lists files with parallel reads in any other step.
@@ -90,8 +91,8 @@ is named there today, so every signature is refused, and with it every productio
 Once, before the last commit is named (its line is a reviewed change of its own, in an earlier commit):
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/yulalab-release -C ""    # asks for a password: do not leave it empty; keep both in the password manager
-cat ~/.ssh/yulalab-release.pub                           # only this line is given to the operator
+ssh-keygen -t ed25519 -f <key file> -C ""    # asks for a password: do not leave it empty; keep both in the password manager
+cat <key file>.pub                         # only this line is given to the operator
 ```
 
 In `release-signers.txt` it becomes `yula-lab-release namespaces="yulalab-release" ssh-ed25519 <key>`. A hardware key works too
@@ -100,7 +101,7 @@ In `release-signers.txt` it becomes `yula-lab-release namespaces="yulalab-releas
 For each list, after comparing its SHA-256 with the one the operator read out (`shasum -a 256 release-<commit>.json`):
 
 ```bash
-ssh-keygen -Y sign -f ~/.ssh/yulalab-release -n yulalab-release release-<commit>.json    # writes the .sig beside it
+ssh-keygen -Y sign -f <key file> -n yulalab-release release-<commit>.json    # writes the .sig beside it
 ```
 
 A lost or seen key: its line is replaced by a reviewed change, which is a new last commit.
@@ -114,7 +115,7 @@ account, no network and no new package, and the act stays the founder's.
 
 | Part | Read from | Open when |
 |---|---|---|
-| Gates | the file of step 2: every job of `ci.yml` and `clean-builds.yml`, and the checks GitHub requires | the newest attempt of the newest run is not `success`; earlier attempts are shown |
+| Gates | the file of step 2: every job of `ci.yml` and `clean-builds.yml`, and the checks GitHub requires | the newest attempt of the newest run is not `success`, or the job is not in that run; earlier attempts are shown |
 | Conditions | the task table (kept outside this repository) and [`acceptance-2.0.md`](acceptance-2.0.md) | a task has an open part; a row is anything but `met` or `met (evidence)`; the table was read at another commit, and more than the table has changed since |
 | Switches | `wrangler.production.jsonc`, the build, the switches in the code, the sheet of the panels, the signing key | the state differs from [`cut-over.md`](cut-over.md); no key is named |
 | Exceptions | `docs/security/components.json` | no end date, or it has passed |

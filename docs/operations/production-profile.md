@@ -84,7 +84,7 @@ CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-clo
 Run all of it from the root of that same checkout, with the bare file name: with a path to another checkout, wrangler
 runs the guard here and uploads the other one. `--message` writes the commit into the version, so that a way back can be chosen by
 `wrangler versions view` ([`cards/wrong-deploy.md`](cards/wrong-deploy.md)); it goes through to wrangler and changes nothing else. Add no other option or script name: `--name`, `--route`, `--domain`,
-`--var` and `--env` override the file and the guard cannot see them. `wrangler versions deploy`, `rollback`, `triggers
+`--var`, `--env`, `--assets` and a script name override the file and the guard cannot see them. `wrangler versions deploy`, `rollback`, `triggers
 deploy`, `secret` and `delete` build nothing, so they run no guard; the one-Worker token is what limits them. So the way back to a
 version that is already there, by its id, needs no new signature (read in wrangler 4.173.1).
 

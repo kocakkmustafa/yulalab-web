@@ -85,16 +85,26 @@ export function checkList(root, text, { commit, rehearsal = false }) {
   return problems;
 }
 
-/** Is `text` signed with the one named key? `ssh-keygen` does the arithmetic; it is part of macOS and Ubuntu. */
-export function checkSignature(text, signature, signers) {
+/** What is wrong with the file of the public key: it must hold exactly one line in the known form. Also read by last-reading.mjs. */
+export function checkSigners(signers) {
   if (!existsSync(signers)) return [`signature: ${path.basename(signers)} is missing`];
   const lines = readFileSync(signers, "utf8").split("\n").filter((l) => l.trim() && !l.startsWith("#"));
   if (!lines.length) return ["signature: no key is named yet, so nobody can have signed"];
   const form = new RegExp(`^${SIGNER} namespaces="${PURPOSE}" (?:ssh-ed25519|sk-ssh-ed25519@openssh\\.com) [A-Za-z0-9+/]+=*$`);
   if (lines.length !== 1 || !form.test(lines[0])) return ["signature: the file of the key must hold one line in the known form"];
+  return [];
+}
+
+/** The system's own tool on macOS and Ubuntu, by its full path: a program of that name in PATH does not answer for it. */
+const KEYGEN = "/usr/bin/ssh-keygen";
+
+/** Is `text` signed with the one named key? */
+export function checkSignature(text, signature, signers) {
+  const problems = checkSigners(signers);
+  if (problems.length) return problems;
   if (!existsSync(signature)) return ["signature: the file is missing"];
-  const r = spawnSync("ssh-keygen", ["-Y", "verify", "-f", signers, "-I", SIGNER, "-n", PURPOSE, "-s", signature], { input: text, encoding: "utf8" });
-  if (r.error) return ["signature: ssh-keygen did not run"];
+  const r = spawnSync(KEYGEN, ["-Y", "verify", "-f", signers, "-I", SIGNER, "-n", PURPOSE, "-s", signature], { input: text, encoding: "utf8", env: {} });
+  if (r.error) return [`signature: ${KEYGEN} did not run`];
   return r.status === 0 ? [] : ["signature: not made with the named key over exactly this list"];
 }
 

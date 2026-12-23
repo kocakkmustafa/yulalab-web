@@ -94,11 +94,13 @@ describe("the steps beside it", () => {
   const code = (at: string) => readdirSync(at, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".js")).map((f) => [f, readFileSync(path.join(at, f), "utf8")] as const);
 
   it("no other step of the build lists files by reads that run at the same time", () => {
-    const files = [...code(path.join(adapter, "dist/cli/build")), ...code(path.join(aws, "build")), ...code(path.join(aws, "plugins"))];
-    expect(files.length).toBeGreaterThan(80);
+    const files = [...code(path.join(adapter, "dist")), ...code(aws)];
+    expect(files.length).toBeGreaterThan(150);
     // Listings that wait for each other (`readdirSync`, `globSync`, and `traverseFiles` made of them) are fixed; the next test holds that.
-    const found = files.flatMap(([f, text]) => [...text.matchAll(/(?<![\w.])(?:await |fs\.|promises\.)(?:glob|readdir|opendir)\(|\bglob(?:Stream|Iterate)\w*\(|\breaddir\(/g)].map(() => f));
-    expect(found).toEqual(["patches/plugins/load-manifest.js", "patches/plugins/load-manifest.js"]);
+    const found = files.flatMap(([f, text]) => [...text.matchAll(/\b(?:glob|readdir|opendir|opendirSync|glob(?:Stream|Iterate)\w*)\(/g)].map(() => f));
+    // minimize-js.js runs only with `minify` on the server function, which open-next.config.ts does not ask for.
+    expect(found).toEqual(["cli/build/patches/plugins/load-manifest.js", "cli/build/patches/plugins/load-manifest.js", "minimize-js.js"]);
+    expect(readFileSync(path.join(root, "open-next.config.ts"), "utf8")).not.toMatch(/\bminify\b/);
   });
 
   it("a listing that waits comes in one order, however the files were made", () => {

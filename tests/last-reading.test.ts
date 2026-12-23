@@ -16,7 +16,8 @@ const states = (points: { state: string }[]) => points.map((p) => p.state);
 describe("gates", () => {
   const expected = [{ workflow: "CI", name: "build", blocks: true }];
   const job = (more = {}) => ({ workflow: "CI", name: "build", run: 5, attempt: 1, commit: C, status: "completed", conclusion: "success", ...more });
-  const read = (jobs: unknown[], more = {}) => readGates(expected, { commit: C, required: ["build"], jobs, ...more }, C);
+  type Job = ReturnType<typeof job>;
+  const read = (jobs: Job[], more = {}) => readGates(expected, { commit: C, required: ["build"], runs: jobs.map((j) => ({ id: j.run, workflow: j.workflow, commit: j.commit })), jobs, ...more }, C);
 
   it("green, and in which attempt", () => {
     expect(read([job({ conclusion: "failure" }), job({ attempt: 2 })])[0]).toEqual({ state: "ok", text: "CI › build: success in attempt 2 of run 5, before: failure" });
@@ -35,6 +36,12 @@ describe("gates", () => {
   it("not read without a file, without a run of this commit, or from another workflow of that name", () => {
     expect(states(readGates(expected, null, C))).toEqual(["NOT READ"]);
     for (const jobs of [[], [job({ commit: "d".repeat(40) })], [job({ workflow: "Other" })]]) expect(states(read(jobs))[0]).toBe("NOT READ");
+  });
+
+  it("an older green run does not cover a newer one that has not this job, or no job at all", () => {
+    expect(read([job(), job({ run: 6, name: "other" })])[0]).toEqual({ state: "OPEN", text: "CI › build: not in the newest run (6)" });
+    expect(states(read([job()], { runs: [{ id: 5, workflow: "CI", commit: C }, { id: 7, workflow: "CI", commit: C }] }))[0]).toBe("OPEN");
+    expect(states(read([job()], { runs: undefined }))).toEqual(["OPEN"]);
   });
 
   it("a file about another commit counts for nothing", () => {
@@ -63,26 +70,31 @@ describe("gates", () => {
     expect(ids.length).toBeGreaterThan(10);
     expect(lost).toEqual(["deploy-gate"]);
     const made = jobNames(`name: W\njobs:\n  a:\n    strategy: { matrix: { n: [1, 2] } }\n  b:\n    name: B \${{ matrix.x }}\n    strategy: { matrix: { include: [{ x: p }, { x: q }] } }\n  c:\n    if: github.event_name == 'pull_request'\n  d:\n    continue-on-error: true\n`);
+    const matrix = (text: string) => jobNames(`name: W\njobs:\n  a:\n    strategy: { matrix: ${text} }\n`).length;
+    expect(matrix("{ n: [1, 2], include: [{ n: 1, x: y }, { z: 1 }] }")).toBe(2);
+    for (const text of ["{ n: [1], include: [{ n: 2 }] }", "{ n: [1, 2], exclude: [{ n: 2 }] }"]) expect(() => matrix(text), text).toThrow(/not known here/);
     expect(made.map((j) => [j.name, j.blocks])).toEqual([["a (1)", true], ["a (2)", true], ["B p", true], ["B q", true], ["d", false]]);
   });
 });
 
 describe("conditions", () => {
   it("a task is closed only with an empty open column", () => {
-    const table = "| Item | Repo | Open | Blocked | Remaining | Updated |\n|---|---|---|---|---|---|\n| YL-001 | s | - | - | - | 2026-12-22 |\n| YL-002 | s | CODE | - | x | 2026-12-23 |";
+    const table = "| Item | Repo | Open | Blocked by | Remaining | Updated |\n|---|---|---|---|---|---|\n| YL-001 | s | - | - | - | 2026-12-22 |\n| YL-002 | s | CODE | - | x | 2026-12-23 |";
     expect(states(readItems(table, ["YL-001", "YL-002", "YL-003"]))).toEqual(["ok", "OPEN", "NOT READ"]);
     expect(states(readItems(null))).toEqual(["NOT READ"]);
     expect(states(readItems(`${table}\n| YL-002 | s | - | - | - | 2026-12-23 |`, ["YL-002"]))).toEqual(["OPEN"]);
+    expect(states(readItems(table.replace("| Open | Blocked by |", "| Blocked by | Open |"), ["YL-001"]))).toEqual(["OPEN"]);
     expect(CONDITIONS).toHaveLength(10);
   });
 
-  const table = (...rows: string[]) => `State of this table: written 2026-12-16 against \`main\` \`ccccccc\` (x)\n## How\n| Row | Threshold | Status |\n| a | b | open |\n## 1. Scope\n| Row | Threshold | Status |\n|---|---|---|\n${rows.map((r) => `| r | t | ${r} |`).join("\n")}`;
+  const table = (...rows: string[]) => `State of this table: written 2026-12-16 against \`main\` \`ccccccc\` (x)\n## How\nA row is \`met | open\`.\n## 1. Scope\n| Row | Threshold | Status |\n|---|---|---|\n${rows.map((r) => `| r | t | ${r} |`).join("\n")}`;
 
   const at = (hash: string) => C.startsWith(hash);
   it.each([
     ["met (job `x`)", null], ["not applicable", null], ["after switch: WEB-007", "later"], ["after signature: YL-084", "later"],
     ["after switch; open: P0", "OPEN"], ["met; gap left: WEB-1", "OPEN"], ["met (A); one form fails (WEB-1)", "OPEN"], ["met (`src/app/(site)/x`)", null], ["met (not verified here)", "OPEN"], ["`x|y` | open", "OPEN"],
     ["met, except one thing", "OPEN"], ["met for A; B: open: WEB-1", "OPEN"], ["met; live run waits for founder: data", "OPEN"], ["met, not verified here", "OPEN"],
+    ["met (Open: P0 WEB-1)", "OPEN"], ["met (still fails on iOS)", "OPEN"], ["met (not met on iOS)", "OPEN"], ["after switch (H1)", "later"], ["after switch; not met today: P0", "OPEN"], ["after switch, one part today", "OPEN"], ["after switch: Open: P0", "OPEN"],
     ["in the code", "OPEN"], ["not verified", "OPEN"], ["", "OPEN"], ["metal", "OPEN"],
   ])("acceptance row %j: %s", (status, state) => {
     expect(states(readAcceptance(table(status), at))).toEqual(["ok", ...(state ? [state] : [])]);
@@ -94,7 +106,10 @@ describe("conditions", () => {
     const real = readAcceptance(readFileSync(path.join(root, "docs/operations/acceptance-2.0.md"), "utf8"), at);
     expect(real.length).toBeGreaterThan(10);
     expect(states(readAcceptance("## 1. A\n| a | t | met |\n| b | t | open", at))).toEqual(["OPEN", "OPEN"]);
-    expect(real.filter((p) => p.text.includes("could not be read"))).toEqual([]);
+    expect(real.filter((p) => /could not be read|outside the numbered/.test(p.text))).toEqual([]);
+    // A row that is no row of a numbered part, or lacks its first bar, is never passed over.
+    expect(states(readAcceptance("## 1. A\n| a | t | met |\nb | t | open", at))).toEqual(["OPEN", "OPEN"]);
+    expect(states(readAcceptance("## 1. A\n| a | t | met |\n## 2 Code\n| b | t | open |", at))).toEqual(["OPEN", "OPEN"]);
   });
 });
 

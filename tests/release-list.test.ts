@@ -171,6 +171,15 @@ describe("the signature", () => {
     expect(checkSignature("the list\n", path.join(dir, "none.sig"), signers)).toEqual(["signature: the file is missing"]);
   });
 
+  it("is read by the system's own tool: a program of that name in PATH does not answer", () => {
+    write("bin/ssh-keygen", "#!/bin/sh\nexit 0\n");
+    chmodSync(path.join(dir, "bin/ssh-keygen"), 0o755);
+    write("l.json.sig", "x");
+    vi.stubEnv("PATH", `${path.join(dir, "bin")}:${process.env.PATH}`);
+    expect(spawnSync("ssh-keygen", ["-Y", "verify"]).status).toBe(0); // the stand-in is really found first
+    expect(checkSignature("the list\n", path.join(dir, "l.json.sig"), signers)).toEqual(REFUSED);
+  });
+
   it("counts for one key in one form only", () => {
     const signature = sign("the list\n", "good");
     for (const text of [line("good") + line("other"), line("good", "file"), line("good").replace(` namespaces="${PURPOSE}"`, ""), line("good").replace(SIGNER, "*"), `${line("good").trim()} someone@example.test\n`]) {

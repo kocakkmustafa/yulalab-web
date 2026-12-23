@@ -17,7 +17,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkSource, productionBuildEnv, readProfile } from "../cloudflare-profile.mjs";
 import { checkCandidate } from "./cut-over-check.mjs";
-import { SIGNERS } from "./release-list.mjs";
+import { checkSigners, SIGNERS } from "./release-list.mjs";
 
 /** Workflows whose jobs must be green on the last commit: the checks of main, and the two clean outputs. */
 export const GATES = ["ci.yml", "clean-builds.yml"];
@@ -42,6 +42,8 @@ export function jobNames(text) {
     const { include, exclude, ...axes } = job.strategy?.matrix ?? {};
     if (exclude) throw new Error(`${id}: a matrix with "exclude" is not known here`);
     let rows = Object.entries(axes).reduce((all, [key, values]) => all.flatMap((r) => values.map((v) => ({ ...r, [key]: v }))), [{}]);
+    // An entry that fits no row makes a job of its own on GitHub.
+    if (include && Object.keys(axes).length && include.some((i) => !rows.some((r) => Object.keys(axes).every((k) => !(k in i) || i[k] === r[k])))) throw new Error(`${id}: an "include" that adds a job is not known here`);
     if (include) rows = Object.keys(axes).length ? rows.map((r) => ({ ...r, ...include.find((i) => Object.keys(axes).every((k) => !(k in i) || i[k] === r[k])) })) : include;
     for (const row of rows) {
       const own = String(job.name ?? id);
@@ -56,16 +58,17 @@ export function jobNames(text) {
 /** What GitHub said about the gates. `github` null: nothing was given. */
 export function readGates(expected, github, commit) {
   if (!github) return [point(UNREAD, `${expected.length} jobs on GitHub (no --github file)`)];
-  if (github.commit !== commit || !Array.isArray(github.jobs)) return [point(OPEN, "the --github file is about another commit, or has another form")];
+  if (github.commit !== commit || !Array.isArray(github.jobs) || !Array.isArray(github.runs)) return [point(OPEN, "the --github file is about another commit, or has another form")];
   const jobs = github.jobs.filter((j) => j.commit === commit);
+  // The newest run of the workflow counts, also when it made no job or fewer: an older green one does not cover it.
+  const newest = (workflow) => Math.max(...github.runs.filter((r) => r.workflow === workflow && r.commit === commit).map((r) => r.id));
   const out = [];
   for (const { workflow, name, blocks } of expected) {
-    const mine = jobs.filter((j) => j.workflow === workflow && j.name === name);
+    const run = newest(workflow);
     const label = `${workflow} › ${name}${blocks ? "" : " (does not block a merge)"}`;
-    if (!mine.length) { out.push(point(UNREAD, `${label}: no run of this commit in the file`)); continue; }
-    // The newest run counts, and in it the newest attempt; an older green one does not cover a newer red one.
-    const run = Math.max(...mine.map((j) => j.run));
-    const attempts = mine.filter((j) => j.run === run).sort((a, b) => a.attempt - b.attempt);
+    if (run === -Infinity) { out.push(point(UNREAD, `${label}: no run of this commit in the file`)); continue; }
+    const attempts = jobs.filter((j) => j.workflow === workflow && j.name === name && j.run === run).sort((a, b) => a.attempt - b.attempt);
+    if (!attempts.length) { out.push(point(OPEN, `${label}: not in the newest run (${run})`)); continue; }
     const last = attempts.at(-1);
     const result = last.status === "completed" ? last.conclusion : last.status;
     const before = attempts.slice(0, -1).map((a) => a.conclusion ?? a.status).join(", ");
@@ -91,14 +94,15 @@ export function readAcceptance(text, readAt) {
   let met = 0;
   for (const line of text.split("\n")) {
     if (line.startsWith("## ")) part = line.slice(3);
-    if (!/^\d+\./.test(part) || !/^\s*\|/.test(line)) continue;
+    if (!/(?<!\\)\|/.test(line.replace(/`[^`]*`/g, ""))) continue; // no line of a table
+    if (!/^\d+\. /.test(part)) { out.push(point(OPEN, `a table row outside the numbered parts: ${line.slice(0, 120)}`)); continue; }
     const cells = line.trim().split(/(?<!\\)\|/).map((c) => c.trim());
     const status = cells[3];
     if (cells.length !== 5 || cells[0] || cells[4]) { out.push(point(OPEN, `${part}: a row could not be read: ${line.slice(0, 120)}`)); continue; }
     if ((cells[1] === "Row" && status === "Status") || cells.slice(1, 4).every((c) => /^:?-+:?$/.test(c))) continue;
-    const rest = /\b(open|waits for founder|not verified)\b/.test(status);
+    const rest = /\b(open|waits for founder|not verified|not met|not yet|still)\b/i.test(status);
     if (!rest && /^(met|not applicable|not required)( \((?:[^()]|\([^()]*\))*\))?$/.test(status)) met += 1;
-    else out.push(point(!rest && /^after (switch|signature)\b/.test(status) ? LATER : OPEN, `${part} › ${cells[1]}: ${status.slice(0, 160)}`));
+    else out.push(point(!rest && /^after (switch|signature)(:[^;]*| \([^;]*\))?$/.test(status) ? LATER : OPEN, `${part} › ${cells[1]}: ${status.slice(0, 160)}`));
   }
   if (!met && !out.length) return [point(OPEN, "acceptance table: no row could be read")];
   const written = /State of this table: written (\S+) against `main` `([0-9a-f]{7,40})`/.exec(text);
@@ -110,6 +114,7 @@ export function readAcceptance(text, readAt) {
 /** The candidate's conditions in the task table: `| item | repo | open | blocked by | remaining | updated |`. */
 export function readItems(text, ids = CONDITIONS) {
   if (text === null) return [point(UNREAD, `the ${ids.length} tasks that must be closed first (no --items file): ${ids.join(", ")}`)];
+  if (!/^\| Item \| Repo \| Open \| Blocked by \| Remaining \| Updated \|$/m.test(text)) return [point(OPEN, "the task table has other columns than the known ones, so no row was read")];
   const rows = text.split("\n").map((l) => l.split("|").slice(1).map((c) => c.trim()));
   return ids.map((id) => {
     const [row, second] = rows.filter((c) => c[0] === id);
@@ -194,8 +199,8 @@ export function readSwitches(root, sheet, commit, git = gitIn(root)) {
   out.push(...Object.keys(fixed).filter((k) => k !== "YULA_BUILD_SHA").map((k) => point(OK, `build ${k}: ${fixed[k]}`)));
   const files = git("ls-files", "src").split("\n").filter((f) => /\.tsx?$/.test(f));
   out.push(...codeSwitches(Object.fromEntries(files.map((f) => [f, readFileSync(path.join(root, f), "utf8")]))).map((s) => point(OK, `code ${s}`)));
-  const keyed = readFileSync(path.join(root, SIGNERS), "utf8").split("\n").some((l) => l.trim() && !l.startsWith("#"));
-  out.push(point(keyed ? OK : OPEN, `signing key: ${keyed ? "named" : "none is named, so the list of this commit cannot be signed"} (${SIGNERS})`));
+  const [unkeyed] = checkSigners(path.join(root, SIGNERS));
+  out.push(point(unkeyed ? OPEN : OK, `signing key: ${unkeyed ? `the list of this commit cannot be signed (${unkeyed})` : "named"} (${SIGNERS})`));
   if (sheet === null) out.push(point(LATER, "the settings in the panels were not read here (no --sheet file); they are entered in steps 3 to 5 of the day and read by `cut-over-check.mjs check`"));
   return out;
 }
@@ -203,11 +208,11 @@ export function readSwitches(root, sheet, commit, git = gitIn(root)) {
 export const ASK = (commit) => `# Run in a checkout, signed in to GitHub; only reads. Then: node scripts/ops/last-reading.mjs read ${commit} --github ../github.json
 set -euo pipefail
 gh api "repos/{owner}/{repo}/rules/branches/main" --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context]' > ../required.json
-gh api --paginate "repos/{owner}/{repo}/actions/runs?head_sha=${commit}&per_page=100" --jq '.workflow_runs[].id' > ../runs.txt
-while read -r id; do
+gh api --paginate "repos/{owner}/{repo}/actions/runs?head_sha=${commit}&per_page=100" --jq '.workflow_runs[] | {id, workflow: .name, commit: .head_sha, status, conclusion}' > ../runs.txt
+jq -r .id ../runs.txt | while read -r id; do
   gh api --paginate "repos/{owner}/{repo}/actions/runs/$id/jobs?filter=all&per_page=100" --jq '.jobs[] | {workflow: .workflow_name, name, run: .run_id, attempt: .run_attempt, commit: .head_sha, status, conclusion}'
-done < ../runs.txt > ../jobs.txt
-jq -n --arg read "$(date -u +%FT%TZ)" --slurpfile required ../required.json --slurpfile jobs ../jobs.txt '{commit: "${commit}", read: $read, required: $required[0], jobs: $jobs}' > ../github.json`;
+done > ../jobs.txt
+jq -n --arg read "$(date -u +%FT%TZ)" --slurpfile required ../required.json --slurpfile runs ../runs.txt --slurpfile jobs ../jobs.txt '{commit: "${commit}", read: $read, required: $required[0], runs: $runs, jobs: $jobs}' > ../github.json`;
 
 /** The table cannot name the commit it lies in. It names the one it was read at, and only the table may have changed since. */
 export function onlyTableSince(root, hash, commit) {
