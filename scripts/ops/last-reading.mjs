@@ -67,7 +67,9 @@ export function mergedHead(root, commit) {
 /**
  * What GitHub said about the gates. `github` null: nothing was given.
  * A check that only a pull request starts reads the title the pull request had when the run began, so on main it says nothing
- * (GitHub calls it skipped there). It does not read the message of the merge itself. For a merge on main it must be green in the newest run of the head that was merged.
+ * (GitHub calls it skipped there). It does not read the message of the merge itself.
+ * For a merge on main it must be green in the newest run of the head that was merged.
+ * @param {string | null} [merged]
  */
 export function readGates(expected, github, commit, merged = null) {
   if (!github) return [point(UNREAD, `${expected.length} jobs on GitHub (no --github file)`)];
@@ -233,6 +235,7 @@ export function readSwitches(root, sheet, commit, git = gitIn(root)) {
   return out;
 }
 
+/** @type {(commit: string, merged?: string | null) => string} */
 export const ASK = (commit, merged = null) => `# Run in a checkout, signed in to GitHub; only reads. Then: node scripts/ops/last-reading.mjs read ${commit} --github ../github.json
 set -euo pipefail
 gh api "repos/{owner}/{repo}/rules/branches/main" --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context]' > ../required.json
