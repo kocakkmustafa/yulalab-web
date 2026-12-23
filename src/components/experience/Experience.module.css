@@ -2727,8 +2727,9 @@
 }
 
 /* Phones (W1D M1): a thin full-width band along the bottom edge, like the reference sound bar,
-   so it never sits on top of the content. */
-@media (max-width: 767px) {
+   so it never sits on top of the content. YL-043g: up to 1399 px, because up to there the centred box of a wide window
+   lies on the button and the text of the first view (measured in all 14 languages). */
+@media (max-width: 1399px) {
   .soundPrompt {
     top: auto;
     bottom: 0;
@@ -3337,27 +3338,13 @@
   [dir="rtl"] .heroCopy::before { left: -56px; }
   [dir="rtl"] .scrollCue { right: auto; left: calc(8px + var(--safe-left)); }
 }
-/* YL-043e: the sound question is centred, and in Arabic the cue stands towards the middle. Up to 1700 px the two meet:
-   while the question is shown the cue stands above it (question: 22 px from the edge, 58 px high). */
-@media (min-width: 901px) and (max-width: 1700px) {
+/* YL-043e: from 1400 px the sound question is centred, and in Arabic the cue stands towards the middle. Up to 1700 px the
+   two meet: while the question is shown the cue stands above it (question: 22 px from the edge, 58 px high). */
+@media (min-width: 1400px) and (max-width: 1700px) {
   [dir="rtl"] .viewport:has(.soundPrompt) .scrollCue { bottom: calc(96px + var(--safe-bottom)); }
 }
-/* YL-043f: the same in the other places where the two meet, measured in all 14 languages. A phone has the question as a
-   band on its lower edge, up to 58 px high. From 768 px it is centred and reaches the cue on the left: up to 125 px high
-   on a tablet (Japanese 177 px just above 768), up to 74 px from 1024. There only the languages with a long cue meet it,
-   the others keep their place. In Arabic it does not reach the cue up to 900 px. */
+/* YL-043f: a phone has the question as a band on its lower edge, up to 58 px high: the cue stands above it. From 768 px
+   the band is one row, and text, button and cue end above it by themselves. */
 @media (max-width: 767px) {
   .viewport:has(.soundPrompt) .scrollCue { bottom: calc(74px + var(--safe-bottom)); }
-}
-@media (min-width: 768px) and (max-width: 1023px) {
-  [dir="ltr"] .viewport:has(.soundPrompt) .scrollCue { bottom: calc(163px + var(--safe-bottom)); }
-}
-@media (min-width: 768px) and (max-width: 819px) {
-  [dir="ltr"]:lang(ja) .viewport:has(.soundPrompt) .scrollCue { bottom: calc(215px + var(--safe-bottom)); }
-}
-@media (min-width: 1024px) and (max-width: 1240px) {
-  :is(:lang(de), :lang(es), :lang(id), :lang(it), :lang(pl)) .viewport:has(.soundPrompt) .scrollCue { bottom: calc(112px + var(--safe-bottom)); }
-}
-@media (min-width: 1024px) and (max-width: 1340px) {
-  :lang(fr) .viewport:has(.soundPrompt) .scrollCue { bottom: calc(112px + var(--safe-bottom)); }
 }

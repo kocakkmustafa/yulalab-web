@@ -151,24 +151,19 @@ it("the opening shows its card first, then the scene", async () => {
 it("in Arabic the scroll cue stands above the sound question while that is shown", () => {
   const rule = CSS.match(/@media \(min-width: (\d+)px\) and \(max-width: (\d+)px\) \{\n  \[dir="rtl"\] \.viewport:has\(\.soundPrompt\) \.scrollCue \{ bottom: calc\((\d+)px/)!;
   const [from, to, bottom] = rule.slice(1).map(Number);
-  expect(from, "below 901 px the cue stands at the edge").toBe(901);
+  expect(from, "below that the question is a band under the cue").toBe(1400);
+  expect(CSS).toContain("@media (max-width: 1399px) {\n  .soundPrompt {");
   expect(to, "wide enough that the two no longer meet").toBeGreaterThanOrEqual(1700);
   expect(bottom, "the question ends 80 px above the edge").toBeGreaterThan(80);
 });
 
-it("on phones and tablets the scroll cue stands above the sound question too, only while that is shown", () => {
-  // Measured in the browser: the highest question of all languages in such a window, and its distance from the edge.
-  for (const [media, who, top] of [
-    ["(max-width: 767px)", "", 58],
-    ["(min-width: 768px) and (max-width: 1023px)", '[dir="ltr"] ', 22 + 125],
-    ["(min-width: 768px) and (max-width: 819px)", '[dir="ltr"]:lang(ja) ', 22 + 177],
-    ["(min-width: 1024px) and (max-width: 1240px)", ":is(:lang(de), :lang(es), :lang(id), :lang(it), :lang(pl)) ", 22 + 74],
-    ["(min-width: 1024px) and (max-width: 1340px)", ":lang(fr) ", 22 + 74],
-  ] as const) {
-    const start = `@media ${media} {\n  ${who}.viewport:has(.soundPrompt) .scrollCue { bottom: calc(`;
-    expect(CSS.split(start), media).toHaveLength(2);
-    expect(parseInt(CSS.split(start)[1]!, 10), media).toBeGreaterThanOrEqual(top + 8);
-  }
+it("on a phone the scroll cue stands above the sound question too, only while that is shown", () => {
+  // Measured in the browser: the highest band of all languages is 58 px. From 768 px it is one row: yl043c-sound-question.
+  const rules = [...CSS.matchAll(/\.viewport:has\(\.soundPrompt\) \.scrollCue \{ bottom: calc\((\d+)px/g)].map((match) => Number(match[1]));
+  expect(rules, "Arabic on a wide window, and the phone").toHaveLength(2);
+  const start = "@media (max-width: 767px) {\n  .viewport:has(.soundPrompt) .scrollCue { bottom: calc(";
+  expect(CSS.split(start)).toHaveLength(2);
+  expect(parseInt(CSS.split(start)[1]!, 10)).toBeGreaterThanOrEqual(58 + 8);
 });
 
 it("the emblem and its reset come before the scroll cue for the keyboard, as they stand on the page", async () => {

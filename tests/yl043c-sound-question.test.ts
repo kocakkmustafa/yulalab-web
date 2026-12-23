@@ -72,4 +72,11 @@ describe("the sound question on a phone", () => {
     // The copy of the opening starts at 78 px; the content of the product card at 46 + 20 px.
     expect(height).toBeLessThan(66);
   });
+
+  // YL-043g: the band goes on up to 1399 px. There the text of the opening ends 44 px above the edge.
+  it.each(routing.locales)("%s from 768 px: one row, under the text of the opening", (locale) => {
+    const { questionLines, skipLines, height } = band(locale, 768);
+    expect([questionLines, skipLines]).toEqual([1, 1]);
+    expect(height).toBeLessThan(44);
+  });
 });
