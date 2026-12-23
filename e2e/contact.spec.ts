@@ -159,7 +159,7 @@ if (leadsOpen) {
       await page.getByLabel("E-posta", { exact: true }).fill("ada@example.com");
       await page.getByLabel("Mesaj", { exact: true }).fill("Merhaba");
       await page.getByRole("button", { name: "Gönder", exact: true }).click();
-      await expect(page.locator("form [data-field-error]")).toHaveText("Devam etmek için gizlilik metnini okuduğunu işaretle.");
+      await expect(page.locator("form [data-field-error]")).toHaveText("Devam etmek için gizlilik metnini okuduğunuzu işaretleyin.");
       expect(calls).toBe(0);
     });
 

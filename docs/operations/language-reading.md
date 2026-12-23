@@ -10,6 +10,9 @@ texts. Nothing here may be quoted as a review by a person.
 word, numbers, dates and units, names of products and buttons, one form of address, a length that
 fits a button, and the direction in Arabic. Matters of taste were left as they are.
 
+**Left on purpose:** `landing.heroEyebrow` says "Türkiye" in Latin letters in ja, zh-Hans and hi. It stands only on
+the social card, whose font files hold just the characters the card had.
+
 **What was read in each language:**
 
 - `messages/<language>.json` (1023 texts at the start, 1022 after one unused text was removed),
