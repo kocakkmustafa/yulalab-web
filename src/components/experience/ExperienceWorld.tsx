@@ -65,6 +65,8 @@ function WorldTheme({ frame }: { frame: TimelineFrame }) {
 }
 
 const VALUES_ROOM_START = 0.84;
+// YL-098: the works backdrop (timeline.ts) covers the ground fully from here on, so the mouse effect ends unseen.
+const OPENING_END = 0.11;
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -94,7 +96,7 @@ export function ExperienceWorld({
       <WorldTheme frame={frame} />
       <OpeningDirector sceneOpened={sceneOpened} />
       <CameraRig mode={mode} progress={progress} />
-      <MouseFluid active={mode === "desktop" && tier !== "low" && !prefersReducedMotion()} />
+      <MouseFluid active={progress < OPENING_END && mode === "desktop" && tier !== "low" && !prefersReducedMotion()} />
 
       <ambientLight intensity={0.28 + frame.world.themeMix * 0.72} />
       <directionalLight
