@@ -34,7 +34,7 @@ export const EVIDENCE_LEVELS: {
     labelTr: "Kendi beyanımız",
     labelEn: "Self-reported",
     meaningTr:
-      "Ürünün kendi verisi böyle diyor; bu oturumda bağımsız olarak yeniden kontrol edilmedi. En zayıf seviye — güçlüymüş gibi gösterilmez.",
+      "Ürünün kendi verisi böyle diyor; kimse bağımsız olarak yeniden kontrol etmedi. En zayıf seviye — güçlüymüş gibi gösterilmez.",
     meaningEn:
       "The product's own data says so; nobody independently re-checked it. The weakest level — and it is never dressed up as more.",
   },

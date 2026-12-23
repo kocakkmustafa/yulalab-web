@@ -69,7 +69,7 @@ for (const view of VIEWS) {
       const scene = page.locator("#scene-5-lab");
       const motion = scene.locator('[data-scene5-entry="site-motion"]');
       await expect(motion).toContainText("Vitrine biraz can kattık");
-      await expect(motion).toContainText("Sayfa geçişleri artık bir sahne değişimi gibi hissediyor");
+      await expect(motion).toContainText("Sayfa geçişleri artık bir sahne değişimi gibi hissettiriyor");
       await expect(motion.locator("time")).toHaveAttribute("datetime", "2026-07-10");
       await expect(scene.locator('[data-scene5-entry="terms-of-service"]')).toContainText("Kullanım Şartları sayfası eklendi");
       await expect(scene.locator('[data-scene5-entry="lifeos-live"]')).toContainText("LifeOS artık App Store'da");

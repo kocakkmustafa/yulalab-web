@@ -39,86 +39,86 @@ const READ = {
   it: ["Verifica la tua richiesta sui dati", "Questa azione conferma che l'indirizzo e-mail della richiesta appartiene a te.", "Verifica la richiesta"],
   pl: ["Potwierdź wniosek dotyczący danych", "Ta czynność potwierdza, że adres e-mail podany we wniosku należy do Ciebie.", "Potwierdź wniosek"],
   ar: ["أكّد طلب بياناتك", "يؤكد هذا الإجراء أن عنوان البريد الإلكتروني الوارد في الطلب يخصك.", "تأكيد الطلب"],
-  ja: ["データのご依頼を確認", "この操作で、ご依頼に使われたメールアドレスがご本人のものであることを確認します。", "依頼を確認"],
+  ja: ["データに関するご依頼を確認", "この操作で、ご依頼に使われたメールアドレスがご本人のものであることを確認します。", "依頼を確認"],
   ko: ["데이터 요청 확인", "이 작업은 요청에 사용한 이메일 주소가 본인 소유임을 확인합니다.", "요청 확인"],
   id: ["Verifikasi permintaan data Anda", "Tindakan ini mengonfirmasi bahwa alamat email pada permintaan adalah milik Anda.", "Verifikasi permintaan"],
-  hi: ["अपने डेटा संबंधी अनुरोध का सत्यापन करें", "यह कार्रवाई पुष्टि करती है कि अनुरोध का ईमेल पता आपका है।", "अनुरोध का सत्यापन करें"],
+  hi: ["अपने डेटा संबंधी अनुरोध का सत्यापन करें", "इस कार्रवाई से पुष्टि होती है कि अनुरोध में दिया गया ईमेल पता आपका है।", "अनुरोध का सत्यापन करें"],
   "zh-Hans": ["确认您的数据请求", "此操作用于确认请求中的邮箱地址属于您。", "确认请求"],
 } as const;
 /** The subjects of YL-068, read by hand as well. */
 const READ_SUBJECT = {
-  ar: "تأكيد طلب البيانات · Yula Lab", ja: "データのご依頼の確認 · Yula Lab", ko: "데이터 요청 확인 · Yula Lab",
+  ar: "أكّد طلب بياناتك · Yula Lab", ja: "データに関するご依頼の確認 · Yula Lab", ko: "데이터 요청 확인 · Yula Lab",
   id: "Verifikasi permintaan data · Yula Lab", hi: "डेटा संबंधी अनुरोध का सत्यापन · Yula Lab", "zh-Hans": "确认数据请求 · Yula Lab",
 } as const;
 /** The three sentences only the mail has, written out: press the button on the page, how long the link works, not asked for. */
 const READ_MAIL_ONLY: Record<Locale, readonly [press: string, hours: string, ignore: string]> = {
   tr: [
-    "Bu e-postadaki düğme yalnızca bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın.",
+    "Bu e-postadaki bağlantı yalnızca bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın.",
     "Bağlantı 24 saat geçerlidir.",
     "Bu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz.",
   ],
   en: [
-    "The button in this email only opens a page. To finish, press “Verify request” on that page.",
+    "The link in this email only opens a page. To finish, press “Verify request” on that page.",
     "The link is valid for 24 hours.",
     "If you did not make this request, you can ignore this email.",
   ],
   "es-419": [
-    "El botón de este correo solo abre una página. Para terminar, presiona “Verificar solicitud” en esa página.",
+    "El enlace de este correo solo abre una página. Para terminar, presiona “Verificar solicitud” en esa página.",
     "El enlace es válido por 24 horas.",
     "Si no hiciste esta solicitud, puedes ignorar este correo.",
   ],
   "pt-BR": [
-    "O botão deste e-mail apenas abre uma página. Para concluir, pressione “Verificar solicitação” nessa página.",
+    "O link deste e-mail apenas abre uma página. Para concluir, pressione “Verificar solicitação” nessa página.",
     "O link é válido por 24 horas.",
     "Se você não fez esta solicitação, pode ignorar este e-mail.",
   ],
   de: [
-    "Die Schaltfläche in dieser E-Mail öffnet nur eine Seite. Klicken Sie zum Abschluss auf der geöffneten Seite auf die Schaltfläche „Anfrage bestätigen“.",
+    "Der Link in dieser E-Mail öffnet nur eine Seite. Klicken Sie zum Abschluss auf der geöffneten Seite auf die Schaltfläche „Anfrage bestätigen“.",
     "Der Link ist 24 Stunden gültig.",
     "Wenn Sie diese Anfrage nicht gestellt haben, können Sie diese E-Mail ignorieren.",
   ],
   fr: [
-    "Le bouton de cet e-mail ouvre seulement une page. Pour terminer, appuyez sur le bouton «\u00a0Vérifier la demande\u00a0» de la page ouverte.",
+    "Le lien de cet e-mail ouvre seulement une page. Pour terminer, appuyez sur le bouton «\u00a0Vérifier la demande\u00a0» de la page ouverte.",
     "Le lien est valable pendant 24 heures.",
     "Si vous n’avez pas fait cette demande, vous pouvez ignorer cet e-mail.",
   ],
   it: [
-    "Il pulsante in questa e-mail apre solo una pagina. Per completare la verifica, premi “Verifica la richiesta” in quella pagina.",
+    "Il link in questa e-mail apre solo una pagina. Per completare la verifica, premi “Verifica la richiesta” in quella pagina.",
     "Il link è valido per 24 ore.",
     "Se non hai fatto questa richiesta, puoi ignorare questa e-mail.",
   ],
   pl: [
-    "Przycisk w tym e-mailu tylko otwiera stronę. Aby dokończyć weryfikację, naciśnij na otwartej stronie przycisk „Potwierdź wniosek”.",
+    "Link w tym e-mailu tylko otwiera stronę. Aby dokończyć weryfikację, naciśnij na otwartej stronie przycisk „Potwierdź wniosek”.",
     "Link jest ważny przez 24 godziny.",
     "Jeśli ten wniosek nie pochodzi od Ciebie, możesz zignorować ten e-mail.",
   ],
   ar: [
-    "الزر في هذه الرسالة يفتح صفحة فقط. لإكمال التأكيد، اضغط على «تأكيد الطلب» في تلك الصفحة.",
+    "الرابط في هذه الرسالة يفتح صفحة فقط. لإكمال التأكيد، اضغط على «تأكيد الطلب» في تلك الصفحة.",
     "الرابط صالح لمدة 24 ساعة.",
     "إذا لم تقدّم هذا الطلب، فيمكنك تجاهل هذه الرسالة.",
   ],
   ja: [
-    "このメールのボタンは、ページを開くだけです。確認を完了するには、開いたページで「依頼を確認」を押してください。",
+    "このメールのリンクは、ページを開くだけです。確認を完了するには、開いたページで「依頼を確認」を押してください。",
     "リンクの有効期間は24時間です。",
     "このご依頼に心当たりがない場合は、このメールを無視してください。",
   ],
   ko: [
-    "이 이메일의 버튼은 페이지를 열기만 합니다. 확인을 완료하려면 열린 페이지에서 “요청 확인” 버튼을 눌러 주세요.",
+    "이 이메일의 링크는 페이지를 열기만 합니다. 확인을 완료하려면 열린 페이지에서 “요청 확인” 버튼을 눌러 주세요.",
     "링크는 24시간 동안 유효합니다.",
     "이 요청을 하지 않으셨다면 이 이메일을 무시하셔도 됩니다.",
   ],
   id: [
-    "Tombol di email ini hanya membuka sebuah halaman. Untuk menyelesaikan verifikasi, tekan “Verifikasi permintaan” di halaman tersebut.",
+    "Tautan di email ini hanya membuka sebuah halaman. Untuk menyelesaikan verifikasi, tekan “Verifikasi permintaan” di halaman tersebut.",
     "Tautan berlaku selama 24 jam.",
     "Jika Anda tidak membuat permintaan ini, Anda dapat mengabaikan email ini.",
   ],
   hi: [
-    "इस ईमेल का बटन केवल एक पेज खोलता है। सत्यापन पूरा करने के लिए उस पेज पर “अनुरोध का सत्यापन करें” बटन दबाएँ।",
+    "इस ईमेल का लिंक केवल एक पेज खोलता है। सत्यापन पूरा करने के लिए उस पेज पर “अनुरोध का सत्यापन करें” बटन दबाएँ।",
     "लिंक 24 घंटे तक मान्य है।",
     "यदि आपने यह अनुरोध नहीं किया है, तो आप इस ईमेल को अनदेखा कर सकते हैं।",
   ],
   "zh-Hans": [
-    "此邮件中的按钮只会打开一个页面。要完成确认，请在该页面上点击“确认请求”。",
+    "此邮件中的链接只会打开一个页面。要完成确认，请在该页面上点击“确认请求”。",
     "链接在 24 小时内有效。",
     "如果您没有提出此请求，可以忽略此邮件。",
   ],

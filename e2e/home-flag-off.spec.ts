@@ -64,7 +64,7 @@ test.describe("@flag-off 2D home: doors, scene 7 and direct links", () => {
 
   const LINKS = [
     { key: "products", href: "/projects", label: "Ürünlere göz at", h1: /^Aile\.$/ },
-    { key: "consulting", href: "/consulting", label: "AI danışmanlığını gör", h1: /^Yapay zekayı işinizde faydaya dönüştürün\.$/ },
+    { key: "consulting", href: "/consulting", label: "AI danışmanlığını gör", h1: /^Yapay zekâyı işinizde faydaya dönüştürün\.$/ },
     { key: "contact", href: "/contact#yollar", label: "İş birliği yollarını gör", h1: null },
     { key: "lab", href: "/lab", label: "Laboratuvarı gez", h1: null },
     { key: "transparency", href: "/transparency", label: "Şeffaflık kayıtlarını oku", h1: /./ },

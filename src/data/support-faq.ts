@@ -52,7 +52,7 @@ export const SUPPORT_PRODUCT_FAQ: readonly SupportProductFaq[] = [
         id: "cancel",
         question: CANCEL,
         answer: {
-          tr: "Aboneliği uygulama değil mağaza yönetir. iPhone'da Ayarlar > [Adınız] > Abonelikler yolunu aç ve oradan iptal et. LifeOS hesabını silmek mağaza aboneliğini iptal etmez.",
+          tr: "Aboneliği uygulama değil mağaza yönetir. iPhone'da Ayarlar > [Adın] > Abonelikler yolunu aç ve oradan iptal et. LifeOS hesabını silmek mağaza aboneliğini iptal etmez.",
           en: "The store manages the subscription, not the app. On iPhone, open Settings > [Your name] > Subscriptions and cancel it there. Deleting your LifeOS account does not cancel a store subscription.",
         },
         membership: true,

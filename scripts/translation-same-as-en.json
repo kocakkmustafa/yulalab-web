@@ -285,6 +285,7 @@
       "header.studio",
       "footer.location",
       "footer.navManifesto",
+      "footer.navPrivacy",
       "footer.navStudio",
       "common.manifesto",
       "status.beta",
@@ -313,6 +314,7 @@
       "braavolabsDemo.intents.software.label",
       "experience.navigation.manifesto",
       "experience.portfolio.kicker",
+      "experience.closing.privacy",
       "studio.eyebrow",
       "home.scene1.signals.s1.product",
       "home.scene1.signals.s2.product",
@@ -461,12 +463,10 @@
   },
   "zh-Hans": {
     "messages": [
-      "footer.location",
       "landing.heroMeta.place",
       "landing.scenes.birlesme",
       "landing.closingTitleA",
       "landing.closingTitleB",
-      "contact.locationTitle",
       "links.github",
       "links.appstore",
       "links.playstore",
