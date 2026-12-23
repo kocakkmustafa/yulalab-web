@@ -19,7 +19,8 @@ import { differences, listOutput, sha256 } from "./output-files.mjs";
 
 const WHAT = "file list of yulalab-web";
 const OUTPUT = ".open-next";
-const PROFILE = PROFILES.production.file;
+/** A function: cloudflare-profile.mjs imports this file too, and its names exist only when both are read. */
+const profileFile = () => PROFILES.production.file;
 const LOCKFILE = "pnpm-lock.yaml";
 /** `opennextjs-cloudflare deploy` copies `cache/` to this place just before it uploads. */
 const FILLED = "assets/cdn-cgi/_next_cache/";
@@ -45,7 +46,7 @@ export function makeList(root, { rehearsal = false } = {}) {
   const { files, links } = listOutput(path.join(root, OUTPUT));
   if (Object.keys(files).some((f) => f.startsWith(FILLED))) return { text: null, problems: ["build: a deploy command has already changed this output; build again"] };
   const build = readFileSync(path.join(root, OUTPUT, "server-functions/default/.next/BUILD_ID"), "utf8").trim();
-  return { text: render({ rehearsal, commit: head, build, profile: hashOf(root, PROFILE), lockfile: hashOf(root, LOCKFILE), files, links }), problems };
+  return { text: render({ rehearsal, commit: head, build, profile: hashOf(root, profileFile()), lockfile: hashOf(root, LOCKFILE), files, links }), problems };
 }
 
 const isMap = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -69,7 +70,7 @@ export function checkList(root, text, { commit, rehearsal = false }) {
   if (!list.rehearsal && rehearsal) problems.push("list: made for the candidate, not as a rehearsal");
   if (list.commit !== commit) problems.push("list: made for another commit than the one named with --expect-sha");
   if (head !== commit) problems.push("source: the checked-out commit is not the one named with --expect-sha");
-  if (list.profile !== hashOf(root, PROFILE)) problems.push(`list: ${PROFILE} is not the one it was made with`);
+  if (list.profile !== hashOf(root, profileFile())) problems.push(`list: ${profileFile()} is not the one it was made with`);
   if (list.lockfile !== hashOf(root, LOCKFILE)) problems.push(`list: ${LOCKFILE} is not the one it was made with`);
   if (!existsSync(path.join(root, OUTPUT))) return [...problems, "output: there is none in this checkout"];
 
@@ -95,6 +96,13 @@ export function checkSignature(text, signature, signers) {
   const r = spawnSync("ssh-keygen", ["-Y", "verify", "-f", signers, "-I", SIGNER, "-n", PURPOSE, "-s", signature], { input: text, encoding: "utf8" });
   if (r.error) return ["signature: ssh-keygen did not run"];
   return r.status === 0 ? [] : ["signature: not made with the named key over exactly this list"];
+}
+
+/** The whole question before a deploy: this checkout, its output and the signature. Asked by the command below and by the production guard. */
+export function checkSigned(root, listFile, signature, commit) {
+  let text;
+  try { text = readFileSync(listFile, "utf8"); } catch { return ["list: the file could not be read"]; }
+  return [...checkList(root, text, { commit }), ...checkSignature(text, signature, path.join(root, SIGNERS))];
 }
 
 function main(args) {
@@ -125,7 +133,7 @@ function main(args) {
     return 2;
   }
   const text = readFileSync(file, "utf8");
-  const problems = [...checkList(root, text, { commit, rehearsal }), ...(signature ? checkSignature(text, signature, path.join(root, SIGNERS)) : [])];
+  const problems = signature ? checkSigned(root, file, signature, commit) : checkList(root, text, { commit, rehearsal });
   say(problems);
   const about = `commit ${commit} · list sha256 ${sha256(text)}`;
   if (problems.length) console.log(`RED (${problems.length}) · ${about}`);

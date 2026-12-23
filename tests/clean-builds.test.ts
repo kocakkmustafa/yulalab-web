@@ -120,13 +120,21 @@ describe("the closed list", () => {
   });
 });
 
-it("the deliberate faults are found; a comparison that is red already proves nothing", () => {
+it("the deliberate faults are found, also in a pair that differs already, and everything is taken back", () => {
   const [a, b] = [stripped("1"), stripped("2")];
   expect(prove(a, b)).toEqual([]);
   expect(compare(a, b).problems).toEqual([]);
   expect(existsSync(path.join(b, "away"))).toBe(false);
+  // The pair differs in the server file, a page and a file more: the faults go into others.
   put(b, "tree/assets/new.js", "x");
-  expect(prove(a, b)).toHaveLength(4);
+  put(b, "tree/assets/en.html", "x");
+  put(b, "tree/server-functions/default/handler.mjs", "x");
+  expect(prove(a, b)).toEqual([expect.stringMatching(/^no page or no server file that is the same/)]);
+  for (const at of [a, b]) for (const f of ["assets/other.html", "server-functions/default/index.mjs"]) put(at, `tree/${f}`, "the same");
+  const before = compare(a, b).problems;
+  expect(before).toHaveLength(3);
+  expect(prove(a, b)).toEqual([]);
+  expect(compare(a, b).problems).toEqual(before);
 });
 
 describe("clean-builds.yml", () => {
@@ -144,7 +152,9 @@ describe("clean-builds.yml", () => {
     expect(workflow.on.workflow_dispatch).toBeNull();
     expect(workflow.permissions).toEqual({ contents: "read" });
     for (const job of jobs) expect([job.permissions, job.if]).toEqual([undefined, undefined]);
-    for (const step of steps) expect([step.if, step.with?.cache]).toEqual([undefined, undefined]);
+    for (const step of steps) expect(step.with?.cache).toBeUndefined();
+    // One step has a condition: the proof also runs after a red comparison, and cannot make the job green again.
+    expect(steps.filter((s) => s.if).map((s) => [s.name, s.if])).toEqual([["Deliberate differences are found", "${{ !cancelled() && steps.unpack.outcome == 'success' }}"]]);
     expect(text).not.toMatch(/secrets[.[]|github\.token|GITHUB_TOKEN|continue-on-error|wrangler|opennextjs/);
     expect(text.match(/persist-credentials: false/g)).toHaveLength(2);
   });
@@ -154,7 +164,7 @@ describe("clean-builds.yml", () => {
   });
 
   it("starts when one of its own files changes", () => {
-    expect(workflow.on.pull_request!.paths).toContain("scripts/cloudflare-*.mjs"); // They make the output.
+    expect(workflow.on.pull_request!.paths).toEqual(expect.arrayContaining(["scripts/cloudflare-*.mjs", "patches/**"])); // They make the output.
     for (const file of workflow.on.pull_request!.paths!.filter((f) => !f.includes("*"))) expect(existsSync(path.resolve(import.meta.dirname, "..", file)), file).toBe(true);
     for (const [file] of text.matchAll(/scripts\/ops\/[\w-]+\.mjs/g)) expect(workflow.on.pull_request!.paths).toContain(file);
   });

@@ -10,7 +10,7 @@ and its deploy: [`production-profile.md`](production-profile.md).
 - The acceptance table is read once more on the newest main and names that commit in its line "State of this table". The change that
   writes this down is the last commit: it holds the table, its review receipt and the tree pin, nothing else. It comes after both
   commits of step 1 of the day, has their switches, and is then the candidate that step speaks of.
-- The **resting version** of that step is deployed too. For its commit, steps 4 to 7 are done in the same way, with a list and a
+- The **resting version** of that step is deployed too. For its commit, steps 4 to 8 are done in the same way, with a list and a
   signature of its own; so the key is named before it.
 
 ## The steps, in this order
@@ -26,7 +26,8 @@ the steps write lie outside the checkout.
 | 4 | **Build and list.** `node scripts/cloudflare-profile.mjs build-production`, then `node scripts/ops/release-list.mjs make ../release-<commit>.json` | operator | `LIST WRITTEN`, without the word rehearsal |
 | 5 | **Signature** of that file, see below | founder | the same name with `.sig` exists |
 | 6 | **Check, right before the deploy.** `node scripts/ops/release-list.mjs check ../release-<commit>.json --expect-sha <commit> --signature ../release-<commit>.json.sig` | operator | `SAME AND SIGNED` |
-| 7 | **The same command once more, right after the deploy**: what was handed over is still what was signed | operator | `SAME AND SIGNED` |
+| 7 | **The deploy**, with the paths of both files in `YULA_RELEASE_LIST` and `YULA_RELEASE_SIGNATURE` ([`production-profile.md`](production-profile.md)). The guard asks the question of step 6 again and refuses the deploy without that answer | operator | the guard says `OK` |
+| 8 | **The command of step 6 once more, right after the deploy**: what was handed over is still what was signed | operator | `SAME AND SIGNED` |
 
 The signed output is the one that is deployed: after step 4 nothing is built again in that checkout, because each build draws
 new names. If it was built again, steps 4 to 6 are done again. Any other answer is a stop. A new commit, however small, starts again at step 1. The list, the signature and the reading are
@@ -47,7 +48,31 @@ SHA-256 of all files are compared, and the links. What may differ is a closed li
 Each value is read at the one place where the build writes it, must have its known form, and is taken out before anything
 leaves the machine. So no key lies in the files of the run, and the copy cannot be published. A value that is gone or looks
 different makes the step red: then the list is out of date. Each run also puts three faults into one copy (one bit, one page
-missing, one file more), and each must be found.
+missing, one file more), and each must be found; this runs after a red comparison too, on files that are the same on both sides.
+
+**One order (the first real pair, 2026-12-23).** The first two outputs differed in two files, by one swap: OpenNext asks for its list of
+manifests with `await glob(...)`, which answers in the order in which its many reads happen to end, and then sorts by length only.
+`patches/@opennextjs__cloudflare@1.21.1.patch` adds two lines that sort both lists where they are made; nothing is touched after
+bundling, and the comparison accepts no other order. pnpm stops the install when the patch no longer fits or its version is no longer
+the installed one; `tests/adapter-order.test.ts` runs the installed step with four orders of the listing. The steps beside it, read
+one by one in `@opennextjs/cloudflare` 1.21.1 and `@opennextjs/aws` 4.3.1:
+
+| Step | Lists files with | Reaches the output | Order |
+|---|---|---|---|
+| `load-manifest`, JSON manifests | `await glob` | yes | was free, **sorted by the patch** |
+| `load-manifest`, client manifests | `await glob` | yes, twice (branches and shared variables) | was free, **sorted by the patch** |
+| `turbopack`, packages outside the bundle | `readdirSync` | yes, one entry today | fixed: one read after the other |
+| the copying of traced files, the list of routes and the page cache (in the shared package) | `readdirSync` | yes: list of chunks, cache entries | fixed, same reason |
+| `bundle-server`, trace files | `globSync` | only as a yes or no | fixed |
+| `webpack-runtime` | `readdirSync` | not in this build (Turbopack) | sorted by itself |
+| `populate-cache` | `globSync` | no: runs at the deploy, copies files | does not matter |
+
+A listing that waits for each read gives the names of a folder sorted; the test holds that too, and turns red when a new version of the
+adapter lists files with parallel reads in any other step.
+
+**What one green pair says.** That these two builds were the same, not that every pair will be. A difference that shows in half of all pairs is
+missed by one pair in 1 of 2 cases, by five pairs in 1 of 32. A third machine per run costs a whole build and gives little, so a run
+stays one pair; each run of the workflow is a new one, so its runs add up. What is deployed does not hang on this: it is the one signed output.
 
 ## 2. The file list (`scripts/ops/release-list.mjs`)
 
@@ -60,7 +85,7 @@ output; that is accepted only as a complete and unchanged copy.
 
 The list is what gets signed: one small text that fixes every file. Only the founder signs, on their own machine; the private
 key is never in this repository, in GitHub or with an assistant. The public line is in `scripts/ops/release-signers.txt`. **No key
-is named there today, so every signature is refused.**
+is named there today, so every signature is refused, and with it every production deploy.**
 
 Once, before the last commit is named (its line is a reviewed change of its own, in an earlier commit):
 
@@ -103,7 +128,8 @@ judge whether a "met" is true.
 
 ## Not proven here
 
-- That nobody deploys an unsigned output: the deploy guard does not ask for the list. Steps 6 and 7 are done by a person.
+- That nothing changes between the guard's answer and the upload a moment later: the guard refuses an unsigned output, but step 8 is done by
+  a person. And the guard is a rule of this checkout, not a lock: who holds the token and works around the checkout is stopped by nothing here.
 - That a Mac and GitHub's Linux machine make the same output. The comparison is Linux with Linux; what goes live is what the
   signed list says, built on the operator's machine.
 - That wrangler's bundle, made while uploading, is the same twice. The list covers the built files;

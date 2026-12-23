@@ -16,6 +16,7 @@ name: Two clean outputs of one commit (manual, read-only)
     - scripts/ops/output-files.mjs
     - scripts/ops/release-list.mjs
     - scripts/cloudflare-*.mjs
+    - patches/**
 permissions:
   contents: read
 concurrency:
@@ -100,6 +101,7 @@ jobs:
         pattern: clean-output-*
         path: ${{ runner.temp }}/both
     - name: Unpack
+      id: unpack
       run: |
         for copy in first second; do
           mkdir "$RUNNER_TEMP/$copy"
@@ -107,5 +109,7 @@ jobs:
         done
     - name: Compare file by file
       run: node scripts/ops/clean-builds.mjs compare "$RUNNER_TEMP/first/output" "$RUNNER_TEMP/second/output"
+    # Also after a red comparison, so that one run tells everything; the job stays red then.
     - name: Deliberate differences are found
+      if: ${{ !cancelled() && steps.unpack.outcome == 'success' }}
       run: node scripts/ops/clean-builds.mjs prove "$RUNNER_TEMP/first/output" "$RUNNER_TEMP/second/output"

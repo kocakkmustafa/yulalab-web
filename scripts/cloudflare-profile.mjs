@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+// The two files import each other: neither may use a name of the other before both are read, only inside functions.
+import { checkSigned } from "./ops/release-list.mjs";
 
 const ORIGIN = "https://yulalab.com";
 // Written by `pnpm build` into public/, git-ignored, and never cleaned there.
@@ -247,12 +249,26 @@ export function checkCacheFilled(root) {
     : ["build: page cache not filled; use `opennextjs-cloudflare deploy`, not `wrangler deploy`"];
 }
 
-/** Every rule of a guard, as one list of problems (empty = allowed). */
+/** YL-084: where the signed file list lies. Read by the production guard; there is no switch that leaves the question out. */
+export const SIGNED_LIST = Object.freeze({ list: "YULA_RELEASE_LIST", signature: "YULA_RELEASE_SIGNATURE" });
+
+/** Is what lies here exactly the list that the founder signed? The same question as `release-list.mjs check … --signature`. */
+export function checkSignedList(root, env, head) {
+  const unnamed = Object.values(SIGNED_LIST).filter((k) => !env[k]);
+  if (unnamed.length) return [`release: ${unnamed.join(" and ")} must name the file list of this output and the founder's signature over it`];
+  return checkSigned(root, path.resolve(root, env[SIGNED_LIST.list]), path.resolve(root, env[SIGNED_LIST.signature]), head).map((p) => `release: ${p}`);
+}
+
+/**
+ * Every rule of a guard, as one list of problems (empty = allowed). The signed list is asked last and only when nothing else is
+ * wrong: it names every file that differs, and that would bury the reason.
+ */
 export function guard(profile, root, env) {
   const out = [...checkConfig(profile, readProfile(root, profile)), ...checkEnv(profile, env)];
   if (profile === "preview") return [...out, ...checkArtifact("preview", root)];
   const source = checkSource(root);
-  return [...out, ...checkToken(env), ...source.problems, ...checkArtifact("production", root, source.head), ...checkCacheFilled(root)];
+  out.push(...checkToken(env), ...source.problems, ...checkArtifact("production", root, source.head), ...checkCacheFilled(root));
+  return out.length ? out : checkSignedList(root, env, source.head);
 }
 
 /**

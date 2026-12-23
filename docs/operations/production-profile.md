@@ -32,7 +32,10 @@ Production is refused when:
 - a preview variable or Worker name is used, or the profile file differs from its fixed list (so no other binding);
 - the token was not taken from `CLOUDFLARE_PRODUCTION_API_TOKEN`, or an old or account-wide key is set;
 - it runs in an automatic job (`CI`, `WORKERS_CI`, `GITHUB_ACTIONS`, `NETLIFY`);
-- the page cache is not filled (`wrangler deploy` used instead of `opennextjs-cloudflare deploy`).
+- the page cache is not filled (`wrangler deploy` used instead of `opennextjs-cloudflare deploy`);
+- `YULA_RELEASE_LIST` and `YULA_RELEASE_SIGNATURE` do not name the file list of exactly this output and the founder's signature over it
+  (YL-084, [`final-candidate.md`](final-candidate.md)). Asked last, when nothing else is wrong. There is no switch that leaves it out, and
+  while no key is named in `scripts/ops/release-signers.txt`, every production deploy is refused.
 
 `build-production` first deletes `.open-next` and the generated images in `public` (leftovers of another branch), and
 `.open-next` again when it refuses, so a refused build cannot be deployed later.
@@ -74,6 +77,7 @@ node scripts/ops/cut-over-check.mjs candidate --expect-sha <commit>   # must end
 node scripts/cloudflare-proof.mjs production   # must end with 0 failed
 node scripts/ops/release-list.mjs check ../release-<commit>.json --expect-sha <commit> --signature ../release-<commit>.json.sig   # SAME AND SIGNED; once more after the deploy
 export CLOUDFLARE_ACCOUNT_ID=...   # Workers & Pages > overview; not a secret, kept out of the repository
+export YULA_RELEASE_LIST=../release-<commit>.json YULA_RELEASE_SIGNATURE=../release-<commit>.json.sig   # the guard asks for both
 CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-cloudflare deploy --config wrangler.production.jsonc --message "$(git rev-parse HEAD)"
 ```
 
@@ -81,12 +85,14 @@ Run all of it from the root of that same checkout, with the bare file name: with
 runs the guard here and uploads the other one. `--message` writes the commit into the version, so that a way back can be chosen by
 `wrangler versions view` ([`cards/wrong-deploy.md`](cards/wrong-deploy.md)); it goes through to wrangler and changes nothing else. Add no other option or script name: `--name`, `--route`, `--domain`,
 `--var` and `--env` override the file and the guard cannot see them. `wrangler versions deploy`, `rollback`, `triggers
-deploy`, `secret` and `delete` build nothing, so they run no guard; the one-Worker token is what limits them.
+deploy`, `secret` and `delete` build nothing, so they run no guard; the one-Worker token is what limits them. So the way back to a
+version that is already there, by its id, needs no new signature (read in wrangler 4.173.1).
 
 ## The proof (`scripts/cloudflare-proof.mjs`)
 
 One command on a finished build, in a clean checkout. It does not contact Cloudflare: wrangler runs locally and its
-deploy command only as a dry run, with an empty home folder and a made-up token.
+deploy command only as a dry run, with an empty home folder and a made-up token. For production it runs before the signature: the guard
+must then refuse for the missing signature and for nothing else, and the bundle is read from a second dry run of the copy without the guard.
 
 ```bash
 YULA_BUILD_SHA=$(git rev-parse HEAD) pnpm cf:build && node scripts/cloudflare-proof.mjs preview      # before a preview

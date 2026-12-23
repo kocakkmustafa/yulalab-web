@@ -112,17 +112,26 @@ export function compare(a, b) {
   return { problems, files, links: Object.keys(lists[0].links).length, facts: facts[0] };
 }
 
-/** Deliberate faults in `b`, each taken back. Returns what was NOT found. */
+/**
+ * Deliberate faults in `b`, each taken back. Returns what was NOT found. A pair that already differs is no hindrance: each fault goes
+ * into a file that is the same on both sides, and must be reported in addition to what was reported before it, nothing more or less.
+ */
 export function prove(a, b) {
   const tree = path.join(b, "tree");
   const { files } = namesIn(tree);
   const missed = [];
-  const page = files.find((f) => /^assets\/.*\.html$/.test(f));
-  const server = files.find((f) => f === "server-functions/default/handler.mjs") ?? files.at(-1);
-  if (!page || !server) return ["no page or no server file to put a fault into"];
+  const known = compare(a, b).problems;
+  const lists = [a, b].map((dir) => listOutput(path.join(dir, "tree")));
+  const apart = new Set(differences(...lists).map((d) => d.name));
+  const same = files.filter((f) => !apart.has(f));
+  const page = same.find((f) => /^assets\/.*\.html$/.test(f));
+  const server = same.find((f) => f === "server-functions/default/handler.mjs") ?? same.find((f) => /^server-functions\/.*\.m?js$/.test(f));
+  if (!page || !server) return ["no page or no server file that is the same on both sides, to put a fault into"];
   const expectOnly = (fault, wanted) => {
     const { problems } = compare(a, b);
-    if (problems.length !== 1 || !problems[0].startsWith(wanted)) missed.push(`${fault}: expected only "${wanted}", got ${problems.length ? problems[0] : "SAME"}`);
+    const more = problems.filter((p) => !known.includes(p));
+    const gone = known.filter((p) => !problems.includes(p));
+    if (more.length !== 1 || !more[0].startsWith(wanted) || gone.length) missed.push(`${fault}: expected only "${wanted}", got ${more[0] ?? "nothing new"}${gone.length ? `, and no longer "${gone[0]}"` : ""}`);
   };
   const at = (f) => path.join(tree, f);
   const before = readFileSync(at(server));
@@ -137,7 +146,7 @@ export function prove(a, b) {
   writeFileSync(at("assets/extra.txt"), "x");
   expectOnly("one file more", "only in the second: assets/extra.txt");
   rmSync(at("assets/extra.txt"));
-  if (compare(a, b).problems.length) missed.push("after the faults were taken back the outputs are not the same");
+  if (compare(a, b).problems.join("\n") !== known.join("\n")) missed.push("after the faults were taken back the outputs are not as they were before");
   return missed;
 }
 
