@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/verify-switch.mjs",
   "publishedSha256": null,
-  "candidateSha256": "3fd72fa8d9bb6ac6b844f3fcf7977045596e86f7907bd90bdb8cd36df1ec8e87",
+  "candidateSha256": "21588515791e3e757a9b868daa4357264b481c2fcf5e566541949872e4dcd62d",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-007: new post-switch verification script (read-only GET per path, no deps); expectations pinned to existing tests by tests/verify-switch.test.ts JSDoc type annotations only (Check, VerifyOptions), behaviour unchanged review of #372: own-site Location compared with its query string; /version.json and /api/health must name the same commit when both name one WEB-236 after #372: verify-switch CORP rule follows the new next.config CORP source YL-110: verify-switch --settle waits out the old build for two minutes after a change; without the option nothing changes YL-110: --settle knows the old host after a move, needs the expected commit; documents say the waiting time"
+  "reason": "WEB-007: new post-switch verification script (read-only GET per path, no deps); expectations pinned to existing tests by tests/verify-switch.test.ts JSDoc type annotations only (Check, VerifyOptions), behaviour unchanged review of #372: own-site Location compared with its query string; /version.json and /api/health must name the same commit when both name one WEB-236 after #372: verify-switch CORP rule follows the new next.config CORP source YL-110: verify-switch --settle waits out the old build for two minutes after a change; without the option nothing changes YL-110: --settle knows the old host after a move, needs the expected commit; documents say the waiting time YL-110: --settle, old host first, silence during a move, start of the two minutes; tests for each rule"
 }
