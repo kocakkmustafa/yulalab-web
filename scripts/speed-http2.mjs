@@ -3,7 +3,8 @@
  *
  * `next start` speaks HTTP/1.1 only, so a browser opens a connection of its own for nearly every file. Every host that
  * serves this site to visitors speaks HTTP/2 or HTTP/3: one connection for all files. The certificate is made for this
- * run, for `localhost` only, and is thrown away. Used by scripts/speed-compare.mjs; docs/operations/speed-comparison.md.
+ * run, for `localhost` only, and is thrown away. It runs as a process of its own (node scripts/speed-http2.mjs <port>
+ * <target>): speed-compare.mjs stands still while Lighthouse runs and could answer nothing. Used by scripts/speed-compare.mjs; docs/operations/speed-comparison.md.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -11,6 +12,7 @@ import http from "node:http";
 import http2 from "node:http2";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 /** Headers that belong to one connection and must not be passed on (RFC 9113, 8.2.2). */
 const OWN_TO_CONNECTION = new Set(["connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade", "host"]);
@@ -42,3 +44,5 @@ export async function http2Front(port, target) {
   await new Promise((ready, failed) => { server.once("error", failed); server.listen(port, "localhost", ready); });
   return server;
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await http2Front(Number(process.argv[2]), Number(process.argv[3]));

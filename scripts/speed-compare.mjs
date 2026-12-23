@@ -23,11 +23,11 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { classifyRun, extractRun, LIGHTHOUSE_VERSION, measureCell, median, THRESHOLDS } from "./lighthouse.mjs";
-import { http2Front } from "./speed-http2.mjs";
 import { SCENARIOS } from "./speed-taps.mjs";
 
 export const STATES = ["old", "new"];
@@ -225,6 +225,18 @@ async function waitReady(url) {
   throw new Error(`server not ready: ${url}`);
 }
 
+/** The certificate is known to nobody, so only the open port is waited for. */
+async function waitOpen(port) {
+  for (const end = Date.now() + 30_000; Date.now() < end; await new Promise((r) => setTimeout(r, 200))) {
+    const open = await new Promise((done) => {
+      const socket = net.connect(port, "localhost", () => { socket.destroy(); done(true); });
+      socket.on("error", () => done(false));
+    });
+    if (open) return;
+  }
+  throw new Error(`port ${port} not open`);
+}
+
 /** <dir>/applied-2 -> <dir>/modelled-2, null for any other name */
 export const modelledBeside = (dir) =>
   /^applied-\d+$/.test(path.basename(dir)) ? path.join(path.dirname(dir), path.basename(dir).replace("applied", "modelled")) : null;
@@ -241,7 +253,10 @@ async function applied({ traced = false, http2 = false } = {}) {
   let front;
   try {
     await waitReady(`${plain}/tr`);
-    if (http2) front = await http2Front(4193, 4192);
+    if (http2) {
+      front = spawn(process.execPath, [fileURLToPath(new URL("./speed-http2.mjs", import.meta.url)), "4193", "4192"], { stdio: ["ignore", "ignore", "inherit"] });
+      await waitOpen(4193);
+    }
     for (const { raw, route, runs, method } of sets.flatMap((s) => s.routes.map((route) => ({ ...s, route })))) {
       const runOnce = (slot, attempt) => {
         const name = `${route.replace(/\W+/g, "") || "root"}-mobile-${slot}${attempt > 1 ? `-r${attempt - 1}` : ""}`;
@@ -263,7 +278,7 @@ async function applied({ traced = false, http2 = false } = {}) {
       measureCell({ runsPer: runs, runOnce, log: console.error, label: `${route} ${method}${http2 ? " http2" : ""}` });
     }
   } finally {
-    front?.close();
+    front?.kill("SIGTERM");
     server.kill("SIGTERM");
   }
 }

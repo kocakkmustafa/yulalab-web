@@ -280,6 +280,15 @@ describe("speed-http2.mjs", () => {
   });
 });
 
+describe("the HTTP/2 rows", () => {
+  it("come through a front in a process of its own: the tool stands still while Lighthouse runs", () => {
+    const own = readFileSync(TOOL, "utf8");
+    expect(own).toContain("spawnSync(\"npx\"");
+    expect(own).not.toMatch(/import \{[^}]*http2Front/);
+    expect(own).toMatch(/spawn\(process\.execPath, \[fileURLToPath\(new URL\("\.\/speed-http2\.mjs"/);
+  });
+});
+
 describe("speed-taps.mjs", () => {
   const entry = (interactionId: number, duration: number, name = "pointerup") => ({ interactionId, duration, name });
 

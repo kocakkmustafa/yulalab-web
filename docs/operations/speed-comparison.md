@@ -14,10 +14,18 @@ Two jobs run: built with the 3D opening on and off. Each builds both states and 
 **The job "on" does not measure the 3D scene.** The machine has no graphics card; the site then shows its plain page and never
 asks for the 3D file. The scene needs a run on a machine with a graphics card.
 
+## Which measurement counts
+The roadmap decides it, not the result. Section 9, row YL-041: LCP at most 2.5 s, INP at most 200 ms, CLS at most 0.1. It
+also says that the older measurement has to pass too as long as the founder has not accepted another method, and that a
+change of method must not turn an old red into a green. No such acceptance is recorded. So for the largest paint **both** the
+"modelled" and the "applied" rows have to be at most 2500 ms on the phone, and both are kept. The "http2" rows stand
+beside them as information and close nothing by themselves.
+
 ## What is measured
 | Name in the table | Tool | Pages |
 |---|---|---|
 | modelled | `scripts/lighthouse.mjs` unchanged, up to eleven times per state with its three runs each, 33 values | its own list, phone and desktop; `/` in Turkish on the phone comes from `scripts/speed-compare.mjs`, same settings |
+| http2 | the modelled phone once more per round, through `scripts/speed-http2.mjs`, which speaks HTTP/2 to the browser | `/` in Turkish, `/tr`, `/en`, `/en/lab`, phone |
 | applied | the same Lighthouse version with the slow line and processor really applied, one value per round, 11 values | `/` in Turkish, `/tr`, `/en`, `/en/lab`, phone |
 | taps | `scripts/speed-taps.mjs`: real touches and keys in Chrome, processor four times slower, one visit per page and round | `/` (a tap while the page loads, menu open and closed), `/en/lab` (menu), `/contact` (tap and type in the name field), `/projects` (menu, language) |
 
@@ -43,7 +51,7 @@ after each turn (`runs.txt`) and `comparison.json`. They are kept for 90 days.
 - The taps are laboratory values: from the touch to the next frame, the figure INP is made of, but without visitors, without a
   real phone and only for the actions listed. A visit counts as its slowest action. INP of real visitors comes from the field
   measurement (`field-speed.md`) once it is switched on.
-- Not measured: a real phone.
+- Not measured, and not measurable in any run of this workflow: the 3D scene on a real graphics card, and a real phone.
 
 ## Why the modelled largest paint has two levels
 Lighthouse calculates the slow line from a fast run. It counts every request that ended before the paint, and a script also
@@ -53,6 +61,40 @@ of the paint: before it, the calculation adds that script and its work, some 500
 runs, `/tr` in 3 of 9. With the line really slowed down no script arrives before the paint, and there is one level only.
 With three or nine values the median can jump from one level to the other by chance; with 33 it does not, unless about a third
 to two thirds of the runs are on either side, and then the table says "not sure".
+
+Two more rules of the calculation (Lighthouse 12.8.2), found when a step to run the scripts after the paint was tried:
+- A script is left out only if its task started after the paint and took at least 10 ms. Shorter tasks are thrown away before
+  the calculation, and their scripts stay counted.
+- The result moves in steps of about one round trip (150 ms), not evenly with every KB.
+
+The step itself was taken out again. With the line really slowed down the first paint stayed where it was and the page could
+be used 0 to 29 ms later, or 69 to 196 ms later when the scripts were also fetched after the paint. It would have pleased the
+calculation only.
+
+## HTTP/1.1 and HTTP/2
+`next start` speaks HTTP/1.1, so the calculation opens several connections and pays for each. Hosts and networks in front of a site
+speak HTTP/2 or HTTP/3, with one connection for all files. The "http2" rows measure the same build with the same tool and the
+same line, over HTTP/2. The proxy runs as a process of its own, with a certificate for `localhost` made for the run and thrown
+away. A first local look gave values some hundred milliseconds lower; only a run of the workflow gives figures that count.
+
+## Size of the HTML: which compression
+The limit of the roadmap is 40 KB compressed; it is taken as 40,000 bytes. A visitor gets what the browser and the network in
+front of the site agree on. Cloudflare names Zstandard as the default of its free plan, Brotli for Pro and Business and Gzip for
+Enterprise, and falls back to Brotli or Gzip for browsers without Zstandard
+([compression](https://developers.cloudflare.com/speed/optimization/content/compression/),
+[levels](https://blog.cloudflare.com/new-standards/); read 2026-12-23). Current browsers take Zstandard or Brotli, so both are
+judged, at the low levels used for pages made on the way (3 and 4), and Gzip level 9 is reported. Not verified: whether the same
+rule holds for files served directly by a Worker. `scripts/quality/home-html.mjs` holds the limit.
+
+| Home page, all 14 languages, 2026-12-23 | Zstandard 3 | Brotli 4 | Gzip 9 (reported) |
+|---|---|---|---|
+| opening off | 24.7 to 28.1 KB | 23.0 to 26.6 KB | 27.6 to 31.4 KB |
+| opening on | 34.2 to 39.5 KB | 32.2 to 37.8 KB | 38.9 to 44.5 KB, over 40 in 13 languages |
+
+(KB = 1000 bytes; measured on a build that still held about 0.7 KB of the step taken out again.) CI checks the build with the opening off in
+`js-budget.mjs` and the build with it on in `e2e/experience-first-view.spec.ts`. Gzip could come under 40 KB if the page data
+pointed at the texts in the page instead of repeating them; a text put there by a browser extension could then end up in
+the wrong place, so this was not done.
 
 ## `/tr`
 `/tr` only leads on to `/`. The visitor's browser asks twice, which cost about 150 to 180 ms modelled and 530 to 550 ms applied
