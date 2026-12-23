@@ -52,6 +52,8 @@ const [SLOW_MS, LATE_MS] = [SEND_TIMEOUT_MS * 0.4, SEND_TIMEOUT_MS + 500];
 /** One pretended sender. `fault("refused")` is for one mail, every other fault stays until `fault(null)`. */
 export type Box = {
   sender: Sender; settings: Record<string, string>; asked: () => number;
+  /** Mails it was asked to take; `asked` counts Google's token address too. */
+  tried: () => number;
   delay: (ms: number) => void; fault: (fault: Fault | null) => void;
   /** Nobody can be reached, or the service says so in a way that is certainly "not taken". */
   away: (on: boolean) => Promise<void>;
@@ -69,7 +71,7 @@ async function sendgridBox(onMail: (mail: Mail) => void): Promise<Box> {
   const { state } = provider;
   const STATUS: Partial<Record<Fault, number>> = { "too-fast": 429, account: 401, broken: 503 };
   return {
-    sender: "sendgrid", settings: { LOAD_PROVIDER_URL: provider.url }, asked: () => state.asked, stop: provider.stop,
+    sender: "sendgrid", settings: { LOAD_PROVIDER_URL: provider.url }, asked: () => state.asked, tried: () => state.asked, stop: provider.stop,
     delay: (ms) => { state.delayMs = ms; },
     fault(fault) {
       Object.assign(state, { status: fault ? STATUS[fault] ?? 202 : 202, next: fault === "refused" ? [400] : [], cut: fault === "cut-off", delayMs: fault === "slow" ? SLOW_MS : fault === "late" ? LATE_MS : 0 });
@@ -88,7 +90,7 @@ async function googleBox(onMail: (mail: Mail) => void): Promise<Box> {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const tokens = new Set<string>();
   const given: string[] = [];
-  const state = { fault: null as Fault | null, delayMs: 0, asked: 0, unread: 0 };
+  const state = { fault: null as Fault | null, delayMs: 0, asked: 0, tried: 0, unread: 0 };
   const part = (text = "") => JSON.parse(Buffer.from(text, "base64url").toString("utf8")) as Record<string, unknown>;
 
   /** The statement is checked as Google does it: signature, account, user, permission, address and time. */
@@ -110,6 +112,7 @@ async function googleBox(onMail: (mail: Mail) => void): Promise<Box> {
       return { code: 200, body: { access_token: token, expires_in: 3_599, token_type: "Bearer" } };
     }
     if (request.url !== "/gmail/v1/users/me/messages/send") return wrong(404, "NOT_FOUND", "notFound");
+    state.tried += 1;
     if (!tokens.has((request.headers.authorization ?? "").replace("Bearer ", ""))) return wrong(401, "UNAUTHENTICATED", "authError");
     switch (state.fault) {
       case "limit": return wrong(403, "PERMISSION_DENIED", "dailyLimitExceeded");
@@ -147,7 +150,7 @@ async function googleBox(onMail: (mail: Mail) => void): Promise<Box> {
   const pieces = pem.split("\n").slice(1, -2).join("").match(/.{30}/g) ?? [];
   const { port } = server.address() as AddressInfo;
   return {
-    sender: "google", asked: () => state.asked, stop: shut,
+    sender: "google", asked: () => state.asked, tried: () => state.tried, stop: shut,
     settings: {
       LOAD_GOOGLE_URL: `http://127.0.0.1:${port}`, MAIL_GOOGLE_USER: USER,
       MAIL_GOOGLE_KEY: JSON.stringify({ type: "service_account", client_email: ACCOUNT, private_key_id: "rehearsal-key", private_key: pem }),

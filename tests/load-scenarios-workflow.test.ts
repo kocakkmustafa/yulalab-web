@@ -23,7 +23,9 @@ afterEach(() => folders.splice(0).forEach((one) => rmSync(one, { recursive: true
 describe("load-scenarios.yml", () => {
   it("starts by hand only, one at a time, with a time limit, read-only and without a secret", () => {
     expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch"]);
-    expect(Object.keys(workflow.on.workflow_dispatch.inputs)).toEqual(["commit", "scenarios"]); // No address.
+    expect(Object.keys(workflow.on.workflow_dispatch.inputs)).toEqual(["commit", "scenarios", "sender"]); // No address.
+    expect(workflow.on.workflow_dispatch.inputs.sender).toMatchObject({ type: "choice", default: "commit", options: ["commit", "google", "sendgrid"] });
+    expect(job.env.MAIL_SENDER).toBe("${{ inputs.sender || 'commit' }}");
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(workflow.concurrency).toEqual({ group: "load-scenarios", "cancel-in-progress": false });
     expect(Object.keys(workflow.jobs)).toEqual(["scenarios"]);
@@ -63,6 +65,12 @@ describe("load-scenarios.yml", () => {
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(job.steps.filter((one) => one.run?.includes("load/run.ts"))).toEqual([step("Run the scenarios")]);
+  });
+
+  it("sets the mail sender before the build, which holds it", () => {
+    const { run } = step("Build as 2.0 ships");
+    expect(run).toContain('if [ "$MAIL_SENDER" != commit ]; then node --import tsx scripts/ops/rehearsal/run.ts sender "$MAIL_SENDER"'); // An older commit has no such command.
+    expect(run!.indexOf('rehearsal/run.ts sender "$MAIL_SENDER"')).toBeLessThan(run!.indexOf("pnpm build"));
   });
 
   it("gives the scenarios no way to more rights", () => {

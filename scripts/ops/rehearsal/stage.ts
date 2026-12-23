@@ -15,7 +15,7 @@ import { MEASUREMENT_TEXTS } from "../../../src/data/measurement-choice-texts";
 import type { Locale } from "../../../src/i18n/locales";
 import { openRoleDatabase, type RoleDatabase } from "../../../tests/helpers/role-database";
 import { createDriver, madeUpAddress, wait } from "../load/driver";
-import { siteSettings, startSite } from "../load/stand";
+import { keysOfQueue, siteSettings, startSite } from "../load/stand";
 import { type Mail, otherThan, type Sender, startBoxes } from "./mailbox";
 import { type Count, countRecords, type Kept, type Told } from "./record";
 
@@ -72,15 +72,6 @@ export async function startFront() {
     busy: (address: string) => busy.get(new URL(address).origin) ?? 0,
     stop: () => new Promise<void>((resolve) => { agent.destroy(); server.closeAllConnections(); server.close(() => resolve()); }),
   };
-}
-
-/** Queue id by what a mail of Google says about itself: the person of a proof mail, the number of a note or of a message. */
-async function keysOfQueue(admin: RoleDatabase["admin"]): Promise<Map<string, string>> {
-  const { rows } = await admin.query<{ id: string; about: string }>(`
-    SELECT id::text, CASE event_type WHEN 'data_request_verification' THEN 'request ' || (SELECT email FROM data_requests AS one WHERE one.id = aggregate_id)
-                                     WHEN 'data_request_staff_notice' THEN 'note ' || aggregate_id ELSE payload_json->>'receiptId' END AS about
-      FROM event_outbox`);
-  return new Map(rows.map(({ id, about }) => [about, id]));
 }
 
 /** Every record of the two forms, with the queue ids of its mails and the parts it lacks. */
