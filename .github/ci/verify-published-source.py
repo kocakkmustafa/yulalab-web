@@ -784,8 +784,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, repair of the last red case): the focus ring of the product link stands outside the pill, with room for it in the panel; seen only with the keyboard (b949ee29… → 67d30f4e…, `shasum -a 256`).
     # YL-043 (2026-12-23, commit of its own): on a phone the answers of the sound question go below it when less than 112 px are left for it, so it is no column of single words; the look waits for the founder (67d30f4e… → f993dfa6…, `shasum -a 256`).
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus (f993dfa6… → 722046c9…, `shasum -a 256`).
-    # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones and tablets the cue clear of the question too (722046c9… → 464292ef…, `shasum -a 256`).
-    "src/components/experience/Experience.module.css": "464292eff455c3029495c8d5747ba19f9290d89dedce23b301f33dfcb5d1fb0c",
+    # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the Arabic scroll cue clear of the sound question, 24 px for the fold button, links fade to 0.98, header shown when it has the focus; on phones and tablets the cue clear of the question too (722046c9… → 9ab7ed52…, `shasum -a 256`).
+    "src/components/experience/Experience.module.css": "9ab7ed52788b5aa847d52492303aeb2790353c03067b483c35ae7b0bb1e627b3",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
@@ -808,8 +808,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Batch 82: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): a low window gets the plain page, the keyboard comes back from below, the stage is said, the focus after the emblem reset, cue side in Arabic (41956d14… → 4d6523c7…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the Arabic copy ends before the scroll cue on a phone (4d6523c7… → d731ceb4…, `shasum -a 256`).
-    # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): keyboard order and places, one card after turning the phone, the emblem turns both ways by click (d731ceb4… → 32d6de38…, `shasum -a 256`).
-    "src/components/experience/YulaExperience.tsx": "32d6de3836634e0db0d9dcd6f4b6eaa21d50cfbb32b2d9ff17dc9585e9dea3d4",
+    # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): keyboard order and places, one card after turning the phone, the emblem turns both ways by click (d731ceb4… → 6273304e…, `shasum -a 256`).
+    "src/components/experience/YulaExperience.tsx": "6273304ed62ba79a5bed7a4f716e36c92fcad353f5c9fba6f5d2ca2e83028ea4",
     # YL-043 (2026-12-23, Yulalab item brief): resolveOverlaySurface: light or dark ground by stage and moment; founder approval it is NOT (b705f898… → 13b90d58…, `shasum -a 256`).
     "src/components/experience/theme.ts": "13b90d5835833067feb09e9a66c9457d484788364118b6a9b0504d3b2dacdb6a",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
