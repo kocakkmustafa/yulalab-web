@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import type { Pool } from "pg";
 import { errorName, reportError } from "@/server/error-report";
 
 /**
@@ -124,19 +124,35 @@ export function isDatabaseConfigured(role: DatabaseRole): boolean {
   return Boolean(databaseUrl(role)) && validateDatabaseRoleConfiguration(role).ready;
 }
 
-export function getPool(role: DatabaseRole): Pool {
+/**
+ * The database package is loaded here, with the first pool, and not with the route file: a request that is
+ * refused, or whose form is closed, never pays for it (YL-039). After the `await` everything runs in one
+ * piece, so two requests at the same moment still share one pool.
+ */
+export async function getPool(role: DatabaseRole): Promise<Pool> {
+  requireConfiguration(role);
+  const { Pool } = await import("pg");
+  return sharedPool(role, Pool);
+}
+
+function requireConfiguration(role: DatabaseRole): string {
   const configuration = validateDatabaseRoleConfiguration(role);
   const url = databaseUrl(role);
   if (!configuration.ready || !url) {
     throw new Error("database role configuration is unavailable");
   }
+  return url;
+}
+
+function sharedPool(role: DatabaseRole, PoolOfPackage: typeof Pool): Pool {
+  const url = requireConfiguration(role);
   const schema = process.env.YULA_DATABASE_SCHEMA as string;
   const cacheKey = `${role}\u0000${schema}\u0000${url}`;
   const existing = pools.get(cacheKey);
   if (existing) return existing;
 
   {
-    const pool = new Pool({
+    const pool = new PoolOfPackage({
       connectionString: url,
       max: 1,
       idleTimeoutMillis: 10_000,

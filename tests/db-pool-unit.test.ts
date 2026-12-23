@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const created: Array<{ opts: Record<string, unknown>; end: ReturnType<typeof vi.fn> }> = [];
-vi.mock("pg", () => ({
-  Pool: class {
+const loaded = vi.hoisted(() => ({ times: 0 }));
+vi.mock("pg", () => {
+  loaded.times += 1;
+  return { Pool: class {
     end = vi.fn(async () => undefined);
     on = vi.fn();
     constructor(public opts: Record<string, unknown>) {
       created.push(this as never);
     }
-  },
-}));
+  } };
+});
 
 import {
   databaseUrl,
@@ -35,6 +37,20 @@ function configure(over: Record<string, string> = {}) {
   };
   for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
 }
+
+// First in the file: a module loads once, and every later test asks for a pool.
+it("loads the database package with the first pool, not with the module or for a refused role (YL-039)", async () => {
+  configure();
+  expect(isDatabaseConfigured("intake")).toBe(true);
+  vi.stubEnv("YULA_DATABASE_SCHEMA", "");
+  await expect(getPool("intake")).rejects.toThrow("database role configuration is unavailable");
+  expect(loaded.times).toBe(0);
+  configure();
+  await getPool("intake");
+  expect(loaded.times).toBe(1);
+  await resetPool("intake");
+  vi.unstubAllEnvs();
+});
 
 describe("database role configuration (WEB-075)", () => {
   beforeEach(() => {
@@ -112,13 +128,13 @@ describe("getPool / resetPool (WEB-075)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("throws without leaking the URL when the configuration is unusable", () => {
+  it("throws without leaking the URL when the configuration is unusable", async () => {
     vi.stubEnv("YULA_DATABASE_SCHEMA", "");
-    expect(() => getPool("intake")).toThrow("database role configuration is unavailable");
+    await expect(getPool("intake")).rejects.toThrow("database role configuration is unavailable");
   });
 
-  it("builds a one-connection pool pinned to the schema, with TLS for a remote host", () => {
-    getPool("intake");
+  it("builds a one-connection pool pinned to the schema, with TLS for a remote host", async () => {
+    await getPool("intake");
     expect(created).toHaveLength(1);
     expect(created[0].opts).toMatchObject({
       connectionString: INTAKE,
@@ -129,32 +145,38 @@ describe("getPool / resetPool (WEB-075)", () => {
   });
 
   it("caches per role, schema and URL", async () => {
-    const a = getPool("intake");
-    expect(getPool("intake")).toBe(a);
-    expect(getPool("mail")).not.toBe(a);
+    const a = await getPool("intake");
+    expect(await getPool("intake")).toBe(a);
+    expect(await getPool("mail")).not.toBe(a);
     vi.stubEnv("YULA_DATABASE_SCHEMA", "other_schema");
-    expect(getPool("intake")).not.toBe(a);
+    expect(await getPool("intake")).not.toBe(a);
     expect(created).toHaveLength(3);
     // Back to the original schema so afterEach cleans every pool it made.
     await resetPool("intake");
     vi.stubEnv("YULA_DATABASE_SCHEMA", "yula_test");
   });
 
+  it("gives one pool to two requests that ask at the same moment", async () => {
+    const [a, b] = await Promise.all([getPool("intake"), getPool("intake")]);
+    expect(a).toBe(b);
+    expect(created).toHaveLength(1);
+  });
+
   // Wiring check: the pool options carry the decision. The decision itself is
   // unit-tested in tests/db-tls.test.ts.
-  it("turns TLS off only for a local hostname", () => {
+  it("turns TLS off only for a local hostname", async () => {
     vi.stubEnv("YULA_INTAKE_DATABASE_URL", "postgres://intake_user:x@localhost:5432/app");
-    getPool("intake");
+    await getPool("intake");
     expect(created[0].opts.ssl).toBeUndefined();
   });
 
   it("resetPool ends and forgets the pool for the current URL only", async () => {
-    const pool = getPool("intake");
-    getPool("mail");
+    const pool = await getPool("intake");
+    await getPool("mail");
     await resetPool("intake");
     expect(created[0].end).toHaveBeenCalledTimes(1);
     expect(created[1].end).not.toHaveBeenCalled();
-    expect(getPool("intake")).not.toBe(pool);
+    expect(await getPool("intake")).not.toBe(pool);
   });
 
   it("resetPool is a no-op without a URL, a schema or a cached pool", async () => {

@@ -68,7 +68,7 @@ export async function GET(request: Request): Promise<Response> {
     // reported loudly rather than silently swallowed, and never cancels the
     // other.
     const now = new Date();
-    const pool = getPool("purge");
+    const pool = await getPool("purge");
     const failures: string[] = [];
 
     let purged: number | null = null;
