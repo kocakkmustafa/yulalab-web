@@ -18,7 +18,7 @@ A finding of the secret scan, a mail of a provider, a message of a person, or us
 
 **First make the old value worthless, then clean up.** Deleting the commit or message comes last and does not help alone.
 
-Several at once, in this order: `CLOUDFLARE_PRODUCTION_API_TOKEN`, logins of the database, `DATA_REQUEST_COMPLETION_SECRET`, `SENDGRID_API_KEY`, the other keys. The founder keeps each old value in the password store until
+Several at once, in this order: `CLOUDFLARE_PRODUCTION_API_TOKEN`, logins of the database, `DATA_REQUEST_COMPLETION_SECRET`, `SENDGRID_API_KEY` or `MAIL_GOOGLE_KEY`, the other keys. The founder keeps each old value in the password store until
 it was tried once at the end ("Done when").
 
 New values: `openssl rand -hex 32`, by the founder, first into the password store (some go to several places, and no panel shows a value again), from there into the panel or a hidden prompt.
@@ -90,6 +90,7 @@ With the new `MAIL_CRON_SECRET` T1 sends the mails that wait; that is fine.
 | Name | Do |
 |---|---|
 | `SENDGRID_API_KEY` | revoke the old one at the provider **first**; mails wait meanwhile. New key with the right to send only, then the site. Look in the provider's log for mails that are not ours |
+| `MAIL_GOOGLE_KEY` | whoever has it can write in the name of `MAIL_GOOGLE_USER`, but read nothing. Google Cloud > the project > IAM & Admin > Service Accounts > the account > Keys: delete the old one **first**; mails wait meanwhile. New key, then the site. Look under "Sent" of that user for mails that are not ours |
 | `YULA_BACKUP_TARGET_KEY_ID`, `YULA_BACKUP_TARGET_SECRET` (and `YULA_BACKUP_TARGET_URL`) | revoke at the store, new access, then the GitHub environments `backup-prod` and `backup-watch`. The copies are encrypted; still check the newest one (card [Backup needed](backup-needed.md), First look) |
 | `YULA_ALARM_TOKEN` (and `YULA_ALARM_REPOSITORY`) | GitHub > Developer settings: revoke, new one for the alarm repository only, then the environment `job-alarm` |
 | `CLOUDFLARE_PRODUCTION_API_TOKEN` | Cloudflare > My Profile > API Tokens: roll, **before every other key**: whoever may deploy can read every secret of the site. Then read `pnpm exec wrangler deployments list` with `--name yulalab-web`, `yulalab-mail-trigger` and `yulalab-purge`: is every row ours? One is not: card [Wrong deploy](wrong-deploy.md), and treat every secret on this page as leaked |
@@ -125,7 +126,7 @@ older copies at the store and destroy the old key: until then they are the only 
 
 ### Not secret
 
-Names, addresses and numbers that lie among the secrets need no change: `SENDGRID_TEMPLATE_...`, `MAIL_QUOTA_...`, `STAFF_NOTICE_...`, `MAIL_EVENTS_PUBLIC_KEY`,
+Names, addresses and numbers that lie among the secrets need no change: `SENDGRID_TEMPLATE_...`, `MAIL_GOOGLE_USER`, `MAIL_QUOTA_...`, `STAFF_NOTICE_...`, `MAIL_EVENTS_PUBLIC_KEY`,
 `YULA_BACKUP_AGE_RECIPIENT` alone.
 
 ## Stop when
