@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/clean-builds.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "572ef56450e810eeb0a01156fcba95efe0f5e4fa1e3ec2065b9eb80664518ce0",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-084: two clean outputs of one commit compared, signed file list, reading list for the last commit; the production build may be made as a copy to compare. Two independent reviews of the diff. YL-084 return: the adapter lists files in one order (pnpm patch), a production deploy asks for the signed file list, the reading list counts the newest runs only. Two independent reviews of the diff."
+}

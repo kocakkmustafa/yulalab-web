@@ -561,6 +561,16 @@
       "date": "2026-10-09",
       "reviewBy": "2027-01-31",
       "source": "package.json pnpm.patchedDependencies"
+    },
+    {
+      "id": "EX-PATCH-002",
+      "kind": "override",
+      "subject": "patchedDependencies @opennextjs/cloudflare@1.21.1",
+      "reason": "no security patch: two added lines sort two file listings of the adapter, so that two builds of one commit are the same (YL-084, tests/adapter-order.test.ts); drop it when a release of the adapter sorts them itself",
+      "owner": "Orchestration (yulalab web)",
+      "date": "2026-12-23",
+      "reviewBy": "2027-01-31",
+      "source": "package.json pnpm.patchedDependencies"
     }
   ],
   "unknownCeiling": 0,

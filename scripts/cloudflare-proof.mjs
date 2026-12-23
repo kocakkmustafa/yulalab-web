@@ -10,7 +10,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyBuild, get, PORT, serve } from "./cloudflare-local.mjs";
-import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PROFILES, readProfile } from "./cloudflare-profile.mjs";
+import { CANDIDATE_VARS, checkSource, DEMO_FLAGS, NOINDEX_META, PROFILES, readProfile, SIGNED_LIST } from "./cloudflare-profile.mjs";
 
 /** Secrets of the live site, by name. None may have a value in any build. */
 export const SECRET_NAMES = ["YULA_HEALTH_SECRET", "YULA_INTAKE_DATABASE_URL", "YULA_MAIL_DATABASE_URL", "YULA_PURGE_DATABASE_URL", "YULA_COUNT_DATABASE_URL",
@@ -134,6 +134,27 @@ function dryRun(profile) {
       ...(profile === "production" ? { CLOUDFLARE_PRODUCTION_API_TOKEN: token, CLOUDFLARE_API_TOKEN: token } : {}) },
   });
   return { ...r, bundled: existsSync(out) && filesOf(out).length > 0, out };
+}
+
+/**
+ * YL-084: the proof runs before the founder signs, so nobody signs what was not proven. The production guard must then refuse for the
+ * missing signature and for nothing else; it asks for it last, so every other rule has passed. What wrangler would upload is then read
+ * from a dry run of the same copy without the guard's line. The copy has no account, no token and no address.
+ */
+export function onlyUnsigned(text) {
+  const reasons = text.split("\n").filter((l) => /^\[custom build\]\s+x /.test(l)); // the form in which wrangler shows the guard's lines
+  return reasons.length === 1 && reasons[0].includes(`release: ${Object.values(SIGNED_LIST).join(" and ")} must name`);
+}
+function firstDryRun(profile) {
+  const asked = dryRun(profile);
+  if (profile === "preview") return { ...asked, problems: asked.ok && asked.bundled ? [] : [asked.text.slice(-1500)] };
+  const problems = !asked.ok && !asked.bundled && onlyUnsigned(asked.text) ? [] : [`expected only the refusal for the missing signature: ${asked.text.slice(-1500)}`];
+  const at = path.join(bench, PROFILES[profile].file);
+  const before = readFileSync(at, "utf8");
+  writeFileSync(at, JSON.stringify({ ...readProfile(root, profile), build: undefined }));
+  const read = dryRun(profile);
+  writeFileSync(at, before);
+  return { ...read, problems: [...problems, ...(read.ok && read.bundled ? [] : [read.text.slice(-1500)])] };
 }
 
 const settings = (change) => (profile) => [PROFILES[profile].file, () => JSON.stringify({ ...readProfile(root, profile), ...change })];
@@ -300,9 +321,9 @@ async function main(profile) {
   const source = problems.filter((p) => profile === "production" || p !== "source: HEAD is not a commit of main");
   row("source", "clean checkout, and the build names this commit", [...source, ...(env.YULA_BUILD_SHA === head ? [] : [`the build names ${env.YULA_BUILD_SHA || "no commit"}`])]);
   makeBench();
-  const good = dryRun(profile);
+  const good = firstDryRun(profile);
   const names = [...good.text.matchAll(/^\s*env\.(\w+)/gm)].map((m) => m[1]).sort();
-  row("guard lets this build through", "real guard, local dry run", good.ok && good.bundled ? [] : [good.text.slice(-1500)]);
+  row(profile === "preview" ? "guard lets this build through" : "guard misses nothing but the signature", "real guard, local dry run", good.problems);
   if (failed) return end(); // the rows below read what this one makes
   row("the Worker gets only these names", names.join(" "), [...judgeNames(profile, names, ["ASSETS", ...Object.keys(readProfile(root, profile).vars ?? {})]), ...(good.text.match(CONNECTION) ? ["a database address is among the values"] : [])]);
 

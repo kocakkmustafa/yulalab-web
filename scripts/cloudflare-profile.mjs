@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
+// The two files import each other: neither may use a name of the other before both are read, only inside functions.
+import { checkSigned } from "./ops/release-list.mjs";
 
 const ORIGIN = "https://yulalab.com";
 // Written by `pnpm build` into public/, git-ignored, and never cleaned there.
@@ -104,7 +106,7 @@ export function checkEnv(profile, env) {
   }
   if (env.CLOUDFLARE_ENV) out.push("environment: CLOUDFLARE_ENV must be unset (the profiles have no env blocks)");
   if (profile === "production") {
-    for (const k of ["CI", "WORKERS_CI", "GITHUB_ACTIONS", "NETLIFY"]) {
+    for (const k of AUTOMATIC) {
       if (set.includes(k)) out.push(`environment: ${k} is set; production is never deployed by an automatic job`);
     }
     for (const k of ["CLOUDFLARE_API_KEY", "CLOUDFLARE_EMAIL", "CF_API_KEY", "CF_EMAIL", "CF_API_TOKEN"]) {
@@ -122,6 +124,9 @@ export function checkToken(env) {
     : ["environment: CLOUDFLARE_API_TOKEN must be set from CLOUDFLARE_PRODUCTION_API_TOKEN"];
 }
 
+const AUTOMATIC = ["CI", "WORKERS_CI", "GITHUB_ACTIONS", "NETLIFY"];
+export const NOT_ON_MAIN = "source: HEAD is not a commit of main";
+
 /** Clean checkout of a commit on main's own line (first parents of the local origin/main). */
 export function checkSource(root) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
@@ -136,7 +141,7 @@ export function checkSource(root) {
   // `git update-index --assume-unchanged / --skip-worktree` hides an edit from `git status`.
   if (/^([a-z]|S) /m.test(git("ls-files", "-v") ?? "S ")) out.push("source: git is told to ignore changes in a tracked file");
   const main = git("rev-list", "--first-parent", "refs/remotes/origin/main")?.split("\n") ?? [];
-  if (!head || !main.includes(head)) out.push("source: HEAD is not a commit of main");
+  if (!head || !main.includes(head)) out.push(NOT_ON_MAIN);
   // Git-ignored files inside the shipped folders, except what `pnpm build` generates there.
   const ignored = git("status", "--porcelain", "--ignored=matching", "--", "src", "public", "messages") ?? "!! unknown";
   if (ignored.split("\n").some((l) => l.startsWith("!! ") && !/^!! public\/(_img|og|opengraph-image)\/$|\.DS_Store$/.test(l))) {
@@ -221,7 +226,7 @@ export function checkArtifact(profile, root, head) {
   return out;
 }
 
-/** Written by build-production only. A build made by hand could hold other switches, and nothing in it would show that. */
+/** Written by build-production and by the copy that clean-builds.mjs makes the same way. A build made by hand could hold other switches, and nothing in it would show that. */
 export const RECORD = ".open-next/build-record.json";
 export const buildRecord = (root, head) => {
   const id = readFileSync(path.join(root, ".open-next/server-functions/default/.next/BUILD_ID"), "utf8").trim();
@@ -244,12 +249,26 @@ export function checkCacheFilled(root) {
     : ["build: page cache not filled; use `opennextjs-cloudflare deploy`, not `wrangler deploy`"];
 }
 
-/** Every rule of a guard, as one list of problems (empty = allowed). */
+/** YL-084: where the signed file list lies. Read by the production guard; there is no switch that leaves the question out. */
+export const SIGNED_LIST = Object.freeze({ list: "YULA_RELEASE_LIST", signature: "YULA_RELEASE_SIGNATURE" });
+
+/** Is what lies here exactly the list that the founder signed? The same question as `release-list.mjs check … --signature`. */
+export function checkSignedList(root, env, head) {
+  const unnamed = Object.values(SIGNED_LIST).filter((k) => !env[k]);
+  if (unnamed.length) return [`release: ${unnamed.join(" and ")} must name the file list of this output and the founder's signature over it`];
+  return checkSigned(root, path.resolve(root, env[SIGNED_LIST.list]), path.resolve(root, env[SIGNED_LIST.signature]), head).map((p) => `release: ${p}`);
+}
+
+/**
+ * Every rule of a guard, as one list of problems (empty = allowed). The signed list is asked last and only when nothing else is
+ * wrong: it names every file that differs, and that would bury the reason.
+ */
 export function guard(profile, root, env) {
   const out = [...checkConfig(profile, readProfile(root, profile)), ...checkEnv(profile, env)];
   if (profile === "preview") return [...out, ...checkArtifact("preview", root)];
   const source = checkSource(root);
-  return [...out, ...checkToken(env), ...source.problems, ...checkArtifact("production", root, source.head), ...checkCacheFilled(root)];
+  out.push(...checkToken(env), ...source.problems, ...checkArtifact("production", root, source.head), ...checkCacheFilled(root));
+  return out.length ? out : checkSignedList(root, env, source.head);
 }
 
 /**
@@ -272,9 +291,15 @@ export function clearBuildOutput(root) {
   for (const f of [".open-next", ...GENERATED]) rmSync(path.join(root, f), { recursive: true, force: true });
 }
 
-function buildProduction(root) {
+/**
+ * `copy` (YL-084, scripts/ops/clean-builds.mjs): the same build, made to be compared and never to be deployed. It may run in
+ * an automatic job and on a commit that is not on main yet; both are asked again by `guard` before every deploy.
+ */
+export function buildProduction(root, { copy = false } = {}) {
+  const asked = (problems) => (copy ? problems.filter((p) => p !== NOT_ON_MAIN) : problems);
+  const shell = copy ? Object.fromEntries(Object.entries(process.env).filter(([k]) => !AUTOMATIC.includes(k))) : process.env;
   const before = checkSource(root);
-  const early = [...checkConfig("production", readProfile(root, "production")), ...checkEnv("production", process.env), ...before.problems];
+  const early = [...checkConfig("production", readProfile(root, "production")), ...checkEnv("production", shell), ...asked(before.problems)];
   if (early.length) return early;
   const env = productionBuildEnv(process.env, before.head, readProfile(root, "production").vars);
   clearBuildOutput(root);
@@ -288,7 +313,7 @@ function buildProduction(root) {
   const after = checkSource(root);
   if (after.head !== before.head) return ["source: HEAD moved during the build"];
   writeFileSync(path.join(root, RECORD), buildRecord(root, after.head));
-  return [...after.problems, ...checkArtifact("production", root, after.head)];
+  return [...asked(after.problems), ...checkArtifact("production", root, after.head)];
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {

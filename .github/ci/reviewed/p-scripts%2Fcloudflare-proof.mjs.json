@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-proof.mjs",
   "publishedSha256": null,
-  "candidateSha256": "dc10c6fec5168ac8708fcbfbb764afd4fa750769e103bd9359148471d8e97b13",
+  "candidateSha256": "fb2acd78e0c1acc5ef098a7fcfd6f1d57f9884f0fbe09171304f9614f1164a8c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-031/YL-037: proof command for finished Worker builds proof reads split commands, exported values and both job keys YL-077: /api/health/jobs in the Cloudflare proof YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 68: joined on main cb200bfc"
+  "reason": "YL-031/YL-037: proof command for finished Worker builds proof reads split commands, exported values and both job keys YL-077: /api/health/jobs in the Cloudflare proof YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 68: joined on main cb200bfc YL-084 return: the adapter lists files in one order (pnpm patch), a production deploy asks for the signed file list, the reading list counts the newest runs only. Two independent reviews of the diff."
 }

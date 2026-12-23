@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CANDIDATE_VARS } from "../scripts/cloudflare-profile.mjs";
-import { foreignNames, judgeBuilt, judgeNames, judgeSearch, pressProblem, publishers, SECRET_NAMES } from "../scripts/cloudflare-proof.mjs";
+import { foreignNames, judgeBuilt, judgeNames, judgeSearch, pressProblem, publishers, SECRET_NAMES, onlyUnsigned } from "../scripts/cloudflare-proof.mjs";
 
 // YL-031b: the judgements of the proof command. The proof itself runs on a finished build:
 // node scripts/cloudflare-proof.mjs preview | production
@@ -11,6 +11,16 @@ const root = path.resolve(__dirname, "..");
 const html = { "content-type": "text/html; charset=utf-8" };
 const robots = { "x-robots-tag": "noindex, nofollow" };
 const TAG = '<meta name="robots" content="noindex, nofollow"/>';
+
+describe("onlyUnsigned", () => {
+  // As wrangler 4.173.1 prints a refused guard (read from a dry run, 2026-12-23).
+  const said = (...reasons: string[]) => ["[custom build] Running: node guard", ...reasons.map((r) => `[custom build]   x ${r}`), "[custom build] ", "    output: {", "      stderr: '  x release: again'"].join("\n");
+  const unsigned = "release: YULA_RELEASE_LIST and YULA_RELEASE_SIGNATURE must name the file list of this output and the founder's signature over it";
+  it("the production guard may refuse for the missing signature, and for nothing else", () => {
+    expect(onlyUnsigned(said(unsigned))).toBe(true);
+    for (const text of [said(unsigned, "build: marked noindex"), said("build: marked noindex"), said("release: signature: no key is named yet, so nobody can have signed"), said(), ""]) expect(onlyUnsigned(text), text).toBe(false);
+  });
+});
 
 describe("judgeSearch", () => {
   it("preview: every answer needs the header, every page also the tag", () => {
