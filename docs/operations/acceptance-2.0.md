@@ -20,8 +20,8 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Row | Threshold | Status |
 |---|---|---|
 | Lint and typecheck | 0 errors | met (CI steps "Lint", "Typecheck", run 49796546462) |
-| Unit coverage | floor lines 67 / branches 64 (`vitest.config.mts`); target lines 79 / branches 70 | open: WEB-075 (floor met, target not) |
-| Next 16 | Next 15 support ends 2027-01-31; planned by 2027-01-15 | open: WEB-123 |
+| Unit coverage | floor lines 91 / branches 84 (`vitest.config.mts`) | met: CI is red below it |
+| Next 16 | Next 16.5.2 is in; Next 15 support ends 2027-01-31 | in the code; live with the next release |
 | Source pin: published tree unchanged except reviewed deltas | `refresh-pins.py --check`, `--receipts --check`, `verify-published-source.py` pass | met (CI step "Verify exact candidate tree ...", `.github/ci/README.md`) |
 | Peer review of each change | a second session reviews each PR | met (PR history, merged #355 to #361; not verified here); the sample at H1 is the independent check |
 
@@ -96,7 +96,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | LifeOS 30-day AI record sentence | same day as automatic deletion | waits for founder: LifeOS final text and publish day (WEB-258) |
 | Ostinato legal text corrections | 36 corrections | open: WEB-115 (queue), WEB-026 |
 | Universal-link files for LifeOS | on `links.yulalab.com` | waits for founder: LifeOS Play fingerprint (WEB-174, links#13) |
-| Legal accuracy sign-off | founder or counsel | not verified |
+| Legal accuracy sign-off | founder | not verified |
 
 ## 10. Release
 | Row | Threshold | Status |

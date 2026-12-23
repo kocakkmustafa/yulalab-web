@@ -1,6 +1,6 @@
 # Cloudflare yerel önizleme (WEB-184)
 
-Hesapsız hazırlık: OpenNext (`@opennextjs/cloudflare` 1.21.0, MIT) ile Worker paketi üretilir, `wrangler dev` (4.173.1, MIT OR Apache-2.0) yerel kipte çalıştırır. Netlify yolu değişmez (`netlify.toml`, `next.config.mjs`, `pnpm build` aynı). Hesap, `wrangler login`, `deploy`, `account_id`, Hyperdrive kimliği YOK.
+Hesapsız hazırlık: OpenNext (`@opennextjs/cloudflare` 1.21.1, MIT) ile Worker paketi üretilir, `wrangler dev` (4.173.1, MIT OR Apache-2.0) yerel kipte çalıştırır. Netlify yolu değişmez (`netlify.toml`, `next.config.mjs`, `pnpm build` aynı). Hesap, `wrangler login`, `deploy`, `account_id`, Hyperdrive kimliği YOK.
 
 ## Dosyalar
 - `wrangler.jsonc`: Worker girişi `scripts/cloudflare-worker.mjs` (üretilen `.open-next/worker.js` etrafında, bkz. "Turkish pages"), varlıklar `.open-next/assets`. YENİ-17 statik diller (2026-12-16): `run_worker_first` YOK, `html_handling` `"auto-trailing-slash"`, `not_found_handling` `"none"`: her yol önce varlık klasörüne bakar, eşleşme yoksa Worker çalışır (OpenNext, `run_worker_first` açıkken `html_handling` `"none"` ister; bkz. aşağıda "Static locale pages"). Üç Lab demo bayrağı `vars`ta `"1"` (sır değil). `compatibility_date` sabit.

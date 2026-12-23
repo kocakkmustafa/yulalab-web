@@ -137,7 +137,7 @@ try {
     return `${a.length} tables, ${statSync(first.file).size} bytes`;
   });
 
-  await check("timed copies (a timer of 3 seconds for 12 hours): each holds the state of its own time", async () => {
+  await check("timed copies (a timer of 3 seconds for 6 hours): each holds the state of its own time", async () => {
     const made = [];
     for (let due = Date.now(), i = 0; i < 3; i++, due += 3000) {
       await sleep(Math.max(0, due - Date.now()));
