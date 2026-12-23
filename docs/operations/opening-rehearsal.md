@@ -25,8 +25,11 @@ pnpm exec tsx scripts/ops/rehearsal/run.ts walk --out <directory> --resting <sec
 There is no option for an address. The site is our own build in a process that cannot leave the computer (`stand.ts` of
 [the load scenarios](load-scenarios.md)), the database is thrown away afterwards, the mail provider is pretended, every
 person is made up (`example.com`). The browser asks for `https://yulalab.com/...` and every one of those requests is
-answered by the local site, so the forms, the links in the mails and the address check are the real ones. Any other address
-is cut off and reported.
+answered by the local site, so the forms, the links in the mails and the address check are the real ones. A page that asks
+for any other address is cut off and makes the act red, and so does an error in the site's log that the act did not cause.
+
+The site shows its 3D scene only to a computer with a graphics card. The runner has none: the rehearsal's browser says it
+has one and draws the real scene with the processor. The report says whether the scene was shown; without it the act is red.
 
 ## The switches, in the order they go on
 
@@ -48,7 +51,7 @@ Each has a database and a day of its own, because the site has daily mail limits
 | `paths` | 3 products x 14 languages: page, form, proof mail, its link, confirmation, note to us, closing the request | see "The 42 paths" |
 | `forms` | from the 3D opening to a sent form, once with "no" to counting and once with "yes"; then seven topics in Turkish, English and Arabic | no number, another number in the note, a visit counted after a "no", nothing counted after a "yes" |
 | `staff` | the mail provider is away and comes back; a request is closed; the mail timer stands still for 40 minutes | a note missing or sent twice, a request closed twice or under another product, no alarm or more than one |
-| `closing` | 20 people send while the forms close, first by switch, then by the resting version; forms filled in before are sent after; the forms open again | an answer that is neither a number nor the honest closed text with a mail address, entries gone from the form, a request from before not finished, a mail repeated |
+| `closing` | 20 people send while the version with closed forms takes over, first by switch, then by the resting version; forms filled in before are sent after; the forms open again | an answer that is neither a number nor the honest closed text with a mail address, entries gone from the form, a request from before not finished, a mail repeated |
 | `half-sets` | twelve starts with one switch or setting missing or misspelled, then everything on | the site takes something it cannot finish, or closes although it need not |
 
 ## Lost records: 0

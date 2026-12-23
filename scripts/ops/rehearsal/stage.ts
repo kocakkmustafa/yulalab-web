@@ -152,12 +152,14 @@ export async function openDay({ name, postgres, command }: DayOptions) {
 
     let stranger = 0;
     const told: Told[] = [];
+    /** Hosts a page asked for besides our own; the request was dropped. */
+    const elsewhere: string[] = [];
     const versions: Awaited<ReturnType<typeof startSite>>[] = [];
     const from = () => madeUpAddress(1_000 + (stranger += 1));
     const person = () => `rehearsal-${name.replaceAll("_", "-")}-${stranger += 1}@example.com`;
     const mailRun = () => driver.send("mail-run", "/api/mail", { ...MAIL_RUN, good: () => true });
     const day = {
-      name, database, mails, provider, front, driver, on, told, as, versions,
+      name, database, mails, provider, front, driver, on, told, elsewhere, as, versions,
       /** The step of release-steps.md that is done once before the first request can be closed. */
       storeCompletionKey() {
         const done = spawnSync("psql", [as(database.role.owner), "--no-psqlrc", "--quiet", `--set=schema=${prefix}`, `--set=expires_at=${ends}`, "--file", "db/operations/set-completion-key.sql"], {
@@ -233,12 +235,52 @@ export type Day = Awaited<ReturnType<typeof openDay>>;
 export const linkIn = (mail: Pick<Mail, "text" | "data">) => /https:\/\/[^\s<>"]+#token=[0-9a-f]{64}/.exec(`${mail.text} ${Object.values(mail.data).join(" ")}`)?.[0] ?? "";
 export const tokenIn = (link: string) => link.split("#token=")[1] ?? "";
 
-export const openBrowser = () => chromium.launch({ args: LOCAL_ONLY_BROWSER_ARGS });
+/** Without a graphics card the scene is drawn by the processor; newer versions want to be asked for that. */
+export const openBrowser = () => chromium.launch({ args: [...LOCAL_ONLY_BROWSER_ARGS, "--enable-unsafe-swiftshader"] });
+
+type Asked = { method: string; path: string; headers: Record<string, string>; body?: Buffer | null };
+export type Got = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
+/** One request to the front under the name of the real address. It follows nothing and can reach nothing else. */
+export const askFront = (front: string, { method, path: where, headers, body }: Asked) => new Promise<Got>((resolve, reject) => {
+  const rest = Object.fromEntries(Object.entries(headers).filter(([name]) => name !== "accept-encoding")); // The answer comes as it is, not packed.
+  const { hostname, port } = new URL(front);
+  const request = http.request({ hostname, port, path: where, method, agent: false, headers: { ...rest, host: new URL(SITE).host, ...(body ? { "content-length": String(body.length) } : {}) } }, (answer) => {
+    const parts: Buffer[] = [];
+    answer.on("data", (part: Buffer) => parts.push(part)).once("error", reject).once("end", () => resolve({ status: answer.statusCode ?? 0, headers: answer.headers, body: Buffer.concat(parts) }));
+  });
+  request.setTimeout(60_000, () => request.destroy(new Error("the front did not answer in a minute")));
+  request.once("error", reject);
+  request.end(body ?? undefined);
+});
+/** Where a redirect leads: a page of ours, with the part behind # the browser would keep. Anywhere else is a fault. */
+export function redirectTo(from: URL, location: string, front: string): URL {
+  const next = new URL(location, from);
+  if (next.origin !== SITE && next.origin !== new URL(front).origin && !/^https?:\/\/(?:127\.0\.0\.1|localhost|yulalab\.com)(?::\d+)?$/.test(next.origin)) throw new Error(`redirected to ${next.origin}`);
+  return new URL(`${next.pathname}${next.search}${next.hash || from.hash}`, SITE);
+}
+/** A cookie of an answer for the browser; `gone` when the answer takes it away. */
+export function readCookie(line: string) {
+  const [pair, ...rest] = line.split(";").map((part) => part.trim());
+  const at = pair.indexOf("=");
+  const about = new Map(rest.map((part) => [part.split("=")[0].toLowerCase(), part.split("=").slice(1).join("=")]));
+  const age = about.has("max-age") ? Number(about.get("max-age")) : about.has("expires") ? (Date.parse(about.get("expires")!) - Date.now()) / 1_000 : undefined;
+  const sameSite = ({ strict: "Strict", none: "None" } as const)[about.get("samesite")?.toLowerCase() as "strict" | "none"] ?? "Lax";
+  return {
+    gone: age !== undefined && age <= 0,
+    cookie: {
+      name: pair.slice(0, at), value: pair.slice(at + 1), domain: about.has("domain") ? `.${about.get("domain")!.replace(/^\./, "")}` : new URL(SITE).host, path: about.get("path") || "/",
+      expires: age === undefined ? -1 : Math.max(1, Math.floor(Date.now() / 1_000 + age)), httpOnly: about.has("httponly"), secure: about.has("secure"), sameSite,
+    },
+  };
+}
+/** What belongs to one connection or was already taken care of. */
+const NOT_PASSED = ["connection", "keep-alive", "transfer-encoding", "content-length", "content-encoding", "set-cookie"];
+
 /**
  * A person with a browser of their own. The page is the real address with the real links, so a mail's link is opened as it
  * stands; every request is answered by the front. A request to any other host is dropped and noted.
  */
-export async function openPerson(browser: Browser, day: Pick<Day, "front">, { locale, from }: { locale: string; from: string }) {
+export async function openPerson(browser: Browser, day: Pick<Day, "front" | "elsewhere">, { locale, from, graphics }: { locale: string; from: string; graphics?: boolean }) {
   const context = await browser.newContext({ locale, serviceWorkers: "block", viewport: { width: 1280, height: 800 } });
   const elsewhere: string[] = [];
   await context.addInitScript(() => {
@@ -246,33 +288,64 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front">, { lo
     Object.defineProperty(navigator, "webdriver", { get: () => false });
     navigator.sendBeacon = (url, body) => { void fetch(url, { method: "POST", body, keepalive: true }).catch(() => {}); return true; };
   });
+  // The site shows its scene only to a computer with a graphics card. The runner has none: it draws the same scene with
+  // the processor, slowly, and says it had one.
+  if (graphics) await context.addInitScript(() => {
+    const read = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+      const value: unknown = read.call(this, name);
+      return typeof value === "string" && /swiftshader|llvmpipe|software/i.test(value) ? "Made-up graphics card" : value;
+    };
+  });
   await context.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin !== SITE) {
       elsewhere.push(url.host);
+      day.elsewhere.push(url.host);
       return route.abort();
     }
     try {
-      const response = await route.fetch({
-        url: `${day.front.address}${url.pathname}${url.search}`, maxRedirects: 0,
-        headers: { ...request.headers(), "cf-connecting-ip": from, "sec-fetch-site": "same-origin", ...(request.method() === "GET" ? {} : { origin: SITE }) },
+      const cookies = (await context.cookies(url.href)).map(({ name, value }) => `${name}=${value}`).join("; ");
+      const got = await askFront(day.front.address, {
+        method: request.method(), path: `${url.pathname}${url.search}`, body: request.postDataBuffer(),
+        headers: { ...request.headers(), "cf-connecting-ip": from, "sec-fetch-site": "same-origin", ...(cookies ? { cookie: cookies } : {}), ...(request.method() === "GET" ? {} : { origin: SITE }) },
       });
-      await route.fulfill({ response });
+      for (const line of got.headers["set-cookie"] ?? []) {
+        const { gone, cookie } = readCookie(line);
+        await (gone ? context.clearCookies({ name: cookie.name }) : context.addCookies([cookie]));
+      }
+      const headers = Object.fromEntries(Object.entries(got.headers).filter(([name]) => !NOT_PASSED.includes(name)).map(([name, value]) => [name, String(value)]));
+      await route.fulfill({ status: got.status, headers, body: got.body });
     } catch {
       await route.abort().catch(() => {}); // The page went away meanwhile.
     }
   });
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
+  /** Opens an address. Redirects are followed here: the browser would look the next address up outside. */
+  const go = async (target: string) => {
+    let url = new URL(target, SITE);
+    for (let hops = 0; ; hops += 1) {
+      const { status, headers } = await askFront(day.front.address, { method: "GET", path: `${url.pathname}${url.search}`, headers: { accept: "text/html", "cf-connecting-ip": from } });
+      if (status < 300 || status > 399) break;
+      if (hops === 5) throw new Error(`${target}: redirected without end`);
+      url = redirectTo(url, headers.location ?? "", day.front.address);
+    }
+    const answer = await page.goto(url.href, { waitUntil: "load", timeout: 60_000 });
+    if (answer && answer.status() !== 200) throw new Error(`${url.pathname} answers ${answer.status()}`);
+  };
   return {
-    page, context, elsewhere,
-    /** Opens a page and answers the question about counting, if it is asked, as a person has to before the page is free. */
-    async open(target: string, count: "yes" | "no" = "no") {
-      await page.goto(target.startsWith("https://") ? target : `${SITE}${target}`, { waitUntil: "load" });
-      const text = MEASUREMENT_TEXTS[locale as Locale][count === "yes" ? "yesBoth" : "noBoth"];
-      const button = page.locator("[data-measurement-panel]").getByRole("button", { name: text, exact: true });
-      if (await page.locator("[data-measurement-panel]").count()) await button.click();
+    page, context, elsewhere, go,
+    /** Opens a page and answers the question about counting, as a person has to before the page is free. */
+    async open(target: string, count: "yes" | "no" = "no", ready?: () => Promise<unknown>) {
+      await go(target);
+      await ready?.();
+      const panel = page.locator("[data-measurement-panel]");
+      await panel.getByRole("button", { name: MEASUREMENT_TEXTS[locale as Locale][count === "yes" ? "yesBoth" : "noBoth"], exact: true }).click();
+      await panel.waitFor({ state: "detached" }); // It goes only once the answer is stored.
+      const stored = (await context.cookies(SITE)).filter(({ name }) => name.startsWith("yula_count_")).map(({ value }) => value);
+      if (stored.length !== 2 || stored.some((value) => value !== count)) throw new Error(`the answer about counting was not kept: ${stored.join() || "nothing"}`);
     },
     close: () => context.close(),
   };

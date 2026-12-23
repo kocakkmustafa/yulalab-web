@@ -23,11 +23,11 @@ const TITLES: Record<(typeof ACTS)[number], string> = {
   closing: "Act 4: closing in the middle of traffic", "half-sets": "Act 5: half of the switches",
 };
 
-type Options = { postgres: string; browser: Browser | null; resting: readonly string[] | null; command?: readonly string[]; only?: readonly string[] };
+type Options = { postgres: string; browser: Browser | null; resting: readonly string[] | null; command?: readonly string[]; only?: readonly string[]; onAct?: (walked: { acts: Act[]; paths: PathRow[] }) => void };
 /** Every act on a day of its own. An act that breaks off is red with its reason; the others are walked all the same. */
-export async function walk({ postgres, browser, resting, command, only = ACTS }: Options): Promise<{ acts: Act[]; paths: PathRow[] }> {
+export async function walk({ postgres, browser, resting, command, only = ACTS, onAct }: Options): Promise<{ acts: Act[]; paths: PathRow[] }> {
   const acts: Act[] = [];
-  let paths: PathRow[] = [];
+  const paths: PathRow[] = [];
   const act = async (id: (typeof ACTS)[number], play: (day: Day) => Promise<Omit<Act, "id" | "title" | "seconds">>) => {
     if (!only.includes(id)) return;
     const from = performance.now();
@@ -43,9 +43,10 @@ export async function walk({ postgres, browser, resting, command, only = ACTS }:
       await day?.close();
     }
     console.log(`${id}: ${acts[acts.length - 1].checks.filter(({ ok }) => !ok).length} red of ${acts[acts.length - 1].checks.length} checks, ${acts[acts.length - 1].seconds} s`);
+    onAct?.({ acts, paths });
   };
   if (browser) {
-    await act("paths", async (day) => { const { rows, ...rest } = await actPaths(day, browser); paths = rows; return rest; });
+    await act("paths", (day) => actPaths(day, browser, paths));
     await act("forms", (day) => actForms(day, browser));
   }
   await act("staff", actStaff);
@@ -67,7 +68,7 @@ async function main() {
   refuseSettingsFiles();
   const buildOf = (root: string) => readFileSync(path.join(root, ".next/BUILD_ID"), "utf8").trim();
   const build = `build ${buildOf(ROOT)}${values.resting ? `, resting build ${buildOf(values.resting)}` : ""}`;
-  const resting = values.resting ? [path.join(ROOT, "node_modules/next/dist/bin/next"), "start", path.resolve(values.resting), "-H", "127.0.0.1", "-p"] : null;
+  const resting = values.resting ? [path.resolve(values.resting, "node_modules/next/dist/bin/next"), "start", path.resolve(values.resting), "-H", "127.0.0.1", "-p"] : null;
   const startedAt = new Date().toISOString();
   const postgres = await startPostgres();
   let browser: Browser | undefined;
@@ -76,13 +77,18 @@ async function main() {
   process.once("SIGINT", interrupted).once("SIGTERM", interrupted);
   try {
     browser = await openBrowser();
-    const walked = await walk({ postgres: postgres.url, browser, resting, ...(values.act ? { only: [values.act] } : {}) });
-    const report: Report = { startedAt, commit: process.env.YULA_BUILD_SHA ?? null, build, ...walked };
+    const out = values.out;
+    mkdirSync(out, { recursive: true });
+    // After every act: a walk that is stopped leaves what it saw, and says which acts are missing.
+    const write = (walked: { acts: Act[]; paths: PathRow[] }) => {
+      const report: Report = { startedAt, commit: process.env.YULA_BUILD_SHA ?? null, build, ...walked };
+      writeFileSync(path.join(out, "rehearsal.json"), JSON.stringify(report, null, 2));
+      writeFileSync(path.join(out, "rehearsal.md"), toMarkdown(report));
+      writeFileSync(path.join(out, "paths.csv"), pathsCsv(report.paths));
+      return report;
+    };
+    const report = write(await walk({ postgres: postgres.url, browser, resting, onAct: write, ...(values.act ? { only: [values.act] } : {}) }));
     const { passed, lost, red } = verdict(report);
-    mkdirSync(values.out, { recursive: true });
-    writeFileSync(path.join(values.out, "rehearsal.json"), JSON.stringify(report, null, 2));
-    writeFileSync(path.join(values.out, "rehearsal.md"), toMarkdown(report));
-    writeFileSync(path.join(values.out, "paths.csv"), pathsCsv(report.paths));
     console.log(`${passed ? "PASSED" : "RED"}: ${report.paths.length} paths, ${lost} lost records\n${red.map((one) => `- ${one}`).join("\n")}`);
     process.exitCode = passed ? 0 : 1;
   } finally {
@@ -95,5 +101,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : "the rehearsal failed");
     process.exitCode = 1;
-  });
+  }).finally(() => process.exit()); // Nothing left over may hold the process.
 }

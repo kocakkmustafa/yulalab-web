@@ -42,7 +42,8 @@ const STAND_IN = /mail run after a verified data request could not start/;
 /** After every act: nothing tried to leave, and the site reported no error of its own beyond the ones the act makes. */
 function quiet(day: Day, into: Notes, expected: RegExp = STAND_IN) {
   into.checks.push(check("nothing tried to leave this computer", day.blocked() === 0, day.blocked()));
-  const errors = day.log().filter((line) => /error|failed|refused/i.test(line) && !expected.test(line));
+  into.checks.push(check("no page asked another address", day.elsewhere.length === 0, [...new Set(day.elsewhere)].join(", ") || "none"));
+  const errors = day.log().filter((line) => /error|fail|refus|fault|misconfigured|aborted|could not|exhausted|waited|held|expired|lost/i.test(line) && !expected.test(line));
   into.checks.push(check("no error in the log of the site", errors.length === 0, errors.slice(0, 5).join(" || ") || "none"));
 }
 
@@ -83,7 +84,7 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
     want(link.startsWith(`${SITE}/${locale}/data-request/verify#token=`), "the link leads elsewhere");
     want(mail.html.includes(link), "the two parts of the mail hold different links");
 
-    await page.goto(link);
+    await person.go(link);
     want(await page.locator("html").getAttribute("lang") === locale, "the confirmation page is in another language");
     await page.locator("#verify").click();
     await page.locator('#status:not([aria-busy="true"]):not(:empty)').waitFor();
@@ -109,7 +110,6 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
     want(after.state === "verified" && after.done && after.product === row.product && after.locale === locale, "the record says something else");
     row.answer = `${day.mailTo(email).length - 1} mails by the site, our side writes by hand`;
     want(day.mailTo(email).length === 1, "the person got another mail");
-    want(person.elsewhere.length === 0, `the page asked ${[...new Set(person.elsewhere)].join(", ")}`);
   } catch (error) {
     row.faults.push(reason(error));
   } finally {
@@ -118,9 +118,8 @@ async function walkDeletion(day: Day, browser: Browser, row: PathRow): Promise<v
 }
 
 /** Act 1: the 42 paths. */
-export async function actPaths(day: Day, browser: Browser): Promise<Notes & { rows: PathRow[] }> {
+export async function actPaths(day: Day, browser: Browser, rows: PathRow[]): Promise<Notes> {
   const into = notes();
-  const rows: PathRow[] = [];
   day.storeCompletionKey();
   day.front.show((await day.start()).address);
   for (const product of PATHS) for (const locale of SUPPORTED_LOCALES) {
@@ -138,7 +137,7 @@ export async function actPaths(day: Day, browser: Browser): Promise<Notes & { ro
   into.checks.push(...judgePaths(rows));
   await counted(day, into, "at the end");
   quiet(day, into);
-  return { ...into, rows };
+  return into;
 }
 
 const TOPICS = [
@@ -173,14 +172,16 @@ export async function actForms(day: Day, browser: Browser): Promise<Notes> {
   for (const count of ["no", "yes"] as const) {
     const email = `rehearsal-opening-${count}@example.com`;
     const name = `from the 3D opening to the contact form, "${count}" to counting`;
-    const person = await openPerson(browser, day, { locale: "en", from: madeUpAddress(200 + (count === "yes" ? 1 : 0)) });
+    const person = await openPerson(browser, day, { locale: "en", from: madeUpAddress(200 + (count === "yes" ? 1 : 0)), graphics: true });
     const { page } = person;
     try {
       const journey = page.locator('[data-yula-experience="true"]');
-      await person.open("/en", count);
-      await journey.and(page.locator('[data-experience-mounted="true"]')).waitFor({ timeout: 90_000 });
-      if (await page.locator("[data-yula-loader-skip]").isVisible()) await page.keyboard.press("Escape");
-      await journey.and(page.locator('[data-loader-visible="false"]')).waitFor({ timeout: 90_000 });
+      await person.open("/en", count, async () => {
+        await journey.and(page.locator('[data-experience-mounted="true"]')).waitFor({ timeout: 90_000 });
+        await journey.and(page.locator('[data-loader-visible="false"]')).waitFor({ timeout: 90_000 });
+      });
+      const [ready, flat] = [await journey.getAttribute("data-experience-ready"), await journey.getAttribute("data-experience-fallback")];
+      into.checks.push(check(`"${count}": the opening is the 3D scene`, ready === "true" && flat !== "true" && await journey.locator("canvas").count() > 0, flat === "true" ? "the page without a scene was shown" : `ready ${ready}`));
       const link = page.locator('[data-site-footer="true"] a[href="/en/contact"]:visible').first();
       await link.scrollIntoViewIfNeeded();
       await Promise.all([page.waitForURL(/\/en\/contact$/, { waitUntil: "commit", timeout: 90_000 }), link.click({ noWaitAfter: true })]);
@@ -191,7 +192,7 @@ export async function actForms(day: Day, browser: Browser): Promise<Notes> {
       into.checks.push({ ...await leadArrived(day, email, receipt, "product", "en"), name });
       if (count === "yes") {
         // The speed belongs to a page opened after the yes, and is sent when that page is put away.
-        await page.goto(`${SITE}/en/projects`, { waitUntil: "load" });
+        await person.go("/en/projects");
         await page.locator("#main-content h1").first().waitFor();
         await wait(1_000);
       }
@@ -293,12 +294,15 @@ export async function actStaff(day: Day): Promise<Notes> {
   const closed = github.mailbox.slice(calm.length + rung.length);
   say("the timer runs again: the mail leaves, one word that it is well", closed.length === 1 && github.open().length === 0, `${closed.join(" | ") || "nothing"} (exit ${quietAgain})`);
   await counted(day, into, "at the end");
-  // The act makes the provider fail; the site has to say so in its log.
-  quiet(day, into, /mail|outbox|report/i);
+  quiet(day, into, new RegExp(`${STAND_IN.source}|"class":"mail_provider"`)); // The provider was away: that one report belongs here.
   return into;
 }
 
 type Sent = { at: number; word: string; kind: Kind };
+/** The old version ends what it has begun; one that never ends is a fault, not a reason to wait for ever. */
+async function finished(day: Day, address: string) {
+  for (const until = performance.now() + 60_000; day.front.busy(address); await wait(20)) if (performance.now() > until) throw new Error("a request was not answered within a minute");
+}
 /** People who send at a steady pace while something is switched. */
 function traffic(day: Day, count: number, perSecond: number) {
   const sent: Sent[] = [];
@@ -345,20 +349,17 @@ async function openForm(day: Day, browser: Browser, page: "/contact" | "/studio"
 }
 
 /** Changes the version visitors meet, as a host does: the old one finishes what it has begun. */
-async function change(day: Day, into: Notes, title: string, old: { address: string; stop: () => Promise<void> }, begin: () => ReturnType<Day["start"]>, flow: ReturnType<typeof traffic>) {
-  const asked = performance.now();
-  const next = await begin();
+async function change(day: Day, into: Notes, title: string, old: { address: string; stop: () => Promise<void> }, next: { address: string; readyAfter: number }, flow: ReturnType<typeof traffic>) {
   const shown = performance.now();
   day.front.show(next.address);
   await flow.all;
-  while (day.front.busy(old.address)) await wait(20);
+  await finished(day, old.address);
   const after = flow.sent.filter(({ at }) => at > shown);
   const late = after.filter(({ word }) => word === "accepted").map(({ at }) => at - shown);
   const refused = after.filter(({ word }) => word === "closed").map(({ at }) => at - shown);
   await wait(1_500); // What it still does after its last answer: a mail on its way.
   await old.stop();
-  into.lines.push(`${title}: new version ready after ${Math.round(shown - asked)} ms; last request still accepted ${Math.round(Math.max(0, ...late))} ms after the change, first closed answer after ${Math.round(Math.min(...refused, Infinity))} ms. Times of this computer, not of the host.`);
-  return next;
+  into.lines.push(`${title}: new version ready after ${Math.round(next.readyAfter)} ms; last request still accepted ${Math.round(Math.max(0, ...late))} ms after the change, first closed answer after ${Math.round(Math.min(...refused, Infinity))} ms. Times of this computer, not of the host.`);
 }
 
 /** Act 4: closing by switch and by the resting version, both in the middle of traffic, and opening again after each. */
@@ -384,18 +385,24 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
       if (browser) for (const locale of THREE) for (const page of ["/contact", "/studio", "/delete-account/motion"] as const) openOnes.push(await openForm(day, browser, page, locale));
       await counted(day, into, `${way.title}: before`, { moving: true });
 
+      // The closed version is made ready first, as a host does; so the change itself falls into the traffic.
+      const asked = performance.now();
+      const next = await way.begin();
+      const readyAfter = performance.now() - asked;
       day.provider.state.delayMs = 300;
       const stopTimer = mailTimer(day);
       const flow = traffic(day, 20, 5);
-      await wait(1_600);
-      const old = site;
-      site = await change(day, into, way.title, old, way.begin, flow);
-      await stopTimer();
-      day.provider.state.delayMs = 0;
+      try {
+        await wait(1_600);
+        await change(day, into, way.title, site, { address: next.address, readyAfter }, flow);
+        site = next;
+      } finally {
+        await stopTimer();
+        day.provider.state.delayMs = 0;
+      }
       const words = flow.sent.map(({ word }) => word);
-      const tail = await day.submit("contact"); // Even if the change took longer than the traffic.
-      say(`${way.title}: accepted before, closed after, nothing between`, words.includes("accepted") && tail.word === "closed" && words.every((word) => word === "accepted" || word === "closed"),
-        `${words.filter((word) => word === "accepted").length} accepted, ${words.filter((word) => word === "closed").length + 1} closed of ${words.length + 1}`);
+      say(`${way.title}: accepted before, closed after, nothing between`, words.includes("accepted") && words.includes("closed") && words.length === 20 && words.every((word) => word === "accepted" || word === "closed"),
+        `${words.filter((word) => word === "accepted").length} accepted, ${words.filter((word) => word === "closed").length} closed of ${words.length}`);
       const refusal = JSON.parse((await day.submit("request")).body) as { contact?: string };
       say(`${way.title}: the closed answer names a mail address`, refusal.contact?.endsWith("@yulalab.com") === true, refusal.contact ?? "none");
       await counted(day, into, `${way.title}: just closed`, { moving: true });
@@ -409,9 +416,11 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
         try {
           await person.open(pagePath(locale, page));
           const forms = await person.page.locator("main form").count();
-          const address = person.page.locator('a[href^="mailto:"]:visible').filter({ hasText: "@yulalab.com" });
+          const address = person.page.locator('main a[href^="mailto:"]:visible').filter({ hasText: "@yulalab.com" });
           const named = await address.count() ? await address.first().innerText() : "no mail address";
           say(`${way.title}: ${pagePath(locale, page)} ${way.page}`, w === 0 ? forms === 1 : forms === 0 && named !== "no mail address", `${forms} forms, ${named}`);
+        } catch (error) {
+          say(`${way.title}: ${pagePath(locale, page)} ${way.page}`, false, reason(error));
         } finally {
           await person.close();
         }
@@ -428,7 +437,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
       const mailsBefore = day.mails.length;
       const reopened = await day.start();
       day.front.show(reopened.address);
-      while (day.front.busy(site.address)) await wait(20);
+      await finished(day, site.address);
       await site.stop();
       site = reopened;
       for (let i = 0; i < 3; i += 1) await day.mailRun();
@@ -509,6 +518,7 @@ export async function actHalfSets(day: Day): Promise<Notes> {
   const done = await day.complete(waiting, "lifeos");
   say("everything on: the open request can be closed", done.body.includes('"completed":true'), `${done.status} ${done.body}`);
   await counted(day, into, "everything on");
-  into.checks.push(check("nothing tried to leave this computer", day.blocked() === 0, day.blocked()));
+  // The three misspelled or missing settings above are named in the log, as they have to be.
+  quiet(day, into, new RegExp(`${STAND_IN.source}|altcha misconfigured: ALTCHA_ENABLED=1 but missing_key|intake switch fault: (?:ALTCHA|REQUEST_GATE)_ENABLED must be`));
   return into;
 }

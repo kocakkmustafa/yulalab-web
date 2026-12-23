@@ -6,7 +6,7 @@ import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
 import {
   ACTS, type Count, countRecords, emptyRow, judgeCount, judgePaths, type Kept, OWN_SITE, PATHS, pathsCsv, type PathRow, type Report, resultOf, type Told, toMarkdown, verdict,
 } from "../scripts/ops/rehearsal/record";
-import { linkIn, pagePath, readMail, saidBy, startFront, tokenIn } from "../scripts/ops/rehearsal/stage";
+import { askFront, linkIn, pagePath, readCookie, readMail, redirectTo, saidBy, startFront, tokenIn } from "../scripts/ops/rehearsal/stage";
 import { BUILD, CLOSED, HALF_SETS, ORDER, RESTING_BUILD, STAY_OFF } from "../scripts/ops/rehearsal/switches";
 
 /** YL-080: when the opening rehearsal is red. Nothing here starts a site. */
@@ -169,6 +169,37 @@ describe("the front", () => {
       await front.stop();
       await old.stop();
       await next.stop();
+    }
+  });
+});
+
+describe("the browser's way to the front", () => {
+  const front = "http://127.0.0.1:4000";
+  it("keeps the part behind # over a redirect of ours, and goes nowhere else", () => {
+    const from = new URL("https://yulalab.com/tr/data-request/verify#token=1");
+    for (const to of ["/data-request/verify", `${front}/data-request/verify`, "https://yulalab.com/data-request/verify"]) expect(redirectTo(from, to, front).href).toBe("https://yulalab.com/data-request/verify#token=1");
+    for (const to of ["https://links.yulalab.com/", "//elsewhere.example/x", "https://yulalab.com.example/"]) expect(() => redirectTo(from, to, front)).toThrow("redirected to");
+  });
+  it("reads the cookies of an answer as a browser does", () => {
+    const { gone, cookie } = readCookie("yula_count_visits=yes; Path=/; Max-Age=60; SameSite=Lax; Domain=yulalab.com; Secure");
+    expect(gone).toBe(false);
+    expect(cookie).toMatchObject({ name: "yula_count_visits", value: "yes", domain: ".yulalab.com", path: "/", secure: true, httpOnly: false, sameSite: "Lax" });
+    expect(cookie.expires).toBeGreaterThan(Date.now() / 1_000 + 50);
+    expect(readCookie("a=b=c; HttpOnly; SameSite=Strict").cookie).toMatchObject({ value: "b=c", domain: "yulalab.com", expires: -1, httpOnly: true, sameSite: "Strict" });
+    expect(readCookie("a=; Max-Age=0").gone).toBe(true);
+  });
+  it("asks under the real name, sends the body whole, and follows nothing", async () => {
+    const server = http.createServer((asked, answer) => {
+      asked.setEncoding("utf8");
+      let text = "";
+      asked.on("data", (part: string) => { text += part; }).on("end", () => answer.writeHead(303, { location: "/next", "set-cookie": ["a=1", "b=2"] }).end(`${asked.headers.host} ${asked.headers["accept-encoding"]} ${text}`));
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const got = await askFront(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, { method: "POST", path: "/x", headers: { "accept-encoding": "gzip" }, body: Buffer.from("ş=1") });
+      expect([got.status, got.headers["set-cookie"], got.body.toString()]).toEqual([303, ["a=1", "b=2"], "yulalab.com undefined ş=1"]);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
     }
   });
 });
