@@ -1220,6 +1220,7 @@ jobs:
       NEXT_PUBLIC_ATTRIBUTION_ENABLED: '1'
       NEXT_PUBLIC_FIELD_SPEED_ENABLED: '1'
       NEXT_PUBLIC_JOURNEY_PAGES: '1'
+      NEXT_PUBLIC_JOURNEY_SCENE: '1'
       # A build that does not know its commit measures nothing.
       YULA_BUILD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:

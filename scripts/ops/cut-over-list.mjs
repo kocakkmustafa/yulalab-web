@@ -29,6 +29,7 @@ export const SETTINGS = Object.freeze([
   row("file", "switch", "NEXT_PUBLIC_FIELD_SPEED_ENABLED", "0", "speed measurement; own step later, the last one"),
   row("file", "switch", "NEXT_PUBLIC_PRESS_PAGE_ENABLED", "0", "press page (YL-108); OFF until the founder says otherwise"),
   row("file", "switch", "NEXT_PUBLIC_JOURNEY_PAGES", "0", "new look of the list and content pages (YL-104); OFF until the founder says otherwise"),
+  row("file", "switch", "NEXT_PUBLIC_JOURNEY_SCENE", "0", "scroll scene of the projects list (YL-106); OFF until the founder says otherwise"),
   row("file", "switch", "ERROR_REPORTS_ENABLED", "0", "error reports; own step later"),
   row("file", "switch", "MAIL_SITE_TEXT_ENABLED", "0", "our own mail texts; off = the texts stored at the mail provider"),
   row("file", "switch", "MAIL_QUOTA_ENABLED", "0", "mail limits from the provider's numbers; off = the fixed budgets"),

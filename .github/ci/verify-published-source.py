@@ -621,7 +621,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # in the browser for a year; no other header, redirect or option changed (26e68e21… → 9cff7da5…, `shasum -a 256`); not a legal approval.
     # YL-104 (2026-12-23, Yulalab item brief): one key in `env`, NEXT_PUBLIC_JOURNEY_PAGES, "1" only when set to exactly 1, else "0"; no header, redirect or other option changed
     # (9cff7da5… → fde92f18…, `shasum -a 256`); not a founder or legal approval.
-    "next.config.mjs": "fde92f1819d05e030e85aede82abb8047832260c4603e368bc6cc6a3baec6e4c",
+    # YL-106 (2026-12-23, Yulalab item brief): one key in `env`, NEXT_PUBLIC_JOURNEY_SCENE, "1" only when set to exactly 1, else "0"; no header, redirect or other option changed
+    # (fde92f18… → 380ad327…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "380ad32754ce24e3cced092ec0918f4a891c1cf08001c508f7ed2497138b78b7",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).

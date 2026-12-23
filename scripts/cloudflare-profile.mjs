@@ -39,6 +39,7 @@ export const CANDIDATE_VARS = Object.freeze({
   NEXT_PUBLIC_FIELD_SPEED_ENABLED: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_PRESS_PAGE_ENABLED: { values: ["0"], build: true },
   NEXT_PUBLIC_JOURNEY_PAGES: { values: ["0"], build: true },
+  NEXT_PUBLIC_JOURNEY_SCENE: { values: ["0"], build: true },
   EVENTS_V2_ENABLED: { values: ["0", "1"] },
   ERROR_REPORTS_ENABLED: { values: ["0", "1"] },
   MAIL_SITE_TEXT_ENABLED: { values: ["0", "1"] },

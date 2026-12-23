@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/journey/JourneyProjects.tsx",
   "publishedSha256": null,
-  "candidateSha256": "f16ebf8ef6749891effa4f59ee7993a28cbe6e26932d6fb53352ebb03cc642d5",
+  "candidateSha256": "8da825ac5001bdbf3e2ee0ff5712fac534be608c99033fd56d90e962141bce46",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-104: projects list in the new look, behind a switch that is off"
+  "reason": "YL-104: projects list in the new look, behind a switch that is off YL-106 (2026-12-23, Yulalab item brief): optional scroll scene of the projects list behind NEXT_PUBLIC_JOURNEY_SCENE, off"
 }
