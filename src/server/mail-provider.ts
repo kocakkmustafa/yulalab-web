@@ -1,12 +1,13 @@
 import type { MailTransport } from "@/server/mail-types";
 
 /**
- * What holds for every mail provider (YL-094): how a sender says "refused", "never sent" and "not set up". The sender of
- * a provider throws these and nothing else about its answer; any other error means "the outcome is unknown", and such a
- * mail is held (mail.ts). A provider that says "limit reached" with another status than 429 is translated by its sender.
+ * What holds for every mail provider (YL-094): how a sender says "refused", "never sent" and "not set up". Any other
+ * error, and a rejection that is `ambiguous`, means "the outcome is unknown": the mail is held, only a verification mail
+ * is sent again, a limited number of times (mail.ts). A provider that says "limit reached" with another status than 429
+ * is translated by its sender.
  */
 
-/** The variable with the key of the present provider: its only name outside the provider's own files and templates. */
+/** The variable with the key of the present provider: the general code under `src/server` names it only here. */
 export const MAIL_PROVIDER_KEY_ENV = "SENDGRID_API_KEY";
 
 export function mailProviderKey(): string | undefined {

@@ -476,8 +476,9 @@ describe("proof that it arrived", () => {
 });
 
 /**
- * YL-094: the queue knows a provider only through `MailTransport`, the errors of mail-provider.ts and `MailEvent`. This
- * one is made up, answers in words of its own, and the present provider has no key here.
+ * YL-094: the queue talks to a provider only through `MailTransport`, the errors of mail-provider.ts and `MailEvent`.
+ * This one is made up, answers in words of its own, and the present provider has no key here. What still belongs to the
+ * present one: a mail waits until the ids of its stored templates are set (mail-templates.ts; made-up ids here).
  */
 describe("a provider that is not the present one", () => {
   type Answer = "ok" | "no such person" | "enough for today" | "silence";
@@ -515,12 +516,13 @@ describe("a provider that is not the present one", () => {
     expect(await other.run()).toMatchObject({ delivered: 1 });
   });
 
-  it("no answer in time: held, reported, and never sent a second time", async () => {
+  it("no answer in time: a note to ourselves is held, reported, and never sent a second time", async () => {
     await lead(1);
     const other = madeUp("silence");
     expect(await other.run()).toMatchObject({ delivered: 0, uncertain: 1, held: 1 });
     for (let run = 0; run < 3; run += 1) expect(await other.run()).toMatchObject({ delivered: 0, held: 1, remaining: 0 });
     expect(other.asked).toHaveLength(1);
+    expect(logged).toContain("queued mail is held: a send was started and its outcome is unknown, operator check needed");
   });
 
   it("limit reached: the run stops, no attempt is spent, and all of them leave later", async () => {
