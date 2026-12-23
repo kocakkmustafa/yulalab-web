@@ -4,14 +4,22 @@
 hand, reads only, uses no secret and deploys nothing. Its table and files are public, like every run of this repository.
 
 ## Start
-Actions, "Speed comparison of two commits (manual, read-only)", Run workflow, branch `main`.
+Actions, "Speed comparison of two commits (manual, read-only)", Run workflow, branch `main`, or a branch
+whose version of the workflow is wanted.
 - `new_commit`: full 40-character commit, or empty for the commit of the chosen branch. It must hold `scripts/speed-compare.mjs`.
 - `old_commit`: full 40-character commit. The default `eca3c6bd` is the last main before #375, the first change to the first
   view that counts for YL-041.
 
 - `rounds`: 1 to 11, default 11. Fewer are for looking for a cause; a judgement needs 11.
+- `journey_pages`: `0` (default) or `1`. With `1` the product list is measured instead of the usual pages, and the look is the
+  only difference: both sides are `new_commit`, "old" built with `NEXT_PUBLIC_JOURNEY_PAGES` 0, "new" with 1. The scroll scene
+  and the 3D opening stay off, `old_commit` is not used. Pages: `/projects` in Turkish, `/en/projects`, `/hi/projects`, phone.
+  Taps: one while the page loads, menu, language, and the name of the first product. The table names the switches found in
+  both builds, and the run is red when a build did not take its switch. Its artifact is `speed-product-list`. In this table the
+  rows of the first view say "within" or "OVER": they show the three readings and decide nothing by themselves.
 
-Two jobs run: built with the 3D opening on and off. Each builds both states and measures them in turns.
+Two jobs run: built with the 3D opening on and off (with `journey_pages` 1 only one, with it off). Each builds both states and
+measures them in turns.
 
 **The job "on" does not measure the 3D scene.** The machine has no graphics card; the site then shows its plain page and never
 asks for the 3D file. The scene needs a run on a machine with a graphics card.
@@ -24,6 +32,8 @@ change of method must not turn an old red into a green. No such acceptance is re
 beside them as information and close nothing by themselves.
 
 ## What is measured
+The usual pages; with `journey_pages` 1 the same tools and numbers of runs take the pages named above, on the phone only.
+
 | Name in the table | Tool | Pages |
 |---|---|---|
 | modelled | `scripts/lighthouse.mjs` unchanged, up to eleven times per state with its three runs each, 33 values | its own list, phone and desktop; `/` in Turkish on the phone comes from `scripts/speed-compare.mjs`, same settings |
@@ -54,7 +64,10 @@ after each turn (`runs.txt`) and `comparison.json`. They are kept for 90 days.
   and sends nothing.
 - What a tap is made of stands in the raw file of the visit under `parts`: waiting until the page takes the event, its own work, drawing until
   the next frame, and the frames of 50 ms or more it met, with their scripts (`null`: they could not be read). The first three rounds also keep a recording of the
-  home page with its taps (folders `recording-1` to `recording-3`, opens in the browser's performance panel); that visit is not counted.
+  home page (or of `/projects`) with its taps (folders `recording-1` to `recording-3`, opens in the browser's performance panel); that visit is not counted.
+- Every step of a visit must be counted by the browser, otherwise the visit is missing. Changing the language sometimes loads a
+  whole new document; the counts of both are added (or, where the last count of the old one was lost, its reports), and the step carries `newDocument`. Its number is then the answer to the
+  keys as far as the old document could still report it, not the time the new one takes to load.
 - The taps are laboratory values: from the touch to the next frame, the figure INP is made of, but without visitors, without a
   real phone and only for the actions listed. A visit counts as its slowest action. INP of real visitors comes from the field
   measurement (`field-speed.md`) once it is switched on.
