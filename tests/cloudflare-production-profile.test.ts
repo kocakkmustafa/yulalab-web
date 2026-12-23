@@ -57,7 +57,7 @@ function writeBuild(profile: Profile) {
   write(`${NEXT}/routes-manifest.json`, JSON.stringify({
     headers: [...(noindex ? [{ source: "/:path*", headers: robotsHeader }] : []), { source: "/:path*", headers: [{ key: "X-A", value: "1" }] }],
   }));
-  write(".open-next/assets/_headers", `/*\n  X-A: 1\n${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
+  write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}${noindex ? "/*\n  X-Robots-Tag: noindex, nofollow\n" : ""}`);
   write(".open-next/assets/en.html", html);
   for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`${READY}${url}.html`, html);
   write(HOME, JSON.stringify({ type: "app", html }));
@@ -132,6 +132,9 @@ describe("production guard", () => {
   it.each(STATIC_ANSWERS)("refuses a build in which the Worker would have to answer %s (YL-039)", (url) => {
     rmSync(path.join(dir, `.open-next/assets${url}`));
     expect(run()).toEqual([`build: no ready file for ${url}, so the Worker would answer (YL-039)`]);
+    writeBuild("production");
+    edit(".open-next/assets/_headers", (s) => s.replace(`\n${url}\n  Content-Type: x`, ""));
+    expect(run()).toEqual([expect.stringContaining(`_headers gives ${url} no type`)]);
     writeBuild("preview");
     rmSync(path.join(dir, `.open-next/assets${url}`));
     expect(guard("preview", dir, {})).toEqual([`build: no ready file for ${url}, so the Worker would answer (YL-039)`]);

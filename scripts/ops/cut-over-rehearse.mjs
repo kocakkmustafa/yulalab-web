@@ -66,7 +66,7 @@ function writeBuild(root, write, head) {
   write(".open-next/site-worker.js", "export default {};\n");
   write(".open-next/answer-rules.mjs", readFileSync(path.join(SOURCE, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\nexport const development = {};\nexport const test = {};\n");
-  write(".open-next/assets/_headers", "/*\n  X-A: 1\n");
+  write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
   write(".open-next/assets/en.html", html);
   for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`.open-next/assets/${READY_DIR}${url}.html`, html);
   write(`${cache}/APP_PAGE/h0/$/tr.cache`, JSON.stringify({ type: "app", html }));

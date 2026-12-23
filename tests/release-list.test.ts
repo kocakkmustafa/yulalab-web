@@ -41,7 +41,7 @@ beforeEach(() => {
   write(`${NEXT}/BUILD_ID`, "b1");
   write(`${NEXT}/required-server-files.json`, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: head } } }));
   write(`${NEXT}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
-  write(".open-next/assets/_headers", "/*\n  X-A: 1\n");
+  write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
   write(".open-next/assets/en.html", "<html></html>");
   for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`.open-next/assets/${READY_DIR}${url}.html`, "<html></html>");
   write(`.open-next/${TR}`, JSON.stringify({ html: "<html></html>" }));

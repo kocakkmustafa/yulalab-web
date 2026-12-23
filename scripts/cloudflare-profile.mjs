@@ -198,6 +198,8 @@ export function checkArtifact(profile, root, head) {
   // YL-039: these are the same for everybody and finished at build time. Without its file each would call the Worker again.
   const answers = STATIC_ANSWERS.filter((url) => !existsSync(path.join(dir, `assets${url}`)));
   if (answers.length) out.push(`build: no ready file for ${answers.join(", ")}, so the Worker would answer (YL-039)`);
+  const untyped = STATIC_ANSWERS.filter((url) => !headersFile.includes(`\n${url}\n  Content-Type: `));
+  if (untyped.length) out.push(`build: _headers gives ${untyped.join(", ")} no type, so the file would get one from its name (YL-039)`);
   // YL-032: at its own address a Turkish file would answer before the language choice. This rule stays.
   if (Object.keys(TURKISH_STATIC_PAGES).some((url) => existsSync(path.join(dir, `assets${url}.html`)))) {
     out.push("build: a Turkish page lies at its own address and would answer before the language choice");
