@@ -123,6 +123,10 @@ export function verdict(number, preset, values) {
 /**
  * reports: [{state, kind, ...readReport()}]. expected: {modelled, applied} valid runs per page and state.
  * Every page of `wanted` must be complete in both states; anything else is listed in `missing`.
+ * @param {any[]} reports
+ * @param {{old: any, new: any}} machines
+ * @param {Record<string, number>} expected
+ * @param {Record<string, Array<{preset: string, asked: string}>>} [wanted]
  */
 export function compare(reports, machines, expected, wanted = PAGES) {
   const cells = new Map();
