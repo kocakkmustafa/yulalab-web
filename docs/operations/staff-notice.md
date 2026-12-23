@@ -5,7 +5,7 @@ statement. This is the mail that tells our side about it. **Off by default**; th
 
 ## Configuration
 
-Read by `src/server/staff-notice.ts`.
+Read by `src/server/staff-notice.ts`; the format of the provider's reports is in `src/server/mail-sendgrid-events.ts`.
 
 | Variable | Meaning | Needed |
 |---|---|---|
