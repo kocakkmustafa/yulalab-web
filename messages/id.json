@@ -163,12 +163,12 @@
   "projectsIndex": {
     "eyebrow": "Proyek",
     "title": "Keluarga produk.",
-    "intro": "Produk yang bisa kamu pakai: {live}. Dalam riset: {research}. Masing-masing memiliki bahasa desain sendiri; di baliknya ada budaya rekayasa, transparansi, dan pengalaman pengguna yang tenang yang sama.",
+    "intro": "Produk yang bisa Anda pakai: {live}. Dalam riset: {research}. Masing-masing memiliki bahasa desain sendiri; di baliknya ada budaya rekayasa, transparansi, dan pengalaman pengguna yang tenang yang sama.",
     "shippedHeading": "Catatan publikasi",
     "shippedNote": "Produk dengan riwayat publikasi atau beta. Kartu menandai ketersediaan yang perlu diverifikasi ulang; sumber bertanggal dan tautan tersedia pada setiap halaman produk.",
-    "researchHeading": "Dalam penelitian",
+    "researchHeading": "Dalam riset",
     "researchNote": "Belum dirilis: tidak ada halaman toko, tautan unduhan, atau angka terverifikasi. Produk ini dipisahkan di bawah karena menyamakannya dengan produk yang sudah dirilis akan memberi kesan kematangan yang belum tercapai.",
-    "researchToggle": "Tampilkan produk penelitian ({count})",
+    "researchToggle": "Tampilkan produk riset ({count})",
     "featuredHeading": "Produk unggulan",
     "portfolioHeading": "Portofolio",
     "filterLabel": "Saring menurut status",
@@ -203,7 +203,7 @@
   "transparency": {
     "eyebrow": "Transparansi",
     "title": "Tanpa kotak hitam. Selamanya.",
-    "intro": "Di Yula Lab, transparansi bukan fitur, melainkan standar bawaan. Setiap produk memberikan janji yang sama: model, biaya, dan data dapat Anda lihat. Anda menggunakan produk AI; Anda tidak seharusnya harus menutup mata.",
+    "intro": "Di Yula Lab, transparansi bukan fitur, melainkan standar bawaan. Setiap produk memberikan janji yang sama: model, biaya, dan data dapat Anda lihat. Anda menggunakan produk AI; Anda tidak seharusnya menutup mata.",
     "promiseEyebrow": "Janji kami",
     "promiseBody": "Pada halaman produk, kami membagikan klaim tercatat, sumbernya, dan batasan yang diketahui. Tanggal verifikasi ditampilkan bersama cakupannya, dan catatan kedaluwarsa tidak disajikan sebagai bukti terkini.",
     "pillarsEyebrow": "Tiga produk utama, tiga mekanisme transparansi",
@@ -414,7 +414,7 @@
     },
     "lissom": {
       "eyebrow": "Produk {n} · Yoga & mobilitas",
-      "lede": "Lissom sedang dalam riset. Idenya: latihan yoga dan mobilitas sesuai kecepatanmu. Tidak tersedia dan tidak ada tanggal rilis.",
+      "lede": "Lissom sedang dalam riset. Idenya: latihan yoga dan mobilitas sesuai kecepatan Anda. Tidak tersedia dan tidak ada tanggal rilis.",
       "ctaTitle": "Dalam riset",
       "ctaBody": "Aplikasi ini tidak tersedia dan tidak ada tanggal rilis. Ada pertanyaan? Tulis kepada kami.",
       "ctaSecondary": "Tanyakan lewat email"
@@ -440,17 +440,17 @@
       "a1Title": "Gitar dan latihan telinga dalam satu aplikasi.",
       "a1Body": "Gitar berjalan dari bunyi pertama Anda hingga tingkat lanjut: {gtrLessons} pelajaran dalam empat level. Latihan telinga memiliki {earLessons} pelajaran: latihan di layar, bertepuk tangan mengikuti klik, dan tes per bagian.",
       "a2Title": "Level 1 setiap kursus gratis.",
-      "a2Body": "Gitar level 1 (39 pelajaran) dan latihan pendengaran level 1 (24 pelajaran) gratis dan dapat digunakan tanpa akun. Level berikutnya terbuka dengan keanggotaan Ostinato.",
+      "a2Body": "Gitar level 1 (39 pelajaran) dan latihan telinga level 1 (24 pelajaran) gratis dan dapat digunakan tanpa akun. Level berikutnya terbuka dengan keanggotaan Ostinato.",
       "s2Kicker": "02 — Akses",
       "r1k": "Gratis",
-      "r1v": "Gitar level 1 (39 pelajaran) · latihan pendengaran level 1 (24 pelajaran) · tanpa akun",
+      "r1v": "Gitar level 1 (39 pelajaran) · latihan telinga level 1 (24 pelajaran) · tanpa akun",
       "r2k": "Langganan",
       "r2v": "Keanggotaan Ostinato",
       "r3k": "Uji coba",
       "r3v": "14 hari bagi pelanggan baru yang memenuhi syarat",
       "r4k": "Status",
       "r4v": "Di App Store · iOS",
-      "note": "Keanggotaan Ostinato membuka pelajaran berbayar di aplikasi ini melalui App Store. Pelanggan baru yang memenuhi syarat memulai dengan uji coba gratis 14 hari; batalkan melalui akun toko Anda. Menurut teks aplikasi sendiri, audio mikrofon diproses di perangkat Anda dan tidak diunggah. Jika Anda mengaktifkan setelan opsional “Dengarkan rekamanku sendiri” (nonaktif secara default), putaran latihan terakhir Anda disimpan sebagai berkas audio sementara (WAV) di perangkat Anda. Berkas itu dihapus saat Anda memulai putaran berikutnya, saat putaran gagal atau ditinggalkan, dan saat Anda keluar dari pelajaran; menurut teks aplikasi sendiri, berkas itu tidak diunggah.",
+      "note": "Keanggotaan Ostinato membuka pelajaran berbayar di aplikasi ini melalui App Store. Pelanggan baru yang memenuhi syarat memulai dengan uji coba gratis 14 hari; batalkan melalui akun toko Anda. Menurut teks aplikasi sendiri, audio mikrofon diproses di perangkat Anda dan tidak diunggah. Jika Anda mengaktifkan pengaturan opsional “Dengarkan rekamanku sendiri” (nonaktif secara default), putaran latihan terakhir Anda disimpan sebagai berkas audio sementara (WAV) di perangkat Anda. Berkas itu dihapus saat Anda memulai putaran berikutnya, saat putaran gagal atau ditinggalkan, dan saat Anda keluar dari pelajaran; menurut teks aplikasi sendiri, berkas itu tidak diunggah.",
       "interfaceNote": "Tangkapan layar belum dipublikasikan sampai antarmuka mantap. Kami tidak menggambar layar yang belum ada.",
       "ctaTitle": "Unduh Ostinato.",
       "ctaBody": "Level gratis tidak memerlukan akun. Kirimi kami pesan jika ada pertanyaan.",
@@ -582,7 +582,7 @@
     "sentBodyMailed": "Pesan Anda telah dicatat. Kami telah mengirimkan salinan beserta referensi di bawah melalui email."
   },
   "accountDeletion": {
-    "heading": "Ajukan penghapusan secara online",
+    "heading": "Ajukan penghapusan secara daring",
     "intro": "Masukkan alamat email akun {product} Anda. Permintaan Anda disimpan begitu dikirim, tetapi baru dianggap terverifikasi setelah Anda mengonfirmasi alamat itu lewat email. Jangan masukkan kata sandi atau rahasia lainnya.",
     "email": "Alamat email akun",
     "submit": "Kirim permintaan penghapusan",
@@ -609,8 +609,8 @@
       "manifesto": "Manifesto",
       "transparency": "Transparansi",
       "contact": "Kontak",
-      "soundOn": "Suara aktif",
-      "soundOff": "Suara nonaktif",
+      "soundOn": "Aktifkan suara",
+      "soundOff": "Nonaktifkan suara",
       "soundPrompt": "Situs ini memiliki suara. Aktifkan?",
       "soundSkip": "Lanjutkan tanpa suara",
       "consulting": "Konsultasi AI"
@@ -631,7 +631,7 @@
     "portfolio": {
       "kicker": "PORTOFOLIO · 01—08",
       "liveAction": "Jelajahi",
-      "researchAction": "Baca ringkasan penelitian",
+      "researchAction": "Baca ringkasan riset",
       "noPublicBuild": "BELUM ADA VERSI PUBLIK",
       "productCounter": "Produk",
       "allProjects": "Semua proyek"
@@ -648,8 +648,8 @@
     },
     "mission": {
       "kicker": "MISI",
-      "title": "Kami membuat sedikit produk dan hidup bersamanya dalam waktu lama. Datamu tetap di perangkatmu, dan sumber setiap klaim kami terbuka.",
-      "sub": "Sedikit produk, dibuat untuk bertahan lama. Datamu tetap di perangkatmu."
+      "title": "Kami membuat sedikit produk dan hidup bersamanya dalam waktu lama. Data Anda tetap di perangkat Anda, dan sumber setiap klaim kami terbuka.",
+      "sub": "Sedikit produk, dibuat untuk bertahan lama. Data Anda tetap di perangkat Anda."
     },
     "vision": {
       "kicker": "VISI",
@@ -678,7 +678,7 @@
     "lifecycle": {
       "live": "Publikasi tercatat",
       "beta": "Beta tercatat",
-      "research": "Penelitian",
+      "research": "Dalam riset",
       "archived": "Diarsipkan"
     },
     "instruments": {
@@ -906,7 +906,7 @@
         "s2": {
           "product": "LifeOS",
           "intent": "Simpan kesehatan, uang, dan aset Anda di satu tempat.",
-          "result": "Lima bidang kehidupan dalam satu aplikasi; catatan tetap di perangkat Anda, tanpa perlu akun."
+          "result": "Lima ranah kehidupan dalam satu aplikasi; catatan tetap di perangkat Anda, tanpa perlu akun."
         },
         "s3": {
           "product": "Ostinato",
@@ -930,7 +930,7 @@
         "p1": {
           "pattern": "Lebih banyak layar, proses masuk, dan pilihan model",
           "approach": "Satu aplikasi, tanpa perlu akun",
-          "detail": "LifeOS: lima bidang kehidupan di satu tempat, mengutamakan luring."
+          "detail": "LifeOS: lima ranah kehidupan di satu tempat, mengutamakan luring."
         },
         "p2": {
           "pattern": "Kepastian palsu",
@@ -1169,11 +1169,11 @@
     "micNote": "Mikrofon tidak pernah wajib. Suara tetap di perangkat Anda; tidak direkam dan tidak dikirim ke mana pun. Headphone menjaga ketukan agar tidak masuk ke mikrofon."
   },
   "lifeosDemo": {
-    "kicker": "Uji coba keputusan dan pengingat sintetis",
+    "kicker": "Uji coba keputusan dan pengingat rekaan",
     "title": "Pilih sebuah keputusan, pratinjau pengingatnya.",
     "intro": "Pilih kartu keputusan contoh atau beri nama contoh Anda sendiri. Pratinjau kapan pengingat akan tiba, lalu lihat pengingat itu setelah diatur.",
     "note": "Uji coba kecil, bukan aplikasinya sendiri. Kartu keputusannya rekaan. Tidak ada pengingat nyata yang diatur, dan uji coba ini tidak menyimpan atau mengirim data.",
-    "badge": "Contoh sintetis",
+    "badge": "Contoh rekaan",
     "cardsLegend": "Kartu keputusan contoh",
     "card1": "Tanggal pindahan",
     "card2": "Pilihan warna lemari pakaian",
@@ -1192,7 +1192,7 @@
   },
   "labDemos": {
     "heading": "Coba di sini",
-    "intro": "Uji coba kecil dan sintetis dari produk kami. Berjalan di browser kamu dengan data rekaan.",
+    "intro": "Uji coba kecil dari produk kami, dengan contoh rekaan. Berjalan di peramban Anda dengan data rekaan.",
     "listLabel": "Uji coba produk",
     "open": "Buka",
     "openNamed": "Buka: {product}",
@@ -1201,20 +1201,20 @@
     "loading": "Memuat…",
     "productLink": "Di halaman produk",
     "noscript": "Uji coba ini butuh JavaScript. Setiap kartu menautkan ke halaman produknya.",
-    "badge": "Contoh sintetis",
+    "badge": "Contoh rekaan",
     "panelLabel": "Uji coba {product}",
     "lifeos": "Pilih kartu keputusan dan lihat kapan pengingatnya akan datang.",
-    "ostinato": "Ketuk mengikuti ketukan dan lihat seberapa pas waktumu.",
-    "error": "Uji coba tidak dapat dimuat. Periksa koneksimu lalu coba lagi.",
+    "ostinato": "Ketuk mengikuti ketukan dan lihat seberapa tepat waktu Anda.",
+    "error": "Uji coba tidak dapat dimuat. Periksa koneksi Anda lalu coba lagi.",
     "retry": "Coba lagi",
-    "braavolabs": "Telusuri satu proses agen sintetis dan setujui atau tolak gerbang persetujuannya."
+    "braavolabs": "Telusuri satu proses agen rekaan dan setujui atau tolak gerbang persetujuannya."
   },
   "braavolabsRunDemo": {
-    "kicker": "Jejak proses agen sintetis",
+    "kicker": "Jejak proses agen rekaan",
     "title": "Telusuri satu proses agen langkah demi langkah.",
     "intro": "Satu proses agen AI rekaan, ditampilkan sebagai jejak audit: setiap langkah dengan status, waktu, dan biayanya. Buka satu langkah untuk melihat rinciannya. Satu langkah menunggu persetujuan seseorang.",
     "note": "Uji coba kecil, bukan layar Braavolabs yang asli. Prosesnya, pemanggilan alat, dan semua angka hanya rekaan. Tidak ada yang memanggil model, sistem pelanggan, atau jaringan di sini, dan biayanya tidak menggambarkan harga atau kecepatan yang sebenarnya.",
-    "badge": "Contoh sintetis",
+    "badge": "Contoh rekaan",
     "timelineLabel": "Langkah proses",
     "metaHeading": "Metadata proses",
     "statusLabel": "Status",

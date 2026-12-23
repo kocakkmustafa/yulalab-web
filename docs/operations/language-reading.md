@@ -13,7 +13,8 @@ fits a button, and the direction in Arabic. Matters of taste were left as they a
 **What was read in each language:**
 
 - `messages/<language>.json` (1023 texts at the start, 1022 after one unused text was removed),
-  among them the texts of `components/experience`, which are read only;
+  among them the texts the start page scene takes from there; texts written inside the files of
+  `src/components/experience` were read and not changed;
 - the texts of `messages/content-<language>.json` that are not purely legal (464 texts);
   in Turkish and English the same sentences stand in the source files;
 - `src/data/press-texts.ts` (30), `src/data/verification-copy.ts`, `src/data/measurement-choice-texts.ts`,
@@ -26,6 +27,8 @@ A German form of address ("du" in a few places) is left for its own row (YL-100)
 
 | Language | Date | Texts changed | What was changed and why |
 |---|---|---|---|
+| id | 2026-12-23 | 49 | Eight sentences said "kamu" and now say "Anda" like the rest; the buttons for the sound name the action; one word each for research, ear training, the tuner, the practice streak, the areas of life, the browser, the cloud and the request form; made-up examples are "rekaan"; two left-over English status words translated. "Eksekusi" and "proses" both stand for a run; both are right and were left. |
+| hi | 2026-12-23 | 77 | Three broken words in the picture descriptions repaired; "Türkiye" is now written in Hindi; the buttons for the sound name the action; one word each for research, "available", the workflow, the audit trail, measured practice, the building blocks, the membership, the workspace and the mission; one spelling for "date", "last" and "portfolio"; "artificial" for made-up examples, which read like "artificial intelligence", is now "imaginary"; the menu path for ending a subscription and two status words were left in English and are translated; the brand is masculine. |
 | ar | 2026-12-23 | 54 | A broken word ("metronome") and one wrong gender repaired; one spelling each for "guitar" and "code"; one name each for the audit trail, the workflow, the tuner, the building blocks, measured practice and the mission; "wallet" for the portfolio is now "product collection"; "artificial" for made-up examples, which read like "artificial intelligence", is now "made up"; the brand is masculine everywhere; the press page speaks to one person like the rest; two left-over English status words translated. |
 | zh-Hans | 2026-12-23 | 65 | "Türkiye" is now written in Chinese; "您" everywhere; one word each for the portfolio, the audit trail, measured practice, ear training, the building blocks, the camera, the account, the provider, the lesson and the registry; "合成" (synthetic) for made-up examples is now "虚构" or "模拟"; "available" on the press page is "已发布" like the rest; two left-over English status words translated; half-width punctuation in Chinese sentences is full-width. "主张" and "说法" both stand for "claim"; both are right and were left. |
 | ko | 2026-12-23 | 25 | One word each for the flow, measured practice, the audit trail, the building blocks, the request form (also in the text about counting) and the phone; "합성" (synthetic) for made-up examples is now "가상"; the receipt after an approval is a "확인 기록", no longer a shop receipt; two left-over English status words translated; the press page names the research state as its badge does. |
