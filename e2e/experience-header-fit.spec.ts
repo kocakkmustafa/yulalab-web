@@ -61,6 +61,8 @@ const half = Math.ceil(SUPPORTED_LOCALES.length / 2);
 for (const locales of [SUPPORTED_LOCALES.slice(0, half), SUPPORTED_LOCALES.slice(half)]) {
   test(`header over the 3D scene on a tablet: nothing overlaps, nothing outside (${locales.join(", ")})`, async ({ page }) => {
     test.setTimeout(240_000);
+    // The button changes its word when the audio has started. Whether this machine has a sound device is not the question.
+    await page.addInitScript(() => { AudioContext.prototype.resume = () => Promise.resolve(); });
     await page.route("**/*", async (route) => {
       const url = new URL(route.request().url());
       if (!["localhost", "127.0.0.1"].includes(url.hostname)) return route.abort();
