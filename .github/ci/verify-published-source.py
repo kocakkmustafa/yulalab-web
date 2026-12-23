@@ -676,7 +676,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041d (2026-12-22, founder decision of 12:34, questions 14 and 15, only this file of the experience): title and main link stand on
     # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen
     # (4df085d2… → a43b2c49…, `shasum -a 256`).
-    "src/components/experience/YulaExperience.tsx": "a43b2c49e0089a1dbcbe59f65f300c067498590ae2284b7c0e6044a516f95f6b",
+    # YL-041 (question 26, waits for the founder's answer): the script's answer about 3D is kept, the card is not shown again, no jump to the top
+    # (a43b2c49… → 64f5c31a…, `shasum -a 256`); not a founder or legal approval.
+    "src/components/experience/YulaExperience.tsx": "64f5c31ab3bbe2c0065acc8206994ce6cc5ffdf551428d5d250c7565d80b58cf",
     "src/components/experience/theme.ts": "b705f898b5bffada6b08850b55ae0f5bbd539d4b31030bdaefc6730120e8b8bc",
     "src/components/layout/Header.tsx": "9ff6f02fd2785ffcdfb1fe08bf2912625b535fc76b2b392e9e2a57244b11b8b9",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.

@@ -184,6 +184,39 @@ test.describe("no 3D on this device", () => {
       }
     });
   }
+
+  test("somebody already reading stays at their place when the scripts arrive", async ({ browser }) => {
+    test.setTimeout(90_000);
+    const context = await browser.newContext({ ...PHONE_CONTEXT, locale: "en-US" });
+    try {
+      const page = await context.newPage();
+      const held: (() => void)[] = [];
+      let open = false;
+      await page.route(SCRIPT, async (route) => {
+        if (!open) await new Promise<void>((release) => held.push(release));
+        await route.continue().catch(() => {});
+      });
+      await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = (() => null) as never; });
+      await page.goto("/en", { waitUntil: "commit" });
+      const root = page.locator(ROOT);
+      await expect(root).toHaveAttribute("data-first-view", "none", { timeout: 30_000 });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(3_000);
+      await page.evaluate(() => {
+        window.scrollTo({ top: 900, behavior: "instant" });
+        const seen = [window.scrollY];
+        (window as unknown as { __places: number[] }).__places = seen;
+        window.addEventListener("scroll", () => seen.push(window.scrollY));
+      });
+      open = true;
+      held.forEach((release) => release());
+      await expect(root).toHaveAttribute("data-experience-mounted", "true", { timeout: 45_000 });
+      await page.waitForTimeout(1_500);
+      const places = await page.evaluate(() => (window as unknown as { __places: number[] }).__places);
+      expect(Math.min(...places), "never moved towards the top").toBeGreaterThan(800);
+    } finally {
+      await context.close();
+    }
+  });
 });
 
 // YL-041: scripts named in the HTML of the home page, counted like scripts/quality/js-budget.mjs does for the build with
