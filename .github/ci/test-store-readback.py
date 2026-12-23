@@ -746,6 +746,44 @@ class Renewal(unittest.TestCase):
         self.assertIn("- 2027-01-13: claim lifeos-on-device-encryption (registry)", report)
         self.assertIn("checked and entered by Yulalab Orchestration", report)
 
+    def test_the_look_at_the_dates_alone_is_red_from_the_same_day_and_asks_nobody(self):
+        def dates(*day, **files):
+            def nobody(url, *_):
+                raise AssertionError(f"asked {url}")
+            with tempfile.TemporaryDirectory() as folder:
+                args = ["--dates"]
+                for name, content in {"manifest": MANIFEST, "registry": REGISTRY, **files}.items():
+                    path = pathlib.Path(folder) / f"{name}.json"
+                    path.write_text(json.dumps(content), encoding="utf-8")
+                    args += [f"--{name}", str(path)]
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                    code = sr.main(args, fetch=nobody, now=datetime(*day, 9, 0, tzinfo=timezone.utc))
+                return code, out.getvalue()
+        code, out = dates(2027, 1, 5)
+        self.assertEqual((code, "The first last day is 2027-01-13." in out, "Nothing to renew." in out), (0, True, True))
+        for day in ((2027, 1, 6), (2027, 1, 13), (2027, 1, 14), (2027, 2, 13)):
+            code, out = dates(*day)
+            self.assertEqual(code, 1, day)
+            full = self.run_on(day)[2]
+            self.assertEqual(out[out.index("### To renew"):].strip(), full[full.index("### To renew"):].strip())  # the same list
+        renewed = copy.deepcopy(REGISTRY)
+        for product in renewed["products"]:
+            for claim in product["claims"]:
+                claim["expiresAt"] = "2027-03-01"
+        self.assertEqual(dates(2027, 1, 6, registry=renewed)[0], 0)
+        broken = copy.deepcopy(REGISTRY)
+        broken["products"][0]["claims"][0]["expiresAt"] = "soon"
+        self.assertEqual(dates(2027, 1, 5, registry=broken)[0], 2)  # a day that cannot be read is no green
+
+    def test_the_run_that_watches_the_dates_is_daily_and_asks_no_store(self):
+        text = (ROOT / ".github/workflows/record-dates.yml").read_text()
+        code = "".join(line for line in text.splitlines(True) if not line.lstrip().startswith("#"))
+        self.assertIn("'on':\n  schedule:\n  - cron: '27 5 * * *'\n  workflow_dispatch: {}\nconcurrency:\n", code)
+        self.assertIn("permissions:\n  contents: read\njobs:", code)
+        self.assertEqual([line.strip() for line in code.splitlines() if "run:" in line], ["run: python3 -I scripts/release/store-readback.py --dates"])
+        self.assertNotIn("secrets.", code)
+
     def test_a_store_record_is_named_before_it_ends_and_not_read_after(self):
         self.assertIn("- 2027-02-20: lifeos ios tr (manifest)\n", self.run_on((2027, 2, 13))[2])
         code, _, report = self.run_on((2027, 2, 21))

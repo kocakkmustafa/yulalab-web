@@ -58,8 +58,8 @@ const REVIEWED_SCRIPTS: Record<string, string> = {
   "scripts/backup/pg-backup.sh": "df5a45d1d8e6",
   "scripts/backup/pgurl.pl": "4b0a2b3db1a6",
   "scripts/backup/private-target.mjs": "46feae803f0b",
-  "scripts/ops/job-alarm.mjs": "5436c2cd0fbf",
-  "scripts/ops/job-heartbeat.mjs": "c8d7bbaeeade",
+  "scripts/ops/job-alarm.mjs": "a541700a18d7",
+  "scripts/ops/job-heartbeat.mjs": "1957ec3bd086",
 };
 
 const print = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
