@@ -639,8 +639,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (50b4f0e5… → 26e68e21…, `shasum -a 256`); not a founder or legal approval.
     # YL-098c (2026-12-23, founder's yes to question 27): the wordmark and the values band of the 3D opening have names that carry their content and may stay
     # in the browser for a year; no other header, redirect or option changed (26e68e21… → 9cff7da5…, `shasum -a 256`); not a legal approval.
+    # YL-041i (2026-12-23, order of 11:40): framer-motion left experimental.optimizePackageImports, because the package left the repository; no header,
+    # redirect or other option changed (9cff7da5… → 9f06b13c…, `shasum -a 256`); not a founder or legal approval.
     # YL-043 (2026-12-23): only the fingerprint of the opening's own style (OPENING_STYLE_HASHES), because that style changed; the rule itself is the same (9cff7da5… → a0c358b2…, `shasum -a 256`).
-    "next.config.mjs": "a0c358b2018f91ffc54600001379ac1e5e0b260a130ea926d6a34f366b2b98d7",
+    # Batch 90 joined into YL-043: both changes above in one file (`shasum -a 256`); founder approval it is NOT.
+    "next.config.mjs": "8bb4c6e8ddb23950e7e589dfc7bf352dd2ca165037ac3b6546c02cbf78a6af6f",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -706,8 +709,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041 (question 26, waits for his answer): two rules at the end for a visitor without usable 3D (opening card and sound button hidden)
     # (1573d846… → 678ceb05…, `shasum -a 256`); not a founder or legal approval.
     # Batch 82: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
+    # YL-041i (2026-12-23, order of 11:40): one more @font-face, the 21 letters of Turkish and Polish in a file of 5 KB, taken out of the range of the
+    # extended file; same outlines and widths, no other rule changed (7897302d… → 37b8dfbc…, `shasum -a 256`); not a founder or legal approval.
     # YL-043 (2026-12-23, order of 11:33): links under the mouse fade to 0.98 instead of 0.7, so their text keeps 4.5:1; a second rule that never applied is removed; founder approval it is NOT (7897302d… → a90848bd…, `shasum -a 256`).
-    "src/app/globals.css": "a90848bde9dd98bc408959ada31fd5352c238fe71776c49db9959ea70973aecd",
+    # Batch 90 joined into YL-043: both changes above in one file (`shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "913907cc0815aca9925d92b01d360e0f262ff37c0a4cba8f8663a2c0edf9eb0f",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).

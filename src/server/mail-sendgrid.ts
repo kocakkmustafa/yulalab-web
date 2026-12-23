@@ -1,20 +1,19 @@
 import { SEND_TIMEOUT_MS } from "@/server/mail-budget";
-import { resolveMailIdentity, type MailIdentity } from "@/server/mail-identity";
+import { mailValues, ownText, type OwnText } from "@/server/mail-content";
+import type { MailIdentity } from "@/server/mail-identity";
 import {
   fetchFailure,
   MailNotSentError,
   MailProviderRejectionError,
-  mailProviderKey,
-  unconfiguredTransport,
 } from "@/server/mail-provider";
 import { templateFor } from "@/server/mail-templates";
 import type { MailMessage, MailTransport } from "@/server/mail-types";
-import { RENDER_PERSON_MAIL, siteMailTextEnabled } from "@/server/process-mails";
-import { renderStaffNotice } from "@/server/staff-notice";
+import { siteMailTextEnabled } from "@/server/process-mails";
+import { isTimerNote } from "@/server/timer-note";
 
 /**
  * The SendGrid transport (WEB-069 slice 2: moved out of mail.ts unchanged).
- * The API key is read in `mailTransport` and travels only in the
+ * The API key is read in `mailTransport` (mail-transport.ts) and travels only in the
  * `authorization` header of `sendgridTransport`; errors carry the HTTP status
  * and nothing else. What holds for every provider is in mail-provider.ts.
  */
@@ -74,7 +73,7 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
   let data: Record<string, string>;
   let own: OwnText | undefined;
   try {
-    data = dynamicTemplateData(message);
+    data = mailValues(message);
     own = siteText(message, data);
   } catch {
     throw new MailNotSentError(400);
@@ -104,8 +103,6 @@ function prepared(apiKey: string, identity: MailIdentity, message: MailMessage) 
   };
 }
 
-type OwnText = Readonly<{ subject: string; text: string; html?: string }>;
-
 function providerTemplate({ eventType, locale }: MailMessage): string {
   if (eventType === "data_request_staff_notice") throw new Error("this mail has no template at the provider");
   return templateFor(eventType, locale);
@@ -117,64 +114,8 @@ function providerTemplate({ eventType, locale }: MailMessage): string {
  * the switch is on it is not sent: the words are the provider's stored template.
  */
 function siteText(message: MailMessage, data: Record<string, string>): OwnText | undefined {
-  if (message.eventType === "data_request_staff_notice") return renderStaffNotice(message.data);
-  if (message.eventType === "lead_internal_route") return undefined; // Our own inbox, not a person outside.
-  const mail = RENDER_PERSON_MAIL[message.eventType](message.locale, data, message.displayLocale);
-  return siteMailTextEnabled() ? mail : undefined;
-}
-
-function requiredTemplateValue(message: MailMessage, key: string): string {
-  const value = message.data[key];
-  if (typeof value !== "string" || value.length === 0) {
-    throw new Error("mail template data is invalid");
-  }
-  return value;
-}
-
-function dynamicTemplateData(message: MailMessage): Record<string, string> {
-  switch (message.eventType) {
-    case "data_request_staff_notice":
-      return {}; // siteText reads the values itself.
-    case "lead_internal_route": {
-      const base = {
-        receiptId: requiredTemplateValue(message, "receiptId"),
-        route: requiredTemplateValue(message, "route"),
-        intent: requiredTemplateValue(message, "intent"),
-      };
-      // The summary mail reuses this template: `intent` already carries the
-      // whole human sentence (count + any warning line), so it reads correctly
-      // today; `count` and `warning` are extra, for a template that wants them.
-      if (message.data.digest !== true) return base;
-      return {
-        ...base,
-        count: requiredTemplateValue(message, "count"),
-        ...(typeof message.data.warning === "string" && message.data.warning
-          ? { warning: message.data.warning }
-          : {}),
-      };
-    }
-    case "data_request_verification":
-      return {
-        requestType: requiredTemplateValue(message, "requestType"),
-        verificationUrl: requiredTemplateValue(message, "verificationUrl"),
-      };
-  }
-}
-
-/**
- * The transport this deployment actually has.
- *
- * Unconfigured unless the transport chain is present: key and sender.
- * Templates gate individual event types, not this. `LEADS_ENABLED` gates only
- * new admission: durable rows accepted before intake closes must still drain,
- * otherwise a rollback abandons work the site already promised to process.
- */
-export function mailTransport(fetchImpl: typeof fetch = fetch): MailTransport {
-  const apiKey = mailProviderKey();
-  const identity = resolveMailIdentity().transport;
-  if (!apiKey || !identity.ready) return unconfiguredTransport();
-  // Templates are NOT checked here. They gate one event type at a time via
-  // isDeliverable, so a missing template blocks that type and leaves the
-  // others delivering, rather than taking the whole transport down.
-  return sendgridTransport(apiKey, identity.value, fetchImpl);
+  const timerNote = message.eventType === "lead_internal_route" && isTimerNote(message.data);
+  if (message.eventType === "lead_internal_route" && !timerNote) return undefined; // Our own inbox, not a person outside.
+  const mail = ownText(message, data);
+  return timerNote || message.eventType === "data_request_staff_notice" || siteMailTextEnabled() ? mail : undefined;
 }

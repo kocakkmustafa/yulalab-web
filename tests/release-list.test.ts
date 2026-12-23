@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
+import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
 import { buildProduction, buildRecord, NOT_ON_MAIN, PROFILES, RECORD } from "../scripts/cloudflare-profile.mjs";
 import { checkList, checkSignature, makeList, PURPOSE, readList, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
 
@@ -40,11 +41,13 @@ beforeEach(() => {
   write(`${NEXT}/BUILD_ID`, "b1");
   write(`${NEXT}/required-server-files.json`, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: head } } }));
   write(`${NEXT}/routes-manifest.json`, JSON.stringify({ headers: [{ source: "/:path*", headers: [{ key: "X-A", value: "1" }] }] }));
-  write(".open-next/assets/_headers", "/*\n  X-A: 1\n");
+  write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
   write(".open-next/assets/en.html", "<html></html>");
   for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`.open-next/assets/${READY_DIR}${url}.html`, "<html></html>");
   write(`.open-next/${TR}`, JSON.stringify({ html: "<html></html>" }));
-  write(`.open-next/${ROBOTS}`, JSON.stringify({ body: "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n" }));
+  const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
+  write(`.open-next/${ROBOTS}`, JSON.stringify({ body: robots }));
+  for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
   write(".open-next/worker.js", `${WRAPPED_WORKER}\n{ "X-A": "1" }\n`);
   write(".open-next/site-worker.js", "export default {};\n");
   write(".open-next/answer-rules.mjs", readFileSync(path.join(root, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
@@ -198,7 +201,7 @@ describe("the signature", () => {
 
   it("through the command: signed is exit 0, a wrong signature or a rehearsal is not", () => {
     // The tool reads the checkout it lies in, so it is put into the made-up one, together with the made-up key.
-    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-turkish-pages.mjs", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs"]) {
+    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-turkish-pages.mjs", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));
     }

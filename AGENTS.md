@@ -3,7 +3,7 @@
 Bu dosya Codex ve diğer kod ajanları içindir. Kısa tutulur; ayrıntı `CLAUDE.md` içindedir; plan ve kapsam bu depo dışında tutulur. Eski `BITIRME-PROGRAMI.md` ve `DEFTER.md` kanonik değildir. Çelişkide `CLAUDE.md` doğrudur.
 
 ## Yığın
-- Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · next-intl 4 · three/@react-three/fiber (3D sahne) · framer-motion · Lenis
+- Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · next-intl 4 · three/@react-three/fiber (3D sahne) · Lenis
 - Paket yöneticisi pnpm 10.33; Node 26.9 (`netlify.toml`). Kurulum: `pnpm install --frozen-lockfile`
 - CI'ın koştuğu komutlar: `pnpm lint` · `pnpm typecheck` · `pnpm test --exclude tests/home-page-claim-gate.test.tsx --exclude tests/content-locale-wiring.test.tsx --exclude tests/experience-locale-content.test.tsx --exclude tests/page-revalidate.test.tsx` (vitest; bu dört dosya 3B kipinde koşar) · `pnpm verify:claims:local` · `pnpm verify:claims` · `pnpm verify:links --no-live` · `pnpm build` · `pnpm verify:render-mode` · `pnpm exec playwright test --project=production --grep-invert @hardware-webgl`
 - CI iki kipte koşar: **üretim kipi** (zorunlu iş; `NEXT_PUBLIC_W8_EXPERIENCE` kapalı derleme, Playwright projesi `production`, yayın kapısı) ve **3D deneyim regresyon kipi** (ayrı işler: `w8-regression` 10 paralel shard + `w8-regression-gate`, birim testleri `w8-unit`; `NEXT_PUBLIC_W8_EXPERIENCE=1` derleme, proje `w8-regression`; kapı hepsinin yeşil olmasını da ister). Bayrak yalnız `1` ile açılır, varsayılan kapalı. Yerelde kipe uygun derleme yap: `pnpm build` (üretim) ya da `NEXT_PUBLIC_W8_EXPERIENCE=1 pnpm build` (regresyon); proje ve derleme eşleşmezse testler kırılır.

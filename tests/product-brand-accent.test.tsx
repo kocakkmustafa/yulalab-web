@@ -6,7 +6,6 @@ import { NextIntlClientProvider } from "next-intl";
 import { ProductPage } from "@/components/projects/ProductPage";
 import { projects } from "@/data/projects";
 import { brandInk, monogramPanel } from "@/lib/brand-ink";
-import { ProjectCard } from "@/components/landing/ProjectCard";
 import fs from "node:fs";
 import path from "node:path";
 import { composite, contrast, readGlobalsCss, toRgb } from "../scripts/contrast-audit";
@@ -60,19 +59,6 @@ describe("product page accent follows the app colour", () => {
 });
 
 describe("data-brand-fg stays on the consumers", () => {
-  const copy = { category: "c", tagline: "t", short: "s" };
-  it.each(["ostinato", "lifeos"])("%s: compact and big ProjectCard carry data-brand-fg with the dark tint", (slug) => {
-    const project = bySlug(slug);
-    for (const props of [{ variant: "compact" as const }, { variant: "big" as const, index: 0, total: 2 }]) {
-      const { container, unmount } = render(
-        <NextIntlClientProvider locale="tr" messages={tr} timeZone="Europe/Istanbul"><ProjectCard project={project} copy={copy} {...props} /></NextIntlClientProvider>,
-      );
-      const el = container.querySelector("[data-brand-fg]") as HTMLElement;
-      expect(el, `${props.variant}`).toBeTruthy();
-      expect(el.style.getPropertyValue("--brand-d")).toBe(project.brand.primaryOnDark);
-      unmount();
-    }
-  });
   it("transparency page keeps data-brand-fg on all three brand-coloured spots", () => {
     const src = fs.readFileSync(path.resolve(__dirname, "../src/app/[locale]/transparency/page.tsx"), "utf8");
     expect(src.match(/data-brand-fg="true"/g)?.length).toBe(3);

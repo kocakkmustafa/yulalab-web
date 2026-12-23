@@ -21,7 +21,7 @@ node scripts/cloudflare-static-config.mjs [--out <klasör>]   # varsayılan: dis
 `headers()` ya da `redirects()` girdisinde `has`, `missing`, `locale: false` veya `basePath: false` varsa betik hata verip durur (iletide girdinin `source`u yazar): `_headers` ve `_redirects` bu koşulları ifade edemez, sessizce atlamak kuralı genişletirdi, yaklaşık çeviri de yapılmaz. Bugünkü `next.config.mjs` bunların hiçbirini kullanmaz. `--out` değersiz verilirse (son argüman ya da ardından `--` ile başlayan değer) betik kullanım iletisiyle 2 koduyla çıkar.
 
 ## Cloudflare sınırları (resmî belge, 2026-12-12)
-`_headers`: en çok 100 kural, satır 2000 karakter. `_redirects`: 2000 statik + 100 dinamik, kural başına 1000 karakter; kodlar 301/302/303/307/308. Bugünkü çıktı (WEB-236): 81 başlık kuralı (önizlemede noindex ile 82), 60 statik + 15 dinamik yönlendirme. Betik sınır aşılırsa hata verir; `--preview` eklemesi de sayılır (Cloudflare fazlasını sessizce atlar, en sondaki noindex kuralı kaybolurdu).
+`_headers`: en çok 100 kural, satır 2000 karakter. `_redirects`: 2000 statik + 100 dinamik, kural başına 1000 karakter; kodlar 301/302/303/307/308. Bugünkü çıktı (YL-039): `cf:build` ile 91 başlık kuralı (sabit yanıtların 5 kuralı ve noindex dahil; üretimde 90), 60 statik + 15 dinamik yönlendirme. Betik sınır aşılırsa hata verir; `--preview` eklemesi de sayılır (Cloudflare fazlasını sessizce atlar, en sondaki noindex kuralı kaybolurdu).
 
 ## Doğrulanmadı
 - Sondaki eğik çizgi (`/x` ve `/x/`) yönlendirme eşleşmesinde Cloudflare belgesinde anlatılmıyor; yalnız başlık hariç yollarında iki biçim de yazıldı.

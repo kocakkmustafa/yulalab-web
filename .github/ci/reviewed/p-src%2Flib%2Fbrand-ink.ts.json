@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/brand-ink.ts",
   "publishedSha256": null,
-  "candidateSha256": "f352969fbfc845ed397644ed1cbe755483dbda33d5eb2c276993e409f9120680",
+  "candidateSha256": "7ccf411d2bd8f261f74b7aa2e37465e5b6b9114216c7c554b1b9ca42be9fbca8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041i (2026-12-23): Turkish and Polish letters in a typeface file of their own, framer-motion and the unused project card removed, a limit for the HTML of the home page, HTTP/2 rows in the speed comparison"
 }

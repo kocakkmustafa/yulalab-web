@@ -52,6 +52,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR` | site | secret | there | stored mail text, while our own texts are off |
 | `SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN` | site | secret | there | stored mail text, while our own texts are off |
 | `SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR` | site | secret | there | stored text of the note to ourselves |
+| `MAIL_GOOGLE_KEY` | site | secret | either | sends the mail while the switch says Google: the key file of the service account; then `there`, and the four SendGrid rows above `either` ([`mail-google.md`](mail-google.md)) |
+| `MAIL_GOOGLE_USER` | site | secret | either | the user in whose name Google sends |
 | `ATTRIBUTION_SECRET` | site | secret | either | only needed once the visit count is on |
 | `MAIL_QUOTA_HOUR` | site | secret | missing | number of the mail limits, which are off |
 | `MAIL_QUOTA_DAY` | site | secret | missing | number of the mail limits, which are off |
@@ -80,6 +82,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `MAIL_CRON_SECRET` | trigger | secret | there | the same new value as on the site Worker |
 | `LEADS_ENABLED` | trigger | switch | before off, after on | opens the 5-minute timer; before the move it would call the old host |
 | `MAIL_DRAIN_BASE_URL` | trigger | text | before missing, after right | address of the site, without a path |
+| `TIMER_WATCH_ENABLED` | trigger | switch | off | asks GitHub once a day whether our timers there still run; own step later |
+| `TIMER_WATCH_REPOSITORY` | trigger | text | either | for that question: `owner/name` of the public repository |
 
 ## The deletion timer `workers/purge`
 

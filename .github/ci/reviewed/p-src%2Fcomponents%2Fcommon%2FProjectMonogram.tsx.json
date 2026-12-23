@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/common/ProjectMonogram.tsx",
   "publishedSha256": "3e66025448d109c3cf1a1a4e236322f98c6a318055b4079ba1f90ef9d5dfc250",
-  "candidateSha256": "e106f884f958378ab792088ac63dadc4147893e99f68ed3f3d0b85942ca454d5",
+  "deleted": true,
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-16 authorized identity/storyboard: Integrate five exact approved icon masters and three provenance-checked normal-app development views, separately from publication evidence. Present owned brand/development film cards and four shared SERVICE source plates, with whole images and bounded resource ownership. Allocate scroll time from measured public reference sections while retaining physical camera poses and invert native anchors/history. Source hashes, unchanged publication registries, real Chrome scenes and local tests are recorded in task approved-icon-storyboard-20261016. Local visual candidate only; not exact-reference, native functionality, security/provider packaging, public release or store-readiness acceptance."
+  "reason": "YL-041i (2026-12-23): used by no page; ProjectCard.tsx was the last user of framer-motion, ProjectMonogram.tsx and color.ts were used by it alone"
 }
