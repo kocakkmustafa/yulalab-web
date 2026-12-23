@@ -49,7 +49,7 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
    pnpm exec tsx scripts/ops/purge-count-report.ts
    ```
 
-   Then the clock and the dates, as the database admin. Both answers must be `t`; a table without a due row says nothing, that is `t` too:
+   Then the clock and the dates, with the login of the backup (`psql "host=<h> port=<p> dbname=<d> user=<backup> sslmode=verify-full sslrootcert=system" --no-psqlrc`): it sees every row, the admin may not. Both answers must be `t`; a table without a due row says nothing, that is `t` too:
 
    ```sql
    SELECT abs(extract(epoch FROM now() - '<date -u +%FT%TZ on your machine>'::timestamptz)) < 300;
@@ -72,13 +72,15 @@ steps have run. The word behind the name is the kind of error:
 - one or some of them: a right or a table is missing (two steps can need the same table). The table of rights names it, one line that begins with `RED` each:
   `psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=backup_role=<r> --set=admin_role=<admin> -A --file db/operations/read-effective-rights.sql | grep RED`
   `<admin address>` is `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`; the founder names the roles. Give back exactly the right it
-  names, nothing more, as the admin, for example `GRANT DELETE ON <s>.event_outbox TO <purge>;`, and let the table run again: a line reads
+  names, nothing more, in the name of the owner of the tables, for example
+  `BEGIN; GRANT <owner> TO CURRENT_USER WITH INHERIT FALSE, SET TRUE; SET LOCAL ROLE <owner>; GRANT DELETE ON <s>.event_outbox TO <purge>; RESET ROLE; REVOKE <owner> FROM CURRENT_USER; COMMIT;`
+  and let the table of rights run again (is only an `UPDATE` of `intake` on `data_requests` missing: that is meant, `--set=second_step_0023=done`): a line reads
   `RED|right|<table>|purge|<expected>|<actual>`, and what only `<expected>` holds is missing. In the end no line has `purge` in the fourth place. Lines about
   another login are not this incident: write them down for the founder, change nothing
 
 **Then:** the timer runs again at the next 01:00 UTC. Do not delete by hand with SQL, and do not open `/api/purge` on the site: both go around the checks. To run it
 sooner: GitHub Actions, "Purge expired data (manual)", with `dry_run` switched off and `confirm` = `purge-expired`; it waits for the founder's approval. With `dry_run` on it
-deletes nothing and is green even when the right to delete is missing. A manual run makes `overdue` `null`
+deletes nothing and is green even when the right to delete is missing. `purge-db skipped` in its log is green too and means that its secret is not there: nothing ran. A manual run makes `overdue` `null`
 as well, also while the timer is still broken: the card ends only with a run of the timer.
 
 ## Stop when

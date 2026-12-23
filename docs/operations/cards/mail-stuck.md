@@ -51,14 +51,15 @@ printf 'header = "Authorization: Bearer %s"\n' "$MS" | curl -sS -K - $H/api/mail
 
 ## Do
 
-**A. The timer is closed.** Panel, `yulalab-mail-trigger` > Settings > Variables and Secrets: `LEADS_ENABLED`=`1`, `MAIL_DRAIN_BASE_URL` =
+**A. The timer is closed.** `leads_closed` can be on purpose: closing it is the emergency stop of the mails. Find out who closed it and why (Deployments in the panel, the notes, the founder). Only if
+the reason is gone and the forms of the site are open: panel, `yulalab-mail-trigger` > Settings > Variables and Secrets: `LEADS_ENABLED`=`1`, `MAIL_DRAIN_BASE_URL` =
 `https://yulalab.com` (nothing after it), secret `MAIL_CRON_SECRET` there. Not deployed: `pnpm exec wrangler deploy --config workers/mail-trigger/wrangler.jsonc`.
 
 **B. 401.** The secret `MAIL_CRON_SECRET` must be the same in three places. First ask `/api/mail` with the value from the
 password store (above). It is accepted (not 401): the value is good, enter it again in the timer and in GitHub, and nothing else. It is refused, or there is none: the founder makes a new value (`openssl rand -hex 32`), writes it into the password store beside the old
 one, as `MAIL_CRON_SECRET new` (no panel shows a secret again) and enters it, in this order: the site (`pnpm exec wrangler secret put MAIL_CRON_SECRET --name yulalab-web`), the timer (the same with `--name yulalab-mail-trigger`), GitHub (repository >
 Settings > Secrets and variables > Actions). If one place reports an error, stop and put the old value back into the others. The next line of the
-timer must not be 401. Then start the workflow "Mail drain (backup, inert until keys)" once: its log must not say 401 either (this is the only test of the value in GitHub). Delete the old value then.
+timer must not be 401. Then start the workflow "Mail drain (backup, inert until keys)" once: its log must hold a line `GET /api/mail:` with 200 or 503 (this is the only test of the value in GitHub; `skipped` is green too and tests nothing). Delete the old value then.
 
 **C. 503.** Read the answer. The first word that fits:
 
@@ -68,6 +69,9 @@ timer must not be 401. Then start the workflow "Mail drain (backup, inert until 
 | `skipped` above 0 | the site has no `SENDGRID_API_KEY` or no valid sender (`missingConfig` names it) |
 | `blocked` above 0 | a mail text or an address is missing: `missingConfig` names it. The founder enters it |
 | `failed` above 0 | SendGrid refuses. `https://status.sendgrid.com`, then its panel: Settings > API Keys (is ours there?), Settings > Sender Authentication (is `yulalab.com`, or the sender `YULA_MAIL_FROM`, verified? If not: verify it there), and the plan (quota left?) |
+| `uncertain` above 0 | sent, but no answer came. Not a fault of its own: ask again after 15 minutes; what stays is `held` |
+| `quotaStuck` or `transientStuck` is `true` | our own mail limit, or the provider, has put mails off for hours: `https://status.sendgrid.com` and the plan there; the founder |
+| `staffNoticeOverdue` is `true` | the notice to our own person did not leave: read the data requests by hand today ([`staff-notice.md`](../staff-notice.md)) |
 | `dead` above 0 | step E |
 | `held` above 0 | step F |
 
@@ -80,7 +84,7 @@ SELECT owner, acquired_at, expires_at, now() FROM <s>.mail_drain_lease;
 `expires_at` keeps moving: a second timer runs (old host, GitHub). Find it and close it. It does not move and lies in the past: ask the site again.
 
 **E. Dead rows: refused, and given up after 5 attempts.** First repair the reason (C), or they die again. In
-`psql "<value of YULA_MAIL_DATABASE_URL>"`, so **with the login of the mail run**; every other login may see 0 rows without an error:
+`psql "host=<h> port=<p> dbname=<d> user=<mail> sslmode=verify-full sslrootcert=system" --no-psqlrc`, its parts taken from `YULA_MAIL_DATABASE_URL` and the password typed when `psql` asks, so **with the login of the mail run**; every other login may see 0 rows without an error:
 
 ```sql
 SELECT id, event_type, attempts, created_at FROM <s>.event_outbox

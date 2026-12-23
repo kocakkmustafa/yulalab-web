@@ -42,7 +42,8 @@ broken, open it with `curl -sS -i` to read the error number.
    its message (a deploy writes its commit there) and its settings.
 4. `pnpm exec wrangler rollback <id> --name yulalab-web --message "site down, back to <id>"`
 5. A rollback also takes back every change made in the panel after that version. Compare the settings of both versions; a changed secret
-   does not show. Ask who made each later row of the list what it was, and enter it again if it was wanted.
+   does not show. Names `wrangler rollback` changed secrets, or was one changed since: the founder enters today's values again in the panel; a value that
+   had leaked must be refused afterwards (card [Key leaked](key-leaked.md), T1). Ask who made each later row of the list what it was, and enter it again if it was wanted.
 6. Repeat the first look. Still broken with a version that was good before: the reason is not the code. Go to C.
 
 **B. Requests used up.** The count starts again at 00:00 UTC. More requests cost money: ask the founder. Until then nothing else helps; do not deploy.
@@ -54,6 +55,8 @@ broken, open it with `curl -sS -i` to read the error number.
 - a rollback did not help: do not try a third version. Tell the founder with your notes.
 - the version to go back to has other form switches (`LEADS_ENABLED`, `STUDIO_ENABLED` in `versions view`) than the one that serves now: a form
   that was closed on purpose would open again. Ask the founder; is nobody there, go back and close the form in the panel at once.
+- the broken version came with a change of the database (`git diff --stat <good sha> <bad sha> -- db/migrations` prints a file): older code may not fit it, and the forms would fail. Go back, close
+  the forms in the panel at once and ask the founder.
 - somebody proposes the old host: only with the founder's word ([`cut-over.md`](../cut-over.md), "Stop and way back").
 
 ## Done when

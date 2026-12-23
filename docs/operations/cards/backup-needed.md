@@ -94,10 +94,12 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
 5. **Always, also after an error:** `psql "$A" --no-psqlrc $V --file scripts/backup/lost-database-after.sql`. Was step 4 not `exit 0`: throw this
    database and its roles away and begin again at step 3.
 6. **Rights:** `psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --set=admin_role=<admin> -A --file db/operations/read-effective-rights.sql | grep -E '^(RED|GREEN)'` must say `GREEN`.
+   Is there a `RED` line for `data_requests` and `intake` in which only the right to `UPDATE` is missing: the second step of `0023` had run on the lost database. Run it again with `--set=second_step_0023=done`.
    One kind of `RED` line can stay: the provider's own superuser, which was there before you began (`SELECT oid FROM pg_roles WHERE rolname = '<name>'` says 10, or the provider names it). Show it to the founder; only with the founder's yes run it again with
    `--set=known='<text of the column "actual", word for word>'`. Every other `RED` line stops the recovery.
    Then `\password <r>` for every login that is used again: intake, mail, purge, count, backup, and the plan login or, without one, the owner.
    A new password is made with `openssl rand -hex 32`; the founder keeps it. The new address is the old one with the new host, port and password.
+   Then `unset PGPASSWORD`: it is the admin's. The addresses in steps 7 and 8 are written without a password, like `A` with another `user=`; `psql` asks for it.
 7. **Rows:** prints nothing when every table has as many rows as the copy:
 
    ```
@@ -109,6 +111,7 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
      `SELECT id, event_type, created_at FROM <s>.event_outbox WHERE delivered_at IS NULL;` `lead_internal_route` and `data_request_staff_notice` went to us: look for each in our mailbox at that
      time (mind the time zone of both), and mark those that are there. A `data_request_verification` went to a visitor, so nobody can look: leave it, at worst it arrives twice. Mark:
      `UPDATE <s>.event_outbox SET delivered_at = now() WHERE id = ANY ('{<ids>}'::uuid[]);`
+   - the key that closes data requests is the one of the copy, perhaps an older one or one that ended. Store it again, with the value and the end date that stand at the site: `db/operations/set-completion-key.sql` (the commands are in its first lines);
    - migrations newer than the copy: as the plan login (without one: the login of the owner) `PGOPTIONS='-c search_path=<s>' psql "<plan address>" --no-psqlrc --file db/operations/read-live-state.sql`. A line with
      `uygulanmamış` is missing. `0004_studio_qualified_event.sql` is always `belirsiz`.
 9. **Open again:** the founder enters the new addresses (site: `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`; `yulalab-purge`: `YULA_PURGE_DATABASE_URL`; GitHub: `YULA_BACKUP_DATABASE_URL` in `backup-prod`, and `YULA_COUNT_DATABASE_URL` and `YULA_PURGE_DATABASE_URL` only where they stood before). Then the forms, one form as a test (429 = the limit

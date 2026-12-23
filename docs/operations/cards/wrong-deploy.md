@@ -33,7 +33,8 @@ is open or closed against the plan, a missing header.
    the message of its version. No commit there: compare `Created` with the times in `git log`, and read `/version.json` after step 2.
    No version has both: take the good commit, then do B at once.
 2. `pnpm exec wrangler rollback <id> --name yulalab-web --message "wrong deploy, back to <id>"`. Never without an id.
-3. The version comes back with its own code and its own settings, not with today's: do step 1 of B now.
+3. The version comes back with its own code and its own settings, not with today's: do step 1 of B now. A secret that was changed since
+   does not show there: the founder enters today's value again in the panel; one that had leaked must be refused afterwards (card [Key leaked](key-leaked.md), T1).
 4. In the same hour take the bad change back in the repository: `git revert <bad sha>` on a branch of its own, then a pull request. The next
    deploy would bring it again. The site need not be deployed for it.
 

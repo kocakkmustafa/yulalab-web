@@ -61,10 +61,14 @@ Then repeat the first look; a change of a login works at once.
 
 ```sql
 SELECT count(*) AS taken, current_setting('max_connections') AS places, current_setting('superuser_reserved_connections') AS kept
-  FROM pg_stat_activity WHERE backend_type = 'client backend';
+  FROM pg_stat_activity WHERE usename IS NOT NULL;
 SELECT usename, application_name, client_addr, state, count(*), min(backend_start) AS oldest, max(state_change) AS "last used"
-  FROM pg_stat_activity WHERE backend_type = 'client backend' GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC;
+  FROM pg_stat_activity WHERE usename IS NOT NULL GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC;
 ```
+
+Is `state` empty for a login, the admin is no superuser and may neither look at its sessions nor end them. Borrow its rights:
+`GRANT <r> TO CURRENT_USER WITH INHERIT TRUE, SET FALSE;`, then ask again. At the end give them back: `REVOKE <r> FROM CURRENT_USER;`. The `GRANT` is refused:
+the login was not made by this admin; end its sessions in the panel of the provider.
 
 Our own logins are the users in the addresses `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`, `YULA_PURGE_DATABASE_URL`, `YULA_COUNT_DATABASE_URL` and
 `YULA_BACKUP_DATABASE_URL`. The one with the many sessions: find out what it is (its name, its program, ask the founder). Then stop that program
@@ -81,7 +85,9 @@ a login of the site. Then repeat the first look.
 
 ## Stop when
 
-- the database is there but `SELECT count(*) FROM <s>.yulalab_migration_runner_ledger;` (`<s>` = `yulalab_private`) says 0 or that there is no such table: the data is gone. Change nothing, card [Backup needed](backup-needed.md), part B.
+- the database is there but the data is gone. Look twice (`<s>` = `yulalab_private`): `SELECT count(*) FROM pg_class WHERE relnamespace = to_regnamespace('<s>') AND relkind = 'r';` says 0,
+  so there are no tables; or there are tables, and `psql "<address of the backup login, without a password>" --no-psqlrc --set=schema=<s> --file scripts/backup/table-counts.sql` says 0 for `leads`,
+  `data_requests` and `event_outbox` (another login may see 0 rows although they are there). Change nothing. Card [Backup needed](backup-needed.md), part B, only with the founder's word.
 - the disk is full, or the provider asks for money.
 - nobody knows what the program is that holds the connections: do not end its sessions, ask the founder.
 
