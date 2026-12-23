@@ -21,7 +21,7 @@ the steps write lie outside the checkout.
 | # | Step | Who | Good when |
 |---|---|---|---|
 | 1 | **Two clean outputs.** Actions > "Two clean outputs of one commit" > Run workflow, on main while `<commit>` is its newest commit, or on a branch that points at it | Git manager | `SAME` in the job "The two outputs are the same" |
-| 2 | **What GitHub knows.** `node scripts/ops/last-reading.mjs ask <commit>` prints the reading commands; they write `../github.json` | Git manager | the file exists |
+| 2 | **What GitHub knows.** `node scripts/ops/last-reading.mjs ask <commit>` prints the reading commands, for `<commit>` and the head it merged; they write `../github.json`. Run it where the local `origin/main` already holds `<commit>` | Git manager | the file exists |
 | 3 | **The reading list.** `node scripts/ops/last-reading.mjs read <commit> --github ../github.json --items <task table> --candidate` | operator | `CANDIDATE · NOTHING OPEN`; what it counts "for later" is read by a person |
 | 4 | **Build and list.** `node scripts/cloudflare-profile.mjs build-production`, then `node scripts/ops/release-list.mjs make ../release-<commit>.json` | operator | `LIST WRITTEN`, without the word rehearsal |
 | 5 | **Signature** of that file, see below | founder | the same name with `.sig` exists |
@@ -115,7 +115,7 @@ account, no network and no new package, and the act stays the founder's.
 
 | Part | Read from | Open when |
 |---|---|---|
-| Gates | the file of step 2: every job of `ci.yml` and `clean-builds.yml`, and the checks GitHub requires | the newest run is not completed, its newest attempt is not `success`, or the job is not in that run; earlier attempts are shown |
+| Gates | the file of step 2: every job of `ci.yml` and `clean-builds.yml`, and the checks GitHub requires | the newest run is not completed, its newest attempt is not `success`, or the job is not in that run; earlier attempts are shown. The check of the pull request title (`deploy-gate`, the only job that runs on one event alone) has no meaning on main and is skipped there: it must be green in the newest run of the head that was merged |
 | Conditions | the task table (kept outside this repository) and [`acceptance-2.0.md`](acceptance-2.0.md) | a task has an open part; a row is anything but `met` or `met (evidence)`; the table was read at another commit, and more than the table has changed since |
 | Switches | `wrangler.production.jsonc`, the build, the switches in the code, the sheet of the panels, the signing key | the state differs from [`cut-over.md`](cut-over.md); no key is named |
 | Exceptions | `docs/security/components.json` | no end date, or it has passed |

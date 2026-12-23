@@ -35,10 +35,10 @@ Every trigger of `GET /api/mail` drains `event_outbox` through `drainWithLease` 
   the unverified request go together, so handle held verifications (step 5) well before that.
 
 **The trade-off.** In the uncertain case a mail goes out at most once, and one that never left (a connection
-that broke before SendGrid read it looks the same) waits for a person instead of being retried. It is never lost silently.
+that broke before the provider read it looks the same) waits for a person instead of being retried. It is never lost silently.
 A verification mail makes the opposite choice: the same person may get it up to five times, all with the same link.
 Asking the provider (`MailTransport.reconcile`) would settle it by machine but is **not active in production**:
-the SendGrid transport has no lookup (it needs a paid add-on), so only tests use it.
+the sender for the present provider (SendGrid) has no lookup (it needs a paid add-on), so only tests use it.
 
 **Transaction poolers (Cloudflare Hyperdrive).** The lease keeps nothing in the session, so it holds there too;
 the tests run it with a new connection per transaction. Not run against a real Hyperdrive. Before the mail role

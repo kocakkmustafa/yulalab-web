@@ -240,7 +240,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-022b (2026-12-22): README.md product table is now written by scripts/write-readme-rows.ts from the registry between two marks (cdfd5a0b... -> 92161f04..., `shasum -a 256`). Only document text.
     # YL-083 (2026-12-23): README.md statements that no longer matched the code are put right: Next.js version, mails per run,
     # answers of the forms, timers, list of addresses (90715d7b... -> 2f6f33b2..., `shasum -a 256`). Only document text.
-    "README.md": "2f6f33b2afe590d852415f2c4e0a77599046f00e2e79d03cde2b80059130c0ef",
+    # YL-084b (2026-12-23): README.md says Next.js 16 in the badge, forms in 14 languages, what the build without the 3D scene is,
+    # and that CI also runs on main (2f6f33b2... -> 752af913..., `shasum -a 256`). Only document text.
+    "README.md": "752af913a68771620790788345ce02cf7aef01c7b13d0695679b8a30546e94c7",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
