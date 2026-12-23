@@ -676,7 +676,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, Yulalab item brief): focus rings only: filled buttons take the ink, controls without a ring of their own get one; founder approval it is NOT (05c32ef0… → 44af02a6…, `shasum -a 256`).
     # YL-043 joined with main (2026-12-23): both changes above in one file (dfcb2a9a… → 4c2aaf33…, `shasum -a 256`); founder approval it is NOT.
     # YL-043 (2026-12-23, order of 09:05): joined with main, and the dimmest grey one step stronger, the plus marks of the ground fainter (text over a mark reads 4.5:1); founder approval it is NOT (1573d846… → 2c2cb020…, `shasum -a 256`).
-    "src/app/globals.css": "2c2cb0201250027c50217da888dac5b8a2728dbb506e39353e79b8a91a6e767d",
+    # YL-041 (question 26, waits for his answer): two rules at the end for a visitor without usable 3D (opening card and sound button hidden)
+    # (1573d846… → 678ceb05…, `shasum -a 256`); not a founder or legal approval.
+    # Batch 82: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
+    "src/app/globals.css": "7897302d8d913e27924b52066b7b2bb08c3fcf15d06bb9b1db718ee673744d48",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
@@ -690,7 +693,10 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen
     # (4df085d2… → a43b2c49…, `shasum -a 256`).
     # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): from a chosen section the next Tab goes into the stage that is shown; no visible change (a43b2c49… → e4363ee7…, `shasum -a 256`).
-    "src/components/experience/YulaExperience.tsx": "e4363ee7994cb57b81848c79d368e1c4aa2316469f5fe56edfedacdea7c9dc48",
+    # YL-041 (question 26, waits for the founder's answer): the script's answer about 3D is kept, the card is not shown again, no jump to the top
+    # (a43b2c49… → 64f5c31a…, `shasum -a 256`); not a founder or legal approval.
+    # Batch 82: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
+    "src/components/experience/YulaExperience.tsx": "41956d144f84ab3043897416d09992a672c448cbe5f6e36b358bf8dad972a050",
     "src/components/experience/theme.ts": "b705f898b5bffada6b08850b55ae0f5bbd539d4b31030bdaefc6730120e8b8bc",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
     "src/components/layout/Header.tsx": "888afafa07078e7e0a4f14d6ce8bf1c8a57d6cbe193653f2f074acb2a3d831d4",
