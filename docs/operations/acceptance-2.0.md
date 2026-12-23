@@ -54,13 +54,13 @@ State of this table: written 2026-12-23 against `main` `534e8a9d`. This is a reh
 | Live schema equals repo (every file of `migration-order.json`) | read-back from the live database | open: YL-057, YL-058, YL-059, YL-060 (up to `0019`), YL-052, YL-062, YL-074, YL-103 (`0020` to `0026`; `0025` goes with YL-074); can only be shown on the live database |
 | Backup | daily, encrypted, RPO 24 h | open: YL-054, YL-055 (scripts and guards are in the code: `scripts/backup/`, `tests/backup-scripts.test.ts`, `backup-restore.md`) |
 | Timed restore drill | RTO 4 h | open: YL-056 (the drill on a throw-away database is described in `backup-restore.md`) |
-| Account deletion end to end (3 products x 14 languages) | request, receipt, deletion, e2e | after switch: YL-075, YL-087 (request, receipt and completion are tested in the code: `tests/data-request-flow.test.ts`, `data-request-complete-route.test.ts`, `data-request-product-route.test.ts`, `e2e/deletion-form.spec.ts`. Walked with made-up people on a local server, YL-080, kept at most 90 days, `0013`) |
+| Account deletion end to end (3 products x 14 languages) | request, receipt, deletion, e2e | open: YL-075, YL-087 (request, receipt and completion are tested in the code: `tests/data-request-flow.test.ts`, `data-request-complete-route.test.ts`, `data-request-product-route.test.ts`, `e2e/deletion-form.spec.ts`. Walked with made-up people on a local server, YL-080; kept at most 90 days, `0013`) |
 | Retention purge | purge function tested, kill switch | met (`tests/purge-expired-function.test.ts`, `tests/purge-switch.test.ts`, `docs/purge-kill-switch.md`; CI 51335859332; the live run belongs to YL-075) |
 
 ## 6. Scale
 | Row | Threshold | Status |
 |---|---|---|
-| Home HTML size | under 40 KB | met (limit in CI since YL-041: 40000 bytes as Zstandard and as Brotli, all 14 languages, opening off in `scripts/quality/js-budget.mjs`, on in `e2e/experience-first-view.spec.ts`; CI 51335859332; which compression counts and why, with the Gzip figures: `docs/operations/speed-comparison.md`) |
+| Home HTML size | under 40 KB | met (limit in CI since YL-041: 40000 bytes as Zstandard and as Brotli, all 14 languages, opening off in `scripts/quality/js-budget.mjs`, on in `e2e/experience-first-view.spec.ts`; CI 51335859332; Gzip is reported only, with the opening on it is above 40 KB in 13 languages; which compression counts and why: `docs/operations/speed-comparison.md`) |
 | JS byte budget | first load: home 167000 B, projects 177000 B, lab 170000 B, at most 9 files each, home with the 3D opening 200000 B (`e2e/experience-first-view.spec.ts`); every script the home page asks for in the end 180000 B, with the opening 219000 B (`e2e/helpers/first-view-requests.ts`); total of all files 600000 B (`scripts/quality/js-budget.mjs`) | met (CI step "JS byte budget from built output", `tests/js-budget.test.ts`, CI 51335859332; first-load caps: the finished build of 2026-12-22 plus 3 to 5 %, less the message parser and framer-motion that left the browser files on 2026-12-23; with the 3D opening: `e2e/experience-first-view.spec.ts` in the job `w8-regression`) |
 | Pages are static, no revalidate | enforced | met (`scripts/verify-render-mode.mjs`, CI step "Product render mode from built output", CI 51335859332) |
 | 1,000 concurrent users, API p95 500 ms read / 1 s write | load test on a test environment | open: YL-039 (on the test machine all 11 scenarios passed at commit `a42a453d`, run 51203519190: 1,100 visitors at once, p95 16 ms read and 141 ms write, `load-scenarios.md`; the same on the new host comes with this row) |
@@ -82,8 +82,8 @@ State of this table: written 2026-12-23 against `main` `534e8a9d`. This is a reh
 |---|---|---|
 | Health and version endpoints | 200 `{"ok":true,"sha":...}` | met (`tests/health-routes.test.ts`, `health-and-version.md`, CI 51335859332; the live answer is read in YL-086) |
 | Scheduled-job heartbeat alarm | alarm on missed run | open: YL-077 (code and tests are in: `job-alarms.md`, `tests/job-alarm-chain.test.ts`) |
-| Mail scheduler on GitHub Actions | live mail receipt | open: YL-014, YL-062, YL-070, YL-094 (after the move a Worker of its own calls it, `mail-trigger.md`; the receipt of a real mail can only be shown on the live system) |
-| Rollback | rehearsed, DNS untouched | met (rehearsed on the preview Worker on 2026-12-23, one version back and forward again, DNS untouched: after each change 47 addresses read, every one right; procedure and times: `cloudflare-rollback.md`; on the host of the move it is tried again in step 4 of `cut-over.md`) |
+| Mail scheduler on GitHub Actions | live mail receipt | open: YL-014, YL-044, YL-062, YL-070, YL-094 (after the move a Worker of its own calls it, `mail-trigger.md`; the receipt of a real mail can only be shown on the live system) |
+| Rollback | rehearsed, DNS untouched | met (rehearsed on the preview Worker on 2026-12-23, one version back and forward again, DNS untouched: after each change 47 checks on 14 addresses, status, language and redirects, every one right; what the rehearsal left out, procedure and times: `cloudflare-rollback.md`; on the host of the move it is tried again in step 4 of `cut-over.md`) |
 | Daily store and web readback | green | open: YL-030 |
 | Uptime alarm | issue on down | after switch: YL-050 (the alarm for the new address can only be shown on the live site) |
 | Crash reporting without personal data | free tier | waits for founder: whether errors in the visitor's browser are collected in 2.0 (server errors: done with YL-078, switched off until its own step, `error-reports.md`) |
@@ -103,7 +103,7 @@ State of this table: written 2026-12-23 against `main` `534e8a9d`. This is a reh
 |---|---|---|
 | No automatic deploy | every merge `[skip netlify]` or `release:` | met (job `deploy-gate`, `.github/ci/deploy-title-gate.py`; it reads the title of the pull request before the merge; read with `git log --first-parent` on 2026-12-23: every merge since 2026-12-12 carries one of the two marks) |
 | Release branch mapped to `main` | content, legal, security on `main` | after switch: YL-099 (the old branch is retired after the first live audit, YL-050) |
-| Cloudflare static preview | page parity, headers | open: YL-032, YL-039 |
+| Cloudflare static preview | page parity, headers | open: YL-031, YL-032, YL-034, YL-039 |
 | Post-switch URL matrix from two networks, mail in/out | all pass | after switch: YL-050, YL-044 |
 | 72 h watch after switch | no P0/P1 | after switch: YL-089 |
 | SBOM and license report | artifact per CI run | met (CI step "Production SBOM and license report", CI 51335859332) |

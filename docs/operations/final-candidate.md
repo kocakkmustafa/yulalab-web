@@ -11,11 +11,13 @@ and its deploy: [`production-profile.md`](production-profile.md).
   writes this down is the last commit: it holds the table, its review receipt and the tree pin, nothing else. It comes after both
   commits of step 1 of the day, has their switches, and is then the candidate that step speaks of.
 - **YL-085 runs before the table is signed**, on the candidate itself: the tests tagged `@hardware-webgl` on a real graphics card, three raw
-  speed runs with the 3D scene and the forms on, keyboard and languages, and the look on two phones. The order: both commits of step 1
-  of the day are on main, YL-085 runs on the second one, then the table is read and becomes the last commit. That one changes no file
-  of the site, so the runs hold for it; if anything else has changed, they are taken again.
-- The **resting version** of that step is deployed too. For its commit, steps 4 to 8 are done in the same way, with a list and a
-  signature of its own; so the key is named before it.
+  speed runs with the 3D scene and the forms on, keyboard and languages. The order: both commits of step 1 of the day are on main,
+  YL-085 runs on the second one, then the table is read and becomes the last commit. That one changes no file of the site, so the
+  runs hold for it; if anything else has changed, they are taken again. The look on two phones needs an address: it is taken on the
+  closed preview of the same site files, which has no forms; the forms on a phone follow on the live site.
+- The **resting version** of that step is deployed too. For its commit, all steps are done in the same way, with a list and a
+  signature of its own; so the key is named before it. Its reading list (step 3) runs without `--candidate`: open may be only the two
+  form switches and the table that was read at another commit. Step 1 for it runs while it is the newest commit of main.
 
 ## The steps, in this order
 
@@ -120,7 +122,7 @@ account, no network and no new package, and the act stays the founder's.
 | Part | Read from | Open when |
 |---|---|---|
 | Gates | the file of step 2: every job of `ci.yml` and `clean-builds.yml`, and the checks GitHub requires | the newest run is not completed, its newest attempt is not `success`, or the job is not in that run; earlier attempts are shown. The check of the pull request title (`deploy-gate`, the only job that runs on one event alone) has no meaning on main and is skipped there: it must be green in the newest run of the head that was merged |
-| Conditions | the task table (kept outside this repository) and [`acceptance-2.0.md`](acceptance-2.0.md) | a task has an open part; a row is anything but `met` or `met (evidence)`; the table was read at another commit, and more than the table has changed since |
+| Conditions | the task table (kept outside this repository) and [`acceptance-2.0.md`](acceptance-2.0.md) | a task has an open part; a row is anything but `met` or `met (evidence)`; the table was read at another commit, and more than the table has changed since; the table has more or fewer rows than the tool knows (`ROWS`) |
 | Switches | `wrangler.production.jsonc`, the build, the switches in the code, the sheet of the panels, the signing key | the state differs from [`cut-over.md`](cut-over.md); no key is named |
 | Exceptions | `docs/security/components.json` | no end date, or it has passed |
 | Receipts | `.github/ci/reviewed` and its history | the file is newer than its receipt, or the hash was renewed after the last change of the reason |
