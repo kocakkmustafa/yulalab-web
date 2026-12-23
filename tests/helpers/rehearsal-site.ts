@@ -7,8 +7,10 @@ import { registerHooks } from "node:module";
  *
  * YL-110: the first word names the mail sender this process holds, whatever `src/data/mail-provider-switch.ts` says today:
  * a built site has it as a constant, so the rehearsal needs a process for each of the two.
+ * With a second word "pages" it also answers every other address with a small made-up page, for the load tool.
  */
-const [sender, port] = process.argv.slice(2);
+const [sender, ...rest] = process.argv.slice(2);
+const [port, withPages] = [rest.at(-1), rest.length === 2 && rest[0] === "pages"];
 if (sender !== "sendgrid" && sender !== "google") throw new Error("rehearsal site: sendgrid or google");
 registerHooks({
   resolve: (specifier, context, next) =>
@@ -31,6 +33,10 @@ const server = http.createServer((incoming, outgoing) => {
     const body = Buffer.concat(chunks);
     void (async () => {
       if (url.pathname === "/api/health") return Response.json({ ok: true });
+      if (withPages && !(url.pathname in ROUTES)) {
+        const locale = /^\/(en|es-419|pt-BR|de|fr|ja|ar|it|ko|id|pl|hi|zh-Hans)(?=\/|$)/.exec(url.pathname)?.[1] ?? "tr";
+        return new Response(`<!doctype html><html lang="${locale}"><link rel="canonical" href="https://yulalab.com${url.pathname}"/></html>`, { headers: { "x-nextjs-cache": "HIT" } });
+      }
       const route = await ROUTES[url.pathname]?.();
       const handler = route?.[incoming.method ?? ""] as ((request: Request) => Promise<Response>) | undefined;
       if (!handler) return new Response(null, { status: 404 });

@@ -21,6 +21,8 @@ export type Limits = {
   records?: true;
   /** Every mail left once at the provider and none is still waiting. */
   mailsOnce?: true;
+  /** No more mails than the quota of the day, its places used, and every other mail still known to the queue. */
+  quotaOfDay?: number;
   /** Not one mail reached the provider. */
   noMail?: true;
   /** Slow queries, waiting for a connection and the mail queue are in the report, each by itself. */
@@ -31,7 +33,9 @@ export type Limits = {
 export type Expected = { accepted: number; refused: number };
 
 export type Stage = { sessions: number; rampSeconds: number; holdSeconds: number };
-export type Fault = "db-slow" | "db-away" | "submit-timeout" | "counter-away" | "mail-slow" | "mail-503";
+export type Fault = "db-slow" | "db-away" | "submit-timeout" | "counter-away" | "mail-slow" | "mail-503" | "mail-limit";
+/** Our own quota of the day in the scenario `quota-day` (YL-062): made up, and below what the scenario submits. */
+export const QUOTA_OF_DAY = 20;
 /**
  * `people`: different people, one message each. `products`: one person, one message per product. `clicks`: every body is
  * sent `each` times at once. `one-address`: different people behind one address.
@@ -42,7 +46,7 @@ export type WritePlan = {
   count: number; each?: number; atOnce?: number; perSecond: number;
 };
 /** What must be seen while the fault lasts; otherwise the run shows a healthy site, not a failure. */
-export type DuringFault = { accepted?: number; answersLost?: true; queryMs?: number; mailsAsked?: true };
+export type DuringFault = { accepted?: number; answersLost?: true; queryMs?: number; mailsAsked?: true; noneSent?: true; noneSpent?: true };
 export type Scenario = {
   id: string;
   row: "Vitrin" | "Karma" | "İşlem kapasitesi" | "Arıza";
@@ -52,6 +56,8 @@ export type Scenario = {
   settings?: Readonly<Record<string, string>>;
   /** The provider's month is used up before the first request. */
   quotaUsedUp?: true;
+  /** Our own quota of the day is on (`QUOTA_OF_DAY`). */
+  quotaOfDay?: true;
   /** Visitors who read, wait and read on. `shares` are people at the peak: ready pages, dynamic reads, writers. */
   visitors?: { stages: readonly Stage[]; quietSeconds: number; shares: { page: number; read: number; write: number } };
   /** This many dynamic reads at the same moment, `rounds` times. */
@@ -137,7 +143,17 @@ export const SCENARIOS: readonly Scenario[] = [
   failure("submit-timeout", "submit-timeout", { accepted: 0, answersLost: true }, "the database takes the final COMMIT, its answer never arrives", "as db-slow: the row can exist although the person saw no receipt"),
   failure("counter-away", "counter-away", { accepted: 0 }, "the daily value of the request counter cannot be read", "as db-slow: the forms must close, not let everybody through"),
   failure("mail-slow", "mail-slow", { accepted: 30, mailsAsked: true }, "the provider answers after 3 seconds", "as db-slow, with mail runs during the fault"),
-  failure("mail-503", "mail-503", { accepted: 30, mailsAsked: true }, "the provider answers 503", "as mail-slow"),
+  failure("mail-503", "mail-503", { accepted: 30, mailsAsked: true, noneSent: true }, "the provider answers 503", "as mail-slow. With Google a 503 leaves open whether the mail was taken: a proof mail goes again by itself after a quarter of an hour, a held note is released by a person (mail-recovery.md); both are done here before the count, for mails left open during the fault only"),
+  failure("mail-limit", "mail-limit", { accepted: 30, mailsAsked: true, noneSent: true, noneSpent: true }, "the provider says that its limit of the day is reached (Google 403, SendGrid 429)", "as mail-slow: nothing leaves, nothing is spent, everything leaves once afterwards"),
+  {
+    id: "quota-day", row: "Arıza", quotaOfDay: true,
+    start: `our own quota of the day is on, ${QUOTA_OF_DAY} mails, counted in UTC; not in the last hour before midnight UTC`,
+    steps: "20 contact messages and 30 data requests, more than the day has places: everybody is accepted; notes to us get at most 40 % of the day, their summary keeps its place, the rest waits for tomorrow",
+    visitors: FAILURE_VISITORS,
+    writes: [{ kind: "contact", shape: "people", count: 20, perSecond: 1 }, { kind: "request", shape: "people", count: 30, perSecond: 1.5 }],
+    expected: { accepted: 50, refused: 0 }, countedAfter: `${COUNTED}; what waits is still in the queue`, stop: STOP,
+    limits: { serverErrorShareBelow: 0.005, legalAlwaysRight: true, records: true, quotaOfDay: QUOTA_OF_DAY },
+  },
   {
     id: "quota-used-up", row: "Arıza", quotaUsedUp: true,
     start: "the month's share of mails is used up; not on the last day of a month, when the wait is short enough to queue",
@@ -183,6 +199,12 @@ export const pickDevice = (at: number) => pick(DEVICES, at);
 export function pickPage(locale: Locale, at: number): Page {
   const { path, legal } = pick(PAGES, at);
   return { path: localePath(locale, path), locale, legal };
+}
+/** A named one of these pages; another name is a fault of the caller. */
+export function pageOf(locale: Locale, wanted: string): Page {
+  const found = PAGES.find(([{ path }]) => path === wanted);
+  if (!found) throw new Error(`no such page of the visitors: ${wanted}`);
+  return { path: localePath(locale, wanted), locale, legal: found[0].legal };
 }
 export const ALL_PAGES: readonly Page[] = SUPPORTED_LOCALES.flatMap((locale) =>
   PAGES.map(([{ path, legal }]) => ({ path: localePath(locale, path), locale, legal })));

@@ -3,9 +3,8 @@
  * sending both forms meanwhile. Act 7: the other sender takes over in the middle of traffic with mails in every state in
  * the queue, and hands back. What has to happen is docs/operations/mail-google.md and mail-recovery.md.
  */
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { wait } from "../load/driver";
+import { byRecoveryPage } from "../load/stand";
 import { counted, finished, mailTimer, noteAbout, type Notes, notes, quiet, requestOf, someoneAccepted, STAND_IN, traffic } from "./acts";
 import type { Fault, Mail, Sender } from "./mailbox";
 import { check } from "./record";
@@ -35,8 +34,8 @@ export const FAULTS: readonly Row[] = [
 
 /** What the site says to a link whose mail is not recorded as sent yet (mail-recovery.md). */
 const NOT_YET = '{"verified":false}';
-/** Error reports the site has written so far. */
-const reports = (day: Day) => day.log().filter((line) => line.includes('"event":"server_error"')).length;
+/** Error reports the site has written so far. A line of the log is "<times>x <text>": the same report again raises only the number. */
+const reports = (day: Day) => day.log().filter((line) => line.includes('"event":"server_error"')).reduce((sum, line) => sum + Number.parseInt(line, 10), 0);
 
 type Queued = { id: string; attempts: number; started: boolean; delivered: boolean };
 /** The first mail of a form in the queue, by the made-up address of its person. */
@@ -51,15 +50,7 @@ async function rowOf(day: Day, key: string): Promise<Queued> {
 const minutesPass = (day: Day, minutes: number) =>
   day.database.admin.query("UPDATE event_outbox SET send_started_at = send_started_at - interval '1 minute' * $1 WHERE delivered_at IS NULL", [minutes]);
 
-/** The words of the operator's page itself, run with the same access: a statement that no longer works is red here. */
-async function byHand(day: Day, what: "it is there" | "release it", id: string): Promise<number> {
-  const page = readFileSync(path.resolve(import.meta.dirname, "../../../docs/operations/mail-recovery.md"), "utf8");
-  const begins = what === "it is there" ? "SET delivered_at = now()," : "SET send_started_at = NULL, attempts = 0\n";
-  const found = [...page.matchAll(/```sql\n([^]*?)```/g)].map(([, sql]) => sql).filter((sql) => sql.includes(begins));
-  if (found.length !== 1) throw new Error(`mail-recovery.md: ${found.length} statements for "${what}"`);
-  const { rowCount } = await day.database.mail.query(found[0].replaceAll("yulalab_private", day.on.YULA_DATABASE_SCHEMA).replace("{<checked ids>}", `{${id}}`));
-  return rowCount ?? 0;
-}
+const byHand = (day: Day, what: Parameters<typeof byRecoveryPage>[2], id: string) => byRecoveryPage(day.database.mail, day.on.YULA_DATABASE_SCHEMA, what, [id]);
 
 type Run = { status: number; body: Record<string, unknown> };
 async function run(day: Day): Promise<Run> {
@@ -165,7 +156,7 @@ export async function actOtherSender(day: Day, other: readonly string[] | null):
     const flow = traffic(day, 12, 4);
     try {
       await wait(1_600);
-      await someoneAccepted(flow);
+      await someoneAccepted(flow, into);
       day.front.show(next.address);
       await flow.all;
       await finished(day, site.address);
