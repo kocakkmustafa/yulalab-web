@@ -104,9 +104,9 @@ export function withLanguageLine(html, url) {
  * [{ file: "privacy.html", source: "tr/privacy.html", url: "/privacy" }] of the groups that are on. Throws when a page is
  * missing, not a plain 200, not complete without script, or lacks its counterpart in another language (`pages`).
  * @param {string} appDir
- * @param {{ pages: { url: string }[], isPlain: (meta: string) => boolean, preview?: boolean, groups?: readonly string[] }} options
+ * @param {{ pages: { url: string }[], isPlain: (meta: string) => boolean, preview?: boolean, formsOpen?: boolean, groups?: readonly string[] }} options
  */
-export function listTurkishAddresses(appDir, { pages, isPlain, preview = false, groups = TURKISH_AT_ADDRESS }) {
+export function listTurkishAddresses(appDir, { pages, isPlain, preview = false, formsOpen = false, groups = TURKISH_AT_ADDRESS }) {
   const have = new Set(pages.map((p) => p.url));
   const own = turkishAddresses(groups).map((url) => ({ file: `${url.slice(1)}.html`, source: `tr${url}.html`, url }));
   const problems = own.flatMap(({ source, url }) => {
@@ -115,7 +115,7 @@ export function listTurkishAddresses(appDir, { pages, isPlain, preview = false, 
     if (!isPlain(html.replace(/\.html$/, ".meta"))) return [`${url}: not a plain 200 page`];
     const dead = Object.keys(NAMES).filter((l) => !have.has(`/${l}${url}`));
     // A product page shows its demo, with buttons and fields that send nothing; the same page is a file in 13 languages already.
-    const found = turkishPageProblems(readFileSync(html, "utf8"), url, { contact: TURKISH_STATIC_PAGES[url] ?? "page", preview, demo: TURKISH_GROUPS.products.includes(url) });
+    const found = turkishPageProblems(readFileSync(html, "utf8"), url, { contact: TURKISH_STATIC_PAGES[url] ?? "page", preview, formsOpen, demo: TURKISH_GROUPS.products.includes(url) });
     return [...found, ...(dead.length ? [`${url}: no ready page in ${dead.join(", ")}`] : [])];
   });
   if (problems.length) throw new Error(`Turkish pages at their own address refused:\n  ${problems.join("\n  ")}`);
