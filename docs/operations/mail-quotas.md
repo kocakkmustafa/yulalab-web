@@ -39,7 +39,11 @@ Read by `src/server/mail-quota.ts`. A quota only tightens the fixed budgets; a l
   mails that are in the figure and in our count are counted twice, which is the safe side. Otherwise, or without the
   table, the whole configuration is refused (`quotaState: "refused"`), the fixed budgets stay, and the log says why.
 - Periods are calendar periods. Istanbul is UTC+3: the hours change together, day and month three hours earlier than in
-  UTC. If the provider counts otherwise (a rolling window, a billing date), this must be changed first.
+  UTC. A month that starts on a billing date needs code first.
+- **A provider that counts any 24 hours** instead of a day (Google Workspace does) needs no code: a day limit can let twice
+  its own part through within 24 hours, half before midnight and half after. So enter at most half of the provider's number,
+  and as the part of the others what the person and other programs send from the same mailbox. The fixed limit of 100 mails
+  counts any 24 hours already and always stays, with either sender.
 
 ## When a limit is full
 
@@ -99,9 +103,9 @@ margin.
 ## Switching on
 
 1. Migrations `0015` and `0021`, then the code. The count starts with the first run that reaches the queue.
-2. The provider's numbers, and how it counts: calendar or rolling periods, which time zone, what the other products send.
-3. The limits. For the month either wait for a month counted from its first day, or enter `MAIL_QUOTA_MONTH_START`.
-4. `MAIL_QUOTA_ENABLED=1`; the next answer of `/api/mail` must say `quotaState: "active"` (`null`: that
+2. The numbers of the sender named in `src/data/mail-provider-switch.ts`, and how it counts: calendar or rolling periods, which time zone, what the other products send.
+3. The limits, all in one place: settings of the site at the host, without a commit ([`settings.md`](settings.md)). For the month either wait for a month counted from its first day, or enter `MAIL_QUOTA_MONTH_START`.
+4. `MAIL_QUOTA_ENABLED=1` in the reviewed settings file of the site, and a deploy; the next answer of `/api/mail` must say `quotaState: "active"` (`null`: that
    run did not get to it, look at the next).
 
 Way back: `MAIL_QUOTA_ENABLED=0`. Waiting mails then follow the fixed budgets again.
