@@ -111,6 +111,12 @@ for (const [address, width] of [["/en/projects", 1280], ["/ar/projects", 1280], 
       const layer = document.querySelector<HTMLElement>("[data-journey-scene]")!;
       const others = [...document.querySelectorAll("html, body, body *")].filter((el) => !layer.contains(el) && el.checkVisibility()); // A closed <details> has no boxes.
       const boxes = () => others.map((el) => { const { x, y, width: w, height: h } = el.getBoundingClientRect(); return [x, y, w, h, el.scrollWidth, el.scrollHeight].join(" "); });
+      // Chromium counts `scrollHeight` at a layout and keeps the number: the footer's content waits 24 px lower, and the
+      // last layout may have counted only the first pixels of that. Taking the layer away is a layout, so the first
+      // reading comes after the same one, or it compares an old number with a new one.
+      layer.style.display = "none";
+      boxes();
+      layer.style.display = "";
       const before = boxes();
       layer.style.display = "none";
       const after = boxes();
