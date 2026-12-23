@@ -4,10 +4,16 @@ import { gzipSync } from "node:zlib";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { HOME_HTML_LIMIT, homeLanguages, packedSizes } from "../scripts/quality/home-html.mjs";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const script = path.resolve(import.meta.dirname, "../scripts/quality/js-budget.mjs");
 let root: string;
+/** Every home page of a build; the English one is written by the test itself. */
+const homes = (folder: string, html = "<html></html>") => {
+  for (const language of SUPPORTED_LOCALES) if (language !== "en") writeFileSync(path.join(folder, `server/app/${language}.html`), html);
+};
 
 function chunk(name: string, size: number) {
   const file = path.join(root, name);
@@ -30,6 +36,7 @@ beforeAll(() => {
   const page = (files: string[]) =>
     `<html><head>${files.map((f) => `<script src="/_next/${f}?dpl=x" async=""></script>`).join("")}<script src="/_next/static/chunks/legacy.js" noModule=""></script></head></html>`;
   mkdirSync(path.join(root, "server/app/en"), { recursive: true });
+  homes(root);
   writeFileSync(path.join(root, "server/app/en.html"), page(["static/chunks/shared.js", "static/chunks/app/[locale]/page.js"]));
   writeFileSync(path.join(root, "server/app/en/projects.html"), page(["static/chunks/shared.js", "static/chunks/app/[locale]/projects/page.js"]));
   writeFileSync(path.join(root, "server/app/en/lab.html"), page(["static/chunks/shared.js", "static/chunks/app/[locale]/lab/page.js"]));
@@ -65,6 +72,7 @@ describe("js-budget script", () => {
       mkdirSync(path.join(heavy, "server/app/en"), { recursive: true });
       // 172 KB that do not compress: under the limit of /projects, over the limits of the home page and the lab.
       writeFileSync(path.join(heavy, "static/chunks/big.js"), randomBytes(172_000));
+      homes(heavy);
       const page = '<html><head><script src="/_next/static/chunks/big.js"></script></head></html>';
       writeFileSync(path.join(heavy, "server/app/en.html"), page);
       writeFileSync(path.join(heavy, "server/app/en/projects.html"), page);
@@ -102,6 +110,7 @@ describe("js-budget script", () => {
       for (const name of ["a", "b"]) writeFileSync(path.join(later, `static/chunks/${name}.js`), randomBytes(1_000));
       const preload = (name: string) => `<link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/${name}.js"/>`;
       const page = `<html><head><script src="/_next/static/chunks/a.js" async=""></script>${preload("a")}${preload("b")}</head><body></body></html>`;
+      homes(later);
       for (const name of ["en", "en/projects", "en/lab"]) writeFileSync(path.join(later, `server/app/${name}.html`), page);
       const result = spawnSync("node", [script, "--root", later], { encoding: "utf8" });
       expect(result.stdout.match(/ilk yük dosya sayısı: 2 \/ /g)).toHaveLength(3);
@@ -109,6 +118,33 @@ describe("js-budget script", () => {
     } finally {
       rmSync(later, { recursive: true, force: true });
     }
+  });
+
+  it("stops a home page whose HTML is over 40 KB as the visitor gets it, in any language (YL-041)", () => {
+    expect(homeLanguages()).toEqual([...SUPPORTED_LOCALES].sort());
+    expect(HOME_HTML_LIMIT).toBeLessThanOrEqual(40_000);
+    const file = path.join(root, "server/app/hi.html");
+    try {
+      // 20,500 random bytes in hex: about 41 KB raw, over 20 KB packed, so two different ones are over the limit and one is not.
+      writeFileSync(file, randomBytes(20_500).toString("hex"));
+      expect(run().status).toBe(0);
+      writeFileSync(file, randomBytes(41_000).toString("hex"));
+      const result = run();
+      expect(result.status).toBe(1);
+      expect(result.stdout).toMatch(/AŞILDI ana sayfa HTML hi \(zstd 4\d{4}, brotli 4\d{4}; yalnız bilgi: gzip \d+\): 4\d{4} \/ 40000 B/);
+      expect(result.stdout.match(/ok +ana sayfa HTML/g)).toHaveLength(13);
+      rmSync(file);
+      expect(run().stderr).toContain("prerender HTML yok");
+    } finally {
+      writeFileSync(file, "<html></html>");
+    }
+  });
+
+  it("measures what gzip cannot see: a repetition more than 32 KB away", () => {
+    const text = randomBytes(17_000).toString("hex");
+    const { zstd, brotli, gzip } = packedSizes(Buffer.from(text + randomBytes(200).toString("hex") + text));
+    expect(Math.max(zstd, brotli)).toBeLessThan(20_000);
+    expect(gzip).toBeGreaterThan(30_000);
   });
 
   it("fails when the total chunks budget is cut", () => {

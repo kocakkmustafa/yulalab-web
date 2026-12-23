@@ -7,7 +7,7 @@ import { PHONE } from "./first-view";
 // experience-first-view.spec.ts). It is the earliest cut, so the strictest one.
 
 type Entry = { url: string; kind: string; startTime: number; encoded: number; transfer: number };
-type Probe = { fcp: number | null; lcp: number | null; loaded: number; entries: Entry[] };
+type Probe = { fcp: number | null; lcp: number | null; loaded: number; started: number[]; entries: Entry[] };
 
 /** Code and data that must not be requested before the title is painted. */
 export const THREE_MARKERS = ["WebGLRenderer"];
@@ -19,8 +19,14 @@ export const TEXTURE_URL = /\/projects\/[^/]+\/preview-native-|\/experience\/[^?
 
 async function probe(page: Page, path: string): Promise<Probe> {
   await page.addInitScript(() => {
-    const w = window as unknown as { __fv: { fcp: number | null; lcp: number | null } };
-    w.__fv = { fcp: null, lcp: null };
+    const w = window as unknown as { __fv: { fcp: number | null; lcp: number | null; started: number[] } };
+    w.__fv = { fcp: null, lcp: null, started: [] };
+    // When each script file of the build gets its tag; no file runs before that. A tag in the HTML counts when it is read.
+    new MutationObserver((list) => {
+      for (const { addedNodes } of list) for (const node of addedNodes) {
+        if (node instanceof HTMLScriptElement && node.src.includes("/_next/static/") && !node.noModule) w.__fv.started.push(performance.now());
+      }
+    }).observe(document, { childList: true, subtree: true });
     new PerformanceObserver((list) => {
       for (const e of list.getEntries()) if (e.name === "first-contentful-paint") w.__fv.fcp = e.startTime;
     }).observe({ type: "paint", buffered: true });
@@ -32,7 +38,7 @@ async function probe(page: Page, path: string): Promise<Probe> {
   // Let the page settle past its own deferred work; the entries are read as a timeline, not as a moment.
   await page.waitForTimeout(6_000);
   return page.evaluate(() => {
-    const w = window as unknown as { __fv: { fcp: number | null; lcp: number | null } };
+    const w = window as unknown as { __fv: { fcp: number | null; lcp: number | null; started: number[] } };
     const kindOf = (r: PerformanceResourceTiming) => {
       if (/\.woff2?(\?|$)/.test(r.name)) return "font";
       if (/\.css(\?|$)/.test(r.name) || r.initiatorType === "css") return /\.woff2?/.test(r.name) ? "font" : "style";
@@ -44,7 +50,7 @@ async function probe(page: Page, path: string): Promise<Probe> {
       return { url: t.name, kind: kindOf(t), startTime: t.startTime, encoded: t.encodedBodySize, transfer: t.transferSize };
     });
     const [nav] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-    return { fcp: w.__fv.fcp, lcp: w.__fv.lcp, loaded: nav.loadEventStart, entries };
+    return { fcp: w.__fv.fcp, lcp: w.__fv.lcp, loaded: nav.loadEventStart, started: w.__fv.started, entries };
   });
 }
 
@@ -60,7 +66,7 @@ export function defineFirstViewRequests(mode: "3D off" | "3D on") {
 
     for (const [name, path] of [["tr", "/"], ["en", "/en"]] as const) {
       test(`${name}: listed, and no 3D code, texture or animation-feature chunk before the paint`, async ({ page }) => {
-        const { fcp, lcp, loaded, entries } = await probe(page, path);
+        const { fcp, lcp, loaded, started, entries } = await probe(page, path);
         expect(fcp, "first contentful paint was observed").not.toBeNull();
         const painted = Math.min(fcp!, lcp ?? fcp!);
         const before = entries.filter((e) => e.startTime < painted);
@@ -78,6 +84,12 @@ export function defineFirstViewRequests(mode: "3D off" | "3D on") {
           if (hit) offenders.push(`${new URL(e.url).pathname} contains ${hit}`);
         }
         expect(offenders, "3D renderer or animation-feature code requested before the paint").toEqual([]);
+
+        // YL-041 (scripts/build/scripts-after-paint.mjs): the files are asked for early, run after the paint, and `load` waits for them.
+        expect(started.length, "script files get their tags").toBeGreaterThan(3);
+        expect(started.filter((at) => at < fcp!), "scripts before the first paint").toEqual([]);
+        expect(loaded, "load comes after the scripts were added").toBeGreaterThan(started[0]);
+        expect(before.filter((e) => e.kind === "script").length, "script files are asked for before the paint").toBeGreaterThan(3);
 
         // YL-041: no page has the animation library any more, so its features are not asked for at any time.
         expect(loaded, "the page has loaded").toBeGreaterThan(0);

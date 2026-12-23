@@ -25,14 +25,16 @@
  * They are only ever lowered: what does not fit loads after the first view
  * (src/lib/after-first-view.ts) or makes room elsewhere. The home page with the 3D opening on has its own limit in
  * e2e/experience-first-view.spec.ts, because this script runs on the build with the opening off.
+ * YL-041: the HTML of the home page has a limit too, in every language (home-html.mjs says which compression counts).
  *
  * Kullanım: node scripts/quality/js-budget.mjs [--root .next]
- *   test/negatif deneme için: --max-home N --max-projects N --max-lab N --max-total N (bayt), --max-files N (sayfa başına dosya)
+ *   test/negatif deneme için: --max-home N --max-projects N --max-lab N --max-total N, --max-html N (bayt), --max-files N (sayfa başına dosya)
  * Başarısızlıkta exit 1 ve aşılan rota yazılır.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
+import { HOME_HTML_LIMIT, homeLanguages, packedSizes } from "./home-html.mjs";
 
 const DEFAULTS = {
   home: 167000,
@@ -40,6 +42,7 @@ const DEFAULTS = {
   lab: 170000,
   files: 9,
   total: 600000,
+  html: HOME_HTML_LIMIT,
 };
 
 function arg(name) {
@@ -87,6 +90,12 @@ for (const [label, htmlFile, name] of [
   const bytes = [...js].reduce((sum, f) => sum + gz(path.join(root, f)), 0);
   checks.push({ label: `${label} ilk yük JS (gzip, ${js.size} dosya)`, bytes, max: limit(name) });
   checks.push({ label: `${label} ilk yük dosya sayısı`, bytes: js.size, max: limit("files"), unit: "" });
+}
+for (const language of homeLanguages()) {
+  const file = path.join(root, "server", "app", `${language}.html`);
+  if (!existsSync(file)) fail(`prerender HTML yok: ${file}`);
+  const { zstd, brotli, gzip } = packedSizes(readFileSync(file));
+  checks.push({ label: `ana sayfa HTML ${language} (zstd ${zstd}, brotli ${brotli}; yalnız bilgi: gzip ${gzip})`, bytes: Math.max(zstd, brotli), max: limit("html") });
 }
 const chunksDir = path.join(root, "static", "chunks");
 if (!existsSync(chunksDir) || !statSync(chunksDir).isDirectory()) fail(`static/chunks yok: ${chunksDir}`);
