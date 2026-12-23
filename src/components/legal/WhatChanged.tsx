@@ -27,7 +27,7 @@ export function WhatChanged({ doc }: { doc: LegalDocKey }) {
       <p className="font-mono text-[11px] tracking-widest uppercase text-ink-400">
         {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={current.date}>{current.date}</time>
       </p>
-      <ul className="mt-3 list-disc pl-5 space-y-2">
+      <ul className="mt-3 list-disc ps-5 space-y-2">
         {current.changes.map((change) => (
           <li key={change.en}>{change.all?.[locale as Locale] ?? text(locale, change.tr, change.en)}</li>
         ))}
@@ -47,7 +47,7 @@ export function WhatChanged({ doc }: { doc: LegalDocKey }) {
                   <time dateTime={version.date}>{version.date}</time>
                   {archiveInEnglishOnly && <> · {text(locale, "İngilizce", "English")}</>}
                 </p>
-                <ul className="mt-2 list-disc pl-5 space-y-2" lang={archiveInEnglishOnly ? "en" : undefined} dir={archiveInEnglishOnly ? "ltr" : undefined}>
+                <ul className="mt-2 list-disc ps-5 space-y-2" lang={archiveInEnglishOnly ? "en" : undefined} dir={archiveInEnglishOnly ? "ltr" : undefined}>
                   {version.changes.map(([tr, en]) => (
                     <li key={en}>{locale === "tr" ? tr : en}</li>
                   ))}

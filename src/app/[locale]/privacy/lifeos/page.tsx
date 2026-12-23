@@ -67,7 +67,7 @@ function LifeosPrivacy() {
           </h1>
 
           <div className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
-            {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
+            {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
           </div>
 
           <WhatChanged doc="privacy-lifeos" />
@@ -80,7 +80,7 @@ function LifeosPrivacy() {
             </Section>
 
             <Section id="on-your-device" title={text(locale, "Cihazda saklanan içerik", "Content stored on your device")}>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc ps-5 space-y-2">
                 <li>{text(locale, "Sağlık verileri (Apple Health / Health Connect üzerinden okunan adım, kalp atışı, uyku, egzersiz, kilo ve kan oksijeni; döngü takibini açarsanız ayrı izinle adet kayıtları)", "Health data (read from Apple Health / Health Connect: steps, heart rate, sleep, exercise, weight and blood oxygen; if you turn on cycle tracking, menstruation records with a separate permission)")}</li>
                 <li>{text(locale, "Finans kayıtları (gelir, gider, hedefler)", "Financial records (income, expenses, goals)")}</li>
                 <li>{text(locale, "Eğitim ve hedef takibi", "Learning and goal tracking")}</li>
@@ -93,7 +93,7 @@ function LifeosPrivacy() {
             </Section>
 
             <Section id="on-our-servers" title={text(locale, "Sunucumuza giden veriler", "Data sent to our servers")}>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc ps-5 space-y-2">
                 <li>
                   <strong className="text-ink-100">{text(locale, "Hesap bilgileri", "Account information")}</strong>:
                   {" "}{text(locale, "E-posta ve cihaz ID (yalnızca bir hesap oluşturursanız). Hesap oluşturmadan da uygulamayı çoğu özelliğiyle kullanabilirsiniz.", "Email and device ID (only if you create an account). You can use the app with most features without creating an account.")}
@@ -124,7 +124,7 @@ function LifeosPrivacy() {
             </Section>
 
             <Section id="third-parties" title={text(locale, "Üçüncü taraflar", "Third parties")}>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc ps-5 space-y-2">
                 <li><strong className="text-ink-100">Supabase</strong>: {text(locale, "Hesap kaydı, abonelik doğrulaması, hesap silme ve (kullanırsanız) çevrimiçi yapay zekâ geçidi. AB içi (Frankfurt) sunucularda barınır.", "Account registration, subscription validation, account deletion and, if you use it, the online AI gateway. Hosted on EU (Frankfurt) servers.")}</li>
                 <li><strong className="text-ink-100">Apple HealthKit / Health Connect</strong>: {text(locale, "Sağlık verisi okuma izni (opsiyonel).", "Health data read permission (optional).")}</li>
                 <li><strong className="text-ink-100">Apple App Store / Google Play</strong>: {text(locale, "Abonelik ödemesi ve makbuz doğrulama.", "Subscription payments and receipt validation.")}</li>
@@ -138,7 +138,7 @@ function LifeosPrivacy() {
               <p>
                 {text(locale, "Cihaz verisi siz silene kadar kalır; hesap silme ile cihazdaki dosyaların silinmesi ayrı işlemlerdir. Hesap silme talebiniz en geç 30 gün içinde sonuçlandırılır. Sunucu tarafındaki kayıtlar şu sürelerle saklanır:", "Device data is kept until you delete it; deleting an account and removing files from your device are separate actions. Account deletion requests are completed within 30 days at the latest. Server-side records are kept as follows:")}
               </p>
-              <ul className="mt-3 list-disc pl-5 space-y-2">
+              <ul className="mt-3 list-disc ps-5 space-y-2">
                 <li>{text(locale, "Hesap verileri: hesap silinene kadar.", "Account data: until the account is deleted.")}</li>
                 <li>{text(locale, "Abonelik kayıtları: hesapla birlikte silinir.", "Subscription records: deleted with the account.")}</li>
                 <li>{text(locale, "Mağaza bildirim kaydı (hesap bağı kaldırılmış): ödeme uyuşmazlıklarının ispatı için 10 yıl.", "Store notification log (unlinked from the account): 10 years, to evidence payment disputes.")}</li>

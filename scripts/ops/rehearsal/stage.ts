@@ -15,7 +15,8 @@ import { MEASUREMENT_TEXTS } from "../../../src/data/measurement-choice-texts";
 import type { Locale } from "../../../src/i18n/locales";
 import { openRoleDatabase, type RoleDatabase } from "../../../tests/helpers/role-database";
 import { createDriver, madeUpAddress, wait } from "../load/driver";
-import { type HandedMail, siteSettings, startProvider, startSite } from "../load/stand";
+import { siteSettings, startSite } from "../load/stand";
+import { type Mail, otherThan, type Sender, startBoxes } from "./mailbox";
 import { type Count, countRecords, type Kept, type Told } from "./record";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -73,15 +74,14 @@ export async function startFront() {
   };
 }
 
-export type Mail = { id: string; to: string; from: string; subject: string; text: string; html: string; template: string; data: Record<string, unknown> };
-export const readMail = (mail: HandedMail): Mail => {
-  const [person] = mail.personalizations;
-  const part = (type: string) => mail.content?.find((one) => one.type === type)?.value ?? "";
-  return {
-    id: person.custom_args.yulalab_outbox_id, to: person.to.map(({ email }) => email).join(","), from: `${mail.from.name} <${mail.from.email}>`,
-    subject: mail.subject ?? "", text: part("text/plain"), html: part("text/html"), template: mail.template_id ?? "", data: person.dynamic_template_data ?? {},
-  };
-};
+/** Queue id by what a mail of Google says about itself: the person of a proof mail, the number of a note or of a message. */
+async function keysOfQueue(admin: RoleDatabase["admin"]): Promise<Map<string, string>> {
+  const { rows } = await admin.query<{ id: string; about: string }>(`
+    SELECT id::text, CASE event_type WHEN 'data_request_verification' THEN 'request ' || (SELECT email FROM data_requests AS one WHERE one.id = aggregate_id)
+                                     WHEN 'data_request_staff_notice' THEN 'note ' || aggregate_id ELSE payload_json->>'receiptId' END AS about
+      FROM event_outbox`);
+  return new Map(rows.map(({ id, about }) => [about, id]));
+}
 
 /** Every record of the two forms, with the queue ids of its mails and the parts it lacks. */
 export async function readKept(admin: RoleDatabase["admin"]): Promise<Kept[]> {
@@ -122,9 +122,14 @@ export function bodyOf(kind: Kind, email: string, locale = "en"): Record<string,
     : { ...person, intent: "studio", budgetBand: "unsure", timing: "exploring", decisionRole: "other" };
 }
 
-type DayOptions = { name: string; postgres: string; command?: readonly string[]; /** Where a page that went wrong leaves its trace. */ traces?: string };
+/** In place of a line of the site that shows what no log may show: the report is kept, so the line itself is not printed. */
+export const HIDDEN = "a line with a key, a token, an address or the words of the sender";
+const NOT_FOR_A_LOG = /PRIVATE KEY|ya29|eyJ|@example\.com|made-up words/;
+export const hideIn = (line: string, secrets: readonly string[]) => (NOT_FOR_A_LOG.test(line) || secrets.some((one) => line.includes(one)) ? HIDDEN : line);
+
+type DayOptions = { name: string; postgres: string; /** Whose mails the built site hands over. */ sender: Sender; command?: readonly string[]; /** Where a page that went wrong leaves its trace. */ traces?: string };
 /** One day on a database of its own: the site's daily mail limits hold here as they do outside. */
-export async function openDay({ name, postgres, command, traces }: DayOptions) {
+export async function openDay({ name, postgres, sender, command, traces }: DayOptions) {
   process.env.ATTRIBUTION_TEST_DATABASE_URL = postgres;
   const prefix = `t_open_${name}`;
   const closers: (() => Promise<unknown>)[] = [];
@@ -133,8 +138,8 @@ export async function openDay({ name, postgres, command, traces }: DayOptions) {
     const database = await openRoleDatabase(prefix);
     closers.push(database.close);
     const mails: Mail[] = [];
-    const provider = await startProvider((mail) => mails.push(readMail(mail)));
-    closers.push(provider.stop);
+    const boxes = await startBoxes((mail) => mails.push(mail));
+    closers.push(boxes.sendgrid.stop, boxes.google.stop);
     const front = await startFront();
     closers.push(front.stop);
     const driver = createDriver(front.address, { run: `day${name.replaceAll("_", "")}`.slice(0, 16) });
@@ -144,14 +149,19 @@ export async function openDay({ name, postgres, command, traces }: DayOptions) {
     address.pathname = `/${prefix}_db`;
     const ends = new Date(Date.now() + 86_400_000).toISOString();
     const on: Record<string, string> = {
-      ...siteSettings({ url: address.toString(), schema: prefix, role: database.role as Record<"intake" | "mail" | "purge", string> }, provider.url).base, ...dayOn(ends),
+      ...siteSettings({ url: address.toString(), schema: prefix, role: database.role as Record<"intake" | "mail" | "purge", string> }, "").base, ...dayOn(ends),
+      // Both senders are set up, as on the day: the one the switch does not name must never be asked.
+      ...boxes.sendgrid.settings, ...boxes.google.settings,
     };
     // Reads and deletes nothing here, and has no place on the site.
     delete on.YULA_PURGE_DATABASE_URL;
     const as = (user: string) => Object.assign(new URL(address), { username: user, password: "" }).toString();
 
+    const hide = (line: string) => hideIn(line, [...boxes.sendgrid.secrets(), ...boxes.google.secrets()]);
     let stranger = 0;
     const told: Told[] = [];
+    /** Queue ids of proof mails that had an open outcome and were sent a second time. */
+    const twice = new Set<string>();
     /** Hosts a page asked for besides our own; the request was dropped. */
     const elsewhere: string[] = [];
     const versions: Awaited<ReturnType<typeof startSite>>[] = [];
@@ -159,7 +169,7 @@ export async function openDay({ name, postgres, command, traces }: DayOptions) {
     const person = () => `rehearsal-${name.replaceAll("_", "-")}-${stranger += 1}@example.com`;
     const mailRun = () => driver.send("mail-run", "/api/mail", { ...MAIL_RUN, good: () => true });
     const day = {
-      name, database, mails, provider, front, driver, on, told, elsewhere, as, versions, traces,
+      name, sender, database, mails, boxes, box: boxes[sender], otherBox: boxes[otherThan(sender)], twice, front, driver, on, told, elsewhere, as, versions, traces,
       /** The step of release-steps.md that is done once before the first request can be closed. */
       storeCompletionKey() {
         const done = spawnSync("psql", [as(database.role.owner), "--no-psqlrc", "--quiet", `--set=schema=${prefix}`, `--set=expires_at=${ends}`, "--file", "db/operations/set-completion-key.sql"], {
@@ -170,7 +180,7 @@ export async function openDay({ name, postgres, command, traces }: DayOptions) {
       /** A version of the site with these changes; visitors do not see it before `front.show`. */
       async start(change: Readonly<Record<string, string | undefined>> = {}, other?: readonly string[]) {
         const settings = Object.fromEntries(Object.entries({ ...on, ...change }).filter((entry): entry is [string, string] => entry[1] !== undefined));
-        const site = await startSite(settings, other ?? command);
+        const site = await startSite(settings, other ?? command).catch((error: Error) => { throw new Error(error.message.split("\n").map(hide).join("\n")); });
         versions.push(site);
         closers.push(site.stop);
         return site;
@@ -180,7 +190,14 @@ export async function openDay({ name, postgres, command, traces }: DayOptions) {
       mailTo: (email: string) => mails.filter(({ to }) => to === email),
       async count(): Promise<Count> {
         const before = [...told]; // First what was told: a row that comes later cannot hide a lost one.
-        return countRecords(before, await readKept(database.admin), provider.accepted);
+        const arrived = [...mails];
+        const [kept, keys] = [await readKept(database.admin), await keysOfQueue(database.admin)];
+        const sent = new Map<string, number>();
+        for (const { id, about, via } of arrived) {
+          const row = id || keys.get(about) || `${via}: ${about}`; // Without a row it is counted as a stray mail.
+          sent.set(row, (sent.get(row) ?? 0) + 1);
+        }
+        return countRecords(before, kept, sent, twice);
       },
       /** Runs the timer until nothing waits. What cannot leave is the answer, and the count finds it. */
       async emptyQueue(): Promise<number> {
@@ -221,7 +238,7 @@ export async function openDay({ name, postgres, command, traces }: DayOptions) {
       },
       /** Tried to leave this computer: the wall refused it, and it is a fault all the same. */
       blocked: () => versions.reduce((sum, { seen }) => sum + seen.blocked, 0),
-      log: () => versions.flatMap(({ seen }) => [...seen.log].map(([line, times]) => `${times}x ${line}`)),
+      log: () => versions.flatMap(({ seen }) => [...seen.log].map(([line, times]) => `${times}x ${hide(line)}`)),
       close,
     };
     return day;

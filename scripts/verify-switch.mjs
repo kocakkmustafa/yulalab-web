@@ -1,5 +1,8 @@
 // WEB-007: post-switch verification of the critical URL matrix.
-//   node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex>]
+//   node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex>] [--settle]
+// --settle: right after a deploy, a way back or an address change (YL-110). For about two minutes single
+// addresses may still answer from the old build. Until then such a row is "wait", not red; a 5xx, no answer or
+// another site is red at once. Counted from the third minute: green is two runs in a row without a red row.
 // One GET per path (redirects are NOT followed), read-only, no credentials, no
 // dependency beyond Node's own fetch. Prints a table; exit 0 only when every row
 // matches, 1 on any mismatch, 64 on a usage error.
@@ -193,6 +196,46 @@ export async function verify(base, { fetchImpl = fetch, expectSha } = {}) {
   return rows;
 }
 
+/** Seconds after a change in which one address may still answer from the build before it. */
+export const SETTLE_SECONDS = 120;
+const PAUSE_SECONDS = 20;
+
+/** The problems no older build of this site explains: a server error, no answer, or another site. They count from the first second. */
+export function countsAtOnce({ check, status, location, problems }, base) {
+  if (!problems.length) return false;
+  if (status === "ERR" || status >= 500) return true;
+  if (location) {
+    const to = new URL(location, base).origin;
+    if (to !== new URL(base).origin && !(check.location ?? "").startsWith(`${to}/`)) return true;
+  }
+  return status === 200 && problems.some((p) => /^(no <html lang|no "Contact:|body is not JSON|ok is not true)/.test(p));
+}
+
+/**
+ * Reads until the answer is certain: red at once for what counts at once, otherwise nothing is judged in the
+ * first SETTLE_SECONDS; after them a red run is red and two clean runs in a row are green.
+ * @param {string} base
+ * @param {VerifyOptions & { now?: () => number, sleep?: (seconds: number) => Promise<unknown>, say?: (line: string) => void }} [options]
+ */
+export async function settle(base, { fetchImpl, expectSha, now = () => performance.now() / 1000, sleep = (s) => new Promise((r) => setTimeout(r, s * 1000)), say = () => {} } = {}) {
+  const start = now();
+  for (let clean = 0; ;) {
+    const at = Math.round(now() - start);
+    const counted = at >= SETTLE_SECONDS;
+    const rows = await verify(base, { fetchImpl, expectSha });
+    const red = rows.filter((r) => r.problems.length);
+    const severe = red.filter((r) => countsAtOnce(r, base));
+    if (severe.length || (counted && red.length)) {
+      say(`${at} s: RED, ${red.length} rows${severe.length ? `, ${severe.length} of them count at once` : ""}`);
+      return { ok: false, rows };
+    }
+    if (counted) clean++;
+    say(`${at} s: ${red.length ? `wait, maybe still the old build: ${red.map((r) => r.check.path).join(" ")}` : counted ? `clean run ${clean} of 2` : "clean, not counted yet"}`);
+    if (clean === 2) return { ok: true, rows };
+    await sleep(PAUSE_SECONDS);
+  }
+}
+
 export function formatTable(rows) {
   const lines = rows.map((r) => [r.problems.length ? "FAIL" : "ok", r.check.path, String(r.check.status), String(r.status), r.location, r.problems.join("; ")]);
   const head = ["result", "path", "want", "got", "location", "problems"];
@@ -206,20 +249,24 @@ export function parseArgs(argv) {
   const [base, ...rest] = argv;
   if (!base || !/^https?:\/\/[^/?#]+\/?$/.test(base)) return { error: "base must be an origin like https://host" };
   let expectSha;
+  let settling = false;
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === "--expect-sha" && SHA.test(rest[i + 1] ?? "")) expectSha = rest[++i];
+    else if (rest[i] === "--settle") settling = true;
     else return { error: `unknown or invalid argument: ${rest[i]}` };
   }
-  return { base, expectSha };
+  return { base, expectSha, settling };
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.error) {
-    console.error(`${args.error}\nusage: node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex>]`);
+    console.error(`${args.error}\nusage: node scripts/verify-switch.mjs <base-url> [--expect-sha <40-hex>] [--settle]`);
     process.exit(64);
   }
-  const rows = await verify(args.base, { expectSha: args.expectSha });
+  const { rows } = args.settling
+    ? await settle(args.base, { expectSha: args.expectSha, say: (line) => console.log(line) })
+    : { rows: await verify(args.base, { expectSha: args.expectSha }) };
   console.log(formatTable(rows));
   process.exit(rows.some((r) => r.problems.length) ? 1 : 0);
 }
