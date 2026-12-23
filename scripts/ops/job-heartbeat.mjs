@@ -42,9 +42,10 @@ export const WATCHED = [
   // YL-077: without a schedule they are `manual` (green). Whoever adds the `cron:`
   // line also takes `manualUntilScheduled` out (a test forces it): from then on a lost cron line is red.
   // `maxSuccessAgeMinutes` is read by the alarm (job-alarm.mjs): a job may start on time and still never succeed.
-  // Backup: the roadmap warns at 20 h, which needs two runs a day. The other two run daily: a day plus a late start.
+  // Backup: the roadmap warns at 20 h, which needs two runs a day. The others run daily: a day plus a late start.
   { workflow: "purge-db.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800, manualUntilScheduled: true },
   { workflow: "db-backup.yml", maxGapMinutes: 1200, maxSuccessAgeMinutes: 1200, manualUntilScheduled: true },
+  { workflow: "record-dates.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800 },
   { workflow: "store-readback.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800, manualUntilScheduled: true },
 ];
 

@@ -1,7 +1,7 @@
 # Store readback
 
 YL-030 (WEB-195, 219, 220). One run reads everything the stores show about our products and compares it with our records.
-It only reads public pages: no account, no secret, nothing written. **The daily timer is off.**
+It only reads public pages: no account, no secret, nothing written. **The daily timer is off.** The last days of the records are watched already: `record-dates.yml`, every day, without asking a store (`--dates`).
 
 ## What one run reads
 
@@ -79,8 +79,10 @@ Then, in one change:
 3. `.github/ci/test-store-readback.py`: turn the "manual only" test around (`assertIn` instead of `assertNotIn` for `schedule`).
 4. The sentences that say it is off: the header of the workflow, the top and this section here, `registry-expiry.md`
    (clock 2) and `runbook.md` (section 4).
+5. `.github/workflows/record-dates.yml` goes out, with its lines in `job-heartbeat.mjs`, `job-alarm.mjs`, `cut-over-triggers.mjs`,
+   `settings.md`, `job-alarms.md`, `components-and-exceptions.md` and the tests: it watches the last days only until this timer does.
 
-The first timed run is read by a person. **Way back:** put the `#` back and undo 2 to 4; nothing else depends on it.
+The first timed run is read by a person. **Way back:** put the `#` back and undo 2 to 5; nothing else depends on it.
 
 **Who hears of a red run.** GitHub notifies the account that last changed the `cron` line, by mail if that account has mail for
 Actions switched on. Once the alarms of `job-alarms.md` are on, the private alarm tells the responsible person too, when no

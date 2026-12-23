@@ -23,7 +23,7 @@ Apart from the verdicts: a record that ends within `renewal.warnDays` days makes
 No script moves a date, and a date without evidence of its own day is refused (docs/operations/store-readback.md).
 
 Exit 0: everything right, nothing to renew. 1: anything else. 2: a file is invalid.
-Usage: python3 -I scripts/release/store-readback.py [--dry-run] [--report FILE] [--public]
+Usage: python3 -I scripts/release/store-readback.py [--dry-run | --dates] [--report FILE] [--public]
   --dry-run  checks both files and prints the targets; no network.
   --report   also writes the full report to FILE. Keep it outside this public repository.
   --public   (always on in GitHub Actions) the log is public: what is not right is counted, not named.
@@ -612,6 +612,15 @@ def _cell(text):
     return re.sub(r"\s+", " ", str(text)).replace("|", "/")
 
 
+def render_renewal(renew, renewal, today):
+    """The records to renew, in the words both reports use; empty when there is nothing to do."""
+    if not renew:
+        return []
+    return [f"### To renew ({len(renew)})", "",
+            f"Evidence from {renewal['evidenceFrom']}; checked and entered by {renewal['renewedBy']}. A date alone is never moved.", "",
+            *(f"- {day}: {name}{' (ended)' if parse_date(day) < today else ''}" for day, name in renew), ""]
+
+
 def render_summary(rows, today, renew=(), renewal=None, lost=(), public=False):
     """The report. In public everything that is not right is only counted: which target differs or does not answer, and
     how, belongs into no public log. The reasons of the unread ones are totals: they tell a refused reader from the rest."""
@@ -631,16 +640,14 @@ def render_summary(rows, today, renew=(), renewal=None, lost=(), public=False):
         lines.append("")
     if lost:
         lines += [f"No result for: {', '.join(lost)}", ""]
-    if renew:
-        lines += [f"### To renew ({len(renew)})", "",
-                  f"Evidence from {renewal['evidenceFrom']}; checked and entered by {renewal['renewedBy']}. A date alone is never moved.", ""]
-        lines += [f"- {day}: {name}{' (ended)' if parse_date(day) < today else ''}" for day, name in renew] + [""]
+    lines += render_renewal(renew, renewal, today)
     return "\n".join(lines)
 
 
 def main(argv=None, fetch=http_get, now=None, sleep=time.sleep):
     parser = argparse.ArgumentParser(description="Compare public store records with the manifest.")
     parser.add_argument("--dry-run", action="store_true", help="validate the files only; no network")
+    parser.add_argument("--dates", action="store_true", help="only say which records end within the warning days; no network")
     parser.add_argument("--manifest", default=DEFAULT_MANIFEST)
     parser.add_argument("--registry", default=DEFAULT_REGISTRY)
     parser.add_argument("--report", help="also write the full report to this file (outside the public repository)")
@@ -659,6 +666,15 @@ def main(argv=None, fetch=http_get, now=None, sleep=time.sleep):
         print(f"manifest or registry invalid: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
     absent = [t for t in targets if t.kind == "missing"]
+    if args.dates:
+        first = min(day for _, day in dated_records(manifest, registry))
+        summary = "\n".join(["## Records that end soon", "", f"Istanbul date {today.isoformat()}. The first last day is {first}. No store was asked.", "",
+                             *(render_renewal(renew, manifest["renewal"], today) or ["Nothing to renew.", ""])])
+        print(summary)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+                handle.write(summary)
+        return 1 if renew else 0
     if args.dry_run:
         print(f"manifest ok: {len(targets)} targets, Istanbul date {today.isoformat()}, no network")
         for target in targets:
