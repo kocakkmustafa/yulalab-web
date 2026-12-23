@@ -81,6 +81,10 @@
   "production": {
    "mean_seconds_per_test": 0.721,
    "files": {
+    "page-transition.spec.ts": {
+     "tests": 3,
+     "seconds": 12.0
+    },
     "a11y-all-routes.spec.ts": {
      "tests": 3,
      "seconds": 177.1
