@@ -113,3 +113,11 @@ With gzip tr, en and id are below 40 KB and eleven languages stay above it (40.1
 - 19 KB of animation code are fetched after hydration; the section above moves them behind the load event.
 
 The framework part cannot be taken out, only made up for. Largest parts of our own in the first load: next-intl 13 KB (most of it the parser for plural rules), and with the 3D opening on the wheel scrolling of `useSmoothScroll.ts` (about 8 KB). The limits in `scripts/quality/js-budget.mjs` are lowered to today's size plus about 5 %, and the page with the 3D opening has a limit for the first time.
+
+## 2026-12-23: what a page carries only once (YL-041)
+
+Calculated from a finished build, not yet measured in a speed run:
+- The structured data stands in the HTML and no longer in the page data beside it (`StructuredData.tsx`). Repeated class lists of the home scenes have one name each (`home-…` in `globals.css`). `/` goes from 41.7 to about 39.5 KB with the 3D opening on, `/en` from 40.2 to about 38 KB; German stays just above 40 KB and Hindi at about 43 KB with gzip. The style sheet grows by about 0.8 KB, once for all pages.
+- The browser fills the gaps of its texts with `src/i18n/format-message.browser.ts` instead of the full message parser: 9.0 KB less script on every page. The server keeps the parser.
+
+Why the modelled largest paint was 8 to 245 ms over 2500 with the opening off (run of 2026-12-22): the model counts every byte that arrives before the paint, scripts included, about 5 ms per KB. On `/tr` about 180 ms of it are the redirect to `/`; the speed comparison therefore also models `/`. On `/en` and `/en/lab` it was the second typeface file. With the line really slowed down, all four pages were under 2500 ms.

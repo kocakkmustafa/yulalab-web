@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { compare, limitMet, loadReports, machineDifferences, machineOf, NUMBERS, PAGES, readReport, summary, toMarkdown } from "../scripts/speed-compare.mjs";
+import { compare, limitMet, loadReports, machineDifferences, machineOf, modelledBeside, NUMBERS, PAGES, readReport, summary, toMarkdown } from "../scripts/speed-compare.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOOL = path.join(ROOT, "scripts/speed-compare.mjs");
@@ -88,7 +88,10 @@ describe("speed comparison", () => {
   it("expects exactly the pages the two tools measure, and refuses any other", () => {
     const own = readFileSync(path.join(ROOT, "scripts/lighthouse.mjs"), "utf8");
     const list = (name: string) => new RegExp(`arg\\("${name}", "([^"]+)"\\)`).exec(own)![1].split(",");
-    expect(PAGES.modelled).toEqual(["mobile", "desktop"].flatMap((preset) => list("routes").map((asked) => ({ preset, asked }))));
+    // "/" on the phone comes from this script; everything else is the list of lighthouse.mjs.
+    expect(PAGES.modelled).toEqual([{ preset: "mobile", asked: "/" }, ...["mobile", "desktop"].flatMap((preset) => list("routes").map((asked) => ({ preset, asked })))]);
+    expect(modelledBeside("/tmp/speed/new/applied-2")).toBe("/tmp/speed/new/modelled-2");
+    expect(modelledBeside("/tmp/speed/new/other")).toBeNull();
     expect(list("presets")).toEqual(["mobile", "desktop"]);
     expect(PAGES.applied.map((p: { asked: string }) => p.asked)).toEqual(["/", "/tr", "/en", "/en/lab"]);
     expect(() => compare(runs("new", [1]).map((r) => ({ ...r, asked: "/de" })), { old: machine, new: machine }, { modelled: 1 })).toThrow("page not on the list");
@@ -125,7 +128,7 @@ describe("speed comparison", () => {
         write(`${state}/modelled-2/raw/en-mobile-2-failed.json`, { runtimeError: { code: "NO_NAVSTART" } });
         write(`${state}/modelled-2/results.json`, {});
       }
-      expect(loadReports(dir)).toHaveLength(32);
+      expect(loadReports(dir)).toHaveLength(36);
       expect(run().status).toBe(0);
       expect(readFileSync(path.join(dir, "comparison.md"), "utf8")).toContain("| applied | mobile | / | LCP ms |");
       for (const state of ["old", "new"]) rmSync(path.join(dir, state, "applied-1/raw/enlab-mobile-1.json"));

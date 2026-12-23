@@ -15,7 +15,9 @@
  * sonradan küçülmesi payı karşıladı, limitler gevşetilmedi).
  * YL-041 (2026-12-23): the two first-load limits were lowered from 200000 and 198000. Their 15 % margin was measured on
  * Next 15 and left room for about 24 KB of new code unseen. Finished build add1b7db: / 175523 B, /projects 185238 B;
- * the limits are these plus about 5 %. They are only ever lowered: what does not fit loads after the first view
+ * the limits were these plus about 5 %. Later that day both came down by 12000, because the message parser left the
+ * browser files (src/i18n/format-message.browser.ts): a build in which it is back is over the limit of the home page.
+ * They are only ever lowered: what does not fit loads after the first view
  * (src/lib/after-first-view.ts) or makes room elsewhere. The home page with the 3D opening on has its own limit in
  * e2e/experience-first-view.spec.ts, because this script runs on the build with the opening off.
  * The total of all files keeps its old rule: base x 1.15.
@@ -32,8 +34,8 @@ const MARGIN = 1.15;
 const roundUp = (n) => Math.ceil(n / 1000) * 1000;
 const BASELINE_TOTAL = 695758;
 const DEFAULTS = {
-  home: 184000,
-  projects: 194000,
+  home: 172000,
+  projects: 182000,
   total: roundUp(BASELINE_TOTAL * MARGIN),
 };
 

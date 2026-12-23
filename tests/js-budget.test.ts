@@ -54,14 +54,14 @@ describe("js-budget script", () => {
   it("stops the first load of either page at its own limit, which is never above the first one (YL-041)", () => {
     const limits = [...run().stdout.matchAll(/ilk yük JS .*? \/ (\d+) B/g)].map((m) => Number(m[1]));
     expect(limits).toHaveLength(2);
-    expect(limits[0]).toBeLessThanOrEqual(184_000);
-    expect(limits[1]).toBeLessThanOrEqual(194_000);
+    expect(limits[0]).toBeLessThanOrEqual(172_000);
+    expect(limits[1]).toBeLessThanOrEqual(182_000);
     const heavy = mkdtempSync(path.join(tmpdir(), "js-budget-heavy-"));
     try {
       mkdirSync(path.join(heavy, "static/chunks"), { recursive: true });
       mkdirSync(path.join(heavy, "server/app/en"), { recursive: true });
-      // 190 KB that do not compress: under the limit of /projects, over the limit of the home page.
-      writeFileSync(path.join(heavy, "static/chunks/big.js"), randomBytes(190_000));
+      // 177 KB that do not compress: under the limit of /projects, over the limit of the home page.
+      writeFileSync(path.join(heavy, "static/chunks/big.js"), randomBytes(177_000));
       const page = '<html><head><script src="/_next/static/chunks/big.js"></script></head></html>';
       writeFileSync(path.join(heavy, "server/app/en.html"), page);
       writeFileSync(path.join(heavy, "server/app/en/projects.html"), page);

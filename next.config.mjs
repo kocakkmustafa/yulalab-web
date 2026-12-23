@@ -121,6 +121,9 @@ export function buildShaAtBuild(source = process.env) {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // YL-041: the browser fills the gaps of its few texts itself; the parser for the whole message syntax stays on the
+  // server. Same name and place as the `precompile` option of next-intl uses, for the browser files only.
+  turbopack: { resolveAlias: { "use-intl/format-message": { browser: "./src/i18n/format-message.browser.ts" } } },
   reactStrictMode: true,
   // WEB-P2-01b: inline the Lab demo flags at build. Pages revalidate (ISR) at
   // runtime where Netlify's toml env is not present; without inlining a

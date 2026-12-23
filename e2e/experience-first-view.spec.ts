@@ -132,7 +132,7 @@ test("opening card, scripts never arrive: the main link opens the linear documen
 
 // YL-041: scripts named in the HTML of the home page, counted like scripts/quality/js-budget.mjs does for the build with
 // the opening off. Finished build 9bfd37c4: 214209 B. Only ever lowered; the 3D file itself is asked for later.
-const FIRST_LOAD_LIMIT = 220_000;
+const FIRST_LOAD_LIMIT = 209_000;
 test("first load of the home page with the 3D opening: scripts stay under their limit", async ({ request }) => {
   const html = await (await request.get("/en")).text();
   const files = new Set([...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0])

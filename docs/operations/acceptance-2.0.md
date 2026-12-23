@@ -61,7 +61,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Row | Threshold | Status |
 |---|---|---|
 | Home HTML size | under 40 KB | open: WEB-008 (not verified; only the JS budget is gated) |
-| JS byte budget | first load: home 184000 B, projects 194000 B, home with the 3D opening 220000 B (`e2e/experience-first-view.spec.ts`); total 695758 B baseline plus margin (`scripts/quality/js-budget.mjs`) | met as a regression guard, first-load caps = finished build of 2026-12-22 plus 3 to 5 % (CI step "JS byte budget from built output"; `tests/js-budget.test.ts`) |
+| JS byte budget | first load: home 172000 B, projects 182000 B, home with the 3D opening 209000 B (`e2e/experience-first-view.spec.ts`); total 695758 B baseline plus margin (`scripts/quality/js-budget.mjs`) | met as a regression guard, first-load caps = finished build of 2026-12-22 plus 3 to 5 %, less the message parser that left the browser files on 2026-12-23 (CI step "JS byte budget from built output"; `tests/js-budget.test.ts`) |
 | Pages are static, no revalidate | enforced | met (`scripts/verify-render-mode.mjs`, CI step "Product render mode from built output") |
 | 1,000 concurrent users, API p95 500 ms read / 1 s write | load test on a test environment | open: no roadmap row (not verified; no load test exists in the repo). Pages are static; only forms and `/api` are dynamic. H1 decides "not applicable with reason" or a ticket |
 | Cold start 2.5-4 s | app start time | not applicable: the site is static pages, there is no app cold start; web LCP is the measure (row above / WEB-008) |
