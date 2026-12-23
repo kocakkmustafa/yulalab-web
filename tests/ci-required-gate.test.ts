@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -53,6 +53,7 @@ const EXPECTED_SCRIPT = [
   "w8 = os.environ['W8_RESULT']",
   "osv = os.environ['OSV_RESULT']",
   "gitleaks = os.environ['GITLEAKS_RESULT']",
+  "measurement = os.environ['MEASUREMENT_RESULT']",
   "print('production-mode result=' + production)",
   "print('unit result=' + unit)",
   "print('production-e2e-gate result=' + e2e)",
@@ -60,6 +61,7 @@ const EXPECTED_SCRIPT = [
   "print('w8-regression-gate result=' + w8)",
   "print('osv-scanner result=' + osv)",
   "print('gitleaks result=' + gitleaks)",
+  "print('measurement-e2e result=' + measurement)",
   "if w8 != 'success':",
   "    raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression-gate result=' + w8)",
   "if w8_unit != 'success':",
@@ -74,7 +76,9 @@ const EXPECTED_SCRIPT = [
   "    raise SystemExit('OSV_SCANNER_NOT_GREEN: job osv-scanner result=' + osv)",
   "if gitleaks != 'success':",
   "    raise SystemExit('GITLEAKS_NOT_GREEN: job gitleaks result=' + gitleaks)",
-  "print('All seven jobs are success.')",
+  "if measurement != 'success':",
+  "    raise SystemExit('MEASUREMENT_E2E_NOT_GREEN: job measurement-e2e result=' + measurement)",
+  "print('All eight jobs are success.')",
   "",
 ].join("\n");
 
@@ -103,9 +107,9 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(jobKey(gate, "name")).toBe(REQUIRED_NAME);
   });
 
-  it("if always(), needs yedi işi tutar, continue-on-error yok, atlanamaz", () => {
+  it("if always(), needs sekiz işi tutar, continue-on-error yok, atlanamaz", () => {
     expect(jobKey(gate, "if")).toBe("${{ always() }}");
-    expect(jobKey(gate, "needs")).toBe("[production-mode, unit, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks]");
+    expect(jobKey(gate, "needs")).toBe("[production-mode, unit, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks, measurement-e2e]");
     expect(gate).not.toMatch(/continue-on-error/);
     expect(jobKey(gate, "timeout-minutes")).toBe("5");
     expect(gate).not.toMatch(/actions\/checkout|pnpm install/);
@@ -119,7 +123,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
       expect(Object.keys(step)).not.toContain("uses");
       expect(Object.keys(step)).not.toContain("if");
     }
-    expect(gateJob.needs).toEqual(["production-mode", "unit", "production-e2e-gate", "w8-unit", "w8-regression-gate", "osv-scanner", "gitleaks"]);
+    expect(gateJob.needs).toEqual(["production-mode", "unit", "production-e2e-gate", "w8-unit", "w8-regression-gate", "osv-scanner", "gitleaks", "measurement-e2e"]);
     expect(gateJob.if).toBe("${{ always() }}");
   });
 
@@ -197,6 +201,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(gate).toMatch(/^ {8}E2E_RESULT: \$\{\{ needs\.production-e2e-gate\.result \}\}$/m);
     expect(gate).toMatch(/^ {8}OSV_RESULT: \$\{\{ needs\.osv-scanner\.result \}\}$/m);
     expect(gate).toMatch(/^ {8}GITLEAKS_RESULT: \$\{\{ needs\.gitleaks\.result \}\}$/m);
+    expect(gate).toMatch(/^ {8}MEASUREMENT_RESULT: \$\{\{ needs\.measurement-e2e\.result \}\}$/m);
     const envBlock = gate.match(/^ {6}env:\n((?: {8}.*\n)+)/m)?.[1] ?? "";
     expect(envBlock.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
@@ -205,6 +210,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(envBlock.match(/^ {8}E2E_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}OSV_RESULT:/gm)).toHaveLength(1);
     expect(envBlock.match(/^ {8}GITLEAKS_RESULT:/gm)).toHaveLength(1);
+    expect(envBlock.match(/^ {8}MEASUREMENT_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}PRODUCTION_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}W8_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}UNIT_RESULT:/gm)).toHaveLength(1);
@@ -212,9 +218,10 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(gate.match(/^ {8}E2E_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}OSV_RESULT:/gm)).toHaveLength(1);
     expect(gate.match(/^ {8}GITLEAKS_RESULT:/gm)).toHaveLength(1);
-    // env bloğunda (yorum satırları hariç) tam yedi anahtar vardır.
-    expect(envBlock.trimEnd().split("\n").filter((l) => !/^\s*#/.test(l))).toHaveLength(7);
-    // Ayrıştırılmış YAML: env tam bu yedi anahtardır (başka anahtar ya da değer yok); iş düzeyinde env de yok.
+    expect(gate.match(/^ {8}MEASUREMENT_RESULT:/gm)).toHaveLength(1);
+    // env bloğunda (yorum satırları hariç) tam sekiz anahtar vardır.
+    expect(envBlock.trimEnd().split("\n").filter((l) => !/^\s*#/.test(l))).toHaveLength(8);
+    // Ayrıştırılmış YAML: env tam bu sekiz anahtardır (başka anahtar ya da değer yok); iş düzeyinde env de yok.
     expect(stepsOf(gateJob)[0].env).toEqual({
       PRODUCTION_RESULT: "${{ needs.production-mode.result }}",
       UNIT_RESULT: "${{ needs.unit.result }}",
@@ -223,6 +230,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
       W8_RESULT: "${{ needs.w8-regression-gate.result }}",
       OSV_RESULT: "${{ needs.osv-scanner.result }}",
       GITLEAKS_RESULT: "${{ needs.gitleaks.result }}",
+      MEASUREMENT_RESULT: "${{ needs.measurement-e2e.result }}",
     });
     expect(Object.keys(gateJob)).not.toContain("env");
   });
@@ -286,15 +294,24 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(`${parsedScript}\n`).toBe(EXPECTED_SCRIPT);
   });
 
-  it.each(cases)("production=$production unit=$unit w8=$w8 e2e=$e2e w8Unit=$w8Unit osv=$osv gitleaks=$gitleaks", ({ production, unit, w8, e2e, w8Unit, osv, gitleaks }) => {
+  // YL-079c: the choice in a browser is waited for too: anything but success turns the check red, alone and beside another red job.
+  const withMeasurement = [
+    ...cases.map((c) => ({ ...c, measurement: "success" })),
+    ...results.filter((r) => r !== "success").flatMap((measurement) => [
+      { ...ok, unit: "success", osv: "success", gitleaks: "success", measurement },
+      { ...ok, unit: "success", osv: "success", gitleaks: "failure", measurement },
+    ]),
+  ];
+
+  it.each(withMeasurement)("production=$production unit=$unit w8=$w8 e2e=$e2e w8Unit=$w8Unit osv=$osv gitleaks=$gitleaks measurement=$measurement", ({ production, unit, w8, e2e, w8Unit, osv, gitleaks, measurement }) => {
     // Every state runs exactly the pinned script text (a changed script turns every state red).
     expect(script).toBe(EXPECTED_SCRIPT);
     const r = spawnSync("python3", ["-I", "-"], {
       input: script,
       encoding: "utf8",
-      env: { ...process.env, PRODUCTION_RESULT: production, UNIT_RESULT: unit, W8_RESULT: w8, E2E_RESULT: e2e, W8_UNIT_RESULT: w8Unit, OSV_RESULT: osv, GITLEAKS_RESULT: gitleaks },
+      env: { ...process.env, PRODUCTION_RESULT: production, UNIT_RESULT: unit, W8_RESULT: w8, E2E_RESULT: e2e, W8_UNIT_RESULT: w8Unit, OSV_RESULT: osv, GITLEAKS_RESULT: gitleaks, MEASUREMENT_RESULT: measurement },
     });
-    const green = [production, unit, w8, e2e, w8Unit, osv, gitleaks].every((r) => r === "success");
+    const green = [production, unit, w8, e2e, w8Unit, osv, gitleaks, measurement].every((r) => r === "success");
     expect(r.status === 0).toBe(green);
     expect(r.stdout).toContain(`production-mode result=${production}`);
     expect(r.stdout).toContain(`unit result=${unit}`);
@@ -303,6 +320,7 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     expect(r.stdout).toContain(`production-e2e-gate result=${e2e}`);
     expect(r.stdout).toContain(`osv-scanner result=${osv}`);
     expect(r.stdout).toContain(`gitleaks result=${gitleaks}`);
+    expect(r.stdout).toContain(`measurement-e2e result=${measurement}`);
     if (w8 !== "success") expect(r.stderr).toContain(`W8_REGRESSION_MODE_NOT_GREEN: job w8-regression-gate result=${w8}`);
     else if (w8Unit !== "success") expect(r.stderr).toContain(`W8_UNIT_NOT_GREEN: job w8-unit result=${w8Unit}`);
     else if (production !== "success") expect(r.stderr).toContain(`PRODUCTION_MODE_NOT_GREEN: job production-mode result=${production}`);
@@ -310,7 +328,8 @@ describe("zorunlu kapı: build-and-test ince kapıdır (WEB-242)", () => {
     else if (e2e !== "success") expect(r.stderr).toContain(`PRODUCTION_E2E_NOT_GREEN: job production-e2e-gate result=${e2e}`);
     else if (osv !== "success") expect(r.stderr).toContain(`OSV_SCANNER_NOT_GREEN: job osv-scanner result=${osv}`);
     else if (gitleaks !== "success") expect(r.stderr).toContain(`GITLEAKS_NOT_GREEN: job gitleaks result=${gitleaks}`);
-    else expect(r.stdout).toContain("All seven jobs are success.");
+    else if (measurement !== "success") expect(r.stderr).toContain(`MEASUREMENT_E2E_NOT_GREEN: job measurement-e2e result=${measurement}`);
+    else expect(r.stdout).toContain("All eight jobs are success.");
   });
 });
 
@@ -379,7 +398,7 @@ describe("production e2e: dört paralel shard + kapı (production-mode içinde d
     expect(steps[0].with).toMatchObject({ "persist-credentials": false, ref: "${{ github.event.pull_request.head.sha || github.sha }}" });
     expect(shard.env).toMatchObject({ EXPECTED_COMMIT: "${{ github.event.pull_request.head.sha || github.sha }}" });
     expect(shardRuns).toContain('test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"');
-    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "pnpm exec playwright install --with-deps chromium"]) expect(shardRuns).toContain(cmd);
+    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "bash .github/ci/install-chromium.sh"]) expect(shardRuns).toContain(cmd);
     expect(shardRuns.indexOf("pnpm build")).toBeLessThan(shardRuns.findIndex((r) => r.startsWith("pnpm exec playwright test")));
   });
 
@@ -501,7 +520,7 @@ describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => 
     expect(String(steps[0].uses)).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
     expect(steps[0].with).toMatchObject({ "persist-credentials": false, ref: "${{ github.event.pull_request.head.sha || github.sha }}" });
     expect(w8ShardRuns).toContain('test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"');
-    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "pnpm exec playwright install --with-deps chromium"]) expect(w8ShardRuns).toContain(cmd);
+    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "bash .github/ci/install-chromium.sh"]) expect(w8ShardRuns).toContain(cmd);
     expect(w8ShardRuns.indexOf("pnpm build")).toBeLessThan(w8ShardRuns.findIndex((r) => r.startsWith("pnpm exec playwright test")));
     expect(w8ShardRuns.filter((r) => /vitest/.test(r))).toEqual([]);
   });
@@ -819,6 +838,8 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(on.env).toMatchObject({ NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
     expect(String((on.env as Record<string, string>).YULA_BUILD_SHA)).toContain("github.sha"); // without it the build measures nothing
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=measurement-on ");
+    for (const key of ["needs", "if", "continue-on-error"]) expect(Object.keys(on)).not.toContain(key); // the required gate waits for it
+    expect(jobBlock("measurement-e2e")).not.toMatch(/continue-on-error/);
     expect(JSON.stringify(others)).not.toMatch(/NEXT_PUBLIC_(?:ATTRIBUTION|FIELD_SPEED)_ENABLED/);
   });
 
@@ -833,4 +854,85 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(weighted?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "26:242", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/mobile-results-shard-${{ matrix.shard }}.json" });
     expect(runs.join("\n")).toContain('--label "mobile e2e shard ${{ matrix.shard }}/2" --expect 1 playwright-report mobile-results-shard-${{ matrix.shard }}.json');
   });
+});
+
+describe("a slow package server costs a bounded time (YL-081f)", () => {
+  const INSTALL = "bash .github/ci/install-chromium.sh";
+  const NORMAL = "pnpm exec playwright install --with-deps chromium";
+  const script = path.resolve(import.meta.dirname, "../.github/ci/install-chromium.sh");
+  const MIRRORS = "http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\n";
+
+  it("the six browser jobs call the script and none calls playwright install itself", () => {
+    const browserJobs = Object.entries(jobs).filter(([, job]) => stepsOf(job).some((st) => st.run === INSTALL));
+    expect(browserJobs.map(([id]) => id).sort()).toEqual(["candidate-e2e", "leads-open-e2e", "measurement-e2e", "mobile-e2e", "production-e2e", "w8-regression"]);
+    expect(Object.values(jobs).flatMap(stepsOf).filter((st) => String(st.run ?? "").includes("playwright install"))).toEqual([]);
+  });
+
+  // Fake commands on the PATH; every call is logged.
+  const fakes: Record<string, string> = {
+    pnpm: `echo "pnpm $*" >> "$LOG"
+case "$*" in
+  *install-deps*) printf 'Missing system dependencies (2):\\n  fonts-a\\n  libb2.0\\n'; exit 1 ;;
+  *--with-deps*) exit "\${FINAL_EXIT:-0}" ;;
+esac`,
+    sudo: `echo "sudo $*" >> "$LOG"
+"$@"`,
+    timeout: `[ -z "\${SLOW:-}" ] || exit 124
+shift 3
+"$@"`,
+    "apt-get": `exit "\${APT_EXIT:-0}"`,
+    pgrep: `exit 1`,
+  };
+  const run = (env: Record<string, string> = {}, mirrorList: string | null = MIRRORS) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "chromium-"));
+    mkdirSync(path.join(dir, "bin"));
+    for (const [name, body] of Object.entries(fakes)) writeFileSync(path.join(dir, "bin", name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
+    const mirrors = path.join(dir, "apt-mirrors.txt");
+    if (mirrorList !== null) writeFileSync(mirrors, mirrorList);
+    writeFileSync(path.join(dir, "log"), "");
+    const r = spawnSync("bash", [script], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APT_MIRRORS: mirrors, LOG: path.join(dir, "log"), ...env },
+    });
+    const result = { status: r.status, out: r.stdout, calls: readFileSync(path.join(dir, "log"), "utf8"), mirrors: existsSync(mirrors) ? readFileSync(mirrors, "utf8") : null };
+    rmSync(dir, { recursive: true, force: true });
+    return result;
+  };
+
+  it("normal: the named packages are only downloaded, then the unchanged command; the mirror list stays", () => {
+    const r = run();
+    expect(r.status).toBe(0);
+    expect(r.out).toMatch(/install-chromium: normal server, \d+ s/);
+    expect(r.calls).toContain("apt-get install -y --no-install-recommends --download-only fonts-a libb2.0\n");
+    expect(r.calls).toContain("pnpm exec playwright install chromium\n");
+    expect(r.calls.trim().split("\n").at(-1)).toBe(NORMAL);
+    expect(r.mirrors).toBe(MIRRORS);
+  }, 30000);
+
+  it("a slow or failing first server: the azure line goes, then the unchanged command", () => {
+    for (const env of [{ SLOW: "1" }, { APT_EXIT: "100" }] as Record<string, string>[]) {
+      const r = run(env);
+      expect(r.status).toBe(0);
+      expect(r.out).toMatch(/install-chromium: other server, \d+ s/);
+      expect(r.mirrors).toBe("https://archive.ubuntu.com/ubuntu/\tpriority:2\n");
+      expect(r.calls).toContain(NORMAL);
+    }
+  }, 30000);
+
+  it("no mirror file, or no other mirror in it: nothing is changed", () => {
+    const only = "http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n";
+    for (const list of [null, only]) {
+      const r = run({ SLOW: "1" }, list);
+      expect(r.status).toBe(0);
+      expect(r.out).toContain("normal server");
+      expect(r.mirrors).toBe(list);
+      expect(r.calls).not.toContain("tee");
+      expect(r.calls).toContain(NORMAL);
+    }
+  }, 30000);
+
+  it("the unchanged command decides: red gives red", () => {
+    expect(run({ FINAL_EXIT: "1" }).status).toBe(1);
+    expect(run({ FINAL_EXIT: "1", SLOW: "1" }).status).toBe(1);
+  }, 30000);
 });

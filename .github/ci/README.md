@@ -40,7 +40,7 @@ shards (flag-on build, identical command plus `--shard=N/4`, one JSON report per
 unless the shards were `success`, exactly four reports exist with shard identities 1, 2, 3, 4 of 4, and the summed stats
 have `expected > 0` and zero unexpected/flaky/skipped (no CSS check: W8 had none; `e2e/experience.spec.ts` is configured `parallel`, not one serial group, so `--shard` can split its tests while `--workers=1` still runs them one at a time), and the four W8 unit files with their
 zero-skip check run once in their own job `w8-unit`. The required `build-and-test` check needs `production-mode`,
-`unit` (YL-081: the unit tests with PostgreSQL, split out of `production-mode`; since YL-081e two shards `unit-shard`, each with its own PostgreSQL, and the job `unit` judges both reports together: exactly two, the coverage floor, zero skipped, and every test file of the tree in exactly one shard), `production-e2e-gate`, `w8-unit`, `w8-regression-gate` and the two security scans `osv-scanner` and `gitleaks`. Local E2E uses port 4189;
+`unit` (YL-081: the unit tests with PostgreSQL, split out of `production-mode`; since YL-081e two shards `unit-shard`, each with its own PostgreSQL, and the job `unit` judges both reports together: exactly two, the coverage floor, zero skipped, and every test file of the tree in exactly one shard), `production-e2e-gate`, `w8-unit`, `w8-regression-gate`, the two security scans `osv-scanner` and `gitleaks`, and `measurement-e2e` (YL-079c: the visitor's choice with both switches on). Local E2E uses port 4189;
 `YULA_E2E_PORT` may select another isolated local port. Public URL reachability
 is intentionally not requested. Every assertion remains in the baseline
 test suites; local/browser results do not establish canonical hostname or
@@ -454,3 +454,13 @@ The three sharded e2e jobs therefore set `PWTEST_SHARD_WEIGHTS` (a Playwright va
 Guard: `tests/ci-shard-balance.test.ts` lists the real tests of each project with the job's own weights and checks (1) every test is in exactly one shard (new files included), (2) the slice sizes follow the weights (within 5 tests: a `serial` spec file is one group and moves whole), (3) the slowest shard is at most 25 percent above the mean, using the measured seconds of `shard-durations.json` (a file not in it counts at the project mean), (4) the weights in `ci.yml` match the shard count. When (2) fails after tests were added, the test prints suggested weights; put them into `ci.yml`. Refresh `shard-durations.json` from the job logs (`Slowest tests` / list reporter times) of a newer main run when the numbers drift.
 
 Room: the 162 W8 browser tests of YL-043 and the `candidate-e2e` job of YL-045 come with their own branches. New tests are spread in proportion to the weights; if W8 shards pass about 8 minutes, add a fifth shard (matrix, `--shard`, gate identity list and this table) instead of raising a limit.
+
+## Chromium and its Ubuntu packages (YL-081f)
+
+On 2026-12-23 the Ubuntu package server delivered 65 kB/s and `playwright install --with-deps` took 467 s instead of 26 s. The six browser jobs now run `.github/ci/install-chromium.sh`:
+
+1. It downloads the browser and, at the same time, gives the package download about 70 s (`apt-get update`, then `apt-get install --download-only` of the packages Playwright names). Only downloading is cut off, never a running `dpkg`.
+2. If that is too slow or fails, it removes the azure mirror from `/etc/apt/apt-mirrors.txt`, so another server of the list serves.
+3. It always ends with the unchanged `playwright install --with-deps chromium`, which alone decides the installed set and the result of the step.
+
+The packages come from Ubuntu with apt's signature check; nothing is cached. The log line says `normal server` or `other server` and the seconds. The second try has no bound of its own.

@@ -16,6 +16,7 @@ const request = (init: { host?: string; cookie?: string; body?: string; site?: s
 };
 const text = async (init: Parameters<typeof request>[0]) => (await GET(request(init))).text();
 const OURS = "Path=/; Max-Age=31536000; SameSite=Lax; Domain=yulalab.com; Secure";
+const OLD_GONE = "yula_uncounted=; Path=/; Max-Age=0; SameSite=Lax; Domain=yulalab.com; Secure";
 const back = (response: Response) => response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");
 
 beforeEach(() => {
@@ -29,7 +30,7 @@ describe("/api/events/opt-out", () => {
     expect(await text({ query: "?lang=en" })).toContain(MEASUREMENT_TEXTS.en.nowNone);
     const yes = await POST(request({ body: "visits=yes&lang=en" }));
     expect([yes.status, yes.headers.get("location")]).toEqual([303, "/api/events/opt-out?lang=en"]);
-    expect(yes.headers.getSetCookie()).toEqual([`yula_count_visits=yes; ${OURS}`]);
+    expect(yes.headers.getSetCookie()).toEqual([`yula_count_visits=yes; ${OURS}`, OLD_GONE]);
     expect(requestAllows(new Headers({ cookie: back(yes) }), "visits")).toBe(true);
     expect(requestAllows(new Headers({ cookie: back(yes) }), "speed")).toBe(false);
     const shown = await GET(request({ cookie: `NEXT_LOCALE=en; ${back(yes)}` }));
@@ -38,7 +39,7 @@ describe("/api/events/opt-out", () => {
     expect(html).toContain(MEASUREMENT_TEXTS.en.nowYes);
     expect(html).toContain(MEASUREMENT_TEXTS.en.nowNone);
     const no = await POST(request({ body: "visits=no&speed=no", cookie: back(yes) }));
-    expect(no.headers.getSetCookie()).toEqual([`yula_count_visits=no; ${OURS}`, `yula_count_speed=no; ${OURS}`]);
+    expect(no.headers.getSetCookie()).toEqual([`yula_count_visits=no; ${OURS}`, OLD_GONE, `yula_count_speed=no; ${OURS}`]);
     expect(requestAllows(new Headers({ cookie: back(no) }), "visits")).toBe(false);
   });
 
@@ -81,9 +82,27 @@ describe("/api/events/opt-out", () => {
     }
   });
 
+  it("takes the old refusal as a no to the count alone, until a new answer to the count removes it", async () => {
+    const old = "yula_uncounted=1";
+    for (const cookie of [old, `yula_count_visits=yes; ${old}`, `${old}; yula_count_visits=yes`]) {
+      expect(requestAllows(new Headers({ cookie }), "visits"), cookie).toBe(false);
+    }
+    for (const other of ["yula_uncounted=", "yula_uncounted=0", "yula_uncounted=11", "xyula_uncounted=1"]) {
+      expect(requestAllows(new Headers({ cookie: `yula_count_visits=yes; ${other}` }), "visits"), other).toBe(true);
+    }
+    expect(requestAllows(new Headers({ cookie: `yula_count_speed=yes; ${old}` }), "speed")).toBe(true);
+    const html = await text({ query: "?lang=en", cookie: old });
+    const [count, speed] = html.split("<h2>").slice(1);
+    expect([count.includes(MEASUREMENT_TEXTS.en.nowNo), speed.includes(MEASUREMENT_TEXTS.en.nowNone)]).toEqual([true, true]);
+    expect((await POST(request({ body: "speed=yes", cookie: old }))).headers.getSetCookie()).toEqual([`yula_count_speed=yes; ${OURS}`]);
+    // Removed where it was set: on our domain, or on that host alone.
+    const local = await POST(request({ host: "localhost:3000", body: "visits=yes", cookie: old }));
+    expect(local.headers.getSetCookie()[1]).toBe("yula_uncounted=; Path=/; Max-Age=0; SameSite=Lax");
+  });
+
   it("uses our domain only on our own host, so a preview or a lookalike keeps the cookie to itself", async () => {
     for (const host of ["www.yulalab.com", "YULALAB.com"]) {
-      expect((await POST(request({ host, body: "visits=no" }))).headers.get("set-cookie")).toContain("Domain=yulalab.com");
+      expect((await POST(request({ host, body: "visits=no" }))).headers.getSetCookie()).toEqual([`yula_count_visits=no; ${OURS}`, OLD_GONE]);
     }
     for (const host of ["localhost:3000", "preview.example.dev", "yulalab.com.evil.example"]) {
       expect((await POST(request({ host, body: "visits=no" }))).headers.get("set-cookie")).not.toMatch(/Domain|Secure/);
