@@ -18,6 +18,7 @@ import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections"
 import { attributionEnabled } from "@/lib/analytics/client";
 import { fieldSpeedEnabled } from "@/lib/field-speed";
 import { livePrivacyNotice } from "@/lib/privacy-notice";
+import { withShareCard } from "@/lib/share-card";
 
 export async function generateMetadata({
   params,
@@ -26,14 +27,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Gizlilik", "Privacy"),
     description: text(locale, "Braavolabs, Burun Farkı ve LifeOS için gizlilik politikalarımız.", "Privacy policies for Braavolabs, Burun Farkı and LifeOS."),
     alternates: {
       canonical: isTR ? "/privacy" : `/${locale}/privacy`,
       languages: localeAlternates("/privacy"),
     },
-  };
+  });
 }
 
 export default async function PrivacyIndexPage({
