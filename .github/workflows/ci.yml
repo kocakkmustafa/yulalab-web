@@ -881,14 +881,14 @@ jobs:
     name: lint, typecheck, unit, Next build, localhost e2e, raw audit
     # WEB-242: the REQUIRED check (this name is bound to branch protection and does not change). A thin gate: no
     # checkout, no install. It needs production-mode (the work), unit (YL-081), production-e2e-gate, w8-unit, w8-regression-gate and
-    # (WEB-246) the two security scans osv-scanner and gitleaks, all running in parallel, and is red unless ALL ended exactly `success`. `always()`: whatever the result of any (failure,
+    # (WEB-246) the two security scans osv-scanner and gitleaks, and measurement-e2e (YL-079c), all running in parallel, and is red unless ALL ended exactly `success`. `always()`: whatever the result of any (failure,
     # cancelled, skipped), this job still runs and ends red; it is never skipped, and a skipped required check would count as passed.
-    needs: [production-mode, unit, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks]
+    needs: [production-mode, unit, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks, measurement-e2e]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-    - name: Gate — production-mode, unit, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner and gitleaks must all be success
+    - name: Gate — production-mode, unit, production-e2e-gate, w8-unit, w8-regression-gate, osv-scanner, gitleaks and measurement-e2e must all be success
       shell: bash
       env:
         PRODUCTION_RESULT: ${{ needs.production-mode.result }}
@@ -898,6 +898,7 @@ jobs:
         W8_RESULT: ${{ needs.w8-regression-gate.result }}
         OSV_RESULT: ${{ needs.osv-scanner.result }}
         GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
+        MEASUREMENT_RESULT: ${{ needs.measurement-e2e.result }}
       run: |
         python3 -I - <<'PY_REQUIRED_GATE'
         import os
@@ -908,6 +909,7 @@ jobs:
         w8 = os.environ['W8_RESULT']
         osv = os.environ['OSV_RESULT']
         gitleaks = os.environ['GITLEAKS_RESULT']
+        measurement = os.environ['MEASUREMENT_RESULT']
         print('production-mode result=' + production)
         print('unit result=' + unit)
         print('production-e2e-gate result=' + e2e)
@@ -915,6 +917,7 @@ jobs:
         print('w8-regression-gate result=' + w8)
         print('osv-scanner result=' + osv)
         print('gitleaks result=' + gitleaks)
+        print('measurement-e2e result=' + measurement)
         if w8 != 'success':
             raise SystemExit('W8_REGRESSION_MODE_NOT_GREEN: job w8-regression-gate result=' + w8)
         if w8_unit != 'success':
@@ -929,7 +932,9 @@ jobs:
             raise SystemExit('OSV_SCANNER_NOT_GREEN: job osv-scanner result=' + osv)
         if gitleaks != 'success':
             raise SystemExit('GITLEAKS_NOT_GREEN: job gitleaks result=' + gitleaks)
-        print('All seven jobs are success.')
+        if measurement != 'success':
+            raise SystemExit('MEASUREMENT_E2E_NOT_GREEN: job measurement-e2e result=' + measurement)
+        print('All eight jobs are success.')
         PY_REQUIRED_GATE
   deploy-gate:
     # WEB-057 / K-H1 / WEB-165: main ve release/2026-12'ye giden PR başlığında `[skip netlify]` ya da `release:` yoksa kırmızı.
@@ -1212,7 +1217,7 @@ jobs:
 
   measurement-e2e:
     # YL-079: the visitor's choice with the visit count and the speed measurement switched on. Both switches are read while
-    # building, so this needs a build of its own. Localhost only, no database. Not in build-and-test's needs: it gates nothing.
+    # building, so this needs a build of its own. Localhost only, no database. build-and-test needs it (YL-079c).
     name: Choice about counting and measuring (both switches on)
     runs-on: ubuntu-24.04
     timeout-minutes: 10

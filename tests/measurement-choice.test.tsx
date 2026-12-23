@@ -5,7 +5,7 @@ import { TrackView } from "@/components/common/TrackView";
 import { MeasurementChoice } from "@/components/layout/MeasurementChoice";
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
-import { CHOICE_COOKIES, type Purpose } from "@/lib/measurement-choice";
+import { CHOICE_COOKIES, choiceCookies, type Answer, type Purpose } from "@/lib/measurement-choice";
 
 /** YL-079, YL-103: the question in the browser. The server half is tests/visit-opt-out.test.ts. */
 const en = MEASUREMENT_TEXTS.en;
@@ -14,7 +14,7 @@ const posted: string[] = [];
 let answers = true;
 
 const set = (target: object, key: string, value: unknown) => Object.defineProperty(target, key, { configurable: true, value });
-const forget = () => { for (const name of Object.values(CHOICE_COOKIES)) document.cookie = `${name}=; path=/; max-age=0`; };
+const forget = () => { for (const name of [...Object.values(CHOICE_COOKIES), "yula_uncounted"]) document.cookie = `${name}=; path=/; max-age=0`; };
 const both: Purpose[] = ["visits", "speed"];
 
 const page = (purposes: Purpose[] = both) => render(
@@ -95,6 +95,59 @@ describe("before the choice", () => {
   });
 });
 
+describe("somebody who was taken out before there was a question", () => {
+  beforeEach(() => { document.cookie = "yula_uncounted=1; path=/"; });
+
+  it("is not asked about the count again, is not counted, and the tab keeps nothing", () => {
+    window.sessionStorage.setItem("yula.session", "a1".repeat(16));
+    page(["visits"]);
+    expect(panel()).toBeNull();
+    expect(window.sessionStorage).toHaveLength(0);
+    expect(sent).toEqual([]);
+    fireEvent.click(screen.getByText("footer"));
+    expect(screen.getByRole("button", { name: `${en.visits}: ${en.no}` }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("is still asked about the speed, and that answer leaves the old no in place", async () => {
+    page();
+    expect(screen.getByRole("region", { name: en.titleSpeed })).toBe(panel());
+    // No button that would answer for the count as well.
+    expect(within(panel()!).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([`${en.speed}: ${en.no}`, `${en.speed}: ${en.yes}`]);
+    await press(`${en.speed}: ${en.yes}`);
+    expect(posted).toEqual(["POST /api/events/opt-out speed=yes manual"]);
+    expect(document.cookie).toBe("yula_uncounted=1; yula_count_speed=yes");
+    expect([panel(), sent]).toEqual([null, []]);
+  });
+
+  it("sees both in the footer choice, with the old no marked", () => {
+    page();
+    fireEvent.click(screen.getByText("footer"));
+    expect(screen.getByRole("button", { name: en.yesBoth })).toBeTruthy();
+    expect(Array.from(document.querySelectorAll("[aria-pressed=true]"), (b) => b.getAttribute("aria-label"))).toEqual([`${en.visits}: ${en.no}`]);
+  });
+
+  it("a new no takes its place at once, without the server", async () => {
+    answers = false;
+    page(["visits"]);
+    fireEvent.click(screen.getByText("footer"));
+    await press(`${en.visits}: ${en.no}`);
+    expect(document.cookie).toBe("yula_count_visits=no");
+  });
+
+  it("can change it to a yes from the footer", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: { body: URLSearchParams }) => {
+      for (const [purpose, value] of init.body) {
+        for (const cookie of choiceCookies(purpose as Purpose, value as Answer, "localhost")) document.cookie = cookie;
+      }
+    }));
+    page(["visits"]);
+    fireEvent.click(screen.getByText("footer"));
+    await press(`${en.visits}: ${en.yes}`);
+    expect(document.cookie).toBe("yula_count_visits=yes");
+    expect(sent).toEqual(["/api/events"]);
+  });
+});
+
 describe("the answer", () => {
   it("yes to both: stored by the server, the open page is counted once, no more question", async () => {
     page();
@@ -135,10 +188,14 @@ describe("the answer", () => {
 
   it("each purpose alone: a yes to the speed is no yes to the count, and only the open one is still asked", async () => {
     page();
+    screen.getByRole("button", { name: `${en.speed}: ${en.yes}`, hidden: true }).focus();
     await press(`${en.speed}: ${en.yes}`);
     expect(document.cookie).toBe("yula_count_speed=yes");
     expect(sent).toEqual([]);
     expect(panel()?.dataset.measurementPanel).toBe("asking");
+    expect(screen.getByRole("region", { name: en.titleVisits })).toBe(panel());
+    expect(document.activeElement?.textContent).toBe(en.titleVisits); // the pressed button is gone, the focus is not
+    expect(screen.queryByRole("button", { name: en.yesBoth, hidden: true })).toBeNull();
     await press(`${en.visits}: ${en.no}`);
     expect(panel()).toBeNull();
     expect(sent).toEqual([]);
@@ -164,6 +221,31 @@ describe("the answer", () => {
 });
 
 describe("a page opened in advance", () => {
+  it("with a stored yes is counted when it is shown, once", () => {
+    document.cookie = "yula_count_visits=yes; path=/";
+    set(document, "prerendering", true);
+    page(["visits"]).unmount();
+    page(["visits"]); // drawn a second time while it still waits
+    expect(sent).toEqual([]);
+    Reflect.deleteProperty(document, "prerendering");
+    act(() => void document.dispatchEvent(new Event("prerenderingchange")));
+    act(() => void document.dispatchEvent(new Event("prerenderingchange")));
+    expect(sent).toEqual(["/api/events"]);
+  });
+
+  it("a no given elsewhere while it waited holds, and a yes afterwards counts the open page", () => {
+    document.cookie = "yula_count_visits=yes; path=/";
+    set(document, "prerendering", true);
+    page(["visits"]);
+    document.cookie = "yula_count_visits=no; path=/";
+    Reflect.deleteProperty(document, "prerendering");
+    act(() => void document.dispatchEvent(new Event("prerenderingchange")));
+    expect(sent).toEqual([]);
+    document.cookie = "yula_count_visits=yes; path=/";
+    act(() => void window.dispatchEvent(new Event("yula:choice")));
+    expect(sent).toEqual(["/api/events"]);
+  });
+
   it("is counted after a yes that came once it was shown", async () => {
     set(document, "prerendering", true);
     page();
