@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/cut-over-list.mjs",
   "publishedSha256": null,
-  "candidateSha256": "70d18cd81b798b3064eac2614362e20fde476b53cd06f151c86dc8e1c9c5424f",
+  "candidateSha256": "e93ea20505fd0feb95d141f5a16cc7339ac284f66cf0b73df0f163b8a75ba47a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 52: joined on main b526988f batch 54: joined on main b526988f | YL-079b: switch-on steps batch 60: joined on main f2236fc0 YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-083 (2026-12-23): names in plain text, options and line numbers compared too; the list of the day names no legal reader. YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 52: joined on main b526988f batch 54: joined on main b526988f | YL-079b: switch-on steps batch 60: joined on main f2236fc0 YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-083 (2026-12-23): names in plain text, options and line numbers compared too; the list of the day names no legal reader. YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions YL-104: projects list in the new look, behind a switch that is off"
 }
