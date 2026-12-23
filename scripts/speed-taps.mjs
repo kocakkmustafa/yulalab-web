@@ -4,8 +4,9 @@
  * Used by .github/workflows/speed-compare.yml; docs/operations/speed-comparison.md.
  *
  *   node <new>/scripts/speed-taps.mjs --out <dir>     run inside a built state; writes <dir>/raw/<page>.json
- *   node <new>/scripts/speed-taps.mjs --recording --out <dir>     no number that counts: one visit of the home page with the
- *                                                   browser's own recording, <dir>/home.trace.json, and what it read, home.json
+ *   node <new>/scripts/speed-taps.mjs --recording --out <dir>     no number that counts: one visit of the first page of the set
+ *                                                   (home, or projects) with the browser's own recording, <dir>/<set>.trace.json,
+ *                                                   and what it read, <set>.json
  *
  * Real touches and keys through the browser's own protocol (not events made by a script), a phone-sized page, the
  * processor slowed down four times as lighthouse.mjs does it. The number is the browser's Event Timing: from the touch
@@ -14,6 +15,8 @@
  *
  * Beside the number stands what it is made of (`parts`): waiting until the page takes the event, its own work, drawing until
  * the next frame, and the long frames of that time with their scripts. The number itself does not depend on it.
+ *
+ * SPEED_SET=projects (YL-104) visits the product list in three languages instead; default is `site`.
  *
  * A visit that breaks off is written with `inp: null` and the reason; speed-compare.mjs then calls the run incomplete.
  */
@@ -59,7 +62,11 @@ const changeLanguage = {
     await page.keyboard.press("ArrowDown");
     // Since YL-043 an arrow only looks through the languages: the list shows another one than the page has, and Enter opens
     // it. An older state changes the page at the arrow and gets no second key.
-    if (await list.evaluate((el) => el.value !== document.documentElement.lang)) await page.keyboard.press("Enter");
+    if (await list.evaluate((el) => el.value !== document.documentElement.lang)) {
+      // Enter can load a whole new document, and a report not handed out by then is lost: the answer to the arrow comes first.
+      await page.waitForTimeout(300);
+      await page.keyboard.press("Enter");
+    }
     await page.waitForFunction((lang) => document.documentElement.lang !== lang, before);
   },
 };
@@ -92,6 +99,28 @@ export const SCENARIOS = [
   { asked: "/projects", steps: [openMenu, changeLanguage] },
 ];
 
+/** YL-104: the product list in the new look and in today's; the same touches fit both. */
+const openProduct = {
+  name: "open a product",
+  run: async (page) => {
+    // The name in the first row, a link in both looks.
+    await page.locator("main a[href$='/projects/lifeos']").first().tap();
+    await page.waitForFunction(() => location.pathname.endsWith("/projects/lifeos"));
+  },
+};
+const LIST_SCENARIOS = ["/projects", "/en/projects", "/hi/projects"].map((asked) => ({
+  asked,
+  steps: [SCENARIOS[0].steps[0], openMenu, changeLanguage, openProduct],
+}));
+
+/** What is measured. `turkish` is asked for in Turkish and by speed-compare.mjs, `listed` are the pages lighthouse.mjs opens itself. */
+export const SETS = {
+  site: { turkish: "/", listed: ["/tr", "/en", "/en/lab"], routes: ["/", "/tr", "/en", "/en/lab"], desktop: true, scenarios: SCENARIOS, recorded: "home" },
+  projects: { turkish: "/projects", listed: ["/en/projects", "/hi/projects"], routes: ["/projects", "/en/projects", "/hi/projects"], desktop: false, scenarios: LIST_SCENARIOS, recorded: "projects" },
+};
+export const SET = process.env.SPEED_SET || "site";
+if (!Object.hasOwn(SETS, SET)) throw new Error("SPEED_SET: site or projects");
+
 /** Entries of the browser -> the slowest interaction in ms. */
 export function slowestInteraction(entries) {
   return Math.max(SHORTEST_MS, ...entries.filter((e) => e.interactionId > 0).map((e) => e.duration));
@@ -123,12 +152,34 @@ export function partsOf(entries, frames = []) {
   };
 }
 
-/** `counted`: the browser's own count of interactions. Fewer than planned = a touch never arrived. */
+/** `counted`: the browser's own count of interactions, for each step. None in a step = its touch never arrived. */
 export function readVisit(asked, { actions, planned, counted, shown }) {
-  const done = actions.map(({ name, entries, frames }) => ({ name, ms: slowestInteraction(entries), parts: partsOf(entries, frames) }));
-  const complete = done.length === planned && counted >= planned;
+  const done = actions.map(({ name, entries, frames, newDocument }) => ({ name, ms: slowestInteraction(entries), parts: partsOf(entries, frames), newDocument }));
+  const complete = done.length === planned && counted.length === planned && counted.every((n) => n > 0);
   return { asked, shown, inp: complete ? Math.max(...done.map((a) => a.ms)) : null, actions: done };
 }
+
+/**
+ * The browser counts anew in every document, and a step can load one. Keeps the last count of each document;
+ * `step()` gives what came since the step before, over all of them.
+ */
+export function interactionCounter() {
+  const documents = new Map();
+  let before = 0;
+  return {
+    read: (document, count) => { documents.set(document, Math.max(count, documents.get(document) ?? 0)); },
+    documents: () => documents.size,
+    step: () => {
+      const all = [...documents.values()].reduce((sum, n) => sum + n, 0);
+      const since = all - before;
+      before = all;
+      return since;
+    },
+  };
+}
+
+/** How many interactions the reports of a step belong to. */
+export const interactionsIn = (entries) => new Set(entries.filter((e) => e.interactionId > 0).map((e) => `${e.page} ${e.interactionId}`)).size;
 
 /** Runs in the page. */
 function longFrames() {
@@ -145,7 +196,9 @@ function longFrames() {
 async function visit(browser, devices, { asked, steps }) {
   const context = await browser.newContext({ ...devices["Pixel 7"], locale: "tr-TR" });
   const actions = [];
-  let shown = asked, counted = 0, reason;
+  const counter = interactionCounter();
+  const counted = [];
+  let shown = asked, reason;
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(30_000);
@@ -154,7 +207,10 @@ async function visit(browser, devices, { asked, steps }) {
     let entries = [];
     // Handed out at once, so that a full page change loses none.
     await page.exposeBinding("__speedTap", (_source, list) => { entries.push(...list); });
+    await page.exposeBinding("__speedCount", (_source, document, count) => { counter.read(document, count); });
     await page.addInitScript((durationThreshold) => {
+      // The last word of a document that is left.
+      addEventListener("pagehide", () => { window.__speedCount(performance.timeOrigin, performance.interactionCount ?? 0); });
       const send = (list) => window.__speedTap(list.map((e) => ({
         name: e.name, duration: e.duration, interactionId: e.interactionId ?? 0,
         startTime: e.startTime, processingStart: e.processingStart, processingEnd: e.processingEnd, page: performance.timeOrigin,
@@ -172,23 +228,33 @@ async function visit(browser, devices, { asked, steps }) {
     if (early) await page.evaluate(() => window.__speedPainted);
     else await page.waitForTimeout(2_500);
     shown = new URL(page.url()).pathname;
+    const readCount = async () => counter.read(...await page.evaluate(() => [performance.timeOrigin, performance.interactionCount ?? 0]));
+    await readCount();
     for (const step of steps) {
       entries = [];
+      const documents = counter.documents();
       await step.run(page);
       // Two frames for the answer, then time for the browser to report it. After an early tap the page also finishes loading.
       if (step.early) await page.waitForLoadState("load");
       await page.waitForTimeout(step.early ? 2_500 : 1_000);
       // All of this page: the frame a touch waits for can have begun before it. partsOf() picks by time. Without them the number still counts.
-      actions.push({ name: step.name, entries, frames: await page.evaluate(longFrames).catch(() => null) });
+      const frames = await page.evaluate(longFrames).catch(() => null);
+      await readCount();
+      // Then the number is the answer up to the moment the old document was left, not the loading of the new one. The last
+      // count of the old one is often lost on the way, its reports are not: they were handed out before.
+      const newDocument = counter.documents() > documents || undefined;
+      const since = counter.step();
+      counted.push(newDocument ? Math.max(since, interactionsIn(entries)) : since);
+      // The long frames of the old document went with it: not read, which is not the same as none.
+      actions.push({ name: step.name, entries, frames: newDocument ? null : frames, newDocument });
     }
-    counted = await page.evaluate(() => performance.interactionCount ?? 0);
   } catch (error) {
     reason = String(error?.message ?? error).split("\n")[0];
   } finally {
     await context.close();
   }
   const result = readVisit(asked, { actions, planned: steps.length, counted, shown });
-  return result.inp === null ? { ...result, reason: reason ?? `the browser counted ${counted} of ${steps.length} interactions` } : result;
+  return result.inp === null ? { ...result, reason: reason ?? `the browser counted no interaction for: ${steps.filter((_, i) => !(counted[i] > 0)).map((s) => s.name).join(", ")}` } : result;
 }
 
 /** What the recording holds: tasks, who asked for style and layout, samples of the running functions. */
@@ -197,9 +263,9 @@ const RECORDED = ["toplevel", "devtools.timeline", "disabled-by-default-devtools
 
 /** A recording slows the page down: its numbers stand outside raw/ and are never compared. */
 async function recordHome(browser, devices, out) {
-  await browser.startTracing(undefined, { path: path.join(out, "home.trace.json"), categories: RECORDED });
-  const result = await visit(browser, devices, SCENARIOS[0]).finally(() => browser.stopTracing());
-  writeFileSync(path.join(out, "home.json"), JSON.stringify(result, null, 2) + "\n");
+  await browser.startTracing(undefined, { path: path.join(out, `${SETS[SET].recorded}.trace.json`), categories: RECORDED });
+  const result = await visit(browser, devices, SETS[SET].scenarios[0]).finally(() => browser.stopTracing());
+  writeFileSync(path.join(out, `${SETS[SET].recorded}.json`), JSON.stringify(result, null, 2) + "\n");
 }
 
 async function main() {
@@ -221,10 +287,10 @@ async function main() {
     // The Chrome of the machine, the one lighthouse.mjs uses.
     browser = await chromium.launch({ channel: "chrome" });
     if (recording) return await recordHome(browser, devices, out);
-    for (const scenario of SCENARIOS) {
+    for (const scenario of SETS[SET].scenarios) {
       const result = await visit(browser, devices, scenario);
       writeFileSync(path.join(raw, `${scenario.asked.replace(/\W+/g, "") || "root"}.json`), JSON.stringify(result, null, 2) + "\n");
-      console.log(`${scenario.asked}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}${a.parts ? ` (waiting ${a.parts.waiting}, own ${a.parts.own}, drawing ${a.parts.drawing})` : ""}`).join(", ")}`);
+      console.log(`${scenario.asked}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}${a.newDocument ? " (new document)" : ""}${a.parts ? ` (waiting ${a.parts.waiting}, own ${a.parts.own}, drawing ${a.parts.drawing})` : ""}`).join(", ")}`);
     }
   } finally {
     await browser?.close();
