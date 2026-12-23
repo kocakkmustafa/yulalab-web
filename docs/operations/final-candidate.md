@@ -10,6 +10,10 @@ and its deploy: [`production-profile.md`](production-profile.md).
 - The acceptance table is read once more on the newest main and names that commit in its line "State of this table". The change that
   writes this down is the last commit: it holds the table, its review receipt and the tree pin, nothing else. It comes after both
   commits of step 1 of the day, has their switches, and is then the candidate that step speaks of.
+- **YL-085 runs before the table is signed**, on the candidate itself: the tests tagged `@hardware-webgl` on a real graphics card, three raw
+  speed runs with the 3D scene and the forms on, keyboard and languages, and the look on two phones. The order: both commits of step 1
+  of the day are on main, YL-085 runs on the second one, then the table is read and becomes the last commit. That one changes no file
+  of the site, so the runs hold for it; if anything else has changed, they are taken again.
 - The **resting version** of that step is deployed too. For its commit, steps 4 to 8 are done in the same way, with a list and a
   signature of its own; so the key is named before it.
 
