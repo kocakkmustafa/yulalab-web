@@ -97,10 +97,14 @@ async function render(names: readonly PageName[] = NAMES) {
   }
   return pages;
 }
-function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }) {
+/**
+ * Each module is mocked once here, also with the switch off (`live`): two `vi.doMock` of one module before the next import are
+ * worked through at the same time, and the slower one stays.
+ */
+function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }, live = true) {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T12:00:00Z`) });
-  vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: true, NEXT_NOTICE_VERSION: version }));
+  vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: live, NEXT_NOTICE_VERSION: version }));
   vi.doMock("@/data/legal-places", () => ({ LEGAL_PLACES: places }));
   vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_NAMES, LEGAL_STEPS: steps }));
 }
@@ -164,8 +168,7 @@ describe("off", () => {
   it("days and places alone show nothing", async () => {
     const now = await render(["terms", "motion", "braavolabs"]);
     vi.useRealTimers();
-    switchOn(ALL_STEPS);
-    vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: false, NEXT_NOTICE_VERSION: FIRST }));
+    switchOn(ALL_STEPS, FIRST, { line1: PLACE }, false);
     expect(await render(["terms", "motion", "braavolabs"])).toEqual(now);
   }, 60_000);
 });
