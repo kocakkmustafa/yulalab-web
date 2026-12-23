@@ -1,4 +1,5 @@
 import { createPublicKey, type KeyObject } from "node:crypto";
+import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { isLocale } from "@/i18n/locales";
 import { formatDate } from "@/lib/locale-format";
 import { DATA_REQUEST_PRODUCTS, type DataRequestProduct, type DataRequestType, isDataRequestProduct } from "@/server/data-requests";
@@ -27,7 +28,7 @@ export type StaffNoticeSetup =
   | Readonly<{
       state: "ready";
       to: (product: DataRequestProduct | null) => string;
-      /** Set: only the provider's own word "delivered" ends a note. */
+      /** Set: only the provider's own word "delivered" ends a note. Never with Google: it reports no delivery. */
       eventsKey: KeyObject | null;
     }>;
 
@@ -58,7 +59,7 @@ export function staffNotice(env: Readonly<Record<string, string | undefined>> = 
   const eventsKey = env[E.eventsKey] ? readEventsKey(env[E.eventsKey]!) : null;
   if (env[E.eventsKey] && !eventsKey) problems.push(`INVALID_${E.eventsKey}`);
   if (problems.length) return { state: "refused", problems };
-  return { state: "ready", eventsKey, to: (product) => (product && env[E[product]]) || env[E.fallback]! };
+  return { state: "ready", eventsKey: MAIL_PROVIDER === "google" ? null : eventsKey, to: (product) => (product && env[E[product]]) || env[E.fallback]! };
 }
 
 const REQUEST_WORDS: Readonly<Record<DataRequestType, string>> = {

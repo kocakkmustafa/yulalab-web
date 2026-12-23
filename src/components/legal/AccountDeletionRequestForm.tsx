@@ -3,6 +3,7 @@
 import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { processLocaleFor } from "@/i18n/process-locale";
 import { useHydrated } from "@/lib/forms/use-hydrated";
 import { useAltchaProof } from "@/lib/forms/use-altcha-proof";
@@ -28,7 +29,7 @@ type ErrorCode = "email" | "closed" | "rateLimited" | "challenge" | "uncertain" 
  * The text lives in the message catalogue (`accountDeletion` in messages/<locale>.json, one
  * entry per page language, delivered to this client component by the layout of the `delete-account`
  * section, SEGMENT_MESSAGE_PATHS; no other page carries it, about 1.4-3.3 KB raw per language). The form is shown in all fourteen page
- * languages; the verification email exists in Turkish and English only
+ * languages; the verification email that SendGrid stores exists in Turkish and English only
  * (`processLocaleFor`), so the twelve other languages also show `langNotice`: the
  * email will arrive in English.
  * No sentence states a processing time, says anything was deleted or promises a hand-off:
@@ -80,8 +81,9 @@ export function AccountDeletionRequestForm({
   subject?: string;
 }) {
   const t = useTranslations("accountDeletion");
-  // The email comes in the process language: a page in another language gets the notice.
-  const showLangNotice = processLocaleFor(locale) !== locale;
+  // SendGrid sends its stored text, in the process language: a page in another language gets the notice. With Google
+  // the text is ours, in the language of the page (`mail-content.ts`).
+  const showLangNotice = MAIL_PROVIDER !== "google" && processLocaleFor(locale) !== locale;
   const altcha = useAltchaProof("data_request");
   const id = useId();
   const hydrated = useHydrated();
