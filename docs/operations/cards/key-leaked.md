@@ -1,7 +1,7 @@
 # Card: key leaked
 
 A secret was seen by somebody, or lies in a public place (a commit, a log, a chat, a screenshot). The repository is public: what was in a commit once is
-leaked, also when the commit is gone. `H` is the address of the site, `https://yulalab.com`.
+leaked, also when the commit is gone. `$H` is the address of the site, `https://yulalab.com`.
 
 ## You see
 
@@ -24,13 +24,13 @@ New values: `openssl rand -hex 32`, by the founder, straight into the panel or a
 
 | Name | Places, in this order | What happens meanwhile | The old one is dead when |
 |---|---|---|---|
-| `MAIL_CRON_SECRET` | site `yulalab-web`, timer `yulalab-mail-trigger`, GitHub Actions | the timer gets 401 for a few minutes; mails wait | `H/api/mail` answers 401 to it |
-| `YULA_HEALTH_SECRET` | site, GitHub environment `job-alarm` | the alarm says "no usable answer" once | `H/api/health/deep` answers 401 to it |
+| `MAIL_CRON_SECRET` | site `yulalab-web`, timer `yulalab-mail-trigger`, GitHub Actions | the timer gets 401 for a few minutes; mails wait | `$H/api/mail` answers 401 to it |
+| `YULA_HEALTH_SECRET` | site, GitHub environment `job-alarm` | the alarm says "no usable answer" once | `$H/api/health/deep` answers 401 to it |
 | `ALTCHA_HMAC_KEY` | site; at least 32 bytes | whoever has a form open for the moment sends it once more | a form works; `ALTCHA_HMAC_KEY_PREVIOUS` is empty |
 | `DATA_REQUEST_TOKEN_CURRENT_SECRET` | site, together with a new `DATA_REQUEST_TOKEN_CURRENT_KEY_ID` | links already mailed stop working: see below | the row of a new request carries the new key id |
-| `DATA_REQUEST_COMPLETION_SECRET` | **the database first**, then the site | closing a request answers 401 to us as well | `H/api/data-request/complete` answers 401 to it |
+| `DATA_REQUEST_COMPLETION_SECRET` | **the database first**, then the site | closing a request answers 401 to us as well | `$H/api/data-request/complete` answers 401 to it |
 | `ATTRIBUTION_SECRET` | site | a visit that began before is not joined to its form | the new value is in |
-| `CRON_SECRET` | it has no place on Cloudflare: delete it wherever it is | nothing | `H/api/purge` answers 401 to it |
+| `CRON_SECRET` | it has no place on Cloudflare: delete it wherever it is | nothing | `$H/api/purge` answers 401 to it |
 
 - **The leaked value never goes into `ALTCHA_HMAC_KEY_PREVIOUS`, `DATA_REQUEST_TOKEN_PREVIOUS_KEY_ID` or `DATA_REQUEST_TOKEN_PREVIOUS_SECRET`.** Those are for a
   quiet change; here they would keep the leaked key alive. Is one of them set? Then delete it.
@@ -56,9 +56,9 @@ New values: `openssl rand -hex 32`, by the founder, straight into the panel or a
 | Name | Do |
 |---|---|
 | `SENDGRID_API_KEY` | revoke the old one at the provider **first**; mails wait meanwhile. New key with the right to send only, then the site. Look in the provider's log for mails that are not ours |
-| `YULA_BACKUP_TARGET_KEY_ID`, `YULA_BACKUP_TARGET_SECRET` (and `YULA_BACKUP_TARGET_URL`) | revoke at the store, new access, then the GitHub environments `backup-prod` and `backup-watch`. The copies are encrypted; still check the newest one (card "Backup needed", First look) |
+| `YULA_BACKUP_TARGET_KEY_ID`, `YULA_BACKUP_TARGET_SECRET` (and `YULA_BACKUP_TARGET_URL`) | revoke at the store, new access, then the GitHub environments `backup-prod` and `backup-watch`. The copies are encrypted; still check the newest one (card [Backup needed](backup-needed.md), First look) |
 | `YULA_ALARM_TOKEN` (and `YULA_ALARM_REPOSITORY`) | GitHub > Developer settings: revoke, new one for the alarm repository only, then the environment `job-alarm` |
-| `CLOUDFLARE_PRODUCTION_API_TOKEN` | Cloudflare > My Profile > API Tokens: roll. Then read `pnpm exec wrangler deployments list --name yulalab-web`: is every row ours? If not, card "Wrong deploy" |
+| `CLOUDFLARE_PRODUCTION_API_TOKEN` | Cloudflare > My Profile > API Tokens: roll. Then read `pnpm exec wrangler deployments list --name yulalab-web`: is every row ours? If not, card [Wrong deploy](wrong-deploy.md) |
 
 ### Logins of the database
 
@@ -94,7 +94,7 @@ Names, addresses and numbers that lie among the secrets need no change: `SENDGRI
 ## Done when
 
 - The old value is refused, and somebody tried it: the last column of the table, or for a login `psql` with the old address answers with an error.
-- The new one works: a form as a test, `H/api/health/jobs` with `"ok":true`, `waiting` is `null`.
+- The new one works: a form as a test, `$H/api/health/jobs` with `"ok":true`, `waiting` is `null`.
 - Written down: name, places, since when, when it was dead, signs of use. No value.
 - Only then the leaked place is cleaned.
 

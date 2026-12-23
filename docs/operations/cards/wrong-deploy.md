@@ -1,6 +1,6 @@
 # Card: wrong deploy
 
-For the site on Cloudflare (Worker `yulalab-web`). `H` below is the address of the site, `https://yulalab.com`.
+For the site on Cloudflare (Worker `yulalab-web`). First of all in the shell: `H=https://yulalab.com`
 
 ## You see
 
@@ -9,46 +9,55 @@ is open or closed against the plan, a missing header.
 
 ## First look
 
-1. `curl -sS H/version.json` and `curl -sS H/api/health`: both name the commit (`sha`) that is running.
-2. `node scripts/verify-switch.mjs H --expect-sha <commit that should run>` prints one row per address and marks what differs.
-3. `pnpm exec wrangler deployments list --name yulalab-web`: time and version id of each change; the last row is the newest.
+1. `curl -sS $H/version.json` and `curl -sS $H/api/health`: both name the commit (`sha`) that is running. Write it down. The commit that
+   should run is the one of the last deploy everybody was content with: ask, or read the messages in step 3.
+2. `node scripts/verify-switch.mjs $H --expect-sha <commit that should run>` prints one row per address and marks what differs.
+3. `pnpm exec wrangler deployments list --name yulalab-web`: time and version id of each change; the one with the latest `Created`, at
+   the end of the list, is running.
 4. For the newest versions: `pnpm exec wrangler versions view <id> --name yulalab-web`: message, source and settings.
 
 | You find | Do |
 |---|---|
 | the `sha` is not the commit that should run | A |
 | the `sha` is right, but a setting differs from `wrangler.production.jsonc` | B |
+| both are wrong | A, then B |
 | both right, the content is wrong | A, then repair the commit |
 
 ## Do
 
 **A. Back to the last good version.**
 
-1. Find its id. It is the newest version that carries the good commit **and** the settings that belong on the site today. A change in the panel makes a version of its own,
-   so the row just before the bad one can be a wrong one too. Read each candidate with `versions view` before you take it.
+1. Find its id. It is the newest version that carries the good commit **and** the settings that belong on the site today: those of the file
+   `wrangler.production.jsonc`. Read each candidate with `versions view` before you take it. A change in the panel makes a version of its own, with
+   the code of the row before it, so the row just before the bad one can be a wrong one too. The commit: a deploy writes it into
+   the message of its version. No commit there: compare `Created` with the times in `git log`, and read `/version.json` after step 2.
+   No version has both: take the good commit, then do B at once.
 2. `pnpm exec wrangler rollback <id> --name yulalab-web --message "wrong deploy, back to <id>"`. Never without an id.
-3. The version comes back with its own code and its own settings, not with today's.
-4. In the same hour take the bad change back in the repository (`git revert`, pull request). The next deploy would bring it again.
+3. The version comes back with its own code and its own settings, not with today's: do step 1 of B now.
+4. In the same hour take the bad change back in the repository: `git revert <bad sha>` on a branch of its own, then a pull request. The next
+   deploy would bring it again. The site need not be deployed for it.
 
 **B. Only a setting is wrong.**
 
-1. Compare the settings of the running version with the block `vars` in `wrangler.production.jsonc`.
-2. Panel: Workers & Pages > `yulalab-web` > Settings > Variables and Secrets: enter the value of the file. It works without a build.
+1. Compare the settings of the running version (`versions view`) with the block `vars` in `wrangler.production.jsonc`. One that the site lacks
+   is a difference too. One that only the site has was entered in the panel: leave it and ask.
+2. Panel: Workers & Pages > `yulalab-web` > Settings > Variables and Secrets: enter the value of the file, all of
+   them before you press Deploy once. It works without a build.
 3. If the file is the one that is wrong, change it in the same hour: a deploy writes the values of the file.
 
 ## Stop when
 
-- the bad version came with a change of the database. Older code may not fit the changed database: the forms would fail. Close the forms in the panel
+- the bad version came with a change of the database (`git diff --stat <good sha> <bad sha> -- db/migrations` prints a file). Older code may not fit the changed database: the forms would fail. Close the forms in the panel
   (`LEADS_ENABLED`=`0`, `STUDIO_ENABLED`=`false`) and ask the founder.
-- no version has both the good commit and the right settings: go back to the good commit, then do B at once.
-- a form would open that was closed on purpose: do not take that version.
+- a form would open: a row in the list closed it (`LEADS_ENABLED`, `STUDIO_ENABLED`), and the file says open. Only the founder knows whether that was on
+  purpose. Until the founder answers it stays closed: after the rollback enter the closed value in the panel.
 
 ## Done when
 
-- `node scripts/verify-switch.mjs H --expect-sha <good commit>` ends with exit 0.
+- `node scripts/verify-switch.mjs $H --expect-sha <good commit>` ends with exit 0.
 - `/version.json` and `/api/health` name the same, good commit.
 - The settings of the running version are those of the file.
-- The bad change is taken back in `main`, and its number and the two version ids are written down.
+- The bad change is taken back in `main`. In the note of the incident stand: the pull request, the bad version id and the id that runs now.
 
 ## Only the founder
 

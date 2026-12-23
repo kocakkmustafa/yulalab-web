@@ -41,7 +41,7 @@ It prints the name and age of the newest good copy; exit 0 = young enough. **Whe
 Write down the time. In this order:
 
 1. **Stop everything that writes.** Panel, `yulalab-web`: `LEADS_ENABLED`=`0`, `STUDIO_ENABLED`=`false`. `yulalab-mail-trigger`: `LEADS_ENABLED`=`0`. GitHub Actions: disable
-   "Encrypted database backup" and "Mail drain". `yulalab-purge`: `YULA_PURGE_ENABLED`=`0`. Otherwise a copy of the empty database is made, or mails leave twice.
+   "Encrypted database backup (disabled until the founder steps)" and "Mail drain (backup, inert until keys)". `yulalab-purge`: `YULA_PURGE_ENABLED`=`0`. Otherwise a copy of the empty database is made, or mails leave twice.
 2. **Fetch the copy**, into a directory outside every repository. The hash is in the log of the run that made it:
    `node scripts/backup/private-target.mjs get newest <directory> --sha256 <hash>`. Without the log leave `--sha256` out and write that down. Fetch the one
    before it too, by its name.

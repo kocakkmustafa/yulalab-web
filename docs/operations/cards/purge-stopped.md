@@ -1,7 +1,7 @@
 # Card: purge stopped
 
 The purge is the daily deletion of rows past their date (Worker `yulalab-purge`, 01:00 UTC). `<s>` is the schema, `YULA_DATABASE_SCHEMA` in
-`wrangler.production.jsonc`. `H` is the address of the site, `https://yulalab.com`.
+`wrangler.production.jsonc` (`yulalab_private`).
 
 **Deleting cannot be taken back. A purge that is closed on purpose is not a fault.** It is off until the founder has given a written word to open it.
 
@@ -14,11 +14,14 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
 1. **Is it meant to be open?** `scripts/ops/cut-over-list.mjs`, row `purge YULA_PURGE_ENABLED`: `on` = the founder opened it; `off` = it was never opened.
 2. What does the last run say? Panel: Workers & Pages > `yulalab-purge` > Logs, at 01:00 UTC. Or at that time
    `pnpm exec wrangler tail yulalab-purge --format pretty`.
-3. How old are the rows? (`overdue`, whole minutes, `null` = none; mails and data requests only.)
+3. How old are the rows? (`overdue`, whole minutes past their date, `null` = none; mails and data requests only, not the contact forms.)
+   The founder has the values of the secrets and types them. A session without a hidden prompt lets the founder run these lines and tell the answer: it holds
+   no secret.
 
    ```
-   read -rs HS
-   printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - H/api/health/jobs
+   H=https://yulalab.com
+   read -rs HS     # now type the value of YULA_HEALTH_SECRET; nothing is shown
+   printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - $H/api/health/jobs
    ```
 
 | Log | The list says | Meaning | Do |
@@ -31,7 +34,7 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
 
 ## Do
 
-Before A, B or C: a backup that is not older than 20 hours exists (card "Backup needed", First look). Without one do not delete.
+Before A, B or C: a backup that is not older than 20 hours exists (card [Backup needed](backup-needed.md), First look). Without one do not delete.
 
 **A. Closed.** Find out who closed it and why; closing is also the emergency stop. Only if the reason is gone the founder sets `YULA_PURGE_ENABLED`=`1`
 at `yulalab-purge`.
@@ -49,7 +52,8 @@ steps have run. The word behind the name is the kind of error:
   Give back exactly the right it names, nothing more.
 
 **Then:** the timer runs again at the next 01:00 UTC. Do not delete by hand with SQL, and do not open `/api/purge` on the site: both go around the checks. To run it
-sooner: GitHub Actions, "Purge expired data (manual)"; it waits for the founder's approval.
+sooner: GitHub Actions, "Purge expired data (manual)", with `dry_run` switched off and `confirm` = `purge-expired`; it waits for the founder's approval. With
+`dry_run` on it only counts and is green all the same: do that first and look at the numbers.
 
 ## Stop when
 

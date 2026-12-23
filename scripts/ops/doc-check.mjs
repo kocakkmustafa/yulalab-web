@@ -157,7 +157,7 @@ export function checkDocuments(checkout) {
         test(line, known, m[0], `the name ${m[0]} does not occur in the code`);
       }
       // Addresses of the server.
-      for (const m of w.matchAll(/(?:\b(GET|POST|HEAD|DELETE|PUT)\s+(?:<[^>]*>|https?:\/\/[^/\s]+)?)?(?<![\w.])(\/api\/[a-z/-]*[a-z])(?![\w*])/g)) {
+      for (const m of w.matchAll(/(?:\b(GET|POST|HEAD|DELETE|PUT)\s+(?:<[^>]*>|https?:\/\/[^/\s]+)?)?(?:(?<![\w.])|(?<=\$H))(\/api\/[a-z/-]*[a-z])(?![\w*])/g)) {
         const route = `src/app${m[2]}/route.ts`;
         const there = set.has(route) || files.some((f) => f.startsWith(`src/app${m[2]}/`));
         test(line, there, m[2], `the address ${m[2]} does not exist`);

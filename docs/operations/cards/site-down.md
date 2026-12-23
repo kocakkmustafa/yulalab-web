@@ -1,6 +1,6 @@
 # Card: site down
 
-For the site on Cloudflare (Worker `yulalab-web`). `H` below is the address of the site, `https://yulalab.com`.
+For the site on Cloudflare (Worker `yulalab-web`).
 
 ## You see
 
@@ -9,34 +9,41 @@ No page opens, or every page is an error, for more than two minutes and from two
 ## First look
 
 ```
-curl -sS -o /dev/null -w '%{http_code}\n' H/en
-curl -sS -i H/api/health
-curl -sS H/version.json
+H=https://yulalab.com
+curl -sS -o /dev/null -w '%{http_code}\n' $H/en
+curl -sS -i $H/api/health
+curl -sS $H/version.json
 ```
 
-`/version.json` and most pages are ready files; `/api/health` is answered by the running code and touches no database.
+`/version.json` is a ready file, so it can answer while every page fails; `/api/health` is answered by the running code and touches no database.
+**Write down the `sha` of `/version.json` now:** it is the commit that is running, and after a rollback it is another one. Is only a page
+broken, open it with `curl -sS -i` to read the error number.
 
 | Answer | Meaning | Go to |
 |---|---|---|
-| no connection, name not found, certificate error | the way to the site is broken, not the site | card "Domain or certificate" |
-| pages 200, `/api/health` 200, only forms fail | the database | card "Database away" |
+| no connection, name not found, certificate error | the way to the site is broken, not the site | card [Domain or certificate](domain-or-certificate.md) |
+| pages 200, `/api/health` 200, only forms fail | the database | card [Database away](database-away.md) |
 | 5xx, or a page with `Error 1101` | the code throws an error | Do, A |
 | `Error 1102` | the code used more processor time than allowed | Do, A |
 | `Error 1027` | the free number of requests for today is used up | Do, B |
-| 5xx everywhere, and nothing was changed for a day | maybe the provider | Do, C |
+| 5xx, but the list of A, step 1, shows no change since the site was last well | maybe the provider | Do, C |
 
 ## Do
 
 **A. The code fails.** Almost always the newest version is the reason.
 
-1. Which version answers, and since when: `pnpm exec wrangler deployments list --name yulalab-web`. The newest row is the last one. Write down
-   its version id and time.
-2. The reason, for one minute while you open a page: `pnpm exec wrangler tail yulalab-web --format pretty --status error`. Write down the kind of error.
-3. Did the trouble begin with that row? Then go back to the last version that was good **by its id**. Look at a candidate first:
-   `pnpm exec wrangler versions view <id> --name yulalab-web` shows its message and its settings. Take the newest one that was serving while the
-   site was well. Not simply "the previous one": each change in the panel makes a version of its own.
+1. Which version answers, and since when: `pnpm exec wrangler deployments list --name yulalab-web`. The newest is the one with the
+   latest `Created`, at the end of the list. Write down its version id and time.
+2. The reason: `pnpm exec wrangler tail yulalab-web --format pretty --status error` in a second shell for one minute (end it with Ctrl-C), while you
+   open a page in the first. Write down the kind of error.
+3. When was the site last well? Ask who reported it, or look at the last good run of the alarm. The version to go back to is the one that was
+   serving **at that time**: the last row of the list with an earlier `Created`. Not simply "the previous one": each change in the panel
+   makes a version of its own, with the same broken code. Look at it first: `pnpm exec wrangler versions view <id> --name yulalab-web` shows
+   its message (a deploy writes its commit there) and its settings.
 4. `pnpm exec wrangler rollback <id> --name yulalab-web --message "site down, back to <id>"`
-5. Repeat the first look. Still broken with a version that was good before: the reason is not the code. Go to C.
+5. A rollback also takes back every change made in the panel after that version. Compare the settings of both versions; a changed secret
+   does not show. Ask who made each later row of the list what it was, and enter it again if it was wanted.
+6. Repeat the first look. Still broken with a version that was good before: the reason is not the code. Go to C.
 
 **B. Requests used up.** The count starts again at 00:00 UTC. More requests cost money: ask the founder. Until then nothing else helps; do not deploy.
 
@@ -45,16 +52,17 @@ curl -sS H/version.json
 ## Stop when
 
 - a rollback did not help: do not try a third version. Tell the founder with your notes.
-- the version to go back to has other form switches than today (`LEADS_ENABLED`, `STUDIO_ENABLED` in `versions view`): a form that was closed
-  on purpose would open again. Take an older or newer one, or ask the founder.
+- the version to go back to has other form switches (`LEADS_ENABLED`, `STUDIO_ENABLED` in `versions view`) than the one that serves now: a form
+  that was closed on purpose would open again. Ask the founder; is nobody there, go back and close the form in the panel at once.
 - somebody proposes the old host: only with the founder's word ([`cut-over.md`](../cut-over.md), "Stop and way back").
 
 ## Done when
 
-- `H/en` and `H/api/health` answer 200 twice, five minutes apart.
-- `node scripts/verify-switch.mjs H` ends with exit 0.
-- The version that serves and the broken one are written down, and the broken change is taken back in `main` in the same hour. Otherwise the next deploy brings
-  it back.
+- `$H/en` and `$H/api/health` answer 200 twice, five minutes apart.
+- `node scripts/verify-switch.mjs $H` ends with exit 0.
+- The version that serves and the broken one are written down in the note of the incident.
+- The broken change is taken back in `main` in the same hour, or the next deploy brings it again: `git revert <sha you wrote down>` on a branch of
+  its own (`git log` shows whether more than one commit came with it), then a pull request. You can do this during the five minutes.
 
 ## Only the founder
 

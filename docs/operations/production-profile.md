@@ -72,11 +72,12 @@ node scripts/cloudflare-profile.mjs build-production
 node scripts/ops/cut-over-check.mjs candidate --expect-sha <commit>   # must end with CANDIDATE GREEN (cut-over.md)
 node scripts/cloudflare-proof.mjs production   # must end with 0 failed
 export CLOUDFLARE_ACCOUNT_ID=...   # Workers & Pages > overview; not a secret, kept out of the repository
-CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-cloudflare deploy --config wrangler.production.jsonc
+CLOUDFLARE_API_TOKEN="$CLOUDFLARE_PRODUCTION_API_TOKEN" pnpm exec opennextjs-cloudflare deploy --config wrangler.production.jsonc --message "$(git rev-parse HEAD)"
 ```
 
 Run all of it from the root of that same checkout, with the bare file name: with a path to another checkout, wrangler
-runs the guard here and uploads the other one. Add no other option or script name: `--name`, `--route`, `--domain`,
+runs the guard here and uploads the other one. `--message` writes the commit into the version, so that a way back can be chosen by
+`wrangler versions view` ([`cards/wrong-deploy.md`](cards/wrong-deploy.md)); it goes through to wrangler and changes nothing else. Add no other option or script name: `--name`, `--route`, `--domain`,
 `--var` and `--env` override the file and the guard cannot see them. `wrangler versions deploy`, `rollback`, `triggers
 deploy`, `secret` and `delete` build nothing, so they run no guard; the one-Worker token is what limits them.
 

@@ -1,7 +1,6 @@
 # Card: database away
 
-For the site on Cloudflare (Worker `yulalab-web`). `H` below is the address of the site, `https://yulalab.com`.
-`A` is the address of the database admin without a password: `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`
+For the site on Cloudflare (Worker `yulalab-web`). In the commands `A` is the address of the database admin without a password: `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`
 (`psql` asks for the password).
 
 ## You see
@@ -11,12 +10,14 @@ The pages do not need the database, so the site looks well.
 
 ## First look
 
-Put the health secret into the shell without showing it, then ask. (`curl` reads it from its input, so it is in no command line.)
+The founder has the values of the secrets and types them. A session without a hidden prompt lets the founder run these lines and tell the answer: it holds
+no secret.
 
 ```
-read -rs HS
-printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - H/api/health/deep
-printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - H/api/health/jobs
+H=https://yulalab.com
+read -rs HS     # now type the value of YULA_HEALTH_SECRET; nothing is shown
+printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - $H/api/health/deep
+printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - $H/api/health/jobs
 ```
 
 | `deep` | `jobs` | Meaning |
@@ -38,7 +39,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - H/api/healt
 2. Stopped or asleep: start it there. Full: do not delete anything; ask the founder.
 3. It runs, but nobody gets in: `psql "$A" --no-psqlrc -c 'select now()'`.
    `too many connections`: go to C. A certificate or name error: the address of the database changed; the founder enters the new one.
-4. The data directory or the database itself is gone: card "Backup needed", part B.
+4. The data directory or the database itself is gone: card [Backup needed](backup-needed.md), part B.
 
 **B. One login fails.** As the admin:
 
@@ -46,7 +47,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - H/api/healt
 SELECT rolname, rolcanlogin, rolconnlimit, rolvaliduntil FROM pg_roles WHERE rolname IN ('<intake>', '<mail>');
 ```
 
-- `rolcanlogin` is `f`: find out who locked it. A login that was locked because of a leak stays locked (card "Key leaked"). Otherwise
+- `rolcanlogin` is `f`: find out who locked it. A login that was locked because of a leak stays locked (card [Key leaked](key-leaked.md)). Otherwise
   `ALTER ROLE <r> LOGIN;`
 - `rolvaliduntil` is in the past: `ALTER ROLE <r> VALID UNTIL 'infinity';`
 - `rolconnlimit` is `0`: `ALTER ROLE <r> CONNECTION LIMIT -1;`
@@ -64,7 +65,7 @@ SELECT pg_terminate_backend(<pid>);
 
 ## Stop when
 
-- the database is there but holds no tables or no rows: change nothing, card "Backup needed", part B.
+- the database is there but holds no tables or no rows: change nothing, card [Backup needed](backup-needed.md), part B.
 - the disk is full, or the provider asks for money.
 - you do not know what a session is that holds connections: do not end it.
 
