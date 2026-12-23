@@ -59,6 +59,8 @@ for (const [name, device, reducedMotion] of refused) {
 
 /** Steps to find a product and open its page: keys pressed, height to scroll, links on the way. */
 async function way(page: Page, slug: string) {
+  // The question about counting has three stops of its own; it comes in late, so both ways are counted with it open.
+  await expect(page.locator("[data-measurement-panel]")).toBeVisible();
   const start = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth, links: document.querySelectorAll("a, button").length }));
   const top = await page.locator(`#${slug}`).evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
   let keys = 0;
