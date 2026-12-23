@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-boundary.mjs",
   "publishedSha256": null,
-  "candidateSha256": "211d0e450eb1e040fec71c92d49adfe2a01b13d7f2697a42e755683783933693",
+  "candidateSha256": "5b94d3e3aebe51620a60bea896cf7ba37b3b214adeefb5bbb5c89613ff0824ef",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-038: boundary matrix for the Cloudflare Worker (command, tests, operations page); new files, nothing of the site changes batch 55: joined on main 6430330b YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it"
+  "reason": "YL-038: boundary matrix for the Cloudflare Worker (command, tests, operations page); new files, nothing of the site changes batch 55: joined on main 6430330b YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it YL-039: Turkish pages as files at their own address, behind a switch that is off"
 }

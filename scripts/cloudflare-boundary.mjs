@@ -27,6 +27,7 @@ import { siteDate } from "../src/lib/public-registry.ts";
 import { publicRegistry } from "../src/data/public-registry.ts";
 import { copyBuild, get as askLocal, PORT, serve } from "./cloudflare-local.mjs";
 import { judgeSearch } from "./cloudflare-proof.mjs";
+import { turkishAddresses } from "./cloudflare-turkish-address.mjs";
 
 // tsx hands a TypeScript default export over one level deeper than vitest does.
 const sitemap = sitemapFile.default.default ?? sitemapFile.default;
@@ -51,7 +52,9 @@ const CACHE = {
   feed: /^public, max-age=0, s-maxage=3600, stale-while-revalidate=86400$/,
   none: null,
 };
-const pageCache = (locale) => (locale === "tr" ? CACHE.turkish : CACHE.file);
+// YL-039: a Turkish page that is switched on as a file is the same for everybody, whatever language they ask for.
+const own = turkishAddresses();
+const pageCache = (locale, page) => (locale === "tr" && !own.includes(page) ? CACHE.turkish : CACHE.file);
 
 /** Every public page without its language: what the sitemap lists, and the pages registered elsewhere. */
 export const PAGES = [...new Set([...sitemap().map((e) => new URL(e.url).pathname).filter((p) => !SUPPORTED_LOCALES.some((l) => p === `/${l}` || p.startsWith(`/${l}/`))), ...STATIC_PAGES])];
@@ -84,11 +87,13 @@ export async function buildMatrix() {
   const rows = [];
   const add = (group, url, row) => rows.push({ id: `${group} ${row.name ?? url}`, group, url, status: [200], cache: CACHE.none, script: "-", ...row });
   const document = (locale) => ({ lang: locale, dir: dirOf(locale) });
+  /** An address without a language: on to `to`, or the Turkish page. As a file it is always the Turkish page. */
+  const byLanguage = (page, to) => (to && !own.includes(page) ? { status: [307], location: to, cache: CACHE.never } : { ...document("tr"), cache: pageCache("tr", page), script: "not needed" });
 
   for (const page of PAGES) {
     for (const locale of SUPPORTED_LOCALES) {
       add("page", localePath(locale, page), {
-        ...document(locale), cache: pageCache(locale), script: "not needed", page, product: getProjectBySlug(page.replace(/^\/projects\//, ""))?.name, share: await shareCard(page, locale), canonical: siteUrl(locale, page), demos: demosOf(page),
+        ...document(locale), cache: pageCache(locale, page), script: "not needed", page, product: getProjectBySlug(page.replace(/^\/projects\//, ""))?.name, share: await shareCard(page, locale), canonical: siteUrl(locale, page), demos: demosOf(page),
       });
     }
   }
@@ -101,9 +106,9 @@ export async function buildMatrix() {
   }
   add("links", "/links/", { name: "/links/, first the slash, then as above", status: [308], location: "/links" });
   const german = { "accept-language": "de" };
-  add("links", "/projects/lifeos", { name: "Turkish link of the links site, German browser: the browser decides", headers: german, status: [307], location: "/de/projects/lifeos", cache: CACHE.never });
+  add("links", "/projects/lifeos", { name: "Turkish link of the links site, German browser: the browser decides", headers: german, ...byLanguage("/projects/lifeos", "/de/projects/lifeos") });
   add("links", "/tr/projects/lifeos", { name: "link that names Turkish, German browser: Turkish, and remembered", headers: german, status: [307], location: "/projects/lifeos", cache: CACHE.never, cookie: "tr" });
-  add("links", "/projects/lifeos", { name: "the step after it", headers: { ...german, cookie: "NEXT_LOCALE=tr" }, ...document("tr"), cache: CACHE.turkish, script: "not needed", sameAs: "page /projects/lifeos" });
+  add("links", "/projects/lifeos", { name: "the step after it", headers: { ...german, cookie: "NEXT_LOCALE=tr" }, ...byLanguage("/projects/lifeos"), sameAs: "page /projects/lifeos" });
 
   // The same address again (reload), and with a token sent to the server, made up or empty. A mail puts the token
   // behind "#", which no server ever sees: what the page then says is asked in a browser (e2e, see the document).
@@ -111,11 +116,11 @@ export async function buildMatrix() {
   for (const locale of THREE) {
     for (const page of ["/lab", ...LAB_DEMOS.map((d) => `/projects/${d.slug}`)]) {
       const first = localePath(locale, page);
-      for (const [name, url] of visits(first)) add("demo", url, { name: `${first}, ${name}`, ...document(locale), cache: pageCache(locale), script: "for the action", demos: demosOf(page), sameAs: `page ${first}` });
+      for (const [name, url] of visits(first)) add("demo", url, { name: `${first}, ${name}`, ...document(locale), cache: pageCache(locale, page), script: "for the action", demos: demosOf(page), sameAs: `page ${first}` });
     }
     for (const page of ["/", "/projects/lifeos", "/privacy", "/support"]) {
       const first = localePath(locale, page);
-      add("device", first, { ...document(locale), device: "phone", headers: { "user-agent": MOBILE }, cache: pageCache(locale), script: "not needed", sameAs: `page ${first}` });
+      add("device", first, { ...document(locale), device: "phone", headers: { "user-agent": MOBILE }, cache: pageCache(locale, page), script: "not needed", sameAs: `page ${first}` });
     }
   }
   for (const route of VERIFICATION_ROUTES) {
@@ -135,10 +140,10 @@ export async function buildMatrix() {
 
   // Which language an address without one opens in: the saved choice, then the browser.
   for (const { from, acceptLanguage, to } of LANGUAGE_CASES) {
-    add("language", from, { name: `${from}, browser "${acceptLanguage}"`, headers: { "accept-language": acceptLanguage }, ...(to ? { status: [307], location: to, cache: CACHE.never } : { ...document("tr"), cache: CACHE.turkish, script: "not needed" }) });
+    add("language", from, { name: `${from}, browser "${acceptLanguage}"`, headers: { "accept-language": acceptLanguage }, ...byLanguage(from, to) });
   }
   for (const locale of SUPPORTED_LOCALES) {
-    const target = locale === "tr" ? { ...document("tr"), cache: CACHE.turkish, script: "not needed" } : { status: [307], location: localePath(locale, "/terms"), cache: CACHE.never };
+    const target = byLanguage("/terms", locale === "tr" ? null : localePath(locale, "/terms"));
     add("language", "/terms", { name: `/terms, browser "${locale}"`, headers: { "accept-language": locale }, ...target });
     add("language", "/terms", { name: `/terms, saved choice ${locale}, browser "${locale === "de" ? "fr" : "de"}"`, headers: { "accept-language": locale === "de" ? "fr" : "de", cookie: `NEXT_LOCALE=${locale}` }, ...target });
     add("language", localePath(locale, "/studio"), { status: [307], location: localePath(locale, "/contact"), final: 200, cache: CACHE.never });
