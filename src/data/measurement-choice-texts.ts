@@ -107,7 +107,7 @@ export const MEASUREMENT_TEXTS: Readonly<Record<Locale, MeasurementTexts>> = {
     titleSpeed: "Podemos medir a velocidade da página?",
     intro: "Só fazemos isso se você disser sim. Sua escolha fica guardada por 12 meses e você pode mudá-la quando quiser no fim de cada página.",
     visits: "Contagem de visitas",
-    visitsText: "Contamos quando algumas páginas são abertas, quando alguns links são clicados e quando um formulário de contato ou de inscrição começa a ser preenchido ou é enviado. Enviar uma mensagem sobre privacidade não é contado. Para isso, ficam guardados nesta aba um valor aleatório e, se o link pelo qual você chegou as tiver, as etiquetas de campanha dele; uma aba copiada ou reaberta pode mantê-los.",
+    visitsText: "Contamos quando algumas páginas são abertas, quando alguns links são clicados e quando um formulário de contato ou de solicitação começa a ser preenchido ou é enviado. Enviar uma mensagem sobre privacidade não é contado. Para isso, ficam guardados nesta aba um valor aleatório e, se o link pelo qual você chegou as tiver, as etiquetas de campanha dele; uma aba copiada ou reaberta pode mantê-los.",
     speed: "Medição de velocidade",
     speedText: "Medimos, em valores arredondados, com que rapidez a página aparece e responde. Além desta escolha, nada é guardado no seu dispositivo para isso.",
     no: "Não",
