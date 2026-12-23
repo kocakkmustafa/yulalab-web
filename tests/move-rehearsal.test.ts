@@ -291,16 +291,16 @@ describe("the accesses, the mails, the count and the deletion on that database",
   it("YL-070: an empty queue sends nothing; one request is one mail; a repeat sends none; a lost answer waits and is not sent twice", async () => {
     const provider = syntheticMailProvider({ withLookup: false });
     const drain = async () => {
-      const { delivered, failed, uncertain, remaining } = await drainWithLease(getPool("mail"), provider.transport);
+      const { delivered, failed, uncertain, remaining } = await drainWithLease(await getPool("mail"), provider.transport);
       return { delivered, failed, uncertain, remaining };
     };
     const nothing = { delivered: 0, failed: 0, uncertain: 0, remaining: 0 };
     expect(await drain()).toEqual(nothing);
-    await createDataRequest(getPool("intake"), { email: "ada@example.test", requestType: "delete" }, { now: new Date() });
+    await createDataRequest(await getPool("intake"), { email: "ada@example.test", requestType: "delete" }, { now: new Date() });
     expect(await drain()).toEqual({ ...nothing, delivered: 1 });
     expect(await drain()).toEqual(nothing);
     expect(provider.attempts.length).toBe(1);
-    await createLead(getPool("intake"), { name: "Eve", email: "eve@example.test", intent: "studio", message: "hello", locale: "en" }, { now: new Date() });
+    await createLead(await getPool("intake"), { name: "Eve", email: "eve@example.test", intent: "studio", message: "hello", locale: "en" }, { now: new Date() });
     provider.state.loseNextResponse = true;
     expect(await drain()).toMatchObject({ uncertain: 1 });
     const sent = provider.attempts.length;

@@ -32,7 +32,11 @@ export const facts = ({ day, from, locales, lines }) => ({
   "src/data/mail-provider-switch.ts": [[/MAIL_PROVIDER: MailProvider = "\w+";/, () => 'MAIL_PROVIDER: MailProvider = "google";']],
 });
 
-/** Why this checkout is not one to fill in; empty = it is. */
+/**
+ * Why this checkout is not one to fill in; empty = it is.
+ * @param {string} root
+ * @param {Record<string, string | undefined>} [env]
+ */
 export function refusals(root, env = process.env) {
   const out = [];
   const inside = path.relative(realpathSync(tmpdir()), realpathSync(root));
