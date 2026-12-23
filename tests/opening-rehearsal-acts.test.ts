@@ -20,6 +20,6 @@ describe.each([["google", "sendgrid"], ["sendgrid", "google"]] as const)("acts w
   it.each(["staff", "closing", "half-sets", "mail-faults", "other-sender"])("%s", (id) => {
     const act = acts.find((one) => one.id === id);
     expect(act?.checks.length).toBeGreaterThan(0);
-    expect(act?.checks.filter(({ ok }) => !ok).map(({ name, says }) => `${name}: ${says}`)).toEqual([]);
+    expect(act?.checks.filter(({ ok }) => !ok).map(({ name, says }) => `${name}: ${says}`).join("\n")).toBe("");
   });
 });

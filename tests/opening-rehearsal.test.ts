@@ -8,7 +8,7 @@ import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
 import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { googleTransport } from "@/server/mail-google";
-import { googleMailSetup } from "@/server/mail-google-auth";
+import { forgetGoogleToken, googleMailSetup } from "@/server/mail-google-auth";
 import { reason } from "../scripts/ops/rehearsal/acts";
 import { FAULTS } from "../scripts/ops/rehearsal/mail-acts";
 import { type Mail, readMail, startBoxes } from "../scripts/ops/rehearsal/mailbox";
@@ -16,7 +16,7 @@ import { senderIn, withSender } from "../scripts/ops/rehearsal/run";
 import {
   ACTS, type Count, countRecords, emptyRow, judgeCount, judgePaths, type Kept, OWN_SITE, PATHS, pathsCsv, type PathRow, type Report, resultOf, type Told, toMarkdown, verdict,
 } from "../scripts/ops/rehearsal/record";
-import { askFront, linkIn, pagePath, readCookie, redirectTo, saidBy, startFront, tokenIn } from "../scripts/ops/rehearsal/stage";
+import { askFront, HIDDEN, hideIn, linkIn, pagePath, readCookie, redirectTo, saidBy, startFront, tokenIn } from "../scripts/ops/rehearsal/stage";
 import { BUILD, CLOSED, halfSetsOf, orderOf, RESTING_BUILD, SENDER_SETTINGS, STAY_OFF } from "../scripts/ops/rehearsal/switches";
 
 /** YL-080: when the opening rehearsal is red. Nothing here starts a site. */
@@ -191,6 +191,7 @@ describe("the pretended Google", () => {
   const proof = { eventType: "data_request_verification", to: "a@example.com", locale: "en", displayLocale: "ar", data: { requestType: "delete", verificationUrl: link.replace("/ar/", "/en/") } };
   /** The site's own sender, led to the pretended one as local-only.cjs does it. */
   async function open() {
+    forgetGoogleToken(); // Of the test before.
     const mails: Mail[] = [];
     const boxes = await startBoxes((mail) => mails.push(mail));
     const setup = googleMailSetup(boxes.google.settings);
@@ -220,6 +221,19 @@ describe("the pretended Google", () => {
       await one.box.away(false);
       await one.send();
       expect(one.mails).toHaveLength(3);
+    } finally {
+      await one.stop();
+    }
+  });
+  it("shows no line of the site that holds a piece of the key, a token or an address", async () => {
+    const one = await open();
+    try {
+      await one.send();
+      const { private_key: pem } = JSON.parse(one.box.settings.MAIL_GOOGLE_KEY) as { private_key: string };
+      const bare = pem.split("\n").slice(1, -2).join("");
+      const token = one.box.secrets().at(-1)!;
+      for (const line of [`x ${bare}`, `x ${bare.slice(200, 300)}`, `Bearer ${token}`, "to a@example.com", "-----BEGIN PRIVATE KEY"]) expect(hideIn(line, one.box.secrets()) === HIDDEN).toBe(true);
+      expect(hideIn("mail drain aborted", one.box.secrets())).toBe("mail drain aborted");
     } finally {
       await one.stop();
     }

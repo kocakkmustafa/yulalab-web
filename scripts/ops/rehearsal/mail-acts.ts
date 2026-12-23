@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { wait } from "../load/driver";
-import { counted, finished, mailTimer, noteAbout, type Notes, notes, quiet, requestOf, STAND_IN, traffic } from "./acts";
+import { counted, finished, mailTimer, noteAbout, type Notes, notes, quiet, requestOf, someoneAccepted, STAND_IN, traffic } from "./acts";
 import type { Fault, Mail, Sender } from "./mailbox";
 import { check } from "./record";
 import { type Day, linkIn, STAFF, tokenIn } from "./stage";
@@ -32,6 +32,11 @@ export const FAULTS: readonly Row[] = [
   // SendGrid's 503 is a clear "not taken"; Google's leaves it open (src/server/mail-google.ts).
   { fault: "broken", says: "the send address answers 503", google: "open", sendgrid: "waits" },
 ];
+
+/** What the site says to a link whose mail is not recorded as sent yet (mail-recovery.md). */
+const NOT_YET = '{"verified":false}';
+/** Error reports the site has written so far. */
+const reports = (day: Day) => day.log().filter((line) => line.includes('"event":"server_error"')).length;
 
 type Queued = { id: string; attempts: number; started: boolean; delivered: boolean };
 /** The first mail of a form in the queue, by the made-up address of its person. */
@@ -93,6 +98,7 @@ export async function actMailFaults(day: Day): Promise<Notes> {
       const old = await run(day);
       say("the old access token is refused: nothing is sent, no attempt spent", old.status === 503 && old.body.transient === 1 && (await rows()).every((row) => !row.attempts && !row.started) && got().join() === "0,0", says(old));
     }
+    let calm = reports(day);
     const first = await run(day);
 
     if (outcome === "leaves") {
@@ -111,6 +117,7 @@ export async function actMailFaults(day: Day): Promise<Notes> {
       const there = arrived ? "1,1" : "0,0";
       say("the timer turns red and names a held mail; nothing is sent again at once", [first, second].every(({ status, body }) => status === 503 && body.uncertain === 1) && third.status === 503 && third.body.held === 1 && third.body.retrying === 1 && got().join() === there, `${says(first)} | ${says(second)} | ${says(third)}; arrived ${got()}`);
       const early = arrived ? await day.confirm(tokenIn(linkIn(day.mailTo(request.key)[0]))) : "no mail yet";
+      if (arrived) say("the link of the mail that arrived does not confirm yet, and the answer says so", early === NOT_YET, early);
       box.fault(null);
       const id = (await rowOf(day, request.key)).id;
       if (arrived) day.twice.add(id);
@@ -119,13 +126,17 @@ export async function actMailFaults(day: Day): Promise<Notes> {
       const proofs = day.mailTo(request.key);
       say("the sender is well again: the proof mail goes again by itself after a quarter of an hour, with the same link; our note stays held", again.status === 503 && again.body.held === 1 && again.body.delivered === 1 && got().join() === (arrived ? "1,2" : "0,1") && new Set(proofs.map(linkIn)).size === 1, `${says(again)}; arrived ${got()}`);
       const confirmed = await day.confirm(tokenIn(linkIn(proofs[0] ?? { text: "", data: {} })));
-      say("the person can confirm", confirmed === '{"verified":true}', `before the second mail ${early}, then ${confirmed}`);
+      say("the person can confirm", confirmed === '{"verified":true}', confirmed);
       const handled = await byHand(day, arrived ? "it is there" : "release it", (await rowOf(day, lead.key)).id);
       say(`a person looks into the inbox and settles the held note as mail-recovery.md says (${arrived ? "it is there" : "release it"})`, handled === 1, `${handled} row`);
     }
     box.fault(null);
+    await wait(200); // The last lines of the site about the fault.
+    if (outcome !== "leaves") calm = reports(day);
     const left = await day.emptyQueue();
     const last = await run(day);
+    await wait(200);
+    say(outcome === "leaves" ? "the site reports no error" : "afterwards the site reports no error any more", reports(day) === calm, `${reports(day) - calm} reports`);
     const proofs = outcome === "open" && arrived ? 2 : 1;
     say("afterwards the queue goes on by itself: nothing waits, the timer is green, nothing came twice", left === 0 && last.status === 200 && got().join() === `1,${proofs}`, `${left} waiting, ${says(last)}; arrived ${got()}`);
     await counted(day, into, fault);
@@ -154,6 +165,7 @@ export async function actOtherSender(day: Day, other: readonly string[] | null):
     const flow = traffic(day, 12, 4);
     try {
       await wait(1_600);
+      await someoneAccepted(flow);
       day.front.show(next.address);
       await flow.all;
       await finished(day, site.address);
@@ -191,10 +203,15 @@ export async function actOtherSender(day: Day, other: readonly string[] | null):
   say(`${box.sender} is asked no more, although its settings are still there`, box.asked() === asked && day.mails.slice(from[0]).every(({ via }) => via === otherBox.sender), `${asked - from[1]} times until the change, ${box.asked() - asked} after it`);
   const { id } = await rowOf(day, openRequest.key);
   day.twice.add(id);
+  const link = tokenIn(linkIn(day.mailTo(openRequest.key)[0] ?? { text: "", data: {} }));
+  const early = await day.confirm(link);
   await minutesPass(day, 20);
   const resent = await run(day);
   const proofs = day.mailTo(openRequest.key);
   say("the open proof mail goes again through the new sender with the same link; the held note is not sent again", proofs.map(({ via }) => via).join() === [box.sender, otherBox.sender].join() && new Set(proofs.map(linkIn)).size === 1 && day.mails.filter(leadNote(receiptOf(day, heldLead.key))).length === 1 && resent.body.held === 1, `${proofs.map(({ via }) => via).join(", ")}; ${says(resent)}`);
+
+  const late = await day.confirm(link);
+  say("the link of that mail does not confirm before it went again, and confirms after it", early === NOT_YET && late === '{"verified":true}', `${early}, then ${late}`);
 
   // A link of the first sender's days, confirmed now: the note to us leaves through the new one.
   const confirmed = await day.confirm(tokenIn(linkIn(day.mailTo(before.key)[0] ?? { text: "", data: {} })));

@@ -2,7 +2,7 @@
 /**
  * YL-076: loaded into the site's process before anything else (`--require`), only by scripts/ops/load/stand.ts.
  *  1. No connection leaves this computer: every socket to another host fails before a name is looked up.
- *  2. The addresses of the two mail providers are answered by the pretended ones of the run; one that is not there is shut by 1.
+ *  2. The addresses of the two mail providers are answered by the pretended ones of the run; one that is not there is refused.
  *  3. The parent process learns which port this process itself holds, so that it never talks to another program.
  *  4. Times of the database driver (waiting for a connection, running a statement) and memory go to the parent process.
  */
@@ -32,8 +32,11 @@ const PRETENDED = new Map([["api.sendgrid.com", sendgrid], ["gmail.googleapis.co
 const realFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   const address = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+  if (!PRETENDED.has(address.hostname)) return realFetch(input, init);
   const pretended = PRETENDED.get(address.hostname);
-  return pretended ? realFetch(new URL(address.pathname, pretended), init) : realFetch(input, init);
+  if (pretended) return realFetch(new URL(address.pathname, pretended), init);
+  process.send?.({ kind: "blocked" }); // A sender this run does not pretend: never the real one.
+  return Promise.reject(Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }));
 };
 
 if (process.send) {

@@ -122,6 +122,11 @@ export function bodyOf(kind: Kind, email: string, locale = "en"): Record<string,
     : { ...person, intent: "studio", budgetBand: "unsure", timing: "exploring", decisionRole: "other" };
 }
 
+/** In place of a line of the site that shows what no log may show: the report is kept, so the line itself is not printed. */
+export const HIDDEN = "a line with a key, a token, an address or the words of the sender";
+const NOT_FOR_A_LOG = /PRIVATE KEY|ya29|eyJ|@example\.com|made-up words/;
+export const hideIn = (line: string, secrets: readonly string[]) => (NOT_FOR_A_LOG.test(line) || secrets.some((one) => line.includes(one)) ? HIDDEN : line);
+
 type DayOptions = { name: string; postgres: string; /** Whose mails the built site hands over. */ sender: Sender; command?: readonly string[]; /** Where a page that went wrong leaves its trace. */ traces?: string };
 /** One day on a database of its own: the site's daily mail limits hold here as they do outside. */
 export async function openDay({ name, postgres, sender, command, traces }: DayOptions) {
@@ -152,6 +157,7 @@ export async function openDay({ name, postgres, sender, command, traces }: DayOp
     delete on.YULA_PURGE_DATABASE_URL;
     const as = (user: string) => Object.assign(new URL(address), { username: user, password: "" }).toString();
 
+    const hide = (line: string) => hideIn(line, [...boxes.sendgrid.secrets(), ...boxes.google.secrets()]);
     let stranger = 0;
     const told: Told[] = [];
     /** Queue ids of proof mails that had an open outcome and were sent a second time. */
@@ -174,7 +180,7 @@ export async function openDay({ name, postgres, sender, command, traces }: DayOp
       /** A version of the site with these changes; visitors do not see it before `front.show`. */
       async start(change: Readonly<Record<string, string | undefined>> = {}, other?: readonly string[]) {
         const settings = Object.fromEntries(Object.entries({ ...on, ...change }).filter((entry): entry is [string, string] => entry[1] !== undefined));
-        const site = await startSite(settings, other ?? command);
+        const site = await startSite(settings, other ?? command).catch((error: Error) => { throw new Error(error.message.split("\n").map(hide).join("\n")); });
         versions.push(site);
         closers.push(site.stop);
         return site;
@@ -232,7 +238,7 @@ export async function openDay({ name, postgres, sender, command, traces }: DayOp
       },
       /** Tried to leave this computer: the wall refused it, and it is a fault all the same. */
       blocked: () => versions.reduce((sum, { seen }) => sum + seen.blocked, 0),
-      log: () => versions.flatMap(({ seen }) => [...seen.log].map(([line, times]) => `${times}x ${line}`)),
+      log: () => versions.flatMap(({ seen }) => [...seen.log].map(([line, times]) => `${times}x ${hide(line)}`)),
       close,
     };
     return day;

@@ -7,6 +7,7 @@ import { createVerify, generateKeyPairSync, randomUUID } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import type { MailProvider } from "../../../src/data/mail-provider-switch";
+import { SEND_TIMEOUT_MS } from "../../../src/server/mail-budget";
 import { wait } from "../load/driver";
 import { type HandedMail, startProvider } from "../load/stand";
 
@@ -45,8 +46,8 @@ export function readGoogleMail(raw: string): Mail {
 }
 
 export type Fault = "token-refused" | "token-silent" | "limit" | "too-fast" | "account" | "refused" | "broken" | "slow" | "late" | "cut-off";
-/** Slow is within the time the site gives a send (`SEND_TIMEOUT_MS`), late is after it. */
-const [SLOW_MS, LATE_MS] = [4_000, 10_500];
+/** Slow is within the time the site gives a send, twice in one run; late is after it. */
+const [SLOW_MS, LATE_MS] = [SEND_TIMEOUT_MS * 0.4, SEND_TIMEOUT_MS + 500];
 
 /** One pretended sender. `fault("refused")` is for one mail, every other fault stays until `fault(null)`. */
 export type Box = {
@@ -56,6 +57,10 @@ export type Box = {
   away: (on: boolean) => Promise<void>;
   /** The access tokens it gave out stop working. SendGrid has none. */
   forgetTokens: () => void;
+  /** Pieces of the key and every token, to look for them in what the site prints. They are never printed themselves. */
+  secrets: () => string[];
+  /** Mails or statements it could not read. */
+  unread: () => number;
   stop: () => Promise<void>;
 };
 
@@ -70,7 +75,7 @@ async function sendgridBox(onMail: (mail: Mail) => void): Promise<Box> {
       Object.assign(state, { status: fault ? STATUS[fault] ?? 202 : 202, next: fault === "refused" ? [400] : [], cut: fault === "cut-off", delayMs: fault === "slow" ? SLOW_MS : fault === "late" ? LATE_MS : 0 });
     },
     away: async (on) => { state.status = on ? 503 : 202; },
-    forgetTokens: () => {},
+    forgetTokens: () => {}, secrets: () => [], unread: () => 0,
   };
 }
 
@@ -82,7 +87,8 @@ const wrong = (code: number, status: string, reason: string) => ({ code, body: {
 async function googleBox(onMail: (mail: Mail) => void): Promise<Box> {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const tokens = new Set<string>();
-  const state = { fault: null as Fault | null, delayMs: 0, asked: 0 };
+  const given: string[] = [];
+  const state = { fault: null as Fault | null, delayMs: 0, asked: 0, unread: 0 };
   const part = (text = "") => JSON.parse(Buffer.from(text, "base64url").toString("utf8")) as Record<string, unknown>;
 
   /** The statement is checked as Google does it: signature, account, user, permission, address and time. */
@@ -100,6 +106,7 @@ async function googleBox(onMail: (mail: Mail) => void): Promise<Box> {
       if (state.fault === "token-refused" || !signed(text)) return { code: 400, body: { error: "invalid_grant", error_description: `made-up words about ${USER}` } };
       const token = `ya29.${randomUUID()}`;
       tokens.add(token);
+      given.push(token.slice(0, 30));
       return { code: 200, body: { access_token: token, expires_in: 3_599, token_type: "Bearer" } };
     }
     if (request.url !== "/gmail/v1/users/me/messages/send") return wrong(404, "NOT_FOUND", "notFound");
@@ -124,6 +131,7 @@ async function googleBox(onMail: (mail: Mail) => void): Promise<Box> {
       try {
         said = answer(request, Buffer.concat(chunks).toString("utf8"));
       } catch {
+        state.unread += 1;
         said = wrong(400, "INVALID_ARGUMENT", "invalidArgument"); // Not a mail or a statement that can be read.
       }
       if (said === "silence") return;
@@ -135,19 +143,21 @@ async function googleBox(onMail: (mail: Mail) => void): Promise<Box> {
   const listen = (port: number) => new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(port, "127.0.0.1", () => { server.off("error", reject); resolve(); }); });
   const shut = () => new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); });
   await listen(0);
+  const pem = privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+  const pieces = pem.split("\n").slice(1, -2).join("").match(/.{30}/g) ?? [];
   const { port } = server.address() as AddressInfo;
   return {
     sender: "google", asked: () => state.asked, stop: shut,
     settings: {
       LOAD_GOOGLE_URL: `http://127.0.0.1:${port}`, MAIL_GOOGLE_USER: USER,
-      MAIL_GOOGLE_KEY: JSON.stringify({ type: "service_account", client_email: ACCOUNT, private_key_id: "rehearsal-key", private_key: privateKey.export({ format: "pem", type: "pkcs8" }).toString() }),
+      MAIL_GOOGLE_KEY: JSON.stringify({ type: "service_account", client_email: ACCOUNT, private_key_id: "rehearsal-key", private_key: pem }),
     },
     delay: (ms) => { state.delayMs = ms; },
     fault: (fault) => { state.fault = fault; },
     // Not its 503: with Google that leaves open whether the mail was taken (the fault "broken").
     // The pause: the site has to notice that its open connection is gone, or the next mail breaks off on it, which is "cut-off".
     away: (on) => (on ? shut().then(() => wait(200)) : listen(port)),
-    forgetTokens: () => tokens.clear(),
+    forgetTokens: () => tokens.clear(), secrets: () => [...pieces, ...given], unread: () => state.unread,
   };
 }
 

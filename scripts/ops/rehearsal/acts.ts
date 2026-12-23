@@ -16,7 +16,7 @@ import { madeUpAddress, wait } from "../load/driver";
 import type { Mail } from "./mailbox";
 import { type Act, check, type Check, emptyRow, judgeCount, judgePaths, PATHS, type PathRow } from "./record";
 import {
-  type Day, fillLead, HEALTH_SECRET, type Kind, linkIn, openPerson, pagePath, type Person, pressSend, readLeadAnswer, SITE, STAFF, tokenIn,
+  type Day, fillLead, HEALTH_SECRET, HIDDEN, type Kind, linkIn, openPerson, pagePath, type Person, pressSend, readLeadAnswer, SITE, STAFF, tokenIn,
 } from "./stage";
 import { CLOSED, halfSetsOf } from "./switches";
 
@@ -48,7 +48,8 @@ export const STAND_IN = /mail run after a verified data request could not start/
 /** After every act: nothing tried to leave, only its own sender was asked, and the site reported no error of its own beyond the ones the act makes. */
 export function quiet(day: Day, into: Notes, expected: RegExp = STAND_IN, { oneSender = true } = {}) {
   if (oneSender) into.checks.push(check(`the other sender (${day.otherBox.sender}) was never asked`, day.otherBox.asked() === 0, day.otherBox.asked()));
-  const open = day.log().filter((line) => /PRIVATE KEY|ya29|eyJ|@example\.com|made-up words/.test(line)).length; // Only how many: the line would show it again.
+  into.checks.push(check("the pretended senders could read everything they got", day.box.unread() + day.otherBox.unread() === 0, `${day.box.unread() + day.otherBox.unread()} not`));
+  const open = day.log().filter((line) => line.endsWith(HIDDEN)).length;
   into.checks.push(check("no key, address or word of the sender in the log of the site", open === 0, `${open} lines`));
   into.checks.push(check("nothing tried to leave this computer", day.blocked() === 0, day.blocked()));
   into.checks.push(check("no page asked another address", day.elsewhere.length === 0, [...new Set(day.elsewhere)].join(", ") || "none"));
@@ -353,6 +354,10 @@ export function traffic(day: Day, count: number, perSecond: number) {
   })();
   return { sent, all };
 }
+/** On a busy computer the first answer can take longer than the pause before a change; a change before it would show nothing. */
+export async function someoneAccepted({ sent }: ReturnType<typeof traffic>) {
+  for (const until = performance.now() + 15_000; !sent.some(({ word }) => word === "accepted") && performance.now() < until;) await wait(20);
+}
 /** The mail timer in fast motion, so that mails are on their way while the forms close. */
 export function mailTimer(day: Day) {
   let on = true;
@@ -428,6 +433,7 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
       const flow = traffic(day, 20, 5);
       try {
         await wait(1_600);
+        await someoneAccepted(flow);
         await change(day, into, way.title, site, { address: next.address, readyAfter }, flow);
         site = next;
       } finally {

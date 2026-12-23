@@ -105,7 +105,7 @@ jobs:
           user="$1"; group="$2"; shift 2
           exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
         ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" YULA_BUILD_SHA="$YULA_BUILD_SHA" \
-          timeout --kill-after=60 40m node --import tsx scripts/ops/rehearsal/run.ts walk --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other"
+          timeout --kill-after=60 30m node --import tsx scripts/ops/rehearsal/run.ts walk --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other"
     - name: Summary
       if: ${{ !cancelled() }}
       run: |
