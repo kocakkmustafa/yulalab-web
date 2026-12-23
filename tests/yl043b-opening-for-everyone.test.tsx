@@ -294,6 +294,42 @@ describe("the lower edge of the product wall", () => {
   });
 });
 
+describe("the focus ring on the product wall", () => {
+  const ring = CSS.match(/\.portfolioStage \.productLink:focus-visible \{ outline: (\d+)px solid ([^;]+); outline-offset: (-?\d+)px; \}/)!;
+  const reach = Number(ring[1]) + Number(ring[3]);
+  const room = CSS.match(/@media \(min-width: 768px\) \{\n  \.portfolioStage \.productPanel \{([^}]*)\}\n([^\n]*)/)!;
+  const base = CSS.match(/The spatial gallery owns the image[^@]*@media \(min-width: 768px\) \{\n  \.productPanel \{([^}]*)\}/)![1];
+
+  it("stands outside the round pill, in the colour of the room's text", () => {
+    expect(Number(ring[1])).toBeGreaterThanOrEqual(3);
+    expect(Number(ring[3])).toBeGreaterThanOrEqual(0);
+    // Not currentColor: under the mouse the pill turns round its colours, the ground beside it does not.
+    expect(ring[2]).toBe("var(--experience-fg)");
+  });
+  it("has room in the panel that scrolls, and what stands in the panel keeps its place", () => {
+    const pad = Number(room[1].match(/padding: (\d+)px;/)![1]);
+    expect(pad).toBeGreaterThan(reach);
+    // The panel without padding, and the wider one: each side moves out by exactly the padding.
+    expect(base).toContain("padding: 0;");
+    expect(base).toContain("bottom: calc(48px + var(--safe-bottom));");
+    expect(room[1]).toContain(`bottom: calc(${48 - pad}px + var(--safe-bottom));`);
+    expect(base).toContain("width: min(520px, 56vw);");
+    expect(room[1]).toContain(`width: calc(min(520px, 56vw) + ${2 * pad}px);`);
+    expect(base).toContain("max-height: calc(100dvh - 128px);");
+    expect(room[1]).toContain(`max-height: calc(100dvh - ${128 - 2 * pad}px);`);
+    expect(CSS).toContain("\n  left: clamp(26px, 5.5vw, 100px);\n  width: min(440px, 38vw);");
+    expect(room[1]).toContain(`left: calc(clamp(26px, 5.5vw, 100px) - ${pad}px);`);
+    expect(CSS).toContain('.productPanel[data-development-media="true"] { left: auto; right: 6vw; top: 50%; bottom: auto; width: min(390px, 33vw);');
+    expect(room[2]).toContain(`right: calc(6vw - ${pad}px); bottom: auto; width: calc(min(390px, 33vw) + ${2 * pad}px);`);
+  });
+  it("has room in the phone's card too", () => {
+    const pads = [...CSS.matchAll(/\n  \.productPanel(?:\[data-development-media="true"\])? \{[^}]*?padding: (\d+)px(?: (\d+)px)?;/g)]
+      .flatMap((rule) => [rule[1], rule[2] ?? rule[1]]).map(Number);
+    expect(pads).toEqual([20, 20, 10, 14]);
+    expect(Math.min(...pads)).toBeGreaterThan(reach);
+  });
+});
+
 describe("a change of stage is said", () => {
   const scrollTo = async (container: HTMLElement, share: number) => {
     const journey = container.querySelector<HTMLElement>("[data-yula-experience]")!;

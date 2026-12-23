@@ -3247,10 +3247,21 @@
 .overlay .experienceHeader {
   background: linear-gradient(180deg, rgb(var(--experience-ground) / 0.72), rgb(var(--experience-ground) / 0.6) 70%, transparent);
 }
-/* YL-043: on the dark product wall the pill's edge follows the text in both themes, and its focus ring is not cut off
-   by the panel, which scrolls. */
-.portfolioStage .productLink { border-color: currentColor; }
-.portfolioStage .productLink:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+/* YL-043: the focus ring of the pill on the product wall stands outside the
+   edge: inside, the round ends leave less than a line of it. The panel scrolls and cuts off what stands over its edge,
+   so on a wide window it is 8 px larger on every side; what stands in it keeps its place. */
+.portfolioStage .productLink { scroll-margin: 8px; }
+.portfolioStage .productLink:focus-visible { outline: 3px solid var(--experience-fg); outline-offset: 2px; }
+@media (min-width: 768px) {
+  .portfolioStage .productPanel {
+    left: calc(clamp(26px, 5.5vw, 100px) - 8px);
+    bottom: calc(40px + var(--safe-bottom));
+    width: calc(min(520px, 56vw) + 16px);
+    max-height: calc(100dvh - 112px);
+    padding: 8px;
+  }
+  .portfolioStage .productPanel[data-development-media="true"] { left: auto; right: calc(6vw - 8px); bottom: auto; width: calc(min(390px, 33vw) + 16px); }
+}
 /* YL-043: on a phone the caption is a card with a ground of the theme, not the wall: its text takes the theme's colours. */
 @media (max-width: 767px) {
   .productPanel { color: var(--yula-exp-fg); --experience-fg: var(--yula-exp-fg); --experience-muted: var(--yula-exp-muted); --experience-line: var(--yula-exp-line); --yula-focus: #d7ff00; }
