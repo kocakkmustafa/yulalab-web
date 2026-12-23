@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/speed-compare.mjs",
   "publishedSha256": null,
-  "candidateSha256": "06fca247c62fe61e8a4a53f5691b1b64aeb93fd0d15325816ae117a9ae9d459a",
+  "candidateSha256": "c0d76ada6447b22aa6bac24028a3ebed85e9a8ad4a1d8e7eadb266df1a926c95",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041e: manual speed comparison of two commits; not part of the site YL-041e: review fixes"
+  "reason": "YL-041e: manual speed comparison of two commits; not part of the site YL-041e: review fixes batch 67: joined on main 24612341"
 }
