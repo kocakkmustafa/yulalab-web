@@ -254,6 +254,19 @@ describe("the emblem", () => {
   });
 });
 
+it("on a tablet the sound button is the round one of the phone: same size, word only for screen readers, bars that show on and off", () => {
+  const rounds = [...CSS.matchAll(/\n {2}\.soundButton \{([^}]*font-size: 0;[^}]*)\}/g)].map(([, body]) => body!.trim().split(/;\s*/).filter(Boolean).sort());
+  expect(rounds, "phone and tablet").toHaveLength(2);
+  const [phone, tablet] = rounds as [string[], string[]];
+  // The height of 44 px is the button's own at every width.
+  expect(CSS).toMatch(/\n\.soundButton \{[^}]*min-height: 44px;/);
+  expect(tablet).toEqual(phone.filter((line) => line !== "min-height: 44px"));
+  expect(CSS).toMatch(/@media \(min-width: 768px\) and \(max-width: 899\.98px\) \{\n {2}\.soundButton \{/);
+  const off = Number(CSS.match(/\n\.soundBars i \{[^}]*height: (\d+)px/)![1]);
+  const on = [1, 2, 3].map((bar) => Number(CSS.match(new RegExp(`\\n\\.soundButton\\[data-sound-enabled="true"\\] \\.soundBars i:nth-child\\(${bar}\\) \\{\\s*height: (\\d+)px`))![1]));
+  expect(Math.min(...on)).toBeGreaterThan(off);
+});
+
 it("the opening card says one sentence, however long it takes", async () => {
   const { find, copy } = await openCard("en", 20);
   const said = new Set<string>();
