@@ -454,3 +454,12 @@ The three sharded e2e jobs therefore set `PWTEST_SHARD_WEIGHTS` (a Playwright va
 Guard: `tests/ci-shard-balance.test.ts` lists the real tests of each project with the job's own weights and checks (1) every test is in exactly one shard (new files included), (2) the slice sizes follow the weights (within 5 tests: a `serial` spec file is one group and moves whole), (3) the slowest shard is at most 25 percent above the mean, using the measured seconds of `shard-durations.json` (a file not in it counts at the project mean), (4) the weights in `ci.yml` match the shard count. When (2) fails after tests were added, the test prints suggested weights; put them into `ci.yml`. Refresh `shard-durations.json` from the job logs (`Slowest tests` / list reporter times) of a newer main run when the numbers drift.
 
 Room: the 162 W8 browser tests of YL-043 and the `candidate-e2e` job of YL-045 come with their own branches. New tests are spread in proportion to the weights; if W8 shards pass about 8 minutes, add a fifth shard (matrix, `--shard`, gate identity list and this table) instead of raising a limit.
+
+## Chromium and its Ubuntu packages (YL-081f)
+
+On 2026-12-23 the Ubuntu package server delivered 65 kB/s and `playwright install --with-deps` took 467 s instead of 26 s. The six browser jobs now restore `~/.cache/ms-playwright` and the `.deb` files from the Actions cache and run `.github/ci/install-chromium.sh`. The log ends with `cache hit`, `cache miss` or `cache fallback` and the seconds.
+
+- Key: runner image and image version, Playwright version, hash of the script. A new runner image is one miss.
+- Hit: `dpkg -i` with the saved files (no `apt-get update`), every saved package installed at its version, headless Chromium starts. Anything else runs the normal command. A fallback does not replace the saved entry; a change to the script gives a new key.
+- Cache service down: the restore step warns and the script takes the miss path.
+- Security: the saved files are installed as root. An entry written by a pull request is visible only to that pull request; other pull requests read the entries of `main`. The six jobs use no secret and have `contents: read` only.
