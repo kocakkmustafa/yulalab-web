@@ -127,7 +127,7 @@ Before the go, `check` is red while a public text or a built page still names it
 
 | When | Places |
 |---|---|
-| in the candidate, before step 1 | `src/data/privacy-facts.ts` (recipient "host"), `src/app/[locale]/privacy/motion/page.tsx` and the same sentence in `messages/content-*.json`; the other public texts found by the check |
+| in the candidate, before step 1 | nothing by hand: the switch of the privacy notice changes the recipients (`src/data/privacy-facts.ts`) and the sentence of `src/app/[locale]/privacy/motion/page.tsx`; any other public text is found by the check |
 | after the 72-hour reading, in one change | `README.md`, `CLAUDE.md`, `AGENTS.md` (deploy sections), `docs/operations/runbook.md` (sections on the old host's deploy, credits and scheduled functions), `production-profile.md`, `docs/legal-completeness.md`, `docs/purge-kill-switch.md`, `docs/security/components-and-exceptions.md`, `error-reports.md`, `content-security.md`, `registry-expiry.md`, `acceptance-2.0.md`, `.env.example`, comments in `src/app/api/purge/route.ts`, `src/server/purge-switch.ts`, `src/data/motion-consent-config.ts`, `next.config.mjs` |
 | only when the old target is given up | `netlify.toml`, `netlify/`, `.github/netlify/`, the plugin in `package.json` and its CI contract, the host branches in `src/server/platform.ts`, `src/server/rate-limit.ts`, `src/lib/preview-robots.ts`, `src/middleware.ts` |
 | never | `NOTICE` and other notes about what was true at the time |
