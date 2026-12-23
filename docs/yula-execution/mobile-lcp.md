@@ -121,3 +121,14 @@ Calculated from a finished build, not yet measured in a speed run:
 - The browser fills the gaps of its texts with `src/i18n/format-message.browser.ts` instead of the full message parser: 9.0 KB less script on every page. The server keeps the parser.
 
 Why the modelled largest paint was 8 to 245 ms over 2500 with the opening off (run of 2026-12-22): the model counts every byte that arrives before the paint, scripts included, about 5 ms per KB. On `/tr` about 180 ms of it are the redirect to `/`; the speed comparison therefore also models `/`. On `/en` and `/en/lab` it was the second typeface file. With the line really slowed down, all four pages were under 2500 ms.
+
+## 2026-12-23: what the model still counted before the paint (YL-041, after the second speed run)
+
+Phone, opening off, median of nine: `/` 2440, `/en` 2275, `/tr` 2589, `/en/lab` 2793 ms; really applied 1794, 1714, 2348 and 1634. The model has two levels (`docs/operations/speed-comparison.md`), and its cost goes in steps of about 150 ms per round trip, so a file of 2 KB costs as much as one of 10 KB.
+- **IBM Plex Mono after the first paint** (`src/lib/mono-later.ts`). It was not preloaded, but the first layout asked for it, one file in English and two in Turkish. Until the paint only the metric-matched fallback faces are named. Calculated with Lighthouse's own library on the 36 reports: `/` and `/tr` about 300 ms less on the lower level, `/en` and `/en/lab` nothing. On a further full page load the labels can stand in the fallback face for a moment.
+- **No animation library on the pages.** framer-motion still did one thing, the fade when a page is left; that is a CSS transition now. It took some 6 KB of the first load and 19 KB after it.
+- **Fewer files** (`turbopackChunking` in `next.config.mjs`): a page asked for 10 to 12 script files. Calculated: `/en/lab` goes under 2500 on the upper level too if its small files become one or two. What Turbopack makes of the setting shows only in a build; `scripts/quality/js-budget.mjs` limits files per page and the total.
+
+**All scripts together** had grown from 176.6 to 194.5 KB on `/` (214.0 to 236.2 with the opening) while the first load shrank from 176.6 to 175.6. The 19 KB of animation features were the whole difference: before, they were inside the first load, then they came after it. Inside the first load the React core grew by 18 KB with Next 16, and our own code and libraries shrank by as much. The sum now has a limit in `e2e/helpers/first-view-requests.ts`: never above the older state again.
+
+No effect is claimed here before the third speed run.

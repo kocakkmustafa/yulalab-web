@@ -49,11 +49,13 @@ test("the measurement itself finds weak text and passes strong, covered and spok
   await page.evaluate(() => {
     const box = document.createElement("div");
     box.style.cssText = "position:fixed;inset:200px auto auto 200px;z-index:9999;padding:20px;background:#fff;font-size:16px";
-    for (const [text, color, opacity] of [["probe weak", "#8a8a8a", "1"], ["probe strong", "#595959", "1"], ["probe faded", "#595959", "0.6"]]) {
+    for (const [text, color, opacity] of [["probe weak", "#8a8a8a", "1"], ["probe strong", "#595959", "1"], ["probe faded", "#595959", "0.6"], ["probe mark", "#737373", "1"]]) {
       const line = document.createElement("p");
       line.textContent = text!;
       line.style.color = color!;
       line.style.opacity = opacity!;
+      // 4.7 on white, but a fine mark behind a short word takes more than 5 % of it and decides.
+      if (text === "probe mark") line.style.cssText += "width:max-content;background:linear-gradient(90deg,#fff 20px,#ddd 20px,#ddd 28px,#fff 28px)";
       box.append(line);
     }
     document.body.append(box);
@@ -70,6 +72,8 @@ test("the measurement itself finds weak text and passes strong, covered and spok
   });
   const { weak } = await weakTexts(page);
   const probes = weak.filter(({ text }) => text.startsWith("probe"));
-  expect(probes.map(({ text }) => text)).toEqual(["probe weak", "probe faded"]);
+  expect(probes.map(({ text }) => text)).toEqual(["probe weak", "probe faded", "probe mark"]);
+  expect(probes.map(({ ground }) => ground)).toEqual(["255 255 255", "255 255 255", "221 221 221"]);
+  expect(probes[0]!.place).toMatch(/^220,\d+,\d+,\d+, scrolled 0$/);
   expect(probes[0]!.ratio).toBeCloseTo(3.45, 1);
 });

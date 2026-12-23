@@ -20,8 +20,8 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Row | Threshold | Status |
 |---|---|---|
 | Lint and typecheck | 0 errors | met (CI steps "Lint", "Typecheck", run 49796546462) |
-| Unit coverage | floor lines 67 / branches 64 (`vitest.config.mts`); target lines 79 / branches 70 | open: WEB-075 (floor met, target not) |
-| Next 16 | Next 15 support ends 2027-01-31; planned by 2027-01-15 | open: WEB-123 |
+| Unit coverage | floor lines 91 / branches 84 (`vitest.config.mts`) | met: CI is red below it |
+| Next 16 | Next 16.5.2 is in; Next 15 support ends 2027-01-31 | in the code; live with the next release |
 | Source pin: published tree unchanged except reviewed deltas | `refresh-pins.py --check`, `--receipts --check`, `verify-published-source.py` pass | met (CI step "Verify exact candidate tree ...", `.github/ci/README.md`) |
 | Peer review of each change | a second session reviews each PR | met (PR history, merged #355 to #361; not verified here); the sample at H1 is the independent check |
 
@@ -61,7 +61,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Row | Threshold | Status |
 |---|---|---|
 | Home HTML size | under 40 KB | open: WEB-008 (not verified; only the JS budget is gated) |
-| JS byte budget | first load: home 172000 B, projects 182000 B, home with the 3D opening 209000 B (`e2e/experience-first-view.spec.ts`); total 695758 B baseline plus margin (`scripts/quality/js-budget.mjs`) | met as a regression guard, first-load caps = finished build of 2026-12-22 plus 3 to 5 %, less the message parser that left the browser files on 2026-12-23 (CI step "JS byte budget from built output"; `tests/js-budget.test.ts`) |
+| JS byte budget | first load: home 167000 B, projects 177000 B, lab 170000 B, at most 9 files each, home with the 3D opening 204000 B (`e2e/experience-first-view.spec.ts`); every script the home page asks for in the end 180000 B, with the opening 219000 B (`e2e/helpers/first-view-requests.ts`); total of all files 600000 B (`scripts/quality/js-budget.mjs`) | met as a regression guard, first-load caps = finished build of 2026-12-22 plus 3 to 5 %, less the message parser and framer-motion that left the browser files on 2026-12-23 (CI step "JS byte budget from built output"; `tests/js-budget.test.ts`) |
 | Pages are static, no revalidate | enforced | met (`scripts/verify-render-mode.mjs`, CI step "Product render mode from built output") |
 | 1,000 concurrent users, API p95 500 ms read / 1 s write | load test on a test environment | open: no roadmap row (not verified; no load test exists in the repo). Pages are static; only forms and `/api` are dynamic. H1 decides "not applicable with reason" or a ticket |
 | Cold start 2.5-4 s | app start time | not applicable: the site is static pages, there is no app cold start; web LCP is the measure (row above / WEB-008) |
@@ -96,7 +96,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | LifeOS 30-day AI record sentence | same day as automatic deletion | waits for founder: LifeOS final text and publish day (WEB-258) |
 | Ostinato legal text corrections | 36 corrections | open: WEB-115 (queue), WEB-026 |
 | Universal-link files for LifeOS | on `links.yulalab.com` | waits for founder: LifeOS Play fingerprint (WEB-174, links#13) |
-| Legal accuracy sign-off | founder or counsel | not verified |
+| Legal accuracy sign-off | founder | not verified |
 
 ## 10. Release
 | Row | Threshold | Status |

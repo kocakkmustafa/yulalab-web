@@ -6,7 +6,6 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { pickMessages, SHELL_MESSAGE_PATHS } from "@/i18n/client-namespaces";
 import { IBM_Plex_Mono } from "next/font/google";
 import "../globals.css";
-import { MotionProvider } from "@/components/layout/MotionProvider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { PageTransition } from "@/components/layout/PageTransition";
@@ -22,6 +21,7 @@ import { company } from "@/data/company";
 import { studioEnabled } from "@/server/studio-surface";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
+import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
 import { fieldSpeedScript } from "@/lib/field-speed";
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
 import { activePurposes } from "@/lib/measurement-choice";
@@ -137,33 +137,26 @@ export default async function LocaleLayout({
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLORS.dark} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP + fieldSpeedScript() }} />
+        <script dangerouslySetInnerHTML={{ __html: MONO_LATER_SCRIPT }} />
       </head>
       <body className="bg-ink-900 text-ink-50 antialiased">
         <StructuredData />
         <NextIntlClientProvider messages={clientMessages}>
           <ThemeProvider>
-          {/* MotionProvider (client) sets reducedMotion="user" on every Framer
-              Motion animation on the site (ProductShot, ProjectCard, page
-              transitions) and loads the minimal LazyMotion feature set.
-              The CSS-only .reveal/.word system has its own
-              @media (prefers-reduced-motion) rule in globals.css; this is
-              the Framer Motion half of the same promise. */}
-          <MotionProvider>
-            {/* The 3D world is created once here, outside the route
-                transition, and persists while pages change around it. */}
-            <a href="#main-content" className="skip-link">
-              {headerT("skipToContent")}
-            </a>
-            {MeasurementChoice ? <MeasurementChoice purposes={activePurposes()} texts={MEASUREMENT_TEXTS[locale]} /> : null}
-            <SiteEffects />
-            <SceneHost>
-              <Header />
-              <main id="main-content" tabIndex={-1} className="main-focus-target">
-                <PageTransition>{children}</PageTransition>
-              </main>
-              <Footer studioEnabled={studioOpen} />
-            </SceneHost>
-          </MotionProvider>
+          {/* The 3D world is created once here, outside the route
+              transition, and persists while pages change around it. */}
+          <a href="#main-content" className="skip-link">
+            {headerT("skipToContent")}
+          </a>
+          {MeasurementChoice ? <MeasurementChoice purposes={activePurposes()} texts={MEASUREMENT_TEXTS[locale]} /> : null}
+          <SiteEffects />
+          <SceneHost>
+            <Header />
+            <main id="main-content" tabIndex={-1} className="main-focus-target">
+              <PageTransition>{children}</PageTransition>
+            </main>
+            <Footer studioEnabled={studioOpen} />
+          </SceneHost>
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

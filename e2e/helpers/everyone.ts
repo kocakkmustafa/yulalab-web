@@ -73,7 +73,12 @@ export async function settle(page: Page) {
     await expect(journey).toHaveAttribute("data-loader-visible", "false", { timeout: 30_000 });
   }
   await expect(page.locator(".theme-control select:disabled")).toHaveCount(0);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // The mono typeface is asked for only after the first text is drawn (src/lib/mono-later.ts): wait for that, then for the file.
+  await expect(page.locator("html[data-mono-later]")).toHaveCount(0);
+  await page.evaluate(() => {
+    void document.body.offsetHeight; // the layout that asks for the file
+    return document.fonts.ready.then(() => undefined);
+  });
 }
 
 export const ACTIVE_STAGE = '[data-experience-stage][data-active="true"]';
@@ -317,6 +322,9 @@ export async function focusMark(page: Page): Promise<{ all: number; side: number
 /** Empty when the mark of the focused control is at least one pixel wide, on every side that can be judged. */
 export async function weakMark(page: Page, stop: Stop): Promise<string[]> {
   const { all, side } = await focusMark(page);
+  if (all >= 0.9 && side >= 0.6 && (all < 1 || side < 0.7)) {
+    console.log(`close to the limit: mark of ${stop.region} ${stop.label}, ${all.toFixed(2)} (0.9), weakest side ${side.toFixed(2)} (0.6), ${new URL(page.url()).pathname}`);
+  }
   return all < 0.9 || side < 0.6 ? [`${stop.region} ${stop.label}: ${all.toFixed(2)}, weakest side ${side.toFixed(2)}`] : [];
 }
 export const unseen = (stops: Stop[]) => stops.filter((stop) => stop.hidden).map((stop) => `${stop.label}: ${stop.hidden}`);
@@ -402,8 +410,12 @@ export const headingsRead = (tree: Spoken[], lang: Lang) =>
 
 // ---------------------------------------------------------------- contrast
 
-export type Weak = { text: string; ratio: number; needs: number; size: string };
-export const showWeak = (weak: Weak[]) => weak.map(({ text, ratio, needs, size }) => `"${text}" ${ratio} < ${needs} (${size})`);
+/** `place`: the line in the window (x, y, width, height) and how far the page was scrolled; `ground`: the pixel that decides. */
+export type Weak = { text: string; ratio: number; needs: number; size: string; place: string; ground: string };
+export const showWeak = (weak: Weak[]) =>
+  weak.map(({ text, ratio, needs, size, place, ground }) => `"${text}" ${ratio} < ${needs} (${size}) at ${place} on ${ground}`);
+/** A value that passes by less than this is printed: the next change of the page can turn it over. */
+const CLOSE = 0.1;
 
 /**
  * Every shown text against the pixels that are really behind it: one picture of the window with all text made
@@ -412,6 +424,7 @@ export const showWeak = (weak: Weak[]) => weak.map(({ text, ratio, needs, size }
  * Two kinds of text are not on the screen and not measured: text for screen readers in a box of one pixel, and the part
  * of a line that lies under a layer (the sticky header with the line at its lower edge).
  * Large text (24 px, or 18.66 px bold) needs 3, other text 4.5 (WCAG 1.4.3).
+ * What passes by less than 0.1 is written into the log of the run.
  */
 export async function weakTexts(page: Page, within?: string): Promise<{ measured: number; inside: number; weak: Weak[] }> {
   await finishEntrances(page);
@@ -503,7 +516,7 @@ export async function weakTexts(page: Page, within?: string): Promise<{ measured
     const { __clear } = window as unknown as { __clear: CSSStyleSheet };
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== __clear);
   });
-  const weak = await page.evaluate(async ({ picture, lines }) => {
+  const near = await page.evaluate(async ({ picture, lines, close }) => {
     const image = new Image();
     image.src = `data:image/png;base64,${picture}`;
     await image.decode();
@@ -511,23 +524,29 @@ export async function weakTexts(page: Page, within?: string): Promise<{ measured
     context.drawImage(image, 0, 0);
     const channel = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
     const light = (r: number, g: number, b: number) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-    const out: { text: string; ratio: number; needs: number; size: string }[] = [];
+    const out: { text: string; ratio: number; needs: number; size: string; place: string; ground: string }[] = [];
     for (const { text, color, needs, size, rects } of lines) {
-      const ratios: number[] = [];
+      const ratios: { ratio: number; ground: string }[] = [];
       const mix = (c: number, j: number) => color[j]! * color[3]! + c * (1 - color[3]!);
       for (const [x, y, w, h] of rects) {
         const d = context.getImageData(Math.floor(x!), Math.floor(y!), Math.max(1, Math.floor(w!)), Math.max(1, Math.floor(h!))).data;
         for (let i = 0; i < d.length; i += 4) {
           const back = light(d[i]!, d[i + 1]!, d[i + 2]!);
           const front = light(mix(d[i]!, 0), mix(d[i + 1]!, 1), mix(d[i + 2]!, 2));
-          ratios.push((Math.max(back, front) + 0.05) / (Math.min(back, front) + 0.05));
+          ratios.push({ ratio: (Math.max(back, front) + 0.05) / (Math.min(back, front) + 0.05), ground: `${d[i]} ${d[i + 1]} ${d[i + 2]}` });
         }
       }
-      ratios.sort((a, b) => a - b);
-      const ratio = ratios[Math.floor(ratios.length * 0.05)]!;
-      if (ratio < needs) out.push({ text, ratio: Math.round(ratio * 100) / 100, needs, size });
+      ratios.sort((a, b) => a.ratio - b.ratio);
+      const { ratio, ground } = ratios[Math.floor(ratios.length * 0.05)]!;
+      if (ratio >= needs + close) continue;
+      const place = `${rects.map((rect) => rect.map(Math.round).join(",")).join(" and ")}, scrolled ${Math.round(scrollY)}`;
+      out.push({ text, ratio, needs, size, place, ground });
     }
     return out;
-  }, { picture: data, lines: texts });
+  }, { picture: data, lines: texts, close: CLOSE });
+  const weak = near.filter(({ ratio, needs }) => ratio < needs).map((line) => ({ ...line, ratio: Math.round(line.ratio * 100) / 100 }));
+  for (const { text, ratio, needs, size, place, ground } of near.filter((line) => line.ratio >= line.needs)) {
+    console.log(`close to the limit: "${text}" ${ratio.toFixed(3)}, needs ${needs} (${size}) at ${place} on ${ground}, ${new URL(page.url()).pathname}`);
+  }
   return { measured: texts.length, inside: texts.filter((text) => text.inside).length, weak };
 }

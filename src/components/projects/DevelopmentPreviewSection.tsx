@@ -33,7 +33,7 @@ export function DevelopmentPreviewSection({ slug, locale }: { slug: string; loca
               <source type="image/webp" srcSet={previewWebpSrcSet(preview.path, DEV_PREVIEW_WIDTHS)} sizes={DEV_PREVIEW_SIZES} />
               <img src={preview.path} alt={localized(preview.alt, locale)} loading="lazy" decoding="async" className="w-full h-[min(70vh,680px)] object-contain" />
             </picture>
-            <figcaption className="mt-4 text-sm text-ink-300">
+            <figcaption className="mt-4 text-sm text-ink-200">
               <p className="font-mono text-xs mb-2">{preview.captureKind === "onboarding" ? (text(locale, "İlk başlangıç görünümü", "First-start view")) : (text(locale, "Uygulama içi görünüm", "In-app view"))}</p>
               <p>{localized(preview.alt, locale)}</p>
               <time dateTime={preview.capturedAt}>{preview.capturedAt}</time>
