@@ -10,8 +10,8 @@ import { PRIVACY_PERIODS } from "@/data/privacy-facts";
 import { PRIVACY_NOTICE } from "@/data/privacy-notice";
 import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
 import { LEGAL_PLACES } from "@/data/legal-places";
-import { LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalRecipients } from "@/data/legal-recipients";
-import { LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
+import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { TERMS_NOTICE_DAYS, TERMS_STARTS, type TermsStart } from "@/data/terms-starts";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
@@ -22,7 +22,13 @@ import { CHOICE_COOKIES, CHOICE_PATH, CHOICE_SECONDS, PURPOSES } from "@/lib/mea
 import { noticeParagraph, noticeText, OPENING_KEYS } from "@/lib/privacy-notice";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
-vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  return {
+    setRequestLocale: vi.fn(),
+    getTranslations: async ({ locale, namespace }: { locale: string; namespace: string }) => createTranslator({ locale, namespace, messages: MESSAGES[locale] }),
+  };
+});
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 /**
@@ -44,6 +50,7 @@ const each = (make: (locale: Locale) => string) =>
 const MESSAGES = Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, JSON.parse(read(`messages/${locale}.json`))]));
 const PLACE = each((locale) => `Made-up place ${locale.replace(/[^A-Za-z]/g, "")}`);
 const RECIPIENTS = Object.fromEntries(LEGAL_RECIPIENT_NAMES.map((name) => [name, FIRST])) as LegalRecipients;
+const COMPANIES: LegalCompanies = { mailSender: "usa", mailbox: "ireland" };
 const NO_STEPS = Object.fromEntries(LEGAL_STEP_NAMES.map((name) => [name, null])) as LegalSteps;
 /** A first day for every significant change of the terms. */
 const startsOf = (steps: LegalSteps): TermsStart[] => {
@@ -51,6 +58,13 @@ const startsOf = (steps: LegalSteps): TermsStart[] => {
   return [...new Set(days)].filter((day): day is string => day !== null && day in FROM).sort().map((day) => ({ day, told: day, from: FROM[day] }));
 };
 const ALL_STEPS = Object.fromEntries(LEGAL_STEP_NAMES.map((name) => [name, FIRST])) as LegalSteps;
+/** The steps this one builds on. */
+const before = (step: LegalStep): LegalStep[] => {
+  const earlier = LEGAL_STEP_AFTER[step];
+  return earlier ? [...before(earlier), earlier] : [];
+};
+/** One step from `LATER`, those it builds on from the first day. */
+const only = (step: LegalStep): LegalSteps => ({ ...NO_STEPS, ...Object.fromEntries(before(step).map((name) => [name, FIRST])), [step]: LATER });
 
 type Page = (props: { params: Promise<{ locale: string }> }) => Promise<ReactElement>;
 type PageModule = { default: Page; generateMetadata: (props: { params: Promise<{ locale: string }> }) => Promise<unknown> };
@@ -76,10 +90,12 @@ const ORDER: Record<string, ParagraphId[]> = {
     "terms.age", "terms.subscriptions", "terms.motion", "terms.trial", "terms.closing", "terms.law",
   ],
   "privacy/motion": [
-    "motion.scope", "motion.ageRange", "motion.approvalPurpose", "motion.logs", "motion.purchases", "motion.storeNotices",
-    "motion.recording", "motion.backups", "motion.teens", "motion.minorPurchases", "motion.approval", "motion.approvalCopy",
-    "motion.receipt", "motion.session", "motion.backupPeriod", "motion.unapproved", "motion.approvalCopyPeriod",
-    "motion.support", "motion.trialRecord", "motion.providers",
+    "motion.processors", "motion.scope", "motion.ageRange", "motion.protectionPurpose", "motion.approvalPurpose", "motion.logs", "motion.purchases", "motion.storeNotices",
+    "motion.recording", "motion.backups", "motion.teens", "motion.minorPurchases", "motion.approval", "motion.approvalCopy", "motion.subscriptionStays",
+    "motion.receipt", "motion.session", "motion.backupPeriod", "motion.unapproved", "motion.lastUse", "motion.approvalMailDays",
+    "motion.requestCounter", "motion.approvalCopyPeriod",
+    "motion.support", "motion.trialRecord", "motion.processorDatabase", "motion.processorAccountMail", "motion.processorApprovalMail",
+    "motion.processorHost", "motion.stores", "motion.webForm",
   ],
   "privacy/lifeos": [
     "lifeos.support", "lifeos.ageTitle", "lifeos.age",
@@ -88,7 +104,7 @@ const ORDER: Record<string, ParagraphId[]> = {
     "braavolabs.ageTitle", "braavolabs.age",
   ],
   "delete-account/motion": [
-    "deletion.inApp", "deletion.data", "motion.backups", "motion.receipt", "motion.support",
+    "motion.webForm", "deletion.inApp", "deletion.data", "motion.backups", "motion.receipt", "motion.support",
   ],
 };
 const DOC: Partial<Record<PageName, LegalDocKey>> = {
@@ -115,13 +131,13 @@ async function render(names: readonly PageName[] = NAMES) {
  * Each module is mocked once here, also with the switch off (`live`): two `vi.doMock` of one module before the next import are
  * worked through at the same time, and the slower one stays.
  */
-function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }, starts = startsOf(steps), live = true, recipients = RECIPIENTS) {
+function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }, starts = startsOf(steps), live = true, recipients = RECIPIENTS, companies: LegalCompanies = COMPANIES) {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T12:00:00Z`) });
   vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: live, NEXT_NOTICE_VERSION: version }));
-  vi.doMock("@/data/legal-recipients", () => ({ LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS: recipients }));
+  vi.doMock("@/data/legal-recipients", () => ({ LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_COMPANIES: companies, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS: recipients }));
   vi.doMock("@/data/legal-places", () => ({ LEGAL_PLACES: places }));
-  vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_NAMES, LEGAL_STEPS: steps, LEGAL_TEXT_DAY: FIRST }));
+  vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS: steps, LEGAL_TEXT_DAY: FIRST }));
   vi.doMock("@/data/terms-starts", () => ({ TERMS_NOTICE_DAYS, TERMS_STARTS: starts }));
 }
 afterEach(() => {
@@ -139,6 +155,9 @@ const renamed = (locale: Locale, value: string) =>
     value.replaceAll(LEGAL_TEXT.accountName.subject[0], LEGAL_TEXT.accountName.subject[1]),
   );
 const parts = Object.entries(LEGAL_TEXT.paragraphs).flatMap(([id, list]) => list.map((part) => ({ id: id as ParagraphId, ...part })));
+/** Whether a part is shown while exactly these steps have their day. */
+const shows = ({ when, unless, none }: Pick<(typeof parts)[number], "when" | "unless" | "none">, steps: readonly LegalStep[]) =>
+  (!when || when.every((one) => steps.includes(one))) && !unless?.every((one) => steps.includes(one)) && !none?.some((one) => steps.includes(one));
 const withText = parts.flatMap((part) => (part.text ? [{ ...part, text: part.text }] : []));
 
 describe("off", () => {
@@ -148,6 +167,7 @@ describe("off", () => {
     expect(LEGAL_TEXT_DAY).toBeNull();
     expect(LEGAL_PLACES).toEqual({ line1: null });
     expect(LEGAL_RECIPIENTS).toEqual(Object.fromEntries(LEGAL_RECIPIENT_NAMES.map((name) => [name, null])));
+    expect(LEGAL_COMPANIES).toEqual({ mailSender: null, mailbox: null });
     expect(LEGAL_STEPS).toEqual(NO_STEPS);
     expect(TERMS_STARTS).toEqual([]);
   });
@@ -160,7 +180,7 @@ describe("off", () => {
     vi.doMock("@/lib/legal-text", () => ({
       accountName: (_locale: string, published: string) => published,
       accountSubject: (published: string) => published,
-      legalPage: () => ({ text: publishedText, nextText: (_id: string, _locale: string, published: string) => published }),
+      legalPage: () => ({ text: publishedText, nextText: (_id: string, _locale: string, published: string) => published, addedText: () => null }),
       termsStart: () => null,
       legalDoc: (doc: LegalDocKey) => LEGAL_VERSIONS[doc],
       lastUpdated: (doc: LegalDocKey) => LEGAL_VERSIONS[doc].current.date,
@@ -231,14 +251,14 @@ describe("the texts, whether they are shown or not", () => {
     ["a note of the terms that does not say what it is", (l: LegalText) => { delete l.notes[0].terms; }, "note 0: a note of the terms, and no other, says wait or words"],
     ["a change of the terms without its note", (l: LegalText) => { l.notes = l.notes.filter(({ step, docs }) => !(step === "ageLifeos" && docs.includes("terms"))); }, "terms.age: no note of the terms for ageLifeos"],
     ["a first day that a language does not name", (l: LegalText) => { const t = l.termsStart.applies; t.it = t.it.replace("{from}", ""); }, "applies it: other values than tr"],
-    ["a step that only a note names", (l: LegalText) => { for (const part of Object.values(l.paragraphs).flat()) { delete part.when; delete part.unless; } }, "receipt: used by no paragraph"],
+    ["a step that only a note names", (l: LegalText) => { for (const part of Object.values(l.paragraphs).flat()) { delete part.when; delete part.unless; delete part.none; } }, "receipt: used by no paragraph"],
   ])("refuse %s", (_name, make, problem) => {
     expect(change(make)).toContain(problem);
   });
 
   it("every paragraph is used, each on its page and in its place", () => {
     for (const [file, ids] of Object.entries(ORDER)) {
-      expect([...read(`src/app/[locale]/${file}/page.tsx`).matchAll(/nextText\("([\w.]+)"/g)].map((match) => match[1]), file).toEqual(ids);
+      expect([...read(`src/app/[locale]/${file}/page.tsx`).matchAll(/(?:nextText|addedText|added)\("([\w.]+)"/g)].map((match) => match[1]), file).toEqual(ids);
     }
     expect([...new Set(Object.values(ORDER).flat())].sort()).toEqual(Object.keys(LEGAL_TEXT.paragraphs).sort());
   });
@@ -247,7 +267,7 @@ describe("the texts, whether they are shown or not", () => {
 describe("the day", () => {
   const places = { line1: PLACE };
   const problems = (version: string | null, steps: Partial<LegalSteps> = {}, filled: { line1: Record<Locale, string> | null } = places) =>
-    legalDayProblems(version, { ...NO_STEPS, ...steps }, filled, TODAY, startsOf({ ...NO_STEPS, ...steps }), FIRST, RECIPIENTS);
+    legalDayProblems(version, { ...NO_STEPS, ...steps }, filled, TODAY, startsOf({ ...NO_STEPS, ...steps }), FIRST, RECIPIENTS, COMPANIES);
 
   it("is accepted when it has come and the place is filled", () => {
     expect(problems(FIRST)).toEqual([]);
@@ -279,7 +299,7 @@ describe("the day", () => {
     ["a second significant change without its day", { ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: FROM[FIRST] }], [`terms of ${LATER}: no first day`]],
     ["a second one before the first applies", { ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: "2099-02-06" }, { day: LATER, told: LATER, from: FROM[LATER] }], [`terms of ${LATER}: the terms before them do not apply yet`]],
   ])("refuses %s", (_name, steps, starts, expected) => {
-    expect(legalDayProblems(FIRST, { ...NO_STEPS, ...steps }, places, TODAY, starts, FIRST, RECIPIENTS)).toEqual(expected);
+    expect(legalDayProblems(FIRST, { ...NO_STEPS, ...steps }, places, TODAY, starts, FIRST, RECIPIENTS, COMPANIES)).toEqual(expected);
   });
 
   it.each([
@@ -296,22 +316,50 @@ describe("the day", () => {
     ["is still to come", "2099-02-11", "still to come: 2099-02-11"],
   ])("refuses every recipient whose day %s", async (_name, checked, problem) => {
     for (const name of LEGAL_RECIPIENT_NAMES) {
-      expect(legalDayProblems(FIRST, NO_STEPS, places, TODAY, startsOf(NO_STEPS), FIRST, { ...RECIPIENTS, [name]: checked })).toEqual([`recipient ${name}: ${problem}`]);
+      expect(legalDayProblems(FIRST, NO_STEPS, places, TODAY, startsOf(NO_STEPS), FIRST, { ...RECIPIENTS, [name]: checked }, COMPANIES)).toEqual([`recipient ${name}: ${problem}`]);
     }
     switchOn(NO_STEPS, FIRST, places, startsOf(NO_STEPS), true, { ...RECIPIENTS, mailbox: checked });
     await expect(render(["lifeos"])).rejects.toThrow(`recipient mailbox: ${problem}`);
   }, 60_000);
 
   it("a recipient that is left out of the list has no day", () => {
-    expect(legalDayProblems(FIRST, NO_STEPS, places, TODAY, startsOf(NO_STEPS), FIRST, {} as LegalRecipients)).toHaveLength(LEGAL_RECIPIENT_NAMES.length);
+    expect(legalDayProblems(FIRST, NO_STEPS, places, TODAY, startsOf(NO_STEPS), FIRST, {} as LegalRecipients, COMPANIES)).toHaveLength(LEGAL_RECIPIENT_NAMES.length);
   });
 
-  it("has one day for each company that the notice names as a recipient", () => {
-    const said = PRIVACY_NOTICE!.sections.find(({ id }) => id === "recipients")!.paragraphs.map(({ text }) => text.en);
+  it("has one day for each company that the notice and the app privacy page name as a recipient", () => {
+    const said = PRIVACY_NOTICE!.sections.find(({ id }) => id === "recipients")!.paragraphs.map(({ text }) => noticeText(PRIVACY_NOTICE!, text, "en", COMPANIES));
     const companies = said.map((text) => [...text.matchAll(/(?:Company: |the company )([A-Z]\w+)/g)].map((match) => match[1]));
     // The last paragraph speaks of all of them.
     expect(companies.map((names) => names.length > 0)).toEqual(said.map((_text, index) => index < said.length - 1));
-    expect(new Set(companies.flat()).size).toBe(LEGAL_RECIPIENT_NAMES.length);
+    const rows = Object.entries(LEGAL_TEXT.paragraphs).filter(([id]) => id.startsWith("motion.processor") && id !== "motion.processors").map(([, [{ text }]]) => /^[A-Z]\w+/.exec(text!.en)![0]);
+    expect(rows).toHaveLength(4);
+    expect(new Set([...companies.flat(), ...rows]).size).toBe(LEGAL_RECIPIENT_NAMES.length);
+  });
+
+  it.each(LEGAL_COMPANY_NAMES)("refuses the texts while the company %s is not chosen, and names the chosen one in every language", async (name) => {
+    for (const open of [null, "somewhere", undefined]) {
+      expect(legalDayProblems(FIRST, NO_STEPS, places, TODAY, startsOf(NO_STEPS), FIRST, RECIPIENTS, { ...COMPANIES, [name]: open } as LegalCompanies)).toEqual([`company ${name}: not chosen`]);
+    }
+    switchOn(NO_STEPS, FIRST, places, startsOf(NO_STEPS), true, RECIPIENTS, { ...COMPANIES, [name]: null });
+    await expect(render(["motion"])).rejects.toThrow(`company ${name}: not chosen`);
+    await expect(render(["privacy"])).rejects.toThrow(`company ${name}: not chosen`);
+    for (const choice of LEGAL_COMPANY_CHOICES) {
+      vi.useRealTimers();
+      switchOn(NO_STEPS, FIRST, places, startsOf(NO_STEPS), true, RECIPIENTS, { ...COMPANIES, [name]: choice });
+      const { privacy } = await render(["privacy"]);
+      const other = LEGAL_COMPANY_CHOICES.find((one) => one !== choice)!;
+      for (const locale of SUPPORTED_LOCALES) {
+        expect(privacy[locale], locale).toContain(escaped(PRIVACY_NOTICE!.companies[name][choice][locale]));
+        expect(privacy[locale], locale).not.toContain(escaped(PRIVACY_NOTICE!.companies[name][other][locale]));
+      }
+    }
+  }, 60_000);
+
+  it.each(Object.entries(LEGAL_STEP_AFTER) as [LegalStep, LegalStep][])("refuses %s without %s or before it", (step, earlier) => {
+    const ready = Object.fromEntries(before(earlier).map((name) => [name, FIRST]));
+    expect(problems(FIRST, { ...ready, [step]: LATER })).toContain(`${step}: not before ${earlier}`);
+    expect(problems(FIRST, { ...ready, [earlier]: LATER, [step]: "2099-02-04" })).toEqual([`${step}: not before ${earlier}`]);
+    expect(problems(FIRST, { ...ready, [earlier]: LATER, [step]: LATER })).toEqual([]);
   });
 
   it("a page changed later by itself is not older than the texts", async () => {
@@ -424,8 +472,8 @@ describe("on", () => {
   }, 120_000);
 
   it.each(SUPPORTED_LOCALES)("%s: every paragraph without a condition is on its page, none with one is", (locale) => {
-    for (const { id, when, text } of withText) {
-      expect(pages[pageOf(id)][locale].split(escaped(text[locale])).length - 1, `${id} ${when ?? ""}`).toBe(when ? 0 : 1);
+    for (const { id, when, unless, none, text } of withText) {
+      expect(pages[pageOf(id)][locale].split(escaped(text[locale])).length - 1, `${id} ${when ?? ""}`).toBe(shows({ when, unless, none }, []) ? 1 : 0);
     }
     // The paragraphs without a step that the deletion page shares with the app privacy page.
     for (const id of ["motion.receipt", "motion.backups"] as const) {
@@ -434,7 +482,7 @@ describe("on", () => {
     for (const section of PRIVACY_NOTICE!.sections) {
       expect(pages.privacy[locale]).toContain(escaped(section.title[locale]));
       for (const paragraph of section.paragraphs) {
-        expect(pages.privacy[locale].includes(escaped(noticeText(PRIVACY_NOTICE!, paragraph.text, locale))), section.id).toBe(paragraph.when !== "formClosed");
+        expect(pages.privacy[locale].includes(escaped(noticeText(PRIVACY_NOTICE!, paragraph.text, locale, COMPANIES))), section.id).toBe(paragraph.when !== "formClosed");
         for (const { text } of paragraph.later ?? []) expect(pages.privacy[locale]).not.toContain(escaped(text[locale]));
       }
     }
@@ -467,20 +515,21 @@ describe("on", () => {
   // Together the steps cover every part with a condition; the three of the age paragraph are also read together below.
   it.each(LEGAL_STEP_NAMES)("the step %s shows its own paragraphs from its day and no others", async (step) => {
     const inNotice = PRIVACY_NOTICE!.sections.flatMap(({ paragraphs }) => paragraphs.flatMap(({ later }) => later ?? [])).filter((sentence) => sentence.step === step);
-    const own = withText.filter(({ when, unless }) => when?.includes(step) || unless?.includes(step));
+    const own = withText.filter(({ when, unless, none }) => [when, unless, none].some((names) => names?.includes(step)));
     expect(own.length + inNotice.length).toBeGreaterThan(0);
     const names = [...new Set<PageName>([...own.map(({ id }) => pageOf(id)), ...(inNotice.length > 0 ? ["privacy" as const] : [])])];
+    const active = [...before(step), step];
+    vi.stubEnv("LEADS_ENABLED", "1");
     vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1");
     // A sentence of the notice asks for a notice of that day; the pages of the apps have their own versions.
-    switchOn({ ...NO_STEPS, [step]: LATER }, inNotice.length > 0 ? LATER : FIRST);
+    switchOn(only(step), inNotice.length > 0 ? LATER : FIRST);
     const now = await render(names);
     const shared = ({ receipt: "motion.receipt", mailbox: "motion.support" } as Partial<Record<LegalStep, ParagraphId>>)[step];
     const deletion = shared ? (await render(["deletion"])).deletion : null;
     const name = (locale: Locale, value: string) => escaped(step === "accountName" ? renamed(locale, value) : value);
     for (const locale of SUPPORTED_LOCALES) {
-      for (const { id, when, unless, text } of withText.filter((part) => names.includes(pageOf(part.id)))) {
-        const shown = (!when || when.every((one) => one === step)) && !unless?.every((one) => one === step);
-        expect(now[pageOf(id)][locale].includes(name(locale, text[locale])), `${id} ${locale}`).toBe(shown);
+      for (const { id, text, ...part } of withText.filter((one) => names.includes(pageOf(one.id)))) {
+        expect(now[pageOf(id)][locale].includes(name(locale, text[locale])), `${id} ${locale}`).toBe(shows(part, active));
       }
       for (const { text } of inNotice) expect(now.privacy[locale]).toContain(escaped(text[locale]));
       if (shared) {
@@ -505,16 +554,52 @@ describe("on", () => {
     }
   });
 
+  /** Every set of steps that `LEGAL_STEP_AFTER` allows. */
+  const allowed = Array.from({ length: 2 ** LEGAL_STEP_NAMES.length }, (_none, bits) => LEGAL_STEP_NAMES.filter((_name, index) => bits & (1 << index)))
+    .filter((steps) => steps.every((step) => before(step).every((earlier) => steps.includes(earlier))));
+
+  it("one text of each paragraph that is written anew for a step is shown, whichever steps have their day", () => {
+    const whole = Object.entries(LEGAL_TEXT.paragraphs).filter(([, list]) => list.some(({ none }) => none));
+    expect(whole.map(([id]) => id)).toEqual(["motion.approval", "motion.minorPurchases", "motion.requestCounter", "motion.subscriptionStays", "motion.teens", "terms.motion"]);
+    for (const [id, list] of whole) {
+      for (const steps of allowed) {
+        // The request counter is not on the page before its first step.
+        const count = id === "motion.requestCounter" && !steps.includes("approvalRecords") ? 0 : 1;
+        expect(list.filter((part) => shows(part, steps)).length, `${id}: ${steps}`).toBe(count);
+      }
+    }
+  });
+
+  it("the sentence on the request form is on both pages only while the form is open, with the way to the notice", async () => {
+    for (const open of ["1", "0"]) {
+      vi.useRealTimers();
+      vi.stubEnv("LEADS_ENABLED", open);
+      switchOn(NO_STEPS);
+      const now = await render(["motion", "deletion"]);
+      for (const locale of SUPPORTED_LOCALES) {
+        const text = escaped(LEGAL_TEXT.paragraphs["motion.webForm"][0].text![locale]);
+        expect(now.motion[locale].includes(text), locale).toBe(open === "1");
+        expect(now.deletion[locale].includes(`${text} <a href="/privacy"`), locale).toBe(open === "1");
+      }
+    }
+  }, 60_000);
+
+  it("a row that waits for its day leaves no empty line", () => {
+    for (const locale of SUPPORTED_LOCALES) for (const name of ["motion", "deletion"] as const) expect(pages[name][locale]).not.toMatch(/<li>(?:· )?<\/li>|<p[^>]*><\/p>/);
+  });
+
   it("all steps: every later paragraph is shown, every one it replaces is gone, and one name of the account is left", async () => {
+    vi.stubEnv("LEADS_ENABLED", "1");
     switchOn(ALL_STEPS);
     const now = await render();
     for (const locale of SUPPORTED_LOCALES) {
-      for (const { id, unless, text } of withText) {
-        expect(now[pageOf(id)][locale].includes(escaped(renamed(locale, text[locale]))), `${id} ${locale}`).toBe(!unless);
+      for (const { id, text, ...part } of withText) {
+        expect(now[pageOf(id)][locale].includes(escaped(renamed(locale, text[locale]))), `${id} ${locale}`).toBe(shows(part, LEGAL_STEP_NAMES));
       }
       for (const name of NAMES) {
         // The list of earlier versions keeps the words of its day.
-        const text = now[name][locale].replace(/<details class="mt-4">[\s\S]*?<\/details>/g, "").replace(EARLIER, "");
+        // The site notice speaks of the deletion pages of LifeOS and Motion, not of an account.
+        const text = now[name][locale].replace(/<details class="mt-4">[\s\S]*?<\/details>/g, "").replace(EARLIER, "").replace(/LifeOS ve Motion hesap silme sayfaları|LifeOS 和 Motion 账户删除页面/, "");
         for (const [pattern] of LEGAL_TEXT.accountName.rules[locale]) expect(text, `${name} ${locale}`).not.toMatch(new RegExp(pattern));
         expect(text, `${name} ${locale}`).not.toContain(LEGAL_TEXT.accountName.subject[0]);
       }
@@ -622,7 +707,7 @@ describe("the mail people write to us", () => {
 describe("the notice says what the code does", () => {
   const notice = PRIVACY_NOTICE!;
   const section = (id: string) => notice.sections.find((one) => one.id === id)!;
-  const full = (id: string, locale: Locale) => section(id).paragraphs.map((one) => noticeParagraph(notice, one, locale, NO_STEPS)).join("\n");
+  const full = (id: string, locale: Locale) => section(id).paragraphs.map((one) => noticeParagraph(notice, one, locale, NO_STEPS, COMPANIES)).join("\n");
 
   it.each(SUPPORTED_LOCALES)("%s: names every cookie and every stored value, and no cookie the code does not have", (locale) => {
     const browser = section("browser").paragraphs;
@@ -682,7 +767,7 @@ describe("the notice says what the code does", () => {
 
   it("gives each recipient a paragraph of its own", () => {
     const named = section("recipients").paragraphs.flatMap(({ text }) => [...text.tr.matchAll(/\{([a-zA-Z]+)\}/g)].map((match) => match[1]));
-    expect(named).toEqual(["host", "database", "mailSender", "mailbox", "consentService", "backup", "backupDays"]);
+    expect(named).toEqual(["host", "database", "mailSender", "mailSenderCompany", "mailbox", "mailboxCompany", "consentService", "backup", "backupDays"]);
   });
 
   it("the job that deletes runs once a day and reaches every record with a period", () => {

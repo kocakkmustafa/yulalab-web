@@ -14,7 +14,14 @@ import { POST } from "@/app/api/data-request/route";
 // mailto link, which never goes away. The flag is never switched on outside a test process.
 // This file is DB-free: the closed route answers before it touches any pool.
 
-vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  return {
+    setRequestLocale: vi.fn(),
+    getTranslations: async ({ locale, namespace }: { locale: string; namespace: string }) =>
+      createTranslator({ locale, namespace, messages: JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) }),
+  };
+});
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 const PAGES = {

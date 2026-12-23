@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/locales";
+import type { LegalCompanyChoice, LegalCompanyName } from "@/data/legal-recipients";
 import type { LegalStep } from "@/data/legal-steps";
 import type { PrivacyValues } from "@/data/privacy-facts";
 import { NEXT_NOTICE_VERSION } from "@/data/privacy-notice-switch";
@@ -32,9 +33,11 @@ export interface PrivacyNotice {
   version: string;
   /** The values that were approved. They do not follow the code by themselves: a difference is an error. */
   values: PrivacyValues;
+  /** `{mailSenderCompany}` and `{mailboxCompany}`: both names, ready in every language; `LEGAL_COMPANIES` picks one. */
+  companies: Readonly<Record<LegalCompanyName, Readonly<Record<LegalCompanyChoice, Record<Locale, string>>>>>;
   sections: readonly NoticeSection[];
 }
 
-const text = source as unknown as Pick<PrivacyNotice, "values" | "sections">;
+const text = source as unknown as Pick<PrivacyNotice, "values" | "companies" | "sections">;
 
 export const PRIVACY_NOTICE: PrivacyNotice | null = { version: NEXT_NOTICE_VERSION ?? "", ...text };

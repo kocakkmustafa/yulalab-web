@@ -10,8 +10,9 @@ import { accountName, accountSubject, lastUpdated, legalPage } from "@/lib/legal
 import { company, providerLine } from "@/data/company";
 import { MOTION_PARENTAL_CONSENT_LIVE } from "@/data/motion-release";
 import { withShareCard } from "@/lib/share-card";
+import { leadsEnabled } from "@/server/lead-surface";
 
-const { text, nextText } = legalPage("privacy-motion");
+const { text, nextText, addedText } = legalPage("privacy-motion");
 
 const LAST_UPDATED = lastUpdated("privacy-motion");
 
@@ -44,6 +45,12 @@ export default async function MotionPrivacyPage({
 
 function MotionPrivacy() {
   const locale = useLocale();
+  /** A row that the published page does not have. */
+  const added = (id: Parameters<typeof addedText>[0]) => {
+    const row = addedText(id, locale);
+    return row && <li>· {row}</li>;
+  };
+  const processors = addedText("motion.processors", locale);
 
   return (
     <div className="page-enter">
@@ -103,6 +110,7 @@ function MotionPrivacy() {
                 <li>· {text(locale, "Hesabın açılması, giriş ve Motion uygulamalarında ortak hesap — veriler: e-posta, parola özeti, hesap kimliği, görünen ad. Hukuki sebep: sözleşmenin kurulması ve ifası (KVKK md. 5/2-c; GDPR md. 6/1-b).", "Creating the account, sign-in and the shared account across the Motion apps — data: email, password hash, account ID, display name. Legal basis: entering into and performing the contract (KVKK art. 5(2)(c); GDPR art. 6(1)(b)).")}</li>
                 <li>· {text(locale, "Abonelik doğrulama ve deneme hakkı — veriler: mağaza işlem referansları, hak kayıtları, deneme kaydı. Hukuki sebep: sözleşmenin kurulması ve ifası (KVKK md. 5/2-c; GDPR md. 6/1-b).", "Subscription verification and trial eligibility — data: store transaction references, entitlement and trial records. Legal basis: entering into and performing the contract (KVKK art. 5(2)(c); GDPR art. 6(1)(b)).")}</li>
                 <li>· {text(locale, "Güvenlik ve teknik işletim — veriler: IP adresi, kullanıcı aracısı, IP'ye dayalı yaklaşık konum, istek kayıtları. Hukuki sebep: hizmet güvenliğine ilişkin meşru menfaat (KVKK md. 5/2-f; GDPR md. 6/1-f).", "Security and technical operation — data: IP address, user agent, IP-based approximate location, request logs. Legal basis: legitimate interest in service security (KVKK art. 5(2)(f); GDPR art. 6(1)(f)).")}</li>
+                {added("motion.protectionPurpose")}
                 <li>· {text(locale, "Yaş ve ülke beyanı — veriler: doğum ayı ve yılı, ülke. Hesabınızda hangi özelliklerin ve korumaların uygulanacağını belirlemek için işlenir. Hukuki sebep: sözleşmenin kurulması ve ifası (KVKK md. 5/2-c; GDPR md. 6/1-b) ve çocukların korunmasına ilişkin meşru menfaat (KVKK md. 5/2-f; GDPR md. 6/1-f).", "Age and country declaration — data: birth month and year, country. Processed to decide which features and protections apply to your account. Legal basis: entering into and performing the contract (KVKK art. 5(2)(c); GDPR art. 6(1)(b)) and legitimate interest in protecting children (KVKK art. 5(2)(f); GDPR art. 6(1)(f)).")}</li>
                 {MOTION_PARENTAL_CONSENT_LIVE && (
                   <li>· {nextText("motion.approvalPurpose", locale, text(locale, "Veli veya vasi onayı — veriler: onay veren kişinin e-posta adresi (yalnız gönderim anında; veritabanımızda tek yönlü özeti), onay durumu ve tarihi.", "Parent or guardian approval — data: the approving person's email address (only while sending; our database keeps a one-way digest), approval status and date."))}</li>
@@ -178,7 +186,7 @@ function MotionPrivacy() {
                 <p data-motion-parental-approval>
                   {nextText("motion.approval", locale, text(locale, "Onay gereken gençler, ebeveyn veya vasilerinin e-posta adresini girer. Bu adrese bir onay bağlantısı gönderilir; 10 dakika sonra yeni bağlantı istenebilir ve günde en fazla 5 bağlantı gönderilir. Adresin kendisi veritabanımızda saklanmaz, yalnız tek yönlü özeti (tekrarlanan istekleri sınırlamak için) tutulur; ancak gönderilen onay e-postasının bir kopyası, adres ve bağlantı dahil, e-posta hesabımızın gönderilmiş postalar klasöründe kalır. Bağlantı 7 gün geçerlidir ve onay sayfasında gencin e-posta adresi maskeli gösterilir. Onaylanırsa hesap özellikleri açılır; reddedilirse hesap silinir. Onaylanmamış hesapta hesap özellikleri onaylanana kadar kısıtlı kalır; böyle bir hesabın silinmesini support@yulalab.com adresinden isteyebilirsiniz.", "Teens who need approval enter a parent's or guardian's email address. An approval link is sent to it; a new link can be requested after 10 minutes, and at most 5 links are sent per day. The address itself is not stored in our database, only a one-way digest used to limit repeated requests; however, a copy of the sent approval email, including the address and the link, stays in the sent-mail folder of our email account. The link works for 7 days and the approval page shows the teen's email address masked. If approved, account features open; if declined, the account is deleted. While not approved, account features stay limited; you can ask support@yulalab.com to delete such an account."))}
                   {" "}{nextText("motion.approvalCopy", locale, text(locale, "Bu kopya silinene kadar e-posta hesabımızda kalır; silme süresi için taahhüt vermiyoruz, silme talebini support@yulalab.com adresine iletebilirsiniz.", "This copy stays in our email account until it is deleted; we make no commitment on the deletion period, and you can send a deletion request to support@yulalab.com."))}
-                  {" "}{text(locale, "Hesabın silinmesi (veli reddi dahil) Apple veya Google'dan alınmış bir aboneliği iptal etmez; yinelenen ödemeyi durdurmak için aboneliği mağaza hesabından iptal edin, iade için Apple veya Google'a başvurun.", "Deleting the account, including after a parent declines, does not cancel a subscription bought from Apple or Google; cancel it in the store account to stop renewal, and contact Apple or Google about refunds.")}
+                  {" "}{nextText("motion.subscriptionStays", locale, text(locale, "Hesabın silinmesi (veli reddi dahil) Apple veya Google'dan alınmış bir aboneliği iptal etmez; yinelenen ödemeyi durdurmak için aboneliği mağaza hesabından iptal edin, iade için Apple veya Google'a başvurun.", "Deleting the account, including after a parent declines, does not cancel a subscription bought from Apple or Google; cancel it in the store account to stop renewal, and contact Apple or Google about refunds."))}
                 </p>
               </Section>
             )}
@@ -193,6 +201,9 @@ function MotionPrivacy() {
                 {MOTION_PARENTAL_CONSENT_LIVE && (
                   <>
                     <li>· {nextText("motion.unapproved", locale, text(locale, "Onaylanmamış genç hesabı: onaylanana ya da silinene kadar; silme talebi üzerine, en geç 30 gün içinde.", "Unapproved teen account: until approved or deleted; on a deletion request, within 30 days at the latest."))}</li>
+                    {added("motion.lastUse")}
+                    {added("motion.approvalMailDays")}
+                    {added("motion.requestCounter")}
                     <li>· {nextText("motion.approvalCopyPeriod", locale, text(locale, "Gönderilen veli onayı e-postasının kopyası: silinene kadar e-posta hesabımızda kalır; silme süresi için taahhüt vermiyoruz.", "Copy of a sent parental-approval email: stays in our email account until deleted; we make no commitment on the deletion period."))}</li>
                   </>
                 )}
@@ -228,18 +239,35 @@ function MotionPrivacy() {
             </Section>
 
             <Section title={text(locale, "Veri rolleri ve alt işleyenler", "Data roles and processors")}>
-              <p data-motion-data-roles>
-                {text(locale, "Veri sorumlusu: {controller}.", "The data controller is {controller}.", { controller: providerLine(locale) })}{" "}
-                {text(locale, "Supabase (Frankfurt, AB) hesap, kimlik doğrulama ve veritabanı hizmetini bizim adımıza sağlar.", "Supabase (Frankfurt, EU) provides the account, authentication and database service on our behalf.")}{" "}
-                {nextText("motion.providers", locale, text(locale, "Resend (Resend, Inc., ABD) hesap e-postalarını (kayıt doğrulama ve parola sıfırlama) gönderir; Netlify (Netlify, Inc., ABD) bu web sitesini ve veli onayı sayfasını barındırır; ikisi de bizim adımıza çalışır.", "Resend (Resend, Inc., USA) sends account emails (sign-up confirmation and password reset), and Netlify (Netlify, Inc., USA) hosts this website and the parental-approval page, both on our behalf."))}{" "}
-                {MOTION_PARENTAL_CONSENT_LIVE && (
-                  <>
-                    {text(locale, "Google (Google Workspace) veli onayı e-postalarını bizim adımıza gönderir.", "Google (Google Workspace) sends parental-approval emails on our behalf.")}{" "}
-                  </>
-                )}
-                {text(locale, "Verileriniz, yukarıdaki hizmet sağlayıcılarımız aracılığıyla Türkiye dışında işlenir: hesap kayıtları Almanya'da (Frankfurt), hesap e-postaları, web sitesi ve veli onayı e-postaları ise başka ülkelerde işlenen hizmetler üzerinden.", "Your data is processed outside Türkiye by the service providers listed above: account records in Germany (Frankfurt), and account emails, the website and parental-approval emails through services operated in other countries.")}{" "}
-                {text(locale, "Apple ve Google, mağaza satın almaları ve abonelikler için kendi politikalarıyla bağımsız veri sorumlusudur.", "Apple and Google act as independent controllers for store purchases and subscriptions under their own policies.")}
-              </p>
+              {processors ? (
+                <>
+                  <p data-motion-data-roles>
+                    {text(locale, "Veri sorumlusu: {controller}.", "The data controller is {controller}.", { controller: providerLine(locale) })}{" "}
+                    {processors}
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    {added("motion.processorDatabase")}
+                    {added("motion.processorAccountMail")}
+                    {MOTION_PARENTAL_CONSENT_LIVE && added("motion.processorApprovalMail")}
+                    {added("motion.processorHost")}
+                  </ul>
+                  <p className="mt-3">{addedText("motion.stores", locale)}</p>
+                  {leadsEnabled() && <p className="mt-3">{addedText("motion.webForm", locale)}</p>}
+                </>
+              ) : (
+                <p data-motion-data-roles>
+                  {text(locale, "Veri sorumlusu: {controller}.", "The data controller is {controller}.", { controller: providerLine(locale) })}{" "}
+                  {text(locale, "Supabase (Frankfurt, AB) hesap, kimlik doğrulama ve veritabanı hizmetini bizim adımıza sağlar.", "Supabase (Frankfurt, EU) provides the account, authentication and database service on our behalf.")}{" "}
+                  {text(locale, "Resend (Resend, Inc., ABD) hesap e-postalarını (kayıt doğrulama ve parola sıfırlama) gönderir; Netlify (Netlify, Inc., ABD) bu web sitesini ve veli onayı sayfasını barındırır; ikisi de bizim adımıza çalışır.", "Resend (Resend, Inc., USA) sends account emails (sign-up confirmation and password reset), and Netlify (Netlify, Inc., USA) hosts this website and the parental-approval page, both on our behalf.")}{" "}
+                  {MOTION_PARENTAL_CONSENT_LIVE && (
+                    <>
+                      {text(locale, "Google (Google Workspace) veli onayı e-postalarını bizim adımıza gönderir.", "Google (Google Workspace) sends parental-approval emails on our behalf.")}{" "}
+                    </>
+                  )}
+                  {text(locale, "Verileriniz, yukarıdaki hizmet sağlayıcılarımız aracılığıyla Türkiye dışında işlenir: hesap kayıtları Almanya'da (Frankfurt), hesap e-postaları, web sitesi ve veli onayı e-postaları ise başka ülkelerde işlenen hizmetler üzerinden.", "Your data is processed outside Türkiye by the service providers listed above: account records in Germany (Frankfurt), and account emails, the website and parental-approval emails through services operated in other countries.")}{" "}
+                  {text(locale, "Apple ve Google, mağaza satın almaları ve abonelikler için kendi politikalarıyla bağımsız veri sorumlusudur.", "Apple and Google act as independent controllers for store purchases and subscriptions under their own policies.")}
+                </p>
+              )}
             </Section>
 
             <Section title={text(locale, "İletişim", "Contact")}>

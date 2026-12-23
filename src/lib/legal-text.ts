@@ -1,6 +1,6 @@
 import { LEGAL_PLACES } from "@/data/legal-places";
-import { LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalRecipients } from "@/data/legal-recipients";
-import { LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
+import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
 import source from "@/data/legal-text.json";
 import wording from "@/data/legal-wording.json";
 import { LEGAL_VERSIONS, type LegalChange, type LegalDoc, type LegalDocKey } from "@/data/legal-versions";
@@ -25,6 +25,8 @@ interface Part {
   when?: LegalStep[];
   /** Not shown when all of these have their day. */
   unless?: LegalStep[];
+  /** Not shown when one of these has its day. */
+  none?: LegalStep[];
   text?: Texts;
   /** In place of a text of its own: the published paragraph, as the page has it. */
   published?: true;
@@ -66,6 +68,7 @@ export function legalTextProblems(legal: LegalText = LEGAL_TEXT, notice: Privacy
     parts.forEach((part, index) => {
       step(`${id} ${index}`, part.when);
       step(`${id} ${index}`, part.unless);
+      step(`${id} ${index}`, part.none);
       if (Boolean(part.text) === Boolean(part.published)) problems.push(`${id} ${index}: either a text or the published paragraph`);
       if (part.text) {
         problems.push(...languageProblems(`${id} ${index}`, part.text));
@@ -81,7 +84,7 @@ export function legalTextProblems(legal: LegalText = LEGAL_TEXT, notice: Privacy
   // Without its note a change of the terms would have no first day and no line under "What changed".
   for (const [id, parts] of Object.entries(legal.paragraphs)) {
     if (!id.startsWith("terms.")) continue;
-    for (const name of new Set(parts.flatMap(({ when, unless }) => [...(when ?? []), ...(unless ?? [])]))) {
+    for (const name of new Set(parts.flatMap(({ when, unless, none }) => [...(when ?? []), ...(unless ?? []), ...(none ?? [])]))) {
       if (!legal.notes.some((note) => note.step === name && note.docs.includes("terms"))) problems.push(`${id}: no note of the terms for ${name}`);
     }
   }
@@ -134,6 +137,7 @@ export function legalDayProblems(
   starts: readonly TermsStart[] = TERMS_STARTS,
   first: string | null = LEGAL_TEXT_DAY,
   recipients: LegalRecipients = LEGAL_RECIPIENTS,
+  companies: LegalCompanies = LEGAL_COMPANIES,
 ): string[] {
   const problems: string[] = [];
   const day = (where: string, value: string) => {
@@ -146,6 +150,10 @@ export function legalDayProblems(
   else day("first day", first);
   if (first !== null && version !== null && first > version) problems.push(`first day: after the version of ${version}`);
   for (const name of LEGAL_STEP_NAMES) if (steps[name] !== null) day(name, steps[name]);
+  for (const [name, earlier] of Object.entries(LEGAL_STEP_AFTER) as [LegalStep, LegalStep][]) {
+    const [from, base] = [steps[name], steps[earlier]];
+    if (from !== null && (base === null || from < base)) problems.push(`${name}: not before ${earlier}`);
+  }
   // Only days that are right can be compared.
   if (first !== null && problems.length === 0) problems.push(...termsStartProblems(first, steps, starts));
   // The list of versions runs backwards from the newest, so the next one comes after every one that is published.
@@ -164,6 +172,9 @@ export function legalDayProblems(
     const checked = recipients[name] ?? null;
     if (checked === null) problems.push(`recipient ${name}: no day`);
     else day(`recipient ${name}`, checked);
+  }
+  for (const name of LEGAL_COMPANY_NAMES) {
+    if (!(LEGAL_COMPANY_CHOICES as readonly unknown[]).includes(companies[name])) problems.push(`company ${name}: not chosen`);
   }
   return problems;
 }
@@ -210,6 +221,19 @@ export function accountName(locale: string, published: string): string {
   return ready() ? renamed(locale, published) : published;
 }
 
+/** The parts of a paragraph that are shown, joined; `null` when none is. */
+function shownText(id: ParagraphId, locale: string, published: string, has: (step: LegalStep) => boolean): string | null {
+  const shown = LEGAL_TEXT.paragraphs[id]
+    .filter(({ when, unless, none }) => (!when || when.every(has)) && !unless?.every(has) && !none?.some(has))
+    .map((part) => part.text?.[locale as Locale] ?? published);
+  return shown.length === 0 ? null : renamed(locale, joinSentences(locale, shown), has);
+}
+
+/** A paragraph the published page does not have: `null` while the switch is off or its step has no day. */
+export function addedText(id: ParagraphId, locale: string): string | null {
+  return ready() ? shownText(id, locale, "", met) : null;
+}
+
 /**
  * The paragraph `id`; `published` is the one the page shows while the switch is off. With `before`, the paragraph as the page
  * had it until that day.
@@ -219,11 +243,9 @@ export function nextText(id: ParagraphId, locale: string, published: string, bef
   const first = LEGAL_TEXT_DAY as string;
   if (before && before <= first) return published;
   const has = before ? (step: LegalStep) => (shownOn(step, first, LEGAL_STEPS) ?? before) < before : met;
-  const shown = LEGAL_TEXT.paragraphs[id]
-    .filter(({ when, unless }) => (!when || when.every(has)) && !unless?.every(has))
-    .map((part) => part.text?.[locale as Locale] ?? published);
-  if (shown.length === 0) throw new Error(`The legal texts are on but ${id} is empty`);
-  return renamed(locale, joinSentences(locale, shown), has);
+  const shown = shownText(id, locale, published, has);
+  if (shown === null) throw new Error(`The legal texts are on but ${id} is empty`);
+  return shown;
 }
 
 export type LegalPage = LegalDocKey | "privacy";
@@ -236,7 +258,7 @@ export function reworded(page: LegalPage, locale: string, value: string): string
 }
 
 /**
- * `text` and `nextText` for one page, with its wording. The switch off, or `before` not later than the first day of the
+ * `text`, `nextText` and `addedText` for one page, with its wording. The switch off, or `before` not later than the first day of the
  * texts: the published words.
  */
 export function legalPage(page: LegalPage, before?: string) {
@@ -244,6 +266,10 @@ export function legalPage(page: LegalPage, before?: string) {
   return {
     text: (...args: Parameters<typeof publishedText>) => own(args[0], publishedText(...args)),
     nextText: (id: ParagraphId, locale: string, published: string) => own(locale, nextText(id, locale, published, before)),
+    addedText: (id: ParagraphId, locale: string) => {
+      const added = addedText(id, locale);
+      return added === null ? null : own(locale, added);
+    },
   };
 }
 

@@ -1,8 +1,20 @@
 /**
- * The day on which each recipient of the privacy notice was gone through for a release. YYYY-MM-DD in Türkiye.
- * `PRIVACY_NOTICE_LIVE` cannot be on before. A recipient that leaves the notice leaves this list as well.
+ * The day on which each recipient of the next privacy texts was gone through for a release. YYYY-MM-DD in Türkiye.
+ * `PRIVACY_NOTICE_LIVE` cannot be on before. A recipient that leaves the texts leaves this list as well.
  */
-export const LEGAL_RECIPIENT_NAMES = ["host", "database", "mailSender", "mailbox", "backupJob"] as const;
+export const LEGAL_RECIPIENT_NAMES = ["host", "database", "mailSender", "accountMail", "mailbox", "backupJob"] as const;
 export type LegalRecipients = Readonly<Record<(typeof LEGAL_RECIPIENT_NAMES)[number], string | null>>;
 
-export const LEGAL_RECIPIENTS: LegalRecipients = { host: null, database: null, mailSender: null, mailbox: null, backupJob: null };
+export const LEGAL_RECIPIENTS: LegalRecipients = { host: null, database: null, mailSender: null, accountMail: null, mailbox: null, backupJob: null };
+
+/**
+ * The company of a group that the notice names, one of the two under `companies` in `privacy-notice-text.json`: "usa" or
+ * "ireland". `PRIVACY_NOTICE_LIVE` cannot be on while one is `null`.
+ */
+export const LEGAL_COMPANY_CHOICES = ["usa", "ireland"] as const;
+export type LegalCompanyChoice = (typeof LEGAL_COMPANY_CHOICES)[number];
+export const LEGAL_COMPANY_NAMES = ["mailSender", "mailbox"] as const;
+export type LegalCompanyName = (typeof LEGAL_COMPANY_NAMES)[number];
+export type LegalCompanies = Readonly<Record<LegalCompanyName, LegalCompanyChoice | null>>;
+
+export const LEGAL_COMPANIES: LegalCompanies = { mailSender: null, mailbox: null };

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
+import { LEGAL_COMPANY_NAMES } from "@/data/legal-recipients";
 import { NEXT_RECIPIENTS, PRIVACY_PERIODS } from "@/data/privacy-facts";
 import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
 import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
-import { livePrivacyNotice, OPENING_KEYS, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
+import { livePrivacyNotice, noticeText, OPENING_KEYS, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
 
 /**
  * YL-073: the check a next privacy notice has to pass before it can be shown. Most cases use a made-up text; the text of
@@ -13,6 +14,7 @@ import { livePrivacyNotice, OPENING_KEYS, privacyNoticeProblems, type NoticeStat
  */
 const VERSION = "2099-01-01";
 const names = [...Object.keys(PRIVACY_PERIODS), ...Object.keys(NEXT_RECIPIENTS)];
+const companyValues = LEGAL_COMPANY_NAMES.map((name) => `${name}Company`);
 const each = (make: (locale: Locale) => string) =>
   Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, make(locale)])) as Record<Locale, string>;
 /** Without the digits of es-419: the check compares the numbers of the languages. */
@@ -20,11 +22,12 @@ const word = (locale: Locale) => locale.replace(/[^A-Za-z]/g, "");
 const sample = (): PrivacyNotice => ({
   version: VERSION,
   values: { ...PRIVACY_PERIODS, ...NEXT_RECIPIENTS },
+  companies: Object.fromEntries(LEGAL_COMPANY_NAMES.map((name) => [name, { usa: each((locale) => `One (${word(locale)})`), ireland: each((locale) => `Two (${word(locale)})`) }])) as PrivacyNotice["companies"],
   sections: [{
     id: "test",
     title: each((locale) => `Test ${word(locale)}`),
     paragraphs: [
-      { text: each((locale) => `${word(locale)} 11 ${names.map((name) => `{${name}}`).join(" ")}`) },
+      { text: each((locale) => `${word(locale)} 11 ${[...names, ...companyValues].map((name) => `{${name}}`).join(" ")}`) },
       { when: "formOpen", text: each((locale) => `${word(locale)} open`) },
       { when: "formClosed", text: each((locale) => `${word(locale)} closed`) },
     ],
@@ -75,6 +78,8 @@ describe("the check of a notice", () => {
     ["a way to complain that is not always shown", (n: PrivacyNotice) => { (n.sections[1].paragraphs[0] as { when?: string }).when = "formOpen"; }],
     ["one language without the authority", (n: PrivacyNotice) => { const t = n.sections[1].paragraphs[0].text; t.ko = t.ko.replace("Kişisel Verileri Koruma Kurulu", ""); }],
     ["a way to complain without its period", (n: PrivacyNotice) => { for (const l of SUPPORTED_LOCALES) n.sections[1].paragraphs[0].text[l] = n.sections[1].paragraphs[0].text[l].replace("60 gün", "gün"); }],
+    ["a company that one language does not name", (n: PrivacyNotice) => { n.companies.mailbox.ireland.hi = ""; }],
+    ["a company value nobody knows", (n: PrivacyNotice) => { const t = n.sections[0].paragraphs[1].text; for (const l of SUPPORTED_LOCALES) t[l] += " {hostCompany}"; }],
     ["a version that is not a date", (n: PrivacyNotice) => { n.version = "soon"; }],
   ])("refuses %s", (_name, change) => {
     expect(problems(change).length).toBeGreaterThan(0);
@@ -142,8 +147,18 @@ describe("the switch", () => {
     expect(html.match(/&lt;&lt;\w+&gt;&gt;/g)).toEqual([`&lt;&lt;${when}&gt;&gt;`]);
   });
 
+  it("names the company that is chosen, and none while the choice is open", () => {
+    const notice = sample();
+    const { text } = notice.sections[0].paragraphs[0];
+    expect(noticeText(notice, text, "pl", { mailSender: "usa", mailbox: "ireland" })).toMatch(/One \(pl\).*Two \(pl\)/);
+    expect(() => noticeText(notice, text, "pl", { mailSender: "usa", mailbox: null })).toThrow("company mailbox: not chosen");
+  });
+
   it("shows the paragraphs that are true, with the values filled in", () => {
-    const html = renderToStaticMarkup(<PrivacyNoticeSections notice={sample()} locale="ko" state={state} />);
+    const notice = sample();
+    const first = notice.sections[0].paragraphs[0].text;
+    first.ko = first.ko.replace(/ \{\w+Company\}/g, "");
+    const html = renderToStaticMarkup(<PrivacyNoticeSections notice={notice} locale="ko" state={state} />);
     expect(html).toContain("ko closed");
     expect(html).not.toContain("ko open");
     expect(html).toContain(String(PRIVACY_PERIODS.contactDays));

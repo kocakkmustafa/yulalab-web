@@ -1,7 +1,7 @@
 import { localeAlternates, type Locale } from "@/i18n/locales";
 import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
@@ -11,7 +11,7 @@ import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRe
 import { leadsEnabled } from "@/server/lead-surface";
 import { withShareCard } from "@/lib/share-card";
 
-const { text, nextText } = legalPage("delete-motion");
+const { text, nextText, addedText } = legalPage("delete-motion");
 
 const LAST_UPDATED = lastUpdated("delete-motion");
 const REQUEST_EMAIL = "support@yulalab.com";
@@ -45,6 +45,8 @@ export default async function MotionAccountDeletionPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const form = leadsEnabled() ? await getTranslations({ locale, namespace: "accountDeletion" }) : null;
+  const formNotice = form ? addedText("motion.webForm", locale) : null;
 
   return (
     <div className="page-enter">
@@ -94,7 +96,13 @@ export default async function MotionAccountDeletionPage({
                 {text(locale, "E-postayla silme talebi gönder", "Email an account deletion request")} · {REQUEST_EMAIL}
               </a>
               {/* One request for the shared Motion account, Ostinato included. Server-side flag, baked in at build (see `leadsEnabled`); the mailto link above stays either way. */}
-              {leadsEnabled() ? <AccountDeletionRequestForm product="motion" locale={locale} /> : null}
+              {form ? <AccountDeletionRequestForm product="motion" locale={locale} intro={accountName(locale, form("intro", { product: "Motion" }))} subject={accountSubject("Motion account deletion")} /> : null}
+              {formNotice ? (
+                <p className="mt-4">
+                  {formNotice}{" "}
+                  <Link href="/privacy" className="link-wipe text-ink-50">{text(locale, "Gizlilik Politikası", "Privacy Policy")}</Link>
+                </p>
+              ) : null}
             </Section>
 
             <Section title={text(locale, "Uygulama içinden", "In the app")}>
