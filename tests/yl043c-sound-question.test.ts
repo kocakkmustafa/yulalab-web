@@ -79,4 +79,10 @@ describe("the sound question on a phone", () => {
     expect([questionLines, skipLines]).toEqual([1, 1]);
     expect(height).toBeLessThan(44);
   });
+
+  it("in a low window the text of the opening, which ends lower there, stands above the band while it is shown", () => {
+    expect(CSS).toMatch(/@media \(max-height: 640px\) and \(min-width: 901px\) \{[^@]*\.heroCopy \{ bottom: 28px; \}/);
+    const raised = CSS.match(/@media \(min-width: 901px\) and \(max-width: 1399px\) and \(max-height: 640px\) \{\n  \.viewport:has\(\.soundPrompt\) \.heroCopy \{ bottom: calc\((\d+)px/);
+    expect(Number(raised![1])).toBeGreaterThanOrEqual(44);
+  });
 });
