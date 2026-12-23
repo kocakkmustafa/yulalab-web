@@ -595,3 +595,22 @@ describe("the files", () => {
     }
   });
 });
+
+describe("alarm.mjs as the private repository starts it", () => {
+  const FILE = "scripts/ops/alarm-repository/alarm.mjs";
+  const start = (word: string, shim = "") => spawnSync(process.execPath, [...(shim ? ["--import", `data:text/javascript,${encodeURIComponent(shim)}`] : []), FILE, word], {
+    cwd: ROOT, encoding: "utf8",
+    env: { PATH: process.env.PATH, GITHUB_REPOSITORY: "example/alarm", GITHUB_TOKEN: "made-up", YULA_ALARM_PERSON: "nobody", YULA_SITE_REPOSITORY: "example/site" } as unknown as NodeJS.ProcessEnv,
+  });
+  it("a wrong word and a refused call are red and say why", () => {
+    expect(start("neither")).toMatchObject({ status: 1, stderr: expect.stringContaining("usage: node alarm.mjs relay|watch") });
+    expect(start("watch", "globalThis.fetch=async()=>new Response('{}',{status:500})")).toMatchObject({ status: 1, stderr: expect.stringContaining("Error") });
+  });
+  it("an answer that never comes is not green", () => {
+    expect(start("watch", "globalThis.fetch=()=>new Promise(()=>{})").status).toBe(13);
+  });
+  it("a watch that finds everything well is green", () => {
+    const now = "new Date().toISOString()";
+    expect(start("watch", `globalThis.fetch=async(u)=>Response.json(String(u).includes('/issues')?[]:{total_count:1,workflow_runs:[{created_at:${now},updated_at:${now},run_started_at:${now},conclusion:'success',status:'completed'}]})`)).toMatchObject({ status: 0, stderr: "" });
+  });
+});

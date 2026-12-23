@@ -1,0 +1,38 @@
+import http from "node:http";
+
+/**
+ * YL-080: stands in for the built site in tests/opening-rehearsal.test.ts. The site's real route handlers in a process of
+ * their own, started by the rehearsal exactly as it starts the build; no page, and nothing runs after an answer.
+ */
+const ROUTES: Record<string, () => Promise<Record<string, unknown>>> = {
+  "/api/leads": () => import("@/app/api/leads/route"),
+  "/api/data-request": () => import("@/app/api/data-request/route"),
+  "/api/data-request/complete": () => import("@/app/api/data-request/complete/route"),
+  "/api/challenge": () => import("@/app/api/challenge/route"),
+  "/api/mail": () => import("@/app/api/mail/route"),
+  "/api/purge": () => import("@/app/api/purge/route"),
+  "/api/health/jobs": () => import("@/app/api/health/jobs/route"),
+};
+const server = http.createServer((incoming, outgoing) => {
+  const chunks: Buffer[] = [];
+  incoming.on("data", (chunk: Buffer) => chunks.push(chunk));
+  incoming.on("end", () => {
+    const url = new URL(incoming.url ?? "/", "http://127.0.0.1");
+    const body = Buffer.concat(chunks);
+    void (async () => {
+      if (url.pathname === "/api/health") return Response.json({ ok: true });
+      const route = await ROUTES[url.pathname]?.();
+      const handler = route?.[incoming.method ?? ""] as ((request: Request) => Promise<Response>) | undefined;
+      if (!handler) return new Response(null, { status: 404 });
+      return handler(new Request(url, { method: incoming.method, headers: incoming.headers as Record<string, string>, ...(body.length ? { body } : {}) }));
+    })().then(async (answer) => {
+      outgoing.writeHead(answer.status, Object.fromEntries(answer.headers)).end(Buffer.from(await answer.arrayBuffer()));
+    }, (error: unknown) => { console.error("rehearsal site", error); outgoing.writeHead(500).end(); });
+  });
+});
+// Read before the first request: translating a file would hold up everything else, the database's answers included.
+void (async () => {
+  for (const load of Object.values(ROUTES)) await load();
+  server.listen(Number(process.argv[2]), "127.0.0.1");
+})();
+process.on("SIGTERM", () => { server.closeAllConnections(); server.close(() => process.exit(0)); });

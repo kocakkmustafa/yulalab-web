@@ -110,9 +110,16 @@ export async function watch({ env, now = new Date(), fetchImpl = fetch }) {
   return reason;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function main() {
   const env = process.env;
   if (process.argv[2] === "relay") await relay({ env, event: JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")) });
   else if (process.argv[2] === "watch") await watch({ env });
   else throw new Error("usage: node alarm.mjs relay|watch");
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = 13; // Red as well if it ends without having finished; Node says the same of an `await` out here.
+  main().then(() => { process.exitCode = 0; }, (error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }
