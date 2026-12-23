@@ -53,13 +53,26 @@ describe("track()", () => {
 
   it("counts a page opened in advance only when it is shown, and then once", () => {
     Object.defineProperty(document, "prerendering", { configurable: true, value: true });
-    track({ event: "product_view", product: "lifeos" });
+    expect(track({ event: "product_view", product: "lifeos" })).toBe(false); // so the view is asked for again
     expect(beacons).toHaveLength(0);
     expect(window.sessionStorage).toHaveLength(0);
     Reflect.deleteProperty(document, "prerendering");
     document.dispatchEvent(new Event("prerenderingchange"));
-    document.dispatchEvent(new Event("prerenderingchange"));
+    expect(beacons).toHaveLength(0); // it left nothing waiting: the caller asks again, once
+    expect(track({ event: "product_view", product: "lifeos" })).toBe(true);
     expect(beacons).toHaveLength(1);
+  });
+
+  it("sends and keeps nothing for somebody with the old refusal, also beside a yes", () => {
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, "a1".repeat(16));
+    document.cookie = "yula_uncounted=1; path=/";
+    try {
+      expect(track({ event: "product_view", product: "lifeos" })).toBe(false);
+      expect(beacons).toHaveLength(0);
+      expect(window.sessionStorage).toHaveLength(0);
+    } finally {
+      document.cookie = "yula_uncounted=; path=/; max-age=0";
+    }
   });
 
   it("looks at nothing but the browser's signals and the stored answer before it knows of a yes", () => {

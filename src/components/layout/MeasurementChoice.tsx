@@ -22,6 +22,8 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
   /** asking: an answer is missing. settings: opened from the footer. */
   const [mode, setMode] = useState<"closed" | "asking" | "settings">("closed");
   const [answers, setAnswers] = useState<Answers>({});
+  /** What the question is about: only what has no answer yet. Fixed while an answer is on its way. */
+  const [missing, setMissing] = useState<Purpose[]>([]);
   const [signal, setSignal] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,22 +33,23 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
   const channel = useRef<BroadcastChannel | null>(null);
   const active = purposes.join();
 
-  /** Reads what is stored; true: something is still to be asked. A tab without a yes keeps nothing of the count. */
-  const read = useCallback(() => {
+  /** Reads what is stored and returns what is still to be asked. A tab without a yes keeps nothing of the count. */
+  const read = useCallback((): Purpose[] => {
     const asked = active.split(",") as Purpose[];
     const now: Answers = Object.fromEntries(asked.map((purpose) => [purpose, storedAnswer(document.cookie, purpose)]));
     const no = browserSignalsNo();
     setAnswers(now);
     setSignal(no);
     if (!browserAllows("visits")) forgetVisit();
-    return !no && navigator.cookieEnabled && asked.some((purpose) => !now[purpose]);
+    return no || !navigator.cookieEnabled ? [] : asked.filter((purpose) => !now[purpose]);
   }, [active]);
 
   useEffect(() => {
     // Also after a choice in another tab, and when the visitor comes back to this one or to a page that was put aside.
     const update = () => {
-      const missing = read();
-      setMode((now) => (now === "settings" ? now : missing ? "asking" : "closed"));
+      const open = read();
+      setMissing(open);
+      setMode((now) => (now === "settings" ? now : open.length ? "asking" : "closed"));
     };
     update();
     const other = () => {
@@ -54,7 +57,7 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
       window.dispatchEvent(new Event(CHOICE_EVENT));
     };
     const back = (event: PageTransitionEvent) => { if (event.persisted) other(); };
-    const shown = () => { if (document.visibilityState === "visible") other(); };
+    const seen = () => { if (document.visibilityState === "visible") other(); };
     if (typeof BroadcastChannel !== "undefined") {
       channel.current = new BroadcastChannel(CHOICE_EVENT);
       channel.current.onmessage = other;
@@ -71,11 +74,11 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
       heading.current?.focus();
     };
     document.addEventListener("click", open, true);
-    document.addEventListener("visibilitychange", shown);
+    document.addEventListener("visibilitychange", seen);
     window.addEventListener("pageshow", back);
     return () => {
       document.removeEventListener("click", open, true);
-      document.removeEventListener("visibilitychange", shown);
+      document.removeEventListener("visibilitychange", seen);
       window.removeEventListener("pageshow", back);
       channel.current?.close();
       channel.current = null;
@@ -111,6 +114,8 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
     else if (free) document.getElementById("main-content")?.focus({ preventScroll: true });
   }
 
+  const shown = mode === "settings" ? purposes : missing;
+
   async function answer(given: Answers) {
     // Not `disabled`: that would take the focus away from the button that was just pressed.
     if (busy) return;
@@ -130,16 +135,19 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
       /* the cookies tell */
     }
     const kept = entries.every(([purpose, value]) => storedAnswer(document.cookie, purpose) === value);
-    const missing = read();
+    const open = read();
+    // The button that was just pressed goes away with its question: the focus goes to the one that is left.
+    if (mode === "asking" && open.length && open.length < shown.length && panel.current?.contains(document.activeElement)) heading.current?.focus();
+    if (open.length) setMissing(open);
     window.dispatchEvent(new Event(CHOICE_EVENT));
     channel.current?.postMessage(0);
     setBusy(false);
     setMessage(kept ? t.saved : t.failed);
-    if (kept && !missing && mode === "asking") close();
+    if (kept && !open.length && mode === "asking") close();
   }
 
-  const all = (value: Answer) => answer(Object.fromEntries(purposes.map((purpose) => [purpose, value])));
-  const both = purposes.length > 1;
+  const all = (value: Answer) => answer(Object.fromEntries(shown.map((purpose) => [purpose, value])));
+  const both = shown.length > 1;
 
   const pair = (purpose: Purpose) => (
     <div className="mt-3 flex flex-wrap gap-3">
@@ -174,7 +182,7 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
         >
           <div className="mx-auto max-w-[60rem]">
             <h2 ref={heading} id="measurement-choice-title" tabIndex={-1} className="text-[18px] font-semibold text-ink-50 outline-none">
-              {mode === "settings" ? t.settings : both ? t.titleBoth : purposes[0] === "visits" ? t.titleVisits : t.titleSpeed}
+              {mode === "settings" ? t.settings : both ? t.titleBoth : shown[0] === "visits" ? t.titleVisits : t.titleSpeed}
             </h2>
             {signal ? <p className="mt-2">{t.signal}</p> : (
               <>
@@ -187,7 +195,7 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
                     </div>
                     <details key={mode} className="mt-3" open={mode === "settings"}>
                       <summary className="focusable min-h-[44px] cursor-pointer py-2 text-ink-50">{t.separate}</summary>
-                      {purposes.map((purpose) => (
+                      {shown.map((purpose) => (
                         <div key={purpose} className="mt-3">
                           <h3 className="font-semibold text-ink-50">{t[purpose]}</h3>
                           <p>{t[`${purpose}Text`]}</p>
@@ -198,8 +206,8 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
                   </>
                 ) : (
                   <>
-                    <p className="mt-2">{t[`${purposes[0]}Text`]}</p>
-                    {pair(purposes[0])}
+                    <p className="mt-2">{t[`${shown[0]}Text`]}</p>
+                    {pair(shown[0])}
                   </>
                 )}
               </>

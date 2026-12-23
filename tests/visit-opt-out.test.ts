@@ -102,7 +102,7 @@ describe("/api/events/opt-out", () => {
 
   it("uses our domain only on our own host, so a preview or a lookalike keeps the cookie to itself", async () => {
     for (const host of ["www.yulalab.com", "YULALAB.com"]) {
-      expect((await POST(request({ host, body: "visits=no" }))).headers.get("set-cookie")).toContain("Domain=yulalab.com");
+      expect((await POST(request({ host, body: "visits=no" }))).headers.getSetCookie()).toEqual([`yula_count_visits=no; ${OURS}`, OLD_GONE]);
     }
     for (const host of ["localhost:3000", "preview.example.dev", "yulalab.com.evil.example"]) {
       expect((await POST(request({ host, body: "visits=no" }))).headers.get("set-cookie")).not.toMatch(/Domain|Secure/);

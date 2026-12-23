@@ -74,7 +74,7 @@ On the site:
 
 | | In the browser | On the server |
 |---|---|---|
-| no yes to the visit count (below) | nothing is read, kept or sent; a value left in the tab is removed | 204, the body is not read, nothing stored |
+| no yes to the visit count (below) | nothing is read except the browser's signal and the stored choice, nothing kept or sent; a value left in the tab is removed | 204, the body is not read, nothing stored |
 | Global Privacy Control or Do Not Track, also over a yes | same | same |
 | the message is blocked, or there is no `sendBeacon` | lost; no second way is tried | nothing arrives |
 
@@ -101,7 +101,8 @@ Two answers, because they are two purposes: "both" is one press, and each can be
 - Who took a browser out before there was a question (cookie `yula_uncounted=1`) has said no to the count and is not asked
   about it again until that cookie ends. A new answer to the count takes its place and removes it.
 - A yes counts the page that is open; the speed measurement starts with the next page load.
-- Switching a second purpose on later asks for that one only.
+- Only what has no answer yet is asked: after an answer to one purpose alone, after an old no to the count, or when a
+  second purpose is switched on later, the question is about the other one only. The footer always shows both.
 - What was counted before cannot be taken out: nothing connects it to a person. It goes after 30 days.
 
 Texts in 14 languages: `src/data/measurement-choice-texts.ts`. Code: `src/lib/measurement-choice.ts`,

@@ -12,7 +12,7 @@ export type Answer = "yes" | "no";
 
 export const CHOICE_COOKIES: Readonly<Record<Purpose, string>> = { visits: "yula_count_visits", speed: "yula_count_speed" };
 
-/** How a visitor was taken out of the count before there was a question. Nothing sets it any more; it ends by itself. */
+/** How a visitor was taken out of the count before there was a question. Nothing sets it any more. */
 const OLD_REFUSAL = "yula_uncounted";
 
 /** The address that stores a choice, and shows it without JavaScript. */

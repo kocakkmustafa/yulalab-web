@@ -169,11 +169,8 @@ export function track(input: TrackInput): boolean {
       forgetVisit();
       return false;
     }
-    // A page the browser opened in advance is no visit yet, and may never become one.
-    if ((document as Document & { prerendering?: boolean }).prerendering) {
-      document.addEventListener("prerenderingchange", () => track(input), { once: true });
-      return true;
-    }
+    // A page the browser opened in advance is no visit yet, and may never become one. TrackView asks again when it is shown.
+    if ((document as Document & { prerendering?: boolean }).prerendering) return false;
     // A test or a robot that says so itself. Others cannot be told apart (visit-count.md, "Limits").
     if (navigator.webdriver) return false;
     const page = input.page ?? window.location.pathname;

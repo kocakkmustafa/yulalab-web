@@ -110,10 +110,20 @@ describe("somebody who was taken out before there was a question", () => {
 
   it("is still asked about the speed, and that answer leaves the old no in place", async () => {
     page();
-    expect(panel()?.dataset.measurementPanel).toBe("asking");
+    expect(screen.getByRole("region", { name: en.titleSpeed })).toBe(panel());
+    // No button that would answer for the count as well.
+    expect(within(panel()!).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([`${en.speed}: ${en.no}`, `${en.speed}: ${en.yes}`]);
     await press(`${en.speed}: ${en.yes}`);
+    expect(posted).toEqual(["POST /api/events/opt-out speed=yes manual"]);
     expect(document.cookie).toBe("yula_uncounted=1; yula_count_speed=yes");
     expect([panel(), sent]).toEqual([null, []]);
+  });
+
+  it("sees both in the footer choice, with the old no marked", () => {
+    page();
+    fireEvent.click(screen.getByText("footer"));
+    expect(screen.getByRole("button", { name: en.yesBoth })).toBeTruthy();
+    expect(Array.from(document.querySelectorAll("[aria-pressed=true]"), (b) => b.getAttribute("aria-label"))).toEqual([`${en.visits}: ${en.no}`]);
   });
 
   it("a new no takes its place at once, without the server", async () => {
@@ -178,10 +188,14 @@ describe("the answer", () => {
 
   it("each purpose alone: a yes to the speed is no yes to the count, and only the open one is still asked", async () => {
     page();
+    screen.getByRole("button", { name: `${en.speed}: ${en.yes}`, hidden: true }).focus();
     await press(`${en.speed}: ${en.yes}`);
     expect(document.cookie).toBe("yula_count_speed=yes");
     expect(sent).toEqual([]);
     expect(panel()?.dataset.measurementPanel).toBe("asking");
+    expect(screen.getByRole("region", { name: en.titleVisits })).toBe(panel());
+    expect(document.activeElement?.textContent).toBe(en.titleVisits); // the pressed button is gone, the focus is not
+    expect(screen.queryByRole("button", { name: en.yesBoth, hidden: true })).toBeNull();
     await press(`${en.visits}: ${en.no}`);
     expect(panel()).toBeNull();
     expect(sent).toEqual([]);
@@ -210,10 +224,25 @@ describe("a page opened in advance", () => {
   it("with a stored yes is counted when it is shown, once", () => {
     document.cookie = "yula_count_visits=yes; path=/";
     set(document, "prerendering", true);
-    page(["visits"]);
+    page(["visits"]).unmount();
+    page(["visits"]); // drawn a second time while it still waits
     expect(sent).toEqual([]);
     Reflect.deleteProperty(document, "prerendering");
     act(() => void document.dispatchEvent(new Event("prerenderingchange")));
+    act(() => void document.dispatchEvent(new Event("prerenderingchange")));
+    expect(sent).toEqual(["/api/events"]);
+  });
+
+  it("a no given elsewhere while it waited holds, and a yes afterwards counts the open page", () => {
+    document.cookie = "yula_count_visits=yes; path=/";
+    set(document, "prerendering", true);
+    page(["visits"]);
+    document.cookie = "yula_count_visits=no; path=/";
+    Reflect.deleteProperty(document, "prerendering");
+    act(() => void document.dispatchEvent(new Event("prerenderingchange")));
+    expect(sent).toEqual([]);
+    document.cookie = "yula_count_visits=yes; path=/";
+    act(() => void window.dispatchEvent(new Event("yula:choice")));
     expect(sent).toEqual(["/api/events"]);
   });
 

@@ -21,7 +21,7 @@ export function TrackView({ event, product }: { event: EventName; product?: stri
   useEffect(() => {
     if (!attributionEnabled()) return;
     const view = () => {
-      // A page opened in advance: with a yes track() itself waits until it is shown, without one it is asked again then.
+      // Also false for a page opened in advance; it is asked again when it is shown.
       if (!fired.current) fired.current = track({ event, product });
     };
     view();
