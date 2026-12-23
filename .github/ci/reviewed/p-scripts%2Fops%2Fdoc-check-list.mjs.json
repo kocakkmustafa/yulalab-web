@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/ops/doc-check-list.mjs",
+  "publishedSha256": null,
+  "candidateSha256": "77a6ba306abd7ec89f0a4c5baa22c1e4bfde7d18a12f8570b855edbecb1eda9e",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-083 (2026-12-23): program that compares the names, files, commands, timers, limits and settings in the documents with the code, and one card per incident; no page, route or text of the site changes."
+}

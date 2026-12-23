@@ -216,7 +216,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # 2026-12-21 (YL-021): README.md states the static contract (no 900 s revalidation) and links docs/operations/registry-expiry.md (7c267757… → a1aaff7b…, `shasum -a 256`). Only document text; no code changed.
     # YL-024b6 (founder decision 5, 2026-12-22): Gravita/Lissom/JabLab/Choreia shown as In research in 14 locales; README rows and messages follow.
     # YL-022b (2026-12-22): README.md product table is now written by scripts/write-readme-rows.ts from the registry between two marks (cdfd5a0b... -> 92161f04..., `shasum -a 256`). Only document text.
-    "README.md": "90715d7b52813c708bae74abd2e5c7db5a0c6e95d0dbef044a3d9cc5f97763e2",
+    # YL-083 (2026-12-23): README.md statements that no longer matched the code are put right: Next.js version, mails per run,
+    # answers of the forms, timers, list of addresses (90715d7b... -> 2f6f33b2..., `shasum -a 256`). Only document text.
+    "README.md": "2f6f33b2afe590d852415f2c4e0a77599046f00e2e79d03cde2b80059130c0ef",
     # WEB-070 birlesim (main a118b577 sonrasi alindi, 2026-12-03): messages/content-*.json (12) ozetleri bu dalin (WEB-070 katalog
     # eklemeleri + ar/hi/ko nuans duzeltmesi) baytlaridir; main bu dosyalara dokunmamisti. messages/<dil>.json (14) = main
     # (WEB-127 `altcha` ad alani + WEB-102 de.json Sie hitabi) + WEB-070 footer.navAccessibility (+1 satir/dil); ozetler
