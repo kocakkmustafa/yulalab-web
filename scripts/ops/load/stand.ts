@@ -53,8 +53,13 @@ export async function startPostgres(): Promise<{ url: string; stop: () => Promis
   return { url: `postgres://load@127.0.0.1:${port}/postgres`, stop };
 }
 
-/** Accepts what the site would hand to the real provider, and remembers which queue id it accepted. */
-export async function startProvider() {
+/** What the site hands to the provider, as far as somebody looks at it. Own texts carry `content`, stored ones a template. */
+export type HandedMail = {
+  personalizations: [{ to: [{ email: string }]; custom_args: { yulalab_outbox_id: string }; dynamic_template_data?: Record<string, unknown> }];
+  from: { email: string; name: string }; subject?: string; template_id?: string; content?: { type: string; value: string }[];
+};
+/** Accepts what the site would hand to the real provider, and remembers which queue id it accepted; `onMail` sees each accepted mail. */
+export async function startProvider(onMail?: (mail: HandedMail) => void) {
   const accepted = new Map<string, number>();
   const state = { status: 202, delayMs: 0, asked: 0 };
   const server = http.createServer((request, response) => {
@@ -64,9 +69,10 @@ export async function startProvider() {
     request.on("end", () => {
       setTimeout(() => {
         if (state.status === 202) {
-          const mail = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { personalizations: [{ custom_args: { yulalab_outbox_id: string } }] };
+          const mail = JSON.parse(Buffer.concat(chunks).toString("utf8")) as HandedMail;
           const id = mail.personalizations[0].custom_args.yulalab_outbox_id;
           accepted.set(id, (accepted.get(id) ?? 0) + 1);
+          onMail?.(mail);
         }
         response.writeHead(state.status).end();
       }, state.delayMs);
