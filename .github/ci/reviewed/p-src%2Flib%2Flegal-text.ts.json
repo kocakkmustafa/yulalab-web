@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/legal-text.ts",
+  "publishedSha256": null,
+  "candidateSha256": "1d2f3ac3dd6b27a4b5720545dbb49f595c49a1fc14c71c01f3699a346e6976b9",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages"
+}

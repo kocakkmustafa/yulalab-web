@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/cut-over-rehearse.mjs",
   "publishedSha256": null,
-  "candidateSha256": "7220e711bf0c52830fd5094e59af5b54ae0ca55eaa7aaac5a3093f0a4b5d24cf",
+  "candidateSha256": "28ada5d54df26a441a380852d20f70233dff61b9ee0869740e40481d2b27fcb3",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer YL-032: ready Turkish pages switched on"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer YL-032: ready Turkish pages switched on YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages"
 }
