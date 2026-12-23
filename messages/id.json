@@ -670,6 +670,7 @@
     "open3d": "Buka pengalaman 3D",
     "open3dOpened": "Pengalaman 3D dibuka",
     "open3dFailed": "Tidak dapat membuka 3D; menampilkan tampilan linear.",
+    "plainPage": "Hentikan gerakan, buka halaman sederhana",
     "fallback": {
       "label": "Tampilan linear",
       "reason": "Saat animasi atau lapisan 3D tidak tersedia, seluruh produk, bukti, dan tautan tetap tersedia dalam tampilan ini."

@@ -1,5 +1,5 @@
 {
- "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks. The project w8-regression has the numbers of run 51236831663 (2026-12-23), the slowest machine seen: its shards must stay under 10 minutes there. `heavy` names single tests that take far longer than the others of their file. The experience-everyone files (YL-043) have the numbers of run 51214486086 (2026-12-23); their heaviest shard ran on a slow machine too.",
+ "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks. The project w8-regression has the numbers of run 51236831663 (2026-12-23), the slowest machine seen: its shards must stay under 10 minutes there. `heavy` names single tests that take far longer than the others of their file. The experience-everyone files (YL-043) have the numbers of run 51214486086 (2026-12-23); their heaviest shard ran on a slow machine too. The two experience-everyone-scene-contrast files are an estimate from above: the time of the longer visits of the scene files in the same run; put the measured seconds here after their first run.",
  "projects": {
   "mobile": {
    "mean_seconds_per_test": 1.51,
@@ -382,12 +382,20 @@
      }
     },
     "experience-everyone-reflow-motion.spec.ts": {
-     "tests": 28,
-     "seconds": 15.5
+     "tests": 29,
+     "seconds": 16.1
+    },
+    "experience-everyone-scene-contrast-phone.spec.ts": {
+     "tests": 19,
+     "seconds": 170.0
+    },
+    "experience-everyone-scene-contrast.spec.ts": {
+     "tests": 17,
+     "seconds": 441.0
     },
     "experience-everyone-scene-phone.spec.ts": {
-     "tests": 8,
-     "seconds": 68.8
+     "tests": 9,
+     "seconds": 77.4
     },
     "experience-everyone-scene.spec.ts": {
      "tests": 16,
