@@ -382,8 +382,8 @@
      }
     },
     "experience-everyone-reflow-motion.spec.ts": {
-     "tests": 28,
-     "seconds": 15.5
+     "tests": 29,
+     "seconds": 16.1
     },
     "experience-everyone-scene-contrast-phone.spec.ts": {
      "tests": 19,
@@ -394,8 +394,8 @@
      "seconds": 441.0
     },
     "experience-everyone-scene-phone.spec.ts": {
-     "tests": 8,
-     "seconds": 68.8
+     "tests": 9,
+     "seconds": 77.4
     },
     "experience-everyone-scene.spec.ts": {
      "tests": 16,

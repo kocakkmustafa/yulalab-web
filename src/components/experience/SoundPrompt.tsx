@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import styles from "./Experience.module.css";
 import { SlotLabel } from "@/components/common/SlotLabel";
 
@@ -45,7 +45,10 @@ export function SoundPrompt({
 
   if (!open || soundEnabled) return null;
 
-  const answer = (enable: boolean) => {
+  const answer = (event: MouseEvent<HTMLElement>, enable: boolean) => {
+    // The pressed button leaves the page: its focus goes to the header's button, which keeps the choice.
+    event.currentTarget.closest("[data-yula-experience]")
+      ?.querySelector<HTMLElement>("header [data-sound-control]")?.focus({ preventScroll: true });
     rememberAnswered();
     setOpen(false);
     if (enable) onSoundToggle();
@@ -55,10 +58,10 @@ export function SoundPrompt({
     <div className={styles.soundPrompt} role="region" aria-label={copy.prompt}>
       <span className={styles.soundPromptMark} aria-hidden="true" />
       <p>{copy.prompt}</p>
-      <button type="button" className={styles.soundPromptOn} onClick={() => answer(true)}>
+      <button type="button" className={styles.soundPromptOn} onClick={(event) => answer(event, true)}>
         <SlotLabel>{copy.on}</SlotLabel>
       </button>
-      <button type="button" className={styles.soundPromptSkip} onClick={() => answer(false)}>
+      <button type="button" className={styles.soundPromptSkip} onClick={(event) => answer(event, false)}>
         {copy.skip}
       </button>
     </div>
