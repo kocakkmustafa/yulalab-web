@@ -87,6 +87,12 @@ BEGIN
        OR (SELECT relowner FROM pg_class WHERE oid = to_regclass('purge_due_schedule')) IS DISTINCT FROM to_regrole(quote_ident(view_owner))::oid THEN
         RAISE EXCEPTION 'a yulalab.*_role setting does not name the role of 0004, 0008 or 0009';
     END IF;
+    -- The count role is asked too when its setting is there; this file changes nothing for it.
+    IF (SELECT rolcanlogin OR rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = view_owner)
+       OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.roleid = to_regrole(quote_ident(view_owner)) AND m.inherit_option)
+       OR EXISTS (SELECT 1 FROM unnest(ARRAY[intake_role, mail_role, purge_role, nullif(current_setting('yulalab.count_role', true), '')]) AS login (role) WHERE pg_has_role(login.role, view_owner, 'MEMBER')) THEN
+        RAISE EXCEPTION 'the view owner must have no login, no way past row security and no member that acts with its rights';
+    END IF;
 
     -- All locks first, so that no statement below waits while it already holds a table.
     LOCK TABLE request_gate_salts, request_gate_buckets, attributions, leads, lead_consents, event_outbox, data_requests IN ACCESS EXCLUSIVE MODE;
