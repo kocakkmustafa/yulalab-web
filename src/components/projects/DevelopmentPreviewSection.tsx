@@ -29,9 +29,10 @@ export function DevelopmentPreviewSection({ slug, locale }: { slug: string; loca
         {previews.map((preview) => (
           <figure key={preview.path} className="rounded-xl border border-white/10 bg-black/20 p-4">
             {/* WEB-016: the PNG is the complete dated capture and the fallback; smaller static WebP twins are offered first. */}
+            {/* The caption below says what the picture shows; the same words as alternative text would be read twice. */}
             <picture className="block">
               <source type="image/webp" srcSet={previewWebpSrcSet(preview.path, DEV_PREVIEW_WIDTHS)} sizes={DEV_PREVIEW_SIZES} />
-              <img src={preview.path} alt={localized(preview.alt, locale)} loading="lazy" decoding="async" className="w-full h-[min(70vh,680px)] object-contain" />
+              <img src={preview.path} alt="" loading="lazy" decoding="async" className="w-full h-[min(70vh,680px)] object-contain" />
             </picture>
             <figcaption className="mt-4 text-sm text-ink-200">
               <p className="font-mono text-xs mb-2">{preview.captureKind === "onboarding" ? (text(locale, "İlk başlangıç görünümü", "First-start view")) : (text(locale, "Uygulama içi görünüm", "In-app view"))}</p>

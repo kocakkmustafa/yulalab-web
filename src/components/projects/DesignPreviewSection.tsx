@@ -32,13 +32,14 @@ export function DesignPreviewSection({ slug, locale }: { slug: string; locale: L
           return (
             <li key={preview.path}>
               <figure className="m-0 border-y border-white/10 bg-black/20 py-3 sm:rounded-xl sm:border sm:p-3">
+                {/* The caption below says what the picture shows; the same words as alternative text would be read twice. */}
                 <picture className="block">
                   {twinWidths ? (
                     <source type="image/webp" srcSet={previewWebpSrcSet(preview.path, twinWidths)} sizes={DESIGN_PREVIEW_SIZES[slug]} />
                   ) : null}
                   <img
                     src={preview.path}
-                    alt={localized(preview.alt, locale)}
+                    alt=""
                     width={size?.width}
                     height={size?.height}
                     loading="lazy"

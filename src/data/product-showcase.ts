@@ -223,20 +223,6 @@ export const productShowcase: Record<string, ProductShowcase> = {
         },
       },
       {
-        question: { tr: "Bir adım hata verirse ne olur?", en: "What happens when a step fails?" },
-        answer: {
-          tr: "Hata yutulmaz: akış durur ve hata kaydedilir.",
-          en: "Errors are never swallowed: the flow stops and the error is recorded.",
-        },
-      },
-      {
-        question: { tr: "Şirket'te hangi ajanlar var?", en: "Which agents are in Company?" },
-        answer: {
-          tr: "İlk sette Genel Müdür'ün altında Pazar Analisti, İçerik ve Sosyal Medya Sorumlusu, Müşteri Sesi Analisti, Finans Takipçisi, Teknik Lider ve Sürüm ve Bağımlılık Takipçisi var. Şirket yol haritasında.",
-          en: "The first set has a Market Analyst, a Content and Social Media Lead, a Customer Voice Analyst, a Finance Tracker, a Tech Lead and a Release and Dependency Tracker under a General Manager. Company is on the roadmap.",
-        },
-      },
-      {
         question: { tr: "Verilerim nerede tutulur?", en: "Where is my data kept?" },
         answer: {
           tr: "Hangi verinin nerede işlendiği Braavolabs gizlilik politikasında yazılı.",
