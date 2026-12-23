@@ -6,6 +6,7 @@
  */
 import path from "node:path";
 import ts from "typescript";
+import { SUPPORTED_LOCALES } from "../../src/i18n/locales";
 
 export type Flat = Record<string, string>;
 export type SourceFile = { path: string; content: string };
@@ -142,7 +143,9 @@ export function extractRequiredPhrases(files: readonly SourceFile[]): Map<string
       if (ts.isCallExpression(node) && node.expression.getText() === "text" && node.arguments.length >= 3) add(node.arguments[1], node.arguments[2], file.path);
       if (ts.isObjectLiteralExpression(node)) {
         const tr = prop(node, "tr"), en = prop(node, "en");
-        if (tr && en) add(tr.initializer, en.initializer, file.path);
+        // The address of the release is complete in its own file (YL-110; the same rule as in scripts/verify-translations.ts).
+        const complete = file.path.endsWith("data/legal-places.ts") && SUPPORTED_LOCALES.every((locale) => literal(prop(node, locale)?.initializer ?? node)?.trim());
+        if (tr && en && !complete) add(tr.initializer, en.initializer, file.path);
         for (const item of node.properties) {
           if (!ts.isPropertyAssignment(item)) continue;
           const name = propName(item);
