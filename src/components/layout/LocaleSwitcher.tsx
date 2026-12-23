@@ -11,7 +11,7 @@ let chosen: { locale: string; compact: boolean; at: number } | null = null;
 const CHOICE_MS = 20_000;
 
 /** The 3D opening asks for its own list, when its card has left (YulaExperience). */
-export function returnToLanguageList(list: HTMLSelectElement | null | undefined): void {
+export function returnToLanguageList(list: HTMLElement | null | undefined): void {
   if (chosen && performance.now() - chosen.at > CHOICE_MS) chosen = null;
   if (!chosen || !list) return;
   if (document.activeElement === document.body) list.focus({ preventScroll: true });
@@ -37,7 +37,9 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
   const list = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     if (chosen?.locale !== locale || chosen.compact !== compact || list.current?.closest("[data-yula-experience]")) return;
-    returnToLanguageList(list.current);
+    // The list of the menu drawer: the new page has the drawer closed, so the focus goes to the button that opens it.
+    const drawer = list.current?.closest("dialog");
+    returnToLanguageList(drawer && !drawer.open ? document.querySelector<HTMLElement>(`[aria-controls="${drawer.id}"]`) : list.current);
   }, [compact, locale]);
   const shown = looking ?? locale;
   const hint = useSyncExternalStore(noChange, hasKeyboard, () => false);
