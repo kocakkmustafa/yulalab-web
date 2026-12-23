@@ -1,27 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PrivacyNoticeSections } from "@/components/legal/PrivacyNoticeSections";
-import { PRIVACY_PERIODS, PRIVACY_RECIPIENTS, type PrivacyValues } from "@/data/privacy-facts";
+import { NEXT_RECIPIENTS, PRIVACY_PERIODS } from "@/data/privacy-facts";
 import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
-import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
+import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { livePrivacyNotice, privacyNoticeProblems, type NoticeState } from "@/lib/privacy-notice";
 
 /**
- * YL-073: the check a next privacy notice has to pass before it can be shown. The text here is a test text, not a draft.
- * A draft and its check stay outside this public repository.
+ * YL-073: the check a next privacy notice has to pass before it can be shown. Most cases use a made-up text; the text of
+ * the repository passes the same check, and tests/legal-text.test.tsx reads it next to the code.
  */
 const VERSION = "2099-01-01";
-// YL-055: the target of the backup is not chosen yet either.
-const OPEN = ["backup", "database"].map((name) => `${name}: the code names no recipient yet`);
-const names = [...Object.keys(PRIVACY_PERIODS), ...Object.keys(PRIVACY_RECIPIENTS)];
+const names = [...Object.keys(PRIVACY_PERIODS), ...Object.keys(NEXT_RECIPIENTS)];
 const each = (make: (locale: Locale) => string) =>
   Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, make(locale)])) as Record<Locale, string>;
 /** Without the digits of es-419: the check compares the numbers of the languages. */
 const word = (locale: Locale) => locale.replace(/[^A-Za-z]/g, "");
 const sample = (): PrivacyNotice => ({
   version: VERSION,
-  values: { ...PRIVACY_PERIODS, ...PRIVACY_RECIPIENTS, backup: "Example", database: "Example" } as PrivacyValues,
+  values: { ...PRIVACY_PERIODS, ...NEXT_RECIPIENTS },
   sections: [{
     id: "test",
     title: each((locale) => `Test ${word(locale)}`),
@@ -35,7 +33,7 @@ const sample = (): PrivacyNotice => ({
 const problems = (change: (notice: PrivacyNotice) => void, version: string | null = VERSION) => {
   const notice = structuredClone(sample());
   change(notice);
-  return privacyNoticeProblems(notice, version).filter((problem) => !OPEN.includes(problem));
+  return privacyNoticeProblems(notice, version);
 };
 const state: NoticeState = { formOpen: false, formClosed: true, gateOn: false, altchaOn: false, eventsOn: false, speedOn: false };
 
@@ -44,15 +42,11 @@ describe("the check of a notice", () => {
     expect(problems(() => {})).toEqual([]);
   });
 
-  it("refuses a notice while the code names no recipient of the database or of the backup", () => {
-    expect(privacyNoticeProblems(sample(), VERSION)).toEqual(OPEN);
-  });
-
   it.each(Object.keys(PRIVACY_PERIODS))("refuses another period than the code: %s", (name) => {
     expect(problems((notice) => { (notice.values as Record<string, unknown>)[name] = 999; })).toHaveLength(1);
   });
 
-  it.each(["host", "mailSender", "mailbox", "consentService"])("refuses another recipient than the code: %s", (name) => {
+  it.each(Object.keys(NEXT_RECIPIENTS))("refuses another recipient than the code: %s", (name) => {
     expect(problems((notice) => { (notice.values as Record<string, unknown>)[name] = "Somebody"; })).toHaveLength(1);
   });
 
@@ -99,15 +93,24 @@ describe("the switch", () => {
 
   it("on without a text or with a wrong one stops the build", () => {
     expect(() => livePrivacyNotice(true, null, null)).toThrow("there is no text");
-    expect(() => livePrivacyNotice(true, sample(), VERSION)).toThrow(OPEN.join("\n"));
+    expect(() => livePrivacyNotice(true, sample(), null)).toThrow("is not the switch's version null");
     const open = sample();
     open.sections[0].paragraphs[1].text.en += " [Made-up open point.]";
     expect(() => livePrivacyNotice(true, open, VERSION)).toThrow("test 1 en: an open mark");
   });
 
-  it("an approved text in the repository passes the same check", () => {
-    if (PRIVACY_NOTICE) expect(privacyNoticeProblems(PRIVACY_NOTICE, NEXT_NOTICE_VERSION)).toEqual([]);
-    else expect(PRIVACY_NOTICE_LIVE).toBe(false);
+  it("the text in the repository passes the same check", () => {
+    expect(PRIVACY_NOTICE).not.toBeNull();
+    expect(privacyNoticeProblems({ ...PRIVACY_NOTICE!, version: VERSION }, VERSION)).toEqual([]);
+  });
+
+  it("refuses an unknown step and an unfinished later sentence", () => {
+    const later = (step: string, text: Record<Locale, string>) => problems((notice) => {
+      (notice.sections[0].paragraphs[1] as { later: unknown }).later = [{ step, text }];
+    });
+    expect(later("mailbox", each((locale) => `${word(locale)} later`))).toEqual([]);
+    expect(later("someday", each((locale) => `${word(locale)} later`))).toEqual(["test 1: unknown step someday"]);
+    expect(later("mailbox", { ...each((locale) => `${word(locale)} later`), hi: "" })).toEqual(["test 1 mailbox hi: missing"]);
   });
 
   it.each(NOTICE_CONDITIONS)("shows a paragraph for its own switch only: %s", (when) => {

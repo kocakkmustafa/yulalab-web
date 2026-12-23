@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/locales";
+
 /**
  * WEB-073: the single source for the "Last updated" date and the "what changed in this version" summary of
  * every legal page that shows a date (Burun Farkı is out of scope on purpose: it is never touched).
@@ -27,6 +29,8 @@ export type LegalDocKey =
 export interface LegalChange {
   tr: string;
   en: string;
+  /** All languages, when the change does not come from the catalogues (`legal-text.json`). */
+  all?: Readonly<Record<Locale, string>>;
 }
 
 export interface LegalVersion {

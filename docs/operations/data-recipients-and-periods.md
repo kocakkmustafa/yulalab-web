@@ -85,19 +85,30 @@ contact message (`src/server/leads.ts`).
 | `speedWeeks` | 13 weeks | `FIELD_SPEED_RETENTION_DAYS` (91 days); migration 0022 |
 | `backupDays` | 7 days | a rule at the provider of the private target; `--keep-days` in `backup-age.yml` turns red when copies stay longer |
 
-## The next privacy notice
+## The next legal texts
 
-- `src/data/privacy-notice-switch.ts`: the switch (off) and the date of the next notice. The version stored with a
-  contact message follows the same switch (`src/lib/consent.ts`).
-- `src/data/privacy-notice.ts`: the place for the approved text. Drafts do not belong in this public repository. A draft
-  is checked where it lies, with `privacyNoticeProblems` of `src/lib/privacy-notice.ts`.
-- A paragraph can depend on a switch (`NOTICE_CONDITIONS`): forms, request limit, check against robots, events, speed.
-  The page is built ahead, so a changed switch needs a new build.
-- `src/lib/privacy-notice.ts`: the check. Same sections, values and numbers in all 14 languages; values equal to the
-  code; every period and recipient mentioned. A notice that is on but wrong stops the build.
-- `tests/privacy-page-frozen.test.tsx`: the words of the published page, pinned per language.
+One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), shows all of them together:
 
-To put an approved notice in place, in one commit: the text into `PRIVACY_NOTICE`; its date into it and into
-`NEXT_NOTICE_VERSION`; the database provider into `PRIVACY_RECIPIENTS`, with its test. Then the switch, in a second
-commit together with the tests that quote the old page. Way back: switch off, new build. Forms, the check against robots, the request
-limit and the measurements are switched on only after the notice that describes them is live.
+| File | Holds |
+|---|---|
+| `src/data/privacy-notice-text.json` | the site privacy notice in 14 languages, and the values it was written for |
+| `src/data/legal-text.json` | paragraphs of the terms and of the app privacy and deletion pages in 14 languages, and the notes of what changed |
+| `src/data/privacy-facts.ts` | `PUBLISHED_RECIPIENTS` with the switch off, `NEXT_RECIPIENTS` with it on |
+| `src/data/legal-places.ts` | filled for a release |
+| `src/data/legal-steps.ts` | days of the paragraphs that have a day of their own |
+
+- Off: every page is byte for byte the page without these files (`tests/legal-text.test.tsx`), and the words of `/privacy`
+  are pinned per language (`tests/privacy-page-frozen.test.tsx`).
+- On: `src/lib/privacy-notice.ts` and `src/lib/legal-text.ts` check the texts while the pages are built. Same values and
+  numbers in all languages, values equal to the code, every period and recipient mentioned, every line filled, no day still to
+  come. A text that is not right stops the build.
+- The version stored with a contact message follows the same switch (`src/lib/consent.ts`).
+- A paragraph of the notice can depend on a feature (`NOTICE_CONDITIONS`): forms, request limit, check against robots,
+  events, speed. The pages are built ahead, so a changed switch needs a new build.
+- A paragraph with a step (`legal-steps.ts`) is shown from the day written there. A name that no paragraph uses is an error.
+  A sentence of the site notice also needs a notice version of that day or later.
+- The texts are read on the server only (`tests/client-content-catalogue.test.ts`).
+
+Order: `legal-places.ts` and `NEXT_NOTICE_VERSION` in one commit; the switch in the next, together with the tests that quote the
+earlier pages. Way back: switch off, new build. Forms, the check against robots, the request limit and the measurements are
+switched on only after the notice that describes them is live.

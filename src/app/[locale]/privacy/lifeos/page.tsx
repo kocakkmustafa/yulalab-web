@@ -9,7 +9,7 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { lastUpdated } from "@/data/legal-versions";
+import { lastUpdated, nextText } from "@/lib/legal-text";
 import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("privacy-lifeos");
@@ -149,9 +149,9 @@ function LifeosPrivacy() {
               </p>
             </Section>
 
-            <Section title={text(locale, "Çocuklar", "Children")}>
+            <Section title={nextText("lifeos.ageTitle", locale, text(locale, "Çocuklar", "Children"))}>
               <p>
-                {CHILD_DATA_CONTACT[locale as Locale]}
+                {nextText("lifeos.age", locale, CHILD_DATA_CONTACT[locale as Locale])}
               </p>
             </Section>
 
