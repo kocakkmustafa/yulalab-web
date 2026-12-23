@@ -24,7 +24,10 @@ const glow = (from: string) => toRgb(only([...from.matchAll(/at [\d.]+% [\d.]+%,
 const start = css.indexOf("--yula-plus-img:");
 const [desk, phone] = css.slice(css.indexOf(':root[data-theme="dark"]:not(:has', start)).split("@media (max-width: 767px)");
 const own = (name: string) => only(strokes(only([...css.slice(start).matchAll(new RegExp(`--${name}: url\\("([^"]+)"\\)`, "g"))], name)[1]!), name);
-const glass = { dark: toRgba(only([...css.matchAll(/:root\[data-theme="dark"\] \.glass \{ background: rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\); \}/g)], "glass").slice(1).join(",").replace(/^(.*)$/, "rgba($1)")) };
+const glass = {
+  light: [...toRgb(blocks.light["page-rgb"]!), Number(only([...css.matchAll(/^\.glass \{\s+background: rgb\(var\(--yula-page-rgb\) \/ ([\d.]+)\);/gm)], "light glass")[1])] as Rgba,
+  dark: toRgba(only([...css.matchAll(/:root\[data-theme="dark"\] \.glass \{ background: rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\); \}/g)], "glass").slice(1).join(",").replace(/^(.*)$/, "rgba($1)")),
+};
 
 type Ground = { theme: "dark" | "light"; base: Rgb; grid: Rgba; mark: Rgba; cards: Record<string, Rgba | null> };
 const layers = (theme: "dark" | "light") => ({
@@ -39,7 +42,7 @@ const GROUNDS: Record<string, Ground> = {
   "dark, phone": { theme: "dark", base: glow(phone!.slice(0, 1200)), grid: toRgba(line(phone!.slice(0, 1200))), mark: own("yula-plus-img-mobile"), cards: { ...layers("dark"), glass: glass.dark } },
   // Without the theme script the token ground is used, without a glow.
   "dark, tokens": { theme: "dark", base: toRgb(blocks.dark["page-bg"]!), grid: toRgba(blocks.dark["grid-line"]!), mark: themeMark("dark"), cards: layers("dark") },
-  light: { theme: "light", base: toRgb(blocks.light["page-bg"]!), grid: toRgba(blocks.light["grid-line"]!), mark: themeMark("light"), cards: { ...layers("light"), glass: [...toRgb(blocks.light["page-rgb"]!), 0.5] } },
+  light: { theme: "light", base: toRgb(blocks.light["page-bg"]!), grid: toRgba(blocks.light["grid-line"]!), mark: themeMark("light"), cards: { ...layers("light"), glass: glass.light } },
 };
 
 describe("text over the marks of the page ground", () => {
@@ -56,7 +59,7 @@ describe("text over the marks of the page ground", () => {
     expect(weak).toEqual([]);
   });
 
-  it.each(Object.entries(GROUNDS))("%s: the marks are still drawn, stronger than the grid", (_name, { grid, mark }) => {
+  it.each(Object.entries(GROUNDS))("%s: the marks are still drawn, at least as strong as the grid", (_name, { grid, mark }) => {
     expect(mark[3]).toBeGreaterThanOrEqual(grid[3]);
   });
 });

@@ -780,7 +780,7 @@ html[dir="rtl"] :is(a[href^="mailto:"], a[href^="tel:"], code, time) { unicode-b
   --yula-page-rgb: 0 0 0;
   --yula-accent: #d7ff00;
   --yula-grid-line: rgba(255,255,255,.035);
-  --yula-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-5 0h10M0 -5v10M175 0h10M180 -5v10M-5 180h10M0 175v10M175 180h10M180 175v10' stroke='%23fff' stroke-opacity='.05' stroke-width='1' fill='none'/%3E%3C/svg%3E"),
+  --yula-grid-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M-5 0h10M0 -5v10M175 0h10M180 -5v10M-5 180h10M0 175v10M175 180h10M180 175v10' stroke='%23fff' stroke-opacity='.1' stroke-width='1' fill='none'/%3E%3C/svg%3E"),
     linear-gradient(90deg, var(--yula-grid-line) 1px, transparent 1px),
     linear-gradient(0deg, var(--yula-grid-line) 1px, transparent 1px);
   --yula-brand-text-mix: 100%;

@@ -671,8 +671,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (dfcb2a9a… → 1573d846…, `shasum -a 256`); not a founder or legal approval.
     # YL-043 (2026-12-23, Yulalab item brief): focus rings only: filled buttons take the ink, controls without a ring of their own get one; founder approval it is NOT (05c32ef0… → 44af02a6…, `shasum -a 256`).
     # YL-043 joined with main (2026-12-23): both changes above in one file (dfcb2a9a… → 4c2aaf33…, `shasum -a 256`); founder approval it is NOT.
-    # YL-043 (2026-12-23, order of 09:05): joined with main, and the dimmest grey one step stronger, the plus marks of the ground fainter (text over a mark reads 4.5:1); founder approval it is NOT (1573d846… → 00e02c9f…, `shasum -a 256`).
-    "src/app/globals.css": "00e02c9f99de9cb5fd2f5a5631442fbe21ed1589a2a2a542010979c1a16f0c52",
+    # YL-043 (2026-12-23, order of 09:05): joined with main, and the dimmest grey one step stronger, the plus marks of the ground fainter (text over a mark reads 4.5:1); founder approval it is NOT (1573d846… → 2c2cb020…, `shasum -a 256`).
+    "src/app/globals.css": "2c2cb0201250027c50217da888dac5b8a2728dbb506e39353e79b8a91a6e767d",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
