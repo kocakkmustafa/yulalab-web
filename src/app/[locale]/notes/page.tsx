@@ -1,3 +1,5 @@
+import { contentPage } from "@/components/journey/content";
+import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { localeAlternates } from "@/i18n/locales";
 import { localized } from "@/lib/localized";
 import type { Metadata } from "next";
@@ -38,7 +40,7 @@ export default async function NotesPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <Notes />;
+  return contentPage(<Notes />);
 }
 
 function Notes() {
@@ -72,9 +74,9 @@ function Notes() {
             >
               {note.date}
             </time>
-            <h2 className="mt-3 font-display text-xl font-semibold tracking-tight text-ink-50">
+            <LinkedHeading id={`${note.slug}-title`} to={note.slug} className="mt-3 font-display text-xl font-semibold tracking-tight text-ink-50">
               {localized(note.title, locale)}
-            </h2>
+            </LinkedHeading>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-300">
               {localized(note.body, locale)}
             </p>

@@ -29,6 +29,7 @@ export const STAY_OFF: Readonly<Record<string, string>> = {
   YULA_PURGE_ENABLED: "automatic deletion: the founder's own word; here only counted, nothing deleted",
   MAIL_QUOTA_ENABLED: "needs the provider's real numbers; off = the fixed limits",
   NEXT_PUBLIC_PRESS_PAGE_ENABLED: "press page: off until the founder says otherwise",
+  NEXT_PUBLIC_JOURNEY_PAGES: "new look of the list and content pages: off until the founder says otherwise",
 };
 /** The build the rehearsal needs: switches that are read while building. */
 export const BUILD: Readonly<Record<string, string>> = {
