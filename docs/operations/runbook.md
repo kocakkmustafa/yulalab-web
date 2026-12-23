@@ -294,7 +294,7 @@ sends it. Each expectation is copied from an existing test; `tests/verify-switch
    For about two minutes after a change single addresses may still answer from the old build: `--settle`
    waits for them, counts from the third minute and is green after two clean runs in a row. Never go back for one old
    answer before that. A 5xx of the new host, no answer or another site is red at once. Answers of the old host
-   (known by their headers, a 5xx too) are waited out for the given minutes; with that option "no answer" is red in the second run in a row; exit 3 means "not decided from this network", never
+   (known by their headers, a 5xx too) are waited out for the given minutes; with that option "no answer" is red in the second run in a row (once the count has begun, one such run is waited out and the next is red); exit 3 means "not decided from this network", never
    "go back". When it ends red: first a Workers rollback, then if needed the DNS return (`cloudflare-rollback.md` sections 1 and 3).
 3. Mail out (manual): with forms open, one test request produces its receipt mail within about 5 minutes (the
    mail trigger below), and the `Mail drain` backup run (Run workflow) is green.
