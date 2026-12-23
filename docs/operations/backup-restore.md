@@ -1,6 +1,6 @@
 # Encrypted backup, private target and restore drill (WEB-189, YL-055)
 
-Scripts in `scripts/backup/`: `pg-backup.sh` (make a copy), `private-target.mjs` (send, read back, fetch, age), `restore-drill.sh` (restore into a throwaway database), `copy-counts.sh` and `table-counts.sql` (rows per table, in a copy and in a database), `lost-database-before.sql` and `-after.sql` (a copy becomes the new database), `proof.mjs` (all of it with real tools and made-up data). Tests: `tests/backup-scripts.test.ts`, `tests/backup-private-target.test.ts`, `tests/db-backup-workflow.test.ts`; the proof runs in `.github/workflows/backup-proof.yml`.
+Scripts in `scripts/backup/`: `pg-backup.sh` (make a copy), `private-target.mjs` (send, read back, fetch, age), `restore-drill.sh` (restore into a throwaway database), `copy-counts.sh` and `table-counts.sql` (rows per table, in a copy and in a database), `lost-database-before.sql` and `lost-database-after.sql` (a copy becomes the new database), `proof.mjs` (all of it with real tools and made-up data). Tests: `tests/backup-scripts.test.ts`, `tests/backup-private-target.test.ts`, `tests/db-backup-workflow.test.ts`; the proof runs in `.github/workflows/backup-proof.yml`.
 
 ## Targets
 
@@ -85,7 +85,7 @@ Setup: throw-away cluster, PostgreSQL 18.6 server and client binaries (CI uses 1
 | Schema compare (`pg_dump --schema-only --no-owner --no-privileges` of both, diff) | identical except the per-dump `\restrict` token and the parentheses PostgreSQL prints in two `*_email_check` CHECK expressions (same meaning); 38 policies, functions and views restored |
 | Wrong identity file | `age: no identity matched`, drill exit 1, no result file |
 
-RPO is the schedule (one run per day = at most 24 h of loss, once the job is switched on). RTO measured here is decrypt plus restore only, on a 20,000-row database: it says the script works, not that 4 h is met for the live size. The live number must come from the first real drill (recipe below).
+RPO comes from the schedule: one run every 6 hours, once the job is switched on, and an alarm long before 24 h of loss. RTO measured here is decrypt plus restore only, on a 20,000-row database: it says the script works, not that 4 h is met for the live size. The live number must come from the first real drill (recipe below).
 
 Findings (all raised loudly by the tools, none silent):
 
@@ -100,10 +100,10 @@ Everything made up: a throwaway PostgreSQL with the site's roles and migrations,
 
 | Shown | Result |
 | --- | --- |
-| First copy | made, sent, read back, fetched, restored with the key; a hash over every value of all 9 tables (none empty) is equal, and so are columns, constraints, row rules, triggers, functions and views |
+| First copy | made, sent, read back, fetched, restored with the key; a hash over every value of every table (none empty) is equal, and so are columns, constraints, row rules, triggers, functions and views |
 | No source | restored and compared with the rows inside the copy; a used drill database and a missing role are named |
 | Database lost | on a second server, by an admin who is no superuser: values, row rules and the whole rights table as before |
-| Timed copies | three by a timer of 3 seconds in place of 12 hours, rows added in between; each restored copy holds the number of its own time |
+| Timed copies | three by a timer of 3 seconds in place of 6 hours, rows added in between; each restored copy holds the number of its own time |
 | Readable data on the disk | none: in the middle of a copy the only file open for writing is the encrypted one; none after `kill -9`, a crash of `pg_dump`, a polite stop. The search finds a plain dump that is put there on purpose |
 | Red | wrong key, file cut in the middle or by its last 10 bytes, one changed bit, full disk, target full, away, cutting, changing or open, no table, tables without a row, unknown schema, wrong certificate |
 
@@ -144,7 +144,7 @@ A copy becomes the new database. Names in `<>`, `A` (admin address without a pas
    ```
 5. In every case, also after an error: `psql "$A" --no-psqlrc $V --file scripts/backup/lost-database-after.sql`. If step 4 did not end with `exit 0`: delete this database and its roles and begin at step 2 with an empty one.
 6. Rights: `read-effective-rights.sql` as in `empty-target-accesses.md`, section 2, with `backup_role`, `plan_role` and `admin_role`: `GREEN`. Then `\password` for the logins.
-7. Rows: `diff <(scripts/backup/copy-counts.sh <copy> <path of the key>) <(psql "<address of the backup login>" --no-psqlrc -q -A -t --set=schema=<s> --file scripts/backup/table-counts.sql | LC_ALL=C sort)` prints nothing.
+7. Rows: `diff <(bash scripts/backup/copy-counts.sh <copy> <path of the key>) <(psql "<address of the backup login>" --no-psqlrc -q -A -t --set=schema=<s> --file scripts/backup/table-counts.sql | LC_ALL=C sort)` prints nothing.
 8. **The copy is older than the loss.** Before anything is switched on: (a) people whose data was deleted after the copy are back: delete them again, from the list of completed requests in the mailbox; (b) rows past their date are back: one run of the deletion; (c) mails that already left can stand as unsent in the queue and would leave twice: look at `event_outbox` first; (d) migrations newer than the copy: `read-live-state.sql`, then the missing ones.
 9. New addresses into the site and the jobs, one form sent as a test, then the first new copy (step 3 of the section above) and the timers on again.
 

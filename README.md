@@ -42,7 +42,7 @@ Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/project
 
 | Layer        | Choice                                                                    |
 | ------------ | ------------------------------------------------------------------------- |
-| Framework    | **Next.js 15** App Router · React 19 · TypeScript 5.9                     |
+| Framework    | **Next.js 16** App Router · React 19 · TypeScript 5.9                     |
 | Styling      | TailwindCSS 4 · `@tailwindcss/typography` · per-project CSS variables     |
 | Motion       | Framer Motion · CSS-only reveal hook for accessibility                    |
 | Icons        | Lucide                                                                    |
@@ -157,7 +157,7 @@ src/
 │   └── layout.tsx               # Fonts, metadata, IntlProvider
 ├── app/sitemap.ts               # Dynamic sitemap.xml
 ├── app/robots.ts                # Dynamic robots.txt
-├── app/api/                     # leads, data-request, events, challenge, mail, purge
+├── app/api/                     # leads, data-request, events, challenge, mail, purge, health, field-speed
 ├── server/                      # Database-backed intake, mail and request-gate code
 ├── components/
 │   ├── experience/              # 3D experience scene (only with NEXT_PUBLIC_W8_EXPERIENCE=1)
@@ -199,14 +199,16 @@ public/
 Both public producers take the same PostgreSQL transaction advisory lock before
 checking capacity and writing their source, consent and outbox records. The
 shared budget is 100 new mail jobs in a rolling 24-hour window and 100 pending
-jobs. Leads cost two jobs and can use at most 40 of either budget, preserving
+jobs. A lead costs one job and leads can use at most 40 of either budget, preserving
 60 pending places for data-request verification even during a delivery outage.
-The worker uses the same 100-job constant for its per-run batch.
+The mail run has its own size: at most 10 mails per run (`DRAIN_BATCH_LIMIT`).
 
 An exact lead retry within 24 hours, including across UTC midnight, returns its
 existing receipt without new work. Changed content gets a new receipt only when
-stored. Admission does not disclose address-only submission history. Exhausted
-lead capacity returns 429; data requests retain their generic 202 envelope.
+stored. Admission does not disclose address-only submission history. Above the
+mail budget a lead is stored and its note waits; above the storage ceiling a lead
+or a data request that cannot be stored is refused with 429 and the contact address,
+never answered with 202.
 Delivery, verification and normal queue cleanup do not refund recent admissions:
 accounting uses the retained source rows. A trusted manual early erasure of those
 rows changes that accounting and must be considered before such maintenance.
@@ -239,10 +241,8 @@ deployment if any assertion fails. Python 3.11 or later is required for its
 standard-library TOML parser. Provider execution of this plugin is unverified
 until a permitted build actually completes it.
 
-Next and its lint preset are pinned to 15.5.29, with the Netlify adapter pinned
-to 5.16.10. This follows the [September 30 Netlify compatibility and security
-guidance](https://www.netlify.com/changelog/2026-09-30-nextjs-react-security-vulnerabilities/).
-The version refresh retains all existing lint rules and artifact assertions;
+Next and its lint preset are pinned to 16.5.2, with the Netlify adapter pinned
+to 5.16.10. The version refresh retains all existing lint rules and artifact assertions;
 it does not remove the remaining lint and embedded-adapter braces paths.
 
 Build Node is pinned to 26.9.0 and pnpm to 10.33.0. Verify the effective provider
@@ -257,7 +257,7 @@ workflow trigger. The current repository runs GitHub Actions on pull requests
 and has no Vercel commit status; a free Netlify preview does not establish that
 these other listeners are free or authorized. Do not publish production until
 the exact candidate, independent review, dependency gates, provider package
-proof and live TR/EN routes, API behavior, ISR, headers and CSP are accepted.
+proof and live TR/EN routes, API behavior, headers and CSP are accepted.
 Record the actual deployment ID and final source revision separately.
 
 The site renders no analytics script (the Vercel Web Analytics component was
@@ -265,11 +265,14 @@ removed; the site is hosted on Netlify). Any replacement needs its
 own implementation and privacy review.
 
 The hosting policy is free tier only; keep deployments within the Free
-allowance and do not enable paid overage. Preserve ISR, API and verification CSP behavior.
+allowance and do not enable paid overage. Preserve API and verification CSP behavior.
 There is no `vercel.json`. The Netlify-side schedulers are `netlify/functions/mail-drain.ts`
 (hourly, `GET /api/mail`) and `netlify/functions/purge-daily.ts`
-(01:00 UTC, `GET /api/purge`); both call the route with `Authorization: Bearer
-$CRON_SECRET` and do nothing until `CRON_SECRET` is set in the Netlify UI.
+(01:00 UTC, `GET /api/purge`). Each calls its route with a bearer secret:
+`MAIL_CRON_SECRET` for the mail run (`CRON_SECRET` while the first is not set),
+`CRON_SECRET` for the deletion. The first calls only while `LEADS_ENABLED` is `1`,
+the second only while `YULA_PURGE_ENABLED` is `1`. Their Cloudflare successors are
+`workers/mail-trigger` and `workers/purge` (`docs/operations/cut-over.md`).
 Proving delivery and retention is still a prerequisite for activating those
 server workflows there.
 

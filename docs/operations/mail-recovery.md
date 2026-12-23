@@ -49,7 +49,7 @@ is bound through it, see the two settings in `docs/cloudflare-preview.md` ("Hype
 Database steps need the founder's approval. Replace `yulalab_private` with the live `YULA_DATABASE_SCHEMA` and
 run them **as the mail role**: row security is forced, so the table owner can see 0 rows without any error.
 
-1. **Drain now:** GitHub Actions > "Mail drain" > Run workflow. Green alone is no proof: the run log must say
+1. **Drain now:** GitHub Actions > "Mail drain (backup, inert until keys)" > Run workflow. Green alone is no proof: the run log must say
    `GET /api/mail: 200` (not `skipped`), and the host log must not show the busy line above; if it does, run again.
 2. **A `503`** means `skipped` (no provider), `blocked` (template or address missing, see `missingConfig`; or, with the log line `a verification mail does not fit its request`, the token keys: the key the request was made with has to be the current or the previous one, and a request made before links named their address is mailed only while its key is the PREVIOUS one, `runbook.md`, "Bağlantı anahtarı"),
    `failed` / `uncertain` (provider trouble), `dead` > 0, `held` > 0 (step 5), or `aborted` (database or lease trouble).
