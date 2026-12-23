@@ -17,6 +17,7 @@ import { FEED_LOCALES } from "../src/app/rss/feed";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 import { routing } from "../src/i18n/routing";
 import { copyStaticAnswers, listStaticAnswers, STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
+import { turkishAddresses } from "../scripts/cloudflare-turkish-address.mjs";
 import { cloudflareHeaderValues } from "./helpers/cloudflare-headers-model";
 import { goodTurkishPage, writeTurkishPage, writeTurkishPages } from "./helpers/turkish-pages";
 
@@ -82,6 +83,9 @@ function fixture(extra: string[] = [], omit: string[] = [], metas: Record<string
   return dir;
 }
 
+/** The pages behind the language line of the Turkish files (YL-039): a build without them is refused. */
+const LEGAL = prefixed.flatMap((l) => turkishAddresses().map((url) => `${l}${url}.html`)).filter((f) => !f.endsWith("/privacy/burunfarki.html"));
+
 // The `.meta` of each answer as Next 16.5.2 writes it (read from a real build, 2026-12-23).
 const FEED = { "cache-control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400", "content-type": "application/rss+xml; charset=utf-8" };
 const ANSWER_HEADERS: Record<string, Record<string, string>> = {
@@ -128,7 +132,7 @@ describe("answers that are fixed at build time (YL-039)", () => {
 
   it("gives each file the type and cache time of the answer, and all other headers of a file", () => {
     const out = mkdtempSync(path.join(tmpdir(), "cf-answers-"));
-    const r = spawnSync(process.execPath, [script, "--out", out, "--preview", "--static-pages", writeTurkishPages(fixture())], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, [script, "--out", out, "--preview", "--static-pages", writeTurkishPages(fixture(LEGAL))], { encoding: "utf8" });
     expect(r.status, r.stderr).toBe(0);
     const headers = readFileSync(path.join(out, "_headers"), "utf8");
     for (const url of STATIC_ANSWERS) {
@@ -263,16 +267,22 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
   const run = (args: string[]) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
 
   it("writes _headers, _redirects and the locale pages into --out", () => {
-    const app = writeTurkishPages(fixture());
+    const app = writeTurkishPages(fixture(LEGAL));
     const out = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
     const r = run(["--out", out, "--preview", "--static-pages", app]);
     expect(r.status, r.stderr).toBe(0);
     // YL-032: the Turkish list is checked in every build, copied only with the switch.
     expect(r.stdout).toMatch(/Turkish pages: 11 on the list are complete, NOT copied/);
-    expect(existsSync(path.join(out, "privacy.html"))).toBe(false);
+    // YL-039: the ten legal and support pages lie at their own address, the project list does not.
+    expect(turkishAddresses().filter((url) => !existsSync(path.join(out, `${url}.html`)))).toEqual([]);
+    expect(existsSync(path.join(out, "projects.html"))).toBe(false);
+    expect(existsSync(path.join(out, "cdn-cgi"))).toBe(false);
+    const sparse = writeTurkishPages(fixture());
+    const early = run(["--out", mkdtempSync(path.join(tmpdir(), "cf-static-cli-")), "--preview", "--static-pages", sparse]);
+    expect([early.status, early.stderr]).toEqual([1, expect.stringMatching(/\/terms: no ready page in en, /)]);
     const withTurkish = mkdtempSync(path.join(tmpdir(), "cf-static-cli-"));
-    // This small build has few prefixed pages, so the language links would be dead: refused.
-    const refused = run(["--out", withTurkish, "--static-pages", app, "--turkish-pages"]);
+    // One prefixed page is missing, so a language link would be dead: refused.
+    const refused = run(["--out", withTurkish, "--static-pages", writeTurkishPages(fixture(LEGAL, ["en/projects.html"])), "--turkish-pages"]);
     expect([refused.status, refused.stderr]).toEqual([1, expect.stringMatching(/no ready page behind the language links/)]);
     expect(existsSync(path.join(withTurkish, "privacy.html"))).toBe(false);
     expect(existsSync(path.join(withTurkish, "cdn-cgi"))).toBe(false);
@@ -283,7 +293,7 @@ describe("cloudflare-static-config.mjs --static-pages", () => {
       run(["--out", mkdtempSync(path.join(tmpdir(), "cf-static-cli-")), "--static-pages", app, ...args]);
     expect(again("--preview").status).toBe(0);
     expect(again().stderr).toMatch(/\/terms: is marked noindex/);
-    expect(r.stdout).toMatch(/copied 52 prerendered pages of 13 prefixed locales/);
+    expect(r.stdout).toMatch(/copied 169 prerendered pages of 13 prefixed locales/);
     expect(existsSync(path.join(out, "_headers"))).toBe(true);
     expect(existsSync(path.join(out, "zh-Hans/projects/lifeos.html"))).toBe(true);
     expect(existsSync(path.join(out, "tr.html"))).toBe(false);
