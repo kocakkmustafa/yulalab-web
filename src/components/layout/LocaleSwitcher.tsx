@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { isLocale, LOCALE_LABELS, SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
@@ -17,6 +17,10 @@ export function returnToLanguageList(list: HTMLSelectElement | null | undefined)
   if (document.activeElement === document.body) list.focus({ preventScroll: true });
   if (document.activeElement !== document.body) chosen = null;
 }
+
+// Where there is a mouse there is a keyboard; on a phone the sentence about Enter would only be noise.
+const noChange = () => () => {};
+const hasKeyboard = () => window.matchMedia?.("(hover: hover)").matches ?? false;
 
 type Props = { onNavigate?: () => void; compact?: boolean };
 
@@ -36,6 +40,7 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
     returnToLanguageList(list.current);
   }, [compact, locale]);
   const shown = looking ?? locale;
+  const hint = useSyncExternalStore(noChange, hasKeyboard, () => false);
 
   // The closed list changes together with the key press; a choice in the opened list comes later.
   const step = () => {
@@ -61,6 +66,7 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
       <select
         ref={list}
         id={id}
+        aria-describedby={hint ? `${id}-hint` : undefined}
         value={shown}
         onKeyDown={(event) => {
           if (event.key === "Enter" && looking) {
@@ -92,6 +98,8 @@ export function LocaleSwitcher({ onNavigate, compact = false }: Props) {
           </option>
         ))}
       </select>
+      {/* Not part of the label: hidden, and read through aria-describedby only. */}
+      <span id={`${id}-hint`} hidden>{t("languageHint")}</span>
     </label>
   );
 }

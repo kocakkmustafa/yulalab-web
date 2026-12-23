@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import LandingPage from "@/app/[locale]/page";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import type { ExperienceCopy, ExperienceProduct } from "@/components/experience/types";
 import en from "../messages/en.json";
 import tr from "../messages/tr.json";
@@ -358,5 +359,22 @@ describe("a phone held sideways and back", () => {
     drawn();
     await flush(2_200);
     expect(journey.dataset.loaderVisible).toBe("false");
+  });
+});
+
+describe("the language list says how it opens a language", () => {
+  it("in every language", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const { header } = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")) as { header: { languageHint?: string } };
+      expect(header.languageHint, locale).toMatch(/Enter|Invio|Entrée|Eingabetaste/);
+    }
+  });
+  it("where there is a keyboard, and not on a phone", async () => {
+    const list = (await open()).find("header label select");
+    expect(document.getElementById(list.getAttribute("aria-describedby")!)!.textContent).toBe(en.header.languageHint);
+    cleanup();
+    Object.assign(view, { width: 390, height: 844 });
+    const phone = await open();
+    for (const select of phone.container.querySelectorAll("label select")) expect(select.hasAttribute("aria-describedby")).toBe(false);
   });
 });
