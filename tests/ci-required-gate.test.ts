@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync,readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -379,7 +379,7 @@ describe("production e2e: dört paralel shard + kapı (production-mode içinde d
     expect(steps[0].with).toMatchObject({ "persist-credentials": false, ref: "${{ github.event.pull_request.head.sha || github.sha }}" });
     expect(shard.env).toMatchObject({ EXPECTED_COMMIT: "${{ github.event.pull_request.head.sha || github.sha }}" });
     expect(shardRuns).toContain('test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"');
-    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "bash .github/ci/install-chromium.sh install"]) expect(shardRuns).toContain(cmd);
+    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "bash .github/ci/install-chromium.sh"]) expect(shardRuns).toContain(cmd);
     expect(shardRuns.indexOf("pnpm build")).toBeLessThan(shardRuns.findIndex((r) => r.startsWith("pnpm exec playwright test")));
   });
 
@@ -501,7 +501,7 @@ describe("W8 regression: dört paralel shard + kapı + ayrı birim işi", () => 
     expect(String(steps[0].uses)).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
     expect(steps[0].with).toMatchObject({ "persist-credentials": false, ref: "${{ github.event.pull_request.head.sha || github.sha }}" });
     expect(w8ShardRuns).toContain('test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"');
-    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "bash .github/ci/install-chromium.sh install"]) expect(w8ShardRuns).toContain(cmd);
+    for (const cmd of ["pnpm install --frozen-lockfile", "pnpm build", "bash .github/ci/install-chromium.sh"]) expect(w8ShardRuns).toContain(cmd);
     expect(w8ShardRuns.indexOf("pnpm build")).toBeLessThan(w8ShardRuns.findIndex((r) => r.startsWith("pnpm exec playwright test")));
     expect(w8ShardRuns.filter((r) => /vitest/.test(r))).toEqual([]);
   });
@@ -835,114 +835,83 @@ describe("the unit tests have their own job (YL-081)", () => {
   });
 });
 
-describe("Chromium and its Ubuntu packages come from the Actions cache (YL-081f)", () => {
-  const INSTALL = "bash .github/ci/install-chromium.sh install";
+describe("a slow package server costs a bounded time (YL-081f)", () => {
+  const INSTALL = "bash .github/ci/install-chromium.sh";
   const NORMAL = "pnpm exec playwright install --with-deps chromium";
   const script = path.resolve(import.meta.dirname, "../.github/ci/install-chromium.sh");
-  const browserJobs = Object.entries(jobs).filter(([, job]) => stepsOf(job).some((st) => st.run === INSTALL));
-  const cacheStepsOf = (job: Job): Step[] => {
-    const at = stepsOf(job).findIndex((st) => st.run === INSTALL);
-    return stepsOf(job).slice(at - 2, at + 1).map((st) => ({ ...st, name: undefined, shell: undefined }));
-  };
+  const MIRRORS = "http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\n";
 
-  it("all six browser jobs have the same key step, cache step and script; no job calls playwright install itself", () => {
+  it("the six browser jobs call the script and none calls playwright install itself", () => {
+    const browserJobs = Object.entries(jobs).filter(([, job]) => stepsOf(job).some((st) => st.run === INSTALL));
     expect(browserJobs.map(([id]) => id).sort()).toEqual(["candidate-e2e", "leads-open-e2e", "measurement-e2e", "mobile-e2e", "production-e2e", "w8-regression"]);
-    const [key, cache, install] = cacheStepsOf(browserJobs[0][1]);
-    expect(key).toMatchObject({ id: "chromium_key", run: "bash .github/ci/install-chromium.sh key" });
-    expect(String(cache.uses)).toMatch(/^actions\/cache@[0-9a-f]{40}$/);
-    expect(cache.with).toEqual({ path: "~/.cache/ms-playwright\n~/.cache/apt-debs\n", key: "${{ steps.chromium_key.outputs.key }}" });
-    for (const [id, job] of browserJobs) expect(cacheStepsOf(job), id).toEqual([key, cache, install]);
     expect(Object.values(jobs).flatMap(stepsOf).filter((st) => String(st.run ?? "").includes("playwright install"))).toEqual([]);
   });
 
-  // The script runs with fake pnpm, sudo and dpkg on the PATH; a fake .deb is named package_version.
+  // Fake commands on the PATH; every call is logged.
   const fakes: Record<string, string> = {
     pnpm: `echo "pnpm $*" >> "$LOG"
 case "$*" in
-  *--with-deps*) [ -n "\${NO_DEBS:-}" ] || touch "$APT_ARCHIVES/fonts-a_1.0.deb" "$APT_ARCHIVES/libb_2.0.deb" ;;
-  "exec node"*) exit "\${LAUNCH_EXIT:-0}" ;;
+  *install-deps*) printf 'Missing system dependencies (2):\\n  fonts-a\\n  libb2.0\\n'; exit 1 ;;
+  *--with-deps*) exit "\${FINAL_EXIT:-0}" ;;
 esac`,
     sudo: `echo "sudo $*" >> "$LOG"
-[ "$1" != dpkg ] || "$@"`,
-    dpkg: `case "$1" in
-  -i) exit "\${DPKG_EXIT:-0}" ;;
-  -f) n=\${2##*/}; n=\${n%.deb}; if [ "$3" = Package ]; then echo "\${n%_*}"; else echo "\${n#*_}"; fi ;;
-  -s) v=1.0; [ "$2" = fonts-a ] || v=\${LIBB:-2.0}; printf 'Status: install ok installed\\nVersion: %s\\n' "$v" ;;
-esac`,
+"$@"`,
+    timeout: `[ -z "\${SLOW:-}" ] || exit 124
+shift 3
+"$@"`,
+    "apt-get": `exit "\${APT_EXIT:-0}"`,
+    pgrep: `exit 1`,
   };
-  const sandbox = () => {
+  const run = (env: Record<string, string> = {}, mirrorList: string | null = MIRRORS) => {
     const dir = mkdtempSync(path.join(tmpdir(), "chromium-"));
-    for (const sub of ["bin", "home", "archives"]) mkdirSync(path.join(dir, sub));
+    mkdirSync(path.join(dir, "bin"));
     for (const [name, body] of Object.entries(fakes)) writeFileSync(path.join(dir, "bin", name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
-    const debs = path.join(dir, "home", ".cache", "apt-debs");
-    const run = (extra: Record<string, string> = {}) => {
-      writeFileSync(path.join(dir, "log"), "");
-      const r = spawnSync("bash", [script, "install"], {
-        encoding: "utf8",
-        env: { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, HOME: path.join(dir, "home"), APT_ARCHIVES: path.join(dir, "archives"), LOG: path.join(dir, "log"), ...extra },
-      });
-      return { status: r.status, out: r.stdout, calls: readFileSync(path.join(dir, "log"), "utf8") };
-    };
-    return { dir, debs, run };
+    const mirrors = path.join(dir, "apt-mirrors.txt");
+    if (mirrorList !== null) writeFileSync(mirrors, mirrorList);
+    writeFileSync(path.join(dir, "log"), "");
+    const r = spawnSync("bash", [script], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APT_MIRRORS: mirrors, LOG: path.join(dir, "log"), ...env },
+    });
+    const result = { status: r.status, out: r.stdout, calls: readFileSync(path.join(dir, "log"), "utf8"), mirrors: existsSync(mirrors) ? readFileSync(mirrors, "utf8") : null };
+    rmSync(dir, { recursive: true, force: true });
+    return result;
   };
 
-  it("miss: the normal command, then the downloaded packages are saved; hit: offline install and a test launch", () => {
-    const { dir, debs, run } = sandbox();
-    const miss = run();
-    expect(miss.status).toBe(0);
-    expect(miss.calls).toContain(NORMAL);
-    expect(miss.out).toMatch(/install-chromium: cache miss in \d+ s/);
-    expect(readFileSync(path.join(debs, "list"), "utf8")).toBe("fonts-a_1.0.deb\nlibb_2.0.deb\n");
-    const hit = run();
-    expect(hit.status).toBe(0);
-    expect(hit.out).toMatch(/install-chromium: cache hit in \d+ s/);
-    expect(hit.calls).toContain("sudo dpkg -i");
-    expect(hit.calls).toContain("chromium.launch(");
-    expect(hit.calls).not.toMatch(/--with-deps|apt-get/);
-    rmSync(dir, { recursive: true, force: true });
-  }, 30000);
-
-  it("broken cache or a failed check: falls back to the normal command", () => {
-    const cases: [string, Record<string, string>, string?][] = [
-      ["dpkg fails", { DPKG_EXIT: "1" }],
-      ["another version installed", { LIBB: "1.9" }],
-      ["browser does not start", { LAUNCH_EXIT: "1" }],
-      ["a listed file is gone", {}, "libb_2.0.deb"],
-      ["no list", {}, "list"],
-    ];
-    for (const [label, env, gone] of cases) {
-      const { dir, debs, run } = sandbox();
-      run();
-      if (gone) rmSync(path.join(debs, gone));
-      const r = run(env);
-      expect(r.status, label).toBe(0);
-      expect(r.out, label).toMatch(/install-chromium: cache fallback in \d+ s/);
-      expect(r.calls, label).toContain(NORMAL);
-      // only a failed dpkg run needs the repair
-      expect(r.calls.includes("sudo apt-get install -f -y"), label).toBe(label === "dpkg fails");
-      rmSync(dir, { recursive: true, force: true });
-    }
-  }, 60000);
-
-  it("no .deb downloaded: the job passes and no package list is saved", () => {
-    const { dir, debs, run } = sandbox();
-    const r = run({ NO_DEBS: "1" });
+  it("normal: the named packages are only downloaded, then the unchanged command; the mirror list stays", () => {
+    const r = run();
     expect(r.status).toBe(0);
-    expect(r.out).toContain("no .deb collected");
-    expect(existsSync(path.join(debs, "list"))).toBe(false);
-    rmSync(dir, { recursive: true, force: true });
+    expect(r.out).toMatch(/install-chromium: normal server, \d+ s/);
+    expect(r.calls).toContain("apt-get install -y --no-install-recommends --download-only fonts-a libb2.0\n");
+    expect(r.calls).toContain("pnpm exec playwright install chromium\n");
+    expect(r.calls.trim().split("\n").at(-1)).toBe(NORMAL);
+    expect(r.mirrors).toBe(MIRRORS);
   }, 30000);
 
-  it("key: runner image, image version, Playwright version from the lock file and the script's hash", () => {
-    const dir = mkdtempSync(path.join(tmpdir(), "chromium-key-"));
-    const output = path.join(dir, "out");
-    const env = { ...process.env, ImageOS: "ubuntu24", ImageVersion: "20261129.29.1", GITHUB_OUTPUT: output };
-    const cwd = path.resolve(import.meta.dirname, "..");
-    expect(spawnSync("bash", [script, "key"], { cwd, env }).status).toBe(0);
-    const hash = spawnSync("git", ["hash-object", script], { encoding: "utf8" }).stdout.trim();
-    const version = readFileSync(path.join(cwd, "pnpm-lock.yaml"), "utf8").match(/^ {2}playwright-core@([^:]+):$/m)?.[1];
-    expect(readFileSync(output, "utf8")).toBe(`key=chromium-ubuntu24-20261129.29.1-pw${version}-${hash}\n`);
-    expect(spawnSync("bash", [script, "key"], { cwd, env: { ...env, ImageVersion: "" } }).status).not.toBe(0);
-    rmSync(dir, { recursive: true, force: true });
-  });
+  it("a slow or failing first server: the azure line goes, then the unchanged command", () => {
+    for (const env of [{ SLOW: "1" }, { APT_EXIT: "100" }] as Record<string, string>[]) {
+      const r = run(env);
+      expect(r.status).toBe(0);
+      expect(r.out).toMatch(/install-chromium: other server, \d+ s/);
+      expect(r.mirrors).toBe("https://archive.ubuntu.com/ubuntu/\tpriority:2\n");
+      expect(r.calls).toContain(NORMAL);
+    }
+  }, 30000);
+
+  it("no mirror file, or no other mirror in it: nothing is changed", () => {
+    const only = "http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n";
+    for (const list of [null, only]) {
+      const r = run({ SLOW: "1" }, list);
+      expect(r.status).toBe(0);
+      expect(r.out).toContain("normal server");
+      expect(r.mirrors).toBe(list);
+      expect(r.calls).not.toContain("tee");
+      expect(r.calls).toContain(NORMAL);
+    }
+  }, 30000);
+
+  it("the unchanged command decides: red gives red", () => {
+    expect(run({ FINAL_EXIT: "1" }).status).toBe(1);
+    expect(run({ FINAL_EXIT: "1", SLOW: "1" }).status).toBe(1);
+  }, 30000);
 });

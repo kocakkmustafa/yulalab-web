@@ -1,71 +1,50 @@
 #!/usr/bin/env bash
-# YL-081f: install Chromium and its Ubuntu packages from the Actions cache, so a slow package server costs nothing.
-#   key      write the cache key to $GITHUB_OUTPUT
-#   install  cache hit: offline install and a test launch; miss or anything wrong: the normal command
+# YL-081f: Chromium and its Ubuntu packages, with a slow package server costing a bounded time.
+# The packages still come from Ubuntu through apt. Only downloading is ever cut off, never a running dpkg.
 set -euo pipefail
 
-debs="$HOME/.cache/apt-debs"
-archives="${APT_ARCHIVES:-/var/cache/apt/archives}"
-
-if [ "${1:-}" = key ]; then
-  # ImageVersion is in the key: which packages apt adds or upgrades depends on the runner image.
-  version="$(sed -n 's/^  playwright-core@\([^:]*\):$/\1/p' pnpm-lock.yaml)"
-  version="${version%%$'\n'*}"
-  echo "key=chromium-${ImageOS:?}-${ImageVersion:?}-pw${version:?}-$(git hash-object "$0")" >> "$GITHUB_OUTPUT"
-  exit 0
-fi
-[ "${1:-}" = install ] || { echo "usage: $0 key|install" >&2; exit 2; }
-
+mirrors="${APT_MIRRORS:-/etc/apt/apt-mirrors.txt}"
+limit=70 # seconds for the first try
+server=normal
 SECONDS=0
-dpkg_failed=0
-report() { echo "install-chromium: $1 in ${SECONDS} s"; }
 
-# Runs as an `if` condition, where `set -e` is off: every step returns its own failure.
-from_cache() {
-  local name deb package version status files=()
-  [ -s "$debs/list" ] || return 1
-  while IFS= read -r name; do
-    [ -f "$debs/$name" ] || return 1
-    files+=("$debs/$name")
-  done < "$debs/list"
-  sudo dpkg -i "${files[@]}" || { dpkg_failed=1; return 1; }
-  for deb in "${files[@]}"; do
-    package="$(dpkg -f "$deb" Package)" || return 1
-    version="$(dpkg -f "$deb" Version)" || return 1
-    status="$(dpkg -s "$package")" || return 1
-    grep -qx 'Status: install ok installed' <<< "$status" || return 1
-    grep -qxF "Version: $version" <<< "$status" || return 1
+# Downloads what the last command below would download, so that it finds the packages already there.
+first_try() {
+  local names left
+  sudo timeout -k 5 45 apt-get update || return 1
+  # The dry run exits 1 when packages are missing and lists them indented by two spaces.
+  names="$(pnpm exec playwright install-deps --dry-run chromium | sed -n 's/^  \([a-z0-9][a-z0-9.+:-]*\)$/\1/p')" || true
+  [ -n "$names" ] || return 0
+  left=$((limit - SECONDS))
+  [ "$left" -gt 0 ] || return 1
+  xargs sudo timeout -k 5 "$left" apt-get install -y --no-install-recommends --download-only <<< "$names"
+}
+
+# Without the azure line, apt takes the next server of the list.
+other_server() {
+  local rest
+  [ -f "$mirrors" ] || return 0
+  rest="$(grep -v 'azure\.archive\.ubuntu\.com' "$mirrors")" || return 0
+  grep -q '^[[:space:]]*[a-z+]*://' <<< "$rest" || return 0
+  [ "$rest" != "$(cat "$mirrors")" ] || return 0
+  printf '%s\n' "$rest" | sudo tee "$mirrors" > /dev/null || return 0
+  server=other
+}
+
+pnpm exec playwright install chromium & # the browser, meanwhile
+browser=$!
+if ! first_try; then
+  # A killed apt-get must be gone before the next one asks for its lock.
+  for _ in $(seq 30); do
+    pgrep -x apt-get > /dev/null || break
+    sleep 1
   done
-  # Without --with-deps: nothing is fetched when the cached browsers are complete.
-  pnpm exec playwright install chromium || return 1
-  pnpm exec node -e 'require("@playwright/test").chromium.launch({ timeout: 60000 }).then((b) => b.close())' || return 1
-}
-
-# Keep the packages this run downloaded. `list` is written last: without it the cache is not used.
-save_debs() {
-  local new
-  shopt -s nullglob
-  new=("$archives"/*.deb)
-  [ "${#new[@]}" -gt 0 ] || return 1
-  mkdir -p "$debs" && cp "${new[@]}" "$debs/" && (cd "$debs" && ls -- *.deb > list)
-}
-
-result=miss
-if [ -e "$debs" ]; then
-  if from_cache; then
-    report "cache hit"
-    exit 0
-  fi
-  result=fallback
-  report "cached install failed, running the normal command"
+  other_server
 fi
+wait "$browser" || true
 
-if [ "$dpkg_failed" = 1 ]; then
-  # A half-done dpkg run would stop the apt-get inside Playwright.
-  sudo apt-get update
-  sudo apt-get install -f -y
-fi
-sudo apt-get clean # afterwards the archive folder holds only what this run downloaded
-pnpm exec playwright install --with-deps chromium
-save_debs || echo "install-chromium: no .deb collected, packages are not cached"
-report "cache $result"
+# Unchanged: it alone decides what is installed and whether the step passes.
+status=0
+pnpm exec playwright install --with-deps chromium || status=$?
+echo "install-chromium: $server server, $SECONDS s"
+exit "$status"
