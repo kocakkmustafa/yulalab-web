@@ -52,7 +52,7 @@ function LifeosPrivacy() {
             href="/privacy"
             className="font-mono text-[11px] tracking-widest uppercase text-ink-400 hover:text-ink-200 link-wipe"
           >
-            ← {text(locale, "Gizlilik", "Privacy")}
+            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {text(locale, "Gizlilik", "Privacy")}
           </Link>
 
           <div className="mt-6">

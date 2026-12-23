@@ -52,7 +52,7 @@ function MotionPrivacy() {
             href="/privacy"
             className="link-wipe font-mono text-[11px] tracking-widest uppercase text-ink-400"
           >
-            ← {text(locale, "Gizlilik", "Privacy")}
+            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {text(locale, "Gizlilik", "Privacy")}
           </Link>
 
           <EyebrowChip>Motion</EyebrowChip>
