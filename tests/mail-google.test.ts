@@ -264,17 +264,17 @@ describe("what an answer means", () => {
     for (const status of [400, 413, 422]) expect(await send(refused(status, reason(status, "invalidArgument")))).toMatchObject({ status, transient: false, ambiguous: false });
   });
 
-  it("down, or sent elsewhere: not taken, costs no attempt", async () => {
-    for (const answer of [refused(503), () => new Response(null, { status: 302, headers: { location: "https://evil.example/" } })]) {
-      expect(await send(answer)).toMatchObject({ status: 503, transient: true, ambiguous: false });
-    }
+  it("sent elsewhere: not followed, costs no attempt", async () => {
+    expect(await send(() => new Response(null, { status: 302, headers: { location: "https://evil.example/" } }))).toMatchObject({ status: 503, transient: true, ambiguous: false });
   });
 
   it.each<[string, Answer]>([
-    ["408", refused(408)], ["500", refused(500)], ["502", refused(502)], ["504", refused(504)],
+    ["408", refused(408)], ["500", refused(500)], ["502", refused(502)], ["503", refused(503)], ["504", refused(504)],
     ["a connection that breaks", () => { throw Object.assign(new TypeError(`fetch failed ${TOKEN}`), { cause: { code: "ECONNRESET" } }); }],
   ])("the outcome is unknown, and that is never said to be a refusal: %s", async (_name, answer) => {
-    expect(await send(answer)).not.toBeInstanceOf(MailProviderRejectionError);
+    const error = await send(answer);
+    expect(error).not.toBeInstanceOf(MailProviderRejectionError);
+    expect(error.message).toContain("open");
   });
 
   it("no answer in time is unknown, too", async () => {
@@ -283,6 +283,7 @@ describe("what an answer means", () => {
     const error = await failure(googleTransport(settings(), IDENTITY, other.fetchImpl, 30).send(lead()));
     expect(other.sends()).toHaveLength(1);
     expect(error).not.toBeInstanceOf(MailProviderRejectionError);
+    expect(error.message).toContain("open");
   });
 
   it("a connection that never came about is certainly not sent", async () => {
@@ -296,12 +297,13 @@ describe("what an answer means", () => {
     expect(other.sends()).toEqual([]);
   });
 
-  it("the key check ends before the least time a send gets", async () => {
-    const limits: number[] = [];
+  it("a silent key check ends before the least time a send gets, as certainly not sent", async () => {
+    // Only a limit below that least time ever runs out here.
     const real = AbortSignal.timeout.bind(AbortSignal);
-    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => { limits.push(ms); return real(ms); });
-    await googleTransport(settings(), IDENTITY, google().fetchImpl).send(lead());
-    expect(Math.min(...limits)).toBeLessThan(MIN_SEND_MS);
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => (ms < MIN_SEND_MS ? real(20) : new AbortController().signal));
+    const other = google({ token: ({ init }) => new Promise((_ok, no) => { init.signal!.addEventListener("abort", () => no(init.signal!.reason)); }) });
+    expect(await failure(googleTransport(settings(), IDENTITY, other.fetchImpl).send(lead()))).toBeInstanceOf(MailNotSentError);
+    expect(other.sends()).toEqual([]);
   });
 
   it("no error carries the key, the token, an address, the link or Google's words", async () => {
@@ -358,13 +360,20 @@ describe("the mail", () => {
   });
 
   it.each([
-    `${PERSON}\r\nBcc: x@example.org`, `${PERSON}\n`, `${PERSON}, x@example.org`, `${PERSON};x@example.org`, `Ada <${PERSON}>`, `"a b"@example.org`, "ada@exämple.org", `${PERSON} (x)`, "",
+    `${PERSON}\r\nBcc: x@example.org`, `${PERSON}\n`, `${PERSON}, x@example.org`, `${PERSON};x@example.org`, `Ada <${PERSON}>`, `"a b"@example.org`, "ädä@example.org", `${PERSON} (x)`, "",
   ])("an address that is not one plain address is refused before anybody is asked: %j", async (to) => {
     const other = google();
     const error = await failure(googleTransport(settings(), IDENTITY, other.fetchImpl).send({ ...lead(), to }));
     expect(error).toBeInstanceOf(MailNotSentError);
     expect(error).toMatchObject({ status: 400, transient: false });
     expect(other.calls).toEqual([]);
+  });
+
+  it("a domain in other letters goes in its ASCII form", () => {
+    const to = (address: string) => /^To: (.*)$/m.exec(plainTextMail(IDENTITY, { ...lead(), to: address }))![1].trim();
+    expect(to("ada@çiçek.example")).toBe("ada@xn--iek-1lab.example");
+    expect(to("ada+a@例え.example")).toBe("ada+a@xn--r8jz45g.example");
+    for (const bad of ["ada@çiçek.example\nBcc: x@example.org", "ada@çiçek.example/x@example.org", "ada@x@çiçek.example", "ada, b@çiçek.example"]) expect(() => to(bad), bad).toThrow("mail address is invalid");
   });
 
   it("the sender's own name and addresses are checked the same way", () => {

@@ -40,9 +40,12 @@ export function headerWords(value: string): string {
   return [...pieces, piece].map((part) => `=?UTF-8?B?${base64(utf8.encode(part))}?=`).join("\r\n ");
 }
 
+/** A domain in other letters goes in its ASCII form (`xn--`), which is the same domain. */
 function headerAddress(value: string): string {
-  if (!ADDRESS.test(value)) throw new Error("mail address is invalid");
-  return value;
+  const [, name, domain] = /^([^@]+)@([\p{L}\p{M}\p{N}.-]+)$/u.exec(value) ?? [];
+  const address = domain && /\P{ASCII}/u.test(domain) ? `${name}@${new URL(`https://${domain}`).hostname}` : value;
+  if (!ADDRESS.test(address)) throw new Error("mail address is invalid");
+  return address;
 }
 
 /** The finished mail. The body goes as base64, so no line of it can be read as a header or as the end of the mail. */
@@ -81,8 +84,8 @@ const LIMIT = new Set(["dailylimitexceeded", "userratelimitexceeded", "ratelimit
 /** What Google's answer means in the words of mail-provider.ts. */
 async function refusal(response: Response): Promise<Error> {
   const { status } = response;
-  // Google's 500 is "an unexpected error while processing": it does not say whether the mail was taken.
-  if (status === 408 || (status >= 500 && status !== 503)) return new Error(`the mail provider's answer leaves the outcome open: ${status}`);
+  // Google's 500 and 503 do not say whether the mail was taken, and a mail has no number by which it would notice a second one.
+  if (status === 408 || status >= 500) return new Error(`the mail provider's answer leaves the outcome open: ${status}`);
   if (status < 400) return new MailProviderRejectionError(503); // Sent elsewhere: not followed.
   const said = await reasons(response);
   // "Limit reached" and "too fast" come as 429 and also as 403: both wait and cost no attempt.

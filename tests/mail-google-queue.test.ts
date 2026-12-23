@@ -186,8 +186,8 @@ describe("a mail that Google accepts", () => {
 describe("a mail that Google does not accept", () => {
   it.each([
     ["429", refused(429)], ["403, day's limit", refused(403, "dailyLimitExceeded")], ["403, too fast", refused(403, "userRateLimitExceeded")],
-    ["503", refused(503)], ["401", refused(401)], ["403", refused(403)], ["404", refused(404)],
-  ])("limit, outage or account (%s): the run stops, no attempt is spent, everything leaves later", async (_name, answer) => {
+    ["401", refused(401)], ["403", refused(403)], ["404", refused(404)],
+  ])("limit or account (%s): the run stops, no attempt is spent, everything leaves later", async (_name, answer) => {
     await lead(3);
     google.answers = [answer];
     expect(await drain()).toMatchObject({ status: 503, delivered: 0, transient: 1, uncertain: 0, held: 0, remaining: 3 });
@@ -202,7 +202,7 @@ describe("a mail that Google does not accept", () => {
     expect(await drain()).toMatchObject({ failed: 1, transient: 0, uncertain: 0, delivered: 1, remaining: 1 });
   });
 
-  it.each([["no answer", silence], ["500", refused(500)], ["504", refused(504)]])(
+  it.each([["no answer", silence], ["500", refused(500)], ["503", refused(503)]])(
     "outcome unknown (%s): a note to ourselves is held and never sent a second time", async (_name, answer) => {
       await lead(1);
       google.answers = [answer];
@@ -270,6 +270,15 @@ describe("no setting lifts the limit of the day", () => {
     await left(DATA_REQUEST_MAIL_LIMIT - 1, "data_request_verification");
     await request("one@example.com");
     await request("two@example.com");
+    expect(await drain()).toMatchObject({ delivered: 1, remaining: 1 });
+    expect(await drain()).toMatchObject({ delivered: 0, remaining: 1 });
+    expect(google.sent).toHaveLength(1);
+  });
+
+  it.each(SETTINGS)("notes about verified requests share the part of the notes, at the moment of sending: %s", async (_name, values) => {
+    env({ ...values, [S.enabled]: "1", [S.fallback]: "desk@example.org" });
+    await left(LEAD_INSTANT_LIMIT - 1, "lead_internal_route");
+    await lead(2);
     expect(await drain()).toMatchObject({ delivered: 1, remaining: 1 });
     expect(await drain()).toMatchObject({ delivered: 0, remaining: 1 });
     expect(google.sent).toHaveLength(1);

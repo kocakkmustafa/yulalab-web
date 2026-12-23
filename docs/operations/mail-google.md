@@ -33,8 +33,7 @@ deletion form answers that it is closed. SendGrid never takes over, even if its 
 | 429, or 403 with a limit as its reason | limit reached or too fast: the run stops, no attempt is spent, the next run tries again |
 | 401, any other 403, 404, 400 "failed precondition"; or the token is refused | our account: the run stops, no attempt is spent, a line in the log. An access token that was refused is thrown away |
 | any other 400 | this mail is refused: one attempt |
-| 503 | Google is down: the run stops, no attempt is spent |
-| no answer, 408, any other 5xx | unknown. A note to ourselves is held for an operator; a verification mail is sent again, at most five times in all ([`mail-recovery.md`](mail-recovery.md)) |
+| no answer, 408, 5xx | unknown, because Google may have taken the mail: the run stops. A note to ourselves is held for an operator; a verification mail is sent again, at most five times in all ([`mail-recovery.md`](mail-recovery.md)) |
 
 Nothing of the mail has left while the token is asked for, so every failure there is a certain "not sent", silence too. The token lives in the memory of
 one process, for less than an hour. Neither key nor token, address or Google's own words get into an error or a log line.
@@ -61,5 +60,5 @@ with the person's address, stays under "Sent"; no job of this site deletes it.
 
 A staff notice that still waits for a report of SendGrid counts as held from then on (step 5 of `mail-recovery.md`).
 
-**Way back:** `"sendgrid"` and a new build. At once and without a build: take `MAIL_GOOGLE_KEY` out at the host, or delete the key at Google; mails wait in the queue, 30 days at most, and
+**Way back:** `"sendgrid"` and a new build. Quickly and without a build: take `MAIL_GOOGLE_KEY` out at the host (deleting the key at Google alone is not enough: an access token already handed out works for up to an hour more). Mails wait in the queue, 30 days at most, and
 the deletion form is closed meanwhile.
