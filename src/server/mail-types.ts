@@ -49,11 +49,14 @@ export interface MailTransport {
   /**
    * YL-061b: did the provider already accept this outbox id? Asked before every
    * one-row send (not the digest); must throw when it cannot tell. Absent
-   * (SendGrid today): a row with an unknown outcome is held for an operator, or, for a
+   * (the present provider): a row with an unknown outcome is held for an operator, or, for a
    * verification mail, sent again a limited number of times (YL-061c3).
    */
   reconcile?(outboxId: string, options?: { signal?: AbortSignal }): Promise<"accepted" | "not_accepted">;
 }
+
+/** The provider's final word about one accepted mail, whatever its own format is. `mark`: see `MailMessage.sendMark`. */
+export type MailEvent = Readonly<{ outboxId: string; kind: "delivered" | "refused"; mark: string }>;
 
 export interface DrainResult {
   /** YL-061b: another drain holds the consumer lease; this run did nothing. */
