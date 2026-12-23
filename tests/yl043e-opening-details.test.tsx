@@ -283,3 +283,35 @@ describe("after a change of language", () => {
     expect(document.activeElement).toBe(document.body);
   });
 });
+
+describe("a choice in the menu", () => {
+  const scrollTo = async (journey: HTMLElement, share: number) => {
+    const range = 20_000 - window.innerHeight;
+    for (const el of [journey, document.documentElement, document.body]) {
+      for (const size of ["offsetHeight", "scrollHeight"]) Object.defineProperty(el, size, { value: 20_000, configurable: true });
+    }
+    journey.getBoundingClientRect = () => new DOMRect(0, -share * range, 1280, 20_000);
+    Object.defineProperty(window, "scrollY", { value: share * range, configurable: true, writable: true });
+    fireEvent(window, new Event("resize"));
+    fireEvent.scroll(window);
+    await flush(4_000);
+    return journey.dataset.stage;
+  };
+  afterEach(() => {
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true, writable: true });
+    for (const el of [document.documentElement, document.body]) {
+      for (const size of ["offsetHeight", "scrollHeight"]) Reflect.deleteProperty(el, size);
+    }
+  });
+  it("is said once, by its target; scrolling there later is said as before", async () => {
+    const { journey, find, copy } = await open();
+    const status = find("[data-stage-status]");
+    act(() => find("#experience-portfolio").focus());
+    expect(await scrollTo(journey, 0.3)).toBe("portfolio");
+    expect(status.textContent).toBe("");
+    expect(await scrollTo(journey, 0)).toBe("hero");
+    expect(status.textContent).toBe(copy.instruments.top);
+    expect(await scrollTo(journey, 0.3)).toBe("portfolio");
+    expect(status.textContent).toBe(copy.instruments.works);
+  });
+});

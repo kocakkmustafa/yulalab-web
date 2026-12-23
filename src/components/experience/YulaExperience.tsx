@@ -45,6 +45,10 @@ const STAGE_LABEL = {
   values: "values", stella: null, closing: "contact",
 } as const satisfies Record<ExperienceStage, keyof ExperienceCopy["instruments"] | null>;
 const STAGE_REST_MS = 700;
+/** The stage each target of the menu lies in. */
+const TARGET_STAGE: Record<string, ExperienceStage> = {
+  "experience-portfolio": "portfolio", "experience-proof": "proof", "experience-manifesto": "mission",
+};
 const CONTROLS = "a[href], button, input, select, textarea, summary, [tabindex]";
 
 type YulaExperienceProps = {
@@ -812,6 +816,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   // Only the stage that is shown is in the accessibility tree: say its name once the visitor has come to rest in it.
   const [spokenStage, setSpokenStage] = useState("");
   const heardStage = useRef<ExperienceStage | null>(null);
+  /** The stage a menu choice led to: the target says its own name when it takes the focus. */
+  const chosenStage = useRef<ExperienceStage | null>(null);
   const stageLabel = STAGE_LABEL[frame.stage];
   const stageName = stageLabel ? copy.instruments[stageLabel] : products.find(({ slug }) => slug === "lifeos")?.name ?? "";
   useEffect(() => {
@@ -823,7 +829,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     if (heardStage.current === frame.stage) return;
     const timer = window.setTimeout(() => {
       heardStage.current = frame.stage;
-      setSpokenStage(stageName);
+      setSpokenStage(chosenStage.current === frame.stage ? "" : stageName);
+      chosenStage.current = null;
     }, STAGE_REST_MS);
     return () => window.clearTimeout(timer);
   }, [capture.enabled, frame.stage, loaderVisible, stageName, timelineEnabled]);
@@ -935,6 +942,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       tabIndex={-1}
       onFocus={(event) => {
         focused.current = event.target;
+        const lies = TARGET_STAGE[event.target.id];
+        if (lies && lies !== heardStage.current) chosenStage.current = lies;
         showCovered(event.target);
       }}
       onBlur={() => { focused.current = null; }}
