@@ -1,3 +1,5 @@
+import { contentPage } from "@/components/journey/content";
+import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { localeAlternates, type Locale } from "@/i18n/locales";
 import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
 import type { Metadata } from "next";
@@ -40,7 +42,7 @@ export default async function MotionPrivacyPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <MotionPrivacy />;
+  return contentPage(<MotionPrivacy />);
 }
 
 function MotionPrivacy() {
@@ -94,7 +96,7 @@ function MotionPrivacy() {
           </p>
 
           <div className="mt-14 space-y-10 text-[16px] leading-[1.7] text-ink-300">
-            <Section title={text(locale, "Ortak hesap ve üyelik", "Shared account and membership")}>
+            <Section id="account" title={text(locale, "Ortak hesap ve üyelik", "Shared account and membership")}>
               <p>
                 {accountName(locale, text(locale, "Motion uygulamaları tek Motion hesabını kullanır. Kayıt, giriş, e-posta doğrulama ve parola kurtarma için e-posta adresiniz ve parolanız Supabase Auth'a gönderilir; isteğe bağlı görünen adınız Motion profilinde saklanır. Rastgele hesap kimliği oturumunuzu ve uygulama erişiminizi ilişkilendirir. Parolayı uygulamanın seans geçmişine kaydetmeyiz. Her kurs ücretsiz derslerle başlar; bazı giriş kursları tamamen ücretsizdir ve hangi derslerin ücretsiz olduğu uygulamada gösterilir. Kalan dersler ve bağımsız pratik App Store ve Google Play üzerinden abonelikle sunulur. Bireysel abonelik yalnız satın alındığı uygulamada geçerlidir; Motion+ yalnız onu sunan Motion uygulamalarında geçerlidir ve Ostinato'da sunulmaz.", "The Motion apps share one Motion account. Your email address and password go to Supabase Auth for sign-up, sign-in, email confirmation and password recovery; an optional display name is stored in your Motion profile. A random account ID links your session and app access. The apps do not put your password in practice history. Each course opens with free lessons, and some introductory courses are entirely free; the app shows which lessons are free. The remaining lessons and independent practice are offered by subscription through the App Store and Google Play. An individual subscription covers its own app; Motion+ applies only in Motion apps that offer it and is not offered in Ostinato."))}{" "}
                 {text(locale, "Hesap oluştururken doğum ayınızı ve yılınızı beyan edersiniz (gün sorulmaz); ülkeniz App Store veya Google Play hesabınızın bölgesinden, bu bilgi yoksa cihazınızın bölge ayarından alınır. Bu bilgiler hangi hesap özelliklerinin ve korumaların uygulanacağını belirlemek için hesabınızla birlikte saklanır; doğum ayı ve yılı ilk beyandan sonra yalnız destek üzerinden düzeltilebilir.", "When you create an account you declare your birth month and year (we do not ask for the day); your country is taken from your App Store or Google Play account region, or from your device's region setting if that is not available. These details are stored with your account to decide which account features and protections apply; the birth month and year can be corrected only through support after the first declaration.")}{" "}
@@ -105,7 +107,7 @@ function MotionPrivacy() {
               </p>
             </Section>
 
-            <Section title={text(locale, "Neden ve hangi dayanakla işliyoruz", "Why and on what legal basis we process data")}>
+            <Section id="legal-basis" title={text(locale, "Neden ve hangi dayanakla işliyoruz", "Why and on what legal basis we process data")}>
               <ul className="space-y-2">
                 <li>· {text(locale, "Hesabın açılması, giriş ve Motion uygulamalarında ortak hesap — veriler: e-posta, parola özeti, hesap kimliği, görünen ad. Hukuki sebep: sözleşmenin kurulması ve ifası (KVKK md. 5/2-c; GDPR md. 6/1-b).", "Creating the account, sign-in and the shared account across the Motion apps — data: email, password hash, account ID, display name. Legal basis: entering into and performing the contract (KVKK art. 5(2)(c); GDPR art. 6(1)(b)).")}</li>
                 <li>· {text(locale, "Abonelik doğrulama ve deneme hakkı — veriler: mağaza işlem referansları, hak kayıtları, deneme kaydı. Hukuki sebep: sözleşmenin kurulması ve ifası (KVKK md. 5/2-c; GDPR md. 6/1-b).", "Subscription verification and trial eligibility — data: store transaction references, entitlement and trial records. Legal basis: entering into and performing the contract (KVKK art. 5(2)(c); GDPR art. 6(1)(b)).")}</li>
@@ -122,7 +124,7 @@ function MotionPrivacy() {
               </p>
             </Section>
 
-            <Section title={text(locale, "Sağlayıcı günlükleri ve yaklaşık konum", "Provider logs and approximate location")}>
+            <Section id="provider-logs" title={text(locale, "Sağlayıcı günlükleri ve yaklaşık konum", "Provider logs and approximate location")}>
               <p>
                 {nextText("motion.logs", locale, text(locale, "Motion hesap hizmetlerine gönderilen istekler, Supabase ve hizmet sağlayıcılarının sakladığı operasyonel günlüklere IP adresi, kullanıcı aracısı (user agent), işletim sistemi, platform ve çalışma ortamı sürümleri ile istek ve kimlik doğrulama olaylarının teknik ayrıntılarını ekleyebilir. Bunlar teknik hizmet bilgileridir; uygulamalar benzersiz bir cihaz kimliği göndermez. Sağlayıcı günlükleri ayrıca IP adresine dayanan yaklaşık ülke, bölge ve şehir bilgisi içerir. Bu konum bilgisi GPS'ten alınmaz ve uygulamalar konum izni istemez.", "Requests to Motion account services can add your IP address, user agent, operating system, platform and runtime versions, and request and authentication metadata to operational logs retained by Supabase and service providers. These are technical service details; the apps do not send a unique device ID. Provider logs also contain approximate country, region and city information based on the IP address. This location does not come from GPS, and the apps do not request location permission."))}
               </p>
@@ -132,23 +134,23 @@ function MotionPrivacy() {
               </p>
             </Section>
 
-            <Section title={text(locale, "Satın alma doğrulaması", "Purchase verification")}>
+            <Section id="purchase-verification" title={text(locale, "Satın alma doğrulaması", "Purchase verification")}>
               <p>
                 {nextText("motion.purchases", locale, text(locale, "Abonelikler Apple App Store veya Google Play üzerinden satın alınır; mağaza ürünü ve işlem kanıtı Apple veya Google ile doğrulanır. Bunun için Motion, uygulama kimliği, mağaza, ürün, işlem referansı, üyelik durumu ve bitiş/doğrulama zamanını hesabınızla ilişkili olarak saklar; Google işlem referansı satın alma belirtecini içerebilir. Doğrulama için mağaza sağlayıcısına istek gönderilir. Ödeme kartı bilgilerinizi Motion almaz.", "Subscriptions are purchased through the Apple App Store or Google Play, and the store product and transaction evidence are verified with Apple or Google. For this, Motion stores the app ID, store, product, transaction reference, entitlement status, and expiry/verification times against your account; a Google transaction reference can contain a purchase token. Verification requests go to the store provider. Motion does not receive your payment card details."))}{" "}
                 {nextText("motion.storeNotices", locale, text(locale, "Apple ve Google, bir abonelik değiştiğinde (ör. yenileme, iptal veya iade) sunucumuza bildirim gönderir; sunucu bunun üzerine satın almayı mağazayla yeniden doğrular. iOS'ta Motion+ ücretsiz denemesinin sunulup sunulamayacağına karar vermek için uygulama, isteğe App Store uygulama işlem kimliğini ekler; bu kimlik yalnız bu kontrol için kullanılır ve saklanmaz.", "Apple and Google also notify our server when a subscription changes, for example on renewal, cancellation or refund; the server then re-checks the purchase with the store. To decide whether a Motion+ free trial can be offered on iOS, the app sends its App Store app transaction identifier with the request; it is used only for that check and is not stored."))}
               </p>
             </Section>
 
-            <Section title={text(locale, "Kamera, isteğe bağlı mikrofon ve cihazdaki geçmiş", "Camera, optional microphone and on-device history")}>
+            <Section id="camera-and-microphone" title={text(locale, "Kamera, isteğe bağlı mikrofon ve cihazdaki geçmiş", "Camera, optional microphone and on-device history")}>
               <p>
                 {nextText("motion.recording", locale, text(locale, "Bu sürümde kamera koçluğu kapalıdır; kurslar kamera izni gerektirmez. Ostinato'nun gitar kursunda isteğe bağlı tek nota gözlemini siz başlatır ve mikrofon iznini siz verirsiniz. Yaklaşık nota gözlemi doğruluk veya ustalık puanı üretmez ve dersi tamamlamaz. Ses cihazın belleğinde işlenir ve yüklenmez. Yalnız “Kendi kaydımı dinle”yi açarsanız (varsayılan kapalı) son pratik turunuz, geri dinleyebilmeniz için bu cihazda geçici bir ses dosyası (WAV) olarak saklanır; sonraki tur başlayınca, tur başarısız olur ya da terk edilirse ve dersten çıkınca silinir, çökmeden kalan artık da bir sonraki ders açılışında temizlenir. Dosya cihazdan çıkmaz ve hiçbir zaman yüklenmez. Gözlemi durdurduğunuzda, hesap değiştirdiğinizde ya da ekran veya uygulama arka plana geçtiğinde mikrofon durur; geri dönüşte kendiliğinden başlamaz. Kurs mikrofonsuz tamamlanabilir. Okuma, pratik ve öz bildirimli kurs ilerlemesi kamera beceri puanı değildir. Kurs ilerlemesi ve uygulamanın oluşturduğu çalışma geçmişi yalnız o uygulamanın cihazdaki alanında tutulur; Motion hesabına eşitlenmez. Misafir geçmişi giriş yaptığınızda hesabınıza otomatik taşınmaz. Motion hesap kayıtları Frankfurt'taki Supabase projesinde saklanır; iletimde HTTPS kullanılır. Uygulamalarda reklam veya davranış izleme SDK'sı yoktur.", "Camera coaching is disabled in this release; the courses do not require camera permission. In Ostinato's guitar course, you choose to start optional single-note observation and grant microphone permission. The approximate note observation does not produce a correctness or mastery score or complete a lesson. Audio is processed in device memory and is not uploaded. Only if you turn on “Listen to my own recording” (off by default), your last practice run is saved as a temporary audio file (WAV) on this device so you can play it back; it is deleted when you start the next run, when a run fails or is abandoned, and when you leave the lesson, and any leftover after a crash is cleared the next time you open a lesson. The file never leaves the device and is never uploaded. The microphone stops when you stop observation, change account, or the screen or app leaves the foreground; returning does not restart it. You can complete the course without it. Reading, practice and self-reported course progress are not a camera skill score. Course progress and practice history created by an app stay in that app's local device storage; they are not synced to your Motion account. Guest history is not automatically moved into an account when you sign in. Motion account records are stored in its Frankfurt Supabase project, with HTTPS in transit. The apps contain no advertising or behavioral tracking SDK."))}
               </p>
             </Section>
 
             <section id="motion-account-deletion" className="scroll-mt-28">
-              <h2 className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">
+              <LinkedHeading id="motion-account-deletion-heading" to="motion-account-deletion" className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">
                 {accountName(locale, text(locale, "Motion hesabını ve verilerini silme", "Delete a Motion account and its data"))}
-              </h2>
+              </LinkedHeading>
               <p>
                 {text(locale, "Herhangi bir Motion uygulamasında Hesap > Hesabı sil yolunu kullanabilirsiniz. Bu işlem ortak hesabı, profili ve sunucudaki abonelik erişim kayıtlarını siler; kullandığınız uygulamanın o hesaba ait yerel geçmişini temizler. Diğer Motion uygulamaları açılıp çevrimiçi silme kaydını denetlediklerinde kendi yerel hesap geçmişlerini temizler. Misafir kayıtları ayrı kalır.", "Use Account > Delete account in any Motion app. This deletes the shared account, profile and server-side entitlement records, then clears that account's local history in the app you used. Other Motion apps clear their own local account history when next opened and able to check the online deletion receipt. Guest records remain separate.")}{" "}
                 {accountName(locale, text(locale, "Tek Motion hesabı tüm Motion uygulamalarında ortaktır; silme hepsini birden etkiler. Çevrimdışı bir cihaz, internete bağlanıp uygulamayı açana kadar o hesabın yerel geçmişini tutar ve silme kaydını gördüğünde temizler; silme kanıtı yoksa yerel veriyi silmez.", "One Motion account is shared by all Motion apps, so deletion affects all of them. An offline device keeps that account's local history until it is online and the app is opened; it then clears the history after seeing the deletion receipt and never deletes local data without that proof."))}
@@ -168,13 +170,13 @@ function MotionPrivacy() {
               </p>
             </section>
 
-            <Section title={text(locale, "Tıbbi tavsiye değildir", "Not medical advice")}>
+            <Section id="not-medical-advice" title={text(locale, "Tıbbi tavsiye değildir", "Not medical advice")}>
               <p>
                 {text(locale, "Motion uygulamaları müzik ve hareket pratiği içindir. Tıbbi cihaz değildirler; teşhis koymaz, tedavi önermez, tıbbi tavsiye vermezler. Bir rahatsızlığınız varsa hekiminize danışın.", "The Motion apps are for music and movement practice. They are not medical devices; they do not diagnose, prescribe treatment, or give medical advice. If you have a health condition, consult your doctor.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "Gençler ve yaş sınırı", "Teens and minimum age")}>
+            <Section id="minimum-age" title={text(locale, "Gençler ve yaş sınırı", "Teens and minimum age")}>
               <p>
                 {nextText("motion.teens", locale, text(locale, "Motion hesabı 13 yaş ve üzeri içindir; 13 yaşından küçükler için hesap açılmaz. Bulunduğunuz ülkenin dijital rıza yaşının altındaysanız (ülkeye göre 13–18), hesap özellikleri bir ebeveyn veya vasinin onayına kadar kısıtlı kalır; bu süre içinde cihazdaki pratik kullanılabilir. 18 yaşından küçük kullanıcılara pazarlama iletisi gönderilmez ve kişiselleştirilmiş reklam gösterilmez; uygulamalarda reklam veya analitik izleme yoktur; ileride ürün analitiği eklenirse 18 yaş altında yalnız açık izinle etkinleşir.", "A Motion account is for people aged 13 and over; no account is created for anyone under 13. If you are below your country's digital consent age (13–18 depending on the country), account features stay limited until a parent or guardian approves; practice on the device remains available meanwhile. Users under 18 receive no marketing messages and no personalised advertising; the apps contain no advertising or analytics tracking, and if product analytics is added later it is enabled for users under 18 only with explicit permission."))}{" "}
                 {nextText("motion.minorPurchases", locale, text(locale, "18 yaş altındaki kullanıcıların satın almaları mağazanın aile/ebeveyn denetimlerine tabidir; mağaza bir ebeveynin onayını isteyebilir. Veli onayı gereken hesaplarda hesap özellikleri onaya kadar kapalı kalır.", "Purchases by users under 18 are subject to the store's family and parental controls, which may ask a parent to approve. Where parental approval is required, account features stay closed until it is given."))}
@@ -182,7 +184,7 @@ function MotionPrivacy() {
             </Section>
 
             {MOTION_PARENTAL_CONSENT_LIVE && (
-              <Section title={text(locale, "Veli veya vasi onayı", "Parent or guardian approval")}>
+              <Section id="parental-approval" title={text(locale, "Veli veya vasi onayı", "Parent or guardian approval")}>
                 <p data-motion-parental-approval>
                   {nextText("motion.approval", locale, text(locale, "Onay gereken gençler, ebeveyn veya vasilerinin e-posta adresini girer. Bu adrese bir onay bağlantısı gönderilir; 10 dakika sonra yeni bağlantı istenebilir ve günde en fazla 5 bağlantı gönderilir. Adresin kendisi veritabanımızda saklanmaz, yalnız tek yönlü özeti (tekrarlanan istekleri sınırlamak için) tutulur; ancak gönderilen onay e-postasının bir kopyası, adres ve bağlantı dahil, e-posta hesabımızın gönderilmiş postalar klasöründe kalır. Bağlantı 7 gün geçerlidir ve onay sayfasında gencin e-posta adresi maskeli gösterilir. Onaylanırsa hesap özellikleri açılır; reddedilirse hesap silinir. Onaylanmamış hesapta hesap özellikleri onaylanana kadar kısıtlı kalır; böyle bir hesabın silinmesini support@yulalab.com adresinden isteyebilirsiniz.", "Teens who need approval enter a parent's or guardian's email address. An approval link is sent to it; a new link can be requested after 10 minutes, and at most 5 links are sent per day. The address itself is not stored in our database, only a one-way digest used to limit repeated requests; however, a copy of the sent approval email, including the address and the link, stays in the sent-mail folder of our email account. The link works for 7 days and the approval page shows the teen's email address masked. If approved, account features open; if declined, the account is deleted. While not approved, account features stay limited; you can ask support@yulalab.com to delete such an account."))}
                   {" "}{nextText("motion.approvalCopy", locale, text(locale, "Bu kopya silinene kadar e-posta hesabımızda kalır; silme süresi için taahhüt vermiyoruz, silme talebini support@yulalab.com adresine iletebilirsiniz.", "This copy stays in our email account until it is deleted; we make no commitment on the deletion period, and you can send a deletion request to support@yulalab.com."))}
@@ -191,7 +193,7 @@ function MotionPrivacy() {
               </Section>
             )}
 
-            <Section title={text(locale, "Saklama süreleri", "Retention")}>
+            <Section id="retention" title={text(locale, "Saklama süreleri", "Retention")}>
               <ul className="space-y-2">
                 <li>· {text(locale, "Hesap ve ürün verileri: hesap silinene kadar; silmede hemen.", "Account and product data: until the account is deleted; immediately on deletion.")}</li>
                 <li>· {nextText("motion.receipt", locale, text(locale, "Silme kaydı (hesap kimliğinin tek yönlü özeti): diğer cihazların silmeyi tanıması için 3 yıl.", "Deletion receipt (one-way digest of the account ID): kept for 3 years so other devices can recognise the deletion."))}</li>
@@ -213,7 +215,7 @@ function MotionPrivacy() {
               </ul>
             </Section>
 
-            <Section title={text(locale, "Haklarınız", "Your rights")}>
+            <Section id="your-rights" title={text(locale, "Haklarınız", "Your rights")}>
               <p>{text(locale, "KVKK md. 11 uyarınca şu haklara sahipsiniz:", "Under KVKK article 11 you have the right to:")}</p>
               <ul className="mt-3 space-y-2">
                 <li>· {text(locale, "kişisel verilerinizin işlenip işlenmediğini öğrenme ve işlenmişse bilgi isteme;", "learn whether your personal data is processed and, if so, request information about it;")}</li>
@@ -232,13 +234,13 @@ function MotionPrivacy() {
               </p>
             </Section>
 
-            <Section title={text(locale, "Değişiklikler", "Changes")}>
+            <Section id="changes" title={text(locale, "Değişiklikler", "Changes")}>
               <p>
                 {text(locale, "Bu politikayı güncellersek yukarıdaki tarihi değiştiririz. Veri işleme biçimimizde esaslı bir değişiklik olursa bu sayfada duyururuz ve uygun olduğunda hesap e-postanıza da yazarız.", "If we update this policy we will change the date above. If there is a material change in how we handle data, we will announce it on this page and, where appropriate, also write to your account email.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "Veri rolleri ve alt işleyenler", "Data roles and processors")}>
+            <Section id="processors" title={text(locale, "Veri rolleri ve alt işleyenler", "Data roles and processors")}>
               {processors ? (
                 <>
                   <p data-motion-data-roles>
@@ -270,7 +272,7 @@ function MotionPrivacy() {
               )}
             </Section>
 
-            <Section title={text(locale, "İletişim", "Contact")}>
+            <Section id="contact" title={text(locale, "İletişim", "Contact")}>
               <p>
                 {text(locale, "Veri Sorumlusu", "Data Controller")}: {providerLine(locale)}
                 <br />
@@ -289,12 +291,12 @@ function MotionPrivacy() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">
+      <LinkedHeading id={id} className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">
         {title}
-      </h2>
+      </LinkedHeading>
       <div>{children}</div>
     </section>
   );

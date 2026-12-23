@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { processLocaleFor } from "@/i18n/process-locale";
@@ -163,7 +164,7 @@ export function AccountDeletionRequestForm({
     <div ref={wrapperRef} className="mt-8" data-account-deletion-request data-product={product}>
       {sent ? null : (
         <>
-          <h3 className="font-display font-bold text-ink-50 text-[18px]">{t("heading")}</h3>
+          <LinkedHeading as="h3" id="request-form" className="font-display font-bold text-ink-50 text-[18px]">{t("heading")}</LinkedHeading>
           <p className="mt-2">{intro}</p>
           {showLangNotice ? <p className="mt-2 text-[14px] leading-[1.6] text-ink-300" data-account-deletion-lang-notice>{t("langNotice")}</p> : null}
           <form

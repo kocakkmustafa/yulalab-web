@@ -1,0 +1,56 @@
+/* YL-105 (W5): the content page template. The pages keep their own markup; only their look is set here. */
+.content { overflow-wrap: break-word; }
+.content :global(:is(.max-w-3xl, .max-w-4xl)) { max-width: 1240px; }
+.content :global(:is(code, a[href^="mailto:"], a[href^="http"])) { overflow-wrap: anywhere; }
+.content :is(p, ul, ol, details, aside, form, article) { max-width: 72ch; }
+.content :is(p, li) { text-wrap: pretty; }
+
+/* A heading and, beside it, the link to it. */
+.content [data-linked-heading] { display: flex; align-items: baseline; gap: 10px; max-width: 72ch; }
+.content [data-linked-heading] > :is(h2, h3) { min-width: 0; margin-block-end: 0; }
+.content [data-linked-heading] > a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: rgb(var(--yula-ink-300));
+}
+.content [data-linked-heading] > a::before { content: "#" / ""; }
+.content [data-linked-heading] > a:is(:hover, :focus-visible) { color: rgb(var(--yula-ink-50)); }
+.content :target { outline: 1px solid var(--yula-hairline-strong); outline-offset: 10px; }
+
+/* Each part of the text under a thin line, as on the projects list. */
+.content :global(section:has(> [data-linked-heading])),
+.content :global(div:has(> [data-linked-heading])) { border-block-start: 1px solid var(--yula-hairline-strong); padding-block-start: 28px; }
+.content :global(section > [data-linked-heading]) > :is(h2, h3) { font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.9rem); font-weight: 600; line-height: 1.15; }
+.content :global(section > [data-linked-heading]) { margin-block-end: 14px; }
+
+/* On a wide screen the heading stands beside its text. */
+@media (min-width: 1024px) {
+  .content :global(section:has(> [data-linked-heading])) { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: 56px; }
+  .content :global(section:has(> [data-linked-heading])) > * { grid-column: 2; }
+  .content :global(section > [data-linked-heading]) { grid-column: 1; grid-row: 1 / span 40; align-self: start; }
+  .content :global(details section:has(> [data-linked-heading])) { display: block; }
+}
+
+/* The list of notes: entries under lines in place of boxes. */
+.content article { max-width: none; border: 0; border-block-start: 1px solid var(--yula-hairline-strong); border-radius: 0; background: none; padding: 28px 0 0; }
+.content article h2 { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.4rem); line-height: 1.1; }
+
+@media print {
+  .content {
+    --yula-ink-50: 0 0 0;
+    --yula-ink-100: 0 0 0;
+    --yula-ink-200: 0 0 0;
+    --yula-ink-300: 40 40 40;
+    --yula-ink-400: 60 60 60;
+    color: #000;
+  }
+  .content [data-linked-heading] > a { display: none; }
+  .content [data-linked-heading] { break-after: avoid; }
+  .content :is(p, li) { orphans: 3; widows: 3; }
+  .content :global(section:has(> [data-linked-heading])) { display: block; }
+}
