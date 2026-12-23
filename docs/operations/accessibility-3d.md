@@ -92,8 +92,10 @@ is not weaker for it:
 ## The contact form
 
 The form is in the page only when the build has `LEADS_ENABLED=1`. With that value also set for the test run, the form
-cases (keyboard and accessibility tree) are registered; without it they do not exist, so nothing is skipped and nothing is
-proven about the form with the 3D opening on.
+cases (keyboard and accessibility tree) are registered; without it they do not exist, so nothing is skipped. With the 3D
+opening on they run in the full candidate (`scripts/ops/candidate.playwright.config.ts`, project `opening-form`), and
+`scripts/ops/candidate.e2e.ts` goes from the home page to the sent form by keyboard alone. A runner without a graphics card gets the linear page there;
+with one, the same test meets the card and the scene.
 
 ## Running it
 

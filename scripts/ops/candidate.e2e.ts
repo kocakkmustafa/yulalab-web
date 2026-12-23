@@ -69,6 +69,39 @@ test("from the opening to the contact form in one visit, sent with a real proof"
   expect(await purposeOf(sent[0].altcha)).toBe("lead");
 });
 
+test("the same way by keyboard alone: opening, footer, form, answer", async ({ page }) => {
+  test.setTimeout(240_000);
+  const sent = await answered(page, "/api/leads", 201, { receiptId: "both-keys" });
+  await page.goto("/");
+  await expect(page.locator(JOURNEY)).toHaveAttribute("data-experience-mounted", "true", { timeout: 45_000 });
+  await page.keyboard.press("Escape");
+  await expect(page.locator(JOURNEY)).toHaveAttribute("data-loader-visible", "false", { timeout: 45_000 });
+
+  /** Tab until the focus is on `selector`; the page has no place where it is held. */
+  const tabTo = async (selector: string) => {
+    for (let step = 0; step < 150; step += 1) {
+      if (await page.evaluate((wanted) => document.activeElement?.matches(wanted) ?? false, selector)) return;
+      await page.keyboard.press("Tab");
+    }
+    throw new Error(`Tab never reached ${selector}`);
+  };
+  await tabTo('[data-site-footer="true"] a[href="/contact"]');
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/\/contact$/, { waitUntil: "commit", timeout: 60_000 });
+  await expect(page.locator("main form button[type=submit]")).toBeEnabled();
+  for (const [name, text] of [["name", "Ada Test"], ["email", "ada@example.com"], ["message", TEXT]]) {
+    await tabTo(`main form [name="${name}"]`);
+    await page.keyboard.insertText(text);
+  }
+  await tabTo('main form [name="consent"]');
+  await page.keyboard.press("Space");
+  await tabTo("main form button[type=submit]");
+  await page.keyboard.press("Enter");
+  await expect(page.locator('main [role="status"]', { hasText: "both-keys" })).toBeFocused({ timeout: 60_000 });
+  expect(sent).toHaveLength(1);
+  expect(await purposeOf(sent[0].altcha)).toBe("lead");
+});
+
 test("the studio form is sent with a real proof", async ({ page }) => {
   const sent = await answered(page, "/api/leads", 201, { receiptId: "both-2" });
   await page.goto("/studio");
