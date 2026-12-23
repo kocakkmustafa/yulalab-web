@@ -1,3 +1,5 @@
+import { contentPage } from "@/components/journey/content";
+import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { company, providerLine } from "@/data/company";
 import { DATA_RIGHTS_COPY, CHILD_DATA_CONTACT } from "@/data/privacy-copy";
 import type { Locale } from "@/i18n/locales";
@@ -39,7 +41,7 @@ export default async function LifeosPrivacyPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <LifeosPrivacy />;
+  return contentPage(<LifeosPrivacy />);
 }
 
 function LifeosPrivacy() {
@@ -71,13 +73,13 @@ function LifeosPrivacy() {
           <WhatChanged doc="privacy-lifeos" />
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-8">
-            <Section title={text(locale, "Tek satırlık özet", "One-line summary")}>
+            <Section id="summary" title={text(locale, "Tek satırlık özet", "One-line summary")}>
               <p className="text-ink-100">
                 {text(locale, "LifeOS, cihaz üstü veri saklamayı temel alan offline-first bir uygulamadır. Hesap, satın alma durumu, çökme raporlaması ve isteğe bağlı çevrimiçi yapay zekâ için işlenen veriler aşağıda ayrı ayrı açıklanır. Cihazda tutulan içerikle bu hizmetlere gönderilen hesap ve hizmet verileri aynı kapsamda değildir.", "LifeOS is an offline-first app built around on-device data storage. Data processed for accounts, purchase state, crash reporting and optional online AI is described separately below. Content kept on your device is distinct from the account and service data sent to those services.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "Cihazda saklanan içerik", "Content stored on your device")}>
+            <Section id="on-your-device" title={text(locale, "Cihazda saklanan içerik", "Content stored on your device")}>
               <ul className="list-disc pl-5 space-y-2">
                 <li>{text(locale, "Sağlık verileri (Apple Health / Health Connect üzerinden okunan adım, kalp atışı, uyku, egzersiz, kilo ve kan oksijeni; döngü takibini açarsanız ayrı izinle adet kayıtları)", "Health data (read from Apple Health / Health Connect: steps, heart rate, sleep, exercise, weight and blood oxygen; if you turn on cycle tracking, menstruation records with a separate permission)")}</li>
                 <li>{text(locale, "Finans kayıtları (gelir, gider, hedefler)", "Financial records (income, expenses, goals)")}</li>
@@ -90,7 +92,7 @@ function LifeosPrivacy() {
               </p>
             </Section>
 
-            <Section title={text(locale, "Sunucumuza giden veriler", "Data sent to our servers")}>
+            <Section id="on-our-servers" title={text(locale, "Sunucumuza giden veriler", "Data sent to our servers")}>
               <ul className="list-disc pl-5 space-y-2">
                 <li>
                   <strong className="text-ink-100">{text(locale, "Hesap bilgileri", "Account information")}</strong>:
@@ -115,13 +117,13 @@ function LifeosPrivacy() {
               </ul>
             </Section>
 
-            <Section title={text(locale, "HealthKit / Health Connect", "HealthKit / Health Connect")}>
+            <Section id="health-data" title={text(locale, "HealthKit / Health Connect", "HealthKit / Health Connect")}>
               <p>
                 {text(locale, "Sağlık verisini okumak için Apple HealthKit (iOS) ve Android Health Connect izinleri istenir. Bu izinleri opsiyonel olarak verirsiniz. Okunan sağlık verisi cihaz üstünde işlenir, sunucuya GÖNDERİLMEZ, model eğitimi için KULLANILMAZ.", "We request Apple HealthKit (iOS) and Android Health Connect permissions to read health data. You grant these optionally. Health data is processed on-device, is NOT sent to any server, and is NOT used for model training.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "Üçüncü taraflar", "Third parties")}>
+            <Section id="third-parties" title={text(locale, "Üçüncü taraflar", "Third parties")}>
               <ul className="list-disc pl-5 space-y-2">
                 <li><strong className="text-ink-100">Supabase</strong>: {text(locale, "Hesap kaydı, abonelik doğrulaması, hesap silme ve (kullanırsanız) çevrimiçi yapay zekâ geçidi. AB içi (Frankfurt) sunucularda barınır.", "Account registration, subscription validation, account deletion and, if you use it, the online AI gateway. Hosted on EU (Frankfurt) servers.")}</li>
                 <li><strong className="text-ink-100">Apple HealthKit / Health Connect</strong>: {text(locale, "Sağlık verisi okuma izni (opsiyonel).", "Health data read permission (optional).")}</li>
@@ -132,7 +134,7 @@ function LifeosPrivacy() {
               </ul>
             </Section>
 
-            <Section title={text(locale, "Veri saklama", "Data retention")}>
+            <Section id="data-retention" title={text(locale, "Veri saklama", "Data retention")}>
               <p>
                 {text(locale, "Cihaz verisi siz silene kadar kalır; hesap silme ile cihazdaki dosyaların silinmesi ayrı işlemlerdir. Hesap silme talebiniz en geç 30 gün içinde sonuçlandırılır. Sunucu tarafındaki kayıtlar şu sürelerle saklanır:", "Device data is kept until you delete it; deleting an account and removing files from your device are separate actions. Account deletion requests are completed within 30 days at the latest. Server-side records are kept as follows:")}
               </p>
@@ -150,19 +152,19 @@ function LifeosPrivacy() {
               </p>
             </Section>
 
-            <Section title={nextText("lifeos.ageTitle", locale, text(locale, "Çocuklar", "Children"))}>
+            <Section id="children" title={nextText("lifeos.ageTitle", locale, text(locale, "Çocuklar", "Children"))}>
               <p>
                 {nextText("lifeos.age", locale, CHILD_DATA_CONTACT[locale as Locale])}
               </p>
             </Section>
 
-            <Section title={text(locale, "Tıbbi uyarı", "Medical disclaimer")}>
+            <Section id="medical-disclaimer" title={text(locale, "Tıbbi uyarı", "Medical disclaimer")}>
               <p>
                 {text(locale, "LifeOS bir sağlık takip aracıdır, TIBBİ TAVSİYE SAĞLAMAZ. Sağlık kararlarınız için lütfen lisanslı bir sağlık profesyoneline danışın. Uygulama herhangi bir hastalığı teşhis, tedavi veya önleme amacı taşımaz.", "LifeOS is a health tracking tool and does NOT provide medical advice. Please consult a licensed health professional for medical decisions. The app is not intended to diagnose, treat, or prevent any disease.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "Haklarınız", "Your rights")}>
+            <Section id="your-rights" title={text(locale, "Haklarınız", "Your rights")}>
               <p>
                 {DATA_RIGHTS_COPY[locale as Locale]}
               </p>
@@ -177,13 +179,13 @@ function LifeosPrivacy() {
               </p>
             </Section>
 
-            <Section title={text(locale, "Veri güvenliği", "Data security")}>
+            <Section id="data-security" title={text(locale, "Veri güvenliği", "Data security")}>
               <p>
                 {text(locale, "Ana veritabanının şifreli saklama kapsamını kullandığınız uygulama sürümü ve platform için kontrol edin; anahtarlar platformun güvenli depolama hizmetiyle yönetilir. Bu koruma kapsamı, ayrı ek dosyalardan ve isteğe bağlı bulut eşzamanlamadan farklıdır. Bulut eşzamanlama için bu sayfada tüm sürümleri kapsayan uçtan uca şifreleme veya sunucunun veriyi okuyamaması garantisi verilmez.", "Check the main database's encrypted-storage coverage for your app version and platform; keys are managed through the platform's secure storage service. This protection has a different scope from separate attachments and optional cloud sync. This page does not guarantee end-to-end encryption or server unreadability of cloud sync data across all versions.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "Değişiklikler", "Changes")}>
+            <Section id="changes" title={text(locale, "Değişiklikler", "Changes")}>
               <p>
                 {text(locale, "Bu politikayı değiştirdiğimizde güncel metni bu sayfada yayımlarız; önemli değişiklikleri yürürlükten en az 30 gün önce uygulama içinde bildiririz. Yeni bir işleme açık rızaya dayanıyorsa, başlamadan önce ayrıca rızanızı isteriz.", "When we change this policy we publish the current version on this page and announce significant changes in the app at least 30 days before they take effect. If a new processing activity relies on consent, we will ask for your consent before it starts.")}
               </p>
@@ -192,7 +194,7 @@ function LifeosPrivacy() {
               </p>
             </Section>
 
-            <Section title={text(locale, "İletişim", "Contact")}>
+            <Section id="contact" title={text(locale, "İletişim", "Contact")}>
               <p>
                 {text(locale, "Veri Sorumlusu", "Data Controller")}: {providerLine(locale)}<br />
                 {text(locale, "E-posta", "Email")}: <a href="mailto:support@yulalab.com" className="link-wipe text-ink-50">support@yulalab.com</a><br />
@@ -206,12 +208,12 @@ function LifeosPrivacy() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">
+      <LinkedHeading id={id} className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">
         {title}
-      </h2>
+      </LinkedHeading>
       <div>{children}</div>
     </section>
   );

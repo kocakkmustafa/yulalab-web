@@ -1,3 +1,5 @@
+import { contentPage } from "@/components/journey/content";
+import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { localeAlternates } from "@/i18n/locales";
 import { text } from "@/lib/localized";
 import type { Metadata } from "next";
@@ -36,7 +38,7 @@ export default async function AccessibilityPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <Accessibility />;
+  return contentPage(<Accessibility />);
 }
 
 function Accessibility() {
@@ -74,19 +76,19 @@ function Accessibility() {
           </p>
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-8">
-            <Section title={text(locale, "1. Hedef standart", "1. Target standard")}>
+            <Section id="target-standard" title={text(locale, "1. Hedef standart", "1. Target standard")}>
               <p>
                 {text(locale, "WCAG 2.2 AA düzeyini hedefliyoruz. Bu bir hedeftir; her sayfanın bunu şimdiden karşıladığı anlamına gelmez.", "We aim for WCAG 2.2 level AA. This is a target, not a statement that every page already meets it.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "2. Kapsam", "2. Scope")}>
+            <Section id="scope" title={text(locale, "2. Kapsam", "2. Scope")}>
               <p>
                 {text(locale, "Bu beyan yulalab.com sitesini kapsar; site 14 dilde sunulur. Mobil uygulamaları kapsamaz.", "This statement covers the yulalab.com website, which is offered in 14 languages. It does not cover the mobile apps.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "3. Ne ölçtük", "3. What we measured")}>
+            <Section id="what-we-measured" title={text(locale, "3. Ne ölçtük", "3. What we measured")}>
               <p>
                 {text(locale, "2026-12-01 tarihli otomatik denetimde 31 sayfa, üç dilde (Türkçe, İngilizce, Arapça), masaüstü genişliğinde taranıp ciddi ya da kritik bulgu çıkmadı. 3B sahne bu taramanın dışında kaldı. Diğer dillerde ve mobil genişlikte otomatik tarama yapılmadı.", "In the automated audit dated 2026-12-01, 31 pages were scanned in three languages (Turkish, English, Arabic) at desktop width, and no serious or critical findings came up. The 3D scene was left out of that scan. No automated scan was run in the other languages or at mobile width.")}
               </p>
@@ -95,13 +97,13 @@ function Accessibility() {
               </p>
             </Section>
 
-            <Section title={text(locale, "4. Bilinen sınırlar", "4. Known limits")}>
+            <Section id="known-limits" title={text(locale, "4. Bilinen sınırlar", "4. Known limits")}>
               <p>
                 {text(locale, "Elle denetim ve ekran okuyucu turu henüz yapılmadı; 3B sahne bir ekran okuyucuyla denenmedi. Ana sayfadaki 3B sahnede, 2B doğrusal görünüme geçiren bir düğme bulunur.", "A manual review and a screen reader walkthrough have not been done yet, and the 3D scene has not been tried with a screen reader. The 3D scene on the home page has a button that switches to a 2D linear view.")}
               </p>
             </Section>
 
-            <Section title={text(locale, "5. Geri bildirim ve iletişim", "5. Feedback and contact")}>
+            <Section id="contact" title={text(locale, "5. Geri bildirim ve iletişim", "5. Feedback and contact")}>
               <p>
                 {text(locale, "Sitede bir engelle karşılaşırsanız lütfen bize yazın; sayfayı, dilinizi ve kullandığınız yardımcı teknolojiyi belirtin.", "If you meet a barrier on the site, please write to us and tell us the page, your language and the assistive technology you use.")}
                 <br />
@@ -118,12 +120,12 @@ function Accessibility() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">
+      <LinkedHeading id={id} className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">
         {title}
-      </h2>
+      </LinkedHeading>
       <div>{children}</div>
     </section>
   );

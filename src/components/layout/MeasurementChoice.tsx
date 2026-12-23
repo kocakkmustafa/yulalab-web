@@ -94,6 +94,13 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
     const measure = () => {
       const covers = box && getComputedStyle(box).position === "fixed";
       root.style.scrollPaddingBottom = covers ? `${box.offsetHeight + 16}px` : "";
+      // The room above only helps what is focused from now on. What already has the focus and now lies under the panel is
+      // brought above it (WCAG 2.4.11); what the visitor has scrolled out of sight, or is too tall for the room, stays.
+      const focused = document.activeElement;
+      if (!covers || !focused || focused === document.body || box.contains(focused)) return;
+      const top = box.getBoundingClientRect().top;
+      const at = focused.getBoundingClientRect();
+      if (at.bottom > top && at.top < window.innerHeight && at.height < top) focused.scrollIntoView({ block: "nearest" });
     };
     measure();
     // It grows with the separate choices, a message or a larger font.
