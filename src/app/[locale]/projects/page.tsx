@@ -46,6 +46,14 @@ export default async function ProjectsIndexPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // YL-104: the switch is fixed at build (next.config.mjs), so a build with it off carries nothing of this.
+  if (process.env.NEXT_PUBLIC_JOURNEY_PAGES === "1") {
+    const { JourneyProjects } = await import("@/components/journey/JourneyProjects");
+    const t = await getTranslations({ locale, namespace: "projectsIndex" });
+    // YL-106: the scroll scene has a switch of its own.
+    const scene = process.env.NEXT_PUBLIC_JOURNEY_SCENE === "1" ? await import("@/components/journey/ScrollScene") : null;
+    return <JourneyProjects projects={projects} intro={t("intro", introCounts())} scene={scene && <scene.ScrollScene />} />;
+  }
   return <ProjectsIndex />;
 }
 

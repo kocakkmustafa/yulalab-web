@@ -621,7 +621,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # in the browser for a year; no other header, redirect or option changed (26e68e21… → 9cff7da5…, `shasum -a 256`); not a legal approval.
     # YL-041i (2026-12-23, order of 11:40): framer-motion left experimental.optimizePackageImports, because the package left the repository; no header,
     # redirect or other option changed (9cff7da5… → 9f06b13c…, `shasum -a 256`); not a founder or legal approval.
-    "next.config.mjs": "9f06b13c4a425a4f626c67e7b9fd255ff1532fa5c6c610707cfe235aba6ca596",
+    # YL-104 (2026-12-23, Yulalab item brief): one key in `env`, NEXT_PUBLIC_JOURNEY_PAGES, "1" only when set to exactly 1, else "0"; no header, redirect or other option changed
+    # (9f06b13c… → 2d7df834…, `shasum -a 256`); not a founder or legal approval.
+    # YL-106 (2026-12-23, Yulalab item brief): one key in `env`, NEXT_PUBLIC_JOURNEY_SCENE, "1" only when set to exactly 1, else "0"; no header, redirect or other option changed
+    # (2d7df834… → 054fadeb…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "054fadeb51ce233e2e5ac0a3892329db43e4db9bbea7e0281a16a1f1219290f5",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -665,7 +669,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # Both of the above joined (merge of main into YL-043, 2026-12-23): 6f09ded3… and 85cb4972… → 9c605fbd…, `shasum -a 256`; founder approval it is NOT.
     # YL-043 joined with main (2026-12-23): both changes above in one file (37a59751… → 535ddadb…, `shasum -a 256`); founder approval it is NOT.
     # Batch 80: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
-    "src/app/[locale]/privacy/page.tsx": "ed213d7b77429db74296f0676bf1824820c3b16198632c64541f6b95499ebc34",
+    # YL-105 (2026-12-23, Yulalab item brief): four label lines go through LinkedHeading and the page through contentPage; with NEXT_PUBLIC_JOURNEY_PAGES off the markup is the same, with it on not one word differs
+    # (ed213d7b… → a148f16b…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/privacy/page.tsx": "a148f16be1fc3d95f097a4dd896e84179d48b35bdd92c3a9959413452ab4c5f1",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     "src/app/global-not-found.tsx": "c5c91bd2add418ff1d96b3bf0e6d5ead8ea93f98aa4d25c50784bb7e4ac1a682",

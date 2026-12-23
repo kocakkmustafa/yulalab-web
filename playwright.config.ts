@@ -20,6 +20,8 @@ const EXPERIENCE_SPEC_FILES = /[\\/]experience[^\\/]*\.spec\.ts$/;
 const MOBILE_ONLY_SPEC_FILES = /[\\/]mobile-drawer\.spec\.ts$/;
 // YL-079: needs its own build, with the visit count and the speed measurement switched on (project `measurement-on`).
 const MEASUREMENT_ON_SPEC_FILES = /[\\/]measurement-on\.spec\.ts$/;
+// YL-104: needs a build with NEXT_PUBLIC_JOURNEY_PAGES=1 (project `journey-on`).
+const JOURNEY_ON_SPEC_FILES = /[\\/]journey-[^\\/]*\.spec\.ts$/;
 const FLAG_ON_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[] }> = [
   { file: "a11y-keyboard-320", tests: ["the 3D scene is replaced by the static experience"] },
   {
@@ -130,7 +132,7 @@ export default defineConfig({
     {
       name: "production",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES, MEASUREMENT_ON_SPEC_FILES],
+      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES, MEASUREMENT_ON_SPEC_FILES, JOURNEY_ON_SPEC_FILES],
       grepInvert: flagOnOnlyGrep(),
     },
     {
@@ -150,7 +152,7 @@ export default defineConfig({
       // Open form mode (CI job leads-open-e2e): flag-off build with LEADS_ENABLED=1; same as production, plus consulting 1440 px.
       name: "leads-open",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES, MEASUREMENT_ON_SPEC_FILES],
+      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES, MEASUREMENT_ON_SPEC_FILES, JOURNEY_ON_SPEC_FILES],
       grepInvert: flagOnOnlyGrep("consulting"),
     },
     {
@@ -158,6 +160,12 @@ export default defineConfig({
       name: "measurement-on",
       use: { ...devices["Desktop Chrome"] },
       testMatch: [MEASUREMENT_ON_SPEC_FILES],
+    },
+    {
+      // Same CI job, second step: that build also has NEXT_PUBLIC_JOURNEY_PAGES=1.
+      name: "journey-on",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: [JOURNEY_ON_SPEC_FILES],
     },
     {
       name: "w8-regression",

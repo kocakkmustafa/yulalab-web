@@ -628,7 +628,7 @@ describe("job time limits (YL-081b)", () => {
 
   it("the README times are the numbers of the table (five main runs, web-checks-2026-12-22.md; estimates for the split jobs)", () => {
     const measured: Record<string, number> = {
-      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.2, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 4.5, "worker-boundary": 12.0, "mobile-e2e": 5.6,
+      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.2, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 5.0, "worker-boundary": 12.0, "mobile-e2e": 5.6,
       "w8-unit": 0.5, "osv-scanner": 0.5, gitleaks: 0.5, "production-e2e-gate": 0.5, "w8-regression-gate": 0.5, "build-and-test": 0.5, "deploy-gate": 0.5,
     };
     for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);
@@ -841,9 +841,13 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(on.env).toMatchObject({ NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1" });
     expect(String((on.env as Record<string, string>).YULA_BUILD_SHA)).toContain("github.sha"); // without it the build measures nothing
     expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=measurement-on ");
+    // YL-104: the new look is a third switch of the same build, with its own browser project and report.
+    expect(on.env).toMatchObject({ NEXT_PUBLIC_JOURNEY_PAGES: "1", NEXT_PUBLIC_JOURNEY_SCENE: "1" });
+    expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain("playwright test --project=journey-on ");
+    expect(stepsOf(on).map((st) => String(st.run ?? "")).join("\n")).toContain('--label "journey e2e" --expect 1 playwright-report journey-results.json');
     for (const key of ["needs", "if", "continue-on-error"]) expect(Object.keys(on)).not.toContain(key); // the required gate waits for it
     expect(jobBlock("measurement-e2e")).not.toMatch(/continue-on-error/);
-    expect(JSON.stringify(others)).not.toMatch(/NEXT_PUBLIC_(?:ATTRIBUTION|FIELD_SPEED)_ENABLED/);
+    expect(JSON.stringify(others)).not.toMatch(/NEXT_PUBLIC_(?:(?:ATTRIBUTION|FIELD_SPEED)_ENABLED|JOURNEY_)/);
   });
 
   it("mobile-e2e runs as two shards, each with its own report that is checked", () => {

@@ -1210,6 +1210,7 @@ jobs:
   measurement-e2e:
     # YL-079: the visitor's choice with the visit count and the speed measurement switched on. Both switches are read while
     # building, so this needs a build of its own. Localhost only, no database. build-and-test needs it (YL-079c).
+    # YL-104: the new look of the list and content pages is a third switch of the same build, so it costs no second build.
     name: Choice about counting and measuring (both switches on)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -1218,6 +1219,8 @@ jobs:
       YULA_E2E_PORT: '4194'
       NEXT_PUBLIC_ATTRIBUTION_ENABLED: '1'
       NEXT_PUBLIC_FIELD_SPEED_ENABLED: '1'
+      NEXT_PUBLIC_JOURNEY_PAGES: '1'
+      NEXT_PUBLIC_JOURNEY_SCENE: '1'
       # A build that does not know its commit measures nothing.
       YULA_BUILD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -1247,6 +1250,14 @@ jobs:
     - name: Report exists and is not empty
       if: ${{ !cancelled() }}
       run: python3 -I -B .github/ci/check-reports.py playwright --label "measurement e2e" --expect 1 playwright-report measurement-results.json
+    - name: New look e2e (project journey-on)
+      if: ${{ !cancelled() }}
+      env:
+        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/journey-results.json
+      run: pnpm exec playwright test --project=journey-on --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
+    - name: New look report exists and is not empty
+      if: ${{ !cancelled() }}
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "journey e2e" --expect 1 playwright-report journey-results.json
     - name: Upload results
       if: ${{ always() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1255,6 +1266,7 @@ jobs:
         path: |
           test-results/
           playwright-report/measurement-results.json
+          playwright-report/journey-results.json
         if-no-files-found: ignore
         retention-days: 7
 
