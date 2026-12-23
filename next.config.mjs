@@ -273,8 +273,13 @@ const nextConfig = {
         // YL-098: the graphic wordmark of the 3D opening is 3.2 MB of raw bytes and packs to about 84 KB (gzip) or 63 KB (brotli). As
         // `application/octet-stream` (what `.bin` gets by itself) Cloudflare and Next send it unpacked; both pack
         // `text/plain`. The scene reads the bytes only, so the name of the kind changes nothing there.
-        source: "/experience/yula-wordmark-sdf.bin",
-        headers: [{ key: "Content-Type", value: "text/plain" }],
+        // The name carries the content, so a browser may keep it for a year without asking.
+        source: "/experience/yula-wordmark-sdf-6a831e6d3140.bin",
+        headers: [{ key: "Content-Type", value: "text/plain" }, { key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/experience/values-band-148030d7b566.webp",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
         // links.yulalab.com (a separate origin) fetches this at runtime

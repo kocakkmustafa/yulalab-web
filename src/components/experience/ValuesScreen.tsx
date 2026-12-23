@@ -167,7 +167,7 @@ export function ValuesScreen({ frame, mode }: { frame: TimelineFrame; mode: Expe
   useEffect(() => {
     let alive = true;
     const loader = new TextureLoader();
-    loader.load("/experience/values-band.webp", (texture: Texture) => {
+    loader.load("/experience/values-band-148030d7b566.webp", (texture: Texture) => {
       if (!alive) {
         texture.dispose();
         return;

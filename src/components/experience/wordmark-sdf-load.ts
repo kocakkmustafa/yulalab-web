@@ -1,4 +1,4 @@
-import { WORDMARK_SDF_SIZE } from "./wordmark-sdf-meta";
+import { WORDMARK_SDF_SIZE, WORDMARK_SDF_URL } from "./wordmark-sdf-meta";
 
 /**
  * W8-62: the hero "YULA" is drawn from a 3.1 MB signed-distance atlas that is fetched at runtime. The scene must not
@@ -6,7 +6,7 @@ import { WORDMARK_SDF_SIZE } from "./wordmark-sdf-meta";
  * releases a hero without its wordmark. This module owns the single request; the canvas waits on it and GridRoom
  * copies the bytes into its texture from the same promise.
  */
-export const WORDMARK_SDF_URL = "/experience/yula-wordmark-sdf.bin";
+export { WORDMARK_SDF_URL };
 export const WORDMARK_SDF_RETRY_DELAY_MS = 1200;
 
 type FetchLike = (input: string) => Promise<{ ok: boolean; arrayBuffer: () => Promise<ArrayBuffer> }>;
