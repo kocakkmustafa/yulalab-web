@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/mono-later.ts",
+  "publishedSha256": null,
+  "candidateSha256": "80e22118b59e240c905ec55ab9950cd24dfa94587f692fb3f4858242f10a9369",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041h (2026-12-23): home page speed: animation library off every page, mono font after the first paint, joined small script files, script limits lowered, speed comparison with more rounds and taps; not a founder or legal approval"
+}

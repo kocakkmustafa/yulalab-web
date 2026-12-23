@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": ".github/ci/start-postgres.sh",
+  "publishedSha256": null,
+  "candidateSha256": "9a0d87a1cbab09268bc3194086dff375b2fa0f56fdd6d1f3b60e4fd1999b2c84",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "batch 75: joined on main 4283d80a"
+}

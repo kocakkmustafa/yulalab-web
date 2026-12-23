@@ -11,7 +11,7 @@ type Probe = { fcp: number | null; lcp: number | null; loaded: number; entries: 
 
 /** Code and data that must not be requested before the title is painted. */
 export const THREE_MARKERS = ["WebGLRenderer"];
-// framer-motion's animation features sit in their own chunk (src/lib/motion-features.ts); this string is in domAnimation only.
+// framer-motion's animation features; this string is in domAnimation only.
 // The prop-name list in the core chunk also has "whileInView"; only the feature code calls setActive on it.
 export const MOTION_FEATURE_MARKERS = ['setActive("whileInView"'];
 // Also the showcase textures three.js loads from the product folders (useShowcaseTextures.ts).
@@ -79,15 +79,27 @@ export function defineFirstViewRequests(mode: "3D off" | "3D on") {
         }
         expect(offenders, "3D renderer or animation-feature code requested before the paint").toEqual([]);
 
-        // YL-041b: nobody touched the page, so the animation features wait for the load event.
+        // YL-041: no page has the animation library any more, so its features are not asked for at any time.
         expect(loaded, "the page has loaded").toBeGreaterThan(0);
         const features: Entry[] = [];
         for (const e of entries.filter((e) => e.kind === "script")) {
           const body = await (await page.request.get(e.url)).text();
           if (MOTION_FEATURE_MARKERS.some((m) => body.includes(m))) features.push(e);
         }
-        expect(features.length, "the animation features arrive after all").toBeGreaterThan(0);
-        expect(features.filter((e) => e.startTime < loaded).map((e) => new URL(e.url).pathname), "animation features before the load event").toEqual([]);
+        expect(entries.filter((e) => e.kind === "script").length, "scripts were read").toBeGreaterThan(3);
+        expect(features.map((e) => new URL(e.url).pathname), "animation features").toEqual([]);
+
+        // Every script the page has asked for in the end, not only the ones in its HTML: 176.6 KB (opening off) and 214.0 KB
+        // (on) on 2026-12-17, 194.5 and 236.2 in the speed run of 2026-12-23. Never above the older of the two again.
+        const all = entries.filter((e) => e.kind === "script").reduce((sum, e) => sum + e.encoded, 0);
+        const limit = mode === "3D off" ? 180_000 : 219_000;
+        console.log(`${mode} ${path}: all scripts ${all} / ${limit} B`);
+        expect(all, "all scripts, before and after the first view").toBeLessThanOrEqual(limit);
+
+        // The mono typeface (the only files next/font serves) is asked for after the first paint, and it is asked for.
+        const mono = entries.filter((e) => e.kind === "font" && e.url.includes("/_next/static/media/"));
+        expect(mono.length, "the mono typeface is asked for").toBeGreaterThan(0);
+        expect(mono.filter((e) => e.startTime < fcp!).map((e) => new URL(e.url).pathname), "mono typeface before the paint").toEqual([]);
       });
     }
   });
