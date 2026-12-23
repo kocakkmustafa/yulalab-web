@@ -1,15 +1,18 @@
 "use client";
 
-import { AnimatePresence, m, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "@/i18n/navigation";
 import { DURATION, EASE_UI } from "@/lib/motion";
 
 /**
  * Route change as a plain fade (W1 BK3, reference parity). The LEAVING page
- * fades out over ~1.0s here and the entering page fades in over ~1.1s through
- * the `.page-enter` CSS keyframe on each page root. The exit begins on the click
- * of an internal link (first paint after input), not when the route resolves.
+ * starts to fade out (~1.0s) here on the click of an internal link (first paint
+ * after input), not when the route resolves; the entering page fades in over
+ * ~1.1s through the `.page-enter` CSS keyframe on each page root.
+ * One lasting wrapper, no key and no AnimatePresence: the route gives new
+ * children at once, so a keyed wrapper built the new page twice (inside the
+ * leaving wrapper, then again after the exit) and lost what was typed meanwhile.
  * Reduced motion: no exit, no entry animation.
  * After a client navigation focus moves to <main> (tabIndex -1) so keyboard and
  * screen-reader users start at the new page, not on the link they activated.
@@ -18,7 +21,8 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
   const lastPath = useRef(pathname);
-  const [leaving, setLeaving] = useState(false);
+  // "back": a navigation that never landed, the old page returns softly.
+  const [fade, setFade] = useState<"shown" | "leaving" | "back">("shown");
   // WEB-008: "initial" for the server HTML and the first client render, "nav"
   // from the first route change on. globals.css skips the `.page-enter` fade
   // under "initial" so the first load shows the page at first paint. Derived
@@ -26,12 +30,11 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   // FIRST committed render of a new route already says "nav": the entering page
   // keeps its fade, including Back/Forward and a return to the first path.
   const [entry, setEntry] = useState({ pathname, navigated: false });
-  if (entry.pathname !== pathname) setEntry({ pathname, navigated: true });
+  if (entry.pathname !== pathname) {
+    setEntry({ pathname, navigated: true });
+    setFade("shown"); // in the same commit as the new page: opaque at once
+  }
   const routeEntry = entry.navigated ? "nav" : "initial";
-
-  useEffect(() => {
-    setLeaving(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -43,10 +46,10 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
       const url = new URL(anchor.href, window.location.href);
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname) return; // same page or #hash jump
-      setLeaving(true);
+      setFade("leaving");
       window.clearTimeout(reset);
       // a navigation that never lands must not leave the page faded out
-      reset = window.setTimeout(() => setLeaving(false), 5000);
+      reset = window.setTimeout(() => setFade((now) => (now === "leaving" ? "back" : now)), 5000);
     };
     document.addEventListener("click", onClick);
     return () => {
@@ -63,27 +66,15 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <m.div
-        key={pathname}
-        data-route-entry={routeEntry}
-        animate={{ opacity: leaving ? 0 : 1 }}
-        transition={{ duration: DURATION.pageExit, ease: EASE_UI }}
-        exit={
-          reduceMotion
-            ? { opacity: 1, transition: { duration: 0 } }
-            : {
-                opacity: 0,
-                // Opacity only: no `y`/`filter`. A leftover non-none filter or
-                // transform would make this wrapper the containing block of
-                // `position: fixed` descendants (journey stage), breaking the
-                // restored scroll on Back/Forward during a running exit.
-                transition: { duration: DURATION.pageExit, ease: EASE_UI },
-              }
-        }
-      >
-        {children}
-      </m.div>
-    </AnimatePresence>
+    // Opacity only: a transform or filter here would make this wrapper the
+    // containing block of `position: fixed` descendants (journey stage).
+    <m.div
+      data-route-entry={routeEntry}
+      initial={false}
+      animate={{ opacity: fade === "leaving" ? 0 : 1 }}
+      transition={{ duration: fade === "shown" ? 0 : DURATION.pageExit, ease: EASE_UI }}
+    >
+      {children}
+    </m.div>
   );
 }
