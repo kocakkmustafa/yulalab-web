@@ -1,0 +1,174 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { describe, expect, it } from "vitest";
+import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
+import {
+  ACTS, type Count, countRecords, emptyRow, judgeCount, judgePaths, type Kept, OWN_SITE, PATHS, pathsCsv, type PathRow, type Report, resultOf, type Told, toMarkdown, verdict,
+} from "../scripts/ops/rehearsal/record";
+import { linkIn, pagePath, readMail, saidBy, startFront, tokenIn } from "../scripts/ops/rehearsal/stage";
+import { BUILD, CLOSED, HALF_SETS, ORDER, RESTING_BUILD, STAY_OFF } from "../scripts/ops/rehearsal/switches";
+
+/** YL-080: when the opening rehearsal is red. Nothing here starts a site. */
+const rows = (): PathRow[] => PATHS.flatMap(({ id, form }, p) => SUPPORTED_LOCALES.map((locale, l) => {
+  const row = emptyRow(p * SUPPORTED_LOCALES.length + l + 1, id, locale, pagePath(locale, `/delete-account/${id}`));
+  return form
+    ? { ...row, target: "form", accepted: "ok", number: `n-${row.nr}`, mail: "m", link: "l", confirmed: "c", note: "n", action: "200", answer: "0 mails", status: "closed" }
+    : { ...row, target: "308 elsewhere" };
+}));
+const redOf = (checks: { name: string; ok: boolean }[]) => checks.filter(({ ok }) => !ok).map(({ name }) => name);
+
+describe("the 42 paths", () => {
+  it("42 rows: 28 delivered here, 14 shown their own site and not called a delivery", () => {
+    const all = rows();
+    expect(all).toHaveLength(42);
+    expect(redOf(judgePaths(all))).toEqual([]);
+    expect(all.filter((row) => resultOf(row) === "delivered")).toHaveLength(28);
+    expect(all.filter((row) => resultOf(row) === OWN_SITE)).toHaveLength(14);
+  });
+  it.each<[string, (all: PathRow[]) => void]>([
+    ["every product and language once", (all) => void all.pop()],
+    ["every product and language once", (all) => void (all[0].locale = "en")],
+    ["no row with an open step", (all) => void (all[3].note = "")],
+    ["no row with an open step", (all) => void (all[41].accepted = "a link is no delivery")],
+    ["every request has its own number", (all) => void (all[1].number = all[0].number)],
+    ["no red row", (all) => void all[2].faults.push("the proof mail is in another language")],
+  ])("red: %s", (name, spoil) => {
+    const all = rows();
+    spoil(all);
+    expect(redOf(judgePaths(all))).toContain(name);
+  });
+});
+
+describe("lost records", () => {
+  const told: Told[] = [{ key: "a", said: "accepted", receipt: "YL-1" }, { key: "b", said: "accepted" }, { key: "c", said: "closed" }, { key: "d", said: "again" }];
+  const kept: Kept[] = [{ key: "a", receipt: "YL-1", mails: ["1"], missing: [] }, { key: "b", mails: ["2", "3"], missing: [] }];
+  const sent = new Map([["1", 1], ["2", 1], ["3", 1]]);
+  const red = (count: Count, moving = false) => redOf(judgeCount("x", count, { moving })).map((name) => name.slice(3));
+
+  it("nothing is red when the three sides agree", () => {
+    expect(countRecords(told, kept, sent)).toMatchObject({ told: 4, accepted: 2, closed: 1, again: 1, kept: 2, lost: 0, mails: 3 });
+    expect(red(countRecords(told, kept, sent))).toEqual([]);
+  });
+  it.each<[string, () => Count]>([
+    ["lost records", () => countRecords(told, kept.slice(0, 1), sent)],
+    ["half answers", () => countRecords([...told, { key: "e", said: "half" }], kept, sent)],
+    ["wrong numbers", () => countRecords([{ ...told[0], receipt: "YL-2" }, ...told.slice(1)], kept, sent)],
+    ["doubled records", () => countRecords(told, [...kept, kept[0]], sent)],
+    ["records without a part", () => countRecords(told, [{ ...kept[0], missing: ["consent"] }, kept[1]], sent)],
+    ["mails sent twice", () => countRecords(told, kept, new Map([...sent, ["1", 2]]))],
+  ])("a difference of one is red, also while people send: %s", (name, count) => {
+    expect(red(count())).toEqual([name]);
+    expect(red(count(), true)).toEqual([name]);
+  });
+  it("a record kept although it was refused, or a mail that never left, is red once it is quiet", () => {
+    const refused = countRecords(told, [...kept, { key: "c", mails: [], missing: [] }], sent);
+    expect([red(refused, true), red(refused)]).toEqual([[], ["records nobody was told about"]]);
+    const waiting = countRecords(told, kept, new Map([["1", 1], ["2", 1]]));
+    expect([red(waiting, true), red(waiting)]).toEqual([[], ["mails that never left"]]);
+  });
+  it("a count of nothing proves nothing", () => {
+    expect(red(countRecords([], [], new Map()))).toEqual(["something was counted"]);
+  });
+});
+
+describe("the report", () => {
+  const report = (): Report => ({
+    startedAt: "2026-12-23T00:00:00.000Z", commit: null, build: "b", paths: rows(),
+    acts: ACTS.map((id) => ({ id, title: id, seconds: 1, checks: [{ name: "one", ok: true, says: "yes" }], counts: { end: countRecords([{ key: "a", said: "accepted" }], [{ key: "a", mails: [], missing: [] }], new Map()) }, lines: [] })),
+  });
+  it("passes only with every act walked, and adds up what was lost", () => {
+    expect(verdict(report())).toEqual({ passed: true, lost: 0, red: [] });
+    const short = report();
+    short.acts.pop();
+    expect(verdict(short)).toMatchObject({ passed: false, red: ["half-sets: not walked"] });
+    const lost = report();
+    lost.acts[1].counts.end.lost = 1;
+    expect(verdict(lost).lost).toBe(1);
+  });
+  it("writes one line per path, and a sign inside a cell does not break the table", () => {
+    const made = report();
+    made.paths[0].accepted = 'a | b "c"\nd';
+    const lines = toMarkdown(made).split("\n").filter((line) => /^\| \d+ \|/.test(line));
+    expect(lines).toHaveLength(42);
+    expect(new Set(lines.map((line) => line.replaceAll("\\|", "").split("|").length)).size).toBe(1);
+    expect(pathsCsv(made.paths)).toContain('"a | b ""c""\nd"');
+  });
+});
+
+describe("the switches", () => {
+  const known = new Set(SETTINGS.map(({ name }: { name: string }) => name));
+  it("knows every switch of the day, and none the day does not know", () => {
+    const outside = ["NEXT_PUBLIC_W8_EXPERIENCE", "YULA_BUILD_SHA"]; // Of the build, not of the list of the day.
+    const named = ORDER.flatMap(({ name, needs }) => [name, ...needs]);
+    expect(named.filter((name) => !known.has(name) && !outside.includes(name))).toEqual([]);
+    const switches = SETTINGS.filter(({ place, kind }: { place: string; kind: string }) => place === "file" && kind === "switch").map(({ name }: { name: string }) => name);
+    expect(switches.filter((name: string) => !ORDER.some((step) => step.name === name) && !(name in STAY_OFF))).toEqual([]);
+    expect(Object.keys(STAY_OFF).filter((name) => ORDER.some((step) => step.name === name))).toEqual([]);
+  });
+  it("puts what a switch needs before it", () => {
+    const at = (name: string) => ORDER.findIndex((step) => step.name === name);
+    for (const [i, { name, needs }] of ORDER.entries()) for (const need of needs) if (at(need) >= 0) expect(at(need), `${need} before ${name}`).toBeLessThan(i);
+    expect(at("ALTCHA_ENABLED")).toBeLessThan(at("LEADS_ENABLED"));
+    expect(at("REQUEST_GATE_ENABLED")).toBeLessThan(at("LEADS_ENABLED"));
+    expect(at("LEADS_ENABLED")).toBeLessThan(at("MAIL_CRON_SECRET"));
+  });
+  it("builds with every switch the build reads, and closes with two of them", () => {
+    expect(ORDER.filter(({ read }) => read !== "run").map(({ name }) => name).sort()).toEqual(Object.keys(BUILD).sort());
+    expect(Object.entries(RESTING_BUILD).filter(([name, value]) => BUILD[name] !== value)).toEqual(Object.entries(CLOSED));
+    expect(new Set(HALF_SETS.map(({ id }) => id)).size).toBe(HALF_SETS.length);
+    for (const { id, change } of HALF_SETS) for (const name of Object.keys(change)) expect(ORDER.some((step) => step.name === name || step.needs.includes(name)), `${id} ${name}`).toBe(true);
+  });
+});
+
+describe("what a person was told", () => {
+  it.each([
+    [201, "{}", "accepted", "accepted"], [202, "{}", "accepted", "accepted"],
+    [503, '{"error":"not_accepting_submissions"}', "closed", "closed"], [503, '{"error":"studio_not_accepting_submissions"}', "closed", "closed"],
+    [503, '{"error":"storage_unavailable"}', "unavailable", "again"], [429, "{}", "refused", "again"], [403, '{"error":"challenge"}', "refused", "again"],
+    [200, "{}", "half", "half"], [500, "", "half", "half"], [502, "", "half", "half"], [0, "", "half", "half"], [503, "", "half", "half"], [403, '{"error":"origin"}', "half", "half"],
+  ])("%i %s: %s", (status, body, word, told) => {
+    expect(saidBy(status, body)).toEqual({ word, told });
+  });
+});
+
+describe("the mailbox", () => {
+  const link = `https://yulalab.com/ar/data-request/verify#token=${"a".repeat(64)}`;
+  const handed = { personalizations: [{ to: [{ email: "a@example.com" }], custom_args: { yulalab_outbox_id: "1" }, dynamic_template_data: { url: link } }], from: { email: "f", name: "F" } } as const;
+  it("reads our own mail and a stored one", () => {
+    const own = readMail({ ...handed, personalizations: [{ to: [{ email: "a@example.com" }], custom_args: { yulalab_outbox_id: "1" } }], subject: "s", content: [{ type: "text/plain", value: `x ${link}` }, { type: "text/html", value: "<p>" }] });
+    expect(own).toMatchObject({ id: "1", to: "a@example.com", from: "F <f>", subject: "s", html: "<p>", template: "" });
+    expect([linkIn(own), linkIn(readMail({ ...handed, personalizations: [handed.personalizations[0]] as never, template_id: "d-1" })), tokenIn(link)]).toEqual([link, link, "a".repeat(64)]);
+    expect(linkIn({ text: "no link", data: {} })).toBe("");
+  });
+});
+
+describe("the front", () => {
+  const listen = async (answer: http.RequestListener) => {
+    const server = http.createServer(answer);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    return { address: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, stop: () => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }) };
+  };
+  it("lets the version that got a request answer it, also after the change, and shows only this computer", async () => {
+    let finish = () => {};
+    const old = await listen((_, answer) => { finish = () => void answer.end("old"); });
+    const next = await listen((_, answer) => void answer.end("new"));
+    const front = await startFront();
+    try {
+      expect((await fetch(front.address)).status).toBe(502);
+      front.show(old.address);
+      const first = fetch(front.address).then((answer) => answer.text());
+      await expect.poll(() => front.busy(old.address)).toBe(1);
+      front.show(next.address);
+      expect(await (await fetch(`${front.address}//elsewhere.example/x`)).text()).toBe("new");
+      finish();
+      expect(await first).toBe("old");
+      await expect.poll(() => front.busy(old.address)).toBe(0);
+      for (const away of ["https://yulalab.com", "http://example.com:80", "https://127.0.0.1:1"]) expect(() => front.show(away)).toThrow("this computer only");
+    } finally {
+      await front.stop();
+      await old.stop();
+      await next.stop();
+    }
+  });
+});
