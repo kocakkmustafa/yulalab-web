@@ -10,6 +10,12 @@ Actions, "Speed comparison of two commits (manual, read-only)", Run workflow, br
   view that counts for YL-041.
 
 - `rounds`: 1 to 11, default 11. Fewer are for looking for a cause; a judgement needs 11.
+- `journey_pages`: `0` (default) or `1`. With `1` the product list is measured instead of the usual pages, and the look is the
+  only difference: both sides are `new_commit`, "old" built with `NEXT_PUBLIC_JOURNEY_PAGES` 0, "new" with 1. The scroll scene
+  and the 3D opening stay off, `old_commit` is not used. Pages: `/projects` in Turkish, `/en/projects`, `/hi/projects`, phone.
+  Taps: one while the page loads, menu, language, and the name of the first product. The table names the switches found in
+  both builds, and the run is red when a build did not take its switch. Its artifact is `speed-product-list`. In this table the
+  rows of the first view say "within" or "OVER": they show the three readings and decide nothing by themselves.
 
 Two jobs run: built with the 3D opening on and off. Each builds both states and measures them in turns.
 

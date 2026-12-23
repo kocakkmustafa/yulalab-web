@@ -13,6 +13,9 @@ name: Speed comparison of two commits (manual, read-only)
 # software renderer, it shows the plain page and never asks for the 3D file: the job "on" measures that page, NOT the
 # scene. The scene needs a machine with a graphics card.
 #
+# With journey_pages = 1 (YL-104) one commit is measured against itself: "old" is built with the new look of the product
+# list off, "new" with it on; the scroll scene and the 3D opening stay off, so there is one job, on /projects in three languages.
+#
 # A limit that is not met does not turn the run red, it is written into the table; a missing run does.
 # Manual trigger only, no secret, read-only. It builds and measures; it deploys nothing.
 #
@@ -35,6 +38,12 @@ name: Speed comparison of two commits (manual, read-only)
         required: false
         default: '11'
         type: string
+      journey_pages:
+        description: 1 = the product list, new look off against on, both of the new state (old_commit is not used)
+        required: false
+        default: '0'
+        type: choice
+        options: ['0', '1']
 permissions:
   contents: read
 concurrency:
@@ -42,13 +51,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   measure:
-    name: Old and new state, 3D opening ${{ matrix.opening }}
+    name: ${{ inputs.journey_pages == '1' && 'Product list, new look off and on' || format('Old and new state, 3D opening {0}', matrix.opening) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        opening: ['on', 'off']
+        opening: ${{ fromJSON(inputs.journey_pages == '1' && '["off"]' || '["on","off"]') }}
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       # The contact form is in the page only when it is open at build time; its name field is tapped, nothing is sent.
@@ -56,8 +65,10 @@ jobs:
       NEXT_PUBLIC_W8_EXPERIENCE: ${{ matrix.opening == 'on' && '1' || '0' }}
       OPENING: ${{ matrix.opening }}
       NEW_COMMIT: ${{ inputs.new_commit || github.sha }}
-      OLD_COMMIT: ${{ inputs.old_commit }}
+      OLD_COMMIT: ${{ inputs.journey_pages == '1' && (inputs.new_commit || github.sha) || inputs.old_commit }}
       ROUNDS: ${{ inputs.rounds }}
+      LOOK: ${{ inputs.journey_pages }}
+      SPEED_SET: ${{ inputs.journey_pages == '1' && 'projects' || 'site' }}
     defaults:
       run:
         shell: bash
@@ -66,7 +77,8 @@ jobs:
       run: |
         set -euo pipefail
         [[ "$NEW_COMMIT" =~ ^[0-9a-f]{40}$ && "$OLD_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
-        [ "$NEW_COMMIT" != "$OLD_COMMIT" ] || { echo "::error::old and new commit are the same"; exit 1; }
+        [[ "$LOOK" =~ ^[01]$ ]] || { echo "::error::journey_pages: 0 or 1"; exit 1; }
+        [ "$LOOK" = 1 ] || [ "$NEW_COMMIT" != "$OLD_COMMIT" ] || { echo "::error::old and new commit are the same"; exit 1; }
         [[ "$ROUNDS" =~ ^([1-9]|1[01])$ ]] || { echo "::error::rounds: a number from 1 to 11"; exit 1; }
     - name: Checkout new state
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -90,15 +102,19 @@ jobs:
       uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 26.9.0
-    - name: Build both states with the same setting
+    - name: Build both states with the same setting, but for the look that is compared
       run: |
         set -euo pipefail
         for state in old new; do
-          (cd "$state" && pnpm install --frozen-lockfile && pnpm build)
+          look=0
+          if [ "$state" = new ]; then look="$LOOK"; fi
+          (cd "$state" && pnpm install --frozen-lockfile && NEXT_PUBLIC_JOURNEY_PAGES="$look" NEXT_PUBLIC_JOURNEY_SCENE=0 pnpm build)
           # The build must really be the mode this job is named after.
           test -s "$state/.next/server/app/en.html"
           if grep -q 'data-yula-experience="true"' "$state/.next/server/app/en.html"; then built=on; else built=off; fi
           [ "$built" = "$OPENING" ] || { echo "::error::$state was built with the opening $built, expected $OPENING"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/speed/$state"
+          (cd "$state" && node "$GITHUB_WORKSPACE/new/scripts/speed-compare.mjs" built --expect "$look" --out "$RUNNER_TEMP/speed/$state/built.json") || { echo "::error::$state was not built with NEXT_PUBLIC_JOURNEY_PAGES=$look"; exit 1; }
         done
     - name: Measure in turns
       run: |
@@ -109,16 +125,19 @@ jobs:
         {
           echo "old $OLD_COMMIT"
           echo "new $NEW_COMMIT"
-          echo "3D opening $OPENING"
+          echo "3D opening $OPENING, NEXT_PUBLIC_JOURNEY_PAGES old 0, new $LOOK"
           sha256sum old/scripts/lighthouse.mjs new/scripts/lighthouse.mjs || true
           google-chrome --version || true
         } | tee "$out/tool.txt"
+        # lighthouse.mjs has a list of its own; for the product list it gets these pages, the Turkish one comes from speed-compare.mjs.
+        listed=()
+        if [ "$LOOK" = 1 ]; then listed=(--routes /en/projects,/hi/projects --presets mobile); fi
         for run in $(seq 1 "$ROUNDS"); do
           [ "$SECONDS" -lt 11700 ] || break
           for state in old new; do
             node "$tools/speed-compare.mjs" machine --out "$out/$state/machine.json"
             code=0
-            (cd "$state" && node "$tools/lighthouse.mjs" --out "$out/$state/modelled-$run") || code=$?
+            (cd "$state" && node "$tools/lighthouse.mjs" "${listed[@]}" --out "$out/$state/modelled-$run") || code=$?
             # 1 = one of the script's own limits was not met or a run is missing; the comparison tells which.
             echo "$(date -u +%FT%TZ) $state modelled-$run exit $code load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
             (cd "$state" && node "$tools/speed-compare.mjs" applied --out "$out/$state/applied-$run")
@@ -155,7 +174,7 @@ jobs:
       if: ${{ always() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
-        name: speed-3d-${{ matrix.opening }}
+        name: ${{ inputs.journey_pages == '1' && 'speed-product-list' || format('speed-3d-{0}', matrix.opening) }}
         path: ${{ runner.temp }}/speed/
         if-no-files-found: error
         retention-days: 90

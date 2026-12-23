@@ -92,6 +92,28 @@ export const SCENARIOS = [
   { asked: "/projects", steps: [openMenu, changeLanguage] },
 ];
 
+/** YL-104: the product list in the new look and in today's; the same touches fit both. */
+const openProduct = {
+  name: "open a product",
+  run: async (page) => {
+    // The name in the first row, a link in both looks.
+    await page.locator("main a[href$='/projects/lifeos']").first().tap();
+    await page.waitForFunction(() => location.pathname.endsWith("/projects/lifeos"));
+  },
+};
+const LIST_SCENARIOS = ["/projects", "/en/projects", "/hi/projects"].map((asked) => ({
+  asked,
+  steps: [SCENARIOS[0].steps[0], openMenu, changeLanguage, openProduct],
+}));
+
+/** What is measured. `turkish` is asked for in Turkish and by speed-compare.mjs, `listed` are the pages lighthouse.mjs opens itself. */
+export const SETS = {
+  site: { turkish: "/", listed: ["/tr", "/en", "/en/lab"], routes: ["/", "/tr", "/en", "/en/lab"], desktop: true, scenarios: SCENARIOS, recorded: "home" },
+  projects: { turkish: "/projects", listed: ["/en/projects", "/hi/projects"], routes: ["/projects", "/en/projects", "/hi/projects"], desktop: false, scenarios: LIST_SCENARIOS, recorded: "projects" },
+};
+export const SET = process.env.SPEED_SET || "site";
+if (!Object.hasOwn(SETS, SET)) throw new Error("SPEED_SET: site or projects");
+
 /** Entries of the browser -> the slowest interaction in ms. */
 export function slowestInteraction(entries) {
   return Math.max(SHORTEST_MS, ...entries.filter((e) => e.interactionId > 0).map((e) => e.duration));
@@ -197,9 +219,9 @@ const RECORDED = ["toplevel", "devtools.timeline", "disabled-by-default-devtools
 
 /** A recording slows the page down: its numbers stand outside raw/ and are never compared. */
 async function recordHome(browser, devices, out) {
-  await browser.startTracing(undefined, { path: path.join(out, "home.trace.json"), categories: RECORDED });
-  const result = await visit(browser, devices, SCENARIOS[0]).finally(() => browser.stopTracing());
-  writeFileSync(path.join(out, "home.json"), JSON.stringify(result, null, 2) + "\n");
+  await browser.startTracing(undefined, { path: path.join(out, `${SETS[SET].recorded}.trace.json`), categories: RECORDED });
+  const result = await visit(browser, devices, SETS[SET].scenarios[0]).finally(() => browser.stopTracing());
+  writeFileSync(path.join(out, `${SETS[SET].recorded}.json`), JSON.stringify(result, null, 2) + "\n");
 }
 
 async function main() {
@@ -221,7 +243,7 @@ async function main() {
     // The Chrome of the machine, the one lighthouse.mjs uses.
     browser = await chromium.launch({ channel: "chrome" });
     if (recording) return await recordHome(browser, devices, out);
-    for (const scenario of SCENARIOS) {
+    for (const scenario of SETS[SET].scenarios) {
       const result = await visit(browser, devices, scenario);
       writeFileSync(path.join(raw, `${scenario.asked.replace(/\W+/g, "") || "root"}.json`), JSON.stringify(result, null, 2) + "\n");
       console.log(`${scenario.asked}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}${a.parts ? ` (waiting ${a.parts.waiting}, own ${a.parts.own}, drawing ${a.parts.drawing})` : ""}`).join(", ")}`);
