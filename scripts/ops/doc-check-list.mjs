@@ -169,7 +169,9 @@ export const SAME_LISTS = [
     doc: `${O}production-profile.md`, name: "bindings and variables of the production file",
     differences({ read }) {
       const text = read("wrangler.production.jsonc").replace(/^\s*\/\/.*$/gm, "");
-      const code = new Set([...text.matchAll(/"binding":\s*"(\w+)"/g), ...(/"vars":\s*\{([^}]*)\}/.exec(text)?.[1] ?? "").matchAll(/"(\w+)":/g)].map((m) => m[1]));
+      // The names the file gets on the day of the move are a list of their own (the document calls it CANDIDATE_VARS); any other is new.
+      const candidate = new Set(SETTINGS.filter((r) => r.place === "file").map((r) => r.name));
+      const code = new Set([...text.matchAll(/"binding":\s*"(\w+)"/g), ...(/"vars":\s*\{([^}]*)\}/.exec(text)?.[1] ?? "").matchAll(/"(\w+)":/g)].map((m) => m[1]).filter((name) => !candidate.has(name)));
       return both(code, names(must(/Names of both definitions:[\s\S]*?no secret\./.exec(read(this.doc))?.[0], "the names of both definitions")));
     },
   },

@@ -29,6 +29,19 @@ describe("the rehearsal", () => {
     expect(checkCandidate(candidate, JSON.stringify(goodSheet(candidate, moment)), { commit: headOf(candidate) }).red).toEqual([]);
   }, 60_000);
 
+  it("a complete candidate is green with the mail sent by Google, and red without its key", () => {
+    const google = makeCandidate("google");
+    try {
+      const sheet = goodSheet(google) as unknown as Record<string, Record<string, string>>;
+      const red = () => checkCandidate(google, JSON.stringify(sheet), { commit: headOf(google) }).red;
+      expect(red()).toEqual([]);
+      sheet.site.MAIL_GOOGLE_KEY = "missing";
+      expect(red().join("\n")).toMatch(/forms on without mail/);
+    } finally {
+      rmSync(google, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  }, 120_000);
+
   it("without a sheet only the candidate itself is judged", () => {
     const { red, rows: shown } = checkCandidate(candidate, null, { commit: headOf(candidate) });
     expect([red, new Set(shown.map((r) => r.place))]).toEqual([[], new Set(["file"])]);

@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -9,11 +10,9 @@ import { DATA_RIGHTS_COPY } from "@/data/privacy-copy";
 import { PRIVACY_PERIODS } from "@/data/privacy-facts";
 import { PRIVACY_NOTICE } from "@/data/privacy-notice";
 import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
-import { LEGAL_PLACES } from "@/data/legal-places";
-import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
-import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
-import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
-import { TERMS_NOTICE_DAYS, TERMS_STARTS, type TermsStart } from "@/data/terms-starts";
+import { LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
+import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import { TERMS_NOTICE_DAYS, type TermsStart } from "@/data/terms-starts";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { SESSION_STORAGE_KEY, UTM_STORAGE_KEY } from "@/lib/analytics/client";
 import { LEGAL_TEXT, LEGAL_WORDING, legalDayProblems, legalTextProblems, reworded, type LegalPage, type LegalText, type ParagraphId } from "@/lib/legal-text";
@@ -36,7 +35,8 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
  *  off   the pages are, byte for byte, the pages without the modules of the next texts;
  *  on    every language has the whole text, and what the text says is what the code does;
  *  steps a paragraph with a day of its own stays out until that day is written down.
- * The days, and the text in the place, are made up.
+ * The days, and the text in the place, are made up. Both states are set here, so the result does not change when the real facts
+ * are filled in; the real ones, whichever they are, and the sender Google are in release-day.test.tsx.
  */
 const FIRST = "2099-01-05";
 const LATER = "2099-02-05";
@@ -140,6 +140,11 @@ function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { l
   vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS: steps, LEGAL_TEXT_DAY: FIRST }));
   vi.doMock("@/data/terms-starts", () => ({ TERMS_NOTICE_DAYS, TERMS_STARTS: starts }));
 }
+/** The switch off, whatever it is today. The other facts stay the real ones: with the switch off they must not show. */
+function switchOff() {
+  vi.resetModules();
+  vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: false, NEXT_NOTICE_VERSION: null }));
+}
 afterEach(() => {
   for (const name of MOCKED) vi.doUnmock(name);
   vi.resetModules();
@@ -163,19 +168,9 @@ const filled = (text: Record<Locale, string>) => each((locale) => text[locale].r
 const withText = parts.flatMap((part) => (part.text ? [{ ...part, text: filled(part.text) }] : []));
 
 describe("off", () => {
-  it("the switch, the version, the places and the days are empty", () => {
-    expect(PRIVACY_NOTICE_LIVE).toBe(false);
-    expect(NEXT_NOTICE_VERSION).toBeNull();
-    expect(LEGAL_TEXT_DAY).toBeNull();
-    expect(LEGAL_PLACES).toEqual({ line1: null });
-    expect(LEGAL_RECIPIENTS).toEqual(Object.fromEntries(LEGAL_RECIPIENT_NAMES.map((name) => [name, null])));
-    expect(LEGAL_COMPANIES).toEqual({ mailSender: null, mailbox: null });
-    expect(LEGAL_STEPS).toEqual(NO_STEPS);
-    expect(TERMS_STARTS).toEqual([]);
-  });
-
   it.each([["closed", "0"], ["open", "1"]])("every page is the page without the next texts, form %s", async (_name, open) => {
     vi.stubEnv("LEADS_ENABLED", open);
+    switchOff();
     const now = await render();
     vi.resetModules();
     vi.doMock("@/data/privacy-notice", async (original) => ({ ...(await original<object>()), PRIVACY_NOTICE: null }));
@@ -198,6 +193,7 @@ describe("off", () => {
    */
   it("the words of the published pages are the pinned ones", async () => {
     const fixture = path.join(root, "tests/fixtures/legal-pages-text.json");
+    switchOff();
     const now = await render(PINNED);
     const seen = Object.fromEntries(PINNED.map((name) => [name, Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [
       locale,
@@ -208,6 +204,7 @@ describe("off", () => {
   }, 60_000);
 
   it("days and places alone show nothing", async () => {
+    switchOff();
     const now = await render(["terms", "motion", "braavolabs"]);
     vi.useRealTimers();
     switchOn(ALL_STEPS, FIRST, { line1: PLACE }, startsOf(ALL_STEPS), false);
@@ -419,6 +416,7 @@ const start = (name: "applies" | "earlier", locale: Locale, from: string) => esc
 
 describe("the terms until the new ones apply", () => {
   it("the page says from when they apply, and holds the published terms word for word", async () => {
+    switchOff();
     const before = (await render(["terms"])).terms;
     switchOn(NO_STEPS);
     const { terms } = await render(["terms"]);
@@ -699,6 +697,7 @@ describe("the wording", () => {
   it("every published form is on a page today, and with the switch on none of them is left", async () => {
     vi.stubEnv("LEADS_ENABLED", "1");
     const names = Object.keys(WORDED) as PageName[];
+    switchOff();
     const published = await render(names);
     // The list of earlier versions and the earlier terms keep the words of their day.
     const own = (html: string) => html.replace(/<details class="mt-4">[\s\S]*?<\/details>/g, "").replace(EARLIER, "");

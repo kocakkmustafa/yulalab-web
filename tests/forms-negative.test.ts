@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV,

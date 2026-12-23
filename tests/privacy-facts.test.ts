@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { MAIL_PROVIDER } from "@/data/mail-provider-switch";
 import { MOTION_CONSENT_ENDPOINT } from "@/data/motion-consent-config";
 import { NEXT_RECIPIENTS, PRIVACY_PERIODS, PRIVACY_RECIPIENTS, PUBLISHED_RECIPIENTS } from "@/data/privacy-facts";
 import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
@@ -81,9 +82,10 @@ describe("the periods a notice names are the periods of the code", () => {
 
 describe("the recipients a notice names are the recipients of the code", () => {
   it("the sender of mail", () => {
-    for (const recipients of [PUBLISHED_RECIPIENTS, NEXT_RECIPIENTS]) expect(recipients.mailSender).toBe("Twilio SendGrid");
+    for (const recipients of [PUBLISHED_RECIPIENTS, NEXT_RECIPIENTS]) expect(recipients.mailSender).toBe({ sendgrid: "Twilio SendGrid", google: "Google Workspace" }[MAIL_PROVIDER]);
     const hosts = [...read("src/server/mail-sendgrid.ts").matchAll(/fetchImpl\("https:\/\/([^/"]+)/g)].map((match) => match[1]);
     expect(hosts).toEqual(["api.sendgrid.com"]);
+    // The addresses of the other sender: mail-google-texts.test.tsx.
   });
 
   it("one switch picks the list", () => {
