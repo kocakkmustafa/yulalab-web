@@ -554,7 +554,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # typeface files, content hash in the name). Nothing else changed; not a founder or legal approval
     # (35e4b448… → 8e093678…, `shasum -a 256`).
     # YL-041 (2026-12-23): both changes joined on main (bddedbcd… → a954944d…, `shasum -a 256`); not a founder or legal approval.
-    "next.config.mjs": "a954944d22c5e430f6e6bcb3cbf31c2bb3957b16785214f91359889187bb7870",
+    # YL-041 (2026-12-23, night order): turbopack.resolveAlias, in the browser files only: the small formatter of our own in place of the full message parser; no header, redirect or other option changed
+    # (a954944d… → 316eac7e…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "316eac7e2547bc2df4dea940ecf1812d25de036ee086d79d0c2205e00ade0403",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -579,7 +581,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041 (2026-12-22, item brief YL-041): the root layout hands the browser only SHELL_MESSAGE_PATHS; sections add their own texts
     # (5a2f0d8b… → 0e070aac…, `shasum -a 256`); founder approval it is NOT.
     # YL-041 (2026-12-23): both changes joined on main (8b9ed3ad… → e7f8ada3…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/layout.tsx": "e7f8ada36890a5a85ce31f48d5ffaa1fed02fc4acd8c55092e19c8eb727e46e8",
+    # YL-041 (2026-12-23, night order): <StructuredData> in place of <JsonLd>: the same script in the HTML, no second copy in the page data
+    # (e7f8ada3… → e546a43b…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/layout.tsx": "e546a43bebf98b55a1718efd45a68f9ea4be6794241949223c5bccc14d9af383",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
@@ -599,7 +603,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-253 (2026-12-16, Yulalab Orchestration emri WEB-253 d): yalniz yorum, 43 kod noktasinin yigin sonundaki `monospace`a dusmesi bilincli fark diye yazildi; kural degismedi (4e5b190a… → 05c32ef0…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # YL-041b (2026-12-22, item brief YL-041): the same Hanken Grotesk faces next/font emitted, now with files from public/brand/fonts, and the class font-hanken; no other rule changed
     # (05c32ef0… → c43a8350…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/globals.css": "c43a8350a6543117f16751850873b05f8e18cdde4aaf39983157e4a50764069b",
+    # YL-041 (2026-12-23, night order): names (@utility home-...) for lists of utilities the home scenes repeat; same declarations, no other rule changed
+    # (c43a8350… → dfcb2a9a…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/globals.css": "dfcb2a9a4f6691d7a657f2c0085ef3112f631de101ed6530052614e37706724e",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
