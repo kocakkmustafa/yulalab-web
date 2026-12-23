@@ -29,14 +29,15 @@ const COMMAND = [
   "teste|trage|vergiss|nimm|hilf|sprich|fordere|installiere|speichere|füge|bewahre|überprüfe|antworte|klatsche?|schalte|übe",
   "registriere|führe|lege|genehmige|lehne|nenne|aktualisiere|deinstalliere|wiederhole|beantrage|stimme (?:zu|ab|deine)",
   "spiele? (?:mit|die|den|das|eine?n?|zu)|versuche? (?:es|noch|erneut|eine?n?)|vergleiche (?:die|den|das|antworten)",
-  "besuche? (?:uns|unsere?n?|die|das)|frage? (?:uns|die|den|nach)|folge? (?:uns|der|dem|den)|stelle? (?:das|die|den|eine?|sicher)",
+  "besuche? (?:uns|unsere?n?|die|das)|frage? uns|folge? uns|stelle? sicher",
+  "(?<=^|(?:und|oder|bitte|dann) |[.!?:;„] ?)(?:frage?|folge?|stelle?) (?:das|die|den|dem|der|eine?n?|nach)",
   "(?:schreibt|fragt|folgt|schickt|besucht|kontaktiert) uns",
 ].join("|");
 const find = (words: string, text: string) => [...text.matchAll(new RegExp(`(?<!\\p{L})(?:${words})(?![\\p{L}-])`, "giu"))];
-/** "Wie kündige ich ..." and "Ich nutze ..." are no commands: a command does not share its sentence with "ich". */
+/** "Wie kündige ich ..." and "Ich nutze ..." are no commands: a command does not share its sentence with "ich"; the tab „Ich“ of LifeOS does not count. */
 const duForms = (text: string): string[] => [
   ...find(`${PRONOUN}|${VERB}`, text).map(([word]) => word),
-  ...text.split(/(?<=[.!?;:])\s/).filter((part) => find("ich", part).length === 0).flatMap((part) => find(COMMAND, part).map(([word]) => word)),
+  ...text.split(/(?<=[.!?;:])\s/).filter((part) => find("(?<!„)ich", part).length === 0).flatMap((part) => find(COMMAND, part).map(([word]) => word)),
 ];
 
 function strings(value: unknown, place: string): Text[] {
@@ -118,12 +119,14 @@ describe("German says Sie", () => {
       "Produkte, die du nutzen kannst", "Schreib uns.", "Deine Daten bleiben auf deinem Gerät.", "Wähle eine Karte.",
       "Öffne den Link und bestätige ihn.", "Könnt ihr euch anmelden?", "„Bereite eine Woche Beiträge vor.“", "Was ihr könnt: ihr habt die Wahl.",
       "Besuche unsere Website.", "Frage uns per E-Mail.", "Stelle das Tempo ein.", "Genehmige den Schritt.", "Tipp mit.", "Schreibt uns.", "Übe jeden Tag.",
+      "Öffne in LifeOS den Tab „Ich“ (Einstellungen).", "Öffnen Sie die App und stelle das Tempo ein.",
     ]) expect(duForms(text), text).not.toEqual([]);
     for (const text of [
       "Produkte, die Sie nutzen können", "Schreiben Sie uns.", "Ihre Daten bleiben auf Ihrem Gerät.", "Frage", "Die App und ihr Umfang",
       "Bitte wählen Sie einen Zeitpunkt.", "Eine Woche Beiträge für unseren Launch vorbereiten.", "Suche", "Individuum",
       "Zu viele Versuche. Versuchen Sie es später erneut.", "drei Vergleiche", "Leertaste, Klick oder Touch", "Wie kündige ich mein Abonnement?",
       "Wenn ich mein Konto lösche, was passiert?", "Ich habe den Hinweis gelesen und bestätige das.", "Bitte uns per E-Mail schreiben.", "Öffnet einen E-Mail-Entwurf",
+      "Das ist keine Folge der Löschung.", "Die Frage nach Ihrem Geburtsjahr erscheint einmal.", "An dieser Stelle die Datei ablegen.",
     ]) expect(duForms(text), text).toEqual([]);
   });
 });
