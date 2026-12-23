@@ -333,6 +333,12 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   const journeyReturn = useRef<JourneyHistory | null>(null);
   const returnRestored = useRef(false);
   const openedWithout3d = useRef(false);
+  /** A phone held sideways gets the plain page. Turned back, the opening has been seen: no card, no entrance again. */
+  const turned = useRef(false);
+  /** Visible time the card has had, so a card cut off by turning the phone goes on where it was. */
+  const cardTime = useRef(0);
+  /** The card has run to its end. */
+  const cardOver = useRef(false);
   const skipLoader = useCallback(() => {
     loaderSkipRef.current = true;
   }, []);
@@ -385,7 +391,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     const frame = requestAnimationFrame(() => returnToLanguageList(rootRef.current?.querySelector<HTMLSelectElement>("header label select")));
     return () => cancelAnimationFrame(frame);
   }, [loaderVisible, mounted]);
-  const { progress, capture, scrollRange } = useExperienceProgress(timelineEnabled, journeyReturn.current !== null);
+  const { progress, capture, scrollRange } = useExperienceProgress(timelineEnabled, journeyReturn.current !== null || turned.current);
   // While the opening card covers the window, the rest of the page is covered too: no Tab goes there, only to the page's skip link. Set on the
   // elements themselves, not through React, so no other component is rendered again for it.
   const cardShown = mounted && loaderVisible && timelineEnabled && !capture.enabled;
@@ -603,12 +609,14 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       webgl !== "available" ||
       canvasFailed
     ) {
+      if (compactViewport) turned.current ||= cardOver.current;
+      else cardTime.current = 0;
       setLoaderVisible(false);
       setLoaderProgress(1);
       return;
     }
 
-    if (!capture.enabled && journeyReturn.current) {
+    if (!capture.enabled && (journeyReturn.current || turned.current)) {
       setLoaderVisible(false);
       setLoaderProgress(1);
       return;
@@ -622,7 +630,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
 
     let animationFrame = 0;
     let previousTimestamp: number | null = null;
-    let visibleElapsed = 0;
+    let visibleElapsed = cardTime.current;
     // Real visible time; "skip intro" never shortens the canvas time-out.
     let realElapsed = 0;
     let exitStartedAt: number | null = null;
@@ -637,6 +645,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       );
       visibleElapsed += frameDelta;
       realElapsed += frameDelta;
+      cardTime.current = visibleElapsed;
       if (loaderSkipRef.current) {
         // "Skip intro" only completes the drawing phase; the hold, the exit
         // and the scene hand-off below run exactly as without it.
@@ -678,6 +687,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
         return;
       }
 
+      cardTime.current = 0;
+      cardOver.current = true;
       setLoaderVisible(false);
     };
 
@@ -852,6 +863,9 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     // One batch: probe, opening card and mode switch land in the same commit,
     // so there is no frame with the journey tree but no card (or a blank page).
     const probed = probeCapabilities();
+    turned.current = false;
+    cardOver.current = false;
+    cardTime.current = 0;
     setWebgl(probed.webgl);
     setTier(probed.tier);
     if (probed.webgl === "available" && !reducedMotion && !compactViewport) {
@@ -904,7 +918,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   // between the loader and the first lens frame closes (the lens needs ~0.35 s to show).
   const sceneOpened = capture.enabled ? !capture.loader : !loaderVisible || loaderProgress >= LOADER_OPEN_PROGRESS;
   const openingStage =
-    !mounted || capture.enabled || journeyReturn.current !== null || useStatic
+    !mounted || capture.enabled || journeyReturn.current !== null || turned.current || useStatic
       ? "settled"
       : loaderVisible
         ? "loading"

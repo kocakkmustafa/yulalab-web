@@ -60,6 +60,7 @@ Built for YL-043, tested in `tests/yl043b-opening-for-everyone.test.tsx`; the br
 - A control that disappears when it is pressed hands its focus on: sound question to the sound button, reset to the emblem.
 - While the opening card covers the window, the rest of the page is `inert` except its skip link, so Tab cannot go behind the card.
 - A language chosen by keyboard opens the new page with the focus on the language list again, once the card has left.
+- A phone turned sideways and back does not get the opening card a second time.
 
 ## What the measurement itself had wrong
 

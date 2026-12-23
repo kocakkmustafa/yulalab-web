@@ -329,3 +329,34 @@ it("without scripts a second skip link leads past the header of the opening", as
   expect(target.getAttribute("tabindex")).toBe("-1");
   expect(link.closest("noscript")!.parentElement!.closest("noscript")).toBeNull();
 });
+
+describe("a phone held sideways and back", () => {
+  it("after the opening: no second card, no second entrance", async () => {
+    Object.assign(view, { width: 390, height: 844 });
+    const { journey, find } = await open();
+    resize(844, 390);
+    await flush(200);
+    expect(find("[data-experience-static]")).toBeTruthy();
+    resize(390, 844);
+    for (let step = 0; step < 8; step += 1) {
+      await flush(50);
+      expect(find("[data-yula-loader]")).toBeNull();
+      expect([journey.dataset.loaderVisible, journey.dataset.openingStage]).toEqual(["false", "settled"]);
+    }
+  });
+  it.each([["not drawn yet", false], ["drawn", true]])("during the card, scene %s: it goes on where it was", async (_label, ready) => {
+    Object.assign(view, { width: 390, height: 844 });
+    const { journey } = await openCard();
+    if (ready) drawn();
+    await flush(2_000);
+    resize(844, 390);
+    await flush(200);
+    expect(journey.dataset.loaderVisible).toBe("false");
+    resize(390, 844);
+    await flush(100);
+    expect(journey.dataset.loaderVisible, "the card is not over").toBe("true");
+    drawn();
+    await flush(2_200);
+    expect(journey.dataset.loaderVisible).toBe("false");
+  });
+});
