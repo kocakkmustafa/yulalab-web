@@ -814,8 +814,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the NEXT_LOCALE cookie of an address redirect is
     # Secure in a production build (LOCALE_COOKIE_SECURE from src/i18n/routing.ts; 2 lines changed; on top of YL-SEC-01: d27c1020…df33 -> 96364014…0a94).
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
-    # YL-041l (2026-12-23, order of 19:30): the language list in the `link` response header is gone; every page has the same list in its HTML (c359961f… -> 4c6f75f3…, `shasum -a 256`); not a founder approval.
-    "src/middleware.ts": "4c6f75f3c0ce32c33aae1492ecc43f75ec24c0e7c187874f608c0669d784e083",
+    # YL-041l (2026-12-23, order of 19:30): the language list in the `link` response header is gone; every page for search engines has the same list in its HTML (c359961f… -> 6b0dd629…, `shasum -a 256`); not a founder approval.
+    "src/middleware.ts": "6b0dd629f1983f88c3825c364914f70fc84a208e1300403f025c4747babb4b6e",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
     # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.

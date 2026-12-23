@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // YL-041: our inline scripts stand in the HTML in full and once; React takes them over as they are.
+import { readFileSync } from "node:fs";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { act } from "@testing-library/react";
@@ -29,6 +30,10 @@ describe("inline scripts", () => {
     act(() => root?.unmount());
     root = undefined;
     document.body.innerHTML = "";
+  });
+
+  it("are written by a browser component: a server component would put the text into the page data as well", () => {
+    expect(readFileSync("src/components/common/InlineScript.tsx", "utf8")).toMatch(/^"use client";/);
   });
 
   it.each(SCRIPTS)("%s: in full in the HTML, nothing around it", (name, text) => {
