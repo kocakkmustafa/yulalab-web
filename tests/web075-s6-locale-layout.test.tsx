@@ -21,7 +21,6 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async ({ namespace }: { namespace: string }) => (key: string) => `${namespace}.${key}`,
 }));
 vi.mock("@/server/studio-surface", () => ({ studioEnabled: () => flags.studio }));
-vi.mock("@/components/layout/MotionProvider", () => ({ MotionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/theme/ThemeProvider", () => ({ ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/layout/PageTransition", () => ({ PageTransition: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/layout/Header", () => ({ Header: () => <header data-stub="header" /> }));
@@ -34,6 +33,7 @@ vi.mock("@/components/common/StructuredData", () => ({ StructuredData: () => nul
 import LocaleLayout, { generateMetadata, generateStaticParams } from "@/app/[locale]/layout";
 import { routing } from "@/i18n/routing";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
+import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
 
 const render = async (locale: string, studio = false) => {
   flags.studio = studio;
@@ -80,6 +80,12 @@ describe("locale layout", () => {
     vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", "1");
     expect(await headScript()).toContain("/api/field-speed");
     vi.unstubAllEnvs();
+  });
+
+  it("holds the mono typeface back in a script of its own in the head, before anything of the page (YL-041)", async () => {
+    const html = await render("ar");
+    expect(html.split(MONO_LATER_SCRIPT)).toHaveLength(2);
+    expect(html.slice(0, html.indexOf("</head>"))).toContain(`<script>${MONO_LATER_SCRIPT}</script>`);
   });
 
   it("leaves the page as it was while both switches are off, and brings the choice with either of them (YL-079)", async () => {

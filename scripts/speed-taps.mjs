@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+/**
+ * YL-041: how long the page takes to answer a tap or a key, measured on a built state without a phone.
+ * Used by .github/workflows/speed-compare.yml; docs/operations/speed-comparison.md.
+ *
+ *   node <new>/scripts/speed-taps.mjs --out <dir>     run inside a built state; writes <dir>/raw/<page>.json
+ *
+ * Real touches and keys through the browser's own protocol (not events made by a script), a phone-sized page, the
+ * processor slowed down four times as lighthouse.mjs does it. The number is the browser's Event Timing: from the touch
+ * to the next frame on the screen, the same figure INP is made of. A visit counts as its slowest interaction.
+ * It is a laboratory value: no visitor, no real phone, and only the actions in SCENARIOS. No form is sent.
+ *
+ * A visit that breaks off is written with `inp: null` and the reason; speed-compare.mjs then calls the run incomplete.
+ */
+import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** Event Timing reports nothing shorter. An action without a report was at most this long. */
+const SHORTEST_MS = 16;
+const SLOWDOWN = 4;
+const PORT = 4193;
+
+// The home page with the 3D opening on has a menu of its own (<details>); every other page has the drawer.
+const MENU = "header button[aria-controls='site-mobile-navigation']:visible, [data-yula-experience] header summary:visible";
+const DRAWER = "#site-mobile-navigation";
+const NAME = "main form input[name='name']";
+
+const openMenu = {
+  name: "open the menu",
+  run: async (page) => {
+    const menu = page.locator(MENU).first();
+    await menu.tap();
+    await page.waitForFunction(() => document.querySelector("#site-mobile-navigation[open], [data-yula-experience] header details[open]"));
+  },
+};
+const closeMenu = {
+  name: "close the menu",
+  run: async (page) => {
+    const drawer = page.locator(`${DRAWER}[open]`);
+    if (await drawer.count()) await drawer.locator("button.mm-close").tap();
+    else await page.locator(MENU).first().tap();
+    await page.waitForFunction(() => !document.querySelector("#site-mobile-navigation[open], [data-yula-experience] header details[open]"));
+  },
+};
+const changeLanguage = {
+  name: "change the language",
+  run: async (page) => {
+    const before = await page.evaluate(() => document.documentElement.lang);
+    await page.locator(`${DRAWER} select:has(option[value='de'])`).focus();
+    // The list of a phone is drawn by its system, outside the page; a key changes the value inside the page.
+    await page.keyboard.press("ArrowDown");
+    await page.waitForFunction((lang) => document.documentElement.lang !== lang, before);
+  },
+};
+
+export const SCENARIOS = [
+  {
+    asked: "/",
+    steps: [
+      {
+        name: "tap during loading",
+        // As soon as anything is on the screen, wherever the page is with its scripts; the title is no link.
+        early: true,
+        run: async (page) => {
+          const box = await page.locator("main h1").first().boundingBox();
+          // The older state hides the title behind the opening card at this moment; then the card is touched.
+          await page.touchscreen.tap(box ? box.x + 10 : 20, box ? box.y + 10 : 400);
+        },
+      },
+      openMenu, closeMenu,
+    ],
+  },
+  { asked: "/en/lab", steps: [openMenu, closeMenu] },
+  {
+    asked: "/contact",
+    steps: [
+      { name: "tap the name field", run: async (page) => { await page.locator(NAME).tap(); await page.waitForFunction((s) => document.activeElement === document.querySelector(s), NAME); } },
+      { name: "type in the name field", run: async (page) => { await page.keyboard.type("Ada", { delay: 120 }); await page.waitForFunction((s) => document.querySelector(s).value === "Ada", NAME); } },
+    ],
+  },
+  { asked: "/projects", steps: [openMenu, changeLanguage] },
+];
+
+/** Entries of the browser -> the slowest interaction in ms. */
+export function slowestInteraction(entries) {
+  return Math.max(SHORTEST_MS, ...entries.filter((e) => e.interactionId > 0).map((e) => e.duration));
+}
+
+/** `counted`: the browser's own count of interactions. Fewer than planned = a touch never arrived. */
+export function readVisit(asked, { actions, planned, counted, shown }) {
+  const done = actions.map(({ name, entries }) => ({ name, ms: slowestInteraction(entries) }));
+  const complete = done.length === planned && counted >= planned;
+  return { asked, shown, inp: complete ? Math.max(...done.map((a) => a.ms)) : null, actions: done };
+}
+
+async function visit(browser, devices, { asked, steps }) {
+  const context = await browser.newContext({ ...devices["Pixel 7"], locale: "tr-TR" });
+  const actions = [];
+  let shown = asked, counted = 0, reason;
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(30_000);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOWDOWN });
+    let entries = [];
+    // Handed out at once, so that a full page change loses none.
+    await page.exposeBinding("__speedTap", (_source, list) => { entries.push(...list); });
+    await page.addInitScript((durationThreshold) => {
+      const send = (list) => window.__speedTap(list.map((e) => ({ name: e.name, duration: e.duration, interactionId: e.interactionId ?? 0 })));
+      new PerformanceObserver((list) => send(list.getEntries())).observe({ type: "event", durationThreshold, buffered: true });
+      window.__speedPainted = new Promise((resolve) => {
+        new PerformanceObserver((list) => { if (list.getEntriesByName("first-contentful-paint").length) resolve(true); }).observe({ type: "paint", buffered: true });
+      });
+    }, SHORTEST_MS);
+    const early = steps[0].early === true;
+    await page.goto(`http://localhost:${PORT}${asked}`, { waitUntil: early ? "commit" : "load" });
+    if (early) await page.evaluate(() => window.__speedPainted);
+    else await page.waitForTimeout(2_500);
+    shown = new URL(page.url()).pathname;
+    for (const step of steps) {
+      entries = [];
+      await step.run(page);
+      // Two frames for the answer, then time for the browser to report it. After an early tap the page also finishes loading.
+      if (step.early) await page.waitForLoadState("load");
+      await page.waitForTimeout(step.early ? 2_500 : 1_000);
+      actions.push({ name: step.name, entries });
+    }
+    counted = await page.evaluate(() => performance.interactionCount ?? 0);
+  } catch (error) {
+    reason = String(error?.message ?? error).split("\n")[0];
+  } finally {
+    await context.close();
+  }
+  const result = readVisit(asked, { actions, planned: steps.length, counted, shown });
+  return result.inp === null ? { ...result, reason: reason ?? `the browser counted ${counted} of ${steps.length} interactions` } : result;
+}
+
+async function main() {
+  const at = process.argv.indexOf("--out");
+  if (at < 0 || !process.argv[at + 1]) throw new Error("--out <dir> is missing");
+  const raw = path.join(path.resolve(process.argv[at + 1]), "raw");
+  mkdirSync(raw, { recursive: true });
+  const { chromium, devices } = await import("@playwright/test");
+  const server = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "start", "-p", String(PORT)], { stdio: "ignore" });
+  let browser;
+  try {
+    for (const end = Date.now() + 60_000; ; await new Promise((r) => setTimeout(r, 500))) {
+      const up = await fetch(`http://localhost:${PORT}/en`, { redirect: "manual" }).then((r) => r.status < 500, () => false);
+      if (up) break;
+      if (Date.now() > end) throw new Error("server not ready");
+    }
+    // The Chrome of the machine, the one lighthouse.mjs uses.
+    browser = await chromium.launch({ channel: "chrome" });
+    for (const scenario of SCENARIOS) {
+      const result = await visit(browser, devices, scenario);
+      writeFileSync(path.join(raw, `${scenario.asked.replace(/\W+/g, "") || "root"}.json`), JSON.stringify(result, null, 2) + "\n");
+      console.log(`${scenario.asked}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}`).join(", ")}`);
+    }
+  } finally {
+    await browser?.close();
+    server.kill("SIGTERM");
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

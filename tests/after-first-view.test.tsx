@@ -1,16 +1,12 @@
 // @vitest-environment jsdom
 // YL-041b: motion code the first view does not need waits until the page has loaded and is idle, or the
-// visitor acts. Fake timers drive the wait; the real framer-motion decides what a page change looks like.
+// visitor acts. Fake timers drive the wait.
 import { startTransition, useState } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const asked = vi.hoisted(() => ({ features: 0, lenis: 0, pathname: "/lab" }));
+const asked = vi.hoisted(() => ({ lenis: 0, pathname: "/lab" }));
 // Counted where the loader takes the module's content: a mock's factory runs only once per file.
-vi.mock("@/lib/motion-features", async () => {
-  const { domAnimation } = await import("framer-motion");
-  return { get default() { asked.features++; return domAnimation; } };
-});
 vi.mock("lenis", () => {
   class Lenis { destroy() {} }
   return { get default() { asked.lenis++; return Lenis; } };
@@ -34,7 +30,7 @@ const settle = () => act(async () => { for (let i = 0; i < 20; i++) await new Pr
 
 beforeEach(() => {
   vi.resetModules();
-  asked.features = asked.lenis = 0;
+  asked.lenis = 0;
   asked.pathname = "/lab";
   ready = "interactive";
   idle = [];
@@ -129,17 +125,6 @@ describe("afterFirstView", () => {
 });
 
 describe("motion code of the site", () => {
-  it("the animation features are not asked for before the first view is done", async () => {
-    const { MotionProvider } = await import("@/components/layout/MotionProvider");
-    render(<MotionProvider><p>page</p></MotionProvider>);
-    await settle();
-    expect(asked.features).toBe(0);
-    load();
-    runIdle();
-    await settle();
-    expect(asked.features).toBe(1);
-  });
-
   it("smooth scrolling is not asked for before the first view is done, and is dropped if the page goes away", async () => {
     const { startSiteSmoothScroll } = await import("@/lib/smooth-scroll");
     const stopFirst = startSiteSmoothScroll();
@@ -159,47 +144,26 @@ describe("motion code of the site", () => {
     stop();
   });
 
-  it.each([
-    ["the features arrive between the press and the new page", true],
-    ["the features and the new page arrive together", false],
-  ])("%s: the old page goes, the new one is shown", async (_, featuresFirst) => {
-    const { MotionProvider } = await import("@/components/layout/MotionProvider");
+  it("a page change needs no motion code: the press starts the fade, the new page is shown at once", async () => {
     const { PageTransition } = await import("@/components/layout/PageTransition");
     function Site() {
       const [page, setPage] = useState("old page");
       // As Next's router does it: the new route is a transition.
       const go = () => startTransition(() => { asked.pathname = "/notes"; setPage("new page"); });
-      return <MotionProvider><button onClick={go}>router</button><PageTransition><Anchor href="/notes">{page}</Anchor></PageTransition></MotionProvider>;
+      return <><button onClick={go}>router</button><PageTransition><Anchor href="/notes">{page}</Anchor></PageTransition></>;
     }
     const keepHere = (event: Event) => event.preventDefault(); // jsdom cannot navigate
     document.addEventListener("click", keepHere);
     render(<Site />);
     const link = screen.getByText("old page");
-    fireEvent.pointerDown(link); // the press asks for the features
+    fireEvent.pointerDown(link);
     fireEvent.click(link, { button: 0 });
-    if (featuresFirst) await settle();
-    else await import("@/lib/motion-features");
+    expect(link.parentElement!.style.opacity).toBe("0");
     fireEvent.click(screen.getByText("router"));
-    await settle();
-    expect(asked.features).toBe(1);
-    await vi.waitFor(() => expect(screen.queryByText("old page")).toBeNull(), { timeout: 8_000 });
-    await vi.waitFor(() => expect(screen.getByText("new page").parentElement!.style.opacity).not.toBe("0"), { timeout: 8_000 });
-    document.removeEventListener("click", keepHere);
-  }, 20_000);
-
-  it("a page change before the features have arrived shows the new page and lets the old one go", async () => {
-    const { MotionProvider } = await import("@/components/layout/MotionProvider");
-    const { PageTransition } = await import("@/components/layout/PageTransition");
-    const tree = (text: string) => <MotionProvider><PageTransition><p>{text}</p></PageTransition></MotionProvider>;
-    const view = render(tree("old page"));
-    await settle();
-    asked.pathname = "/notes";
-    view.rerender(tree("new page"));
-    await settle();
-    expect(asked.features).toBe(0);
     expect(screen.queryByText("old page")).toBeNull();
-    const shown = screen.getByText("new page");
-    expect(shown.parentElement!.dataset.routeEntry).toBe("nav");
-    expect(shown.parentElement!.style.opacity).not.toBe("0");
+    const shown = screen.getByText("new page").parentElement!;
+    expect(shown.style.opacity).toBe("1");
+    expect(shown.dataset.routeEntry).toBe("nav");
+    document.removeEventListener("click", keepHere);
   });
 });

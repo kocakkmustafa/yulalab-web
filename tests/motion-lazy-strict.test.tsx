@@ -1,14 +1,9 @@
-// @vitest-environment jsdom
-// WEB-008 P4-a: framer-motion runs through LazyMotion (domAnimation, strict) with the
-// minimal `m` components; the full `motion` bundle is no longer imported anywhere in src.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+// WEB-008 P4-a: the full `motion` bundle of framer-motion is imported nowhere in src.
+// YL-041: and no page loads the library at all. All it did on a page was one fade (PageTransition), which is a CSS
+// transition now; it cost script before the first view and 19 KB more after it.
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { domAnimation, domMax, m, motion } from "framer-motion";
-import { MotionProvider } from "@/components/layout/MotionProvider";
-
-afterEach(cleanup);
+import { describe, expect, it } from "vitest";
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -18,7 +13,33 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-describe("framer-motion via LazyMotion", () => {
+const named = (file: string) =>
+  [...readFileSync(file, "utf8").matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']/g)].map((m) => m[1]!);
+
+function resolve(from: string, name: string): string | undefined {
+  const base = name.startsWith("@/") ? path.join("src", name.slice(2)) : name.startsWith(".") ? path.join(path.dirname(from), name) : undefined;
+  if (!base) return undefined;
+  return [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")].find((f) => existsSync(f) && statSync(f).isFile());
+}
+
+/** Everything the pages import, directly or through other files, also on demand. */
+function reachedFromPages() {
+  const seen = new Set<string>();
+  const next = sourceFiles("src/app");
+  while (next.length) {
+    const file = next.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    if (!/\.tsx?$/.test(file)) continue;
+    for (const name of named(file)) {
+      const found = resolve(file, name);
+      if (found) next.push(found);
+    }
+  }
+  return [...seen];
+}
+
+describe("framer-motion", () => {
   it("no src file imports the full `motion` component or uses `motion.`", () => {
     const offenders = sourceFiles("src").filter((file) => {
       const text = readFileSync(file, "utf8");
@@ -28,49 +49,10 @@ describe("framer-motion via LazyMotion", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the provider keeps reducedMotion=user and strict domAnimation, not domMax", () => {
-    const text = readFileSync("src/components/layout/MotionProvider.tsx", "utf8");
-    expect(text).toContain('"use client"');
-    expect(text).toContain('reducedMotion="user"');
-    // WEB-008: the features load as their own chunk (async loader), not in the first-load JS.
-    expect(text).toMatch(/<LazyMotion features=\{loadMotionFeatures\} strict>/);
-    expect(text).toMatch(/const importMotionFeatures = \(\) => import\("@\/lib\/motion-features"\)\.then\(\(mod\) => mod\.default\);/);
-    // YL-041b: and only once the first view is done; the behaviour is in tests/after-first-view.test.tsx.
-    expect(text).toMatch(/afterFirstView\(\(\) => importMotionFeatures\(\)\.then\(resolve, reject\)\);/);
-    expect(text.match(/importMotionFeatures\(\)/g)).toHaveLength(1);
-    expect(text).not.toMatch(/import[^;]*\bdomAnimation\b[^;]*from\s*["']framer-motion["']/);
-    expect(text).not.toMatch(/import[^;]*\bdomMax\b/);
-    expect(text).not.toMatch(/features=\{domMax\}/);
-  });
-
-  it("the lazily loaded feature chunk is exactly domAnimation, not domMax", async () => {
-    const features = (await import("@/lib/motion-features")).default;
-    expect(features).toBe(domAnimation);
-    expect(features).not.toBe(domMax);
-  });
-
-  it("the locale layout uses the provider and no longer imports framer-motion directly", () => {
-    const text = readFileSync("src/app/[locale]/layout.tsx", "utf8");
-    expect(text).toContain("<MotionProvider>");
-    expect(text).not.toContain("framer-motion");
-  });
-
-  it("a minimal `m` component renders inside the provider", () => {
-    render(
-      <MotionProvider>
-        <m.div data-testid="minimal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
-      </MotionProvider>,
-    );
-    expect(screen.getByTestId("minimal")).toBeTruthy();
-  });
-
-  it("strict mode rejects a full `motion` component inside the provider", () => {
-    expect(() =>
-      render(
-        <MotionProvider>
-          <motion.div />
-        </MotionProvider>,
-      ),
-    ).toThrow(/LazyMotion/);
+  it("no page reaches the library, neither at once nor on demand", () => {
+    const files = reachedFromPages();
+    // The walk really goes through the site: parts of the layout, and one that is only imported on demand.
+    for (const file of ["src/components/layout/PageTransition.tsx", "src/components/layout/SiteEffects.tsx", "src/components/experience/SceneHost.tsx"]) expect(files).toContain(file);
+    expect(files.filter((file) => /\.tsx?$/.test(file) && named(file).some((name) => /^(framer-motion|motion)(\/|$)/.test(name)))).toEqual([]);
   });
 });
