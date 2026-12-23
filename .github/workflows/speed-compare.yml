@@ -16,7 +16,9 @@ name: Speed comparison of two commits (manual, read-only)
 # With journey_pages = 1 (YL-104) one commit is measured against itself: "old" is built with the new look of the product
 # list off, "new" with it on; the scroll scene and the 3D opening stay off, so there is one job, on /projects in three languages.
 #
-# A limit that is not met does not turn the run red, it is written into the table; a missing run does.
+# The run is red when a run is missing, when a limit is not met in the new state, or when the first view of a page is not decided.
+# The largest paint on the phone is judged by "applied" and "http2"; the modelled one (HTTP/1.1) is only shown beside them. The table
+# is written in every case.
 # Manual trigger only, no secret, read-only. It builds and measures; it deploys nothing.
 #
 # old_commit default: the last main before #375 (2026-12-17), the first change that counts for YL-041.
