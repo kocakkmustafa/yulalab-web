@@ -68,8 +68,9 @@ function withoutDeletionForm(html, url) {
 /**
  * Problems of one built page. Every rule reads the HTML as a visitor without script gets it.
  * `preview`: a preview build puts noindex on every page (YL-031), so the rule is off only there.
+ * `demo`: a product page (YL-039, cloudflare-turkish-address.mjs), whose demo has fields that send nothing.
  */
-export function turkishPageProblems(html, url, { contact = "main", preview = false } = {}) {
+export function turkishPageProblems(html, url, { contact = "main", preview = false, demo = false } = {}) {
   const out = [];
   html = withoutDeletionForm(html, url);
   const visible = html.replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, "");
@@ -91,7 +92,8 @@ export function turkishPageProblems(html, url, { contact = "main", preview = fal
   // Nothing that belongs to one visitor, one answer or a closed surface.
   // (The language and theme menus in the header and footer are plain <select>s and hold no visitor data.)
   const markup = html.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, "");
-  need(!/<(?:form|input|textarea|iframe)\b|\s(?:formaction|contenteditable)=/i.test(markup) && !/<select\b/i.test(main), "holds a form");
+  need(demo ? !/<(?:form|iframe)\b|\sformaction=/i.test(markup)
+    : !/<(?:form|input|textarea|iframe)\b|\s(?:formaction|contenteditable)=/i.test(markup) && !/<select\b/i.test(main), "holds a form");
   need(!/\snonce=/i.test(html), "holds a per-answer nonce");
   // Next's inline page data writes & as &; addresses may be percent-encoded.
   const plain = html.replace(/\\u0026|&amp;/gi, "&").replace(/%2f/gi, "/").replace(/%40/g, "@");
@@ -105,7 +107,7 @@ export function turkishPageProblems(html, url, { contact = "main", preview = fal
 }
 
 // React does not own the links, so they would stay, for the wrong page, after a move without a full load.
-const LEAVE = "(()=>{const p=location.pathname,n=document.currentScript.parentNode,"
+export const LEAVE = "(()=>{const p=location.pathname,n=document.currentScript.parentNode,"
   + "t=setInterval(()=>{if(location.pathname!==p){n.remove();clearInterval(t)}},200)})()";
 
 /**

@@ -3,6 +3,7 @@ import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, re
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../scripts/cloudflare-static-answers.mjs";
@@ -45,6 +46,11 @@ beforeEach(() => {
   write(".open-next/assets/en.html", "<html></html>");
   for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`.open-next/assets/${READY_DIR}${url}.html`, "<html></html>");
   write(`.open-next/${TR}`, JSON.stringify({ html: "<html></html>" }));
+  const legal = "<html><body></body></html>"; // YL-039: the page of the Worker and the file made from it
+  for (const [i, url] of turkishAddresses().entries()) {
+    write(`.open-next/cache/b1/route-cache/APP_PAGE/l${i}/$/tr${url}.cache`, JSON.stringify({ html: legal }));
+    write(`.open-next/assets${url}.html`, withLanguageLine(legal, url));
+  }
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`.open-next/${ROBOTS}`, JSON.stringify({ body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
@@ -201,7 +207,7 @@ describe("the signature", () => {
 
   it("through the command: signed is exit 0, a wrong signature or a rehearsal is not", () => {
     // The tool reads the checkout it lies in, so it is put into the made-up one, together with the made-up key.
-    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-turkish-pages.mjs", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs"]) {
+    for (const f of ["scripts/cloudflare-profile.mjs", "scripts/cloudflare-answer-rules.mjs", "scripts/cloudflare-static-answers.mjs", "scripts/cloudflare-turkish-address.mjs", "scripts/cloudflare-turkish-pages.mjs", "scripts/ops/release-list.mjs", "scripts/ops/output-files.mjs"]) {
       mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
       copyFileSync(path.join(root, f), path.join(dir, f));
     }
@@ -216,6 +222,16 @@ describe("the signature", () => {
     head = git("rev-parse", "HEAD");
     write(`${NEXT}/required-server-files.json`, JSON.stringify({ config: { env: { NEXT_PUBLIC_W8_EXPERIENCE: "1", YULA_BUILD_SHA: head } } }));
     write(RECORD, buildRecord(dir, head));
+    // The line above a Turkish file is a function as text. vitest rewrites that text, so plain Node writes the files here, as in a real build.
+    const again = `import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+      import { turkishAddresses, withLanguageLine } from "./scripts/cloudflare-turkish-address.mjs";
+      const cache = ".open-next/cache/b1/route-cache/APP_PAGE/";
+      const all = readdirSync(cache, { recursive: true });
+      for (const url of turkishAddresses()) {
+        const entry = all.find((f) => f.endsWith("/$/tr" + url + ".cache"));
+        writeFileSync(".open-next/assets" + url + ".html", withLanguageLine(JSON.parse(readFileSync(cache + entry, "utf8")).html, url));
+      }`;
+    execFileSync(process.execPath, ["--input-type=module", "-e", again], { cwd: dir });
     const run = (...args: string[]) => spawnSync(process.execPath, [path.join(dir, "scripts/ops/release-list.mjs"), ...args], { encoding: "utf8" });
     const outside = mkdtempSync(path.join(tmpdir(), "yl084-out-"));
     try {
