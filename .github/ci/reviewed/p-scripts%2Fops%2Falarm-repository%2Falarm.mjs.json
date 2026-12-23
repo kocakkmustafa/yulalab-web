@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/alarm-repository/alarm.mjs",
   "publishedSha256": null,
-  "candidateSha256": "8c749c22bc22773e07fc92d65136d3b96413ae25f7b07b8a26d62d3722f06d54",
+  "candidateSha256": "3edaae7a7bc30b62cf500a20db0fca88b95cfd7e2ea7f73b727f20ccfcc5dde9",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off)"
+  "reason": "YL-077/078: job ages, one alarm per event (off), control error at server start (off) the tool starts under tsx: no top-level await in the alarm script, same exit codes"
 }
