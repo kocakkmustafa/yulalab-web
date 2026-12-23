@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": ".github/ci/install-chromium.sh",
+  "publishedSha256": null,
+  "candidateSha256": "41345cb55364eeb679ab869817775ad84910330bf5d15d9b921795f93466b56f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "batch 65: joined on main fa0f5c53"
+}
