@@ -1,8 +1,9 @@
 name: Opening rehearsal of one commit (made-up people, read-only)
 # YL-080. Builds the given commit with the 3D opening, every form, the count and the speed measurement on, and once more
 # with the forms closed, then walks the opening day and its closing: scripts/ops/rehearsal/, docs/operations/opening-rehearsal.md.
+# A third build has the other mail sender, for the act in which it takes over with mails in the queue.
 #
-# Nothing can be reached but this machine: site, browser, PostgreSQL and the pretended mail provider run in a network
+# Nothing can be reached but this machine: site, browser, PostgreSQL and the two pretended mail senders run in a network
 # namespace of their own that has only the loopback device. There is no input for an address. Before that, installing and
 # building fetch packages and fonts as every other build here does.
 #
@@ -15,6 +16,12 @@ name: Opening rehearsal of one commit (made-up people, read-only)
         description: Commit to walk, full 40 characters (it must contain scripts/ops/rehearsal/)
         required: true
         type: string
+      sender:
+        description: Who sends the mails (commit = what src/data/mail-provider-switch.ts of that commit says)
+        required: true
+        default: commit
+        type: choice
+        options: [commit, google, sendgrid]
   pull_request:
     paths:
     - 'scripts/ops/rehearsal/**'
@@ -32,6 +39,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_BUILD_SHA: ${{ inputs.commit || github.event.pull_request.head.sha }}
+      MAIL_SENDER: ${{ inputs.sender || 'commit' }}
     defaults:
       run:
         shell: bash
@@ -65,14 +73,19 @@ jobs:
       run: pnpm install --frozen-lockfile
     - name: Install Chromium
       run: bash .github/ci/install-chromium.sh
-    - name: Two builds, forms open and forms closed
+    - name: Three builds, forms open, forms closed, and the other mail sender
       run: |
         set -euo pipefail
         tool() { node --import tsx scripts/ops/rehearsal/run.ts "$@"; }
         open="$(tool build)"; closed="$(tool build resting)"
         [ -n "$open" ] && [ -n "$closed" ] && [ "$open" != "$closed" ] || { echo "::error::no settings for the builds"; exit 1; }
+        tool sender "$MAIL_SENDER" | tee -a "$GITHUB_STEP_SUMMARY"
         cp -a . "$RUNNER_TEMP/resting"
+        cp -a . "$RUNNER_TEMP/other"
         mapfile -t settings <<< "$open"
+        env "${settings[@]}" pnpm build
+        cd "$RUNNER_TEMP/other"
+        tool sender other
         env "${settings[@]}" pnpm build
         cd "$RUNNER_TEMP/resting"
         mapfile -t settings <<< "$closed"
@@ -92,7 +105,7 @@ jobs:
           user="$1"; group="$2"; shift 2
           exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
         ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" YULA_BUILD_SHA="$YULA_BUILD_SHA" \
-          timeout --kill-after=60 40m node --import tsx scripts/ops/rehearsal/run.ts walk --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting"
+          timeout --kill-after=60 40m node --import tsx scripts/ops/rehearsal/run.ts walk --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting" --other "$RUNNER_TEMP/other"
     - name: Summary
       if: ${{ !cancelled() }}
       run: |
