@@ -87,7 +87,7 @@ put on a list of exceptions to get silence.
    `runbook.md` (section 4) and `docs/security/components-and-exceptions.md` (scheduled workflows).
 6. `tests/components-allowlist.test.ts` (list of scheduled workflows) and `tests/public-run-output.test.ts` (the print of
    `job-heartbeat.mjs`), then receipts and tree pin (`.github/ci/README.md`).
-7. Without this timer nobody warns before a record ends. `.github/workflows/record-dates.yml`, which this timer replaced,
+7. Without this timer nobody warns before a record ends. The workflow "Records that end soon", which this timer replaced,
    comes back from the git history, with its lines in the watcher, the alarm, the list of triggers, `settings.md`,
    `job-alarms.md`, `components-and-exceptions.md` and the tests.
 
