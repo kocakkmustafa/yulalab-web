@@ -6,7 +6,7 @@ import { TURKISH_STATIC_PAGES, turkishPageProblems } from "../scripts/cloudflare
 // HTTP, no script). tests/cloudflare-turkish-pages.test.ts covers the list and each rule on its own.
 
 const get = { maxRedirects: 0 };
-// CI job leads-open-e2e: a build with the forms open; the two deletion pages must then hold their empty form.
+// By hand on a build with LEADS_ENABLED=1: the two deletion pages then hold their form. CI does that in deletion-form.spec.ts.
 const formsOpen = process.env.LEADS_ENABLED === "1";
 
 for (const [url, contact] of Object.entries(TURKISH_STATIC_PAGES)) {

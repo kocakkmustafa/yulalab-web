@@ -13,11 +13,11 @@ type Ask = (url: string, headers?: Record<string, string>, method?: string) => P
 const own = turkishAddresses();
 const products = [...TURKISH_GROUPS.products];
 const { redirectsFile } = await generate();
-const old = oldAddresses(redirectsFile, own);
+const old: { from: string; to: string; status: number }[] = oldAddresses(redirectsFile, own);
 const FILE = { "cf-cache-status": "HIT", "cache-control": "public, max-age=0, must-revalidate" };
 
 /** The asset layer of the switched-on build, with nothing behind it. */
-const good: Ask = async (url) => {
+const good: Ask = async (url): Promise<Answer> => {
   const { pathname } = new URL(url, "https://x");
   const moved = old.find((o) => o.from === pathname);
   if (moved) return { status: moved.status, headers: { location: moved.to }, body: "" };

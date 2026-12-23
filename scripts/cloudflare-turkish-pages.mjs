@@ -76,7 +76,7 @@ function withoutDeletionForm(markup, product) {
   const [, before, open, inside, after] = /^([\s\S]*?)(<form\b[^>]*>)([\s\S]*?)<\/form>([\s\S]*)$/i.exec(main) ?? [];
   const fields = inside?.match(/<input\b[^>]*>/gi) ?? [];
   if (fields.length !== 1 || !isTag(open, FORM_TAG) || !isTag(fields[0], EMAIL_FIELD)) return null;
-  const box = before.slice(before.lastIndexOf("<div"));
+  const box = before.slice(before.lastIndexOf("<div", before.lastIndexOf("data-account-deletion-request=")));
   if (!/^<div\b[^>]*\sdata-account-deletion-request="true"/.test(box) || first(box, /^<div\b[^>]*\sdata-product="([^"]*)"/) !== product) return null;
   return markup.replace(main, () => before + inside.replace(fields[0], "") + after);
 }

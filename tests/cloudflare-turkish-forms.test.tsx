@@ -49,6 +49,8 @@ describe("the deletion pages while the forms are open", () => {
     expect(lifeos).toMatch(/<form /);
     expect(turkishPageProblems(lifeos, LIFEOS, open)).toEqual([]);
     expect(turkishPageProblems(withForm(MOTION, form("motion")), MOTION, open)).toEqual([]);
+    // The heading of the form may stand in a box of its own (LinkedHeading.tsx, new look of the content pages).
+    expect(turkishPageProblems(lifeos.replace(/<h3 [\s\S]*?<\/h3>/, (h3) => `<div data-linked-heading="">${h3}</div>`), LIFEOS, open)).toEqual([]);
     expect(Object.keys(DELETION_FORMS)).toEqual(Object.keys(TURKISH_STATIC_PAGES).filter((url) => url.startsWith("/delete-account/")));
   });
 
@@ -70,6 +72,7 @@ describe("the deletion pages while the forms are open", () => {
   it.each<[string, string, RegExp]>([
     ["no form at all", goodTurkishPage(LIFEOS), notItsOwn],
     ["the form of the other product", withForm(LIFEOS, form("motion")), notItsOwn],
+    ["a form outside its box", withForm(LIFEOS, /<form [\s\S]*<\/form>/.exec(form("lifeos"))![0]), notItsOwn],
     ["the form twice", withForm(LIFEOS, form("lifeos") + form("lifeos")), holds],
     ["a value in the field", lifeos.replace('name="email"', 'name="email" value="x"'), notItsOwn],
     ["a value without quotes", lifeos.replace('name="email"', 'name="email" value=x'), notItsOwn],
