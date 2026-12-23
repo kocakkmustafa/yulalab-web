@@ -273,7 +273,7 @@ describe("what stands outside the room's colours", () => {
     expect(Number(css?.[1])).toBeGreaterThan(cueEnd);
     expect(card?.[1], "the card before the scripts").toBe(css?.[1]);
   });
-  it("the emblem hint is drawn outside the overlay: text and ground are the theme's own pair", () => {
+  it("the emblem hint does not use the colours of the room: text and ground are the theme's own pair", () => {
     const rule = CSS.match(/\n\.glyphHint \{ width: fit-content;[^}]*\}/)![0];
     expect(rule).toContain("background: rgb(var(--yula-exp-rgb) / 0.6)");
     expect(rule).toContain("color: var(--yula-exp-fg)");

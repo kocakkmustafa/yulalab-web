@@ -153,3 +153,14 @@ it("in Arabic the scroll cue stands above the sound question while that is shown
   expect(to, "wide enough that the two no longer meet").toBeGreaterThanOrEqual(1700);
   expect(bottom, "the question ends 80 px above the edge").toBeGreaterThan(80);
 });
+
+it("the emblem and its reset come before the scroll cue for the keyboard, as they stand on the page", async () => {
+  const { find } = await open();
+  fireEvent.keyDown(find("[data-yula-glyph-control]"), { key: "ArrowRight" });
+  const places = [find("header a"), find("[data-yula-glyph-control]"), find("[data-yula-glyph-reset]"), find("[class*='scrollCue']")];
+  places.reduce((before, after) => {
+    expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    return after;
+  });
+  expect(CSS.match(/\n\.glyphControl \{[^}]*?z-index: (-?\d+)/)![1], "it covers nothing of the overlay").toBe("-1");
+});

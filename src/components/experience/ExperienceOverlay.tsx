@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- the reader displays the complete original development capture. */
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import NextLink from "next/link";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -35,6 +35,8 @@ type ExperienceOverlayProps = {
   soundEnabled: boolean;
   onSoundToggle: () => void;
   onLinearView: () => void;
+  /** The emblem's own controls. They stand above the hero's links, so they come before them for the keyboard too. */
+  emblem?: ReactNode;
 };
 
 type StageStyle = CSSProperties & {
@@ -491,6 +493,7 @@ export function ExperienceOverlay({
   soundEnabled,
   onSoundToggle,
   onLinearView,
+  emblem,
 }: ExperienceOverlayProps) {
   const [previewProduct, setPreviewProduct] = useState<ExperienceProduct | null>(null);
   const previewDismissPending = useRef(false);
@@ -590,6 +593,8 @@ export function ExperienceOverlay({
         <span>{copy.instruments.refraction} / {tier === "low" ? copy.instruments.off : <bdi>1.35</bdi>}</span>
         <span>{copy.instruments.product} / <bdi>{String(frame.productIndex + 1).padStart(2, "0")}/{String(products.length).padStart(2, "0")}</bdi></span>
       </div>
+
+      {emblem}
 
       <section
         className={`${styles.stage} ${styles.heroStage}`}

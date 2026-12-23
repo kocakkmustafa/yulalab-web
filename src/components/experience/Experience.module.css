@@ -836,7 +836,8 @@
 
 .glyphControl {
   position: absolute;
-  z-index: 1;
+  /* Under everything else of the overlay it stands in. */
+  z-index: -1;
   top: 50%;
   left: 50%;
   width: clamp(180px, 32vw, 460px);
