@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { atRest, settled } from "./helpers/settled";
 
 /** YL-106 (WEB-022): the scroll scene, on a build with NEXT_PUBLIC_JOURNEY_PAGES=1 and NEXT_PUBLIC_JOURNEY_SCENE=1 (project `journey-on`). */
 type Device = { deviceMemory?: number; hardwareConcurrency?: number; saveData?: boolean };
@@ -36,6 +37,8 @@ test("on a strong device it comes after the page, draws, and changes with scroll
   const before = await drawn();
   await page.mouse.wheel(0, 700);
   await expect.poll(drawn).not.toBe(before);
+  await settled(page);
+  expect(Math.abs((await canvas.boundingBox())!.y)).toBeLessThan(1); // It stays in the window while the page moves.
 });
 
 const refused: [string, Device, "reduce" | "no-preference"][] = [
@@ -61,7 +64,11 @@ for (const [name, device, reducedMotion] of refused) {
 async function way(page: Page, slug: string) {
   // The question about counting has three stops of its own; it comes in late, so both ways are counted with it open.
   await expect(page.locator("[data-measurement-panel]")).toBeVisible();
-  const start = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth, links: document.querySelectorAll("a, button").length }));
+  await atRest(page);
+  const start = await page.evaluate(() => ({ height: document.documentElement.scrollHeight,
+    // Where the parts stand without their movements, so that a difference says where it comes from.
+    parts: ["main", "[data-journey]", "[data-site-footer]"].map((name) => { const el = document.querySelector<HTMLElement>(name)!; return [name, el.offsetTop, el.offsetHeight]; }),
+    wide: document.documentElement.scrollWidth, links: document.querySelectorAll("a, button").length }));
   const top = await page.locator(`#${slug}`).evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
   let keys = 0;
   while (!(await page.locator(`#${slug} h3 a`).evaluate((el) => el === document.activeElement)) && keys < 80) {
@@ -79,6 +86,7 @@ for (const slug of ["lifeos", "choreia"]) {
     await page.goto("/en/projects");
     await expect(scene(page)).toBeAttached();
     const withScene = await way(page, slug);
+    await page.close(); // The other page is then the only one, as this one was.
     const plain = await context.newPage();
     await tell(plain, { ...strong, saveData: true });
     await plain.goto("/en/projects");
@@ -87,6 +95,29 @@ for (const slug of ["lifeos", "choreia"]) {
     const without = await way(plain, slug);
     expect(withScene).toEqual(without);
     expect(withScene.keys).toBeLessThan(80);
+  });
+}
+
+for (const [address, width] of [["/en/projects", 1280], ["/ar/projects", 1280], ["/en/projects", 390]] as const) {
+  test(`${address} ${width}: not one box of the page moves when the scene is taken away`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await tell(page, strong);
+    await page.goto(address);
+    await expect(scene(page)).toBeAttached();
+    await expect(page.locator("[data-measurement-panel]")).toBeVisible();
+    await atRest(page);
+    // Both in one go, so nothing else can happen in between.
+    const { moved, seen } = await page.evaluate(() => {
+      const layer = document.querySelector<HTMLElement>("[data-journey-scene]")!;
+      const others = [...document.querySelectorAll("html, body, body *")].filter((el) => !layer.contains(el));
+      const boxes = () => others.map((el) => { const { x, y, width: w, height: h } = el.getBoundingClientRect(); return [x, y, w, h, el.scrollWidth, el.scrollHeight].join(" "); });
+      const before = boxes();
+      layer.style.display = "none";
+      const after = boxes();
+      return { seen: others.length, moved: others.flatMap((el, i) => (before[i] === after[i] ? [] : [`${el.tagName}.${el.className}: ${before[i]} > ${after[i]}`])) };
+    });
+    expect(seen).toBeGreaterThan(100);
+    expect(moved).toEqual([]);
   });
 }
 
