@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { copyBuild, get, serve } from "./cloudflare-local.mjs";
 import { LATE_MS } from "./cloudflare-ready-files.mjs";
+import { turkishAddresses } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -50,6 +51,8 @@ for (const page of PAGES) check(existsSync(path.join(root, ".open-next/assets", 
 function prepare(name, { entry, broken, noCache }) {
   const dir = path.join(work, name.replace(/\W+/g, "-"));
   const out = copyBuild(dir, { entry, cache: !noCache });
+  // YL-039: a page switched on as a file never reaches the Worker, and this check is about the Worker.
+  for (const url of turkishAddresses()) rmSync(path.join(out, `assets${url}.html`));
   for (const [file, text] of Object.entries(broken)) writeFileSync(path.join(out, file), text);
   return dir;
 }

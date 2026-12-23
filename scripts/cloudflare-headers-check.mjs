@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { copyBuild, get, serve } from "./cloudflare-local.mjs";
 import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
+import { turkishAddresses } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 import { generate, listStaticPages, siteWideHeaders } from "./cloudflare-static-config.mjs";
 
@@ -42,6 +43,15 @@ const CLASSES = {
     `${p.replace(/.(?=[^/]+$)/, "//")}?token=${TOKEN}`, `${DATA}${p}.json`, `${DATA}/en${p}.json?token=${TOKEN}`,
     `/tr${p}?token=${TOKEN}`, [p, {}, "HEAD"], [p, {}, "POST", `token=${TOKEN}`], [p, { rsc: "1" }]]),
 };
+
+// YL-039: with a group of Turkish pages switched on, their addresses belong to the asset layer for every visitor.
+const own = turkishAddresses();
+for (const [from, to] of [["page (Worker)", "page (assets)"], ["redirect (Worker)", "redirect (assets)"]]) {
+  const moved = CLASSES[from].filter((e) => own.includes([e].flat()[0].replace(/(.)\/$/, "$1")));
+  CLASSES[from] = CLASSES[from].filter((e) => !moved.includes(e));
+  CLASSES[to].push(...moved);
+}
+CLASSES["page (assets)"].push(...own.filter((url) => !CLASSES["page (assets)"].includes(url)));
 
 // The status each class must have, so that an error page with the right headers does not pass.
 function wanted(kind, url, method, visitor, rsc) {
@@ -142,7 +152,7 @@ const ready = new Set(Object.keys(TURKISH_STATIC_PAGES).map((url) => `${READY_DI
 const assets = path.join(out, "assets");
 const files = readdirSync(assets, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(assets, path.join(e.parentPath, e.name)));
 for (const f of files) {
-  check(tracked.has(f) || STATIC_ANSWERS.includes(`/${f}`) || pages.has(f) || ready.has(f) || /^(_next\/static|_img|og|opengraph-image|cdn-cgi\/_next_cache)\/|^(BUILD_ID|_headers|_redirects)$/.test(f), `unexpected file in the upload: ${f}`);
+  check(tracked.has(f) || STATIC_ANSWERS.includes(`/${f}`) || pages.has(f) || ready.has(f) || own.includes(`/${f.replace(/\.html$/, "")}`) || /^(_next\/static|_img|og|opengraph-image|cdn-cgi\/_next_cache)\/|^(BUILD_ID|_headers|_redirects)$/.test(f), `unexpected file in the upload: ${f}`);
   check(!/\.map$|(^|\/)\.(env|dev)|data-request\/verify|motion\/consent|\/api\//.test(f), `private file in the upload: ${f}`);
   if (/\.(html|js|css|json|cache|txt|svg|webmanifest)$|^[^.]+$/.test(f)) {
     const text = readFileSync(path.join(assets, f), "utf8");

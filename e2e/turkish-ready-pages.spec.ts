@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { LOCALE_LABELS } from "../src/i18n/locales";
+import { READ_HERE, TURKISH_GROUPS, turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
 import { TURKISH_STATIC_PAGES, turkishPageProblems } from "../scripts/cloudflare-turkish-pages.mjs";
 
 // YL-032 slice a: the rules of the Turkish ready-page list, on the pages a real build answers (plain
@@ -19,6 +21,37 @@ for (const [url, contact] of Object.entries(TURKISH_STATIC_PAGES)) {
     expect([byBrowser.status(), new URL(byBrowser.headers().location, "https://x").pathname]).toEqual([307, `/en${url}`]);
     const byCookie = await request.get(url, { ...get, headers: { "accept-language": "tr", cookie: "NEXT_LOCALE=de" } });
     expect([byCookie.status(), new URL(byCookie.headers().location, "https://x").pathname]).toEqual([307, `/de${url}`]);
+  });
+}
+
+// YL-039: the same pages as files at their own address (switch off). Here the browser gets the file instead of the server's page.
+for (const url of turkishAddresses(Object.keys(TURKISH_GROUPS))) {
+  test(`${url} as a file: one line for an English browser, none for a Turkish one, and the page still comes alive`, async ({ browser, request, baseURL }) => {
+    const built = await (await request.get(url, { ...get, headers: { "accept-language": "tr" } })).text();
+    expect(turkishPageProblems(built, url, { contact: TURKISH_STATIC_PAGES[url as keyof typeof TURKISH_STATIC_PAGES] ?? "page", demo: TURKISH_GROUPS.products.includes(url) })).toEqual([]);
+    for (const locale of ["en-US", "tr-TR"]) {
+      const context = await browser.newContext({ locale, baseURL });
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => { if (m.type() === "error" && /hydrat|react/i.test(m.text())) errors.push(m.text()); });
+      await page.route((u) => u.pathname === url && !u.search, (route) => (route.request().resourceType() === "document"
+        ? route.fulfill({ contentType: "text/html; charset=utf-8", body: withLanguageLine(built, url, LOCALE_LABELS) }) : route.continue()));
+      await page.goto(url);
+      // The language menu works only after React has taken over the page.
+      await expect(page.locator("header select").first()).toBeEnabled();
+      const block = page.locator("nav[data-turkish-file]");
+      if (locale === "tr-TR") {
+        await expect(block).toBeHidden();
+      } else {
+        await expect(block.getByRole("link")).toHaveText([READ_HERE.en]);
+        await block.getByRole("link").click({ trial: true }); // not under the fixed header
+        await expect(block.getByRole("link")).toHaveAttribute("href", `/en${url}`);
+      }
+      await expect(page.locator("main h1").first()).toBeVisible();
+      expect(errors).toEqual([]);
+      await context.close();
+    }
   });
 }
 
