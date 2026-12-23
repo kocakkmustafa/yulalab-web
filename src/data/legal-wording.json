@@ -54,6 +54,8 @@
   },
   "delete-motion": {
     "tr": [
+      ["talep formunu kullanırsanız", "talep formunu kullanırsan"],
+      ["orada bulursunuz", "orada bulursun"],
       ["nasıl sileceğinizi öğrenin", "nasıl sileceğini öğren"],
       ["bir e-posta gönderin; aşağıdaki", "bir e-posta gönder; aşağıdaki"],
       ["Hesabınızın e-posta adresini ve kullandığınız Motion uygulamasını yazın; mümkünse e-postayı bu adresten gönderin. Parolanızı göndermeyin.", "Hesabının e-posta adresini ve kullandığın Motion uygulamasını yaz; mümkünse e-postayı bu adresten gönder. Parolanı gönderme."],

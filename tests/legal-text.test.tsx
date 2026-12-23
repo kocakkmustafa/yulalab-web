@@ -577,9 +577,9 @@ describe("on", () => {
       switchOn(NO_STEPS);
       const now = await render(["motion", "deletion"]);
       for (const locale of SUPPORTED_LOCALES) {
-        const text = escaped(LEGAL_TEXT.paragraphs["motion.webForm"][0].text![locale]);
-        expect(now.motion[locale].includes(text), locale).toBe(open === "1");
-        expect(now.deletion[locale].includes(`${text} <a href="/privacy"`), locale).toBe(open === "1");
+        const text = LEGAL_TEXT.paragraphs["motion.webForm"][0].text![locale];
+        expect(now.motion[locale].includes(escaped(text)), locale).toBe(open === "1");
+        expect(now.deletion[locale].includes(`${escaped(reworded("delete-motion", locale, text))} <a href="/privacy"`), locale).toBe(open === "1");
       }
     }
   }, 60_000);

@@ -34,7 +34,7 @@
     ],
     [
      "conta do Motion",
-     "conta da Yula Lab"
+     "conta Yula Lab"
     ],
     [
      "conta e dados do Motion",
@@ -186,7 +186,7 @@
      "en": "Deletion covers the shared Motion account, its email address and password hash, the display name, birth month and year, country, subscription entitlement records, the Motion+ trial record and the parental-approval record (one-way digests of the parent's email and of the approval link, language, number of requests, status and dates).",
      "es-419": "La eliminación abarca la cuenta compartida de Motion, su correo electrónico y el hash de la contraseña, el nombre visible, el mes y año de nacimiento, el país, los registros de derechos de suscripción, el registro de prueba de Motion+ y el registro de aprobación parental (resúmenes unidireccionales del correo del padre, madre o tutor y del enlace de aprobación, idioma, número de solicitudes, estado y fechas).",
      "pt-BR": "A exclusão abrange a conta Motion compartilhada, seu e-mail e o hash da senha, o nome de exibição, o mês e o ano de nascimento, o país, os registros de direitos de assinatura, o registro de teste do Motion+ e o registro de aprovação dos responsáveis (resumos unidirecionais do e-mail do responsável e do link de aprovação, idioma, número de solicitações, status e datas).",
-     "de": "Die Löschung umfasst das gemeinsame Motion-Konto, seine E-Mail-Adresse und den Passwort-Hash, den Anzeigenamen, Geburtsmonat und -jahr, das Land, die Abo-Berechtigungsdatensätze, den Motion+-Testphasen-Eintrag und den Eintrag zur Zustimmung der Eltern (Einweg-Digests der E-Mail des Elternteils und des Zustimmungslinks, Sprache, Zahl der Anfragen, Status und Daten).",
+     "de": "Die Löschung umfasst das gemeinsame Motion-Konto, seine E-Mail-Adresse und den Passwort-Hash, den Anzeigenamen, Geburtsmonat und -jahr, das Land, die Abo-Berechtigungsdatensätze, den Motion+-Testphasen-Eintrag und den Eintrag zur Zustimmung der Eltern (Einweg-Digests der E-Mail des Elternteils und des Zustimmungslinks, Sprache, Zahl der Anfragen, Status und Datumsangaben).",
      "fr": "La suppression concerne le compte Motion partagé, son adresse e-mail et l'empreinte du mot de passe, le nom affiché, le mois et l'année de naissance, le pays, les enregistrements des droits d'abonnement, l'enregistrement d'essai Motion+ et l'enregistrement de l'accord parental (empreintes irréversibles de l'e-mail du parent et du lien d'accord, langue, nombre de demandes, statut et dates).",
      "ja": "削除の対象は、共有Motionアカウント、そのメールアドレスとパスワードハッシュ、表示名、生まれた年と月、国、サブスクリプション権利記録、Motion+トライアル記録、保護者承認記録（保護者メールアドレスと承認リンクの一方向ダイジェスト、言語、依頼の回数、状態、日付）です。",
      "ar": "يشمل الحذف حساب Motion المشترك وعنوان بريده الإلكتروني وتجزئة كلمة المرور، والاسم المعروض، وشهر وسنة الميلاد، والبلد، وسجلات استحقاق الاشتراك، وسجل تجربة Motion+، وسجل موافقة الوالدين (بصمتان أحاديتا الاتجاه لبريد الوالد الإلكتروني ولرابط الموافقة، واللغة، وعدد الطلبات، والحالة، والتواريخ).",
@@ -1298,12 +1298,12 @@
   "motion.webForm": [
    {
     "text": {
-     "tr": "Bu web sitesindeki talep formunu kullanırsanız web sitesinin gizlilik bildirimi geçerlidir; verileri alan şirketleri, doğrulama e-postası için Twilio SendGrid dahil, orada bulursunuz.",
+     "tr": "Bu web sitesindeki talep formunu kullanırsanız web sitesinin gizlilik metni geçerlidir; verileri alan şirketleri, doğrulama e-postası için Twilio SendGrid dahil, orada bulursunuz.",
      "en": "If you use the request form on this website, the website's privacy notice applies; it names the companies that receive the data, including Twilio SendGrid for the verification email.",
      "es-419": "Si usas el formulario de solicitud de este sitio web, se aplica el aviso de privacidad del sitio; en él se indican las empresas que reciben los datos, incluida Twilio SendGrid para el correo de verificación.",
      "pt-BR": "Se você usar o formulário de solicitação deste site, aplica-se o aviso de privacidade do site; ele informa as empresas que recebem os dados, incluindo a Twilio SendGrid para o e-mail de verificação.",
      "de": "Wenn Sie das Anfrageformular auf dieser Website nutzen, gilt der Datenschutzhinweis der Website; er nennt die Unternehmen, die die Daten erhalten, darunter Twilio SendGrid für die Bestätigungs-E-Mail.",
-     "fr": "Si vous utilisez le formulaire de demande de ce site web, la notice de confidentialité du site s'applique ; elle indique les entreprises qui reçoivent les données, dont Twilio SendGrid pour l'e-mail de vérification.",
+     "fr": "Si vous utilisez le formulaire de demande de ce site web, l'avis de confidentialité du site s'applique ; il indique les entreprises qui reçoivent les données, dont Twilio SendGrid pour l'e-mail de vérification.",
      "ja": "本ウェブサイトの依頼フォームを使用する場合は、ウェブサイトのプライバシー通知が適用されます。確認メールを扱う Twilio SendGrid を含め、データを受け取る会社はそこに記載されています。",
      "ar": "إذا استخدمت نموذج الطلب في هذا الموقع، يسري إشعار الخصوصية الخاص بالموقع؛ وهو يذكر الشركات التي تتلقى البيانات، ومنها Twilio SendGrid لرسالة التحقق.",
      "it": "Se usi il modulo di richiesta di questo sito web, si applica l'informativa sulla privacy del sito; indica le aziende che ricevono i dati, compresa Twilio SendGrid per l'e-mail di verifica.",
@@ -1884,20 +1884,20 @@
    ],
    "step": "approvalCleanup",
    "text": {
-    "tr": "Yanıtsız kalan onay isteklerinde velinin e-posta adresinin özeti ve onay isteği sayaçları artık otomatik bir temizlik işiyle silinir.",
-    "en": "The digest of the parent's email address in unanswered requests and the counters of approval requests are now deleted by an automatic cleanup job.",
-    "es-419": "Un proceso de limpieza automático elimina ahora el resumen de la dirección de correo del padre, la madre o el tutor en las solicitudes sin respuesta y los contadores de solicitudes de aprobación.",
-    "pt-BR": "Uma tarefa de limpeza automática agora exclui o resumo do endereço de e-mail do responsável nas solicitações sem resposta e os contadores de solicitações de aprovação.",
-    "de": "Der Digest der E-Mail-Adresse der Eltern bei unbeantworteten Anfragen und die Zähler der Zustimmungsanfragen werden jetzt von einem automatischen Bereinigungsjob gelöscht.",
-    "fr": "Une tâche de nettoyage automatique supprime désormais l'empreinte de l'adresse e-mail du parent dans les demandes restées sans réponse, ainsi que les compteurs des demandes d'accord.",
-    "ja": "回答のない依頼に残る保護者のメールアドレスのダイジェストと、承認依頼のカウンターは、自動クリーンアップジョブが削除するようになりました。",
-    "ar": "تُحذف الآن بصمة عنوان البريد الإلكتروني لأحد الوالدين في الطلبات التي بقيت دون رد، وعدادات طلبات الموافقة، بواسطة مهمة تنظيف تلقائية.",
-    "it": "Un processo di pulizia automatico ora elimina il digest dell'indirizzo e-mail del genitore nelle richieste rimaste senza risposta e i contatori delle richieste di approvazione.",
-    "ko": "이제 응답이 없는 요청에 남은 부모 이메일 주소의 다이제스트와 승인 요청 카운터를 자동 정리 작업이 삭제합니다.",
-    "id": "Digest alamat email orang tua pada permintaan yang tidak dijawab dan penghitung permintaan persetujuan kini dihapus oleh tugas pembersihan otomatis.",
-    "pl": "Automatyczne zadanie porządkowe usuwa teraz skrót adresu e-mail rodzica w prośbach pozostawionych bez odpowiedzi oraz liczniki próśb o zgodę.",
-    "hi": "जिन अनुरोधों का उत्तर नहीं मिला, उनमें माता-पिता के ईमेल पते का डाइजेस्ट और स्वीकृति अनुरोधों के काउंटर अब एक स्वचालित सफ़ाई जॉब हटा देता है।",
-    "zh-Hans": "未获答复的请求中家长邮箱地址的摘要，以及批准请求的计数器，现在由自动清理任务删除。"
+    "tr": "Bağlantının süresi yanıtsız dolduğunda velinin e-posta adresinin özeti ve aynı internet bağlantısından gelen onay isteklerinin eski sayaçları artık otomatik bir temizlik işiyle silinir.",
+    "en": "The digest of the parent's email address, once the link has expired without an answer, and old counters of approval requests from the same internet connection are now deleted by an automatic cleanup job.",
+    "es-419": "Un proceso de limpieza automático elimina ahora el resumen de la dirección de correo del padre, la madre o el tutor cuando el enlace vence sin respuesta, y los contadores antiguos de solicitudes de aprobación de la misma conexión a internet.",
+    "pt-BR": "Uma tarefa de limpeza automática agora exclui o resumo do endereço de e-mail do responsável quando o link expira sem resposta, e os contadores antigos de solicitações de aprovação da mesma conexão de internet.",
+    "de": "Ein automatischer Bereinigungsjob löscht jetzt den Digest der E-Mail-Adresse der Eltern, wenn der Link ohne Antwort abgelaufen ist, und alte Zähler der Zustimmungsanfragen von derselben Internetverbindung.",
+    "fr": "Une tâche de nettoyage automatique supprime désormais l'empreinte de l'adresse e-mail du parent lorsque le lien a expiré sans réponse, ainsi que les anciens compteurs des demandes d'accord provenant de la même connexion internet.",
+    "ja": "回答のないままリンクの期限が切れた場合の保護者のメールアドレスのダイジェストと、同じインターネット接続からの承認依頼の古いカウンターは、自動クリーンアップジョブが削除するようになりました。",
+    "ar": "تحذف الآن مهمة تنظيف تلقائية بصمة عنوان البريد الإلكتروني لأحد الوالدين عند انتهاء صلاحية الرابط دون رد، والعدادات القديمة لطلبات الموافقة الواردة من اتصال الإنترنت نفسه.",
+    "it": "Un processo di pulizia automatico ora elimina il digest dell'indirizzo e-mail del genitore quando il link è scaduto senza risposta e i vecchi contatori delle richieste di approvazione provenienti dalla stessa connessione internet.",
+    "ko": "이제 응답 없이 링크가 만료된 경우의 부모 이메일 주소 다이제스트와 같은 인터넷 연결에서 온 승인 요청의 오래된 카운터를 자동 정리 작업이 삭제합니다.",
+    "id": "Tugas pembersihan otomatis kini menghapus digest alamat email orang tua setelah tautan kedaluwarsa tanpa jawaban, serta penghitung lama permintaan persetujuan dari koneksi internet yang sama.",
+    "pl": "Automatyczne zadanie porządkowe usuwa teraz skrót adresu e-mail rodzica, gdy link wygasł bez odpowiedzi, oraz stare liczniki próśb o zgodę z tego samego połączenia internetowego.",
+    "hi": "बिना उत्तर के लिंक की अवधि समाप्त होने पर माता-पिता के ईमेल पते का डाइजेस्ट, और एक ही इंटरनेट कनेक्शन से आए स्वीकृति अनुरोधों के पुराने काउंटर, अब एक स्वचालित सफ़ाई जॉब हटा देता है।",
+    "zh-Hans": "链接过期且未获答复时，家长邮箱地址的摘要，以及来自同一互联网连接的批准请求的旧计数器，现在由自动清理任务删除。"
    }
   },
   {
