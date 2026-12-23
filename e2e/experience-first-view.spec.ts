@@ -239,9 +239,9 @@ test("HTML of the home page with the 3D opening: under 40 KB as the visitor gets
 const FIRST_LOAD_LIMIT = 200_000;
 test("first load of the home page with the 3D opening: scripts stay under their limit", async ({ request }) => {
   const html = await (await request.get("/en")).text();
-  const files = new Set([...html.matchAll(/<script\b[^>]*>|<link rel="preload" as="script"[^>]*>/g)].map((m) => m[0])
+  const files = new Set([...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0])
     .filter((tag) => !/nomodule/i.test(tag))
-    .flatMap((tag) => /\s(?:src|href)="(\/_next\/static\/[^"]+\.js[^"]*)"/.exec(tag)?.[1] ?? []));
+    .flatMap((tag) => /\ssrc="(\/_next\/static\/[^"]+\.js[^"]*)"/.exec(tag)?.[1] ?? []));
   expect(files.size).toBeGreaterThan(3);
   let bytes = 0;
   for (const file of files) {

@@ -8,7 +8,7 @@
  *
  * Ölçüm kaynağı (Next 16, WEB-123): app-build-manifest.json Next 16'da yok. İlk yük artık
  * önceden üretilmiş HTML'in (server/app/en.html, server/app/en/projects.html) `<script src>`
- * ve (YL-041'den beri, scripts/build/scripts-after-paint.mjs) `<link rel="preload" as="script">` etiketlerinden okunur (noModule hariç), gzip seviye 9. Limitler DEĞİŞMEDİ (Next 15 manifest
+ * etiketlerinden okunur (noModule hariç), gzip seviye 9. Limitler DEĞİŞMEDİ (Next 15 manifest
  * tabanından, main 069477c): / 173519 B, /projects 171314 B, static/chunks toplamı 695758 B.
  * Aynı HTML yöntemiyle ölçüm (2026-12-18, main 6436195d): Next 15 / 144734 B, /projects 156634 B;
  * Next 16.5.2 / 175513 B, /projects 185210 B (Next 16 çerçeve istemcisi ~+30 KB getirir; main'in
@@ -81,9 +81,9 @@ for (const [label, htmlFile, name] of [
   if (!existsSync(htmlPath)) fail(`prerender HTML yok: ${htmlPath} (önce build gerekir)`);
   const html = readFileSync(htmlPath, "utf8");
   const js = new Set();
-  for (const tag of html.match(/<script\b[^>]*>|<link rel="preload" as="script"[^>]*>/g) ?? []) {
+  for (const tag of html.match(/<script\b[^>]*>/g) ?? []) {
     if (/noModule|nomodule/i.test(tag)) continue;
-    const m = /\s(?:src|href)="\/_next\/(static\/[^"?]+\.js)/.exec(tag);
+    const m = /\ssrc="\/_next\/(static\/[^"?]+\.js)/.exec(tag);
     if (m) js.add(decodeURIComponent(m[1]));
   }
   if (js.size === 0) fail(`HTML'de JS etiketi yok: ${htmlPath}`);

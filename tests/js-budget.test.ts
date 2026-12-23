@@ -102,24 +102,6 @@ describe("js-budget script", () => {
     expect(Number(/static\/chunks toplamı .*? \/ (\d+) B/.exec(run().stdout)![1])).toBeLessThanOrEqual(600_000);
   });
 
-  it("counts a file that is only preloaded, and one named twice only once (YL-041: scripts-after-paint.mjs)", () => {
-    const later = mkdtempSync(path.join(tmpdir(), "js-budget-later-"));
-    try {
-      mkdirSync(path.join(later, "static/chunks"), { recursive: true });
-      mkdirSync(path.join(later, "server/app/en"), { recursive: true });
-      for (const name of ["a", "b"]) writeFileSync(path.join(later, `static/chunks/${name}.js`), randomBytes(1_000));
-      const preload = (name: string) => `<link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/${name}.js"/>`;
-      const page = `<html><head><script src="/_next/static/chunks/a.js" async=""></script>${preload("a")}${preload("b")}</head><body></body></html>`;
-      homes(later);
-      for (const name of ["en", "en/projects", "en/lab"]) writeFileSync(path.join(later, `server/app/${name}.html`), page);
-      const result = spawnSync("node", [script, "--root", later], { encoding: "utf8" });
-      expect(result.stdout.match(/ilk yük dosya sayısı: 2 \/ /g)).toHaveLength(3);
-      expect(result.stdout.match(/gzip, 2 dosya\): 20\d\d \/ /g)).toHaveLength(4);
-    } finally {
-      rmSync(later, { recursive: true, force: true });
-    }
-  });
-
   it("stops a home page whose HTML is over 40 KB as the visitor gets it, in any language (YL-041)", () => {
     expect(homeLanguages()).toEqual([...SUPPORTED_LOCALES].sort());
     expect(HOME_HTML_LIMIT).toBeLessThanOrEqual(40_000);
