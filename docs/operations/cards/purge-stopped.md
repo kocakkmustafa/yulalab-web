@@ -1,0 +1,68 @@
+# Card: purge stopped
+
+The purge is the daily deletion of rows past their date (Worker `yulalab-purge`, 01:00 UTC). `<s>` is the schema, `YULA_DATABASE_SCHEMA` in
+`wrangler.production.jsonc`. `H` is the address of the site, `https://yulalab.com`.
+
+**Deleting cannot be taken back. A purge that is closed on purpose is not a fault.** It is off until the founder has given a written word to open it.
+
+## You see
+
+The alarm says that rows are more than 36 hours past their date, or the run of the timer is red.
+
+## First look
+
+1. **Is it meant to be open?** `scripts/ops/cut-over-list.mjs`, row `purge YULA_PURGE_ENABLED`: `on` = the founder opened it; `off` = it was never opened.
+2. What does the last run say? Panel: Workers & Pages > `yulalab-purge` > Logs, at 01:00 UTC. Or at that time
+   `pnpm exec wrangler tail yulalab-purge --format pretty`.
+3. How old are the rows? (`overdue`, whole minutes, `null` = none; mails and data requests only.)
+
+   ```
+   read -rs HS
+   printf 'header = "Authorization: Bearer %s"\n' "$HS" | curl -sS -K - H/api/health/jobs
+   ```
+
+| Log | The list says | Meaning | Do |
+|---|---|---|---|
+| `purge skipped: purge disabled` | `off` | as planned | nothing. Tell the founder that rows wait for the word |
+| `purge skipped: purge disabled` | `on` | somebody closed it | A |
+| no line at 01:00 UTC | `on` | the timer is not deployed or has no schedule | B |
+| `purge: 503` | `on` | a step failed; the line before it names the step | C |
+| `purge: 200` | `on` | it ran. Look at `overdue` again after a minute | nothing, if it is `null` |
+
+## Do
+
+Before A, B or C: a backup that is not older than 20 hours exists (card "Backup needed", First look). Without one do not delete.
+
+**A. Closed.** Find out who closed it and why; closing is also the emergency stop. Only if the reason is gone the founder sets `YULA_PURGE_ENABLED`=`1`
+at `yulalab-purge`.
+
+**B. No timer.** `pnpm exec wrangler deploy --config workers/purge/wrangler.jsonc`. The output lists `0 1 * * *` and no address.
+
+**C. A step failed.** The names in the log: `attribution`, `lead`, `verification residue`, `outbox`, `request gate`, `mail count`, `speed count`, `request proof`. The other
+steps have run. The word behind the name is the kind of error:
+
+- no step is named, or all of them are: the access. In `yulalab-purge`: is `YULA_PURGE_DATABASE_URL` there, is `YULA_DATABASE_SCHEMA` right? Then as the
+  database admin: `SELECT rolname, rolcanlogin, rolconnlimit, rolvaliduntil FROM pg_roles WHERE rolname = '<purge>';`. `rolcanlogin` is `f`:
+  if it was not locked because of a leak, `ALTER ROLE <purge> LOGIN;`
+- one step: a right or a table is missing for it. The table of rights names it, in red:
+  `psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=admin_role=<admin> --file db/operations/read-effective-rights.sql`
+  Give back exactly the right it names, nothing more.
+
+**Then:** the timer runs again at the next 01:00 UTC. Do not delete by hand with SQL, and do not open `/api/purge` on the site: both go around the checks. To run it
+sooner: GitHub Actions, "Purge expired data (manual)"; it waits for the founder's approval.
+
+## Stop when
+
+- the list says `off`. Do not open it.
+- there is no fresh backup.
+- far more rows are due than one day brings: a wrong clock or a wrong date would delete too much. Close it (`YULA_PURGE_ENABLED`=`0`) and ask the founder.
+
+## Done when
+
+- The log of a timed run says `purge: 200`, and the line `request gate purge:` before it.
+- `overdue` is `null`.
+- Written down: since when it stood, why, and when it ran again.
+
+## Only the founder
+
+Opening it, its secret, the approval of a manual run.

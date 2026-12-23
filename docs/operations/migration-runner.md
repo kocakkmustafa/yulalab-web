@@ -66,7 +66,7 @@ before any connection): without them the driver falls back to `USER`, `PGPASSWOR
 port, user, password, database and TLS all come from the URL and nothing else. A loopback or socket target is the one exception to
 "only from the URL": an omitted user or password there is still filled by the driver (`USER`, `PGPASSWORD`, `PGPASSFILE`), because
 peer/trust authentication on a local test cluster has no password to write. The driver also reads settings that are not target fields
-(`PGAPPNAME`, `PGCLIENT_ENCODING`, `PGSSLNEGOTIATION`, `PGREPLICATION`, `PGBINARY`, ...); they cannot change where or as
+(`PGAPPNAME`, `PGCLIENTENCODING`, `PGSSLNEGOTIATION`, `PGREPLICATION`, `PGBINARY`, ...); they cannot change where or as
 whom the runner connects and are not inspected.
 
 **Trusted CAs (WEB-233, YL-051).** These can widen the certificate authorities Node trusts, so for every target that relies on TLS (`plan` included;

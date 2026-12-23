@@ -27,7 +27,7 @@ paths delete data and do not read it (checked against the source on `main`):
   real run needs `dry_run=false` and the `confirm` input set to `purge-expired`.
   It ends green without doing anything when the secret
   `YULA_PURGE_DATABASE_URL` is not set. Otherwise it calls `purge_expired()` on
-  the database directly (`psql`, lines 85-87), without the website and without
+  the database directly (`psql`), without the website and without
   reading `YULA_PURGE_ENABLED`. Since WEB-177 the job is bound to
   the GitHub environment `purge-prod` (`environment: purge-prod`): the founder is
   the required reviewer and only `main` may deploy to it, so every run (even one
@@ -40,10 +40,10 @@ paths delete data and do not read it (checked against the source on `main`):
   (secret `YULA_COUNT_DATABASE_URL`). Nothing to switch. The numbers:
   [`operations/purge-count.md`](operations/purge-count.md).
 - Mail drain (`/api/mail`, `mail-drain`, `src/server/mail.ts`) maintains its own
-  queue. It deletes an `event_outbox` row whose recipient cannot be resolved
-  (line 359) and deferred internal lead notes whose lead was erased
-  (lines 565-568). It never deletes lead or request data itself.
+  queue. `drainOutbox` deletes an `event_outbox` row whose recipient cannot be
+  resolved, and a verification mail whose request is not waiting any more;
+  `sendLeadDigest` deletes deferred internal lead notes whose lead was erased. It never deletes lead or request data itself.
 - The request gate (`src/server/request-gate.ts`, active only when
   `REQUEST_GATE_ENABLED` is `1`) deletes expired `request_gate_buckets` rows
-  and `request_gate_salts` rows older than one day, as a best-effort sweep when
-  a request opens a window (`sweepSql`, lines 210-219; call at line 325).
+  and the `request_gate_salts` rows of the days before yesterday, as a best-effort
+  sweep when a request opens a window (`sweepSql`).

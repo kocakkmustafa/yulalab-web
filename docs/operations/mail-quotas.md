@@ -89,7 +89,7 @@ A mail counts from the moment its send marker is committed, in the hour of that 
 There are two counts and the larger one is used: the queue rows, which are deleted after 30 days, and the table
 `mail_quota_hours` (migration `0021`): the hour and two numbers, `verification` and `staff`, no address, no request. It is
 written always, also with the switch off, in the commit of the marker (`src/server/mail-count.ts`). It never decides
-about a mail: if it fails or takes longer than 0.3 seconds, the mail goes and one log line says that it was not counted.
+about a mail: if it fails or takes longer than 300 ms, the mail goes and one log line says that it was not counted.
 Without the table everything works as before. Rows older than 62 days are deleted by `/api/purge` (`mailCounts` in its
 answer) and by `purge_expired()`.
 

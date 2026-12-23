@@ -21,7 +21,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 |---|---|---|
 | Lint and typecheck | 0 errors | met (CI steps "Lint", "Typecheck", run 49796546462) |
 | Unit coverage | floor lines 67 / branches 64 (`vitest.config.mts`); target lines 79 / branches 70 | open: WEB-075 (floor met, target not) |
-| Next 16 | Next 15 support ends 2027-01-31; planned by 2027-01-15 | open: WEB-123 |
+| Next 16 | Next 16.5.2 is in; Next 15 support ends 2027-01-31 | in the code; live with the next release |
 | Source pin: published tree unchanged except reviewed deltas | `refresh-pins.py --check`, `--receipts --check`, `verify-published-source.py` pass | met (CI step "Verify exact candidate tree ...", `.github/ci/README.md`) |
 | Peer review of each change | a second session reviews each PR | met (PR history, merged #355 to #361; not verified here); the sample at H1 is the independent check |
 
