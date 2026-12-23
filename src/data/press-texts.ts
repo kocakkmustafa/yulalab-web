@@ -81,11 +81,11 @@ const es: PressTexts = {
   missingTitle: "No está en esta página",
   missingBody: "Las imágenes cuyo origen aún no está registrado no se muestran aquí.",
   rightsTitle: "Uso",
-  rightsBody: "Se están confirmando las reglas de uso de estos archivos. Hasta que se publiquen, pregúntenos antes de usar un archivo.",
+  rightsBody: "Se están confirmando las reglas de uso de estos archivos. Hasta que se publiquen, pregúntanos antes de usar un archivo.",
   missionLead: "La misión del laboratorio:",
-  rules: "Estos archivos se pueden usar libremente para informar, escribir o hablar sobre Yula Lab y sus apps. No los modifique, recorte ni altere sus colores, y no dé la impresión de que Yula Lab respalda un producto, una organización o una persona. Para cualquier otro uso (publicidad, impresión en productos, venta), escríbanos primero: {email}.",
+  rules: "Estos archivos se pueden usar libremente para informar, escribir o hablar sobre Yula Lab y sus apps. No los modifiques ni recortes ni alteres sus colores, y no des la impresión de que Yula Lab respalda un producto, una organización o una persona. Para cualquier otro uso (publicidad, impresión en productos, venta), escríbenos primero: {email}.",
   contactTitle: "Contacto",
-  contactLead: "Para preguntas sobre el uso y para cualquier archivo que necesite:",
+  contactLead: "Para preguntas sobre el uso y para cualquier archivo que necesites:",
 };
 
 const ptBR: PressTexts = {
