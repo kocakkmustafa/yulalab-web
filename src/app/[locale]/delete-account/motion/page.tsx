@@ -53,7 +53,7 @@ export default async function MotionAccountDeletionPage({
             href="/privacy/motion"
             className="font-mono text-[11px] tracking-widest uppercase text-ink-300 hover:text-ink-100 link-wipe"
           >
-            ← {text(locale, "Motion gizlilik bilgileri", "Motion privacy information")}
+            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {text(locale, "Motion gizlilik bilgileri", "Motion privacy information")}
           </Link>
 
           <div className="mt-6"><EyebrowChip>Motion · {company.legalName}</EyebrowChip></div>
