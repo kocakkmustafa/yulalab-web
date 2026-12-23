@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // YL-041: what the home page carries only once, or not at all, in its HTML.
+import { readdirSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { act } from "@testing-library/react";
@@ -61,6 +62,20 @@ describe("structured data of the site", () => {
     expect(host.querySelectorAll("#structured-data")).toHaveLength(1);
     expect(host.querySelector("#structured-data")!.textContent).toBe(text);
     complaints.mockRestore();
+  });
+});
+
+describe("named classes of the scenes", () => {
+  it("are all defined in the style sheet, and none is left over", () => {
+    const dir = "src/components/landing";
+    const files = readdirSync(dir).filter((f) => /^(HomeScenes|Scene\d\w+)\.tsx$/.test(f));
+    const scenes = files.map((f) => readFileSync(`${dir}/${f}`, "utf8")).join("\n");
+    const used = new Set(scenes.match(/(?<=["`\s])home-[a-z-]+(?=["`\s])/g));
+    used.delete("home-closing-ground"); // a rule of its own in the style sheet
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const named = new Set([...css.matchAll(/^@utility (home-[a-z-]+) \{/gm)].map((m) => m[1]));
+    expect(named.size).toBeGreaterThan(10);
+    expect([...used].sort()).toEqual([...named].sort());
   });
 });
 

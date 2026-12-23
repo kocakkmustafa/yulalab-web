@@ -8,6 +8,29 @@
 /* Retain the existing hover behavior, including group hover on touch devices. */
 @custom-variant hover (&:hover);
 
+/* YL-041: lists of utilities that stand many times in the scenes of the home page, under one name each. The page
+   carries every list twice (markup and page data). Each name means exactly its list. */
+@utility home-section { @apply max-w-7xl mx-auto px-6 lg:px-10 py-20 md:py-28 border-b border-white/[0.06] last:border-b-0; }
+@utility home-title { @apply mt-4 max-w-[26ch] font-display text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight; }
+@utility home-lede { @apply mt-6 max-w-[62ch] text-base md:text-lg leading-relaxed text-ink-200; }
+@utility home-rail { @apply inline-flex min-h-[44px] items-center gap-2 px-2 hover:text-ink-50; }
+@utility home-tag { @apply font-mono text-[10px] tracking-widest uppercase text-ink-300; }
+@utility home-card { @apply rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5 md:p-6; }
+@utility home-badge { @apply rounded-full border border-dashed border-ink-50/30 px-2 py-0.5 font-mono text-[10px] tracking-widest uppercase text-ink-300; }
+@utility home-badge-solid { @apply rounded-full border border-ink-50/40 px-2 py-0.5 font-mono text-[10px] tracking-widest uppercase text-ink-50; }
+@utility home-chip { @apply rounded-full border border-ink-50/20 px-2 py-0.5 font-mono text-[10px] tracking-widest uppercase text-ink-300; }
+@utility home-fields { @apply mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]; }
+@utility home-line { @apply border-t border-ink-50/10 pt-3 first:border-t-0 first:pt-0; }
+@utility home-pill { @apply rounded-full border border-ink-50/30 px-3 py-1 text-sm text-ink-50; }
+@utility home-link { @apply inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-ink-50; }
+@utility home-ref { @apply normal-case tracking-normal underline underline-offset-4 hover:text-ink-200; }
+@utility home-pair-ours { @apply border-t border-ink-50/15 bg-ink-50/[0.04] p-5 md:border-l md:border-t-0 md:p-6; }
+@utility home-product { @apply flex min-w-0 flex-col rounded-2xl border border-ink-50/15 p-4 md:p-6; }
+@utility home-demo { @apply mt-3 rounded-xl border border-dashed border-ink-50/25 bg-ink-50/[0.04] p-3 md:mt-5 md:p-4; }
+@utility home-now { @apply m-5 mb-0 rounded-xl bg-ink-50/[0.04] p-4 md:m-6 md:mb-0; }
+@utility home-next { @apply m-5 rounded-xl border border-dashed border-ink-50/25 p-4 md:m-6; }
+@utility home-signal { @apply rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5; }
+
 :root {
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
   /* W1 BK3: ortak etkilesim egrisi (referans olcumu: easeOutQuad benzeri) */
