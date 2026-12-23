@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, limitMet, loadReports, machineDifferences, machineOf, medianRange, modelledBeside, NUMBERS, PAGES, readReport, summary, toMarkdown, verdict } from "../scripts/speed-compare.mjs";
 import http from "node:http";
 import http2 from "node:http2";
@@ -315,6 +315,38 @@ describe("speed-taps.mjs", () => {
   it("covers the menu, the language switch and a form field, and sends no form", () => {
     const names = SCENARIOS.flatMap((s) => s.steps.map((step) => step.name));
     for (const name of ["tap during loading", "open the menu", "close the menu", "change the language", "tap the name field", "type in the name field"]) expect(names).toContain(name);
-    expect(readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8")).not.toMatch(/submit|"Enter"/i);
+    // The one Enter stands on the language list, on the page without a form; the step runs nowhere else.
+    const [before, language, after, ...more] = readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8").split(/(?=const changeLanguage = )|(?=export const SCENARIOS)/);
+    expect(more).toEqual([]);
+    expect(language.match(/"Enter"/g)).toHaveLength(1);
+    for (const part of [before, after]) expect(part).not.toMatch(/"Enter"/i);
+    expect([before, language, after].join("")).not.toMatch(/submit/i);
+    expect(SCENARIOS.filter((s) => s.steps.some((step) => step.name === "change the language")).map((s) => s.asked)).toEqual(["/projects"]);
+  });
+
+  /** The language step against a page that answers like the site: `opensAt` is the key that changes the language of the page. */
+  const languageStep = async (opensAt: "ArrowDown" | "Enter") => {
+    const step = SCENARIOS.flatMap((s) => s.steps).find((s) => s.name === "change the language")!;
+    const doc = { lang: "tr", list: "tr" };
+    const keys: string[] = [];
+    vi.stubGlobal("document", { documentElement: doc });
+    const list = { focus: async () => {}, evaluate: async (read: (el: { value: string }) => unknown) => read({ value: doc.list }) };
+    try {
+      await step.run({
+        evaluate: async (read: () => unknown) => read(),
+        locator: () => list,
+        keyboard: { press: async (key: string) => { keys.push(key); if (key === "ArrowDown" && opensAt === "Enter") doc.list = "en"; } },
+        // The new page comes after the key that opens it; until then the older list falls back to the language of the page.
+        waitForFunction: async (ready: (lang: unknown) => boolean, lang: unknown) => { if (keys.includes(opensAt)) doc.lang = "en"; if (!ready(lang)) throw new Error("the language did not change"); },
+      } as never);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    return keys;
+  };
+
+  it("changes the language in both states: with Enter where an arrow only looks (YL-043), without it in an older one", async () => {
+    expect(await languageStep("Enter")).toEqual(["ArrowDown", "Enter"]);
+    expect(await languageStep("ArrowDown")).toEqual(["ArrowDown"]);
   });
 });
