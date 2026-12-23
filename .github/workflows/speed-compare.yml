@@ -1,8 +1,11 @@
 name: Speed comparison of two commits (manual, read-only)
 # YL-041. Measures two states of the site one after the other on ONE machine and keeps every raw result.
-# scripts/lighthouse.mjs runs unchanged, three times per state, in turns (old, new, old, new ...), so that a slow
-# moment of the machine does not fall on one state only. Each turn also takes one phone run per page with the slow line
-# really applied (scripts/speed-compare.mjs applied). The comparison itself: scripts/speed-compare.mjs compare.
+# scripts/lighthouse.mjs runs unchanged, eleven times per state, in turns (old, new, old, new ...), so that a slow
+# moment of the machine does not fall on one state only: 33 values per page, enough for a sure median although the modelled
+# largest paint has two levels (docs/operations/speed-comparison.md). Each turn also takes one phone run per page with the
+# slow line really applied (scripts/speed-compare.mjs applied) and one visit per page with real taps and keys
+# (scripts/speed-taps.mjs); the first turn keeps the browser's recordings (traced). After 195 minutes no new round starts,
+# and the comparison counts the rounds that ended. Taps that fail stop nothing; the table then calls them missing. The comparison itself: scripts/speed-compare.mjs compare.
 #
 # Both tools come from the NEW commit and measure both states; the old state's own lighthouse.mjs is only
 # compared with it (tool.txt). The two modes (3D opening on, as 2.0 ships, and off) are two jobs: only old and new of the
@@ -101,7 +104,8 @@ jobs:
           sha256sum old/scripts/lighthouse.mjs new/scripts/lighthouse.mjs || true
           google-chrome --version || true
         } | tee "$out/tool.txt"
-        for run in 1 2 3; do
+        for run in $(seq 1 11); do
+          [ "$SECONDS" -lt 11700 ] || break
           for state in old new; do
             node "$tools/speed-compare.mjs" machine --out "$out/$state/machine.json"
             code=0
@@ -110,14 +114,22 @@ jobs:
             echo "$(date -u +%FT%TZ) $state modelled-$run exit $code load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
             (cd "$state" && node "$tools/speed-compare.mjs" applied --out "$out/$state/applied-$run")
             echo "$(date -u +%FT%TZ) $state applied-$run load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
+            (cd "$state" && node "$tools/speed-taps.mjs" --out "$out/$state/taps-$run") || echo "::warning::taps $state $run ended early"
+            if [ "$run" -eq 1 ]; then
+              (cd "$state" && node "$tools/speed-compare.mjs" traced --out "$out/$state/traced-$run") || echo "::warning::traced $state $run ended early"
+            fi
+            echo "$(date -u +%FT%TZ) $state taps-$run load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
           done
+          echo "$run" > "$out/rounds.txt"
         done
     - name: Compare
       if: ${{ !cancelled() }}
       run: |
         set -euo pipefail
         code=0
-        node new/scripts/speed-compare.mjs compare --root "$RUNNER_TEMP/speed" --opening "$OPENING" || code=$?
+        rounds="$(cat "$RUNNER_TEMP/speed/rounds.txt")"
+        node new/scripts/speed-compare.mjs compare --root "$RUNNER_TEMP/speed" --opening "$OPENING" \
+          --runs "$((rounds * 3))" --applied-runs "$rounds" --taps-runs "$rounds" || code=$?
         if [ -f "$RUNNER_TEMP/speed/comparison.md" ]; then
           cat "$RUNNER_TEMP/speed/comparison.md" >> "$GITHUB_STEP_SUMMARY"
         fi
