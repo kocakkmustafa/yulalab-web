@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/api/mail/events/route.ts",
   "publishedSha256": null,
-  "candidateSha256": "877532e30560ac4387867afd6383bca719e61e313a2eeca73244520a977267cc",
+  "candidateSha256": "51a56a7d75a83aa52c1469356d7554e74366f68bc58c8a7c3f5a25788e40cc5a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-076 parent merge of YL-103 and YL-063, no change of its own YL-094 (2026-12-23, Yulalab item brief): what holds for every mail provider moved out of the sender of the present one, and the format of its reports into a file of its own; behaviour unchanged"
+  "reason": "YL-076 parent merge of YL-103 and YL-063, no change of its own YL-094 (2026-12-23, Yulalab item brief): what holds for every mail provider moved out of the sender of the present one, and the format of its reports into a file of its own; behaviour unchanged YL-039: getPool loads pg late; read by a fresh reader, nothing serious"
 }
