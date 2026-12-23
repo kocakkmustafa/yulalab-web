@@ -200,7 +200,7 @@ export const SAME_LISTS = [
 ];
 
 /** Entered as a secret, but nobody gains anything by knowing it. */
-const NO_SECRET = /^(SENDGRID_TEMPLATE_|MAIL_QUOTA_|STAFF_NOTICE_|MAIL_EVENTS_PUBLIC_KEY$|YULA_BACKUP_TARGET_REGION$|YULA_MOTION_CONSENT_ENDPOINT$|YULA_PLATFORM$|UX_PROTOTYPE$|ERROR_REPORTS_CONTROL_UNTIL$)/;
+const NO_SECRET = /^(SENDGRID_TEMPLATE_|MAIL_GOOGLE_USER$|MAIL_QUOTA_|STAFF_NOTICE_|MAIL_EVENTS_PUBLIC_KEY$|YULA_BACKUP_TARGET_REGION$|YULA_MOTION_CONSENT_ENDPOINT$|YULA_PLATFORM$|UX_PROTOTYPE$|ERROR_REPORTS_CONTROL_UNTIL$)/;
 export const CARD_PARTS = ["You see", "First look", "Do", "Stop when", "Done when", "Only the founder"];
 const section2 = (text) => [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
 export const dayText = (day) => (typeof day === "string" ? day : `before ${day.before}, after ${day.after}`);

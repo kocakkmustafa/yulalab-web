@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/color.ts",
+  "publishedSha256": "20dc9977bdcd4185ae5c4478c09e8a9348d17cec7027f657dd9b41aaa34347c3",
+  "deleted": true,
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041i (2026-12-23): used by no page; ProjectCard.tsx was the last user of framer-motion, ProjectMonogram.tsx and color.ts were used by it alone"
+}

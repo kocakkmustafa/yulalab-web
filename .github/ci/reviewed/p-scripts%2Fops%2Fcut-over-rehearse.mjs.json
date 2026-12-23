@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/cut-over-rehearse.mjs",
   "publishedSha256": null,
-  "candidateSha256": "fa2a0d16673d21dfda3aaffed5fe3f342ad6fd09758dc03ffe0b757c25a042bd",
+  "candidateSha256": "ed64464ba6d6f00d80e271461fdd9b1c8ee9b53aaeb9feceb1c97dd30150a25c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer YL-032: ready Turkish pages switched on YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-039: robots.txt, sitemap, feeds and version.json are copied as files, guards and checks ask for them"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer YL-032: ready Turkish pages switched on YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-039: robots.txt, sitemap, feeds and version.json are copied as files, guards and checks ask for them YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions"
 }

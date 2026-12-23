@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/server/mail-google.ts",
+  "publishedSha256": null,
+  "candidateSha256": "af40c2a2969523a08dc27c9ce0c8908a7510c6df0051780205abef8552a017b4",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions"
+}
