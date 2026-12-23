@@ -48,7 +48,7 @@ Mail to the domain fails as well, so use another way to reach people.
    authority (`dig +short CAA yulalab.com`), or the custom domain is missing (B 2).
 2. First the `CAA` record: remove the ones that name another authority. None at all is right; if one must stay, the panel names the authorities it needs.
    Look at the state again after some minutes, a new certificate can take hours. Still not "Active" and no `CAA` in the way: remove and add the custom domain.
-3. `links`: in the settings of its Pages repository, remove and enter the domain again; then "Enforce HTTPS".
+3. `links`: the same as 1 and 2, with the custom domain of its own Worker (B 3).
 
 ## Stop when
 

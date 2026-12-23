@@ -231,6 +231,9 @@ describe("page rules: one mutation of a good page breaks exactly one rule", () =
       ["with a text field", form.replace(field, `${field}<textarea></textarea>`)],
       ["with an address of its own", form.replace('method="post"', 'method="post" action="/x"')],
       ["with a button that sends elsewhere", form.replace("<button", '<button formAction="/x"')],
+      ["beside the marked part, not in it", form.replace("<form", "</div><section><form").replace("</form></div>", "</form></section>")],
+      ["with an address of its own, written with blanks", form.replace('method="post"', 'method="post" action = "/x"')],
+      ["with a filled field, written with blanks", form.replace('name="email"', 'name="email" value = "a"')],
       ["without the mark of the deletion form", form.replace(' data-account-deletion-request="true"', "")],
     ])("is refused %s", (_name, html, page) => {
       expect(withForm(html, page)).toEqual([expect.stringMatching(/holds a form/)]);
