@@ -58,12 +58,14 @@ export function SoundPrompt({
     <div className={styles.soundPrompt} role="region" aria-label={copy.prompt}>
       <span className={styles.soundPromptMark} aria-hidden="true" />
       <p>{copy.prompt}</p>
-      <button type="button" className={styles.soundPromptOn} onClick={(event) => answer(event, true)}>
-        <SlotLabel>{copy.on}</SlotLabel>
-      </button>
-      <button type="button" className={styles.soundPromptSkip} onClick={(event) => answer(event, false)}>
-        {copy.skip}
-      </button>
+      <div className={styles.soundPromptAnswers}>
+        <button type="button" className={styles.soundPromptOn} onClick={(event) => answer(event, true)}>
+          <SlotLabel>{copy.on}</SlotLabel>
+        </button>
+        <button type="button" className={styles.soundPromptSkip} onClick={(event) => answer(event, false)}>
+          {copy.skip}
+        </button>
+      </div>
     </div>
   );
 }
