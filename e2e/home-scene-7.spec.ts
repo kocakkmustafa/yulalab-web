@@ -25,7 +25,7 @@ const LINKS = [
     key: "consulting",
     href: "/consulting",
     live: true,
-    h1: { tr: /^Yapay zekayı işinizde faydaya dönüştürün\.$/, en: /^Make AI useful in your business\.$/ },
+    h1: { tr: /^Yapay zekâyı işinizde faydaya dönüştürün\.$/, en: /^Make AI useful in your business\.$/ },
   },
   { key: "contact", href: "/contact#yollar", live: false },
   { key: "lab", href: "/lab", live: false },

@@ -44,7 +44,7 @@ export const lifeos: ProjectConfig = {
   },
   features: [
     {
-      title: { tr: "Beş alan, tek panel", en: "Five domains, one panel" },
+      title: { tr: "Beş alan, tek panel", en: "Five areas, one panel" },
       description: {
         tr: "Sağlık, finans, varlıklar, eğitim ve yaşam.",
         en: "Health, finance, assets, education and life.",
@@ -52,7 +52,7 @@ export const lifeos: ProjectConfig = {
       icon: "LayoutDashboard",
     },
     {
-      title: { tr: "Yerel-öncelikli", en: "Offline-first" },
+      title: { tr: "Çevrimdışı öncelikli", en: "Offline-first" },
       description: {
         tr: "Temel kayıtlar yerel çalışır; hesap gerekmez ve bu sürümde bulut senkronu sunulmaz.",
         en: "Core records work locally; no account is needed and cloud sync is not offered in this version.",
@@ -77,7 +77,7 @@ export const lifeos: ProjectConfig = {
     },
   ],
   stats: [
-    { value: "5", label: { tr: "Hayat alanı", en: "Life domains" } },
+    { value: "5", label: { tr: "Hayat alanı", en: "Life areas" } },
     {
       value: "AES-256",
       label: { tr: "Cihaz üstü şifreleme", en: "On-device encryption" },

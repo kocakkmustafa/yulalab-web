@@ -56,7 +56,7 @@ for (const view of [
       const sources = scene.locator("[data-scene4-source]");
       await expect(sources).toHaveCount(3);
       await expect(sources.nth(0)).toHaveAttribute("data-scene4-source", "projects/lifeos");
-      await expect(sources.nth(0)).toHaveText("Kaynak: LifeOS ürün kaydı, “Yerel-öncelikli”; ürün durumu: Yayında");
+      await expect(sources.nth(0)).toHaveText("Kaynak: LifeOS ürün kaydı, “Çevrimdışı öncelikli”; ürün durumu: Yayında");
       await expect(sources.nth(1)).toHaveAttribute("data-scene4-source", "projects/braavolabs");
       await expect(sources.nth(1)).toHaveText("Kaynak: Braavolabs ürün kaydı, “Harcama onayı”; ürün durumu: Beta");
       await expect(sources.nth(2)).toHaveText("Kaynak: LifeOS ürün kaydı, “Sağlık verisi, yalnız okuma”; ürün durumu: Yayında");

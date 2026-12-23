@@ -110,7 +110,7 @@ const FIRST_LESSONS_QUALIFIED: Record<string, string> = {
   "id": "di aplikasi yang sudah dipublikasikan;",
   "ja": "公開されたアプリでは、すべてのコースで最初のレッスンが無料で、",
   "ko": "공개된 앱에서 모든 코스의 첫 레슨들은 무료이며,",
-  "zh-Hans": "在已发布的应用中，每门课程的前几节课时均免费；",
+  "zh-Hans": "在已发布的应用中，每门课程的前几节课均免费；",
   "ar": "في أي تطبيق منشور؛",
   "hi": "प्रकाशित ऐप में हर पाठ्यक्रम के पहले पाठ मुफ़्त हैं;",
 };

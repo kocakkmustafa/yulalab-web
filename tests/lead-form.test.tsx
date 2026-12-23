@@ -31,7 +31,6 @@ interface Copy {
     intent: string;
     intents: Record<string, string>;
     sentBody: string;
-    sentBodyMailed: string;
     errors: Record<string, string>;
   };
   studio: {
@@ -376,7 +375,9 @@ describe("after it goes through", () => {
     fill();
     fireEvent.submit(screen.getByRole("button", { name: messages.leadForm.submit }));
     await screen.findByText(messages.leadForm.sentBody as string);
-    expect(screen.queryByText(messages.leadForm.sentBodyMailed)).toBeNull();
+    // The text that promised an emailed copy is gone from every language; nothing like it may come back.
+    expect(document.body.textContent).not.toMatch(/emailed you|copy|kopya|gönderdik/i);
+    expect(messages.leadForm).not.toHaveProperty("sentBodyMailed");
   });
 
   it("shows the reference, because it is the only copy the person gets", async () => {

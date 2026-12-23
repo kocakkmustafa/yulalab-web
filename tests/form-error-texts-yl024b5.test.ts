@@ -34,9 +34,9 @@ describe("form error texts that end in an address", () => {
   it("tr and en are the written words", () => {
     const tr = load("tr");
     const en = load("en");
-    expect(tr.studio.form.errors.closed).toBe("Başvurular şu an kapalı. Bize e-postayla yaz:");
-    expect(tr.studio.form.errors.server).toBe("Gönderilemedi. Yeniden dene ya da e-postayla yaz:");
-    expect(tr.studio.form.errors.rate).toBe("Gönderim sınırına ulaşıldı. Daha sonra yeniden dene ya da e-postayla yaz:");
+    expect(tr.studio.form.errors.closed).toBe("Başvurular şu an kapalı. Bize e-postayla yazın:");
+    expect(tr.studio.form.errors.server).toBe("Gönderilemedi. Yeniden deneyin ya da e-postayla yazın:");
+    expect(tr.studio.form.errors.rate).toBe("Gönderim sınırına ulaşıldı. Daha sonra yeniden deneyin ya da e-postayla yazın:");
     expect(en.studio.form.errors.closed).toBe("Applications are closed right now. Email us:");
     expect(en.studio.form.errors.server).toBe("Could not send. Try again or email us:");
     expect(en.studio.form.errors.rate).toBe("The submission limit has been reached. Try again later or email us:");

@@ -1,6 +1,6 @@
 // YL-108: the words of the press page, 14 languages, in this file and not in messages/** (another writer).
 // Names, state, version and dates of the products are NOT here: they come from the one record
-// (src/data/public-registry.ts). Not yet read by a native speaker (YL-029 covers the 14 languages).
+// (src/data/public-registry.ts). Read by an AI session, not by a person: docs/operations/language-reading.md.
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 
 export const PRESS_TEXT_KEYS = [
@@ -81,11 +81,11 @@ const es: PressTexts = {
   missingTitle: "No está en esta página",
   missingBody: "Las imágenes cuyo origen aún no está registrado no se muestran aquí.",
   rightsTitle: "Uso",
-  rightsBody: "Se están confirmando las reglas de uso de estos archivos. Hasta que se publiquen, pregúntenos antes de usar un archivo.",
+  rightsBody: "Se están confirmando las reglas de uso de estos archivos. Hasta que se publiquen, pregúntanos antes de usar un archivo.",
   missionLead: "La misión del laboratorio:",
-  rules: "Estos archivos se pueden usar libremente para informar, escribir o hablar sobre Yula Lab y sus apps. No los modifique, recorte ni altere sus colores, y no dé la impresión de que Yula Lab respalda un producto, una organización o una persona. Para cualquier otro uso (publicidad, impresión en productos, venta), escríbanos primero: {email}.",
+  rules: "Estos archivos se pueden usar libremente para informar, escribir o hablar sobre Yula Lab y sus apps. No los modifiques ni recortes ni alteres sus colores, y no des la impresión de que Yula Lab respalda un producto, una organización o una persona. Para cualquier otro uso (publicidad, impresión en productos, venta), escríbenos primero: {email}.",
   contactTitle: "Contacto",
-  contactLead: "Para preguntas sobre el uso y para cualquier archivo que necesite:",
+  contactLead: "Para preguntas sobre el uso y para cualquier archivo que necesites:",
 };
 
 const ptBR: PressTexts = {
@@ -121,7 +121,7 @@ const de: PressTexts = {
   founder: "Es wird von seinem Gründer Mustafa Kaan Koçak geführt.",
   researchNote: "Produkte, die noch in der Forschung sind, werden als Forschung gezeigt und haben keinen Store-Eintrag.",
   productsTitle: "Produkte",
-  stLive: "Verfügbar", stBeta: "Beta", stResearch: "Forschung",
+  stLive: "Veröffentlicht", stBeta: "Beta", stResearch: "Forschung",
   noStore: "Kein Store-Eintrag", version: "Version", readOn: "gelesen am", appStore: "App Store",
   filesLede: "Format und Größe stehen neben jeder Datei.",
   download: "Herunterladen", format: "Format", size: "Größe",
@@ -194,7 +194,7 @@ const ar: PressTexts = {
   aboutTitle: "Yula Lab باختصار",
   lShort: "جملة واحدة", lMedium: "قصير", lLong: "طويل",
   founder: "يديره مؤسسه Mustafa Kaan Koçak.",
-  researchNote: "المنتجات التي ما زالت قيد البحث تُعرض على أنها بحث وليس لها صفحة في متجر.",
+  researchNote: "المنتجات التي ما زالت قيد البحث تُعرض على أنها «قيد البحث» وليس لها صفحة في متجر.",
   productsTitle: "المنتجات",
   stLive: "متاح", stBeta: "تجريبي", stResearch: "قيد البحث",
   noStore: "لا توجد صفحة في متجر", version: "الإصدار", readOn: "تاريخ القراءة", appStore: "App Store",
@@ -207,8 +207,8 @@ const ar: PressTexts = {
   missingBody: "الصور التي لم يُسجَّل مصدرها بعد لا تُعرض هنا.",
   rightsTitle: "الاستخدام",
   rightsBody: "قواعد استخدام هذه الملفات قيد التأكيد. إلى أن تُنشر، يُرجى سؤالنا قبل استخدام أي ملف.",
-  missionLead: "مهمة المختبر:",
-  rules: "يمكن استخدام هذه الملفات بحرية للكتابة عن Yula Lab وتطبيقاته أو الحديث عنه أو نشر أخباره. لا تعدّلوها ولا تقصّوها ولا تشوّهوا ألوانها، ولا توحوا بأن Yula Lab يؤيد منتجًا أو جهة أو شخصًا. لأي استخدام آخر (إعلان، طباعة على منتجات، بيع) راسلونا أولًا: {email}.",
+  missionLead: "رسالة المختبر:",
+  rules: "يمكن استخدام هذه الملفات بحرية للكتابة عن Yula Lab وتطبيقاته أو الحديث عنه أو نشر أخباره. لا تعدّلها ولا تقصّها ولا تشوّه ألوانها، ولا توحِ بأن Yula Lab يؤيد منتجًا أو جهة أو شخصًا. لأي استخدام آخر (إعلان، طباعة على منتجات، بيع) راسلنا أولًا: {email}.",
   contactTitle: "التواصل",
   contactLead: "للأسئلة عن الاستخدام ولأي ملف تحتاجه:",
 };
@@ -231,11 +231,11 @@ const it: PressTexts = {
   missingTitle: "Non in questa pagina",
   missingBody: "Le immagini la cui origine non è ancora registrata non sono mostrate qui.",
   rightsTitle: "Uso",
-  rightsBody: "Le regole d'uso di questi file sono in fase di conferma. Finché non sono pubblicate, chiedeteci prima di usare un file.",
+  rightsBody: "Le regole d'uso di questi file sono in fase di conferma. Finché non sono pubblicate, chiedici prima di usare un file.",
   missionLead: "La missione del laboratorio:",
-  rules: "Questi file possono essere usati liberamente per riportare notizie, scrivere o parlare di Yula Lab e delle sue app. Non modificateli, non ritagliateli, non alterate i colori e non date l'impressione che Yula Lab sostenga un prodotto, un'organizzazione o una persona. Per qualsiasi altro uso (pubblicità, stampa su prodotti, vendita) scriveteci prima: {email}.",
+  rules: "Questi file possono essere usati liberamente per riportare notizie, scrivere o parlare di Yula Lab e delle sue app. Non modificarli, non ritagliarli, non alterarne i colori e non dare l'impressione che Yula Lab sostenga un prodotto, un'organizzazione o una persona. Per qualsiasi altro uso (pubblicità, stampa su prodotti, vendita) scrivici prima: {email}.",
   contactTitle: "Contatto",
-  contactLead: "Per domande sull'uso e per qualsiasi file di cui avete bisogno:",
+  contactLead: "Per domande sull'uso e per qualsiasi file di cui hai bisogno:",
 };
 
 const ko: PressTexts = {
@@ -244,7 +244,7 @@ const ko: PressTexts = {
   aboutTitle: "Yula Lab 소개",
   lShort: "한 문장", lMedium: "짧게", lLong: "길게",
   founder: "창업자 Mustafa Kaan Koçak이 운영합니다.",
-  researchNote: "아직 연구 단계인 제품은 연구로 표시하며 스토어 페이지가 없습니다.",
+  researchNote: "아직 연구 단계인 제품은 “연구 중”으로 표시하며 스토어 페이지가 없습니다.",
   productsTitle: "제품",
   stLive: "출시됨", stBeta: "베타", stResearch: "연구 중",
   noStore: "스토어 페이지 없음", version: "버전", readOn: "확인일", appStore: "App Store",
@@ -319,7 +319,7 @@ const hi: PressTexts = {
   aboutTitle: "संक्षेप में Yula Lab",
   lShort: "एक वाक्य", lMedium: "छोटा", lLong: "लंबा",
   founder: "इसे इसके संस्थापक Mustafa Kaan Koçak चलाते हैं।",
-  researchNote: "जो उत्पाद अभी शोध में हैं, उन्हें शोध के रूप में दिखाया जाता है और उनका कोई स्टोर पेज नहीं है।",
+  researchNote: "जो उत्पाद अभी शोध में हैं, उन पर “शोध” लिखा है और उनका कोई स्टोर पेज नहीं है।",
   productsTitle: "उत्पाद",
   stLive: "उपलब्ध", stBeta: "बीटा", stResearch: "शोध",
   noStore: "स्टोर पेज नहीं", version: "संस्करण", readOn: "पढ़ने की तारीख", appStore: "App Store",
@@ -332,8 +332,8 @@ const hi: PressTexts = {
   missingBody: "जिन चित्रों का स्रोत अभी दर्ज नहीं है, उन्हें यहाँ नहीं दिखाया जाता।",
   rightsTitle: "उपयोग",
   rightsBody: "इन फ़ाइलों के उपयोग के नियम अभी पक्के किए जा रहे हैं। उनके प्रकाशित होने तक, कोई फ़ाइल इस्तेमाल करने से पहले कृपया हमसे पूछें।",
-  missionLead: "प्रयोगशाला का मिशन:",
-  rules: "इन फ़ाइलों का उपयोग Yula Lab और उसके ऐप के बारे में खबर देने, लिखने या बताने के लिए मुक्त रूप से किया जा सकता है। इन्हें बदलें नहीं, काटें नहीं और इनके रंग न बिगाड़ें; और ऐसा आभास न दें कि Yula Lab किसी उत्पाद, संगठन या व्यक्ति का समर्थन करती है। इसके अलावा किसी भी उपयोग (विज्ञापन, उत्पादों पर छपाई, बिक्री) के लिए पहले हमें लिखें: {email}।",
+  missionLead: "प्रयोगशाला का उद्देश्य:",
+  rules: "इन फ़ाइलों का उपयोग Yula Lab और उसके ऐप के बारे में खबर देने, लिखने या बताने के लिए मुक्त रूप से किया जा सकता है। इन्हें बदलें नहीं, काटें नहीं और इनके रंग न बिगाड़ें; और ऐसा आभास न दें कि Yula Lab किसी उत्पाद, संगठन या व्यक्ति का समर्थन करता है। इसके अलावा किसी भी उपयोग (विज्ञापन, उत्पादों पर छपाई, बिक्री) के लिए पहले हमें लिखें: {email}।",
   contactTitle: "संपर्क",
   contactLead: "उपयोग से जुड़े सवालों और ज़रूरी फ़ाइलों के लिए:",
 };
@@ -346,7 +346,7 @@ const zh: PressTexts = {
   founder: "由创始人 Mustafa Kaan Koçak 运营。",
   researchNote: "仍在研究阶段的产品会标为“研究中”，并且没有商店页面。",
   productsTitle: "产品",
-  stLive: "已上线", stBeta: "测试版", stResearch: "研究中",
+  stLive: "已发布", stBeta: "测试版", stResearch: "研究中",
   noStore: "没有商店页面", version: "版本", readOn: "读取日期", appStore: "App Store",
   filesLede: "每个文件的格式和大小写在它旁边。",
   download: "下载", format: "格式", size: "大小",

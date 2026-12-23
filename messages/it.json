@@ -36,7 +36,7 @@
     "navProjects": "Progetti",
     "navNotes": "Appunti",
     "navContact": "Contatti",
-    "navPrivacy": "Riservatezza",
+    "navPrivacy": "Privacy",
     "navTerms": "Condizioni",
     "navSupport": "Assistenza",
     "navDeleteAccount": "Elimina account",
@@ -215,7 +215,7 @@
         "title": "Ogni agente, ogni token, ogni secondo.",
         "claim": "Ogni esecuzione mostra chiaramente quale agente ha chiamato quale strumento, quanti token ha consumato e il costo della decisione. Il registro dei costi aiuta a seguire i consumi; gli addebiti effettivi dipendono dal fornitore.",
         "proof": "→ Primitive · fornitori · prove datate nella pagina del prodotto",
-        "detailLabel": "Registro di controllo",
+        "detailLabel": "Registro di audit",
         "detailBody": "Ogni chiamata a uno strumento e ogni decisione hanno una riga distinta; le azioni che coinvolgono denaro richiedono l'approvazione esplicita di una persona. Esporta l'intera esecuzione in CSV / JSON e confrontala con la tua contabilità."
       },
       "lifeos": {
@@ -355,7 +355,7 @@
       "a1Title": "Analizza la corsa; non ti dà una schedina.",
       "a1Body": "La piattaforma analizza i dati di una corsa e mostra la classifica del modello con i fattori che l'hanno determinata. Non genera quote, non consiglia scommesse e non garantisce nulla. La decisione spetta all'utente.",
       "a2Title": "Ogni previsione è accompagnata dalle sue ragioni.",
-      "a2Body": "Per ogni cavallo sono elencati i fattori di contribuzione basati su regole: quali variabili hanno alzato o abbassato la classifica. Se un risultato del modello non ti convince, puoi vederne il motivo.",
+      "a2Body": "Per ogni cavallo sono elencati, in base a regole, i fattori che hanno contribuito: quali variabili hanno alzato o abbassato la classifica. Se un risultato del modello non ti convince, puoi vederne il motivo.",
       "s2Kicker": "02 — Metodo",
       "r1k": "Valutazione",
       "r1v": "Suddivisione cronologica · senza dati futuri",
@@ -476,7 +476,7 @@
     "screenHeading": "Schermate e demo",
     "screenEmpty": "Non c'è ancora uno screenshot per questo prodotto.",
     "trustHeading": "Riservatezza e fiducia",
-    "trustPrivacy": "Informativa sulla riservatezza di questo prodotto",
+    "trustPrivacy": "Informativa sulla privacy di questo prodotto",
     "statusHeading": "Stato del rilascio",
     "statusLink": "Stato e fonti",
     "demoLabel": "Simulazione di esempio"
@@ -578,8 +578,7 @@
       "name": "Inserisci un nome.",
       "generic": "Invio non riuscito. Riprova o scrivici via e-mail:",
       "uncertain": "Non abbiamo potuto confermare l’esito; il tuo messaggio potrebbe essere stato registrato. I dati inseriti restano nel modulo e puoi inviare di nuovo lo stesso contenuto. Oppure scrivici via e-mail:"
-    },
-    "sentBodyMailed": "Il messaggio è stato registrato. Ti abbiamo inviato via e-mail una copia con il riferimento qui sotto."
+    }
   },
   "accountDeletion": {
     "heading": "Richiedi l'eliminazione online",
@@ -609,8 +608,8 @@
       "manifesto": "Manifesto",
       "transparency": "Trasparenza",
       "contact": "Contatti",
-      "soundOn": "Audio attivo",
-      "soundOff": "Audio disattivato",
+      "soundOn": "Attiva l'audio",
+      "soundOff": "Disattiva l'audio",
       "soundPrompt": "Questo sito ha l’audio. Lo attiviamo?",
       "soundSkip": "Continua senza audio",
       "consulting": "Consulenza sull'AI"
@@ -663,7 +662,7 @@
       "kicker": "FIDUCIA · CONTATTI · INFORMAZIONI LEGALI",
       "title": "Prodotti reali. Metodi aperti. Vita lunga.",
       "body": "Parliamo di un progetto AI, di un prodotto o di una collaborazione.",
-      "privacy": "Riservatezza",
+      "privacy": "Privacy",
       "terms": "Condizioni",
       "support": "Assistenza",
       "rights": "Tutti i diritti riservati."
@@ -724,7 +723,7 @@
       "closedTitle": "Le candidature sono attualmente chiuse.",
       "company": "Azienda (facoltativa)",
       "consent": "Ho letto l'informativa sulla privacy.",
-      "consentLink": "Riservatezza",
+      "consentLink": "Informativa sulla privacy",
       "email": "E-mail",
       "errors": {
         "budgetBand": "Scegli una fascia di budget.",
@@ -1042,25 +1041,25 @@
       "sourceLabel": "Fonte",
       "srcRecord": "scheda prodotto",
       "srcRecords": "schede prodotto",
-      "srcPrivacy": "informativa sulla riservatezza di {product}",
-      "note": "Questa sezione ripete ciò che dicono le schede prodotto e le informative sulla riservatezza, prodotto per prodotto. Non è un audit, una certificazione né una misurazione. Dove una scheda tace, lo diciamo invece di colmare il vuoto.",
+      "srcPrivacy": "informativa sulla privacy di {product}",
+      "note": "Questa sezione ripete ciò che dicono le schede prodotto e le informative sulla privacy, prodotto per prodotto. Non è un audit, una certificazione né una misurazione. Dove una scheda tace, lo diciamo invece di colmare il vuoto.",
       "rows": {
         "protection": {
           "title": "Protezione dei dati",
           "lead": "Dove vanno i dati dipende dal prodotto e dalla funzione, quindi ogni riga nomina un solo prodotto.",
           "lines": {
-            "lifeos": "I dati restano sul tuo dispositivo e non serve un account; alcune funzioni richiedono un abbonamento App Store. I dati di salute che autorizzi vengono letti da Apple Health o Health Connect ed elaborati sul dispositivo; non vengono inviati a un server. I dati di account, acquisti e segnalazioni di arresti anomali seguono altri percorsi, elencati nell'informativa sulla riservatezza.",
-            "braavolabs": "Nell'app mobile di Braavolabs i dati sono gestiti su server: i dettagli dell'account, i flussi di lavoro, i risultati delle esecuzioni e le decisioni di approvazione sono conservati nel tuo spazio di lavoro, e le richieste AI vanno a un fornitore di modelli indicato nell'informativa sulla riservatezza. La scheda prodotto descrive anche agenti che girano sul tuo computer; questa informativa copre solo l'app mobile, quindi qui non è descritto alcun flusso di dati per quegli agenti.",
-            "ostinato": "Nella prima versione, il microfono nel corso di chitarra è facoltativo. Secondo la pagina sulla riservatezza, l'audio viene elaborato nella memoria del dispositivo e non viene caricato; solo se attivi l'impostazione facoltativa «Ascolta la mia registrazione» (disattivata per impostazione predefinita) sul dispositivo viene conservato un file audio temporaneo, che non viene mai caricato.",
-            "others": "Non rilasciati, e le loro schede non descrivono alcun flusso di dati, quindi qui non ne è descritto nessuno. La pagina sulla riservatezza di Motion copre la famiglia."
+            "lifeos": "I dati restano sul tuo dispositivo e non serve un account; alcune funzioni richiedono un abbonamento App Store. I dati di salute che autorizzi vengono letti da Apple Health o Health Connect ed elaborati sul dispositivo; non vengono inviati a un server. I dati di account, acquisti e segnalazioni di arresti anomali seguono altri percorsi, elencati nell'informativa sulla privacy.",
+            "braavolabs": "Nell'app mobile di Braavolabs i dati sono gestiti su server: i dettagli dell'account, i flussi di lavoro, i risultati delle esecuzioni e le decisioni di approvazione sono conservati nel tuo spazio di lavoro, e le richieste AI vanno a un fornitore di modelli indicato nell'informativa sulla privacy. La scheda prodotto descrive anche agenti che girano sul tuo computer; questa informativa copre solo l'app mobile, quindi qui non è descritto alcun flusso di dati per quegli agenti.",
+            "ostinato": "Nella prima versione, il microfono nel corso di chitarra è facoltativo. Secondo la pagina sulla privacy, l'audio viene elaborato nella memoria del dispositivo e non viene caricato; solo se attivi l'impostazione facoltativa «Ascolta la mia registrazione» (disattivata per impostazione predefinita) sul dispositivo viene conservato un file audio temporaneo, che non viene mai caricato.",
+            "others": "Non rilasciati, e le loro schede non descrivono alcun flusso di dati, quindi qui non ne è descritto nessuno. La pagina sulla privacy di Motion copre la famiglia."
           }
         },
         "control": {
           "title": "Controllo e approvazione",
           "lead": "Cosa dicono le schede su chi decide.",
           "lines": {
-            "braavolabs": "I passaggi che comportano spese attendono un'approvazione umana esplicita, e ogni passaggio compare nella traccia di audit. Ruoli, permessi e blocchi rigidi di budget.",
-            "lifeos": "I dati di salute vengono letti solo con il tuo permesso. L'AI online è facoltativa: quando è offerta nell'app e scegli di usarla, il testo mostrato sullo schermo che approvi viene inviato per l'elaborazione, come descrive l'informativa sulla riservatezza."
+            "braavolabs": "I passaggi che comportano spese attendono un'approvazione umana esplicita, e ogni passaggio compare nel registro di audit. Ruoli, permessi e blocchi rigidi di budget.",
+            "lifeos": "I dati di salute vengono letti solo con il tuo permesso. L'AI online è facoltativa: quando è offerta nell'app e scegli di usarla, il testo mostrato sullo schermo che approvi viene inviato per l'elaborazione, come descrive l'informativa sulla privacy."
           }
         },
         "result": {
@@ -1204,15 +1203,15 @@
     "badge": "Esempio sintetico",
     "panelLabel": "Prova di {product}",
     "lifeos": "Scegli una scheda decisione e guarda in anteprima quando arriverebbe il promemoria.",
-    "ostinato": "Batti a tempo con il ritmo e guarda come cade il tuo timing.",
+    "ostinato": "Batti a tempo con il ritmo e guarda quanto sei preciso.",
     "error": "Non è stato possibile caricare la prova. Controlla la connessione e riprova.",
     "retry": "Riprova",
-    "braavolabs": "Scorri un’esecuzione sintetica di un agente e approva o rifiuta il suo punto di controllo."
+    "braavolabs": "Scorri un’esecuzione sintetica di un agente e approva o rifiuta il suo punto di approvazione."
   },
   "braavolabsRunDemo": {
     "kicker": "Traccia sintetica di un’esecuzione di agente",
     "title": "Scorri un’esecuzione di agente passo dopo passo.",
-    "intro": "Un’esecuzione inventata di un agente IA, mostrata come traccia di audit: ogni passo con stato, tempo e costo. Apri un passo per i dettagli. Un passo attende l’approvazione di una persona.",
+    "intro": "Un’esecuzione inventata di un agente AI, mostrata come registro di audit: ogni passo con stato, tempo e costo. Apri un passo per i dettagli. Un passo attende l’approvazione di una persona.",
     "note": "Una piccola prova, non la vera schermata di Braavolabs. L’esecuzione, le chiamate agli strumenti e tutti i numeri sono inventati. Qui nulla chiama un modello, un sistema cliente o la rete, e i costi non dicono nulla sui prezzi o sulla velocità reali.",
     "badge": "Esempio sintetico",
     "timelineLabel": "Passi dell’esecuzione",
@@ -1229,7 +1228,7 @@
     "reset": "Reimposta",
     "gateHint": "Questo passo attende una persona. Scegli per vedere come cambia l’esecuzione.",
     "announceApproved": "Approvato. L’ultimo passo è in corso.",
-    "announceRejected": "Rifiutato. L’esecuzione è bloccata al punto di controllo e l’ultimo passo viene saltato.",
+    "announceRejected": "Rifiutato. L’esecuzione è bloccata al punto di approvazione e l’ultimo passo viene saltato.",
     "announceDone": "Esecuzione completata. Costo totale, esempio: {cost}.",
     "announceReset": "Esecuzione reimpostata. Il punto di approvazione è di nuovo in attesa.",
     "seconds": "{n} s",
@@ -1292,8 +1291,8 @@
         "name": "Salva e concludi",
         "summary": {
           "queued": "In coda finché il punto di approvazione non viene approvato.",
-          "running": "Salvataggio dell’esecuzione nella traccia di audit e segnatura delle bozze come inviate (simulato).",
-          "completed": "Esecuzione salvata nella traccia di audit. Bozze segnate come inviate (simulato, non è stato inviato nulla).",
+          "running": "Salvataggio dell’esecuzione nel registro di audit e segnatura delle bozze come inviate (simulato).",
+          "completed": "Esecuzione salvata nel registro di audit. Bozze segnate come inviate (simulato, non è stato inviato nulla).",
           "skipped": "Saltato perché il punto di approvazione è stato rifiutato. Non viene salvato né inviato nulla."
         },
         "tool": "1 chiamata: scrittura nel registro di audit (strumento inventato)",
