@@ -35,6 +35,7 @@ import { useExperienceProgress } from "./useExperienceProgress";
 import { useSmoothScroll } from "./useSmoothScroll";
 import styles from "./Experience.module.css";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { returnToLanguageList } from "@/components/layout/LocaleSwitcher";
 import { applyExperienceTheme } from "./theme";
 
 const STAGE_ORDER = Object.keys(STAGES) as ExperienceStage[];
@@ -44,6 +45,11 @@ const STAGE_LABEL = {
   values: "values", stella: null, closing: "contact",
 } as const satisfies Record<ExperienceStage, keyof ExperienceCopy["instruments"] | null>;
 const STAGE_REST_MS = 700;
+/** The stage each target of the menu lies in. */
+const TARGET_STAGE: Record<string, ExperienceStage> = {
+  "experience-portfolio": "portfolio", "experience-proof": "proof", "experience-manifesto": "mission",
+};
+const CONTROLS = "a[href], button, input, select, textarea, summary, [tabindex]";
 
 type YulaExperienceProps = {
   products: ExperienceProduct[];
@@ -207,6 +213,8 @@ function GlyphControl({ label, help, rotation, onChange }: {
 }) {
   const drag = useRef<{ x: number; y: number; rotation: Vec3 } | null>(null);
   const moved = useRef(false);
+  /** A click turns the emblem one step; at either end the next clicks turn it back. */
+  const turn = useRef(1);
   const [dragging, setDragging] = useState(false);
   const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
   const stop = () => { drag.current = null; setDragging(false); };
@@ -250,7 +258,10 @@ function GlyphControl({ label, help, rotation, onChange }: {
       onPointerCancel={stop}
       onLostPointerCapture={stop}
       onClick={(event) => {
-        if (event.detail === 0 || !moved.current) onChange([rotation[0], clamp(rotation[1] + 0.12, 0.65), 0]);
+        if (event.detail !== 0 && moved.current) return;
+        if (rotation[1] >= 0.65) turn.current = -1;
+        else if (rotation[1] <= -0.65 || rotation.every((value) => value === 0)) turn.current = 1;
+        onChange([rotation[0], clamp(rotation[1] + turn.current * 0.12, 0.65), 0]);
       }}
       onKeyDown={(event) => {
         const steps: Record<string, Vec3> = {
@@ -313,6 +324,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   // card's first frame and the page's own load, not alongside hydration.
   const [sceneRequested, setSceneRequested] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  /** The keyboard came to the header or the emblem before their entrance: they are shown at once and stay. */
+  const [controlsShown, setControlsShown] = useState(false);
   const [glyphRotation, setGlyphRotation] = useState<Vec3>([0, 0, 0]);
   const [forceStatic, setForceStatic] = useState(false);
   const linearTarget = useRef<string | null>(null);
@@ -322,6 +335,12 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   const journeyReturn = useRef<JourneyHistory | null>(null);
   const returnRestored = useRef(false);
   const openedWithout3d = useRef(false);
+  /** A phone held sideways gets the plain page. Turned back, the opening has been seen: no card, no entrance again. */
+  const turned = useRef(false);
+  /** Visible time the card has had, so a card cut off by turning the phone goes on where it was. */
+  const cardTime = useRef(0);
+  /** The card has run to its end. */
+  const cardOver = useRef(false);
   const skipLoader = useCallback(() => {
     loaderSkipRef.current = true;
   }, []);
@@ -367,7 +386,31 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     !compactViewport &&
     webgl === "available" &&
     !canvasFailed;
-  const { progress, capture, scrollRange } = useExperienceProgress(timelineEnabled, journeyReturn.current !== null);
+  // The new language opens with the card again: its header can take the focus back only when the card is gone.
+  useEffect(() => {
+    if (!mounted || loaderVisible || webgl === "checking") return;
+    // Not at once: the first state after mounting has no card yet, the next one brings it and takes this back.
+    const frame = requestAnimationFrame(() => returnToLanguageList(rootRef.current?.querySelector<HTMLSelectElement>("header label select")));
+    return () => cancelAnimationFrame(frame);
+  }, [loaderVisible, mounted, webgl]);
+  const { progress, capture, scrollRange } = useExperienceProgress(timelineEnabled, journeyReturn.current !== null || turned.current);
+  // While the opening card covers the window, the rest of the page is covered too: no Tab goes there, only to the page's skip link and
+  // to the measurement question, which lies above the card. Set on the
+  // elements themselves, not through React, so no other component is rendered again for it.
+  const cardShown = mounted && loaderVisible && timelineEnabled && !capture.enabled;
+  useEffect(() => {
+    if (!cardShown) return;
+    const covered: HTMLElement[] = [];
+    for (let node: Element | null = rootRef.current; node && node !== document.body; node = node.parentElement) {
+      for (const next of node.parentElement?.children ?? []) {
+        if (next === node || !(next instanceof HTMLElement) || next.matches(".skip-link, [data-measurement-panel]") || next.hasAttribute("inert") || next.contains(document.activeElement)) continue;
+        if (!next.matches(CONTROLS) && !next.querySelector(CONTROLS)) continue;
+        next.setAttribute("inert", "");
+        covered.push(next);
+      }
+    }
+    return () => covered.forEach((element) => element.removeAttribute("inert"));
+  }, [cardShown]);
   // Desktop wheel only; the opening card locks scrolling until it leaves.
   useSmoothScroll(timelineEnabled && !capture.enabled && !loaderVisible && !mobile);
   // Native anchors use document pixels; the timeline uses the scrollable range.
@@ -569,12 +612,14 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       webgl !== "available" ||
       canvasFailed
     ) {
+      if (compactViewport) turned.current ||= cardOver.current;
+      else cardTime.current = 0;
       setLoaderVisible(false);
       setLoaderProgress(1);
       return;
     }
 
-    if (!capture.enabled && journeyReturn.current) {
+    if (!capture.enabled && (journeyReturn.current || turned.current)) {
       setLoaderVisible(false);
       setLoaderProgress(1);
       return;
@@ -588,7 +633,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
 
     let animationFrame = 0;
     let previousTimestamp: number | null = null;
-    let visibleElapsed = 0;
+    let visibleElapsed = cardTime.current;
     // Real visible time; "skip intro" never shortens the canvas time-out.
     let realElapsed = 0;
     let exitStartedAt: number | null = null;
@@ -603,6 +648,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       );
       visibleElapsed += frameDelta;
       realElapsed += frameDelta;
+      cardTime.current = visibleElapsed;
       if (loaderSkipRef.current) {
         // "Skip intro" only completes the drawing phase; the hold, the exit
         // and the scene hand-off below run exactly as without it.
@@ -644,6 +690,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
         return;
       }
 
+      cardTime.current = 0;
+      cardOver.current = true;
       setLoaderVisible(false);
     };
 
@@ -782,6 +830,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   // Only the stage that is shown is in the accessibility tree: say its name once the visitor has come to rest in it.
   const [spokenStage, setSpokenStage] = useState("");
   const heardStage = useRef<ExperienceStage | null>(null);
+  /** The stage a menu choice led to: the target says its own name when it takes the focus. */
+  const chosenStage = useRef<ExperienceStage | null>(null);
   const stageLabel = STAGE_LABEL[frame.stage];
   const stageName = stageLabel ? copy.instruments[stageLabel] : products.find(({ slug }) => slug === "lifeos")?.name ?? "";
   useEffect(() => {
@@ -793,7 +843,8 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     if (heardStage.current === frame.stage) return;
     const timer = window.setTimeout(() => {
       heardStage.current = frame.stage;
-      setSpokenStage(stageName);
+      setSpokenStage(chosenStage.current === frame.stage ? "" : stageName);
+      chosenStage.current = null;
     }, STAGE_REST_MS);
     return () => window.clearTimeout(timer);
   }, [capture.enabled, frame.stage, loaderVisible, stageName, timelineEnabled]);
@@ -815,6 +866,9 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
     // One batch: probe, opening card and mode switch land in the same commit,
     // so there is no frame with the journey tree but no card (or a blank page).
     const probed = probeCapabilities();
+    turned.current = false;
+    cardOver.current = false;
+    cardTime.current = 0;
     setWebgl(probed.webgl);
     setTier(probed.tier);
     if (probed.webgl === "available" && !reducedMotion && !compactViewport) {
@@ -867,7 +921,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   // between the loader and the first lens frame closes (the lens needs ~0.35 s to show).
   const sceneOpened = capture.enabled ? !capture.loader : !loaderVisible || loaderProgress >= LOADER_OPEN_PROGRESS;
   const openingStage =
-    !mounted || capture.enabled || journeyReturn.current !== null || useStatic
+    !mounted || capture.enabled || journeyReturn.current !== null || turned.current || useStatic
       ? "settled"
       : loaderVisible
         ? "loading"
@@ -905,7 +959,10 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       tabIndex={-1}
       onFocus={(event) => {
         focused.current = event.target;
+        const lies = TARGET_STAGE[event.target.id];
+        if (lies && lies !== heardStage.current) chosenStage.current = lies;
         showCovered(event.target);
+        if (openingStage === "entering" && event.target.matches("header *, [data-yula-glyph-control]") && event.target.matches(":focus-visible")) setControlsShown(true);
       }}
       onBlur={() => { focused.current = null; }}
       onKeyDown={tabIntoStage}
@@ -919,6 +976,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       data-tier={tier}
       data-loader-visible={loaderVisible ? "true" : "false"}
       data-opening-stage={openingStage}
+      data-controls-shown={controlsShown ? "true" : undefined}
       data-experience-fallback={fallbackActive ? "true" : undefined}
       data-mobile-static-default={MOBILE_STATIC_DEFAULT ? "true" : undefined}
       data-mobile-3d={mobile3d ? "true" : undefined}
@@ -984,26 +1042,30 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
               soundEnabled={soundEnabled}
               onSoundToggle={() => void toggleSound()}
               onLinearView={showLinearView}
+              emblem={(
+                <>
+                  {frame.stage === "hero" && frame.overlay.hero > 0.6 ? (
+                    <GlyphControl label={copy.ui.glyphLabel} help={copy.ui.glyphHelp} rotation={glyphRotation} onChange={setGlyphRotation} />
+                  ) : null}
+                  {frame.stage === "hero" && frame.overlay.hero > 0.6 && glyphRotation.some((value) => Math.abs(value) > 0.001) ? (
+                    // Like the reference's "reset quaternion": once the visitor has
+                    // turned the glass, one press returns it to its resting pose.
+                    <button
+                      type="button"
+                      className={styles.glyphReset}
+                      data-yula-glyph-reset="true"
+                      onClick={() => {
+                        // This button leaves the page with the reset: the focus goes to the emblem.
+                        rootRef.current?.querySelector<HTMLElement>("[data-yula-glyph-control]")?.focus({ preventScroll: true });
+                        setGlyphRotation([0, 0, 0]);
+                      }}
+                    >
+                      <span aria-hidden="true">↺</span> {copy.instruments.reset}
+                    </button>
+                  ) : null}
+                </>
+              )}
             />
-            {frame.stage === "hero" && frame.overlay.hero > 0.6 ? (
-              <GlyphControl label={copy.ui.glyphLabel} help={copy.ui.glyphHelp} rotation={glyphRotation} onChange={setGlyphRotation} />
-            ) : null}
-            {frame.stage === "hero" && frame.overlay.hero > 0.6 && glyphRotation.some((value) => Math.abs(value) > 0.001) ? (
-              // Like the reference's "reset quaternion": once the visitor has
-              // turned the glass, one press returns it to its resting pose.
-              <button
-                type="button"
-                className={styles.glyphReset}
-                data-yula-glyph-reset="true"
-                onClick={() => {
-                  // This button leaves the page with the reset: the focus goes to the emblem.
-                  rootRef.current?.querySelector<HTMLElement>("[data-yula-glyph-control]")?.focus({ preventScroll: true });
-                  setGlyphRotation([0, 0, 0]);
-                }}
-              >
-                <span aria-hidden="true">↺</span> {copy.instruments.reset}
-              </button>
-            ) : null}
             {!capture.enabled && !loaderVisible ? (
               <SoundPrompt
                 copy={{ prompt: copy.navigation.soundPrompt, on: copy.navigation.soundOn, skip: copy.navigation.soundSkip }}

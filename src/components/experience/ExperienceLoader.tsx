@@ -39,7 +39,6 @@ export function ExperienceLoader({ lines, tagline, progress, onSkip }: Experienc
 
   const frame = resolveLoaderFrame(progress);
   const clamped = frame.progress;
-  const activeLine = Math.min(lines.length - 1, Math.floor(clamped * lines.length));
   const elapsedMs = clamped <= 0.9
     ? (clamped / 0.9) * 3_200
     : 3_200 + ((clamped - 0.9) / 0.1) * 750;
@@ -124,7 +123,9 @@ export function ExperienceLoader({ lines, tagline, progress, onSkip }: Experienc
         aria-live="polite"
         aria-atomic="true"
       >
-        <span className={styles.srOnly}>{lines[activeLine]}</span>
+        {/* One sentence for the whole card: a changing one is said again and again. It comes just after the card, because
+            a live region says what changes in it, not what it is born with. */}
+        <span className={styles.srOnly}>{clamped > 0.02 ? lines[0] : ""}</span>
         <p className={styles.loaderLine} aria-hidden="true">
           {chars.map((item, index) => (
             <span key={index} style={{ opacity: item.opacity }}>

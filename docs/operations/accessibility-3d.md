@@ -58,6 +58,9 @@ Built for YL-043, tested in `tests/yl043b-opening-for-everyone.test.tsx`; the br
 - In Arabic the scroll cue stands beside the copy on the right (on a phone, at the left edge), with its arrow mirrored.
   From 768 to 900 px the copy fills the right half: there only the arrow turns.
 - A control that disappears when it is pressed hands its focus on: sound question to the sound button, reset to the emblem.
+- While the opening card covers the window, the rest of the page is `inert` except its skip link, so Tab cannot go behind the card.
+- A language chosen by keyboard opens the new page with the focus on the language list again, once the card has left.
+- A phone turned sideways and back does not get the opening card a second time.
 
 ## What the measurement itself had wrong
 
@@ -89,8 +92,10 @@ is not weaker for it:
 ## The contact form
 
 The form is in the page only when the build has `LEADS_ENABLED=1`. With that value also set for the test run, the form
-cases (keyboard and accessibility tree) are registered; without it they do not exist, so nothing is skipped and nothing is
-proven about the form with the 3D opening on.
+cases (keyboard and accessibility tree) are registered; without it they do not exist, so nothing is skipped. With the 3D
+opening on they run in the full candidate (`scripts/ops/candidate.playwright.config.ts`, project `opening-form`), and
+`scripts/ops/candidate.e2e.ts` goes from the home page to the sent form by keyboard alone. A runner without a graphics card gets the linear page there;
+with one, the same test meets the card and the scene.
 
 ## Running it
 

@@ -69,6 +69,8 @@ for (const lang of LOCALES) {
         await page.route("**/api/leads", (route) => route.fulfill({ status: 400, json: { error: "message" } }));
         await page.goto(at(lang, "/contact"));
         await settle(page);
+        // Which subject comes first depends on the build; the product field belongs to this one.
+        await page.locator('main form [name="intent"]').selectOption("product");
         const fields = (tree: Spoken[]) => tree.filter((node) => ["textbox", "combobox", "checkbox"].includes(node.role) && node.parents.includes("main"));
         const before = fields(await readTree(page));
         expect(before.length).toBeGreaterThanOrEqual(7);
