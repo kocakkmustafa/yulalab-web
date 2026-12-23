@@ -109,7 +109,7 @@ for (const [address, width] of [["/en/projects", 1280], ["/ar/projects", 1280], 
     // Both in one go, so nothing else can happen in between.
     const { moved, seen } = await page.evaluate(() => {
       const layer = document.querySelector<HTMLElement>("[data-journey-scene]")!;
-      const others = [...document.querySelectorAll("html, body, body *")].filter((el) => !layer.contains(el));
+      const others = [...document.querySelectorAll("html, body, body *")].filter((el) => !layer.contains(el) && el.checkVisibility()); // A closed <details> has no boxes.
       const boxes = () => others.map((el) => { const { x, y, width: w, height: h } = el.getBoundingClientRect(); return [x, y, w, h, el.scrollWidth, el.scrollHeight].join(" "); });
       const before = boxes();
       layer.style.display = "none";

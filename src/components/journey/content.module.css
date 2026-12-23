@@ -4,6 +4,8 @@
 .content :global(:is(code, a[href^="mailto:"], a[href^="http"])) { overflow-wrap: anywhere; }
 .content :is(p, ul, ol, details, aside, form, article) { max-width: 72ch; }
 .content :is(p, li) { text-wrap: pretty; }
+/* Arabic and Hindi letters reach further up and down: with the tight lines of the large titles they run into each other. */
+:global(html:is([lang="ar"], [lang="hi"])) .content h1 { line-height: 1.3; }
 
 /* A heading and, beside it, the link to it. */
 .content [data-linked-heading] { display: flex; align-items: baseline; gap: 10px; max-width: 72ch; }

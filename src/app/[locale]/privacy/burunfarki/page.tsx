@@ -75,7 +75,7 @@ function BurunfarkiPrivacy() {
             </Section>
 
             <Section id="data-we-collect" title={text(locale, "Topladığımız veriler", "Data we collect")}>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc ps-5 space-y-2">
                 <li>
                   <strong className="text-ink-100">{text(locale, "Hesap bilgileri", "Account information")}</strong>:
                   {" "}{text(locale, "E-posta, ad, profil tercihleri. Supabase Auth ile yönetilir; parolalar Supabase tarafından bcrypt ile hashlenir.", "Email, name, profile preferences. Managed via Supabase Auth; passwords are bcrypt-hashed by Supabase.")}
@@ -100,7 +100,7 @@ function BurunfarkiPrivacy() {
             </Section>
 
             <Section id="how-your-data-is-used" title={text(locale, "Veriniz nasıl kullanılır", "How your data is used")}>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc ps-5 space-y-2">
                 <li>{text(locale, "Size yarış programını, AI tahminlerini ve istatistikleri sunmak için.", "To deliver race programs, AI predictions, and statistics to you.")}</li>
                 <li>{text(locale, "Takip ettiğiniz atlar için bildirim göndermek için.", "To send notifications for horses you follow.")}</li>
                 <li>{text(locale, "Modelin doğruluğunu ölçmek ve geliştirmek için (kullanıcı verisi anonim olarak agregate edilir).", "To measure and improve model accuracy (user data is aggregated anonymously).")}</li>
@@ -111,7 +111,7 @@ function BurunfarkiPrivacy() {
             </Section>
 
             <Section id="third-parties" title={text(locale, "Üçüncü taraflar", "Third parties")}>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc ps-5 space-y-2">
                 <li>
                   <strong className="text-ink-100">Supabase</strong>:
                   {" "}{text(locale, "Kimlik doğrulama, veritabanı ve edge functions. Veritabanı projesinin bölgesi İrlanda'dır (AB, eu-west-1).", "Authentication, database and edge functions. The database project's region is Ireland (EU, eu-west-1).")}
