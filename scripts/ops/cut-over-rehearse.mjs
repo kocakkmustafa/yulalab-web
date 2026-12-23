@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "../cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, RECORD } from "../cloudflare-profile.mjs";
+import { turkishAddresses, withLanguageLine } from "../cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
 import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
@@ -71,6 +72,11 @@ function writeBuild(root, write, head) {
   write(".open-next/assets/en.html", html);
   for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`.open-next/assets/${READY_DIR}${url}.html`, html);
   write(`${cache}/APP_PAGE/h0/$/tr.cache`, JSON.stringify({ type: "app", html }));
+  for (const [i, url] of turkishAddresses().entries()) {
+    const formPage = FORM_PAGES.includes(url.slice(1)); // its page is written with the forms below
+    if (!formPage) write(`${cache}/APP_PAGE/l${i}/$/tr${url}.cache`, JSON.stringify({ type: "app", html }));
+    write(`.open-next/assets${url}.html`, withLanguageLine(formPage ? form : html, url));
+  }
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
