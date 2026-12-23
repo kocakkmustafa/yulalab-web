@@ -27,7 +27,8 @@ the social card, whose font files hold just the characters the card had.
 which have their own record and their own rows. The request form that stands on the deletion pages is
 read like every other form.
 
-The German form of address was not part of this reading; it has its own row (YL-100).
+The German form of address was not part of that reading; it was done afterwards (YL-100, last line of the table).
+German says "Sie" everywhere; `tests/german-form-of-address.test.ts` turns red when a common "du" form comes back in the texts of this repository.
 
 | Language | Date | Texts changed | What was changed and why |
 |---|---|---|---|
@@ -47,3 +48,4 @@ The German form of address was not part of this reading; it has its own row (YL-
 | es-419 | 2026-12-23 | 21 | The press page and one sentence of the accessibility page said "usted" and now say "tú" like the rest; "pipeline" is now "flujo"; "registro de auditoría", "informes de fallas" and "el App Store" have one form each; the settings of the phone are "Configuración", as iOS calls them in Latin America. |
 | fr | 2026-12-23 | 13 | Four texts of the product try-outs said "tu" and now say "vous" like the rest; the privacy notice is "avis de confidentialité" everywhere; the studio form is a "candidature" everywhere; "Apple Health", "token", "formation de l'oreille" and "flux de travail" have one name each. |
 | de | 2026-12-23 | 11 | Two left-over English status words on the page about how we work. The status word is "Veröffentlicht" everywhere (it was "verfügbar" on three pages); "Stimmer" is now "Stimmgerät"; "Gehörtraining" is now "Gehörbildung" as in the course name; the result names of a note are the same on every page; the studio form is an "Anfrageformular", not a job application. |
+| de (form of address) | 2026-12-23 | 10 | "Sie" everywhere (YL-100). All German texts were read again by an AI session, the legal files only searched for "du" forms. Seven still said "du" (the sentence above the product list, the four research products, the mission scene twice). The three sample tasks in the Braavolabs try-out spoke to the agent in the "du" form; they are now plain infinitives, as in the example on the product page. Mails, forms, closed pages and legal files already said "Sie". |

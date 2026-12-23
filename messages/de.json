@@ -163,7 +163,7 @@
   "projectsIndex": {
     "eyebrow": "Projekte",
     "title": "Die Produktfamilie.",
-    "intro": "Produkte, die du nutzen kannst: {live}. In der Forschungsphase: {research}. Jedes spricht seine eigene Designsprache; darunter liegen dieselbe Ingenieurskultur, dieselbe Transparenz und dieselbe ruhige Nutzererfahrung.",
+    "intro": "Produkte, die Sie nutzen können: {live}. In der Forschungsphase: {research}. Jedes spricht seine eigene Designsprache; darunter liegen dieselbe Ingenieurskultur, dieselbe Transparenz und dieselbe ruhige Nutzererfahrung.",
     "shippedHeading": "Veröffentlichungsnachweise",
     "shippedNote": "Produkte mit einem früheren Veröffentlichungs- oder Beta-Nachweis. Die Karten kennzeichnen Verfügbarkeitsangaben, die erneut geprüft werden müssen. Datierte Quellen und Links stehen auf der jeweiligen Produktseite.",
     "researchHeading": "In der Forschung",
@@ -409,21 +409,21 @@
       "eyebrow": "Produkt {n} · Fähigkeiten & Kraft",
       "lede": "Gravita befindet sich in der Forschungsphase. Die Idee: Schritt für Schritt Kraft- und Technikübung mit dem eigenen Körpergewicht. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
       "ctaTitle": "In der Forschungsphase",
-      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreib uns.",
+      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreiben Sie uns.",
       "ctaSecondary": "Per E-Mail fragen"
     },
     "lissom": {
       "eyebrow": "Produkt {n} · Yoga & Beweglichkeit",
       "lede": "Lissom befindet sich in der Forschungsphase. Die Idee: Yoga- und Mobilitätsübung im eigenen Tempo. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
       "ctaTitle": "In der Forschungsphase",
-      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreib uns.",
+      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreiben Sie uns.",
       "ctaSecondary": "Per E-Mail fragen"
     },
     "jablab": {
       "eyebrow": "Produkt {n} · Schattentraining",
       "lede": "JabLab befindet sich in der Forschungsphase. Die Idee: kontaktloses Solotraining im Boxen und in anderen Kampfkünsten. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
       "ctaTitle": "In der Forschungsphase",
-      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreib uns.",
+      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreiben Sie uns.",
       "ctaSecondary": "Per E-Mail fragen"
     },
     "ostinato": {
@@ -462,7 +462,7 @@
       "eyebrow": "Produkt {n} · Tanzpraxis",
       "lede": "Choreia befindet sich in der Forschungsphase. Die Idee: Solo-Tanzübung ab dem ersten Schritt. Es ist nicht verfügbar und hat keinen Erscheinungstermin.",
       "ctaTitle": "In der Forschungsphase",
-      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreib uns.",
+      "ctaBody": "Diese App ist nicht verfügbar und hat keinen Erscheinungstermin. Fragen? Schreiben Sie uns.",
       "ctaSecondary": "Per E-Mail fragen"
     },
     "claimsHeading": "Aussagen und Quellen",
@@ -505,7 +505,7 @@
     "intents": {
       "content": {
         "label": "Inhalt",
-        "prompt": "„Bereite eine Woche Beiträge für unseren Launch vor.“",
+        "prompt": "„Eine Woche Beiträge für unseren Launch vorbereiten.“",
         "s1": "Das Briefing lesen und die Beitragsideen auflisten.",
         "s2": "Jeden Beitrag in Ihrem Ton entwerfen.",
         "s3": "Die Entwürfe zu Ihrer Durchsicht sammeln.",
@@ -516,7 +516,7 @@
       },
       "report": {
         "label": "Bericht",
-        "prompt": "„Fasse die Support-Anfragen des letzten Monats zusammen.“",
+        "prompt": "„Die Support-Anfragen des letzten Monats zusammenfassen.“",
         "s1": "Das Material sammeln, auf das Sie verweisen.",
         "s2": "Die Ergebnisse nach Themen gruppieren.",
         "s3": "Eine kurze Zusammenfassung schreiben.",
@@ -527,7 +527,7 @@
       },
       "software": {
         "label": "Software",
-        "prompt": "„Behebe den Anmeldefehler in unserer App.“",
+        "prompt": "„Den Anmeldefehler in unserer App beheben.“",
         "s1": "Den Code lesen und die wahrscheinliche Ursache finden.",
         "s2": "Eine Änderung und einen passenden Test vorschlagen.",
         "s3": "Die vorgeschlagene Änderung vorlegen.",
@@ -647,8 +647,8 @@
     },
     "mission": {
       "kicker": "MISSION",
-      "title": "Wir bauen wenige Produkte und leben lange mit ihnen. Deine Daten bleiben auf deinem Gerät, und die Quelle jeder Aussage ist offen.",
-      "sub": "Wenige Produkte, gebaut für die Dauer. Deine Daten bleiben auf deinem Gerät."
+      "title": "Wir bauen wenige Produkte und leben lange mit ihnen. Ihre Daten bleiben auf Ihrem Gerät, und die Quelle jeder Aussage ist offen.",
+      "sub": "Wenige Produkte, gebaut für die Dauer. Ihre Daten bleiben auf Ihrem Gerät."
     },
     "vision": {
       "kicker": "VISION",
