@@ -1,9 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const hankenFiles = (page: Page) =>
+  page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+    .filter((r) => /hanken/i.test(new URL(r.name).pathname))
+    .map((r) => ({ path: new URL(r.name).pathname, bytes: r.transferSize })));
+const downloaded = async (page: Page) => (await hankenFiles(page)).filter((f) => f.bytes > 0).map((f) => f.path);
 
 // WEB-008 (built output): IBM Plex Mono is not preloaded, its stack starts with the two Yula
 // fallback faces, and Arabic text in mono elements is not set in Courier New.
 // Kept in its own file: the CI gate counts exactly three specs in tailwind-migration.spec.ts.
-test("mono font: only the language's own Hanken files preloaded and served, Yula fallback stack, Arabic not in Courier New", async ({ page, context }) => {
+test("mono font: only the language's own Hanken files preloaded and served, Yula fallback stack, Arabic not in Courier New", async ({ page, context, browser }) => {
   // YL-041b: the preloaded typeface files per language, each really served as a font with the long cache rule.
   const preloaded = () => page.locator('link[rel="preload"][as="font"]').evaluateAll((links) => links.map((l) => l.getAttribute("href") ?? ""));
   await page.goto("/");
@@ -15,12 +21,36 @@ test("mono font: only the language's own Hanken files preloaded and served, Yula
     expect(answer.headers()["cache-control"], href).toBe("public, max-age=31536000, immutable");
     expect((await answer.body()).subarray(0, 4).toString("latin1"), href).toBe("wOF2");
   }
+  // First visit to /en, in a browser that has seen no page before: the Latin file is the only one asked for and downloaded, once.
+  const firstVisit = await browser.newContext();
+  try {
+    const first = await firstVisit.newPage();
+    await first.goto("/en");
+    await first.waitForLoadState("networkidle");
+    await first.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect((await hankenFiles(first)).map((f) => f.path)).toEqual([turkish[0]]);
+    expect(await downloaded(first)).toEqual([turkish[0]]);
+    // Counter-check: one letter outside the Latin file, and the same measurement does see the second download.
+    await first.evaluate(() => {
+      const p = document.createElement("p");
+      p.style.fontFamily = '"Hanken Grotesk"';
+      p.textContent = "\u011f";
+      document.body.prepend(p);
+    });
+    await expect.poll(() => downloaded(first)).toEqual([turkish[0], turkish[1]]);
+  } finally {
+    await firstVisit.close();
+  }
+  // Second visit, after the Turkish page. Chromium lists files it still has in memory from the page before, even if
+  // the new page does not use them (bare pages without this site's code do the same), so here the bytes count: none.
   await page.goto("/en");
   expect(await preloaded()).toEqual([turkish[0]]);
-  // The face in the style sheet is the preloaded file: loaded, and not fetched a second time under another address.
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => Array.from(document.fonts).filter((f) => /^["']?Hanken Grotesk["']?$/.test(f.family) && f.status === "loaded").length)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => performance.getEntriesByType("resource").map((r) => new URL(r.name).pathname).filter((p) => /hanken/i.test(p)))).toEqual([turkish[0]]);
+  await page.waitForLoadState("networkidle");
+  const second = await hankenFiles(page);
+  expect(second.map((f) => f.path)).toContain(turkish[0]);
+  expect(second.filter((f) => !turkish.includes(f.path) || f.bytes > 0)).toEqual([]);
   const stack = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim());
   expect(stack).toMatch(/^["']?IBM Plex Mono["']?\s*,\s*["']?Yula Mono Fallback["']?\s*,\s*["']?Yula Mono Glyph Fallback["']?\s*,\s*ui-monospace\s*,\s*monospace$/);
 
