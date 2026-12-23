@@ -52,7 +52,7 @@ export const STYLE_ELEMENT_HASHES = [
 // FIRST_VIEW_CSS with the class names of the build. tests/content-security-opening.test.tsx recomputes both.
 export const OPENING_STYLE_HASHES = [
   "'sha256-2Eq+xsx2PJXvrD4Jxbkg7mVJCnpVTD5AbLpmdVM8VtM='",
-  "'sha256-9TlTee1Og7SJRn30IPhycjXD6VBksqeKQ8Khz0jF8V8='",
+  "'sha256-ljxlfdIWdEFSQsgC+oB/JBPLkfMETJhkgh3RxMU6CQ4='",
 ];
 
 /**

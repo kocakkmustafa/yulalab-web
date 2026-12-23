@@ -4,7 +4,6 @@ import { scrambleFrame, scramblePool } from "../src/lib/scramble";
 import { stageWordFrame } from "../src/components/experience/instruments";
 import { holoRibbonState } from "../src/components/experience/HoloRibbon";
 import { evaluateTimeline } from "../src/components/experience/timeline";
-import { POINT_SCAN_WINDOW, pointScanGrid, pointScanState } from "../src/components/experience/point-scan";
 import { gizmoBalls } from "../src/components/experience/ExperienceInstruments";
 
 const css = readFileSync("src/app/globals.css", "utf8");
@@ -95,40 +94,6 @@ describe("journey stage word and vision ribbon", () => {
     expect(holoRibbonState(evaluateTimeline(0.7, "desktop")).opacity).toBe(0);
     expect(holoRibbonState(evaluateTimeline(0.8, "desktop")).opacity).toBe(1);
     expect(holoRibbonState(evaluateTimeline(0.9, "desktop")).opacity).toBe(0);
-  });
-});
-
-describe("point-cloud scan of the science panel", () => {
-  const [start, end] = POINT_SCAN_WINDOW;
-
-  it("stays hidden before the window, rebuilds across it and keeps a faint cloud after", () => {
-    expect(pointScanState(start - 0.02).pointOpacity).toBe(0);
-    const mid = pointScanState((start + end) / 2);
-    expect(mid.assemble).toBeGreaterThan(0.3);
-    expect(mid.assemble).toBeLessThan(0.7);
-    expect(mid.pointOpacity).toBeGreaterThan(0.9);
-    const done = pointScanState(end + 0.01);
-    expect(done.assemble).toBe(1);
-    expect(done.front).toBeGreaterThan(1);
-    expect(done.pointOpacity).toBeCloseTo(0.7, 5);
-    expect(done.imageMix).toBeCloseTo(0.55, 5);
-  });
-
-  it("moves the scan front forward only, and is safe for bad input", () => {
-    let last = -Infinity;
-    for (let p = start; p <= end; p += 0.002) {
-      const { front } = pointScanState(p);
-      expect(front).toBeGreaterThanOrEqual(last);
-      last = front;
-    }
-    expect(pointScanState(Number.NaN).pointOpacity).toBe(0);
-  });
-
-  it("sizes the cloud by quality tier", () => {
-    const counts = (["high", "medium", "low"] as const).map((tier) => pointScanGrid(tier)[0] * pointScanGrid(tier)[1]);
-    expect(counts[0]).toBeGreaterThan(counts[1]);
-    expect(counts[1]).toBeGreaterThan(counts[2]);
-    expect(counts[0]).toBeLessThanOrEqual(20000);
   });
 });
 

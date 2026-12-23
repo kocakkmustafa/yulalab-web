@@ -32,6 +32,7 @@ The public log says only fixed sentences, never which job. The person's name sta
 | the site does not answer the question | three tries in one run |
 | `mail-drain.yml` (backup of the mail run) | no scheduled run for 1000 min |
 | `purge-db.yml`, `store-readback.yml` | no run or no good run for 30 h |
+| `record-dates.yml` | no run or no good run for 30 h; also red when a record ends within a week |
 | `db-backup.yml` | no run or no good run for 20 h |
 
 A workflow without a `cron:` line raises nothing. Whoever adds one takes `manualUntilScheduled` out of `WATCHED` in the same change; a test forces it. The 20 hours of the backup need at least **two** runs a day

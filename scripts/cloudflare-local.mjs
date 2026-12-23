@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PORT = 3352;
 
 // The profile's own entry (YL-032) and what it imports; they lie outside `.open-next`.
-const ENTRY_FILES = ["cloudflare-worker.mjs", "cloudflare-ready-files.mjs", "cloudflare-turkish-pages.mjs"];
+const ENTRY_FILES = ["cloudflare-worker.mjs", "cloudflare-ready-files.mjs", "cloudflare-start.mjs", "cloudflare-turkish-pages.mjs"];
 
 /**
  * Copies the finished build to `dir`, with the page cache a deploy would fill; returns the copy's `.open-next`.

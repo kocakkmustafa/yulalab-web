@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  at, CONTROLS, DESKTOP, headingsRead, headingsShown, LOCALES, nameless, namesOf, PAGES, PHONE, prepare, readTree, settle,
+  at, CONTROLS, DESKTOP, headingsRead, headingsShown, LOCALES, nameless, namesOf, PAGES, PHONE, prepare, readTree, settle, textsOf,
   type Lang, type Spoken,
 } from "./helpers/everyone";
 
@@ -23,8 +23,8 @@ async function expectReadable(page: Page, lang: Lang, ownHeader: boolean) {
   expect.soft(tree.filter((node) => /canvas/i.test(node.role)).map((node) => node.name), "the scene is decoration").toEqual([]);
 
   expect.soft(namesOf(tree, "main")).toHaveLength(1);
-  // The opening page brings its header inside its own content.
-  if (!ownHeader) expect(namesOf(tree, "banner")).toHaveLength(1);
+  // The opening page brings its header inside its own content, and a banner may not stand inside <main>.
+  expect.soft(namesOf(tree, "banner")).toHaveLength(ownHeader ? 0 : 1);
   expect.soft(namesOf(tree, "contentinfo")).toHaveLength(1);
   const order = tree.filter((node) => ["banner", "main", "contentinfo"].includes(node.role)).map((node) => node.role);
   expect.soft(order.at(-1), "the footer comes last").toBe("contentinfo");
@@ -51,6 +51,9 @@ for (const lang of LOCALES) {
           await page.goto(at(lang, route.path));
           await settle(page);
           const tree = await expectReadable(page, lang, route.path === "/");
+          const { mainNavigation, menuOpen } = textsOf(lang).header;
+          if (name === "desktop") expect(namesOf(tree, "navigation")).toContain(mainNavigation);
+          if (route.path === "/" && name === "phone") expect(namesOf(tree, "DisclosureTriangle")).toEqual([menuOpen]);
           // The page says in the tree what it says on the screen: every shown heading, in the same order.
           const shown = (await headingsShown(page, lang)).filter((heading) => !heading.hidden);
           expect(headingsRead(tree, lang)).toEqual(shown.map((heading) => heading.text));

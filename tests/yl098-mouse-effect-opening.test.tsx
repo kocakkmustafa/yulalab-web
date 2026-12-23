@@ -10,11 +10,9 @@ import { mountR3f } from "./helpers/r3f-root";
 vi.mock("@/components/experience/GridRoom", () => ({ GridRoom: () => null }));
 vi.mock("@/components/experience/PortfolioField", () => ({ PortfolioField: () => null }));
 vi.mock("@/components/experience/VisionServicePortal", () => ({ VisionServicePortal: () => null }));
-vi.mock("@/components/experience/ValueDioramas", () => ({ ValueDioramas: () => null }));
 vi.mock("@/components/experience/ValuesScreen", () => ({ ValuesScreen: () => null }));
 vi.mock("@/components/experience/LightformerEnvironment", () => ({ LightformerEnvironment: () => null }));
 vi.mock("@/components/experience/opening", async (original) => ({ ...(await original<object>()), OpeningDirector: () => null, OpeningIris: () => null, SceneBackgroundPass: () => null }));
-vi.mock("@/components/experience/useShowcaseTextures", () => ({ useShowcaseTextures: () => [] }));
 vi.mock("@/components/experience/useWorksCardTextures", () => ({ useWorksCardTextures: () => [] }));
 
 afterEach(() => vi.restoreAllMocks());

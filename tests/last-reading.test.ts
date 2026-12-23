@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkCandidate } from "../scripts/ops/cut-over-check.mjs";
-import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, mergedHead, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readReceipts, readSwitches, reasonsLeftBehind, verdict } from "../scripts/ops/last-reading.mjs";
+import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, mergedHead, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readReceipts, readSwitches, reasonsLeftBehind, ROWS, verdict } from "../scripts/ops/last-reading.mjs";
 
 /* YL-084: the reading list says "ok" only for what it was shown and found good. Not given is "NOT READ", everything else is open. */
 
@@ -153,6 +153,7 @@ describe("conditions", () => {
     ["met (Open: P0 WEB-1)", "OPEN"], ["met (still fails on iOS)", "OPEN"], ["met (not met on iOS)", "OPEN"], ["after switch (H1)", "later"], ["after switch; not met today: P0", "OPEN"], ["after switch, one part today", "OPEN"], ["after switch: Open: P0", "OPEN"],
     ...["fails on iOS", "partly", "pending", "waits for the founder", "blocked by WEB-1", "unverified", "unmet on iOS", "2 of 3", "one missing"].map((t): [string, string] => [`met (${t})`, "OPEN"]),
     ["not applicable (yet)", "OPEN"], ["after switch: fails today", "OPEN"], ["after signature: P0 blocked", "OPEN"],
+    ["met ()", "OPEN"], ["met (never ran)", "OPEN"], ["met (skipped in CI)", "OPEN"], ["met (evidence: none)", "OPEN"],
     ["in the code", "OPEN"], ["not verified", "OPEN"], ["", "OPEN"], ["metal", "OPEN"],
   ])("acceptance row %j: %s", (status, state) => {
     expect(states(readAcceptance(table(status), at))).toEqual(["ok", state]);
@@ -164,7 +165,10 @@ describe("conditions", () => {
     expect(states(readAcceptance(table("met"), () => false))).toEqual(["OPEN", "ok"]);
     expect(states(readAcceptance("nothing", at))).toEqual(["OPEN"]);
     const real = readAcceptance(readFileSync(path.join(root, "docs/operations/acceptance-2.0.md"), "utf8"), at);
-    expect(real.length).toBeGreaterThan(10);
+    expect(real).toHaveLength(ROWS + 1);
+    // A row that was taken out shows.
+    expect(readAcceptance(table("met"), at, 2)[1]).toEqual({ state: "OPEN", text: "acceptance table: 1 rows, 2 expected" });
+    expect(states(readAcceptance(table("met", "met"), at, 2))).toEqual(["ok", "ok", "ok"]);
     expect(states(readAcceptance("## 1. A\n| a | t | met |\n| b | t | open", at))).toEqual(["OPEN", "ok", "OPEN"]);
     expect(real.filter((p) => /could not be read|outside the numbered/.test(p.text))).toEqual([]);
     // A row that is no row of a numbered part, or lacks its first bar, is never passed over.

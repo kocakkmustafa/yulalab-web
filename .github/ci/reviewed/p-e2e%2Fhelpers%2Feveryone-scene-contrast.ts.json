@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "e2e/helpers/everyone-scene-contrast.ts",
+  "publishedSha256": null,
+  "candidateSha256": "38d2c72763400a73be0687036205f6fdd2cd202185b339602d8c70e1b97a88a7",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-043: text over the 3D scene follows the ground it stands on YL-043: the 3D opening for everyone, questions 22 and 24"
+}

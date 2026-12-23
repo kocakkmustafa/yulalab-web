@@ -420,6 +420,21 @@ html[data-scene="live"] body {
   opacity: 1;
   transform: none;
 }
+/* The footer is the end of the page: moved down as a whole it hung 24px over the lower edge, and the page could be
+   scrolled that much too far, by an amount that hung on when the browser last measured. So its content makes the same
+   movement inside it, and the box stays where it is. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-site-footer][data-reveal][data-reveal-state] {
+    overflow-y: clip;
+    transform: none;
+  }
+  [data-site-footer][data-reveal][data-reveal-state] > * {
+    transition: transform 800ms var(--ease-ui);
+  }
+  [data-site-footer][data-reveal][data-reveal-state="pending"] > * {
+    transform: translateY(24px);
+  }
+}
 
 /* word stagger reveal */
 .word {
@@ -541,10 +556,8 @@ html[data-scene="live"] body {
   transform-origin: left center;
   transition: transform 350ms var(--ease-soft);
 }
-/* W7 F11: footer links dim instead of drawing a rule. */
+/* W7 F11: footer links dim instead of drawing a rule; the fade is the one of all links, "fare etkilesimleri" below. */
 .link-wipe::after { display: none; }
-.link-wipe { transition: opacity 300ms ease; }
-.link-wipe:hover { opacity: 0.7; }
 
 /* card hover */
 .card-hover {
@@ -911,7 +924,9 @@ html:is([lang="hi"], [lang="ko"], [lang="zh-Hans"]) :is(h1,h2,h3,p,label,button,
 }
 
 /* ---------------------------------------------------------------------
-   W1 BK3: fare etkilesimleri (referans olcumu: opacity .7, .3s, ease-ui).
+   W1 BK3: fare etkilesimleri (referans olcumu: .3s, ease-ui).
+   Solma metinle birlikte zemine karisir: her metin grisi her zeminde 4.5:1 kalsin diye 0.98 (YL-043,
+   tests/ground-marks-contrast.test.ts hesaplar; 0.97'de ink-400 4.44'e duser).
    Yalniz hover:hover cihazlarda; dokunmatikte yok. Ozel imlec yok. Pill (CTA)
    opaklik yerine saydam -> dolgu doner (.header-cta / [data-pill]).
    --------------------------------------------------------------------- */
@@ -927,7 +942,7 @@ html:is([lang="hi"], [lang="ko"], [lang="zh-Hans"]) :is(h1,h2,h3,p,label,button,
   }
   :where(main, [data-site-header="true"], [data-site-footer="true"])
     :is(a[href], button):not(:disabled, [aria-disabled="true"], [data-pill], .header-cta, .skip-link):hover {
-    opacity: 0.7;
+    opacity: 0.98;
   }
   [data-pill],
   .header-cta {

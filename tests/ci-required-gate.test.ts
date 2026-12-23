@@ -465,7 +465,7 @@ describe("production e2e: dört paralel shard + kapı (production-mode içinde d
   });
 });
 
-// W8 regression e2e: the same pattern with eight shards (own jobs), a gate job judging the reports, and the four W8 unit files in
+// W8 regression e2e: the same pattern with ten shards (own jobs), a gate job judging the reports, and the four W8 unit files in
 // their own job so they run exactly once.
 const w8Shard = jobs["w8-regression"];
 const w8Gate = jobs["w8-regression-gate"];
@@ -479,8 +479,8 @@ const EXPECTED_W8_GATE_SCRIPT = [
   "if result != 'success':",
   "    raise SystemExit('W8_REGRESSION_NOT_GREEN: job w8-regression result=' + result)",
   "reports = sorted(Path(os.environ['RUNNER_TEMP'], 'shards').rglob('w8-results-shard-*.json'))",
-  "if len(reports) != 8:",
-  "    raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 8 shard reports, found ' + str(len(reports)))",
+  "if len(reports) != 10:",
+  "    raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 10 shard reports, found ' + str(len(reports)))",
   "totals = {'expected': 0, 'unexpected': 0, 'flaky': 0, 'skipped': 0}",
   "shards = []",
   "for report in reports:",
@@ -489,8 +489,8 @@ const EXPECTED_W8_GATE_SCRIPT = [
   "    shards.append((shard.get('current'), shard.get('total')))",
   "    for key in totals:",
   "        totals[key] += browser['stats'].get(key, 0)",
-  "if sorted(shards, key=str) != [(1, 8), (2, 8), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8), (8, 8)]:",
-  "    raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3, 4, 5, 6, 7, 8 of 8: ' + str(shards))",
+  "if sorted(shards, key=str) != sorted([(1, 10), (2, 10), (3, 10), (4, 10), (5, 10), (6, 10), (7, 10), (8, 10), (9, 10), (10, 10)], key=str):",
+  "    raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 of 10: ' + str(shards))",
   "print(json.dumps({'reports': [r.name for r in reports], 'stats': totals}))",
   "if totals['expected'] <= 0 or any(totals[k] for k in ['unexpected', 'flaky', 'skipped']):",
   "    raise SystemExit('W8_REGRESSION_FAILED_SKIPPED_OR_FLAKY')",
@@ -500,9 +500,9 @@ const EXPECTED_W8_GATE_SCRIPT = [
 const W8_UNIT_COMMAND =
   'pnpm exec vitest run tests/home-page-claim-gate.test.tsx tests/content-locale-wiring.test.tsx tests/experience-locale-content.test.tsx tests/page-revalidate.test.tsx --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/w8-unit-results.json"';
 
-describe("W8 regression: sekiz paralel shard + kapı + ayrı birim işi", () => {
-  it("shard işi: matrix 1..8, fail-fast false, needs yok, timeout 30, bayrak açık, port 4193", () => {
-    expect(w8Shard.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8] } });
+describe("W8 regression: on paralel shard + kapı + ayrı birim işi", () => {
+  it("shard işi: matrix 1..10, fail-fast false, needs yok, timeout 30, bayrak açık, port 4193", () => {
+    expect(w8Shard.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] } });
     expect(Object.keys(w8Shard)).not.toContain("needs");
     expect(Object.keys(w8Shard)).not.toContain("continue-on-error");
     expect(w8Shard["timeout-minutes"]).toBe(30);
@@ -527,10 +527,10 @@ describe("W8 regression: sekiz paralel shard + kapı + ayrı birim işi", () => 
 
   it("shard işi: eski komut birebir + --shard, shard başına JSON, ağaç değişmedi, yalnız JSON yüklenir, 400 MiB bütçe", () => {
     expect(w8ShardRuns.filter((r) => r.startsWith("pnpm exec playwright test"))).toEqual([
-      "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/8",
+      "pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/10",
     ]);
     const e2eStep = stepsOf(w8Shard).find((st) => String(st.run ?? "").startsWith("pnpm exec playwright test"));
-    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "73:39:63:11:59:51:29:48", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
+    expect(e2eStep?.env).toEqual({ PWTEST_SHARD_WEIGHTS: "81:28:66:14:10:17:28:58:61:49", PLAYWRIGHT_JSON_OUTPUT_FILE: "playwright-report/w8-results-shard-${{ matrix.shard }}.json" });
     expect(e2eStep).not.toHaveProperty("continue-on-error");
     expect(w8ShardRuns.join("\n")).toMatch(/git diff --exit-code\ngit diff --cached --exit-code/);
     const up = stepsOf(w8Shard).filter((st) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
@@ -583,7 +583,7 @@ describe("W8 regression: sekiz paralel shard + kapı + ayrı birim işi", () => 
       .filter((x) => x !== undefined);
     expect(scripts).toHaveLength(1);
     expect(`${scripts[0]}\n`).toBe(EXPECTED_W8_GATE_SCRIPT);
-    expect(EXPECTED_W8_GATE_SCRIPT).toContain("[(1, 8), (2, 8), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8), (8, 8)]");
+    expect(EXPECTED_W8_GATE_SCRIPT).toContain("[(1, 10), (2, 10), (3, 10), (4, 10), (5, 10), (6, 10), (7, 10), (8, 10), (9, 10), (10, 10)]");
   });
 
   it("kapı betiği gerçek rapor üzerinde: temiz geçer; kimlik, sayı, unexpected/flaky/skipped hatası kırmızı yapar", () => {
@@ -595,15 +595,15 @@ describe("W8 regression: sekiz paralel shard + kapı + ayrı birim işi", () => 
       rmSync(dir, { recursive: true, force: true });
       return r;
     };
-    const rep = (current: number, stats: Record<string, number> = {}) => ({ config: { shard: { current, total: 8 } }, stats: { expected: 5, unexpected: 0, flaky: 0, skipped: 0, ...stats } });
-    const clean = [rep(1), rep(2), rep(3), rep(4), rep(5), rep(6), rep(7), rep(8)];
+    const rep = (current: number, stats: Record<string, number> = {}) => ({ config: { shard: { current, total: 10 } }, stats: { expected: 5, unexpected: 0, flaky: 0, skipped: 0, ...stats } });
+    const clean = [rep(1), rep(2), rep(3), rep(4), rep(5), rep(6), rep(7), rep(8), rep(9), rep(10)];
     expect(run("success", clean).status).toBe(0);
     expect(run("failure", clean).status).not.toBe(0);
-    expect(run("success", clean.slice(0, 7)).status).not.toBe(0);
+    expect(run("success", clean.slice(0, 9)).status).not.toBe(0);
     expect(run("success", clean.slice(0, 2)).status).not.toBe(0);
-    expect(run("success", [rep(1), rep(1), rep(3), rep(4), rep(5), rep(6), rep(7), rep(8)]).status).not.toBe(0);
-    expect(run("success", [1, 2, 3, 4, 5, 6, 7, 8].map((n) => rep(n, { expected: 0 }))).status).not.toBe(0);
-    for (const k of ["unexpected", "flaky", "skipped"]) expect(run("success", [rep(1), rep(2), rep(3), rep(4), rep(5), rep(6), rep(7), rep(8, { [k]: 1 })]).status).not.toBe(0);
+    expect(run("success", [rep(1), rep(1), rep(3), rep(4), rep(5), rep(6), rep(7), rep(8), rep(9), rep(10)]).status).not.toBe(0);
+    expect(run("success", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => rep(n, { expected: 0 }))).status).not.toBe(0);
+    for (const k of ["unexpected", "flaky", "skipped"]) expect(run("success", [rep(1), rep(2), rep(3), rep(4), rep(5), rep(6), rep(7), rep(8), rep(9), rep(10, { [k]: 1 })]).status).not.toBe(0);
   });
 });
 
@@ -628,7 +628,7 @@ describe("job time limits (YL-081b)", () => {
 
   it("the README times are the numbers of the table (five main runs, web-checks-2026-12-22.md; estimates for the split jobs)", () => {
     const measured: Record<string, number> = {
-      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.2, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 5.0, "worker-boundary": 12.0, "mobile-e2e": 5.6,
+      "production-mode": 5.6, "unit-shard": 6.5, unit: 1.5, "production-e2e": 5.5, "w8-regression": 9.3, lighthouse: 6.1, "leads-open-e2e": 4.9, "candidate-e2e": 9.0, "measurement-e2e": 5.0, "worker-boundary": 12.0, "mobile-e2e": 5.6,
       "w8-unit": 0.5, "osv-scanner": 0.5, gitleaks: 0.5, "production-e2e-gate": 0.5, "w8-regression-gate": 0.5, "build-and-test": 0.5, "deploy-gate": 0.5,
     };
     for (const [id, time] of Object.entries(measured)) expect(tableOf.get(id)?.time, id).toBe(time);

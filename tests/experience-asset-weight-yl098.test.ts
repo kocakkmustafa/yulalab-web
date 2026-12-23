@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { brotliCompressSync, constants } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { presentationImageUrl, serviceMediaPaths } from "@/components/experience/useShowcaseTextures";
+import { presentationImageUrl } from "@/components/experience/useShowcaseTextures";
 import { WORDMARK_SDF_URL } from "@/components/experience/wordmark-sdf-meta";
 import { buildImageVariants, variantPath } from "../scripts/build/image-variants.mjs";
 import { READY_WIDTHS } from "../scripts/cloudflare-answer-rules.mjs";
@@ -13,9 +13,9 @@ import { cloudflareHeaders } from "./helpers/cloudflare-headers-model";
 
 /**
  * YL-098: what the 3D opening may weigh. Every file under public/experience is named here with the most it may weigh
- * on disk and on the way to the visitor; a new or heavier file fails until somebody decides about it. The product
- * pictures the scene also loads have a common budget. A browser may keep a file for long without asking only when
- * its name carries its content, and then it does.
+ * on disk and on the way to the visitor; a new or heavier file fails until somebody decides about it. Of the
+ * products the scene loads only the app icons (yl043d-no-product-screens.test.tsx). A browser may keep a file for
+ * long without asking only when its name carries its content, and then it does.
  */
 const ROOT = path.resolve(import.meta.dirname, "..");
 const PUBLIC = path.join(ROOT, "public");
@@ -99,12 +99,6 @@ it("a file whose name carries its content is kept for a year, on both providers"
 });
 
 describe("product pictures the scene loads", () => {
-  it("the six frames of the works room weigh no more than 800 KB together", () => {
-    const sum = serviceMediaPaths.reduce((n, file) => n + statSync(path.join(PUBLIC, file)).size, 0);
-    expect(serviceMediaPaths).toHaveLength(6);
-    expect(sum).toBeLessThanOrEqual(800 * KB);
-  });
-
   it("every app icon, at the size the scene asks for, weighs at most 60 KB", async () => {
     const icons = readdirSync(path.join(PUBLIC, "projects")).map((slug) => path.join(PUBLIC, "projects", slug, "icon.png"))
       .filter((file) => statSync(file, { throwIfNoEntry: false }));
