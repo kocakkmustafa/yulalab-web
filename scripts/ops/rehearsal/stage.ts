@@ -283,10 +283,17 @@ const NOT_PASSED = ["connection", "keep-alive", "transfer-encoding", "content-le
 export async function openPerson(browser: Browser, day: Pick<Day, "front" | "elsewhere">, { locale, from, graphics }: { locale: string; from: string; graphics?: boolean }) {
   const context = await browser.newContext({ locale, serviceWorkers: "block", viewport: { width: 1280, height: 800 } });
   const elsewhere: string[] = [];
+  /** Messages of the visit count and the speed measurement that left the page, whatever the site did with them. */
+  const counted: string[] = [];
   await context.addInitScript(() => {
     // The visit count leaves out a browser that is driven by a program, and a beacon is not handed to `route`.
     Object.defineProperty(navigator, "webdriver", { get: () => false });
-    navigator.sendBeacon = (url, body) => { void fetch(url, { method: "POST", body, keepalive: true }).catch(() => {}); return true; };
+    // Its body goes on as text: `route` is not told what a Blob holds.
+    navigator.sendBeacon = (url, body) => {
+      const headers = { "content-type": body instanceof Blob ? body.type : "text/plain;charset=UTF-8" };
+      void new Response(body).text().then((text) => fetch(url, { method: "POST", body: text, headers, keepalive: true })).catch(() => {});
+      return true;
+    };
   });
   // The site shows its scene only to a computer with a graphics card. The runner has none: it draws the same scene with
   // the processor, slowly, and says it had one.
@@ -305,6 +312,7 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front" | "els
       day.elsewhere.push(url.host);
       return route.abort();
     }
+    if (request.method() === "POST" && ["/api/events", "/api/field-speed"].includes(url.pathname)) counted.push(url.pathname);
     try {
       const cookies = (await context.cookies(url.href)).map(({ name, value }) => `${name}=${value}`).join("; ");
       const got = await askFront(day.front.address, {
@@ -336,7 +344,7 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front" | "els
     if (answer && answer.status() !== 200) throw new Error(`${url.pathname} answers ${answer.status()}`);
   };
   return {
-    page, context, elsewhere, go,
+    page, context, elsewhere, counted, go,
     /** Opens a page and answers the question about counting, as a person has to before the page is free. */
     async open(target: string, count: "yes" | "no" = "no", ready?: () => Promise<unknown>) {
       await go(target);

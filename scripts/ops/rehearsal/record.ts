@@ -57,6 +57,7 @@ export type Count = {
   double: number; wrongNumber: number;
   /** A row without its consent, its note to us or its proof mail. */ incomplete: number;
   mails: number; mailsMissing: number; mailsTwice: number;
+  /** A mail that belongs to no record. */ mailsStray: number;
 };
 
 /** `sent`: queue id to how often the mailbox got it. */
@@ -78,6 +79,7 @@ export function countRecords(told: readonly Told[], kept: readonly Kept[], sent:
     mails: mails.length,
     mailsMissing: mails.filter((id) => !sent.has(id)).length,
     mailsTwice: [...sent.values()].filter((times) => times > 1).length,
+    mailsStray: [...sent.keys()].filter((id) => !mails.includes(id)).length,
   };
 }
 
@@ -95,7 +97,7 @@ export function judgeCount(at: string, count: Count, { moving = false } = {}): C
     none("doubled records", count.double),
     none("records without a part", count.incomplete),
     none("mails sent twice", count.mailsTwice),
-    ...(moving ? [] : [none("records nobody was told about", count.untold), none("mails that never left", count.mailsMissing)]),
+    ...(moving ? [] : [none("records nobody was told about", count.untold), none("mails that never left", count.mailsMissing), none("mails without a record", count.mailsStray)]),
   ];
 }
 

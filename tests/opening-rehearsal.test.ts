@@ -51,7 +51,7 @@ describe("lost records", () => {
     expect(red(countRecords(told, kept, sent))).toEqual([]);
   });
   it.each<[string, () => Count]>([
-    ["lost records", () => countRecords(told, kept.slice(0, 1), sent)],
+    ["lost records", () => countRecords(told, kept.slice(0, 1), new Map([["1", 1]]))],
     ["half answers", () => countRecords([...told, { key: "e", said: "half" }], kept, sent)],
     ["wrong numbers", () => countRecords([{ ...told[0], receipt: "YL-2" }, ...told.slice(1)], kept, sent)],
     ["doubled records", () => countRecords(told, [...kept, kept[0]], sent)],
@@ -66,6 +66,10 @@ describe("lost records", () => {
     expect([red(refused, true), red(refused)]).toEqual([[], ["records nobody was told about"]]);
     const waiting = countRecords(told, kept, new Map([["1", 1], ["2", 1]]));
     expect([red(waiting, true), red(waiting)]).toEqual([[], ["mails that never left"]]);
+  });
+  it("a mail that belongs to no record is red once it is quiet", () => {
+    const stray = countRecords(told, kept, new Map([...sent, ["9", 1]]));
+    expect([red(stray, true), red(stray)]).toEqual([[], ["mails without a record"]]);
   });
   it("a count of nothing proves nothing", () => {
     expect(red(countRecords([], [], new Map()))).toEqual(["something was counted"]);

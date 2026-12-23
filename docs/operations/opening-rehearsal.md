@@ -63,7 +63,7 @@ mailbox before, during and after closing. Red with a difference of one:
 - an answer that is neither yes nor no;
 - one person with two records, or a record without its consent, its audit line or its mail job;
 - a mail handed over twice;
-- once it is quiet: a record of somebody who was refused, or a mail that never left.
+- once it is quiet: a record of somebody who was refused, a mail that never left, or a mail without a record.
 
 ## The 42 paths
 
@@ -82,7 +82,8 @@ As in [Stop and way back](cut-over.md), both ways are walked:
 
 1. **By switch, no build:** `LEADS_ENABLED=0`, `STUDIO_ENABLED=false`, start again. Pages that are already built still
    show the form; whoever sends gets the closed text with our mail address, and keeps what they typed.
-2. **By the resting version,** built with the same two switches off: the pages show no form, only the address.
+2. **By the resting version,** built with the same two switches off: the pages show no form, only the address; the studio page leads
+   to the contact page.
 
 The mail timer stays on. What was accepted before is confirmed, noted and closed as usual. The report gives the time from
 the change to the last accepted request; it is the time of that computer, not of the host.

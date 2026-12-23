@@ -185,24 +185,31 @@ export async function actForms(day: Day, browser: Browser): Promise<Notes> {
       const link = page.locator('[data-site-footer="true"] a[href="/en/contact"]:visible').first();
       await link.scrollIntoViewIfNeeded();
       await Promise.all([page.waitForURL(/\/en\/contact$/, { waitUntil: "commit", timeout: 90_000 }), link.click({ noWaitAfter: true })]);
+      // The page that leaves already shows the new form while it fades out, and takes it away again.
+      await page.locator('main [data-route-entry="nav"] form').waitFor({ timeout: 90_000 });
       await fillLead(page, email, { intent: "product", productSlug: "lifeos" });
       await pressSend(page);
       const { receipt } = await readLeadAnswer(page);
       day.told.push({ key: email, said: "accepted", receipt });
       into.checks.push({ ...await leadArrived(day, email, receipt, "product", "en"), name });
-      if (count === "yes") {
-        // The speed belongs to a page opened after the yes, and is sent when that page is put away.
+      const putAway = async () => {
+        await page.evaluate(() => {
+          Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        await wait(1_500);
+      };
+      await putAway();
+      // The speed belongs to a page opened after the yes, and is sent when that page is put away. The site keeps one of
+      // three values, drawn by lot, and nothing if this visit does not have that one: so a few visits.
+      for (let visit = 0; count === "yes" && visit < 8 && await speeds() === 0; visit += 1) {
         await person.go("/en/projects");
         await page.locator("#main-content h1").first().waitFor();
         await wait(1_000);
+        await putAway();
       }
-      await page.evaluate(() => {
-        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
-        document.dispatchEvent(new Event("visibilitychange"));
-      });
-      await wait(1_500);
       const read = [await visits(), await speeds()];
-      into.checks.push(check(`"${count}": visits and speed values stored`, count === "no" ? read.every((n) => n === 0) : read.every((n) => n > 0), read.join(" and ")));
+      into.checks.push(check(`"${count}": visits and speed values`, count === "no" ? person.counted.length === 0 && read.every((n) => n === 0) : read.every((n) => n > 0), `${person.counted.length} messages left the page, stored ${read.join(" and ")}`));
       into.checks.push(check(`"${count}": the pages asked nobody else`, person.elsewhere.length === 0, [...new Set(person.elsewhere)].join(", ") || "nobody"));
     } catch (error) {
       into.checks.push(check(name, false, reason(error)));
@@ -416,9 +423,9 @@ export async function actClosing(day: Day, browser: Browser | null, resting: rea
         try {
           await person.open(pagePath(locale, page));
           const forms = await person.page.locator("main form").count();
-          const address = person.page.locator('main a[href^="mailto:"]:visible').filter({ hasText: "@yulalab.com" });
-          const named = await address.count() ? await address.first().innerText() : "no mail address";
-          say(`${way.title}: ${pagePath(locale, page)} ${way.page}`, w === 0 ? forms === 1 : forms === 0 && named !== "no mail address", `${forms} forms, ${named}`);
+          const address = person.page.locator('main a[href^="mailto:"][href*="@yulalab.com"]:visible');
+          const named = await address.count() ? (await address.first().getAttribute("href"))!.split("?")[0] : "no mail address";
+          say(`${way.title}: ${pagePath(locale, page)} ${way.page}`, w === 0 ? forms === 1 : forms === 0 && named !== "no mail address", `${new URL(person.page.url()).pathname}: ${forms} forms, ${named}`);
         } catch (error) {
           say(`${way.title}: ${pagePath(locale, page)} ${way.page}`, false, reason(error));
         } finally {
