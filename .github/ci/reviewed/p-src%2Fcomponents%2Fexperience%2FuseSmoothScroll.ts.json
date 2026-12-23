@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/experience/useSmoothScroll.ts",
   "publishedSha256": null,
-  "candidateSha256": "52c89fd52a890c9db94cb69a3bc4aac33fe63139b556f81cc0e692719838bc82",
+  "candidateSha256": "5ca8aaa3565f4d2fe205b6ae1ad62d75b4d5267bbd5bc85ec3d9420c653dc1ab",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-098c (2026-12-23): names that carry the content for the wordmark and the values band, light works pictures, smooth scrolling fetched with the journey; provider contract follows netlify.toml"
 }
