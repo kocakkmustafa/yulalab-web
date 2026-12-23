@@ -420,6 +420,21 @@ html[data-scene="live"] body {
   opacity: 1;
   transform: none;
 }
+/* The footer is the end of the page: moved down as a whole it hung 24px over the lower edge, and the page could be
+   scrolled that much too far, by an amount that hung on when the browser last measured. So its content makes the same
+   movement inside it, and the box stays where it is. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-site-footer][data-reveal][data-reveal-state] {
+    overflow-y: clip;
+    transform: none;
+  }
+  [data-site-footer][data-reveal][data-reveal-state] > * {
+    transition: transform 800ms var(--ease-ui);
+  }
+  [data-site-footer][data-reveal][data-reveal-state="pending"] > * {
+    transform: translateY(24px);
+  }
+}
 
 /* word stagger reveal */
 .word {
