@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/migrations/0025_data_request_proofs.sql",
   "publishedSha256": null,
-  "candidateSha256": "cef3452b13e3df6ba82a9d5f01277a2cb1284d5845dd3c77f94d909ef6f573ba",
+  "candidateSha256": "5f663594a3555beb428f440570430cfd202dc21f782dbab9700cff643f67a8fd",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-063b: number, day and result of a handled data request stay 3 years (0025), the forms say the notice was read, the link token names its address; with YL-052f (0023)"
+  "reason": "YL-063b: number, day and result of a handled data request stay 3 years (0025), the forms say the notice was read, the link token names its address; with YL-052f (0023) YL-074b: no number of a live system in a public run; wrong members of the view owner are refused by 0020 to 0026"
 }
