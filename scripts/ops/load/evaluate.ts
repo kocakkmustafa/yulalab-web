@@ -29,11 +29,15 @@ export type Records = {
  */
 export type Mails = { accepted: number; twice: number; waiting: number; unknown: number; summary: number; lost: number };
 /** What was true at the end of the fault, before anybody tried again: it shows that the fault worked and what the forms said. */
-export type During = { accepted: number; lostContact: number; lostRequest: number; queryP50Ms: number | null; mailsAsked: number };
+export type During = { accepted: number; lostContact: number; lostRequest: number; queryP50Ms: number | null; mailsAsked: number; mailsSent: number; mailsOpen: number; /** Attempts the waiting mails have used up. */ attemptsSpent: number };
+/** Accepted mails by kind: proof mails and the rest that stands for itself, single notes about a message, summaries of deferred notes. */
+export type MailKinds = { notes: number; summaries: number; others: number };
 export type Machine = { load: number; freePercent: number };
 
 export type RawReport = {
   scenario: string;
+  /** Who sends the mails of this build. */
+  sender?: "google" | "sendgrid";
   /** 1: the whole scenario. Anything smaller was a rehearsal and proves nothing. */
   scale: number;
   stopped: string | null;
@@ -47,6 +51,7 @@ export type RawReport = {
   during?: During;
   records?: Records;
   mails?: Mails;
+  mailKinds?: MailKinds;
   separate?: { queryMs: ClassFigures; waitMs: ClassFigures; queue: { longest: number; oldestSeconds: number } };
   machine?: { before: Machine; after: Machine; lowestFreePercent: number; clientLagP99Ms: number };
 };
@@ -179,6 +184,21 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
     add("mails marked delivered that never arrived", "0", raw.mails?.lost, (v) => v === 0);
     add("mails with an unknown outcome", "0", raw.mails?.unknown, (v) => v === 0);
   }
+  if (limits.quotaOfDay !== undefined) {
+    const { quotaOfDay: day } = limits;
+    const { mails } = raw;
+    const runs = figures?.["mail-run"];
+    // docs/operations/mail-quotas.md: notes to us get 40 % of the day, one place of it is the summary's. More messages come
+    // than that, so the summary is due; once it has left, proof mails fill the day.
+    add("mails accepted on a day with a quota", String(day), mails?.accepted, (v) => v === day);
+    add("summaries among them", "1", raw.mailKinds?.summaries, (v) => v === 1);
+    add("single notes among them", `<= ${Math.floor(day * 0.4) - 1}`, raw.mailKinds?.notes, (v) => v <= Math.floor(day * 0.4) - 1);
+    add("mails that wait for a place", "> 0", mails?.waiting, (v) => v > 0);
+    add("mails sent twice", "0", mails?.twice, (v) => v === 0);
+    add("mails marked delivered that never arrived", "0", mails?.lost, (v) => v === 0);
+    add("mails with an unknown outcome", "0", mails?.unknown, (v) => v === 0);
+    add("mail runs that failed", "0", runs && runs.requests - runs.ok, (v) => v === 0);
+  }
   if (limits.noMail) add("mails accepted by the provider", "0", raw.mails?.accepted, (v) => v === 0);
   if (limits.separateTimes) {
     add("statements timed", "> 0", raw.separate?.queryMs.ok, (v) => v > 0);
@@ -194,6 +214,10 @@ export function evaluate(scenario: Scenario, raw: RawReport): Verdict {
   }
   if (during?.queryMs !== undefined) add("median statement during the fault (ms)", `>= ${during.queryMs}`, raw.during?.queryP50Ms, (v) => v >= during.queryMs!);
   if (during?.mailsAsked) add("mails tried during the fault", "> 0", raw.during?.mailsAsked, (v) => v > 0);
+  if (during?.noneSent) add("mails accepted by the provider during the fault", "0", raw.during?.mailsSent, (v) => v === 0);
+  if (during?.noneSpent) add("attempts spent during the fault", "0", raw.during?.attemptsSpent, (v) => v === 0);
+  // Google's 503 says nothing about the mail (src/server/mail-google.ts). Without an open one the fault was not there.
+  if (scenario.fault === "mail-503" && raw.sender === "google") add("mails left open during the fault", "> 0", raw.during?.mailsOpen, (v) => v > 0);
 
   const why: string[] = [];
   let weak = false; // The computer, not the site, may have made the times.

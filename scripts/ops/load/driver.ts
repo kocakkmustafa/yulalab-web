@@ -9,7 +9,7 @@ import { gunzipSync } from "node:zlib";
 import { solveChallenge } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
 import type { Attempt, RequestClass, Sample } from "./evaluate";
-import { ALL_PAGES, type Page, pickDevice, pickLocale, pickPage, type Scenario, type WritePlan } from "./scenarios";
+import { ALL_PAGES, type Page, pageOf, pickDevice, pickLocale, pickPage, type Scenario, type WritePlan } from "./scenarios";
 import { allowedTarget } from "./target";
 
 /** As long as the site's own forms wait before they call an answer lost. */
@@ -35,8 +35,8 @@ export const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(
 /** 198.18.0.0/15 is set aside for load tests (RFC 2544): no real person has such an address. */
 export const madeUpAddress = (n: number) => `198.${18 + (Math.floor(n / 62_500) % 2)}.${Math.floor(n / 250) % 250}.${(n % 250) + 1}`;
 
-type Options = { run: string; timeoutMs?: number; random?: () => number };
-export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, random = Math.random }: Options) {
+type Options = { run: string; timeoutMs?: number; random?: () => number; /** Every page in turn instead of by chance, for a walk too short to meet them all. */ way?: readonly string[] };
+export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, random = Math.random, way }: Options) {
   if (!/^[a-z0-9]{4,16}$/.test(run)) throw new TypeError("run name");
   const target = allowedTarget(address);
   const local = target.protocol === "http:";
@@ -226,7 +226,7 @@ export function createDriver(address: string, { run, timeoutMs = TIMEOUT_MS, ran
       const place = (n * 7_919) % everybody; // Spreads the three kinds over the whole ramp.
       for (let turn = n; !leaving && !stopping; turn += 1) {
         if (place < plan.shares.read) await read(turn, visitor);
-        else if (place >= plan.shares.read + plan.shares.write) await view(pickPage(locale, random()), visitor);
+        else if (place >= plan.shares.read + plan.shares.write) await view(way ? pageOf(locale, way[turn % way.length]) : pickPage(locale, random()), visitor);
         for (let left = thinkMs(); left > 0 && !leaving && !stopping; left -= 250) await wait(Math.min(left, 250));
       }
       active.delete(n);
