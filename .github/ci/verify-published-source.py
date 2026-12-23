@@ -61,7 +61,8 @@ REVIEWED_VISUAL_ADDITIONS = {
     "src/components/experience/storyboard.ts": "aef2382eb988e7da026d78dee51a0b952cd3add0348deac58cbba39c93d36be3",
     # YL-098c (2026-12-23, founder's yes to question 27): the six frames of the works room are asked for as their committed WebP twins of the same size
     # (b9cda4bf… → 875e5c76…, `shasum -a 256`).
-    "src/components/experience/useShowcaseTextures.ts": "875e5c7604b2472b9591c856ed0f6ab535fdb303a979a62d0a11ba69310a81a4",
+    # YL-043 (2026-12-23, founder's yes to question 33, point g): the old row of six faint product screens before the values and its loading are taken out; nothing else in the journey changes (875e5c76… → fd7e939b…, `shasum -a 256`).
+    "src/components/experience/useShowcaseTextures.ts": "fd7e939b119083c056f80bb36c73d82e8794ffcb777292da7a0b632a83d1f24b",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
     "src/components/projects/DevelopmentPreviewSection.tsx": "bbcc0dbe8e4d17ec92b6ed478ef383e8379db556d3c1e8514bfc6457b7a449b7",
@@ -739,7 +740,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-043 (2026-12-23, repair after the first run on GitHub): the header inside the main content is no banner any more (75143ba6… → ee2bb77c…, `shasum -a 256`).
     "src/components/experience/ExperienceOverlay.tsx": "ee2bb77c60f4160f2ccc67bb4f5cfaf0b8eaf60133d583f7266d7c6eeeb7300e",
     # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
-    "src/components/experience/ExperienceWorld.tsx": "970fd8dc05852d7ac812e91aa6deb5045c8331f430592bb8ebc00ad1d95a0684",
+    # YL-043 (2026-12-23, founder's yes to question 33, point g): the old row of six faint product screens before the values and its loading are taken out; nothing else in the journey changes (970fd8dc… → f28e0d72…, `shasum -a 256`).
+    "src/components/experience/ExperienceWorld.tsx": "f28e0d72bb435ee73de71d769f0ff7f8851146043fccfd74d6a4227db29f50ad",
     # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
     # YL-041d (2026-12-22, founder decision of 12:34, questions 14 and 15, only this file of the experience): title and main link stand on
     # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen

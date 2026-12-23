@@ -5,7 +5,6 @@ import { Color, Euler, PerspectiveCamera, Vector3 } from "three";
 import {
   glyphViewportPose,
   developmentViewportComposition,
-  serviceViewportComposition,
   portfolioViewportComposition,
   proofLayoutPose,
   shouldLoadPortfolioMedia,
@@ -626,15 +625,6 @@ describe("document storyboard timing", () => {
 
 
 describe("real-media framing", () => {
-  it.each([[1440, 900], [390, 667], [390, 844], [768, 1024], [927, 983]])(
-    "fits the SERVICE foreground window inside %sx%s", (width, height) => {
-      const media = serviceViewportComposition(width, height);
-      expect(media.centerX - media.width / 2).toBeGreaterThanOrEqual(8);
-      expect(media.centerX + media.width / 2).toBeLessThanOrEqual(width - 8);
-      expect(media.centerY - media.height / 2).toBeGreaterThanOrEqual(70);
-      expect(media.centerY + media.height / 2).toBeLessThanOrEqual(height - (width < 900 ? 150 : 80));
-    },
-  );
   it("gives the short-phone native frame at least twice the former 70px width", () => {
     const width = 390, height = 667, progress = 0.26875;
     const pose = interpolateViewportCamera(progress, width);

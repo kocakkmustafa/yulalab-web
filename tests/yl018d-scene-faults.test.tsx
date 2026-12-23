@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
-// YL-018d: five faults of the opening scene, each through a real R3F root with a
+// YL-018d: four faults of the opening scene, each through a real R3F root with a
 // fake renderer. Pictures are answered by hand at the TextureLoader boundary.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
-import { DataTexture, Texture, TextureLoader, WebGLRenderTarget, type Group, type Mesh, type MeshBasicMaterial, type ShaderMaterial } from "three";
+import { DataTexture, Texture, TextureLoader, WebGLRenderTarget, type Mesh, type MeshBasicMaterial, type ShaderMaterial } from "three";
 import { GridRoom } from "@/components/experience/GridRoom";
 import { MouseFluid, fluidShared } from "@/components/experience/MouseFluid";
 import { PortfolioField } from "@/components/experience/PortfolioField";
-import { ServiceCorridorVisual } from "@/components/experience/ValueDioramas";
 import { ValuesScreen } from "@/components/experience/ValuesScreen";
 import { evaluateTimeline } from "@/components/experience/timeline";
 import type { ExperienceProduct } from "@/components/experience/types";
@@ -166,20 +165,5 @@ describe("GridRoom: a language change", () => {
 
     await m.unmount();
     for (const spy of kept) expect(spy).toHaveBeenCalled();
-  });
-});
-
-describe("ServiceCorridorVisual: an empty picture", () => {
-  it.each([["no image", null], ["an image without size", { width: 0, height: 0 }]])("leaves out the panel with %s and keeps the others", async (_label, image) => {
-    const good = picture();
-    good.userData.sourcePath = "/good.png";
-    const empty = new Texture();
-    empty.image = image as never;
-    const frame = evaluateTimeline(0.75, "desktop");
-    const m = await mountR3f(<ServiceCorridorVisual frame={frame} tier="medium" opacity={1} mediaTextures={[good, empty]} />);
-    await m.frames(1);
-    const panels = m.scene().children[0].children as Group[];
-    expect(panels.map((panel) => panel.userData.sourceMedia)).toEqual(["/good.png"]);
-    await m.unmount();
   });
 });
