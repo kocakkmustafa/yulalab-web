@@ -12,7 +12,7 @@ import { Footer } from "@/components/layout/Footer";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { SiteEffects } from "@/components/layout/SiteEffects";
 import { FontPreload } from "@/components/layout/FontPreload";
-import { JsonLd } from "@/components/common/JsonLd";
+import { StructuredData } from "@/components/common/StructuredData";
 import { routing } from "@/i18n/routing";
 import { localeAlternates, OG_LOCALES } from "@/i18n/locales";
 import { ogImagePath } from "@/app/opengraph-image/paths";
@@ -139,7 +139,7 @@ export default async function LocaleLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP + fieldSpeedScript() }} />
       </head>
       <body className="bg-ink-900 text-ink-50 antialiased">
-        <JsonLd />
+        <StructuredData />
         <NextIntlClientProvider messages={clientMessages}>
           <ThemeProvider>
           {/* MotionProvider (client) sets reducedMotion="user" on every Framer

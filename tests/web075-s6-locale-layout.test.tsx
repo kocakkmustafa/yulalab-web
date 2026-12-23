@@ -29,7 +29,7 @@ vi.mock("@/components/layout/Footer", () => ({
   Footer: ({ studioEnabled }: { studioEnabled: boolean }) => <footer data-stub="footer" data-studio={String(studioEnabled)} />,
 }));
 vi.mock("@/components/layout/SiteEffects", () => ({ SiteEffects: () => null }));
-vi.mock("@/components/common/JsonLd", () => ({ JsonLd: () => null }));
+vi.mock("@/components/common/StructuredData", () => ({ StructuredData: () => null }));
 
 import LocaleLayout, { generateMetadata, generateStaticParams } from "@/app/[locale]/layout";
 import { routing } from "@/i18n/routing";
