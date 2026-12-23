@@ -1,5 +1,7 @@
+import { spawnSync } from "node:child_process";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { SETTINGS } from "../scripts/ops/cut-over-list.mjs";
@@ -205,5 +207,17 @@ describe("the browser's way to the front", () => {
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
+  });
+});
+
+describe("the command, started as the workflow starts it", () => {
+  const run = (...words: string[]) => spawnSync(process.execPath, ["--import", "tsx", "scripts/ops/rehearsal/run.ts", ...words], { cwd: path.resolve(import.meta.dirname, ".."), encoding: "utf8" });
+  const lines = (settings: Readonly<Record<string, string>>) => Object.entries(settings).map(([name, value]) => `${name}=${value}\n`).join("");
+  it.each([[["build"], BUILD], [["build", "resting"], RESTING_BUILD]] as const)("%j prints its settings and nothing else", (words, settings) => {
+    const { status, stdout, stderr } = run(...words);
+    expect([status, stdout, stderr]).toEqual([0, lines(settings), ""]);
+  });
+  it("an unknown word is red", () => {
+    expect(run("walk")).toMatchObject({ status: 1, stderr: expect.stringContaining("usage: run.ts") });
   });
 });

@@ -285,6 +285,8 @@ export async function openPerson(browser: Browser, day: Pick<Day, "front" | "els
   const elsewhere: string[] = [];
   /** Messages of the visit count and the speed measurement that left the page, whatever the site did with them. */
   const counted: string[] = [];
+  // tsx marks named functions with a helper of its own; one that is handed to the page would miss it there.
+  await context.addInitScript({ content: "globalThis.__name ??= (one) => one;" });
   await context.addInitScript(() => {
     // The visit count leaves out a browser that is driven by a program, and a beacon is not handed to `route`.
     Object.defineProperty(navigator, "webdriver", { get: () => false });
