@@ -97,19 +97,29 @@ export function slowestInteraction(entries) {
   return Math.max(SHORTEST_MS, ...entries.filter((e) => e.interactionId > 0).map((e) => e.duration));
 }
 
-/** Where the time of the slowest event went, and the long frames (50 ms or more) it met. All times in ms since the page was opened. */
+/**
+ * Where the time of the slowest event went, and the long frames (50 ms or more) it met. All times in ms since the page was opened.
+ * @param {any[]} entries
+ * @param {any[] | null} [frames]
+ */
 export function partsOf(entries, frames = []) {
   const slowest = entries.filter((e) => e.interactionId > 0 && Number.isFinite(e.startTime)).sort((a, b) => b.duration - a.duration)[0];
   if (!slowest) return undefined;
-  const { name, startTime, processingStart, processingEnd, duration } = slowest;
+  const { startTime, duration } = slowest;
   const end = startTime + duration;
+  // One touch is several events (pointerdown, pointerup, click), and those answered by the same frame end together (to 8 ms,
+  // the browser rounds). Their work belongs together: a slow click must not look like slow drawing behind a quick pointerup.
+  const together = entries.filter((e) => e.page === slowest.page && Math.abs(e.startTime + e.duration - end) <= 8 && e.processingEnd > startTime);
+  const processingStart = Math.max(startTime, Math.min(...together.map((e) => e.processingStart)));
+  const processingEnd = Math.max(...together.map((e) => e.processingEnd));
   return {
-    event: name,
+    events: together.map((e) => ({ name: e.name, at: Math.round(e.startTime), from: Math.round(e.processingStart), to: Math.round(e.processingEnd), ms: e.duration })),
     at: Math.round(startTime),
     waiting: Math.round(processingStart - startTime),
     own: Math.round(processingEnd - processingStart),
     drawing: Math.max(0, Math.round(end - processingEnd)),
-    frames: frames.filter((f) => f.page === slowest.page && f.startTime < end && f.startTime + f.duration > startTime).sort((a, b) => a.startTime - b.startTime),
+    // null: they could not be read, which is not the same as none.
+    frames: frames && frames.filter((f) => f.page === slowest.page && f.startTime < end && f.startTime + f.duration > startTime).sort((a, b) => a.startTime - b.startTime),
   };
 }
 
@@ -169,7 +179,7 @@ async function visit(browser, devices, { asked, steps }) {
       if (step.early) await page.waitForLoadState("load");
       await page.waitForTimeout(step.early ? 2_500 : 1_000);
       // All of this page: the frame a touch waits for can have begun before it. partsOf() picks by time. Without them the number still counts.
-      actions.push({ name: step.name, entries, frames: await page.evaluate(longFrames).catch(() => []) });
+      actions.push({ name: step.name, entries, frames: await page.evaluate(longFrames).catch(() => null) });
     }
     counted = await page.evaluate(() => performance.interactionCount ?? 0);
   } catch (error) {

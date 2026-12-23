@@ -52,9 +52,9 @@ after each turn (`runs.txt`) and `comparison.json`. They are kept for 90 days.
   certainty, whatever the values look like (sign test). "Not sure" is an answer too: the page stands on the border.
 - Both states are built with `LEADS_ENABLED=1`, because the contact form is in the page only then. The tool types one name
   and sends nothing.
-- What a tap is made of stands in `taps-<n>/raw/*.json` under `parts`: waiting until the page takes the event, its own work, drawing until
-  the next frame, and the frames of 50 ms or more it met, with their scripts. The first three rounds also keep a recording of the
-  home page with its taps (`recording-<n>/home.trace.json`, opens in the browser's performance panel); that visit is not counted.
+- What a tap is made of stands in the raw file of the visit under `parts`: waiting until the page takes the event, its own work, drawing until
+  the next frame, and the frames of 50 ms or more it met, with their scripts (`null`: they could not be read). The first three rounds also keep a recording of the
+  home page with its taps (folders `recording-1` to `recording-3`, opens in the browser's performance panel); that visit is not counted.
 - The taps are laboratory values: from the touch to the next frame, the figure INP is made of, but without visitors, without a
   real phone and only for the actions listed. A visit counts as its slowest action. INP of real visitors comes from the field
   measurement (`field-speed.md`) once it is switched on.

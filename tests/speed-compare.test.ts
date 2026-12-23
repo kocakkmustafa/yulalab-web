@@ -321,8 +321,12 @@ describe("speed-taps.mjs", () => {
     const entries = [event("pointerdown", 1000, 1150, 1151, 200), event("click", 1040, 1200.4, 1290, 320), { ...event("pointermove", 1000, 1500, 1600, 900), interactionId: 0 }];
     // Before the tap, begun before it, inside, after its frame, of another page: the second and third count, in order of time.
     const parts = partsOf(entries, [frame(1100, 150), frame(700, 200), frame(980, 90), frame(1400, 80), frame(1100, 99, 77)]);
-    expect(parts).toEqual({ event: "click", at: 1040, waiting: 160, own: 90, drawing: 70, frames: [frame(980, 90), frame(1100, 150)] });
+    expect(parts).toEqual({ events: [{ name: "click", at: 1040, from: 1200, to: 1290, ms: 320 }], at: 1040, waiting: 160, own: 90, drawing: 70, frames: [frame(980, 90), frame(1100, 150)] });
     expect(partsOf([entry(1, 40)])).toBeUndefined();
+    expect(partsOf(entries, null)!.frames).toBeNull();
+    // Both answered by the same frame: the work of the click is work, not drawing.
+    const same = [event("pointerup", 1000, 1050, 1051, 320), event("click", 1000, 1052, 1250, 320), event("pointerdown", 900, 910, 911, 40)];
+    expect(partsOf(same, [])).toMatchObject({ waiting: 50, own: 200, drawing: 70, events: [{ name: "pointerup" }, { name: "click" }] });
     const visit = readVisit("/", { actions: [{ name: "tap", entries, frames: [] }], planned: 1, counted: 1, shown: "/" });
     expect(visit).toMatchObject({ inp: 320, actions: [{ ms: 320, parts: { waiting: 160, own: 90, drawing: 70 } }] });
   });
@@ -334,7 +338,7 @@ describe("speed-taps.mjs", () => {
     expect(own).toMatch(/if \(recording\) return await recordHome\(/);
     expect(own).toContain('path.join(out, "home.trace.json")');
     const flow = readFileSync(path.join(ROOT, ".github/workflows/speed-compare.yml"), "utf8");
-    expect(flow).toMatch(/-le 3 \][^]*?speed-taps\.mjs" --recording --out "\$out\/\$state\/recording-\$run"\) \|\| echo "::warning::/);
+    expect(flow).toMatch(/-le 3 \][^]*?timeout 300 node "\$tools\/speed-taps\.mjs" --recording --out "\$out\/\$state\/recording-\$run"\) \|\| echo "::warning::/);
     const root = mkdtempSync(path.join(tmpdir(), "speed-"));
     try {
       const dir = path.join(root, "new/taps-1"), beside = path.join(root, "new/recording-1/raw");

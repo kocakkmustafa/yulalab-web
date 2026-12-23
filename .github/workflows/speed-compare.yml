@@ -130,7 +130,7 @@ jobs:
               (cd "$state" && node "$tools/speed-compare.mjs" traced --out "$out/$state/traced-$run") || echo "::warning::traced $state $run ended early"
             fi
             if [ "$run" -le 3 ]; then
-              (cd "$state" && node "$tools/speed-taps.mjs" --recording --out "$out/$state/recording-$run") || echo "::warning::recording $state $run ended early"
+              (cd "$state" && timeout 300 node "$tools/speed-taps.mjs" --recording --out "$out/$state/recording-$run") || echo "::warning::recording $state $run ended early"
             fi
             echo "$(date -u +%FT%TZ) $state taps-$run load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
           done
@@ -144,6 +144,9 @@ jobs:
         rounds="$(cat "$RUNNER_TEMP/speed/rounds.txt")"
         node new/scripts/speed-compare.mjs compare --root "$RUNNER_TEMP/speed" --opening "$OPENING" \
           --runs "$((rounds * 3))" --applied-runs "$rounds" --taps-runs "$rounds" --http2-runs "$rounds" || code=$?
+        if [ "$rounds" -lt 11 ]; then
+          echo "**$rounds rounds instead of 11.** Good for finding a cause; a judgement needs eleven." >> "$GITHUB_STEP_SUMMARY"
+        fi
         if [ -f "$RUNNER_TEMP/speed/comparison.md" ]; then
           cat "$RUNNER_TEMP/speed/comparison.md" >> "$GITHUB_STEP_SUMMARY"
         fi
