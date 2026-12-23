@@ -45,4 +45,7 @@ export async function http2Front(port, target) {
   return server;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await http2Front(Number(process.argv[2]), Number(process.argv[3]));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await http2Front(Number(process.argv[2]), Number(process.argv[3]));
+  console.log("ready");
+}

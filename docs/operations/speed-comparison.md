@@ -40,6 +40,8 @@ The job summary holds the table; the artifacts `speed-3d-on` and `speed-3d-off` 
 after each turn (`runs.txt`) and `comparison.json`. They are kept for 90 days.
 - Limits: performance at least 80, accessibility at least 95, LCP at most 2500 ms, CLS at most 0.1, HTML at most 40 KB. They are
   judged on the median of the new state. "NOT MET" does not turn the run red.
+- The HTML row is what this server sent: Gzip, with its headers, in KB of 1024 bytes. It keeps its limit of 40, but the limit
+  that decides is the one in CI (below); with the opening on, "NOT MET" can stand here while CI is met.
 - Old against new has no threshold. "Ranges touch: yes" does not mean "no difference": one slow run is enough for it, so look
   at the medians too. "no" on the applied rows is weak (three values each; with so many rows some fall apart by chance).
 - "NOT COMPARABLE" (different or unknown machine) and "INCOMPLETE" (a run is missing) turn the run red; the table is

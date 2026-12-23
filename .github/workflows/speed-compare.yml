@@ -116,7 +116,7 @@ jobs:
             echo "$(date -u +%FT%TZ) $state modelled-$run exit $code load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
             (cd "$state" && node "$tools/speed-compare.mjs" applied --out "$out/$state/applied-$run")
             echo "$(date -u +%FT%TZ) $state applied-$run load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
-            (cd "$state" && node "$tools/speed-compare.mjs" http2 --out "$out/$state/http2-$run")
+            (cd "$state" && node "$tools/speed-compare.mjs" http2 --out "$out/$state/http2-$run") || echo "::warning::http2 $state $run ended early"
             echo "$(date -u +%FT%TZ) $state http2-$run load $(cut -d' ' -f1-3 /proc/loadavg)" | tee -a "$out/runs.txt"
             (cd "$state" && node "$tools/speed-taps.mjs" --out "$out/$state/taps-$run") || echo "::warning::taps $state $run ended early"
             if [ "$run" -eq 1 ]; then

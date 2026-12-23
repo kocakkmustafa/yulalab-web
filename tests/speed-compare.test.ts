@@ -287,6 +287,11 @@ describe("the HTTP/2 rows", () => {
     expect(own).not.toMatch(/import \{[^}]*http2Front/);
     expect(own).toMatch(/spawn\(process\.execPath, \[fileURLToPath\(new URL\("\.\/speed-http2\.mjs"/);
   });
+
+  it("stop nothing that counts when they fail; the comparison then calls them missing", () => {
+    const flow = readFileSync(path.join(ROOT, ".github/workflows/speed-compare.yml"), "utf8");
+    expect(flow).toMatch(/speed-compare\.mjs" http2 --out [^\n]*\|\| echo "::warning::/);
+  });
 });
 
 describe("speed-taps.mjs", () => {

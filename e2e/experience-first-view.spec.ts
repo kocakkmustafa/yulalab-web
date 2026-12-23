@@ -225,9 +225,12 @@ test("HTML of the home page with the 3D opening: under 40 KB as the visitor gets
   const languages = homeLanguages();
   expect(languages.length).toBeGreaterThanOrEqual(14);
   for (const language of languages) {
-    const answer = await request.get(language === "tr" ? "/" : `/${language}`);
+    // No redirect is followed: the site may remember the language before and lead "/" there.
+    const answer = await request.get(language === "tr" ? "/" : `/${language}`, { maxRedirects: 0, headers: { "Accept-Language": language } });
     expect(answer.status(), language).toBe(200);
-    const { zstd, brotli, gzip } = packedSizes(await answer.body());
+    const html = await answer.body();
+    expect(html.toString("utf8"), language).toContain(`<html lang="${language}"`);
+    const { zstd, brotli, gzip } = packedSizes(html);
     console.log(`home HTML ${language}: zstd ${zstd}, brotli ${brotli} / ${HOME_HTML_LIMIT} B (gzip ${gzip}, only reported)`);
     expect.soft(Math.max(zstd, brotli), language).toBeLessThanOrEqual(HOME_HTML_LIMIT);
   }

@@ -7,7 +7,7 @@ const LATIN = "/brand/fonts/hanken-grotesk-latin-1f21c6eaa000.woff2";
 const LATIN_TR_PL = "/brand/fonts/hanken-grotesk-latin-tr-pl-4fef48e98b78.woff2";
 
 const PRELOADED: Record<Locale, readonly string[]> = {
-  // ğ ı ş İ, ą ę ł ż: these letters are part of the first view.
+  // ğ ş İ, ą ę ł ż: these letters are part of the first view.
   tr: [LATIN, LATIN_TR_PL],
   pl: [LATIN, LATIN_TR_PL],
   en: [LATIN],

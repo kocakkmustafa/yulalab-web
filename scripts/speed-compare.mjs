@@ -23,7 +23,6 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -225,17 +224,11 @@ async function waitReady(url) {
   throw new Error(`server not ready: ${url}`);
 }
 
-/** The certificate is known to nobody, so only the open port is waited for. */
-async function waitOpen(port) {
-  for (const end = Date.now() + 30_000; Date.now() < end; await new Promise((r) => setTimeout(r, 200))) {
-    const open = await new Promise((done) => {
-      const socket = net.connect(port, "localhost", () => { socket.destroy(); done(true); });
-      socket.on("error", () => done(false));
-    });
-    if (open) return;
-  }
-  throw new Error(`port ${port} not open`);
-}
+/** Waits for the word of this very process, not for an open port: another program could hold the port. */
+const said = (child) => new Promise((done, failed) => {
+  child.stdout.once("data", done);
+  child.once("exit", (code) => failed(new Error(`speed-http2.mjs ended before it was ready (exit ${code})`)));
+});
 
 /** <dir>/applied-2 -> <dir>/modelled-2, null for any other name */
 export const modelledBeside = (dir) =>
@@ -254,8 +247,8 @@ async function applied({ traced = false, http2 = false } = {}) {
   try {
     await waitReady(`${plain}/tr`);
     if (http2) {
-      front = spawn(process.execPath, [fileURLToPath(new URL("./speed-http2.mjs", import.meta.url)), "4193", "4192"], { stdio: ["ignore", "ignore", "inherit"] });
-      await waitOpen(4193);
+      front = spawn(process.execPath, [fileURLToPath(new URL("./speed-http2.mjs", import.meta.url)), "4193", "4192"], { stdio: ["ignore", "pipe", "inherit"] });
+      await said(front);
     }
     for (const { raw, route, runs, method } of sets.flatMap((s) => s.routes.map((route) => ({ ...s, route })))) {
       const runOnce = (slot, attempt) => {

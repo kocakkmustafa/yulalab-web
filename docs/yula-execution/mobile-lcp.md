@@ -134,7 +134,7 @@ Phone, opening off, median of nine: `/` 2440, `/en` 2275, `/tr` 2589, `/en/lab` 
 No effect is claimed here before the third speed run.
 
 ## 2026-12-23: why `/` stayed behind `/en` (YL-041)
-- `/` and `/tr` loaded a second typeface file of about 20 KB for ten Turkish letters. It is cut to the letters of Turkish and Polish:
+- `/` and `/tr` loaded a second typeface file of about 20 KB for five Turkish letters (ğ Ğ ş Ş İ). It is cut to the letters of Turkish and Polish:
   5.2 KB, with the same outlines, widths and metrics. In a local look `/` then stood level with `/en`. `/tr` keeps the round trip of its redirect.
 - What is left in the first load is about 157 KB of scripts: React 72 KB, Next about 66 KB, our own code about 20 KB. One round trip less
   on `/` and `/en` needs about 24 KB less, more than all of our own code.
