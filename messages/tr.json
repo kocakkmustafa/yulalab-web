@@ -670,6 +670,7 @@
     "open3d": "3D deneyimi aç",
     "open3dOpened": "3D deneyim açıldı",
     "open3dFailed": "3D açılamadı, doğrusal görünüm gösteriliyor.",
+    "plainPage": "Hareketi durdur, sade sayfayı aç",
     "fallback": {
       "label": "Doğrusal deneyim",
       "reason": "Hareket ya da 3D katman kullanılmadığında aynı ürünler, kanıtlar ve bağlantılar eksiksiz olarak bu görünümde yer alır."
