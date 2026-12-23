@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/speed-compare.mjs",
   "publishedSha256": null,
-  "candidateSha256": "563d6aed8f6bca4520af90a233ec4ad5a00ad7917b35bbed147d801c0edfaf81",
+  "candidateSha256": "cdb7cb23a31cf39697fc9063dbb19425d4512d7889e0316689931fff932956cb",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041e: manual speed comparison of two commits; not part of the site YL-041e: review fixes batch 67: joined on main 24612341 YL-041 (2026-12-23): joined with batch 67; the typeface test in the browser measures downloads on a first and on a second visit YL-041h (2026-12-23): home page speed: animation library off every page, mono font after the first paint, joined small script files, script limits lowered, speed comparison with more rounds and taps; not a founder or legal approval"
+  "reason": "YL-041e: manual speed comparison of two commits; not part of the site YL-041e: review fixes batch 67: joined on main 24612341 YL-041 (2026-12-23): joined with batch 67; the typeface test in the browser measures downloads on a first and on a second visit YL-041h (2026-12-23): home page speed: animation library off every page, mono font after the first paint, joined small script files, script limits lowered, speed comparison with more rounds and taps; not a founder or legal approval YL-041i (2026-12-23): Turkish and Polish letters in a typeface file of their own, framer-motion and the unused project card removed, a limit for the HTML of the home page, HTTP/2 rows in the speed comparison"
 }
