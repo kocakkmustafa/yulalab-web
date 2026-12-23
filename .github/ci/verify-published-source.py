@@ -63,8 +63,8 @@ REVIEWED_VISUAL_ADDITIONS = {
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     "src/components/projects/DevelopmentPreviewSection.tsx": "8e8f3b65efff084bc2bf3cc43ce713c4ca221ab4e81e422a30e1b86a1846f899",
     # YL-082 (2026-12-22, Yulalab item brief): records (file, alt text, date, design direction) of the five Braavolabs boards drawn by our own script,
-    # the name of their design direction and the sentence that their data is made up; no other text (`shasum -a 256`); not a founder approval.
-    "src/data/product-presentations.ts": "e9c00c484562b5ed9fdd94e9ab565065f43f039dbabc64bee7fe9a81b49868ef"
+    # the name of their design direction and the sentence that their data is made up; no other text (`shasum -a 256`); not a founder approval. YL-029 (2026-12-23): Turkish and English wording only (e9c00c48… → 2381bb87…).
+    "src/data/product-presentations.ts": "2381bb877fae2ea030326923233e1c851eef5f8d0b71e6fddce26458b956629f"
 }
 # END APPROVED VISUAL ADDITIONS
 # 2026-10-20 user-approved A3 source/test/message candidate snapshot.
