@@ -46,7 +46,7 @@ and the time a change needs to arrive are not proven. The files, the SQL and the
 
 Of the sessions that did not get there, three met a fault of the copy itself (mail twice, purge once), two a fault of the card (lost database: what the new admin
 must be able to do; purge: a stop rule that fitted a healthy table).
-After its last trial each card was changed once more, by what that session wrote down and by a review of all cards against the code; no session tried those last words again, except on the card Key leaked.
+After its last trial each card was changed once more, by what that session wrote down and by a review of all cards against the code; no session tried those last words again.
 The SQL that came in with the review was run on the copy, with an admin that is no superuser.
 
 `node scripts/ops/doc-check.mjs` compares the names, files, commands and figures in the cards with the code, on every pull request.
