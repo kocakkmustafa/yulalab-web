@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo } from "react";
 import { Color, Fog } from "three";
 import { CameraRig } from "./CameraRig";
-import { MouseFluid } from "./MouseFluid";
+import { fluidShared, MouseFluid } from "./MouseFluid";
 import { GridRoom, type WallTitles } from "./GridRoom";
 import { LightformerEnvironment } from "./LightformerEnvironment";
 import { PortfolioField } from "./PortfolioField";
@@ -65,8 +65,16 @@ function WorldTheme({ frame }: { frame: TimelineFrame }) {
 }
 
 const VALUES_ROOM_START = 0.84;
-// YL-098: the works backdrop (timeline.ts) covers the ground fully from here on, so the mouse effect ends unseen.
+// YL-098: from here on the works backdrop (timeline.ts) is fully in and the mouse effect no longer computes.
 const OPENING_END = 0.11;
+
+/** Lets the mouse effect fade while the works backdrop comes in, so nothing snaps where it stops. */
+function MouseEffectFade({ strength }: { strength: number }) {
+  useFrame(() => {
+    if (fluidShared.texture) fluidShared.mix = strength;
+  }, -59); // right after MouseFluid (-60), before everything that reads the flow
+  return null;
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -97,6 +105,7 @@ export function ExperienceWorld({
       <OpeningDirector sceneOpened={sceneOpened} />
       <CameraRig mode={mode} progress={progress} />
       <MouseFluid active={progress < OPENING_END && mode === "desktop" && tier !== "low" && !prefersReducedMotion()} />
+      <MouseEffectFade strength={1 - frame.world.worksBackdropMix} />
 
       <ambientLight intensity={0.28 + frame.world.themeMix * 0.72} />
       <directionalLight

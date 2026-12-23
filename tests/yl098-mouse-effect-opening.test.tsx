@@ -44,11 +44,16 @@ describe("the mouse effect and the journey", () => {
     await m.unmount();
   });
 
-  it("ends only when the works backdrop hides the ground it moves, so nothing jumps", async () => {
+  it("fades while the works backdrop comes in, so nothing that reads the flow snaps where it stops", async () => {
     expect(evaluateTimeline(0.11, "desktop").world.worksBackdropMix).toBe(1);
-    const m = await mountR3f(world(0.109));
-    await m.frames(1);
-    expect(fluidShared.mix).toBe(1);
+    const m = await mountR3f(world(0.07));
+    const strength = async (progress: number) => { await m.rerender(world(progress)); await m.frames(1); return fluidShared.mix; };
+    expect(await strength(0.07)).toBe(1);
+    const half = await strength(0.091);
+    expect(half).toBeGreaterThan(0.3);
+    expect(half).toBeLessThan(0.7);
+    expect(await strength(0.1099)).toBeLessThan(0.001);
+    expect(await strength(0.091)).toBe(half);
     await m.unmount();
   });
 

@@ -55,7 +55,7 @@ async function load(locale: Locale) {
 const plain = (text: string | null) => (text ?? "").replace(/[↗↘]/g, "").replace(/\s+/g, " ").trim();
 /** Texts and links of one part of the page. */
 function parts(root: ParentNode) {
-  const seen = [...root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, p, dt, dd, li, a")];
+  const seen = [...root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, p, dt, dd, li, a, [class*='productMeta'] span, [data-lifecycle]")];
   return {
     texts: new Set(seen.filter((el) => el.tagName !== "A").map((el) => plain(el.textContent)).filter(Boolean)),
     links: new Set(seen.filter((el) => el.tagName === "A").map((el) => `${el.getAttribute("href")} ${plain(el.textContent)}`)),
@@ -75,14 +75,13 @@ describe.each(SUPPORTED_LOCALES)("the linear page says what the journey says (%s
     // The crossing holds no text.
     expect(stages.map((s) => s.dataset.experienceStage)).toEqual(["hero", "portfolio", "proof", "crossing", "mission", "vision", "values", "stella", "closing"]);
 
-    const all = linear.textContent!.replace(/[↗↘]/g, "").replace(/\s+/g, " ");
     const [a, b] = [stages.map(parts), parts(linear)];
     const texts = new Set(a.flatMap((p) => [...p.texts]));
     const links = new Set(a.flatMap((p) => [...p.links]));
     expect(texts.size).toBeGreaterThan(30);
     // Left out on purpose: the caption of pictures that only the scene shows, and the link to all projects, which
     // stands below on the same page in both cases (next test).
-    expect({ texts: [...texts].filter((t) => !b.texts.has(t) && !all.includes(t)), links: [...links].filter((l) => !b.links.has(l)) })
+    expect({ texts: [...texts].filter((t) => !b.texts.has(t)), links: [...links].filter((l) => !b.links.has(l)) })
       .toEqual({ texts: [copy.ui.previewNote], links: [`${localePath(locale, "/projects")} ${copy.portfolio.allProjects}`] });
   });
 });

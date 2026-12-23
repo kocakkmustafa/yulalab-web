@@ -149,6 +149,13 @@ describe("ready pictures instead of the original (YL-098)", () => {
     expect(r.headers.has("cross-origin-resource-policy")).toBe(false);
   });
 
+  it("a failing file store leaves the answer to the site", async () => {
+    const site = { fetch: vi.fn(async () => new Response("original")) };
+    const ASSETS = { fetch: async () => { throw new Error("store"); } };
+    const r = await withAnswerRules(site, SITE).fetch(new Request(`https://yulalab.com${ICON}`, { headers: { Accept: "image/webp" } }), { ASSETS }, {});
+    expect(await r.text()).toBe("original");
+  });
+
   it("answers 304 when the browser has it, and takes the next wider file for 750", async () => {
     expect((await ask(ICON, { headers: { Accept: "image/webp", "If-None-Match": '"v1"' } })).r.status).toBe(304);
     expect((await ask(ICON.replace("w=640", "w=750"))).body).toBe("wider");

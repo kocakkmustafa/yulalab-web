@@ -257,7 +257,7 @@ const nextConfig = {
       // YENI-32-B: pages and API answers are never embeddable by another origin (static files are).
       { source: corpSource, headers: [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }] },
       {
-        // YL-098: the graphic wordmark of the 3D opening is 3.2 MB of raw bytes and packs to about 63 KB. As
+        // YL-098: the graphic wordmark of the 3D opening is 3.2 MB of raw bytes and packs to about 84 KB (gzip) or 63 KB (brotli). As
         // `application/octet-stream` (what `.bin` gets by itself) Cloudflare and Next send it unpacked; both pack
         // `text/plain`. The scene reads the bytes only, so the name of the kind changes nothing there.
         source: "/experience/yula-wordmark-sdf.bin",

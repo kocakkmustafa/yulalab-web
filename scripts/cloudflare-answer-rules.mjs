@@ -102,7 +102,7 @@ async function readyPicture(request, env) {
   const name = /^((?:\/[\w-]+)+)\.(?:png|jpe?g|webp)$/i.exec(address)?.[1];
   if (!name) return null;
   const known = request.headers.get("If-None-Match");
-  const file = await env.ASSETS?.fetch(new Request(`${origin}/_img${name}-${READY_WIDTHS[asked]}w.webp`, { method: request.method, headers: known ? { "If-None-Match": known } : {} }));
+  const file = await env.ASSETS?.fetch(new Request(`${origin}/_img${name}-${READY_WIDTHS[asked]}w.webp`, { method: request.method, headers: known ? { "If-None-Match": known } : {} })).catch(() => null);
   if (file?.status !== 304 && !(file?.status === 200 && file.headers.get("Content-Type") === "image/webp")) return null;
   const headers = new Headers({
     "Cache-Control": "public, max-age=0, must-revalidate", // the name does not carry the content
