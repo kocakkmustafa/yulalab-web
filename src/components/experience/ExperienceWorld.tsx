@@ -18,10 +18,8 @@ import type {
   Vec3,
   TimelineFrame,
 } from "./types";
-import { ValueDioramas } from "./ValueDioramas";
 import { ValuesScreen } from "./ValuesScreen";
 import { VisionServicePortal } from "./VisionServicePortal";
-import { useShowcaseTextures } from "./useShowcaseTextures";
 import { useWorksCardTextures } from "./useWorksCardTextures";
 import { applyExperienceTheme, WORLD_DARK_COLOR, WORLD_LIGHT_COLOR } from "./theme";
 import type { ResolvedTheme } from "@/lib/theme";
@@ -96,7 +94,6 @@ export function ExperienceWorld({
     [displayTheme, mode, progress],
   );
   const environmentResolution = tier === "high" ? 256 : tier === "medium" ? 128 : 64;
-  const mediaTextures = useShowcaseTextures(products[0]?.href.startsWith("/en/") ?? false, progress >= 0.705, 1024);
   const worksTextures = useWorksCardTextures(products, progress < 0.52);
 
   return (
@@ -159,10 +156,10 @@ export function ExperienceWorld({
         />
       </LightformerEnvironment>
 
-      <GridRoom frame={frame} tier={tier} mediaTextures={mediaTextures} worksTextures={worksTextures} wallTitles={wallTitles} />
+      <GridRoom frame={frame} tier={tier} worksTextures={worksTextures} wallTitles={wallTitles} />
       {/* W1D K5: the values room is flat ground light; the glyph and the opaque service panels are gone from there. */}
       {frame.progress < VALUES_ROOM_START ? (
-        <VisionServicePortal frame={frame} tier={tier} glyphRotation={glyphRotation} mediaTextures={mediaTextures} />
+        <VisionServicePortal frame={frame} tier={tier} glyphRotation={glyphRotation} />
       ) : null}
       <PortfolioField
         frame={frame}
@@ -172,9 +169,6 @@ export function ExperienceWorld({
         tier={tier}
       />
       {frame.progress >= 0.835 && frame.progress < 0.92 ? <ValuesScreen frame={frame} mode={mode} /> : null}
-      {frame.progress < VALUES_ROOM_START ? (
-        <ValueDioramas frame={frame} tier={tier} mediaTextures={mediaTextures} />
-      ) : null}
       <SceneBackgroundPass active={false} />
       <OpeningIris />
     </>

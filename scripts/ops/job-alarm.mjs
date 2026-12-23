@@ -51,6 +51,7 @@ const NAMES = {
   "mail-drain.yml": { what: "Mail, backup run", text: "The backup run of the mail does not run as planned." },
   "purge-db.yml": { what: "Deletion, timed run", text: "The timed run of the deletion does not run or does not succeed." },
   "db-backup.yml": { what: "Backup", text: "There is no fresh backup." },
+  "record-dates.yml": { what: "Records that end soon", text: "The look at the last days of our records does not run, or a record has to be renewed." },
   "store-readback.yml": { what: "Store readback", text: "The store readback does not run or does not succeed." },
   drill: { what: "Test alarm", text: "Started by hand. Nothing is broken. It closes by itself." },
 };

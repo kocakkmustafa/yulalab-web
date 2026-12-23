@@ -174,21 +174,6 @@ export function portfolioViewportComposition(
 }
 
 
-/** Fit source media between the fixed navigation and value copy. Pixels here
- * are converted through the current camera frustum, so no camera pose changes.
- */
-export function serviceViewportComposition(width: number, height: number, portal = false) {
-  const mobile = width < 900;
-  const mediaHeight = portal ? height * 0.76 : mobile ? Math.max(120, Math.min(height * 0.48, height - 350)) : height * 0.76;
-  return {
-    centerX: width * (portal ? 0.3 : mobile ? 0.5 : 0.33),
-    centerY: portal ? height * 0.55 : mobile ? 150 + mediaHeight / 2 : height * 0.52,
-    width: width * (portal ? 0.65 : mobile ? 0.9 : 0.58),
-    height: mediaHeight,
-  };
-}
-
-
 /** Size the actual portrait source, rather than fitting it inside a landscape poster. */
 export function developmentViewportComposition(camera: CameraPose, width: number, height: number, focusPlane: number) {
   const base = portfolioViewportComposition(camera, width, height, focusPlane);
