@@ -48,9 +48,13 @@ const changeLanguage = {
   name: "change the language",
   run: async (page) => {
     const before = await page.evaluate(() => document.documentElement.lang);
-    await page.locator(`${DRAWER} select:has(option[value='de'])`).focus();
+    const list = page.locator(`${DRAWER} select:has(option[value='de'])`);
+    await list.focus();
     // The list of a phone is drawn by its system, outside the page; a key changes the value inside the page.
     await page.keyboard.press("ArrowDown");
+    // Since YL-043 an arrow only looks through the languages: the list shows another one than the page has, and Enter opens
+    // it. An older state changes the page at the arrow and gets no second key.
+    if (await list.evaluate((el) => el.value !== document.documentElement.lang)) await page.keyboard.press("Enter");
     await page.waitForFunction((lang) => document.documentElement.lang !== lang, before);
   },
 };

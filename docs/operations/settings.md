@@ -84,6 +84,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `MAIL_CRON_SECRET` | trigger | secret | there | the same new value as on the site Worker |
 | `LEADS_ENABLED` | trigger | switch | before off, after on | opens the 5-minute timer; before the move it would call the old host |
 | `MAIL_DRAIN_BASE_URL` | trigger | text | before missing, after right | address of the site, without a path |
+| `TIMER_WATCH_ENABLED` | trigger | switch | off | asks GitHub once a day whether our timers there still run; own step later |
+| `TIMER_WATCH_REPOSITORY` | trigger | text | either | for that question: `owner/name` of the public repository |
 
 ## The deletion timer `workers/purge`
 

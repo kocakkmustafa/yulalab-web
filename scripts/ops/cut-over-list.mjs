@@ -80,6 +80,8 @@ export const SETTINGS = Object.freeze([
   row("trigger", "secret", "MAIL_CRON_SECRET", "there", "the same new value as on the site Worker", { group: MAIL }),
   row("trigger", "switch", "LEADS_ENABLED", { before: "off", after: "on" }, "opens the 5-minute timer; before the move it would call the old host"),
   row("trigger", "text", "MAIL_DRAIN_BASE_URL", { before: "missing", after: "right" }, "address of the site, without a path"),
+  row("trigger", "switch", "TIMER_WATCH_ENABLED", "off", "asks GitHub once a day whether our timers there still run; own step later"),
+  row("trigger", "text", "TIMER_WATCH_REPOSITORY", "either", "for that question: `owner/name` of the public repository"),
 
   row("purge", "switch", "YULA_PURGE_ENABLED", "off", "opens the daily deletion timer; OFF until the founder says otherwise"),
   row("purge", "text", "YULA_DATABASE_SCHEMA", "right", "stated = the timer Worker exists and stands ready"),

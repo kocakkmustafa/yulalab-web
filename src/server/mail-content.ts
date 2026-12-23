@@ -1,6 +1,7 @@
 import type { MailMessage } from "@/server/mail-types";
 import { RENDER_PERSON_MAIL } from "@/server/process-mails";
 import { renderStaffNotice } from "@/server/staff-notice";
+import { isTimerNote, renderTimerNote } from "@/server/timer-note";
 
 /**
  * The words of every mail in the queue, whoever sends it (YL-094: moved out of mail-sendgrid.ts). The values are checked
@@ -22,6 +23,7 @@ export function mailValues(message: MailMessage): Record<string, string> {
     case "data_request_staff_notice":
       return {}; // renderStaffNotice reads the values itself.
     case "lead_internal_route": {
+      if (isTimerNote(message.data)) return {}; // renderTimerNote reads the values itself.
       const base = {
         receiptId: requiredValue(message, "receiptId"),
         route: requiredValue(message, "route"),
@@ -81,7 +83,7 @@ export function ownText(message: MailMessage, values: Record<string, string> = m
     case "data_request_staff_notice":
       return renderStaffNotice(message.data);
     case "lead_internal_route":
-      return leadNote(message, values);
+      return isTimerNote(message.data) ? renderTimerNote(message.data) : leadNote(message, values);
     case "data_request_verification":
       return RENDER_PERSON_MAIL[message.eventType](message.locale, values, message.displayLocale);
   }

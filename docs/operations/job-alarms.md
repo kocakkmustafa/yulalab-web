@@ -83,6 +83,59 @@ written. Then delete the token. Open issues can be closed by hand.
 **Cost:** no new service. The private repository uses about 250 of its free Actions minutes a month for the second watcher
 (8 runs a day, each counted as one started minute) and one per alarm. The public repository's minutes are free.
 
+## The caller outside GitHub (YL-030, YL-055)
+
+Everything above runs at GitHub, the second watcher too. GitHub stops all timers of a public repository after 60 days
+without a change, so one question comes from outside. Off by default; no new service, no new secret, no migration.
+
+1. Once a day, in its run of 06:25 UTC, the mail timer (`workers/mail-trigger`) asks GitHub's public run list, without a
+   key, for the last run of `job-heartbeat.yml` and of `backup-age.yml` that GitHub started **by itself**. A run by hand
+   does not count, and an old timed run that somebody starts again keeps its old time.
+2. It hands what it read to `POST /api/mail/timers`, with the secret of the mail run. It judges nothing.
+3. The site decides (`src/server/timer-watch.ts`) and puts one Turkish mail to our own inbox into the existing queue:
+
+| What GitHub said | What happens |
+|---|---|
+| last timed run at most 24 hours ago | nothing (`fine`) |
+| older, or no timed run at all | a mail, at most one a day for each timer, until it runs again |
+| no usable answer: no connection, 403, 429, another status, a list that is not one | counted (`no_answer`); a mail on the 3rd day in a row and then every 3rd day |
+| the site knows no first day of the timer (`startsOn`) | nothing, and the log says so by name: `not_on_yet`, or `runs_unwatched` when GitHub starts it all the same |
+| the timer was switched on less than 48 hours ago and has not run | nothing (`starting`) |
+
+The three days are remembered in `request_gate_buckets`, one row for each day without an answer: a digest of the timer and
+the day, a number, no person. It ends after 48 hours. A day with an answer leaves none, so the count starts anew. No new
+mail is queued while an earlier one about the same timer can still leave; a mail may leave late, so it names the moment of
+the look.
+
+`backup-age.yml` is `not_on_yet`. **The change that adds its `cron:` line also sets its `startsOn` in
+`src/server/timer-note.ts` to that day**; `tests/timer-watch.test.ts` is red if only one of the two is there. A line that is
+taken out sets it back to `null`. GitHub follows the merge, the site its last release, so **the site is published right after
+such a change**. Until then a timer that was added is not watched (`runs_unwatched`), and one that was taken out raises a
+false mail a day. The change is done when the log says `starting` or `fine`, or `not_on_yet` for one taken out.
+
+**Switch on**, after the mail timer runs and mails leave (`mail-trigger.md`), with the site's release that has the address:
+dashboard, Workers & Pages > yulalab-mail-trigger > Settings > Variables and Secrets: the text variables
+`TIMER_WATCH_REPOSITORY` = `owner/name` of this repository and, last, `TIMER_WATCH_ENABLED` = `1`. The next day, after
+06:25 UTC, its log must say `timer-watch heartbeat: GitHub 200, site fine`.
+
+- `GitHub 403` or `429` every day: GitHub refuses the shared addresses of Cloudflare without a key. The mail of the third
+  day says so too. Then this way does not work from there: switch it off and write it down; do not put a key into the Worker.
+- `timer-watch skipped: off`, `leads_closed` or `not_configured`: it is closed. A red run: the site did not take the answer.
+
+**When the mail comes:** "durdu": Actions > the named workflow > "Enable workflow" if it is offered. Without that button read
+the last runs and the `cron:` line. The next timed run ends the mails. "yanıt alınamıyor": open the same list; a
+"Scheduled" run of today means that the timer is well and only our question fails.
+
+**Way back:** `TIMER_WATCH_ENABLED` to `0`. The next day's log says `timer-watch skipped: off`. Nothing to clean up: the
+rows end by themselves.
+
+**Its limits:** Not verified: that GitHub answers Cloudflare's shared addresses without a key (60 questions an hour for
+each address, shared with strangers). It works only while the mail timer is open. A failed run costs that day's question, and a
+missing day restarts the count of three. If the mail timer itself or the mail path stands still, this mail does not come
+either; failed runs show in the Worker's log only. A timer that runs but whose job fails is not its question.
+Each mail takes one of the day's places for notes about messages. With SendGrid it needs the whole set-up of those notes,
+their template id included, although its words are our own.
+
 ## Known limits
 
 - GitHub starts schedules late and sometimes drops one. An alarm usually comes within 15 minutes of its limit; that is
