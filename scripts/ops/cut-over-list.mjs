@@ -68,8 +68,8 @@ export const SETTINGS = Object.freeze([
   row("site", "secret", "ERROR_REPORTS_CONTROL_UNTIL", "missing", "only during the test of the error reports", { soon: "YL-077" }),
   row("site", "secret", "STAFF_NOTICE_ENABLED", "missing", "notice to a person of our side; own step later", { soon: "YL-063" }),
   row("site", "secret", "STAFF_NOTICE_TO", "either", "address for that notice", { soon: "YL-063" }),
-  row("site", "secret", "STAFF_NOTICE_TO_LIFEOS", "either", "address for that notice", { soon: "YL-063" }),
-  row("site", "secret", "STAFF_NOTICE_TO_MOTION", "either", "address for that notice", { soon: "YL-063" }),
+  row("site", "secret", "STAFF_NOTICE_TO_LIFEOS", "missing", "not used: one mailbox for every product", { soon: "YL-063" }),
+  row("site", "secret", "STAFF_NOTICE_TO_MOTION", "missing", "not used: one mailbox for every product", { soon: "YL-063" }),
   row("site", "secret", "MAIL_EVENTS_PUBLIC_KEY", "either", "checks delivery messages of the mail provider", { soon: "YL-063" }),
 
   row("trigger", "secret", "MAIL_CRON_SECRET", "there", "the same new value as on the site Worker", { group: MAIL }),

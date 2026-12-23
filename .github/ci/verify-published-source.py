@@ -558,7 +558,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041 (2026-12-23): both changes joined on main (bddedbcd… → a954944d…, `shasum -a 256`); not a founder or legal approval.
     # YL-041 (2026-12-23, night order): turbopack.resolveAlias, in the browser files only: the small formatter of our own in place of the full message parser; no header, redirect or other option changed
     # (a954944d… → 316eac7e…, `shasum -a 256`); not a founder or legal approval.
-    "next.config.mjs": "316eac7e2547bc2df4dea940ecf1812d25de036ee086d79d0c2205e00ade0403",
+    # YL-098 + YL-102 (2026-12-23, Yulalab item brief): the wordmark file of the 3D opening goes out as text/plain so that it is packed on the way; with the
+    # opening on, its two <style> elements are allowed by fingerprint instead of every <style>. With the opening off the content security rule is the
+    # same as before; not a founder or legal approval (bddedbcd… → 8eb3b76d…, `shasum -a 256`).
+    # YL-041 (2026-12-23): the changes of YL-041 and of YL-098 + YL-102 joined on main, both kept whole (316eac7e… and 8eb3b76d… → 50b4f0e5…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "50b4f0e567fdaa8cbb13d1907c91ea383b9ed2a25caa7a7587000fd331342c02",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -613,7 +617,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
     "src/components/experience/ExperienceOverlay.tsx": "f1bc53256cd8937d1d06bde26efe1bee73ebf79a06c9cc74a628edd4e217bb02",
-    "src/components/experience/ExperienceWorld.tsx": "2e5e01b22344f01b002a34d4f088b18cf5fc59127c9c1d6b6f39b9f4a60cd403",
+    # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
+    "src/components/experience/ExperienceWorld.tsx": "970fd8dc05852d7ac812e91aa6deb5045c8331f430592bb8ebc00ad1d95a0684",
     # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
     # YL-041d (2026-12-22, founder decision of 12:34, questions 14 and 15, only this file of the experience): title and main link stand on
     # the opening card from the first paint, focus and the followed link survive the hand-over, the linear document is never hidden once chosen

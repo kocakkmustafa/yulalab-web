@@ -161,8 +161,8 @@ export function loadReports(root) {
       const raw = path.join(dir, set, "raw");
       if (!kind || !existsSync(raw)) continue;
       for (const file of readdirSync(raw).sort()) {
-        // lighthouse.mjs keeps a run that failed under "-failed": evidence, not a number.
-        if (!file.endsWith(".json") || file.endsWith("-failed.json")) continue;
+        // lighthouse.mjs keeps a run that failed under "-failed" and its warm-up under "-warmup": evidence, not a number.
+        if (!/(?<!-failed|-warmup)\.json$/.test(file)) continue;
         reports.push({ state, kind, ...readReport(JSON.parse(readFileSync(path.join(raw, file), "utf8"))) });
       }
     }

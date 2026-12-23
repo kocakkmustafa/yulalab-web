@@ -48,6 +48,12 @@ export const STYLE_ELEMENT_HASHES = [
   "'sha256-Wwucq8eX2r0YFymkQhDXm5hN0+FfSvI3s4JSSaqa4iw='",
   "'sha256-Z5XTK23DFuEMs0PwnyZDO9SWxemQ5HxcpVaBNuUJyWY='",
 ];
+// YL-102: the two <style> elements of the 3D opening (YulaExperience.tsx): the one in <noscript> and
+// FIRST_VIEW_CSS with the class names of the build. tests/content-security-opening.test.tsx recomputes both.
+export const OPENING_STYLE_HASHES = [
+  "'sha256-2Eq+xsx2PJXvrD4Jxbkg7mVJCnpVTD5AbLpmdVM8VtM='",
+  "'sha256-9TlTee1Og7SJRn30IPhycjXD6VBksqeKQ8Khz0jF8V8='",
+];
 
 /**
  * YL-102: what a page may load; first party only. Reason per line: docs/operations/content-security.md.
@@ -63,10 +69,9 @@ export function contentSecurityPolicy({ dev = isDev, opening3d = process.env.NEX
     "script-src-attr 'none'",
     // style-src only counts in browsers that do not know the two lines after it.
     "style-src 'self' 'unsafe-inline'",
-    // Dev adds <style> elements for hot reload. With the 3D opening on, YulaExperience.tsx writes one whose
-    // class names come from the build (FIRST_VIEW_CSS), so its fingerprint cannot be named here; it can also
-    // appear after a move from any other page, so this holds for all of them.
-    `style-src-elem 'self' ${dev || opening3d ? "'unsafe-inline'" : STYLE_ELEMENT_HASHES.join(" ")}`,
+    // Dev adds <style> elements for hot reload. Those of the 3D opening can also appear after a move from any
+    // other page, so every page of such a build names them.
+    `style-src-elem 'self' ${dev ? "'unsafe-inline'" : [...STYLE_ELEMENT_HASHES, ...(opening3d ? OPENING_STYLE_HASHES : [])].join(" ")}`,
     "style-src-attr 'unsafe-inline'",
     "font-src 'self'",
     "img-src 'self' data:",
@@ -259,6 +264,13 @@ const nextConfig = {
         // (as it did while next/font served them from /_next/static).
         source: "/brand/fonts/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        // YL-098: the graphic wordmark of the 3D opening is 3.2 MB of raw bytes and packs to about 84 KB (gzip) or 63 KB (brotli). As
+        // `application/octet-stream` (what `.bin` gets by itself) Cloudflare and Next send it unpacked; both pack
+        // `text/plain`. The scene reads the bytes only, so the name of the kind changes nothing there.
+        source: "/experience/yula-wordmark-sdf.bin",
+        headers: [{ key: "Content-Type", value: "text/plain" }],
       },
       {
         // links.yulalab.com (a separate origin) fetches this at runtime

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/speed-compare.mjs",
   "publishedSha256": null,
-  "candidateSha256": "fb51c09ec1ae964e0ac565ae07203a60aa3a526c45bc3c5a4363469290e2fb38",
+  "candidateSha256": "c0d76ada6447b22aa6bac24028a3ebed85e9a8ad4a1d8e7eadb266df1a926c95",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041e: manual speed comparison of two commits; not part of the site YL-041e: review fixes YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits"
+  "reason": "YL-041e: manual speed comparison of two commits; not part of the site YL-041e: review fixes batch 67: joined on main 24612341"
 }
