@@ -55,6 +55,11 @@ is not weaker for it:
   `sr-only` or not at all; now they know the box itself, under every name.
 - Moments: "proof" was opened in the change between its two panels, "vision" while its room was turning dark. Both are
   opened where the stage stands still. What a reader sees between two moments is not judged.
+- Contrast: a weak line now says where it stands and on what ground. The plus marks of the page ground are fixed to the
+  window, so a short word can stand on one at one scroll position and beside it at the next. That is ground the text
+  really stands on, so the marks and the dimmest grey were changed and not the measurement;
+  `tests/ground-marks-contrast.test.ts` calculates it for every grey, card and theme, wherever the page is scrolled.
+  A value that passes by less than 0.1 is written into the log ("close to the limit").
 - Drawer: the check asked for the left edge in Arabic, `e2e/mobile-drawer.spec.ts` for the right. The older one holds.
 
 ## The contact form

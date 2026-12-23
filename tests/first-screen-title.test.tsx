@@ -4,28 +4,23 @@ import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { StaggerWords } from "@/components/common/StaggerWords";
 import { PageTransition } from "@/components/layout/PageTransition";
 
 const nav = vi.hoisted(() => ({ pathname: "/lab" }));
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => nav.pathname }));
 
-// Pass-through motion: the data attribute is what is under test, not framer.
-const renders = vi.hoisted(() => [] as Array<{ page: string | null; entry: string | null }>);
-vi.mock("framer-motion", () => ({
-  AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
-  useReducedMotion: () => false,
-  m: {
-    div: ({ children, ...props }: Record<string, unknown> & { children: ReactNode }) => {
-      const page = typeof children === "object" && children && "props" in children
-        ? ((children as { props: Record<string, string> }).props["data-page"] ?? null)
-        : null;
-      renders.push({ page, entry: (props["data-route-entry"] as string) ?? null });
-      return <div data-route-entry={props["data-route-entry"] as string}>{children}</div>;
-    },
-  },
-}));
+// Every page that was put on the screen, with the mark its wrapper had at that moment.
+const renders: Array<{ page: string | null; entry: string | null }> = [];
+function Page() {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const { page } = ref.current!.dataset;
+    renders.push({ page: page ?? null, entry: ref.current!.parentElement!.getAttribute("data-route-entry") });
+  });
+  return <p ref={ref} data-page={nav.pathname}>page</p>;
+}
 
 const css = readFileSync("src/app/globals.css", "utf8");
 
@@ -114,7 +109,7 @@ describe("StaggerWords: first screen vs below the fold", () => {
 describe("PageTransition data-route-entry", () => {
   const Harness = () => (
     <PageTransition>
-      <p data-page={nav.pathname}>page</p>
+      <Page />
     </PageTransition>
   );
 
@@ -135,7 +130,7 @@ describe("PageTransition data-route-entry", () => {
     view.rerender(<Harness />);
     expect(view.container.querySelector("[data-route-entry]")?.getAttribute("data-route-entry")).toBe("nav");
 
-    // No render pass (committed or discarded) ever paired a later route with "initial".
+    // Nothing on the screen ever paired a later route with "initial".
     expect(renders.some((r) => r.page === "/manifesto")).toBe(true);
     expect(renders.find((r) => r.page === "/manifesto" && r.entry === "initial")).toBeUndefined();
     expect(renders.filter((r) => r.entry === "initial").every((r) => r.page === "/lab")).toBe(true);

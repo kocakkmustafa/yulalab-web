@@ -51,6 +51,9 @@ test("mono font: only the language's own Hanken files preloaded and served, Yula
   const second = await hankenFiles(page);
   expect(second.map((f) => f.path)).toContain(turkish[0]);
   expect(second.filter((f) => !turkish.includes(f.path) || f.bytes > 0)).toEqual([]);
+  // YL-041: held back until the first paint, then the full list, and the browser really fetches the file.
+  await expect(page.locator("html[data-mono-later]")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => Array.from(document.fonts).some((f) => /^["']?IBM Plex Mono["']?$/.test(f.family) && f.status === "loaded"))).toBe(true);
   const stack = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim());
   expect(stack).toMatch(/^["']?IBM Plex Mono["']?\s*,\s*["']?Yula Mono Fallback["']?\s*,\s*["']?Yula Mono Glyph Fallback["']?\s*,\s*ui-monospace\s*,\s*monospace$/);
 

@@ -25,12 +25,14 @@ beforeAll(() => {
   chunk("static/chunks/shared.js", 4000);
   chunk("static/chunks/app/[locale]/page.js", 2000);
   chunk("static/chunks/app/[locale]/projects/page.js", 1500);
+  chunk("static/chunks/app/[locale]/lab/page.js", 1000);
   // Next 16 has no app-build-manifest.json: first-load JS is read from the prerendered HTML script tags.
   const page = (files: string[]) =>
     `<html><head>${files.map((f) => `<script src="/_next/${f}?dpl=x" async=""></script>`).join("")}<script src="/_next/static/chunks/legacy.js" noModule=""></script></head></html>`;
   mkdirSync(path.join(root, "server/app/en"), { recursive: true });
   writeFileSync(path.join(root, "server/app/en.html"), page(["static/chunks/shared.js", "static/chunks/app/[locale]/page.js"]));
   writeFileSync(path.join(root, "server/app/en/projects.html"), page(["static/chunks/shared.js", "static/chunks/app/[locale]/projects/page.js"]));
+  writeFileSync(path.join(root, "server/app/en/lab.html"), page(["static/chunks/shared.js", "static/chunks/app/[locale]/lab/page.js"]));
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -53,25 +55,43 @@ describe("js-budget script", () => {
 
   it("stops the first load of either page at its own limit, which is never above the first one (YL-041)", () => {
     const limits = [...run().stdout.matchAll(/ilk yük JS .*? \/ (\d+) B/g)].map((m) => Number(m[1]));
-    expect(limits).toHaveLength(2);
-    expect(limits[0]).toBeLessThanOrEqual(172_000);
-    expect(limits[1]).toBeLessThanOrEqual(182_000);
+    expect(limits).toHaveLength(3);
+    expect(limits[0]).toBeLessThanOrEqual(167_000);
+    expect(limits[1]).toBeLessThanOrEqual(177_000);
+    expect(limits[2]).toBeLessThanOrEqual(170_000);
     const heavy = mkdtempSync(path.join(tmpdir(), "js-budget-heavy-"));
     try {
       mkdirSync(path.join(heavy, "static/chunks"), { recursive: true });
       mkdirSync(path.join(heavy, "server/app/en"), { recursive: true });
-      // 177 KB that do not compress: under the limit of /projects, over the limit of the home page.
-      writeFileSync(path.join(heavy, "static/chunks/big.js"), randomBytes(177_000));
+      // 172 KB that do not compress: under the limit of /projects, over the limits of the home page and the lab.
+      writeFileSync(path.join(heavy, "static/chunks/big.js"), randomBytes(172_000));
       const page = '<html><head><script src="/_next/static/chunks/big.js"></script></head></html>';
       writeFileSync(path.join(heavy, "server/app/en.html"), page);
       writeFileSync(path.join(heavy, "server/app/en/projects.html"), page);
+      writeFileSync(path.join(heavy, "server/app/en/lab.html"), page);
       const result = spawnSync("node", [script, "--root", heavy], { encoding: "utf8" });
       expect(result.status).toBe(1);
       expect(result.stdout).toMatch(/AŞILDI \/ ilk yük/);
+      expect(result.stdout).toMatch(/AŞILDI \/lab ilk yük/);
       expect(result.stdout).toMatch(/ok\s+\/projects/);
     } finally {
       rmSync(heavy, { recursive: true, force: true });
     }
+  });
+
+  it("stops a first load split into too many files, whatever they weigh (YL-041)", () => {
+    const limits = [...run().stdout.matchAll(/ilk yük dosya sayısı: \d+ \/ (\d+)/g)].map((m) => Number(m[1]));
+    expect(limits).toHaveLength(3);
+    for (const limit of limits) expect(limit).toBeLessThanOrEqual(9);
+    const result = run("--max-files", "1");
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/AŞILDI \/lab ilk yük dosya sayısı: 2 \/ 1/);
+    expect(result.stdout).toMatch(/ok\s+\/lab ilk yük JS/);
+    expect(run("--max-files", "2").status).toBe(0);
+  });
+
+  it("keeps the limit for all files together at or below 600000 B (YL-041)", () => {
+    expect(Number(/static\/chunks toplamı .*? \/ (\d+) B/.exec(run().stdout)![1])).toBeLessThanOrEqual(600_000);
   });
 
   it("fails when the total chunks budget is cut", () => {
