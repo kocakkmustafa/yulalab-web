@@ -495,12 +495,12 @@ async function main() {
     const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
     const turkish = listTurkishPages(appDir, { redirectsFile, preview: argv.includes("--preview") });
     const copyTurkish = argv.includes("--turkish-pages");
-    const own = listTurkishAddresses(appDir, { pages, names: LOCALE_LABELS, isPlain: plainPrerender, preview: argv.includes("--preview") });
+    const own = listTurkishAddresses(appDir, { pages, isPlain: plainPrerender, preview: argv.includes("--preview") });
     assertStylesAllowed(appDir, [...pages, ...own.map((p) => ({ ...p, file: p.source }))], siteWideHeaders(generated.headers)["Content-Security-Policy"]);
     copyStaticPages(appDir, out, pages);
     copyStaticAnswers(answers, out);
     if (copyTurkish) writeReadyFiles(appDir, out, turkish.pages, pages, LOCALE_LABELS);
-    writeTurkishAddresses(appDir, out, own, LOCALE_LABELS);
+    writeTurkishAddresses(appDir, out, own);
     assertAssetFolder(out, [...pages, ...own]);
     // Only OpenNext's own output folder has a Worker beside the assets; the deploy guards refuse a bare one.
     if (existsSync(path.join(out, "../worker.js"))) {

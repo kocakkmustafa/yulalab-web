@@ -9,13 +9,13 @@ import { plainPrerender } from "../scripts/cloudflare-static-config.mjs";
 import {
   lineLanguage,
   listTurkishAddresses,
+  NAMES,
   READ_HERE,
   TURKISH_AT_ADDRESS,
   TURKISH_GROUPS,
   turkishAddresses,
   turkishAddressProblems,
   withLanguageLine,
-  withoutLanguageLine,
   writeTurkishAddresses,
 } from "../scripts/cloudflare-turkish-address.mjs";
 import { TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
@@ -31,14 +31,14 @@ const others = SUPPORTED_LOCALES.filter((l) => l !== "tr");
 const ALL = Object.keys(TURKISH_GROUPS);
 const legal = [...TURKISH_GROUPS.legal];
 const page = goodTurkishPage("/privacy");
-const file = withLanguageLine(page, "/privacy", LOCALE_LABELS);
+const file = withLanguageLine(page, "/privacy");
 const temp = () => mkdtempSync(path.join(tmpdir(), "cf-tr-own-"));
 
 function build() {
   const app = writeTurkishPages(temp());
   for (const url of TURKISH_GROUPS.products) writeTurkishPage(app, url);
   const pages = others.flatMap((l) => turkishAddresses(ALL).map((url) => ({ url: `/${l}${url}` })));
-  return { app, options: { pages, names: LOCALE_LABELS, isPlain: plainPrerender } };
+  return { app, options: { pages, isPlain: plainPrerender } };
 }
 
 describe("the switch", () => {
@@ -59,10 +59,10 @@ describe("the switch", () => {
     expect(listTurkishAddresses(app, options)).toEqual([]);
     const out = temp();
     const own = listTurkishAddresses(app, { ...options, groups: ["legal"] });
-    writeTurkishAddresses(app, out, own, LOCALE_LABELS);
+    writeTurkishAddresses(app, out, own);
     const written = readdirSync(out, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"));
     expect(written.map((f) => `/${f.replace(/\.html$/, "")}`).sort()).toEqual([...legal].sort());
-    expect(() => writeTurkishAddresses(app, out, own, LOCALE_LABELS)).toThrow(/EEXIST/);
+    expect(() => writeTurkishAddresses(app, out, own)).toThrow(/EEXIST/);
   });
 
   it("refuses a page that is missing, moves on, breaks a rule or has no counterpart", () => {
@@ -88,30 +88,32 @@ describe("the switch", () => {
 describe("the file holds the page of the Worker, letter for letter", () => {
   it("adds one block after the body tag and changes nothing else", () => {
     expect(file).not.toBe(page);
-    expect(withoutLanguageLine(file)).toBe(page);
     expect(file.replace(/<nav [\s\S]*?<\/nav>/, "")).toBe(page);
-    expect(() => withLanguageLine("<p>x</p>", "/terms", LOCALE_LABELS)).toThrow(/one body tag/);
-    expect(() => withLanguageLine(page, "/terms", { ...LOCALE_LABELS, nl: "Nederlands" })).toThrow(/no line for nl/);
+    expect(() => withLanguageLine("<p>x</p>", "/terms")).toThrow(/one body tag/);
+    expect({ tr: "Türkçe", ...NAMES }).toEqual(LOCALE_LABELS);
+    expect(Object.keys(READ_HERE)).toEqual(Object.keys(NAMES));
   });
 
-  it("the guards refuse another text, a missing file, a missing line, and any such file while the switch is off", () => {
+  it("the guards refuse another text, a missing file, a missing or changed line, and any such file while the switch is off", () => {
     const { app, options } = build();
     const assets = temp();
     const worker = (url: string) => (existsSync(path.join(app, `tr${url}.html`)) ? readFileSync(path.join(app, `tr${url}.html`), "utf8") : null);
     expect(turkishAddressProblems(assets, worker)).toEqual([]);
-    writeTurkishAddresses(app, assets, listTurkishAddresses(app, { ...options, groups: ["legal"] }), LOCALE_LABELS);
+    writeTurkishAddresses(app, assets, listTurkishAddresses(app, { ...options, groups: ["legal"] }));
     expect(turkishAddressProblems(assets, worker, ["legal"])).toEqual([]);
     expect(turkishAddressProblems(assets, worker)).toHaveLength(legal.length);
     expect(turkishAddressProblems(assets, worker)[0]).toMatch(/at its own address/);
 
     const terms = path.join(assets, "terms.html");
     const good = readFileSync(terms, "utf8");
-    const only = (text: string, problem: RegExp) => {
+    const only = (text: string) => {
       writeFileSync(terms, text);
-      expect(turkishAddressProblems(assets, worker, ["legal"])).toEqual([expect.stringMatching(problem)]);
+      expect(turkishAddressProblems(assets, worker, ["legal"])).toEqual([expect.stringMatching(/\/terms is not the page of the Worker plus the line/)]);
     };
-    only(good.replace("Metin burada.", "Metin burada!"), /\/terms holds another text/);
-    only(worker("/terms")!, /\/terms has no line/);
+    only(good.replace("Metin burada.", "Metin burada!"));
+    only(worker("/terms")!);
+    only(good.replace("Read this page in English", "Read this"));
+    only(good.replace("</nav>", "<b>x</b></nav>"));
     writeFileSync(terms, good);
     expect(turkishAddressProblems(assets, (url) => (url === "/terms" ? null : worker(url)), ["legal"])).toHaveLength(1);
     rmSync(terms);
@@ -119,6 +121,8 @@ describe("the file holds the page of the Worker, letter for letter", () => {
     mkdirSync(path.join(assets, "projects"), { recursive: true });
     writeFileSync(path.join(assets, "projects/lifeos.html"), "x");
     expect(turkishAddressProblems(assets, worker, ["legal"])).toHaveLength(2);
+    writeFileSync(path.join(assets, "index.html"), "x");
+    expect(turkishAddressProblems(assets, worker, ["legal"])).toEqual(expect.arrayContaining([expect.stringMatching(/ \/ is a file/)]));
   });
 });
 

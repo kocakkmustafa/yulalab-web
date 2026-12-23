@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { LOCALE_LABELS } from "../src/i18n/locales";
 import { READ_HERE, TURKISH_GROUPS, turkishAddresses, withLanguageLine } from "../scripts/cloudflare-turkish-address.mjs";
 import { TURKISH_STATIC_PAGES, turkishPageProblems } from "../scripts/cloudflare-turkish-pages.mjs";
 
@@ -36,7 +35,7 @@ for (const url of turkishAddresses(Object.keys(TURKISH_GROUPS))) {
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("console", (m) => { if (m.type() === "error" && /hydrat|react/i.test(m.text())) errors.push(m.text()); });
       await page.route((u) => u.pathname === url && !u.search, (route) => (route.request().resourceType() === "document"
-        ? route.fulfill({ contentType: "text/html; charset=utf-8", body: withLanguageLine(built, url, LOCALE_LABELS) }) : route.continue()));
+        ? route.fulfill({ contentType: "text/html; charset=utf-8", body: withLanguageLine(built, url) }) : route.continue()));
       await page.goto(url);
       // The language menu works only after React has taken over the page.
       await expect(page.locator("header select").first()).toBeEnabled();
