@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/brand/yulalab-banner.png",
+  "publishedSha256": "010b20e4f3a3feeda1174f9bd2514e05be5fdfb418458268f76cadcf2f1d39d4",
+  "candidateSha256": "105437083a822b9a3978d980b9bff43e219eec66e8949574667569d03dbf56dc",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md"
+}

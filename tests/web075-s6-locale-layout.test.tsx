@@ -82,6 +82,25 @@ describe("locale layout", () => {
     vi.unstubAllEnvs();
   });
 
+  it("leaves the page as it was while both switches are off, and brings the choice with either of them (YL-079)", async () => {
+    const off = await render("en");
+    expect(off).toContain('header.skipToContent</a><header data-stub="header"></header>');
+    for (const value of ["", "0", "true"]) {
+      vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", value);
+      vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", value);
+      expect(await render("en")).toBe(off);
+    }
+    for (const [visits, speed] of [["1", "0"], ["0", "1"], ["1", "1"]]) {
+      vi.stubEnv("NEXT_PUBLIC_ATTRIBUTION_ENABLED", visits);
+      vi.stubEnv("NEXT_PUBLIC_FIELD_SPEED_ENABLED", speed);
+      const on = await render("en");
+      // Only the empty place for the spoken answer: the question itself waits for the browser.
+      expect(on).toContain('header.skipToContent</a><p role="status" class="sr-only"></p><header');
+      expect(on).not.toContain("<section");
+    }
+    vi.unstubAllEnvs();
+  });
+
   it("generates one static param per locale", () => {
     expect(generateStaticParams()).toEqual(routing.locales.map((locale) => ({ locale })));
   });

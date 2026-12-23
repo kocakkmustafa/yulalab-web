@@ -107,22 +107,28 @@
       "note": "own development-build captures of 2026-10-16, no personal data (docs/product-visual-provenance.md)"
     },
     {
-      "path": "public/projects/lifeos, braavolabs design-preview-* boards",
+      "path": "public/projects/lifeos design-preview-* boards",
       "license": "unknown",
       "status": "unknown",
       "note": "labelled as design boards on the site; the author or tool is not recorded in the repo"
     },
     {
-      "path": "public/brand/yulalab-banner.png",
-      "license": "unknown",
-      "status": "unknown",
-      "note": "NOTICE item 4: source unclear"
+      "path": "public/projects/braavolabs/design-board-*.png and webp twins (5 boards)",
+      "license": "own work",
+      "status": "allowed",
+      "note": "drawn by scripts/pictures/boards.mjs on 2026-12-22, made-up data; text set in Hanken Grotesk (OFL-1.1, NOTICE item 3b); the small Braavolabs mark in them belongs to the product marks below (docs/product-visual-provenance.md)"
     },
     {
-      "path": "public/experience/stella-bg.webp, values-screen.webp",
-      "license": "unknown",
-      "status": "unknown",
-      "note": "NOTICE item 4: source unclear; receipts say \"not individually reviewed\""
+      "path": "public/brand/yulalab-banner.png",
+      "license": "own work",
+      "status": "allowed",
+      "note": "drawn by scripts/pictures/banner.mjs on 2026-12-22; wordmark set in Hanken Grotesk (OFL-1.1, NOTICE item 3b) (docs/product-visual-provenance.md)"
+    },
+    {
+      "path": "public/experience/stella-dawn.webp, values-band.webp",
+      "license": "own work",
+      "status": "allowed",
+      "note": "computed by scripts/pictures/sky.mjs and ribbon.mjs on 2026-12-22, no texture or generator; the seven app icons on values-band.webp belong to the product marks below (docs/product-visual-provenance.md)"
     },
     {
       "path": "public/projects/*/icon*, logo*, og.png (product marks)",
@@ -558,7 +564,7 @@
     }
   ],
   "unknownCeiling": 0,
-  "unknownAssetCeiling": 4,
+  "unknownAssetCeiling": 2,
   "components": {
     "@alloc/quick-lru": {"license":"MIT","scope":"dev","basis":"installed","status":"allowed"},
     "@asamuzakjp/css-color": {"license":"MIT","scope":"dev","basis":"installed","status":"allowed"},

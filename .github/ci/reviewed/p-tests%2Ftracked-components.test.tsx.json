@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "tests/tracked-components.test.tsx",
   "publishedSha256": "16fec682bf616d40fda3042a0027784e2b992db6181feca2ae60227fa94e21ad",
-  "candidateSha256": "b2b6ad72dec4941241651118bb1c9adef0ee762df33d1219c21a7878d3378555",
+  "candidateSha256": "517025dd4e65f86c472d02d5f896eae37f7d85c1a5edfb54eb60c11b802715c8",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report"
+  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report YL-079b, YL-103: the choice about visit count and speed measurement"
 }

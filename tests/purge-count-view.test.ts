@@ -635,12 +635,15 @@ describe("purge-count.yml is manual, read-only and holds no deleting secret — 
   const count = read("../.github/workflows/purge-count.yml");
   const purge = read("../.github/workflows/purge-db.yml");
 
-  it("runs only by hand, with no schedule, push or pull_request, and no permissions", () => {
+  it("runs only by hand, with no schedule, push or pull_request, and may only read the code", () => {
     expect(count).toMatch(/workflow_dispatch:/);
     for (const forbidden of [/^\s*schedule:/m, /^\s*pull_request/m, /^\s*push:/m, /^\s*workflow_run:/m]) {
       expect(count).not.toMatch(forbidden);
     }
     expect(count).toMatch(/^permissions: \{\}$/m);
+    expect(count.match(/^ {4}permissions:\n((?: {6}\S.*\n)+)/m)?.[1]).toBe("      contents: read\n");
+    expect(count).not.toMatch(/:\s*write\b/);
+    expect(count).toMatch(/persist-credentials: false/);
   });
 
   it("never reads the page speeds, which the same role may read since 0022: the logs of this repository are public", () => {
@@ -665,13 +668,16 @@ describe("purge-count.yml is manual, read-only and holds no deleting secret — 
     expect(count).not.toMatch(/skipped/);
     const secretLines = count.split("\n").filter((line) => line.includes("secrets.YULA_COUNT_DATABASE_URL"));
     expect(secretLines.filter((line) => /^\s*DATABASE_URL:/.test(line))).toHaveLength(1);
-    expect(count.indexOf("DATABASE_URL: ${{ secrets")).toBeGreaterThan(count.indexOf("name: Count rows due"));
+    expect(count.indexOf("DATABASE_URL: ${{ secrets")).toBeGreaterThan(count.indexOf("name: Look at every table with a period, without a number"));
+    expect(count.indexOf("name: Look at every table")).toBeGreaterThan(count.indexOf("uses: actions/checkout@"));
     expect(count).not.toMatch(/postgres(ql)?:\/\/[^\s$]*@/);
   });
 
-  it("only SELECTs the view: no purge_expired call and no writing statement", () => {
-    const sql = count.slice(count.indexOf("<<'SQL'"));
-    expect(sql).toMatch(/SELECT target, affected FROM :"schema"\.purge_pending_counts/);
+  it("only reads, in a read-only transaction: no purge_expired call and no writing statement", () => {
+    expect(count).toMatch(/psql "\$DATABASE_URL" .*-c 'BEGIN READ ONLY'/);
+    expect(count.match(/\bpsql "/g)).toHaveLength(1);
+    expect(count).toMatch(/ask -f db\/operations\/read-count-visibility\.sql/);
+    expect(count).toMatch(/ask -c 'SELECT count\(\*\) > 0 AND bool_and\([^']*\) FROM purge_due_ages'/);
     const code = count.split("\n").filter((line) => !/^\s*#/.test(line)).join("\n");
     expect(code).not.toMatch(/purge_expired\s*\(/);
     for (const verb of ["DELETE", "UPDATE", "INSERT", "TRUNCATE", "DROP", "ALTER", "GRANT", "CALL"]) {

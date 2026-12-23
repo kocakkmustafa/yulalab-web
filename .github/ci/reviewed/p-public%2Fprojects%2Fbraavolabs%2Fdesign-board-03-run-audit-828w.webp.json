@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "public/projects/braavolabs/design-board-03-run-audit-828w.webp",
+  "publishedSha256": null,
+  "candidateSha256": "fe7ac3241bbbe05ef1d18000b99e5c2b9fe01d7f996f5ecf7d4324ea2c6ac31a",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-082 (2026-12-22): eight pictures drawn by our own scripts in scripts/pictures (banner, sky, band, five Braavolabs design boards) with their references, alt texts and origin records; docs/product-visual-provenance.md"
+}

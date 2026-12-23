@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/release/store-manifest.json",
   "publishedSha256": null,
-  "candidateSha256": "5eed22ae19ca9e58f71c6aa42b5f913ead6823d7732ce14f7e7bebab0f212981",
+  "candidateSha256": "d424d020dc66b9146af104627fa285f815490e1b84ea3b05588a88ebebeab50c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-084: store-readback manifest comparison, discrete results, no schedule (the schedule was removed from #264 and is ticket WEB-195; this receipt does not claim one) WEB-084: braavolabs tr manifest url region WEB-194: tr manifest entry source note YL-022a: store address records (src/data and lib public-registry), renewed store rows after the 2026-12-22 read, exported registry, expiry page, new test, one sample day in static-contract YL-022: DE store rows and readback region de; LifeOS note names the 2026-12-22 read (merged from the 022a repair); content twins carry both the 024b6 and the 022a sentence changes"
+  "reason": "WEB-084: store-readback manifest comparison, discrete results, no schedule (the schedule was removed from #264 and is ticket WEB-195; this receipt does not claim one) WEB-084: braavolabs tr manifest url region WEB-194: tr manifest entry source note YL-022a: store address records (src/data and lib public-registry), renewed store rows after the 2026-12-22 read, exported registry, expiry page, new test, one sample day in static-contract YL-022: DE store rows and readback region de; LifeOS note names the 2026-12-22 read (merged from the 022a repair); content twins carry both the 024b6 and the 022a sentence changes YL-030 (2026-12-22): one run reads every target with the verdicts right, wrong and unread, warns 7 days before a record ends and names the renewing role; no network call at build time, no date moved"
 }

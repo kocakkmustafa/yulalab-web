@@ -210,7 +210,7 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
 
   it("reserves all three verification writes before allocating the send deadline", async () => {
     const queued = { ...row(1), event_type: "data_request_verification", payload_json: { locale: "tr", tokenKeyId: "fixture-key" } };
-    const token = deriveDataRequestToken(queued.aggregate_id, "fixture-only-secret-with-at-least-32-characters");
+    const token = deriveDataRequestToken(queued.aggregate_id, "person@example.invalid", "fixture-only-secret-with-at-least-32-characters");
     const request = {
       email: "person@example.invalid", request_type: "access", verification_state: "pending",
       verification_token_hash: hashDataRequestToken(token), verification_token_key_id: "fixture-key",
@@ -244,7 +244,7 @@ describe("bounded mail worker with actual modules and scripted I/O", () => {
 
   it("reports an accepted send followed by a zero-row verification update as uncertain", async () => {
     const queued = { ...row(1), event_type: "data_request_verification", payload_json: { locale: "tr", tokenKeyId: "fixture-key" } };
-    const token = deriveDataRequestToken(queued.aggregate_id, "fixture-only-secret-with-at-least-32-characters");
+    const token = deriveDataRequestToken(queued.aggregate_id, "person@example.invalid", "fixture-only-secret-with-at-least-32-characters");
     const s = script([counts(1), [
       { sql: "BEGIN" }, { sql: CLAIM, rows: [queued] },
       { sql: /^SELECT email, request_type, verification_state, verification_token_hash,/, rows: [{

@@ -23,10 +23,11 @@ function visit(start: string, options: { nav?: object; doc?: object; types?: str
   const observers = new Map<string, (list: { getEntries(): Entry[] }) => void>();
   const on: Record<string, () => void> = {};
   const asked: object[] = [];
+  const state = { read: false };
   const location = { pathname: start, search: "?mail=person@example.com", hash: "#token" };
-  const document = { visibilityState: "visible", addEventListener: (k: string, f: () => void) => (on[k] = f), ...options.doc };
+  const document = { cookie: "NEXT_LOCALE=tr; yula_count_speed=yes", visibilityState: "visible", addEventListener: (k: string, f: () => void) => (on[k] = f), ...options.doc };
   class PerformanceObserver {
-    static supportedEntryTypes = options.types ?? ["largest-contentful-paint", "layout-shift", "event", "first-input"];
+    static get supportedEntryTypes() { state.read = true; return options.types ?? ["largest-contentful-paint", "layout-shift", "event", "first-input"]; }
     constructor(private readonly callback: (list: { getEntries(): Entry[] }) => void) {}
     private type = "";
     observe(init: { type: string }) { asked.push(init); this.type = init.type; observers.set(init.type, this.callback); }
@@ -45,7 +46,7 @@ function visit(start: string, options: { nav?: object; doc?: object; types?: str
   context.window = context;
   runInNewContext(fieldSpeedScript("1", SHA), context);
   return {
-    sent, location, asked, watching: observers.size,
+    sent, location, document, asked, state, watching: observers.size,
     entry: (type: string, ...list: Entry[]) => observers.get(type)?.({ getEntries: () => list }),
     leave: (events = ["visibilitychange", "pagehide"]) => { if (events[0] === "visibilitychange") document.visibilityState = "hidden"; events.forEach((k) => on[k]?.()); },
   };
@@ -53,7 +54,7 @@ function visit(start: string, options: { nav?: object; doc?: object; types?: str
 const lcp = { startTime: 1234.5 };
 
 describe("the script in the browser", () => {
-  it("sends one message with fixed, rounded values, without cookie or address", () => {
+  it("sends one message with fixed, rounded values, without address", () => {
     const page = visit("/en/projects/lifeos", { coarse: true });
     page.entry("largest-contentful-paint", { startTime: 900 }, lcp);
     page.entry("layout-shift", { startTime: 10, value: 0.05 }, { startTime: 500, value: 0.021 }, { startTime: 600, value: 9, hadRecentInput: true }, { startTime: 9000, value: 0.06 });
@@ -64,7 +65,7 @@ describe("the script in the browser", () => {
     const [{ url, init, body }] = page.sent;
     expect(body).toEqual({ v: 1, release: SHA, page: "product", device: "phone", lcp: 1300, cls: 8, inp: 190 });
     expect(url).toBe("/api/field-speed");
-    expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "origin", keepalive: true });
+    expect(init).toMatchObject({ credentials: "same-origin", referrerPolicy: "origin", keepalive: true });
     expect(String(init.body)).not.toMatch(/lifeos|person|token|\/en/);
     expect(parseFieldSpeed(body, SHA)).not.toBeNull(); // both halves agree
   });
@@ -118,6 +119,23 @@ describe("the script in the browser", () => {
     page.entry("largest-contentful-paint", lcp);
     page.leave();
     expect(page.watching).toBe(0);
+    expect(page.sent).toEqual([]);
+  });
+
+  it.each(["", "yula_count_speed=no", "yula_count_visits=yes", "yula_count_speed=yes; yula_count_speed=no", "x_yula_count_speed=yes"])(
+    "without a yes for the speed (%j) it does not even ask what the browser can measure", (cookie) => {
+      const page = visit("/", { doc: { cookie } });
+      page.leave();
+      expect(page.state.read).toBe(false);
+      expect(page.watching).toBe(0);
+      expect(page.sent).toEqual([]);
+    });
+
+  it("sends nothing after the yes was taken back on the open page", () => {
+    const page = visit("/");
+    page.entry("largest-contentful-paint", lcp);
+    page.document.cookie = "yula_count_speed=no";
+    page.leave();
     expect(page.sent).toEqual([]);
   });
 
@@ -206,7 +224,7 @@ const good = { v: 1, release: SHA, device: "phone", page: "home", lcp: 1300, inp
 const post = async (body: unknown, headers: Record<string, string> = {}) => {
   const { POST } = await import("@/app/api/field-speed/route");
   return POST(new Request("https://yulalab.com/api/field-speed", {
-    method: "POST", headers: { "sec-fetch-site": "same-origin", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body),
+    method: "POST", headers: { "sec-fetch-site": "same-origin", cookie: "yula_count_speed=yes", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body),
   }));
 };
 
@@ -225,7 +243,7 @@ describe("POST /api/field-speed", () => {
   });
 
   it("counts a valid message and hands nothing else to the database", async () => {
-    const res = await post(good, { "user-agent": "secret-agent", cookie: "NEXT_LOCALE=ar", "x-forwarded-for": "203.0.113.7" });
+    const res = await post(good, { "user-agent": "secret-agent", cookie: "NEXT_LOCALE=ar; yula_count_speed=yes", "x-forwarded-for": "203.0.113.7" });
     expect(res.status).toBe(202);
     // One of the three values, with the kind of device and page; the version was compared and is not handed on.
     expect(db.query).toHaveBeenCalledTimes(1);
@@ -255,6 +273,7 @@ describe("POST /api/field-speed", () => {
   });
 
   it.each([
+    ["no choice", { cookie: "NEXT_LOCALE=ar" }, 204], ["a no", { cookie: "yula_count_speed=no" }, 204], ["a yes for the count only", { cookie: "yula_count_visits=yes" }, 204],
     ["GPC", { "sec-gpc": "1" }, 204], ["DNT", { dnt: "1" }, 204], ["another site", { "sec-fetch-site": "cross-site" }, 403],
     ["links page", { "sec-fetch-site": "same-site" }, 403],
   ])("%s: nothing kept", async (_name, headers, status) => {

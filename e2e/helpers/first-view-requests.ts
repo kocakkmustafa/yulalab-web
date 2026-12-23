@@ -15,7 +15,7 @@ export const THREE_MARKERS = ["WebGLRenderer"];
 // The prop-name list in the core chunk also has "whileInView"; only the feature code calls setActive on it.
 export const MOTION_FEATURE_MARKERS = ['setActive("whileInView"'];
 // Also the showcase textures three.js loads from the product folders (useShowcaseTextures.ts).
-export const TEXTURE_URL = /\/projects\/[^/]+\/preview-native-|\/experience\/[^?]*\.(bin|webp|png|jpe?g|avif|ktx2|basis|glb|gltf|hdr|exr)(\?|$)|stella-bg|values-screen|yula-wordmark-sdf/;
+export const TEXTURE_URL = /\/projects\/[^/]+\/preview-native-|\/experience\/[^?]*\.(bin|webp|png|jpe?g|avif|ktx2|basis|glb|gltf|hdr|exr)(\?|$)|stella-dawn|values-band|yula-wordmark-sdf/;
 
 async function probe(page: Page, path: string): Promise<Probe> {
   await page.addInitScript(() => {

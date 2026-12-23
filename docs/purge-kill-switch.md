@@ -35,9 +35,10 @@ paths delete data and do not read it (checked against the source on `main`):
   another branch. The secret is entered only as a `purge-prod` environment
   secret, not a repository secret. `tests/purge-db-workflow.test.ts` keeps the
   line in place.
-- `.github/workflows/purge-count.yml` is read-only: it selects from the view
-  `purge_pending_counts` with a role that cannot delete (secret
-  `YULA_COUNT_DATABASE_URL`). Nothing to switch.
+- `.github/workflows/purge-count.yml` is read-only: it says per table whether
+  what is due can be counted, without a number, with a role that cannot delete
+  (secret `YULA_COUNT_DATABASE_URL`). Nothing to switch. The numbers:
+  [`operations/purge-count.md`](operations/purge-count.md).
 - Mail drain (`/api/mail`, `mail-drain`, `src/server/mail.ts`) maintains its own
   queue. It deletes an `event_outbox` row whose recipient cannot be resolved
   (line 359) and deferred internal lead notes whose lead was erased

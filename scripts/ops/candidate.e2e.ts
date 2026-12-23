@@ -45,6 +45,7 @@ test("one build holds the opening and every form, in three languages", async ({ 
 });
 
 test("from the opening to the contact form in one visit, sent with a real proof", async ({ page }) => {
+  test.setTimeout(180_000); // the waits below may take 45, 45, 60 and 60 seconds on a runner without a graphics card
   const sent = await answered(page, "/api/leads", 201, { receiptId: "both-1" });
   await page.goto("/");
   await expect(page.locator(JOURNEY)).toHaveAttribute("data-experience-mounted", "true", { timeout: 45_000 });

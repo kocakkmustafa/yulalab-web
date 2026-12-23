@@ -124,10 +124,10 @@ function postedBody(fetchMock: FetchMock): Record<string, unknown> {
   return JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
 }
 
-describe("the consent the person is actually giving", () => {
+describe("the notice the person says they have read", () => {
   it("names the same notice version the server writes to lead_consents", () => {
-    // The whole reason consent is a versioned row rather than a boolean is
-    // to answer "to what did they agree". If this label and that column can
+    // The whole reason it is a versioned row rather than a boolean is
+    // to answer "which notice did they read". If this label and that column can
     // drift, the row answers wrongly and nothing catches it.
     renderForm();
     expect(screen.getByText(new RegExp(CURRENT_NOTICE_VERSION))).toBeTruthy();
@@ -136,7 +136,7 @@ describe("the consent the person is actually giving", () => {
   it("is not posted at all when the box is left unticked", async () => {
     // `required` is not the guard: the form sets noValidate, so the browser
     // enforces nothing and the submission used to go out with consent:false
-    // for the server to reject. Consent is the lawful basis for the record.
+    // for the server to reject.
     const fetchMock = stubFetch(201, { receiptId: "YL-1" });
     renderForm();
     fireEvent.change(screen.getByLabelText(messages.leadForm.name), {

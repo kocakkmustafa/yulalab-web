@@ -46,7 +46,7 @@ const ROUTES: Record<string, (headers: Record<string, string>) => Promise<Respon
   events: async (headers) => {
     const { POST } = await import("@/app/api/events/route");
     return POST(new Request(`${ORIGIN}/api/events`, {
-      method: "POST", headers: { origin: ORIGIN, ...headers }, body: JSON.stringify(event()),
+      method: "POST", headers: { origin: ORIGIN, cookie: "yula_count_visits=yes", ...headers }, body: JSON.stringify(event()),
     }));
   },
 };

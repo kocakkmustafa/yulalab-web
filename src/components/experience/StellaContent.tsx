@@ -13,7 +13,7 @@ export function StellaContent({ product, headingId }: { product: ExperienceProdu
   return (
     <>
       <div className={styles.stellaImage} aria-hidden="true">
-        <Image src="/experience/stella-bg.webp" alt="" fill sizes="100vw" loading="lazy" />
+        <Image src="/experience/stella-dawn.webp" alt="" fill sizes="100vw" loading="lazy" />
       </div>
       <div className={styles.stellaVeil} aria-hidden="true" />
       <div className={styles.stellaFrame} aria-hidden="true">

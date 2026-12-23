@@ -6,7 +6,7 @@
  * Explained in `docs/operations/data-recipients-and-periods.md`.
  */
 export const PRIVACY_PERIODS = {
-  /** Contact record and its consent record. */
+  /** Contact record, and the record of the notice that was read. */
   contactDays: 180,
   /** Row of the sending queue, from its creation. */
   queueDays: 30,
@@ -16,6 +16,8 @@ export const PRIVACY_PERIODS = {
   requestDays: 30,
   /** Data request that is verified and still open, from the day it was sent. */
   openRequestDays: 90,
+  /** What stays of a completed data request: number, day, result. From the day it was completed. */
+  requestProofYears: 3,
   /** Link in the verification mail. */
   linkHours: 24,
   /** Anonymous event record. */
@@ -38,7 +40,8 @@ export const PRIVACY_RECIPIENTS: Readonly<Record<"host" | "mailSender" | "mailbo
   mailSender: "Twilio SendGrid",
   mailbox: "Google Workspace",
   consentService: "Supabase",
-  backup: "GitHub",
+  // YL-055: a private target; which one is not decided yet.
+  backup: null,
   database: null,
 };
 

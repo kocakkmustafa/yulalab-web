@@ -28,10 +28,10 @@ function FileCard({ file, t, locale }: { file: PressFile; t: PressTexts; locale:
   const dimensions = file.width && file.height ? `${file.width} × ${file.height}` : null;
   return (
     <li className="glass rounded-2xl p-4 flex flex-col gap-3 min-w-0">
-      <div className="flex items-center justify-center rounded-xl bg-ink-50/[0.04] p-3">
+      <div className="flex h-44 items-center justify-center rounded-xl bg-ink-50/[0.04] p-3">
         {/* Icons and marks are named by the download link below them. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={thumb.src} width={thumb.width} height={thumb.height} alt="" loading="lazy" decoding="async" className="max-h-44 w-auto max-w-full object-contain" />
+        <img src={thumb.src} width={thumb.width} height={thumb.height} alt="" loading="lazy" decoding="async" className="max-h-full w-auto max-w-full object-contain" />
       </div>
       <p className="text-[13.5px] leading-[1.6] text-ink-300">{originLine(t, file)}</p>
       <dl className="text-[13px] text-ink-300 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -77,13 +77,18 @@ function ProductSection({ product, t, locale }: { product: PressProduct; t: Pres
   );
 }
 
+/** The first sentence only (the site's short description is two sentences in some languages). */
+function firstSentence(s: string): string {
+  return s.match(/^.*?(?:[.\u0964](?=\s|$)|\u3002)/u)?.[0] ?? s;
+}
+
 export function PressView({ locale, email, rulesApproved }: { locale: string; email: string; rulesApproved: boolean }) {
   const t = pressText(locale);
   // The description is the site's own words (company.ts, translated in the site's content files) plus two lines of ours.
   const short = text(locale, company.shortDescription.tr, company.shortDescription.en);
   const j = joiner(locale);
   const medium = `${short}${j}${t.founder}`;
-  const long = `${medium}${j}${text(locale, company.mission.tr, company.mission.en)}${j}${t.researchNote}`;
+  const long = `${medium}${j}${t.missionLead}${j}${text(locale, company.mission.tr, company.mission.en)}${j}${t.researchNote}`;
   const products = pressProducts();
   const mark = PRESS_FILES.filter((f) => f.product === null);
   return (
@@ -99,7 +104,7 @@ export function PressView({ locale, email, rulesApproved }: { locale: string; em
           <section aria-labelledby="press-about" className="mt-12">
             <h2 id="press-about" className="font-display text-[28px] text-ink-50">{t.aboutTitle}</h2>
             <dl className="mt-4 max-w-3xl space-y-5 text-[15.5px] leading-[1.75] text-ink-200">
-              <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lShort}</dt><dd className="mt-1">{short}</dd></div>
+              <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lShort}</dt><dd className="mt-1">{firstSentence(short)}</dd></div>
               <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lMedium}</dt><dd className="mt-1">{medium}</dd></div>
               <div><dt className="text-[12px] uppercase tracking-widest text-ink-400">{t.lLong}</dt><dd className="mt-1">{long}</dd></div>
             </dl>

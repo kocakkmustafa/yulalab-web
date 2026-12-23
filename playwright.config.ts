@@ -18,6 +18,8 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Inv
 const EXPERIENCE_SPEC_FILES = /[\\/]experience[^\\/]*\.spec\.ts$/;
 // Specs written for the phone profile only (touch, phone viewport): the desktop projects must not run them.
 const MOBILE_ONLY_SPEC_FILES = /[\\/]mobile-drawer\.spec\.ts$/;
+// YL-079: needs its own build, with the visit count and the speed measurement switched on (project `measurement-on`).
+const MEASUREMENT_ON_SPEC_FILES = /[\\/]measurement-on\.spec\.ts$/;
 const FLAG_ON_ONLY_TESTS: ReadonlyArray<{ file: string; tests: readonly string[] }> = [
   { file: "a11y-keyboard-320", tests: ["the 3D scene is replaced by the static experience"] },
   {
@@ -128,7 +130,7 @@ export default defineConfig({
     {
       name: "production",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES],
+      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES, MEASUREMENT_ON_SPEC_FILES],
       grepInvert: flagOnOnlyGrep(),
     },
     {
@@ -148,8 +150,14 @@ export default defineConfig({
       // Open form mode (CI job leads-open-e2e): flag-off build with LEADS_ENABLED=1; same as production, plus consulting 1440 px.
       name: "leads-open",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES],
+      testIgnore: [EXPERIENCE_SPEC_FILES, MOBILE_ONLY_SPEC_FILES, MEASUREMENT_ON_SPEC_FILES],
       grepInvert: flagOnOnlyGrep("consulting"),
+    },
+    {
+      // CI job measurement-e2e: flag-off build with NEXT_PUBLIC_ATTRIBUTION_ENABLED=1 and NEXT_PUBLIC_FIELD_SPEED_ENABLED=1.
+      name: "measurement-on",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: [MEASUREMENT_ON_SPEC_FILES],
     },
     {
       name: "w8-regression",

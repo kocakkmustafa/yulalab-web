@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "af8a8ce01bf77ee995bf1d6d8c0af19d48672410d47d7d7d76f899433da198c4",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-063: note to our side about a verified data request, off by default; no address in the code, plain text with request number and product only; signed delivery events; independent review, findings repaired with tests"
+  "reason": "YL-076 parent merge of YL-103 and YL-063, no change of its own"
 }

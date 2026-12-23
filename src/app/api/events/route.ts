@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { attributionEnabled } from "@/lib/analytics/client";
 import { parseEventPayload, type EventPayload } from "@/lib/analytics/events";
-import { requestRefuses } from "@/lib/analytics/refusal";
+import { requestAllows } from "@/lib/measurement-choice";
 import { getPool, isDatabaseConfigured } from "@/server/db";
 import { recordAttribution } from "@/server/attribution";
 import { allowRequest, clientIp, ipCounterSubject } from "@/server/rate-limit";
@@ -157,7 +157,8 @@ function clientKey(request: Request, session: string): string {
  * - 503 `{stored:false}` — storage unconfigured or unavailable.
  * - 204                  — v2 event (see V2_EVENTS) dropped: `EVENTS_V2_ENABLED`
  *                          off, or migration 0006 not applied yet. Also: the
- *                          browser asks not to be counted (refusal.ts); then the
+ *                          visitor has not said yes, or the browser asks not to
+ *                          be tracked (measurement-choice.ts); then the
  *                          body is not even read.
  * - 404                  — the count is switched off (YL-079). Before this, only
  *                          the browser looked at the switch.
@@ -177,7 +178,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!allowedOrigin(request)) {
     return NextResponse.json({ stored: false, reason: "origin" }, { status: 403 });
   }
-  if (requestRefuses(request.headers)) return new Response(null, { status: 204 });
+  if (!requestAllows(request.headers, "visits")) return new Response(null, { status: 204 });
 
   const read = await readBounded(request, MAX_BODY_BYTES);
   if (!read.ok) {

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/visit-report.ts",
   "publishedSha256": null,
-  "candidateSha256": "df2058ade192475a0423958f4af464be2ae727632843d2768a993cfeacaef380",
+  "candidateSha256": "bc76e9ccfd56ff88e6606a784754b42e9aa74443de520d15e873c9ad2eb25e3a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report"
+  "reason": "YL-079: visit count with closed lists, refusal, own-visit opt-out and report 0024: one function gives the visit report its totals, no right on the table YL-074 with YL-063b: read-only count of expired rows with ages (0026) after 0023 to 0025"
 }

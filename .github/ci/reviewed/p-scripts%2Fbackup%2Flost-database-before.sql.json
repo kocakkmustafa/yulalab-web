@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "scripts/backup/lost-database-before.sql",
+  "publishedSha256": null,
+  "candidateSha256": "326eab6fc680da2b0b40a073f358d4fb98c6a799544aa3ddbf502fdf203297ed",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-055: encrypted copies go to a private target, never to a public artifact; restore proven"
+}

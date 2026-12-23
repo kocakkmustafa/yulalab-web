@@ -45,7 +45,7 @@ describe("originals", () => {
     for (const f of rasters) expect(size(f), path.relative(ROOT, f)).toBeLessThanOrEqual(1800 * KB);
   });
   it("every product screen over 300 KB (design and development previews) has twins at 3 or more widths", () => {
-    const screens = rasters.filter((f) => /(design-preview|preview-native|preview-written|preview-onboarding)/.test(path.basename(f)) && size(f) > 300 * KB);
+    const screens = rasters.filter((f) => /(design-preview|design-board|preview-native|preview-written|preview-onboarding)/.test(path.basename(f)) && size(f) > 300 * KB);
     expect(screens.length).toBeGreaterThan(5);
     for (const f of screens) {
       const base = f.replace(/\.(png|jpe?g)$/i, "");

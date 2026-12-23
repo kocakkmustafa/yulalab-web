@@ -11,7 +11,7 @@ The one record: `src/data/public-registry.ts` (`publicRegistry`: name, lifecycle
 | Row card store slots (`src/lib/store-slots.ts`) | Google Play "coming soon" | drawn on every mobile product | drawn only where the record names the store (LifeOS: Android surface "coming-soon"); Ostinato and Braavolabs: nothing (the record names no Google Play surface) |
 | `README.md` product rows | name, state, version, store, category | typed by hand | written by `scripts/write-readme-rows.ts` between two marks; `--check` is red when they differ; `tests/record-feeds-cards.test.ts` runs the same comparison |
 | `public/portfolio-registry.json` | everything | generated | unchanged (guarded by `registry-export-withheld.test.ts`, `pnpm verify:claims`) |
-| `scripts/release/store-manifest.json` | version, store address | written by hand | DE rows added from the same read; guarded by `store-address-records.test.ts`, `registry-single-source.test.ts`, `record-all-outputs.test.ts` |
+| `scripts/release/store-manifest.json` | name, version, price, store address | written by hand | DE rows added from the same read; read back by `store-readback.py` (`docs/operations/store-readback.md`); guarded by `store-address-records.test.ts`, `registry-single-source.test.ts`, `record-all-outputs.test.ts` |
 | `src/app/[locale]/page.tsx:100` | name check against the record | compared | unchanged (now always equal) |
 | `src/components/experience/**` | | reads what `page.tsx` hands over | not touched |
 | `links.yulalab.com` copy of the registry | | older than this file | not touched; re-vendor after the merge (see the receipt) |

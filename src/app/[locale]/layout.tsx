@@ -23,6 +23,8 @@ import { studioEnabled } from "@/server/studio-surface";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
 import { fieldSpeedScript } from "@/lib/field-speed";
+import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
+import { activePurposes } from "@/lib/measurement-choice";
 
 // W1: tek govde+baslik ailesi Hanken Grotesk (degisken agirlik), menu/etiket IBM Plex Mono.
 // --font-display ve --font-grotesk globals.css icinde --font-sans'a eslenir.
@@ -118,6 +120,10 @@ export default async function LocaleLayout({
   const SceneHost = process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1"
     ? (await import("@/components/experience/SceneHost")).SceneHost
     : Fragment;
+  // YL-079: the question about counting and measuring, only while one of the two is switched on. Inline for the same reason.
+  const MeasurementChoice = process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED === "1" || process.env.NEXT_PUBLIC_FIELD_SPEED_ENABLED === "1"
+    ? (await import("@/components/layout/MeasurementChoice")).MeasurementChoice
+    : null;
 
   return (
     <html
@@ -148,6 +154,7 @@ export default async function LocaleLayout({
             <a href="#main-content" className="skip-link">
               {headerT("skipToContent")}
             </a>
+            {MeasurementChoice ? <MeasurementChoice purposes={activePurposes()} texts={MEASUREMENT_TEXTS[locale]} /> : null}
             <SiteEffects />
             <SceneHost>
               <Header />

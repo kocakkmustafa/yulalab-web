@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/backup/pgurl.pl",
   "publishedSha256": null,
-  "candidateSha256": "1dfe4adb658d6fdd3e0fa67db7c74e0d80cbd8fbfe8a020576988ffbacc46ab3",
+  "candidateSha256": "4b0a2b3db1a64489101cecad0e5c9e8b449b833a215375739a2fc0ed068135b4",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-189 review fix: fail-closed local target gate, connection URLs passed as libpq env not argv (not shipped content)"
+  "reason": "WEB-189 review fix: fail-closed local target gate, connection URLs passed as libpq env not argv (not shipped content) YL-055: encrypted copies go to a private target, never to a public artifact; restore proven"
 }

@@ -34,8 +34,8 @@ The public log says only fixed sentences, never which job. The person's name sta
 | `purge-db.yml`, `store-readback.yml` | no run or no good run for 30 h |
 | `db-backup.yml` | no run or no good run for 20 h |
 
-A workflow without a `cron:` line raises nothing. Whoever adds one takes `manualUntilScheduled` out of `WATCHED` in the same change; a test forces it. The 20 hours of the backup need **two** runs a day
-(for example `17 2,14 * * *`); with one run a day it would raise an alarm every day.
+A workflow without a `cron:` line raises nothing. Whoever adds one takes `manualUntilScheduled` out of `WATCHED` in the same change; a test forces it. The 20 hours of the backup need at least **two** runs a day
+(planned: every 6 hours, `backup-restore.md`); with one run a day it would raise an alarm every day.
 
 A red run of `job-heartbeat.yml` means that the alarm itself is broken, never that a job is late. A known fault is red
 at most every 6 hours, because GitHub mails every red run; if the run list is not readable or the script cannot start,
