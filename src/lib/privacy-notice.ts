@@ -1,14 +1,19 @@
 import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type NoticeCondition, type NoticeParagraph, type PrivacyNotice } from "@/data/privacy-notice";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { NEXT_RECIPIENTS, PRIVACY_PERIODS } from "@/data/privacy-facts";
+import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, type LegalCompanies } from "@/data/legal-recipients";
 import { LEGAL_STEPS, type LegalSteps } from "@/data/legal-steps";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
+import { COMPANY_TOKENS, companyValue } from "@/lib/legal-companies";
 
 /** What the opening of the home page keeps in the storage of the tab (`src/components/experience`; compared by the tests). */
 export const OPENING_KEYS = ["yula.sound.prompted.v1", "yula.linear-scroll.v1"] as const;
 /** The build flag of that opening, as the home page reads it. */
 export const openingEnabled = () => process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1";
+
+/** The section on the rights of a person, always shown. */
+const RIGHTS = "rights";
 
 /** What keeps a notice from being shown. Empty: it matches the code and is the same in every language. */
 export function privacyNoticeProblems(notice: PrivacyNotice, version: string | null, opening = false): string[] {
@@ -23,6 +28,11 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
   }
   for (const name of Object.keys(values)) if (!(name in facts)) problems.push(`${name}: unknown value`);
 
+  for (const name of LEGAL_COMPANY_NAMES) {
+    for (const choice of LEGAL_COMPANY_CHOICES) problems.push(...languageProblems(`${name} ${choice}`, notice.companies[name][choice]));
+  }
+
+  const known = new Set([...Object.keys(facts), ...COMPANY_TOKENS]);
   const used = new Set<string>();
   const ids = notice.sections.map((section) => section.id);
   if (ids.length === 0) problems.push("no sections");
@@ -31,7 +41,7 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
     problems.push(...languageProblems(where, text));
     for (const token of tokens(text.tr ?? "")) {
       used.add(token);
-      if (!(token in facts)) problems.push(`${where}: unknown value {${token}}`);
+      if (!known.has(token)) problems.push(`${where}: unknown value {${token}}`);
     }
   };
   for (const section of notice.sections) {
@@ -46,7 +56,12 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
       }
     });
   }
-  for (const name of Object.keys(facts)) if (!used.has(name)) problems.push(`${name}: never mentioned`);
+  for (const name of known) if (!used.has(name)) problems.push(`${name}: never mentioned`);
+  const rights = notice.sections.find(({ id }) => id === RIGHTS)?.paragraphs.filter(({ when }) => !when) ?? [];
+  // The numbers are the same in every language (`languageProblems`); the authority is named in each.
+  const complain = ({ text }: NoticeParagraph) =>
+    /30 gün.*60 gün/.test(text.tr ?? "") && SUPPORTED_LOCALES.every((locale) => text[locale]?.includes(locale === "en" ? "Turkish Personal Data Protection Board" : "Kişisel Verileri Koruma Kurulu"));
+  if (!rights.some(complain)) problems.push(`${RIGHTS}: no way to complain in every language`);
   if (opening) {
     const said = notice.sections.flatMap(({ paragraphs }) => paragraphs.filter(({ when }) => when === "openingOn"));
     for (const key of OPENING_KEYS) {
@@ -69,15 +84,15 @@ export function livePrivacyNotice(
   return notice;
 }
 
-export function noticeText(notice: PrivacyNotice, text: Record<Locale, string>, locale: Locale): string {
+export function noticeText(notice: PrivacyNotice, text: Record<Locale, string>, locale: Locale, companies: LegalCompanies = LEGAL_COMPANIES): string {
   const values = notice.values as Record<string, number | string>;
-  return text[locale].replace(TOKEN, (_token, name: string) => String(values[name]));
+  return text[locale].replace(TOKEN, (_token, name: string) => companyValue(name, locale, notice, companies) ?? String(values[name]));
 }
 
 /** A paragraph with the sentences whose day has come. */
-export function noticeParagraph(notice: PrivacyNotice, paragraph: NoticeParagraph, locale: Locale, steps: LegalSteps = LEGAL_STEPS): string {
+export function noticeParagraph(notice: PrivacyNotice, paragraph: NoticeParagraph, locale: Locale, steps: LegalSteps = LEGAL_STEPS, companies: LegalCompanies = LEGAL_COMPANIES): string {
   const later = (paragraph.later ?? []).filter(({ step }) => steps[step] !== null).map(({ text }) => text);
-  return joinSentences(locale, [paragraph.text, ...later].map((text) => noticeText(notice, text, locale)));
+  return joinSentences(locale, [paragraph.text, ...later].map((text) => noticeText(notice, text, locale, companies)));
 }
 
 export type NoticeState = Record<NoticeCondition, boolean>;

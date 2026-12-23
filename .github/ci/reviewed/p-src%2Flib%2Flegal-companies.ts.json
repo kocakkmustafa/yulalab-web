@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/lib/legal-companies.ts",
+  "publishedSha256": null,
+  "candidateSha256": "343041172431e40809d313eb59d1858ed54ee3ce31eba34c45dd8e4ac62cb7e6",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-073: Motion paragraphs of the next legal texts behind the switch, off; published page unchanged"
+}

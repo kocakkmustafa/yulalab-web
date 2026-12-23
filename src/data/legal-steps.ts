@@ -8,13 +8,26 @@ export const LEGAL_STEP_NAMES = [
   "ageBraavolabs",
   "ageLifeos",
   "ageLifeosPage",
+  "approvalByLink",
+  "approvalCleanup",
   "approvalCopy",
+  "approvalRecords",
+  "approvalRefusal",
+  "counterCleanup",
   "linksVisits",
   "mailbox",
   "receipt",
 ] as const;
 export type LegalStep = (typeof LEGAL_STEP_NAMES)[number];
 export type LegalSteps = Readonly<Record<LegalStep, string | null>>;
+
+/** A step whose texts build on those of another one: not without it and not before it; the same day is right. */
+export const LEGAL_STEP_AFTER: Readonly<Partial<Record<LegalStep, LegalStep>>> = {
+  approvalByLink: "approvalRefusal",
+  approvalCleanup: "approvalRecords",
+  approvalRefusal: "approvalRecords",
+  counterCleanup: "approvalRecords",
+};
 
 /**
  * The day on which the next legal texts are first on the pages: the day of every paragraph and note without a step. Written
@@ -28,7 +41,12 @@ export const LEGAL_STEPS: LegalSteps = {
   ageBraavolabs: null,
   ageLifeos: null,
   ageLifeosPage: null,
+  approvalByLink: null,
+  approvalCleanup: null,
   approvalCopy: null,
+  approvalRecords: null,
+  approvalRefusal: null,
+  counterCleanup: null,
   linksVisits: null,
   mailbox: null,
   receipt: null,

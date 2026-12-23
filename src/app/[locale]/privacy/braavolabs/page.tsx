@@ -2,15 +2,16 @@ import { company, providerLine } from "@/data/company";
 import { DATA_RIGHTS_COPY, CHILD_DATA_CONTACT } from "@/data/privacy-copy";
 import type { Locale } from "@/i18n/locales";
 import { localeAlternates } from "@/i18n/locales";
-import { text } from "@/lib/localized";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { lastUpdated, nextText } from "@/lib/legal-text";
+import { lastUpdated, legalPage } from "@/lib/legal-text";
 import { withShareCard } from "@/lib/share-card";
+
+const { text, nextText } = legalPage("privacy-braavolabs");
 
 const LAST_UPDATED = lastUpdated("privacy-braavolabs");
 

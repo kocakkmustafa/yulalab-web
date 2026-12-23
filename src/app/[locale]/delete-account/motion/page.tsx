@@ -1,21 +1,23 @@
 import { localeAlternates, type Locale } from "@/i18n/locales";
 import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
-import { text } from "@/lib/localized";
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { WhatChanged } from "@/components/legal/WhatChanged";
-import { accountName, accountSubject, lastUpdated, nextText } from "@/lib/legal-text";
+import { accountName, accountSubject, lastUpdated, legalPage } from "@/lib/legal-text";
 import { company } from "@/data/company";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
 import { leadsEnabled } from "@/server/lead-surface";
 import { withShareCard } from "@/lib/share-card";
 
+const { text, nextText, addedText } = legalPage("delete-motion");
+
 const LAST_UPDATED = lastUpdated("delete-motion");
 const REQUEST_EMAIL = "support@yulalab.com";
 // Same subject as the request link on privacy/motion#motion-account-deletion.
-const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=${encodeURIComponent(accountSubject("Motion account deletion"))}`;
+const REQUEST_SUBJECT = "Motion account deletion";
+const REQUEST_HREF = `mailto:${REQUEST_EMAIL}?subject=${encodeURIComponent(accountSubject(REQUEST_SUBJECT))}`;
 
 export async function generateMetadata({
   params,
@@ -44,6 +46,12 @@ export default async function MotionAccountDeletionPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // The words of the form change with the name of the account only.
+  const formWords =
+    leadsEnabled() && accountSubject(REQUEST_SUBJECT) !== REQUEST_SUBJECT
+      ? { subject: accountSubject(REQUEST_SUBJECT), intro: accountName(locale, (await getTranslations({ locale, namespace: "accountDeletion" }))("intro", { product: "Motion" })) }
+      : {};
+  const formNotice = leadsEnabled() ? addedText("motion.webForm", locale) : null;
 
   return (
     <div className="page-enter">
@@ -93,7 +101,13 @@ export default async function MotionAccountDeletionPage({
                 {text(locale, "E-postayla silme talebi gönder", "Email an account deletion request")} · {REQUEST_EMAIL}
               </a>
               {/* One request for the shared Motion account, Ostinato included. Server-side flag, baked in at build (see `leadsEnabled`); the mailto link above stays either way. */}
-              {leadsEnabled() ? <AccountDeletionRequestForm product="motion" locale={locale} /> : null}
+              {leadsEnabled() ? <AccountDeletionRequestForm product="motion" locale={locale} {...formWords} /> : null}
+              {formNotice ? (
+                <p className="mt-4">
+                  {formNotice}{" "}
+                  <Link href="/privacy" className="link-wipe text-ink-50">{text(locale, "Gizlilik Politikası", "Privacy Policy")}</Link>
+                </p>
+              ) : null}
             </Section>
 
             <Section title={text(locale, "Uygulama içinden", "In the app")}>

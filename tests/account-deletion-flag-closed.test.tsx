@@ -54,6 +54,9 @@ describe.each(Object.entries(PAGES))("%s delete-account page", (product, { page,
     expect(html).toContain(`data-account-deletion-request="true" data-product="${product}"`);
     expect(html.match(/<form/g)).toHaveLength(1);
     expect(html.includes("data-account-deletion-lang-notice")).toBe(locale !== "tr" && locale !== "en");
+    const { accountDeletion } = JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", `${locale}.json`), "utf8")) as { accountDeletion: { intro: string } };
+    const intro = accountDeletion.intro.replace("{product}", product === "motion" ? "Motion" : "LifeOS");
+    expect(html).toContain(renderToStaticMarkup(<>{intro}</>));
     // With the real messages the form never prints a bare key name.
     expect(html).not.toContain("accountDeletion.");
   });

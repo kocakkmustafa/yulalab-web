@@ -1,0 +1,75 @@
+{
+  "all": {
+    "es-419": [
+      ["informes de fallos y IA", "informes de fallas e IA"],
+      ["Informes de fallos", "Informes de fallas"],
+      ["informar fallos", "informar fallas"],
+      ["Diagnósticos de fallos", "Diagnósticos de fallas"]
+    ],
+    "pt-BR": [
+      ["off-line", "offline"],
+      ["IA on-line", "IA online"]
+    ],
+    "it": [
+      ["IA online", "AI online"],
+      ["dell'IA", "dell'AI"],
+      ["nell'IA", "nell'AI"],
+      ["funzioni di IA", "funzioni di AI"]
+    ],
+    "pl": [
+      ["należą do przestrzeni roboczej. Może ona mieć", "należą do obszaru roboczego. Może on mieć"],
+      ["ostatnim członkiem przestrzeni, jej dane", "ostatnią osobą w obszarze roboczym, jego dane"],
+      ["pozostają w przestrzeni.", "pozostają w obszarze roboczym."]
+    ],
+    "zh-Hans": [
+      ["相机、", "摄像头、"]
+    ],
+    "hi": [
+      ["ऑफ़लाइन-प्रथम", "ऑफ़लाइन-फ़र्स्ट"],
+      ["कार्यक्षेत्र", "वर्कस्पेस"],
+      ["Settings > Privacy", "सेटिंग्स > गोपनीयता"]
+    ],
+    "id": [
+      ["AI online", "AI daring"]
+    ],
+    "ar": [
+      ["التي تطورها Yula Lab", "التي يطورها Yula Lab"],
+      ["تمنحك Yula Lab", "يمنحك Yula Lab"],
+      ["تملك Yula Lab", "يملك Yula Lab"]
+    ]
+  },
+  "privacy": {
+    "tr": [
+      ["Bildirim sürümü", "Gizlilik metni sürümü"]
+    ],
+    "fr": [
+      ["Version de la notice", "Version de l'avis de confidentialité"]
+    ]
+  },
+  "delete-lifeos": {
+    "tr": [
+      ["LifeOS hesabınızı ve ilişkili verilerinizi", "LifeOS hesabını ve ilişkili verilerini"],
+      ["nasıl sileceğinizi öğrenin", "nasıl sileceğini öğren"]
+    ]
+  },
+  "delete-motion": {
+    "tr": [
+      ["talep formunu kullanırsanız", "talep formunu kullanırsan"],
+      ["orada bulursunuz", "orada bulursun"],
+      ["nasıl sileceğinizi öğrenin", "nasıl sileceğini öğren"],
+      ["bir e-posta gönderin; aşağıdaki", "bir e-posta gönder; aşağıdaki"],
+      ["Hesabınızın e-posta adresini ve kullandığınız Motion uygulamasını yazın; mümkünse e-postayı bu adresten gönderin. Parolanızı göndermeyin.", "Hesabının e-posta adresini ve kullandığın Motion uygulamasını yaz; mümkünse e-postayı bu adresten gönder. Parolanı gönderme."],
+      ["Hesabın size ait olduğunu doğrulamak için hesap e-postanıza yazabiliriz", "Hesabın sana ait olduğunu doğrulamak için hesap e-postana yazabiliriz"],
+      ["silinir ve size bildirilir. Silme talebinizi en geç 30 gün içinde işler ve size bildiririz", "silinir ve sana bildirilir. Silme talebini en geç 30 gün içinde işler ve sana bildiririz"],
+      ["yeniden yüklemeniz gerekmez", "yeniden yüklemen gerekmez"],
+      ["ayarlarından silin veya uygulamayı kaldırın", "ayarlarından sil veya uygulamayı kaldır"],
+      ["talebinizi yanıtlamak", "talebini yanıtlamak"],
+      ["Bize yazdığınız", "Bize yazdığın"],
+      ["isteyebilirsiniz", "isteyebilirsin"],
+      ["talebi e-postanız da", "talebi e-postan da"],
+      ["mağaza hesabınızdan ayrıca iptal edin", "mağaza hesabından ayrıca iptal et"],
+      ["iptal etmeniz gerekmez", "iptal etmen gerekmez"],
+      ["ve haklarınız hakkında", "ve hakların hakkında"]
+    ]
+  }
+}
