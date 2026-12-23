@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "db/migrations/0022_field_speed_counts.sql",
   "publishedSha256": null,
-  "candidateSha256": "77328588debdf0189c9d0de06ad79c1f04e31d176373fd6dd91caf9c854f95dd",
+  "candidateSha256": "5c2087eba7da6e8ab600ce651bde64d8a91a2052c23755e9d4b88196c08b795c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews"
+  "reason": "YL-103: counter table of the switched-off speed measurement (migration 0022), its clean-up step, report with the read-only role; two reviews YL-074b: no number of a live system in a public run; wrong members of the view owner are refused by 0020 to 0026"
 }
