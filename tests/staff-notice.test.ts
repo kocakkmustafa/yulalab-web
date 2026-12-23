@@ -20,9 +20,12 @@ import { POST as eventsRoute } from "@/app/api/mail/events/route";
 import { GET as mailRoute } from "@/app/api/mail/route";
 import { DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV, DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV } from "@/server/data-request-token";
 import { completeDataRequest, createDataRequest, type DataRequestInput } from "@/server/data-requests";
-import { resetPool } from "@/server/db";
+import { getPool, resetPool } from "@/server/db";
+import { drainWithLease, settleMailEvents } from "@/server/mail";
 import { APPROVED_MAIL_IDENTITY, MAIL_IDENTITY_ENV } from "@/server/mail-identity";
+import { fetchFailure, MailNotSentError, MailProviderRejectionError } from "@/server/mail-provider";
 import { MAIL_QUOTA_ENV } from "@/server/mail-quota";
+import type { MailTransport } from "@/server/mail-types";
 import { resetRateLimit } from "@/server/rate-limit";
 import { STAFF_NOTICE_ENV as E } from "@/server/staff-notice";
 import { testDatabaseUrl } from "./helpers/attribution-db";
@@ -469,5 +472,80 @@ describe("proof that it arrived", () => {
       lock.release();
     }
     expect(await (await said([event(id, "delivered")])).json()).toEqual({ delivered: 1, refused: 0 });
+  });
+});
+
+/**
+ * YL-094: the queue knows a provider only through `MailTransport`, the errors of mail-provider.ts and `MailEvent`. This
+ * one is made up, answers in words of its own, and the present provider has no key here.
+ */
+describe("a provider that is not the present one", () => {
+  type Answer = "ok" | "no such person" | "enough for today" | "silence";
+  function madeUp(...answers: Answer[]) {
+    const asked: string[] = [];
+    const transport: MailTransport = {
+      configured: true,
+      async send(message) {
+        asked.push(message.outboxId);
+        const answer = answers.shift() ?? "ok";
+        if (answer === "silence") throw new DOMException("no answer in time", "TimeoutError");
+        if (answer !== "ok") throw new MailProviderRejectionError(answer === "enough for today" ? 429 : 400);
+      },
+    };
+    return { asked, run: () => drainWithLease(getPool("mail"), transport) };
+  }
+  const rows = async () => (await admin.query<{ id: string; attempts: number; mark: string | null; delivered: boolean }>(
+    "SELECT id, attempts, send_started_at::text AS mark, delivered_at IS NOT NULL AS delivered FROM event_outbox ORDER BY created_at, id")).rows;
+  beforeEach(() => env({ SENDGRID_API_KEY: "" }));
+  afterEach(() => { expect(provider.mails).toEqual([]); });
+
+  it("success: delivered once, nothing left", async () => {
+    await lead(1);
+    const other = madeUp();
+    expect(await other.run()).toMatchObject({ delivered: 1, remaining: 0, held: 0 });
+    expect(await other.run()).toMatchObject({ delivered: 0, remaining: 0 });
+    expect(other.asked).toHaveLength(1);
+  });
+
+  it("refusal: an attempt is spent, and the next run tries again", async () => {
+    await lead(1);
+    const other = madeUp("no such person");
+    expect(await other.run()).toMatchObject({ failed: 1, transient: 0, uncertain: 0, held: 0, remaining: 1 });
+    expect(await rows()).toMatchObject([{ attempts: 1, mark: null, delivered: false }]);
+    expect(await other.run()).toMatchObject({ delivered: 1 });
+  });
+
+  it("no answer in time: held, reported, and never sent a second time", async () => {
+    await lead(1);
+    const other = madeUp("silence");
+    expect(await other.run()).toMatchObject({ delivered: 0, uncertain: 1, held: 1 });
+    for (let run = 0; run < 3; run += 1) expect(await other.run()).toMatchObject({ delivered: 0, held: 1, remaining: 0 });
+    expect(other.asked).toHaveLength(1);
+  });
+
+  it("limit reached: the run stops, no attempt is spent, and all of them leave later", async () => {
+    await lead(3);
+    const other = madeUp("enough for today");
+    expect(await other.run()).toMatchObject({ delivered: 0, transient: 1, uncertain: 0, held: 0, remaining: 3 });
+    expect(other.asked).toHaveLength(1);
+    expect((await rows()).map((row) => row.attempts)).toEqual([0, 0, 0]);
+    expect(await other.run()).toMatchObject({ delivered: 3, remaining: 0 });
+  });
+
+  it("bounce report: an accepted note is held and not sent again by itself", async () => {
+    on({ [E.eventsKey]: PUBLIC_KEY });
+    await verified();
+    const other = madeUp();
+    await other.run();
+    const [{ id, mark }] = await rows();
+    expect(await settleMailEvents(getPool("mail"), [{ outboxId: id, kind: "refused", mark: mark! }])).toEqual({ delivered: 0, refused: 1 });
+    expect(await other.run()).toMatchObject({ delivered: 0, held: 1 });
+    expect(other.asked).toEqual([id]);
+  });
+
+  it("a connection that never came about is certainly not sent; any other failure stays unknown", () => {
+    const failed = (code: string) => Object.assign(new TypeError("fetch failed"), { cause: { code } });
+    expect(fetchFailure(failed("ENOTFOUND"))).toBeInstanceOf(MailNotSentError);
+    for (const error of [failed("ECONNRESET"), new DOMException("late", "TimeoutError"), null]) expect(fetchFailure(error)).toBe(error);
   });
 });

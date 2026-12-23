@@ -3,7 +3,8 @@ import { getPool, isDatabaseConfigured } from "@/server/db";
 import { errorName, reportError } from "@/server/error-report";
 import { BOUNDED_READ_STATUS, readBounded } from "@/server/http";
 import { settleMailEvents } from "@/server/mail";
-import { mailEventsSigned, readMailEvents, staffNotice } from "@/server/staff-notice";
+import { mailEventsProof, mailEventsSigned, readMailEvents } from "@/server/mail-sendgrid-events";
+import { staffNotice } from "@/server/staff-notice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,12 +22,11 @@ export async function POST(request: Request): Promise<Response> {
   if (notice.state !== "ready" || !notice.eventsKey || !isDatabaseConfigured("mail")) {
     return NextResponse.json({ error: "not_configured" }, { status: 503 });
   }
-  const signature = request.headers.get("x-twilio-email-event-webhook-signature");
-  const timestamp = request.headers.get("x-twilio-email-event-webhook-timestamp");
-  if (!signature || !timestamp) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const proof = mailEventsProof(request.headers);
+  if (!proof) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const read = await readBounded(request, MAX_BODY_BYTES);
   if (!read.ok) return NextResponse.json({ error: read.reason }, { status: BOUNDED_READ_STATUS[read.reason] });
-  if (!mailEventsSigned(notice.eventsKey, timestamp, signature, read.text)) {
+  if (!mailEventsSigned(notice.eventsKey, proof, read.text)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const events = readMailEvents(read.text);

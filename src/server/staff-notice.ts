@@ -1,11 +1,11 @@
-import { createPublicKey, type KeyObject, verify } from "node:crypto";
+import { createPublicKey, type KeyObject } from "node:crypto";
 import { isLocale } from "@/i18n/locales";
 import { formatDate } from "@/lib/locale-format";
 import { DATA_REQUEST_PRODUCTS, type DataRequestProduct, type DataRequestType, isDataRequestProduct } from "@/server/data-requests";
 
 /**
  * The note to the person on our side who handles a verified data request (YL-063, docs/operations/staff-notice.md):
- * the switch, who gets it, its words, and the provider's signed proof that it arrived.
+ * the switch, who gets it, its words, and the key for the provider's signed proof that it arrived.
  *
  * Off by default, and there is no address in the code: switched on without one it is refused as a whole. The note names
  * the request by its number and never the person: no address, nothing they wrote.
@@ -96,38 +96,4 @@ export function renderStaffNotice(data: Readonly<Record<string, unknown>>): { su
       "Yula Lab",
     ].join("\n\n") + "\n",
   };
-}
-
-export type MailEvent = Readonly<{ outboxId: string; kind: "delivered" | "refused"; mark: string }>;
-
-/** A time stamp as the database writes it: the marker we gave the provider with the mail (MailMessage.sendMark). */
-const SEND_MARK = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?[+-]\d{2}(?::\d{2})?$/;
-
-/** Signed by the provider over the time stamp and the exact body. Anything odd is "no". */
-export function mailEventsSigned(key: KeyObject, timestamp: string | null, signature: string | null, body: string): boolean {
-  if (!timestamp || !/^\d{1,12}$/.test(timestamp) || !signature) return false;
-  try {
-    return verify("sha256", Buffer.from(timestamp + body, "utf8"), key, Buffer.from(signature, "base64"));
-  } catch {
-    return false;
-  }
-}
-
-/** The provider reports the whole account. Only final answers about rows of our queue are kept; addresses are not read. */
-export function readMailEvents(body: string): MailEvent[] | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(parsed)) return null;
-  return parsed.flatMap((entry: unknown): MailEvent[] => {
-    if (typeof entry !== "object" || entry === null) return [];
-    const { yulalab_outbox_id: outboxId, yulalab_send: mark, event } = entry as Record<string, unknown>;
-    const kind = event === "delivered" ? "delivered" : event === "bounce" || event === "dropped" ? "refused" : null;
-    if (!kind || typeof outboxId !== "string" || !REQUEST_ID.test(outboxId)
-      || typeof mark !== "string" || !SEND_MARK.test(mark)) return [];
-    return [{ outboxId, kind, mark }];
-  });
 }
