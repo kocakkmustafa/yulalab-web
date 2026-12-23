@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:turbo": "next dev --turbopack",
-    "build": "pnpm verify:translations && pnpm verify:claims && pnpm verify:claims:local && pnpm build:og-cards && pnpm build:images && next build",
+    "build": "pnpm verify:translations && pnpm verify:claims && pnpm verify:claims:local && pnpm build:og-cards && pnpm build:images && next build && node scripts/build/scripts-after-paint.mjs",
     "build:og-cards": "node --import tsx scripts/build/og-cards.tsx",
     "build:images": "node scripts/build/image-variants.mjs",
     "start": "next start",
@@ -32,7 +32,6 @@
     "@react-three/drei": "10.7.8",
     "@react-three/fiber": "9.7.0",
     "altcha-lib": "2.10.0",
-    "framer-motion": "^11.15.0",
     "lenis": "1.3.27",
     "lucide-react": "^0.468.0",
     "next": "16.5.2",
