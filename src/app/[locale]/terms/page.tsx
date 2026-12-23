@@ -94,7 +94,10 @@ function Terms() {
   );
 }
 
-/** The terms; with `before`, as they stood until that day. */
+/**
+ * The terms; with `before`, as they stood until that day. Both read the plain texts below, so while earlier terms are shown a
+ * changed sentence goes through `legal-text.json`, never into a plain text.
+ */
 function TermsText({ before }: { before?: string }) {
   const locale = useLocale();
 
@@ -211,7 +214,7 @@ function TermsText({ before }: { before?: string }) {
 
         <Section as={before ? "h3" : "h2"} title={text(locale, "14. İletişim", "14. Contact")}>
           <p>
-            {text(locale, "Sağlayıcı", "Provider")}: {providerLine(locale)}
+            {text(locale, "Sağlayıcı", "Provider")}: {providerLine(locale, before)}
             <br />
             {text(locale, "E-posta", "Email")}:{" "}
             <a href={`mailto:${company.contact.email}`} className="link-wipe text-ink-50">

@@ -111,10 +111,13 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
   A sentence of the site notice also needs a notice version of that day or later.
 - Section 13 of the terms promises notice at least 30 days before a significant change takes effect. Every note of the terms in
   `legal-text.json` says `wait` (significant) or `words` (wording only). For each day with a `wait` note `terms-starts.ts`
-  holds the first day the new terms apply, at least 30 days later; without it the build stops. The page names that day and
-  keeps the earlier terms readable at its end. `from` counts from the day the last person was told, not from the commit.
+  holds the day the last person was told (`told`) and the first day the new terms apply (`from`), more than 30 days after it;
+  without it the build stops. The page names that day and keeps the earlier terms readable at its end. If telling people takes
+  longer than planned, write the real day and move `from`.
+- `LEGAL_TEXT_DAY` in `legal-steps.ts` is the day the texts are first shown. It never changes; only the site notice gets newer
+  versions (`NEXT_NOTICE_VERSION`).
 - The texts are read on the server only (`tests/client-content-catalogue.test.ts`).
 
-Order: `legal-places.ts`, `NEXT_NOTICE_VERSION` and `terms-starts.ts` in one commit; the switch in the next, together with the tests that quote the
+Order: `legal-places.ts`, `NEXT_NOTICE_VERSION`, `LEGAL_TEXT_DAY` and `terms-starts.ts` in one commit; the switch in the next, together with the tests that quote the
 earlier pages. Way back: switch off, new build. Forms, the check against robots, the request limit and the measurements are
 switched on only after the notice that describes them is live.

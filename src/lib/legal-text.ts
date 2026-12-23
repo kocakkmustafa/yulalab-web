@@ -1,5 +1,5 @@
 import { LEGAL_PLACES } from "@/data/legal-places";
-import { LEGAL_STEP_NAMES, LEGAL_STEPS, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import { LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
 import source from "@/data/legal-text.json";
 import { LEGAL_VERSIONS, type LegalChange, type LegalDoc, type LegalDocKey } from "@/data/legal-versions";
 import { PRIVACY_NOTICE, type PrivacyNotice } from "@/data/privacy-notice";
@@ -75,6 +75,13 @@ export function legalTextProblems(legal: LegalText = LEGAL_TEXT, notice: Privacy
   }
   // A step that only a note names changes no text.
   for (const name of LEGAL_STEP_NAMES) if (!used.has(name)) problems.push(`${name}: used by no paragraph`);
+  // Without its note a change of the terms would have no first day and no line under "What changed".
+  for (const [id, parts] of Object.entries(legal.paragraphs)) {
+    if (!id.startsWith("terms.")) continue;
+    for (const name of new Set(parts.flatMap(({ when, unless }) => [...(when ?? []), ...(unless ?? [])]))) {
+      if (!legal.notes.some((note) => note.step === name && note.docs.includes("terms"))) problems.push(`${id}: no note of the terms for ${name}`);
+    }
+  }
   legal.notes.forEach((note, index) => {
     if (note.step) step(`note ${index}`, [note.step]);
     problems.push(...languageProblems(`note ${index}`, note.text));
@@ -87,25 +94,28 @@ export function legalTextProblems(legal: LegalText = LEGAL_TEXT, notice: Privacy
   return problems;
 }
 
-/** The day a step is on the page: not before the first version. */
-const shownOn = (step: LegalStep | undefined, version: string, steps: LegalSteps): string | null => {
-  const from = step ? steps[step] : version;
-  return from === null ? null : from > version ? from : version;
+/** The day a step is on the page: not before the first day of the texts. */
+const shownOn = (step: LegalStep | undefined, first: string, steps: LegalSteps): string | null => {
+  const from = step ? steps[step] : first;
+  return from === null ? null : from > first ? from : first;
 };
 const daysLater = (day: string, count: number) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 
 /** Every significant change of the terms has its first day, and no other day has one. */
-function termsStartProblems(version: string, steps: LegalSteps, starts: readonly TermsStart[]): string[] {
+function termsStartProblems(first: string, steps: LegalSteps, starts: readonly TermsStart[]): string[] {
   const problems: string[] = [];
-  const days = LEGAL_TEXT.notes.flatMap(({ terms, step }) => (terms === "wait" ? shownOn(step, version, steps) ?? [] : []));
+  const days = LEGAL_TEXT.notes.flatMap(({ terms, step }) => (terms === "wait" ? shownOn(step, first, steps) ?? [] : []));
   for (const day of new Set(days)) {
     const count = starts.filter((start) => start.day === day).length;
     if (count !== 1) problems.push(`terms of ${day}: ${count === 0 ? "no first day" : "two first days"}`);
   }
-  starts.forEach(({ day, from }, index) => {
+  starts.forEach(({ day, told, from }, index) => {
     if (!days.includes(day)) problems.push(`terms of ${day}: no significant change on this day`);
+    else if (!realDay(told)) problems.push(`terms of ${day}: not a day: ${told}`);
     else if (!realDay(from)) problems.push(`terms of ${day}: not a day: ${from}`);
-    else if (from < daysLater(day, TERMS_NOTICE_DAYS)) problems.push(`terms of ${day}: apply from ${from}, less than ${TERMS_NOTICE_DAYS} days later`);
+    else if (told < day) problems.push(`terms of ${day}: told on ${told}, before they can be read`);
+    // The day of telling is not over when the last person is told, so it does not count.
+    else if (from <= daysLater(told, TERMS_NOTICE_DAYS)) problems.push(`terms of ${day}: apply from ${from}, less than ${TERMS_NOTICE_DAYS} whole days after ${told}`);
     // Never more than two texts at a time: the one in force and the next one.
     if (index > 0 && day < starts[index - 1].from) problems.push(`terms of ${day}: the terms before them do not apply yet`);
   });
@@ -119,6 +129,7 @@ export function legalDayProblems(
   places: Readonly<Record<string, Readonly<Texts> | null>> = LEGAL_PLACES,
   today = siteDate(new Date()),
   starts: readonly TermsStart[] = TERMS_STARTS,
+  first: string | null = LEGAL_TEXT_DAY,
 ): string[] {
   const problems: string[] = [];
   const day = (where: string, value: string) => {
@@ -127,13 +138,16 @@ export function legalDayProblems(
   };
   if (version === null) problems.push("the version has no day");
   else day("version", version);
+  if (first === null) problems.push("the texts have no first day");
+  else day("first day", first);
+  if (first !== null && version !== null && first > version) problems.push(`first day: after the version of ${version}`);
   for (const name of LEGAL_STEP_NAMES) if (steps[name] !== null) day(name, steps[name]);
   // Only days that are right can be compared.
-  if (version !== null && problems.length === 0) problems.push(...termsStartProblems(version, steps, starts));
+  if (first !== null && problems.length === 0) problems.push(...termsStartProblems(first, steps, starts));
   // The list of versions runs backwards from the newest, so the next one comes after every one that is published.
   for (const doc of new Set(LEGAL_TEXT.notes.filter(({ step }) => !step).flatMap(({ docs }) => docs))) {
     const published = LEGAL_VERSIONS[doc].current.date;
-    if (version !== null && version <= published) problems.push(`version: not after ${published}, the version of ${doc}`);
+    if (first !== null && first <= published) problems.push(`first day: not after ${published}, the version of ${doc}`);
   }
   // The version is what a person confirms to have read, so a new sentence in the notice needs a new one.
   for (const { step } of (PRIVACY_NOTICE?.sections ?? []).flatMap((section) => section.paragraphs.flatMap((paragraph) => paragraph.later ?? []))) {
@@ -192,9 +206,9 @@ export function accountName(locale: string, published: string): string {
  */
 export function nextText(id: ParagraphId, locale: string, published: string, before?: string): string {
   if (!ready()) return published;
-  const version = NEXT_NOTICE_VERSION as string;
-  if (before && before <= version) return published;
-  const has = before ? (step: LegalStep) => (shownOn(step, version, LEGAL_STEPS) ?? before) < before : met;
+  const first = LEGAL_TEXT_DAY as string;
+  if (before && before <= first) return published;
+  const has = before ? (step: LegalStep) => (shownOn(step, first, LEGAL_STEPS) ?? before) < before : met;
   const shown = LEGAL_TEXT.paragraphs[id]
     .filter(({ when, unless }) => (!when || when.every(has)) && !unless?.every(has))
     .map((part) => part.text?.[locale as Locale] ?? published);
@@ -209,14 +223,15 @@ export function legalDoc(doc: LegalDocKey): LegalDoc {
   // A page can also be changed by itself, later than a step, so the published version takes its place by date.
   const days = new Map<string, readonly LegalChange[]>([[published.current.date, published.current.changes]]);
   for (const { docs, step, text } of LEGAL_TEXT.notes) {
-    const day = shownOn(step, NEXT_NOTICE_VERSION as string, LEGAL_STEPS);
+    const day = shownOn(step, LEGAL_TEXT_DAY as string, LEGAL_STEPS);
     if (!docs.includes(doc) || day === null) continue;
     days.set(day, [...(days.get(day) ?? []), { tr: text.tr, en: text.en, all: text }]);
   }
   const [current, ...earlier] = [...days].sort(([a], [b]) => (a < b ? 1 : -1)).map(([date, changes]) => ({ date, changes }));
   return {
     current,
-    archive: [...earlier.map(({ date, changes }) => ({ date, changes: changes.map(({ tr, en }) => [tr, en] as const) })), ...published.archive],
+    archive: [...earlier.map(({ date, changes }) => ({ date, changes: changes.map(({ tr, en }) => [tr, en] as const) })), ...published.archive]
+      .sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1)),
   };
 }
 

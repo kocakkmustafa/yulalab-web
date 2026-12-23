@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { PRIVACY_PERIODS } from "@/data/privacy-facts";
 import { PRIVACY_NOTICE } from "@/data/privacy-notice";
 import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
 import { LEGAL_PLACES } from "@/data/legal-places";
-import { LEGAL_STEP_NAMES, LEGAL_STEPS, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import { LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { TERMS_NOTICE_DAYS, TERMS_STARTS, type TermsStart } from "@/data/terms-starts";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
@@ -30,10 +30,10 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
  * The days, and the text in the place, are made up.
  */
 const FIRST = "2099-01-05";
-const LATER = "2099-02-04";
+const LATER = "2099-02-05";
 const TODAY = "2099-02-10";
-/** Thirty days after each of the two. */
-const FROM: Record<string, string> = { [FIRST]: "2099-02-04", [LATER]: "2099-03-06" };
+/** More than thirty days after each of the two. */
+const FROM: Record<string, string> = { [FIRST]: "2099-02-05", [LATER]: "2099-03-08" };
 const root = path.resolve(import.meta.dirname, "..");
 const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
 const each = (make: (locale: Locale) => string) =>
@@ -42,9 +42,9 @@ const MESSAGES = Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, J
 const PLACE = each((locale) => `Made-up place ${locale.replace(/[^A-Za-z]/g, "")}`);
 const NO_STEPS = Object.fromEntries(LEGAL_STEP_NAMES.map((name) => [name, null])) as LegalSteps;
 /** A first day for every significant change of the terms. */
-const startsOf = (version: string | null, steps: LegalSteps): TermsStart[] => {
-  const days = LEGAL_TEXT.notes.filter(({ terms }) => terms === "wait").map(({ step }) => (step ? steps[step] : version));
-  return [...new Set(days)].filter((day): day is string => day !== null && day in FROM).sort().map((day) => ({ day, from: FROM[day] }));
+const startsOf = (steps: LegalSteps): TermsStart[] => {
+  const days = LEGAL_TEXT.notes.filter(({ terms }) => terms === "wait").map(({ step }) => (step ? steps[step] : FIRST));
+  return [...new Set(days)].filter((day): day is string => day !== null && day in FROM).sort().map((day) => ({ day, told: day, from: FROM[day] }));
 };
 const ALL_STEPS = Object.fromEntries(LEGAL_STEP_NAMES.map((name) => [name, FIRST])) as LegalSteps;
 
@@ -105,12 +105,12 @@ async function render(names: readonly PageName[] = NAMES) {
   }
   return pages;
 }
-function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }, starts = startsOf(version, steps)) {
+function switchOn(steps: LegalSteps, version: string | null = FIRST, places: { line1: Record<Locale, string> | null } = { line1: PLACE }, starts = startsOf(steps)) {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T12:00:00Z`) });
   vi.doMock("@/data/privacy-notice-switch", () => ({ PRIVACY_NOTICE_LIVE: true, NEXT_NOTICE_VERSION: version }));
   vi.doMock("@/data/legal-places", () => ({ LEGAL_PLACES: places }));
-  vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_NAMES, LEGAL_STEPS: steps }));
+  vi.doMock("@/data/legal-steps", () => ({ LEGAL_STEP_NAMES, LEGAL_STEPS: steps, LEGAL_TEXT_DAY: FIRST }));
   vi.doMock("@/data/terms-starts", () => ({ TERMS_NOTICE_DAYS, TERMS_STARTS: starts }));
 }
 afterEach(() => {
@@ -134,6 +134,7 @@ describe("off", () => {
   it("the switch, the version, the places and the days are empty", () => {
     expect(PRIVACY_NOTICE_LIVE).toBe(false);
     expect(NEXT_NOTICE_VERSION).toBeNull();
+    expect(LEGAL_TEXT_DAY).toBeNull();
     expect(LEGAL_PLACES).toEqual({ line1: null });
     expect(LEGAL_STEPS).toEqual(NO_STEPS);
     expect(TERMS_STARTS).toEqual([]);
@@ -217,6 +218,7 @@ describe("the texts, whether they are shown or not", () => {
     ["an unknown step", (l: LegalText) => { l.paragraphs["terms.law"][0].when = ["someday" as LegalStep]; }, "terms.law 0: unknown step someday"],
     ["a paragraph without a text", (l: LegalText) => { l.paragraphs["terms.law"] = []; }, "terms.law: no text"],
     ["a note of the terms that does not say what it is", (l: LegalText) => { delete l.notes[0].terms; }, "note 0: a note of the terms, and no other, says wait or words"],
+    ["a change of the terms without its note", (l: LegalText) => { l.notes = l.notes.filter(({ step, docs }) => !(step === "ageLifeos" && docs.includes("terms"))); }, "terms.age: no note of the terms for ageLifeos"],
     ["a first day that a language does not name", (l: LegalText) => { const t = l.termsStart.applies; t.it = t.it.replace("{from}", ""); }, "applies it: other values than tr"],
     ["a step that only a note names", (l: LegalText) => { for (const part of Object.values(l.paragraphs).flat()) { delete part.when; delete part.unless; } }, "receipt: used by no paragraph"],
   ])("refuse %s", (_name, make, problem) => {
@@ -234,11 +236,12 @@ describe("the texts, whether they are shown or not", () => {
 describe("the day", () => {
   const places = { line1: PLACE };
   const problems = (version: string | null, steps: Partial<LegalSteps> = {}, filled: { line1: Record<Locale, string> | null } = places) =>
-    legalDayProblems(version, { ...NO_STEPS, ...steps }, filled, TODAY, startsOf(version, { ...NO_STEPS, ...steps }));
+    legalDayProblems(version, { ...NO_STEPS, ...steps }, filled, TODAY, startsOf({ ...NO_STEPS, ...steps }), FIRST);
 
   it("is accepted when it has come and the place is filled", () => {
     expect(problems(FIRST)).toEqual([]);
     expect(problems(FIRST, { receipt: LATER, mailbox: FIRST })).toEqual([]);
+    expect(problems(LATER, { mailbox: LATER })).toEqual([]);
   });
 
   it.each([
@@ -255,15 +258,39 @@ describe("the day", () => {
 
   it.each([
     ["no first day of the terms", {}, [], [`terms of ${FIRST}: no first day`]],
-    ["a first day too early", {}, [{ day: FIRST, from: "2099-02-03" }], [`terms of ${FIRST}: apply from 2099-02-03, less than 30 days later`]],
-    ["a first day that is no day", {}, [{ day: FIRST, from: "2099-02-30" }], [`terms of ${FIRST}: not a day: 2099-02-30`]],
-    ["two first days", {}, [{ day: FIRST, from: LATER }, { day: FIRST, from: LATER }], [`terms of ${FIRST}: two first days`, `terms of ${FIRST}: the terms before them do not apply yet`]],
-    ["a first day for a change of words", { accountName: LATER }, [{ day: FIRST, from: LATER }, { day: LATER, from: "2099-03-06" }], [`terms of ${LATER}: no significant change on this day`]],
-    ["a second significant change without its day", { ageLifeos: LATER }, [{ day: FIRST, from: LATER }], [`terms of ${LATER}: no first day`]],
-    ["a second one before the first applies", { ageLifeos: LATER }, [{ day: FIRST, from: "2099-02-05" }, { day: LATER, from: "2099-03-06" }], [`terms of ${LATER}: the terms before them do not apply yet`]],
+    ["thirty days that are not whole", {}, [{ day: FIRST, told: FIRST, from: "2099-02-04" }], [`terms of ${FIRST}: apply from 2099-02-04, less than 30 whole days after ${FIRST}`]],
+    ["people told later than planned", {}, [{ day: FIRST, told: "2099-01-20", from: FROM[FIRST] }], [`terms of ${FIRST}: apply from ${FROM[FIRST]}, less than 30 whole days after 2099-01-20`]],
+    ["people told before they can read it", {}, [{ day: FIRST, told: "2099-01-04", from: FROM[FIRST] }], [`terms of ${FIRST}: told on 2099-01-04, before they can be read`]],
+    ["a first day that is no day", {}, [{ day: FIRST, told: FIRST, from: "2099-02-30" }], [`terms of ${FIRST}: not a day: 2099-02-30`]],
+    ["a day of telling that is no day", {}, [{ day: FIRST, told: "", from: FROM[FIRST] }], [`terms of ${FIRST}: not a day: `]],
+    ["two first days", {}, [{ day: FIRST, told: FIRST, from: FROM[FIRST] }, { day: FIRST, told: FIRST, from: FROM[FIRST] }], [`terms of ${FIRST}: two first days`, `terms of ${FIRST}: the terms before them do not apply yet`]],
+    ["a first day for a change of words", { accountName: "2099-02-06" }, [{ day: FIRST, told: FIRST, from: FROM[FIRST] }, { day: "2099-02-06", told: "2099-02-06", from: "2099-03-20" }], ["terms of 2099-02-06: no significant change on this day"]],
+    ["a second significant change without its day", { ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: FROM[FIRST] }], [`terms of ${LATER}: no first day`]],
+    ["a second one before the first applies", { ageLifeos: LATER }, [{ day: FIRST, told: FIRST, from: "2099-02-06" }, { day: LATER, told: LATER, from: FROM[LATER] }], [`terms of ${LATER}: the terms before them do not apply yet`]],
   ])("refuses %s", (_name, steps, starts, expected) => {
-    expect(legalDayProblems(FIRST, { ...NO_STEPS, ...steps }, places, TODAY, starts)).toEqual(expected);
+    expect(legalDayProblems(FIRST, { ...NO_STEPS, ...steps }, places, TODAY, starts, FIRST)).toEqual(expected);
   });
+
+  it.each([
+    ["is missing", null, "the texts have no first day"],
+    ["is after the version of the notice", LATER, `first day: after the version of ${FIRST}`],
+    ["is still to come", "2099-02-11", "first day: still to come: 2099-02-11"],
+  ])("refuses a first day of the texts that %s", (_name, first, problem) => {
+    expect(legalDayProblems(FIRST, NO_STEPS, places, TODAY, startsOf(NO_STEPS), first)).toContain(problem);
+  });
+
+  it("a later version of the notice moves no other page and not the first day of the terms", async () => {
+    switchOn(NO_STEPS);
+    const before = await render(["terms", "motion"]);
+    vi.useRealTimers();
+    switchOn({ ...NO_STEPS, mailbox: LATER }, LATER);
+    const now = await render(["terms", "motion", "privacy"]);
+    expect(now.terms).toEqual(before.terms);
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(now.privacy[locale]).toContain(LATER);
+      for (const day of [FIRST, LATER]) expect(now.motion[locale], `${locale} ${day}`).toContain(day);
+    }
+  }, 60_000);
 
   it("the terms stop the build without their first day", async () => {
     switchOn(NO_STEPS, FIRST, places, []);
@@ -274,9 +301,9 @@ describe("the day", () => {
     expect(read("src/app/[locale]/terms/page.tsx")).toContain(`in the app and/or by email at least ${TERMS_NOTICE_DAYS} days before they take effect`);
   });
 
-  it("refuses a version that is not after the published ones", () => {
+  it("refuses a first day that is not after the published versions", () => {
     const { date } = LEGAL_VERSIONS.terms.current;
-    expect(problems(date)).toContain(`version: not after ${date}, the version of terms`);
+    expect(legalDayProblems(date, NO_STEPS, places, TODAY, [], date)).toContain(`first day: not after ${date}, the version of terms`);
   });
 
   it.each(NAMES.filter((name) => !["support", "privacy", "burunfarki"].includes(name)))("the page %s stops the build when a line is not filled", async (name) => {
@@ -299,14 +326,14 @@ describe("the terms until the new ones apply", () => {
       const published = words(before[locale].slice(before[locale].indexOf("</aside>")).split("</section></div>")[0]);
       expect(published.length).toBeGreaterThan(2000);
       const earlier = EARLIER.exec(terms[locale])![0];
-      expect(words(earlier).replace(`. ${PLACE[locale]}`, ""), locale).toBe(`${words(start("earlier", locale, FROM[FIRST]))} ${published}`);
+      expect(words(earlier), locale).toBe(`${words(start("earlier", locale, FROM[FIRST]))} ${published}`);
       expect(terms[locale].indexOf(start("applies", locale, FROM[FIRST]))).toBeGreaterThan(0);
       expect(terms[locale].split("data-motion-terms").length, "one marked paragraph").toBe(2);
     }
   }, 60_000);
 
   it("a later significant change keeps the terms of the day before", async () => {
-    switchOn({ ...NO_STEPS, accountName: FIRST, ageLifeos: LATER });
+    switchOn({ ...NO_STEPS, accountName: FIRST, ageLifeos: LATER }, FIRST, { line1: PLACE }, [FIRST, LATER].map((day) => ({ day, told: day, from: FROM[day] })));
     const { terms } = await render(["terms"]);
     for (const locale of SUPPORTED_LOCALES) {
       const earlier = EARLIER.exec(terms[locale])![0];
@@ -331,6 +358,14 @@ describe("the list of versions", () => {
     expect(lastUpdated("privacy-lifeos")).toBe(LATER);
     expect(legalDoc("privacy-lifeos").current.changes).toEqual(version.changes);
     expect(legalDoc("privacy-lifeos").archive.map(({ date }) => date)).toEqual([FIRST, ...LEGAL_VERSIONS["privacy-lifeos"].archive.map(({ date }) => date)]);
+  });
+
+  it("runs backwards, also when a page was changed twice after a step", async () => {
+    const own = LEGAL_VERSIONS["privacy-lifeos"];
+    switchOn({ ...NO_STEPS, ageLifeosPage: FIRST });
+    vi.doMock("@/data/legal-versions", () => ({ LEGAL_VERSIONS: { ...LEGAL_VERSIONS, "privacy-lifeos": { current: { ...own.current, date: TODAY }, archive: [{ date: LATER, changes: [] }, ...own.archive] } } }));
+    const { legalDoc } = await import("@/lib/legal-text");
+    expect(legalDoc("privacy-lifeos").archive.map(({ date }) => date).slice(0, 2)).toEqual([LATER, FIRST]);
   });
 });
 
@@ -470,8 +505,15 @@ describe("the notice says what the code does", () => {
     const visits = browser.filter(({ when }) => when === "eventsOn").map(({ text }) => text[locale]).join("\n");
     for (const name of [CHOICE_COOKIES.visits, SESSION_STORAGE_KEY, UTM_STORAGE_KEY]) expect(visits).toContain(name);
     // What the opening keeps in the tab, read from its own source; the page shows it only while the opening is on.
-    const source = `${read("src/components/experience/SoundPrompt.tsx")}\n${read("src/components/experience/YulaExperience.tsx")}`;
+    const source = readdirSync(path.join(root, "src/components/experience"), { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.tsx?$/.test(file)).map((file) => read(`src/components/experience/${file}`)).join("\n");
     expect([...source.matchAll(/_KEY = "(yula\.[\w.-]+)"/g)].map((match) => match[1]).sort()).toEqual([...OPENING_KEYS].sort());
+    // Every write names its key by a constant, and the history holds what the text lists: address, place, time, preview.
+    expect([...source.matchAll(/(?:session|local)Storage\.setItem\((\w+)/g)].map((match) => match[1]).sort()).toEqual(["LINEAR_SCROLL_KEY", "SOUND_PROMPT_KEY"]);
+    expect(source.match(/(?:session|local)Storage\.setItem\(/g)).toHaveLength(2);
+    const fields = (type: string) => [...new RegExp(`type ${type} = \\{([^}]+)\\}`).exec(source)![1].matchAll(/(\w+):/g)].map((match) => match[1]);
+    expect(fields("JourneyHistory")).toEqual(["pathname", "scrollY", "documentStartedAt", "entryId"]);
+    expect(fields("PreviewHistory")).toEqual(["slug", "scrollY", "href", "pathname", "documentStartedAt", "scrollRestoration"]);
     const opening = browser.filter(({ when }) => when === "openingOn").map(({ text }) => text[locale]).join("\n");
     for (const name of OPENING_KEYS) {
       expect(opening).toContain(name);
