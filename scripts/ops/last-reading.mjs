@@ -31,14 +31,14 @@ const [OK, OPEN, UNREAD, LATER] = ["ok", "OPEN", "NOT READ", "later"];
 const gitIn = (root) => (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 29 });
 const yaml = (text) => createRequire(import.meta.url)("../../node_modules/.pnpm/node_modules/yaml").parse(text);
 
-/** Names of the jobs a workflow makes on main, with every shard; jobs that only a pull request starts are left out. */
+/** Names of the jobs of a workflow, with every shard. `onPullRequest`: main never starts the job, only a pull request does. */
 export function jobNames(text) {
   const { name: workflow, jobs } = yaml(text);
   const out = [];
   for (const [id, job] of Object.entries(jobs)) {
-    // Only with this condition alone, or joined to others by "and": then main never starts the job.
+    // Only with this condition alone, or joined to others by "and".
     const when = String(job.if ?? "").replace(/^\$\{\{|\}\}$/g, "").replace(/\([^()]*\)/g, "()").trim();
-    if (/^github\.event_name == 'pull_request'( &&|$)/.test(when) && !when.includes("||")) continue;
+    const onPullRequest = /^github\.event_name == 'pull_request'( &&|$)/.test(when) && !when.includes("||");
     const { include, exclude, ...axes } = job.strategy?.matrix ?? {};
     if (exclude) throw new Error(`${id}: a matrix with "exclude" is not known here`);
     let rows = Object.entries(axes).reduce((all, [key, values]) => all.flatMap((r) => values.map((v) => ({ ...r, [key]: v }))), [{}]);
@@ -49,27 +49,45 @@ export function jobNames(text) {
       const own = String(job.name ?? id);
       const name = own.replace(/\$\{\{\s*matrix\.([\w-]+)\s*\}\}/g, (_all, key) => String(row[key]));
       const shown = own === name && Object.keys(row).length ? `${name} (${Object.values(row).join(", ")})` : name;
-      out.push({ id, workflow, name: shown, blocks: job["continue-on-error"] !== true });
+      out.push({ id, workflow, name: shown, blocks: job["continue-on-error"] !== true, onPullRequest });
     }
   }
   return out;
 }
 
-/** What GitHub said about the gates. `github` null: nothing was given. */
-export function readGates(expected, github, commit) {
+/** The head of the pull request whose merge is this commit of main: its second parent. Null for every other commit. */
+export function mergedHead(root, commit) {
+  const git = gitIn(root);
+  try {
+    if (!git("rev-list", "--first-parent", "refs/remotes/origin/main").split("\n").includes(commit)) return null;
+    return git("rev-parse", "--verify", `${commit}^2`).trim();
+  } catch { return null; }
+}
+
+/**
+ * What GitHub said about the gates. `github` null: nothing was given.
+ * A check that only a pull request starts reads the title the pull request had when the run began, so on main it says nothing
+ * (GitHub calls it skipped there). It does not read the message of the merge itself.
+ * For a merge on main it must be green in the newest run of the head that was merged.
+ * @param {string | null} [merged]
+ */
+export function readGates(expected, github, commit, merged = null) {
   if (!github) return [point(UNREAD, `${expected.length} jobs on GitHub (no --github file)`)];
   if (github.commit !== commit || !Array.isArray(github.jobs) || !Array.isArray(github.runs)) return [point(OPEN, "the --github file is about another commit, or has another form")];
-  const jobs = github.jobs.filter((j) => j.commit === commit);
+  // GitHub cuts a name at 100 characters and ends it with "...": it counts for the one job of the workflow that begins that way.
+  const sameName = (workflow, name, got) => got === name || (got.length === 100 && got.endsWith("...") && name.startsWith(got.slice(0, -3))
+    && expected.filter((e) => e.workflow === workflow && e.name.startsWith(got.slice(0, -3))).length === 1);
   // The newest run of the workflow counts, also when it made no job or fewer: an older green one does not cover it.
-  const newest = (workflow) => Math.max(...github.runs.filter((r) => r.workflow === workflow && r.commit === commit).map((r) => r.id));
+  const newest = (workflow, at) => Math.max(...github.runs.filter((r) => r.workflow === workflow && r.commit === at).map((r) => r.id));
   const out = [];
-  for (const { workflow, name, blocks } of expected) {
-    const run = newest(workflow);
+  for (const { workflow, name, blocks, onPullRequest } of expected) {
+    const at = onPullRequest && merged ? merged : commit;
+    const run = newest(workflow, at);
     const state = github.runs.find((r) => r.id === run)?.status;
-    const label = `${workflow} › ${name}${blocks ? "" : " (does not block a merge)"}`;
-    if (run === -Infinity) { out.push(point(UNREAD, `${label}: no run of this commit in the file`)); continue; }
+    const label = `${workflow} › ${name}${blocks ? "" : " (does not block a merge)"}${onPullRequest ? ` (runs only on a pull request${at === merged ? `; read at the merged head ${at.slice(0, 8)}` : ""})` : ""}`;
+    if (run === -Infinity) { out.push(point(UNREAD, `${label}: no run of ${at === commit ? "this commit" : "that head"} in the file`)); continue; }
     if (state !== "completed") { out.push(point(OPEN, `${label}: the newest run (${run}) is ${state}`)); continue; }
-    const attempts = jobs.filter((j) => j.workflow === workflow && j.name === name && j.run === run).sort((a, b) => a.attempt - b.attempt);
+    const attempts = github.jobs.filter((j) => j.commit === at && j.workflow === workflow && j.run === run && sameName(workflow, name, j.name)).sort((a, b) => a.attempt - b.attempt);
     if (!attempts.length) { out.push(point(OPEN, `${label}: not in the newest run (${run})`)); continue; }
     const last = attempts.at(-1);
     const result = last.status === "completed" ? last.conclusion : last.status;
@@ -79,7 +97,7 @@ export function readGates(expected, github, commit) {
   if (!Array.isArray(github.required) || !github.required.length) out.push(point(UNREAD, "which checks GitHub itself requires on main"));
   else {
     for (const name of github.required) {
-      if (!expected.some((e) => e.name === name)) out.push(point(OPEN, `GitHub requires "${name}", which no job of ${GATES.join(" or ")} makes on main`));
+      if (!expected.some((e) => e.name === name)) out.push(point(OPEN, `GitHub requires "${name}", which no job of ${GATES.join(" or ")} makes`));
       else out.push(point(OK, `GitHub requires "${name}"; its result stands above`));
     }
   }
@@ -217,10 +235,13 @@ export function readSwitches(root, sheet, commit, git = gitIn(root)) {
   return out;
 }
 
-export const ASK = (commit) => `# Run in a checkout, signed in to GitHub; only reads. Then: node scripts/ops/last-reading.mjs read ${commit} --github ../github.json
+/** @type {(commit: string, merged?: string | null) => string} */
+export const ASK = (commit, merged = null) => `# Run in a checkout, signed in to GitHub; only reads. Then: node scripts/ops/last-reading.mjs read ${commit} --github ../github.json
 set -euo pipefail
 gh api "repos/{owner}/{repo}/rules/branches/main" --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context]' > ../required.json
-gh api --paginate "repos/{owner}/{repo}/actions/runs?head_sha=${commit}&per_page=100" --jq '.workflow_runs[] | {id, workflow: .name, commit: .head_sha, status, conclusion}' > ../runs.txt
+for sha in ${[commit, merged].filter(Boolean).join(" ")}; do
+  gh api --paginate "repos/{owner}/{repo}/actions/runs?head_sha=$sha&per_page=100" --jq '.workflow_runs[] | {id, workflow: .name, commit: .head_sha, status, conclusion}'
+done > ../runs.txt
 jq -r .id ../runs.txt | while read -r id; do
   gh api --paginate "repos/{owner}/{repo}/actions/runs/$id/jobs?filter=all&per_page=100" --jq '.jobs[] | {workflow: .workflow_name, name, run: .run_id, attempt: .run_attempt, commit: .head_sha, status, conclusion}'
 done > ../jobs.txt
@@ -244,7 +265,7 @@ export function read(root, commit, { github = null, items = null, sheet = null, 
   const expected = GATES.flatMap((f) => jobNames(file(`.github/workflows/${f}`)));
   return [
     { title: "Commit", points: source.length ? source : [point(OK, `clean, on main, packages of the lockfile`)] },
-    { title: `Gates on GitHub${github?.read ? `, read ${github.read}` : ""}`, points: readGates(expected, github, commit) },
+    { title: `Gates on GitHub${github?.read ? `, read ${github.read}` : ""}`, points: readGates(expected, github, commit, mergedHead(root, commit)) },
     { title: "Conditions: tasks", points: readItems(items) },
     { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), (hash) => onlyTableSince(root, hash, commit)) },
     { title: "Switches and their values", points: readSwitches(root, sheet, commit) },
@@ -264,7 +285,8 @@ export function verdict(parts, candidate) {
 function main([mode, commit, ...rest]) {
   const usage = () => (console.error("usage: node scripts/ops/last-reading.mjs ask <40 characters> | read <40 characters> [--github <file>] [--items <file>] [--sheet <file>] [--candidate]"), 2);
   if (!/^[0-9a-f]{40}$/.test(commit ?? "")) return usage();
-  if (mode === "ask" && !rest.length) return console.log(ASK(commit)), 0;
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  if (mode === "ask" && !rest.length) return console.log(ASK(commit, mergedHead(root, commit))), 0;
   if (mode !== "read") return usage();
   const given = {};
   while (rest.length) {
@@ -273,7 +295,6 @@ function main([mode, commit, ...rest]) {
     else if (["--github", "--items", "--sheet"].includes(key) && existsSync(rest[0] ?? "") && !(key.slice(2) in given)) given[key.slice(2)] = readFileSync(rest.shift(), "utf8");
     else return usage();
   }
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   let github = null;
   try { if (given.github !== undefined) github = JSON.parse(given.github); } catch { github = { commit: null }; }

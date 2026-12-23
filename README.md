@@ -4,7 +4,7 @@
 
 **[yulalab.com](https://yulalab.com)** · The public marketing and showcase site for Yula Lab — an independent product lab designing AI-native, data-driven products that simplify everyday life.
 
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61dafb?logo=react)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript)](https://www.typescriptlang.org)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss)](https://tailwindcss.com)
@@ -16,9 +16,9 @@
 
 ## What this is
 
-A public product-lab site with an interactive portfolio, product pages, support and privacy information. The current public contact flow uses email links. Optional lead intake, data-request verification, attribution and mail/retention handlers also exist in the source; their runtime configuration is separate from the public pages.
+A public product-lab site with an interactive portfolio, product pages, support and privacy information. Contact by email link is always there; the contact and request forms, data-request verification, attribution and the mail and retention handlers are in the source behind server-side switches, and their runtime configuration is separate from the public pages.
 
-Project pages are fully static (no revalidation; `scripts/verify-render-mode.mjs` fails the build on any ISR route). Time-limited claims are withheld at export time by their `expiresAt` date, so a lapse needs a re-export, a new build and a deploy. Both expiry clocks, the first check day and the renewal rule: [`docs/operations/registry-expiry.md`](docs/operations/registry-expiry.md). API handlers and the standalone verification page are dynamic Node routes. `next-intl` supports `tr,en,es-419,pt-BR,de,fr,ja,ar,it,ko,id,pl,hi,zh-Hans` with `as-needed` locale prefixes (Turkish at the root). The public interface and verification page use these 14 languages; lead/mail/event contracts remain TR/EN. Other interface languages show the localized email alternative. Appearance offers light, dark and system settings, stored per origin as `yula.appearance.v1`; no account or cross-domain synchronization is implied.
+Project pages are fully static (no revalidation; `scripts/verify-render-mode.mjs` fails the build on any ISR route). Time-limited claims are withheld at export time by their `expiresAt` date, so a lapse needs a re-export, a new build and a deploy. Both expiry clocks, the first check day and the renewal rule: [`docs/operations/registry-expiry.md`](docs/operations/registry-expiry.md). API handlers and the standalone verification page are dynamic Node routes. `next-intl` supports `tr,en,es-419,pt-BR,de,fr,ja,ar,it,ko,id,pl,hi,zh-Hans` with `as-needed` locale prefixes (Turkish at the root). The public interface and verification page use these 14 languages; the forms open in all of them too, while a request is recorded and answered in Turkish or English ([`display-and-process-language.md`](docs/operations/display-and-process-language.md)). With intake switched off the pages show the email address instead. Appearance offers light, dark and system settings, stored per origin as `yula.appearance.v1`; no account or cross-domain synchronization is implied.
 
 ## The ventures we showcase
 
@@ -36,7 +36,7 @@ Seven products are listed on the site; the table below is written from the regis
 | `choreia` | Choreia | Solo Dance Practice | In research |  |  |
 <!-- registry-rows:end -->
 
-Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/projects/) and rendered through [`ProductPage`](./src/components/projects/ProductPage.tsx). The homepage is a 2D showcase by default. The 3D experience scene ([`YulaExperience`](./src/components/experience/YulaExperience.tsx)) is compiled in only when the build sets `NEXT_PUBLIC_W8_EXPERIENCE=1` (only the value `1` enables it; unset means off), so the production build does not load any of its code. Public claim dates and publication evidence live in [`public-registry.ts`](./src/data/public-registry.ts); a registry entry is not proof of another product's authenticated runtime or legal rights.
+Each project is configured in [`src/data/projects/<slug>.ts`](./src/data/projects/) and rendered through [`ProductPage`](./src/components/projects/ProductPage.tsx). The homepage is a 2D showcase by default. The 3D experience scene ([`YulaExperience`](./src/components/experience/YulaExperience.tsx)) is compiled in only when the build sets `NEXT_PUBLIC_W8_EXPERIENCE=1` (only the value `1` enables it; unset means off), so a build without it does not load any of its code. The Cloudflare production profile refuses a build without the scene ([`production-profile.md`](docs/operations/production-profile.md)). Public claim dates and publication evidence live in [`public-registry.ts`](./src/data/public-registry.ts); a registry entry is not proof of another product's authenticated runtime or legal rights.
 
 ## Tech stack
 
@@ -95,7 +95,7 @@ pnpm audit --prod --audit-level high
 ```
 
 End-to-end tests run in two modes, each against its own build. The **production mode** (project `production`) runs on a build
-with `NEXT_PUBLIC_W8_EXPERIENCE` unset (the shipped 2D homepage) and is the release gate. The **3D experience regression mode**
+with `NEXT_PUBLIC_W8_EXPERIENCE` unset (the default 2D homepage) and is a required job. The **3D experience regression mode**
 (project `w8-regression`) runs on a build made with `NEXT_PUBLIC_W8_EXPERIENCE=1`:
 
 ```bash
@@ -254,7 +254,7 @@ than retaining the removed CLI's IPX server.
 
 Before any branch push or PR, inspect every connected provider and GitHub
 workflow trigger. The current repository runs GitHub Actions on pull requests
-and has no Vercel commit status; a free Netlify preview does not establish that
+and on every push to `main`, and has no Vercel commit status; a free Netlify preview does not establish that
 these other listeners are free or authorized. Do not publish production until
 the exact candidate, independent review, dependency gates, provider package
 proof and live TR/EN routes, API behavior, headers and CSP are accepted.

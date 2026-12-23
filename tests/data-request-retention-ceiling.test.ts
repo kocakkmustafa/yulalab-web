@@ -102,7 +102,7 @@ describe("the 90 days in the database", () => {
 describe("the 90 days in the runbooks", () => {
   it.each([
     ["docs/operations/backup-restore.md", "Prerequisites: YENI-38", [DAYS]],
-    ["docs/operations/acceptance-2.0.md", "WEB-206/WEB-205", [DAYS]],
+    ["docs/operations/acceptance-2.0.md", "| Account deletion end to end", [DAYS]],
     ["docs/operations/runbook.md", "0. Önkoşul: migration sırası kanonik", [30, DAYS]],
   ])("%s: %s", (file, marker, expected) => {
     expect(dayNumbers(line(file, marker))).toEqual(expected);
