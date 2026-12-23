@@ -21,7 +21,7 @@ node --import tsx scripts/cloudflare-boundary.mjs --remote https://<preview host
 
 | Group | Rows | Proves |
 | --- | --- | --- |
-| page | every public page in 14 languages | status 200, `lang`, `dir`, canonical, 14 counterparts and `x-default`, title and description, share title, text and picture (absolute, our host), one main heading, the text in the first HTML without script, in the right writing, no part in another language (up to a tenth of the sentences is let through), nothing loaded from another host, cache rule |
+| page | every public page in 14 languages | status 200, `lang`, `dir`, canonical, 14 counterparts and `x-default`, title and description, on a shared link the page's own title and text (the home page: those of the site; a product: its name with its short line), language, kind and name of the site, and the picture (absolute, our host), one main heading, the text in the first HTML without script, in the right writing, no part in another language (up to a tenth of the sentences is let through), nothing loaded from another host, cache rule |
 | part | every script, style, font, icon and picture the pages name | 200, the right type, not empty: a page whose script is missing is dead |
 | picture | every share picture | 200, PNG, 1200 × 630, not empty |
 | links | `/links` and `/<language>/links`, the way back from the links site | target with the right `?lang=`, no open redirect; a visitor who comes back lands in the chosen language |

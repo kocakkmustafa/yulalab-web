@@ -8,6 +8,7 @@ import { IMAGE_DIMENSIONS } from "@/data/image-dimensions";
 import { getProjectBySlug } from "@/data/projects";
 import { publicRegistry } from "@/data/public-registry";
 import { localized } from "@/lib/localized";
+import { siteDate } from "@/lib/public-registry";
 import { FallbackScope } from "@/components/prototype/FallbackScope";
 import { LocalizedText } from "@/components/prototype/LocalizedText";
 import { copyFor } from "@/components/prototype/copy";
@@ -40,7 +41,7 @@ export default async function PrototypeProductPage({
   const badge = badgeKindFor(record.lifecycle);
   const shipped = badge === "live" || badge === "beta";
   const access = accessFor(record, project);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = siteDate(new Date());
   const stale = staleClaimCount(record, today);
   const screenshots = record.screenshots;
   const vision = localized(project.vision, locale);

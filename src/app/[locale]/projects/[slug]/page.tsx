@@ -9,6 +9,7 @@ import { ProductPage } from "@/components/projects/ProductPage";
 import { routing } from "@/i18n/routing";
 import { notFoundMetadata } from "@/lib/not-found-metadata";
 import type { Locale } from "@/lib/types";
+import { withShareCard } from "@/lib/share-card";
 
 type PageProps = {
   params: Promise<{ locale: string; slug: string }>;
@@ -28,7 +29,7 @@ export async function generateMetadata({
   const project = getProjectBySlug(slug);
   const lang = locale as Locale;
   if (!project) return notFoundMetadata(lang);
-  return {
+  return withShareCard(locale, {
     title: project.name,
     // 120–160 characters from the product's own description (WEB-025); the tagline alone was <50.
     description: metaDescription(localized(project.description, lang), [
@@ -39,20 +40,11 @@ export async function generateMetadata({
       canonical: locale === "tr" ? `/projects/${slug}` : `/${locale}/projects/${slug}`,
       languages: localeAlternates(`/projects/${slug}`),
     },
-    openGraph: {
-      title: `${project.name} — ${localized(project.tagline, lang)}`,
-      description: localized(project.description, lang),
-      images: [
-        { url: `/og/projects/${slug}.png`, width: 1200, height: 630 },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${project.name} — ${localized(project.tagline, lang)}`,
-      description: localized(project.description, lang),
-      images: [`/og/projects/${slug}.png`],
-    },
-  };
+  }, {
+    title: `${project.name} — ${localized(project.tagline, lang)}`,
+    description: localized(project.description, lang),
+    image: `/og/projects/${slug}.png`,
+  });
 }
 
 export default async function ProjectPage({ params }: PageProps) {

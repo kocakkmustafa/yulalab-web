@@ -14,6 +14,7 @@ import { company } from "@/data/company";
 import { publicRegistry } from "@/data/public-registry";
 import type { Locale, ProjectConfig } from "@/lib/types";
 import { GlassSheen } from "@/components/common/GlassSheen";
+import { withShareCard } from "@/lib/share-card";
 
 /** Computed from the product data: what you can use today (live + beta) and what is in research. */
 function introCounts() {
@@ -28,14 +29,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "projectsIndex" });
-  return {
+  return withShareCard(locale, {
     title: t("title"),
     description: t("intro", introCounts()),
     alternates: {
       canonical: locale === "tr" ? "/projects" : `/${locale}/projects`,
       languages: localeAlternates("/projects"),
     },
-  };
+  });
 }
 
 export default async function ProjectsIndexPage({
