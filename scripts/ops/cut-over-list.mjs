@@ -135,6 +135,6 @@ export const FOR_A_PERSON = Object.freeze([
   "whether a secret holds the RIGHT value: only the read-back of cut-over.md shows it",
   "whether the sheet was filled in from the panels today",
   "automatic deletion is off: from the first form record on, the published periods need it or a run by hand (first after a day: counters of the request limit; after 30 days: data requests, sending queue)",
-  "the approval of the privacy text by the founder, the legal reader and the readers of each language",
+  "the approval of the privacy text by the founder and the readers of each language",
   "database: migrations, rights and backup",
 ]);
