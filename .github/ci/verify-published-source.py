@@ -684,12 +684,14 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (1573d846… → 678ceb05…, `shasum -a 256`); not a founder or legal approval.
     # Batch 82: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     "src/app/globals.css": "7897302d8d913e27924b52066b7b2bb08c3fcf15d06bb9b1db718ee673744d48",
-    "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
+    # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
+    "src/components/experience/Experience.module.css": "33ef6aa336ab70548e6f01e80352cf3c55bce45165b73d07cd309e255d176579",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
     # YL-016 (2026-12-21, kurucu izni 20:44, yalniz bu dosya): Next 16 hash hedefine odak vermiyor; menudeki ayni-sayfa baglantisi hedefe odak verir, Escape/kapatma menu dugmesine doner (3b07024e… → f1bc5325…, `shasum -a 256`); degistirici tuslu tiklama hedefe odak vermez.
     # YL-043 (2026-12-22, founder decision of 21:25, question 17 a): the menu line and the main link of the opening take the keyboard focus to their section; no visible change (f1bc5325… → e73e7d87…, `shasum -a 256`).
-    "src/components/experience/ExperienceOverlay.tsx": "e73e7d87493023b8c39f2de3fd1db4f6a5a6a0bda3ce223d3f08d0f677f0e455",
+    # YL-043 (2026-12-23, Yulalab item brief): the overlay asks what ground its text stands on; founder approval it is NOT (e73e7d87… → 425603ea…, `shasum -a 256`).
+    "src/components/experience/ExperienceOverlay.tsx": "425603eaa07b2346116a3ce03cbfe230c62b27cf9ad6d61073b71346c7f8b397",
     # YL-098 (2026-12-23, Yulalab item brief, question 17 b): the mouse effect fades out with the opening and stops computing after it (2e5e01b2… → 970fd8dc…, `shasum -a 256`).
     "src/components/experience/ExperienceWorld.tsx": "970fd8dc05852d7ac812e91aa6deb5045c8331f430592bb8ebc00ad1d95a0684",
     # YL-018d (2026-12-22, founder decision 1 of 10:31, only the menu focus of the 3D journey): the three section anchors of the menu take focus (tabIndex -1) and carry the section's existing menu name; no visible change (0ce24edf… → 4df085d2…, `shasum -a 256`).
@@ -701,7 +703,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (a43b2c49… → 64f5c31a…, `shasum -a 256`); not a founder or legal approval.
     # Batch 82: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
     "src/components/experience/YulaExperience.tsx": "41956d144f84ab3043897416d09992a672c448cbe5f6e36b358bf8dad972a050",
-    "src/components/experience/theme.ts": "b705f898b5bffada6b08850b55ae0f5bbd539d4b31030bdaefc6730120e8b8bc",
+    # YL-043 (2026-12-23, Yulalab item brief): resolveOverlaySurface: light or dark ground by stage and moment; founder approval it is NOT (b705f898… → 13b90d58…, `shasum -a 256`).
+    "src/components/experience/theme.ts": "13b90d5835833067feb09e9a66c9457d484788364118b6a9b0504d3b2dacdb6a",
     # YL-043 (2026-12-22, Yulalab item brief): the doors panel stands on its button's side in Arabic, the navigation has a name, the scrolled header is 60 % instead of 50 % opaque (its text over a light picture); founder approval it is NOT (9ff6f02f… → 888afafa…, `shasum -a 256`).
     "src/components/layout/Header.tsx": "888afafa07078e7e0a4f14d6ce8bf1c8a57d6cbe193653f2f074acb2a3d831d4",
     # YL-029b (2026-12-22, Yulalab item brief): the stat value is formatted by formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat (same options, same output) (1f044347… → d387b216…, `shasum -a 256`); founder approval it is NOT.

@@ -1,12 +1,12 @@
 # The 3D build for everyone
 
 How the build with the 3D opening (`NEXT_PUBLIC_W8_EXPERIENCE=1`) is checked for keyboard, screen reader, Arabic, the
-three themes, reduced motion and zoom (YL-043). The checks are the six files `e2e/experience-everyone-*.spec.ts` with
-`e2e/helpers/everyone.ts` and `e2e/helpers/everyone-scene.ts`; every `experience*` spec runs in the CI job "W8 regression e2e shard".
+three themes, reduced motion and zoom (YL-043). The checks are the eight files `e2e/experience-everyone-*.spec.ts` with
+`e2e/helpers/everyone.ts` and `e2e/helpers/everyone-scene*.ts`; every `experience*` spec runs in the CI job "W8 regression e2e shard".
 
 Pages: home, one product page, one legal page, contact. Widths: phone (390 px) and desktop (1280 px). The theme "system"
 ends in one of the two drawn themes; home shows that it does, the pages are measured in the dark and the light theme.
-Contrast is not measured yet in two places: over the 3D scene, and on home at the phone width.
+Contrast over the 3D scene and on home at the phone width has its own file.
 
 ## What the checks read
 
@@ -18,6 +18,7 @@ Contrast is not measured yet in two places: over the 3D scene, and on home at th
 | `…-tree` | the browser's accessibility tree in Turkish, English and Arabic | every control has a name, main and footer (and the site header) are there once, navigations are named, headings leave out no level and are the ones on the screen, the picture is decoration |
 | `…-contrast` | a picture of the window without its text, then the text colour over each pixel behind each line | 95 % of those pixels reach 4.5:1, or 3:1 for large text. Text of controls and fields included; other text marked as decoration, text for screen readers only, disabled controls and closed menus not |
 | `…-scene`, `…-scene-phone` | the scene at each of its moments: accessibility tree and the walk with Tab in one visit | the same rules as above; the tree has every heading on the screen and no other |
+| `…-scene-contrast`, `…-scene-contrast-phone` | each moment of the scene in both drawn themes and widths, home at the phone width, focus marks over the product wall | the same rules as `…-contrast` and `…-keyboard` |
 | `…-reflow-motion` | 320 px and 200 % zoom | nothing scrolls sideways, no text is cut off |
 | `…-reflow-motion` | reduced motion | no CSS animation or transition runs, the same headings and links as with motion, no text waits for an entrance |
 
@@ -86,4 +87,4 @@ purpose must also be out of the tab order; the walk reports it otherwise.
 - The moving scene on a phone's own graphics chip, and the browser's own zoom gesture.
 - Movement made by script: the checks see CSS animations and transitions only. That reduced motion gives the linear page
   instead of the scene is in `e2e/a11y-keyboard-320.spec.ts`.
-- How strong text and focus marks are over the 3D scene, and between its moments.
+- Contrast is read at the listed moments of the scene, not at every scroll position between them.
