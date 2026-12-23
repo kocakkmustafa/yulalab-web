@@ -11,14 +11,17 @@ const SIZES = [
   { name: "200 % zoom", viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 },
 ] as const;
 
-/** Text cut off by its own box, or standing outside the window. */
+/**
+ * Text cut off by its own box, or standing outside the window. A box of one pixel that hides what stands out is text for
+ * screen readers only (`.sr-only` and the same rule under other names): nobody sees it, so nothing of it is missing.
+ */
 const cutOff = (page: Page) => page.evaluate(() => {
   const found = new Set<string>();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent?.trim();
     const el = node.parentElement;
-    if (!text || !el || el.closest("script, style, noscript, select, [aria-hidden='true'], [inert], .sr-only, .skip-link")) continue;
+    if (!text || !el || el.closest("script, style, noscript, select, [aria-hidden='true'], [inert], .skip-link")) continue;
     if (!el.checkVisibility({ visibilityProperty: true })) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -28,8 +31,11 @@ const cutOff = (page: Page) => page.evaluate(() => {
     let right = innerWidth;
     let [top, bottom] = [-Infinity, Infinity];
     let scrolls = false;
+    let spokenOnly = false;
     for (let up: HTMLElement | null = el; up && up !== document.body; up = up.parentElement) {
       const style = getComputedStyle(up);
+      const own = up.getBoundingClientRect();
+      if (own.width <= 1 && own.height <= 1 && style.overflowX !== "visible") spokenOnly = true;
       if (["auto", "scroll"].some((value) => value === style.overflowX || value === style.overflowY)) scrolls = true; // a table or code box with its own scroll bar
       if (["hidden", "clip"].includes(style.overflowX) && !scrolls) {
         const r = up.getBoundingClientRect();
@@ -42,6 +48,7 @@ const cutOff = (page: Page) => page.evaluate(() => {
         bottom = Math.min(bottom, r.bottom);
       }
     }
+    if (spokenOnly) continue;
     // Up and down a line may stand out by its own leading: a quarter of the font size.
     const lead = parseFloat(getComputedStyle(el).fontSize) / 4 + 2;
     if (!scrolls && (box.left < left - 2 || box.right > right + 2 || box.top < top - lead || box.bottom > bottom + lead)) found.add(text.slice(0, 60));

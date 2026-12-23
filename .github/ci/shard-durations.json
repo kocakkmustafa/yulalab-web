@@ -1,5 +1,5 @@
 {
- "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks.",
+ "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks. The experience-everyone files (YL-043) are from run 51189030707 (2026-12-23), without the cases that left the files after it.",
  "projects": {
   "mobile": {
    "mean_seconds_per_test": 1.51,
@@ -353,6 +353,26 @@
     "experience-continuity.spec.ts": {
      "tests": 2,
      "seconds": 2.5
+    },
+    "experience-everyone-contrast.spec.ts": {
+     "tests": 16,
+     "seconds": 70.0
+    },
+    "experience-everyone-keyboard.spec.ts": {
+     "tests": 49,
+     "seconds": 335.4
+    },
+    "experience-everyone-reflow-motion.spec.ts": {
+     "tests": 28,
+     "seconds": 16.5
+    },
+    "experience-everyone-scene.spec.ts": {
+     "tests": 24,
+     "seconds": 322.0
+    },
+    "experience-everyone-tree.spec.ts": {
+     "tests": 24,
+     "seconds": 11.5
     },
     "experience-first-view.spec.ts": {
      "tests": 12,

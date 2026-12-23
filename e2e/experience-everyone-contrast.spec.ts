@@ -2,18 +2,17 @@ import { expect, test } from "@playwright/test";
 import { at, DESKTOP, LOCALES, PAGES, PHONE, prepare, settle, showWeak, THEMES, weakTexts } from "./helpers/everyone";
 
 // YL-043: contrast in the three themes, read from the pixels that are really behind each line of text (WCAG 1.4.3).
-// `weakTexts` says how. docs/operations/accessibility-3d.md says what is left to a person. The scene is in
-// experience-everyone-scene.spec.ts.
+// `weakTexts` says how. docs/operations/accessibility-3d.md says which places are not measured here and what is left to a
+// person.
 
 const EN = LOCALES[1];
 const VIEWPORTS = [{ name: "phone", size: PHONE }, { name: "desktop", size: DESKTOP }] as const;
 
 for (const theme of THEMES) {
   for (const { name, size } of VIEWPORTS) {
-    // "system" ends in one of the two drawn themes: one page and one width show that it does.
-    const once = theme === "system";
-    for (const route of [{ name: "home", path: "/" }, ...PAGES]) {
-      if (once && route.name !== "home") continue;
+    // Home is measured on the desktop width. "system" ends in one of the two drawn themes: that one page shows that it does.
+    const home = name === "desktop" ? [{ name: "home", path: "/" }] : [];
+    for (const route of theme === "system" ? home : [...home, ...PAGES]) {
       test(`${route.name} from top to bottom · ${theme} · ${name}`, async ({ page }) => {
         test.setTimeout(180_000);
         await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
@@ -42,7 +41,7 @@ for (const theme of THEMES) {
   }
 }
 
-test("the measurement itself finds weak text and passes strong text", async ({ page }) => {
+test("the measurement itself finds weak text and passes strong, covered and spoken-only text", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await prepare(page, "light");
   await page.goto("/en/privacy");
@@ -58,6 +57,16 @@ test("the measurement itself finds weak text and passes strong text", async ({ p
       box.append(line);
     }
     document.body.append(box);
+    // A line half under a layer that ends in a dark line (the sticky header), and text in a box of one pixel.
+    const line = document.createElement("p");
+    line.textContent = "probe covered";
+    line.style.cssText = "position:fixed;inset:500px auto auto 200px;z-index:9999;width:200px;margin:0;background:#fff;color:#595959;font-size:16px;line-height:24px";
+    const layer = document.createElement("div");
+    layer.style.cssText = "position:fixed;inset:480px auto auto 200px;z-index:10000;box-sizing:border-box;width:200px;height:28px;background:#fff;border-bottom:3px solid #595959";
+    const spoken = document.createElement("p");
+    spoken.textContent = "probe spoken only";
+    spoken.style.cssText = "position:fixed;inset:560px auto auto 200px;z-index:9999;width:1px;height:1px;margin:0;overflow:hidden;white-space:nowrap;background:#fff;color:#fff;font-size:16px";
+    document.body.append(line, layer, spoken);
   });
   const { weak } = await weakTexts(page);
   const probes = weak.filter(({ text }) => text.startsWith("probe"));

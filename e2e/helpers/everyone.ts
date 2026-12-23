@@ -29,14 +29,15 @@ export const DESKTOP = { width: 1280, height: 800 };
 
 /**
  * One moment of each stage that shows text (the crossing between proof and mission has none), where the stage and its
- * card are fully drawn. The runner's software renderer draws it.
+ * card are fully drawn. The runner's software renderer draws it. Proof has two panels, one after the other: its middle is
+ * the change between them, so the middle of the first panel is taken. Vision is taken before its room turns dark again.
  */
 export const SCENE_MOMENTS = [
   { stage: "hero", progress: 0 },
   { stage: "portfolio", progress: 0.235 },
-  { stage: "proof", progress: 0.5375 },
+  { stage: "proof", progress: 0.5225 },
   { stage: "mission", progress: 0.72 },
-  { stage: "vision", progress: 0.8 },
+  { stage: "vision", progress: 0.783 },
   { stage: "values", progress: 0.885 },
   { stage: "stella", progress: 0.935 },
   { stage: "closing", progress: 0.995 },
@@ -408,6 +409,8 @@ export const showWeak = (weak: Weak[]) => weak.map(({ text, ratio, needs, size }
  * Every shown text against the pixels that are really behind it: one picture of the window with all text made
  * transparent, then the text colour (with its opacity) laid over each pixel under each line. The value is the one that
  * 95 % of the pixels under the text reach, so a single line of the grid behind a letter does not decide.
+ * Two kinds of text are not on the screen and not measured: text for screen readers in a box of one pixel, and the part
+ * of a line that lies under a layer (the sticky header with the line at its lower edge).
  * Large text (24 px, or 18.66 px bold) needs 3, other text 4.5 (WCAG 1.4.3).
  */
 export async function weakTexts(page: Page, within?: string): Promise<{ measured: number; inside: number; weak: Weak[] }> {
@@ -425,6 +428,20 @@ export async function weakTexts(page: Page, within?: string): Promise<{ measured
     const layers = new CSSStyleSheet();
     layers.replaceSync("*{pointer-events:auto!important}");
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, layers];
+    const spokenOnly = (el: Element) => {
+      for (let up: Element | null = el; up; up = up.parentElement) {
+        const r = up.getBoundingClientRect();
+        if (r.width <= 1 && r.height <= 1 && getComputedStyle(up).overflowX !== "visible") return true;
+      }
+      return false;
+    };
+    const covered = (el: Element, x: number, y: number) => {
+      for (const over of document.elementsFromPoint(x, y)) {
+        if (el.contains(over) || over.contains(el)) return false;
+        if (rgba(getComputedStyle(over).backgroundColor)[3]! > 0.5) return true;
+      }
+      return false;
+    };
     const found: { text: string; color: number[]; needs: number; size: string; rects: number[][]; inside: boolean }[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const shown: { text: string; el: Element; rects: DOMRect[] }[] = [];
@@ -443,21 +460,27 @@ export async function weakTexts(page: Page, within?: string): Promise<{ measured
       if (!text || el.closest("script, style, noscript, option, [inert], [disabled]")) continue;
       // Hidden from a screen reader and not on a control: decoration.
       if (el.closest("[aria-hidden='true']") && !el.closest("a, button, label, summary")) continue;
-      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || spokenOnly(el)) continue;
       const style = getComputedStyle(el);
       let opacity = 1;
       for (let up: Element | null = el; up; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
       const rects = boxes
         .filter((r) => r.width > 2 && r.height > 2 && r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)
         // Only where this text is on top: a line under the sticky header is not read there.
-        .filter((r) => {
-          for (const over of document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2)) {
-            if (el.contains(over) || over.contains(el)) return true;
-            if (rgba(getComputedStyle(over).backgroundColor)[3]! > 0.5) return false;
-          }
-          return true;
+        .filter((r) => !covered(el, r.x + r.width / 2, r.y + r.height / 2))
+        // Of a line half under it, the part that shows: rows of pixels are taken off as far as the layer reaches, and
+        // one more, because a layer can end between two rows.
+        .map((r) => {
+          const x = r.x + r.width / 2;
+          let [top, bottom] = [Math.floor(r.y), Math.floor(r.y) + Math.floor(r.height)];
+          const [first, last] = [top, bottom];
+          while (top < bottom && covered(el, x, top + 0.5)) top += 1;
+          while (bottom > top && covered(el, x, bottom - 0.5)) bottom -= 1;
+          if (top > first) top += 1;
+          if (bottom < last) bottom -= 1;
+          return [r.x, top, r.width, bottom - top];
         })
-        .map((r) => [r.x, r.y, r.width, r.height]);
+        .filter(([, , , height]) => height! > 2);
       if (!rects.length) continue;
       const px = parseFloat(style.fontSize);
       const color = rgba(style.color);
