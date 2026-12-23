@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { createElement, type AnchorHTMLAttributes, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import LandingPage from "@/app/[locale]/page";
@@ -314,4 +315,17 @@ describe("a choice in the menu", () => {
     expect(await scrollTo(journey, 0.3)).toBe("portfolio");
     expect(status.textContent).toBe(copy.instruments.works);
   });
+});
+
+it("without scripts a second skip link leads past the header of the opening", async () => {
+  const { tree } = await pageOf("en");
+  const page = new DOMParser().parseFromString(renderToString(tree), "text/html");
+  const link = page.querySelector<HTMLAnchorElement>("noscript .skip-link")!;
+  const target = page.querySelector(link.getAttribute("href")!)!;
+  const header = page.querySelector("header")!;
+  expect(link.textContent).toBe(en.header.skipToContent);
+  expect(link.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(header.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(target.getAttribute("tabindex")).toBe("-1");
+  expect(link.closest("noscript")!.parentElement!.closest("noscript")).toBeNull();
 });

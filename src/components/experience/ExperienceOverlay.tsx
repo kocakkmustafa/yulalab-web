@@ -276,7 +276,7 @@ export function AfterHeader({ copy, onLinearView }: Pick<ExperienceHeaderProps, 
   }, []);
 
   return (
-    <div ref={content} tabIndex={-1} className={styles.afterHeader}>
+    <div ref={content} id="experience-content" tabIndex={-1} className={styles.afterHeader}>
       {onLinearView ? (
         <button type="button" className={styles.plainPage} onClick={onLinearView}>{copy.ui.plainPage}</button>
       ) : null}
