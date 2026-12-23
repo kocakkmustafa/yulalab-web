@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/candidate.e2e.ts",
   "publishedSha256": null,
-  "candidateSha256": "09d0654d1c49d56c9ce30e852907d565c255a134268cb99988161c0549ee5a5d",
+  "candidateSha256": "ed10418b1e49d6deaa0d0a43e8d0f779df3be7d1da5473dcb45f56c2ecab6a2b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 54: joined on main 6430330b"
+  "reason": "YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 54: joined on main 6430330b YL-043e: small things of the 3D opening, one commit each; waits for the founder's answer"
 }
