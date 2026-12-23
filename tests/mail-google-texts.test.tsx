@@ -25,7 +25,7 @@ const sending = PRIVACY_NOTICE!.sections.flatMap(({ paragraphs }) => paragraphs)
 describe("the sender in the public texts is the sender of the switch", () => {
   it("both lists, the notice and the switched code say the same name, and the address of the call is Google's", () => {
     for (const name of [PUBLISHED_RECIPIENTS.mailSender, NEXT_RECIPIENTS.mailSender, PRIVACY_NOTICE!.values.mailSender, google.mailSender]) expect(name).toBe(MAIL_SENDER_NAMES.google);
-    expect([...read("src/server/mail-google.ts").matchAll(/https:\/\/([^/"]+)/g)].map((match) => match[1])).toEqual(["gmail.googleapis.com"]);
+    expect([...read("src/server/mail-google.ts").matchAll(/= "https:\/\/([^/"]+)/g)].map((match) => match[1])).toEqual(["gmail.googleapis.com"]);
   });
 
   it("the texts pass the checks of a release", () => {

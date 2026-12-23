@@ -400,7 +400,7 @@ describe("the note to ourselves", () => {
 
   it("the summary carries its sentence, one part per line", () => {
     const { subject, text } = ownText(lead({ digest: true, count: "3", intent: "3 mesaj bekliyor · bütçe dolu" }));
-    expect(subject).toBe("İletişim mesajları: toplu bildirim");
+    expect(subject).toBe("Siteden toplu bildirim");
     expect(text).toBe("3 mesaj bekliyor\nbütçe dolu\n\nYula Lab\n");
   });
 

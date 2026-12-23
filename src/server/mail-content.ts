@@ -61,14 +61,14 @@ function leadNote(message: MailMessage, values: Record<string, string>): OwnText
   const [receiptId, route, intent] = [values.receiptId, values.route, values.intent].map(oneLine);
   if (message.data.digest === true) {
     return {
-      subject: "İletişim mesajları: toplu bildirim",
+      subject: "Siteden toplu bildirim",
       text: [intent.replaceAll(" · ", "\n"), "Yula Lab"].join("\n\n") + "\n",
     };
   }
   return {
     subject: `Yeni iletişim mesajı: ${receiptId}`,
     text: [
-      "Siteden yeni bir mesaj geldi. Mesaj, ad ve adres bu postada bilerek yok; kayıtta referans numarasının yanındadır.",
+      "Siteden yeni bir mesaj geldi. Ad, e-posta adresi ve mesaj bu postada bilerek yok; kayıtta referans numarasının yanındadır.",
       [`Referans: ${receiptId}`, `Etiket: ${route}`, `Konu: ${intent.replaceAll(" · ", "\n")}`].join("\n"),
       "Yula Lab",
     ].join("\n\n") + "\n",

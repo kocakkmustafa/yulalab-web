@@ -163,7 +163,7 @@ describe("a mail that Google accepts", () => {
     await lead(3, true);
     expect(await drain()).toMatchObject({ status: 200, delivered: 3, digests: 1, missingConfig: [] });
     expect(google.sent.map(({ subject }) => subject).sort())
-      .toEqual(["Yeni iletişim mesajı: YL-TEST", "Yeni iletişim mesajı: YL-TEST", "İletişim mesajları: toplu bildirim"].sort());
+      .toEqual(["Yeni iletişim mesajı: YL-TEST", "Yeni iletişim mesajı: YL-TEST", "Siteden toplu bildirim"].sort());
     for (const { to, text } of google.sent) {
       expect(to).toBe(APPROVED_MAIL_IDENTITY.internalAddress);
       for (const hidden of [PERSON, "Hello", "Ada"]) expect(text).not.toContain(hidden);
