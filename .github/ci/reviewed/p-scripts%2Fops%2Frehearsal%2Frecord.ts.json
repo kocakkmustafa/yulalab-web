@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/rehearsal/record.ts",
   "publishedSha256": null,
-  "candidateSha256": "359eddc2f671fd31ccac2ba9e318a5865c74768600e6b8a4ba7c58842e96e233",
+  "candidateSha256": "19a9fcb5cf1279eb0681735bb3a68065ef33d02aa1f7aa2f579d65268ac37cc7",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-080: the opening rehearsal, a tool for this computer and the runner; made-up people only"
+  "reason": "YL-080: the opening rehearsal, a tool for this computer and the runner; made-up people only the counted messages, the arriving page and stray mails are read too"
 }
