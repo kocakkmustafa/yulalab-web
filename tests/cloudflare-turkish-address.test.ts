@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+// @ts-expect-error The existing jsdom runtime has no installed declarations; this Node-only harness adds no dependency.
 import { JSDOM } from "jsdom";
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
@@ -126,7 +127,7 @@ describe("the line", () => {
     const dom = new JSDOM(html, {
       url: "https://yulalab.com/privacy",
       runScripts: "dangerously",
-      beforeParse(window) {
+      beforeParse(window: Window) {
         Object.defineProperty(window.navigator, "languages", { value: languages });
         if (cookie) window.document.cookie = `NEXT_LOCALE=${cookie}`;
       },
