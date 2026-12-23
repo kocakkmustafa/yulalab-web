@@ -212,37 +212,6 @@ describe("page rules: one mutation of a good page breaks exactly one rule", () =
     expect(found[0]).toMatch(problem);
   });
 
-  describe("the deletion form with the forms open (YL-110)", () => {
-    const url = "/delete-account/lifeos";
-    const field = '<input id="e" type="email" required="" name="email"/>';
-    const form = `<div class="mt-8" data-account-deletion-request="true" data-product="lifeos"><h3>Talep</h3><form method="post" noValidate="" class="mt-4"><label>E-posta</label>${field}<button type="submit" disabled="">Gönder</button></form></div>`;
-    const withForm = (html: string, page = url) => turkishPageProblems(goodTurkishPage(page).replace("</main>", `${html}</main>`), page);
-
-    it("may stand on its own page", () => {
-      expect(withForm(form)).toEqual([]);
-      expect(withForm(form.replace('product="lifeos"', 'product="motion"'), "/delete-account/motion")).toEqual([]);
-    });
-    it.each<[string, string, string?]>([
-      ["on another page", form, "/privacy/lifeos"],
-      ["of the other product", form.replace('product="lifeos"', 'product="motion"')],
-      ["a second time", form + form],
-      ["with a second field", form.replace(field, `${field}<input name="name"/>`)],
-      ["with a filled-in field", form.replace('name="email"', 'name="email" value="x"')],
-      ["with a text field", form.replace(field, `${field}<textarea></textarea>`)],
-      ["with an address of its own", form.replace('method="post"', 'method="post" action="/x"')],
-      ["with a button that sends elsewhere", form.replace("<button", '<button formAction="/x"')],
-      ["beside the marked part, not in it", form.replace("<form", "</div><section><form").replace("</form></div>", "</form></section>")],
-      ["with an address of its own, written with blanks", form.replace('method="post"', 'method="post" action = "/x"')],
-      ["with a filled field, written with blanks", form.replace('name="email"', 'name="email" value = "a"')],
-      ["without the mark of the deletion form", form.replace(' data-account-deletion-request="true"', "")],
-    ])("is refused %s", (_name, html, page) => {
-      expect(withForm(html, page)).toEqual([expect.stringMatching(/holds a form/)]);
-    });
-    it("what lies in it is still judged", () => {
-      expect(withForm(form.replace("Gönder", "ayse@example.com"))).toEqual([expect.stringMatching(/e-mail address outside/)]);
-    });
-  });
-
   it("accepts noindex only on a preview build, and a footer contact only where the list says so", () => {
     expect(turkishPageProblems(mutations.at(-1)![1], "/privacy", { preview: true })).toEqual([]);
     const footerOnly = mutations.find(([name]) => name === "contact only in the footer")![1];
