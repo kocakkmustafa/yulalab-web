@@ -5,7 +5,7 @@ import path from "node:path";
 import { createIsolatedSchema, dropSchema } from "./helpers/attribution-db";
 import { drainOutbox } from "@/server/mail";
 import type { MailMessage, MailTransport } from "@/server/mail";
-import { MailProviderRejectionError } from "@/server/mail-sendgrid";
+import { MailProviderRejectionError } from "@/server/mail-provider";
 import {
   DATA_REQUEST_TOKEN_CURRENT_KEY_ID_ENV,
   DATA_REQUEST_TOKEN_CURRENT_SECRET_ENV,

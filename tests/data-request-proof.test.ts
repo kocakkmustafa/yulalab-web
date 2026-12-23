@@ -148,7 +148,9 @@ describe("what stays", () => {
     expect(fields.map((field) => field.name)).toEqual(["request_number", "closed_on", "result"]);
     expect(rows).toHaveLength(4);
     // Nothing of the person and nothing of staff, in no shape.
-    expect(JSON.stringify(rows)).not.toMatch(/ada|example|lifeos|staff|delete|[0-9a-f]{40}/i);
+    // The number is exactly the one of the request. It is random and can spell a name ("4a16-adab"), so the words are looked for beside it.
+    expect(rows.map((row) => row.request_number as string).sort()).toEqual([...ids].sort());
+    expect(JSON.stringify(rows.map((row) => ({ ...row, request_number: "" })))).not.toMatch(/ada|example|lifeos|staff|delete|[0-9a-f]{40}/i);
     expect(await proofs()).toEqual(REQUEST_RESULTS.map((result, i) => ({ request_number: ids[i], today: true, result })).sort((a, b) => (a.result < b.result ? -1 : 1)));
     // The request goes in its own time; the proof stays and leads to nothing.
     await db.admin.query("UPDATE data_requests SET created_at = now() - interval '31 days', purge_at = now() - interval '1 day'");

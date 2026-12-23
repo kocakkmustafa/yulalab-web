@@ -41,7 +41,7 @@ import {
   resolveMailIdentity,
 } from "@/server/mail-identity";
 import { BEGIN_BOUNDED, type LeaseTake, releaseDrainLease, renewDrainLease, takeDrainLease } from "@/server/mail-lease";
-import { MailProviderRejectionError } from "@/server/mail-sendgrid";
+import { MailProviderRejectionError } from "@/server/mail-provider";
 import {
   deliverableEventTypes,
   isDeliverable,
@@ -49,16 +49,18 @@ import {
 } from "@/server/mail-templates";
 import type {
   DrainResult,
+  MailEvent,
   MailTransport,
   QueuedMailType,
 } from "@/server/mail-types";
 import { isDataRequestProduct } from "@/server/data-requests";
-import { type MailEvent, staffNotice } from "@/server/staff-notice";
+import { staffNotice } from "@/server/staff-notice";
 
 /**
  * WEB-069 slice 2: this module is the public face of the outbox consumer. The
- * budgets, types, templates and SendGrid transport live in mail-budget.ts,
- * mail-types.ts, mail-templates.ts and mail-sendgrid.ts (moved unchanged);
+ * budgets, types, templates and the sender live in mail-budget.ts,
+ * mail-types.ts, mail-templates.ts and mail-provider.ts (every provider) with
+ * mail-sendgrid.ts (the present one);
  * every name callers import from "@/server/mail" is re-exported here with the
  * same signature. `drainOutbox` and `sendLeadDigest` stay in this file on
  * purpose: tests/mail.test.ts reads this file's source to guard that
@@ -70,12 +72,8 @@ export {
   DRAIN_TIME_BUDGET_MS,
   SEND_TIMEOUT_MS,
 } from "@/server/mail-budget";
-export {
-  MailProviderRejectionError,
-  mailTransport,
-  sendgridTransport,
-  unconfiguredTransport,
-} from "@/server/mail-sendgrid";
+export { MailProviderRejectionError, unconfiguredTransport } from "@/server/mail-provider";
+export { mailTransport, sendgridTransport } from "@/server/mail-sendgrid";
 export {
   dataRequestDeliveryMissingConfig,
   deliverableEventTypes,

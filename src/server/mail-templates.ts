@@ -7,6 +7,7 @@ import {
   mailIdentityDiagnosticCodes,
   resolveMailIdentity,
 } from "@/server/mail-identity";
+import { MAIL_PROVIDER_KEY_ENV, mailProviderKey } from "@/server/mail-provider";
 import type { OutboxEventType, QueuedMailType } from "@/server/mail-types";
 import { staffNotice } from "@/server/staff-notice";
 
@@ -83,7 +84,7 @@ export function missingTemplates(): string[] {
 
 export function dataRequestDeliveryMissingConfig(): string[] {
   const missing = dataRequestTokenKeyringMissing();
-  if (!process.env.SENDGRID_API_KEY?.trim()) missing.push("SENDGRID_API_KEY");
+  if (!mailProviderKey()) missing.push(MAIL_PROVIDER_KEY_ENV);
   const identity = resolveMailIdentity().transport;
   missing.push(...mailIdentityDiagnosticCodes(identity));
   missing.push(...missingTemplatesFor("data_request_verification"));
@@ -170,7 +171,7 @@ const TEMPLATE_LOCALES: Record<QueuedMailType, readonly ProcessLocale[]> = {
  * Template env vars this event type needs and does not have.
  *
  * Feeds `isDeliverable`, so a type with no template is BLOCKED rather than
- * attempted. Without that, `configured` was true, SendGrid rejects an empty
+ * attempted. Without that, `configured` was true, the provider rejects an empty
  * `template_id`, and on a daily schedule MAX_ATTEMPTS retires every row
  * in five days — permanent loss reported as ordinary provider failures.
  *
