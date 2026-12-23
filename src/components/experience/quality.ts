@@ -101,10 +101,8 @@ export function detectExperienceCapabilities(): ExperienceCapabilities {
     return { available: false, software: false, tier: "low" };
   }
 
-  // YL-041: the page's first-view script may have asked already (PageWithout3d.tsx); a yes is used once.
-  const page = window as { __yulaCan3d?: boolean };
-  const asked = page.__yulaCan3d === true;
-  delete page.__yulaCan3d;
+  // YL-041: the page's first-view script may have asked already (PageWithout3d.tsx); its yes serves both checks of the scene.
+  const asked = (window as { __yulaCan3d?: boolean }).__yulaCan3d === true;
   const probe = asked ? { software: false } : withTemporaryWebGL2Context((context) => ({
     software: isSoftwareRenderer(context),
   }));

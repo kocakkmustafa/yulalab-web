@@ -5,7 +5,7 @@
  * has loaded and asked for WebGL, and only then the large title is drawn. The script asks the same question as
  * `detectExperienceCapabilities()` (components/experience/quality.ts; kept equal by tests/page-without-3d.test.tsx) one
  * frame after the first paint, so nobody's first paint waits for it. If 3D can run, the page stays as it is. The answer is left in
- * `window.__yulaCan3d` for the scene's own check, so that no visitor's browser makes a second test context.
+ * `window.__yulaCan3d` for the scene's own checks, so that no visitor's browser makes a second test context.
  * The page grows above a section named in the address, so that section is brought back to the top (not on Back, where the
  * browser restores the place).
  *

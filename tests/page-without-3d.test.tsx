@@ -92,15 +92,16 @@ describe("full page for a visitor without 3D", () => {
     expect(lost, "the test context is given back").toBe(card && card.throws !== "context" ? 1 : 0);
   });
 
-  it("the scene's own check uses the script's yes once and makes no second context", () => {
+  it("the script's yes serves every check of the scene on this page: no second context", () => {
     graphics({ name: "Adreno (TM) 740" });
     run();
     afterFirstFrame();
     expect(asked).toBe(1);
+    // YulaExperience.tsx and SceneHost.tsx both ask.
+    expect(detectExperienceCapabilities()).toMatchObject({ available: true, software: false });
     expect(detectExperienceCapabilities()).toMatchObject({ available: true, software: false });
     expect(asked).toBe(1);
-    detectExperienceCapabilities();
-    expect(asked).toBe(2);
+    expect(lost).toBe(1);
   });
 
   it("nothing is asked before the first frame", () => {
