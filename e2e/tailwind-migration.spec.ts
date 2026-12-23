@@ -54,7 +54,7 @@ test("status colors, font variables, gradients and focus transitions retain thei
     host.innerHTML = '<span class="text-amber-300/90">A</span><span class="text-ink-300">B</span>' +
       '<span class="font-display">Display</span><span class="font-mono">Mono</span>' +
       // Tailwind yalnız kaynakta geçen sınıfı üretir; hiçbir sayfa from-/to- sınıfı kullanmıyor, renkler bu yüzden burada (YL-041).
-      '<div class="bg-gradient-to-t" style="--tw-gradient-from:rgb(0 0 0/.6);--tw-gradient-to:rgb(0 0 0/.3);--tw-gradient-stops:var(--tw-gradient-position),var(--tw-gradient-from),var(--tw-gradient-to)">Gradient</div>' +
+      '<div class="bg-gradient-to-t" style="--tw-gradient-from:color-mix(in srgb,#000 60%,transparent);--tw-gradient-to:color-mix(in srgb,#000 30%,transparent);--tw-gradient-stops:var(--tw-gradient-position),var(--tw-gradient-from),var(--tw-gradient-to)">Gradient</div>' +
       '<button class="transition-colors focusable">Focus</button>';
     document.body.append(host);
     const read = (index: number) => getComputedStyle(host.children[index]);
