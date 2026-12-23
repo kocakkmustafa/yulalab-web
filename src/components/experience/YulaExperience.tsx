@@ -208,6 +208,8 @@ function GlyphControl({ label, help, rotation, onChange }: {
 }) {
   const drag = useRef<{ x: number; y: number; rotation: Vec3 } | null>(null);
   const moved = useRef(false);
+  /** A click turns the emblem one step; at either end the next clicks turn it back. */
+  const turn = useRef(1);
   const [dragging, setDragging] = useState(false);
   const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
   const stop = () => { drag.current = null; setDragging(false); };
@@ -251,7 +253,10 @@ function GlyphControl({ label, help, rotation, onChange }: {
       onPointerCancel={stop}
       onLostPointerCapture={stop}
       onClick={(event) => {
-        if (event.detail === 0 || !moved.current) onChange([rotation[0], clamp(rotation[1] + 0.12, 0.65), 0]);
+        if (event.detail !== 0 && moved.current) return;
+        if (rotation[1] >= 0.65) turn.current = -1;
+        else if (rotation[1] <= -0.65 || rotation.every((value) => value === 0)) turn.current = 1;
+        onChange([rotation[0], clamp(rotation[1] + turn.current * 0.12, 0.65), 0]);
       }}
       onKeyDown={(event) => {
         const steps: Record<string, Vec3> = {

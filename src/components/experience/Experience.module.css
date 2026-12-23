@@ -2809,8 +2809,9 @@
 .glyphFold {
   display: inline-flex;
   gap: 2px;
-  padding: 4px;
-  margin: -4px;
+  /* 24 x 24 px to hit; the margins take it back, so nothing beside it moves. Its upper edge stays below the header. */
+  padding: 5px 10px 11px;
+  margin: -5px -10px -11px;
   border: 0;
   background: none;
   color: inherit;

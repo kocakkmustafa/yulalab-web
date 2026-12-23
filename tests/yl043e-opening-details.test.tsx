@@ -205,3 +205,28 @@ describe("the rest of the page", () => {
     expect(covered(container)).toEqual([true, false]);
   });
 });
+
+describe("the emblem", () => {
+  it("turns to one end by click, then back to the other", async () => {
+    const { find } = await open();
+    const turns = [0];
+    for (let click = 0; click < 24; click += 1) {
+      fireEvent.click(find("[data-yula-glyph-control]"));
+      turns.push((ctl.journey as unknown as { glyphRotation: number[] }).glyphRotation[1]);
+    }
+    expect(turns[1]).toBeCloseTo(0.12);
+    expect(Math.max(...turns)).toBe(0.65);
+    expect(Math.min(...turns)).toBe(-0.65);
+    turns.slice(1).forEach((turn, index) => expect(turn, `click ${index + 1} does something`).not.toBe(turns[index]));
+  });
+  it("its fold button has 24 x 24 px to hit, and nothing beside it moves", () => {
+    const rule = CSS.match(/\.glyphFold \{[^}]*\}/)![0];
+    const padding = rule.match(/padding: (\d+)px (\d+)px (\d+)px;/)!.slice(1).map(Number);
+    const margin = rule.match(/margin: -(\d+)px -(\d+)px -(\d+)px;/)!.slice(1).map(Number);
+    const bars = [...CSS.matchAll(/\.glyphFold i \{([^}]*)\}/g)][0]![1];
+    const [width, height] = ["width", "height"].map((side) => Number(bars.match(new RegExp(`(?:^|[^-])${side}: (\\d+)px`))![1]));
+    expect(margin).toEqual(padding);
+    expect(2 * width + Number(rule.match(/gap: (\d+)px/)![1]) + 2 * padding[1]).toBeGreaterThanOrEqual(24);
+    expect(height + padding[0] + padding[2]).toBeGreaterThanOrEqual(24);
+  });
+});
