@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { execFile } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
 import path from "node:path";

@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";

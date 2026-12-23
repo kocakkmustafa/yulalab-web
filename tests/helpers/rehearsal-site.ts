@@ -1,9 +1,17 @@
 import http from "node:http";
+import { registerHooks } from "node:module";
 
 /**
  * YL-080: stands in for the built site in tests/opening-rehearsal.test.ts. The site's real route handlers in a process of
  * their own, started by the rehearsal exactly as it starts the build; no page, and nothing runs after an answer.
+ *
+ * YL-110: the rehearsal speaks to the sender SendGrid (its settings, its stored texts), so this process holds that sender, whatever
+ * `src/data/mail-provider-switch.ts` says today. The queue with Google: mail-google-queue.test.ts.
  */
+registerHooks({
+  resolve: (specifier, context, next) =>
+    next(specifier === "@/data/mail-provider-switch" ? new URL("./sender-switch-sendgrid.ts", import.meta.url).href : specifier, context),
+});
 const ROUTES: Record<string, () => Promise<Record<string, unknown>>> = {
   "/api/leads": () => import("@/app/api/leads/route"),
   "/api/data-request": () => import("@/app/api/data-request/route"),

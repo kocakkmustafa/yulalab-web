@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Act } from "../scripts/ops/rehearsal/record";
 import { walk } from "../scripts/ops/rehearsal/run";

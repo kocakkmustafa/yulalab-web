@@ -474,8 +474,11 @@ describe("settings of the candidate", () => {
     }
   });
 
-  it("the committed file holds none of them yet", () => {
-    expect(Object.keys(readProfile(root, "production").vars).sort()).toEqual(["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"]);
+  it("the committed file holds none of them, or on the day of the move every one, and nothing else", () => {
+    const demos = ["BRAAVOLABS_DEMO_ENABLED", "LIFEOS_DEMO_ENABLED", "OSTINATO_DEMO_ENABLED"];
+    const names = Object.keys(readProfile(root, "production").vars).sort();
+    if (names.length > demos.length) expect(names).toEqual([...demos, ...Object.keys(CANDIDATE_VARS)].sort());
+    else expect(names).toEqual(demos);
   });
 
   it("the build gets the switches the pages are made with from the file, never from the shell, and nothing else", () => {

@@ -34,8 +34,10 @@ describe("the address of the release", () => {
   const file = "src/data/legal-places.ts";
   const filled = (texts: Record<string, string>) => {
     const original = fs.readFileSync(path.join(sandbox, file), "utf8");
-    expect(original).toContain("{ line1: null }");
-    fs.writeFileSync(path.join(sandbox, file), original.replace("{ line1: null }", `{ line1: ${JSON.stringify(texts)} }`));
+    // Empty until the day of the move, then the real one: both are written over here.
+    const place = /= \{ line1: (?:null|\{[^{}]*\}) \};/;
+    expect(original).toMatch(place);
+    fs.writeFileSync(path.join(sandbox, file), original.replace(place, () => `= { line1: ${JSON.stringify(texts)} };`));
     const result = run(sandbox);
     fs.writeFileSync(path.join(sandbox, file), original);
     return { status: result.status, issues: JSON.parse(result.stdout).issues as string[] };
