@@ -10,8 +10,8 @@ name: Scheduled job heartbeat
 # deploy). Public repo: no paid minutes. While no watched workflow has an active schedule
 # (before YENI-25's mail-drain.yml lands) every run ends green with `not_scheduled`.
 # Not covered: this watcher's own schedule, including GitHub's 60-day inactivity stop of a public
-# repository's schedules (it stops this watcher too); the external uptime alarm of WEB-007 is the
-# outer check. tests/job-heartbeat.test.ts pins all of this.
+# repository's schedules (it stops this watcher too); only the caller outside GitHub sees that, once it is
+# on (docs/operations/job-alarms.md). tests/job-heartbeat.test.ts pins all of this.
 #
 # YL-077, OFF: with the Actions variable YULA_JOB_ALARM_ENABLED exactly `1` the same command also asks the site for the
 # age of its queues and keeps one alarm per event in a PRIVATE repository, where a second watcher watches this one. Only

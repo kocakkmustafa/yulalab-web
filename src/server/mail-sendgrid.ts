@@ -9,6 +9,7 @@ import {
 import { templateFor } from "@/server/mail-templates";
 import type { MailMessage, MailTransport } from "@/server/mail-types";
 import { siteMailTextEnabled } from "@/server/process-mails";
+import { isTimerNote } from "@/server/timer-note";
 
 /**
  * The SendGrid transport (WEB-069 slice 2: moved out of mail.ts unchanged).
@@ -113,7 +114,8 @@ function providerTemplate({ eventType, locale }: MailMessage): string {
  * the switch is on it is not sent: the words are the provider's stored template.
  */
 function siteText(message: MailMessage, data: Record<string, string>): OwnText | undefined {
-  if (message.eventType === "lead_internal_route") return undefined; // Our own inbox, not a person outside.
+  const timerNote = message.eventType === "lead_internal_route" && isTimerNote(message.data);
+  if (message.eventType === "lead_internal_route" && !timerNote) return undefined; // Our own inbox, not a person outside.
   const mail = ownText(message, data);
-  return message.eventType === "data_request_staff_notice" || siteMailTextEnabled() ? mail : undefined;
+  return timerNote || message.eventType === "data_request_staff_notice" || siteMailTextEnabled() ? mail : undefined;
 }
