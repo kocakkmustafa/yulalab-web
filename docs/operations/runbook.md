@@ -2,7 +2,7 @@
 
 Durum: 2026-12-02 itibarıyla geçerli. Kapsam: Netlify kredi takibi, deploy kapısı ve yayın tetiği, yayın sonrası doğrulama, uptime alarmı, geri alma, `links.yulalab.com`, zamanlı işlevler ve iş akışları, form kotası, sır sızıntısı. Kurucu kartları §11'dedir (2026-12-02 masa başı tatbikat düzeltmeleri dahil).
 
-**Bu belge yalnız `main`'dedir** (2026-12-02): yayın dalında yoktur. İlk yayından önce belge yayın dalına PR ile taşınır (yayın öncesi iş; taşınmadan yayın dalında "runbook yok" olur).
+**Bu belge `main`'dedir.** 2.0 yayını `main` üzerindeki aday committen yapılır ([`final-candidate.md`](final-candidate.md)); belge ayrı bir yayın dalına taşınmaz (2026-12-23, YL-084). `release/2026-12` dalından ara yayın yapılmayacak: §3, §5, §6, §9 ve §11'de bu dalı üretime almayı ya da ona PR açmayı anlatan her adım GEÇERSİZDİR, uygulanmaz. Taşınma günü: [`cut-over.md`](cut-over.md).
 
 **Cloudflare'deki site için olay kartları** (İngilizce, olay başına tek sayfa: site kapalı, posta takıldı, veritabanı yok, yanlış yayın, silme durdu, anahtar sızdı, yedek gerekli, alan adı/sertifika): [`cards/README.md`](cards/README.md). Aşağıdaki bölümler taşınmaya kadar eski sunucuyu anlatır.
 
@@ -82,7 +82,7 @@ Roller (kişi adı yok): **Kurucu** (sır girer/değiştirir, para harcar, 2.0'�
 
 **Kural:** bütün yayın dallarına değişiklik **yalnız PR + yeşil CI** ile girer; doğrudan push, force push, `--admin` ve bypass yoktur.
 
-**ÜRETİM DALI UYARISI (kritik):**
+**ÜRETİM DALI UYARISI (GEÇERSİZ, uygulanmaz: ara yayın yok, belgenin başına bak):**
 - README, `main`'in üretimi otomatik yayınladığını söyler. `release/2026-12`'yi üretime almak, **kurucunun Netlify panelinde üretim dalını `release/2026-12`'ye çevirmesini** gerektirir (para, sır ya da silme içermeyen elle iş). Üretim dalı `main` iken `release/2026-12`'ye `release:` birleştirmek üretim yayını **yapmaz**.
 - **3D deneyim sahnesinin (`src/components/experience`) açılış kararı sürerken `main`'e `release:` başlıklı PR açılmaz ve birleştirilmez.** Sahne yalnız `NEXT_PUBLIC_W8_EXPERIENCE=1` ile derlenen yapıda açılır (varsayılan kapalı; `netlify.toml` bu bayrağı açmaz). `main` kodu sahneyi içerir, ama bayrak kapalı derlenince ana sayfa 2B vitrindir ve sahne kodu hiç yüklenmez. CI'da yayın kapısı bu bayrak KAPALI üretim kipidir; bayrak açık kip ayrı bir regresyon işidir ve o da yeşil olmalıdır. İlk yayın sahnesiz yapılacağı için bayrak açılmadan `release:` kararı verilmez. `main`'e giren her PR `[skip netlify]` taşır.
 
@@ -153,7 +153,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 
 ## 5. Geri alma yolu
 
-**Yayın modeli:** sahnesiz ilk yayın `release/2026-12` dalından yapılır: (a) paket `release/2026-12`'ye PR + yeşil CI ile girer; (b) **kurucu Netlify panelinde üretim dalını `release/2026-12`'ye çevirir** (§3); (c) üretim dalına gelen push `release:` önekli commit ya da `release-*` etiketi taşıyorsa derlenir (etiket tek başına derleme başlatmaz, bir push gerekir).
+**Yayın modeli (GEÇERSİZ, uygulanmaz: ara yayın yok, belgenin başına bak):** sahnesiz ilk yayın `release/2026-12` dalından yapılır: (a) paket `release/2026-12`'ye PR + yeşil CI ile girer; (b) **kurucu Netlify panelinde üretim dalını `release/2026-12`'ye çevirir** (§3); (c) üretim dalına gelen push `release:` önekli commit ya da `release-*` etiketi taşıyorsa derlenir (etiket tek başına derleme başlatmaz, bir push gerekir).
 
 **Geri alma hedefi: `89491bf`'nin KENDİ yayını** (site kapanmadan önceki son sağlıklı canlı). Panelde "Publish deploy" (kurucunun hesabı) ile dönülür; Netlify belgesine göre önceki üretim yayınına dönüş **0 kredi, yeni derleme yok, anlıktır** (*panelde ilk kullanımda doğrulanacak*). README'de geçen eski deploy kimlikleri `89491bf`'den öncekidir ve geri alma hedefi sayılmaz. **`89491bf` yayın kimliği (md.8, 2026-12-02): kayıtta YOK ve burada uydurulmaz — kurucu okuyacak.** Kimlik = Netlify'ın Deploys listesinde kaynağı `89491bf` olan yayının sayfa adresindeki uzun kod (§11-B adım 1; sır değildir). Kayıt satırı: `dönüş noktası · yayın kimliği: <kurucu okuyacak> · kaynak 89491bf · okuyan/tarih`. **Bu kayıt olmadan ilk yayın yapılmaz** (§3 ön koşul 5). Kurucu o yayını listede bulamazsa (Netlify eski yayınları silmiş olabilir) bu bir ENGEL'dir: Yönetim'e yazılır, geri alma hedefi yeniden kararlaştırılır.
 
@@ -423,6 +423,8 @@ Bu belge şu değişikliklerde birlikte güncellenir: `ignore-build.sh`/`netlify
 > Ekran adları Netlify'ın bilinen arayüzüne göre yazıldı; panelde farklı görürseniz bana (Yönetim) söyleyin, kart güncellenir (§9 md.17). Bu kartlardaki hiçbir adım para harcamaz, bir şey silmez ve hiçbir şifre/anahtar yazmanızı istemez.
 
 ### Kart A: Siteyi "yayın dalına" çevirmek (yalnız Yönetim "çevir" dediğinde, bir kez; karar Yulalab Orchestration'ındır, siz yalnız panelde uygularsınız)
+**Bu kart GEÇERSİZ: lütfen uygulamayın.** Bu daldan yayın yapılmayacak (2026-12-23); kart yalnız kayıt olarak duruyor.
+
 1. Tarayıcıda **app.netlify.com** adresini açın ve yulalab sitesine girin.
 2. Sol menüden **Site configuration** (yeni arayüzde **Project configuration** yazabilir) → **Build & deploy** → **Continuous deployment**'a girin.
 3. **Branches and deploy contexts** bölümünde önce yalnız **okuyun**: **Branch deploys** satırında ne yazıyor (örn. "All", "None", "Let me add individual branches")? Bunu bana yazın; **henüz bir şey değiştirmeyin.** Ben "devam" yazana dek 4. adıma geçmeyin.
