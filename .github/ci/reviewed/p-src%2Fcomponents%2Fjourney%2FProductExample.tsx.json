@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/journey/ProductExample.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "c7a8b7aff8e7e665df58fbe67426c956a7a29464e2871c91b6090e0412135086",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-107 (2026-12-23, Yulalab item brief): place for one proven example of use on the product page; none on record, page unchanged YL-107 (review): the figure with what it covers, spacing YL-104 to YL-107 (2026-12-23): line height of the list title, time element around the last-updated day (same words), decisions in the example template"
+}

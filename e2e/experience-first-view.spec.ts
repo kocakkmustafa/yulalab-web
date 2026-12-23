@@ -1,3 +1,4 @@
+import { get } from "node:http";
 import { gzipSync } from "node:zlib";
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { expectPrimaryLink, expectTitle, FIRST_VIEW_LOCALES, PHONE_CONTEXT, PRIMARY_LINK, primaryLinkOf } from "./helpers/first-view";
@@ -233,6 +234,25 @@ test("HTML of the home page with the 3D opening: under 40 KB as the visitor gets
     const { zstd, brotli, gzip } = packedSizes(html);
     console.log(`home HTML ${language}: zstd ${zstd}, brotli ${brotli} / ${HOME_HTML_LIMIT} B (gzip ${gzip}, only reported)`);
     expect.soft(Math.max(zstd, brotli), language).toBeLessThanOrEqual(HOME_HTML_LIMIT);
+  }
+});
+
+// The same page as the speed run counts it (docs/operations/speed-comparison.md): what this server sends, Gzip with its
+// headers, in KB of 1024 bytes, for the addresses of that run. Only ever lowered.
+const SENT_LIMIT = 40 * 1024;
+test("HTML of the home page with the 3D opening: under 40 KB as this server sends it, headers included", async ({ baseURL }) => {
+  for (const [path, language] of [["/", "tr"], ["/en", "en"]]) {
+    const sent = await new Promise<{ status?: number; encoding?: string; bytes: number }>((done, failed) => {
+      get(new URL(path, baseURL), { headers: { "Accept-Encoding": "gzip", "Accept-Language": language } }, (answer) => {
+        let bytes = answer.rawHeaders.reduce((sum, part) => sum + part.length + 2, 0); // ": " or the line end
+        answer.on("data", (part: Buffer) => { bytes += part.length; });
+        answer.on("end", () => done({ status: answer.statusCode, encoding: answer.headers["content-encoding"], bytes }));
+        answer.on("error", failed);
+      }).on("error", failed);
+    });
+    console.log(`home HTML ${language} as sent: ${sent.bytes} / ${SENT_LIMIT} B`);
+    expect(sent, language).toMatchObject({ status: 200, encoding: "gzip" });
+    expect.soft(sent.bytes, language).toBeLessThanOrEqual(SENT_LIMIT);
   }
 });
 

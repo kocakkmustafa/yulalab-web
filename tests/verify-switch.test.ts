@@ -12,9 +12,11 @@ import {
   SECURITY_TXT_CONTACT,
   buildChecks,
   compare,
+  countsAtOnce,
   corpExpected,
   formatTable,
   parseArgs,
+  settle,
   verify,
 } from "../scripts/verify-switch.mjs";
 
@@ -256,10 +258,57 @@ describe("comparison against a fake host", () => {
   });
 });
 
+describe("right after a change (--settle)", () => {
+  /** A host whose answers depend on the seconds since the change; the clock moves only while the script sleeps. */
+  async function after(change: (at: number, p: string, a: Answer) => Answer) {
+    let at = 0;
+    const said: string[] = [];
+    const { fetchImpl } = fakeHost((p, a) => change(at, p, a));
+    const { ok } = await settle(BASE, { fetchImpl, expectSha: SHA, now: () => at, sleep: async (s) => void (at += s), say: (line) => said.push(line) });
+    return { ok, at, said };
+  }
+  const old = (p: string, a: Answer) =>
+    p === "/version.json" ? { ...a, body: JSON.stringify({ sha: "e".repeat(40) }) } : p === "/accessibility" ? { ...a, status: 404 } : a;
+
+  it("old answers in the first two minutes are waited out; green is two clean runs from the third minute on", async () => {
+    const { ok, at, said } = await after((s, p, a) => (s < 120 ? old(p, a) : a));
+    expect(ok).toBe(true);
+    expect(at).toBe(140);
+    expect(said[0]).toBe("0 s: wait, maybe still the old build: /accessibility /version.json");
+    expect(said.slice(-2)).toEqual(["120 s: clean run 1 of 2", "140 s: clean run 2 of 2"]);
+  });
+
+  it("clean from the start is still read until the third minute", async () => {
+    expect(await after((_s, _p, a) => a)).toMatchObject({ ok: true, at: 140 });
+  });
+
+  it("an old answer in the third minute is red, also after one clean run", async () => {
+    expect(await after((_s, p, a) => old(p, a))).toMatchObject({ ok: false, at: 120 });
+    expect(await after((s, p, a) => (s === 140 ? old(p, a) : a))).toMatchObject({ ok: false, at: 140 });
+  });
+
+  it.each<[string, (p: string, a: Answer) => Answer]>([
+    ["a server error", (p, a) => (p === "/en" ? { ...a, status: 503 } : a)],
+    ["another site", (p, a) => (p === "/" ? { ...a, body: "<html><title>Parked</title>" } : a)],
+    ["a redirect to another host", (p, a) => (p === "/de" ? { status: 302, headers: { location: "https://other.example/" }, body: "" } : a)],
+    ["a site that says it is not well", (p, a) => (p === "/api/health" ? { ...a, body: JSON.stringify({ ok: false, sha: SHA }) } : a)],
+  ])("%s is red from the first second", async (_name, change) => {
+    expect(await after((_s, p, a) => change(p, a))).toMatchObject({ ok: false, at: 0 });
+  });
+
+  it("no answer counts at once, a clean row and an old page do not", () => {
+    const row = (status: number | "ERR", problems: string[]) => ({ check: buildChecks()[0], status, location: "", problems });
+    expect(countsAtOnce(row("ERR", ["request failed: TypeError"]), BASE)).toBe(true);
+    expect(countsAtOnce(row(200, []), BASE)).toBe(false);
+    expect(countsAtOnce(row(404, ["status 404 != 200"]), BASE)).toBe(false);
+  });
+});
+
 describe("arguments", () => {
   it("takes an origin and an optional 40-hex SHA, nothing else", () => {
-    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined });
-    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA });
+    expect(parseArgs([BASE])).toEqual({ base: BASE, expectSha: undefined, settling: false });
+    expect(parseArgs([`${BASE}/`, "--expect-sha", SHA])).toEqual({ base: `${BASE}/`, expectSha: SHA, settling: false });
+    expect(parseArgs([BASE, "--settle", "--expect-sha", SHA])).toEqual({ base: BASE, expectSha: SHA, settling: true });
     expect(parseArgs([]).error).toBeTruthy();
     expect(parseArgs([`${BASE}/en`]).error).toBeTruthy();
     expect(parseArgs([BASE, "--expect-sha", "abc"]).error).toBeTruthy();

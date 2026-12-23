@@ -7,7 +7,8 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTranslator } from "next-intl";
 import { detectExperienceCapabilities } from "@/components/experience/quality";
-import { PAGE_WITHOUT_3D_SCRIPT, PageWithout3d } from "@/components/landing/PageWithout3d";
+import { PageWithout3d } from "@/components/landing/PageWithout3d";
+import { PAGE_WITHOUT_3D_SCRIPT } from "@/lib/page-without-3d";
 
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found"); } }));
 vi.mock("next-intl/server", async () => {
@@ -160,7 +161,9 @@ describe("full page for a visitor without 3D", () => {
   });
 
   it("the script reaches the page unescaped", () => {
+    vi.stubGlobal("window", undefined); // where the HTML is written there is none
     const html = renderToStaticMarkup(<PageWithout3d />);
+    vi.unstubAllGlobals();
     expect(html).toContain(`<script>${PAGE_WITHOUT_3D_SCRIPT}</script>`);
     expect(PAGE_WITHOUT_3D_SCRIPT).not.toMatch(/<\/|<!--/);
   });

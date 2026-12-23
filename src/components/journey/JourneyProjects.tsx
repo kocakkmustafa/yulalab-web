@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { ArrowUpRight } from "@/components/common/icons";
 import { TrackedLink } from "@/components/common/TrackedLink";
@@ -17,12 +18,13 @@ import styles from "./journey.module.css";
  * The pictures are the real app icons, in the small sizes made at build; they load late and with low priority,
  * so nothing new stands before the first view.
  */
-export function JourneyProjects({ projects, intro }: { projects: readonly ProjectConfig[]; intro: string }) {
+export function JourneyProjects({ projects, intro, scene }: { projects: readonly ProjectConfig[]; intro: string; scene?: ReactNode }) {
   const t = useTranslations("projectsIndex");
   const tStatus = useTranslations("status");
   const locale = useLocale() as Locale;
   return (
     <div className={`page-enter ${styles.page}`} data-journey="projects">
+      {scene}
       <header className={styles.head}>
         <p className={styles.label}>{t("eyebrow")}</p>
         <h1>{t("title")}</h1>

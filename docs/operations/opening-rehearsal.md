@@ -7,6 +7,8 @@ Everything is in `scripts/ops/rehearsal/`. The live walks (YL-086, YL-087) follo
 ## Run it
 
 On GitHub: **Actions > Opening rehearsal of one commit**, with the full commit. A change of the tool itself starts it too.
+`sender` names who sends the mails: `commit` (what `src/data/mail-provider-switch.ts` of that commit says), `google` or
+`sendgrid`. The first lines of the report say who sent, and what the commit says.
 The summary shows the whole report; the artifact holds `rehearsal.md`, `paths.csv` and `rehearsal.json` for 90 days.
 
 On a computer with PostgreSQL 17 or 18, Chromium for Playwright and no `.env` file next to the code:
@@ -16,14 +18,17 @@ export YULA_BUILD_SHA="$(git rev-parse HEAD)"
 env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build) pnpm build
 # In a second checkout of the same commit:
 env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build resting) pnpm build
+# In a third, with the other mail sender (this changes the switch file of that checkout; throw it away afterwards):
+pnpm exec tsx scripts/ops/rehearsal/run.ts sender other
+env $(pnpm exec tsx scripts/ops/rehearsal/run.ts build) pnpm build
 # Back in the first:
-pnpm exec tsx scripts/ops/rehearsal/run.ts walk --out <directory> --resting <second checkout>
+pnpm exec tsx scripts/ops/rehearsal/run.ts walk --out <directory> --resting <second checkout> --other <third checkout>
 ```
 
-`--act paths|forms|staff|closing|half-sets` walks one act, to look at a fault; the whole is then never "passed".
+`--act paths|forms|staff|closing|half-sets|mail-faults|other-sender` walks one act, to look at a fault; the whole is then never "passed".
 
 There is no option for an address. The site is our own build in a process that cannot leave the computer (`stand.ts` of
-[the load scenarios](load-scenarios.md)), the database is thrown away afterwards, the mail provider is pretended, every
+[the load scenarios](load-scenarios.md)), the database is thrown away afterwards, both mail senders are pretended, every
 person is made up (`example.com`). The browser asks for `https://yulalab.com/...` and every one of those requests is
 answered by the local site, so the forms, the links in the mails and the address check are the real ones. A page that asks
 for any other address is cut off and makes the act red, and so does an error in the site's log that the act did not cause.
@@ -46,7 +51,24 @@ Stay off here too: automatic deletion (only counted, nothing deleted), the month
 **The rehearsal has more on than the day of the move.** That list keeps the visit count, the speed measurement, our own mail
 texts and the error reports off at first. Here they are on, because the question is whether everything together holds.
 
-## The five acts
+## Who sends the mails
+
+The sender is a constant of the build ([`mail-google.md`](mail-google.md)), so the walk follows the build it is given. Each
+kind walks every act. Both senders are set up at the site each time, and the one that is not named must never be asked.
+
+The pretended Google (`mailbox.ts`) has its token address and its send address, reached instead of the real ones. Its key
+is made for the run and never printed. It checks the signed statement, the user, the permission and the access token, reads the
+finished mail, and answers in the form of Google's documentation. Nothing in it was compared with the real service.
+
+| With SendGrid | With Google, what is checked in its place |
+|---|---|
+| the mail carries the number of its queue row | the mail is tied to its row by the person of a proof mail, and the number in a note |
+| two parts, text and HTML; the HTML names its language | plain text only: the language is read from subject and words, and the link stands in it once |
+| "own mail text off" sends the stored Turkish or English mail | there are no stored mails: the setting changes nothing, the page's language stays |
+| the sender is away: it answers 503, which is "not taken" | the sender is away: no connection. Its 503 leaves open whether the mail was taken, and is a fault of its own in `mail-faults` |
+| delivery reports: not part of the rehearsal | there are none |
+
+## The seven acts
 
 Each has a database and a day of its own, because the site has daily mail limits.
 
@@ -56,7 +78,9 @@ Each has a database and a day of its own, because the site has daily mail limits
 | `forms` | from the opening page to a sent form, once with "no" to counting and once with "yes"; then seven topics in Turkish, English and Arabic | no number, another number in the note, a visit counted after a "no", nothing counted after a "yes" |
 | `staff` | the mail provider is away and comes back; a request is closed; the mail timer stands still for 40 minutes | a note missing or sent twice, a request closed twice or under another product, no alarm or more than one |
 | `closing` | 20 people send while the version with closed forms takes over, first by switch, then by the resting version; forms filled in before are sent after; the forms open again | an answer that is neither a number nor the honest closed text with a mail address, entries gone from the form, a request from before not finished, a mail repeated |
-| `half-sets` | twelve starts with one switch or setting missing or misspelled, then everything on | the site takes something it cannot finish, or closes although it need not |
+| `half-sets` | twelve starts (with Google fourteen) with one switch or setting missing or misspelled, then everything on | the site takes something it cannot finish, or closes although it need not |
+| `mail-faults` | the sender has every fault once while both forms are sent: key or token refused, silent, limit reached, account refused, one mail refused, slow, answer too late, connection cut after the mail was taken, 503 | a form that does not answer honestly, a green timer over a mail that did not leave, a mail sent again that must not be, a queue that does not go on. A fault a sender does not have is named in the report |
+| `other-sender` | the sender reaches its limit with one note held, one proof mail open and two mails waiting; the other sender takes over in the middle of traffic, and later hands back | a mail lost or sent through both, the old sender asked after the change, a request from before that cannot be finished |
 
 ## Lost records: 0
 
@@ -66,7 +90,8 @@ mailbox before, during and after closing. Red with a difference of one:
 - accepted, but no record; or a record under another number;
 - an answer that is neither yes nor no;
 - one person with two records, or a record without its consent, its audit line or its mail job;
-- a mail handed over twice;
+- a mail handed over twice. The one exception is a proof mail whose first sending had an open outcome
+  ([`mail-recovery.md`](mail-recovery.md)): it has to be there exactly twice, with the same link;
 - once it is quiet: a record of somebody who was refused, a mail that never left, or a mail without a record.
 
 ## The 42 paths
@@ -92,8 +117,18 @@ As in [Stop and way back](cut-over.md), both ways are walked:
 The mail timer stays on. What was accepted before is confirmed, noted and closed as usual. The report gives the time from
 the change to the last accepted request; it is the time of that computer, not of the host.
 
+## Changing the mail sender in the middle of the day
+
+Walked in `other-sender`, in both directions. The way is a build with the other word in the switch file, never a setting.
+
+- What waits leaves through the new sender. What was held stays held: look into the inbox, then settle it by hand
+  ([`mail-recovery.md`](mail-recovery.md), step 5; the act runs the statements of that page).
+- A proof mail with an open outcome goes again through the new sender after a quarter of an hour, with the same link. Until
+  then the link of the first mail does not confirm, and the page says so.
+
 ## What it does not prove
 
+- The real senders: whether Google or SendGrid takes our key, how it words an answer, its real limits.
 - The host: how long a version change takes there, its limits, its timer. That is the walk on the preview and the live site.
 - A real inbox: whether a mail arrives, and how it looks in a mail program.
 - The deletion on the Braavolabs site, and deletion inside the apps.

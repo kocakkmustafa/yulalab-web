@@ -9,6 +9,9 @@ is open or closed against the plan, a missing header.
 
 ## First look
 
+0. Changed less than three minutes ago? For about two minutes after a change single addresses may still answer from the old build.
+   `node scripts/verify-switch.mjs $H --expect-sha <commit that should run> --settle` waits for that and then decides. Do not go back for one
+   old page before it does; an error 5xx or another site it reports at once.
 1. `curl -sS $H/version.json` and `curl -sS $H/api/health`: both name the commit (`sha`) that is running. Write it down. The commit that
    should run is the one of the last deploy everybody was content with: ask, or read the messages in step 3.
 2. `node scripts/verify-switch.mjs $H --expect-sha <commit that should run>` prints one row per address and marks what differs.
@@ -55,7 +58,7 @@ is open or closed against the plan, a missing header.
 
 ## Done when
 
-- `node scripts/verify-switch.mjs $H --expect-sha <good commit>` ends with exit 0.
+- `node scripts/verify-switch.mjs $H --expect-sha <good commit> --settle` ends with exit 0.
 - `/version.json` and `/api/health` name the same, good commit.
 - The settings of the running version are those of the file.
 - The bad change is taken back in `main`. In the note of the incident stand: the pull request, the bad version id and the id that runs now.

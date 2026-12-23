@@ -71,7 +71,7 @@ export default async function MotionAccountDeletionPage({
             {accountName(locale, text(locale, "Motion hesabını ve verilerini silme", "Delete a Motion account and its data"))}
           </h1>
           <p className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-300">
-            {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
+            {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
           </p>
 
           <WhatChanged doc="delete-motion" />
@@ -90,7 +90,7 @@ export default async function MotionAccountDeletionPage({
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-9">
             <Section id="without-the-app" title={text(locale, "Uygulama olmadan silme talebi", "Request deletion without the app")}>
-              <ol className="list-decimal pl-5 space-y-2" data-motion-deletion-steps>
+              <ol className="list-decimal ps-5 space-y-2" data-motion-deletion-steps>
                 <li>{accountName(locale, text(locale, "support@yulalab.com adresine “Motion account deletion” konulu bir e-posta gönderin; aşağıdaki bağlantı e-postayı hazırlar.", "Email support@yulalab.com with the subject “Motion account deletion”; the link below prepares the email."))}</li>
                 <li>{text(locale, "Hesabınızın e-posta adresini ve kullandığınız Motion uygulamasını yazın; mümkünse e-postayı bu adresten gönderin. Parolanızı göndermeyin.", "Include your account email address and the Motion app you used, and send from that address if you can. Do not send your password.")}</li>
                 <li>{text(locale, "Hesabın size ait olduğunu doğrulamak için hesap e-postanıza yazabiliriz. Ardından hesap ve sunucudaki verileri silinir ve size bildirilir. Silme talebinizi en geç 30 gün içinde işler ve size bildiririz. Uygulama içindeki Hesabı sil yolu ise hesabı anında siler.", "We may write to your account email to confirm that the account is yours. The account and its server data are then deleted, and we let you know. We process deletion requests within 30 days at the latest and let you know. The in-app Delete account option deletes the account immediately.")}</li>

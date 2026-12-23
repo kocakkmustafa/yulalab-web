@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "e2e/helpers/settled.ts",
   "publishedSha256": null,
-  "candidateSha256": "eaf1baf8309e9311a43047a0ef24aa25904f58cc3caa9822d8a26c8da3870150",
+  "candidateSha256": "f273772d698982afe1e4bb3f956e37761df059f7b55d51a9b388286fcee24ba5",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-104 (review of run 51317536311): what already has the focus is brought above the question about counting"
+  "reason": "YL-104 (review of run 51317536311): what already has the focus is brought above the question about counting YL-106 (2026-12-23): layer contained, measurement waits for named states YL-105, YL-106 (2026-12-23): direction of list padding on the legal pages, words unchanged; line height of Arabic and Hindi titles in the new look; the height measure without the footer's entrance YL-106 (2026-12-23): test helper no longer changes the footer"
 }

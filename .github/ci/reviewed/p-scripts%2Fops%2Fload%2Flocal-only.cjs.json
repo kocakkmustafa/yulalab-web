@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/load/local-only.cjs",
   "publishedSha256": null,
-  "candidateSha256": "382a1da39b13405ba3e07ce19546245881fd559dd9bb18b9da75eb9d1f6fe33a",
+  "candidateSha256": "f3869061fa2281f84a528b65310a6e1a416b19cfaa7ac6c6e7bc61a40cc97f3b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit"
+  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit YL-110: the opening rehearsal walks the sender of the build (Google or SendGrid), its faults and the change between them; tools and tests only, pretended providers on the loopback"
 }
