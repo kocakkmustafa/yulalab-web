@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/speed-taps.mjs",
   "publishedSha256": null,
-  "candidateSha256": "d8c9ff2d96c7e3b8be860175f87d7b9239c9769c3a0e82d59b9fed8ec6466c20",
+  "candidateSha256": "855216eced1a9f54abbbeaf483904004a97e3d35202a39c8407faa5f1ca54815",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041h (2026-12-23): home page speed: animation library off every page, mono font after the first paint, joined small script files, script limits lowered, speed comparison with more rounds and taps; not a founder or legal approval"
+  "reason": "YL-041h (2026-12-23): home page speed: animation library off every page, mono font after the first paint, joined small script files, script limits lowered, speed comparison with more rounds and taps; not a founder or legal approval batch 90: joined on main ef33db6a"
 }
