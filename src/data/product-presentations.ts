@@ -137,7 +137,7 @@ export const designPreviews: Record<string, readonly DesignPreview[]> = {
     },
     {
       path: "/projects/braavolabs/design-board-02-runs.png",
-      alt: { tr: "Braavolabs tasarım önizlemesi: durum, adım ve harcamalarıyla çalışma listesi.", en: "Design preview: list of runs with status, steps and spend." },
+      alt: { tr: "Braavolabs tasarım önizlemesi: durum, adım ve harcamalarıyla çalıştırma listesi.", en: "Design preview: list of runs with status, steps and spend." },
       boardFile: "scripts/pictures/boards.mjs",
       designDirection: { tr: "Forge", en: "Forge" },
       designedAt: "2026-12-22",
@@ -145,7 +145,7 @@ export const designPreviews: Record<string, readonly DesignPreview[]> = {
     },
     {
       path: "/projects/braavolabs/design-board-03-run-audit.png",
-      alt: { tr: "Braavolabs tasarım önizlemesi: bir çalışmanın beş adımı, maliyeti ve onaylarıyla denetim izi.", en: "Design preview: audit trail of one run with five steps, cost and approvals." },
+      alt: { tr: "Braavolabs tasarım önizlemesi: bir çalıştırmanın beş adımı, maliyeti ve onaylarıyla denetim izi.", en: "Design preview: audit trail of one run with five steps, cost and approvals." },
       boardFile: "scripts/pictures/boards.mjs",
       designDirection: { tr: "Forge", en: "Forge" },
       designedAt: "2026-12-22",

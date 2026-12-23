@@ -16,7 +16,7 @@ export const company: CompanyConfig = {
     en: "We design tomorrow's products today.",
   },
   shortDescription: {
-    tr: "Yula Lab, yapay zeka ve veri odaklı, insanın hayatını sadeleştiren ürünler tasarlayan bağımsız bir ürün laboratuvarıdır. Her projemiz; estetik, etik ve etki üçgeninde inşa edilir.",
+    tr: "Yula Lab, yapay zekâ ve veri odaklı, insanın hayatını sadeleştiren ürünler tasarlayan bağımsız bir ürün laboratuvarıdır. Her projemiz; estetik, etik ve etki üçgeninde inşa edilir.",
     en: "Yula Lab is an independent product lab designing AI-native, data-driven products that simplify everyday life — each crafted at the intersection of aesthetics, ethics, and impact.",
   },
   vision: {
@@ -24,7 +24,7 @@ export const company: CompanyConfig = {
     en: "Build a family of products that meaningfully improves human life by bringing the best of AI into everyday hands.",
   },
   mission: {
-    tr: "Her ürünümüzde şeffaf metodoloji, sade tasarım ve gerçek bir kullanıcı yararını birleştiren bir mühendislik kültürü inşa etmek; yapay zekayı abartmadan, doğru yerde, doğru zamanda kullanmak.",
+    tr: "Her ürünümüzde şeffaf metodoloji, sade tasarım ve gerçek bir kullanıcı yararını birleştiren bir mühendislik kültürü inşa etmek; yapay zekâyı abartmadan, doğru yerde, doğru zamanda kullanmak.",
     en: "Build an engineering culture that combines transparent methodology, minimal design and real user value in every product — using AI exactly where it helps, never just because it can.",
   },
   values: [

@@ -52,7 +52,7 @@ export const lifeos: ProjectConfig = {
       icon: "LayoutDashboard",
     },
     {
-      title: { tr: "Yerel-öncelikli", en: "Offline-first" },
+      title: { tr: "Çevrimdışı öncelikli", en: "Offline-first" },
       description: {
         tr: "Temel kayıtlar yerel çalışır; hesap gerekmez ve bu sürümde bulut senkronu sunulmaz.",
         en: "Core records work locally; no account is needed and cloud sync is not offered in this version.",

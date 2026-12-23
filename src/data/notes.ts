@@ -158,7 +158,7 @@ export const notes: Note[] = [
       en: "Gave the showcase some life",
     },
     body: {
-      tr: "Sayfa geçişleri artık bir sahne değişimi gibi hissediyor, kartlar hover'da markanın kendi rengiyle canlanıyor. Erişilebilirlik ayarı (reduce motion) açık olanlarda hareketler anında sonuçlanıyor.",
+      tr: "Sayfa geçişleri artık bir sahne değişimi gibi hissettiriyor, kartlar üzerine gelince ürünün kendi rengiyle canlanıyor. Hareketi azaltma ayarı açık olanlarda hareketler anında sonuçlanıyor.",
       en: "Page transitions now read as a scene change instead of a hard cut, and cards light up in the product's own color on hover. With reduce-motion enabled, everything resolves instantly instead.",
     },
   },
@@ -171,7 +171,7 @@ export const notes: Note[] = [
       en: "Added a Terms of Service page",
     },
     body: {
-      tr: "Ürünlerimiz için ortak bir kullanım şartları / EULA sayfası yayında — footer'dan erişilebilir.",
+      tr: "Ürünlerimiz için ortak bir kullanım şartları / EULA sayfası yayında — sayfanın altındaki bağlantıdan erişilebilir.",
       en: "A shared terms of service / EULA page for our products is live — reachable from the footer.",
     },
   },

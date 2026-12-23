@@ -46,7 +46,7 @@ export const braavolabs: ProjectConfig = {
   },
   features: [
     {
-      title: { tr: "Primitive katmanı", en: "Primitive layer" },
+      title: { tr: "Primitif katmanı", en: "Primitive layer" },
       description: {
         tr: "Edinim, satış, teslimat, içerik, operasyon, finans, analitik, bellek ve yönetişim: 9 yeniden kullanılabilir primitif.",
         en: "Acquisition, sales, delivery, content, operations, finance, analytics, memory and governance: 9 reusable primitives.",
@@ -108,11 +108,11 @@ export const braavolabs: ProjectConfig = {
     { value: "14", label: { tr: "Dil (mobil uygulama)", en: "Languages (mobile app)" } },
   ],
   vision: {
-    tr: "Her küçük ekibin, kendi otonom dijital iş gücünü onlarca dakika içinde kurabildiği bir dünya.",
+    tr: "Her küçük ekibin, kendi otonom dijital iş gücünü dakikalar içinde kurabildiği bir dünya.",
     en: "A world where every small team can stand up their own autonomous digital workforce in minutes.",
   },
   mission: {
-    tr: "Ajan tabanlı sistemleri spor salonu jargonundan çıkarıp, gerçekten kullanışlı, ölçülebilir, denetlenebilir bir mühendislik disiplinine çevirmek.",
+    tr: "Ajan tabanlı sistemleri pazarlama jargonundan çıkarıp, gerçekten kullanışlı, ölçülebilir, denetlenebilir bir mühendislik disiplinine çevirmek.",
     en: "Move agent-based systems out of marketing jargon and into a useful, measurable, auditable engineering discipline.",
   },
   order: 1,
