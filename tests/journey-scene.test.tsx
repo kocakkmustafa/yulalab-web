@@ -51,6 +51,7 @@ describe("in the page", () => {
       removeEventListener: () => { quiet.change = undefined; },
     }));
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(8); // Whatever machine runs this.
     host = document.body.appendChild(document.createElement("div"));
     mounted = createRoot(host);
   });
@@ -72,6 +73,19 @@ describe("in the page", () => {
     expect(layer()!.querySelector("a, button, [tabindex]")).toBeNull();
   });
 
+  it("is not fetched while the page itself is still loading, whatever the visitor does", async () => {
+    const state = vi.spyOn(document, "readyState", "get").mockReturnValue("interactive");
+    await act(async () => mounted.render(<ScrollScene />));
+    window.dispatchEvent(new Event("wheel"));
+    await settle();
+    expect(layer()).toBeNull();
+    state.mockReturnValue("complete");
+    window.dispatchEvent(new Event("load"));
+    window.dispatchEvent(new Event("wheel"));
+    await settle();
+    expect(layer()).not.toBeNull();
+  });
+
   it("does not come with less movement, and goes when that is asked for later", async () => {
     quiet.matches = true;
     await act(async () => mounted.render(<ScrollScene />));
@@ -90,7 +104,7 @@ describe("in the page", () => {
 
   it("draws once per change, in the colour of the product in the middle, and stops with the page", async () => {
     const strokes: [string, number][] = [];
-    const ctx = { scale() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() { strokes.push([this.strokeStyle, this.globalAlpha]); }, strokeStyle: "", globalAlpha: 1, lineWidth: 1 };
+    const ctx = { setTransform() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() { strokes.push([this.strokeStyle, this.globalAlpha]); }, strokeStyle: "", globalAlpha: 1, lineWidth: 1 };
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(ctx as unknown as null);
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => frames.push(fn));

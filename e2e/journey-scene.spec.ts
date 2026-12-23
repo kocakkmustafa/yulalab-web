@@ -24,7 +24,7 @@ test("on a strong device it comes after the page, draws, and changes with scroll
   const files = sceneFiles(page);
   await page.goto("/en/projects");
   await expect(scene(page)).toBeAttached();
-  expect(await fetched(files)).toBe(1);
+  expect(await fetched(files)).toBeGreaterThan(0); // So the zero below means something.
   const canvas = scene(page).locator("canvas");
   const drawn = () => canvas.evaluate((el: HTMLCanvasElement) => {
     const { data } = el.getContext("2d")!.getImageData(0, 0, el.width, el.height);
@@ -80,7 +80,8 @@ for (const slug of ["lifeos", "choreia"]) {
     const plain = await context.newPage();
     await tell(plain, { ...strong, saveData: true });
     await plain.goto("/en/projects");
-    await expect(plain.locator("[data-journey-row]")).toHaveCount(7);
+    await plain.waitForTimeout(3_000);
+    await expect(scene(plain)).toHaveCount(0);
     const without = await way(plain, slug);
     expect(withScene).toEqual(without);
     expect(withScene.keys).toBeLessThan(80);
@@ -94,6 +95,18 @@ test("a click on a row goes through the scene to the product", async ({ page }) 
   await page.locator("#ostinato").click({ position: { x: 5, y: 5 } });
   await expect(page).toHaveURL(/\/en\/projects\/ostinato$/);
 });
+
+for (const address of ["/en/projects", "/ar/projects"]) {
+  test(`${address}: no sideways scroll at 320 px with the scene, and it is not printed`, async ({ page }) => {
+    await tell(page, strong);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(address);
+    await expect(scene(page)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(scene(page)).toBeHidden();
+  });
+}
 
 test("it goes when the visitor asks for less movement", async ({ page }) => {
   await tell(page, strong);

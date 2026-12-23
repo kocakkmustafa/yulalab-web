@@ -53,10 +53,13 @@ export function SceneLayer() {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       const scale = Math.min(window.devicePixelRatio || 1, 1.5);
-      // Setting the size also empties the canvas.
-      canvas.width = Math.round(w * scale);
-      canvas.height = Math.round(h * scale);
-      ctx.scale(scale, scale);
+      const width = Math.round(w * scale);
+      const height = Math.round(h * scale);
+      // A new size takes new memory, so only when it has changed.
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.clearRect(0, 0, w, h);
       ctx.lineWidth = 1;
       const passes: [string, number][] = [[getComputedStyle(canvas).color, INK_ALPHA]];
       for (const row of rows) {
