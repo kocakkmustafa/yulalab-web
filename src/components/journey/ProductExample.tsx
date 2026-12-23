@@ -25,6 +25,7 @@ function Example({ project, study, claim, href }: { project: ProjectConfig } & P
     const text = localized({ tr, en }, locale);
     return locale !== "tr" && locale !== "en" && text === en ? <bdi lang="en">{text}</bdi> : text;
   };
+  const day = (date: string) => formatDate(new Date(`${date}T00:00:00Z`), locale, { dateStyle: "long", timeZone: "UTC" });
   const label = "font-mono text-[11px] tracking-[0.22em] uppercase text-ink-400";
   const body = "max-w-[62ch] text-[15.5px] leading-[1.75] text-ink-300 text-pretty break-words";
   return (
@@ -35,6 +36,13 @@ function Example({ project, study, claim, href }: { project: ProjectConfig } & P
       </h2>
       <p className={`${body} mb-3`}>{words(study.baselineTr, study.baselineEn)}</p>
       <p className={`${body} mb-3`}>{words(study.constraintTr, study.constraintEn)}</p>
+      <ul className={`${body} mb-3 list-disc ps-5`}>
+        {study.decisions.map((decision) => (
+          <li key={`${decision.date}:${decision.summaryEn}`}>
+            <time dateTime={decision.date}>{day(decision.date)}</time>: {words(decision.summaryTr, decision.summaryEn)}
+          </li>
+        ))}
+      </ul>
       <dl className="space-y-4">
         <div>
           <dt className={label}>{t("home.scene1.resultLabel")}</dt>
@@ -52,7 +60,7 @@ function Example({ project, study, claim, href }: { project: ProjectConfig } & P
             <dd key={`${artifact.kind}:${artifact.labelEn}:${artifact.source}`} className={`${body} mt-2`}>{words(artifact.labelTr, artifact.labelEn)}: <bdi className="break-all">{artifact.source}</bdi></dd>
           ))}
           <dd className={`${body} mt-2`}>{words(study.permission.scopeTr, study.permission.scopeEn)}</dd>
-          <dd className={`${body} mt-2`}>{t("notes.verifiedOn", { date: formatDate(new Date(`${study.verifiedAt}T00:00:00Z`), locale, { dateStyle: "long", timeZone: "UTC" }) })}</dd>
+          <dd className={`${body} mt-2`}>{t("notes.verifiedOn", { date: day(study.verifiedAt) })}</dd>
         </div>
       </dl>
       <TrackedLink

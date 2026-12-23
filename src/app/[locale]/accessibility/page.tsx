@@ -66,7 +66,7 @@ function Accessibility() {
           </h1>
 
           <div className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
-            {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
+            {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
             {" · "}
             {text(locale, "Son ölçüm", "Last measured")}: {LAST_MEASURED}
           </div>

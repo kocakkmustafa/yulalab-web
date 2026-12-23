@@ -71,7 +71,7 @@ export default async function MotionAccountDeletionPage({
             {accountName(locale, text(locale, "Motion hesabını ve verilerini silme", "Delete a Motion account and its data"))}
           </h1>
           <p className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-300">
-            {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
+            {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
           </p>
 
           <WhatChanged doc="delete-motion" />

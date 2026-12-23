@@ -103,6 +103,13 @@ describe("the template", () => {
     expect([...el.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual([messages.home.scene1.resultLabel, messages.home.scene5.fields.learned, messages.notes.sourcesHeading]);
     expect(doc.getElementById(el.getAttribute("aria-labelledby")!)?.textContent).toBe(locale === "tr" ? "Uydurma örnek" : "Made-up example");
     for (const part of [claim.figures![0], localized({ tr: claim.scopeTr, en: claim.scopeEn }, locale), "made/up/file.ts", messages.footer.navCaseStudies]) expect(el.textContent).toContain(part);
+    const said = madeUp();
+    for (const [tr, en] of [
+      [said.baselineTr, said.baselineEn], [said.constraintTr, said.constraintEn], [said.decisions[0].summaryTr, said.decisions[0].summaryEn],
+      [said.outcome.metricTr, said.outcome.metricEn], [said.failureTr, said.failureEn], [said.changedAfterTr, said.changedAfterEn],
+      [said.permission.scopeTr, said.permission.scopeEn],
+    ]) expect(el.textContent).toContain(locale === "tr" ? tr : en);
+    expect(el.querySelector("time")?.getAttribute("datetime")).toBe(said.decisions[0].date);
     // English inside another language is marked as English.
     expect(el.querySelector("h2 bdi")?.getAttribute("lang") ?? null).toBe(locale === "tr" || locale === "en" ? null : "en");
     expect([...el.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([productExample(lifeos)!.href]);

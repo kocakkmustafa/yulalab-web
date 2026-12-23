@@ -64,7 +64,7 @@ function BurunfarkiPrivacy() {
           </h1>
 
           <div className="mt-4 font-mono text-[11px] tracking-widest uppercase text-ink-400">
-            {text(locale, "Son güncelleme", "Last updated")}: {LAST_UPDATED}
+            {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
           </div>
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-8">
