@@ -25,6 +25,7 @@ import { developmentPreviews } from "@/data/product-presentations";
 import { text } from "@/lib/localized";
 import { brandInk } from "@/lib/brand-ink";
 import { lifecycleRows } from "@/lib/operating-system";
+import { withShareCard } from "@/lib/share-card";
 
 /**
  * Short public summaries of the architecture decisions that shape this site
@@ -69,14 +70,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "transparency" });
-  return {
+  return withShareCard(locale, {
     title: t("title"),
     description: t("intro"),
     alternates: {
       canonical: locale === "tr" ? "/transparency" : `/${locale}/transparency`,
       languages: localeAlternates("/transparency"),
     },
-  };
+  });
 }
 
 export default async function TransparencyPage({

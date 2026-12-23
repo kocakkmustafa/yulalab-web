@@ -95,4 +95,21 @@ describe("Footer (WEB-075)", () => {
     expect(container.textContent).toContain("header.doors");
     expect(container.querySelector('[data-testid="wordmark"]')).not.toBeNull();
   });
+
+  it.each(["UTC", "Europe/Istanbul", "America/Los_Angeles", "Pacific/Kiritimati"])("changes the year at midnight in Istanbul on a machine in %s (YL-038b)", (zone) => {
+    const machineZone = process.env.TZ;
+    try {
+      process.env.TZ = zone;
+      const year = (now: string) => {
+        vi.setSystemTime(new Date(now));
+        const { container, unmount } = render(<Footer studioEnabled={false} />);
+        const found = /©(\d+)/.exec(container.textContent ?? "")?.[1];
+        unmount();
+        return found;
+      };
+      expect([year("2026-12-31T20:59:59.999Z"), year("2026-12-31T21:00:00.000Z")]).toEqual(["2026", "2027"]);
+    } finally {
+      if (machineZone === undefined) delete process.env.TZ; else process.env.TZ = machineZone;
+    }
+  });
 });

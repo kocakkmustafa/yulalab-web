@@ -10,6 +10,7 @@ import { WhatChanged } from "@/components/legal/WhatChanged";
 import { lastUpdated } from "@/data/legal-versions";
 import { company, providerLine } from "@/data/company";
 import { MOTION_PARENTAL_CONSENT_LIVE } from "@/data/motion-release";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("privacy-motion");
 
@@ -20,14 +21,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Gizlilik · Motion uygulamaları", "Privacy · Motion apps"),
     description: text(locale, "Motion ailesinin gizlilik bilgileri ve uygulama/sürüm kapsamı: Choreia, Lissom, Gravita, JabLab ve Ostinato.", "Privacy information and app/version scope for the Motion family: Choreia, Lissom, Gravita, JabLab and Ostinato."),
     alternates: {
       canonical: isTR ? "/privacy/motion" : `/${locale}/privacy/motion`,
       languages: localeAlternates("/privacy/motion"),
     },
-  };
+  });
 }
 
 export default async function MotionPrivacyPage({

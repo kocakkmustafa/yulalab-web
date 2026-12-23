@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/accessibility/page.tsx",
   "publishedSha256": null,
-  "candidateSha256": "d4965cb415b4f0852a9a049d8b57ade765d8cdca106058c71e7316819795baf6",
+  "candidateSha256": "2b2d5c84020c69894bc7c33a9b02339da128f94a9e969be5469f6aa19869b49d",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-070: erisilebilirlik beyani sayfasi, sitemap girdisi, footer baglantisi ve 14/12 dil katalog eklemeleri (yeni anahtarlar, ceviriyle)"
+  "reason": "WEB-070: erisilebilirlik beyani sayfasi, sitemap girdisi, footer baglantisi ve 14/12 dil katalog eklemeleri (yeni anahtarlar, ceviriyle) YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it"
 }
