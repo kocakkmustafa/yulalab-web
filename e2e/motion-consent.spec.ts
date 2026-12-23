@@ -238,3 +238,95 @@ test("a revoked link shows the invalid error screen", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText(MOTION_CONSENT_COPY.en.invalid);
   await expect(page.getByRole("button", { name: MOTION_CONSENT_COPY.en.approve })).toBeHidden();
 });
+
+// YL-067e: a link whose decision was already made. Only a function that sends
+// these answers shows them; every other test in this file is unchanged.
+const DAY = "2026-12-20T12:00:00.000Z";
+const APPROVED = { status: "approved", teenEmail: "t***@example.com", decidedAt: DAY };
+
+test("an approval is taken back by keyboard, only after the confirmation, and the token stays out of URLs, storage and the console", async ({ page }) => {
+  const seen = watchRequests(page);
+  const lines: string[] = [];
+  page.on("console", (message) => lines.push(message.text()));
+  page.on("pageerror", (error) => lines.push(String(error)));
+  const fake = await fakeFunction(page, [
+    { status: 200, body: { ...APPROVED, locale: "en" } },
+    { status: 503, body: { error: "server_unavailable" } },
+    { status: 200, body: { status: "withdrawn" } },
+  ]);
+  const copy = MOTION_CONSENT_COPY.en;
+  await page.goto(`/en/motion/consent#token=${TOKEN}`);
+  await expect(page.locator("#decided-day")).toHaveText("You approved on December 20, 2026.");
+  await expect(page.locator("#decided-account")).toHaveText("Account you approved: t***@example.com");
+  await expect(page.getByRole("button")).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: copy.withdraw })).toBeFocused();
+  // A key that is held down repeats: it must not answer the question.
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(page.locator("#withdraw-warning")).toBeFocused();
+  await expect(page.locator("#withdraw-warning")).toHaveText(copy.withdrawWarning);
+  expect(fake.posts).toHaveLength(1);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: copy.withdrawConfirm })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText(copy.serverError);
+  await expect(page.getByRole("button", { name: copy.withdrawConfirm })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveText(copy.withdrawn);
+  await expect(page.locator("#status")).toBeFocused();
+  await expect(page.getByRole("button")).toHaveCount(0);
+  expect(fake.posts.map((post) => post.body)).toEqual([
+    { action: "view", token: TOKEN },
+    { action: "withdraw", token: TOKEN },
+    { action: "withdraw", token: TOKEN },
+  ]);
+  expectTokenNeverSent(seen);
+  expect(page.url()).toBe(`${ORIGIN}/en/motion/consent`);
+  expect(lines.join("\n")).not.toContain(TOKEN);
+  expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, history.state]))).not.toContain(TOKEN);
+});
+
+for (const locale of SUPPORTED_LOCALES) {
+  test(`decided links fit a narrow screen and pass axe in ${locale}`, async ({ page }) => {
+    const copy = MOTION_CONSENT_COPY[locale];
+    const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    const problems = async () => (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id);
+    await page.setViewportSize({ width: 320, height: 720 });
+    await fakeFunction(page, [
+      { status: 200, body: { ...APPROVED, locale } },
+      { status: 200, body: { status: "withdrawn", decidedAt: DAY, locale } },
+    ]);
+    await page.goto(`${localePath(locale, "/motion/consent")}#token=${TOKEN}`);
+    await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+    await expect(page.locator("#decided-day")).toBeVisible();
+    await page.getByRole("button", { name: copy.withdraw, exact: true }).click();
+    await expect(page.getByRole("button", { name: copy.withdrawConfirm, exact: true })).toBeVisible();
+    expect(await fits()).toBe(true);
+    expect(await problems()).toEqual([]);
+    // The same link again in the same tab changes only the fragment.
+    await page.goto(`${localePath(locale, "/motion/consent")}#token=${TOKEN}`);
+    await expect(page.getByRole("status")).toHaveText(copy.withdrawn);
+    await expect(page.getByRole("button")).toHaveCount(0);
+    expect(await page.evaluate(() => location.hash)).toBe("");
+    expect(await fits()).toBe(true);
+    expect(await problems()).toEqual([]);
+  });
+}
+
+test("a refusal that keeps the account says so and sends the same word back", async ({ page }) => {
+  const fake = await fakeFunction(page, [
+    { status: 200, body: { ...PENDING, refusal: "kept", locale: "de" } },
+    { status: 200, body: { status: "denied", refusal: "kept" } },
+  ]);
+  const copy = MOTION_CONSENT_COPY.de;
+  await page.goto(`/de/motion/consent#token=${TOKEN}`);
+  await expect(page.locator("#intro")).toHaveText(copy.introKept);
+  await page.getByRole("button", { name: copy.deny, exact: true }).click();
+  await expect(page.locator("#warning")).toHaveText(copy.denyWarningKept);
+  await page.getByRole("button", { name: copy.denyConfirmKept, exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText(copy.deniedKept);
+  expect(fake.posts[1].body).toEqual({ action: "decide", token: TOKEN, decision: "deny", refusal: "kept" });
+});
