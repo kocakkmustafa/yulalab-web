@@ -1,12 +1,13 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { previewRobots } from "@/lib/preview-robots";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../scripts/cloudflare-turkish-pages.mjs";
 import { WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
-import { CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile } from "../scripts/cloudflare-profile.mjs";
+import { buildRecord, CANDIDATE_VARS, checkConfig, clearBuildOutput, guard, productionBuildEnv, PROFILES, readProfile, RECORD, SIGNED_LIST } from "../scripts/cloudflare-profile.mjs";
+import { makeList, PURPOSE, SIGNER, SIGNERS } from "../scripts/ops/release-list.mjs";
 
 // YL-031: production and preview profiles. Every guard test starts from a synthetic checkout and build
 // that pass every rule, changes one thing, and expects exactly that rule to refuse.
@@ -15,6 +16,8 @@ type Profile = "production" | "preview";
 const root = path.resolve(__dirname, "..");
 const TOKEN = "synthetic-production-token";
 const goodEnv = { CLOUDFLARE_PRODUCTION_API_TOKEN: TOKEN, CLOUDFLARE_API_TOKEN: TOKEN };
+/** YL-084: the guard asks for the signed list last, so this one line means that every other rule let the build through. */
+const UNSIGNED = [expect.stringMatching(/^release: YULA_RELEASE_LIST and YULA_RELEASE_SIGNATURE must name/)];
 const NOINDEX = '<meta name="robots" content="noindex, nofollow"/>';
 
 let dir: string;
@@ -84,8 +87,8 @@ describe("production guard", () => {
   const run = (env: Record<string, string> = goodEnv) => guard("production", dir, env);
   beforeEach(() => writeBuild("production"));
 
-  it("allows a clean commit of main built open, with the 3D opening on", () => {
-    expect(run()).toEqual([]);
+  it("allows a clean commit of main built open, with the 3D opening on, but for the signed list", () => {
+    expect(run()).toEqual(UNSIGNED);
   });
 
   it("refuses when nothing was built", () => {
@@ -241,11 +244,109 @@ describe("production guard", () => {
   });
 });
 
+describe("production guard: the signed list (YL-084)", { timeout: 30_000 }, () => {
+  // Made-up keys, thrown away with the folder. The list and its signature lie outside the checkout, as on the day.
+  let outside: string;
+  let list: string;
+  let env: Record<string, string>;
+  const run = (change: Record<string, string> = {}) => guard("production", dir, { ...env, ...change });
+  const keygen = (...args: string[]) => execFileSync("ssh-keygen", ["-q", ...args], { cwd: outside, stdio: "pipe" });
+  const sign = (key = "good", file = list) => {
+    rmSync(`${file}.sig`, { force: true });
+    keygen("-Y", "sign", "-f", key, "-n", PURPOSE, file);
+  };
+  const nameKey = (text: string) => {
+    write(SIGNERS, text);
+    git("add", ".");
+    git("commit", "-q", "-m", "key");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    build();
+  };
+  /** build-production, then `release-list.mjs make`, then the page cache of the deploy command. */
+  const build = () => {
+    rmSync(path.join(dir, ".open-next"), { recursive: true, force: true });
+    writeBuild("production");
+    rmSync(path.join(dir, ".open-next/assets/cdn-cgi/_next_cache"), { recursive: true });
+    write(RECORD, buildRecord(dir, git("rev-parse", "HEAD")));
+    const { text, problems } = makeList(dir);
+    expect(problems).toEqual([]);
+    writeFileSync(list, text!);
+    cpSync(path.join(dir, ".open-next/cache"), path.join(dir, ".open-next/assets/cdn-cgi/_next_cache"), { recursive: true });
+  };
+  const line = (key: string) => `${SIGNER} namespaces="${PURPOSE}" ${readFileSync(path.join(outside, `${key}.pub`), "utf8").split(" ").slice(0, 2).join(" ").trim()}\n`;
+
+  beforeEach(() => {
+    outside = mkdtempSync(path.join(tmpdir(), "yl084-guard-"));
+    list = path.join(outside, "release.json");
+    env = { ...goodEnv, [SIGNED_LIST.list]: list, [SIGNED_LIST.signature]: `${list}.sig` };
+    for (const key of ["good", "other"]) keygen("-t", "ed25519", "-N", "", "-C", "", "-f", key);
+    nameKey(line("good"));
+    sign();
+  });
+  afterEach(() => rmSync(outside, { recursive: true, force: true }));
+
+  it("lets exactly the signed output through, also by a path from the root of the checkout", () => {
+    expect(run()).toEqual([]);
+    expect(run({ [SIGNED_LIST.list]: path.relative(dir, list), [SIGNED_LIST.signature]: path.relative(dir, `${list}.sig`) })).toEqual([]);
+  });
+
+  it.each([[SIGNED_LIST.list], [SIGNED_LIST.signature]])("refuses without %s, and when it names nothing that can be read", (name) => {
+    expect(run({ [name]: "" })).toEqual([expect.stringMatching(new RegExp(`^release: ${name} must name`))]);
+    expect(run({ [name]: path.join(outside, "none") })).toEqual([expect.stringMatching(/^release: (list: the file could not be read|signature: the file is missing)$/)]);
+    expect(run({ [name]: outside })).toHaveLength(1); // a folder
+  });
+
+  it("refuses while no key is named", () => {
+    nameKey("# no key\n");
+    sign();
+    expect(run()).toEqual(["release: signature: no key is named yet, so nobody can have signed"]);
+  });
+
+  it("refuses another key, and a list that was changed after the signature", () => {
+    sign("other");
+    expect(run()).toEqual(["release: signature: not made with the named key over exactly this list"]);
+    sign();
+    const text = readFileSync(list, "utf8");
+    writeFileSync(list, text.replace('"build": "b1"', '"build": "b2"'));
+    expect(run()).toEqual(["release: signature: not made with the named key over exactly this list"]);
+  });
+
+  it("refuses an output that is not the signed one, with every file by name", () => {
+    write(".open-next/site-worker.js", "export default 1;\n");
+    write(".open-next/assets/more.js", "x");
+    expect(run()).toEqual(["release: extra: assets/more.js", "release: changed: site-worker.js"]);
+  });
+
+  it("refuses the signed list of another commit, and a signed rehearsal", () => {
+    const old = path.join(outside, "old.json");
+    copyFileSync(list, old);
+    sign("good", old);
+    git("commit", "-q", "--allow-empty", "-m", "next");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    build();
+    expect(run({ [SIGNED_LIST.list]: old, [SIGNED_LIST.signature]: `${old}.sig` })).toEqual(expect.arrayContaining([expect.stringMatching(/^release: list: made for another commit/)]));
+    rmSync(path.join(dir, ".open-next/assets/cdn-cgi/_next_cache"), { recursive: true });
+    writeFileSync(list, makeList(dir, { rehearsal: true }).text!);
+    cpSync(path.join(dir, ".open-next/cache"), path.join(dir, ".open-next/assets/cdn-cgi/_next_cache"), { recursive: true });
+    sign();
+    expect(run()).toEqual(["release: list: made as a rehearsal, not for the candidate"]);
+  });
+
+  it("no variable or word on the command line leaves the question out, and the preview is not asked", () => {
+    const code = readFileSync(path.join(root, "scripts/cloudflare-profile.mjs"), "utf8");
+    // Every variable the guards read by name. A new one is a reviewed change of this list.
+    expect([...new Set([...code.matchAll(/\benv\.([A-Z]\w+)/g)].map((m) => m[1]))].sort()).toEqual(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ENV", "CLOUDFLARE_PRODUCTION_API_TOKEN", "NEXT_PUBLIC_W8_EXPERIENCE", "WRANGLER_CI_OVERRIDE_NAME", "YULA_BUILD_SHA"]);
+    expect(run({ [SIGNED_LIST.list]: "", YULA_RELEASE_UNSIGNED: "1", FORCE: "1" })).toHaveLength(1);
+    writeBuild("preview");
+    expect(guard("preview", dir, {})).toEqual([]);
+  });
+});
+
 // YL-032: the ready files and their entry are required; a Turkish file at its own address stays refused.
 it.each(["production", "preview"] as const)("%s guard requires the ready Turkish files and the entry that serves them", (profile) => {
   const run = () => guard(profile, dir, profile === "production" ? goodEnv : {});
   writeBuild(profile);
-  expect(run()).toEqual([]);
+  expect(run()).toEqual(profile === "production" ? UNSIGNED : []);
   write(".open-next/assets/privacy/lifeos.html", "x");
   expect(run()).toEqual([expect.stringMatching(/at its own address/)]);
   rmSync(path.join(dir, ".open-next/assets/privacy"), { recursive: true });
@@ -371,7 +472,8 @@ describe("nothing deploys production by itself", () => {
 
   it("a refused build-production leaves no artifact that could be deployed later", () => {
     mkdirSync(path.join(dir, "scripts"));
-    for (const f of ["cloudflare-profile", "cloudflare-turkish-pages", "cloudflare-answer-rules"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
+    mkdirSync(path.join(dir, "scripts/ops"));
+    for (const f of ["cloudflare-profile", "cloudflare-turkish-pages", "cloudflare-answer-rules", "ops/release-list", "ops/output-files"].map((n) => `scripts/${n}.mjs`)) copyFileSync(path.join(root, f), path.join(dir, f));
     rmSync(path.join(dir, "node_modules"), { recursive: true });
     symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
     writeBuild("production");

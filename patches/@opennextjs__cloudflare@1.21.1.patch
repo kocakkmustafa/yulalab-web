@@ -1,0 +1,22 @@
+diff --git a/dist/cli/build/patches/plugins/load-manifest.js b/dist/cli/build/patches/plugins/load-manifest.js
+index 2644d247559acade13b7c954d4aefd5a30058b35..8ff944eb5de869d9be26442a780cf63cd53851da 100644
+--- a/dist/cli/build/patches/plugins/load-manifest.js
++++ b/dist/cli/build/patches/plugins/load-manifest.js
+@@ -95,6 +95,8 @@ async function getReadInlinedManifestCode(buildOpts) {
+         windowsPathsNoEscape: true,
+         nodir: true,
+     });
++    // Yula Lab patch: `glob` lists in the order its reads finish, a build needs one fixed order.
++    manifests.sort();
+     const returnManifests = (await Promise.all(manifests.map(async (manifest) => `
+ if (path.endsWith("${normalizePath("/" + relative(dotNextDir, manifest))}")) {
+   return ${await readManifestAsStringLiteral(manifest)};
+@@ -181,6 +183,8 @@ async function getEvalManifestRule(buildOpts) {
+         windowsPathsNoEscape: true,
+         nodir: true,
+     });
++    // Yula Lab patch: `glob` lists in the order its reads finish, a build needs one fixed order.
++    manifestPaths.sort();
+     // Map of factored large objects by variable name.
+     const factoredObjects = new Map();
+     // Map of manifest path -> factored manifest content

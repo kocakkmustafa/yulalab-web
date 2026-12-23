@@ -67,6 +67,8 @@ export const TRIGGERS = Object.freeze([
   }),
   t(".github/workflows/store-readback.yml · by workflow_dispatch", "keeps", "reads the store pages", BY_HAND),
   t(".github/workflows/speed-compare.yml · by workflow_dispatch", "keeps", "measures the speed of two commits on the runner itself; calls no address of ours", BY_HAND),
+  t(".github/workflows/clean-builds.yml · by workflow_dispatch", "keeps", "builds one commit twice on the runners and compares the two outputs; publishes nothing", BY_HAND),
+  t(".github/workflows/clean-builds.yml · on pull_request", "keeps", "the same, when one of its own files changes", CHECKS_ONLY),
   t(".github/workflows/load-scenarios.yml · by workflow_dispatch", "keeps", "load test of a site started on the runner itself, cut off from the network", BY_HAND),
   t(".github/workflows/opening-rehearsal.yml · on pull_request", "keeps", "rehearsal of the opening on the runner itself, for a change of its own files only", CHECKS_ONLY),
   t(".github/workflows/opening-rehearsal.yml · by workflow_dispatch", "keeps", "rehearsal of the opening with made-up people on the runner itself, cut off from the network", BY_HAND),

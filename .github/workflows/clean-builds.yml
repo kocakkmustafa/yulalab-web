@@ -1,0 +1,115 @@
+name: Two clean outputs of one commit (manual, read-only)
+# YL-084. Builds the production output of ONE commit twice from nothing, on two machines, and compares it file by file.
+# docs/operations/final-candidate.md says what may differ and why; everything else is red.
+#
+# Without a secret and without a deploy: the copies are made to be compared. What leaves a machine has no build id and no
+# keys any more, so it cannot be published. The deploy guard of the production Worker refuses an automatic job anyway.
+#
+# It has no field for a commit: GitHub files a run under the commit it was started on, and last-reading.mjs reads it there.
+# By hand on the last commit (main, or a branch that points at it); on a pull request only when the tools themselves change. No cache is used, on purpose.
+'on':
+  workflow_dispatch:
+  pull_request:
+    paths:
+    - .github/workflows/clean-builds.yml
+    - scripts/ops/clean-builds.mjs
+    - scripts/ops/output-files.mjs
+    - scripts/ops/release-list.mjs
+    - scripts/cloudflare-*.mjs
+    - patches/**
+permissions:
+  contents: read
+concurrency:
+  group: clean-builds-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+env:
+  COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+jobs:
+  output:
+    name: Clean output ${{ matrix.copy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [first, second]
+    steps:
+    - name: Checkout exactly this commit
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ env.COMMIT }}
+    - name: It is the commit of this run
+      run: test "$(git rev-parse HEAD)" = "$COMMIT"
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Install frozen product dependencies
+      run: pnpm install --frozen-lockfile
+    - name: Build the production output (a copy, never deployed)
+      run: node scripts/ops/clean-builds.mjs build
+    - name: File list of this output, and the output is exactly that list
+      run: |
+        node scripts/ops/release-list.mjs make "$RUNNER_TEMP/list.json" --rehearsal
+        node scripts/ops/release-list.mjs check "$RUNNER_TEMP/list.json" --expect-sha "$COMMIT" --unsigned --rehearsal
+    - name: A deliberate difference makes the list check red
+      run: |
+        echo x > .open-next/assets/extra.txt
+        if node scripts/ops/release-list.mjs check "$RUNNER_TEMP/list.json" --expect-sha "$COMMIT" --unsigned --rehearsal > "$RUNNER_TEMP/answer.txt" 2>&1; then
+          echo "::error::a file too many was not found"; exit 1
+        fi
+        cat "$RUNNER_TEMP/answer.txt"
+        grep -qx '  x extra: assets/extra.txt' "$RUNNER_TEMP/answer.txt"
+        grep -q '^RED (1) ' "$RUNNER_TEMP/answer.txt"
+        rm .open-next/assets/extra.txt
+    - name: Take the build id, the keys and the times out
+      run: |
+        node scripts/ops/clean-builds.mjs strip "$RUNNER_TEMP/output"
+        tar -czf "$RUNNER_TEMP/output.tar.gz" -C "$RUNNER_TEMP" output
+    - name: Hand it to the comparison
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: clean-output-${{ matrix.copy }}
+        path: ${{ runner.temp }}/output.tar.gz
+        if-no-files-found: error
+        retention-days: 5
+  compare:
+    name: The two outputs are the same
+    needs: output
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - name: Checkout exactly this commit
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ env.COMMIT }}
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: Take both outputs
+      uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+      with:
+        pattern: clean-output-*
+        path: ${{ runner.temp }}/both
+    - name: Unpack
+      id: unpack
+      run: |
+        for copy in first second; do
+          mkdir "$RUNNER_TEMP/$copy"
+          tar -xzf "$RUNNER_TEMP/both/clean-output-$copy/output.tar.gz" -C "$RUNNER_TEMP/$copy"
+        done
+    - name: Compare file by file
+      run: node scripts/ops/clean-builds.mjs compare "$RUNNER_TEMP/first/output" "$RUNNER_TEMP/second/output"
+    # Also after a red comparison, so that one run tells everything; the job stays red then.
+    - name: Deliberate differences are found
+      if: ${{ !cancelled() && steps.unpack.outcome == 'success' }}
+      run: node scripts/ops/clean-builds.mjs prove "$RUNNER_TEMP/first/output" "$RUNNER_TEMP/second/output"

@@ -1,13 +1,13 @@
 # yulalab.com 2.0 acceptance table (YENİ-34)
 
-Candidate commit: **to be filled at release** (the 40-hex SHA of the `release:` commit; every row below is re-read against that SHA).
+Candidate commit: **to be filled at release** (the main commit every row below is re-read at; the last commit then adds only this table to it, [`final-candidate.md`](final-candidate.md)).
 State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green `main` CI run read read-only with `gh run list --branch main --workflow ci.yml --limit 3`: **49796546462** (merge #361, success, 21m41s), earlier 49786476040 (#357) and 49779389279 (#355), all success. Security scan on the same tip: run 49796546435, success. No test was re-run for this table; "met" below means the guard exists on `main` and the green CI run above covers it.
 
 ## How the table is used
 1. At release the candidate SHA is written above and every row is re-checked on that SHA by an independent sample (H1, Main Projects Orchestration): a row is signed only with fresh evidence, never copied from this file.
 2. Every `open` or `waits for founder` row that is not a P0/P1 becomes the P2 list shown to the founder; a P0 or P1 row blocks the release.
 3. The one-page "2.0 READY" report is written only when P0 = 0, P1 = 0 and every row is `met` or carries a reasoned "not applicable". The public release and any price change wait for the founder's own word.
-4. Status words: `met (evidence)`; `open: <roadmap ticket>`; `waits for founder: <key / live address / live data / money>`; `after switch` = needs the live 2.0 site; `not verified` = could not be checked here.
+4. Status words: `met (evidence)`; `open: <roadmap ticket>`; `waits for founder: <key / live address / live data / money>`; `after switch` = needs the live 2.0 site; `after signature` = done after the last reading of the candidate, before the deploy; `not verified` = could not be checked here.
 
 ## 1. Scope
 | Row | Threshold | Status |
@@ -107,7 +107,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | Post-switch URL matrix from two networks, mail in/out | all pass | after switch: WEB-007 |
 | 72 h watch after switch | no P0/P1 | after switch |
 | SBOM and license report | artifact per CI run | met (CI steps "Production SBOM and license report", merged #293) |
-| Reproducible and signed build | same input gives the same output; signed | not verified (no reproducibility check or signing step on `main`; a static site has no store binary to sign) |
+| Reproducible and signed build | same input gives the same output; signed | after signature: YL-084, two equal outputs and the signed file list of the last commit ([`final-candidate.md`](final-candidate.md)) |
 | Candidate commit and live readback | live equals candidate | after switch (`python3 -I scripts/release/live-readback.py`) |
 
 ## 11. Documentation
