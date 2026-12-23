@@ -87,6 +87,33 @@ function refusal(request) {
   return status ? new Response("Refused", { status, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" } }) : null;
 }
 
+// YL-098: the 3D opening asks for the app icons as `/_next/image?…&w=640&q=75`. Without an Images binding the
+// generated Worker answers with the original PNG (0.6 to 1.2 MB each). `pnpm build` has already written the same
+// picture small under /_img (scripts/build/image-variants.mjs), so that file is the answer when it exists.
+// Asked width of Next -> width of the file. Any other request goes on unchanged.
+export const READY_WIDTHS = { 32: 64, 48: 64, 64: 64, 96: 128, 128: 128, 256: 256, 384: 384, 640: 640, 750: 828, 828: 828, 1080: 1080, 1200: 1200, 1920: 1920 };
+async function readyPicture(request, env) {
+  const { pathname, search, searchParams, origin } = new URL(request.url);
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  if (!IMAGE.test(pathname) || !request.headers.get("Accept")?.includes("image/webp")) return null;
+  const [address, asked] = [searchParams.get("url") ?? "", searchParams.get("w") ?? ""];
+  // Exactly the address Next writes: one of each value and nothing else.
+  if (!Object.hasOwn(READY_WIDTHS, asked) || search !== `?url=${encodeURIComponent(address)}&w=${asked}&q=75`) return null;
+  const name = /^((?:\/[\w-]+)+)\.(?:png|jpe?g|webp)$/i.exec(address)?.[1];
+  if (!name) return null;
+  const known = request.headers.get("If-None-Match");
+  const file = await env.ASSETS?.fetch(new Request(`${origin}/_img${name}-${READY_WIDTHS[asked]}w.webp`, { method: request.method, headers: known ? { "If-None-Match": known } : {} }));
+  if (file?.status !== 304 && !(file?.status === 200 && file.headers.get("Content-Type") === "image/webp")) return null;
+  const headers = new Headers({
+    "Cache-Control": "public, max-age=0, must-revalidate", // the name does not carry the content
+    "Content-Security-Policy": "script-src 'none'; frame-src 'none'; sandbox;", // as Next's own picture answers
+    Vary: "Accept",
+  });
+  for (const key of ["Content-Type", "ETag"]) if (file.headers.has(key)) headers.set(key, file.headers.get(key));
+  return new Response(file.body, { status: file.status, headers });
+}
+
 export const withAnswerRules = (app, security) => ({
-  fetch: async (request, env, ctx) => applyAnswerRules(request, refusal(request) ?? await app.fetch(request, env, ctx), security),
+  fetch: async (request, env, ctx) =>
+    applyAnswerRules(request, refusal(request) ?? await readyPicture(request, env) ?? await app.fetch(request, env, ctx), security),
 });

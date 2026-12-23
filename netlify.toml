@@ -23,6 +23,12 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
+# YL-098: same rule and reason as in next.config.mjs (this kind is packed on the way, raw bytes are not).
+[[headers]]
+  for = "/experience/yula-wordmark-sdf.bin"
+  [headers.values]
+    Content-Type = "text/plain"
+
 [[headers]]
   for = "/portfolio-registry.json"
   [headers.values]
