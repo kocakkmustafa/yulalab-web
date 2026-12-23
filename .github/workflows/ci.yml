@@ -1213,7 +1213,7 @@ jobs:
     # YL-104: the new look of the list and content pages is a third switch of the same build, so it costs no second build.
     name: Choice about counting and measuring (both switches on)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4194'
