@@ -14,6 +14,7 @@ import { StudioApplicationForm } from "@/components/studio/StudioApplication";
 import { TrackView } from "@/components/common/TrackView";
 import { leadsEnabled } from "@/server/lead-surface";
 import { studioEnabled } from "@/server/studio-surface";
+import { withShareCard } from "@/lib/share-card";
 
 /**
  * Studio / Build with YULA (roadmap §5.5, Y-P1-004).
@@ -37,14 +38,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "studio" });
-  return {
+  return withShareCard(locale, {
     title: t("title"),
     description: t("intro"),
     alternates: {
       canonical: locale === "tr" ? "/studio" : `/${locale}/studio`,
       languages: localeAlternates("/studio"),
     },
-  };
+  });
 }
 
 export default async function StudioPage({

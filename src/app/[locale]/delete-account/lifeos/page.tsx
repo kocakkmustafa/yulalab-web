@@ -8,6 +8,7 @@ import { WhatChanged } from "@/components/legal/WhatChanged";
 import { lastUpdated } from "@/data/legal-versions";
 import { AccountDeletionRequestForm } from "@/components/legal/AccountDeletionRequestForm";
 import { leadsEnabled } from "@/server/lead-surface";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = lastUpdated("delete-lifeos");
 const REQUEST_EMAIL = "support@yulalab.com";
@@ -21,14 +22,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "LifeOS hesap ve veri silme", "LifeOS account and data deletion"),
     description: text(locale, "LifeOS hesabınızı ve ilişkili verilerinizi uygulama içinden veya uygulamaya erişmeden nasıl sileceğinizi öğrenin.", "Learn how to request deletion of your LifeOS account and associated data, in the app or without access to it."),
     alternates: {
       canonical: isTR ? "/delete-account/lifeos" : `/${locale}/delete-account/lifeos`,
       languages: localeAlternates("/delete-account/lifeos"),
     },
-  };
+  });
 }
 
 export default async function LifeosAccountDeletionPage({

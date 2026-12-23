@@ -12,6 +12,7 @@ import { GlassSheen } from "@/components/common/GlassSheen";
 import { notFoundMetadata } from "@/lib/not-found-metadata";
 import { articleNotes, getArticleBySlug, type ArticleNote } from "@/data/notes";
 import type { Locale } from "@/lib/types";
+import { withShareCard } from "@/lib/share-card";
 
 type PageProps = { params: Promise<{ locale: string; slug: string }> };
 
@@ -25,14 +26,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { locale, slug } = await params;
   const note = getArticleBySlug(slug);
   if (!note) return notFoundMetadata(locale as Locale);
-  return {
+  return withShareCard(locale, {
     title: localized(note.title, locale),
     description: localized(note.body, locale),
     alternates: {
       canonical: locale === "tr" ? `/notes/${slug}` : `/${locale}/notes/${slug}`,
       languages: localeAlternates(`/notes/${slug}`),
     },
-  };
+  });
 }
 
 export default async function NoteArticlePage({ params }: PageProps) {

@@ -148,4 +148,16 @@ describe("prototype product page", () => {
     expect(html).toContain(shipped.updatedAt);
     expect(html).toContain(copyFor("tr").detail.s6claims(shipped.claims.length, 0));
   });
+
+  it("counts a claim as ended from midnight in Istanbul on, three hours before the day changes in UTC (YL-038b)", async () => {
+    const day = shipped.claims.map((c) => c.expiresAt).sort()[0];
+    const ended = shipped.claims.filter((c) => c.expiresAt === day).length;
+    const midnight = Date.parse(`${day}T21:00:00.000Z`);
+    const told = (stale: number) => copyFor("tr").detail.s6claims(shipped.claims.length, stale);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(midnight - 1));
+    expect(await render("tr", shipped.slug)).toContain(told(0));
+    vi.setSystemTime(new Date(midnight));
+    expect(await render("tr", shipped.slug)).toContain(told(ended));
+  });
 });
