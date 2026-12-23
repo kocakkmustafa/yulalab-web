@@ -1,7 +1,7 @@
 # Card: backup needed
 
 Encrypted copies of the database are made every 6 hours (`.github/workflows/db-backup.yml`) and lie in a private store for 7 days. `<s>` is the schema,
-`YULA_DATABASE_SCHEMA` in `wrangler.production.jsonc`.
+`YULA_DATABASE_SCHEMA` in `wrangler.production.jsonc` (`yulalab_private`).
 
 ## You see
 
@@ -38,7 +38,7 @@ It prints the name and age of the newest good copy; exit 0 = young enough. **Whe
 
 ### Part B: the database is lost
 
-Write down the time. In this order:
+Write down when it was lost (the last good answer in the log of the alarm or of the provider) and when you began. In this order:
 
 1. **Stop everything that writes.** Panel, `yulalab-web`: `LEADS_ENABLED`=`0`, `STUDIO_ENABLED`=`false`. `yulalab-mail-trigger`: `LEADS_ENABLED`=`0`. GitHub Actions: disable
    "Encrypted database backup (disabled until the founder steps)" and "Mail drain (backup, inert until keys)". `yulalab-purge`: `YULA_PURGE_ENABLED`=`0`. Otherwise a copy of the empty database is made, or mails leave twice.
@@ -46,9 +46,25 @@ Write down the time. In this order:
    `node scripts/backup/private-target.mjs get newest <directory> --sha256 <hash>`. Without the log leave `--sha256` out and write that down. Fetch the one
    before it too, by its name.
 3. **A new, empty database** at the provider, same or later major version. `A` is the address of its admin without a password:
-   `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`. The names of the roles must be exactly the old ones. The copy knows them:
-   `age -d -i <key> <copy> | pg_restore --list | awk '{print $NF}' | sort | uniq -c` shows the owners,
-   `age -d -i <key> <copy> | pg_restore --schema-only -f - | grep -E '^(GRANT|CREATE POLICY)'` shows who may do what. In bash:
+   `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`. **Ask it first:** `psql "$A" --no-psqlrc -c 'SELECT rolbypassrls OR rolsuper, rolcreaterole OR rolsuper FROM pg_roles WHERE rolname = current_user'`
+   must say `t` twice. If not, the login of the backup cannot be made: the provider has to give the admin `BYPASSRLS` (and `CREATEROLE`), or another provider is needed.
+
+   The names of the roles must be exactly the old ones. The copy knows them:
+
+   ```
+   age -d -i <key> <copy> | pg_restore --schema-only -f - | grep -E 'leads OWNER|purge_due_schedule OWNER|yulalab_[a-z]+_access|visit_totals.* TO |data_request_completion_key TO |^GRANT USAGE ON SCHEMA'
+   ```
+
+   | Line | The name at its end or after `TO` is |
+   |---|---|
+   | `leads OWNER TO` | `owner_role` |
+   | `purge_due_schedule OWNER TO` | `view_owner_role` |
+   | policy `yulalab_intake_access`, `yulalab_mail_access`, `yulalab_purge_access` | `intake_role`, `mail_role`, `purge_role` |
+   | `visit_totals` | `count_role` |
+   | `data_request_completion_key TO` | `backup_role` |
+   | `GRANT USAGE ON SCHEMA` with a name that is in no line above | `plan_role`; no such name: there was none |
+
+   In bash:
 
    ```
    V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r>"
@@ -56,7 +72,7 @@ Write down the time. In this order:
    psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --file scripts/backup/lost-database-before.sql
    ```
 
-   Leave `plan_role` out if there was none.
+   Leave `plan_role` out if there was none, here and below. One of the files stops with an error: order a new, empty database and begin step 3 again.
 4. **Restore**, in bash. Nothing readable touches the disk:
 
    ```
@@ -66,20 +82,23 @@ Write down the time. In this order:
 5. **Always, also after an error:** `psql "$A" --no-psqlrc $V --file scripts/backup/lost-database-after.sql`. Was step 4 not `exit 0`: throw this
    database and its roles away and begin again at step 3.
 6. **Rights:** `psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --set=admin_role=<admin> --file db/operations/read-effective-rights.sql` must say `GREEN`.
-   Then `\password <r>` for the logins of the site, the mail run and the backup.
+   One kind of `RED` line can stay: the provider's own superuser, which was there before you began. Show it to the founder; only with the founder's yes run it again with
+   `--set=known='<text of the column "actual", word for word>'`. Every other `RED` line stops the recovery.
+   Then `\password <r>` for every login that is used again: intake, mail, purge, count, backup, and the plan login or, without one, the owner.
 7. **Rows:** prints nothing when every table has as many rows as the copy:
 
    ```
-   diff <(scripts/backup/copy-counts.sh <copy> <key>) <(psql "<address of the backup login>" --no-psqlrc -q -A -t --set=schema=<s> --file scripts/backup/table-counts.sql | LC_ALL=C sort)
+   diff <(bash scripts/backup/copy-counts.sh <copy> <key>) <(psql "<address of the backup login>" --no-psqlrc -q -A -t --set=schema=<s> --file scripts/backup/table-counts.sql | LC_ALL=C sort)
    ```
 8. **What happened after the copy** is missing. Before anything opens:
    - people whose data was deleted since then are back: delete them again, from the list of closed requests in the mailbox;
    - mails that left since then stand as unsent and would leave twice. With the login of the mail run:
-     `SELECT id, event_type, created_at FROM <s>.event_outbox WHERE delivered_at IS NULL;` Look for each in our mailbox, and mark those that left:
+     `SELECT id, event_type, created_at FROM <s>.event_outbox WHERE delivered_at IS NULL;` `lead_internal_route` and `data_request_staff_notice` went to us: look for each in our mailbox at that
+     time, and mark those that are there. A `data_request_verification` went to a visitor, so nobody can look: leave it, at worst it arrives twice. Mark:
      `UPDATE <s>.event_outbox SET delivered_at = now() WHERE id = ANY ('{<ids>}'::uuid[]);`
-   - migrations newer than the copy: as the plan login `PGOPTIONS='-c search_path=<s>' psql "<plan address>" --no-psqlrc --file db/operations/read-live-state.sql`. A line with
+   - migrations newer than the copy: as the plan login (without one: the login of the owner) `PGOPTIONS='-c search_path=<s>' psql "<plan address>" --no-psqlrc --file db/operations/read-live-state.sql`. A line with
      `uygulanmamış` is missing. `0004_studio_qualified_event.sql` is always `belirsiz`.
-9. **Open again:** the founder enters the new addresses (site: `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`; `backup-prod`: `YULA_BACKUP_DATABASE_URL`). Then the forms, one form as a test,
+9. **Open again:** the founder enters the new addresses (site: `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`; `yulalab-purge`: `YULA_PURGE_DATABASE_URL`; GitHub: `YULA_COUNT_DATABASE_URL`, `YULA_PURGE_DATABASE_URL`, `backup-prod`: `YULA_BACKUP_DATABASE_URL`). Then the forms, one form as a test,
    the first new copy, then the mail timer and the two workflows. The deletion last, and only if it was open before.
 10. Delete the fetched copies.
 
@@ -87,6 +106,7 @@ Write down the time. In this order:
 
 - the hash is another one than in the log: somebody else may have written this copy. Take the one before it.
 - the store answers somebody without an access.
+- the admin of the new database may not make the login of the backup (step 3).
 - step 6 is not `GREEN` or step 7 prints a line: the site does not get this database.
 - the key does not open the copy. Do not make a new key; tell the founder.
 
