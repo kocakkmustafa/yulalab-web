@@ -14,7 +14,7 @@ test("mono font: only the language's own Hanken files preloaded and served, Yula
   const preloaded = () => page.locator('link[rel="preload"][as="font"]').evaluateAll((links) => links.map((l) => l.getAttribute("href") ?? ""));
   await page.goto("/");
   const turkish = await preloaded();
-  expect(turkish.map((href) => href.replace(/-[0-9a-f]{12}\.woff2$/, ""))).toEqual(["/brand/fonts/hanken-grotesk-latin", "/brand/fonts/hanken-grotesk-latin-ext"]);
+  expect(turkish.map((href) => href.replace(/-[0-9a-f]{12}\.woff2$/, ""))).toEqual(["/brand/fonts/hanken-grotesk-latin", "/brand/fonts/hanken-grotesk-latin-tr-pl"]);
   for (const href of turkish) {
     const answer = await page.request.get(href);
     expect(answer.status(), href).toBe(200);

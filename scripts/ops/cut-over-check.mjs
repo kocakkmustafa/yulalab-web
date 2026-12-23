@@ -287,7 +287,8 @@ export function checkBuild(root, commit) {
   return out;
 }
 
-const wanted = (row, moment) => (typeof row.day === "string" ? row.day : row.day[moment]);
+/** The settings of the mail sender that the switch does not name decide nothing. */
+const wanted = (row, moment, provider) => (row.provider ? (row.provider === provider ? "there" : "either") : typeof row.day === "string" ? row.day : row.day[moment]);
 
 /** A real day that is not in the future, in the time zone of the notice. */
 export function noticeDay(text, now = new Date()) {
@@ -359,7 +360,7 @@ export function contradictions(is) {
   for (const k of ["ALTCHA_ENABLED", "REQUEST_GATE_ENABLED"]) say(forms.length && !is.on(k), `forms on without ${k}`);
   say(is.on("STUDIO_ENABLED") && !is.on("LEADS_ENABLED"), "studio form on while the route that takes its message is closed");
   say(is.on("ALTCHA_ENABLED") && is.state("site ALTCHA_HMAC_KEY") !== "there", "check against robots on without its key: every form answers with an error");
-  const mail = is.state("site SENDGRID_API_KEY") === "there";
+  const mail = (is.provider === "google" ? ["MAIL_GOOGLE_KEY", "MAIL_GOOGLE_USER"] : ["SENDGRID_API_KEY"]).every((k) => is.state(`site ${k}`) === "there");
   say(mail && !is.senderName, "mail on without the sender name the code expects: no mail leaves");
   say(forms.length && !mail, "forms on without mail: nobody gets the link of a data request");
   say(is.on("YULA_PURGE_ENABLED"), "automatic deletion on");
@@ -406,14 +407,17 @@ export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
       red.push(`${PROFILES.production.file}: a name that is not on the list${near ? `; close to ${near}` : ""}`);
     }
   }
+  const sender = read(root, "src/data/mail-provider-switch.ts");
+  const provider = sender === null ? "sendgrid" : constant(sender, "MAIL_PROVIDER");
+  if (!["sendgrid", "google"].includes(provider)) red.push("code: the switch of the mail sender names none that is known");
   // Without a sheet the panels count as filled in rightly, so that only the candidate itself can be red.
   const sheet = sheetText !== null ? readSheet(sheetText, rows)
-    : { moment: "before", problems: [], states: new Map(all.filter((r) => r.place !== "file").map((r) => [`${r.place} ${r.name}`, wanted(r, "before")])) };
+    : { moment: "before", problems: [], states: new Map(all.filter((r) => r.place !== "file").map((r) => [`${r.place} ${r.name}`, wanted(r, "before", provider)])) };
   red.push(...sheet.problems);
 
   const shown = [];
   for (const row of rows) {
-    const want = wanted(row, sheet.moment ?? "before");
+    const want = wanted(row, sheet.moment ?? "before", provider);
     const have = row.place === "file" ? vars[row.name] : sheet.states.get(`${row.place} ${row.name}`);
     const word = have === undefined ? "NOT STATED"
       : row.place !== "file" ? have
@@ -446,6 +450,7 @@ export function checkCandidate(root, sheetText, { build = true, commit } = {}) {
     on: (name) => vars[name] === "1" || vars[name] === "true",
     state: (key) => sheet.states.get(key),
     notice: live,
+    provider,
     senderName: expected !== undefined && vars.YULA_FROM_NAME === expected,
     moment: sheet.moment,
   }));

@@ -1,6 +1,8 @@
 import { LEGAL_PLACES } from "@/data/legal-places";
 import { LEGAL_COMPANIES, LEGAL_COMPANY_CHOICES, LEGAL_COMPANY_NAMES, LEGAL_RECIPIENT_NAMES, LEGAL_RECIPIENTS, type LegalCompanies, type LegalRecipients } from "@/data/legal-recipients";
 import { LEGAL_STEP_AFTER, LEGAL_STEP_NAMES, LEGAL_STEPS, LEGAL_TEXT_DAY, type LegalStep, type LegalSteps } from "@/data/legal-steps";
+import { MAIL_PROVIDER, type MailProvider } from "@/data/mail-provider-switch";
+import google from "@/data/mail-sender-google.json";
 import source from "@/data/legal-text.json";
 import wording from "@/data/legal-wording.json";
 import { LEGAL_VERSIONS, type LegalChange, type LegalDoc, type LegalDocKey } from "@/data/legal-versions";
@@ -47,7 +49,12 @@ export interface LegalText {
   /** `{from}` is the day of `terms-starts.ts`. */
   termsStart: { applies: Texts; earlier: Texts };
 }
-export const LEGAL_TEXT = source as unknown as LegalText;
+/** One paragraph names the sender of the mails (YL-094). */
+export function legalTextFor(provider: MailProvider): LegalText {
+  const legal = source as unknown as LegalText;
+  return provider === "google" ? { ...legal, paragraphs: { ...legal.paragraphs, "motion.webForm": [{ text: google.webForm }] } } : legal;
+}
+export const LEGAL_TEXT = legalTextFor(MAIL_PROVIDER);
 
 const realDay = (day: string) => {
   const date = new Date(`${day}T00:00:00Z`);
@@ -177,6 +184,7 @@ export function legalDayProblems(
   for (const name of LEGAL_COMPANY_NAMES) {
     if (!(LEGAL_COMPANY_CHOICES as readonly unknown[]).includes(companies[name])) problems.push(`company ${name}: not chosen`);
   }
+  if (MAIL_PROVIDER === "google" && companies.mailSender !== companies.mailbox) problems.push("company mailSender: Google sends from our mailbox, so both are the same company");
   return problems;
 }
 

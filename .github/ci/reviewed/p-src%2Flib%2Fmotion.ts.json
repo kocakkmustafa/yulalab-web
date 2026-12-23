@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/motion.ts",
   "publishedSha256": "c33a2bb92b7d3f27817d052329c973a47f14d6647c068580a9fbaa72e939a484",
-  "candidateSha256": "9e881f5162e1e571629a8b7a4957f8c829939bd6b1fbc6665ec93a3b1472a834",
+  "candidateSha256": "6441acf38e832da3eca72a1bbde0641536be2d34e12eebd156ac1ed70401d202",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "W1 ortak tema ve Burun Farki kaldirma W1 duzeltme turu"
+  "reason": "W1 ortak tema ve Burun Farki kaldirma W1 duzeltme turu YL-041i (2026-12-23): Turkish and Polish letters in a typeface file of their own, framer-motion and the unused project card removed, a limit for the HTML of the home page, HTTP/2 rows in the speed comparison"
 }

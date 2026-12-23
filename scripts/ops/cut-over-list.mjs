@@ -11,6 +11,7 @@
  * day    the state it must have; `{ before, after }` when it changes with the move of the domain
  * kind   secret (there, missing) | switch (on, off) | text (right, wrong, missing) | pair (same, other)
  * soon   comes with a change that is not in every checkout yet: asked for only once the code reads it
+ * provider  belongs to one mail sender: must be there when `src/data/mail-provider-switch.ts` names it, else "either". `day` is the state with SendGrid.
  *
  * `day: "either"`: known, must be stated, decides nothing here. To change what the day needs, change the row, with review.
  */
@@ -51,10 +52,12 @@ export const SETTINGS = Object.freeze([
   row("site", "secret", "DATA_REQUEST_COMPLETION_EXPIRES_AT", "there", "end of the line above; an ended time closes the staff route", { group: FORMS }),
   row("site", "secret", "YULA_MAIL_DATABASE_URL", "there", "the mail run reads the queue with this access", { group: MAIL }),
   row("site", "secret", "MAIL_CRON_SECRET", "there", "opens the mail run; a NEW value, see the row of the old host", { group: MAIL }),
-  row("site", "secret", "SENDGRID_API_KEY", "there", "sends the mail", { group: MAIL }),
-  row("site", "secret", "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR", "there", "stored mail text, while our own texts are off", { group: MAIL }),
-  row("site", "secret", "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN", "there", "stored mail text, while our own texts are off", { group: MAIL }),
-  row("site", "secret", "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR", "there", "stored text of the note to ourselves", { group: MAIL }),
+  row("site", "secret", "SENDGRID_API_KEY", "there", "sends the mail", { group: MAIL, provider: "sendgrid" }),
+  row("site", "secret", "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR", "there", "stored mail text, while our own texts are off", { group: MAIL, provider: "sendgrid" }),
+  row("site", "secret", "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN", "there", "stored mail text, while our own texts are off", { group: MAIL, provider: "sendgrid" }),
+  row("site", "secret", "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR", "there", "stored text of the note to ourselves", { group: MAIL, provider: "sendgrid" }),
+  row("site", "secret", "MAIL_GOOGLE_KEY", "either", "sends the mail while the switch says Google: the key file of the service account", { group: MAIL, provider: "google", soon: "YL-094" }),
+  row("site", "secret", "MAIL_GOOGLE_USER", "either", "the user in whose name Google sends", { group: MAIL, provider: "google", soon: "YL-094" }),
   row("site", "secret", "ATTRIBUTION_SECRET", "either", "only needed once the visit count is on"),
   ...["HOUR", "DAY", "MONTH", "OTHER_PRODUCTS_PERCENT", "RECIPIENT_DAY", "TIME_ZONE"].map((k) =>
     row("site", "secret", `MAIL_QUOTA_${k}`, "missing", "number of the mail limits, which are off")),

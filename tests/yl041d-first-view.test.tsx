@@ -213,8 +213,12 @@ describe("first view on the opening card", () => {
     window.history.replaceState(null, "", `/${hash}`);
     vi.stubGlobal("scrollY", y);
     experience().dataset.firstView = "none";
+    const shown = [...host.querySelectorAll("[data-yula-static], [data-yula-static] *")];
     await hydrate();
     await flush(1_000);
+    // The page is not built a second time: that was one task of 66 ms right after the paint, and an early tap waited for it.
+    expect(shown.length).toBeGreaterThan(50);
+    expect(shown.filter((node) => !node.isConnected && node.closest("noscript") === null).map((node) => node.outerHTML.slice(0, 80))).toEqual([]);
     expect(experience().dataset.firstView).toBeUndefined();
     expect(experience().dataset.experienceFallback).toBe("true");
     expect(host.querySelector("[data-yula-static] h1")).toBeTruthy();

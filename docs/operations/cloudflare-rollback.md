@@ -30,6 +30,8 @@ operator's machine (`wrangler login`); the dashboard path needs none of the CLI.
 Precondition: at least two successful deployments of `yulalab-web-preview` exist (the current
 one, A, and the one before, B). If there is only one, the rehearsal waits for the next build.
 
+0. **Only for the live site: look at the legal texts first.** Does the older version carry older legal texts (privacy, terms,
+   deletion pages)? Compare them between B's commit and today's before you roll back; a rollback puts B's wording online again.
 1. **Before.** Record: `/version.json` (sha, builtAt), `/api/health` (sha), and the version id
    serving 100 % (`wrangler deployments status`, or the top row in the dashboard). Call it A.
    Find B's version id in `wrangler deployments list` (the previous row) or in the dashboard.
