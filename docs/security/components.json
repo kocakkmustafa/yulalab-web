@@ -74,7 +74,7 @@
       "path": "public/brand/fonts/hanken-grotesk-*.woff2 (Hanken Grotesk)",
       "license": "OFL-1.1",
       "status": "needs-notice",
-      "note": "site typeface, unchanged Google Fonts subset files; NOTICE item 3b and public/brand/fonts/OFL.txt"
+      "note": "site typeface, Google Fonts subset files, latin-tr-pl cut from latin-ext; NOTICE item 3b and public/brand/fonts/OFL.txt"
     },
     {
       "path": "next/font/google IBM Plex Mono",
