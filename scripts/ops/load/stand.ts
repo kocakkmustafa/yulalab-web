@@ -61,20 +61,23 @@ export type HandedMail = {
 /** Accepts what the site would hand to the real provider, and remembers which queue id it accepted; `onMail` sees each accepted mail. */
 export async function startProvider(onMail?: (mail: HandedMail) => void) {
   const accepted = new Map<string, number>();
-  const state = { status: 202, delayMs: 0, asked: 0 };
+  /** `next`: answers of the next requests, before `status` counts again. `cut`: the mail is taken, its answer never comes. */
+  const state = { status: 202, delayMs: 0, asked: 0, next: [] as number[], cut: false };
   const server = http.createServer((request, response) => {
     const chunks: Buffer[] = [];
     state.asked += 1;
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
     request.on("end", () => {
       setTimeout(() => {
-        if (state.status === 202) {
+        const status = state.next.shift() ?? state.status;
+        if (status === 202) {
           const mail = JSON.parse(Buffer.concat(chunks).toString("utf8")) as HandedMail;
           const id = mail.personalizations[0].custom_args.yulalab_outbox_id;
           accepted.set(id, (accepted.get(id) ?? 0) + 1);
           onMail?.(mail);
         }
-        response.writeHead(state.status).end();
+        if (state.cut) return void request.socket.destroy();
+        response.writeHead(status).end();
       }, state.delayMs);
     });
   });

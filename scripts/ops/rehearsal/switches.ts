@@ -3,21 +3,25 @@
  * Names and states only, no value of a live system. The states of the day of the move are `cut-over-list.mjs`; its test
  * holds the two lists together (tests/opening-rehearsal.test.ts).
  */
+import type { MailProvider } from "../../../src/data/mail-provider-switch";
 import type { ANSWERS } from "./stage";
+
+/** What each of the two senders needs at the host. */
+export const SENDER_SETTINGS: Readonly<Record<MailProvider, readonly string[]>> = { sendgrid: ["SENDGRID_API_KEY"], google: ["MAIL_GOOGLE_KEY", "MAIL_GOOGLE_USER"] };
 
 export type Step = { name: string; needs: readonly string[]; read: "build" | "run" | "both"; why: string };
 
 /** The order of docs/operations/cut-over.md and mail-trigger.md: what a form needs stands before the form. */
-export const ORDER: readonly Step[] = [
+export const orderOf = (sender: MailProvider): readonly Step[] => [
   { name: "YULA_FROM_NAME", needs: [], read: "run", why: "with another name no mail leaves and a data request is refused" },
   { name: "DATA_REQUEST_COMPLETION_SECRET", needs: ["DATA_REQUEST_COMPLETION_EXPIRES_AT"], read: "run", why: "our side can close a request; its key stands in the database first" },
   { name: "ALTCHA_ENABLED", needs: ["ALTCHA_HMAC_KEY"], read: "both", why: "check against robots" },
   { name: "REQUEST_GATE_ENABLED", needs: [], read: "both", why: "request limit that all servers share" },
-  { name: "MAIL_SITE_TEXT_ENABLED", needs: [], read: "run", why: "our own mail text in the language of the page" },
+  { name: "MAIL_SITE_TEXT_ENABLED", needs: [], read: "run", why: sender === "google" ? "not read with Google: every mail is our own text" : "our own mail text in the language of the page" },
   { name: "NEXT_PUBLIC_W8_EXPERIENCE", needs: [], read: "build", why: "3D opening" },
   { name: "LEADS_ENABLED", needs: ["YULA_INTAKE_DATABASE_URL", "DATA_REQUEST_TOKEN_CURRENT_KEY_ID", "DATA_REQUEST_TOKEN_CURRENT_SECRET"], read: "both", why: "contact, consulting and deletion forms" },
   { name: "STUDIO_ENABLED", needs: ["LEADS_ENABLED"], read: "both", why: "studio form" },
-  { name: "MAIL_CRON_SECRET", needs: ["YULA_MAIL_DATABASE_URL", "SENDGRID_API_KEY"], read: "run", why: "the mail timer may call; it opens last of the mail steps" },
+  { name: "MAIL_CRON_SECRET", needs: ["YULA_MAIL_DATABASE_URL", ...SENDER_SETTINGS[sender]], read: "run", why: "the mail timer may call; it opens last of the mail steps" },
   { name: "STAFF_NOTICE_ENABLED", needs: ["STAFF_NOTICE_TO"], read: "run", why: "note to the person on our side" },
   { name: "NEXT_PUBLIC_ATTRIBUTION_ENABLED", needs: ["ATTRIBUTION_SECRET"], read: "build", why: "the choice, and the visit count after a yes" },
   { name: "EVENTS_V2_ENABLED", needs: [], read: "run", why: "the home page and the forms in the visit count" },
@@ -44,7 +48,7 @@ export const CLOSED = { LEADS_ENABLED: "0", STUDIO_ENABLED: "false" } as const;
 type Answer = keyof typeof ANSWERS;
 /** `undefined` takes a setting away. `mail`: the answer to the mail timer once something waits. */
 export type HalfSet = { id: string; says: string; change: Readonly<Record<string, string | undefined>>; lead: Answer; studio: Answer; request: Answer; mail: 200 | 401 | 503 };
-export const HALF_SETS: readonly HalfSet[] = [
+export const halfSetsOf = (sender: MailProvider): readonly HalfSet[] => [
   { id: "forms-missing", says: "form switch not set", change: { LEADS_ENABLED: undefined }, lead: "closed", studio: "closed", request: "closed", mail: 200 },
   { id: "forms-misspelled", says: "form switch with a word the code does not know", change: { LEADS_ENABLED: "yes" }, lead: "closed", studio: "closed", request: "closed", mail: 200 },
   { id: "studio-missing", says: "studio switch not set", change: { STUDIO_ENABLED: undefined }, lead: "accepted", studio: "closed", request: "accepted", mail: 200 },
@@ -54,7 +58,8 @@ export const HALF_SETS: readonly HalfSet[] = [
   { id: "no-database", says: "forms on, their database access missing", change: { YULA_INTAKE_DATABASE_URL: undefined }, lead: "unavailable", studio: "unavailable", request: "unavailable", mail: 200 },
   { id: "no-link-key", says: "forms on, the key of the confirmation link missing", change: { DATA_REQUEST_TOKEN_CURRENT_SECRET: undefined }, lead: "accepted", studio: "accepted", request: "unavailable", mail: 200 },
   { id: "old-sender-name", says: "forms on, sender name of before", change: { YULA_FROM_NAME: "YULALAB" }, lead: "accepted", studio: "accepted", request: "unavailable", mail: 503 },
-  { id: "no-provider-key", says: "forms on, the access to the mail provider missing", change: { SENDGRID_API_KEY: undefined }, lead: "accepted", studio: "accepted", request: "unavailable", mail: 503 },
+  ...SENDER_SETTINGS[sender].map((name): HalfSet => ({ id: `no-${name.toLowerCase().replaceAll("_", "-")}`, says: `forms on, ${name} missing; the other sender is set up and must not take over`, change: { [name]: undefined }, lead: "accepted", studio: "accepted", request: "unavailable", mail: 503 })),
+  ...(sender === "google" ? [{ id: "broken-google-key", says: "forms on, the key file of Google cut short", change: { MAIL_GOOGLE_KEY: "{" }, lead: "accepted", studio: "accepted", request: "unavailable", mail: 503 } as const] : []),
   { id: "no-mail-secret", says: "forms on, the mail timer may not call yet", change: { MAIL_CRON_SECRET: undefined }, lead: "accepted", studio: "accepted", request: "accepted", mail: 401 },
   { id: "note-without-address", says: "note to us on, its address missing", change: { STAFF_NOTICE_TO: undefined }, lead: "accepted", studio: "accepted", request: "accepted", mail: 503 },
 ];

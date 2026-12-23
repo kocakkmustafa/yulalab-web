@@ -5,12 +5,14 @@ import { registerHooks } from "node:module";
  * YL-080: stands in for the built site in tests/opening-rehearsal.test.ts. The site's real route handlers in a process of
  * their own, started by the rehearsal exactly as it starts the build; no page, and nothing runs after an answer.
  *
- * YL-110: the rehearsal speaks to the sender SendGrid (its settings, its stored texts), so this process holds that sender, whatever
- * `src/data/mail-provider-switch.ts` says today. The queue with Google: mail-google-queue.test.ts.
+ * YL-110: the first word names the mail sender this process holds, whatever `src/data/mail-provider-switch.ts` says today:
+ * a built site has it as a constant, so the rehearsal needs a process for each of the two.
  */
+const [sender, port] = process.argv.slice(2);
+if (sender !== "sendgrid" && sender !== "google") throw new Error("rehearsal site: sendgrid or google");
 registerHooks({
   resolve: (specifier, context, next) =>
-    next(specifier === "@/data/mail-provider-switch" ? new URL("./sender-switch-sendgrid.ts", import.meta.url).href : specifier, context),
+    next(specifier === "@/data/mail-provider-switch" ? new URL(`./sender-switch-${sender}.ts`, import.meta.url).href : specifier, context),
 });
 const ROUTES: Record<string, () => Promise<Record<string, unknown>>> = {
   "/api/leads": () => import("@/app/api/leads/route"),
@@ -41,6 +43,6 @@ const server = http.createServer((incoming, outgoing) => {
 // Read before the first request: translating a file would hold up everything else, the database's answers included.
 void (async () => {
   for (const load of Object.values(ROUTES)) await load();
-  server.listen(Number(process.argv[2]), "127.0.0.1");
+  server.listen(Number(port), "127.0.0.1");
 })();
 process.on("SIGTERM", () => { server.closeAllConnections(); server.close(() => process.exit(0)); });

@@ -2,7 +2,7 @@
 /**
  * YL-076: loaded into the site's process before anything else (`--require`), only by scripts/ops/load/stand.ts.
  *  1. No connection leaves this computer: every socket to another host fails before a name is looked up.
- *  2. The mail provider's address is answered by the pretended provider of the run.
+ *  2. The addresses of the two mail providers are answered by the pretended ones of the run; one that is not there is refused.
  *  3. The parent process learns which port this process itself holds, so that it never talks to another program.
  *  4. Times of the database driver (waiting for a connection, running a statement) and memory go to the parent process.
  */
@@ -27,13 +27,16 @@ net.Socket.prototype.connect = function (...args) {
   return connect.apply(this, args);
 };
 
-const provider = process.env.LOAD_PROVIDER_URL;
+const { LOAD_PROVIDER_URL: sendgrid, LOAD_GOOGLE_URL: google } = process.env;
+const PRETENDED = new Map([["api.sendgrid.com", sendgrid], ["gmail.googleapis.com", google], ["oauth2.googleapis.com", google]]);
 const realFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   const address = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
-  return address.hostname === "api.sendgrid.com" && provider
-    ? realFetch(new URL(address.pathname, provider), init)
-    : realFetch(input, init);
+  if (!PRETENDED.has(address.hostname)) return realFetch(input, init);
+  const pretended = PRETENDED.get(address.hostname);
+  if (pretended) return realFetch(new URL(address.pathname, pretended), init);
+  process.send?.({ kind: "blocked" }); // A sender this run does not pretend: never the real one.
+  return Promise.reject(Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }));
 };
 
 if (process.send) {
