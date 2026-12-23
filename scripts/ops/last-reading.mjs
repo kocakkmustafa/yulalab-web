@@ -66,8 +66,8 @@ export function mergedHead(root, commit) {
 
 /**
  * What GitHub said about the gates. `github` null: nothing was given.
- * A check that only a pull request starts reads the title under which the commit was merged, so on main it says nothing (GitHub
- * calls it skipped there). For a merge on main it must be green in the newest run of the head that was merged.
+ * A check that only a pull request starts reads the title the pull request had when the run began, so on main it says nothing
+ * (GitHub calls it skipped there). It does not read the message of the merge itself. For a merge on main it must be green in the newest run of the head that was merged.
  */
 export function readGates(expected, github, commit, merged = null) {
   if (!github) return [point(UNREAD, `${expected.length} jobs on GitHub (no --github file)`)];

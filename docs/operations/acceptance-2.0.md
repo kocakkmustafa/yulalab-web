@@ -12,8 +12,8 @@ State of this table: written 2026-12-23 against `main` `36d31832`. This is a reh
 ## 1. Scope
 | Row | Threshold | Status |
 |---|---|---|
-| Site covers the product set (LifeOS, Braavolabs, Ostinato, four coming) and the store-required pages (privacy, terms, support, deletion) | every route in `src/app/[locale]/**` renders; claims match the registry | met (`e2e/a11y-all-routes.spec.ts` opens every address of the sitemap in tr, en and ar and asks for 200, `e2e/core-routes.spec.ts`; `pnpm verify:claims` inside `pnpm build`; `tests/public-registry.test.ts`, `tests/product-page-status.test.tsx`; CI 51277818601) |
-| Forms and data requests work for users | contact form + 3 product deletion flows live | open: YL-060, YL-069, YL-070, YL-075, YL-087 (the forms and the three deletion flows are in the code in 14 languages and tested with intake open, `e2e/deletion-form.spec.ts`, `e2e/contact.spec.ts`; live schema, access, mail and the switches come with these rows and can only be shown on the live site) |
+| Site covers the product set (LifeOS, Braavolabs, Ostinato, four coming) and the store-required pages (privacy, terms, support, deletion) | every route in `src/app/[locale]/**` renders; claims match the registry | met (`e2e/a11y-all-routes.spec.ts` opens every address of the sitemap in tr, en and ar and asks for 200; routes outside the sitemap: `e2e/burunfarki-removed.spec.ts`, `e2e/prototype.spec.ts`, `tests/press-page.test.ts`; `e2e/core-routes.spec.ts`; `pnpm verify:claims` inside `pnpm build`; `tests/public-registry.test.ts`, `tests/product-page-status.test.tsx`; CI 51277818601) |
+| Forms and data requests work for users | contact form + 3 product deletion flows live | open: YL-060, YL-069, YL-070, YL-075, YL-087 (in the code: the contact form and the deletion forms of LifeOS and Motion in 14 languages, Braavolabs forwards to its own page; browser tests with intake open and an answer made up by the test, `e2e/deletion-form.spec.ts`, `e2e/contact.spec.ts`; live schema, access, mail and the switches come with these rows and can only be shown on the live site) |
 | 3D opening (W8) | flag on only by founder | open: YL-098 (the founder decided on 2026-12-21 that the opening belongs to 2.0; `scripts/cloudflare-profile.mjs` refuses a production build without it) |
 
 ## 2. Code
@@ -22,13 +22,13 @@ State of this table: written 2026-12-23 against `main` `36d31832`. This is a reh
 | Lint and typecheck | 0 errors | met (CI steps "Lint" and "Typecheck", CI 51277818601) |
 | Unit coverage | floor lines 91 / branches 84 (`vitest.config.mts`) | met (floors in `vitest.config.mts`: lines 91, branches 84; CI job `unit`, step "Both halves together, with the coverage floor", CI 51277818601) |
 | Next 16 | Next 16.5.2 is in; Next 15 support ends 2027-01-31 | after switch: YL-086 reads the released version (16.5.2 is in `package.json`) |
-| Source pin: published tree unchanged except reviewed deltas | `refresh-pins.py --check`, `--receipts --check`, `verify-published-source.py` pass | met (CI step "Verify exact candidate tree with only documented workflow replacement", `.github/ci/README.md`; CI 51277818601) |
+| Source pin: published tree unchanged except reviewed deltas | `refresh-pins.py --check`, `--receipts --check`, `verify-published-source.py` pass | met (CI steps "Verify exact candidate tree with only documented workflow replacement", "Verify web publication baseline and reviewed delta; unchanged Links" and, for the receipts, "Netlify artifact contract regression fixtures with Python optimization"; `.github/ci/README.md`; CI 51277818601) |
 | Peer review of each change | a second session reviews each PR | open: YL-090 (the repository itself does not show who read a change; the independent sample is taken there) |
 
 ## 3. Test
 | Row | Threshold | Status |
 |---|---|---|
-| Unit tests with a real database | all pass, 0 skipped | met (CI job `unit` with its own PostgreSQL 17, step "Zero skipped, todo or failed unit tests", CI 51277818601) |
+| Unit tests with a real database | all pass, 0 skipped | met (CI jobs `unit-shard` with their own PostgreSQL 17 and `unit`, step "Zero skipped, todo or failed unit tests", CI 51277818601) |
 | Browser e2e, production mode | all pass, no retries hiding failures | open: YL-085 (every test that runs in CI passed, none flaky or skipped, CI 51277818601; 7 tests tagged `@hardware-webgl` need a real graphics card and run outside CI) |
 | 3D regression mode | all pass | open: YL-085 (job `w8-regression-gate` green, CI 51277818601; 24 tests tagged `@hardware-webgl` need a real graphics card and run outside CI) |
 | Required check cannot pass by skipping | gate job `build-and-test` red unless every job it needs succeeds (six since WEB-246 step 2) | met (`tests/ci-required-gate.test.ts`; `build-and-test` needs eight jobs and ran green, CI 51277818601) |
@@ -43,25 +43,25 @@ State of this table: written 2026-12-23 against `main` `36d31832`. This is a reh
 | Dependency audit | production high+ fails the build | met (CI steps "Dependency audit (production, high+)" and "Dependency audit (including build and deployment tools, high+)", CI 51277818601; the wider audit of build tools accepts exactly one known finding, braces GHSA-vfj7-8cjw-p6xm, `.github/ci/audit_gate.py`) |
 | Response headers (CSP, HSTS, etc.) | tests per route class | met (`tests/headers.test.ts`, both ways of serving a page, and the Turkish pages at the root; `docs/cloudflare-static-headers.md`; CI 51277818601) |
 | Live header measurement | live equals tested | after switch: YL-050, YL-086 |
-| Production secrets in the host | entered, names only in repo | waits for founder: key: YL-037, YL-054, YL-055, YL-069, YL-070, YL-078 |
+| Production secrets in the host | entered, names only in repo | waits for founder: key: YL-037, YL-054, YL-055, YL-069, YL-070, YL-079 |
 | `security.txt` | valid until 2027-11-01 | met (`public/.well-known/security.txt`, Expires 2027-11-01; `tests/security-txt.test.ts` raises the alarm 42 days before; the renewal is in the table of `maintenance.md`, YL-110; CI 51277818601) |
 | Secret hygiene in notes and repo | no secret values | met (gitleaks 8 with hidden values on 2026-12-23: the whole history of this branch and the folder of the notes, no finding in either; rule: runbook §8) |
 
 ## 5. Data
 | Row | Threshold | Status |
 |---|---|---|
-| Migrations ordered, roles separated, negative access tests | `tests/migration-order.test.ts`, `migrations-order-security.test.ts`, `forms-negative-db.test.ts`, `forms-negative-dsr-db.test.ts`, `db-role-split-mail-secret.test.ts` | met (the five tests named in this row, with the database of the CI job `unit`, CI 51277818601) |
-| Live schema equals repo (every file of `migration-order.json`) | read-back from the live database | open: YL-057, YL-058, YL-059, YL-060 (can only be shown on the live database) |
+| Migrations ordered, roles separated, negative access tests | `tests/migration-order.test.ts`, `migrations-order-security.test.ts`, `forms-negative-db.test.ts`, `forms-negative-dsr-db.test.ts`, `db-role-split-mail-secret.test.ts` | met (the five tests named in this row, with the database of the CI jobs `unit-shard`, CI 51277818601) |
+| Live schema equals repo (every file of `migration-order.json`) | read-back from the live database | open: YL-057, YL-058, YL-059, YL-060 (up to `0019`), YL-052, YL-062, YL-074, YL-103 (`0020` to `0024`, `0026`); no open row carries `0025`; can only be shown on the live database |
 | Backup | daily, encrypted, RPO 24 h | open: YL-054, YL-055 (scripts and guards are in the code: `scripts/backup/`, `tests/backup-scripts.test.ts`, `backup-restore.md`) |
 | Timed restore drill | RTO 4 h | open: YL-056 (the drill on a throw-away database is described in `backup-restore.md`) |
 | Account deletion end to end (3 products x 14 languages) | request, receipt, deletion, e2e | open: YL-060, YL-070, YL-075, YL-080, YL-087 (request, receipt and completion are tested in the code: `tests/data-request-flow.test.ts`, `data-request-complete-route.test.ts`, `data-request-product-route.test.ts`, `e2e/deletion-form.spec.ts`; kept at most 90 days, `0013`) |
-| Retention purge | purge function tested, kill switch | met (`tests/purge-expired-function.test.ts`, `tests/purge-switch.test.ts`, `docs/purge-kill-switch.md`; CI 51277818601; the first live run is YL-075) |
+| Retention purge | purge function tested, kill switch | met (`tests/purge-expired-function.test.ts`, `tests/purge-switch.test.ts`, `docs/purge-kill-switch.md`; CI 51277818601; the live run belongs to YL-075) |
 
 ## 6. Scale
 | Row | Threshold | Status |
 |---|---|---|
 | Home HTML size | under 40 KB | open: YL-041 (measured by `scripts/speed-compare.mjs` with a limit of 40 KB; CI has no limit for it) |
-| JS byte budget | first load: home 167000 B, projects 177000 B, lab 170000 B, at most 9 files each, home with the 3D opening 204000 B (`e2e/experience-first-view.spec.ts`); every script the home page asks for in the end 180000 B, with the opening 219000 B (`e2e/helpers/first-view-requests.ts`); total of all files 600000 B (`scripts/quality/js-budget.mjs`) | met (CI step "JS byte budget from built output", `tests/js-budget.test.ts`, CI 51277818601; the caps stand 3 to 5 % above the finished build of 2026-12-22 and guard against growth) |
+| JS byte budget | first load: home 167000 B, projects 177000 B, lab 170000 B, at most 9 files each, home with the 3D opening 204000 B (`e2e/experience-first-view.spec.ts`); every script the home page asks for in the end 180000 B, with the opening 219000 B (`e2e/helpers/first-view-requests.ts`); total of all files 600000 B (`scripts/quality/js-budget.mjs`) | met (CI step "JS byte budget from built output", `tests/js-budget.test.ts`, CI 51277818601; first-load caps: the finished build of 2026-12-22 plus 3 to 5 %, less the message parser and framer-motion that left the browser files on 2026-12-23; with the 3D opening: `e2e/experience-first-view.spec.ts` in the job `w8-regression`) |
 | Pages are static, no revalidate | enforced | met (`scripts/verify-render-mode.mjs`, CI step "Product render mode from built output", CI 51277818601) |
 | 1,000 concurrent users, API p95 500 ms read / 1 s write | load test on a test environment | open: YL-039 (on the test machine all 11 scenarios passed at commit `a42a453d`, run 51203519190: 1,100 visitors at once, p95 16 ms read and 141 ms write, `load-scenarios.md`; the same on the new host comes with this row) |
 | Cold start 2.5-4 s | app start time | not applicable (the site is static pages, there is no app cold start; web LCP is the measure, YL-041) |
@@ -101,7 +101,7 @@ State of this table: written 2026-12-23 against `main` `36d31832`. This is a reh
 ## 10. Release
 | Row | Threshold | Status |
 |---|---|---|
-| No automatic deploy | every merge `[skip netlify]` or `release:` | met (job `deploy-gate`, `.github/ci/deploy-title-gate.py`; it runs on the pull request, before the merge) |
+| No automatic deploy | every merge `[skip netlify]` or `release:` | met (job `deploy-gate`, `.github/ci/deploy-title-gate.py`; it reads the title of the pull request before the merge; read with `git log --first-parent` on 2026-12-23: every merge since 2026-12-12 carries one of the two marks) |
 | Release branch mapped to `main` | content, legal, security on `main` | open: YL-099 (the old branch is retired after the first live audit, YL-050) |
 | Cloudflare static preview | page parity, headers | open: YL-032, YL-039 |
 | Post-switch URL matrix from two networks, mail in/out | all pass | after switch: YL-050, YL-044 |

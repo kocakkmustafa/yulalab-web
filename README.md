@@ -95,7 +95,7 @@ pnpm audit --prod --audit-level high
 ```
 
 End-to-end tests run in two modes, each against its own build. The **production mode** (project `production`) runs on a build
-with `NEXT_PUBLIC_W8_EXPERIENCE` unset (the shipped 2D homepage) and is the release gate. The **3D experience regression mode**
+with `NEXT_PUBLIC_W8_EXPERIENCE` unset (the default 2D homepage) and is a required job. The **3D experience regression mode**
 (project `w8-regression`) runs on a build made with `NEXT_PUBLIC_W8_EXPERIENCE=1`:
 
 ```bash

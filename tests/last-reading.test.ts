@@ -113,7 +113,7 @@ describe("gates", () => {
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual(expect.arrayContaining(["lint, typecheck, unit, Next build, localhost e2e, raw audit", "Production-mode localhost e2e shard 4/4", "Clean output first", "Clean output second", "The two outputs are the same"]));
     expect(names.join("\n")).not.toContain("${{");
-    // Every job of ci.yml runs on both events but the one that reads the title of a pull request; no step asks for the event.
+    // Every job of ci.yml runs on both events but the one that reads the title of a pull request. One step reads GITHUB_EVENT_NAME, only to compare the commit on a push.
     for (const f of GATES) expect(readFileSync(path.join(root, ".github/workflows", f), "utf8").match(/github\.event_name|github\.ref\b/g) ?? []).toHaveLength(f === "ci.yml" ? 1 : 0);
     const only = (text: string) => jobNames(`name: W\njobs:\n  a:\n    if: ${text}\n`).filter((j) => !j.onPullRequest).length;
     expect(only("github.event_name == 'pull_request' || github.event_name == 'push'")).toBe(1);
