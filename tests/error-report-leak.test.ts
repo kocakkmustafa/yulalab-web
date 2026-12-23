@@ -106,6 +106,7 @@ const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
     bodies: [{ v: 1, release: "a1".repeat(20), device: "phone", page: "home", lcp: 1300, inp: 190, cls: 8 }], line: "field speed write failed",
   },
   "/api/mail": { bodies: [], line: "mail drain" },
+  "/api/mail/timers": { bodies: [{ heartbeat: { kind: "none" }, backupWatch: { kind: "none" } }], line: "timer answers could not be recorded" },
   "/api/purge": { bodies: [], line: "outbox purge failed" },
 };
 
@@ -215,14 +216,14 @@ describe("no personal data in anything the server writes", () => {
 /** Behaviour above reaches the common failures; this reads every log call in the source and allows only known-safe forms. */
 describe("every log call holds fixed text or a checked value", () => {
   const SAFE_CALLS = new Set(["errorName", "sqlState", "classifyError", "redactWriteFailure", "routePattern"]);
-  /** Read by hand: numbers of deleted rows, fixed route paths, fixed reasons, names of settings, HTTP status numbers, the build commit and the clock. */
+  /** Read by hand: numbers of deleted rows, fixed names and words of the timer watch, fixed route paths, fixed reasons, names of settings, HTTP status numbers, the build commit and the clock. */
   const REVIEWED: Record<string, string[]> = {
     "netlify/lib/call-cron-route.ts": ["path", "missing", "res.status"],
     "src/app/api/purge/route.ts": ["gate.deleted", "gate.salts", "gate.overdue", "gate.remaining"],
     "src/server/altcha.ts": ["reason"],
     "src/server/intake-switches.ts": ["name"],
     "src/server/error-report.ts": ["/^[0-9a-f]{40}$/.test(sha) ? sha : null", "new Date().toISOString()"],
-    "workers/mail-trigger/src/index.ts": ["outcome.reason", "outcome.status"],
+    "workers/mail-trigger/src/index.ts": ["outcome.reason", "outcome.status", "timer", "outcome.github[timer]", "outcome.words[timer]"],
     "workers/purge/src/index.ts": ["outcome"],
   };
 

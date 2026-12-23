@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
+import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 // The two files import each other: neither may use a name of the other before both are read, only inside functions.
 import { checkSigned } from "./ops/release-list.mjs";
@@ -38,6 +39,7 @@ export const CANDIDATE_VARS = Object.freeze({
   NEXT_PUBLIC_ATTRIBUTION_ENABLED: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_FIELD_SPEED_ENABLED: { values: ["0", "1"], build: true },
   NEXT_PUBLIC_PRESS_PAGE_ENABLED: { values: ["0"], build: true },
+  NEXT_PUBLIC_JOURNEY_PAGES: { values: ["0"], build: true },
   EVENTS_V2_ENABLED: { values: ["0", "1"] },
   ERROR_REPORTS_ENABLED: { values: ["0", "1"] },
   MAIL_SITE_TEXT_ENABLED: { values: ["0", "1"] },
@@ -194,6 +196,11 @@ export function checkArtifact(profile, root, head) {
     || !siteWide.every((h) => worker.includes(`${JSON.stringify(h.key)}: ${JSON.stringify(h.value)}`))) {
     out.push("build: the Worker answers without the header, cookie and cache rules (YL-033)");
   }
+  // YL-039: these are the same for everybody and finished at build time. Without its file each would call the Worker again.
+  const answers = STATIC_ANSWERS.filter((url) => !existsSync(path.join(dir, `assets${url}`)));
+  if (answers.length) out.push(`build: no ready file for ${answers.join(", ")}, so the Worker would answer (YL-039)`);
+  const untyped = STATIC_ANSWERS.filter((url) => !headersFile.includes(`\n${url}\n  Content-Type: `));
+  if (untyped.length) out.push(`build: _headers gives ${untyped.join(", ")} no type, so the file would get one from its name (YL-039)`);
   // YL-032: at its own address a Turkish file would answer before the language choice. This rule stays.
   if (Object.keys(TURKISH_STATIC_PAGES).some((url) => existsSync(path.join(dir, `assets${url}.html`)))) {
     out.push("build: a Turkish page lies at its own address and would answer before the language choice");
@@ -220,7 +227,9 @@ export function checkArtifact(profile, root, head) {
   if (configHeaders.length || /X-Robots-Tag/i.test(headersFile + worker) || pages.some((html) => NOINDEX_META.test(html))) {
     out.push("build: marked noindex");
   }
-  if (/^Disallow:\s*\/\s*$/im.test(robotsTxt) || !robotsTxt.includes(`Sitemap: ${ORIGIN}/sitemap.xml`)) {
+  // The file is what a search engine reads; the copy in the page cache is what the Worker would say.
+  const said = [robotsTxt, ...(answers.includes("/robots.txt") ? [] : [readFileSync(path.join(dir, "assets/robots.txt"), "utf8")])];
+  if (said.some((t) => /^Disallow:\s*\/\s*$/im.test(t) || !t.includes(`Sitemap: ${ORIGIN}/sitemap.xml`))) {
     out.push(`build: robots.txt closes the site or names another host than ${ORIGIN}`);
   }
   return out;

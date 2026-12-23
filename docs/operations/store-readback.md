@@ -33,6 +33,7 @@ Only "everything right and nothing to renew" is green. The report has, per targe
 2. **On GitHub:** Actions > "Daily store readback" > Run workflow. This proves that GitHub's machines can read the stores,
    which the timer needs. The log is public: unless everything is right it says only how many targets are
    wrong or could not be read, not which.
+3. **Only the last days of the records:** `python3 -I scripts/release/store-readback.py --dates` asks no store and takes a second.
 
 Politeness: each address is asked once per run, with at most two more attempts after a passing fault, 2 seconds between
 two requests to a host (4 at Apple's lookup). A wait the server asks for is kept up to 30 seconds; a host that asks for
@@ -86,6 +87,9 @@ put on a list of exceptions to get silence.
    `runbook.md` (section 4) and `docs/security/components-and-exceptions.md` (scheduled workflows).
 6. `tests/components-allowlist.test.ts` (list of scheduled workflows) and `tests/public-run-output.test.ts` (the print of
    `job-heartbeat.mjs`), then receipts and tree pin (`.github/ci/README.md`).
+7. Without this timer nobody warns before a record ends. `.github/workflows/record-dates.yml`, which this timer replaced,
+   comes back from the git history, with its lines in the watcher, the alarm, the list of triggers, `settings.md`,
+   `job-alarms.md`, `components-and-exceptions.md` and the tests.
 
 **After switching it on**, until the first timed run, `job-heartbeat.yml` counts from the later of the two dates GitHub keeps for
 the workflow (created, updated). If both are older than 30 hours it says `never_ran` and is red. That ends with the first timed

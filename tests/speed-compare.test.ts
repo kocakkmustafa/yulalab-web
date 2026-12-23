@@ -3,8 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, limitMet, loadReports, machineDifferences, machineOf, medianRange, modelledBeside, NUMBERS, PAGES, readReport, summary, toMarkdown, verdict } from "../scripts/speed-compare.mjs";
+import http from "node:http";
+import http2 from "node:http2";
+import { http2Front, passedOn } from "../scripts/speed-http2.mjs";
 import { readVisit, SCENARIOS, slowestInteraction } from "../scripts/speed-taps.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -133,6 +136,7 @@ describe("speed comparison", () => {
     expect(modelledBeside("/tmp/speed/new/other")).toBeNull();
     expect(list("presets")).toEqual(["mobile", "desktop"]);
     expect(PAGES.applied.map((p: { asked: string }) => p.asked)).toEqual(["/", "/tr", "/en", "/en/lab"]);
+    expect(PAGES.http2).toEqual(PAGES.applied);
     expect(PAGES.taps).toEqual(SCENARIOS.map((s) => ({ preset: "mobile", asked: s.asked })));
     expect(() => compare(runs("new", [1]).map((r) => ({ ...r, asked: "/de" })), { old: machine, new: machine }, { modelled: 1 })).toThrow("page not on the list");
   });
@@ -155,7 +159,7 @@ describe("speed comparison", () => {
       mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       writeFileSync(path.join(dir, file), JSON.stringify(value));
     };
-    const run = () => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1"], { encoding: "utf8" });
+    const run = () => spawnSync(process.execPath, [TOOL, "compare", "--root", dir, "--runs", "2", "--applied-runs", "1", "--taps-runs", "1", "--http2-runs", "1"], { encoding: "utf8" });
 
     it("reads the folders of the workflow, leaves failed runs and the warm-up out, ends 0 when complete and 1 when a run is missing", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));
@@ -165,15 +169,18 @@ describe("speed comparison", () => {
           for (const set of ["modelled-1", "modelled-2"]) write(`${state}/${set}/raw/${asked.replaceAll("/", "")}-${preset}-1.json`, report({ page: asked, device: preset }));
         }
         for (const { asked } of PAGES.applied) write(`${state}/applied-1/raw/${asked.replaceAll("/", "") || "root"}-mobile-1.json`, report({ page: asked }));
+        for (const { asked } of PAGES.http2) write(`${state}/http2-1/raw/${asked.replaceAll("/", "") || "root"}-mobile-1.json`, report({ page: asked, lcp: 1500 }));
         for (const { asked } of PAGES.taps) write(`${state}/taps-1/raw/${asked.replaceAll("/", "") || "root"}.json`, { asked, shown: asked, inp: 40, actions: [] });
         write(`${state}/traced-1/raw/en-mobile-1.json`, report({ page: "/en", lcp: 9999 }));
         write(`${state}/modelled-2/raw/en-mobile-2-failed.json`, { runtimeError: { code: "NO_NAVSTART" } });
         write(`${state}/modelled-1/raw/en-mobile-warmup.json`, report({ page: "/en" }));
         write(`${state}/modelled-2/results.json`, {});
       }
-      expect(loadReports(dir)).toHaveLength(36 + 2 * PAGES.taps.length);
+      expect(loadReports(dir)).toHaveLength(44 + 2 * PAGES.taps.length);
       expect(run().status).toBe(0);
       expect(readFileSync(path.join(dir, "comparison.md"), "utf8")).toContain("| applied | mobile | / | LCP ms |");
+      // The rows over HTTP/2 stand beside the modelled ones and change none of them.
+      expect(readFileSync(path.join(dir, "comparison.md"), "utf8")).toMatch(/\| modelled \| mobile \| \/en \| LCP ms \| 2000 [^\n]*\n(?:[^\n]*\n)*\| http2 \| mobile \| \/en \| LCP ms \| 1500 /);
       for (const state of ["old", "new"]) rmSync(path.join(dir, state, "applied-1/raw/enlab-mobile-1.json"));
       const short = run();
       expect(short.status).toBe(1);
@@ -219,7 +226,7 @@ describe("speed-compare.yml", () => {
     const measure = steps.find((s) => s.run?.includes("lighthouse.mjs\" --out"))!.run!;
     expect(measure).toMatch(/for run in \$\(seq 1 11\); do\n[^\n]*\|\| break\n\s*for state in old new; do/);
     expect(measure).toContain('tools="$GITHUB_WORKSPACE/new/scripts"');
-    for (const [tool, folder] of [['lighthouse.mjs"', "modelled"], ['speed-compare.mjs" applied', "applied"], ['speed-taps.mjs"', "taps"], ['speed-compare.mjs" traced', "traced"]]) {
+    for (const [tool, folder] of [['lighthouse.mjs"', "modelled"], ['speed-compare.mjs" applied', "applied"], ['speed-compare.mjs" http2', "http2"], ['speed-taps.mjs"', "taps"], ['speed-compare.mjs" traced', "traced"]]) {
       expect(measure).toContain(`(cd "$state" && node "$tools/${tool} --out "$out/$state/${folder}-$run")`);
     }
   });
@@ -238,7 +245,52 @@ describe("speed-compare.yml", () => {
     expect(measure).toMatch(/done\n\s*echo "\$run" > "\$out\/rounds\.txt"\n\s*done/);
     const compared = steps.find((s) => s.run?.includes("speed-compare.mjs compare"))!.run!;
     expect(compared).toContain('/speed/rounds.txt")"');
-    expect(compared).toContain('--runs "$((rounds * 3))" --applied-runs "$rounds" --taps-runs "$rounds"');
+    expect(compared).toContain('--runs "$((rounds * 3))" --applied-runs "$rounds" --taps-runs "$rounds" --http2-runs "$rounds"');
+  });
+});
+
+describe("speed-http2.mjs", () => {
+  it("passes a page on over HTTP/2 unchanged, with a redirect and its packing, and leaves the headers of the old connection out", async () => {
+    expect(passedOn({ ":path": "/", connection: "close", "keep-alive": "x", "Transfer-Encoding": "chunked", host: "a", accept: "b" })).toEqual({ accept: "b" });
+    const site = http.createServer((request, response) => {
+      if (request.url === "/tr") response.writeHead(307, { location: "/" });
+      else response.writeHead(200, { "content-encoding": "gzip", "x-language": request.headers["accept-language"] ?? "" });
+      response.end(Buffer.from([1, 2, 255]));
+    });
+    await new Promise<void>((ready) => site.listen(0, "localhost", ready));
+    const front = await http2Front(0, (site.address() as { port: number }).port);
+    const visitor = http2.connect(`https://localhost:${(front.address() as { port: number }).port}`, { rejectUnauthorized: false });
+    try {
+      const ask = (target: string) => new Promise<{ headers: http2.IncomingHttpHeaders; body: Buffer }>((done, failed) => {
+        const stream = visitor.request({ ":path": target, "accept-language": "tr" });
+        let headers = {};
+        const parts: Buffer[] = [];
+        stream.on("response", (h) => { headers = h; }).on("data", (d) => parts.push(d)).on("end", () => done({ headers, body: Buffer.concat(parts) })).on("error", failed).end();
+      });
+      const page = await ask("/en");
+      expect(page.headers).toMatchObject({ ":status": 200, "content-encoding": "gzip", "x-language": "tr" });
+      expect([...page.body]).toEqual([1, 2, 255]);
+      expect((await ask("/tr")).headers).toMatchObject({ ":status": 307, location: "/" });
+      expect(visitor.alpnProtocol).toBe("h2");
+    } finally {
+      visitor.close();
+      front.close();
+      site.close();
+    }
+  });
+});
+
+describe("the HTTP/2 rows", () => {
+  it("come through a front in a process of its own: the tool stands still while Lighthouse runs", () => {
+    const own = readFileSync(TOOL, "utf8");
+    expect(own).toContain("spawnSync(\"npx\"");
+    expect(own).not.toMatch(/import \{[^}]*http2Front/);
+    expect(own).toMatch(/spawn\(process\.execPath, \[fileURLToPath\(new URL\("\.\/speed-http2\.mjs"/);
+  });
+
+  it("stop nothing that counts when they fail; the comparison then calls them missing", () => {
+    const flow = readFileSync(path.join(ROOT, ".github/workflows/speed-compare.yml"), "utf8");
+    expect(flow).toMatch(/speed-compare\.mjs" http2 --out [^\n]*\|\| echo "::warning::/);
   });
 });
 
@@ -263,6 +315,38 @@ describe("speed-taps.mjs", () => {
   it("covers the menu, the language switch and a form field, and sends no form", () => {
     const names = SCENARIOS.flatMap((s) => s.steps.map((step) => step.name));
     for (const name of ["tap during loading", "open the menu", "close the menu", "change the language", "tap the name field", "type in the name field"]) expect(names).toContain(name);
-    expect(readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8")).not.toMatch(/submit|"Enter"/i);
+    // The one Enter stands on the language list, on the page without a form; the step runs nowhere else.
+    const [before, language, after, ...more] = readFileSync(path.join(ROOT, "scripts/speed-taps.mjs"), "utf8").split(/(?=const changeLanguage = )|(?=export const SCENARIOS)/);
+    expect(more).toEqual([]);
+    expect(language.match(/"Enter"/g)).toHaveLength(1);
+    for (const part of [before, after]) expect(part).not.toMatch(/"Enter"/i);
+    expect([before, language, after].join("")).not.toMatch(/submit/i);
+    expect(SCENARIOS.filter((s) => s.steps.some((step) => step.name === "change the language")).map((s) => s.asked)).toEqual(["/projects"]);
+  });
+
+  /** The language step against a page that answers like the site: `opensAt` is the key that changes the language of the page. */
+  const languageStep = async (opensAt: "ArrowDown" | "Enter") => {
+    const step = SCENARIOS.flatMap((s) => s.steps).find((s) => s.name === "change the language")!;
+    const doc = { lang: "tr", list: "tr" };
+    const keys: string[] = [];
+    vi.stubGlobal("document", { documentElement: doc });
+    const list = { focus: async () => {}, evaluate: async (read: (el: { value: string }) => unknown) => read({ value: doc.list }) };
+    try {
+      await step.run({
+        evaluate: async (read: () => unknown) => read(),
+        locator: () => list,
+        keyboard: { press: async (key: string) => { keys.push(key); if (key === "ArrowDown" && opensAt === "Enter") doc.list = "en"; } },
+        // The new page comes after the key that opens it; until then the older list falls back to the language of the page.
+        waitForFunction: async (ready: (lang: unknown) => boolean, lang: unknown) => { if (keys.includes(opensAt)) doc.lang = "en"; if (!ready(lang)) throw new Error("the language did not change"); },
+      } as never);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    return keys;
+  };
+
+  it("changes the language in both states: with Enter where an arrow only looks (YL-043), without it in an older one", async () => {
+    expect(await languageStep("Enter")).toEqual(["ArrowDown", "Enter"]);
+    expect(await languageStep("ArrowDown")).toEqual(["ArrowDown"]);
   });
 });

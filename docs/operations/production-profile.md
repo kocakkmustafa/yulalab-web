@@ -24,7 +24,8 @@ and `--dry-run`; a refusal stops the command. The guard reads the built files, n
 
 Production is refused when:
 - the 3D opening is off in the build (`NEXT_PUBLIC_W8_EXPERIENCE`);
-- the build carries noindex in its site-wide headers or on the two sampled home pages (`/`, `/en`), or its `robots.txt` closes the site or names another host;
+- the build carries noindex in its site-wide headers or on the two sampled home pages (`/`, `/en`), or its `robots.txt` (the file and the copy in the page cache) closes the site or names another host;
+- `robots.txt`, the sitemap, a feed or `/version.json` is not in the asset folder, so the Worker would have to answer it (YL-039);
 - the checkout is not clean, its commit is not on main's own line (local `origin/main`), or the build is of another commit;
 - a `.env*` or `.dev.vars*` file lies next to the build, its values are already inside the Worker, or another
   git-ignored file lies in `src`, `public` or `messages`;
@@ -60,7 +61,7 @@ the move, and the check for it: [`cut-over.md`](cut-over.md).
    `CLOUDFLARE_PREVIEW_API_TOKEN`. An account-wide "Workers Scripts" token can write both Workers: do not use one.
 4. **Secrets** on `yulalab-web` (panel, type "Secret"). Now: `YULA_HEALTH_SECRET`. Only when forms open:
    `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL` (or their Hyperdrive bindings), `MAIL_CRON_SECRET`,
-   `SENDGRID_API_KEY`, `ALTCHA_HMAC_KEY`, `DATA_REQUEST_TOKEN_CURRENT_SECRET`, `DATA_REQUEST_COMPLETION_SECRET`,
+   `SENDGRID_API_KEY` (or, with the switch on Google, `MAIL_GOOGLE_KEY` and `MAIL_GOOGLE_USER`), `ALTCHA_HMAC_KEY`, `DATA_REQUEST_TOKEN_CURRENT_SECRET`, `DATA_REQUEST_COMPLETION_SECRET`,
    `ATTRIBUTION_SECRET`; the complete list is what `node scripts/ops/cut-over-check.mjs sheet` prints under "site". Never here: `CRON_SECRET`, `YULA_PURGE_DATABASE_URL`, the count role.
 5. **DNS** last, with the switch step: record the present records first (`cloudflare-rollback.md` section 3), then add
    `yulalab.com` and `www` under the Worker's Domains & Routes.

@@ -159,7 +159,7 @@ describe("overlay stage hand-over", () => {
     const header = container.querySelector("header")!;
     const linear = header.querySelector<HTMLButtonElement>("button[aria-label^='2D']");
     expect(linear, "linear view button").toBeTruthy();
-    expect(linear!.getAttribute("aria-label")).toContain(content.copy.fallback.label);
+    expect(linear!.getAttribute("aria-label")).toContain(content.copy.ui.plainPage); // YL-043: it says what it does
     fireEvent.click(linear!);
     expect(onLinearView).toHaveBeenCalledTimes(1);
     const sound = header.querySelector<HTMLButtonElement>("button[data-sound-control]");

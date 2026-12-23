@@ -1,3 +1,4 @@
+import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { useLocale } from "next-intl";
 import type { LegalDocKey } from "@/data/legal-versions";
 import type { Locale } from "@/i18n/locales";
@@ -20,9 +21,9 @@ export function WhatChanged({ doc }: { doc: LegalDocKey }) {
       aria-labelledby={`what-changed-${doc}`}
       className="mt-8 rounded-2xl border border-white/15 px-5 py-5 text-[15px] leading-[1.7] text-ink-200"
     >
-      <h2 id={`what-changed-${doc}`} className="font-display font-bold text-ink-50 text-[18px] mb-1">
+      <LinkedHeading always id={`what-changed-${doc}`} className="font-display font-bold text-ink-50 text-[18px] mb-1">
         {text(locale, "Bu sürümde ne değişti", "What changed in this version")}
-      </h2>
+      </LinkedHeading>
       <p className="font-mono text-[11px] tracking-widest uppercase text-ink-400">
         {text(locale, "Son güncelleme", "Last updated")}: <time dateTime={current.date}>{current.date}</time>
       </p>

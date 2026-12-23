@@ -47,6 +47,7 @@ recipient, nor the number, nor the address.
 The provider's "accepted" is not "delivered": a full or misspelt mailbox answers later.
 
 - **Without the key** an accepted note counts as delivered. A bounce is only visible at the provider.
+- **With Google as the sender** the key is not used: Google sends no reports, and a mail that comes back lies in the mailbox ([`mail-google.md`](mail-google.md)).
 - **With the key** the note stays open until the provider reports `delivered` to `POST /api/mail/events`. Two hours without
   a word, or a `bounce` or `dropped` (also after a `delivered`), make it a held row: every run answers 503 until an operator
   has looked (mail-recovery.md, step 5). A lost answer is settled the same way, without a second mail.

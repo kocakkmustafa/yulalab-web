@@ -52,7 +52,7 @@ export const STYLE_ELEMENT_HASHES = [
 // FIRST_VIEW_CSS with the class names of the build. tests/content-security-opening.test.tsx recomputes both.
 export const OPENING_STYLE_HASHES = [
   "'sha256-2Eq+xsx2PJXvrD4Jxbkg7mVJCnpVTD5AbLpmdVM8VtM='",
-  "'sha256-9TlTee1Og7SJRn30IPhycjXD6VBksqeKQ8Khz0jF8V8='",
+  "'sha256-ljxlfdIWdEFSQsgC+oB/JBPLkfMETJhkgh3RxMU6CQ4='",
 ];
 
 /**
@@ -139,6 +139,8 @@ const nextConfig = {
     // YL-079, YL-103: always defined for the same reason, and fixed at build so that pages and server agree.
     NEXT_PUBLIC_ATTRIBUTION_ENABLED: process.env.NEXT_PUBLIC_ATTRIBUTION_ENABLED === "1" ? "1" : "0",
     NEXT_PUBLIC_FIELD_SPEED_ENABLED: process.env.NEXT_PUBLIC_FIELD_SPEED_ENABLED === "1" ? "1" : "0",
+    // YL-104: the new look of the list and content pages; off until the founder says otherwise.
+    NEXT_PUBLIC_JOURNEY_PAGES: process.env.NEXT_PUBLIC_JOURNEY_PAGES === "1" ? "1" : "0",
     YULA_IMG_VARIANTS: imageVariantManifest(),
     LIFEOS_DEMO_ENABLED: process.env.LIFEOS_DEMO_ENABLED ?? "",
     OSTINATO_DEMO_ENABLED: process.env.OSTINATO_DEMO_ENABLED ?? "",
@@ -176,7 +178,7 @@ const nextConfig = {
   },
   experimental: {
     globalNotFound: true,
-    optimizePackageImports: ["lucide-react", "framer-motion"],
+    optimizePackageImports: ["lucide-react"],
     // YL-041: fewer, larger script files. A page asked for 10 to 12, half of them 1 to 5 KB, and on a slow phone line each
     // costs a round trip of its own. Bytes of minified code before compression; the default is 20000. The price is that
     // two pages can carry the same small part twice. scripts/quality/js-budget.mjs limits both: files per page and total.

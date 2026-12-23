@@ -11,6 +11,7 @@
  * day    the state it must have; `{ before, after }` when it changes with the move of the domain
  * kind   secret (there, missing) | switch (on, off) | text (right, wrong, missing) | pair (same, other)
  * soon   comes with a change that is not in every checkout yet: asked for only once the code reads it
+ * provider  belongs to one mail sender: must be there when `src/data/mail-provider-switch.ts` names it, else "either". `day` is the state with SendGrid.
  *
  * `day: "either"`: known, must be stated, decides nothing here. To change what the day needs, change the row, with review.
  */
@@ -28,6 +29,7 @@ export const SETTINGS = Object.freeze([
   row("file", "switch", "EVENTS_V2_ENABLED", "0", "second generation of the visit count; own step later"),
   row("file", "switch", "NEXT_PUBLIC_FIELD_SPEED_ENABLED", "0", "speed measurement; own step later, the last one"),
   row("file", "switch", "NEXT_PUBLIC_PRESS_PAGE_ENABLED", "0", "press page (YL-108); OFF until the founder says otherwise"),
+  row("file", "switch", "NEXT_PUBLIC_JOURNEY_PAGES", "0", "new look of the list and content pages (YL-104); OFF until the founder says otherwise"),
   row("file", "switch", "ERROR_REPORTS_ENABLED", "0", "error reports; own step later"),
   row("file", "switch", "MAIL_SITE_TEXT_ENABLED", "0", "our own mail texts; off = the texts stored at the mail provider"),
   row("file", "switch", "MAIL_QUOTA_ENABLED", "0", "mail limits from the provider's numbers; off = the fixed budgets"),
@@ -51,10 +53,12 @@ export const SETTINGS = Object.freeze([
   row("site", "secret", "DATA_REQUEST_COMPLETION_EXPIRES_AT", "there", "end of the line above; an ended time closes the staff route", { group: FORMS }),
   row("site", "secret", "YULA_MAIL_DATABASE_URL", "there", "the mail run reads the queue with this access", { group: MAIL }),
   row("site", "secret", "MAIL_CRON_SECRET", "there", "opens the mail run; a NEW value, see the row of the old host", { group: MAIL }),
-  row("site", "secret", "SENDGRID_API_KEY", "there", "sends the mail", { group: MAIL }),
-  row("site", "secret", "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR", "there", "stored mail text, while our own texts are off", { group: MAIL }),
-  row("site", "secret", "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN", "there", "stored mail text, while our own texts are off", { group: MAIL }),
-  row("site", "secret", "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR", "there", "stored text of the note to ourselves", { group: MAIL }),
+  row("site", "secret", "SENDGRID_API_KEY", "there", "sends the mail", { group: MAIL, provider: "sendgrid" }),
+  row("site", "secret", "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR", "there", "stored mail text, while our own texts are off", { group: MAIL, provider: "sendgrid" }),
+  row("site", "secret", "SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN", "there", "stored mail text, while our own texts are off", { group: MAIL, provider: "sendgrid" }),
+  row("site", "secret", "SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR", "there", "stored text of the note to ourselves", { group: MAIL, provider: "sendgrid" }),
+  row("site", "secret", "MAIL_GOOGLE_KEY", "either", "sends the mail while the switch says Google: the key file of the service account", { group: MAIL, provider: "google", soon: "YL-094" }),
+  row("site", "secret", "MAIL_GOOGLE_USER", "either", "the user in whose name Google sends", { group: MAIL, provider: "google", soon: "YL-094" }),
   row("site", "secret", "ATTRIBUTION_SECRET", "either", "only needed once the visit count is on"),
   ...["HOUR", "DAY", "MONTH", "OTHER_PRODUCTS_PERCENT", "RECIPIENT_DAY", "TIME_ZONE"].map((k) =>
     row("site", "secret", `MAIL_QUOTA_${k}`, "missing", "number of the mail limits, which are off")),
@@ -75,6 +79,8 @@ export const SETTINGS = Object.freeze([
   row("trigger", "secret", "MAIL_CRON_SECRET", "there", "the same new value as on the site Worker", { group: MAIL }),
   row("trigger", "switch", "LEADS_ENABLED", { before: "off", after: "on" }, "opens the 5-minute timer; before the move it would call the old host"),
   row("trigger", "text", "MAIL_DRAIN_BASE_URL", { before: "missing", after: "right" }, "address of the site, without a path"),
+  row("trigger", "switch", "TIMER_WATCH_ENABLED", "off", "asks GitHub once a day whether our timers there still run; own step later"),
+  row("trigger", "text", "TIMER_WATCH_REPOSITORY", "either", "for that question: `owner/name` of the public repository"),
 
   row("purge", "switch", "YULA_PURGE_ENABLED", "off", "opens the daily deletion timer; OFF until the founder says otherwise"),
   row("purge", "text", "YULA_DATABASE_SCHEMA", "right", "stated = the timer Worker exists and stands ready"),

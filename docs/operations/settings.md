@@ -22,6 +22,7 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `EVENTS_V2_ENABLED` | file | switch | 0 | second generation of the visit count; own step later |
 | `NEXT_PUBLIC_FIELD_SPEED_ENABLED` | file | switch | 0 | speed measurement; own step later, the last one |
 | `NEXT_PUBLIC_PRESS_PAGE_ENABLED` | file | switch | 0 | press page (YL-108); OFF until the founder says otherwise |
+| `NEXT_PUBLIC_JOURNEY_PAGES` | file | switch | 0 | new look of the list and content pages (YL-104); OFF until the founder says otherwise |
 | `ERROR_REPORTS_ENABLED` | file | switch | 0 | error reports; own step later |
 | `MAIL_SITE_TEXT_ENABLED` | file | switch | 0 | our own mail texts; off = the texts stored at the mail provider |
 | `MAIL_QUOTA_ENABLED` | file | switch | 0 | mail limits from the provider's numbers; off = the fixed budgets |
@@ -52,6 +53,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR` | site | secret | there | stored mail text, while our own texts are off |
 | `SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN` | site | secret | there | stored mail text, while our own texts are off |
 | `SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR` | site | secret | there | stored text of the note to ourselves |
+| `MAIL_GOOGLE_KEY` | site | secret | either | sends the mail while the switch says Google: the key file of the service account; then `there`, and the four SendGrid rows above `either` ([`mail-google.md`](mail-google.md)) |
+| `MAIL_GOOGLE_USER` | site | secret | either | the user in whose name Google sends |
 | `ATTRIBUTION_SECRET` | site | secret | either | only needed once the visit count is on |
 | `MAIL_QUOTA_HOUR` | site | secret | missing | number of the mail limits, which are off |
 | `MAIL_QUOTA_DAY` | site | secret | missing | number of the mail limits, which are off |
@@ -80,6 +83,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `MAIL_CRON_SECRET` | trigger | secret | there | the same new value as on the site Worker |
 | `LEADS_ENABLED` | trigger | switch | before off, after on | opens the 5-minute timer; before the move it would call the old host |
 | `MAIL_DRAIN_BASE_URL` | trigger | text | before missing, after right | address of the site, without a path |
+| `TIMER_WATCH_ENABLED` | trigger | switch | off | asks GitHub once a day whether our timers there still run; own step later |
+| `TIMER_WATCH_REPOSITORY` | trigger | text | either | for that question: `owner/name` of the public repository |
 
 ## The deletion timer `workers/purge`
 

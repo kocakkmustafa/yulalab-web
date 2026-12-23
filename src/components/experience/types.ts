@@ -199,6 +199,8 @@ export type ExperienceCopy = {
     open3dOpened: string;
     /** Visible and announced when 3D was requested but could not start. */
     open3dFailed: string;
+    /** The way out of the moving opening: name of the 2D button and of the link behind the header. */
+    plainPage: string;
     glyphHelp: string;
     developmentView: string;
     closeImage: string;

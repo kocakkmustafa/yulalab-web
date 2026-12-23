@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/server/mail-provider.ts",
   "publishedSha256": null,
-  "candidateSha256": "f84da728f629c8448700785376446698ff1980e4a84286031cab09a8ce86beb6",
+  "candidateSha256": "3fc1640608400116e482fb733652dd632b769e729b43f9cf5a2d82a787c69bcf",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-094 (2026-12-23, Yulalab item brief): what holds for every mail provider moved out of the sender of the present one, and the format of its reports into a file of its own; behaviour unchanged"
+  "reason": "YL-094 (2026-12-23, Yulalab item brief): what holds for every mail provider moved out of the sender of the present one, and the format of its reports into a file of its own; behaviour unchanged YL-094: second mail sender (Google Workspace) behind a switch, off; read by two fresh sessions"
 }

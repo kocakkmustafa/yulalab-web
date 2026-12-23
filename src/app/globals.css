@@ -50,7 +50,8 @@ body {
 /* YL-041b: the site typeface, Hanken Grotesk (variable, 100-900), served from public/brand/fonts.
    Same files, ranges, order and Arial fallback numbers as next/font emitted before; declared here because
    next/font preloads one fixed list on every page, while each language needs another one
-   (src/lib/font-preload.ts). The file names carry the start of their SHA-256: a new file gets a new name. */
+   (src/lib/font-preload.ts). latin-tr-pl holds the letters that only Turkish and Polish take from the extended file
+   (YL-041: 5 KB instead of 20 KB before the first paint), cut from that file, so they look the same. The file names carry the start of their SHA-256: a new file gets a new name. */
 @font-face {
   font-family: "Hanken Grotesk";
   font-style: normal;
@@ -73,7 +74,15 @@ body {
   font-weight: 100 900;
   font-display: swap;
   src: url("/brand/fonts/hanken-grotesk-latin-ext-a1376a563717.woff2") format("woff2");
-  unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  unicode-range: U+100-103, U+108-117, U+11A-11D, U+120-12F, U+131-140, U+145-159, U+15C-15D, U+160-178, U+17D-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/brand/fonts/hanken-grotesk-latin-tr-pl-4fef48e98b78.woff2") format("woff2");
+  unicode-range: U+104-107, U+118-119, U+11E-11F, U+130, U+141-144, U+15A-15B, U+15E-15F, U+179-17C;
 }
 @font-face {
   font-family: "Hanken Grotesk";
@@ -532,10 +541,8 @@ html[data-scene="live"] body {
   transform-origin: left center;
   transition: transform 350ms var(--ease-soft);
 }
-/* W7 F11: footer links dim instead of drawing a rule. */
+/* W7 F11: footer links dim instead of drawing a rule; the fade is the one of all links, "fare etkilesimleri" below. */
 .link-wipe::after { display: none; }
-.link-wipe { transition: opacity 300ms ease; }
-.link-wipe:hover { opacity: 0.7; }
 
 /* card hover */
 .card-hover {
@@ -902,7 +909,9 @@ html:is([lang="hi"], [lang="ko"], [lang="zh-Hans"]) :is(h1,h2,h3,p,label,button,
 }
 
 /* ---------------------------------------------------------------------
-   W1 BK3: fare etkilesimleri (referans olcumu: opacity .7, .3s, ease-ui).
+   W1 BK3: fare etkilesimleri (referans olcumu: .3s, ease-ui).
+   Solma metinle birlikte zemine karisir: her metin grisi her zeminde 4.5:1 kalsin diye 0.98 (YL-043,
+   tests/ground-marks-contrast.test.ts hesaplar; 0.97'de ink-400 4.44'e duser).
    Yalniz hover:hover cihazlarda; dokunmatikte yok. Ozel imlec yok. Pill (CTA)
    opaklik yerine saydam -> dolgu doner (.header-cta / [data-pill]).
    --------------------------------------------------------------------- */
@@ -918,7 +927,7 @@ html:is([lang="hi"], [lang="ko"], [lang="zh-Hans"]) :is(h1,h2,h3,p,label,button,
   }
   :where(main, [data-site-header="true"], [data-site-footer="true"])
     :is(a[href], button):not(:disabled, [aria-disabled="true"], [data-pill], .header-cta, .skip-link):hover {
-    opacity: 0.7;
+    opacity: 0.98;
   }
   [data-pill],
   .header-cta {

@@ -1,3 +1,5 @@
+import { contentPage } from "@/components/journey/content";
+import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { localeAlternates, type Locale } from "@/i18n/locales";
 import { MOTION_STORE_NAMES, motionPublishedSentence } from "@/data/motion-store-names";
 import type { Metadata } from "next";
@@ -53,7 +55,7 @@ export default async function MotionAccountDeletionPage({
       : {};
   const formNotice = leadsEnabled() ? addedText("motion.webForm", locale) : null;
 
-  return (
+  return contentPage(
     <div className="page-enter">
       <section className="relative pt-32 pb-16 lg:pt-40">
         <div className="max-w-3xl mx-auto px-6 lg:px-10">
@@ -87,7 +89,7 @@ export default async function MotionAccountDeletionPage({
           </p>
 
           <div className="mt-10 text-[15.5px] leading-[1.75] text-ink-200 space-y-9">
-            <Section title={text(locale, "Uygulama olmadan silme talebi", "Request deletion without the app")}>
+            <Section id="without-the-app" title={text(locale, "Uygulama olmadan silme talebi", "Request deletion without the app")}>
               <ol className="list-decimal pl-5 space-y-2" data-motion-deletion-steps>
                 <li>{accountName(locale, text(locale, "support@yulalab.com adresine “Motion account deletion” konulu bir e-posta gönderin; aşağıdaki bağlantı e-postayı hazırlar.", "Email support@yulalab.com with the subject “Motion account deletion”; the link below prepares the email."))}</li>
                 <li>{text(locale, "Hesabınızın e-posta adresini ve kullandığınız Motion uygulamasını yazın; mümkünse e-postayı bu adresten gönderin. Parolanızı göndermeyin.", "Include your account email address and the Motion app you used, and send from that address if you can. Do not send your password.")}</li>
@@ -110,19 +112,19 @@ export default async function MotionAccountDeletionPage({
               ) : null}
             </Section>
 
-            <Section title={text(locale, "Uygulama içinden", "In the app")}>
+            <Section id="in-the-app" title={text(locale, "Uygulama içinden", "In the app")}>
               <p>
                 {nextText("deletion.inApp", locale, text(locale, "Herhangi bir Motion uygulamasında Hesap > Hesabı sil yolunu kullanabilirsiniz. Bu işlem ortak hesabı, profili ve sunucudaki abonelik erişim kayıtlarını siler; kullandığınız uygulamanın o hesaba ait yerel geçmişini temizler. Diğer Motion uygulamaları açılıp çevrimiçi silme kaydını denetlediklerinde kendi yerel hesap geçmişlerini temizler. Misafir kayıtları ayrı kalır.", "Use Account > Delete account in any Motion app. This deletes the shared account, profile and server-side entitlement records, then clears that account's local history in the app you used. Other Motion apps clear their own local account history when next opened and able to check the online deletion receipt. Guest records remain separate."))}{" "}
                 {accountName(locale, text(locale, "Tek Motion hesabı tüm Motion uygulamalarında ortaktır; silme hepsini birden etkiler. Çevrimdışı bir cihaz, internete bağlanıp uygulamayı açana kadar o hesabın yerel geçmişini tutar ve silme kaydını gördüğünde temizler; silme kanıtı yoksa yerel veriyi silmez.", "One Motion account is shared by all Motion apps, so deletion affects all of them. An offline device keeps that account's local history until it is online and the app is opened; it then clears the history after seeing the deletion receipt and never deletes local data without that proof."))}
               </p>
             </Section>
 
-            <Section title={text(locale, "Silinen veriler", "Data that is deleted")}>
+            <Section id="deleted-data" title={text(locale, "Silinen veriler", "Data that is deleted")}>
               <p>{nextText("deletion.data", locale, text(locale, "Silme; ortak Motion hesabını, e-posta adresini ve parola özetini, görünen adı, doğum ayı ve yılını, ülkeyi, abonelik hakkı kayıtlarını, Motion+ deneme kaydını ve veli onayı kaydını (veli e-postasının tek yönlü özeti, durum ve tarihler) kapsar.", "Deletion covers the shared Motion account, its email address and password hash, the display name, birth month and year, country, subscription entitlement records, the Motion+ trial record and the parental-approval record (one-way digest of the parent's email, status and dates)."))}</p>
               <p className="mt-4">{text(locale, "Kurs ilerlemesi ve çalışma geçmişi yalnız cihazda tutulur. Hesaba bağlı yerel geçmiş yukarıda anlatıldığı gibi temizlenir; misafir kayıtlarını silmek için uygulamanın verilerini cihaz ayarlarından silin veya uygulamayı kaldırın.", "Course progress and practice history are kept only on the device. Account-linked local history is cleared as described above; to delete guest records, clear the app's data in your device settings or uninstall the app.")}</p>
             </Section>
 
-            <Section title={text(locale, "Saklanan kayıtlar ve süreleri", "Records that are kept, and for how long")}>
+            <Section id="kept-records" title={text(locale, "Saklanan kayıtlar ve süreleri", "Records that are kept, and for how long")}>
               <p>{nextText("motion.backups", locale, text(locale, "Hesap silindiğinde sunucudaki ürün verileri hemen silinir. Yedekler sağlayıcımızın yedekleme düzenine göre kısa süreyle tutulur; bir yedekten geri dönülürse, o tarihten sonra silinen hesapları yeniden silmeyi amaçlarız.", "When an account is deleted, its product data on the server is deleted immediately. Backups are kept for a short period under our provider's backup schedule; if a backup is ever restored, we aim to delete again the accounts deleted after that point."))}</p>
               <ul className="mt-4 space-y-2">
                 <li>· {nextText("motion.receipt", locale, text(locale, "Silme kaydı (hesap kimliğinin tek yönlü özeti): diğer cihazların silmeyi tanıması için 3 yıl.", "Deletion receipt (one-way digest of the account ID): kept for 3 years so other devices can recognise the deletion."))}</li>
@@ -132,7 +134,7 @@ export default async function MotionAccountDeletionPage({
               </ul>
             </Section>
 
-            <Section title={text(locale, "Abonelik", "Subscription")}>
+            <Section id="subscription" title={text(locale, "Abonelik", "Subscription")}>
               <p>{text(locale, "Hesap silmek Apple veya Google aboneliğini iptal etmez; yinelenen ödemeyi durdurmak için aboneliği mağaza hesabınızdan ayrıca iptal edin. Silme talebinden önce aboneliği iptal etmeniz gerekmez.", "Deleting the account does not cancel an Apple or Google subscription; cancel it separately in your store account to stop renewal. You do not need to cancel it before requesting deletion.")}</p>
             </Section>
 
@@ -149,10 +151,10 @@ export default async function MotionAccountDeletionPage({
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">{title}</h2>
+      <LinkedHeading id={id} className="font-display font-bold text-ink-50 text-[22px] md:text-[24px] mb-3">{title}</LinkedHeading>
       <div>{children}</div>
     </section>
   );

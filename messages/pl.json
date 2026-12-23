@@ -670,6 +670,7 @@
     "open3d": "Otwórz doświadczenie 3D",
     "open3dOpened": "Otwarto doświadczenie 3D",
     "open3dFailed": "Nie udało się otworzyć 3D; pokazuję widok liniowy.",
+    "plainPage": "Zatrzymaj ruch, otwórz prostą stronę",
     "fallback": {
       "label": "Widok liniowy",
       "reason": "Gdy animacja lub warstwa 3D są niedostępne, ten widok nadal zawiera te same produkty, dowody i odnośniki."

@@ -1,3 +1,5 @@
+import { contentPage } from "@/components/journey/content";
+import { LinkedHeading } from "@/components/journey/LinkedHeading";
 import { localeAlternates } from "@/i18n/locales";
 import { localized } from "@/lib/localized";
 import type { Metadata } from "next";
@@ -41,7 +43,7 @@ export default async function NoteArticlePage({ params }: PageProps) {
   setRequestLocale(locale);
   const note = getArticleBySlug(slug);
   if (!note) notFound();
-  return <Article note={note} />;
+  return contentPage(<Article note={note} />);
 }
 
 function Article({ note }: { note: ArticleNote }) {
@@ -77,9 +79,9 @@ function Article({ note }: { note: ArticleNote }) {
         className="max-w-3xl mx-auto px-6 lg:px-10 pb-24"
       >
         <div className="rounded-2xl border border-hairline bg-surface p-7">
-          <h2 className="font-display text-lg font-semibold tracking-tight text-ink-50">
+          <LinkedHeading id="sources" className="font-display text-lg font-semibold tracking-tight text-ink-50">
             {t("sourcesHeading")}
-          </h2>
+          </LinkedHeading>
           <ul className="mt-4 space-y-3 text-[14px] text-ink-300">
             {note.sources.map((source) => (
               <li key={source.ref}>

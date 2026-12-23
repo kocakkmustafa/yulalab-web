@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import { copyBuild, get, serve } from "./cloudflare-local.mjs";
+import { STATIC_ANSWERS } from "./cloudflare-static-answers.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "./cloudflare-turkish-pages.mjs";
 import { generate, listStaticPages, siteWideHeaders } from "./cloudflare-static-config.mjs";
 
@@ -24,15 +25,15 @@ const VISITORS = [{}, { cookie: "NEXT_LOCALE=de" }, { "accept-language": "en-US,
 
 // class -> addresses. An entry is a path, or [path, headers, method, body].
 const CLASSES = {
-  "file (assets)": ["/icon.svg", "/portfolio-registry.json", "/manifest.webmanifest", "/brand/yulalab-banner.png", "/brand/fonts/hanken-grotesk-latin-1f21c6eaa000.woff2", "/.well-known/security.txt"],
+  "file (assets)": ["/icon.svg", "/portfolio-registry.json", "/manifest.webmanifest", "/brand/yulalab-banner.png", "/brand/fonts/hanken-grotesk-latin-1f21c6eaa000.woff2", "/.well-known/security.txt", ...STATIC_ANSWERS],
   "page (assets)": ["/en", "/de/privacy", "/zh-Hans/projects/lifeos", ["/en/privacy", { rsc: "1" }]],
   "redirect (assets)": ["/projects/burunfarki", "/case-studies/x", "/en/", "/delete-account/braavolabs"],
   "wrong method (assets)": [["/en", {}, "POST", "x"]],
+  "file, wrong method (assets)": STATIC_ANSWERS.map((url) => [url, {}, "POST", "x"]),
   "page (Worker)": ["/", "/privacy", "/contact", "/lab", ["/privacy", { rsc: "1" }], ["/", {}, "HEAD"], ["/", {}, "POST", "x"]],
-  "file (Worker)": ["/robots.txt", "/sitemap.xml", "/version.json", "/rss.xml", "/rss/en.xml"],
-  "redirect (Worker)": ["/tr", "/tr/privacy", "/EN/privacy", "/links", "/en/links", "/privacy/", "/studio", "/en/studio", "/en/projects/burunfarki/", "//evil.example/x"],
+  "redirect (Worker)": ["/tr", "/tr/privacy", "/EN/privacy", "/links", "/en/links", "/privacy/", "/studio", "/en/studio", "/en/projects/burunfarki/", ...STATIC_ANSWERS.map((url) => `${url}/`), "//evil.example/x"],
   "image (Worker)": ["/_next/image?url=%2Fbrand%2Fyulalab-banner.png&w=640&q=75", ["/_next/image?url=%2Fprojects%2Flifeos%2Ficon.png&w=640&q=75", { accept: "image/webp" }]],
-  API: ["/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/mail/events", "/api/purge",
+  API: ["/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/mail/events", "/api/mail/timers", "/api/purge",
     ["/api/leads", ...JSON_POST, "{}"], ["/api/events", ...JSON_POST, "{}"], ["/api/data-request", ...JSON_POST, JSON.stringify({ token: TOKEN })], ["/api/leads", {}, "OPTIONS"]],
   "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
   // Build output and settings that must never have an address.
@@ -46,7 +47,7 @@ const CLASSES = {
 function wanted(kind, url, method, visitor, rsc) {
   const turkish = !visitor.cookie && !/^en/.test(visitor["accept-language"] ?? "");
   if (kind.startsWith("redirect")) return /^30[78]$/;
-  if (kind.startsWith("wrong method")) return /^405$/;
+  if (kind.includes("wrong method")) return /^405$/;
   if (kind.startsWith("404")) return turkish ? /^40[04]$/ : /^(40[04]|307)$/;
   if (kind === "API") return url === "/api/none" ? /^404$/ : url === "/api/events" ? /^(204|40[0345])$/ : /* 404: the count is switched off (YL-079) */ /^(20\d|40[0135]|503)$/;
   if (method === "POST") return /^(200|307|405)$/;
@@ -141,7 +142,7 @@ const ready = new Set(Object.keys(TURKISH_STATIC_PAGES).map((url) => `${READY_DI
 const assets = path.join(out, "assets");
 const files = readdirSync(assets, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(assets, path.join(e.parentPath, e.name)));
 for (const f of files) {
-  check(tracked.has(f) || pages.has(f) || ready.has(f) || /^(_next\/static|_img|og|opengraph-image|cdn-cgi\/_next_cache)\/|^(BUILD_ID|_headers|_redirects)$/.test(f), `unexpected file in the upload: ${f}`);
+  check(tracked.has(f) || STATIC_ANSWERS.includes(`/${f}`) || pages.has(f) || ready.has(f) || /^(_next\/static|_img|og|opengraph-image|cdn-cgi\/_next_cache)\/|^(BUILD_ID|_headers|_redirects)$/.test(f), `unexpected file in the upload: ${f}`);
   check(!/\.map$|(^|\/)\.(env|dev)|data-request\/verify|motion\/consent|\/api\//.test(f), `private file in the upload: ${f}`);
   if (/\.(html|js|css|json|cache|txt|svg|webmanifest)$|^[^.]+$/.test(f)) {
     const text = readFileSync(path.join(assets, f), "utf8");

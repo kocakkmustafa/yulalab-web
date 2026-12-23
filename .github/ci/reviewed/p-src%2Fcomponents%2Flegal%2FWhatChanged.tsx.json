@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/legal/WhatChanged.tsx",
   "publishedSha256": null,
-  "candidateSha256": "761445d98875330d2a356da2b900f461660b2f75fa3e45ca1bf3387a13936d0b",
+  "candidateSha256": "058e32dbbf594c0471feee624c1115b6e4a3a651cb1963838ea3e02bdad7fc34",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-073: yasal sayfalar sürüm özeti, 12 katalog YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages"
+  "reason": "WEB-073: yasal sayfalar sürüm özeti, 12 katalog YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-105: new look and direct heading links behind a switch that is off; no word changed"
 }

@@ -670,6 +670,7 @@
     "open3d": "Ouvrir l’expérience 3D",
     "open3dOpened": "Expérience 3D ouverte",
     "open3dFailed": "Impossible d’ouvrir la 3D ; affichage de la vue linéaire.",
+    "plainPage": "Arrêter le mouvement, ouvrir la page simple",
     "fallback": {
       "label": "Expérience linéaire",
       "reason": "Lorsque les animations ou la couche 3D ne sont pas disponibles, cette vue conserve les mêmes produits, preuves et liens dans leur intégralité."

@@ -1210,6 +1210,7 @@ jobs:
   measurement-e2e:
     # YL-079: the visitor's choice with the visit count and the speed measurement switched on. Both switches are read while
     # building, so this needs a build of its own. Localhost only, no database. build-and-test needs it (YL-079c).
+    # YL-104: the new look of the list and content pages is a third switch of the same build, so it costs no second build.
     name: Choice about counting and measuring (both switches on)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -1218,6 +1219,7 @@ jobs:
       YULA_E2E_PORT: '4194'
       NEXT_PUBLIC_ATTRIBUTION_ENABLED: '1'
       NEXT_PUBLIC_FIELD_SPEED_ENABLED: '1'
+      NEXT_PUBLIC_JOURNEY_PAGES: '1'
       # A build that does not know its commit measures nothing.
       YULA_BUILD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -1247,6 +1249,14 @@ jobs:
     - name: Report exists and is not empty
       if: ${{ !cancelled() }}
       run: python3 -I -B .github/ci/check-reports.py playwright --label "measurement e2e" --expect 1 playwright-report measurement-results.json
+    - name: New look e2e (project journey-on)
+      if: ${{ !cancelled() }}
+      env:
+        PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/journey-results.json
+      run: pnpm exec playwright test --project=journey-on --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure
+    - name: New look report exists and is not empty
+      if: ${{ !cancelled() }}
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "journey e2e" --expect 1 playwright-report journey-results.json
     - name: Upload results
       if: ${{ always() }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1255,6 +1265,7 @@ jobs:
         path: |
           test-results/
           playwright-report/measurement-results.json
+          playwright-report/journey-results.json
         if-no-files-found: ignore
         retention-days: 7
 
@@ -1299,19 +1310,19 @@ jobs:
             raise SystemExit('w8-unit: unit tests failed, skipped or none ran')
         PY_W8_UNIT
   w8-regression:
-    # 3D experience regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build), e2e only, in a matrix of eight parallel shards (YL-081: was three,
-    # then four; on a slow machine the fourth took 11 min, run 51236831663; eight since the 141 tests of YL-043) so every job stays under 10 minutes. Same command and project, only `--shard` is added; w8-regression-gate judges the
-    # eight shard reports together and the thin required job build-and-test needs that gate. No `needs`: it starts at once.
+    # 3D experience regression mode (NEXT_PUBLIC_W8_EXPERIENCE=1 build), e2e only, in a matrix of ten parallel shards (YL-081: was three,
+    # then four; on a slow machine the fourth took 11 min, run 51236831663; ten since the 177 tests of YL-043) so every job stays under 10 minutes. Same command and project, only `--shard` is added; w8-regression-gate judges the
+    # ten shard reports together and the thin required job build-and-test needs that gate. No `needs`: it starts at once.
     # The flag-off network/axe contract (@flag-off) runs in production-mode, which builds flag-off.
     # @hardware-webgl (the H1 graphics gate) does not run in CI; it is named in this mode's definition as a local gate
     # (.github/ci/README.md). Zero skipped tests.
-    name: W8 regression e2e shard ${{ matrix.shard }}/8 (NEXT_PUBLIC_W8_EXPERIENCE=1 build)
+    name: W8 regression e2e shard ${{ matrix.shard }}/10 (NEXT_PUBLIC_W8_EXPERIENCE=1 build)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       YULA_E2E_PORT: '4193'
@@ -1348,13 +1359,13 @@ jobs:
       shell: bash
       env:
         # YL-081d: slice sizes cut by measured time, not by count
-        PWTEST_SHARD_WEIGHTS: '73:39:63:11:59:51:29:48'
+        PWTEST_SHARD_WEIGHTS: '75:41:67:11:17:11:60:52:29:48'
         PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/w8-results-shard-${{ matrix.shard }}.json
-      run: pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/8
+      run: pnpm exec playwright test --project=w8-regression --grep-invert '@hardware-webgl' --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure --shard=${{ matrix.shard }}/10
     - name: Shard report exists and is not empty; skipped test files by name (YL-081a)
       if: ${{ !cancelled() }}
       shell: bash
-      run: python3 -I -B .github/ci/check-reports.py playwright --label "w8-regression shard ${{ matrix.shard }}/8" --expect 1 playwright-report w8-results-shard-${{ matrix.shard }}.json
+      run: python3 -I -B .github/ci/check-reports.py playwright --label "w8-regression shard ${{ matrix.shard }}/10" --expect 1 playwright-report w8-results-shard-${{ matrix.shard }}.json
     - name: Verify tree unchanged after build and tests
       if: ${{ !cancelled() }}
       shell: bash
@@ -1389,8 +1400,8 @@ jobs:
             raise SystemExit("Evidence exceeds 400 MiB (job status: " + os.environ.get("JOB_STATUS", "unknown") + ")")
         PY_BUDGET
   w8-regression-gate:
-    name: W8 regression e2e gate (eight shard reports)
-    # Judges the eight W8 shard reports together: exactly 8 reports, expected > 0, zero unexpected/flaky/skipped.
+    name: W8 regression e2e gate (ten shard reports)
+    # Judges the ten W8 shard reports together: exactly 10 reports, expected > 0, zero unexpected/flaky/skipped.
     # `always()`: a failed, cancelled or skipped shard still ends this job red; it is never skipped.
     needs: [w8-regression]
     if: ${{ always() }}
@@ -1416,8 +1427,8 @@ jobs:
         if result != 'success':
             raise SystemExit('W8_REGRESSION_NOT_GREEN: job w8-regression result=' + result)
         reports = sorted(Path(os.environ['RUNNER_TEMP'], 'shards').rglob('w8-results-shard-*.json'))
-        if len(reports) != 8:
-            raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 8 shard reports, found ' + str(len(reports)))
+        if len(reports) != 10:
+            raise SystemExit('W8_REGRESSION_REPORTS: expected exactly 10 shard reports, found ' + str(len(reports)))
         totals = {'expected': 0, 'unexpected': 0, 'flaky': 0, 'skipped': 0}
         shards = []
         for report in reports:
@@ -1426,8 +1437,8 @@ jobs:
             shards.append((shard.get('current'), shard.get('total')))
             for key in totals:
                 totals[key] += browser['stats'].get(key, 0)
-        if sorted(shards, key=str) != [(1, 8), (2, 8), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8), (8, 8)]:
-            raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3, 4, 5, 6, 7, 8 of 8: ' + str(shards))
+        if sorted(shards, key=str) != sorted([(1, 10), (2, 10), (3, 10), (4, 10), (5, 10), (6, 10), (7, 10), (8, 10), (9, 10), (10, 10)], key=str):
+            raise SystemExit('W8_REGRESSION_SHARD_IDENTITY: reports are not exactly shards 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 of 10: ' + str(shards))
         print(json.dumps({'reports': [r.name for r in reports], 'stats': totals}))
         if totals['expected'] <= 0 or any(totals[k] for k in ['unexpected', 'flaky', 'skipped']):
             raise SystemExit('W8_REGRESSION_FAILED_SKIPPED_OR_FLAKY')
