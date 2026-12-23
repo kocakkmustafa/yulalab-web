@@ -46,6 +46,8 @@ function canonicalRedirect(req: NextRequest, pathname: string, locale: Locale) {
  */
 function routeLocale(req: NextRequest, decoded: string) {
   const response = intl(req);
+  // YL-041: every page for search engines names its languages in its own HTML; the same list here cost each answer 0.9 KB.
+  response.headers.delete("link");
   const location = response.headers.get("location");
   if (location === null) return response;
   const routed = new URL(location, req.url);

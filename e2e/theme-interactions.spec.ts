@@ -55,6 +55,24 @@ for (const locale of ["tr", "en"] as const) {
       await expect.poll(() => footer.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
     });
 
+    test("the footer's entrance does not make the page longer than its content", async ({ page }) => {
+      await page.goto(`${base}/projects`);
+      const footer = page.locator("footer[data-reveal]");
+      const over = () => page.evaluate(() => document.documentElement.scrollHeight - Math.ceil(document.body.getBoundingClientRect().height));
+      const content = () => footer.evaluate((el) => new DOMMatrix(getComputedStyle(el.firstElementChild!).transform).f);
+      await expect(footer).toHaveAttribute("data-reveal-state", "pending");
+      // The movement is still there: it waits inside the footer.
+      await expect.poll(content).toBe(24);
+      expect(await over()).toBeLessThanOrEqual(0);
+      // A new measurement of the page finds no more than before.
+      await page.evaluate(() => { document.body.style.overflow = "hidden"; void document.body.offsetHeight; document.body.style.overflow = ""; });
+      expect(await over()).toBeLessThanOrEqual(0);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(footer).toHaveAttribute("data-reveal-state", "in");
+      await expect.poll(content).toBe(0);
+      expect(await over()).toBeLessThanOrEqual(0);
+    });
+
     test("skip link moves focus to main; #hash scrolls the target into view", async ({ page }) => {
       await page.goto(`${base}/projects`);
       await page.keyboard.press("Tab");

@@ -148,7 +148,9 @@ REVIEWED_A3_SOURCE_HASHES = {
     "messages/pt-BR.json": "62c41e139df9c0706b049ee03ac2fe89aa46849d32c6057c05f659131df47df4",
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
-    "scripts/verify-translations.ts": "5f05491ffa93753c1586a774b0e9411fe76e5432abc0e34e622e0196410988d3",
+    # YL-110 (2026-12-23, Yulalab item brief): src/data/legal-places.ts (the address of the release) needs no second translation once
+    # it is complete there in all 14 languages; one language empty still stops the build, and an open mark in it now does too. No other file changes (`shasum -a 256`).
+    "scripts/verify-translations.ts": "0f11491c939038ec20fda5cd498d2bc48828835da7bc3f8667e80cf4797bed48",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     # YL-072 (two independent reviews 2026-12-22): `challenge_unavailable` joins the 503 answers that mean "nothing was stored".
@@ -183,11 +185,14 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-062 (2026-12-22, Orchestration request on the two clocks): the scripted drain tests expect the delivery stamp never before the row's creation (89ab4423… → c2868936…, `shasum -a 256`); not a founder approval.
     # YL-062 (2026-12-22): both changes together, YL-067's sender name and the line above (6e3bf8e4… and c2868936… → 799be85b…, `shasum -a 256`); not a founder approval.
     # YL-063b (2026-12-22, Yulalab item brief): the link token of a data request is computed with the address of the request (799be85b… → 28e221a1…, `shasum -a 256`); founder approval it is NOT.
-    "tests/mail-budget.test.ts": "28e221a1bc865a45af28063eeccda50b2edda6cb48537561e687e4eb65b6237e",
+    # YL-110 (2026-12-23, Yulalab item brief): one import line, the test holds the sender it speaks to; no case changed (28e221a1… → 1337cae0…, `shasum -a 256`); not a founder approval.
+    "tests/mail-budget.test.ts": "1337cae0215db45cf226d9f0ea6b9b1c9e644c708d416466dafcd24d83a1b89b",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
-    "src/components/projects/DevelopmentPreviewSection.tsx": "bbcc0dbe8e4d17ec92b6ed478ef383e8379db556d3c1e8514bfc6457b7a449b7",
+    # YL-090 point 28 (2026-12-23, Yulalab item brief): the picture's alternative text repeated its caption, now empty; the caption is unchanged
+    # (bbcc0dbe… → 4250fb88…, `shasum -a 256`); not a founder or legal approval.
+    "src/components/projects/DevelopmentPreviewSection.tsx": "4250fb886c2aa54e3ab8ebda44ae63f6fd8c6e43c85cff1eb2b9afb98e6e7b5d",
     # YL-029 (2026-12-23, Yulalab item brief): Turkish and English wording only (one form of address, one spelling) (e9c00c48… → 2381bb87…, `shasum -a 256`).
     "src/data/product-presentations.ts": "2381bb877fae2ea030326923233e1c851eef5f8d0b71e6fddce26458b956629f",
     "tests/structured-data-honesty.test.tsx": "0e107fa8469f8e4b543bbfeb3d77529f2e726fef6caf63bb2fe3fdf41f4dcfe5"
@@ -366,56 +371,80 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-082 (2026-12-22, Yulalab item brief): records (file, alt text, date, design direction) of the five Braavolabs boards drawn by our own script,
     # the name of their design direction and the sentence that their data is made up; no other text (`shasum -a 256`); not a founder approval.
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (4a8952f7… → 1672eac3…, `shasum -a 256`).
-    "messages/content-ar.json": "1672eac3e144d92e27751cb6dfc68fee2ba10660cfcc8772dd73b686f936bfbf",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (1672eac3… → 53787713…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-ar.json": "53787713d22864199f9ed24e83753d707b5fa455c1fa688bf63f9e1d9567bb2c",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (e9ec702c… → 9706e2be…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (9706e2be… → 1202b64c…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (ba858ea5… → b705c0fd…, `shasum -a 256`).
-    "messages/content-de.json": "b705c0fd9e6c780f056fdfef8bacabbd24a4c6b81bf33b3023712d77356546f4",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (b705c0fd… → 754d1396…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-de.json": "754d1396c1c090f92e770ad02a2257faae36ef36078916658cd1ea379ba26da3",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (174ea21a… → 4cd43677…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (4cd43677… → cca259f7…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (c647fb38… → cb4f7d98…, `shasum -a 256`).
-    "messages/content-es-419.json": "cb4f7d9886999700dcd2936122b66ac0c533774ead51132b7596b6f8a76186f0",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (cb4f7d98… → 444ba5ae…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-es-419.json": "444ba5ae771e5bad2cf1febf88f68a14a823e711c717f80920c85932beada3ca",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (de59c24d… → 6a116e51…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (6a116e51… → 9f64fdcf…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (03ecaccd… → fbdab862…, `shasum -a 256`).
-    "messages/content-fr.json": "fbdab8628e10e9758ff3580ca60b115f0b80ac18c436c385c02a3356648a2522",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (fbdab862… → 27e721f1…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-fr.json": "27e721f1c50e093d9497ac69045dabc0e8ae4f3ba10e4ea6eae4a0d39ff2fd74",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (c1eb7886… → 83c5d1a5…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (83c5d1a5… → 874cd34e…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (f665d6ed… → 6e42bd3d…, `shasum -a 256`).
-    "messages/content-hi.json": "6e42bd3d6c65097f0cde9b1bfba440bcc2747a7be37394e36a1696a8d33446f2",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (6e42bd3d… → c3184a22…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-hi.json": "c3184a2253b94fdb6fa23cf2ef87724b9239ffd080af82a5b958325aff41f1b2",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d8ac25f5… → e8c94e33…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (e8c94e33… → 735faf01…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (7e5facf4… → ef4498ec…, `shasum -a 256`).
-    "messages/content-id.json": "ef4498ecee86a869368147d8d87730840f75e3be8cd4426353542351b22d5b51",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (ef4498ec… → 4769b4c7…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-id.json": "4769b4c78f5a22427d568674be864e985a865c445e4b572dd34684241433161f",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (3500d61b… → 8e9190f4…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (8e9190f4… → f42dd868…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (fbf0f594… → b3bf9858…, `shasum -a 256`).
-    "messages/content-it.json": "b3bf985855119c8a2a6c73bb337a3dd0e60f44253016e96ad139424212d7fa3c",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (b3bf9858… → 6e97689b…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-it.json": "6e97689ba8754e768bb5155fc71ed09f9fb1e0d2dc81046cf3391f3c0cbbcbec",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (d7656821… → bcad5a30…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (bcad5a30… → 01b7a180…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (316b2b56… → ce1844ed…, `shasum -a 256`).
-    "messages/content-ja.json": "ce1844ed76705cd243d1e0ab1b1415891f9e268645003a5ffcc234fe73b42d11",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (ce1844ed… → 00856525…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-ja.json": "00856525c49ffe44290c9200252ad0e97e94e333f8c4f44b9b5a6b1229edf40c",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (b7d23c61… → c388ff44…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (c388ff44… → 1d78fe20…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (1a745a26… → e2d12b90…, `shasum -a 256`).
-    "messages/content-ko.json": "e2d12b902eadbc3715a451b30591c32d2b66adbee034ac9f4f63f23fb0f1c97e",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (e2d12b90… → dd104c65…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-ko.json": "dd104c65f05117d63c0017d37fa872c0eb4984b07b40bb771a3139ed7a388e37",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (5ed7948f… → 9cf00741…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (9cf00741… → 848221dd…, `shasum -a 256`).
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024 (2026-12-22, Yulalab item brief): productScreens alt texts and caption, address-followed error texts end in a colon, all 14 messages/<locale>.json; earlier in YL-024b5: form error texts (YL-072 TEXT REQUEST 3), ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (1391e2ea… → c306e953…, `shasum -a 256`).
-    "messages/content-pl.json": "c306e9532d5ee16f69e51f9c7b2cd67e69263129404af91a86ad459523d22443",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (c306e953… → fc66683c…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-pl.json": "fc66683c4df38aab4959d9feccf278447916d576e975592a7bd4a89bf9a6214f",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (1e01c96a… → 33a08f4a…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (33a08f4a… → 504d09bd…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (c4b5795e… → 898c5eb6…, `shasum -a 256`).
-    "messages/content-pt-BR.json": "898c5eb6813bfa9ae379c349a312ab81bd54f7cf0d6ed8fbc8f12b0516b4d3a5",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (898c5eb6… → 0017c8ac…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-pt-BR.json": "0017c8ac735b5b200e5d294a95b89e0eecd7ef7c355ffad585ed045824635ed5",
     # YL-024b part 2 (2026-12-22): Braavolabs card text in the content twin (tagline and short keys); the coding agent and the Company are on the roadmap, not present tense (same rule as the hero line); no other text (daf3c18f… → 6f1e35dd…, `shasum -a 256`).
     # YL-024b4 (2026-12-22): content twin: English key "Visible costs, managed from your phone." renamed to "Visible costs, managed from the web and the iOS app." with its translation; no other text (6f1e35dd… → 8befaef8…, `shasum -a 256`).
     # YL-029 (2026-12-23, Yulalab item brief): the texts of this language read by an AI session against English and Turkish; mistakes, left-over words and names corrected, changed English phrases renamed as keys; legal texts untouched (4d3ea4ce… → e9da1561…, `shasum -a 256`).
-    "messages/content-zh-Hans.json": "e9da15613ce67a341e16998bea8f901c90787f4130194d73e249eac7b8a8090d",
+    # YL-090 point 22 (2026-12-23, Yulalab item brief): two answers on the Braavolabs page not proven in the published 1.2.0 left out, three keys each; no other text changed
+    # (e9da1561… → 01386cce…, `shasum -a 256`); not a founder or legal approval.
+    "messages/content-zh-Hans.json": "01386ccefcd51244fa335992f21fce9379c7e744c9b424ae8da855e9316baeba",
     # WEB-102 (Almanca Sie hitabı; main bf80b4b4 sonrası alındı, 2026-12-03): yalnız messages/de.json bayt özeti bilerek
     # güncellendi (main'e göre +3/−3 satır); 12 content katalogu ve diğer dil dosyaları main'inkiyle aynı baytlar, özetleri değişmedi.
     # WEB-061 (b)(c) (2026-12-15, Yulalab Orchestration kararı): hesap silme formu metni accountDeletion ad alanı olarak eklendi (808a9da3… → ec18db07…, `shasum -a 256`). WEB-237 (2026-12-15): Ostinato urun notu eklendi; bu ozet WEB-237 notunu icerir. WEB-241 (2026-12-16, duzeltme turu): yayimlanmamis uygulama icin 'yayimlandiginda' cumlesi (urun sayfalari, 14 dil), Motion+ 'sunuldugu yerde' kaydi geri alindi; bu ozet WEB-241 duzeltme turuna aittir.
@@ -671,7 +700,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
-    "scripts/verify-translations.ts": "5f05491ffa93753c1586a774b0e9411fe76e5432abc0e34e622e0196410988d3",
+    # YL-110 (2026-12-23, Yulalab item brief): src/data/legal-places.ts (the address of the release) needs no second translation once
+    # it is complete there in all 14 languages; one language empty still stops the build, and an open mark in it now does too. No other file changes (`shasum -a 256`).
+    "scripts/verify-translations.ts": "0f11491c939038ec20fda5cd498d2bc48828835da7bc3f8667e80cf4797bed48",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).
@@ -696,7 +727,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (e7f8ada3… → e546a43b…, `shasum -a 256`); not a founder or legal approval.
     # YL-041h (2026-12-23, order of 06:55): the animation provider is gone (no page uses its library any more) and a short inline script lets the mono font start after the first paint; texts, metadata and other scripts unchanged
     # (e546a43b… → eb509cf6…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/layout.tsx": "eb509cf6738dfa2c03c6f20336cdfe977f0238161bfbca4317195b759465e0a8",
+    # YL-041l (2026-12-23, order of 19:05): the footer is a part of its own for React (<Activity>), so a tap during loading does not wait for it; the inline script for the mono font is written by <InlineScript>: the same HTML, no second copy in the page data
+    # (eb509cf6… → 3dd9212b…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/layout.tsx": "3dd9212b7b46c2a12ca8c2981fad864c9d59cf2cd08adbaabc7fc0c69213b008",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
@@ -739,8 +772,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # extended file; same outlines and widths, no other rule changed (7897302d… → 37b8dfbc…, `shasum -a 256`); not a founder or legal approval.
     # YL-043 (2026-12-23, order of 11:33): links under the mouse fade to 0.98 instead of 0.7, so their text keeps 4.5:1; a second rule that never applied is removed; founder approval it is NOT (7897302d… → a90848bd…, `shasum -a 256`).
     # Batch 90 joined into YL-043: both changes above in one file (`shasum -a 256`); founder approval it is NOT.
-    # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the pulsing dot comes to rest (913907cc… → 4661266b…, `shasum -a 256`).
-    "src/app/globals.css": "4661266bf1bc79f4673adab8725ddeb23c61a0d6a2bcd1bb166c183069e9a32f",
+    # YL-106 (2026-12-23, Yulalab item brief): the footer's entrance moves its content inside a box that stays, so the page is never longer than its content; same distance and time
+    # (913907cc… → d8f08c60…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/globals.css": "d8f08c6098256589958aae9325caac69740f7cad2f3c0f51bc11b955155d9e90",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
@@ -803,7 +837,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-033 (2026-12-22, item brief "cookies: attributes are right"): the NEXT_LOCALE cookie of an address redirect is
     # Secure in a production build (LOCALE_COOKIE_SECURE from src/i18n/routing.ts; 2 lines changed; on top of YL-SEC-01: d27c1020…df33 -> 96364014…0a94).
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
-    "src/middleware.ts": "c359961f3be5577c8fae562370aae23c6dfcc9c44fcd53a36960ac24d40de612",
+    # YL-041l (2026-12-23, order of 19:30): the language list in the `link` response header is gone; every page for search engines has the same list in its HTML (c359961f… -> 6b0dd629…, `shasum -a 256`); not a founder approval.
+    "src/middleware.ts": "6b0dd629f1983f88c3825c364914f70fc84a208e1300403f025c4747babb4b6e",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
     # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.

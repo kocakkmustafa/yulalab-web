@@ -65,7 +65,9 @@ for (const file of walk(path.join(root, "src"))) {
     if (ts.isCallExpression(node) && node.expression.getText() === "text" && node.arguments.length >= 3) add(node.arguments[1], node.arguments[2], file);
     if (ts.isObjectLiteralExpression(node)) {
       const tr = prop(node, "tr"), en = prop(node, "en");
-      if (tr && en) add(tr.initializer, en.initializer, file);
+      // YL-110: the address of the release stands in its own file in all 14 languages; complete there, it needs no second translation.
+      const complete = file.endsWith(`${path.sep}data${path.sep}legal-places.ts`) && SUPPORTED_LOCALES.every((locale) => literal(prop(node, locale)?.initializer ?? node)?.trim());
+      if (tr && en && !complete) add(tr.initializer, en.initializer, file);
       for (const item of node.properties) {
         if (!ts.isPropertyAssignment(item)) continue;
         const name = item.name.getText().replace(/^["']|["']$/g, "");
@@ -88,7 +90,7 @@ for (const locale of secondary) {
 }
 // YL-073: no legal page, consent text or change note carries an open mark ("[to be written]"), in the source or in a translation.
 const translations = new Map(secondary.map((locale) => [locale, read(`content-${locale}.json`)]));
-const legalFile = /^src\/(?:app\/\[locale\]\/(?:privacy|terms|delete-account)\/|components\/legal\/|data\/(?:company|legal-versions|motion-consent-copy|motion-store-names|privacy-copy)\.ts$)/;
+const legalFile = /^src\/(?:app\/\[locale\]\/(?:privacy|terms|delete-account)\/|components\/legal\/|data\/(?:company|legal-places|legal-versions|motion-consent-copy|motion-store-names|privacy-copy)\.ts$)/;
 for (const file of walk(path.join(root, "src"))) {
   const name = path.relative(root, file).split(path.sep).join("/");
   if (!legalFile.test(name)) continue;

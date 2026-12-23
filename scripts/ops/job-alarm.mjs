@@ -53,6 +53,7 @@ const NAMES = {
   "db-backup.yml": { what: "Backup", text: "There is no fresh backup." },
   "record-dates.yml": { what: "Records that end soon", text: "The look at the last days of our records does not run, or a record has to be renewed." },
   "store-readback.yml": { what: "Store readback", text: "The store readback does not run or does not succeed." },
+  "renewal-watch.yml": { what: "Renewal of security.txt", text: "security.txt ends soon and is not renewed, or the check does not run (docs/operations/maintenance.md, \"Renewal\")." },
   drill: { what: "Test alarm", text: "Started by hand. Nothing is broken. It closes by itself." },
 };
 export const KEYS = Object.keys(NAMES);

@@ -34,7 +34,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const result = await drainWithLease(getPool("mail"), mailTransport());
+    const result = await drainWithLease(await getPool("mail"), mailTransport());
     if (
       result.aborted || result.uncertain > 0 || result.failed > 0 ||
       result.blocked > 0 || result.skipped > 0 || (result.dead ?? 0) > 0 || (result.held ?? 0) > 0 ||

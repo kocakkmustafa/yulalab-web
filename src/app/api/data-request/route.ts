@@ -90,7 +90,7 @@ function sendStaffNoticeNow(): void {
   try {
     after(async () => {
       try {
-        await drainWithLease(getPool("mail"), mailTransport());
+        await drainWithLease(await getPool("mail"), mailTransport());
       } catch (error) {
         console.error("mail run after a verified data request failed", errorName(error));
         reportError(error, "/api/data-request");
@@ -163,7 +163,7 @@ export async function POST(request: Request): Promise<Response> {
       return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
     }
     try {
-      const { verified } = await verifyDataRequest(getPool("intake"), body.token, { now: new Date() });
+      const { verified } = await verifyDataRequest(await getPool("intake"), body.token, { now: new Date() });
       if (verified) sendStaffNoticeNow();
       // 200 either way, with the outcome in the body: a 404 for an unknown
       // token would leak which links are live.
@@ -230,7 +230,7 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json(TEMPORARILY_UNAVAILABLE, { status: 503 });
   }
   if (altchaEnabled()) {
-    const proof = await verifyAltchaPayload(body.altcha, "data_request", getPool("intake"));
+    const proof = await verifyAltchaPayload(body.altcha, "data_request", await getPool("intake"));
     if (!proof.ok) {
       if (proof.reason === "unavailable") {
         console.error("data request proof unavailable");
@@ -250,7 +250,7 @@ export async function POST(request: Request): Promise<Response> {
       const now = new Date();
       // A wider network only counts what the narrower rules let through (YL-072b).
       for (const count of [who, ...who.wider]) {
-        const gate = await consumeRequestGate(getPool("intake"), count.subject, count.rules, { now });
+        const gate = await consumeRequestGate(await getPool("intake"), count.subject, count.rules, { now });
         if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
       }
     } catch (error) {
@@ -263,7 +263,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const created = await createDataRequest(
-      getPool("intake"),
+      await getPool("intake"),
       {
         email,
         requestType: body.requestType as DataRequestType,

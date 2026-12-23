@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { execFile } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
 import path from "node:path";
@@ -493,7 +494,7 @@ describe("a provider that is not the present one", () => {
         if (answer !== "ok") throw new MailProviderRejectionError(answer === "enough for today" ? 429 : 400);
       },
     };
-    return { asked, run: () => drainWithLease(getPool("mail"), transport) };
+    return { asked, run: async () => drainWithLease(await getPool("mail"), transport) };
   }
   const rows = async () => (await admin.query<{ id: string; attempts: number; mark: string | null; delivered: boolean }>(
     "SELECT id, attempts, send_started_at::text AS mark, delivered_at IS NOT NULL AS delivered FROM event_outbox ORDER BY created_at, id")).rows;
@@ -540,7 +541,7 @@ describe("a provider that is not the present one", () => {
     const other = madeUp();
     await other.run();
     const [{ id, mark }] = await rows();
-    expect(await settleMailEvents(getPool("mail"), [{ outboxId: id, kind: "refused", mark: mark! }])).toEqual({ delivered: 0, refused: 1 });
+    expect(await settleMailEvents(await getPool("mail"), [{ outboxId: id, kind: "refused", mark: mark! }])).toEqual({ delivered: 0, refused: 1 });
     expect(await other.run()).toMatchObject({ delivered: 0, held: 1 });
     expect(other.asked).toEqual([id]);
   });

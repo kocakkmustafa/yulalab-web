@@ -33,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!events) return NextResponse.json({ error: "malformed_json" }, { status: 400 });
   if (!events.length) return NextResponse.json({ delivered: 0, refused: 0 });
   try {
-    const settled = await settleMailEvents(getPool("mail"), events);
+    const settled = await settleMailEvents(await getPool("mail"), events);
     if (settled.refused) {
       console.error("a note about a verified data request was accepted by the mail provider but not delivered: operator needed");
     }

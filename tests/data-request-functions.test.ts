@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
