@@ -31,7 +31,7 @@ const CLASSES = {
   "page (Worker)": ["/", "/privacy", "/contact", "/lab", ["/privacy", { rsc: "1" }], ["/", {}, "HEAD"], ["/", {}, "POST", "x"]],
   "file (Worker)": ["/robots.txt", "/sitemap.xml", "/version.json", "/rss.xml", "/rss/en.xml"],
   "redirect (Worker)": ["/tr", "/tr/privacy", "/EN/privacy", "/links", "/en/links", "/privacy/", "/studio", "/en/studio", "/en/projects/burunfarki/", "//evil.example/x"],
-  "image (Worker)": ["/_next/image?url=%2Fbrand%2Fyulalab-banner.png&w=640&q=75"],
+  "image (Worker)": ["/_next/image?url=%2Fbrand%2Fyulalab-banner.png&w=640&q=75", ["/_next/image?url=%2Fprojects%2Flifeos%2Ficon.png&w=640&q=75", { accept: "image/webp" }]],
   API: ["/api/health", "/api/health/deep", "/api/health/jobs", "/api/challenge?purpose=lead", "/api/leads", "/api/events", "/api/data-request", "/api/data-request/complete", "/api/mail", "/api/mail/events", "/api/purge",
     ["/api/leads", ...JSON_POST, "{}"], ["/api/events", ...JSON_POST, "{}"], ["/api/data-request", ...JSON_POST, JSON.stringify({ token: TOKEN })], ["/api/leads", {}, "OPTIONS"]],
   "404 and 400 (Worker)": ["/yok-boyle", "/en/yok-boyle", "/sv/privacy", "/x.txt", "/api/none", "/_next/static/none.js", "/%ff", "/_next/data/x/index.json", "/_next/image?url=%2Ficon.svg&w=64&q=75"],
@@ -118,6 +118,8 @@ const log = await serve(work, async () => {
         const r = await get(url, { ...visitor, ...headers }, method, body);
         judge(kind, `${method} ${url}${headers.rsc ? " (rsc)" : ""} ${JSON.stringify(visitor)}`, method, r, wanted(kind, url, method, visitor, headers.rsc));
         answers.push(r);
+        // YL-098: the small file of the build, not the original of 0.6 MB.
+        if (headers.accept === "image/webp") check(r.headers["content-type"] === "image/webp" && r.body.length < 100_000, `${kind}: ${url}: ${r.headers["content-type"]}, not the small picture`);
         seen.add(`${r.status} · ${r.headers["cache-control"] ?? "-"} · Vary ${r.headers.vary?.split(",")[0] ?? "-"} · cookie ${r.headers["set-cookie"] ? "yes" : "no"}`);
       }
       // What a shared cache may keep must be the same for every visitor.

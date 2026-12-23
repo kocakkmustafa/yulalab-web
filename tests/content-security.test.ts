@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
-import nextConfig, { contentSecurityPolicy, STYLE_ELEMENT_HASHES } from "../next.config.mjs";
+import nextConfig, { contentSecurityPolicy, OPENING_STYLE_HASHES, STYLE_ELEMENT_HASHES } from "../next.config.mjs";
 import { assertStylesAllowed, buildHeadersFile } from "../scripts/cloudflare-static-config.mjs";
 import { fingerprintBuild, inlineScriptHashes, withScriptFingerprints } from "../scripts/script-fingerprints.mjs";
 import { cloudflareHeaderValues } from "./helpers/cloudflare-headers-model";
@@ -41,8 +41,12 @@ describe("the site-wide rule", () => {
     expect(parse(policy)).toEqual(RULE);
   });
 
-  it("with the 3D opening on only adds inline <style> elements", () => {
-    expect(parse(contentSecurityPolicy({ dev: false, opening3d: true }))).toEqual({ ...RULE, "style-src-elem": "'self' 'unsafe-inline'" });
+  it("with the 3D opening on only adds the two <style> elements of the opening", () => {
+    expect(OPENING_STYLE_HASHES).toHaveLength(2);
+    expect(parse(contentSecurityPolicy({ dev: false, opening3d: true }))).toEqual({
+      ...RULE,
+      "style-src-elem": `${RULE["style-src-elem"]} ${OPENING_STYLE_HASHES.join(" ")}`,
+    });
   });
 
   it("in development also allows eval for Fast Refresh and <style> elements for hot reload", () => {
@@ -71,7 +75,7 @@ describe("the site-wide rule", () => {
         assertStylesAllowed(dir, [{ file: "en.html", url: "/en" }], contentSecurityPolicy({ dev: false, opening3d }));
       };
       expect(() => check(".first-view{color:red}", false)).toThrow(/\/en holds a <style> element/);
-      expect(() => check(".first-view{color:red}", true)).not.toThrow();
+      expect(() => check(".first-view{color:red}", true)).toThrow(/\/en holds a <style> element/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
