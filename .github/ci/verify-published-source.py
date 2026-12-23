@@ -132,7 +132,9 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-066 (2026-12-22, Yulalab item brief): the Studio form is checked in the page language instead of closed; nothing is sent, as before (`shasum -a 256`).
     "tests/client-forms.test.tsx": "8344657c992fd786a200caf546c937bd1a748f322fa6cdd3960640ddd4c89dc4",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
-    "tests/experience-locale-content.test.tsx": "b36dc467ab4ccb3c0e62d6fe83c9aa50df0151f231e7a07e837ef1b65b619363",
+    # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
+    # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
+    "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
     "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
     "tests/locale-pages.test.tsx": "10589778c058a8b7cb5acf717063e9827a1ee5b60bc57bea86d72e5476c537b3",
@@ -648,7 +650,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
     "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
-    "tests/experience-locale-content.test.tsx": "b36dc467ab4ccb3c0e62d6fe83c9aa50df0151f231e7a07e837ef1b65b619363",
+    # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
+    # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
+    "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
     # YL-066 (2026-12-22, Yulalab item brief): the forms open in all 14 page languages (`shasum -a 256`).
     "tests/locale-contract.test.ts": "47a8224ab9920a4d4b7836df0e608db8e8e3562cadff07ef5b0bb081968f370c",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
