@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/lib/all-languages.ts",
   "publishedSha256": null,
-  "candidateSha256": "ba140f277c82572e77f7d7b268cbc0de35a9c40b8fdd23b8514cc903262d0a38",
+  "candidateSha256": "ae32d2b1e5fb01da8b8cb4ffbee8feabea72b9fab137e128eda8ef11b2ec547b",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages"
+  "reason": "YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-073: wording, recipients and rights of the next legal texts, behind the notice switch; rendered pages unchanged while it is off"
 }
