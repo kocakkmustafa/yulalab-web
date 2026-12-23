@@ -3342,3 +3342,14 @@
 @media (min-width: 901px) and (max-width: 1700px) {
   [dir="rtl"] .viewport:has(.soundPrompt) .scrollCue { bottom: calc(96px + var(--safe-bottom)); }
 }
+/* YL-043f: the same in the other places where the two meet. A phone has the question as a band on its lower edge, up to
+   58 px high. On a tablet it is centred, up to 125 px high, and reaches the cue on the left; in Arabic it does not. */
+@media (max-width: 767px) {
+  .viewport:has(.soundPrompt) .scrollCue { bottom: calc(74px + var(--safe-bottom)); }
+}
+@media (min-width: 768px) and (max-width: 1240px) {
+  [dir="ltr"] .viewport:has(.soundPrompt) .scrollCue { bottom: calc(163px + var(--safe-bottom)); }
+}
+@media (min-width: 1024px) and (max-width: 1240px) {
+  [dir="ltr"] .viewport:has(.soundPrompt) .scrollCue { bottom: calc(112px + var(--safe-bottom)); }
+}

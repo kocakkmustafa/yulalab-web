@@ -156,6 +156,19 @@ it("in Arabic the scroll cue stands above the sound question while that is shown
   expect(bottom, "the question ends 80 px above the edge").toBeGreaterThan(80);
 });
 
+it("on phones and tablets the scroll cue stands above the sound question too, only while that is shown", () => {
+  // Measured in the browser: the highest question of all languages in such a window, and its distance from the edge.
+  for (const [media, who, top] of [
+    ["(max-width: 767px)", "", 58],
+    ["(min-width: 768px) and (max-width: 1240px)", '[dir="ltr"] ', 22 + 125],
+    ["(min-width: 1024px) and (max-width: 1240px)", '[dir="ltr"] ', 22 + 74],
+  ] as const) {
+    const start = `@media ${media} {\n  ${who}.viewport:has(.soundPrompt) .scrollCue { bottom: calc(`;
+    expect(CSS.split(start), media).toHaveLength(2);
+    expect(parseInt(CSS.split(start)[1]!, 10), media).toBeGreaterThanOrEqual(top + 8);
+  }
+});
+
 it("the emblem and its reset come before the scroll cue for the keyboard, as they stand on the page", async () => {
   const { find } = await open();
   fireEvent.keyDown(find("[data-yula-glyph-control]"), { key: "ArrowRight" });
