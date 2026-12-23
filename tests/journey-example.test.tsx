@@ -12,6 +12,7 @@ import { caseStudies } from "@/data/case-studies";
 import { projects } from "@/data/projects";
 import { publicRegistry } from "@/data/public-registry";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
+import { localized } from "@/lib/localized";
 import { validateCaseStudy, type CaseStudy } from "@/lib/case-studies";
 
 /** YL-107 (WEB-078): the example of use on a product page. The case below is made up and lives only in this test. */
@@ -70,6 +71,14 @@ describe("which example may be shown", () => {
     ["another product", { productSlug: "ostinato" }],
   ])("not one with %s", (_, change) => expect(shown(change)).toBeNull());
 
+  it("not on the page of another product that can be used too", () => {
+    const others = projects.filter((p) => p.slug !== "lifeos" && p.links.some(({ href }) => href));
+    expect(others.length).toBeGreaterThan(0);
+    for (const other of others) expect(shown({}, other), other.slug).toBeNull();
+    // The same product under another name in the address would pass, so it is the name that keeps it out.
+    expect(shown({}, { ...others[0], slug: "lifeos", status: "live", links: lifeos.links, primaryCtaKind: lifeos.primaryCtaKind })).not.toBeNull();
+  });
+
   it("not after its window has closed", () => {
     const day = 86_400_000;
     const closes = new Date(during.getTime() + day).toISOString().slice(0, 10);
@@ -79,6 +88,7 @@ describe("which example may be shown", () => {
 
   it("not for a product without a working public address", () => {
     expect(shown({}, { ...lifeos, links: [] })).toBeNull();
+    expect(shown({}, { ...lifeos, links: lifeos.links.map((link) => ({ ...link, href: "https://testflight.apple.com/join/made-up" })) })).toBeNull();
     expect(shown({}, { ...lifeos, status: "coming-soon" })).toBeNull();
     expect(shown({}, { ...lifeos, status: "research" })).toBeNull();
   });
@@ -92,7 +102,7 @@ describe("the template", () => {
     const messages = messagesOf(locale);
     expect([...el.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual([messages.home.scene1.resultLabel, messages.home.scene5.fields.learned, messages.notes.sourcesHeading]);
     expect(doc.getElementById(el.getAttribute("aria-labelledby")!)?.textContent).toBe(locale === "tr" ? "Uydurma örnek" : "Made-up example");
-    for (const part of [claim.figures![0], "made/up/file.ts", messages.footer.navCaseStudies]) expect(el.textContent).toContain(part);
+    for (const part of [claim.figures![0], localized({ tr: claim.scopeTr, en: claim.scopeEn }, locale), "made/up/file.ts", messages.footer.navCaseStudies]) expect(el.textContent).toContain(part);
     // English inside another language is marked as English.
     expect(el.querySelector("h2 bdi")?.getAttribute("lang") ?? null).toBe(locale === "tr" || locale === "en" ? null : "en");
     expect([...el.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([productExample(lifeos)!.href]);
