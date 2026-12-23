@@ -152,7 +152,7 @@ export function legalDayProblems(
   for (const doc of new Set(LEGAL_TEXT.notes.filter(({ step }) => !step).flatMap(({ docs }) => docs))) {
     const { date: published, afterTexts } = LEGAL_VERSIONS[doc].current;
     if (first !== null && !afterTexts && first <= published) problems.push(`first day: not after ${published}, the version of ${doc}`);
-    if (first !== null && afterTexts && published < first) problems.push(`${doc}: the version of ${published} is not after the first day`);
+    if (first !== null && afterTexts && published < first) problems.push(`${doc}: the version of ${published} is before the first day`);
   }
   // The version is what a person confirms to have read, so a new sentence in the notice needs a new one.
   for (const { step } of (PRIVACY_NOTICE?.sections ?? []).flatMap((section) => section.paragraphs.flatMap((paragraph) => paragraph.later ?? []))) {

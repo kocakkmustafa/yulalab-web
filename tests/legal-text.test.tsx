@@ -317,7 +317,7 @@ describe("the day", () => {
   it("a page changed later by itself is not older than the texts", async () => {
     switchOn(NO_STEPS);
     vi.doMock("@/data/legal-versions", () => ({ LEGAL_VERSIONS: { ...LEGAL_VERSIONS, terms: { ...LEGAL_VERSIONS.terms, current: { ...LEGAL_VERSIONS.terms.current, afterTexts: true } } } }));
-    await expect(render(["terms"])).rejects.toThrow(/terms: the version of \S+ is not after the first day/);
+    await expect(render(["terms"])).rejects.toThrow(/terms: the version of \S+ is before the first day/);
   }, 60_000);
 
   it("a later version of the notice moves no other page and not the first day of the terms", async () => {
