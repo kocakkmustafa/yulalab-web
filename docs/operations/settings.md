@@ -4,11 +4,13 @@ Names and wanted states, never a value. What each state means on the day of the 
 The state is the wanted one of the full candidate, not that of any live system.
 
 Not a second source: the lists are `scripts/ops/cut-over-list.mjs` and `scripts/ops/cut-over-triggers.mjs`. `node scripts/ops/doc-check.mjs`
-compares every row here with them, in both directions, and is red in CI when one differs. Change the list first, then the row.
+compares every row here with them (name, place, kind, state, time; not the words under "What it does"), in both directions, and is red in CI when one differs. Change the list first, then the row.
 
 State: `there` / `missing` for a secret; `either` = known, decides nothing on that day.
 
-## In the reviewed file `wrangler.production.jsonc`
+## Wanted in `wrangler.production.jsonc` on the day of the move
+
+Not in the file yet: it holds three demo switches today ([`production-profile.md`](production-profile.md)).
 
 | Name | Place | Kind | State | What it does |
 |---|---|---|---|---|

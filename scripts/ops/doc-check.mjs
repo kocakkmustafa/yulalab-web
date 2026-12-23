@@ -35,7 +35,7 @@ export function readCheckout(root, edit = {}) {
     if (!memory.has(f)) memory.set(f, existsSync(path.join(root, f)) ? readFileSync(path.join(root, f), "utf8") : "");
     return memory.get(f);
   };
-  const own = /^(scripts\/ops|tests)\/doc-check|^\.github\/ci\/(reviewed\/|tree-pin|published-files)|^pnpm-lock\.yaml$/;
+  const own = /^(scripts\/ops|tests)\/doc-check|^scripts\/ops\/cut-over-list|^\.github\/ci\/(reviewed\/|tree-pin|published-files)|^pnpm-lock\.yaml$/;
   const text = files.filter((f) => !BINARY.test(f) && !own.test(f) && !/\.md$/.test(f));
   const isTest = (f) => /^(tests|e2e)\//.test(f);
   // Tests hold old names on purpose ("must not come back"), so a name that only a test knows proves nothing about the site.
@@ -175,12 +175,13 @@ export function checkDocuments(checkout) {
         if (script) {
           const file = script[2].replace(/^\.\//, "");
           test(line, set.has(file), file, `the program ${file} is not here`);
-          if (set.has(file)) for (const f of (script[3] ?? "").matchAll(/(?<=[\s[(])--[a-z][a-z-]+/g)) test(line, read(file).includes(f[0]), f[0], `${file} knows no option ${f[0]}`);
+          if (set.has(file)) for (const f of (script[3] ?? "").matchAll(/(?<=[\s[(])--[a-z][a-z\d-]+/g)) test(line, new RegExp(`(?<![\\w-])${f[0]}(?![\\w-])`).test(read(file)), f[0], `${file} knows no option ${f[0]}`);
         }
         const p = /^pnpm\s+(exec\s+)?([\w:@/.-]+)(.*)$/.exec(c);
         if (p && p[1]) test(line, Boolean({ ...scripts.dependencies, ...scripts.devDependencies }[BINS[p[2]] ?? p[2]]), p[2], `the program ${p[2]} is not among the packages`);
         else if (p && !/^(install|exec|why|outdated|audit|add|dlx|-)/.test(p[2])) test(line, p[2] in scripts.scripts, p[2], `package.json has no command ${p[2]}`);
         const wrangler = /\bwrangler\b(.*)$/.exec(c)?.[1];
+        for (const f of c.matchAll(/\s--config[ =]([\w./-]+\.\w+)/g)) test(line, exists(f[1], doc), f[1], `the file ${f[1]} is not here`);
         const named = wrangler && (/--name[ =]([\w-]+)/.exec(wrangler) ?? /\btail ([\w-]+)/.exec(wrangler))?.[1];
         if (named) test(line, workers.includes(named), named, `no Worker file names ${named}`);
         const sql = /\bpsql\b.*--file[ =]("?)((?:db|scripts)\/[\w./-]+\.sql)\1/.exec(c);
@@ -199,6 +200,13 @@ export function checkDocuments(checkout) {
       if (id && compared === before) test(line, words.has(id) || testWords.has(id), id, `the name ${id} does not occur in the code`);
       if (compared === before) { if (once(found, w, () => flat.includes(w))) compared += 1; else open.push({ line, text: w }); }
     }
+
+    // Names and addresses written without code marks, and places given by a line number.
+    const prose = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, blank).replace(/(?<!`)(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g, blank).replace(/\]\([^)]*\)|https?:\/\/\S+/g, blank);
+    const at = (m) => text.slice(0, m.index).split("\n").length;
+    for (const m of prose.matchAll(/(?<![\w<$%/*-])[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+(?![\w>*]|\.md)/g)) test(at(m), words.has(m[0]) || testNames.has(m[0]), m[0], `the name ${m[0]} does not occur in the code`);
+    for (const m of prose.matchAll(/(?<![\w./])\/api\/[a-z/-]*[a-z](?![\w*])/g)) test(at(m), files.some((f) => f.startsWith(`src/app${m[0]}/`)), m[0], `the address ${m[0]} does not exist`);
+    for (const m of text.matchAll(/`:\d[\d,-]*`|\bat :\d+|(?<=\.(?:tsx?|mjs|js|py|sh|sql|ya?ml)`?,? \(?)lines? \d+/g)) test(at(m), false, m[0], `${m[0]}: a line number moves with every change, name the function or the rule instead`);
 
     // 3. Migrations: every number exists; an arrow goes on in the order of the repository, or is a listed repeat.
     for (const m of text.matchAll(/(?<![\w.:/-])`?(00\d\d)`?(?![\d.:-])/g)) test(text.slice(0, m.index).split("\n").length, numbers.includes(m[1]), m[1], `there is no migration ${m[1]}`);
@@ -258,6 +266,9 @@ export function checkDocuments(checkout) {
   return { problems, report };
 }
 
+/** Taken out without moving a line or a place. */
+const blank = (m) => m.replace(/[^\n]/g, " ");
+
 /** Columns and functions of PostgreSQL's own catalog. */
 const SQL_ITSELF = new Set(["admin_option", "inherit_option", "set_option", "xact_start", "has_schema_privilege", "default_transaction_read_only", "password_encryption", "query_start", "backend_type", "application_name", "statement_timeout", "lock_timeout", "current_database", "set_config"]);
 
@@ -268,6 +279,8 @@ const plainNumber = (text) => { const t = String(text).trim(); return String(WOR
 export const NOT_COMPARED = [
   "sentences: whether an explanation in words is right, only names and figures in it",
   "code words and figures counted below as open: `--open` names each one with its line",
+  "inside a compared code word: the value given to a setting (`NAME=value`), and the options of programs that are not ours (pnpm, wrangler, psql, git)",
+  "the words under \"What it does\" in docs/operations/settings.md, and a version, time or number without a unit that has no row in doc-check-list.mjs",
   "the state of the older published version in the table of docs/operations/runbook.md, section 6",
   "anything outside this checkout: panels of the hosts, secrets, quotas, DNS, the mail provider, the stores, the published site",
   "docs/arsiv, docs/superpowers and docs/yula-execution: records of their time",

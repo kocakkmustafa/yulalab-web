@@ -4,7 +4,7 @@ The one record: `src/data/public-registry.ts` (`publicRegistry`: name, lifecycle
 
 | Place | Value | Before | Now |
 |---|---|---|---|
-| `src/data/projects/<slug>.ts` | name, state | typed by hand (line 5 and 8 of each file) | `nameFromRecord`, `statusFromRecord` (`src/data/projects/from-record.ts`) |
+| `src/data/projects/<slug>.ts` | name, state | typed by hand (`name`, `status` of each file) | `nameFromRecord`, `statusFromRecord` (`src/data/projects/from-record.ts`) |
 | `src/data/projects/{lifeos,ostinato,braavolabs}.ts` | App Store link | typed by hand (`lifeos.ts`, `ostinato.ts`, `braavolabs.ts`) | `storeLinkFromRecord` (live surface address, else `null`) |
 | `src/data/projects/{lifeos,ostinato}.ts` | Google Play link | `href: null` by hand | `storeLinkFromRecord(…, "playstore")`: `null` while the record has no live Android surface |
 | Home cards and scenes, index cards, product pages, JSON-LD, other-product lists | name, state, store links | read `ProjectConfig` | unchanged code; the values now come from the record through the line above |
