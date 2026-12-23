@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { requireTestDatabaseUrl } from "./helpers/attribution-db";
 import { migrationText, openRoleDatabase, type RoleDatabase } from "./helpers/role-database";
 
 /**
@@ -31,6 +32,7 @@ describe.each(GROUPS)("a wrong member of the view owner ($schema)", ({ schema, l
   const stranger = `${schema}_stranger`;
   const dropExtra = () => db.admin.query(`DROP ROLE IF EXISTS ${group}, ${stranger}`);
   beforeAll(async () => {
+    requireTestDatabaseUrl(); // this file creates roles: never without the throwaway database
     db = await openRoleDatabase(schema, last);
     await dropExtra();
     await db.admin.query(`CREATE ROLE ${group} NOLOGIN; CREATE ROLE ${stranger} LOGIN`);
