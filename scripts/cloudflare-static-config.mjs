@@ -30,6 +30,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
 import { copyStaticAnswers, listStaticAnswers, staticAnswerRules } from "./cloudflare-static-answers.mjs";
+import { listTurkishAddresses, writeTurkishAddresses } from "./cloudflare-turkish-address.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems, withLanguageLinks } from "./cloudflare-turkish-pages.mjs";
 
 export const LIMITS = Object.freeze({
@@ -255,7 +256,8 @@ export function countHeaderRules(headersFile) {
 // Not copied, so they keep reaching the Worker:
 //   - Turkish (default locale, unprefixed): `/` and unprefixed paths need next-intl language
 //     negotiation and the NEXT_LOCALE cookie (YL-032: a checked allow list exists, see
-//     cloudflare-turkish-pages.mjs; `--turkish-pages`, passed by both builds, writes it to READY_DIR);
+//     cloudflare-turkish-pages.mjs; `--turkish-pages`, passed by both builds, writes it to READY_DIR;
+//     YL-039: at their own address only behind the switch of cloudflare-turkish-address.mjs, which is off);
 //   - pages the middleware answers itself (links redirect) or that own a per-response nonce
 //     policy (capability pages): STATIC_PAGE_WORKER_ONLY;
 //   - any page a `_redirects` rule covers (that file is generated from next.config redirects()),
@@ -493,11 +495,13 @@ async function main() {
     const pages = listStaticPages(appDir, { locales: [...SUPPORTED_LOCALES], redirectsFile });
     const turkish = listTurkishPages(appDir, { redirectsFile, preview: argv.includes("--preview") });
     const copyTurkish = argv.includes("--turkish-pages");
-    assertStylesAllowed(appDir, pages, siteWideHeaders(generated.headers)["Content-Security-Policy"]);
+    const own = listTurkishAddresses(appDir, { pages, isPlain: plainPrerender, preview: argv.includes("--preview") });
+    assertStylesAllowed(appDir, [...pages, ...own.map((p) => ({ ...p, file: p.source }))], siteWideHeaders(generated.headers)["Content-Security-Policy"]);
     copyStaticPages(appDir, out, pages);
     copyStaticAnswers(answers, out);
     if (copyTurkish) writeReadyFiles(appDir, out, turkish.pages, pages, LOCALE_LABELS);
-    assertAssetFolder(out, pages);
+    writeTurkishAddresses(appDir, out, own);
+    assertAssetFolder(out, [...pages, ...own]);
     // Only OpenNext's own output folder has a Worker beside the assets; the deploy guards refuse a bare one.
     if (existsSync(path.join(out, "../worker.js"))) {
       wrapWorker(path.dirname(out), siteWideHeaders(generated.headers, { preview: argv.includes("--preview") }));
@@ -505,6 +509,7 @@ async function main() {
     console.log(`copied ${pages.length} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
     console.log(`ready answers without the Worker: ${answers.map((a) => a.url).join(" ")}`);
     console.log(`Turkish pages: ${turkish.pages.length} on the list are complete, ${copyTurkish ? `ready in ${READY_DIR}` : "NOT copied (switch off)"}; not on the list: ${turkish.unlisted.join(" ")}`);
+    console.log(`Turkish pages at their own address (YL-039): ${own.map((p) => p.url).join(" ") || "none, switch off"}`);
   }
 }
 

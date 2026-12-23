@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-turkish-pages.mjs",
   "publishedSha256": null,
-  "candidateSha256": "9a09c85aee73701cb5bfd37005f7e2dc818c1c19ed684f682d2456cc53b5d91b",
+  "candidateSha256": "62b0bb89c351abf33b102e338476a8d3eee9f4b9c6deca0d7ad467374ab96221",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-032a: checked allow list of 11 Turkish ready pages; every cf:build checks it, nothing is copied and both deploy guards refuse copied Turkish pages until slice b decides the language order YL-032b: ready Turkish files behind the site's own answer, switch off YL-032b: review fixes (ten second limit, language links leave with the page, wider local check) YL-032b: language links clear the 120px header YL-032: ready Turkish pages switched on"
+  "reason": "YL-032a: checked allow list of 11 Turkish ready pages; every cf:build checks it, nothing is copied and both deploy guards refuse copied Turkish pages until slice b decides the language order YL-032b: ready Turkish files behind the site's own answer, switch off YL-032b: review fixes (ten second limit, language links leave with the page, wider local check) YL-032b: language links clear the 120px header YL-032: ready Turkish pages switched on YL-039: Turkish pages as files at their own address, behind a switch that is off"
 }
