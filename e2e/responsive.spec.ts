@@ -42,13 +42,15 @@ for (const locale of SUPPORTED_LOCALES) {
   test(`no horizontal overflow of the home page on the smallest phone and a tablet: ${locale}`, async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto(locale === "tr" ? "/" : `/${locale}`);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     for (const width of [320, 359, 768, 800, 820, 1023]) {
       await page.setViewportSize({ width, height: 1024 });
       const { client, scroll } = await page.evaluate(() => ({
         client: document.documentElement.clientWidth,
         scroll: document.documentElement.scrollWidth,
       }));
-      expect.soft(scroll, `${locale} at ${width}px scrolls sideways`).toBeLessThanOrEqual(client);
+      // Against the width that was set too: a phone can lay a page that is too wide out wider.
+      expect.soft(scroll, `${locale} at ${width}px scrolls sideways`).toBeLessThanOrEqual(Math.min(client, width));
     }
   });
 }

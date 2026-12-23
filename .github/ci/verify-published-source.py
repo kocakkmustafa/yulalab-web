@@ -758,7 +758,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (913907cc… → d8f08c60…, `shasum -a 256`); not a founder or legal approval.
     # YL-043h (2026-12-23): on a tablet the labels of the first home cards go below the name where they do not fit, so the page is not wider than
     # the window; no other rule changed (d8f08c60… → 639fe1c8…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/globals.css": "639fe1c8504fc7b95c43c5bf3fd2c86cce4cd4b0af741e5a32cb5b03768c4fdd",
+    # YL-043k (2026-12-24): the same below 360 px, where German was 16 px wider than the window (639fe1c8… → c64644fb…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/globals.css": "c64644fbbb776938b77ae759feb13d68115ae59f02b9e0002b7fe8ef9cbe2c4a",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).
