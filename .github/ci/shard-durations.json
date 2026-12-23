@@ -1,5 +1,5 @@
 {
- "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks. The project w8-regression has the numbers of run 51236831663 (2026-12-23), the slowest machine seen: its five shards must stay under 10 minutes there. `heavy` names single tests that take far longer than the others of their file.",
+ "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks. The project w8-regression has the numbers of run 51236831663 (2026-12-23), the slowest machine seen: its shards must stay under 10 minutes there. `heavy` names single tests that take far longer than the others of their file. The experience-everyone files (YL-043) have the numbers of run 51214486086 (2026-12-23); their heaviest shard ran on a slow machine too.",
  "projects": {
   "mobile": {
    "mean_seconds_per_test": 1.51,
@@ -363,6 +363,40 @@
      "tests": 2,
      "seconds": 3.2
     },
+    "experience-everyone-contrast.spec.ts": {
+     "tests": 16,
+     "seconds": 72.6
+    },
+    "experience-everyone-keyboard.spec.ts": {
+     "tests": 49,
+     "seconds": 332.9,
+     "heavy": {
+      "home · tr · phone": 22.7,
+      "home · tr · desktop": 18.4,
+      "home · ar · phone": 21.3,
+      "home · ar · desktop": 18.3,
+      "home · dark · phone": 15.1,
+      "home · dark · desktop": 15.6,
+      "home · light · phone": 15.1,
+      "home · light · desktop": 15.7
+     }
+    },
+    "experience-everyone-reflow-motion.spec.ts": {
+     "tests": 28,
+     "seconds": 15.5
+    },
+    "experience-everyone-scene-phone.spec.ts": {
+     "tests": 8,
+     "seconds": 68.8
+    },
+    "experience-everyone-scene.spec.ts": {
+     "tests": 16,
+     "seconds": 404.3
+    },
+    "experience-everyone-tree.spec.ts": {
+     "tests": 24,
+     "seconds": 12.2
+    },
     "experience-first-view.spec.ts": {
      "tests": 13,
      "seconds": 215.1
@@ -384,7 +418,16 @@
       "short desktop 1280x560 retains the immersive journey": 60,
       "short desktop 1366x600 retains the immersive journey": 60,
       "short desktop 1366x601 retains the immersive journey": 60,
-      "all mobile product actions remain reachable with enlarged text": 120
+      "all mobile product actions remain reachable with enlarged text": 120,
+      "works carousel offers all projects beside the active caption": 34.1,
+      "proof outgoing boundary is visually and semantically neutral": 31.5,
+      "mission incoming boundary is visually and semantically neutral": 15.7,
+      "mission outgoing boundary is visually and semantically neutral": 24.4,
+      "vision incoming boundary is visually and semantically neutral": 22.1,
+      "vision outgoing boundary is visually and semantically neutral": 15.0,
+      "values incoming boundary is visually and semantically neutral": 15.0,
+      "values outgoing boundary is visually and semantically neutral": 13.3,
+      "product descriptions have one exclusive owner at focus-slot boundaries": 25.0
      }
     },
     "helpers/content-security-suite.ts": {

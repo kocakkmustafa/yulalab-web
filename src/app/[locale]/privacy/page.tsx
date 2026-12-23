@@ -93,7 +93,7 @@ function PrivacyIndex({ formOpen }: { formOpen: boolean }) {
                 className="group block rounded-[3px] border border-[color:var(--yula-hairline)] bg-[color:var(--yula-surface-raised)] p-6 transition-colors focusable"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] tracking-widest uppercase text-ink-400">
+                  <span className="font-mono text-[11px] tracking-widest uppercase text-ink-300">
                     {p.slug}
                   </span>
                   <ArrowUpRight

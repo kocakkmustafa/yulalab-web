@@ -62,6 +62,14 @@ describe("ResponsiveDetails", () => {
     expect(container.querySelector("summary h2")?.textContent).toBe("Try it");
   });
 
+  it("is a stop for the keyboard only where it can be folded (YL-043)", () => {
+    const { container } = render(<Section />);
+    const summary = container.querySelector("summary")!;
+    expect(summary.hasAttribute("tabindex")).toBe(false);
+    resize(true);
+    expect(summary.getAttribute("tabindex")).toBe("-1");
+  });
+
   it("follows a viewport change in both directions", () => {
     const { container } = render(<Section />);
     resize(true);
