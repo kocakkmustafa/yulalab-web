@@ -12,9 +12,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "../cloudflare-answer-rules.mjs";
 import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
-import { buildRecord, PROFILES, RECORD } from "../cloudflare-profile.mjs";
-import { turkishAddresses, withLanguageLine } from "../cloudflare-turkish-address.mjs";
-import { READY_DIR, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
+import { buildRecord, PROFILES, readProfile, RECORD } from "../cloudflare-profile.mjs";
+import { listTurkishPages, plainPrerender, writeReadyFiles } from "../cloudflare-static-config.mjs";
+import { listTurkishAddresses, NAMES, turkishAddresses, writeTurkishAddresses } from "../cloudflare-turkish-address.mjs";
+import { DELETION_FORMS, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
 import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 
@@ -55,6 +56,42 @@ export function makeCandidate() {
   return root;
 }
 
+/** A made-up Turkish page that meets the rules of a real one; with the forms open the two deletion pages hold their form. */
+export function turkishPage(url, formsOpen) {
+  const product = formsOpen && DELETION_FORMS[url];
+  const form = product ? `<div class="x" data-account-deletion-request="true" data-product="${product}"><form method="post" noValidate="" class="x">`
+    + '<input id="a-email" name="email" type="email" required="" maxLength="254" autoComplete="email" dir="ltr" class="x" aria-describedby="a-status"/></form></div>' : "";
+  return `<html lang="tr"><head><title>Example</title><link rel="canonical" href="https://yulalab.com${url}"/></head><body><main><h1>Example</h1>`
+    + `<p>${"Example text. ".repeat(50)}</p><a href="mailto:support@yulalab.com">support@yulalab.com</a>${form}</main></body></html>`;
+}
+
+/**
+ * The Turkish files of a build, made by the steps of the real one with its rules: a page the real build would refuse
+ * stops the rehearsal too. Returns what the server has for each page.
+ * @param {string} out the asset folder
+ * @param {boolean} formsOpen LEADS_ENABLED=1 in the build
+ * @param {(url: string, formsOpen: boolean) => string} [page]
+ */
+export function buildTurkish(out, formsOpen, page = turkishPage) {
+  const app = mkdtempSync(path.join(realpathSync(tmpdir()), "yl045-app-"));
+  try {
+    const urls = [...new Set([...Object.keys(TURKISH_STATIC_PAGES), ...turkishAddresses()])];
+    const built = urls.map((url) => ({ url, html: page(url, formsOpen) }));
+    for (const { url, html } of built) {
+      const file = path.join(app, `tr${url}`);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(`${file}.html`, html);
+      writeFileSync(`${file}.meta`, JSON.stringify({ headers: { "x-nextjs-prerender": "1" } }));
+    }
+    const pages = Object.keys(NAMES).flatMap((l) => urls.map((url) => ({ url: `/${l}${url}` })));
+    writeReadyFiles(app, out, listTurkishPages(app, { formsOpen }).pages, pages, NAMES);
+    writeTurkishAddresses(app, out, listTurkishAddresses(app, { pages, isPlain: plainPrerender, formsOpen }));
+    return built;
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
+}
+
 /** The parts of a finished build that the check reads, in the places where the real one puts them. */
 function writeBuild(root, write, head) {
   const next = path.dirname(SERVER);
@@ -70,18 +107,16 @@ function writeBuild(root, write, head) {
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\nexport const development = {};\nexport const test = {};\n");
   write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
   write(".open-next/assets/en.html", html);
-  for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`.open-next/assets/${READY_DIR}${url}.html`, html);
   write(`${cache}/APP_PAGE/h0/$/tr.cache`, JSON.stringify({ type: "app", html }));
-  for (const [i, url] of turkishAddresses().entries()) {
-    const formPage = FORM_PAGES.includes(url.slice(1)); // its page is written with the forms below
-    if (!formPage) write(`${cache}/APP_PAGE/l${i}/$/tr${url}.cache`, JSON.stringify({ type: "app", html }));
-    write(`.open-next/assets${url}.html`, withLanguageLine(formPage ? form : html, url));
-  }
+  // The setting the real build gets, from the same file (productionBuildEnv).
+  const turkish = buildTurkish(path.join(root, ".open-next/assets"), readProfile(root, "production").vars?.LEADS_ENABLED === "1");
+  for (const [i, page] of turkish.entries()) write(`${cache}/APP_PAGE/l${i}/$/tr${page.url}.cache`, JSON.stringify({ type: "app", html: page.html }));
   const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
   write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
   for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
   for (const l of languages(root)) {
     for (const [i, page] of FORM_PAGES.entries()) {
+      if (l === "tr" && turkish.some(({ url }) => url === `/${page}`)) continue;
       if (l === "tr") write(`${cache}/APP_PAGE/p${i}/$/tr/${page}.cache`, JSON.stringify({ type: "app", html: form }));
       else write(`.open-next/assets/${l}/${page}.html`, form);
     }

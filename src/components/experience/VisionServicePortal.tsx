@@ -9,7 +9,6 @@ import {
   ShaderMaterial,
   SRGBColorSpace,
   UnsignedByteType,
-  type Texture,
 } from "three";
 import type { QualityTier, TimelineFrame, Vec3 } from "./types";
 import { YulaGlyph } from "./YulaGlyph";
@@ -18,7 +17,6 @@ export type VisionServicePortalProps = {
   frame: TimelineFrame;
   glyphRotation?: Vec3;
   tier: QualityTier;
-  mediaTextures?: readonly Texture[];
 };
 
 const PORTAL_RESOLUTION: Record<QualityTier, number> = {

@@ -23,6 +23,8 @@ import { checkSigners, SIGNERS } from "./release-list.mjs";
 export const GATES = ["ci.yml", "clean-builds.yml"];
 /** Tasks that must be closed before the last commit is named (roadmap, row YL-084). */
 export const CONDITIONS = ["YL-030", "YL-042", "YL-043", "YL-044", "YL-045", "YL-080", "YL-081", "YL-082", "YL-083", "YL-098"];
+/** Rows of the acceptance table. A row that is gone would be missed by nobody, so a change of the number is a change here too. */
+export const ROWS = 70;
 const RECEIPTS = ".github/ci/reviewed";
 const TABLE = "docs/operations/acceptance-2.0.md";
 
@@ -111,14 +113,15 @@ export function readKey(signers) {
 }
 
 /** Words that take back a "met" or an "after": a row that has one is not counted, whatever stands around it. */
-const DOUBT = /\b(open|not|un(?:met|verified|tested|known)|yet|still|wait\w*|pending|part(?:s|ly|ial|ially)?|fail\w*|block\w*|missing|broken|red|except|without|to ?do|[0-9]+ of [0-9]+)\b(?<!^not)/i;
+const DOUBT = /\b(open|not|un(?:met|verified|tested|known)|yet|still|wait\w*|pending|part(?:s|ly|ial|ially)?|fail\w*|block\w*|missing|broken|red|except|without|never|none|skip\w*|to ?do|[0-9]+ of [0-9]+)\b(?<!^not)/i;
 
 /**
  * The rows of the acceptance table. Met is only `met` or `met (evidence)`; any word more is for a person, and so is a word of doubt
  * inside the brackets. No list of words is complete, so every met row is shown with its evidence, for a person to read.
- * `readAt(hash)`: may a table that was read at this commit speak for the one asked about?
+ * `readAt(hash)`: may a table that was read at this commit speak for the one asked about? `rows`: how many rows it must have.
+ * @param {number} [rows]
  */
-export function readAcceptance(text, readAt) {
+export function readAcceptance(text, readAt, rows) {
   const out = [];
   let part = "";
   let met = 0;
@@ -132,10 +135,11 @@ export function readAcceptance(text, readAt) {
     if ((cells[1] === "Row" && status === "Status") || cells.slice(1, 4).every((c) => /^:?-+:?$/.test(c))) continue;
     const words = status.replace(/`[^`]*`|"[^"]*"/g, "");
     const rest = DOUBT.test(words);
-    if (!rest && /^(met|not applicable|not required)( \((?:[^()]|\([^()]*\))*\))?$/.test(status)) { met += 1; out.push(point(OK, `${part} › ${cells[1]}: ${status}`)); }
+    if (!rest && !/\(\s*\)/.test(status) && /^(met|not applicable|not required)( \((?:[^()]|\([^()]*\))*\))?$/.test(status)) { met += 1; out.push(point(OK, `${part} › ${cells[1]}: ${status}`)); }
     else out.push(point(!rest && /^after (switch|signature)(:[^;]*| \([^;]*\))?$/.test(status) ? LATER : OPEN, `${part} › ${cells[1]}: ${status.slice(0, 160)}`));
   }
   if (!out.length) return [point(OPEN, "acceptance table: no row could be read")];
+  if (rows !== undefined && out.length !== rows) out.unshift(point(OPEN, `acceptance table: ${out.length} rows, ${rows} expected`));
   const written = /State of this table: written (\S+) against `main` `([0-9a-f]{7,40})`/.exec(text);
   if (!written || !readAt(written[2])) out.unshift(point(OPEN, `acceptance table: its ${met} met rows were read ${written ? `on ${written[1]} at ${written[2]}` : "at an unknown commit"}, not at this one`));
   else out.unshift(point(OK, `acceptance table: ${met} rows met, read at ${written[2]}; nothing but the table has changed since`));
@@ -267,7 +271,7 @@ export function read(root, commit, { github = null, items = null, sheet = null, 
     { title: "Commit", points: source.length ? source : [point(OK, `clean, on main, packages of the lockfile`)] },
     { title: `Gates on GitHub${github?.read ? `, read ${github.read}` : ""}`, points: readGates(expected, github, commit, mergedHead(root, commit)) },
     { title: "Conditions: tasks", points: readItems(items) },
-    { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), (hash) => onlyTableSince(root, hash, commit)) },
+    { title: "Conditions: acceptance table", points: readAcceptance(file(TABLE), (hash) => onlyTableSince(root, hash, commit), ROWS) },
     { title: "Switches and their values", points: readSwitches(root, sheet, commit) },
     { title: "Named exceptions", points: readExceptions(JSON.parse(file("docs/security/components.json")).exceptions ?? [], today) },
     { title: "Review receipts", points: readReceipts(root) },

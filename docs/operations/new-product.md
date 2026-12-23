@@ -46,7 +46,7 @@ Optional, not required for a product to work (a default exists):
 - `src/data/legal-versions.ts`: a change to a legal page needs its version entry.
 
 Also keep in step when relevant (hand lists the template does not check): `src/data/product-presentations.ts`,
-`src/components/experience/useShowcaseTextures.ts` (experience, closed to this work), `e2e/experience.spec.ts`.
+`e2e/experience.spec.ts`.
 Not part of a product record: `public/portfolio-registry.json` (generated from the registry by `scripts/export-public-registry.ts`).
 
 Honest limits of the template test: the 14-language `content` check scans the product's own
