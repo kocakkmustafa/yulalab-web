@@ -142,7 +142,9 @@ REVIEWED_A3_SOURCE_HASHES = {
     "messages/pt-BR.json": "e547a0ff5c88c804ba512e6f345f33bcbae7d79f1e193c463887878e174457c7",
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
-    "scripts/verify-translations.ts": "5f05491ffa93753c1586a774b0e9411fe76e5432abc0e34e622e0196410988d3",
+    # YL-110 (2026-12-23, Yulalab item brief): src/data/legal-places.ts (the address of the release) needs no second translation once
+    # it is complete there in all 14 languages; one language empty still stops the build, and an open mark in it now does too. No other file changes (`shasum -a 256`).
+    "scripts/verify-translations.ts": "0f11491c939038ec20fda5cd498d2bc48828835da7bc3f8667e80cf4797bed48",
     "src/data/privacy-copy.ts": "94c5753e6ae551d939a01b8e57f13ce1cb0abf6b0ea174fa98e1a886a3e409dd",
     "src/i18n/locales.ts": "ac11fe3fee9f465aa77262f542df6e1d36279c12ebd280fd86f3dc6078ec6b30",
     # YL-072 (two independent reviews 2026-12-22): `challenge_unavailable` joins the 503 answers that mean "nothing was stored".
@@ -177,7 +179,8 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-062 (2026-12-22, Orchestration request on the two clocks): the scripted drain tests expect the delivery stamp never before the row's creation (89ab4423… → c2868936…, `shasum -a 256`); not a founder approval.
     # YL-062 (2026-12-22): both changes together, YL-067's sender name and the line above (6e3bf8e4… and c2868936… → 799be85b…, `shasum -a 256`); not a founder approval.
     # YL-063b (2026-12-22, Yulalab item brief): the link token of a data request is computed with the address of the request (799be85b… → 28e221a1…, `shasum -a 256`); founder approval it is NOT.
-    "tests/mail-budget.test.ts": "28e221a1bc865a45af28063eeccda50b2edda6cb48537561e687e4eb65b6237e",
+    # YL-110 (2026-12-23, Yulalab item brief): one import line, the test holds the sender it speaks to; no case changed (28e221a1… → 1337cae0…, `shasum -a 256`); not a founder approval.
+    "tests/mail-budget.test.ts": "1337cae0215db45cf226d9f0ea6b9b1c9e644c708d416466dafcd24d83a1b89b",
     "tests/privacy-rights-copy.test.tsx": "0fc6bebd2cb228c441edbe79299dfd2e25e2614df0ef70188bbe3b7ba0745fa6",
     # WEB-016 (approved, Yulalab Yonetim 2026-12-04): <picture>/<source type=image/webp> added; the PNG originals are byte-identical.
     # YL-043 (2026-12-23, Yulalab item brief): one colour class, the caption in the dark box takes the stronger grey (contrast); no text changes; founder approval it is NOT (8e8f3b65… → bbcc0dbe…, `shasum -a 256`).
@@ -651,7 +654,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
-    "scripts/verify-translations.ts": "5f05491ffa93753c1586a774b0e9411fe76e5432abc0e34e622e0196410988d3",
+    # YL-110 (2026-12-23, Yulalab item brief): src/data/legal-places.ts (the address of the release) needs no second translation once
+    # it is complete there in all 14 languages; one language empty still stops the build, and an open mark in it now does too. No other file changes (`shasum -a 256`).
+    "scripts/verify-translations.ts": "0f11491c939038ec20fda5cd498d2bc48828835da7bc3f8667e80cf4797bed48",
     "src/app/[locale]/data-request/verify/route.ts": "fbadc6d92e4daec74e99f54153ac022dbd44fd99fbcb83e0171beebf0b8ddad2",
     # WEB-008 P4-a (2026-12-04): the MotionConfig wrapper moved into the client MotionProvider (MotionConfig + LazyMotion domAnimation strict);
     # Yönetim approved this single EXPECTED update (layout.tsx only).

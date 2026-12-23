@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { describe, expect, it, vi } from "vitest";

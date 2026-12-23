@@ -11,6 +11,13 @@ import { loadInputs, runLocaleReport } from "../scripts/lib/locale-report-cli";
 
 const repo = path.resolve(import.meta.dirname, "..");
 
+it("the address of the release needs no second translation once it is there in every language (YL-110)", () => {
+  const phrases = (texts: object) => [...extractRequiredPhrases([{ path: "src/data/legal-places.ts", content: `export const P = { line1: ${JSON.stringify(texts)} };` }]).keys()];
+  const all = Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, "Made-up Street 1"]));
+  expect(phrases(all)).toEqual([]);
+  expect(phrases({ ...all, pl: "" })).toEqual(["Made-up Street 1"]);
+});
+
 describe("language-independent rule (brand / technical values are never 'pending')", () => {
   it.each(["Yula Lab", "YULA Lab", "iOS", "AES-256", "https://yulalab.com", "info@yulalab.com", "/tr/contact", "2026", "—", "KVKK", "LifeOS {count}", "v2"])("%s is independent", (v) => {
     expect(isLanguageIndependent(v)).toBe(true);

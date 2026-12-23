@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "db/operations/read-0005-count.sql",
+  "publishedSha256": null,
+  "candidateSha256": "68339238cdecede29783e1f92b810f3ff7408ec65f8d4cc28af0dbb17e70e274",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-110: database steps of the move, one file at a time; the address of the release; findings of two reviews"
+}

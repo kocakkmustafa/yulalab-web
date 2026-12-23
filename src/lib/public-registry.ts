@@ -237,8 +237,16 @@ export function getDefaultVisibleProducts(
  */
 export const SITE_TIME_ZONE = "Europe/Istanbul";
 
+/** Istanbul has kept UTC+3 all year since the autumn of 2016; `site-date-cost.test.ts` turns red if the zone data ever says otherwise. */
+const FIXED_OFFSET_FROM = Date.UTC(2017, 0, 1);
+const FIXED_OFFSET_MS = 3 * 3_600_000;
+
 /** The calendar date at `instant`, in the site's zone, as YYYY-MM-DD. */
 export function siteDate(instant: Date): string {
+  // YL-041: no formatter for today's dates. The first one with a time zone makes the browser load its zone data,
+  // and the home page asks for the date inside the first tap.
+  const time = instant.getTime();
+  if (time >= FIXED_OFFSET_FROM) return new Date(time + FIXED_OFFSET_MS).toISOString().slice(0, 10);
   // en-CA formats as YYYY-MM-DD, which is exactly the registry's shape and
   // sorts lexicographically.
   return new Intl.DateTimeFormat("en-CA", {

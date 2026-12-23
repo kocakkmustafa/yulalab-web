@@ -92,16 +92,15 @@ describe("which sender", () => {
   const identity = () => { for (const key of ["fromEmail", "fromName", "replyToEmail"] as const) vi.stubEnv(MAIL_IDENTITY_ENV[key], APPROVED_MAIL_IDENTITY[key]); };
   const both = () => { identity(); env({ SENDGRID_API_KEY: "SG.made-up", [GOOGLE_MAIL_ENV.key]: JSON.stringify(KEY_FILE), [GOOGLE_MAIL_ENV.user]: USER }); };
 
-  it("is the present one as delivered, even with Google's settings there", async () => {
-    expect(MAIL_PROVIDER).toBe("sendgrid");
+  it("is the one the switch names and no other, with the settings of both there", async () => {
     both();
     const seen: string[] = [];
-    const transport = mailTransport((async (target: string) => { seen.push(target); return new Response(null, { status: 202 }); }) as unknown as typeof fetch);
+    const transport = mailTransport((async (target: string) => { seen.push(target); return target === TOKEN_URL ? tokenAnswer()() : new Response(null, { status: 202 }); }) as unknown as typeof fetch);
     // Our own text at both senders, so that no template id is needed here.
     const data = { requestId: "11111111-1111-1111-1111-111111111111", requestType: "access", product: null, receivedAt: "2026-01-01T00:00:00Z", pageLanguage: null };
     await transport.send({ ...lead(), eventType: "data_request_staff_notice", data });
-    expect(seen).toHaveLength(1);
-    expect(seen[0]).toMatch(/^https:\/\/api\.sendgrid\.com\//);
+    if (MAIL_PROVIDER === "google") expect(seen).toEqual([TOKEN_URL, SEND_URL]);
+    else expect(seen).toEqual([expect.stringMatching(/^https:\/\/api\.sendgrid\.com\//)]);
   });
 
   it("Google, when it is chosen and both settings are there", async () => {

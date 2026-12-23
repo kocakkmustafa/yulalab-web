@@ -32,7 +32,7 @@ export async function GET(request: Request): Promise<Response> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const jobs = await Promise.race([
-      readJobAges(getPool("mail"), purgeEnabled()),
+      readJobAges(await getPool("mail"), purgeEnabled()),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error("timeout")), DB_TIMEOUT_MS);
       }),

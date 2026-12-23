@@ -1,3 +1,4 @@
+import "./helpers/sender-sendgrid";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Pool } from "pg";
 import { readFileSync } from "node:fs";

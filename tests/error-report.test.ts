@@ -227,7 +227,7 @@ describe("a database connection that breaks while idle", () => {
     vi.stubEnv("YULA_DATABASE_SCHEMA", "yula_test");
     vi.stubEnv("YULA_INTAKE_DATABASE_URL", "postgres://idle_role:private@localhost:1/none");
     const { getPool, resetPool } = await import("@/server/db");
-    const pool = getPool("intake");
+    const pool = await getPool("intake");
     const lost = named("error", { code: "57P01", client: { password: "private" } });
     expect(() => pool.emit("error", lost, {} as never)).not.toThrow();
     expect(lines).toEqual([["idle database connection lost", "error"]]);

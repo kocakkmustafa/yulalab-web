@@ -349,7 +349,7 @@ describe("queue and connection", () => {
     const carried = async (pool: Pool) => (await pool.query(`SELECT pg_backend_pid() AS pid, session_user::text AS login, current_user::text AS acts_as, current_schemas(true)::text AS path,
       (SELECT string_agg(name || '=' || setting, ' ' ORDER BY name) FROM pg_settings WHERE source = 'session') AS settings, (SELECT count(*)::int FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory') AS locks,
       (SELECT count(*)::int FROM pg_prepared_statements) AS prepared, (SELECT count(*)::int FROM pg_listening_channels()) AS listening, pg_my_temp_schema()::int AS temp`)).rows[0];
-    const [intake, mail] = [getPool("intake"), getPool("mail")];
+    const [intake, mail] = [await getPool("intake"), await getPool("mail")];
     try {
       const before = [await carried(intake), await carried(mail)];
       expect(before[0]).toMatchObject({ login: SITE.intake, acts_as: SITE.intake, path: `{pg_catalog,${SCHEMA}}`, locks: 0, temp: 0 });

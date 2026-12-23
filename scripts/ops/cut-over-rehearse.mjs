@@ -30,8 +30,12 @@ const CONTACT = ".open-next/assets/en/contact.html";
 const SERVER = ".open-next/server-functions/default/.next/required-server-files.json";
 const PARTS = ["src", "messages", "public/manifest.webmanifest", "public/portfolio-registry.json", "workers", "netlify", ".github/workflows", "scripts/ops", "netlify.toml", "wrangler.jsonc", FILE, "next.config.mjs", "pnpm-lock.yaml"];
 
-/** A copy of this checkout as it has to be on the day. The privacy text itself is not written: only its switch. */
-export function makeCandidate() {
+/**
+ * A copy of this checkout as it has to be on the day. The privacy text itself is not written: only its switch. What the checkout
+ * already holds of the day is written over, so the rehearsal is the same before and on it.
+ * @param {"sendgrid" | "google"} [sender] the faults below are those of a candidate with the first
+ */
+export function makeCandidate(sender = "sendgrid") {
   const root = mkdtempSync(path.join(realpathSync(tmpdir()), "yl045-"));
   const at = (f) => path.join(root, f);
   const write = (f, text) => { mkdirSync(path.dirname(at(f)), { recursive: true }); writeFileSync(at(f), text); };
@@ -41,7 +45,12 @@ export function makeCandidate() {
   const lines = SETTINGS.filter((r) => r.place === "file").map((r) => `    "${r.name}": "${r.day}",\n`).join("");
   edit(FILE, (s) => s.replace(/("vars": \{\n)[\s\S]*?(\s*"LIFEOS_DEMO_ENABLED")/, (_, open, rest) => `${open}${lines}${rest}`));
   write(SWITCH, 'export const PRIVACY_NOTICE_LIVE: boolean = true;\nexport const NEXT_NOTICE_VERSION: string | null = "2000-01-01";\n');
-  edit(PLACES, (s) => s.replace("{ line1: null }", '{ line1: { tr: "Example" } }'));
+  const set = (f, pattern, to) => edit(f, (s) => {
+    if (!pattern.test(s)) throw new Error(`the rehearsal does not find its place in ${f}`);
+    return s.replace(pattern, () => to);
+  });
+  set(PLACES, /= \{ line1: (?:null|\{[^{}]*\}) \};/, '= { line1: { tr: "Example" } };');
+  set(SENDER, /MailProvider = "\w+";/, `MailProvider = "${sender}";`);
   edit("src/server/mail-identity.ts", (s) => s.replace('fromName: "YULALAB"', 'fromName: "Yula Lab"'));
 
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args],
@@ -263,6 +272,13 @@ function main() {
       const { red } = checkCandidate(root, JSON.stringify(goodSheet(root, moment)), { commit: headOf(root) });
       say(!red.length, `complete candidate, ${moment} the move: ${red.length ? "RED" : "GREEN"}`, red);
     }
+    const google = makeCandidate("google");
+    try {
+      const { red } = checkCandidate(google, JSON.stringify(goodSheet(google)), { commit: headOf(google) });
+      say(!red.length, `complete candidate, mail sent by Google: ${red.length ? "RED" : "GREEN"}`, red);
+    } finally {
+      rmSync(google, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
     for (const [name, fault] of Object.entries(FAULTS)) {
       const red = withFault(root, fault);
       const wrong = judgeFault(fault, red);
@@ -271,7 +287,7 @@ function main() {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-  console.log(`\n${Object.keys(FAULTS).length + 2} runs, ${failed} not as expected`);
+  console.log(`\n${Object.keys(FAULTS).length + 3} runs, ${failed} not as expected`);
   return failed ? 1 : 0;
 }
 

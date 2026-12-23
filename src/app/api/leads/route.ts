@@ -273,7 +273,7 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "challenge_unavailable" }, { status: 503 });
   }
   if (altchaEnabled()) {
-    const proof = await verifyAltchaPayload(parsed.altcha, "lead", getPool("intake"));
+    const proof = await verifyAltchaPayload(parsed.altcha, "lead", await getPool("intake"));
     if (!proof.ok) {
       if (proof.reason === "unavailable") {
         console.error("lead proof unavailable");
@@ -293,7 +293,7 @@ export async function POST(request: Request): Promise<Response> {
       const now = new Date();
       // A wider network only counts what the narrower rules let through (YL-072b).
       for (const count of [who, ...who.wider]) {
-        const gate = await consumeRequestGate(getPool("intake"), count.subject, count.rules, { now });
+        const gate = await consumeRequestGate(await getPool("intake"), count.subject, count.rules, { now });
         if (!gate.allowed) return rateLimitedResponse(gate.retryAfterSeconds);
       }
     } catch (error) {
@@ -305,7 +305,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const { receiptId, deferred } = await createLead(getPool("intake"), parsed.value, { now: new Date() });
+    const { receiptId, deferred } = await createLead(await getPool("intake"), parsed.value, { now: new Date() });
     // Visible sign (WEB-059 P4b): the instant-note budget is full, so this lead
     // is stored and its note rides in the next summary mail. Fixed text only.
     if (deferred) console.warn("lead mail budget full: lead stored, note deferred to the summary mail");

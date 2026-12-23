@@ -4,11 +4,16 @@
  * Used by .github/workflows/speed-compare.yml; docs/operations/speed-comparison.md.
  *
  *   node <new>/scripts/speed-taps.mjs --out <dir>     run inside a built state; writes <dir>/raw/<page>.json
+ *   node <new>/scripts/speed-taps.mjs --recording --out <dir>     no number that counts: one visit of the home page with the
+ *                                                   browser's own recording, <dir>/home.trace.json, and what it read, home.json
  *
  * Real touches and keys through the browser's own protocol (not events made by a script), a phone-sized page, the
  * processor slowed down four times as lighthouse.mjs does it. The number is the browser's Event Timing: from the touch
  * to the next frame on the screen, the same figure INP is made of. A visit counts as its slowest interaction.
  * It is a laboratory value: no visitor, no real phone, and only the actions in SCENARIOS. No form is sent.
+ *
+ * Beside the number stands what it is made of (`parts`): waiting until the page takes the event, its own work, drawing until
+ * the next frame, and the long frames of that time with their scripts. The number itself does not depend on it.
  *
  * A visit that breaks off is written with `inp: null` and the reason; speed-compare.mjs then calls the run incomplete.
  */
@@ -92,11 +97,49 @@ export function slowestInteraction(entries) {
   return Math.max(SHORTEST_MS, ...entries.filter((e) => e.interactionId > 0).map((e) => e.duration));
 }
 
+/**
+ * Where the time of the slowest event went, and the long frames (50 ms or more) it met. All times in ms since the page was opened.
+ * @param {any[]} entries
+ * @param {any[] | null} [frames]
+ */
+export function partsOf(entries, frames = []) {
+  const slowest = entries.filter((e) => e.interactionId > 0 && Number.isFinite(e.startTime)).sort((a, b) => b.duration - a.duration)[0];
+  if (!slowest) return undefined;
+  const { startTime, duration } = slowest;
+  const end = startTime + duration;
+  // One touch is several events (pointerdown, pointerup, click), and those answered by the same frame end together (to 8 ms,
+  // the browser rounds). Their work belongs together: a slow click must not look like slow drawing behind a quick pointerup.
+  const together = entries.filter((e) => e.page === slowest.page && Math.abs(e.startTime + e.duration - end) <= 8 && e.processingEnd > startTime);
+  const processingStart = Math.max(startTime, Math.min(...together.map((e) => e.processingStart)));
+  const processingEnd = Math.max(...together.map((e) => e.processingEnd));
+  return {
+    events: together.map((e) => ({ name: e.name, at: Math.round(e.startTime), from: Math.round(e.processingStart), to: Math.round(e.processingEnd), ms: e.duration })),
+    at: Math.round(startTime),
+    waiting: Math.round(processingStart - startTime),
+    own: Math.round(processingEnd - processingStart),
+    drawing: Math.max(0, Math.round(end - processingEnd)),
+    // null: they could not be read, which is not the same as none.
+    frames: frames && frames.filter((f) => f.page === slowest.page && f.startTime < end && f.startTime + f.duration > startTime).sort((a, b) => a.startTime - b.startTime),
+  };
+}
+
 /** `counted`: the browser's own count of interactions. Fewer than planned = a touch never arrived. */
 export function readVisit(asked, { actions, planned, counted, shown }) {
-  const done = actions.map(({ name, entries }) => ({ name, ms: slowestInteraction(entries) }));
+  const done = actions.map(({ name, entries, frames }) => ({ name, ms: slowestInteraction(entries), parts: partsOf(entries, frames) }));
   const complete = done.length === planned && counted >= planned;
   return { asked, shown, inp: complete ? Math.max(...done.map((a) => a.ms)) : null, actions: done };
+}
+
+/** Runs in the page. */
+function longFrames() {
+  const ms = (value) => Math.round(value ?? 0);
+  return window.__speedFrames.map((f) => ({
+    page: performance.timeOrigin, startTime: ms(f.startTime), duration: ms(f.duration), renderStart: ms(f.renderStart), styleAndLayoutStart: ms(f.styleAndLayoutStart),
+    scripts: f.scripts.map((s) => ({
+      startTime: ms(s.startTime), duration: ms(s.duration), forcedLayout: ms(s.forcedStyleAndLayoutDuration), startedBy: s.invoker,
+      file: s.sourceURL.split("/").pop(), function: s.sourceFunctionName, place: s.sourceCharPosition,
+    })),
+  }));
 }
 
 async function visit(browser, devices, { asked, steps }) {
@@ -112,7 +155,13 @@ async function visit(browser, devices, { asked, steps }) {
     // Handed out at once, so that a full page change loses none.
     await page.exposeBinding("__speedTap", (_source, list) => { entries.push(...list); });
     await page.addInitScript((durationThreshold) => {
-      const send = (list) => window.__speedTap(list.map((e) => ({ name: e.name, duration: e.duration, interactionId: e.interactionId ?? 0 })));
+      const send = (list) => window.__speedTap(list.map((e) => ({
+        name: e.name, duration: e.duration, interactionId: e.interactionId ?? 0,
+        startTime: e.startTime, processingStart: e.processingStart, processingEnd: e.processingEnd, page: performance.timeOrigin,
+      })));
+      // Only kept here; longFrames() reads them after the step, so that reading costs the measured page nothing.
+      window.__speedFrames = [];
+      new PerformanceObserver((list) => { window.__speedFrames.push(...list.getEntries()); }).observe({ type: "long-animation-frame", buffered: true });
       new PerformanceObserver((list) => send(list.getEntries())).observe({ type: "event", durationThreshold, buffered: true });
       window.__speedPainted = new Promise((resolve) => {
         new PerformanceObserver((list) => { if (list.getEntriesByName("first-contentful-paint").length) resolve(true); }).observe({ type: "paint", buffered: true });
@@ -129,7 +178,8 @@ async function visit(browser, devices, { asked, steps }) {
       // Two frames for the answer, then time for the browser to report it. After an early tap the page also finishes loading.
       if (step.early) await page.waitForLoadState("load");
       await page.waitForTimeout(step.early ? 2_500 : 1_000);
-      actions.push({ name: step.name, entries });
+      // All of this page: the frame a touch waits for can have begun before it. partsOf() picks by time. Without them the number still counts.
+      actions.push({ name: step.name, entries, frames: await page.evaluate(longFrames).catch(() => null) });
     }
     counted = await page.evaluate(() => performance.interactionCount ?? 0);
   } catch (error) {
@@ -141,11 +191,24 @@ async function visit(browser, devices, { asked, steps }) {
   return result.inp === null ? { ...result, reason: reason ?? `the browser counted ${counted} of ${steps.length} interactions` } : result;
 }
 
+/** What the recording holds: tasks, who asked for style and layout, samples of the running functions. */
+const RECORDED = ["toplevel", "devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.stack",
+  "disabled-by-default-devtools.timeline.invalidationTracking", "disabled-by-default-v8.cpu_profiler", "v8.execute", "loading", "blink.user_timing", "latencyInfo"];
+
+/** A recording slows the page down: its numbers stand outside raw/ and are never compared. */
+async function recordHome(browser, devices, out) {
+  await browser.startTracing(undefined, { path: path.join(out, "home.trace.json"), categories: RECORDED });
+  const result = await visit(browser, devices, SCENARIOS[0]).finally(() => browser.stopTracing());
+  writeFileSync(path.join(out, "home.json"), JSON.stringify(result, null, 2) + "\n");
+}
+
 async function main() {
   const at = process.argv.indexOf("--out");
   if (at < 0 || !process.argv[at + 1]) throw new Error("--out <dir> is missing");
-  const raw = path.join(path.resolve(process.argv[at + 1]), "raw");
-  mkdirSync(raw, { recursive: true });
+  const out = path.resolve(process.argv[at + 1]);
+  const raw = path.join(out, "raw");
+  const recording = process.argv.includes("--recording");
+  mkdirSync(recording ? out : raw, { recursive: true });
   const { chromium, devices } = await import("@playwright/test");
   const server = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "start", "-p", String(PORT)], { stdio: "ignore" });
   let browser;
@@ -157,10 +220,11 @@ async function main() {
     }
     // The Chrome of the machine, the one lighthouse.mjs uses.
     browser = await chromium.launch({ channel: "chrome" });
+    if (recording) return await recordHome(browser, devices, out);
     for (const scenario of SCENARIOS) {
       const result = await visit(browser, devices, scenario);
       writeFileSync(path.join(raw, `${scenario.asked.replace(/\W+/g, "") || "root"}.json`), JSON.stringify(result, null, 2) + "\n");
-      console.log(`${scenario.asked}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}`).join(", ")}`);
+      console.log(`${scenario.asked}: ${result.inp === null ? `failed (${result.reason})` : `${result.inp} ms`}; ${result.actions.map((a) => `${a.name} ${a.ms}${a.parts ? ` (waiting ${a.parts.waiting}, own ${a.parts.own}, drawing ${a.parts.drawing})` : ""}`).join(", ")}`);
     }
   } finally {
     await browser?.close();

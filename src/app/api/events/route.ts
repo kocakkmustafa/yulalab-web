@@ -227,7 +227,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    await recordAttribution(getPool("intake"), parsed.value, { now: new Date(), secret });
+    await recordAttribution(await getPool("intake"), parsed.value, { now: new Date(), secret });
   } catch (error) {
     // Gate open but 0006 missing after all: degrade quietly for v2 events
     // only. Legacy events keep the honest 503 below.

@@ -65,7 +65,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const pool = getPool("intake");
+    const pool = await getPool("intake");
     const close = (db: Parameters<typeof completeDataRequest>[0]) =>
       completeDataRequest(db, { requestId, assignedTo, product, credential: bearer(request) }, { now: new Date() });
     const answer = result === undefined ? { completed: await close(pool) } : await closeWithResult(pool, result, close);
