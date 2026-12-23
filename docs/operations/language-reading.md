@@ -23,10 +23,11 @@ the social card, whose font files hold just the characters the card had.
 - `src/data/press-texts.ts` (30), `src/data/verification-copy.ts`, `src/data/measurement-choice-texts.ts`,
   `src/components/theme/theme-copy.ts` and the mails in `src/server/process-mails.ts`.
 
-**Not read here:** the legal pages (privacy, terms, deletion of an account), which have their own
-record and their own rows.
+**Not read here:** the legal pages (privacy, terms, and the page texts about deletion of an account),
+which have their own record and their own rows. The request form that stands on the deletion pages is
+read like every other form.
 
-A German form of address ("du" in a few places) is left for its own row (YL-100).
+The German form of address was not part of this reading; it has its own row (YL-100).
 
 | Language | Date | Texts changed | What was changed and why |
 |---|---|---|---|
