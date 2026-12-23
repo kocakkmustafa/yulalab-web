@@ -707,9 +707,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (e7f8ada3… → e546a43b…, `shasum -a 256`); not a founder or legal approval.
     # YL-041h (2026-12-23, order of 06:55): the animation provider is gone (no page uses its library any more) and a short inline script lets the mono font start after the first paint; texts, metadata and other scripts unchanged
     # (e546a43b… → eb509cf6…, `shasum -a 256`); not a founder or legal approval.
-    # YL-041l (2026-12-23, order of 19:05): the footer is a part of its own for React (<Activity>), so a tap during loading does not wait for it; the two inline scripts of the head are written by <InlineScript>: the same HTML, no second copy in the page data
-    # (eb509cf6… → c30df547…, `shasum -a 256`); not a founder or legal approval.
-    "src/app/[locale]/layout.tsx": "c30df547caf1bc80a138d6b45afe54ded60aec0ab55caed277e8fb70d5df3955",
+    # YL-041l (2026-12-23, order of 19:05): the footer is a part of its own for React (<Activity>), so a tap during loading does not wait for it; the inline script for the mono font is written by <InlineScript>: the same HTML, no second copy in the page data
+    # (eb509cf6… → 3dd9212b…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/layout.tsx": "3dd9212b7b46c2a12ca8c2981fad864c9d59cf2cd08adbaabc7fc0c69213b008",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.

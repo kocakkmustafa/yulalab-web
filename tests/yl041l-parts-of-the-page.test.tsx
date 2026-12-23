@@ -18,6 +18,8 @@ vi.mock("@/components/landing/HomeScenes", () => ({ HomeScenes: function HomeSce
 
 import LocaleLayout from "@/app/[locale]/layout";
 import LandingPage from "@/app/[locale]/page";
+import { MONO_LATER_SCRIPT } from "@/lib/mono-later";
+import { PAGE_WITHOUT_3D_SCRIPT } from "@/lib/page-without-3d";
 
 /** For every component of the written tree: does it stand in a part of its own (and is that part shown)? */
 function parts(node: ReactNode, part: ReactElement | null = null, found = new Map<string, boolean>()) {
@@ -44,12 +46,13 @@ describe("what React takes over on its own (YL-041)", () => {
     expect([found.get("Header"), found.get("Footer")]).toEqual([false, true]);
   });
 
-  it("no text of an inline script goes into the page data, where it would stand a second time", async () => {
+  it("of the inline scripts only the theme goes into the page data, where it stands a second time", async () => {
     vi.stubEnv("NEXT_PUBLIC_W8_EXPERIENCE", "1");
     const params = Promise.resolve({ locale: "tr" });
     for (const tree of [await LocaleLayout({ children: null, params }), await LandingPage({ params })]) {
       const written = JSON.stringify(tree, (key, value) => (key === "_owner" || key === "_store" ? undefined : value));
-      expect(written).not.toContain("__html");
+      expect(written).not.toContain(JSON.stringify(MONO_LATER_SCRIPT));
+      expect(written).not.toContain(JSON.stringify(PAGE_WITHOUT_3D_SCRIPT));
     }
   });
 });

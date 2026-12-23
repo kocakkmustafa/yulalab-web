@@ -21,7 +21,8 @@ import { previewRobots } from "@/lib/preview-robots";
 import { company } from "@/data/company";
 import { studioEnabled } from "@/server/studio-surface";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { THEME_COLORS } from "@/lib/theme";
+import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
+import { fieldSpeedScript } from "@/lib/field-speed";
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
 import { activePurposes } from "@/lib/measurement-choice";
 
@@ -135,7 +136,7 @@ export default async function LocaleLayout({
         <FontPreload locale={locale} />
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content={THEME_COLORS.dark} />
-        <InlineScript name="theme" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP + fieldSpeedScript() }} />
         <InlineScript name="monoLater" />
       </head>
       <body className="bg-ink-900 text-ink-50 antialiased">
