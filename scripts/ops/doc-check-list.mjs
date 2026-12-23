@@ -234,6 +234,7 @@ export const NOT_HERE = [
   rule("YULA_MIGRATE_THROWAWAY_DB", "the document says that it is ignored", `${O}migration-runner.md`),
   rule(/^(yula_src|roles_only)$/, "name of a throw-away database", BACKUP),
   rule(/^(tool\.txt|machine\.json|runs\.txt|comparison\.json)$/, "written by the comparison", `${O}speed-comparison.md`),
+  rule(/^rehearsal\.(md|json)$/, "written by the rehearsal", `${O}opening-rehearsal.md`),
   rule("CAMERA_TODAY", "the document says that it was removed", "docs/product-card-audit.md"),
   rule("state_change", "column of PostgreSQL itself", `${O}cards/database-away.md`),
   rule("backend_start", "column of PostgreSQL itself", `${O}cards/database-away.md`),

@@ -70,6 +70,8 @@ export const TRIGGERS = Object.freeze([
   t(".github/workflows/clean-builds.yml · by workflow_dispatch", "keeps", "builds one commit twice on the runners and compares the two outputs; publishes nothing", BY_HAND),
   t(".github/workflows/clean-builds.yml · on pull_request", "keeps", "the same, when one of its own files changes", CHECKS_ONLY),
   t(".github/workflows/load-scenarios.yml · by workflow_dispatch", "keeps", "load test of a site started on the runner itself, cut off from the network", BY_HAND),
+  t(".github/workflows/opening-rehearsal.yml · on pull_request", "keeps", "rehearsal of the opening on the runner itself, for a change of its own files only", CHECKS_ONLY),
+  t(".github/workflows/opening-rehearsal.yml · by workflow_dispatch", "keeps", "rehearsal of the opening with made-up people on the runner itself, cut off from the network", BY_HAND),
   t(".github/workflows/ci.yml · on pull_request", "keeps", "checks of a change", CHECKS_ONLY),
   t(".github/workflows/ci.yml · on push", "keeps", "checks of main", CHECKS_ONLY),
   // Templates for the separate private alarm repository; they start nothing from here.

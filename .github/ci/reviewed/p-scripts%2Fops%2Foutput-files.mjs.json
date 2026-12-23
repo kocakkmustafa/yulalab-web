@@ -5,5 +5,5 @@
   "publishedSha256": null,
   "candidateSha256": "03e49cf005c51bdd81823d2e7fe7145f9b352d81a4e056f9aa4e22eac08f9595",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-084: two clean outputs of one commit compared, signed file list, reading list for the last commit; the production build may be made as a copy to compare, deploy guards unchanged. Two independent reviews of the diff."
+  "reason": "YL-084: two clean outputs of one commit compared, signed file list, reading list for the last commit; the production build may be made as a copy to compare. Two independent reviews of the diff."
 }
