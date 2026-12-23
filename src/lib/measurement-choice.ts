@@ -12,6 +12,9 @@ export type Answer = "yes" | "no";
 
 export const CHOICE_COOKIES: Readonly<Record<Purpose, string>> = { visits: "yula_count_visits", speed: "yula_count_speed" };
 
+/** How a visitor was taken out of the count before there was a question. Nothing sets it any more; it ends by itself. */
+const OLD_REFUSAL = "yula_uncounted";
+
 /** The address that stores a choice, and shows it without JavaScript. */
 export const CHOICE_PATH = "/api/events/opt-out";
 
@@ -30,12 +33,12 @@ export function activePurposes(): Purpose[] {
   return PURPOSES.filter((purpose) => on[purpose]);
 }
 
-/** Undefined: not answered. Two cookies of one name that disagree mean no. */
+/** Undefined: not answered. Two cookies of one name that disagree mean no, and so does the old refusal for the count. */
 export function storedAnswer(cookies: string | null | undefined, purpose: Purpose): Answer | undefined {
   const start = `${CHOICE_COOKIES[purpose]}=`;
-  const values = (cookies ?? "").split(";").map((part) => part.trim())
-    .filter((part) => part.startsWith(start)).map((part) => part.slice(start.length));
-  if (values.includes("no")) return "no";
+  const parts = (cookies ?? "").split(";").map((part) => part.trim());
+  const values = parts.filter((part) => part.startsWith(start)).map((part) => part.slice(start.length));
+  if (values.includes("no") || (purpose === "visits" && parts.includes(`${OLD_REFUSAL}=1`))) return "no";
   return values.includes("yes") ? "yes" : undefined;
 }
 
@@ -57,8 +60,13 @@ export function requestAllows(headers: Headers, purpose: Purpose): boolean {
   return !requestSignalsNo(headers) && storedAnswer(headers.get("cookie"), purpose) === "yes";
 }
 
-/** On our own domain the cookie also reaches links.yulalab.com, elsewhere only that host. */
-export function choiceCookie(purpose: Purpose, answer: Answer, host: string): string {
+/**
+ * What stores an answer. On our own domain the cookie also reaches links.yulalab.com, elsewhere only that host.
+ * An answer about the count takes the place of the old refusal, which is removed with it.
+ */
+export function choiceCookies(purpose: Purpose, answer: Answer, host: string): string[] {
   const ours = /^(?:www\.)?yulalab\.com$/i.test(host) ? "; Domain=yulalab.com; Secure" : "";
-  return `${CHOICE_COOKIES[purpose]}=${answer}; Path=/; Max-Age=${CHOICE_SECONDS}; SameSite=Lax${ours}`;
+  const cookies = [`${CHOICE_COOKIES[purpose]}=${answer}; Path=/; Max-Age=${CHOICE_SECONDS}; SameSite=Lax${ours}`];
+  if (purpose === "visits") cookies.push(`${OLD_REFUSAL}=; Path=/; Max-Age=0; SameSite=Lax${ours}`);
+  return cookies;
 }

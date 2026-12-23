@@ -164,6 +164,11 @@ export function track(input: TrackInput): boolean {
   // the steps in docs/operations/visit-count.md.
   if (!attributionEnabled()) return false;
   try {
+    // First of all, before the page looks at anything else.
+    if (!browserAllows("visits")) {
+      forgetVisit();
+      return false;
+    }
     // A page the browser opened in advance is no visit yet, and may never become one.
     if ((document as Document & { prerendering?: boolean }).prerendering) {
       document.addEventListener("prerenderingchange", () => track(input), { once: true });
@@ -171,10 +176,6 @@ export function track(input: TrackInput): boolean {
     }
     // A test or a robot that says so itself. Others cannot be told apart (visit-count.md, "Limits").
     if (navigator.webdriver) return false;
-    if (!browserAllows("visits")) {
-      forgetVisit();
-      return false;
-    }
     const page = input.page ?? window.location.pathname;
     if (!isCounted(input.event, page)) return false;
     const segment = window.location.pathname.split("/")[1];

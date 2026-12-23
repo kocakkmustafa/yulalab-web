@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { MeasurementTexts } from "@/data/measurement-choice-texts";
 import { forgetVisit } from "@/lib/analytics/client";
 import {
-  CHOICE_EVENT, CHOICE_PATH, browserAllows, browserSignalsNo, choiceCookie, storedAnswer, type Answer, type Purpose,
+  CHOICE_EVENT, CHOICE_PATH, browserAllows, browserSignalsNo, choiceCookies, storedAnswer, type Answer, type Purpose,
 } from "@/lib/measurement-choice";
 
 const BUTTON = "focusable inline-flex min-h-[44px] flex-1 basis-[8rem] items-center justify-center rounded-full border border-ink-300 px-5 py-2 text-[15px] font-semibold text-ink-50 aria-disabled:opacity-60";
@@ -120,7 +120,7 @@ export function MeasurementChoice({ purposes, texts: t }: { purposes: readonly P
     // A no holds at once, also when the message below gets lost. The server stores it again, because some browsers
     // keep a cookie that a script set for a few days only.
     for (const [purpose, value] of entries) {
-      if (value === "no") document.cookie = choiceCookie(purpose, value, window.location.hostname);
+      if (value === "no") for (const cookie of choiceCookies(purpose, value, window.location.hostname)) document.cookie = cookie;
     }
     read();
     try {

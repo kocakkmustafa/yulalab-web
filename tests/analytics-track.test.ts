@@ -62,6 +62,28 @@ describe("track()", () => {
     expect(beacons).toHaveLength(1);
   });
 
+  it("looks at nothing but the browser's signals and the stored answer before it knows of a yes", () => {
+    const read: string[] = [];
+    let cookie = "";
+    const watch = (target: object, key: string, value: () => unknown) =>
+      Object.defineProperty(target, key, { configurable: true, get: () => (read.push(key), value()) });
+    watch(document, "prerendering", () => false);
+    watch(document, "cookie", () => cookie);
+    watch(navigator, "webdriver", () => false);
+    watch(navigator, "globalPrivacyControl", () => false);
+    try {
+      expect(track({ event: "product_view", product: "lifeos" })).toBe(false);
+      expect(read).toEqual(["globalPrivacyControl", "cookie"]);
+      cookie = "yula_count_visits=yes";
+      read.length = 0;
+      expect(track({ event: "product_view", product: "lifeos" })).toBe(true);
+      expect(read).toEqual(["globalPrivacyControl", "cookie", "prerendering", "webdriver"]);
+    } finally {
+      for (const key of ["prerendering", "cookie"]) Reflect.deleteProperty(document, key);
+      for (const key of ["webdriver", "globalPrivacyControl"]) Reflect.deleteProperty(navigator, key);
+    }
+  });
+
   it("does not count a browser that says it is driven by a program", () => {
     Object.defineProperty(navigator, "webdriver", { configurable: true, value: true });
     track({ event: "product_view", product: "lifeos" });

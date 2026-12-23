@@ -98,6 +98,8 @@ Two answers, because they are two purposes: "both" is one press, and each can be
   neither count nor measure). After a no the tab's value is removed at once, in the other open tabs too, or at the latest
   when such a tab is seen again; nothing more is sent from any of them. Without JavaScript the link leads to `/api/events/opt-out`, the same choice as a page.
 - A browser with Global Privacy Control or Do Not Track is not asked; the signal is the no.
+- Who took a browser out before there was a question (cookie `yula_uncounted=1`) has said no to the count and is not asked
+  about it again until that cookie ends. A new answer to the count takes its place and removes it.
 - A yes counts the page that is open; the speed measurement starts with the next page load.
 - Switching a second purpose on later asks for that one only.
 - What was counted before cannot be taken out: nothing connects it to a person. It goes after 30 days.
