@@ -8,6 +8,7 @@ import { ArrowUpRight } from "@/components/common/icons";
 import { TrackedLink } from "@/components/common/TrackedLink";
 import { categoriseTarget } from "@/lib/analytics/client";
 import { ProductCompany, ProductFaq, ProductFeatures, ProductPrice } from "@/components/projects/ProductShowcase";
+import { ProductExample } from "@/components/journey/ProductExample";
 import { BraavolabsPlanDemo } from "@/components/projects/BraavolabsPlanDemo";
 import { OstinatoDemoArea } from "@/components/projects/OstinatoDemoArea";
 import { ostinatoDemoEnabled } from "@/server/ostinato-demo-surface";
@@ -322,6 +323,9 @@ export function ProductPage({ project }: { project: ProjectConfig }) {
               </Reveal>
             </section>}
           </div>
+
+          {/* YL-107: a proven example of use, only where one is on record (none today) */}
+          <ProductExample project={project} />
 
           {/* (3) capabilities — "On the roadmap" labels stay */}
           <div className="lg:col-start-1" data-testid="product-capabilities" data-item="3">

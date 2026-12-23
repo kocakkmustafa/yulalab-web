@@ -1,6 +1,7 @@
 /* YL-104 (W4): the projects list. A CSS module, so that a build with the switch off carries none of it. */
 .page {
   position: relative;
+  isolation: isolate;
   max-width: 1440px;
   margin-inline: auto;
   padding: clamp(150px, 16vw, 220px) clamp(20px, 5vw, 72px) 120px;
@@ -95,4 +96,7 @@
 @keyframes rowColour {
   0%, 25%, 75%, 100% { opacity: 0; }
   50% { opacity: 1; }
+}
+@media print {
+  .page > [data-journey-scene] { display: none; }
 }
