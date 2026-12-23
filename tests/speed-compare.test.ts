@@ -221,7 +221,7 @@ describe("speed comparison", () => {
       expect(wrong.stdout).toContain("**NOT COMPARABLE**: the two states were not built with the new look off (old) and on (new)");
       rmSync(path.join(dir, "new/built.json"));
       expect(run("projects").status).toBe(1);
-    });
+    }, 30_000); // three processes of their own
 
     it("reads the folders of the workflow, leaves failed runs and the warm-up out, ends 0 when complete and 1 when a run is missing", () => {
       dir = mkdtempSync(path.join(tmpdir(), "speed-compare-"));

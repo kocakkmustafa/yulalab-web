@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/speed-taps.mjs",
   "publishedSha256": null,
-  "candidateSha256": "5409fd1050c56e2df06d0ed5ab88ab15ae4cfac070c70e7da688f87da448c9bc",
+  "candidateSha256": "b99d758110c75703e62ca680b4fd165e9479c1b14ff9ad7342f76c1406477545",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-041h (2026-12-23): home page speed: animation library off every page, mono font after the first paint, joined small script files, script limits lowered, speed comparison with more rounds and taps; not a founder or legal approval batch 90: joined on main ef33db6a YL-041j (2026-12-23): a measured tap says what it waited for; recordings of the home page in a run of their own YL-104: the speed comparison can measure the new look of the product list"
+  "reason": "YL-041h (2026-12-23): home page speed: animation library off every page, mono font after the first paint, joined small script files, script limits lowered, speed comparison with more rounds and taps; not a founder or legal approval batch 90: joined on main ef33db6a YL-041j (2026-12-23): a measured tap says what it waited for; recordings of the home page in a run of their own YL-104: the speed comparison can measure the new look of the product list YL-104: taps counted per step and across documents, first view left open in the product list table, build check only for that comparison"
 }
