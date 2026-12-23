@@ -106,6 +106,7 @@ const REACHES: Record<string, { bodies: unknown[]; line: string }> = {
     bodies: [{ v: 1, release: "a1".repeat(20), device: "phone", page: "home", lcp: 1300, inp: 190, cls: 8 }], line: "field speed write failed",
   },
   "/api/mail": { bodies: [], line: "mail drain" },
+  "/api/mail/timers": { bodies: [{ heartbeat: { kind: "none" }, backupWatch: { kind: "none" } }], line: "timer answers could not be recorded" },
   "/api/purge": { bodies: [], line: "outbox purge failed" },
 };
 

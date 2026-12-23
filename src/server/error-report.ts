@@ -36,7 +36,7 @@ export const REPORT_ROUTES: ReadonlySet<string> = new Set([
   ...PAGES,
   "/api/challenge", "/api/data-request", "/api/data-request/complete", "/api/events", "/api/events/opt-out",
   "/api/field-speed", "/api/health", "/api/health/deep", "/api/health/jobs", "/api/leads", "/api/mail",
-  "/api/mail/events", "/api/purge", "/rss.xml", "/rss/[locale]", "/version.json",
+  "/api/mail/events", "/api/mail/timers", "/api/purge", "/rss.xml", "/rss/[locale]", "/version.json",
 ]);
 
 const CODE_ERRORS = ["TypeError", "RangeError", "ReferenceError", "SyntaxError", "URIError", "EvalError"];
