@@ -1,4 +1,5 @@
 import { createPublicKey, type KeyObject, verify } from "node:crypto";
+import { isLocale } from "@/i18n/locales";
 import { formatDate } from "@/lib/locale-format";
 import { DATA_REQUEST_PRODUCTS, type DataRequestProduct, type DataRequestType, isDataRequestProduct } from "@/server/data-requests";
 
@@ -75,7 +76,7 @@ export function renderStaffNotice(data: Readonly<Record<string, unknown>>): { su
   const received = new Date(String(receivedAt));
   if (!words || typeof requestId !== "string" || !REQUEST_ID.test(requestId) || Number.isNaN(received.getTime())
     || !(product === null || isDataRequestProduct(product))
-    || !(pageLanguage === null || (typeof pageLanguage === "string" && /^[A-Za-z-]{2,8}$/.test(pageLanguage)))) {
+    || !(pageLanguage === null || (typeof pageLanguage === "string" && isLocale(pageLanguage)))) {
     throw new Error("staff notice data is invalid");
   }
   const where = product ? PRODUCT_WORDS[product] : "ürün belirtilmemiş";

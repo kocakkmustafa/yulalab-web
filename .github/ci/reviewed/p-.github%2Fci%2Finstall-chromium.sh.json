@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": ".github/ci/install-chromium.sh",
+  "publishedSha256": null,
+  "candidateSha256": "bdc2267b4013ac4e562a4f9c3c43954cf6705791961d01592548f76834187dac",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "batch 65: joined on main fa0f5c53 YL-081f: rewritten without a cache; the first package download has a time limit, then the main server of Ubuntu; the unchanged install command decides"
+}

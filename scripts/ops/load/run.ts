@@ -170,7 +170,7 @@ async function main() {
   mkdirSync(values.out, { recursive: true });
   const file = path.join(values.out, `${scenario.id}-${startedAt.replaceAll(":", "")}`);
   writeFileSync(`${file}.json`, JSON.stringify({ startedAt, node: process.version, computer: computer(), commit: process.env.LOAD_COMMIT ?? null, scenario, raw, verdict, log }, null, 2));
-  writeFileSync(`${file}.csv`, ["at_ms,class,status,ms,outcome", ...samples.map((s) => `${Math.round(s.at)},${s.class},${s.status},${s.ms.toFixed(1)},${s.outcome}`)].join("\n"));
+  writeFileSync(`${file}.csv`, ["at_ms,class,status,ms,outcome,cache,path", ...samples.map((s) => `${Math.round(s.at)},${s.class},${s.status},${s.ms.toFixed(1)},${s.outcome},${s.class === "page" ? s.cache ?? "" : ""},${s.path ?? ""}`)].join("\n"));
   console.log(`${scenario.id}: ${describe(verdict)}\n${file}.json`);
   process.exitCode = verdict.verdict === "passed" ? 0 : 1;
 }

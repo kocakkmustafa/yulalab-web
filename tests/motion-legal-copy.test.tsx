@@ -42,10 +42,10 @@ const RETIRED_KEYS = [
   // K-2 (2026-10-27): five apps use store family controls; the policy-neutral sentence gives way to
   // Core yayın profili §9 variant (B).
   "Purchases by users under 18 are subject to the store's family and parental controls.",
-  // Legal pre-review 2026-10-29 (factual fixes): account mail goes through Resend, not Workspace; the
+  // Factual fixes of 2026-10-29: account mail goes through Resend, not Workspace; the
   // approval link can be resent and a sent copy stays in the mailbox.
   "Google (Google Workspace) sends account and parental-approval emails on our behalf.",
-  // Counsel-approved additions + founder retention decisions (2026-10-29): rights section rewritten
+  // Additions and retention periods of 2026-10-29: rights section rewritten
   // (KVKK art. 11 list), support and deletion-receipt periods stated, terms renumbered after LifeOS §7.
   "You can view your account profile and correct your display name in the app. Send requests to access, correct or delete data to support@yulalab.com with your account email and app name. Applicable rights under Turkish data protection law (KVKK) and GDPR remain available.",
   "Closed support conversations: 90 days.",

@@ -258,7 +258,8 @@ async function resolveRecipient(db: Queryable, row: OutboxRow, leadLanguage: boo
       kind: "send", to: notice.to(product), locale: STAFF_PROCESS_LOCALE, displayLocale: null,
       data: {
         requestId: row.aggregate_id, requestType: rows[0].request_type, product,
-        receivedAt: rows[0].created_at.toISOString(), pageLanguage: rows[0].display_locale,
+        receivedAt: rows[0].created_at.toISOString(), // A language the site no longer has must not hold the note back.
+        pageLanguage: isLocale(rows[0].display_locale) ? rows[0].display_locale : null,
       },
     };
   }
