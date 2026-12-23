@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { EyebrowChip } from "@/components/common/EyebrowChip";
 import { company } from "@/data/company";
 import { GlassSheen } from "@/components/common/GlassSheen";
+import { withShareCard } from "@/lib/share-card";
 
 const LAST_UPDATED = "2026-12-03";
 const LAST_MEASURED = "2026-12-01";
@@ -18,14 +19,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isTR = locale === "tr";
-  return {
+  return withShareCard(locale, {
     title: text(locale, "Erişilebilirlik Beyanı", "Accessibility Statement"),
     description: text(locale, "yulalab.com'un erişilebilirlik hedefi, ölçülenler, bilinen sınırlar ve bize ulaşma yolu.", "How accessible yulalab.com aims to be: the target standard, what we measured, known limits and how to reach us."),
     alternates: {
       canonical: isTR ? "/accessibility" : `/${locale}/accessibility`,
       languages: localeAlternates("/accessibility"),
     },
-  };
+  });
 }
 
 export default async function AccessibilityPage({

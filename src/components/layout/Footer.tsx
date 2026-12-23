@@ -7,6 +7,7 @@ import { company } from "@/data/company";
 import { projects } from "@/data/projects";
 import { MEASUREMENT_TEXTS } from "@/data/measurement-choice-texts";
 import { CHOICE_PATH, activePurposes } from "@/lib/measurement-choice";
+import { siteDate } from "@/lib/public-registry";
 import type { Locale } from "@/lib/types";
 import { FOOTER_LEGAL_NAV, FOOTER_TRUST_NAV, SOCIAL_LABEL, visibleFooterCompanyNav } from "./nav-config";
 
@@ -19,7 +20,7 @@ export function Footer({ studioEnabled }: { studioEnabled: boolean }) {
   const t = useTranslations("footer");
   const tHeader = useTranslations("header");
   const locale = useLocale() as Locale;
-  const year = new Date().getFullYear();
+  const year = siteDate(new Date()).slice(0, 4);
   const emailBreakAt = company.contact.email.indexOf("@") + 1;
 
   return (

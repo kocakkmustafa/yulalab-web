@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/app/[locale]/studio/page.tsx",
   "publishedSha256": "d666f554505956c49bbe79b1320a821159f46b18e7841abbce130d61f10d319d",
-  "candidateSha256": "4db1050bc915456d781146020e0206c4b7b94be287fecfd45cccae730756028b",
+  "candidateSha256": "2079c76b447adad650c6d1530dc6c01be8317f0b8496f49217517ddb4774764d",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. YL-066: contact, consulting and studio forms in 14 languages; limit for the automatic check"
+  "reason": "2026-10-20 approved A3 candidate receipt alignment: user-authorized eight-locale UI and lead/mail correctness source/test delta; exact bytes recorded in workspace/implementation-01-2026-10-19/ci-correctness-source-snapshot.json. This aligns the reviewed source receipt only; it does not establish publication, provider, real-device, live-database or security acceptance. Root owns final staged exact-tree and event-head verification. YL-066: contact, consulting and studio forms in 14 languages; limit for the automatic check YL-038b (2026-12-23): every page hands its own title and description to the card of a shared link (withShareCard); footer year and prototype day by siteDate; the boundary command expects it"
 }

@@ -30,13 +30,16 @@ let matrix: Row[];
 function html(row: Row): string {
   const key = row.url;
   const nonce = row.secretPage ? `key${(turn += 1)}x` : "";
-  const s = row.share;
+  const name = row.product ?? `Title ${key}`;
+  const about = `About ${key} in ${row.lang}`;
+  const s = row.share && { title: name, description: about, ...row.share };
   const head = [
-    `<title>${esc(row.secretPage?.title ?? row.product ?? `Title ${key}`)}</title>`, '<meta name="robots" content="noindex, nofollow">', `<meta name="description" content="About ${esc(key)} in ${row.lang}">`,
+    `<title>${esc(row.secretPage?.title ?? `${name} · Yula Lab`)}</title>`, '<meta name="robots" content="noindex, nofollow">', `<meta name="description" content="${esc(about)}">`,
     ...(s ? [`<link rel="canonical" href="${row.canonical}">`,
       ...[...SUPPORTED_LOCALES, "x-default"].map((l) => `<link rel="alternate" hreflang="${l}" href="${SITE}${((l === "tr" || l === "x-default" ? "" : `/${l}`) + (row.page === "/" ? "" : row.page))}">`),
       ...["title", "description"].flatMap((f) => [`<meta property="og:${f}" content="${esc(s[f])}">`, `<meta name="twitter:${f}" content="${esc(s[f])}">`]),
-      `<meta property="og:image" content="${SITE}${s.image}"><meta name="twitter:image" content="${SITE}${s.image}"><meta name="twitter:card" content="summary_large_image">`] : []),
+      `<meta property="og:image" content="${SITE}${s.image}"><meta name="twitter:image" content="${SITE}${s.image}"><meta name="twitter:card" content="summary_large_image">`,
+      `<meta property="og:type" content="${s.type}"><meta property="og:locale" content="${s.language}"><meta property="og:site_name" content="${s.site}">`] : []),
     '<script src="/_next/static/a.js"></script><link rel="stylesheet" href="/_next/static/a.css"><link rel="icon" href="/icon.svg">'.repeat(nonce ? 0 : 1),
     ...(nonce ? [`<script nonce="${nonce}">location.hash</script><style nonce="${nonce}"></style>`] : []),
   ].join("");
@@ -172,6 +175,7 @@ describe("each fault is red", () => {
     "share-title": () => broken(PAGE, edit(/property="og:title" content="[^"]*"/, 'property="og:title" content="Yula"')),
     "share-description": () => broken(PAGE, edit(/name="twitter:description" content="[^"]*"/, "")),
     "share-image": () => broken(PAGE, edit(`property="og:image" content="${SITE}`, 'property="og:image" content="')),
+    "share-site": () => broken(PAGE, edit(/<meta property="og:site_name"[^>]*>/, "")),
     heading: () => broken(PAGE, edit(/<h1>[^<]*/, "<h1>")),
     text: () => broken(PAGE, edit(/<p>.*<\/p>/, "<div hidden><p>it only comes by script</p></div>")),
     writing: () => broken("page /ja/privacy", edit(/これは試験の文章です/g, "an English sentence")),
@@ -192,6 +196,10 @@ describe("each fault is red", () => {
     "day-sitemap": () => broken("static-file /sitemap.xml", edit("<lastmod>2027-01-04", "<lastmod>2027-01-05")),
     "day-feed": () => broken("static-file /rss.xml", edit("12:00:00", "21:30:00")),
   };
+
+  /** The card of a page as it was before YL-038b: the general one of its language. */
+  const home = (raw: Raw, field: "title" | "description"): Raw =>
+    ({ ...raw, body: Buffer.from(raw.body.toString().replace(new RegExp(`((?:og|twitter):${field}" content=")[^"]*`, "g"), (_all, start: string) => start + esc(find(PAGE).share.general[field]))) });
 
   it.each(Object.keys(FAULTS))("%s", (rule) => { expect(FAULTS[rule]()).toContain(rule); });
 
@@ -220,7 +228,14 @@ describe("each fault is red", () => {
     ["the whole address goes to other sites", "demo /en/lab, token in the query", "referrer", header("referrer-policy", "unsafe-url")],
     ["a script of another host on a public page", PAGE, "foreign", edit("</main>", '<script src="https://example.org/x.js"></script></main>')],
     ["an English heading left over", PAGE, "wrong-language", edit(/<h1>[^<]*/, "<h1>Heading en")],
-    ["an English title left over", PAGE, "wrong-language", edit(/<title>[^<]*/, "<title>Title /en/privacy/lifeos")],
+    ["an English title left over", PAGE, "wrong-language", edit(/<title>[^<]*/, "<title>Title /en/privacy/lifeos · Yula Lab")],
+    ["the title of the home page when shared", PAGE, "share-title", (r) => home(r, "title")],
+    ["the text of the home page when shared", PAGE, "share-description", (r) => home(r, "description")],
+    ["no title of its own at all", PAGE, "share-title", (r) => home({ ...r, body: Buffer.from(r.body.toString().replace(/<title>[^<]*/, () => `<title>${esc(find(PAGE).share.general.title)}`)) }, "title")],
+    ["no text of its own at all", PAGE, "share-description", (r) => home({ ...r, body: Buffer.from(r.body.toString().replace(/name="description" content="[^"]*"/, () => `name="description" content="${esc(find(PAGE).share.general.description)}"`)) }, "description")],
+    ["the home page under another title when shared", "page /de", "share-title", edit(/property="og:title" content="[^"]*"/, 'property="og:title" content="Title /de"')],
+    ["a product page without its language when shared", "page /de/projects/lifeos", "share-site", edit(/<meta property="og:locale"[^>]*>/, "")],
+    ["a card of the wrong kind", PAGE, "share-site", edit('property="og:type" content="website"', 'property="og:type" content="profile"')],
     ["a product page under another name", "page /de/projects/lifeos", "heading", edit(/<h1>[^<]*/, "<h1>Ostinato")],
     ["a script answered with a page", "part /_next/static/a.js", "type", header("content-type", "text/html")],
     ["a missing style", "part /_next/static/a.css", "status", (r) => ({ ...r, status: 404 })],
