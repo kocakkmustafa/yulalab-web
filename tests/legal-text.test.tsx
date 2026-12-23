@@ -591,12 +591,54 @@ describe("on", () => {
       ["motion.approval", "Take the approval back", (steps) => steps.includes("approvalByLink")],
       ["motion.requestCounter", "automatic cleanup job within 30 days", (steps) => steps.includes("counterCleanup")],
       ["motion.receipt", "then deleted by an automatic cleanup job", (steps) => steps.includes("receipt")],
+      ["terms.motion", "when an account is deleted because a parent declines", (steps) => !steps.includes("approvalRefusal")],
+      ["terms.motion", "A parent's refusal does not cancel it either", (steps) => steps.includes("approvalRefusal")],
+      ["motion.teens", "until a parent or guardian approves", (steps) => !steps.includes("approvalRefusal")],
+      ["motion.minorPurchases", "until it is given", (steps) => !steps.includes("approvalRefusal")],
+      ["motion.subscriptionStays", "A parent's refusal does not cancel it either", (steps) => steps.includes("approvalRefusal")],
     ];
-    for (const [id, words, expected] of facts) {
-      for (const steps of allowed) {
-        const shown = LEGAL_TEXT.paragraphs[id].filter((part) => shows(part, steps)).map(({ text }) => text?.en ?? "").join(" ");
-        expect(shown.includes(words), `${id} "${words}": ${steps}`).toBe(expected(steps));
-      }
+    const wrong = facts.flatMap(([id, words, expected]) => allowed.filter((steps) => {
+      const shown = LEGAL_TEXT.paragraphs[id].filter((part) => shows(part, steps)).map(({ text }) => text?.en ?? "").join(" ");
+      return shown.includes(words) !== expected(steps);
+    }).map((steps) => `${id} "${words}": ${steps}`));
+    expect(wrong).toEqual([]);
+  });
+
+  it("a step changes the same sentences of the approval in each of its texts, in every language", () => {
+    // The facts above are read in English; this sees two texts of another language that changed places.
+    const list = LEGAL_TEXT.paragraphs["motion.approval"];
+    const textAt = (steps: LegalStep[], locale: Locale) => {
+      const parts = list.filter((part) => shows(part, steps));
+      expect(parts.length, `${steps}`).toBe(1);
+      return parts[0].text![locale];
+    };
+    const change = (from: LegalStep[], step: LegalStep, locale: Locale) => {
+      const [old, next] = [from, [...from, step]].map((steps) => textAt(steps, locale).split(/(?<=[.。।؟?!])\s*/));
+      return { gone: old.filter((sentence) => !next.includes(sentence)), come: next.filter((sentence) => !old.includes(sentence)) };
+    };
+    const records: LegalStep[] = ["approvalRecords"];
+    const refusal: LegalStep[] = [...records, "approvalRefusal"];
+    const link: LegalStep[] = [...refusal, "approvalByLink"];
+    for (const locale of SUPPORTED_LOCALES) {
+      const cleanup = change(records, "approvalCleanup", locale);
+      expect(cleanup.gone.length, locale).toBeGreaterThan(0);
+      for (const from of [refusal, link]) expect(change(from, "approvalCleanup", locale), `${locale} ${from}`).toEqual(cleanup);
+      expect(change([...records, "approvalCleanup"], "approvalRefusal", locale), locale).toEqual(change(records, "approvalRefusal", locale));
+      expect(change([...refusal, "approvalCleanup"], "approvalByLink", locale), locale).toEqual(change(refusal, "approvalByLink", locale));
+      // What the first text says of the answer "no" goes with the step of the refusal, not before.
+      const first = textAt([], locale).split(/(?<=[.。।؟?!])\s*/);
+      expect(change(records, "approvalRefusal", locale).gone.some((sentence) => first.includes(sentence)), locale).toBe(true);
+      expect(change(records, "approvalRefusal", locale).come.some((sentence) => first.includes(sentence)), locale).toBe(false);
+    }
+  });
+
+  it("the terms say from the step of the refusal on that a refusal ends no subscription, in every language", () => {
+    const [old, next] = LEGAL_TEXT.paragraphs["terms.motion"];
+    for (const locale of SUPPORTED_LOCALES) {
+      // The last sentence of the paragraph on the Motion page; French says it in other words.
+      const words = locale === "fr" ? "Le refus d'un parent ne l'annule pas non plus" : LEGAL_TEXT.paragraphs["motion.subscriptionStays"][1].text![locale].split(/(?<=[.。।])\s*/).filter(Boolean).at(-1)!;
+      expect(next.text![locale], locale).toContain(words);
+      expect(old.text![locale], locale).not.toContain(words);
     }
   });
 
