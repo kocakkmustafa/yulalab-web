@@ -174,7 +174,7 @@
     "filterLabel": "Nach Status filtern",
     "filterAll": "Alle",
     "showing": "{count} Produkte angezeigt",
-    "summary": "{live} verfügbar · {beta} Beta · {research} in Erforschung",
+    "summary": "{live} veröffentlicht · {beta} Beta · {research} in der Forschung",
     "noMatch": "Kein Produkt entspricht diesem Filter.",
     "panelHeading": "Ausgewähltes Produkt",
     "panelHint": "Wählen Sie ein Produkt, um hier die Details zu sehen.",
@@ -435,7 +435,7 @@
       "pitch2Title": "Gezielt üben statt planlos wiederholen.",
       "pitch2Body": "Folgen Sie der laufenden Tabulatur mit dem Metronom. Stellen Sie das Tempo zwischen 40 % und 120 % ein, wiederholen Sie schwierige Takte in einer Schleife oder lassen Sie die App auf Sie warten. Jede bestandene Lektion schaltet die nächste frei.",
       "pitch3Title": "Gitarre und Gehörbildung: {totalLessons} Lektionen.",
-      "pitch3Body": "Der Gitarrenkurs umfasst {gtrLessons} Lektionen in vier Stufen, die Gehörbildung {earLessons} Lektionen in zwei Stufen. Ein Einrichtungsassistent misst Ihren Raum und die Latenz, der integrierte Stimmer stimmt Ihre Saiten, und Wochenziel und Serie halten Sie am Üben.",
+      "pitch3Body": "Der Gitarrenkurs umfasst {gtrLessons} Lektionen in vier Stufen, die Gehörbildung {earLessons} Lektionen in zwei Stufen. Ein Einrichtungsassistent misst Ihren Raum und die Latenz, mit dem integrierten Stimmgerät stimmen Sie Ihre Saiten, und Wochenziel und Serie halten Sie am Üben.",
       "s1Kicker": "01 — In der App",
       "a1Title": "Gitarre und Gehörbildung in einer App.",
       "a1Body": "Die Gitarre reicht vom ersten Ton bis zum fortgeschrittenen Niveau: {gtrLessons} Lektionen in vier Stufen. Die Gehörbildung hat {earLessons} Lektionen: Übungen auf dem Bildschirm, Klatschen zum Klick und Tests Part für Part.",
@@ -578,8 +578,7 @@
       "name": "Bitte geben Sie einen Namen an.",
       "generic": "Senden fehlgeschlagen. Versuchen Sie es erneut oder schreiben Sie uns per E-Mail:",
       "uncertain": "Wir konnten das Ergebnis nicht bestätigen; Ihre Nachricht wurde möglicherweise gespeichert. Ihre Eingaben bleiben erhalten, ein erneutes Senden mit demselben Inhalt ist unbedenklich. Oder schreiben Sie uns per E-Mail:"
-    },
-    "sentBodyMailed": "Ihre Nachricht wurde gespeichert. Eine Kopie mit der folgenden Referenz haben wir Ihnen per E-Mail geschickt."
+    }
   },
   "accountDeletion": {
     "heading": "Löschung online beantragen",
@@ -1059,7 +1058,7 @@
           "title": "Kontrolle und Freigabe",
           "lead": "Was die Einträge dazu sagen, wer entscheidet.",
           "lines": {
-            "braavolabs": "Schritte, die Geld kosten, warten auf eine ausdrückliche Freigabe durch einen Menschen, und jeder Schritt erscheint im Audit-Protokoll. Rollen, Berechtigungen und harte Budgetgrenzen.",
+            "braavolabs": "Schritte, die Geld kosten, warten auf eine ausdrückliche Freigabe durch einen Menschen, und jeder Schritt erscheint im Prüfprotokoll. Rollen, Berechtigungen und harte Budgetgrenzen.",
             "lifeos": "Gesundheitsdaten werden nur mit Ihrer Erlaubnis gelesen. Online-KI ist optional: Wenn sie in der App angeboten wird und Sie sie nutzen, wird der auf dem Bildschirm angezeigte Text, den Sie freigeben, zur Verarbeitung gesendet, wie es die Datenschutzerklärung beschreibt."
           }
         },
@@ -1071,7 +1070,7 @@
         "stage": {
           "title": "Transparente Produktphase",
           "lead": "Die Phase jedes Produkts wird aus seinem Produkteintrag gelesen.",
-          "note": "LifeOS: „Verfügbar“ gilt für iOS; laut einer Notiz im Produkteintrag befindet sich Android im geschlossenen Test. Die Store-Abdeckung anderer Produkte finden Sie auf der jeweiligen Produktseite."
+          "note": "LifeOS: „Veröffentlicht“ gilt für iOS; laut einer Notiz im Produkteintrag befindet sich Android im geschlossenen Test. Die Store-Abdeckung anderer Produkte finden Sie auf der jeweiligen Produktseite."
         }
       }
     },
@@ -1212,7 +1211,7 @@
   "braavolabsRunDemo": {
     "kicker": "Synthetischer Ablauf eines Agenten",
     "title": "Eine Agentenausführung Schritt für Schritt durchgehen.",
-    "intro": "Ein erfundener Lauf eines KI-Agenten, als Prüfspur dargestellt: jeder Schritt mit Status, Zeit und Kosten. Öffnen Sie einen Schritt für Details. Ein Schritt wartet auf die Freigabe durch eine Person.",
+    "intro": "Ein erfundener Lauf eines KI-Agenten, als Prüfprotokoll dargestellt: jeder Schritt mit Status, Zeit und Kosten. Öffnen Sie einen Schritt für Details. Ein Schritt wartet auf die Freigabe durch eine Person.",
     "note": "Ein kleiner Test, nicht der echte Braavolabs-Bildschirm. Der Lauf, die Werkzeugaufrufe und alle Zahlen sind erfunden. Hier wird kein Modell, kein Kundensystem und kein Netzwerk aufgerufen, und die Kosten sagen nichts über echte Preise oder Geschwindigkeit.",
     "badge": "Synthetisches Beispiel",
     "timelineLabel": "Schritte der Ausführung",
@@ -1292,8 +1291,8 @@
         "name": "Speichern und abschließen",
         "summary": {
           "queued": "In der Warteschlange, bis das Tor genehmigt ist.",
-          "running": "Speichert den Lauf in der Prüfspur und markiert die Entwürfe als gesendet (simuliert).",
-          "completed": "Lauf in der Prüfspur gespeichert. Entwürfe als gesendet markiert (simuliert, nichts wurde gesendet).",
+          "running": "Speichert den Lauf im Prüfprotokoll und markiert die Entwürfe als gesendet (simuliert).",
+          "completed": "Lauf im Prüfprotokoll gespeichert. Entwürfe als gesendet markiert (simuliert, nichts wurde gesendet).",
           "skipped": "Übersprungen, weil das Tor abgelehnt wurde. Nichts wird gespeichert oder gesendet."
         },
         "tool": "1 Aufruf: Schreiben ins Prüfprotokoll (erfundenes Werkzeug)",

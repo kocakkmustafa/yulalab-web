@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/privacy-notice.ts",
   "publishedSha256": null,
-  "candidateSha256": "eee6d07f9718ef5db98d5e6dd4fb1307fb9bd60beb5f5718181153c60972f78f",
+  "candidateSha256": "9b066ed5c765ab0c1f57c7dd54eacb8ce3091b9f01ab659b13647024e8d454f9",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch is off and the published text is unchanged. Founder approval it is NOT. YL-073 (2026-12-22, Yulalab item brief): an open mark in a legal text stops the build; comments no longer name a draft; no published text changed. Not a founder or legal approval. YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages"
+  "reason": "YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch is off and the published text is unchanged. Founder approval it is NOT. YL-073 (2026-12-22, Yulalab item brief): an open mark in a legal text stops the build; comments no longer name a draft; no published text changed. Not a founder or legal approval. YL-025 (2026-12-23): paragraphs of the legal pages pass through src/lib/legal-text.ts, which gives back the published text while src/data/privacy-notice-switch.ts is off; pages unchanged in all 14 languages YL-073 (2026-12-23): last points of the next legal texts and the first day of the terms; all behind src/data/privacy-notice-switch.ts, which is off, pages unchanged in all 14 languages"
 }

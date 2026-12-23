@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/Scene5Lab.tsx",
   "publishedSha256": null,
-  "candidateSha256": "a301a2de99ce50e5bfc5d5f0ebf568e71e05861102a7a561ded95e8cc997d8f3",
+  "candidateSha256": "59f2077b670092112cff0efe8062319fb215b4cf028efbe9104dfe77611ffc36",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits"
 }

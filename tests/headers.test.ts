@@ -181,7 +181,7 @@ describe("YENI-32-B: COOP / CORP and exact remotePatterns", () => {
       }
     };
     walk(path.resolve(__dirname, "../public"), "");
-    expect(files).toEqual(expect.arrayContaining(["/icon.svg", "/.well-known/security.txt", "/projects/lifeos/icon.png"]));
+    expect(files).toEqual(expect.arrayContaining(["/brand/fonts/OFL.txt", "/icon.svg", "/.well-known/security.txt", "/projects/lifeos/icon.png"]));
     const nextCorp = (p: string) =>
       rules.some(
         (r) =>

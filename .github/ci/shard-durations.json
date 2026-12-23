@@ -1,5 +1,5 @@
 {
- "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks.",
+ "_note": "Measured test seconds per spec file, from the logs of main CI run 51112654187 (2026-12-22). Used only by tests/ci-shard-balance.test.ts to judge how even the shards are. A file not listed here counts at the project mean. Refresh with the numbers of a newer run when the guard asks. The project w8-regression has the numbers of run 51236831663 (2026-12-23), the slowest machine seen: its five shards must stay under 10 minutes there. `heavy` names single tests that take far longer than the others of their file.",
  "projects": {
   "mobile": {
    "mean_seconds_per_test": 1.51,
@@ -81,6 +81,10 @@
   "production": {
    "mean_seconds_per_test": 0.721,
    "files": {
+    "page-transition.spec.ts": {
+     "tests": 3,
+     "seconds": 12.0
+    },
     "a11y-all-routes.spec.ts": {
      "tests": 3,
      "seconds": 177.1
@@ -332,35 +336,40 @@
    }
   },
   "w8-regression": {
-   "mean_seconds_per_test": 4.098,
+   "mean_seconds_per_test": 5.307,
    "files": {
     "a11y-keyboard-320.spec.ts": {
      "tests": 15,
-     "seconds": 18.5
+     "seconds": 17.8
     },
     "accessibility.spec.ts": {
      "tests": 21,
-     "seconds": 162.0
+     "seconds": 169.8,
+     "heavy": {
+      "3D homepage hero stage has no serious or critical violations": 36.7,
+      "3D homepage proof stage has no serious or critical violations": 44.6,
+      "3D homepage closing stage has no serious or critical violations": 30.6
+     }
     },
     "consulting.spec.ts": {
      "tests": 8,
-     "seconds": 13.8
+     "seconds": 13.0
     },
     "experience-content-security.spec.ts": {
-     "tests": 1,
-     "seconds": 0.4
+     "tests": 2,
+     "seconds": 2.6
     },
     "experience-continuity.spec.ts": {
      "tests": 2,
-     "seconds": 2.5
+     "seconds": 3.2
     },
     "experience-first-view.spec.ts": {
-     "tests": 12,
-     "seconds": 181.1
+     "tests": 13,
+     "seconds": 215.1
     },
     "experience-menu-focus.spec.ts": {
      "tests": 4,
-     "seconds": 2.4
+     "seconds": 2.9
     },
     "experience-section-focus.spec.ts": {
      "tests": 2,
@@ -368,39 +377,47 @@
     },
     "experience.spec.ts": {
      "tests": 68,
-     "seconds": 429.9
+     "seconds": 658.9,
+     "heavy": {
+      "high-tier glass shader produces real canvas pixels": 60,
+      "proof ledger leaves wheel ownership with the document": 47.5,
+      "short desktop 1280x560 retains the immersive journey": 60,
+      "short desktop 1366x600 retains the immersive journey": 60,
+      "short desktop 1366x601 retains the immersive journey": 60,
+      "all mobile product actions remain reachable with enlarged text": 120
+     }
     },
     "helpers/content-security-suite.ts": {
      "tests": 23,
-     "seconds": 56.5
+     "seconds": 57.1
     },
     "helpers/first-view-requests.ts": {
      "tests": 2,
-     "seconds": 12.8
+     "seconds": 13.0
     },
     "helpers/first-view-suite.ts": {
      "tests": 20,
-     "seconds": 5.1
+     "seconds": 6.3
     },
     "helpers/home-link-locale-suite.ts": {
      "tests": 4,
-     "seconds": 2.7
+     "seconds": 3.1
     },
     "home-doors.spec.ts": {
      "tests": 6,
-     "seconds": 5.9
+     "seconds": 6.4
     },
     "home-scene-7.spec.ts": {
      "tests": 16,
-     "seconds": 12.0
+     "seconds": 15.7
     },
     "home-scenes.spec.ts": {
      "tests": 14,
-     "seconds": 9.1
+     "seconds": 11.5
     },
     "mobile-static-default.spec.ts": {
      "tests": 7,
-     "seconds": 5.1
+     "seconds": 6.1
     }
    }
   }

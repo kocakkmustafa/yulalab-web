@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/support-faq.ts",
   "publishedSha256": null,
-  "candidateSha256": "7776567e6867ae0f31d03f1991426d7a86fffd2f7443077d1f6a9e2530ee2e52",
+  "candidateSha256": "2361e3e00f7973930fccc298cde878748fcebc8deb858b5e958c593945a8138e",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-038: /support reply target, product FAQ, 3 keys x 12 catalogs YL-028 (2026-12-22): help on /support: a link per product and question, proven answers in 14 languages, copyable address, Back and focus after a hash link; Ostinato answers compared with an extract of its FAQ source."
+  "reason": "WEB-038: /support reply target, product FAQ, 3 keys x 12 catalogs YL-028 (2026-12-22): help on /support: a link per product and question, proven answers in 14 languages, copyable address, Back and focus after a hash link; Ostinato answers compared with an extract of its FAQ source. YL-029 (2026-12-23): visitor texts of the 14 languages read by an AI session and corrected; tests, record and mails follow"
 }

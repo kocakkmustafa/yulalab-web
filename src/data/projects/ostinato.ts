@@ -80,7 +80,7 @@ export const ostinato: ProjectConfig = {
   stats: [],
   vision: {
     tr: "Enstrüman pratiğinin, öğretmen olmadan geçen saatlerini de değerli kılmak.",
-    en: "Make the hours you practice without a teacher count too.",
+    en: "Make the hours you practise without a teacher count too.",
   },
   mission: {
     tr: "Gitar pratiğini anlaşılır dersler ve dürüst ilerleme kayıtlarıyla bilinçli bir alışkanlığa çevirmek.",

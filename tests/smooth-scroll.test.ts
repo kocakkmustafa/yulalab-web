@@ -31,6 +31,11 @@ function fakeWindow(opts: { reduce?: boolean; fine?: boolean } = {}) {
     }),
     requestAnimationFrame: (cb: FrameRequestCallback) => { cb(0); return 1; },
     cancelAnimationFrame: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    // An idle browser: the first view counts as done at once (tests/after-first-view.test.tsx has the wait).
+    requestIdleCallback: (cb: () => void) => { cb(); return 1; },
+    cancelIdleCallback: () => {},
   } as unknown as Window;
   return { win, state, listeners };
 }

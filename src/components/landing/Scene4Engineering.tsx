@@ -78,18 +78,15 @@ export function Scene4Engineering({
               <div
                 data-scene4-cell="current"
                 data-scene4-tag={source ? "capability" : "none"}
-                className="m-5 mb-0 rounded-xl bg-ink-50/[0.04] p-4 md:m-6 md:mb-0"
+                className="home-now"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono text-[10px] tracking-widest uppercase text-ink-300">
+                  <p className="home-tag">
                     {t("scene4.currentLabel")}
                   </p>
                   <span
                     data-scene4-badge={source ? "capability" : "none"}
-                    className={
-                      "rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-widest uppercase " +
-                      (source ? "border-ink-50/40 text-ink-50" : "border-dashed border-ink-50/30 text-ink-300")
-                    }
+                    className={source ? "home-badge-solid" : "home-badge"}
                   >
                     {t(source ? "scene4.tagCapability" : "scene4.tagNone")}
                   </span>
@@ -101,7 +98,7 @@ export function Scene4Engineering({
                     </p>
                     <p
                       data-scene4-source={`projects/${source.record.slug}`}
-                      className="mt-3 font-mono text-[10px] tracking-widest uppercase text-ink-300"
+                      className="mt-3 home-tag"
                     >
                       <MarkedPart
                         text={t("scene4.sourceLabel", {
@@ -120,15 +117,15 @@ export function Scene4Engineering({
               </div>
               <div
                 data-scene4-cell="planned"
-                className="m-5 rounded-xl border border-dashed border-ink-50/25 p-4 md:m-6"
+                className="home-next"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono text-[10px] tracking-widest uppercase text-ink-300">
+                  <p className="home-tag">
                     {t("scene4.plannedLabel")}
                   </p>
                   <span
                     data-scene4-badge="planned"
-                    className="rounded-full border border-dashed border-ink-50/30 px-2 py-0.5 font-mono text-[10px] tracking-widest uppercase text-ink-300"
+                    className="home-badge"
                   >
                     {t("scene4.tagPlanned")}
                   </span>

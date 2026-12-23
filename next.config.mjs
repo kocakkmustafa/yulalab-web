@@ -126,6 +126,9 @@ export function buildShaAtBuild(source = process.env) {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // YL-041: the browser fills the gaps of its few texts itself; the parser for the whole message syntax stays on the
+  // server. Same name and place as the `precompile` option of next-intl uses, for the browser files only.
+  turbopack: { resolveAlias: { "use-intl/format-message": { browser: "./src/i18n/format-message.browser.ts" } } },
   reactStrictMode: true,
   // WEB-P2-01b: inline the Lab demo flags at build. Pages revalidate (ISR) at
   // runtime where Netlify's toml env is not present; without inlining a
@@ -256,6 +259,12 @@ const nextConfig = {
       },
       // YENI-32-B: pages and API answers are never embeddable by another origin (static files are).
       { source: corpSource, headers: [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }] },
+      {
+        // YL-041b: the font files carry their content hash in the name, so a browser may keep them for good
+        // (as it did while next/font served them from /_next/static).
+        source: "/brand/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       {
         // YL-098: the graphic wordmark of the 3D opening is 3.2 MB of raw bytes and packs to about 84 KB (gzip) or 63 KB (brotli). As
         // `application/octet-stream` (what `.bin` gets by itself) Cloudflare and Next send it unpacked; both pack

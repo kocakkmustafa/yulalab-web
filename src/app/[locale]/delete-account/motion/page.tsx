@@ -53,7 +53,7 @@ export default async function MotionAccountDeletionPage({
             href="/privacy/motion"
             className="font-mono text-[11px] tracking-widest uppercase text-ink-300 hover:text-ink-100 link-wipe"
           >
-            ← {text(locale, "Motion gizlilik bilgileri", "Motion privacy information")}
+            <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {text(locale, "Motion gizlilik bilgileri", "Motion privacy information")}
           </Link>
 
           <div className="mt-6"><EyebrowChip>Motion · {company.legalName}</EyebrowChip></div>
@@ -113,7 +113,7 @@ export default async function MotionAccountDeletionPage({
               <ul className="mt-4 space-y-2">
                 <li>· {nextText("motion.receipt", locale, text(locale, "Silme kaydı (hesap kimliğinin tek yönlü özeti): diğer cihazların silmeyi tanıması için 3 yıl.", "Deletion receipt (one-way digest of the account ID): kept for 3 years so other devices can recognise the deletion."))}</li>
                 <li>· {text(locale, "Sağlayıcı günlükleri: ilgili sağlayıcının kendi saklama süresine göre.", "Provider logs: according to each provider's own retention period.")}</li>
-                <li>· {text(locale, "Destek yazışmaları: talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklanır; silinmesini support@yulalab.com adresinden isteyebilirsiniz, talebi en geç 30 gün içinde sonuçlandırırız.", "Support conversations: kept for as long as needed to answer and resolve your request; you can ask for them to be deleted at support@yulalab.com, and we complete the request within 30 days at the latest.")} {text(locale, "Silme talebi e-postanız da bir destek yazışmasıdır ve aynı şekilde saklanır.", "Your deletion request email is also a support conversation and is kept in the same way.")}</li>
+                <li>· {nextText("motion.support", locale, text(locale, "Destek yazışmaları: talebinizi yanıtlamak ve sonuçlandırmak için gerektiği sürece saklanır; silinmesini support@yulalab.com adresinden isteyebilirsiniz, talebi en geç 30 gün içinde sonuçlandırırız.", "Support conversations: kept for as long as needed to answer and resolve your request; you can ask for them to be deleted at support@yulalab.com, and we complete the request within 30 days at the latest."))} {text(locale, "Silme talebi e-postanız da bir destek yazışmasıdır ve aynı şekilde saklanır.", "Your deletion request email is also a support conversation and is kept in the same way.")}</li>
                 <li>· {text(locale, "Apple ve Google, ödeme ve fatura kayıtlarını kendi politikalarına göre yasal süre boyunca tutar.", "Apple and Google keep payment and invoice records for the legally required period under their own policies.")}</li>
               </ul>
             </Section>

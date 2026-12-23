@@ -25,7 +25,7 @@ vi.mock("@/lib/forms/use-altcha-proof", () => ({
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const CONTACT = { contact: "support@yulalab.com" };
 
-// The text comes from the catalogue (WEB-061 c): the form is mounted the way the root layout mounts it,
+// The text comes from the catalogue (WEB-061 c): the form is mounted the way the section's layout mounts it,
 // inside the provider of the page language.
 type Block = {
   heading: string; intro: string; email: string; submit: string; sending: string;

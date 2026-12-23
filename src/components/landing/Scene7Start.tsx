@@ -21,7 +21,7 @@ export function Scene7Start({ t, locale }: { t: Translate; locale: Locale }) {
           <li
             key={door.key}
             data-home-door={door.key}
-            className="rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5 md:p-6"
+            className="home-card"
           >
             <h4 className="font-display text-lg font-semibold text-ink-50">
               {t(`doors.${door.key}.title`)}

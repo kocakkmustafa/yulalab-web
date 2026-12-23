@@ -36,3 +36,9 @@
     Access-Control-Allow-Origin = "https://links.yulalab.com"
     Access-Control-Allow-Methods = "GET"
     Cache-Control = "public, max-age=300, must-revalidate"
+
+# YL-041b: same rule as in next.config.mjs; Netlify serves public/ itself, without the headers of Next.
+[[headers]]
+  for = "/brand/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -196,12 +196,12 @@ describe("the catalogue", () => {
 /** Written out by hand: a changed word, place or link is seen. */
 const GOLDEN: Record<"tr" | "en", { subject: string; text: string }> = {
   tr: {
-    subject: "Veri talebini doğrula · Yula Lab",
-    text: `Veri talebini doğrula\n\nBu e-postadaki düğme yalnızca bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın.\n\nBu işlem, talebin e-posta adresinin size ait olduğunu doğrular.\n\nBağlantı 24 saat geçerlidir.\n\nBu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz.\n\nTalebi doğrula\nhttps://yulalab.com/tr/data-request/verify#token=${TOKEN}\n\nYula Lab\n`,
+    subject: "Veri talebinizi doğrulayın · Yula Lab",
+    text: `Veri talebinizi doğrulayın\n\nBu e-postadaki bağlantı yalnızca bir sayfa açar. Doğrulamayı tamamlamak için o sayfadaki “Talebi doğrula” düğmesine basın.\n\nBu işlem, talepteki e-posta adresinin size ait olduğunu doğrular.\n\nBağlantı 24 saat geçerlidir.\n\nBu talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz.\n\nTalebi doğrula\nhttps://yulalab.com/tr/data-request/verify#token=${TOKEN}\n\nYula Lab\n`,
   },
   en: {
     subject: "Verify data request · Yula Lab",
-    text: `Verify your data request\n\nThe button in this email only opens a page. To finish, press “Verify request” on that page.\n\nThis action confirms that the request email address belongs to you.\n\nThe link is valid for 24 hours.\n\nIf you did not make this request, you can ignore this email.\n\nVerify request\nhttps://yulalab.com/en/data-request/verify#token=${TOKEN}\n\nYula Lab\n`,
+    text: `Verify your data request\n\nThe link in this email only opens a page. To finish, press “Verify request” on that page.\n\nThis action confirms that the email address on the request belongs to you.\n\nThe link is valid for 24 hours.\n\nIf you did not make this request, you can ignore this email.\n\nVerify request\nhttps://yulalab.com/en/data-request/verify#token=${TOKEN}\n\nYula Lab\n`,
   },
 };
 

@@ -15,7 +15,7 @@ import AxeBuilder from "@axe-core/playwright";
 const leadsOpen = process.env.LEADS_ENABLED === "1";
 
 for (const [locale, prefix, title, action] of [
-  ["tr", "", "Yapay zekayı işinizde faydaya dönüştürün.", "Projenizi konuşalım"],
+  ["tr", "", "Yapay zekâyı işinizde faydaya dönüştürün.", "Projenizi konuşalım"],
   ["en", "/en", "Make AI useful in your business.", "Discuss your project"],
 ] as const) {
   for (const width of [320, 390, 1440]) {
@@ -62,7 +62,7 @@ for (const [locale, prefix, title, action] of [
 }
 
 for (const [prefix, menuName, consultingName, title] of [
-  ["", "Menü", "AI danışmanlığı", "Yapay zekayı işinizde faydaya dönüştürün."],
+  ["", "Menü", "AI danışmanlığı", "Yapay zekâyı işinizde faydaya dönüştürün."],
   ["/en", "Menu", "AI consulting", "Make AI useful in your business."],
 ] as const) {
   test(`preserved modal navigates to consulting (${prefix || 'tr'})`, async ({ page }) => {

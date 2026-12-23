@@ -18,9 +18,9 @@ export type VerificationCopy = {
 /** Email verification is distinct from fulfilling the underlying data request. */
 export const VERIFICATION_COPY: Record<Locale, VerificationCopy> = {
   "tr": {
-    "title": "Veri talebini doğrula · Yula Lab",
-    "heading": "Veri talebini doğrula",
-    "intro": "Bu işlem, talebin e-posta adresinin size ait olduğunu doğrular.",
+    "title": "Veri talebinizi doğrulayın · Yula Lab",
+    "heading": "Veri talebinizi doğrulayın",
+    "intro": "Bu işlem, talepteki e-posta adresinin size ait olduğunu doğrular.",
     "button": "Talebi doğrula",
     "retry": "Aynı bağlantıyla yeniden kontrol et",
     "sending": "Doğrulanıyor…",
@@ -34,7 +34,7 @@ export const VERIFICATION_COPY: Record<Locale, VerificationCopy> = {
   "en": {
     "title": "Verify data request · Yula Lab",
     "heading": "Verify your data request",
-    "intro": "This action confirms that the request email address belongs to you.",
+    "intro": "This action confirms that the email address on the request belongs to you.",
     "button": "Verify request",
     "retry": "Check again with the same link",
     "sending": "Verifying…",
@@ -102,8 +102,8 @@ export const VERIFICATION_COPY: Record<Locale, VerificationCopy> = {
     "email": "Confirmer le statut de la demande par e-mail"
   },
   "ja": {
-    "title": "データのご依頼の確認 · Yula Lab",
-    "heading": "データのご依頼を確認",
+    "title": "データに関するご依頼の確認 · Yula Lab",
+    "heading": "データに関するご依頼を確認",
     "intro": "この操作で、ご依頼に使われたメールアドレスがご本人のものであることを確認します。",
     "button": "依頼を確認",
     "retry": "同じリンクでもう一度確認",
@@ -116,7 +116,7 @@ export const VERIFICATION_COPY: Record<Locale, VerificationCopy> = {
     "email": "メールで依頼の状況を問い合わせる"
   },
   "ar": {
-    "title": "تأكيد طلب البيانات · Yula Lab",
+    "title": "أكّد طلب بياناتك · Yula Lab",
     "heading": "أكّد طلب بياناتك",
     "intro": "يؤكد هذا الإجراء أن عنوان البريد الإلكتروني الوارد في الطلب يخصك.",
     "button": "تأكيد الطلب",
@@ -188,7 +188,7 @@ export const VERIFICATION_COPY: Record<Locale, VerificationCopy> = {
   "hi": {
     "title": "डेटा संबंधी अनुरोध का सत्यापन · Yula Lab",
     "heading": "अपने डेटा संबंधी अनुरोध का सत्यापन करें",
-    "intro": "यह कार्रवाई पुष्टि करती है कि अनुरोध का ईमेल पता आपका है।",
+    "intro": "इस कार्रवाई से पुष्टि होती है कि अनुरोध में दिया गया ईमेल पता आपका है।",
     "button": "अनुरोध का सत्यापन करें",
     "retry": "उसी लिंक से फिर जाँचें",
     "sending": "सत्यापन जारी है…",

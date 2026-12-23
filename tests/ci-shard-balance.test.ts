@@ -13,8 +13,10 @@ const { parse: parseYaml } = createRequire(import.meta.url)("../node_modules/.pn
 type Step = { env?: Record<string, string>; run?: string };
 type Job = { steps?: Step[]; strategy?: { matrix?: { shard?: number[] } } };
 const jobs = (parseYaml(readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8")) as { jobs: Record<string, Job> }).jobs;
+/** `heavy`: single tests, by title, that take far longer than the others of their file. They are part of `tests` and `seconds`. */
+type Measured = { tests: number; seconds: number; heavy?: Record<string, number> };
 const durations = JSON.parse(readFileSync(path.join(root, ".github/ci/shard-durations.json"), "utf8")) as {
-  projects: Record<string, { mean_seconds_per_test: number; files: Record<string, { tests: number; seconds: number }> }>;
+  projects: Record<string, { mean_seconds_per_test: number; files: Record<string, Measured> }>;
 };
 
 const PROJECTS = [
@@ -67,7 +69,11 @@ export const partitionProblems = (all: TestId[], shards: TestId[][]): string[] =
 const secondsOf = (project: string, t: TestId): number => {
   const p = durations.projects[project];
   const f = p.files[t.file];
-  return f ? f.seconds / f.tests : p.mean_seconds_per_test;
+  if (!f) return p.mean_seconds_per_test;
+  const heavy = Object.entries(f.heavy ?? {});
+  const own = heavy.find(([title]) => t.id.endsWith(`:${title}`));
+  if (own) return own[1];
+  return (f.seconds - heavy.reduce((sum, [, seconds]) => sum + seconds, 0)) / (f.tests - heavy.length);
 };
 export const balanceProblems = (times: number[], maxOverMean = MAX_OVER_MEAN): string[] => {
   const mean = times.reduce((a, b) => a + b, 0) / times.length;
@@ -115,6 +121,24 @@ const listTests = async (project: string, shard?: { current: number; weights: nu
   return out;
 };
 
+/**
+ * The shards follow the full list. Inside one file the list names the tests of the file before those of its describe blocks,
+ * which is not the order they are cut in, so where a cut falls inside a file only this much can be read from the lists: the
+ * files come in the same order over all shards, and every shard keeps the order of the full list.
+ */
+function orderProblems(all: TestId[], shards: TestId[][]): string[] {
+  const problems: string[] = [];
+  const files = shards.flat().map((t) => t.file);
+  const at = all.findIndex((t, i) => t.file !== files[i]);
+  if (at >= 0 || files.length !== all.length) problems.push(`the files are in another order from place ${at} on`);
+  shards.forEach((shard, i) => {
+    let next = 0;
+    for (const { id } of all) if (next < shard.length && shard[next].id === id) next += 1;
+    if (next < shard.length) problems.push(`shard ${i + 1}: ${shard[next].id} is out of order`);
+  });
+  return problems;
+}
+
 const fake = (n: number, file = "a.spec.ts", from = 0): TestId[] => Array.from({ length: n }, (_, i) => ({ id: `${file}:${from + i}:t`, file }));
 
 describe("the shard checks go red both ways (YL-081d)", () => {
@@ -133,6 +157,16 @@ describe("the shard checks go red both ways (YL-081d)", () => {
   it("a test in no shard is red", () => {
     const lost = [exact[0], exact[1].slice(1), exact[2]];
     expect(partitionProblems(all, lost).join("\n")).toContain("missing from every shard");
+  });
+
+  it("the order: a cut inside a file is clean, a changed order is red", () => {
+    const list = [...fake(4), ...fake(4, "b.spec.ts"), ...fake(4, "c.spec.ts")];
+    expect(orderProblems(list, [list.slice(0, 5), list.slice(5)])).toEqual([]);
+    // b.spec.ts runs its third test first: the cut takes that one, the lists still name it third.
+    expect(orderProblems(list, [[...list.slice(0, 4), list[6]], [list[4], list[5], ...list.slice(7)]])).toEqual([]);
+    expect(orderProblems(list, [list.slice(5), list.slice(0, 5)]).join("\n")).toContain("files are in another order");
+    expect(orderProblems(list, [[list[1], list[0], ...list.slice(2, 5)], list.slice(5)]).join("\n")).toContain("shard 1: a.spec.ts:0:t is out of order");
+    expect(orderProblems(list, [list.slice(0, 5), list.slice(6)])).not.toEqual([]);
   });
 
   it("a new spec file lands in exactly one shard, whichever weights are used", () => {
@@ -164,6 +198,34 @@ describe("the shard checks go red both ways (YL-081d)", () => {
   });
 });
 
+describe("single heavy tests (YL-081)", () => {
+  it("count with their own time, the rest of the file with what is left", () => {
+    durations.projects.__heavy = { mean_seconds_per_test: 9, files: { "a.spec.ts": { tests: 4, seconds: 66, heavy: { "slow one": 60 } } } };
+    try {
+      expect(["a.spec.ts:1:slow one", "a.spec.ts:2:quick", "b.spec.ts:1:new"].map((id) => secondsOf("__heavy", { id, file: id.split(":")[0] }))).toEqual([60, 2, 9]);
+    } finally {
+      delete durations.projects.__heavy;
+    }
+  });
+
+  it("every heavy test exists in its spec file, and leaves time for the others", () => {
+    for (const [project, { files }] of Object.entries(durations.projects)) {
+      for (const [file, { tests, seconds, heavy = {} }] of Object.entries(files)) {
+        const sum = Object.values(heavy).reduce((a, b) => a + b, 0);
+        if (sum > 0) expect(seconds - sum, `${project} ${file}`).toBeGreaterThan(0);
+        expect(Object.keys(heavy).length, `${project} ${file}`).toBeLessThan(tests);
+      }
+    }
+  });
+
+  it.concurrent("w8-regression: each named heavy test is in the real list, once", async () => {
+    const all = await listTests("w8-regression");
+    for (const [file, { heavy = {} }] of Object.entries(durations.projects["w8-regression"].files)) {
+      for (const title of Object.keys(heavy)) expect(all.filter((t) => t.file === file && t.id.endsWith(`:${title}`)), title).toHaveLength(1);
+    }
+  }, 600_000);
+});
+
 describe("ci.yml weights match the shard count and the shard flag", () => {
   for (const { job } of PROJECTS) {
     it(`${job}: one weight per shard, all positive, same shard total in --shard`, () => {
@@ -192,7 +254,7 @@ describe("the real Playwright shards (listed, nothing is run)", () => {
         // A `serial` spec file is one group and moves whole, so a slice may differ from the arithmetic by a few tests.
         const want = sliceSizes(weights, all.length);
         shards.forEach((s, i) => expect(Math.abs(s.length - want[i]), `shard ${i + 1} size ${s.length}, arithmetic ${want[i]}`).toBeLessThanOrEqual(5));
-        expect(shards.flat().map((t) => t.id)).toEqual(all.map((t) => t.id));
+        expect(orderProblems(all, shards)).toEqual([]);
         const times = shards.map((s) => s.reduce((a, t) => a + secondsOf(project, t), 0));
         const suggestion = suggestWeights(project, all, weights.length).join(":");
         expect(
