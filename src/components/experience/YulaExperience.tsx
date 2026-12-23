@@ -309,6 +309,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   const loaderSkipRef = useRef(false);
   const journeyReturn = useRef<JourneyHistory | null>(null);
   const returnRestored = useRef(false);
+  const openedWithout3d = useRef(false);
   const skipLoader = useCallback(() => {
     loaderSkipRef.current = true;
   }, []);
@@ -389,6 +390,15 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
       setLoaderVisible(false);
       setLoaderProgress(1);
     }
+    // YL-041: PageWithout3d.tsx has already opened the linear document. Keep its answer: no card, no pin to the top.
+    if (!capture.enabled && rootRef.current?.dataset.firstView === "none") {
+      openedWithout3d.current = true;
+      setWebgl("unavailable");
+      setLoaderVisible(false);
+      setLoaderProgress(1);
+      const saved = readLinearScroll();
+      if (saved > 0 && window.scrollY === 0) window.scrollTo({ top: saved, behavior: "instant" });
+    }
     setMounted(true);
   }, [capture.enabled]);
 
@@ -410,7 +420,7 @@ export function YulaExperience({ products, copy }: YulaExperienceProps) {
   }, [capture.enabled, capture.tier, sceneHostAvailable]);
 
   useEffect(() => {
-    if (mobileStatic) return;
+    if (mobileStatic || openedWithout3d.current) return;
     const probed = probeCapabilities();
     setWebgl(probed.webgl);
     setTier(probed.tier);

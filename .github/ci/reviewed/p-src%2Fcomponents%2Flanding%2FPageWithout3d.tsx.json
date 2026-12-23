@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/landing/PageWithout3d.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "ccb2fbd99dda11227d05b89600d819b4a821aaa7f96374728604f8f47fad513f",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041 (question 26, waits for an answer): the page opens right after the first paint where 3D cannot run; not a founder or legal approval YL-041 (2026-12-23, review finding): one yes about 3D serves both checks of the scene; waits for the answer to question 26"
+}

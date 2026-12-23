@@ -26,7 +26,8 @@ const PROJECTS = [
 ];
 const MAX_OVER_MEAN = 1.25; // slowest shard may be at most 25 percent above the mean shard (measured seconds)
 
-type TestId = { id: string; file: string };
+/** `file`: where the test is written, maybe a helper. `spec`: the spec file that runs it; only given where the two can differ. */
+type TestId = { id: string; file: string; spec?: string };
 
 const weightsOf = (jobId: string): number[] => {
   const step = (jobs[jobId].steps ?? []).find((st) => st.env?.PWTEST_SHARD_WEIGHTS !== undefined);
@@ -113,23 +114,26 @@ const listTests = async (project: string, shard?: { current: number; weights: nu
   }
   const { stdout } = await run("pnpm", args, { cwd: root, env, maxBuffer: 256 * 1024 * 1024 });
   const out: TestId[] = [];
-  const visit = (suite: { specs?: { file: string; line: number; title: string; tests: unknown[] }[]; suites?: unknown[] }): void => {
-    for (const s of suite.specs ?? []) out.push({ id: `${s.file}:${s.line}:${s.title}`, file: s.file });
-    for (const child of suite.suites ?? []) visit(child as typeof suite);
+  const visit = (suite: { specs?: { file: string; line: number; title: string; tests: unknown[] }[]; suites?: unknown[] }, spec: string): void => {
+    for (const s of suite.specs ?? []) out.push({ id: `${s.file}:${s.line}:${s.title}`, file: s.file, spec });
+    for (const child of suite.suites ?? []) visit(child as typeof suite, spec);
   };
-  for (const s of (JSON.parse(stdout) as { suites: unknown[] }).suites) visit(s as Parameters<typeof visit>[0]);
+  // The outermost suite is the spec file itself.
+  for (const s of (JSON.parse(stdout) as { suites: { file: string }[] }).suites) visit(s as Parameters<typeof visit>[0], s.file);
   return out;
 };
 
 /**
  * The shards follow the full list. Inside one file the list names the tests of the file before those of its describe blocks,
  * which is not the order they are cut in, so where a cut falls inside a file only this much can be read from the lists: the
- * files come in the same order over all shards, and every shard keeps the order of the full list.
+ * spec files come in the same order over all shards, and every shard keeps the order of the full list. A test that a spec file
+ * takes from a helper belongs to the spec file.
  */
 function orderProblems(all: TestId[], shards: TestId[][]): string[] {
   const problems: string[] = [];
-  const files = shards.flat().map((t) => t.file);
-  const at = all.findIndex((t, i) => t.file !== files[i]);
+  const specOf = (t: TestId): string => t.spec ?? t.file;
+  const files = shards.flat().map(specOf);
+  const at = all.findIndex((t, i) => specOf(t) !== files[i]);
   if (at >= 0 || files.length !== all.length) problems.push(`the files are in another order from place ${at} on`);
   shards.forEach((shard, i) => {
     let next = 0;
@@ -167,6 +171,18 @@ describe("the shard checks go red both ways (YL-081d)", () => {
     expect(orderProblems(list, [list.slice(5), list.slice(0, 5)]).join("\n")).toContain("files are in another order");
     expect(orderProblems(list, [[list[1], list[0], ...list.slice(2, 5)], list.slice(5)]).join("\n")).toContain("shard 1: a.spec.ts:0:t is out of order");
     expect(orderProblems(list, [list.slice(0, 5), list.slice(6)])).not.toEqual([]);
+  });
+
+  it("the order: a cut inside a spec file that takes tests from a helper is clean, another order of spec files is red", () => {
+    const of = (spec: string, list: TestId[]): TestId[] => list.map((t) => ({ ...t, spec }));
+    const own = of("b.spec.ts", fake(3, "b.spec.ts"));
+    const helped = of("b.spec.ts", fake(3, "helper.ts"));
+    const [a, c] = [of("a.spec.ts", fake(2, "a.spec.ts")), of("c.spec.ts", fake(2, "c.spec.ts"))];
+    // The list names the first test of b.spec.ts before the ones of the helper; it is cut after them.
+    const list = [...a, ...own, ...helped, ...c];
+    expect(orderProblems(list, [[...a, own[1], ...helped], [own[0], own[2], ...c]])).toEqual([]);
+    expect(orderProblems(list, [[...a, ...c], [...own, ...helped]]).join("\n")).toContain("files are in another order");
+    expect(orderProblems(list, [[...a, ...helped, own[1]], [own[0], own[2], ...c]]).join("\n")).toContain("shard 1");
   });
 
   it("a new spec file lands in exactly one shard, whichever weights are used", () => {

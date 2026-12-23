@@ -205,4 +205,22 @@ describe("first view on the opening card", () => {
     expect(viewport().hasAttribute("inert")).toBe(true);
     expect(viewport().getAttribute("aria-hidden")).toBe("true");
   });
+
+  it.each([["", 700], ["#experience-proof", 700], ["", 0]])("opened without 3D before hydration (%j, at %i px): React keeps the page and the place", async (hash, y) => {
+    const { hydrate } = await serverPage();
+    // The probe would say yes now: the answer the visitor already sees wins.
+    ctl.webgl = true;
+    window.history.replaceState(null, "", `/${hash}`);
+    vi.stubGlobal("scrollY", y);
+    experience().dataset.firstView = "none";
+    await hydrate();
+    await flush(1_000);
+    expect(experience().dataset.firstView).toBeUndefined();
+    expect(experience().dataset.experienceFallback).toBe("true");
+    expect(host.querySelector("[data-yula-static] h1")).toBeTruthy();
+    expect(host.querySelector("[data-yula-loader]")).toBeNull();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+  });
 });

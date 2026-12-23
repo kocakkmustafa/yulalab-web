@@ -101,7 +101,9 @@ export function detectExperienceCapabilities(): ExperienceCapabilities {
     return { available: false, software: false, tier: "low" };
   }
 
-  const probe = withTemporaryWebGL2Context((context) => ({
+  // YL-041: the page's first-view script may have asked already (PageWithout3d.tsx); its yes serves both checks of the scene.
+  const asked = (window as { __yulaCan3d?: boolean }).__yulaCan3d === true;
+  const probe = asked ? { software: false } : withTemporaryWebGL2Context((context) => ({
     software: isSoftwareRenderer(context),
   }));
   if (!probe) return { available: false, software: false, tier: "low" };
