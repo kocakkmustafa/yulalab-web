@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/components/layout/FontPreload.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "696844da8f64bc5fd27963ae5f099938809db45dfd45e6a4b304ccbcc2661f45",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041b: typeface files preloaded per language from public/brand/fonts, motion code after the first view"
+}

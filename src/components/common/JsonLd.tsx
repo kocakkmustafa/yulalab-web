@@ -131,13 +131,18 @@ export function buildStructuredData(_now?: Date) {
   return { "@context": "https://schema.org", "@graph": [organization, website, ...apps] };
 }
 
-/** Emitted once from the root layout. */
+/** The text of the script; `StructuredData` puts it into every page of the site. */
+export function structuredDataText(): string {
+  return serializeJsonLd(buildStructuredData());
+}
+
+/** The same script as a server component. */
 export function JsonLd(_props: { now?: Date } = {}) {
   return (
     <script
       type="application/ld+json"
       // Static data derived from local config, with `<`, `>`, `&` escaped (serializeJsonLd).
-      dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildStructuredData()) }}
+      dangerouslySetInnerHTML={{ __html: structuredDataText() }}
     />
   );
 }

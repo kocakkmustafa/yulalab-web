@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/HomeScenes.tsx",
   "publishedSha256": null,
-  "candidateSha256": "1bdd5a7a715977e368f2aa899a386eaba30717941fe3aa97fccf30670ed66bfc",
+  "candidateSha256": "e3ad7ae35134f1a9ea40878f03bdd18d8e95ae7e638e84a07f0b0a40745faa9c",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041d (2026-12-22, founder decision of 12:34): title and main link visible from the first paint on a phone, 3D on and off; known-red marks removed, tests added; two independent reviews"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-041d (2026-12-22, founder decision of 12:34): title and main link visible from the first paint on a phone, 3D on and off; known-red marks removed, tests added; two independent reviews YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits"
 }

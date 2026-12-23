@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
+  "path": "src/app/[locale]/projects/layout.tsx",
+  "publishedSha256": null,
+  "candidateSha256": "8f8235d858d30d2e86fd1608f9c8e327f277dd00cafda66624cef89fbf83a6cf",
+  "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
+  "reason": "YL-041: page texts per section, not all of them on every page"
+}

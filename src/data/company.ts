@@ -1,5 +1,6 @@
 import type { CompanyConfig } from "@/lib/types";
 import { LEGAL_PLACES } from "@/data/legal-places";
+import { LEGAL_TEXT_DAY } from "@/data/legal-steps";
 import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { normalizeLocale } from "@/i18n/locales";
 import { text } from "@/lib/localized";
@@ -82,10 +83,13 @@ export const CONTROLLER_LINE = company.publisher.controller.includes(company.leg
   ? company.publisher.controller
   : `${company.legalName} — ${company.publisher.controller}`;
 
-/** Provider / data-controller line with the business type, as shown in the legal pages' contact sections. */
-export function providerLine(locale: string): string {
+/**
+ * Provider / data-controller line with the business type, as shown in the legal pages' contact sections. With `before`, as it
+ * stood until that day.
+ */
+export function providerLine(locale: string, before?: string): string {
   const { tr, en } = company.publisher.businessType;
   const line = `${CONTROLLER_LINE} — ${text(locale, tr, en)}`;
-  const more = PRIVACY_NOTICE_LIVE ? LEGAL_PLACES.line1?.[normalizeLocale(locale) ?? "en"] : undefined;
+  const more = PRIVACY_NOTICE_LIVE && !(before && LEGAL_TEXT_DAY && before <= LEGAL_TEXT_DAY) ? LEGAL_PLACES.line1?.[normalizeLocale(locale) ?? "en"] : undefined;
   return more ? `${line}. ${more}` : line;
 }

@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/components/landing/Scene6Trust.tsx",
   "publishedSha256": null,
-  "candidateSha256": "04b60892670df1189f762f39ab0b7e59fec4776e3cdc677be3f7760bc1db8338",
+  "candidateSha256": "f5a479d2ff3a42774e0f1fcb5f357f41ce0cbe5fd006c51f8917ed61b8652427",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-024b6 research wording"
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-024b6 research wording YL-041 (2026-12-23): what the home page carries only once, message parser off the browser files, lower script limits"
 }

@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const flags = vi.hoisted(() => ({ studio: false }));
 
 vi.mock("next/font/google", () => ({
-  Hanken_Grotesk: () => ({ variable: "font-sans-var" }),
   IBM_Plex_Mono: () => ({ variable: "font-mono-var" }),
 }));
 vi.mock("next/navigation", () => ({
@@ -21,7 +20,6 @@ vi.mock("next-intl/server", () => ({
   getMessages: async () => ({}),
   getTranslations: async ({ namespace }: { namespace: string }) => (key: string) => `${namespace}.${key}`,
 }));
-vi.mock("@/i18n/client-namespaces", () => ({ pickMessages: (m: unknown) => m }));
 vi.mock("@/server/studio-surface", () => ({ studioEnabled: () => flags.studio }));
 vi.mock("@/components/layout/MotionProvider", () => ({ MotionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/theme/ThemeProvider", () => ({ ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
@@ -31,7 +29,7 @@ vi.mock("@/components/layout/Footer", () => ({
   Footer: ({ studioEnabled }: { studioEnabled: boolean }) => <footer data-stub="footer" data-studio={String(studioEnabled)} />,
 }));
 vi.mock("@/components/layout/SiteEffects", () => ({ SiteEffects: () => null }));
-vi.mock("@/components/common/JsonLd", () => ({ JsonLd: () => null }));
+vi.mock("@/components/common/StructuredData", () => ({ StructuredData: () => null }));
 
 import LocaleLayout, { generateMetadata, generateStaticParams } from "@/app/[locale]/layout";
 import { routing } from "@/i18n/routing";
@@ -59,7 +57,7 @@ describe("locale layout", () => {
     expect(html).toContain('href="#main-content"');
     expect(html).toContain("header.skipToContent");
     expect(html).toMatch(/<main id="main-content"[^>]*><p>page body<\/p><\/main>/);
-    expect(html).toContain("font-sans-var font-mono-var");
+    expect(html).toContain("font-hanken font-mono-var");
   });
 
   it("uses rtl for Arabic only", async () => {

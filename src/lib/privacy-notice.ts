@@ -2,11 +2,16 @@ import { NOTICE_CONDITIONS, PRIVACY_NOTICE, type NoticeCondition, type NoticePar
 import { NEXT_NOTICE_VERSION, PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 import { NEXT_RECIPIENTS, PRIVACY_PERIODS } from "@/data/privacy-facts";
 import { LEGAL_STEPS, type LegalSteps } from "@/data/legal-steps";
-import type { Locale } from "@/i18n/locales";
+import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { joinSentences, languageProblems, TOKEN, tokens } from "@/lib/all-languages";
 
+/** What the opening of the home page keeps in the storage of the tab (`src/components/experience`; compared by the tests). */
+export const OPENING_KEYS = ["yula.sound.prompted.v1", "yula.linear-scroll.v1"] as const;
+/** The build flag of that opening, as the home page reads it. */
+export const openingEnabled = () => process.env.NEXT_PUBLIC_W8_EXPERIENCE === "1";
+
 /** What keeps a notice from being shown. Empty: it matches the code and is the same in every language. */
-export function privacyNoticeProblems(notice: PrivacyNotice, version: string | null): string[] {
+export function privacyNoticeProblems(notice: PrivacyNotice, version: string | null, opening = false): string[] {
   const problems: string[] = [];
   const facts: Record<string, number | string> = { ...PRIVACY_PERIODS, ...NEXT_RECIPIENTS };
   const values = notice.values as Record<string, number | string>;
@@ -42,6 +47,12 @@ export function privacyNoticeProblems(notice: PrivacyNotice, version: string | n
     });
   }
   for (const name of Object.keys(facts)) if (!used.has(name)) problems.push(`${name}: never mentioned`);
+  if (opening) {
+    const said = notice.sections.flatMap(({ paragraphs }) => paragraphs.filter(({ when }) => when === "openingOn"));
+    for (const key of OPENING_KEYS) {
+      if (!SUPPORTED_LOCALES.every((locale) => said.some(({ text }) => text[locale]?.includes(key)))) problems.push(`the opening is on: ${key} is not named in every language`);
+    }
+  }
   return problems;
 }
 
@@ -50,9 +61,10 @@ export function livePrivacyNotice(
   live = PRIVACY_NOTICE_LIVE,
   notice: PrivacyNotice | null = PRIVACY_NOTICE,
   version = NEXT_NOTICE_VERSION,
+  opening = openingEnabled(),
 ): PrivacyNotice | null {
   if (!live) return null;
-  const problems = notice ? privacyNoticeProblems(notice, version) : ["there is no text"];
+  const problems = notice ? privacyNoticeProblems(notice, version, opening) : ["there is no text"];
   if (problems.length > 0) throw new Error(`The privacy notice is on but not ready:\n${problems.join("\n")}`);
   return notice;
 }

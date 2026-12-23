@@ -106,6 +106,10 @@ for = "/portfolio-registry.json"
 Access-Control-Allow-Origin = "https://links.yulalab.com"
 Access-Control-Allow-Methods = "GET"
 Cache-Control = "public, max-age=300, must-revalidate"
+[[headers]]
+for = "/brand/fonts/*"
+[headers.values]
+Cache-Control = "public, max-age=31536000, immutable"
 ''')
         self.write_json("package.json", {"devDependencies": {"@netlify/plugin-nextjs": "5.16.10"}})
         self.write("pnpm-lock.yaml", "fixture lock\n")

@@ -25,9 +25,8 @@ type ErrorCode = "email" | "closed" | "rateLimited" | "challenge" | "uncertain" 
 
 /**
  * The text lives in the message catalogue (`accountDeletion` in messages/<locale>.json, one
- * entry per page language, delivered to this client component through
- * CLIENT_MESSAGE_PATHS; like `leadForm` the namespace comes down from the root layout to every
- * page, about 1.4-3.3 KB raw per language). The form is shown in all fourteen page
+ * entry per page language, delivered to this client component by the layout of the `delete-account`
+ * section, SEGMENT_MESSAGE_PATHS; no other page carries it, about 1.4-3.3 KB raw per language). The form is shown in all fourteen page
  * languages; the verification email exists in Turkish and English only
  * (`processLocaleFor`), so the twelve other languages also show `langNotice`: the
  * email will arrive in English.

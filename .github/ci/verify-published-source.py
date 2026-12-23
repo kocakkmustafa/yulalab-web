@@ -132,7 +132,9 @@ REVIEWED_A3_SOURCE_HASHES = {
     # YL-066 (2026-12-22, Yulalab item brief): the Studio form is checked in the page language instead of closed; nothing is sent, as before (`shasum -a 256`).
     "tests/client-forms.test.tsx": "8344657c992fd786a200caf546c937bd1a748f322fa6cdd3960640ddd4c89dc4",
     "tests/content-locale-wiring.test.tsx": "c355a79af8bbd9685069156a814841e841b5024f7474637d999472d39e0f692d",
-    "tests/experience-locale-content.test.tsx": "b36dc467ab4ccb3c0e62d6fe83c9aa50df0151f231e7a07e837ef1b65b619363",
+    # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
+    # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
+    "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
     "tests/leads-contract.test.ts": "cedd7a69bff3ffcca423de451b6e74a22069dda5367accde67280a1b768a9bf5",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
     "tests/locale-pages.test.tsx": "10589778c058a8b7cb5acf717063e9827a1ee5b60bc57bea86d72e5476c537b3",
@@ -550,10 +552,17 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # header, redirect or option changed; not a founder or legal approval (bac77de3… → 35e4b448…, `shasum -a 256`).
     # YL-079 (2026-12-22, Yulalab item brief): two keys in `env`, the switches of the visit count and the speed measurement, "1" or "0" fixed at build
     # so that the code of the question about them is left out; no header, redirect or other option changed (35e4b448… → bddedbcd…, `shasum -a 256`).
+    # YL-041b (2026-12-22, item brief YL-041): one new headers() entry, a year of immutable caching for /brand/fonts/* (the site
+    # typeface files, content hash in the name). Nothing else changed; not a founder or legal approval
+    # (35e4b448… → 8e093678…, `shasum -a 256`).
+    # YL-041 (2026-12-23): both changes joined on main (bddedbcd… → a954944d…, `shasum -a 256`); not a founder or legal approval.
+    # YL-041 (2026-12-23, night order): turbopack.resolveAlias, in the browser files only: the small formatter of our own in place of the full message parser; no header, redirect or other option changed
+    # (a954944d… → 316eac7e…, `shasum -a 256`); not a founder or legal approval.
     # YL-098 + YL-102 (2026-12-23, Yulalab item brief): the wordmark file of the 3D opening goes out as text/plain so that it is packed on the way; with the
     # opening on, its two <style> elements are allowed by fingerprint instead of every <style>. With the opening off the content security rule is the
     # same as before; not a founder or legal approval (bddedbcd… → 8eb3b76d…, `shasum -a 256`).
-    "next.config.mjs": "8eb3b76d84d572e017b6b6b2c554c60e52dce72ccabb48ce1af3e8e3a3a01a6c",
+    # YL-041 (2026-12-23): the changes of YL-041 and of YL-098 + YL-102 joined on main, both kept whole (316eac7e… and 8eb3b76d… → 50b4f0e5…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "50b4f0e567fdaa8cbb13d1907c91ea383b9ed2a25caa7a7587000fd331342c02",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -573,7 +582,14 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # an empty string unless NEXT_PUBLIC_FIELD_SPEED_ENABLED is "1", so the output is unchanged (8babf16e… → 72d74935…, `shasum -a 256`); founder approval it is NOT.
     # YL-079 (2026-12-22, Yulalab item brief): MeasurementChoice after the skip link, imported and rendered only while one of the two switches is on;
     # with both off the page is the same (72d74935… → 8b9ed3ad…, `shasum -a 256`).
-    "src/app/[locale]/layout.tsx": "8b9ed3ad181577af912ad2fdae1cc9b30e1dab779aece3a131d0c26926ed66b0",
+    # YL-041b (2026-12-22, item brief YL-041): Hanken_Grotesk of next/font gives way to the class font-hanken and <FontPreload>, which preloads the files of the page's language
+    # (72d74935… → 5a2f0d8b…, `shasum -a 256`); founder approval it is NOT.
+    # YL-041 (2026-12-22, item brief YL-041): the root layout hands the browser only SHELL_MESSAGE_PATHS; sections add their own texts
+    # (5a2f0d8b… → 0e070aac…, `shasum -a 256`); founder approval it is NOT.
+    # YL-041 (2026-12-23): both changes joined on main (8b9ed3ad… → e7f8ada3…, `shasum -a 256`); not a founder or legal approval.
+    # YL-041 (2026-12-23, night order): <StructuredData> in place of <JsonLd>: the same script in the HTML, no second copy in the page data
+    # (e7f8ada3… → e546a43b…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/[locale]/layout.tsx": "e546a43bebf98b55a1718efd45a68f9ea4be6794241949223c5bccc14d9af383",
     # WEB-180-F (2026-12-13, Orchestration bileti YENİ-16 F): ISR kaldirildi; `revalidate` export'u ve {lapsed} maddesi silindi (3ddace18… → c720713e…, `shasum -a 256`).
     # YL-029b (2026-12-22, Yulalab item brief): the two count formats now call formatNumber() from src/lib/locale-format.ts instead of new Intl.NumberFormat(locale) (same output) (c720713e… → 49cb197e…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (49cb197e… → 60cbaf6f…, `shasum -a 256`); founder approval it is NOT.
@@ -581,7 +597,8 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-073 (2026-12-22, Yulalab item brief): the page can show an approved next notice; the switch (src/data/privacy-notice-switch.ts) is off and the
     # rendered page is unchanged in all 14 languages, form open and closed (356476b4… → 8f5a3b3d…, `shasum -a 256`); founder approval it is NOT.
     # YL-038b (2026-12-23, Yulalab item brief): generateMetadata hands its title and description to withShareCard() (src/lib/share-card.ts), so a shared link shows them; text on the page unchanged (8f5a3b3d… → 85cb4972…, `shasum -a 256`); founder approval it is NOT.
-    "src/app/[locale]/privacy/page.tsx": "85cb49728ce7039589dae4b11a4201c5d7b94b9adfb0780dea59f36d3a798de1",
+    # YL-073 (2026-12-23, Yulalab item brief): the switched-off notice also gets the state of the home page's opening (openingEnabled()); rendered page unchanged in all 14 languages (85cb4972… → 37a59751…, `shasum -a 256`); founder approval it is NOT.
+    "src/app/[locale]/privacy/page.tsx": "37a597517cd99de5d7801c3e5826b0cbd1eb760f937d77174191c88cc3f045dd",
     # WEB-200 (2026-12-15): 404 OG/twitter adresi 308 yerine dogrudan statik PNG (a9d32171… → 0f75bf2a…, `shasum -a 256`). Yulalab Orchestration karari (WEB-200); bagimsiz inceleme bekliyor; kurucu ya da hukuk onayi DEGILDIR.
     # WEB-226 (2026-12-16): 404 OG karti bilerek Turkce kalir; yalniz gerekce yorum satiri eklendi (0f75bf2a… → c5c91bd2…, `shasum -a 256`). Yulalab Orchestration karari (WEB-226).
     "src/app/global-not-found.tsx": "c5c91bd2add418ff1d96b3bf0e6d5ead8ea93f98aa4d25c50784bb7e4ac1a682",
@@ -591,7 +608,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # WEB-008 (2026-12-16, Yulalab Orchestration emri lcp-v3, inceleme H1/L1): yedek yuz unicode-range + size-adjust 99.98% ve Arial "Glyph Fallback" yuzu (67add465… → 1ebc8731…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # WEB-008 (2026-12-16, Yulalab Orchestration fix round lcp-v4, inceleme L-A): yedek yuzun unicode-range'i Plex Mono woff2 cmap'lerinin gercek 836 kod noktasina daraltildi (1ebc8731… → 4e5b190a…, `shasum -a 256`); kurucu onayi DEGILDIR.
     # WEB-253 (2026-12-16, Yulalab Orchestration emri WEB-253 d): yalniz yorum, 43 kod noktasinin yigin sonundaki `monospace`a dusmesi bilincli fark diye yazildi; kural degismedi (4e5b190a… → 05c32ef0…, `shasum -a 256`); kurucu onayi DEGILDIR.
-    "src/app/globals.css": "05c32ef0c0000c6eafa4c060bad1411afd4922ff1a241d9d503b6b404d5a6405",
+    # YL-041b (2026-12-22, item brief YL-041): the same Hanken Grotesk faces next/font emitted, now with files from public/brand/fonts, and the class font-hanken; no other rule changed
+    # (05c32ef0… → c43a8350…, `shasum -a 256`); founder approval it is NOT.
+    # YL-041 (2026-12-23, night order): names (@utility home-...) for lists of utilities the home scenes repeat; same declarations, no other rule changed
+    # (c43a8350… → dfcb2a9a…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/globals.css": "dfcb2a9a4f6691d7a657f2c0085ef3112f631de101ed6530052614e37706724e",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",
@@ -633,9 +654,13 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-027 (2026-12-22): English as last choice on linked pages (96364014… -> c359961f…, `shasum -a 256`); not a founder approval.
     "src/middleware.ts": "c359961f3be5577c8fae562370aae23c6dfcc9c44fcd53a36960ac24d40de612",
     "tailwind.config.ts": "786bf138ffbde52a6b3c184095716a0cb086cac7675529a6abbd15890f7d5eba",
-    "tests/content-locale-wiring.test.tsx": "a69253a8e4d7f1d9164a748778dd6b6466a487e7913392d2b00113e5816913bf",
+    # YL-041 (2026-12-23): the source of a claim is expected in the page data only when it is a public address, else empty; every other check as before
+    # (a69253a8… → cafdea67…, `shasum -a 256`); not a founder approval.
+    "tests/content-locale-wiring.test.tsx": "cafdea67c2eb8e75dcec8de86496046d8689eb05d80a1e993a91e6f7f3ad1676",
     "tests/data-request-verification-page.test.tsx": "5bd26431e0d9d361e421161029c11df24cdafa9339620d66d37ad8d876d56bc3",
-    "tests/experience-locale-content.test.tsx": "b36dc467ab4ccb3c0e62d6fe83c9aa50df0151f231e7a07e837ef1b65b619363",
+    # YL-041 (2026-12-23, night order): the hidden path is read from the register, because the page data no longer carries it; same checks
+    # (b36dc467… → 20234a92…, `shasum -a 256`); not a founder approval.
+    "tests/experience-locale-content.test.tsx": "20234a9225832411abaeedca67be6eeaee55da4f9c305516b79752b6e1f4b7f1",
     # YL-066 (2026-12-22, Yulalab item brief): the forms open in all 14 page languages (`shasum -a 256`).
     "tests/locale-contract.test.ts": "47a8224ab9920a4d4b7836df0e608db8e8e3562cadff07ef5b0bb081968f370c",
     # YL-066 (2026-12-22, Yulalab item brief): form in 14 languages with the switch on, today's pages with it off (`shasum -a 256`).
