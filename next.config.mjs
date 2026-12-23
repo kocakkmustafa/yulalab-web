@@ -178,7 +178,7 @@ const nextConfig = {
   },
   experimental: {
     globalNotFound: true,
-    optimizePackageImports: ["lucide-react", "framer-motion"],
+    optimizePackageImports: ["lucide-react"],
     // YL-041: fewer, larger script files. A page asked for 10 to 12, half of them 1 to 5 KB, and on a slow phone line each
     // costs a round trip of its own. Bytes of minified code before compression; the default is 20000. The price is that
     // two pages can carry the same small part twice. scripts/quality/js-budget.mjs limits both: files per page and total.

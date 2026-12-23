@@ -53,6 +53,8 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_TR` | site | secret | there | stored mail text, while our own texts are off |
 | `SENDGRID_TEMPLATE_DATA_REQUEST_VERIFICATION_EN` | site | secret | there | stored mail text, while our own texts are off |
 | `SENDGRID_TEMPLATE_LEAD_INTERNAL_ROUTE_TR` | site | secret | there | stored text of the note to ourselves |
+| `MAIL_GOOGLE_KEY` | site | secret | either | sends the mail while the switch says Google: the key file of the service account; then `there`, and the four SendGrid rows above `either` ([`mail-google.md`](mail-google.md)) |
+| `MAIL_GOOGLE_USER` | site | secret | either | the user in whose name Google sends |
 | `ATTRIBUTION_SECRET` | site | secret | either | only needed once the visit count is on |
 | `MAIL_QUOTA_HOUR` | site | secret | missing | number of the mail limits, which are off |
 | `MAIL_QUOTA_DAY` | site | secret | missing | number of the mail limits, which are off |

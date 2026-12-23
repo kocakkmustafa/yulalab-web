@@ -59,7 +59,7 @@ after its date, up to a day later, and a missed run adds a day. With daily runs 
 | Netlify (host) | every request with IP address and browser name; runs our server code | `netlify.toml`, `netlify/functions/` | company in San Francisco, USA; says data may be stored outside the country of collection ([privacy](https://www.netlify.com/privacy/)) |
 | Provider of the database | the records above | not named | not known from the code |
 | Twilio SendGrid | verification mail: address, kind of request, link, queue number. Notes to ourselves: reference number, internal label, topic or a count, never name, address or message. Opening and clicks are not tracked | `src/server/mail-sendgrid.ts` | "Twilio stores all Email Activity data in the United States" ([source](https://www.twilio.com/docs/sendgrid/ui/analytics-and-reporting/email-activity-feed.md)) |
-| Google Workspace | mail that a person writes to our addresses, and the notes to ourselves | addresses in `src/server/mail-identity.ts`; that the mailbox is there is not visible in the code | any country where Google or its subprocessors have facilities ([terms](https://cloud.google.com/terms/data-processing-addendum)) |
+| Google Workspace | mail that a person writes to our addresses, and the notes to ourselves. As the sender ([`mail-google.md`](mail-google.md), switched off) in place of SendGrid: verification mail with address and link, without the queue number; a copy of every mail stays there | addresses in `src/server/mail-identity.ts`; that the mailbox is there is not visible in the code | any country where Google or its subprocessors have facilities ([terms](https://cloud.google.com/terms/data-processing-addendum)) |
 | Supabase | on the Motion consent page: IP address, code, decision | `src/data/motion-consent-config.ts` | the region chosen for the project; not visible in the code |
 | Provider of the private target | encrypted backup file | not named (`db-backup.yml` reads the address from a secret) | not known from the code |
 
@@ -92,6 +92,7 @@ One switch, `PRIVACY_NOTICE_LIVE` in `src/data/privacy-notice-switch.ts` (off), 
 | File | Holds |
 |---|---|
 | `src/data/privacy-notice-text.json` | the site privacy notice in 14 languages, and the values it was written for |
+| `src/data/mail-sender-google.json` | what these texts say in place of it when Google sends the mails (`mail-provider-switch.ts`) |
 | `src/data/legal-text.json` | paragraphs of the terms and of the app privacy and deletion pages in 14 languages, and the notes of what changed |
 | `src/data/privacy-facts.ts` | `PUBLISHED_RECIPIENTS` with the switch off, `NEXT_RECIPIENTS` with it on |
 | `src/data/legal-wording.json` | names and forms of address in published texts that are otherwise unchanged, as pairs per page and language |

@@ -77,9 +77,9 @@ compile without its text.
 | one of the 14 | that language | process language |
 
 The page language is stored with the request (`data_requests.display_locale`, migration `0019`). `resolveRecipient` in
-`mail.ts` reads it and `MailMessage.displayLocale` hands it to `siteText` in `mail-sendgrid.ts`. The field is required: a
+`mail.ts` reads it and `MailMessage.displayLocale` hands it to `ownText` in `mail-content.ts`. The field is required: a
 place that forgets it does not compile. Mail to our own inbox has `null`. `locale` and `verificationUrl` stay in the process
-language; the renderer moves the link to the language of the mail. The page language is not part of `dynamicTemplateData`:
+language; the renderer moves the link to the language of the mail. The page language is not part of `mailValues`:
 with the switch off the provider gets the same request as before.
 
 Before `0019` is applied the column reads as empty and every mail leaves in the process language. The mail role needs the
@@ -93,7 +93,7 @@ Tests from the stored row to the request body, switch on and off, with and witho
 
 `accountDeletion.langNotice` (`messages/*.json`) says the mail comes only in Turkish and English. It becomes false in all
 14 languages when the switch is on: then no language needs
-such a notice. Remove it then, not before.
+such a notice. Remove it then, not before. With Google as the sender ([`mail-google.md`](mail-google.md)) our own texts always go, and the form leaves the notice out by itself.
 
 The only number in the text is the lifetime of the link; a test compares it with `src/lib/locale-format.ts` (spaces aside)
 and refuses every other digit.

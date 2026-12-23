@@ -1,3 +1,4 @@
+import { MAIL_PROVIDER, type MailProvider } from "@/data/mail-provider-switch";
 import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
 
 /**
@@ -38,10 +39,13 @@ export const PRIVACY_PERIODS = {
 
 type Recipient = "host" | "mailSender" | "mailbox" | "consentService" | "backup" | "database";
 
+/** The service of the sender that the switch chooses (YL-094), so that a page and the sender always agree. */
+export const MAIL_SENDER_NAMES: Readonly<Record<MailProvider, string>> = { sendgrid: "Twilio SendGrid", google: "Google Workspace" };
+
 /** With the switch off. `null`: the code does not name this recipient. */
 export const PUBLISHED_RECIPIENTS: Readonly<Record<Recipient, string | null>> = {
   host: "Netlify",
-  mailSender: "Twilio SendGrid",
+  mailSender: MAIL_SENDER_NAMES[MAIL_PROVIDER],
   mailbox: "Google Workspace",
   consentService: "Supabase",
   backup: null,
@@ -51,7 +55,7 @@ export const PUBLISHED_RECIPIENTS: Readonly<Record<Recipient, string | null>> = 
 /** With the switch on: what the next notice names. */
 export const NEXT_RECIPIENTS: Readonly<Record<Recipient, string>> = {
   host: "Cloudflare",
-  mailSender: "Twilio SendGrid",
+  mailSender: MAIL_SENDER_NAMES[MAIL_PROVIDER],
   mailbox: "Google Workspace",
   consentService: "Supabase",
   backup: "Cloudflare",
