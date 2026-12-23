@@ -13,11 +13,13 @@ import { requireTestDatabaseUrl } from "./helpers/attribution-db";
 const VISITORS = 4;
 /** In turn, not by chance: the first four turns alone meet a support and a legal page, however slow the computer is. */
 const WAY = ["/", "/support", "/privacy", "/contact"];
+/** Times the scenario's own pace. All forms share one connection and wait 5 s for it at most: a slow runner must keep up. */
+const FASTER: Record<string, number> = { "mail-503": 3, "quota-day": 2 };
 
 async function walk(id: string, sender: Sender, built = sender, holdSeconds = 6) {
   const whole = SCENARIOS.find((one) => one.id === id)!;
   const scenario = {
-    ...whole, writes: whole.writes!.map((plan) => ({ ...plan, perSecond: plan.perSecond * 5 })),
+    ...whole, writes: whole.writes!.map((plan) => ({ ...plan, perSecond: plan.perSecond * FASTER[id] })),
     visitors: { stages: [{ sessions: VISITORS, rampSeconds: 0.5, holdSeconds }], quietSeconds: 0, shares: { page: VISITORS, read: 0, write: 0 } },
   };
   const { raw, verdict } = await runScenario(scenario, {

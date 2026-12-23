@@ -358,7 +358,8 @@ export function traffic(day: Day, count: number, perSecond: number) {
 export async function someoneAccepted({ sent }: { sent: readonly { word: string }[] }, into: Notes) {
   const from = performance.now();
   while (!sent.some(({ word }) => word === "accepted") && performance.now() < from + 15_000) await wait(20);
-  into.lines.push(`The change waited ${Math.round(performance.now() - from)} ms longer for the first accepted form.`);
+  const waited = Math.round(performance.now() - from);
+  into.lines.push(sent.some(({ word }) => word === "accepted") ? `The change waited ${waited} ms longer for the first accepted form.` : `No form was accepted in ${waited} ms before the change.`);
 }
 /** The mail timer in fast motion, so that mails are on their way while the forms close. */
 export function mailTimer(day: Day) {

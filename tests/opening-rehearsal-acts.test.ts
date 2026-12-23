@@ -9,7 +9,7 @@ import { requireTestDatabaseUrl } from "./helpers/attribution-db";
  * YL-080: the acts of the opening rehearsal that need no page, against the real route handlers with every migration. The
  * build, the browser and the 42 paths are walked by opening-rehearsal.yml.
  *
- * YL-110: with Google, the sender of the day, and in the act "other-sender" with SendGrid too: the mails change over and
+ * YL-110: with Google, the sender chosen for the opening (`mail-provider-switch.ts` may still name the other one), and in the act "other-sender" with SendGrid too: the mails change over and
  * back. Every act with SendGrid from the start is walked by opening-rehearsal.yml, `sender` = `sendgrid`: twice the whole
  * set was four minutes of every pull request.
  */

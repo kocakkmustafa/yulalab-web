@@ -78,6 +78,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     lag.enable();
     let lowest = before.freePercent;
     let faultOn = false;
+    let mailRests = false;
     let judged = 0;
     let ticks = 0;
     const queue = { longest: 0, oldestSeconds: 0 };
@@ -90,7 +91,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
         lowest = Math.min(lowest, free);
         if (free < MIN_FREE_PERCENT) stop(`free memory ${free} %`);
       }
-      if (ticks % mailEverySeconds === 0 && scenario.writes) {
+      if (ticks % mailEverySeconds === 0 && scenario.writes && !mailRests) {
         mailRun = Promise.all([driver.send("mail-run", "/api/mail", MAIL_RUN), readQueue(database.admin)]).then(([, now]) => {
           queue.longest = Math.max(queue.longest, now.waiting);
           if (now.waiting) queue.oldestSeconds = Math.max(queue.oldestSeconds, Math.round(now.oldestSeconds));
@@ -118,6 +119,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
     await work;
     let openInFault: string[] = [];
     if (scenario.fault) {
+      mailRests = true; // A run that began now could leave a mail open after the count below.
       await mailRun; // One on its way still belongs to the fault.
       await wait(1_200); // The site's last times of the database arrive once a second.
       const rows = await readRows(database.admin);
@@ -129,7 +131,7 @@ export async function runScenario(scenario: Scenario, { scale = 1, read = machin
         attemptsSpent: await attemptsSpent(database.admin),
       };
       await setFault(scenario.fault, false, controls);
-      faultOn = false;
+      faultOn = mailRests = false;
       judged = driver.samples.length;
     }
     if (scenario.sendAgain) for (let round = 0; round < 2 && driver.openSubmissions() && raw.stopped === null; round += 1) await driver.sendAgain();
