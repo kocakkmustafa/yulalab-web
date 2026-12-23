@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkCandidate } from "../scripts/ops/cut-over-check.mjs";
-import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readReceipts, readSwitches, reasonsLeftBehind, verdict } from "../scripts/ops/last-reading.mjs";
+import { ASK, codeSwitches, CONDITIONS, GATES, jobNames, mergedHead, onlyTableSince, readAcceptance, readExceptions, readGates, readItems, readKey, readReceipts, readSwitches, reasonsLeftBehind, verdict } from "../scripts/ops/last-reading.mjs";
 
 /* YL-084: the reading list says "ok" only for what it was shown and found good. Not given is "NOT READ", everything else is open. */
 
@@ -56,26 +56,80 @@ describe("gates", () => {
     for (const required of [undefined, []]) expect(states(read([job()], { required }))).toEqual(["ok", "NOT READ"]);
   });
 
-  it("knows every job and shard of the two workflows, and leaves out what only a pull request starts", () => {
+  const LONG = "Production mode work: lint, typecheck, Next build, raw audit (unit tests run in the job `unit`, e2e in production-e2e shards)";
+  const CUT = "Production mode work: lint, typecheck, Next build, raw audit (unit tests run in the job `unit`, e..."; // GitHub's answer, 2026-12-23
+  it("a name GitHub cut counts for the one job of the workflow that begins that way", () => {
+    const at = (names: string[], got: string, workflow = "CI") => states(readGates(names.map((name) => ({ workflow, name, blocks: true })), { commit: C, required: ["x"], runs: [{ id: 5, workflow, commit: C, status: "completed" }], jobs: [job({ workflow, name: got })] }, C)).slice(0, names.length);
+    expect(jobNames(readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8")).map((j) => j.name)).toContain(LONG);
+    expect(at([LONG, "other"], CUT)).toEqual(["ok", "OPEN"]);
+    expect(at([LONG, `${LONG} two`], CUT)).toEqual(["OPEN", "OPEN"]); // two begin that way
+    expect(at([LONG], CUT.slice(0, -3))).toEqual(["OPEN"]); // cut, but does not say so
+    expect(at([LONG], CUT.replace("raw", "new"))).toEqual(["OPEN"]);
+    expect(at([LONG], "Production...")).toEqual(["OPEN"]); // GitHub cuts at 100, not here
+    expect(at(["build"], "...")).toEqual(["OPEN"]);
+  });
+
+  it("the check of the pull request is read at the head that was merged, never left out", () => {
+    const [H, name] = ["d".repeat(40), "Deploy kapısı ([skip netlify] ya da release:)"];
+    const gate = jobNames(readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8")).filter((j) => j.onPullRequest);
+    expect(gate.map((j) => j.name)).toEqual([name]);
+    const runs = [{ id: 5, workflow: "CI", commit: C, status: "completed" }, { id: 4, workflow: "CI", commit: H, status: "completed" }];
+    const onMain = job({ name, conclusion: "skipped" });
+    const at = (jobs: unknown[], merged: string | null = H, more = {}) => readGates(gate, { commit: C, required: [name], runs, jobs, ...more }, C, merged);
+    const good = at([onMain, job({ name, run: 4, commit: H })]);
+    expect(states(good)).toEqual(["ok", "ok"]);
+    expect(good[0].text).toBe(`CI › ${name} (runs only on a pull request; read at the merged head dddddddd): success in attempt 1 of run 4`);
+    expect(states(at([onMain, job({ name, run: 4, commit: H, conclusion: "failure" })]))[0]).toBe("OPEN");
+    expect(states(at([onMain]))[0]).toBe("OPEN");
+    expect(states(at([onMain], H, { runs: runs.slice(0, 1) }))[0]).toBe("NOT READ");
+    // On main without a merge nobody showed it; at the head of a pull request its own run does.
+    expect(states(at([onMain], null))[0]).toBe("OPEN");
+    expect(states(at([job({ name })], null))[0]).toBe("ok");
+    // A green run at the merged head answers for nothing but this check.
+    expect(states(readGates(expected, { commit: C, required: ["build"], runs, jobs: [job({ run: 4, commit: H })] }, C, H))[0]).toBe("OPEN");
+  });
+
+  it("the merged head is the second parent of a merge on main, and nothing else", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "yula-merged-"));
+    try {
+      const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, encoding: "utf8" }).stdout.trim();
+      const commit = (m: string) => (git("commit", "-q", "--allow-empty", "-m", m), git("rev-parse", "HEAD"));
+      git("init", "-q", "-b", "main");
+      const first = commit("one");
+      git("switch", "-q", "-c", "work");
+      const head = commit("work");
+      git("switch", "-q", "main");
+      commit("two");
+      git("merge", "-q", "--no-ff", "-m", "merge", "work");
+      const merge = git("rev-parse", "HEAD");
+      expect(mergedHead(dir, merge)).toBe(null); // not known as main
+      git("update-ref", "refs/remotes/origin/main", merge);
+      expect([merge, first, head, C].map((c) => mergedHead(dir, c))).toEqual([head, null, null, null]);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it("knows every job and shard of the two workflows, and which of them only a pull request starts", () => {
     const names = GATES.flatMap((f) => jobNames(readFileSync(path.join(root, ".github/workflows", f), "utf8"))).map((j) => j.name);
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual(expect.arrayContaining(["lint, typecheck, unit, Next build, localhost e2e, raw audit", "Production-mode localhost e2e shard 4/4", "Clean output first", "Clean output second", "The two outputs are the same"]));
     expect(names.join("\n")).not.toContain("${{");
-    // Every job of ci.yml is expected but the one that reads the title of a pull request.
-    const only = (text: string) => jobNames(`name: W\njobs:\n  a:\n    if: ${text}\n`).length;
+    // Every job of ci.yml runs on both events but the one that reads the title of a pull request; no step asks for the event.
+    for (const f of GATES) expect(readFileSync(path.join(root, ".github/workflows", f), "utf8").match(/github\.event_name|github\.ref\b/g) ?? []).toHaveLength(f === "ci.yml" ? 1 : 0);
+    const only = (text: string) => jobNames(`name: W\njobs:\n  a:\n    if: ${text}\n`).filter((j) => !j.onPullRequest).length;
     expect(only("github.event_name == 'pull_request' || github.event_name == 'push'")).toBe(1);
     expect(only("${{ github.event_name == 'pull_request' }}")).toBe(0);
     expect(only("github.event_name == 'pull_request' && x || y")).toBe(1);
     const ci = readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8");
     const ids = [...ci.slice(ci.indexOf("\njobs:")).matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
-    const lost = ids.filter((id) => !jobNames(ci).some((j) => (j as { id?: string }).id === id));
+    const found = (pr: boolean) => ids.filter((id) => jobNames(ci).some((j) => j.id === id && j.onPullRequest === pr));
     expect(ids.length).toBeGreaterThan(10);
-    expect(lost).toEqual(["deploy-gate"]);
+    expect(found(true)).toEqual(["deploy-gate"]);
+    expect(found(false)).toEqual(ids.filter((id) => id !== "deploy-gate"));
     const made = jobNames(`name: W\njobs:\n  a:\n    strategy: { matrix: { n: [1, 2] } }\n  b:\n    name: B \${{ matrix.x }}\n    strategy: { matrix: { include: [{ x: p }, { x: q }] } }\n  c:\n    if: github.event_name == 'pull_request'\n  d:\n    continue-on-error: true\n`);
     const matrix = (text: string) => jobNames(`name: W\njobs:\n  a:\n    strategy: { matrix: ${text} }\n`).length;
     expect(matrix("{ n: [1, 2], include: [{ n: 1, x: y }, { z: 1 }] }")).toBe(2);
     for (const text of ["{ n: [1], include: [{ n: 2 }] }", "{ n: [1, 2], exclude: [{ n: 2 }] }"]) expect(() => matrix(text), text).toThrow(/not known here/);
-    expect(made.map((j) => [j.name, j.blocks])).toEqual([["a (1)", true], ["a (2)", true], ["B p", true], ["B q", true], ["d", false]]);
+    expect(made.map((j) => [j.name, j.blocks])).toEqual([["a (1)", true], ["a (2)", true], ["B p", true], ["B q", true], ["c", true], ["d", false]]);
   });
 });
 
@@ -217,7 +271,9 @@ describe("the answer", () => {
   it("the command asks GitHub nothing itself: it prints what to run, about one commit", () => {
     const run = (...args: string[]) => spawnSync(process.execPath, [path.join(root, "scripts/ops/last-reading.mjs"), ...args], { encoding: "utf8" });
     expect(run("ask", C)).toMatchObject({ status: 0, stdout: `${ASK(C)}\n` });
-    expect(ASK(C)).not.toMatch(/--method|-X |POST|PUT|DELETE/);
+    // A merge is asked for together with the head it merged.
+    expect(ASK(C, "d".repeat(40))).toContain(`for sha in ${C} ${"d".repeat(40)}; do`);
+    expect(ASK(C, "d".repeat(40))).not.toMatch(/--method|-X |POST|PUT|DELETE/);
     for (const args of [[], ["read"], ["read", "main"], ["ask", C, "x"], ["read", C, "--github", "/none"], ["read", C, "--green"]]) expect(run(...args).status, args.join(" ")).toBe(2);
     expect(readFileSync(path.join(root, "scripts/ops/last-reading.mjs"), "utf8")).not.toMatch(/fetch\(|https?:\/\/|execFileSync\("gh"/);
   }, 60_000);
