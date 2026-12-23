@@ -96,7 +96,7 @@ State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green 
 | LifeOS 30-day AI record sentence | same day as automatic deletion | waits for founder: LifeOS final text and publish day (WEB-258) |
 | Ostinato legal text corrections | 36 corrections | open: WEB-115 (queue), WEB-026 |
 | Universal-link files for LifeOS | on `links.yulalab.com` | waits for founder: LifeOS Play fingerprint (WEB-174, links#13) |
-| Legal accuracy sign-off | founder or counsel | not verified |
+| Legal accuracy sign-off | founder | not verified |
 
 ## 10. Release
 | Row | Threshold | Status |
