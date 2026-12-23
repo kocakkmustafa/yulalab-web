@@ -23,7 +23,8 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# YL-098: same rule and reason as in next.config.mjs (this kind is packed on the way, raw bytes are not).
+# YL-098: same rule and reason as in next.config.mjs (raw bytes are not packed on the way; that this kind
+# is packed here too is expected and read after the first release with the 3D opening).
 [[headers]]
   for = "/experience/yula-wordmark-sdf.bin"
   [headers.values]

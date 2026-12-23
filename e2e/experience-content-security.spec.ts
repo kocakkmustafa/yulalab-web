@@ -10,6 +10,15 @@ const gutter = () => getComputedStyle(document.documentElement).scrollbarGutter;
 
 test.describe("start style of the 3D home page", () => {
   test("the start style works when the server sends the page, and when the browser adds it after a move", async ({ page }) => {
+    // With only software WebGL the linear page takes over at once and the style is gone before anybody can see it;
+    // the renderer's name is replaced, so the opening card stays as on a real computer (experience-first-view.spec.ts).
+    await page.addInitScript(() => {
+      const original = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+        const value = original.call(this, name);
+        return typeof value === "string" && /swiftshader|llvmpipe|software/i.test(value) ? "Test GPU" : value;
+      };
+    });
     const stopped = await watchPolicy(page);
     // The scripts wait, so the page stays as the server sent it.
     let release = () => {};
@@ -23,7 +32,7 @@ test.describe("start style of the 3D home page", () => {
 
     await page.goto("/en/privacy");
     expect(await page.evaluate(gutter)).toBe("auto");
-    // The style lives only until the scene or the linear page has taken over: catch it the moment it is added.
+    // The style lives only while the opening card is up: note what the browser made of it as soon as it is there.
     await page.evaluate(() => {
       new MutationObserver(() => {
         const style = document.querySelector<HTMLStyleElement>("[data-yula-experience] > style");

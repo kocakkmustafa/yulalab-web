@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { createRequire } from "node:module";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { brotliCompressSync, constants } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { serviceMediaPaths } from "@/components/experience/useShowcaseTextures";
+import { presentationImageUrl, serviceMediaPaths } from "@/components/experience/useShowcaseTextures";
+import { buildImageVariants, variantPath } from "../scripts/build/image-variants.mjs";
+import { READY_WIDTHS } from "../scripts/cloudflare-answer-rules.mjs";
 import { buildHeadersFile, loadConfig } from "../scripts/cloudflare-static-config.mjs";
 import { cloudflareHeaders } from "./helpers/cloudflare-headers-model";
 
@@ -17,10 +19,6 @@ import { cloudflareHeaders } from "./helpers/cloudflare-headers-model";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const PUBLIC = path.join(ROOT, "public");
 const KB = 1024;
-const requireNext = createRequire(createRequire(import.meta.url).resolve("next/package.json"));
-const sharp = requireNext("sharp") as (f: string) => {
-  resize(o: object): { webp(o: object): { toBuffer(): Promise<Buffer> } };
-};
 
 const LIMITS: Record<string, { disk: number; sent: number }> = {
   "yula-wordmark-sdf.bin": { disk: 3_276_800, sent: 72 * KB }, // 2560 x 1280, one byte each; packed on the way
@@ -54,7 +52,7 @@ describe("files of the scene", () => {
     expect(isPacked ? packed(bytes) : bytes.length).toBeLessThanOrEqual(sent);
   });
 
-  it("the wordmark goes out as a kind both providers pack, and no other file changes its kind", () => {
+  it("the wordmark goes out as a kind that is packed on the way, on both providers, and no other file changes its kind", () => {
     expect(sentAs(WORDMARK)["content-type"]).toBe("text/plain");
     expect(netlify.get(WORDMARK)).toContain('Content-Type = "text/plain"');
     const renamed = headers.filter((rule: { headers: { key: string }[] }) => rule.headers.some((h) => h.key.toLowerCase() === "content-type"));
@@ -99,10 +97,23 @@ describe("product pictures the scene loads", () => {
     const icons = readdirSync(path.join(PUBLIC, "projects")).map((slug) => path.join(PUBLIC, "projects", slug, "icon.png"))
       .filter((file) => statSync(file, { throwIfNoEntry: false }));
     expect(icons.length).toBeGreaterThanOrEqual(7);
-    for (const file of icons) {
-      // As scripts/build/image-variants.mjs writes it.
-      const small = await sharp(file).resize({ width: 640, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
-      expect(small.length, path.relative(PUBLIC, file)).toBeLessThanOrEqual(60 * KB);
+    // Written by the step of `pnpm build` itself, and looked up as the Cloudflare wrapper does.
+    const dir = mkdtempSync(path.join(tmpdir(), "yl098-icons-"));
+    try {
+      for (const file of icons) {
+        const copy = path.join(dir, path.relative(PUBLIC, file));
+        mkdirSync(path.dirname(copy), { recursive: true });
+        copyFileSync(file, copy);
+      }
+      await buildImageVariants({ publicDir: dir });
+      for (const file of icons) {
+        const address = `/${path.relative(PUBLIC, file)}`;
+        const asked = new URL(presentationImageUrl(address), "https://yulalab.com").searchParams.get("w")!;
+        const width = (READY_WIDTHS as Record<string, number>)[asked];
+        expect(statSync(path.join(dir, variantPath(address, width))).size, address).toBeLessThanOrEqual(60 * KB);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 60_000);
 });

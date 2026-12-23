@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { imageConfigDefault } from "next/dist/shared/lib/image-config";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { presentationImageUrl } from "@/components/experience/useShowcaseTextures";
 import { LADDER } from "../scripts/build/image-variants.mjs";
 import { applyAnswerRules, LANGUAGE_MATCHER, READY_WIDTHS, withAnswerRules, WRAPPED_WORKER } from "../scripts/cloudflare-answer-rules.mjs";
 import { loadConfig, siteWideHeaders, wrapWorker } from "../scripts/cloudflare-static-config.mjs";
@@ -123,7 +124,7 @@ describe("requests the generated Worker never sees", () => {
 });
 
 describe("ready pictures instead of the original (YL-098)", () => {
-  const ICON = "/_next/image?url=%2Fprojects%2Flifeos%2Ficon.png&w=640&q=75";
+  const ICON = presentationImageUrl("/projects/lifeos/icon.png"); // the address the scene itself asks for
   const files = new Map([["/_img/projects/lifeos/icon-640w.webp", "small"], ["/_img/projects/lifeos/icon-828w.webp", "wider"]]);
   const ask = async (url: string, init: RequestInit = {}) => {
     const ASSETS = {

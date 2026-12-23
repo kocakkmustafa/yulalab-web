@@ -63,4 +63,13 @@ describe("the mouse effect and the journey", () => {
     expect(fluidShared.texture).toBeNull();
     await m.unmount();
   });
+
+  it("never runs for a person who asked for less motion", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)", addEventListener() {}, removeEventListener() {} }));
+    const m = await mountR3f(world(0));
+    await m.frames(1);
+    expect(fluidShared.texture).toBeNull();
+    await m.unmount();
+    vi.unstubAllGlobals();
+  });
 });
