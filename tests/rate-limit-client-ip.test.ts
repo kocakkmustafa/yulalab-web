@@ -142,7 +142,7 @@ describe("routes key the limiter on clientIp", () => {
     expect(keys).toEqual(["ip:203.0.113.7"]);
   });
 
-  it("events: no valid IP falls back to the session key", async () => {
+  it("events: no valid IP means one shared bucket, never the session the caller chose", async () => {
     const { POST } = await import("@/app/api/events/route");
     await POST(
       new Request(`${ORIGIN}/api/events`, {
@@ -151,7 +151,7 @@ describe("routes key the limiter on clientIp", () => {
         body: eventBody,
       }),
     );
-    expect(keys).toEqual([`session:${SESSION}`]);
+    expect(keys).toEqual(["event:unknown"]);
   });
 
   it("leads: lead:<ip> from the Netlify header, lead:unknown without one", async () => {

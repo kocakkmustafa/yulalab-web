@@ -778,7 +778,11 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-106 (2026-12-23, Yulalab item brief): the footer's entrance moves its content inside a box that stays, so the page is never longer than its content; same distance and time
     # (913907cc… → d8f08c60…, `shasum -a 256`); not a founder or legal approval.
     # YL-043 (2026-12-23, small things of the opening, one commit each; waits for the founder's answer): the pulsing dot comes to rest (d8f08c60… → e4c774a3…, `shasum -a 256`).
-    "src/app/globals.css": "e4c774a3dabd7c8d927edde86f87529745770cdb85c63f2d2b3fe8b1c9ba8890",
+    # YL-043h (2026-12-23): on a tablet the labels of the first home cards go below the name where they do not fit, so the page is not wider than
+    # the window; no other rule changed (d8f08c60… → 639fe1c8…, `shasum -a 256`); not a founder or legal approval.
+    # YL-043k (2026-12-24): the same below 360 px, where German was 16 px wider than the window (639fe1c8… → c64644fb…, `shasum -a 256`); not a founder or legal approval.
+    # YL-043j (2026-12-24): both lines above joined in one file (e4c774a3… and c64644fb… → b4f1282e…, `shasum -a 256`).
+    "src/app/globals.css": "b4f1282edea72b3638ffa3b74636a3ad969eb8dca1c07484730a7a860a6c522e",
     # YL-043 (2026-12-23, Yulalab item brief): text and edges over the scene take the colours of the ground they stand on; the header has a ground of its own; founder approval it is NOT (f0ee8eb1… → 33ef6aa3…, `shasum -a 256`).
     # YL-043 (2026-12-23, founder's yes of 11:15 ("3d evet", questions 22 and 24)): scroll cue on the other side in Arabic, a low window gets the plain page, "Skip intro" brighter, focus ring by the ground, a way out seen only with the focus (33ef6aa3… → 2435ab30…, `shasum -a 256`).
     # YL-043 (2026-12-23, repair after the first run on GitHub): the emblem hint and the phone's product card take the theme's own text and ground, the Arabic copy ends before the scroll cue on a phone; the look waits for the founder (2435ab30… → c18be5e7…, `shasum -a 256`).

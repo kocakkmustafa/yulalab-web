@@ -61,14 +61,9 @@
  *    overwrites a client-sent x-nf-client-connection-ip. If neither holds,
  *    a caller can choose the key and rotate it; treat the limiter as best
  *    effort there. Confirm at the next normal publish (etag + readback).
- * 4. null has two different fallbacks, both with a cost:
- *    - /api/events falls back to `session:<token>`, a value the caller
- *      chooses (see the session-key history above). So an invalid or absent
- *      header means the key is caller-chosen again, as before this change.
- *    - /api/leads and /api/data-request fall back to one shared
- *      `lead:unknown` / `dsr:unknown` bucket. Junk headers cannot dodge it,
- *      but a flood with an unparseable header can exhaust it and 429
- *      legitimate keyless callers.
+ * 4. null means one shared bucket per route: `event:unknown`, `lead:unknown`,
+ *    `dsr:unknown`. Junk headers cannot dodge it, but a flood with an
+ *    unparseable header can exhaust it and 429 legitimate keyless callers.
  * 5. IPs are validated (IPv4/IPv6 literal, at most 64 chars, no zone id) and
  *    IPv6 is canonicalised, so equivalent spellings share a bucket and junk
  *    cannot inflate the bucket map. The public routes key on ipCounterSubject():
