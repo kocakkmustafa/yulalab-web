@@ -340,6 +340,25 @@ describe("right after a change (--settle)", () => {
     expect(await silentUntil(10)).toEqual(["red", 0]);
   });
 
+  it("silence after the count has begun: with a move one run is waited out and two clean runs follow, the next silence is red", async () => {
+    const silentAt = async (times: number[], oldHostSeconds?: number, change?: (at: number, p: string, a: Answer) => Answer) => {
+      let at = 0;
+      const { fetchImpl } = fakeHost((p, a) => change?.(at, p, a) ?? a);
+      const { result } = await settle(BASE, {
+        fetchImpl: (async (url: URL, init: RequestInit) => { if (url.pathname === "/en" && times.includes(at)) throw new TypeError("network"); return fetchImpl(url, init); }) as unknown as typeof fetch,
+        expectSha: SHA, oldHostSeconds, now: () => at, sleep: async (s) => void (at += s),
+      });
+      return [result, at];
+    };
+    expect(await silentAt([120], 3_600)).toEqual(["green", 160]);
+    expect(await silentAt([140], 3_600)).toEqual(["green", 180]); // The clean run before it does not count any more.
+    expect(await silentAt([140, 160], 3_600)).toEqual(["red", 160]);
+    expect(await silentAt([120, 160], 3_600)).toEqual(["red", 160]); // Every other run: decided, not read for ever.
+    expect(await silentAt([140])).toEqual(["red", 140]);
+    // Silence excuses nothing else: an old answer beside it is still red.
+    expect(await silentAt([140], 3_600, (s, p, a) => (s === 140 ? old(p, a) : a))).toEqual(["red", 140]);
+  });
+
   it("on a slow line the two minutes begin after the last answer of the old host, not with that run", async () => {
     let at = 0;
     const { fetchImpl } = fakeHost((p, a) => (at < 105 ? oldHost(p, a) : at < 200 && p === "/en" ? { ...a, status: 404 } : a));

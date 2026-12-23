@@ -6,7 +6,7 @@
 // row without a red row. After a move the OLD HOST can answer for as long as its DNS record is stored on the way: its
 // answers are known by their headers, are never red and never green, and the two minutes begin when they end. n: the old
 // record's time plus a margin; with it "no answer" is red in the second run in a row, because names and connections change
-// hands then. Old host still there after that: exit 3, not decided, no reason for a way back.
+// hands then; once the count has begun, one such run is waited out and the next one is red, in a row or not. Old host still there after that: exit 3, not decided, no reason for a way back.
 // One GET per path (redirects are NOT followed), read-only, no credentials, no
 // dependency beyond Node's own fetch. Prints a table; exit 0 only when every row
 // matches, 1 on any mismatch, 3 not decided (--settle only), 64 on a usage error.
@@ -232,7 +232,8 @@ export function countsAtOnce({ check, status, location, problems, oldHost = fals
 
 /**
  * Reads until the answer is certain. `green`: two clean runs in a row, both after SETTLE_SECONDS without an answer of the
- * old host. `red`: something that counts at once, most addresses missing, or a red row after that time. `old host`: it
+ * old host. `red`: something that counts at once, most addresses missing, or a red row after that time
+ * (with `oldHostSeconds` one run without an answer is waited out). `old host`: it
  * still answers after `oldHostSeconds`; nothing is known about the new one from here.
  * @param {string} base
  * @param {VerifyOptions & { oldHostSeconds?: number, now?: () => number, sleep?: (seconds: number) => Promise<unknown>, say?: (line: string) => void }} [options]
@@ -242,30 +243,34 @@ export async function settle(base, { fetchImpl, expectSha, oldHostSeconds, now =
   const start = now();
   let since = 0;
   let silent = false; // The run before had an address without an answer.
+  let excused = false; // One silent run was waited out since the count began; without this end, silence in every other run would never be decided.
   for (let clean = 0; ;) {
     const at = Math.round(now() - start);
     const rows = await verify(base, { fetchImpl, expectSha, askTwice: true });
     const old = rows.filter((r) => r.oldHost);
     const red = rows.filter((r) => r.problems.length && !r.oldHost);
-    const patient = oldHostSeconds !== undefined && !silent;
+    const patient = oldHostSeconds !== undefined && !silent && !excused;
     const severe = rows.filter((r) => countsAtOnce(r, base) && !(patient && r.status === "ERR"));
     silent = rows.some((r) => r.status === "ERR");
     // An old build lacks a page or two. Where most are missing, the new one is broken.
     const fresh = rows.length - old.length;
     const gone = fresh >= 10 && red.filter((r) => Number(r.status) >= 400).length > fresh / 2;
     const counted = !old.length && at - since >= SETTLE_SECONDS;
-    if (severe.length || gone || (counted && red.length)) {
+    const waits = patient && silent && red.every((r) => r.status === "ERR");
+    if (severe.length || gone || (counted && red.length && !waits)) {
       say(`${at} s: RED, ${red.length} rows${severe.length ? `, ${severe.length} count at once` : gone ? ", most addresses are missing" : ""}`);
       return { result: "red", rows };
     }
     if (old.length) {
       since = Math.round(now() - start); // Its last answer, not the start of this run.
       clean = 0;
+      excused = false;
       say(`${at} s: wait, ${old.length} of ${rows.length} answers come from the old host${red.length ? `; red at the new one: ${red.map((r) => r.check.path).join(" ")}` : ""}`);
       if (at >= (oldHostSeconds ?? SETTLE_SECONDS)) return { result: "old host", rows };
     } else {
-      if (counted) clean++;
-      say(`${at} s: ${red.length ? `wait, maybe still the old build: ${red.map((r) => r.check.path).join(" ")}` : counted ? `clean run ${clean} of 2` : "clean, not counted yet"}`);
+      if (counted && red.length) [clean, excused] = [0, true];
+      else if (counted) clean++;
+      say(`${at} s: ${red.length ? `wait, ${waits ? "no answer" : "maybe still the old build"}: ${red.map((r) => r.check.path).join(" ")}` : counted ? `clean run ${clean} of 2` : "clean, not counted yet"}`);
       if (clean === 2) return { result: "green", rows };
     }
     await sleep(PAUSE_SECONDS);

@@ -85,7 +85,8 @@ First the smallest measure. Each line is complete before the next one is tried.
 
 For about two minutes after a change single addresses may still answer from the old build. That
 alone is no reason for a way back: count from the third minute, two runs in a row without a red row (`verify-switch.mjs --settle`
-does this). A 5xx of the new host, no answer or another site counts from the first minute.
+does this). A 5xx of the new host, no answer or another site counts from the first minute; with `--old-host-minutes` one run
+without an answer is waited out (names and connections change hands then).
 After steps 6b and 7 the **old host** can answer for as long as its record is stored on the way, on this computer too. That is no
 fault either, also when it answers 5xx (going back would lead to it): wait the old record time plus 15 minutes (`--old-host-minutes`), and ask from the second network. Exit 3 is "not
 decided from here", not a red.
