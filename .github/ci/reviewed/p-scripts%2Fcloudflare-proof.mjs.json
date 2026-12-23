@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-proof.mjs",
   "publishedSha256": null,
-  "candidateSha256": "ad2865331dd94169bc26f5323ae365ef5dc7b2de9de6312cfbc6384b78216d30",
+  "candidateSha256": "dc10c6fec5168ac8708fcbfbb764afd4fa750769e103bd9359148471d8e97b13",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-031/YL-037: proof command for finished Worker builds proof reads split commands, exported values and both job keys YL-077: /api/health/jobs in the Cloudflare proof YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer"
+  "reason": "YL-031/YL-037: proof command for finished Worker builds proof reads split commands, exported values and both job keys YL-077: /api/health/jobs in the Cloudflare proof YL-045: check of the candidate for the move to Cloudflare, list of old triggers, closed deletion timer batch 68: joined on main cb200bfc"
 }

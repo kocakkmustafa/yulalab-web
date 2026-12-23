@@ -47,6 +47,28 @@ export function judgeNames(profile, given, file) {
   });
 }
 
+/**
+ * Names in the build itself. The switches of the count and the speed measurement are always written into it: they must say "0", or
+ * in the production build what the profile file says. Any other name does not belong there.
+ */
+const BUILT = ["NEXT_PUBLIC_W8_EXPERIENCE", "YULA_IMG_VARIANTS", "YULA_BUILD_SHA", ...DEMO_FLAGS];
+const BUILT_SWITCHES = ["NEXT_PUBLIC_ATTRIBUTION_ENABLED", "NEXT_PUBLIC_FIELD_SPEED_ENABLED"];
+export function judgeBuilt(profile, env, vars = {}) {
+  return Object.entries(env).flatMap(([name, value]) => {
+    if (BUILT.includes(name)) return [];
+    if (!BUILT_SWITCHES.includes(name)) return [`build value ${name} is not on the list`];
+    const wanted = profile === "production" && vars[name] === "1" ? "1" : "0";
+    return value === wanted ? [] : [`build value ${name} must be ${wanted}`];
+  });
+}
+
+/** The press page is prerendered but answers 404 until its switch is on (src/data/press.ts). null: another address. */
+export function pressProblem(url, status, vars = {}) {
+  if (!/^(?:\/[A-Za-z0-9-]+)?\/press$/.test(url)) return null;
+  const wanted = vars.NEXT_PUBLIC_PRESS_PAGE_ENABLED === "1" ? 200 : 404;
+  return status === wanted ? [] : [`${url}: answers ${status}, the switch of the press page asks for ${wanted}`];
+}
+
 /** What is wrong with one answer. `closed`: it must stay out of search in every build. */
 export function judgeSearch(profile, { status, headers, body = "" }, { closed = false } = {}) {
   const header = headers["x-robots-tag"] ?? "";
@@ -146,7 +168,7 @@ function addresses(out) {
   return [...new Set([...files, ...pages, ...RUN_TIME])];
 }
 
-async function searchRows(profile, out, row) {
+async function searchRows(profile, out, row, vars) {
   const all = addresses(out);
   const problems = [];
   const kinds = {};
@@ -154,7 +176,9 @@ async function searchRows(profile, out, row) {
     const r = await get(url, { "accept-language": "tr" });
     const kind = r.status >= 400 ? "error" : r.status >= 300 ? "redirect" : /html/.test(r.headers["content-type"] ?? "") ? "page" : "file";
     kinds[kind] = (kinds[kind] ?? 0) + 1;
-    if (r.status >= (RUN_TIME.includes(url) ? 500 : 400) && !(r.status === 503 && url.startsWith("/api/"))) problems.push(`${url}: answers ${r.status}`);
+    const press = pressProblem(url, r.status, vars);
+    if (press) problems.push(...press);
+    else if (r.status >= (RUN_TIME.includes(url) ? 500 : 400) && !(r.status === 503 && url.startsWith("/api/"))) problems.push(`${url}: answers ${r.status}`);
     problems.push(...judgeSearch(profile, r, { closed: VERIFY.includes(url) }).map((p) => `${url} (${r.status}): ${p}`));
     if (/^\/api\/(leads|events|mail|purge|data-request|health\/(deep|jobs))$/.test(url) && r.status < 400) problems.push(`${url}: open (${r.status})`);
   }
@@ -285,9 +309,8 @@ async function main(profile) {
   const other = profile === "preview" ? "production" : "preview";
   const parts = [[path.join(bench, ".open-next/assets"), "assets"], ...(good.bundled ? [[good.out, "Worker"]] : [])];
   const texts = parts.flatMap(([dir, label]) => filesOf(dir).map((f) => [`${label}/${f}`, readFileSync(path.join(dir, f), "latin1")]));
-  const built = Object.keys(env).filter((k) => !["NEXT_PUBLIC_W8_EXPERIENCE", "YULA_IMG_VARIANTS", "YULA_BUILD_SHA", ...DEMO_FLAGS].includes(k));
   row(`nothing of ${other} and no secret in the upload`, `${texts.length} files; ${SECRET_NAMES.length} secret names, none with a value`,
-    [...texts.flatMap(([f, text]) => foreignNames(profile, text).map((n) => `${f}: ${n}`)), ...built.map((k) => `build value ${k} is not on the list`)]);
+    [...texts.flatMap(([f, text]) => foreignNames(profile, text).map((n) => `${f}: ${n}`)), ...judgeBuilt(profile, env, readProfile(root, profile).vars)]);
 
   for (const [name, [change, message]] of Object.entries(FAULTS[profile])) {
     const [file, edit] = change(profile);
@@ -306,7 +329,7 @@ async function main(profile) {
 
   const live = path.join(work, "live");
   const out = copyBuild(live, { profile });
-  await serve(live, () => searchRows(profile, out, row));
+  await serve(live, () => searchRows(profile, out, row, readProfile(root, profile).vars));
   await imageRow(profile, row);
   await healthRows(profile, head, row);
   return end();

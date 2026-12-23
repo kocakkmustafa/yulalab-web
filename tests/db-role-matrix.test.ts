@@ -366,7 +366,7 @@ describe("migration 0020 itself", () => {
   const sql = readFileSync(path.resolve(import.meta.dirname, "../db/migrations/0020_narrow_database_rights.sql"), "utf8");
   const rollback = [...sql.matchAll(/^-- {3}((?:SET LOCAL|LOCK TABLE|DROP|GRANT) .*)$/gm)].map((m) => m[1]).join("\n")
     .replaceAll("<intake role>", ROLE.intake).replaceAll("<mail role>", ROLE.mail).replaceAll("<view owner role>", ROLE.viewowner);
-  const settings = (roles: Partial<Record<RoleName, string>> = {}) => (["intake", "mail", "purge", "viewowner"] as const).map((name) =>
+  const settings = (roles: Partial<Record<RoleName, string>> = {}) => (["intake", "mail", "purge", "count", "viewowner"] as const).map((name) =>
     `SELECT set_config('yulalab.${name === "viewowner" ? "view_owner" : name}_role', '${roles[name] ?? ROLE[name]}', true);`).join("\n");
   /** As the table owner, in one transaction, like the runner. */
   const run = (text: string, roles?: Partial<Record<RoleName, string>>) => as("owner", (client) => client.query(`BEGIN; ${settings(roles)} ${text}; COMMIT`));

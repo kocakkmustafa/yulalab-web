@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { isLocale, SUPPORTED_LOCALES } from "@/i18n/locales";
 import { MOTION_CONSENT_COPY } from "@/data/motion-consent-copy";
 import { motionConsentEndpoint } from "@/data/motion-consent-config";
+import { formatDate } from "@/lib/locale-format";
 import { THEME_BOOTSTRAP, THEME_COLORS } from "@/lib/theme";
 
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ const STYLES = `
   button.danger { border-color: var(--danger); background: transparent; color: var(--danger); }
   button:disabled { cursor: wait; opacity: .75; }
   button:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; }
-  #warning { color: var(--danger); }
+  #warning, #withdraw-warning { color: var(--danger); }
   #status { margin: 0; }
   #status:not(:empty), noscript p { margin-top: 24px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
   a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 20px; color: var(--link); text-underline-offset: 4px; }
@@ -58,12 +59,21 @@ function script(locale: string, endpoint: string | null): string {
   const raw = location.hash.startsWith("#") ? location.hash.slice(1) : "";
   history.replaceState(null, "", location.pathname + location.search);
   const token = new URLSearchParams(raw).get("token") || "";
+  // The link opened again in this tab changes only the fragment: start afresh,
+  // so that it is read and removed from the address bar like the first time.
+  addEventListener("hashchange", () => { if (location.hash) location.reload(); });
   const el = (id) => document.getElementById(id);
   const status = el("status"), request = el("request"), actions = el("actions"), confirm = el("confirm");
   const approve = el("approve"), deny = el("deny"), denyConfirm = el("deny-confirm"), cancel = el("cancel"), retry = el("retry");
   let locale = ${scriptData(locale)};
   let copy = COPY[locale];
   let summary = null;
+  // The state of a link that was already decided: { status, device, email, day }.
+  let decided = null;
+  const withdraw = el("withdraw"), withdrawConfirm = el("withdraw-confirm"), withdrawCancel = el("withdraw-cancel");
+  // The shared helper of src/lib/locale-format.ts; this document cannot import.
+  // Its text is copied, so it must not use anything outside itself.
+  const formatDay = ${formatDate.toString()};
   function resolveLocale(value) {
     if (typeof value !== "string") return null;
     const exact = LOCALES.find((item) => item.toLowerCase() === value.toLowerCase());
@@ -76,22 +86,42 @@ function script(locale: string, endpoint: string | null): string {
     try { return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(new Date(value)); }
     catch { return String(value).slice(0, 10); }
   }
+  // "" when the day is missing or unreadable: then no day is shown at all.
+  function dayText(template, value) {
+    const day = typeof value === "string" ? new Date(value) : null;
+    return day && !Number.isNaN(day.getTime()) ? fill(template, "date", formatDay(day, locale)) : "";
+  }
+  function line(id, text) { el(id).textContent = text; el(id).hidden = !text; }
+  // A link whose mail said that a refusal keeps the account starts with "kept-"
+  // (Motion Core). After such a refusal no new request is possible.
+  function expiredText() { return token.startsWith("kept-") || (summary && summary.refusal === "kept") ? copy.expiredKept : copy.expired; }
+  function withdrawnText() { return decided.device ? copy.withdrawnDevice : copy.withdrawn; }
   function paint() {
+    const kept = summary !== null && summary.refusal === "kept";
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
     document.title = copy.title;
     el("heading").textContent = copy.heading;
-    el("intro").textContent = copy.intro;
+    el("intro").textContent = kept ? copy.introKept : copy.intro;
     approve.textContent = copy.approve;
     deny.textContent = copy.deny;
-    denyConfirm.textContent = copy.denyConfirm;
+    denyConfirm.textContent = kept ? copy.denyConfirmKept : copy.denyConfirm;
     cancel.textContent = copy.cancel;
     retry.textContent = copy.retry;
-    el("warning").textContent = copy.denyWarning;
+    el("warning").textContent = kept ? copy.denyWarningKept : copy.denyWarning;
     el("email").textContent = copy.email;
     if (summary) {
       el("teen").textContent = fill(copy.pending, "email", summary.teenEmail);
       el("expiry").textContent = fill(copy.expires, "date", formatDate(summary.expiresAt));
+    }
+    if (decided) {
+      const approved = decided.status === "approved";
+      withdraw.textContent = copy.withdraw;
+      withdrawConfirm.textContent = copy.withdrawConfirm;
+      withdrawCancel.textContent = copy.cancel;
+      el("withdraw-warning").textContent = decided.device ? copy.withdrawWarningDevice : copy.withdrawWarning;
+      line("decided-day", dayText(approved ? copy.approvedOn : copy.withdrawnOn, decided.day));
+      line("decided-account", !approved ? "" : decided.device ? copy.approvedDevice : fill(copy.approvedAccount, "email", decided.email));
     }
   }
   function show(message, alert) {
@@ -102,6 +132,8 @@ function script(locale: string, endpoint: string | null): string {
     actions.hidden = true;
     confirm.hidden = true;
     retry.hidden = true;
+    el("withdraw-actions").hidden = true;
+    el("withdraw-ask").hidden = true;
     show(message, alert);
   }
   async function call(body) {
@@ -134,8 +166,28 @@ function script(locale: string, endpoint: string | null): string {
     }
   }
   function busy(on) {
-    for (const button of [approve, deny, denyConfirm, cancel, retry]) button.disabled = on;
+    for (const button of [approve, deny, denyConfirm, cancel, retry, withdraw, withdrawConfirm, withdrawCancel]) button.disabled = on;
     status.setAttribute("aria-busy", on ? "true" : "false");
+  }
+  function setLocale(value) {
+    const preferred = resolveLocale(value);
+    if (preferred) { locale = preferred; copy = COPY[locale]; }
+  }
+  // Answers for a link that was already decided. null: not such an answer.
+  function readDecided(data) {
+    const device = data.subject === "device";
+    if (data.status === "withdrawn") return { status: "withdrawn", device, email: "", day: data.decidedAt };
+    if (data.status !== "approved" || (!device && typeof data.teenEmail !== "string")) return null;
+    return { status: "approved", device, email: device ? "" : data.teenEmail, day: data.decidedAt };
+  }
+  function showDecided() {
+    paint();
+    el("intro").hidden = true;
+    el("decided").hidden = false;
+    if (decided.status === "withdrawn") settle(withdrawnText(), false);
+    else { el("withdraw-actions").hidden = false; show("", false); }
+    // Not a live region: the focus lets a screen reader read the decision.
+    el("decided").focus();
   }
   async function view() {
     retry.hidden = true;
@@ -146,17 +198,19 @@ function script(locale: string, endpoint: string | null): string {
     catch { busy(false); retry.hidden = false; show(copy.serverError, true); return; }
     busy(false);
     if (result.code === 200 && result.data.status === "pending" && typeof result.data.teenEmail === "string" && typeof result.data.expiresAt === "string") {
-      summary = { teenEmail: result.data.teenEmail, expiresAt: result.data.expiresAt };
-      const preferred = resolveLocale(result.data.locale);
-      if (preferred) { locale = preferred; copy = COPY[locale]; }
+      const refusal = result.data.refusal;
+      summary = { teenEmail: result.data.teenEmail, expiresAt: result.data.expiresAt, refusal: refusal === "kept" || refusal === "deleted" ? refusal : null };
+      setLocale(result.data.locale);
       paint();
       request.hidden = false;
       actions.hidden = false;
       show("", false);
       return;
     }
+    decided = result.code === 200 ? readDecided(result.data) : null;
+    if (decided) { setLocale(result.data.locale); return showDecided(); }
     if (result.code === 404) return settle(copy.invalid, true);
-    if (result.code === 410) return settle(copy.expired, true);
+    if (result.code === 410) return settle(expiredText(), true);
     retry.hidden = false;
     show(copy.serverError, true);
   }
@@ -164,20 +218,46 @@ function script(locale: string, endpoint: string | null): string {
     busy(true);
     show(copy.working, false);
     let result;
-    try { result = await call({ action: "decide", token, decision }); }
+    const body = { action: "decide", token, decision };
+    // What this page promised about a refusal goes back with the decision.
+    if (summary.refusal) body.refusal = summary.refusal;
+    try { result = await call(body); }
     catch { busy(false); return settle(copy.uncertain, true); }
     busy(false);
     if (result.code === 200 && result.data.status === "approved" && decision === "approve") return settle(copy.approved, false);
-    if (result.code === 200 && result.data.status === "denied" && decision === "deny") return settle(copy.denied, false);
+    // The answer says what really happened to the account, not the earlier view.
+    if (result.code === 200 && result.data.status === "denied" && decision === "deny") return settle(result.data.refusal === "kept" ? copy.deniedKept : copy.denied, false);
     if (result.code === 404) return settle(copy.invalid, true);
-    if (result.code === 410) return settle(copy.expired, true);
+    if (result.code === 410) return settle(expiredText(), true);
     show(copy.serverError, true);
+  }
+  async function takeBack() {
+    busy(true);
+    show(copy.working, false);
+    let result = null;
+    try { result = await call({ action: "withdraw", token }); } catch {}
+    busy(false);
+    if (result && result.code === 200 && result.data.status === "withdrawn") {
+      el("decided").hidden = true;
+      settle(withdrawnText(), false);
+    } else if (!result) settle(copy.uncertain, true);
+    else if (result.code === 409) settle(copy.withdrawConflict, true);
+    else if (result.code === 404) settle(copy.withdrawGone, true);
+    else { show(copy.serverError, true); withdrawConfirm.focus(); return; }
+    // The pressed button is gone: keep the keyboard and the reader at the result.
+    status.tabIndex = -1;
+    status.focus();
   }
   approve.addEventListener("click", () => decide("approve"));
   deny.addEventListener("click", () => { actions.hidden = true; confirm.hidden = false; denyConfirm.focus(); });
   cancel.addEventListener("click", () => { confirm.hidden = true; actions.hidden = false; deny.focus(); });
   denyConfirm.addEventListener("click", () => decide("deny"));
   retry.addEventListener("click", () => view());
+  // The question gets the focus, not its button: a key that is still held down
+  // must not answer it.
+  withdraw.addEventListener("click", () => { el("withdraw-actions").hidden = true; el("withdraw-ask").hidden = false; el("withdraw-warning").focus(); });
+  withdrawCancel.addEventListener("click", () => { el("withdraw-ask").hidden = true; el("withdraw-actions").hidden = false; show("", false); withdraw.focus(); });
+  withdrawConfirm.addEventListener("click", () => takeBack());
   paint();
   if (!ENDPOINT) return settle(copy.unavailable, true);
   if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) return settle(copy.invalid, true);
@@ -229,6 +309,20 @@ export async function GET(
       <div class="actions">
         <button id="deny-confirm" type="button" class="danger">${htmlText(copy.denyConfirm)}</button>
         <button id="cancel" type="button" class="secondary">${htmlText(copy.cancel)}</button>
+      </div>
+    </div>
+    <div id="decided" class="request" tabindex="-1" hidden>
+      <p id="decided-day"></p>
+      <p id="decided-account"></p>
+    </div>
+    <div id="withdraw-actions" class="actions" hidden>
+      <button id="withdraw" type="button" class="danger"></button>
+    </div>
+    <div id="withdraw-ask" hidden>
+      <p id="withdraw-warning" tabindex="-1"></p>
+      <div class="actions">
+        <button id="withdraw-confirm" type="button" class="danger"></button>
+        <button id="withdraw-cancel" type="button" class="secondary"></button>
       </div>
     </div>
     <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
