@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { SUPPORTED_LOCALES } from "../src/i18n/locales";
 
 vi.setConfig({ testTimeout: 90_000, hookTimeout: 90_000 }); // each case spawns tsx + parses the whole src tree
 
@@ -27,6 +28,28 @@ beforeAll(() => {
   fs.copyFileSync(path.join(repo, "scripts/translation-same-as-en.json"), path.join(sandbox, "scripts/translation-same-as-en.json"));
 });
 afterAll(() => fs.rmSync(sandbox, { recursive: true, force: true }));
+
+// YL-110: on the day of the move the address goes into this file, in all 14 languages, and must not stop the build.
+describe("the address of the release", () => {
+  const file = "src/data/legal-places.ts";
+  const filled = (texts: Record<string, string>) => {
+    const original = fs.readFileSync(path.join(sandbox, file), "utf8");
+    expect(original).toContain("{ line1: null }");
+    fs.writeFileSync(path.join(sandbox, file), original.replace("{ line1: null }", `{ line1: ${JSON.stringify(texts)} }`));
+    const result = run(sandbox);
+    fs.writeFileSync(path.join(sandbox, file), original);
+    return { status: result.status, issues: JSON.parse(result.stdout).issues as string[] };
+  };
+  const all = Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, "Made-up Street 1"]));
+
+  it("is complete in its own file: no second translation is asked for", () => {
+    expect(filled(all)).toEqual({ status: 0, issues: [] });
+  });
+  it("stops with one language empty, and with an open mark", () => {
+    expect(filled({ ...all, pl: " " })).toMatchObject({ status: 1, issues: expect.arrayContaining([expect.stringContaining(`"Made-up Street 1" in ${file}`)]) });
+    expect(filled({ ...all, pl: "[address]" })).toMatchObject({ status: 1, issues: [expect.stringContaining(`${file}: open mark in`)] });
+  });
+});
 
 describe("open marks in legal text (YL-073)", () => {
   // Made-up sentences: the build must stop while anything in a legal text is still to be written.

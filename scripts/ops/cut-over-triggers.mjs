@@ -70,6 +70,10 @@ export const TRIGGERS = Object.freeze([
     off: "is off: the lines are a comment", seen: "the Actions list shows only runs by hand", back: "own step with its own go",
   }),
   t(".github/workflows/store-readback.yml · by workflow_dispatch", "keeps", "reads the store pages", BY_HAND),
+  t(".github/workflows/renewal-watch.yml · timer 25 5 * * *", "keeps", "daily look whether security.txt is renewed in time; reads one file, calls nothing", {
+    off: "a change that takes the file and its lines in the watchers out; do not disable the workflow, the watcher above would turn red", seen: "the workflow is gone from the Actions list", back: "put the file back",
+  }),
+  t(".github/workflows/renewal-watch.yml · by workflow_dispatch", "keeps", "the same look, by hand", BY_HAND),
   t(".github/workflows/speed-compare.yml · by workflow_dispatch", "keeps", "measures the speed of two commits on the runner itself; calls no address of ours", BY_HAND),
   t(".github/workflows/clean-builds.yml · by workflow_dispatch", "keeps", "builds one commit twice on the runners and compares the two outputs; publishes nothing", BY_HAND),
   t(".github/workflows/clean-builds.yml · on pull_request", "keeps", "the same, when one of its own files changes", CHECKS_ONLY),
