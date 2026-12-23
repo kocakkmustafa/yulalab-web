@@ -38,7 +38,10 @@ The alarm says that rows are more than 36 hours past their date, or the run of t
 
 ## Do
 
-Before A, B or C: a backup that is not older than 20 hours exists (card [Backup needed](backup-needed.md), First look). Without one do not delete.
+**Before A, B or C, because the next run of the timer deletes at once after the repair:**
+
+1. A backup that is not older than 20 hours exists (card [Backup needed](backup-needed.md), First look).
+2. Count: GitHub Actions, "Purge expired data (manual)" with `dry_run` on. Compare with "Stop when". It is green even when the right to delete is missing.
 
 **A. Closed.** Find out who closed it and why; closing is also the emergency stop. Only if the reason is gone the founder sets `YULA_PURGE_ENABLED`=`1`
 at `yulalab-purge`.
@@ -51,21 +54,21 @@ steps have run. The word behind the name is the kind of error:
 - no step is named, or all of them are: the access. In `yulalab-purge`: is `YULA_PURGE_DATABASE_URL` there, is `YULA_DATABASE_SCHEMA` right? Then as the
   database admin: `SELECT rolname, rolcanlogin, rolconnlimit, rolvaliduntil FROM pg_roles WHERE rolname = '<purge>';`. `rolcanlogin` is `f`:
   if it was not locked because of a leak, `ALTER ROLE <purge> LOGIN;`
-- one step: a right or a table is missing for it. The table of rights names it, in red:
-  `psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=admin_role=<admin> --file db/operations/read-effective-rights.sql`
+- one or some of them: a right or a table is missing (two steps can need the same table). The table of rights names it, one line that begins with `RED` each:
+  `psql "<admin address>" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r> --set=backup_role=<r> --set=admin_role=<admin> -A --file db/operations/read-effective-rights.sql | grep RED`
   `<admin address>` is `host=<h> port=<p> dbname=<d> user=<admin> sslmode=verify-full sslrootcert=system`; the founder names the roles. Give back exactly the right it
-  names, nothing more, as the admin, for example `GRANT DELETE ON <s>.event_outbox TO <purge>;`, and let the table run again: no red line
+  names, nothing more, as the admin, for example `GRANT DELETE ON <s>.event_outbox TO <purge>;`, and let the table run again: no `RED` line names the login of the purge any more. Lines about
+  another login are not this incident: write them down for the founder, change nothing
 
 **Then:** the timer runs again at the next 01:00 UTC. Do not delete by hand with SQL, and do not open `/api/purge` on the site: both go around the checks. To run it
-sooner: GitHub Actions, "Purge expired data (manual)", with `dry_run` switched off and `confirm` = `purge-expired`; it waits for the founder's approval. With
-`dry_run` on it only counts: do that first and look at the numbers. It is green even when the right to delete is missing. A manual run makes `overdue` `null`
+sooner: GitHub Actions, "Purge expired data (manual)", with `dry_run` switched off and `confirm` = `purge-expired`; it waits for the founder's approval. A manual run makes `overdue` `null`
 as well, also while the timer is still broken: the card ends only with a run of the timer.
 
 ## Stop when
 
 - the list says `off`. Do not open it.
 - there is no fresh backup.
-- the count of the dry run is far above what the days of standstill explain (rows of one usual day, times the days), or rows are due that are younger than
+- the count of the dry run is a large part of all rows of a table (`SELECT count(*) FROM <s>.leads;`, the same with `event_outbox` and `data_requests`) although it stood only for days, or rows are due that are younger than
   their time in [`data-recipients-and-periods.md`](../data-recipients-and-periods.md): a wrong clock or a wrong date would delete too much. Close it (`YULA_PURGE_ENABLED`=`0`) and ask the founder.
 
 ## Done when

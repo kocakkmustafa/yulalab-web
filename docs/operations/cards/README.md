@@ -22,7 +22,8 @@ Two at once: a leaked key first, then the site, then the database, then the rest
   a chat, a note or a commit.
 - Commands run from the root of a checkout of `main`, after `pnpm install --frozen-lockfile`. `pnpm exec wrangler` needs the founder's
   login on this machine; everything it does can also be done in the panel under Workers & Pages.
-- Write down the time (UTC), what you saw and each step you did. Numbers and names only, no data of a person.
+- Write down the time (UTC), what you saw and each step you did, in a note of the incident **outside this repository** (it is public; the
+  notes of the team). Numbers and names only, no data of a person.
 - The site is in place on Cloudflare only after the move ([`cut-over.md`](../cut-over.md)). Before it, [`runbook.md`](../runbook.md)
   describes the old host.
 
