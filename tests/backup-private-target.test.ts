@@ -69,7 +69,7 @@ describe("put", () => {
     const r = await run(["put", c.file]);
     expect(r.err).toBe("");
     expect(r.status).toBe(0);
-    expect(r.out).toContain(`stored and read back: ${c.name}\nbytes=${c.body.length}\nsha256=${c.sha256}`);
+    expect(r.out).toContain(`stored and read back: ${c.name}\nsha256=${c.sha256}`);
     expect(target.copies.get(`site/${c.name}`)?.body.equals(c.body)).toBe(true);
     expect(target.state.requests).toEqual(["GET (list) without access", "GET (list)", `HEAD site/${c.name}`, `PUT site/${c.name}`, `GET site/${c.name}`, `GET site/${c.name} without access`, `PUT site/${c.name}.ok`]);
   });
@@ -172,6 +172,24 @@ describe("newest", () => {
   });
 });
 
+describe("what a public log may show", () => {
+  it("neither a size nor a number of copies, good or red", async () => {
+    const seen: string[] = [];
+    for (const size of [1_000, 700_000]) {
+      target.copies.clear();
+      for (let i = 0; i < size / 100_000; i++) target.copies.delete(`${stored(8 * 24 + 1 + i)}.ok`); // too old, and never read back whole
+      const c = copy(0, undefined, size);
+      const sent = await run(["put", c.file]);
+      const all = [sent, await run(["newest", "--keep-days", "7"]), await run(["newest", "--max-total-mb", "0"])];
+      expect(all.map((r) => r.status)).toEqual([0, 1, 1]);
+      seen.push(all.map((r) => r.out + r.err).join("").replaceAll(c.name, "<name>").replaceAll(c.sha256, "<hash>").replace(/age_hours=0\.0\d/g, "<age>"));
+    }
+    expect(seen[1]).toBe(seen[0]);
+    expect(seen[0]).toContain("at least one copy is older than 7 days");
+    expect(seen[0]).toContain("at least one copy was never read back whole");
+  }, 30_000);
+});
+
 describe("a copy that was not read back whole does not count", () => {
   it.each(["cut", "changed"] as const)("the read-back was %s: the older good copy stays the newest", async (fault) => {
     const good = copy(3);
@@ -184,7 +202,7 @@ describe("a copy that was not read back whole does not count", () => {
     const r = await run(["newest"]);
     expect(r.status).toBe(0);
     expect(r.out).toContain(`newest copy: ${good.name}\n`);
-    expect(r.out).toContain("not counted, never read back whole: 1");
+    expect(r.out).toContain("at least one copy was never read back whole and does not count");
     const to = fetched();
     const got = await run(["get", "newest", to]);
     expect(got.status).toBe(0);
@@ -246,7 +264,7 @@ describe("newest --keep-days", () => {
     stored(8 * 24 + 1);
     const late = await run(["newest", "--keep-days", "7"]);
     expect(late.status).toBe(1);
-    expect(late.err).toContain("1 copies are older than 7 days");
+    expect(late.err).toContain("at least one copy is older than 7 days");
     expect((await run(["newest"])).status).toBe(0);
     expect((await run(["newest", "--keep-days", "x"])).status).toBe(2);
   });

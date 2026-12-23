@@ -21,8 +21,8 @@
 -- Not closed here: the form role can still mark a sent, unexpired request as verified without its token, and complete a
 -- verified one. That needs functions that take the token and the staff credential, so a change of the site code.
 --
--- APPLY ORDER: ... 0018 -> 0019 -> 0020, as the table owner, with the settings yulalab.intake_role, mail_role, purge_role and
--- view_owner_role. The site may be running, with the code before or after this file: every statement of both works.
+-- APPLY ORDER: ... 0018 -> 0019 -> 0020, as the table owner, with the settings yulalab.intake_role, mail_role, purge_role,
+-- count_role and view_owner_role. The site may be running, with the code before or after this file: every statement of both works.
 -- It takes a short exclusive lock on seven tables, waits at most 400 ms for each, and otherwise stops with nothing changed:
 -- run it again. Running it again after success is safe. After it do not run 0019 again (it looks for the mail role's
 -- old right and refuses). A later migration that lets a role read or write another column must grant that column.
@@ -54,6 +54,7 @@ DECLARE
     intake_role text := nullif(current_setting('yulalab.intake_role', true), '');
     mail_role text := nullif(current_setting('yulalab.mail_role', true), '');
     purge_role text := nullif(current_setting('yulalab.purge_role', true), '');
+    count_role text := nullif(current_setting('yulalab.count_role', true), ''); -- only checked, nothing changes for it
     view_owner text := nullif(current_setting('yulalab.view_owner_role', true), '');
     name text;
 BEGIN
@@ -69,9 +70,9 @@ BEGIN
     PERFORM set_config('search_path', format('%I, pg_catalog, pg_temp', target_schema), true);
     PERFORM set_config('lock_timeout', '400ms', true);
 
-    FOREACH name IN ARRAY ARRAY[intake_role, mail_role, purge_role, view_owner] LOOP
+    FOREACH name IN ARRAY ARRAY[intake_role, mail_role, purge_role, count_role, view_owner] LOOP
         IF name IS NULL OR to_regrole(quote_ident(name)) IS NULL OR name = current_user THEN
-            RAISE EXCEPTION 'yulalab.intake_role, mail_role, purge_role and view_owner_role must name existing roles that do not own the migrations';
+            RAISE EXCEPTION 'yulalab.intake_role, mail_role, purge_role, count_role and view_owner_role must name existing roles that do not own the migrations';
         END IF;
     END LOOP;
     IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = to_regclass('request_gate_buckets') AND polname = 'yulalab_purge_ended_only') THEN
@@ -86,6 +87,11 @@ BEGIN
        OR NOT has_table_privilege(purge_role, 'leads', 'DELETE')
        OR (SELECT relowner FROM pg_class WHERE oid = to_regclass('purge_due_schedule')) IS DISTINCT FROM to_regrole(quote_ident(view_owner))::oid THEN
         RAISE EXCEPTION 'a yulalab.*_role setting does not name the role of 0004, 0008 or 0009';
+    END IF;
+    IF (SELECT rolcanlogin OR rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = view_owner)
+       OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.roleid = to_regrole(quote_ident(view_owner)) AND m.inherit_option)
+       OR EXISTS (SELECT 1 FROM unnest(ARRAY[intake_role, mail_role, purge_role, count_role]) AS login (role) WHERE pg_has_role(login.role, view_owner, 'MEMBER')) THEN
+        RAISE EXCEPTION 'the view owner must have no login, no way past row security and no member that acts with its rights';
     END IF;
 
     -- All locks first, so that no statement below waits while it already holds a table.

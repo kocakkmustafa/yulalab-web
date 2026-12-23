@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "src/data/motion-consent-copy.ts",
   "publishedSha256": null,
-  "candidateSha256": "4792fcb9a03572fbe3b5a52c7eb9ed9f47a2140b6749fd25d265a17904cc9c98",
+  "candidateSha256": "b81d0d3320bd3e0af998d3f43d720af0f9d7ff8f73f6b7eb1a1fdf493972cbcb",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi."
+  "reason": "WEB-106 kapsam genişlemesi (varsayılan RED): dosya makbuza mevcut hâliyle girdi, içerik değişmedi; tek tek gözden geçirilmedi. YL-067e: the parent's page shows an approval or withdrawal and can take an approval back; the refusal text follows the function"
 }

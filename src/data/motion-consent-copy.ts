@@ -24,13 +24,39 @@ export type MotionConsentCopy = {
   unavailable: string;
   retry: string;
   noScript: string;
+  // Shown only when the function says that a refusal keeps the account.
+  introKept: string;
+  denyWarningKept: string;
+  denyConfirmKept: string;
+  deniedKept: string;
+  expiredKept: string;
+  // Shown only when the function answers for a link that was already decided.
+  /** `{email}` is the masked teen address. */
+  approvedAccount: string;
+  /** Approval for a device: there is no account and no address yet. */
+  approvedDevice: string;
+  /** `{date}` is the day of the approval. */
+  approvedOn: string;
+  withdraw: string;
+  withdrawWarning: string;
+  withdrawWarningDevice: string;
+  withdrawConfirm: string;
+  withdrawn: string;
+  withdrawnDevice: string;
+  /** `{date}` is the day the approval was taken back. */
+  withdrawnOn: string;
+  withdrawConflict: string;
+  withdrawGone: string;
   email: string;
 };
 
 /**
  * Parent/guardian approval page for Motion teen accounts (Motion Core
- * `motion-parental-consent`). Approving opens account features; declining
- * deletes the teen account. The page never shows or stores the parent address.
+ * `motion-parental-consent`). Approving opens account features. What declining
+ * does is said by the function (`refusal`): it keeps the account limited (the
+ * `...Kept` texts) or, also when the field is missing, deletes it. An approval
+ * can be taken back when the function answers `approved`. The page never shows
+ * or stores the parent address.
  */
 export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
   "tr": {
@@ -55,6 +81,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "Veli onayı hizmeti henüz kullanılamıyor. Lütfen daha sonra yeniden deneyin.",
     "retry": "Yeniden dene",
     "noScript": "Onay vermek için JavaScript'i etkinleştirip e-postadaki bağlantıyı yeniden açın.",
+    "introKept": "Bir genç, Motion uygulamalarında hesap açtı ve sizin onayınızı istedi. Onaylarsanız hesap özellikleri açılır; reddederseniz hesap kısıtlı kalır.",
+    "denyWarningKept": "Reddederseniz hesap kısıtlı kalır. Hesap bununla silinmez ve mağazadan alınmış bir abonelik iptal olmaz; ödemeyi durdurmak için aboneliği Apple veya Google hesabından iptal edin. Hesabın silinmesiyle ilgili talebinizi support@yulalab.com adresine yazabilirsiniz.",
+    "denyConfirmKept": "Evet, reddet",
+    "deniedKept": "Reddedildi. Hesap kısıtlı kalacak.",
+    "expiredKept": "Bu onay bağlantısının süresi dolmuş veya bağlantı zaten kullanılmış.",
+    "approvedAccount": "Onayladığınız hesap: {email}",
+    "approvedDevice": "Bu onay bir çocuğun cihazı için verildi; onunla henüz hesap açılmadı.",
+    "approvedOn": "Onay verdiğiniz gün: {date}.",
+    "withdraw": "Onayı geri al",
+    "withdrawWarning": "Onayı geri alırsanız hesap, onayınıza artık gerek kalmayan yaşa kadar yeniden kısıtlanır. Hiçbir şey silinmez. Mağazadan alınmış bir abonelik bununla iptal olmaz; ödemeyi durdurmak için aboneliği Apple veya Google hesabından iptal edin. Bu karar kesindir: bu hesap için yeniden onay verilemez.",
+    "withdrawWarningDevice": "Onayı geri alırsanız bu onayla artık hesap açılamaz. Hiçbir şey silinmez. Bu bağlantıyla yeniden onay veremezsiniz.",
+    "withdrawConfirm": "Evet, onayı geri al",
+    "withdrawn": "Onay geri alındı. Hesap, onaya artık gerek kalmayan yaşa kadar yeniden kısıtlı. Hiçbir şey silinmedi. Mağazadan alınmış bir abonelik bununla iptal olmaz; Apple veya Google hesabından iptal edebilirsiniz.",
+    "withdrawnDevice": "Onay geri alındı ve artık kullanılamaz.",
+    "withdrawnOn": "Onayı geri aldığınız gün: {date}.",
+    "withdrawConflict": "Bu işlem hiçbir şeyi değiştirmedi: bu isteğin durumu bu arada değişmiş. Güncel durumu görmek için e-postadaki bağlantıyı yeniden açın.",
+    "withdrawGone": "Hiçbir şey değişmedi: bu bağlantı tanınmıyor veya hesap için artık veli onayı gerekmiyor.",
     "email": "Sorularınız için support@yulalab.com adresine yazın"
   },
   "en": {
@@ -79,6 +122,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "The parental approval service is not available yet. Please try again later.",
     "retry": "Try again",
     "noScript": "To give approval, enable JavaScript and reopen the link from the email.",
+    "introKept": "A teen created an account in the Motion apps and asked for your approval. If you approve, account features open; if you decline, the account stays limited.",
+    "denyWarningKept": "If you decline, the account stays limited. This does not delete the account and does not cancel a store subscription; to stop payments, cancel it in the Apple or Google account. You can write to support@yulalab.com about deleting the account.",
+    "denyConfirmKept": "Yes, decline",
+    "deniedKept": "Declined. The account will stay limited.",
+    "expiredKept": "This approval link has expired or has already been used.",
+    "approvedAccount": "Account you approved: {email}",
+    "approvedDevice": "This approval is for a child's device; no account has been created with it yet.",
+    "approvedOn": "You approved on {date}.",
+    "withdraw": "Take the approval back",
+    "withdrawWarning": "If you take the approval back, the account becomes limited again until the age at which it no longer needs your approval. Nothing is deleted. A subscription bought in the store is not cancelled by this; to stop payments, cancel it in the Apple or Google account. This is final: this account cannot be approved again.",
+    "withdrawWarningDevice": "If you take the approval back, it can no longer be used to create an account. Nothing is deleted. You cannot approve again with this link.",
+    "withdrawConfirm": "Yes, take it back",
+    "withdrawn": "The approval has been taken back. The account is limited again until the age at which it no longer needs approval. Nothing was deleted. A subscription bought in the store is not cancelled by this; you can cancel it in the Apple or Google account.",
+    "withdrawnDevice": "The approval has been taken back and can no longer be used.",
+    "withdrawnOn": "You took the approval back on {date}.",
+    "withdrawConflict": "This changed nothing: the state of this request had already changed. Reopen the link from the email to see the current state.",
+    "withdrawGone": "Nothing was changed: this link is unknown, or the account no longer needs a parent's approval.",
     "email": "Questions: write to support@yulalab.com"
   },
   "es-419": {
@@ -103,6 +163,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "El servicio de aprobación parental todavía no está disponible. Vuelve a intentarlo más tarde.",
     "retry": "Reintentar",
     "noScript": "Para aprobar, activa JavaScript y vuelve a abrir el enlace del correo.",
+    "introKept": "Un adolescente creó una cuenta en las aplicaciones Motion y pidió tu aprobación. Si apruebas, se habilitan las funciones de la cuenta; si rechazas, la cuenta sigue limitada.",
+    "denyWarningKept": "Si rechazas, la cuenta sigue limitada. Esto no elimina la cuenta ni cancela una suscripción de la tienda; para detener los pagos, cancélala en la cuenta de Apple o Google. Puedes escribir a support@yulalab.com para pedir la eliminación de la cuenta.",
+    "denyConfirmKept": "Sí, rechazar",
+    "deniedKept": "Rechazado. La cuenta seguirá limitada.",
+    "expiredKept": "Este enlace de aprobación venció o ya se usó.",
+    "approvedAccount": "Cuenta que aprobaste: {email}",
+    "approvedDevice": "Esta aprobación es para el dispositivo de un menor; todavía no se creó ninguna cuenta con ella.",
+    "approvedOn": "Aprobaste el {date}.",
+    "withdraw": "Retirar la aprobación",
+    "withdrawWarning": "Si retiras la aprobación, la cuenta vuelve a quedar limitada hasta la edad en la que ya no necesite tu aprobación. No se elimina nada. Esto no cancela una suscripción comprada en la tienda; para detener los pagos, cancélala en la cuenta de Apple o Google. Esta decisión es definitiva: esta cuenta no se podrá volver a aprobar.",
+    "withdrawWarningDevice": "Si retiras la aprobación, ya no se podrá usar para crear una cuenta. No se elimina nada. No podrás volver a aprobar con este enlace.",
+    "withdrawConfirm": "Sí, retirarla",
+    "withdrawn": "La aprobación se retiró. La cuenta vuelve a estar limitada hasta la edad en la que ya no necesite aprobación. No se eliminó nada. Esto no cancela una suscripción comprada en la tienda; puedes cancelarla en la cuenta de Apple o Google.",
+    "withdrawnDevice": "La aprobación se retiró y ya no se puede usar.",
+    "withdrawnOn": "Retiraste la aprobación el {date}.",
+    "withdrawConflict": "Esto no cambió nada: el estado de esta solicitud ya había cambiado. Vuelve a abrir el enlace del correo para ver el estado actual.",
+    "withdrawGone": "No se cambió nada: este enlace no se reconoce o la cuenta ya no necesita aprobación parental.",
     "email": "Dudas: escribe a support@yulalab.com"
   },
   "pt-BR": {
@@ -127,6 +204,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "O serviço de aprovação dos responsáveis ainda não está disponível. Tente novamente mais tarde.",
     "retry": "Tentar novamente",
     "noScript": "Para aprovar, ative o JavaScript e abra de novo o link do e-mail.",
+    "introKept": "Um adolescente criou uma conta nos aplicativos Motion e pediu a sua aprovação. Se você aprovar, os recursos da conta são liberados; se recusar, a conta continua limitada.",
+    "denyWarningKept": "Se você recusar, a conta continua limitada. Isso não exclui a conta nem cancela uma assinatura da loja; para interromper os pagamentos, cancele-a na conta Apple ou Google. Você pode escrever para support@yulalab.com sobre a exclusão da conta.",
+    "denyConfirmKept": "Sim, recusar",
+    "deniedKept": "Recusado. A conta continuará limitada.",
+    "expiredKept": "Este link de aprovação expirou ou já foi usado.",
+    "approvedAccount": "Conta que você aprovou: {email}",
+    "approvedDevice": "Esta aprovação é para o dispositivo de uma criança; nenhuma conta foi criada com ela ainda.",
+    "approvedOn": "Você aprovou em {date}.",
+    "withdraw": "Retirar a aprovação",
+    "withdrawWarning": "Se você retirar a aprovação, a conta volta a ficar limitada até a idade em que não precisar mais da sua aprovação. Nada é excluído. Uma assinatura comprada na loja não é cancelada com isso; para interromper os pagamentos, cancele-a na conta Apple ou Google. Esta decisão é definitiva: esta conta não poderá ser aprovada de novo.",
+    "withdrawWarningDevice": "Se você retirar a aprovação, ela não poderá mais ser usada para criar uma conta. Nada é excluído. Não será possível aprovar de novo com este link.",
+    "withdrawConfirm": "Sim, retirar",
+    "withdrawn": "A aprovação foi retirada. A conta está limitada de novo até a idade em que não precisar mais de aprovação. Nada foi excluído. Uma assinatura comprada na loja não é cancelada com isso; você pode cancelá-la na conta Apple ou Google.",
+    "withdrawnDevice": "A aprovação foi retirada e não pode mais ser usada.",
+    "withdrawnOn": "Você retirou a aprovação em {date}.",
+    "withdrawConflict": "Isso não mudou nada: a situação desta solicitação já havia mudado. Abra de novo o link do e-mail para ver a situação atual.",
+    "withdrawGone": "Nada foi alterado: este link não é reconhecido ou a conta não precisa mais da aprovação dos responsáveis.",
     "email": "Dúvidas: escreva para support@yulalab.com"
   },
   "de": {
@@ -151,6 +245,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "Der Dienst für die Zustimmung der Eltern ist noch nicht verfügbar. Bitte versuchen Sie es später erneut.",
     "retry": "Erneut versuchen",
     "noScript": "Um zuzustimmen, aktivieren Sie JavaScript und öffnen Sie den Link aus der E-Mail erneut.",
+    "introKept": "Ein Jugendlicher hat in den Motion-Apps ein Konto erstellt und um Ihre Zustimmung gebeten. Wenn Sie zustimmen, werden die Kontofunktionen freigeschaltet; wenn Sie ablehnen, bleibt das Konto eingeschränkt.",
+    "denyWarningKept": "Wenn Sie ablehnen, bleibt das Konto eingeschränkt. Das Konto wird dadurch nicht gelöscht und ein Abo aus dem Store nicht gekündigt; um die Zahlungen zu beenden, kündigen Sie es im Apple- oder Google-Konto. Wegen einer Löschung des Kontos können Sie an support@yulalab.com schreiben.",
+    "denyConfirmKept": "Ja, ablehnen",
+    "deniedKept": "Abgelehnt. Das Konto bleibt eingeschränkt.",
+    "expiredKept": "Dieser Zustimmungslink ist abgelaufen oder wurde bereits verwendet.",
+    "approvedAccount": "Konto, dem Sie zugestimmt haben: {email}",
+    "approvedDevice": "Diese Zustimmung gilt für das Gerät eines Kindes; damit wurde noch kein Konto erstellt.",
+    "approvedOn": "Sie haben am {date} zugestimmt.",
+    "withdraw": "Zustimmung zurücknehmen",
+    "withdrawWarning": "Wenn Sie die Zustimmung zurücknehmen, wird das Konto wieder eingeschränkt, bis zu dem Alter, ab dem Ihre Zustimmung nicht mehr nötig ist. Es wird nichts gelöscht. Ein im Store gekauftes Abo wird dadurch nicht gekündigt; um die Zahlungen zu beenden, kündigen Sie es im Apple- oder Google-Konto. Das ist endgültig: Für dieses Konto kann nicht erneut zugestimmt werden.",
+    "withdrawWarningDevice": "Wenn Sie die Zustimmung zurücknehmen, kann damit kein Konto mehr erstellt werden. Es wird nichts gelöscht. Mit diesem Link können Sie nicht erneut zustimmen.",
+    "withdrawConfirm": "Ja, zurücknehmen",
+    "withdrawn": "Die Zustimmung wurde zurückgenommen. Das Konto ist wieder eingeschränkt, bis zu dem Alter, ab dem keine Zustimmung mehr nötig ist. Es wurde nichts gelöscht. Ein im Store gekauftes Abo wird dadurch nicht gekündigt; Sie können es im Apple- oder Google-Konto kündigen.",
+    "withdrawnDevice": "Die Zustimmung wurde zurückgenommen und kann nicht mehr verwendet werden.",
+    "withdrawnOn": "Sie haben die Zustimmung am {date} zurückgenommen.",
+    "withdrawConflict": "Dadurch hat sich nichts geändert: Der Stand dieser Anfrage hatte sich bereits geändert. Öffnen Sie den Link aus der E-Mail erneut, um den aktuellen Stand zu sehen.",
+    "withdrawGone": "Es wurde nichts geändert: Dieser Link ist unbekannt, oder das Konto braucht keine Zustimmung der Eltern mehr.",
     "email": "Fragen: schreiben Sie an support@yulalab.com"
   },
   "fr": {
@@ -175,6 +286,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "Le service d'accord parental n'est pas encore disponible. Réessayez plus tard.",
     "retry": "Réessayer",
     "noScript": "Pour donner votre accord, activez JavaScript et rouvrez le lien de l'e-mail.",
+    "introKept": "Un adolescent a créé un compte dans les applications Motion et demande votre accord. Si vous acceptez, les fonctionnalités du compte s'ouvrent ; si vous refusez, le compte reste limité.",
+    "denyWarningKept": "Si vous refusez, le compte reste limité. Cela ne supprime pas le compte et n'annule pas un abonnement souscrit dans la boutique ; pour arrêter les paiements, résiliez-le dans le compte Apple ou Google. Vous pouvez écrire à support@yulalab.com au sujet de la suppression du compte.",
+    "denyConfirmKept": "Oui, refuser",
+    "deniedKept": "Refusé. Le compte restera limité.",
+    "expiredKept": "Ce lien d'accord a expiré ou a déjà été utilisé.",
+    "approvedAccount": "Compte pour lequel vous avez donné votre accord : {email}",
+    "approvedDevice": "Cet accord concerne l'appareil d'un enfant ; aucun compte n'a encore été créé avec cet accord.",
+    "approvedOn": "Vous avez donné votre accord le {date}.",
+    "withdraw": "Retirer l'accord",
+    "withdrawWarning": "Si vous retirez votre accord, le compte redevient limité jusqu'à l'âge où votre accord n'est plus nécessaire. Rien n'est supprimé. Un abonnement acheté dans la boutique n'est pas annulé pour autant ; pour arrêter les paiements, résiliez-le dans le compte Apple ou Google. Cette décision est définitive : aucun nouvel accord ne pourra être donné pour ce compte.",
+    "withdrawWarningDevice": "Si vous retirez votre accord, il ne pourra plus servir à créer un compte. Rien n'est supprimé. Vous ne pourrez pas redonner votre accord avec ce lien.",
+    "withdrawConfirm": "Oui, le retirer",
+    "withdrawn": "L'accord a été retiré. Le compte est de nouveau limité jusqu'à l'âge où un accord n'est plus nécessaire. Rien n'a été supprimé. Un abonnement acheté dans la boutique n'est pas annulé pour autant ; vous pouvez le résilier dans le compte Apple ou Google.",
+    "withdrawnDevice": "L'accord a été retiré et ne peut plus être utilisé.",
+    "withdrawnOn": "Vous avez retiré votre accord le {date}.",
+    "withdrawConflict": "Cela n'a rien changé : l'état de cette demande avait déjà changé. Rouvrez le lien de l'e-mail pour voir la situation actuelle.",
+    "withdrawGone": "Rien n'a été modifié : ce lien est inconnu, ou le compte n'a plus besoin d'un accord parental.",
     "email": "Questions : écrivez à support@yulalab.com"
   },
   "ja": {
@@ -199,6 +327,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "保護者承認サービスはまだ利用できません。後ほど再度お試しください。",
     "retry": "再試行",
     "noScript": "承認するには、JavaScriptを有効にしてメールのリンクを開き直してください。",
+    "introKept": "10代の利用者がMotionアプリでアカウントを作成し、あなたの承認を求めています。承認するとアカウント機能が利用可能になり、拒否するとアカウントは制限されたままになります。",
+    "denyWarningKept": "拒否すると、アカウントは制限されたままになります。これによってアカウントが削除されたり、ストアのサブスクリプションが解約されたりすることはありません。支払いを止めるには、AppleまたはGoogleのアカウントで解約してください。アカウントの削除については support@yulalab.com までご連絡いただけます。",
+    "denyConfirmKept": "はい、拒否します",
+    "deniedKept": "拒否しました。アカウントは制限されたままになります。",
+    "expiredKept": "この承認リンクは有効期限が切れているか、すでに使用されています。",
+    "approvedAccount": "承認したアカウント：{email}",
+    "approvedDevice": "この承認はお子さまの端末に対するものです。この承認を使ったアカウントはまだ作成されていません。",
+    "approvedOn": "承認した日：{date}",
+    "withdraw": "承認を取り消す",
+    "withdrawWarning": "承認を取り消すと、あなたの承認が不要になる年齢まで、アカウントは再び制限されます。何も削除されません。ストアで購入したサブスクリプションはこれによって解約されません。支払いを止めるには、AppleまたはGoogleのアカウントで解約してください。この操作は取り消せません。このアカウントを再び承認することはできません。",
+    "withdrawWarningDevice": "承認を取り消すと、この承認でアカウントを作成できなくなります。何も削除されません。このリンクで再び承認することはできません。",
+    "withdrawConfirm": "はい、取り消します",
+    "withdrawn": "承認を取り消しました。承認が不要になる年齢まで、アカウントは再び制限されます。何も削除されていません。ストアで購入したサブスクリプションはこれによって解約されません。AppleまたはGoogleのアカウントで解約できます。",
+    "withdrawnDevice": "承認を取り消しました。この承認はもう使用できません。",
+    "withdrawnOn": "承認を取り消した日：{date}",
+    "withdrawConflict": "今回の操作では何も変更されていません。このリクエストの状態はすでに変わっていました。現在の状態を確認するには、メールのリンクを開き直してください。",
+    "withdrawGone": "何も変更されていません。このリンクが確認できないか、アカウントに保護者の承認が不要になっています。",
     "email": "お問い合わせ：support@yulalab.com"
   },
   "ar": {
@@ -223,6 +368,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "خدمة موافقة ولي الأمر غير متاحة بعد. يُرجى المحاولة لاحقًا.",
     "retry": "إعادة المحاولة",
     "noScript": "للموافقة، فعّل JavaScript ثم افتح الرابط من البريد الإلكتروني مجددًا.",
+    "introKept": "أنشأ مراهق حسابًا في تطبيقات Motion وطلب موافقتك. إذا وافقت، تُفتح ميزات الحساب؛ وإذا رفضت، يبقى الحساب مقيّدًا.",
+    "denyWarningKept": "إذا رفضت، يبقى الحساب مقيّدًا. لا يؤدي ذلك إلى حذف الحساب ولا إلى إلغاء اشتراك من المتجر؛ لإيقاف المدفوعات، ألغِ الاشتراك من حساب Apple أو Google. يمكنك الكتابة إلى support@yulalab.com بشأن حذف الحساب.",
+    "denyConfirmKept": "نعم، ارفض",
+    "deniedKept": "تم الرفض. سيبقى الحساب مقيّدًا.",
+    "expiredKept": "انتهت صلاحية رابط الموافقة هذا أو سبق استخدامه.",
+    "approvedAccount": "الحساب الذي وافقت عليه: {email}",
+    "approvedDevice": "هذه الموافقة مخصّصة لجهاز طفل، ولم يُنشأ بها أي حساب بعد.",
+    "approvedOn": "تاريخ موافقتك: {date}.",
+    "withdraw": "سحب الموافقة",
+    "withdrawWarning": "إذا سحبت الموافقة، يصبح الحساب مقيّدًا من جديد حتى بلوغ السن التي لا تلزم فيها موافقتك. لا يُحذف أي شيء. ولا يُلغى بذلك اشتراك تم شراؤه من المتجر؛ لإيقاف المدفوعات، ألغِه من حساب Apple أو Google. هذا القرار نهائي: لا يمكن الموافقة على هذا الحساب مجددًا.",
+    "withdrawWarningDevice": "إذا سحبت الموافقة، فلن يعود ممكنًا إنشاء حساب بها. لا يُحذف أي شيء. لن تتمكن من الموافقة مجددًا بهذا الرابط.",
+    "withdrawConfirm": "نعم، اسحب الموافقة",
+    "withdrawn": "تم سحب الموافقة. أصبح الحساب مقيّدًا من جديد حتى بلوغ السن التي لا تلزم فيها الموافقة. لم يُحذف أي شيء. ولا يُلغى بذلك اشتراك تم شراؤه من المتجر؛ يمكنك إلغاؤه من حساب Apple أو Google.",
+    "withdrawnDevice": "تم سحب الموافقة ولم يعد استخدامها ممكنًا.",
+    "withdrawnOn": "تاريخ سحب موافقتك: {date}.",
+    "withdrawConflict": "لم يغيّر هذا الإجراء شيئًا: كانت حالة هذا الطلب قد تغيّرت بالفعل. افتح الرابط من البريد الإلكتروني مجددًا لمعرفة الحالة الحالية.",
+    "withdrawGone": "لم يتغيّر شيء: هذا الرابط غير معروف، أو لم يعد الحساب بحاجة إلى موافقة ولي الأمر.",
     "email": "للاستفسار: support@yulalab.com"
   },
   "it": {
@@ -247,6 +409,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "Il servizio di approvazione dei genitori non è ancora disponibile. Riprova più tardi.",
     "retry": "Riprova",
     "noScript": "Per approvare, attiva JavaScript e riapri il link dall'e-mail.",
+    "introKept": "Un adolescente ha creato un account nelle app Motion e ha chiesto la tua approvazione. Se approvi, le funzioni dell'account si attivano; se rifiuti, l'account resta limitato.",
+    "denyWarningKept": "Se rifiuti, l'account resta limitato. Questo non elimina l'account e non annulla un abbonamento dello store; per interrompere i pagamenti, annullalo nell'account Apple o Google. Puoi scrivere a support@yulalab.com per l'eliminazione dell'account.",
+    "denyConfirmKept": "Sì, rifiuta",
+    "deniedKept": "Rifiutato. L'account resterà limitato.",
+    "expiredKept": "Questo link di approvazione è scaduto o è già stato usato.",
+    "approvedAccount": "Account che hai approvato: {email}",
+    "approvedDevice": "Questa approvazione riguarda il dispositivo di un minore; non è ancora stato creato alcun account con essa.",
+    "approvedOn": "Data della tua approvazione: {date}.",
+    "withdraw": "Revoca l'approvazione",
+    "withdrawWarning": "Se revochi l'approvazione, l'account torna limitato fino all'età in cui la tua approvazione non è più necessaria. Non viene eliminato nulla. Un abbonamento acquistato nello store non viene annullato; per interrompere i pagamenti, annullalo nell'account Apple o Google. Questa decisione è definitiva: questo account non potrà essere approvato di nuovo.",
+    "withdrawWarningDevice": "Se revochi l'approvazione, non potrà più essere usata per creare un account. Non viene eliminato nulla. Non potrai approvare di nuovo con questo link.",
+    "withdrawConfirm": "Sì, revoca",
+    "withdrawn": "L'approvazione è stata revocata. L'account è di nuovo limitato fino all'età in cui l'approvazione non è più necessaria. Non è stato eliminato nulla. Un abbonamento acquistato nello store non viene annullato; puoi annullarlo nell'account Apple o Google.",
+    "withdrawnDevice": "L'approvazione è stata revocata e non può più essere usata.",
+    "withdrawnOn": "Data della revoca: {date}.",
+    "withdrawConflict": "Questa azione non ha cambiato nulla: lo stato di questa richiesta era già cambiato. Riapri il link dall'e-mail per vedere lo stato attuale.",
+    "withdrawGone": "Non è stato modificato nulla: questo link non è riconosciuto oppure l'account non ha più bisogno dell'approvazione dei genitori.",
     "email": "Domande: scrivi a support@yulalab.com"
   },
   "ko": {
@@ -271,6 +450,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "부모 승인 서비스를 아직 사용할 수 없습니다. 나중에 다시 시도해 주세요.",
     "retry": "다시 시도",
     "noScript": "승인하려면 JavaScript를 켜고 이메일의 링크를 다시 열어 주세요.",
+    "introKept": "청소년이 Motion 앱에서 계정을 만들고 승인을 요청했습니다. 승인하면 계정 기능이 열리고, 거절하면 계정은 제한된 상태로 유지됩니다.",
+    "denyWarningKept": "거절하면 계정은 제한된 상태로 유지됩니다. 이것으로 계정이 삭제되거나 스토어 구독이 해지되지는 않습니다. 결제를 멈추려면 Apple 또는 Google 계정에서 구독을 해지하세요. 계정 삭제에 관해서는 support@yulalab.com으로 문의하실 수 있습니다.",
+    "denyConfirmKept": "네, 거절합니다",
+    "deniedKept": "거절되었습니다. 계정은 제한된 상태로 유지됩니다.",
+    "expiredKept": "이 승인 링크는 만료되었거나 이미 사용되었습니다.",
+    "approvedAccount": "승인한 계정: {email}",
+    "approvedDevice": "이 승인은 자녀의 기기에 대한 것이며, 아직 이 승인으로 만든 계정이 없습니다.",
+    "approvedOn": "승인한 날짜: {date}",
+    "withdraw": "승인 철회",
+    "withdrawWarning": "승인을 철회하면 승인이 더 이상 필요하지 않은 나이가 될 때까지 계정이 다시 제한됩니다. 아무것도 삭제되지 않습니다. 스토어에서 구매한 구독은 이것으로 해지되지 않습니다. 결제를 멈추려면 Apple 또는 Google 계정에서 구독을 해지하세요. 이 결정은 최종적이며, 이 계정을 다시 승인할 수 없습니다.",
+    "withdrawWarningDevice": "승인을 철회하면 이 승인으로 더 이상 계정을 만들 수 없습니다. 아무것도 삭제되지 않습니다. 이 링크로 다시 승인할 수는 없습니다.",
+    "withdrawConfirm": "네, 철회합니다",
+    "withdrawn": "승인이 철회되었습니다. 승인이 더 이상 필요하지 않은 나이가 될 때까지 계정이 다시 제한됩니다. 아무것도 삭제되지 않았습니다. 스토어에서 구매한 구독은 이것으로 해지되지 않으며, Apple 또는 Google 계정에서 해지할 수 있습니다.",
+    "withdrawnDevice": "승인이 철회되어 더 이상 사용할 수 없습니다.",
+    "withdrawnOn": "승인을 철회한 날짜: {date}",
+    "withdrawConflict": "이번 조작으로 바뀐 것은 없습니다. 이 요청의 상태가 이미 변경되어 있었습니다. 현재 상태를 보려면 이메일의 링크를 다시 열어 주세요.",
+    "withdrawGone": "변경된 것이 없습니다. 확인할 수 없는 링크이거나 계정에 더 이상 부모 승인이 필요하지 않습니다.",
     "email": "문의: support@yulalab.com"
   },
   "id": {
@@ -295,6 +491,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "Layanan persetujuan orang tua belum tersedia. Coba lagi nanti.",
     "retry": "Coba lagi",
     "noScript": "Untuk memberi persetujuan, aktifkan JavaScript lalu buka kembali tautan dari email.",
+    "introKept": "Seorang remaja membuat akun di aplikasi Motion dan meminta persetujuan Anda. Jika Anda menyetujui, fitur akun dibuka; jika menolak, akun tetap dibatasi.",
+    "denyWarningKept": "Jika Anda menolak, akun tetap dibatasi. Penolakan ini tidak menghapus akun dan tidak membatalkan langganan dari toko; untuk menghentikan pembayaran, batalkan langganan di akun Apple atau Google. Anda dapat menulis ke support@yulalab.com tentang penghapusan akun.",
+    "denyConfirmKept": "Ya, tolak",
+    "deniedKept": "Ditolak. Akun akan tetap dibatasi.",
+    "expiredKept": "Tautan persetujuan ini sudah kedaluwarsa atau sudah digunakan.",
+    "approvedAccount": "Akun yang Anda setujui: {email}",
+    "approvedDevice": "Persetujuan ini berlaku untuk perangkat seorang anak; belum ada akun yang dibuat dengannya.",
+    "approvedOn": "Anda menyetujui pada {date}.",
+    "withdraw": "Tarik persetujuan",
+    "withdrawWarning": "Jika Anda menarik persetujuan, akun dibatasi lagi sampai usia ketika persetujuan Anda tidak diperlukan lagi. Tidak ada yang dihapus. Langganan yang dibeli di toko tidak dibatalkan oleh tindakan ini; untuk menghentikan pembayaran, batalkan di akun Apple atau Google. Keputusan ini final: akun ini tidak dapat disetujui lagi.",
+    "withdrawWarningDevice": "Jika Anda menarik persetujuan, persetujuan ini tidak dapat lagi digunakan untuk membuat akun. Tidak ada yang dihapus. Anda tidak dapat menyetujui lagi dengan tautan ini.",
+    "withdrawConfirm": "Ya, tarik",
+    "withdrawn": "Persetujuan telah ditarik. Akun dibatasi lagi sampai usia ketika persetujuan tidak diperlukan lagi. Tidak ada yang dihapus. Langganan yang dibeli di toko tidak dibatalkan oleh tindakan ini; Anda dapat membatalkannya di akun Apple atau Google.",
+    "withdrawnDevice": "Persetujuan telah ditarik dan tidak dapat digunakan lagi.",
+    "withdrawnOn": "Anda menarik persetujuan pada {date}.",
+    "withdrawConflict": "Tindakan ini tidak mengubah apa pun: status permintaan ini sudah berubah sebelumnya. Buka kembali tautan dari email untuk melihat status saat ini.",
+    "withdrawGone": "Tidak ada yang berubah: tautan ini tidak dikenal, atau akun tidak lagi memerlukan persetujuan orang tua.",
     "email": "Pertanyaan: tulis ke support@yulalab.com"
   },
   "pl": {
@@ -319,6 +532,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "Usługa zgody rodzica nie jest jeszcze dostępna. Spróbuj ponownie później.",
     "retry": "Spróbuj ponownie",
     "noScript": "Aby wyrazić zgodę, włącz JavaScript i ponownie otwórz link z e-maila.",
+    "introKept": "Nastolatek założył konto w aplikacjach Motion i prosi o twoją zgodę. Jeśli się zgodzisz, funkcje konta zostaną odblokowane; jeśli odmówisz, konto pozostanie ograniczone.",
+    "denyWarningKept": "Jeśli odmówisz, konto pozostanie ograniczone. Nie usuwa to konta ani nie anuluje subskrypcji ze sklepu; aby zatrzymać płatności, anuluj ją na koncie Apple lub Google. W sprawie usunięcia konta możesz napisać na support@yulalab.com.",
+    "denyConfirmKept": "Tak, odmów",
+    "deniedKept": "Odmówiono. Konto pozostanie ograniczone.",
+    "expiredKept": "Ten link do zgody wygasł lub został już użyty.",
+    "approvedAccount": "Konto objęte twoją zgodą: {email}",
+    "approvedDevice": "Ta zgoda dotyczy urządzenia dziecka; nie utworzono jeszcze na jej podstawie żadnego konta.",
+    "approvedOn": "Data udzielenia zgody: {date}.",
+    "withdraw": "Wycofaj zgodę",
+    "withdrawWarning": "Jeśli wycofasz zgodę, konto znów zostanie ograniczone do czasu osiągnięcia wieku, w którym twoja zgoda nie jest już potrzebna. Nic nie zostanie usunięte. Subskrypcja kupiona w sklepie nie zostanie przez to anulowana; aby zatrzymać płatności, anuluj ją na koncie Apple lub Google. Ta decyzja jest ostateczna: na to konto nie będzie można ponownie wyrazić zgody.",
+    "withdrawWarningDevice": "Jeśli wycofasz zgodę, nie będzie już można jej użyć do utworzenia konta. Nic nie zostanie usunięte. Za pomocą tego linku nie można ponownie wyrazić zgody.",
+    "withdrawConfirm": "Tak, wycofaj",
+    "withdrawn": "Zgoda została wycofana. Konto jest znów ograniczone do czasu osiągnięcia wieku, w którym zgoda nie jest już potrzebna. Nic nie zostało usunięte. Subskrypcja kupiona w sklepie nie zostaje przez to anulowana; możesz ją anulować na koncie Apple lub Google.",
+    "withdrawnDevice": "Zgoda została wycofana i nie można jej już użyć.",
+    "withdrawnOn": "Data wycofania zgody: {date}.",
+    "withdrawConflict": "To niczego nie zmieniło: stan tej prośby zmienił się już wcześniej. Otwórz ponownie link z e-maila, aby zobaczyć obecny stan.",
+    "withdrawGone": "Nic się nie zmieniło: ten link jest nieznany albo konto nie wymaga już zgody rodzica.",
     "email": "Pytania: napisz na support@yulalab.com"
   },
   "hi": {
@@ -343,6 +573,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "माता-पिता की स्वीकृति सेवा अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।",
     "retry": "फिर कोशिश करें",
     "noScript": "स्वीकृति देने के लिए JavaScript चालू करें और ईमेल का लिंक फिर से खोलें।",
+    "introKept": "एक किशोर ने Motion ऐप में खाता बनाया है और आपकी स्वीकृति माँगी है। स्वीकृति देने पर खाता सुविधाएँ खुल जाती हैं; अस्वीकार करने पर खाता सीमित रहता है।",
+    "denyWarningKept": "अस्वीकार करने पर खाता सीमित रहेगा। इससे खाता नहीं हटता और स्टोर से ली गई सदस्यता रद्द नहीं होती; भुगतान रोकने के लिए उसे Apple या Google खाते में रद्द करें। खाता हटाने के बारे में आप support@yulalab.com पर लिख सकते हैं।",
+    "denyConfirmKept": "हाँ, अस्वीकार करें",
+    "deniedKept": "अस्वीकृत। खाता सीमित रहेगा।",
+    "expiredKept": "यह स्वीकृति लिंक समाप्त हो गया है या पहले ही उपयोग हो चुका है।",
+    "approvedAccount": "आपके द्वारा स्वीकृत खाता: {email}",
+    "approvedDevice": "यह स्वीकृति एक बच्चे के डिवाइस के लिए है; इससे अभी तक कोई खाता नहीं बना है।",
+    "approvedOn": "स्वीकृति देने की तारीख: {date}",
+    "withdraw": "स्वीकृति वापस लें",
+    "withdrawWarning": "स्वीकृति वापस लेने पर खाता उस उम्र तक फिर से सीमित हो जाता है जिसके बाद आपकी स्वीकृति ज़रूरी नहीं रहती। कुछ भी हटाया नहीं जाता। स्टोर से खरीदी गई सदस्यता इससे रद्द नहीं होती; भुगतान रोकने के लिए उसे Apple या Google खाते में रद्द करें। यह निर्णय अंतिम है: इस खाते को दोबारा स्वीकृति नहीं दी जा सकती।",
+    "withdrawWarningDevice": "स्वीकृति वापस लेने पर इससे खाता नहीं बनाया जा सकेगा। कुछ भी हटाया नहीं जाता। इस लिंक से आप दोबारा स्वीकृति नहीं दे सकते।",
+    "withdrawConfirm": "हाँ, वापस लें",
+    "withdrawn": "स्वीकृति वापस ले ली गई है। खाता उस उम्र तक फिर से सीमित है जिसके बाद स्वीकृति ज़रूरी नहीं रहती। कुछ भी हटाया नहीं गया। स्टोर से खरीदी गई सदस्यता इससे रद्द नहीं होती; आप उसे Apple या Google खाते में रद्द कर सकते हैं।",
+    "withdrawnDevice": "स्वीकृति वापस ले ली गई है और अब इसका उपयोग नहीं हो सकता।",
+    "withdrawnOn": "स्वीकृति वापस लेने की तारीख: {date}",
+    "withdrawConflict": "इस कार्रवाई से कुछ नहीं बदला: इस अनुरोध की स्थिति पहले ही बदल चुकी थी। मौजूदा स्थिति देखने के लिए ईमेल का लिंक फिर से खोलें।",
+    "withdrawGone": "कुछ नहीं बदला: यह लिंक पहचाना नहीं गया, या खाते को अब माता-पिता की स्वीकृति की ज़रूरत नहीं है।",
     "email": "प्रश्न: support@yulalab.com पर लिखें"
   },
   "zh-Hans": {
@@ -367,6 +614,23 @@ export const MOTION_CONSENT_COPY: Record<Locale, MotionConsentCopy> = {
     "unavailable": "家长批准服务尚未开放。请稍后再试。",
     "retry": "重试",
     "noScript": "如需批准，请启用 JavaScript，然后重新打开邮件中的链接。",
+    "introKept": "一名青少年在 Motion 应用中创建了账户，并请求您的批准。批准后账户功能将开放；拒绝则账户将继续受限。",
+    "denyWarningKept": "如果您拒绝，账户将继续受限。此操作不会删除账户，也不会取消商店订阅；如需停止付款，请在 Apple 或 Google 账户中取消订阅。如需删除账户，您可以写信至 support@yulalab.com。",
+    "denyConfirmKept": "确认拒绝",
+    "deniedKept": "已拒绝。账户将继续受限。",
+    "expiredKept": "此批准链接已过期或已被使用。",
+    "approvedAccount": "您批准的账户：{email}",
+    "approvedDevice": "此批准针对一名儿童的设备；目前尚未用它创建账户。",
+    "approvedOn": "您的批准日期：{date}。",
+    "withdraw": "撤回批准",
+    "withdrawWarning": "如果您撤回批准，账户将再次受限，直到达到不再需要您批准的年龄。不会删除任何内容。在商店购买的订阅不会因此取消；如需停止付款，请在 Apple 或 Google 账户中取消订阅。此决定不可更改：该账户无法再次获得批准。",
+    "withdrawWarningDevice": "如果您撤回批准，将无法再用它创建账户。不会删除任何内容。您无法通过此链接再次批准。",
+    "withdrawConfirm": "确认撤回",
+    "withdrawn": "批准已撤回。账户再次受限，直到达到不再需要批准的年龄。未删除任何内容。在商店购买的订阅不会因此取消；您可以在 Apple 或 Google 账户中取消订阅。",
+    "withdrawnDevice": "批准已撤回，无法再使用。",
+    "withdrawnOn": "您撤回批准的日期：{date}。",
+    "withdrawConflict": "此次操作未更改任何内容：该请求的状态此前已发生变化。请重新打开邮件中的链接查看当前状态。",
+    "withdrawGone": "未更改任何内容：此链接无法识别，或该账户不再需要家长批准。",
     "email": "如有疑问：support@yulalab.com"
   }
 };
