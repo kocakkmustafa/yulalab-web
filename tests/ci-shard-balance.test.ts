@@ -13,8 +13,10 @@ const { parse: parseYaml } = createRequire(import.meta.url)("../node_modules/.pn
 type Step = { env?: Record<string, string>; run?: string };
 type Job = { steps?: Step[]; strategy?: { matrix?: { shard?: number[] } } };
 const jobs = (parseYaml(readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8")) as { jobs: Record<string, Job> }).jobs;
+/** `heavy`: single tests, by title, that take far longer than the others of their file. They are part of `tests` and `seconds`. */
+type Measured = { tests: number; seconds: number; heavy?: Record<string, number> };
 const durations = JSON.parse(readFileSync(path.join(root, ".github/ci/shard-durations.json"), "utf8")) as {
-  projects: Record<string, { mean_seconds_per_test: number; files: Record<string, { tests: number; seconds: number }> }>;
+  projects: Record<string, { mean_seconds_per_test: number; files: Record<string, Measured> }>;
 };
 
 const PROJECTS = [
@@ -67,7 +69,11 @@ export const partitionProblems = (all: TestId[], shards: TestId[][]): string[] =
 const secondsOf = (project: string, t: TestId): number => {
   const p = durations.projects[project];
   const f = p.files[t.file];
-  return f ? f.seconds / f.tests : p.mean_seconds_per_test;
+  if (!f) return p.mean_seconds_per_test;
+  const heavy = Object.entries(f.heavy ?? {});
+  const own = heavy.find(([title]) => t.id.endsWith(`:${title}`));
+  if (own) return own[1];
+  return (f.seconds - heavy.reduce((sum, [, seconds]) => sum + seconds, 0)) / (f.tests - heavy.length);
 };
 export const balanceProblems = (times: number[], maxOverMean = MAX_OVER_MEAN): string[] => {
   const mean = times.reduce((a, b) => a + b, 0) / times.length;
@@ -190,6 +196,34 @@ describe("the shard checks go red both ways (YL-081d)", () => {
       delete durations.projects.__probe;
     }
   });
+});
+
+describe("single heavy tests (YL-081)", () => {
+  it("count with their own time, the rest of the file with what is left", () => {
+    durations.projects.__heavy = { mean_seconds_per_test: 9, files: { "a.spec.ts": { tests: 4, seconds: 66, heavy: { "slow one": 60 } } } };
+    try {
+      expect(["a.spec.ts:1:slow one", "a.spec.ts:2:quick", "b.spec.ts:1:new"].map((id) => secondsOf("__heavy", { id, file: id.split(":")[0] }))).toEqual([60, 2, 9]);
+    } finally {
+      delete durations.projects.__heavy;
+    }
+  });
+
+  it("every heavy test exists in its spec file, and leaves time for the others", () => {
+    for (const [project, { files }] of Object.entries(durations.projects)) {
+      for (const [file, { tests, seconds, heavy = {} }] of Object.entries(files)) {
+        const sum = Object.values(heavy).reduce((a, b) => a + b, 0);
+        if (sum > 0) expect(seconds - sum, `${project} ${file}`).toBeGreaterThan(0);
+        expect(Object.keys(heavy).length, `${project} ${file}`).toBeLessThan(tests);
+      }
+    }
+  });
+
+  it.concurrent("w8-regression: each named heavy test is in the real list, once", async () => {
+    const all = await listTests("w8-regression");
+    for (const [file, { heavy = {} }] of Object.entries(durations.projects["w8-regression"].files)) {
+      for (const title of Object.keys(heavy)) expect(all.filter((t) => t.file === file && t.id.endsWith(`:${title}`)), title).toHaveLength(1);
+    }
+  }, 600_000);
 });
 
 describe("ci.yml weights match the shard count and the shard flag", () => {
