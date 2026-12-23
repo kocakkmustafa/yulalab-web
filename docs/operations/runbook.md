@@ -2,7 +2,7 @@
 
 Durum: 2026-12-02 itibarıyla geçerli. Kapsam: Netlify kredi takibi, deploy kapısı ve yayın tetiği, yayın sonrası doğrulama, uptime alarmı, geri alma, `links.yulalab.com`, zamanlı işlevler ve iş akışları, form kotası, sır sızıntısı. Kurucu kartları §11'dedir (2026-12-02 masa başı tatbikat düzeltmeleri dahil).
 
-**Bu belge yalnız `main`'dedir** (2026-12-02): yayın dalında yoktur. İlk yayından önce belge yayın dalına PR ile taşınır (yayın öncesi iş; taşınmadan yayın dalında "runbook yok" olur).
+**Bu belge `main`'dedir.** 2.0 yayını `main` üzerindeki aday committen yapılır ([`final-candidate.md`](final-candidate.md)); belge ayrı bir yayın dalına taşınmaz (2026-12-23, YL-084).
 
 **Cloudflare'deki site için olay kartları** (İngilizce, olay başına tek sayfa: site kapalı, posta takıldı, veritabanı yok, yanlış yayın, silme durdu, anahtar sızdı, yedek gerekli, alan adı/sertifika): [`cards/README.md`](cards/README.md). Aşağıdaki bölümler taşınmaya kadar eski sunucuyu anlatır.
 

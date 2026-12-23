@@ -1,128 +1,128 @@
-# yulalab.com 2.0 acceptance table (YENİ-34)
+# yulalab.com 2.0 acceptance table (YL-084)
 
 Candidate commit: **to be filled at release** (the main commit every row below is re-read at; the last commit then adds only this table to it, [`final-candidate.md`](final-candidate.md)).
-State of this table: written 2026-12-16 against `main` `9956b35b`. Latest green `main` CI run read read-only with `gh run list --branch main --workflow ci.yml --limit 3`: **49796546462** (merge #361, success, 21m41s), earlier 49786476040 (#357) and 49779389279 (#355), all success. Security scan on the same tip: run 49796546435, success. No test was re-run for this table; "met" below means the guard exists on `main` and the green CI run above covers it.
+State of this table: written 2026-12-23 against `main` `36d31832`. This is a rehearsal of the last reading, not the last reading. Every row was read again on that commit. Its files are the same as those of `818f17ec`, the commit GitHub tested: CI run **51277818601** (every job green) and the two clean outputs, run 51277818801. Where a row names "CI 51277818601", the named step or test ran in that run. The numbers YL-001 to YL-110 are the rows of the internal task list; the older WEB and YENİ numbers are no longer used here.
 
 ## How the table is used
-1. At release the candidate SHA is written above and every row is re-checked on that SHA by an independent sample (H1, Main Projects Orchestration): a row is signed only with fresh evidence, never copied from this file.
+1. At release the candidate SHA is written above and every row is re-checked on that SHA by an independent sample (YL-090): a row is signed only with fresh evidence, never copied from this file.
 2. Every `open` or `waits for founder` row that is not a P0/P1 becomes the P2 list shown to the founder; a P0 or P1 row blocks the release.
 3. The one-page "2.0 READY" report is written only when P0 = 0, P1 = 0 and every row is `met` or carries a reasoned "not applicable". The public release and any price change wait for the founder's own word.
-4. Status words: `met (evidence)`; `open: <roadmap ticket>`; `waits for founder: <key / live address / live data / money>`; `after switch` = needs the live 2.0 site; `after signature` = done after the last reading of the candidate, before the deploy; `not verified` = could not be checked here.
+4. Status words: `met (evidence)`; `open: <YL row that carries the open part>`; `waits for founder: <key / live address / live data / money>`; `after switch` = needs the live 2.0 site; `after signature` = done after the last reading of the candidate, before the deploy; `not verified` = could not be checked here.
 
 ## 1. Scope
 | Row | Threshold | Status |
 |---|---|---|
-| Site covers the product set (LifeOS, Braavolabs, Ostinato, four coming) and the store-required pages (privacy, terms, support, deletion) | every route in `src/app/[locale]/**` renders; claims match the registry | met (`pnpm verify:claims` inside `pnpm build`; `tests/public-registry.test.ts`, `tests/product-page-status.test.tsx`; CI 49796546462) |
-| Forms and data requests work for users | contact form + 3 product deletion flows live | open: WEB-019, WEB-061 (b/c merged #337; d/e left); the forms also wait for live schema YENİ-30; waits for founder: live data (migrations on the live database) |
-| 3D opening (W8) | flag on only by founder | waits for founder: YENİ-40 (W8 closure); flag-off build is what ships, gated by `w8-regression` job |
+| Site covers the product set (LifeOS, Braavolabs, Ostinato, four coming) and the store-required pages (privacy, terms, support, deletion) | every route in `src/app/[locale]/**` renders; claims match the registry | met (`e2e/a11y-all-routes.spec.ts` opens every address of the sitemap in tr, en and ar and asks for 200, `e2e/core-routes.spec.ts`; `pnpm verify:claims` inside `pnpm build`; `tests/public-registry.test.ts`, `tests/product-page-status.test.tsx`; CI 51277818601) |
+| Forms and data requests work for users | contact form + 3 product deletion flows live | open: YL-060, YL-069, YL-070, YL-075, YL-087 (the forms and the three deletion flows are in the code in 14 languages and tested with intake open, `e2e/deletion-form.spec.ts`, `e2e/contact.spec.ts`; live schema, access, mail and the switches come with these rows and can only be shown on the live site) |
+| 3D opening (W8) | flag on only by founder | open: YL-098 (the founder decided on 2026-12-21 that the opening belongs to 2.0; `scripts/cloudflare-profile.mjs` refuses a production build without it) |
 
 ## 2. Code
 | Row | Threshold | Status |
 |---|---|---|
-| Lint and typecheck | 0 errors | met (CI steps "Lint", "Typecheck", run 49796546462) |
-| Unit coverage | floor lines 91 / branches 84 (`vitest.config.mts`) | met: CI is red below it |
-| Next 16 | Next 16.5.2 is in; Next 15 support ends 2027-01-31 | in the code; live with the next release |
-| Source pin: published tree unchanged except reviewed deltas | `refresh-pins.py --check`, `--receipts --check`, `verify-published-source.py` pass | met (CI step "Verify exact candidate tree ...", `.github/ci/README.md`) |
-| Peer review of each change | a second session reviews each PR | met (PR history, merged #355 to #361; not verified here); the sample at H1 is the independent check |
+| Lint and typecheck | 0 errors | met (CI steps "Lint" and "Typecheck", CI 51277818601) |
+| Unit coverage | floor lines 91 / branches 84 (`vitest.config.mts`) | met (floors in `vitest.config.mts`: lines 91, branches 84; CI job `unit`, step "Both halves together, with the coverage floor", CI 51277818601) |
+| Next 16 | Next 16.5.2 is in; Next 15 support ends 2027-01-31 | after switch: YL-086 reads the released version (16.5.2 is in `package.json`) |
+| Source pin: published tree unchanged except reviewed deltas | `refresh-pins.py --check`, `--receipts --check`, `verify-published-source.py` pass | met (CI step "Verify exact candidate tree with only documented workflow replacement", `.github/ci/README.md`; CI 51277818601) |
+| Peer review of each change | a second session reviews each PR | open: YL-090 (the repository itself does not show who read a change; the independent sample is taken there) |
 
 ## 3. Test
 | Row | Threshold | Status |
 |---|---|---|
-| Unit tests with a real database | all pass, 0 skipped | met (CI step "All existing unit tests with disposable PostgreSQL 17", run 49796546462; 100+ files under `tests/`) |
-| Browser e2e, production mode | all pass, no retries hiding failures | met, except the `@hardware-webgl` tests (separate local GPU gate) (job `Production mode work`, step "Production-mode localhost E2E", same run) |
-| 3D regression mode | all pass | met (job `w8-regression`, "Zero failed, flaky or skipped e2e tests") |
-| Required check cannot pass by skipping | gate job `build-and-test` red unless every job it needs succeeds (six since WEB-246 step 2) | met (`tests/ci-required-gate.test.ts`, merged #331, extended in WEB-246 step 2) |
-| Flaky tests named | none left unexplained | open: WEB-017 (queue only; four known: `braavolabs-plan-demo.spec`, `migrations-order-security`, `migrations-rollback-restore`, `ostinato-rhythm-demo.spec`) |
-| Real-device checks (iOS Safari, Android Chrome, text zoom) | pass | open: WEB-133, WEB-050; after switch (H1 device check) |
+| Unit tests with a real database | all pass, 0 skipped | met (CI job `unit` with its own PostgreSQL 17, step "Zero skipped, todo or failed unit tests", CI 51277818601) |
+| Browser e2e, production mode | all pass, no retries hiding failures | open: YL-085 (every test that runs in CI passed, none flaky or skipped, CI 51277818601; 7 tests tagged `@hardware-webgl` need a real graphics card and run outside CI) |
+| 3D regression mode | all pass | open: YL-085 (job `w8-regression-gate` green, CI 51277818601; 24 tests tagged `@hardware-webgl` need a real graphics card and run outside CI) |
+| Required check cannot pass by skipping | gate job `build-and-test` red unless every job it needs succeeds (six since WEB-246 step 2) | met (`tests/ci-required-gate.test.ts`; `build-and-test` needs eight jobs and ran green, CI 51277818601) |
+| Flaky tests named | none left unexplained | open: YL-081 (five whole runs of `main` one after the other with no unstable test) |
+| Real-device checks (iOS Safari, Android Chrome, text zoom) | pass | open: YL-085 |
 
 ## 4. Security
 | Row | Threshold | Status |
 |---|---|---|
-| Known vulnerabilities in the lockfile | OSV-Scanner clean | met (job `OSV-Scanner`, then in workflow `Security scan`, run 49796546435, now in `CI`; `tests/security-scan-workflow.test.ts`, merged #341) |
-| Secrets in git history | gitleaks clean | met (job `gitleaks`, all fetched refs at that run; now the history of the checked-out commit, `--log-opts=HEAD`); both scans are jobs in `ci.yml` and part of the required `build-and-test` gate since WEB-246 step 2 |
-| Dependency audit | production high+ fails the build | met, with one accepted risk in the full audit (braces GHSA-vfj7-8cjw-p6xm, `.github/ci/audit_gate.py`) (CI steps "Dependency audit (production, high+)" and "(including build and deployment tools, high+)") |
-| Response headers (CSP, HSTS, etc.) | tests per route class | met (`tests/headers.test.ts`, `docs/cloudflare-static-headers.md`); gaps: open: YENİ-32 (CORP on unprefixed Turkish pages), WEB-218, WEB-236 |
-| Live header measurement | live equals tested | after switch (YENİ-32, H1) |
-| Production secrets in the host | entered, names only in repo | waits for founder: key (YENİ-21, YENİ-24, YENİ-29, YENİ-41) |
-| `security.txt` | valid until 2027-11-01 | met (`public/.well-known/security.txt`, `tests/security-txt.test.ts`); renewal open: WEB-093 |
-| Secret hygiene in notes and repo | no secret values | met (runbook rule, §8; gitleaks above) |
+| Known vulnerabilities in the lockfile | OSV-Scanner clean | met (job `osv-scanner` on `pnpm-lock.yaml`, no ignore file in the repository; `tests/security-scan-workflow.test.ts`; CI 51277818601) |
+| Secrets in git history | gitleaks clean | met (job `gitleaks`, history of the checked-out commit, CI 51277818601; the four reviewed fingerprints in `.gitleaksignore` each carry their reason) |
+| Dependency audit | production high+ fails the build | met (CI steps "Dependency audit (production, high+)" and "Dependency audit (including build and deployment tools, high+)", CI 51277818601; the wider audit of build tools accepts exactly one known finding, braces GHSA-vfj7-8cjw-p6xm, `.github/ci/audit_gate.py`) |
+| Response headers (CSP, HSTS, etc.) | tests per route class | met (`tests/headers.test.ts`, both ways of serving a page, and the Turkish pages at the root; `docs/cloudflare-static-headers.md`; CI 51277818601) |
+| Live header measurement | live equals tested | after switch: YL-050, YL-086 |
+| Production secrets in the host | entered, names only in repo | waits for founder: key: YL-037, YL-054, YL-055, YL-069, YL-070, YL-078 |
+| `security.txt` | valid until 2027-11-01 | met (`public/.well-known/security.txt`, Expires 2027-11-01; `tests/security-txt.test.ts` raises the alarm 42 days before; the renewal is in the table of `maintenance.md`, YL-110; CI 51277818601) |
+| Secret hygiene in notes and repo | no secret values | met (gitleaks 8 with hidden values on 2026-12-23: the whole history of this branch and the folder of the notes, no finding in either; rule: runbook §8) |
 
 ## 5. Data
 | Row | Threshold | Status |
 |---|---|---|
-| Migrations ordered, roles separated, negative access tests | `tests/migration-order.test.ts`, `migrations-order-security.test.ts`, `forms-negative-db.test.ts`, `forms-negative-dsr-db.test.ts`, `db-role-split-mail-secret.test.ts` | met (CI unit step; DB-backed, run 49796546462) |
-| Live schema equals repo (every file of `migration-order.json`) | read-back from the live database | waits for founder: live data (YENİ-30, YENİ-38 `0005`, WEB-049 `0006`, WEB-048 which database); after switch |
-| Backup | daily, encrypted, RPO 24 h | open: YENİ-27 (scripts and guard tests on `main`: `scripts/backup/`, `tests/backup-scripts.test.ts`, merged #269); waits for founder: key (YENİ-28 backup key pair, YENİ-24 database address) |
-| Timed restore drill | RTO 4 h | open: YENİ-27 (local drill procedure in `docs/operations/backup-restore.md`); a drill against the real backup: not verified |
-| Account deletion end to end (3 products x 14 languages) | request, receipt, deletion, e2e | open: WEB-061 (d)(e), WEB-058 (waits for founder: live deletion on), WEB-206/WEB-205 (90 days: decided by the founder 2026-12-21, in the code and in `0013`; open: `0013` on live, the text on `/privacy` in 14 languages) |
-| Retention purge | purge function tested, kill switch | met (`tests/purge-expired-function.test.ts`, `purge-switch.test.ts`, `docs/purge-kill-switch.md`); live run waits for founder: live data |
+| Migrations ordered, roles separated, negative access tests | `tests/migration-order.test.ts`, `migrations-order-security.test.ts`, `forms-negative-db.test.ts`, `forms-negative-dsr-db.test.ts`, `db-role-split-mail-secret.test.ts` | met (the five tests named in this row, with the database of the CI job `unit`, CI 51277818601) |
+| Live schema equals repo (every file of `migration-order.json`) | read-back from the live database | open: YL-057, YL-058, YL-059, YL-060 (can only be shown on the live database) |
+| Backup | daily, encrypted, RPO 24 h | open: YL-054, YL-055 (scripts and guards are in the code: `scripts/backup/`, `tests/backup-scripts.test.ts`, `backup-restore.md`) |
+| Timed restore drill | RTO 4 h | open: YL-056 (the drill on a throw-away database is described in `backup-restore.md`) |
+| Account deletion end to end (3 products x 14 languages) | request, receipt, deletion, e2e | open: YL-060, YL-070, YL-075, YL-080, YL-087 (request, receipt and completion are tested in the code: `tests/data-request-flow.test.ts`, `data-request-complete-route.test.ts`, `data-request-product-route.test.ts`, `e2e/deletion-form.spec.ts`; kept at most 90 days, `0013`) |
+| Retention purge | purge function tested, kill switch | met (`tests/purge-expired-function.test.ts`, `tests/purge-switch.test.ts`, `docs/purge-kill-switch.md`; CI 51277818601; the first live run is YL-075) |
 
 ## 6. Scale
 | Row | Threshold | Status |
 |---|---|---|
-| Home HTML size | under 40 KB | open: WEB-008 (not verified; only the JS budget is gated) |
-| JS byte budget | first load: home 167000 B, projects 177000 B, lab 170000 B, at most 9 files each, home with the 3D opening 204000 B (`e2e/experience-first-view.spec.ts`); every script the home page asks for in the end 180000 B, with the opening 219000 B (`e2e/helpers/first-view-requests.ts`); total of all files 600000 B (`scripts/quality/js-budget.mjs`) | met as a regression guard, first-load caps = finished build of 2026-12-22 plus 3 to 5 %, less the message parser and framer-motion that left the browser files on 2026-12-23 (CI step "JS byte budget from built output"; `tests/js-budget.test.ts`) |
-| Pages are static, no revalidate | enforced | met (`scripts/verify-render-mode.mjs`, CI step "Product render mode from built output") |
-| 1,000 concurrent users, API p95 500 ms read / 1 s write | load test on a test environment | open: no roadmap row (not verified; no load test exists in the repo). Pages are static; only forms and `/api` are dynamic. H1 decides "not applicable with reason" or a ticket |
-| Cold start 2.5-4 s | app start time | not applicable: the site is static pages, there is no app cold start; web LCP is the measure (row above / WEB-008) |
-| Form quota and rate limit | 429 behaviour | met (429 in `tests/leads-route.test.ts`, `data-request-route.test.ts`, `forms-negative.test.ts`, `request-gate.test.ts`; bucket in `tests/rate-limit-bucket.test.ts`; runbook §7) |
+| Home HTML size | under 40 KB | open: YL-041 (measured by `scripts/speed-compare.mjs` with a limit of 40 KB; CI has no limit for it) |
+| JS byte budget | first load: home 167000 B, projects 177000 B, lab 170000 B, at most 9 files each, home with the 3D opening 204000 B (`e2e/experience-first-view.spec.ts`); every script the home page asks for in the end 180000 B, with the opening 219000 B (`e2e/helpers/first-view-requests.ts`); total of all files 600000 B (`scripts/quality/js-budget.mjs`) | met (CI step "JS byte budget from built output", `tests/js-budget.test.ts`, CI 51277818601; the caps stand 3 to 5 % above the finished build of 2026-12-22 and guard against growth) |
+| Pages are static, no revalidate | enforced | met (`scripts/verify-render-mode.mjs`, CI step "Product render mode from built output", CI 51277818601) |
+| 1,000 concurrent users, API p95 500 ms read / 1 s write | load test on a test environment | open: YL-039 (on the test machine all 11 scenarios passed at commit `a42a453d`, run 51203519190: 1,100 visitors at once, p95 16 ms read and 141 ms write, `load-scenarios.md`; the same on the new host comes with this row) |
+| Cold start 2.5-4 s | app start time | not applicable (the site is static pages, there is no app cold start; web LCP is the measure, YL-041) |
+| Form quota and rate limit | 429 behaviour | met (429 in `tests/leads-route.test.ts`, `data-request-route.test.ts`, `forms-negative.test.ts`, `request-gate.test.ts`; bucket in `tests/rate-limit-bucket.test.ts`; CI 51277818601) |
 
 ## 7. UI
 | Row | Threshold | Status |
 |---|---|---|
-| Lighthouse mobile and desktop | performance >= 80, accessibility >= 95, median of 3 runs | met as gate on `/tr`, `/en`, `/en/lab`, 2 valid runs of 3 accepted, outside the required `build-and-test` check (job `lighthouse`, `scripts/lighthouse.mjs`, `tests/lighthouse-gate.test.ts`); stricter LCP 2.5 s / INP 200 ms / CLS 0.1: open: WEB-008 (reported, not gated) |
-| Accessibility on all routes | axe, keyboard at 320 px | met for all routes in tr/en/ar (`e2e/a11y-all-routes.spec.ts`, `a11y-keyboard-320.spec.ts`, `tests/axe-floor.test.ts`, merged #292) |
-| Screen reader tour | one pass | open: WEB-023 (H1) |
-| 14 languages, no missing keys, RTL | `verify:translations` in build | met (`scripts/verify-translations.ts`, `tests/locale-contract.test.ts`, `message-keys.test.ts`); all texts except the legal pages read by an AI session on 2026-12-23 (`docs/operations/language-reading.md`), no native-speaker review (founder's choice, 2026-12-23); the 14 language-storage sentences (WEB-216 closed 2026-12-18: the one loose Arabic term fixed, the rest accepted as a low note) |
-| Responsive and mobile navigation | e2e | met (`e2e/responsive.spec.ts`, `mobile-navigation.spec.ts`) |
-| Desktop and mobile acceptance on the live site | screenshots | after switch |
+| Lighthouse mobile and desktop | performance >= 80, accessibility >= 95, median of 3 runs | open: YL-041 (the gate is green, CI 51277818601, job `lighthouse`: `/tr`, `/en`, `/en/lab`, two valid runs of three are enough, and it stands outside the required `build-and-test`; LCP 2.5 s, INP 200 ms and CLS 0.1 are reported and have no gate) |
+| Accessibility on all routes | axe, keyboard at 320 px | open: YL-043 (all addresses in tr, en and ar with the opening off, and the keyboard at 320 px, are green: `e2e/a11y-all-routes.spec.ts`, `e2e/a11y-keyboard-320.spec.ts`, `tests/axe-floor.test.ts`, CI 51277818601; the home page with the 3D opening belongs to this row) |
+| Screen reader tour | one pass | open: YL-043, YL-085 |
+| 14 languages, no missing keys, RTL | `verify:translations` in build | met (`scripts/verify-translations.ts` inside `pnpm build`, `tests/locale-contract.test.ts`, `tests/message-keys.test.ts`, CI 51277818601; all texts but the legal pages were read by an AI session on 2026-12-23, `language-reading.md`, and by no native speaker, the founder's choice of that day) |
+| Responsive and mobile navigation | e2e | met (`e2e/responsive.spec.ts`, `e2e/mobile-navigation.spec.ts`, CI 51277818601) |
+| Desktop and mobile acceptance on the live site | screenshots | after switch: YL-086, YL-088 |
 
 ## 8. Resilience
 | Row | Threshold | Status |
 |---|---|---|
-| Health and version endpoints | 200 `{"ok":true,"sha":...}` | met (`tests/health-routes.test.ts`, `docs/operations/health-and-version.md`, merged #250); live check after switch (WEB-182) |
-| Scheduled-job heartbeat alarm | alarm on missed run | open: WEB-104 |
-| Mail scheduler on GitHub Actions | live mail receipt | open: YENİ-25; waits for founder: key (YENİ-41, WEB-045 sender verification) |
-| Rollback | rehearsed, DNS untouched | open: YENİ-26 (local rehearsal 2026-11-14 in `docs/yula-execution/TEST_EVIDENCE.md`; runbook §5 describes the Netlify path only) |
-| Daily store and web readback | green | open: WEB-195 (the workflow is manual-only today; the manual runs of 2026-11-27..30 failed, not verified here; the daily schedule waits for one manual green run); WEB-214 |
-| Uptime alarm | issue on down | not verified (runbook §4 describes it; no live check) |
-| Crash reporting without personal data | free tier | open: no roadmap row (not verified; site collects no crash data today). H1 decides "not applicable" or a ticket |
+| Health and version endpoints | 200 `{"ok":true,"sha":...}` | met (`tests/health-routes.test.ts`, `health-and-version.md`, CI 51277818601; the live answer is read in YL-086) |
+| Scheduled-job heartbeat alarm | alarm on missed run | open: YL-077 (code and tests are in: `job-alarms.md`, `tests/job-alarm-chain.test.ts`) |
+| Mail scheduler on GitHub Actions | live mail receipt | open: YL-014, YL-062, YL-070 (after the move a Worker of its own calls it, `mail-trigger.md`; the receipt of a real mail can only be shown on the live system) |
+| Rollback | rehearsed, DNS untouched | open: YL-040 (procedure: `cloudflare-rollback.md`) |
+| Daily store and web readback | green | open: YL-030 |
+| Uptime alarm | issue on down | open: YL-050 (the alarm for the new address can only be shown on the live site) |
+| Crash reporting without personal data | free tier | open: YL-078 (reports of server errors without personal data are in the code and switched off, `error-reports.md`; errors in the visitor's browser are not collected and no YL row carries them) |
 
 ## 9. Store and legal
 | Row | Threshold | Status |
 |---|---|---|
-| Privacy and terms pages for LifeOS, Braavolabs, Ostinato, Motion | live, versioned | met on `main`; live: after switch (the live site is still the older release, runbook) (`src/app/[locale]/privacy/**`, `terms`, `src/data/legal-versions.ts`, `tests/legal-versions.test.tsx`, `legal-additions.test.tsx`, `motion-legal-copy.test.tsx`) |
-| Store addresses resolve | 0 broken | met for App Store (WEB-149: 11 apps, 43 addresses, 0 broken); Play and a second network: open: WEB-149 |
-| LifeOS 30-day AI record sentence | same day as automatic deletion | waits for founder: LifeOS final text and publish day (WEB-258) |
-| Ostinato legal text corrections | 36 corrections | open: WEB-115 (queue), WEB-026 |
-| Universal-link files for LifeOS | on `links.yulalab.com` | waits for founder: LifeOS Play fingerprint (WEB-174, links#13) |
-| Legal accuracy sign-off | founder | not verified |
+| Privacy and terms pages for LifeOS, Braavolabs, Ostinato, Motion | live, versioned | after switch: YL-086 (in the code with their versions: `src/data/legal-versions.ts`, `tests/legal-versions.test.tsx`) |
+| Store addresses resolve | 0 broken | open: YL-030 |
+| LifeOS 30-day AI record sentence | same day as automatic deletion | open: YL-096 |
+| Ostinato legal text corrections | 36 corrections | open: YL-026 |
+| Universal-link files for LifeOS | on `links.yulalab.com` | open: YL-095 |
+| Legal accuracy sign-off | founder | waits for founder: his own sign-off (no YL row names it) |
 
 ## 10. Release
 | Row | Threshold | Status |
 |---|---|---|
-| No automatic deploy | every merge `[skip netlify]` or `release:` | met (job `deploy-gate`, `.github/ci/deploy-title-gate.py`) |
-| Release branch mapped to `main` | content, legal, security on `main` | open: YENİ-13 (before the Cloudflare switch) |
-| Cloudflare static preview | page parity, headers | open: YENİ-17 (config on `main`, #350), YENİ-19; waits for founder: live address (YENİ-20 "go", YENİ-22 DNS) |
-| Post-switch URL matrix from two networks, mail in/out | all pass | after switch: WEB-007 |
-| 72 h watch after switch | no P0/P1 | after switch |
-| SBOM and license report | artifact per CI run | met (CI steps "Production SBOM and license report", merged #293) |
+| No automatic deploy | every merge `[skip netlify]` or `release:` | met (job `deploy-gate`, `.github/ci/deploy-title-gate.py`; it runs on the pull request, before the merge) |
+| Release branch mapped to `main` | content, legal, security on `main` | open: YL-099 (the old branch is retired after the first live audit, YL-050) |
+| Cloudflare static preview | page parity, headers | open: YL-032, YL-039 |
+| Post-switch URL matrix from two networks, mail in/out | all pass | after switch: YL-050, YL-044 |
+| 72 h watch after switch | no P0/P1 | after switch: YL-089 |
+| SBOM and license report | artifact per CI run | met (CI step "Production SBOM and license report", CI 51277818601) |
 | Reproducible and signed build | same input gives the same output; signed | after signature: YL-084, two equal outputs and the signed file list of the last commit ([`final-candidate.md`](final-candidate.md)) |
-| Candidate commit and live readback | live equals candidate | after switch (`python3 -I scripts/release/live-readback.py`) |
+| Candidate commit and live readback | live equals candidate | after switch: YL-086 (`python3 -I scripts/release/live-readback.py`) |
 
 ## 11. Documentation
 | Row | Threshold | Status |
 |---|---|---|
-| Operations handbook | incident, rollback, secrets, founder cards | met (`docs/operations/runbook.md`); must be moved to the release branch before release (its own header); Cloudflare path not yet described: open: WEB-007 |
-| Backup, health, migration docs | present | met (`docs/operations/backup-restore.md`, `health-and-version.md`, `migration-runner.md`) |
-| README and CLAUDE.md match the site | no stale claims | not verified |
-| Unverified items collected | list in runbook §9 | met (runbook §9) |
+| Operations handbook | incident, rollback, secrets, founder cards | met (`runbook.md` for the host of today, with rollback §5, secrets §8 and founder cards §11; `cards/README.md` with eight incident cards, `cut-over.md` and `cloudflare-rollback.md` for the next one) |
+| Backup, health, migration docs | present | met (`backup-restore.md`, `health-and-version.md`, `migration-runner.md`) |
+| README and CLAUDE.md match the site | no stale claims | open: YL-089 (read against the code on 2026-12-23, stale lines of the README repaired; the parts on deployment change after the 72 hours, `cut-over.md`) |
+| Unverified items collected | list in runbook §9 | met (runbook §9, 18 points) |
 
 ## 12. Market
 | Row | Threshold | Status |
 |---|---|---|
-| Search basics | sitemap, robots, hreflang, structured data | met (`tests/sitemap-seo.test.ts`, `robots.test.ts`, `hreflang-x-default.test.ts`, `structured-data-schema.test.tsx`) |
-| Honest claims | no unproved claim | met (`tests/cta-honesty.test.ts`, `claims-section.test.tsx`, `coming-soon-honesty.test.ts`) |
-| First-party analytics | cookieless | open: WEB-009 (queue; needs live database and secrets) |
-| Competitor watch | 10+ competitors, 30-day cadence | open: WEB-032 (queue) |
-| Real-user Web Vitals | after 2.0 | not required for 2.0 (WEB-042, phase 6) |
+| Search basics | sitemap, robots, hreflang, structured data | met (`tests/sitemap-seo.test.ts`, `tests/robots.test.ts`, `tests/hreflang-x-default.test.ts`, `tests/structured-data-schema.test.tsx`, CI 51277818601) |
+| Honest claims | no unproved claim | met (`tests/cta-honesty.test.ts`, `tests/claims-section.test.tsx`, `tests/coming-soon-honesty.test.ts`, CI 51277818601) |
+| First-party analytics | cookieless | open: YL-079 |
+| Competitor watch | 10+ competitors, 30-day cadence | open: YL-110 (it carries the review after 90 days; no YL row carries ten competitors every 30 days) |
+| Real-user Web Vitals | after 2.0 | open: YL-103 (`field-speed.md`) |
