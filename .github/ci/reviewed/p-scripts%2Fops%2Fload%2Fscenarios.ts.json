@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/ops/load/scenarios.ts",
   "publishedSha256": null,
-  "candidateSha256": "dc32001128614375b9b91bd1ae1c7be2035c8a55bf2f8583b49a7692f907465f",
+  "candidateSha256": "f19d44a01403256a7ea821c66ab684cb46905f1046aeefbc2f29a83ab616438a",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit YL-110: load scenarios with either mail sender, two new scenarios; no limit changed"
+  "reason": "YL-076: load and failure scenarios on loopback only; form answers of the database have a time limit YL-110: load scenarios with either mail sender, two new scenarios; no limit changed YL-110: fixed way and pace of the short load walks, rehearsal acts with one sender in the required job"
 }
