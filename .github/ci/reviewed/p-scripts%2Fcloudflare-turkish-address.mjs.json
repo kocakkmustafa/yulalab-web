@@ -3,7 +3,7 @@
   "publicationBaselineManifestSha256": "13988697d1af4522076c1607886e29f0eb08af3a391eafe78ffa8540cd6c4931",
   "path": "scripts/cloudflare-turkish-address.mjs",
   "publishedSha256": null,
-  "candidateSha256": "a17c48279a3a3691816503fc097d18fd69570e27553766c2a3509cc1d86e6cbd",
+  "candidateSha256": "8ae09d4eb13aa86baaebd176826e9165ba822d19d56e8d19fa8061f721ed56d2",
   "evidenceClass": "CANDIDATE_ONLY_NOT_PUBLICATION_EVIDENCE",
-  "reason": "YL-039: Turkish pages as files at their own address, behind a switch that is off batch 97: joined on main 70dc1768"
+  "reason": "YL-039: Turkish pages as files at their own address, behind a switch that is off batch 97: joined on main 70dc1768 YL-039: the two deletion pages stay files when the forms open; proof with the server off"
 }
