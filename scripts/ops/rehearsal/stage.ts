@@ -1,0 +1,387 @@
+/**
+ * YL-080: the stage of the opening rehearsal. Database, wall and site come from the load tool (YL-076); added here are a
+ * mailbox that keeps the mails, a front that changes from one version of the site to the other as a host does, and
+ * people with a browser. Everything is on this computer and made up; addresses end in example.com.
+ */
+import { spawnSync } from "node:child_process";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+import { type Browser, chromium, type Page } from "@playwright/test";
+import { solveChallenge } from "altcha-lib";
+import { deriveKey } from "altcha-lib/algorithms/pbkdf2";
+import { LOCAL_ONLY_BROWSER_ARGS } from "../../../.github/ci/browser-options";
+import { MEASUREMENT_TEXTS } from "../../../src/data/measurement-choice-texts";
+import type { Locale } from "../../../src/i18n/locales";
+import { openRoleDatabase, type RoleDatabase } from "../../../tests/helpers/role-database";
+import { createDriver, madeUpAddress, wait } from "../load/driver";
+import { type HandedMail, siteSettings, startProvider, startSite } from "../load/stand";
+import { type Count, countRecords, type Kept, type Told } from "./record";
+
+const ROOT = path.resolve(import.meta.dirname, "../../..");
+/** The address people see. It is answered from this computer; no name is ever looked up. */
+export const SITE = "https://yulalab.com";
+export const pagePath = (locale: string, page: string) => `${locale === "tr" ? "" : `/${locale}`}${page}` || "/";
+
+/** Where our side reads its mail in the rehearsal. The inbox of the lead notes is fixed in the code. */
+export const STAFF = { any: "staff@example.com", lifeos: "staff-lifeos@example.com", motion: "staff-ostinato@example.com", leads: "yula@yulalab.com" } as const;
+const SECRETS = { completion: "rehearsal-only-completion-0123456789abcdef", health: "rehearsal-only-health-0123456789abcdef", mail: "load-test-only-mail-secret" };
+export const MAIL_RUN = { headers: { authorization: `Bearer ${SECRETS.mail}` } };
+export const HEALTH_SECRET = SECRETS.health;
+
+/** Everything on, on top of the settings of the load tool. */
+export function dayOn(completionEnds: string): Record<string, string> {
+  return {
+    STUDIO_ENABLED: "true", MAIL_SITE_TEXT_ENABLED: "1", ERROR_REPORTS_ENABLED: "1", EVENTS_V2_ENABLED: "1",
+    NEXT_PUBLIC_W8_EXPERIENCE: "1", NEXT_PUBLIC_ATTRIBUTION_ENABLED: "1", NEXT_PUBLIC_FIELD_SPEED_ENABLED: "1",
+    ATTRIBUTION_SECRET: "rehearsal-only-visits-0123456789abcdef",
+    STAFF_NOTICE_ENABLED: "1", STAFF_NOTICE_TO: STAFF.any, STAFF_NOTICE_TO_LIFEOS: STAFF.lifeos, STAFF_NOTICE_TO_MOTION: STAFF.motion,
+    DATA_REQUEST_COMPLETION_SECRET: SECRETS.completion, DATA_REQUEST_COMPLETION_EXPIRES_AT: completionEnds,
+    YULA_HEALTH_SECRET: SECRETS.health,
+    ...(process.env.YULA_BUILD_SHA ? { YULA_BUILD_SHA: process.env.YULA_BUILD_SHA } : {}),
+  };
+}
+
+/** One address in front of the versions. A request belongs to the version it met, from its first byte to its last. */
+export async function startFront() {
+  let target: URL | undefined;
+  const busy = new Map<string, number>();
+  const agent = new http.Agent({ keepAlive: true });
+  const server = http.createServer((incoming, outgoing) => {
+    const to = target;
+    if (!to) return void outgoing.writeHead(502).end();
+    const count = (by: number) => busy.set(to.origin, (busy.get(to.origin) ?? 0) + by);
+    count(1);
+    outgoing.once("close", () => count(-1));
+    const request = http.request({ hostname: to.hostname, port: to.port, path: incoming.url, method: incoming.method, headers: incoming.headers, agent }, (answer) => {
+      outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
+      answer.pipe(outgoing);
+    });
+    request.on("error", () => (outgoing.headersSent ? outgoing.destroy() : outgoing.writeHead(502).end()));
+    incoming.pipe(request);
+  });
+  await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
+  return {
+    address: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    show(address: string) {
+      const next = new URL(address);
+      if (next.hostname !== "127.0.0.1" || next.protocol !== "http:") throw new Error("rehearsal: a version on this computer only");
+      target = next;
+    },
+    busy: (address: string) => busy.get(new URL(address).origin) ?? 0,
+    stop: () => new Promise<void>((resolve) => { agent.destroy(); server.closeAllConnections(); server.close(() => resolve()); }),
+  };
+}
+
+export type Mail = { id: string; to: string; from: string; subject: string; text: string; html: string; template: string; data: Record<string, unknown> };
+export const readMail = (mail: HandedMail): Mail => {
+  const [person] = mail.personalizations;
+  const part = (type: string) => mail.content?.find((one) => one.type === type)?.value ?? "";
+  return {
+    id: person.custom_args.yulalab_outbox_id, to: person.to.map(({ email }) => email).join(","), from: `${mail.from.name} <${mail.from.email}>`,
+    subject: mail.subject ?? "", text: part("text/plain"), html: part("text/html"), template: mail.template_id ?? "", data: person.dynamic_template_data ?? {},
+  };
+};
+
+/** Every record of the two forms, with the queue ids of its mails and the parts it lacks. */
+export async function readKept(admin: RoleDatabase["admin"]): Promise<Kept[]> {
+  const { rows } = await admin.query<{ key: string; receipt: string | null; mails: { id: string; type: string }[]; consents: number | null; verified: boolean }>(`
+    WITH mail AS (SELECT aggregate_id, json_agg(json_build_object('id', id, 'type', event_type)) AS mails FROM event_outbox GROUP BY 1)
+    SELECT email AS key, 'YL-' || upper(left(replace(id::text, '-', ''), 8)) AS receipt, coalesce(mails, '[]') AS mails,
+           (SELECT count(*)::int FROM lead_consents WHERE lead_id = leads.id) AS consents, false AS verified
+      FROM leads LEFT JOIN mail ON aggregate_id = leads.id
+    UNION ALL
+    SELECT email, NULL, coalesce(mails, '[]'), NULL, verification_state = 'verified'
+      FROM data_requests LEFT JOIN mail ON aggregate_id = data_requests.id`);
+  return rows.map(({ key, receipt, mails, consents, verified }) => {
+    const wanted = receipt ? ["lead_internal_route"] : ["data_request_verification", ...(verified ? ["data_request_staff_notice"] : [])];
+    const missing = wanted.filter((type) => mails.filter((mail) => mail.type === type).length !== 1);
+    return { key, ...(receipt ? { receipt } : {}), mails: mails.map(({ id }) => id), missing: [...missing, ...(consents === null || consents === 1 ? [] : ["consent"])] };
+  });
+}
+
+/** What the answers of the two form routes mean to a person. */
+export const ANSWERS = {
+  accepted: (status: number) => status === 201 || status === 202,
+  closed: (status: number, body: string) => status === 503 && /"(?:studio_)?not_accepting_submissions"/.test(body),
+  unavailable: (status: number, body: string) => status === 503 && /"(?:storage_unavailable|temporarily_unavailable|challenge_unavailable)"/.test(body),
+  refused: (status: number, body: string) => (status === 403 && body.includes("challenge")) || status === 429,
+};
+export function saidBy(status: number, body: string): { word: keyof typeof ANSWERS | "half"; told: Told["said"] } {
+  const word = (Object.keys(ANSWERS) as (keyof typeof ANSWERS)[]).find((name) => ANSWERS[name](status, body)) ?? "half";
+  return { word, told: word === "accepted" || word === "closed" || word === "half" ? word : "again" };
+}
+
+export type Kind = "contact" | "studio" | "request";
+const LONG = "Made up for the rehearsal of the opening; nobody wrote this. ".repeat(3);
+export function bodyOf(kind: Kind, email: string, locale = "en"): Record<string, unknown> {
+  const language = { locale: locale === "tr" ? "tr" : "en", displayLocale: locale };
+  if (kind === "request") return { email, requestType: "delete", product: "lifeos", ...language };
+  const person = { name: "Nobody (rehearsal)", email, message: LONG, consent: true, website: "", ...language };
+  return kind === "contact" ? { ...person, intent: "product", productSlug: "lifeos" }
+    : { ...person, intent: "studio", budgetBand: "unsure", timing: "exploring", decisionRole: "other" };
+}
+
+type DayOptions = { name: string; postgres: string; command?: readonly string[]; /** Where a page that went wrong leaves its trace. */ traces?: string };
+/** One day on a database of its own: the site's daily mail limits hold here as they do outside. */
+export async function openDay({ name, postgres, command, traces }: DayOptions) {
+  process.env.ATTRIBUTION_TEST_DATABASE_URL = postgres;
+  const prefix = `t_open_${name}`;
+  const closers: (() => Promise<unknown>)[] = [];
+  const close = async () => { for (const one of closers.splice(0).reverse()) await one().catch(() => {}); };
+  try {
+    const database = await openRoleDatabase(prefix);
+    closers.push(database.close);
+    const mails: Mail[] = [];
+    const provider = await startProvider((mail) => mails.push(readMail(mail)));
+    closers.push(provider.stop);
+    const front = await startFront();
+    closers.push(front.stop);
+    const driver = createDriver(front.address, { run: `day${name.replaceAll("_", "")}`.slice(0, 16) });
+    closers.push(async () => driver.close());
+
+    const address = new URL(postgres);
+    address.pathname = `/${prefix}_db`;
+    const ends = new Date(Date.now() + 86_400_000).toISOString();
+    const on: Record<string, string> = {
+      ...siteSettings({ url: address.toString(), schema: prefix, role: database.role as Record<"intake" | "mail" | "purge", string> }, provider.url).base, ...dayOn(ends),
+    };
+    // Reads and deletes nothing here, and has no place on the site.
+    delete on.YULA_PURGE_DATABASE_URL;
+    const as = (user: string) => Object.assign(new URL(address), { username: user, password: "" }).toString();
+
+    let stranger = 0;
+    const told: Told[] = [];
+    /** Hosts a page asked for besides our own; the request was dropped. */
+    const elsewhere: string[] = [];
+    const versions: Awaited<ReturnType<typeof startSite>>[] = [];
+    const from = () => madeUpAddress(1_000 + (stranger += 1));
+    const person = () => `rehearsal-${name.replaceAll("_", "-")}-${stranger += 1}@example.com`;
+    const mailRun = () => driver.send("mail-run", "/api/mail", { ...MAIL_RUN, good: () => true });
+    const day = {
+      name, database, mails, provider, front, driver, on, told, elsewhere, as, versions, traces,
+      /** The step of release-steps.md that is done once before the first request can be closed. */
+      storeCompletionKey() {
+        const done = spawnSync("psql", [as(database.role.owner), "--no-psqlrc", "--quiet", `--set=schema=${prefix}`, `--set=expires_at=${ends}`, "--file", "db/operations/set-completion-key.sql"], {
+          cwd: ROOT, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, DATA_REQUEST_COMPLETION_SECRET: SECRETS.completion } as unknown as NodeJS.ProcessEnv,
+        });
+        if (done.status !== 0) throw new Error(`rehearsal: the completion key was not stored\n${done.stderr}`);
+      },
+      /** A version of the site with these changes; visitors do not see it before `front.show`. */
+      async start(change: Readonly<Record<string, string | undefined>> = {}, other?: readonly string[]) {
+        const settings = Object.fromEntries(Object.entries({ ...on, ...change }).filter((entry): entry is [string, string] => entry[1] !== undefined));
+        const site = await startSite(settings, other ?? command);
+        versions.push(site);
+        closers.push(site.stop);
+        return site;
+      },
+      /** An address nobody used yet: the limits per person are not what is walked here. */
+      from, person, mailRun,
+      mailTo: (email: string) => mails.filter(({ to }) => to === email),
+      async count(): Promise<Count> {
+        const before = [...told]; // First what was told: a row that comes later cannot hide a lost one.
+        return countRecords(before, await readKept(database.admin), provider.accepted);
+      },
+      /** Runs the timer until nothing waits. What cannot leave is the answer, and the count finds it. */
+      async emptyQueue(): Promise<number> {
+        for (let i = 0; ; i += 1) {
+          const { rows } = await database.admin.query<{ left: number }>("SELECT count(*)::int AS left FROM event_outbox WHERE delivered_at IS NULL");
+          if (!rows[0].left || i === 30) return rows[0].left;
+          await mailRun();
+          await wait(200);
+        }
+      },
+      /** What a form does, without its page: ask for the check, solve it, send, and note what was answered. */
+      async submit(kind: Kind, { locale = "en", key = person(), from: at = from() }: { locale?: string; key?: string; from?: string } = {}) {
+        const asked = await driver.send("read", `/api/challenge?purpose=${kind === "request" ? "data_request" : "lead"}`, { from: at, good: () => true });
+        let altcha: string | undefined;
+        if (asked.status === 200) {
+          const challenge = JSON.parse(asked.body) as Parameters<typeof solveChallenge>[0]["challenge"];
+          altcha = Buffer.from(JSON.stringify({ challenge, solution: await solveChallenge({ challenge, deriveKey }) })).toString("base64");
+        }
+        const answer = await driver.send("write", kind === "request" ? "/api/data-request" : "/api/leads", {
+          from: at, method: "POST", body: JSON.stringify({ ...bodyOf(kind, key, locale), ...(altcha ? { altcha } : {}) }), good: () => true,
+        });
+        const { word, told: said } = saidBy(answer.status, answer.body);
+        const receipt = answer.status === 201 ? String((JSON.parse(answer.body) as { receiptId?: unknown }).receiptId) : undefined;
+        told.push({ key, said, ...(receipt ? { receipt } : {}) });
+        return { key, word, status: answer.status, body: answer.body };
+      },
+      confirm: async (token: string) => (await driver.send("write", "/api/data-request", { from: from(), method: "POST", body: JSON.stringify({ token }), good: () => true })).body,
+      /** What our side does once the work in the product is done. */
+      complete: (requestId: string, product: string) => driver.send("write", "/api/data-request/complete", {
+        from: from(), method: "POST", headers: { authorization: `Bearer ${SECRETS.completion}` },
+        body: JSON.stringify({ requestId, assignedTo: "rehearsal-1", product, result: "fulfilled" }), good: () => true,
+      }),
+      async waitForMail(find: (mail: Mail) => boolean, ms = 10_000): Promise<Mail | undefined> {
+        for (const until = performance.now() + ms; ; await wait(100)) {
+          const mail = mails.find(find);
+          if (mail || performance.now() > until) return mail;
+        }
+      },
+      /** Tried to leave this computer: the wall refused it, and it is a fault all the same. */
+      blocked: () => versions.reduce((sum, { seen }) => sum + seen.blocked, 0),
+      log: () => versions.flatMap(({ seen }) => [...seen.log].map(([line, times]) => `${times}x ${line}`)),
+      close,
+    };
+    return day;
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+export type Day = Awaited<ReturnType<typeof openDay>>;
+
+export const linkIn = (mail: Pick<Mail, "text" | "data">) => /https:\/\/[^\s<>"]+#token=[0-9a-f]{64}/.exec(`${mail.text} ${Object.values(mail.data).join(" ")}`)?.[0] ?? "";
+export const tokenIn = (link: string) => link.split("#token=")[1] ?? "";
+
+/** `scene`: with the graphics card of this computer, for the 3D scene. Without it the browser is what the runner has. */
+export const openBrowser = (scene = false) => chromium.launch({
+  args: [...LOCAL_ONLY_BROWSER_ARGS, ...(scene ? ["--enable-gpu", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] : [])],
+});
+
+type Asked = { method: string; path: string; headers: Record<string, string>; body?: Buffer | null };
+export type Got = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
+/** One request to the front under the name of the real address. It follows nothing and can reach nothing else. */
+export const askFront = (front: string, { method, path: where, headers, body }: Asked) => new Promise<Got>((resolve, reject) => {
+  const rest = Object.fromEntries(Object.entries(headers).filter(([name]) => name !== "accept-encoding")); // The answer comes as it is, not packed.
+  const { hostname, port } = new URL(front);
+  const request = http.request({ hostname, port, path: where, method, agent: false, headers: { ...rest, host: new URL(SITE).host, ...(body ? { "content-length": String(body.length) } : {}) } }, (answer) => {
+    const parts: Buffer[] = [];
+    answer.on("data", (part: Buffer) => parts.push(part)).once("error", reject).once("end", () => resolve({ status: answer.statusCode ?? 0, headers: answer.headers, body: Buffer.concat(parts) }));
+  });
+  request.setTimeout(60_000, () => request.destroy(new Error("the front did not answer in a minute")));
+  request.once("error", reject);
+  request.end(body ?? undefined);
+});
+/** Where a redirect leads: a page of ours, with the part behind # the browser would keep. Anywhere else is a fault. */
+export function redirectTo(from: URL, location: string, front: string): URL {
+  const next = new URL(location, from);
+  if (next.origin !== SITE && next.origin !== new URL(front).origin && !/^https?:\/\/(?:127\.0\.0\.1|localhost|yulalab\.com)(?::\d+)?$/.test(next.origin)) throw new Error(`redirected to ${next.origin}`);
+  return new URL(`${next.pathname}${next.search}${next.hash || from.hash}`, SITE);
+}
+/** A cookie of an answer for the browser; `gone` when the answer takes it away. */
+export function readCookie(line: string) {
+  const [pair, ...rest] = line.split(";").map((part) => part.trim());
+  const at = pair.indexOf("=");
+  const about = new Map(rest.map((part) => [part.split("=")[0].toLowerCase(), part.split("=").slice(1).join("=")]));
+  const age = about.has("max-age") ? Number(about.get("max-age")) : about.has("expires") ? (Date.parse(about.get("expires")!) - Date.now()) / 1_000 : undefined;
+  const sameSite = ({ strict: "Strict", none: "None" } as const)[about.get("samesite")?.toLowerCase() as "strict" | "none"] ?? "Lax";
+  return {
+    gone: age !== undefined && age <= 0,
+    cookie: {
+      name: pair.slice(0, at), value: pair.slice(at + 1), domain: about.has("domain") ? `.${about.get("domain")!.replace(/^\./, "")}` : new URL(SITE).host, path: about.get("path") || "/",
+      expires: age === undefined ? -1 : Math.max(1, Math.floor(Date.now() / 1_000 + age)), httpOnly: about.has("httponly"), secure: about.has("secure"), sameSite,
+    },
+  };
+}
+/** What belongs to one connection or was already taken care of. */
+const NOT_PASSED = ["connection", "keep-alive", "transfer-encoding", "content-length", "content-encoding", "set-cookie"];
+
+/**
+ * A person with a browser of their own. The page is the real address with the real links, so a mail's link is opened as it
+ * stands; every request is answered by the front. A request to any other host is dropped and noted.
+ */
+export async function openPerson(browser: Browser, day: Pick<Day, "front" | "elsewhere" | "traces">, { locale, from }: { locale: string; from: string }) {
+  const context = await browser.newContext({ locale, serviceWorkers: "block", viewport: { width: 1280, height: 800 } });
+  const elsewhere: string[] = [];
+  /** Messages of the visit count and the speed measurement that left the page, whatever the site did with them. */
+  const counted: string[] = [];
+  // tsx marks named functions with a helper of its own; one that is handed to the page would miss it there.
+  await context.addInitScript({ content: "globalThis.__name ??= (one) => one;" });
+  await context.addInitScript(() => {
+    // The visit count leaves out a browser that is driven by a program, and a beacon is not handed to `route`.
+    Object.defineProperty(navigator, "webdriver", { get: () => false });
+    // Its body goes on as text: `route` is not told what a Blob holds.
+    navigator.sendBeacon = (url, body) => {
+      const headers = { "content-type": body instanceof Blob ? body.type : "text/plain;charset=UTF-8" };
+      void new Response(body).text().then((text) => fetch(url, { method: "POST", body: text, headers, keepalive: true })).catch(() => {});
+      return true;
+    };
+  });
+  await context.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== SITE) {
+      elsewhere.push(url.host);
+      day.elsewhere.push(url.host);
+      return route.abort();
+    }
+    if (request.method() === "POST" && ["/api/events", "/api/field-speed"].includes(url.pathname)) counted.push(url.pathname);
+    try {
+      const cookies = (await context.cookies(url.href)).map(({ name, value }) => `${name}=${value}`).join("; ");
+      const got = await askFront(day.front.address, {
+        method: request.method(), path: `${url.pathname}${url.search}`, body: request.postDataBuffer(),
+        headers: { ...request.headers(), "cf-connecting-ip": from, "sec-fetch-site": "same-origin", ...(cookies ? { cookie: cookies } : {}), ...(request.method() === "GET" ? {} : { origin: SITE }) },
+      });
+      for (const line of got.headers["set-cookie"] ?? []) {
+        const { gone, cookie } = readCookie(line);
+        await (gone ? context.clearCookies({ name: cookie.name }) : context.addCookies([cookie]));
+      }
+      const headers = Object.fromEntries(Object.entries(got.headers).filter(([name]) => !NOT_PASSED.includes(name)).map(([name, value]) => [name, String(value)]));
+      await route.fulfill({ status: got.status, headers, body: got.body });
+    } catch {
+      await route.abort().catch(() => {}); // The page went away meanwhile.
+    }
+  });
+  if (day.traces) await context.tracing.start({ screenshots: true, snapshots: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30_000);
+  /** Opens an address. Redirects are followed here: the browser would look the next address up outside. */
+  const go = async (target: string) => {
+    let url = new URL(target, SITE);
+    for (let hops = 0; ; hops += 1) {
+      const { status, headers } = await askFront(day.front.address, { method: "GET", path: `${url.pathname}${url.search}`, headers: { accept: "text/html", "cf-connecting-ip": from } });
+      if (status < 300 || status > 399) break;
+      if (hops === 5) throw new Error(`${target}: redirected without end`);
+      url = redirectTo(url, headers.location ?? "", day.front.address);
+    }
+    const answer = await page.goto(url.href, { waitUntil: "load", timeout: 60_000 });
+    if (answer && answer.status() !== 200) throw new Error(`${url.pathname} answers ${answer.status()}`);
+  };
+  return {
+    page, context, elsewhere, counted, go,
+    /** Opens a page and answers the question about counting, as a person has to before the page is free. */
+    async open(target: string, count: "yes" | "no" = "no", ready?: () => Promise<unknown>) {
+      await go(target);
+      await ready?.();
+      const panel = page.locator("[data-measurement-panel]");
+      await panel.getByRole("button", { name: MEASUREMENT_TEXTS[locale as Locale][count === "yes" ? "yesBoth" : "noBoth"], exact: true }).click();
+      await panel.waitFor({ state: "detached" }); // It goes only once the answer is stored.
+      const stored = (await context.cookies(SITE)).filter(({ name }) => name.startsWith("yula_count_")).map(({ value }) => value);
+      if (stored.length !== 2 || stored.some((value) => value !== count)) throw new Error(`the answer about counting was not kept: ${stored.join() || "nothing"}`);
+    },
+    /** Something went wrong here: what the page showed and did is kept beside the report. */
+    async keep(name: string) {
+      if (day.traces) await context.tracing.stop({ path: path.join(day.traces, `${name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}.zip`) }).catch(() => {});
+    },
+    close: () => context.close(),
+  };
+}
+export type Person = Awaited<ReturnType<typeof openPerson>>;
+
+type Wanted = { intent?: string; productSlug?: string };
+/** Fills in the contact, consulting or studio form as it stands on the page. */
+export async function fillLead(page: Page, email: string, { intent, productSlug }: Wanted = {}): Promise<void> {
+  const form = page.locator("main form");
+  await form.locator("button[type=submit]:not([disabled])").waitFor();
+  await form.locator('[name="name"]').fill("Nobody (rehearsal)");
+  await form.locator('[name="email"]').fill(email);
+  if (intent) await form.locator('[name="intent"]').selectOption(intent);
+  if (productSlug) await form.locator('[name="productSlug"]').selectOption(productSlug);
+  const studio = form.locator('[name="problem"]');
+  if (await studio.count()) {
+    await studio.fill(LONG);
+    for (const select of await form.locator("select").all()) await select.selectOption({ index: 1 });
+  } else await form.locator('[name="message"]').fill(LONG);
+  await form.locator('[name="consent"]').check();
+}
+export const pressSend = (page: Page) => page.locator("main form button[type=submit]").click();
+/** The number on the page after a sent form, or the sentence of the form when there is none. */
+export async function readLeadAnswer(page: Page): Promise<{ receipt: string; said: string; address: string }> {
+  const receipt = page.locator("main bdi").filter({ hasText: /^YL-[0-9A-F]{8}$/ });
+  const error = page.locator('main form :is([role="alert"], [role="status"]) a[href^="mailto:"]');
+  await receipt.or(error).first().waitFor({ timeout: 45_000 });
+  if (await receipt.count()) return { receipt: await receipt.first().innerText(), said: "", address: "" };
+  return { receipt: "", said: (await error.first().locator("..").innerText()).trim(), address: await error.first().innerText() };
+}

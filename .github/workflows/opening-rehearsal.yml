@@ -1,0 +1,109 @@
+name: Opening rehearsal of one commit (made-up people, read-only)
+# YL-080. Builds the given commit with the 3D opening, every form, the count and the speed measurement on, and once more
+# with the forms closed, then walks the opening day and its closing: scripts/ops/rehearsal/, docs/operations/opening-rehearsal.md.
+#
+# Nothing can be reached but this machine: site, browser, PostgreSQL and the pretended mail provider run in a network
+# namespace of their own that has only the loopback device. There is no input for an address. Before that, installing and
+# building fetch packages and fonts as every other build here does.
+#
+# By hand for any commit. By itself only for a change of the rehearsal's own files, so that the tool cannot rot; no other
+# pull request starts it. No secret, read-only, publishes nothing.
+'on':
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit to walk, full 40 characters (it must contain scripts/ops/rehearsal/)
+        required: true
+        type: string
+  pull_request:
+    paths:
+    - 'scripts/ops/rehearsal/**'
+    - '.github/workflows/opening-rehearsal.yml'
+permissions:
+  contents: read
+concurrency:
+  group: opening-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rehearsal:
+    name: Opening rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      YULA_BUILD_SHA: ${{ inputs.commit || github.event.pull_request.head.sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: The input is a full commit name
+      run: |
+        set -euo pipefail
+        [[ "$YULA_BUILD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::a full lowercase 40-character commit is needed"; exit 1; }
+    - name: Checkout the commit to walk
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+        ref: ${{ inputs.commit || github.event.pull_request.head.sha }}
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      with:
+        version: 10.33.0
+    - name: Set up pinned Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 26.9.0
+    - name: PostgreSQL 17, the version of the test gate
+      run: |
+        set -euo pipefail
+        sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+        sudo apt-get install -y --no-install-recommends postgresql-17
+        sudo systemctl stop postgresql
+        echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+    - name: Install frozen dependencies
+      run: pnpm install --frozen-lockfile
+    - name: Install Chromium
+      run: bash .github/ci/install-chromium.sh
+    - name: Two builds, forms open and forms closed
+      run: |
+        set -euo pipefail
+        tool() { node --import tsx scripts/ops/rehearsal/run.ts "$@"; }
+        open="$(tool build)"; closed="$(tool build resting)"
+        [ -n "$open" ] && [ -n "$closed" ] && [ "$open" != "$closed" ] || { echo "::error::no settings for the builds"; exit 1; }
+        cp -a . "$RUNNER_TEMP/resting"
+        mapfile -t settings <<< "$open"
+        env "${settings[@]}" pnpm build
+        cd "$RUNNER_TEMP/resting"
+        mapfile -t settings <<< "$closed"
+        env "${settings[@]}" pnpm build
+    - name: Walk the opening day without a way out
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/rehearsal"
+        # Only the loopback device, and no road to anywhere: checked before the first page.
+        sudo unshare --net -- bash -euo pipefail -c '
+          ip link set lo up
+          ip -o addr show
+          if ip -o addr show | awk "{ print \$2 }" | grep -qvx lo; then echo "::error::another network device has an address"; exit 1; fi
+          road="$(ip route show table main)"
+          road="$road$(ip -6 route show table main default)"
+          if [ -n "$road" ]; then echo "::error::there is a road out"; exit 1; fi
+          user="$1"; group="$2"; shift 2
+          exec setpriv --reuid "$user" --regid "$group" --clear-groups --no-new-privs env "$@"
+        ' wall "$(id -u)" "$(id -g)" HOME="$HOME" PATH="$PATH" YULA_BUILD_SHA="$YULA_BUILD_SHA" \
+          timeout --kill-after=60 40m node --import tsx scripts/ops/rehearsal/run.ts walk --out "$RUNNER_TEMP/rehearsal" --resting "$RUNNER_TEMP/resting"
+    - name: Summary
+      if: ${{ !cancelled() }}
+      run: |
+        set -euo pipefail
+        report="$RUNNER_TEMP/rehearsal/rehearsal.md"
+        if [ -s "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; else echo "# Opening rehearsal: no report" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+    - name: Keep the table and the raw report
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: opening-rehearsal
+        path: ${{ runner.temp }}/rehearsal/
+        if-no-files-found: error
+        retention-days: 90

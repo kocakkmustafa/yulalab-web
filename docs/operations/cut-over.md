@@ -136,3 +136,5 @@ Before the go, `check` is red while a public text or a built page still names it
 
 Nothing on this page was tried on an account: tokens, secrets, DNS, certificate, the time a version change takes, the deletion Worker's
 connection to a hosted database. The rehearsal on the real account does that before the go.
+What was tried, on one computer with made-up people: the switches in their order and half of them, the 42 deletion requests, and line 1
+and the resting version in the middle of traffic ([opening-rehearsal.md](opening-rehearsal.md)).
