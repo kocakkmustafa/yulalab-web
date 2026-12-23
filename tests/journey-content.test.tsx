@@ -97,3 +97,8 @@ it("the styles come only with the frame, and the frame only behind the switch", 
   expect(source).not.toMatch(/^import (?!type)/m);
   expect(source).toMatch(/if \(process\.env\.NEXT_PUBLIC_JOURNEY_PAGES === "1"\) \{\n\s+const \{ ContentFrame \} = await import\("\.\/ContentFrame"\);/);
 });
+
+/** A bare date in Arabic text is turned round (02-12-2026); globals.css keeps what stands in `time` together. */
+it.each(["privacy/lifeos", "privacy/braavolabs", "privacy/motion", "privacy/burunfarki", "terms", "accessibility", "delete-account/lifeos", "delete-account/motion"])("%s: the day of the last update stands in a time element", (name) => {
+  expect(readFileSync(path.join(root, "src/app/[locale]", name, "page.tsx"), "utf8")).toContain('"Last updated")}: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>');
+});

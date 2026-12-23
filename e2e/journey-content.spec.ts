@@ -31,6 +31,19 @@ for (const locale of SUPPORTED_LOCALES) {
   });
 }
 
+test("Arabic: the points of a list stand inside the text, and the lines of a long title do not touch", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/ar/privacy/lifeos");
+  const lists = await page.locator("[data-journey=content] :is(ul.list-disc, ol.list-decimal)").evaluateAll((els) => els.map((el) => [getComputedStyle(el).paddingInlineStart, getComputedStyle(el).paddingInlineEnd].join(" ")));
+  expect(lists.length).toBeGreaterThan(3);
+  expect(new Set(lists)).toEqual(new Set(["20px 0px"]));
+  const title = await page.locator("h1").evaluate((el) => { const { lineHeight, fontSize } = getComputedStyle(el); return parseFloat(lineHeight) / parseFloat(fontSize); });
+  expect(title).toBeGreaterThanOrEqual(1.2);
+  await page.goto("/hi/projects");
+  const list = await page.locator("[data-journey=projects] h1").evaluate((el) => { const { lineHeight, fontSize } = getComputedStyle(el); return parseFloat(lineHeight) / parseFloat(fontSize); });
+  expect(list).toBeGreaterThanOrEqual(1.2);
+});
+
 for (const width of [1280, 390]) {
   test(`${width}: a direct link shows its heading below the site header`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
