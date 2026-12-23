@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { annotations, failureReport, classifyRun, measureCell, MAX_TOOL_RETRIES, RETRYABLE_TOOL_ERRORS, toolRetryNotices, minRuns, evaluate, median, overallPass, extractRun, toMarkdown } from "../scripts/lighthouse.mjs";
+import { annotations, failureReport, classifyRun, measureCell, MAX_TOOL_RETRIES, RETRYABLE_TOOL_ERRORS, toolRetryNotices, minRuns, evaluate, median, overallPass, extractRun, toMarkdown, warmUp } from "../scripts/lighthouse.mjs";
 
 const run = (performance: number, accessibility: number) => ({ performance, accessibility, tbt: 100, lcp: 2000, cls: 0 });
 
@@ -86,6 +86,28 @@ describe("lighthouse kapısı", () => {
     expect(job).not.toMatch(/continue-on-error/);
     expect(job).not.toMatch(/bloklamaz/);
     expect(job).toContain("node scripts/lighthouse.mjs --runs 3");
+  });
+
+  describe("warm-up before the first counted run (YL-081g)", () => {
+    it("runs once, reports its figures and hands no result on", () => {
+      const calls: unknown[][] = [];
+      const line = warmUp((...given: unknown[]) => { calls.push(given); return { ok: true, run: run(59, 100) }; });
+      expect(calls).toEqual([["warmup", 1]]);
+      expect(line).toBe("Warm-up, not counted: performance 59, TBT 100 ms, LCP 2000 ms");
+    });
+
+    it("a warm-up that fails or throws decides nothing", () => {
+      expect(warmUp(() => ({ ok: false, reason: "no browser" }))).toBe("Warm-up, not counted: failed (no browser)");
+      expect(warmUp(() => { throw new Error("broken file"); })).toBe("Warm-up, not counted: failed (broken file)");
+    });
+
+    it("comes once, before the counting, and stands in the report; the counted runs stay as many as asked for", () => {
+      const source = readFileSync(path.resolve(import.meta.dirname, "../scripts/lighthouse.mjs"), "utf8");
+      const main = source.slice(source.indexOf("async function main()"));
+      expect(main.match(/warmUp\(/g)).toHaveLength(1);
+      expect(main).toMatch(/if \(!warm\) \{\s+warm = warmUp\(runOnce\);\s+console\.log\(warm\);\s+\}\s+const \{ runs, toolRetries \} = measureCell\(\{ runsPer, runOnce,/);
+      expect(main).toContain("${toMarkdown(results)}\\n${warm}");
+    });
   });
 
   describe("araç hatası yeniden denemesi (WEB-232)", () => {

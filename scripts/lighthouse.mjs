@@ -172,6 +172,25 @@ export function measureCell({ runsPer, runOnce, maxRetries = MAX_TOOL_RETRIES, l
   return { runs, toolRetries };
 }
 
+/**
+ * YL-081g: one run before the first counted one. Right after the build the machine is still busy: the first run had a
+ * machine speed (benchmarkIndex) of 666 and 964 where the later ones had about 2900, and once the browser did not start.
+ * Which run is left out is fixed beforehand, never chosen by its score; its figures are reported, and `--runs` counted
+ * runs follow it with the same limits. A failed warm-up decides nothing.
+ */
+export function warmUp(runOnce) {
+  let res;
+  try {
+    res = runOnce("warmup", 1);
+  } catch (error) {
+    res = { ok: false, reason: String(error?.message ?? error) };
+  }
+  const whole = (v) => (typeof v === "number" ? Math.round(v) : "-");
+  return res.ok
+    ? `Warm-up, not counted: performance ${whole(res.run.performance)}, TBT ${whole(res.run.tbt)} ms, LCP ${whole(res.run.lcp)} ms`
+    : `Warm-up, not counted: failed (${res.reason ?? "no reason given"})`;
+}
+
 /** Yeşil koşuda da görünür: araç hatası yeniden denemesi olan hücreler için ::notice satırları. */
 export function toolRetryNotices(results) {
   return results.filter((r) => r.toolRetries > 0).map((r) => `::notice title=Lighthouse ${r.route} ${r.preset}::araç hatası (${RETRYABLE_TOOL_ERRORS.join(", ")}) yeniden denemesi: ${r.toolRetries}`);
@@ -219,6 +238,7 @@ async function main() {
   mkdirSync(path.join(out, "raw"), { recursive: true });
 
   let server;
+  let warm = "";
   const results = [];
   try {
     if (!external) {
@@ -246,6 +266,10 @@ async function main() {
           try { renameSync(file, file.replace(/\.json$/, "-failed.json")); } catch {}
           return { ...classifyRun({ status: res.status, report }), status };
         };
+        if (!warm) {
+          warm = warmUp(runOnce);
+          console.log(warm);
+        }
         const { runs, toolRetries } = measureCell({ runsPer, runOnce, log: console.error, label: `${route} ${preset}` });
         results.push({ route, ...evaluate(preset, runs, THRESHOLDS, runsPer), toolRetries });
       }
@@ -262,7 +286,7 @@ async function main() {
   server?.kill("SIGTERM");
   const pass = overallPass(results);
   writeFileSync(path.join(out, "results.json"), JSON.stringify({ lighthouse: LIGHTHOUSE_VERSION, thresholds: THRESHOLDS, pass, results }, null, 2) + "\n");
-  const md = toMarkdown(results);
+  const md = `${toMarkdown(results)}\n${warm}\n`;
   writeFileSync(path.join(out, "summary.md"), md);
   console.log(md);
   for (const line of annotations(results)) console.log(line);

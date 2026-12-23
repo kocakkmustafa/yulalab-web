@@ -1,5 +1,7 @@
 import { useLocale } from "next-intl";
-import { LEGAL_VERSIONS, type LegalDocKey } from "@/data/legal-versions";
+import type { LegalDocKey } from "@/data/legal-versions";
+import type { Locale } from "@/i18n/locales";
+import { legalDoc } from "@/lib/legal-text";
 import { text } from "@/lib/localized";
 
 /**
@@ -10,7 +12,7 @@ import { text } from "@/lib/localized";
  */
 export function WhatChanged({ doc }: { doc: LegalDocKey }) {
   const locale = useLocale();
-  const { current, archive } = LEGAL_VERSIONS[doc];
+  const { current, archive } = legalDoc(doc);
   const archiveInEnglishOnly = locale !== "tr" && locale !== "en";
 
   return (
@@ -26,7 +28,7 @@ export function WhatChanged({ doc }: { doc: LegalDocKey }) {
       </p>
       <ul className="mt-3 list-disc pl-5 space-y-2">
         {current.changes.map((change) => (
-          <li key={change.en}>{text(locale, change.tr, change.en)}</li>
+          <li key={change.en}>{change.all?.[locale as Locale] ?? text(locale, change.tr, change.en)}</li>
         ))}
       </ul>
       <p className="mt-3 text-[13px] text-ink-400">

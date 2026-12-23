@@ -1,3 +1,5 @@
+import { PRIVACY_NOTICE_LIVE } from "@/data/privacy-notice-switch";
+
 /**
  * YL-073: the periods and recipients a privacy notice of this site has to name, as the code has them.
  *
@@ -34,15 +36,28 @@ export const PRIVACY_PERIODS = {
   backupDays: 7,
 } as const;
 
-/** `null`: the code does not name this recipient. A notice cannot go live before it is known. */
-export const PRIVACY_RECIPIENTS: Readonly<Record<"host" | "mailSender" | "mailbox" | "consentService" | "backup" | "database", string | null>> = {
+type Recipient = "host" | "mailSender" | "mailbox" | "consentService" | "backup" | "database";
+
+/** With the switch off. `null`: the code does not name this recipient. */
+export const PUBLISHED_RECIPIENTS: Readonly<Record<Recipient, string | null>> = {
   host: "Netlify",
   mailSender: "Twilio SendGrid",
   mailbox: "Google Workspace",
   consentService: "Supabase",
-  // YL-055: a private target; which one is not decided yet.
   backup: null,
   database: null,
 };
 
-export type PrivacyValues = Record<keyof typeof PRIVACY_PERIODS, number> & Record<keyof typeof PRIVACY_RECIPIENTS, string>;
+/** With the switch on: what the next notice names. */
+export const NEXT_RECIPIENTS: Readonly<Record<Recipient, string>> = {
+  host: "Cloudflare",
+  mailSender: "Twilio SendGrid",
+  mailbox: "Google Workspace",
+  consentService: "Supabase",
+  backup: "Cloudflare",
+  database: "Supabase",
+};
+
+export const PRIVACY_RECIPIENTS: Readonly<Record<Recipient, string | null>> = PRIVACY_NOTICE_LIVE ? NEXT_RECIPIENTS : PUBLISHED_RECIPIENTS;
+
+export type PrivacyValues = Record<keyof typeof PRIVACY_PERIODS, number> & Record<Recipient, string>;
