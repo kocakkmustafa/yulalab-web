@@ -65,7 +65,7 @@ export interface DrainResult {
   leaseTakenOver: boolean;
   /** Rows the provider had already accepted (see `reconcile`): stamped, not sent again. */
   reconciled: number;
-  /** Handed to the provider and stamped. */
+  /** Accepted by the provider and stamped. Not "arrived": Google never says that, SendGrid only for a staff notice. */
   delivered: number;
   /** Failed attempts whose retry counter was committed; see `uncertain`. */
   failed: number;

@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "../cloudflare-answer-rules.mjs";
+import { STATIC_ANSWERS } from "../cloudflare-static-answers.mjs";
 import { buildRecord, PROFILES, RECORD } from "../cloudflare-profile.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES } from "../cloudflare-turkish-pages.mjs";
 import { checkCandidate, FORM_PAGES, languages, namesRead, rowsFor } from "./cut-over-check.mjs";
@@ -19,6 +20,7 @@ import { SETTINGS, SHEET_PLACES, WORDS } from "./cut-over-list.mjs";
 const SOURCE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SWITCH = "src/data/privacy-notice-switch.ts";
 const FACTS = "src/data/privacy-facts.ts";
+const SENDER = "src/data/mail-provider-switch.ts";
 const PLACES = "src/data/legal-places.ts";
 const FILE = PROFILES.production.file;
 const MAIL_TIMER = "workers/mail-trigger/wrangler.jsonc";
@@ -65,11 +67,13 @@ function writeBuild(root, write, head) {
   write(".open-next/site-worker.js", "export default {};\n");
   write(".open-next/answer-rules.mjs", readFileSync(path.join(SOURCE, "scripts/cloudflare-answer-rules.mjs"), "utf8"));
   write(".open-next/cloudflare/next-env.mjs", "export const production = {};\nexport const development = {};\nexport const test = {};\n");
-  write(".open-next/assets/_headers", "/*\n  X-A: 1\n");
+  write(".open-next/assets/_headers", `/*\n  X-A: 1\n${STATIC_ANSWERS.map((url) => `${url}\n  Content-Type: x\n`).join("")}`);
   write(".open-next/assets/en.html", html);
   for (const url of Object.keys(TURKISH_STATIC_PAGES)) write(`.open-next/assets/${READY_DIR}${url}.html`, html);
   write(`${cache}/APP_PAGE/h0/$/tr.cache`, JSON.stringify({ type: "app", html }));
-  write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n" }));
+  const robots = "User-Agent: *\nAllow: /\nSitemap: https://yulalab.com/sitemap.xml\n";
+  write(`${cache}/APP_ROUTE/h1/$/robots.txt.cache`, JSON.stringify({ type: "route", body: robots }));
+  for (const url of STATIC_ANSWERS) write(`.open-next/assets${url}`, url === "/robots.txt" ? robots : "x");
   for (const l of languages(root)) {
     for (const [i, page] of FORM_PAGES.entries()) {
       if (l === "tr") write(`${cache}/APP_PAGE/p${i}/$/tr/${page}.cache`, JSON.stringify({ type: "app", html: form }));
@@ -139,6 +143,8 @@ export const FAULTS = {
   "forms on without the request limit": setting("REQUEST_GATE_ENABLED", "0", /forms on without REQUEST_GATE_ENABLED/),
   "studio on, the other forms off": setting("LEADS_ENABLED", "0", /studio form on while/),
   "forms on without mail": onSheet("site", "SENDGRID_API_KEY", "missing", /forms on without mail/),
+  "mail sent by Google, its key not entered": { ...onSheet("site", "MAIL_GOOGLE_KEY", "missing", /forms on without mail/), file: SENDER, change: swap('MailProvider = "sendgrid";', 'MailProvider = "google";') },
+  "mail sender nobody knows": inFile(SENDER, swap('MailProvider = "sendgrid";', 'MailProvider = "pigeon";'), /switch of the mail sender names none/),
   "visit count on": setting("NEXT_PUBLIC_ATTRIBUTION_ENABLED", "1"),
   "speed measurement on": setting("NEXT_PUBLIC_FIELD_SPEED_ENABLED", "1"),
   "error reports on": setting("ERROR_REPORTS_ENABLED", "1"),

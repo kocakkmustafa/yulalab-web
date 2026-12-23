@@ -29,6 +29,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { WRAPPED_WORKER } from "./cloudflare-answer-rules.mjs";
+import { copyStaticAnswers, listStaticAnswers, staticAnswerRules } from "./cloudflare-static-answers.mjs";
 import { READY_DIR, TURKISH_STATIC_PAGES, turkishListProblems, turkishPageProblems, withLanguageLinks } from "./cloudflare-turkish-pages.mjs";
 
 export const LIMITS = Object.freeze({
@@ -228,10 +229,13 @@ export function buildRedirectsFile(redirectEntries) {
 // Netlify, which never runs this script) has no such header.
 export const PREVIEW_ROBOTS_VALUE = "noindex, nofollow";
 
-export function addPreviewNoindex(headersFile) {
-  const out = `${headersFile}/*\n  X-Robots-Tag: ${PREVIEW_ROBOTS_VALUE}\n`;
+export const addPreviewNoindex = (headersFile) => addHeaderRules(headersFile, `/*\n  X-Robots-Tag: ${PREVIEW_ROBOTS_VALUE}\n`);
+
+/** Puts rules at the end of a `_headers` text. */
+export function addHeaderRules(headersFile, rules) {
+  const out = `${headersFile}${rules}`;
   // Cloudflare does not reject a longer file: it applies the first 100 rules and skips the rest
-  // silently, so this rule, written last, would be the one lost.
+  // silently, so the rule written last would be the one lost.
   const n = countHeaderRules(out);
   if (n > LIMITS.headerRules) throw new Error(`_headers has ${n} rules, limit ${LIMITS.headerRules}`);
   return out;
@@ -476,7 +480,9 @@ async function main() {
   const out = path.resolve(i >= 0 ? argv[i + 1] : path.join(root, "dist", "cloudflare"));
   const generated = await generate();
   const { redirectsFile } = generated;
-  const headersFile = argv.includes("--preview") ? addPreviewNoindex(generated.headersFile) : generated.headersFile;
+  const answers = j >= 0 ? listStaticAnswers(path.resolve(argv[j + 1])) : [];
+  const withAnswers = addHeaderRules(generated.headersFile, staticAnswerRules(answers));
+  const headersFile = argv.includes("--preview") ? addPreviewNoindex(withAnswers) : withAnswers;
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, "_headers"), headersFile);
   writeFileSync(path.join(out, "_redirects"), redirectsFile);
@@ -489,6 +495,7 @@ async function main() {
     const copyTurkish = argv.includes("--turkish-pages");
     assertStylesAllowed(appDir, pages, siteWideHeaders(generated.headers)["Content-Security-Policy"]);
     copyStaticPages(appDir, out, pages);
+    copyStaticAnswers(answers, out);
     if (copyTurkish) writeReadyFiles(appDir, out, turkish.pages, pages, LOCALE_LABELS);
     assertAssetFolder(out, pages);
     // Only OpenNext's own output folder has a Worker beside the assets; the deploy guards refuse a bare one.
@@ -496,6 +503,7 @@ async function main() {
       wrapWorker(path.dirname(out), siteWideHeaders(generated.headers, { preview: argv.includes("--preview") }));
     }
     console.log(`copied ${pages.length} prerendered pages of ${SUPPORTED_LOCALES.length - 1} prefixed locales into ${out}`);
+    console.log(`ready answers without the Worker: ${answers.map((a) => a.url).join(" ")}`);
     console.log(`Turkish pages: ${turkish.pages.length} on the list are complete, ${copyTurkish ? `ready in ${READY_DIR}` : "NOT copied (switch off)"}; not on the list: ${turkish.unlisted.join(" ")}`);
   }
 }

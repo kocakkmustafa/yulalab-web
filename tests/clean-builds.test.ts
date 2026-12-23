@@ -31,6 +31,7 @@ function output(name: string, n: string) {
   put(at, "server-functions/default/handler.mjs", `const a="${id}",b='${preview}${signing}${encryption}',c="${action}";`);
   put(at, "cloudflare/init.js", `Object.assign(globalThis, { __BUILD_TIMESTAMP_MS__: 176000000000${n}, x: 1 });`);
   put(at, `cache/${id}/route-cache/APP_ROUTE/${"0".repeat(64)}/$/version.json.cache`, `{"body":"{\\"builtAt\\":\\"2026-12-23T01:02:03.00${n}Z\\"}"}`);
+  put(at, "assets/version.json", `{"builtAt":"2026-12-23T01:02:03.00${n}Z"}`);
   put(at, `assets/_next/static/${id}/_buildManifest.js`, "self.x=1");
   put(at, "assets/en.html", `<html><script src="/_next/static/${id}/_buildManifest.js"></script></html>`);
   put(at, "assets/a.png", Buffer.from([0, 255, 128, 200, 10]));
@@ -48,7 +49,7 @@ const stripped = (n: string, facts = FACTS, change: (at: string) => void = () =>
 describe("two outputs of one commit", () => {
   it("are the same when only the named values differ, and no drawn value is left in the copy", () => {
     const [a, b] = [stripped("1"), stripped("2")];
-    expect(compare(a, b)).toMatchObject({ problems: [], files: 10 - 1, links: 1 });
+    expect(compare(a, b)).toMatchObject({ problems: [], files: 11 - 1, links: 1 });
     const all = readFileSync(path.join(a, "tree/server-functions/default/handler.mjs"), "latin1");
     for (const { value } of drawnValues(path.join(dir, "raw1"))) expect(all).not.toContain(value);
     expect(all).toBe(`const a="<build id>",b='<preview id><preview signing key><preview encryption key>',c="<action key>";`);
