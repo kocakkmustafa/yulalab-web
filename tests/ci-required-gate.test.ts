@@ -729,14 +729,17 @@ describe("the unit tests have their own job (YL-081)", () => {
     expect(collectRun).not.toMatch(/'unit'|unit-results|unit_reports/);
   });
 
-  it("unit-shard is a plain job in two shards: no needs, no job-level if, no continue-on-error anywhere, PostgreSQL 17 service", () => {
+  it("unit-shard is a plain job in two shards: no needs, no job-level if, no continue-on-error anywhere, PostgreSQL 17 started before the tests", () => {
     expect(shardJob.strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2] } });
     expect(Object.keys(shardJob)).not.toContain("needs");
     expect(Object.keys(shardJob)).not.toContain("if");
     expect(shardJob.name).not.toBe(REQUIRED_NAME);
     for (const id of ["unit-shard", "unit"]) expect(jobBlock(id)).not.toMatch(/continue-on-error/);
-    const pg = (shardJob.services as Record<string, { image: string }>).postgres;
-    expect(pg.image).toMatch(/postgres:17$/);
+    expect(Object.keys(shardJob)).not.toContain("services");
+    const started = stepsOf(shardJob).findIndex((st) => st.run === "bash .github/ci/start-postgres.sh");
+    expect(started).toBeGreaterThan(-1);
+    expect(Object.keys(stepsOf(shardJob)[started])).not.toContain("if");
+    expect(started).toBeLessThan(stepsOf(shardJob).findIndex((st) => st.id === "unit"));
     expect(shardRuns.join("\n")).toContain("assert.match(result.rows[0].server_version_num, /^17[0-9]{4}$/)");
   });
 
@@ -935,4 +938,54 @@ shift 3
     expect(run({ FINAL_EXIT: "1" }).status).toBe(1);
     expect(run({ FINAL_EXIT: "1", SLOW: "1" }).status).toBe(1);
   }, 30000);
+});
+
+describe("start-postgres.sh (YL-081): two sources, one digest", () => {
+  const script = path.resolve(import.meta.dirname, "../.github/ci/start-postgres.sh");
+  const ECR = "public.ecr.aws/docker/library/postgres";
+  const GCR = "mirror.gcr.io/library/postgres";
+  /** `answers`: the sources that give the image; `ready`: whether the server answers. */
+  const run = (answers: string[], ready = true) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "pg-"));
+    const log = path.join(dir, "log");
+    writeFileSync(path.join(dir, "timeout"), '#!/bin/bash\nshift 3\nexec "$@"\n', { mode: 0o755 });
+    writeFileSync(
+      path.join(dir, "docker"),
+      `#!/bin/bash\necho "$*" >> "${log}"\ncase "$1" in\n  pull) for a in ${answers.join(" ")}; do [[ "$3" == "$a@"* ]] && exit 0; done; exit 1;;\n  exec) exit ${ready ? 0 : 1};;\nesac\n`,
+      { mode: 0o755 },
+    );
+    const r = spawnSync("bash", [script], { encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, PULL_PAUSE: "0", READY_PAUSE: "0" } });
+    const calls = readFileSync(log, "utf8").trim().split("\n");
+    rmSync(dir, { recursive: true, force: true });
+    return { status: r.status, out: r.stdout + r.stderr, pulls: calls.filter((c) => c.startsWith("pull")), started: calls.filter((c) => c.startsWith("run")) };
+  };
+
+  it("takes the first source when it answers", () => {
+    const r = run([ECR, GCR]);
+    expect(r.status).toBe(0);
+    expect(r.pulls).toHaveLength(1);
+    expect(r.started[0]).toContain(`${ECR}@sha256:`);
+  });
+
+  it("takes the other source when the first refuses, with the same digest", () => {
+    const r = run([GCR]);
+    expect(r.status).toBe(0);
+    expect(r.pulls).toHaveLength(2);
+    expect(new Set(r.pulls.map((c) => c.split("@")[1])).size).toBe(1);
+    expect(r.pulls[0]).toMatch(/@sha256:[0-9a-f]{64}$/);
+    expect(r.started[0]).toContain(`${GCR}@sha256:`);
+  });
+
+  it("is red when neither answers in three rounds, and starts nothing", () => {
+    const r = run([]);
+    expect(r.status).not.toBe(0);
+    expect(r.pulls).toHaveLength(6);
+    expect(r.started).toEqual([]);
+  });
+
+  it("is red when the server does not get ready", () => {
+    const r = run([ECR], false);
+    expect(r.status).not.toBe(0);
+    expect(r.out).toContain("the server is not ready");
+  });
 });

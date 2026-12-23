@@ -500,17 +500,6 @@ jobs:
       LINKS_COMMIT: 46d3852c0e0df6d735b7439cdfd68ed32ded29de
       EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
       # NEXT_PUBLIC_W8_EXPERIENCE is deliberately unset: production mode (flag off).
-    services:
-      postgres:
-        # Docker Hub refused pulls from GitHub runners on 2026-12-16 (toomanyrequests); same official image, AWS public mirror.
-        image: public.ecr.aws/docker/library/postgres:17
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: yula_attribution_test
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-        - 5432:5432
-        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
     - name: Checkout exact web revision
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -521,6 +510,9 @@ jobs:
     - name: Assert checkout is the exact expected commit
       shell: bash
       run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+    - name: Start the disposable PostgreSQL 17 (two sources, one digest)
+      shell: bash
+      run: bash .github/ci/start-postgres.sh
     - name: Checkout immutable Links sibling (the privacy claim anchor test reads ../links)
       shell: bash
       run: |
