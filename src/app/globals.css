@@ -29,7 +29,15 @@
 @utility home-demo { @apply mt-3 rounded-xl border border-dashed border-ink-50/25 bg-ink-50/[0.04] p-3 md:mt-5 md:p-4; }
 @utility home-now { @apply m-5 mb-0 rounded-xl bg-ink-50/[0.04] p-4 md:m-6 md:mb-0; }
 @utility home-next { @apply m-5 rounded-xl border border-dashed border-ink-50/25 p-4 md:m-6; }
-@utility home-signal { @apply rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5; }
+@utility home-signal {
+  @apply rounded-2xl border border-ink-50/15 bg-ink-50/[0.04] p-5;
+  /* YL-043h: three narrow cards on a tablet. A name and its two labels that do not fit in one row stood out of the card
+     and made the page wider than the window (German 37 px at 768 px): there the labels go below. */
+  @media (width >= 48rem) and (width < 64rem) {
+    & > div,
+    & > div > span { flex-wrap: wrap; }
+  }
+}
 
 :root {
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
