@@ -619,7 +619,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # (50b4f0e5… → 26e68e21…, `shasum -a 256`); not a founder or legal approval.
     # YL-098c (2026-12-23, founder's yes to question 27): the wordmark and the values band of the 3D opening have names that carry their content and may stay
     # in the browser for a year; no other header, redirect or option changed (26e68e21… → 9cff7da5…, `shasum -a 256`); not a legal approval.
-    "next.config.mjs": "9cff7da5978141ea0bea33ddebc2777a5fb0a0f82ee402008c4bec45d0d3b320",
+    # YL-041i (2026-12-23, order of 11:40): framer-motion left experimental.optimizePackageImports, because the package left the repository; no header,
+    # redirect or other option changed (9cff7da5… → 9f06b13c…, `shasum -a 256`); not a founder or legal approval.
+    "next.config.mjs": "9f06b13c4a425a4f626c67e7b9fd255ff1532fa5c6c610707cfe235aba6ca596",
     # YL-024b5 (2026-12-22, Yulalab item brief): form error texts (YL-072 TEXT REQUEST 3) in 14 messages/<locale>.json, ICU plural blocks for Ostinato lesson counts and three counts in ar (messages/ar.json, pl.json, content-ar.json, content-pl.json), translation check reads a plural block as one argument; no other text, no new claim (`shasum -a 256`).
     # YL-066 (2026-12-22, Yulalab item brief): the report names all 14 form languages; no check changed (`shasum -a 256`).
     # YL-073 (2026-12-22, Yulalab item brief): one check added, an open mark in a legal text stops the build; no check removed or loosened (`shasum -a 256`).
@@ -685,7 +687,9 @@ REVIEWED_THEME14_SOURCE_HASHES = {
     # YL-041 (question 26, waits for his answer): two rules at the end for a visitor without usable 3D (opening card and sound button hidden)
     # (1573d846… → 678ceb05…, `shasum -a 256`); not a founder or legal approval.
     # Batch 82: both changes above in one tree (`shasum -a 256`); founder approval it is NOT.
-    "src/app/globals.css": "7897302d8d913e27924b52066b7b2bb08c3fcf15d06bb9b1db718ee673744d48",
+    # YL-041i (2026-12-23, order of 11:40): one more @font-face, the 21 letters of Turkish and Polish in a file of 5 KB, taken out of the range of the
+    # extended file; same outlines and widths, no other rule changed (7897302d… → 37b8dfbc…, `shasum -a 256`); not a founder or legal approval.
+    "src/app/globals.css": "37b8dfbcd0c098dbd32001a769c0bf47e9ae79ea60416321fea0a45f6c54eeae",
     "src/components/experience/Experience.module.css": "f0ee8eb1346036b14b9e2d5a90ca4dc28c7ae9e30955a0246878fda3a7f91811",
     # WEB-133 (2026-12-13, Yulalab.com Design W8 alan sahibi izni 15:43): WEB-132 guarded r3f pointer events düzeltmesi main'e tasindi (8c0374da… → 5d38244d…, `shasum -a 256`).
     "src/components/experience/ExperienceCanvas.tsx": "5d38244d07bc755dc92e00010cb28ba30002c0a78e8eef08952db1f641812879",

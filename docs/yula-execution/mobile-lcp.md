@@ -81,7 +81,7 @@ The table above names the typeface files as one of the two things in the window 
 
 | Language | Preloaded before | Preloaded now |
 |---|---|---|
-| tr, pl | latin 34.7 KB + latin-ext 19.6 KB | the same two: both alphabets need the extended file |
+| tr, pl | latin 34.7 KB + latin-ext 19.6 KB | latin + a file of 5.2 KB with the 21 letters these two alphabets need (`hanken-grotesk-latin-tr-pl-….woff2`, since YL-041 on 2026-12-23) |
 | en, es-419, pt-BR, de, fr, it, id | the same two | latin only |
 | ar, hi, ja, ko, zh-Hans | the same two | none: `globals.css` sets these languages in system fonts |
 
@@ -132,3 +132,11 @@ Phone, opening off, median of nine: `/` 2440, `/en` 2275, `/tr` 2589, `/en/lab` 
 **All scripts together** had grown from 176.6 to 194.5 KB on `/` (214.0 to 236.2 with the opening) while the first load shrank from 176.6 to 175.6. The 19 KB of animation features were the whole difference: before, they were inside the first load, then they came after it. Inside the first load the React core grew by 18 KB with Next 16, and our own code and libraries shrank by as much. The sum now has a limit in `e2e/helpers/first-view-requests.ts`: never above the older state again.
 
 No effect is claimed here before the third speed run.
+
+## 2026-12-23: why `/` stayed behind `/en` (YL-041)
+- `/` and `/tr` loaded a second typeface file of about 20 KB for five Turkish letters (ğ Ğ ş Ş İ). It is cut to the letters of Turkish and Polish:
+  5.2 KB, with the same outlines, widths and metrics. In a local look `/` then stood level with `/en`. `/tr` keeps the round trip of its redirect.
+- What is left in the first load is about 157 KB of scripts: React 72 KB, Next about 66 KB, our own code about 20 KB. One round trip less
+  on `/` and `/en` needs about 24 KB less, more than all of our own code.
+- `ProjectCard.tsx` was used by no page. It is removed, and framer-motion with it.
+- Tried and taken out again: running or fetching the scripts after the paint (`docs/operations/speed-comparison.md`).

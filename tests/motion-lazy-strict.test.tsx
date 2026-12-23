@@ -55,4 +55,10 @@ describe("framer-motion", () => {
     for (const file of ["src/components/layout/PageTransition.tsx", "src/components/layout/SiteEffects.tsx", "src/components/experience/SceneHost.tsx"]) expect(files).toContain(file);
     expect(files.filter((file) => /\.tsx?$/.test(file) && named(file).some((name) => /^(framer-motion|motion)(\/|$)/.test(name)))).toEqual([]);
   });
+
+  it("and the library is not installed", () => {
+    const { dependencies, devDependencies } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(Object.keys({ ...dependencies, ...devDependencies }).filter((name) => /^(framer-motion|motion)$/.test(name))).toEqual([]);
+    expect(readFileSync("pnpm-lock.yaml", "utf8")).not.toMatch(/framer-motion|motion-dom/);
+  });
 });

@@ -158,11 +158,4 @@ describe("image parallax", () => {
     expect(block).toMatch(/\.group:hover \.media-parallax\s*{\s*scale:\s*1\.155/);
     expect(reduced).toMatch(/\.media-parallax\s*{\s*scale:\s*none/);
   });
-
-  it("keeps the card and frame out of the scroll-container chain", () => {
-    const card = readFileSync("src/components/landing/ProjectCard.tsx", "utf8");
-    expect(card).toContain("media-in relative aspect-[16/10] overflow-clip");
-    expect(card).toMatch(/group block rounded-3xl overflow-clip/);
-    expect(card).toContain("media-parallax object-cover");
-  });
 });
