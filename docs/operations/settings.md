@@ -139,5 +139,5 @@ Not in the file yet: it holds three demo switches today ([`production-profile.md
 | `.github/workflows/job-heartbeat.yml` | prepared timer | `7,22,37,52 * * * *` | keeps | the same watcher every 15 minutes, for the alarm about late mail; written down but not active |
 | `.github/workflows/db-backup.yml` | prepared timer | `17 */6 * * *` | keeps | encrypted backup every 6 hours, written down but not active |
 | `.github/workflows/backup-age.yml` | prepared timer | `47 * * * *` | keeps | hourly look at the age of the newest encrypted copy, written down but not active |
-| `.github/workflows/store-readback.yml` | prepared timer | `17 4 * * *` | keeps | daily look at the store pages, written down but not active |
+| `.github/workflows/store-readback.yml` | timer | `17 4 * * *` | keeps | daily look at the store pages; it changes nothing |
 | `scripts/ops/alarm-repository/watch.yml` | timer | `10 */3 * * *` | opens | second watcher, in its own repository |

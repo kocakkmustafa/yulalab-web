@@ -465,23 +465,19 @@ class ManifestAndRun(unittest.TestCase):
             self.assertIsInstance(out, TimeoutError, block_in)
             self.assertNotIsInstance(out, sr.BudgetExhausted, block_in)
 
-    def test_workflow_is_manual_only_locked_and_least_privilege(self):
+    def test_workflow_runs_daily_and_by_hand_locked_and_least_privilege(self):
         text = (ROOT / ".github/workflows/store-readback.yml").read_text()
         self.assertIn("workflow_dispatch: {}", text)
-        code = "".join(line for line in text.splitlines(True) if not line.startswith("#"))
-        self.assertNotIn("schedule", code)  # the schedule waits for its prerequisites (WEB-195)
+        code = "".join(line for line in text.splitlines(True) if not line.lstrip().startswith("#"))
+        # Two triggers and no third: once a day (YL-030), and by hand.
+        self.assertIn("'on':\n  schedule:\n  - cron: '17 4 * * *'\n  workflow_dispatch: {}\nconcurrency:\n", code)
+        self.assertEqual(code.count("cron:"), 1)
         self.assertIn("concurrency:\n  group: store-readback\n  cancel-in-progress: false", text)
         self.assertIn("permissions:\n  contents: read", text)
         self.assertIn("timeout-minutes: 10", text)
         self.assertNotIn("secrets.", text)
         self.assertNotIn("pull_request", text)
         self.assertIn("store-readback.py --public\n", text)  # the log of a public repository names no difference
-
-    def test_the_prepared_daily_timer_is_two_lines_and_once_a_day(self):
-        text = (ROOT / ".github/workflows/store-readback.yml").read_text()
-        prepared = "#  schedule:\n#  - cron: '17 4 * * *'\n"
-        on = text.replace(prepared, prepared.replace("#", ""))  # no change once the timer is on
-        self.assertIn("'on':\n  schedule:\n  - cron: '17 4 * * *'\n  workflow_dispatch: {}\n", on)
 
 
 class World:

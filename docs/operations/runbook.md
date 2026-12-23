@@ -140,7 +140,7 @@ Mağaza panellerinde (App Store Connect / Google Play) girili adres listesi **ok
 **Sınırlar:**
 - Upptime'ın `Setup CI` ve `Update Template CI` iş akışları kapalıdır (varsayılan belirteçte `workflows` izni yok; çözüm bir kişisel belirteç sırrı girmektir, bu kurucu kararıdır). `.upptimerc.yml` değişirse iş akışları yeniden üretilmez; adres listesi değişikliği kurucu işidir.
 - Alarm bir insana yalnız GitHub bildirimiyle ulaşır (web, mobil uygulama ya da e-posta; kurucunun bildirim ayarına bağlı). İkinci bir kanal yok. Öneri: kurucu GitHub bildirimini e-posta ve mobil için açar, bir test issue'suyla kanıtlar.
-- `store-readback` zamanlaması şu an kapalıdır (`workflow_dispatch`); elle yeşil bir çalışma ve kurucunun alıcı/yöntem sözünden sonra zamanlama (`17 4 * * *`) açılır: `store-readback.md`.
+- `store-readback` her gün 07:17'de (İstanbul; `17 4 * * *`) kendiliğinden çalışır, elle de başlatılabilir. Kırmızı çalışmayı GitHub, zamanlama satırını son değiştiren hesaba bildirir: `store-readback.md`.
 - **Netlify zamanlı işlevlerin hataları bu kanala bağlı değildir:** `mail-drain`/`purge-daily` hatası yalnız Netlify işlev günlüğünde görünür (§6).
 
 **Müdahale (issue açıldı):**

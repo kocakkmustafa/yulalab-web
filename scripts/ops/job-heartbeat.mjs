@@ -45,7 +45,7 @@ export const WATCHED = [
   // Backup: the roadmap warns at 20 h, which needs two runs a day. The other two run daily: a day plus a late start.
   { workflow: "purge-db.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800, manualUntilScheduled: true },
   { workflow: "db-backup.yml", maxGapMinutes: 1200, maxSuccessAgeMinutes: 1200, manualUntilScheduled: true },
-  { workflow: "store-readback.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800, manualUntilScheduled: true },
+  { workflow: "store-readback.yml", maxGapMinutes: 1800, maxSuccessAgeMinutes: 1800 },
 ];
 
 /** This watcher's own file: it is scheduled, but it cannot watch itself. */
