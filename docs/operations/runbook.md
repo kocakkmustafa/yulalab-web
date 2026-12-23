@@ -4,6 +4,8 @@ Durum: 2026-12-02 itibarıyla geçerli. Kapsam: Netlify kredi takibi, deploy kap
 
 **Bu belge yalnız `main`'dedir** (2026-12-02): yayın dalında yoktur. İlk yayından önce belge yayın dalına PR ile taşınır (yayın öncesi iş; taşınmadan yayın dalında "runbook yok" olur).
 
+**Cloudflare'deki site için olay kartları** (İngilizce, olay başına tek sayfa: site kapalı, posta takıldı, veritabanı yok, yanlış yayın, silme durdu, anahtar sızdı, yedek gerekli, alan adı/sertifika): [`cards/README.md`](cards/README.md). Aşağıdaki bölümler taşınmaya kadar eski sunucuyu anlatır.
+
 2.0 kabul tablosu (on iki alan, satır satır kanıt): [`acceptance-2.0.md`](acceptance-2.0.md).
 
 **Kural:** bu belgede sır DEĞERİ yoktur; yalnız sır ADLARI geçer. Doğrulanmayan her şey "(doğrulanmadı)" diye işaretlidir ve §9'da toplanır. Aylık deploy sayacı ve masa başı tatbikat kayıtları bu depoda tutulmaz; bunlar yönetim kayıt sisteminde (depo dışı) durur.
