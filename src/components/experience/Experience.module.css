@@ -3344,16 +3344,20 @@
 }
 /* YL-043f: the same in the other places where the two meet, measured in all 14 languages. A phone has the question as a
    band on its lower edge, up to 58 px high. From 768 px it is centred and reaches the cue on the left: up to 125 px high
-   on a tablet (Japanese 177 px just above 768), up to 74 px from 1024. In Arabic it does not reach the cue up to 900 px. */
+   on a tablet (Japanese 177 px just above 768), up to 74 px from 1024. There only the languages with a long cue meet it,
+   the others keep their place. In Arabic it does not reach the cue up to 900 px. */
 @media (max-width: 767px) {
   .viewport:has(.soundPrompt) .scrollCue { bottom: calc(74px + var(--safe-bottom)); }
 }
-@media (min-width: 768px) and (max-width: 1340px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   [dir="ltr"] .viewport:has(.soundPrompt) .scrollCue { bottom: calc(163px + var(--safe-bottom)); }
 }
 @media (min-width: 768px) and (max-width: 819px) {
   [dir="ltr"]:lang(ja) .viewport:has(.soundPrompt) .scrollCue { bottom: calc(215px + var(--safe-bottom)); }
 }
+@media (min-width: 1024px) and (max-width: 1240px) {
+  :is(:lang(de), :lang(es), :lang(id), :lang(it), :lang(pl)) .viewport:has(.soundPrompt) .scrollCue { bottom: calc(112px + var(--safe-bottom)); }
+}
 @media (min-width: 1024px) and (max-width: 1340px) {
-  [dir="ltr"] .viewport:has(.soundPrompt) .scrollCue { bottom: calc(112px + var(--safe-bottom)); }
+  :lang(fr) .viewport:has(.soundPrompt) .scrollCue { bottom: calc(112px + var(--safe-bottom)); }
 }

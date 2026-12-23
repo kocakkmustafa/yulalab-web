@@ -160,9 +160,10 @@ it("on phones and tablets the scroll cue stands above the sound question too, on
   // Measured in the browser: the highest question of all languages in such a window, and its distance from the edge.
   for (const [media, who, top] of [
     ["(max-width: 767px)", "", 58],
-    ["(min-width: 768px) and (max-width: 1340px)", '[dir="ltr"] ', 22 + 125],
+    ["(min-width: 768px) and (max-width: 1023px)", '[dir="ltr"] ', 22 + 125],
     ["(min-width: 768px) and (max-width: 819px)", '[dir="ltr"]:lang(ja) ', 22 + 177],
-    ["(min-width: 1024px) and (max-width: 1340px)", '[dir="ltr"] ', 22 + 74],
+    ["(min-width: 1024px) and (max-width: 1240px)", ":is(:lang(de), :lang(es), :lang(id), :lang(it), :lang(pl)) ", 22 + 74],
+    ["(min-width: 1024px) and (max-width: 1340px)", ":lang(fr) ", 22 + 74],
   ] as const) {
     const start = `@media ${media} {\n  ${who}.viewport:has(.soundPrompt) .scrollCue { bottom: calc(`;
     expect(CSS.split(start), media).toHaveLength(2);
