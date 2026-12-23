@@ -5,7 +5,8 @@ Encrypted copies of the database are made every 6 hours (`.github/workflows/db-b
 
 ## You see
 
-**Part A:** "Age of the newest backup copy" is red, or an alarm says that no good copy was made: the newest one is older than 20 hours.
+**Part A:** "Age of the newest backup copy" is red, or an alarm says that no good copy was made, or a run of the backup is red. The alarm comes when
+the newest one is older than 20 hours.
 **Part B:** the database is gone, empty or destroyed.
 
 ## First look
@@ -18,22 +19,33 @@ export YULA_BACKUP_TARGET_URL YULA_BACKUP_TARGET_KEY_ID YULA_BACKUP_TARGET_SECRE
 node scripts/backup/private-target.mjs newest
 ```
 
-It prints the name and age of the newest good copy; exit 0 = young enough. **When copying stops, the store still deletes after 7 days, also the last good copy.** So act the same day.
+It prints the name and age of the newest good copy; exit 0 = young enough. That does not end the
+incident: if the last run is red, no more copies come, go on with Part A. **When copying stops, the store still deletes after 7 days, also the last good copy.** So act the same day.
 
 ## Do
 
 ### Part A: the database is well, copies are missing
 
-1. GitHub Actions, "Encrypted database backup (disabled until the founder steps)": read the last red run. One line names the kind of fault.
+1. GitHub Actions, "Encrypted database backup (disabled until the founder steps)": read the last red run. The first line of the fault names its kind. `<r>` are the names of
+   the owner of the tables and of the login of the backup (the user in `YULA_BACKUP_DATABASE_URL`), the founder has both; `A` as in Part B, step 3.
 
    | Line | Step |
    |---|---|
    | `Actions secret(s) not set` | the founder enters the ones it names in the environment `backup-prod` |
-   | starts with `pg-backup:` | the login or the address of the database. `permission denied`: a new table without a right for the backup login; run `db/operations/access-backup.sql` again |
+   | `pg-backup: ... permission-denied` | a table without a right for the backup login, almost always a new one. Which: query 1 below. As the admin: `psql "$A" --no-psqlrc --set=schema=<s> --set=owner_role=<r> --set=backup_role=<r> --file db/operations/access-backup.sql`. It may be run again at any time; it only gives the right to read. Then query 1 prints nothing |
+   | `login-refused`, `login-does-not-bypass-row-rules` | the password, or the login itself: card [Database away](database-away.md), Do, B, for this login |
+   | `no-connection`, `certificate-or-tls` | card [Database away](database-away.md), Do, A |
+   | `schema-not-found`, `the tables hold not one row`, `no table in the chosen place` | the data may be gone: Part B, but look first (`Stop when` of card [Database away](database-away.md)) |
+   | `client-version-differs-from-server` | the provider has a newer major version: the version of the tools in `.github/workflows/db-backup.yml` follows by pull request |
    | starts with `private-target:` | the store: full, refused, or open to everybody. Open to everybody: stop, tell the founder at once |
    | no run at all | GitHub stopped the schedule after 60 days without a change: Actions > the workflow > Enable |
 
-2. Run workflow. Good: green, and it ends with `stored and read back:`.
+   ```sql
+   -- query 1
+   SELECT c.oid::regclass FROM pg_class c WHERE c.relnamespace = '<s>'::regnamespace AND c.relkind IN ('r', 'p') AND NOT has_table_privilege('<r>', c.oid, 'SELECT');
+   ```
+
+2. Run workflow. Good: green, with a line `stored and read back:`.
 3. If it cannot be repaired today, fetch the newest copy so that it is not lost: Part B, step 2.
 
 ### Part B: the database is lost
@@ -60,11 +72,11 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    | `leads OWNER TO` | `owner_role` |
    | `purge_due_schedule OWNER TO` | `view_owner_role` |
    | policy `yulalab_intake_access`, `yulalab_mail_access`, `yulalab_purge_access` | `intake_role`, `mail_role`, `purge_role` |
-   | `visit_totals` | `count_role` |
-   | `data_request_completion_key TO` | `backup_role` |
+   | `GRANT ALL ON FUNCTION ... visit_totals` | `count_role` |
+   | `GRANT SELECT ON TABLE ... data_request_completion_key` | `backup_role` |
    | `GRANT USAGE ON SCHEMA` with a name that is in no line above | `plan_role`; no such name: there was none |
 
-   In bash:
+   In one bash session for steps 3 to 7 (`$V` and `$A` are needed in all of them):
 
    ```
    V="--set=schema=<s> --set=owner_role=<r> --set=view_owner_role=<r> --set=intake_role=<r> --set=mail_role=<r> --set=purge_role=<r> --set=count_role=<r>"
@@ -81,10 +93,11 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    ```
 5. **Always, also after an error:** `psql "$A" --no-psqlrc $V --file scripts/backup/lost-database-after.sql`. Was step 4 not `exit 0`: throw this
    database and its roles away and begin again at step 3.
-6. **Rights:** `psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --set=admin_role=<admin> --file db/operations/read-effective-rights.sql` must say `GREEN`.
-   One kind of `RED` line can stay: the provider's own superuser, which was there before you began. Show it to the founder; only with the founder's yes run it again with
+6. **Rights:** `psql "$A" --no-psqlrc $V --set=backup_role=<r> --set=plan_role=<r> --set=admin_role=<admin> -A --file db/operations/read-effective-rights.sql | grep -E '^(RED|GREEN)'` must say `GREEN`.
+   One kind of `RED` line can stay: the provider's own superuser, which was there before you began (`SELECT oid FROM pg_roles WHERE rolname = '<name>'` says 10, or the provider names it). Show it to the founder; only with the founder's yes run it again with
    `--set=known='<text of the column "actual", word for word>'`. Every other `RED` line stops the recovery.
    Then `\password <r>` for every login that is used again: intake, mail, purge, count, backup, and the plan login or, without one, the owner.
+   A new password is made with `openssl rand -hex 32`; the founder keeps it. The new address is the old one with the new host, port and password.
 7. **Rows:** prints nothing when every table has as many rows as the copy:
 
    ```
@@ -94,12 +107,13 @@ Write down when it was lost (the last good answer in the log of the alarm or of 
    - people whose data was deleted since then are back: delete them again, from the list of closed requests in the mailbox;
    - mails that left since then stand as unsent and would leave twice. With the login of the mail run:
      `SELECT id, event_type, created_at FROM <s>.event_outbox WHERE delivered_at IS NULL;` `lead_internal_route` and `data_request_staff_notice` went to us: look for each in our mailbox at that
-     time, and mark those that are there. A `data_request_verification` went to a visitor, so nobody can look: leave it, at worst it arrives twice. Mark:
+     time (mind the time zone of both), and mark those that are there. A `data_request_verification` went to a visitor, so nobody can look: leave it, at worst it arrives twice. Mark:
      `UPDATE <s>.event_outbox SET delivered_at = now() WHERE id = ANY ('{<ids>}'::uuid[]);`
    - migrations newer than the copy: as the plan login (without one: the login of the owner) `PGOPTIONS='-c search_path=<s>' psql "<plan address>" --no-psqlrc --file db/operations/read-live-state.sql`. A line with
      `uygulanmamış` is missing. `0004_studio_qualified_event.sql` is always `belirsiz`.
-9. **Open again:** the founder enters the new addresses (site: `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`; `yulalab-purge`: `YULA_PURGE_DATABASE_URL`; GitHub: `YULA_COUNT_DATABASE_URL`, `YULA_PURGE_DATABASE_URL`, `backup-prod`: `YULA_BACKUP_DATABASE_URL`). Then the forms, one form as a test,
-   the first new copy, then the mail timer and the two workflows. The deletion last, and only if it was open before.
+9. **Open again:** the founder enters the new addresses (site: `YULA_INTAKE_DATABASE_URL`, `YULA_MAIL_DATABASE_URL`; `yulalab-purge`: `YULA_PURGE_DATABASE_URL`; GitHub: `YULA_BACKUP_DATABASE_URL` in `backup-prod`, and `YULA_COUNT_DATABASE_URL` and `YULA_PURGE_DATABASE_URL` only where they stood before). Then the forms, one form as a test (429 = the limit
+   of forms per day counts the restored rows too: take the data request form),
+   the workflow of the backup and with it the first new copy, then the mail timer and the workflow of the mail. The deletion last, and only if it was open before.
 10. Delete the fetched copies.
 
 ## Stop when
